@@ -3,8 +3,8 @@
 One branch holds every data-build pull request, so the Mac only builds. One merge commit each, in this order: #1135, #1141, #1224,
 #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, `fix/T1759-river-parts-in-order` (T1759, T1870), then main, then
 `fix/T1874-stored-answers` (T1874, five sentences; no clash, built on this branch with its own second review), then
-`fix/T1871-inches` (T1871, Dawson's yes of December 24 on the list of inches).
-Not in it: #1260 (needs its source file pinned on the Mac) and T1648 (waits for Dawson's yes).
+`fix/T1871-inches` (T1871, Dawson's yes of December 24 on the list of inches), then `fix/T1876-creeks-count-like-their-river` (T1876, his yes too).
+Still to come: T1648 (98 lake depths), T1913 (four ponds), T1880, and in one stack with T1648: T1857, T1688, T1901, T1869. #1260 needs its source file pinned on the Mac first.
 
 ## How each clash was settled
 | file | settled |
@@ -24,6 +24,8 @@ Not in it: #1260 (needs its source file pinned on the Mac) and T1648 (waits for 
 | `places.test.ts` | gives `appPage` the DFO argument main's #1250 added |
 | `trout_g2_keys.json.gz` | T1871's inches on every line, and #1256's one new sentence for Canuck Lake |
 | five test files | their sizes say one digit more (T1871) |
+| `climatology.py` | every level keeps millimetres (T1686), and the odd first year is cut (T1827, main) |
+| `useMapColouring.ts` | closed lake parts (T1801), and main's one line for each missing feed (T1820) |
 | generated files | made again: mini release, style files, licence and source lists |
 
 ## What was run

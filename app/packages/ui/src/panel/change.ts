@@ -1,5 +1,5 @@
-import { CHANGE_LOW_WATER, CHANGE_POLICY, changeDay, changeLine, changeModelsNote, changeReachNote, changeSourceLine,
-         changeSourceName, changeSparkWords, CONDITIONS_WORDS, ratioShort, type RunChange, type SourceChange } from "@app/core";
+import { CHANGE_LOW_WATER, FORECAST_FAR, CHANGE_POLICY, changeBrief, changeMore, changeDay, changeLine, changeModelsNote, changeReachNote, changeSourceLine,
+         changeSourceName, changeSparkWords, CONDITIONS_WORDS, ratioShort, saidDir, type RunChange, type SourceChange } from "@app/core";
 import type { Horizon } from "@app/data";
 
 /* ------------------------------------------------------------------ expected change (T52) ---- */
@@ -9,6 +9,10 @@ export interface ChangeRunVM {
   model: string;
   /** "CLEVER: rises to about 23× today's flow on Mon (very high for the time of year), back down by Tue." */
   line: string;
+  /** (T1824) the same in one short plain line, what it leaves out in `more`; absent: `line` is all there is to say */
+  brief?: string;
+  /** (T1824) the fold under `brief`: short whole sentences */
+  more?: readonly string[];
   /** One model's own line under a combined change (T144): drawn quieter, it is what was joined, not the answer. */
   part: boolean;
 }
@@ -20,7 +24,7 @@ export interface ChangeVM {
    * line; on a feed from before T144, every run in the publisher's order. Empty: `none` says why.
    */
   runs: readonly ChangeRunVM[];
-  /** The low-water caveat when ELF alone makes the change (`CHANGE_LOW_WATER`); null otherwise. */
+  /** What to know before trusting it: it starts far from the reading (`FORECAST_FAR`), ELF alone makes it (`CHANGE_LOW_WATER`); null otherwise. */
   caveat: string | null;
   /** Where a combined change becomes one model's alone ("COFFEE runs to Mon; after that, CLEVER alone."); or null. */
   note: string | null;
@@ -54,7 +58,7 @@ export interface ChangeChartVM {
 export function changeChart(lead: { model: string; change: RunChange }, parts: readonly { model: string; change: RunChange }[],
                             today: string, w: number, h: number): ChangeChartVM | null {
   const c = lead.change;
-  const fall = c.dir === "fall";
+  const dir = saidDir(c), fall = dir === "fall";      // (T1824) the way the words say it goes
   const days = c.days.map(([d]) => d);
   if (days.length < 2 || !(c.base > 0)) return null;
   const ratiosOf = (r: RunChange) => new Map(r.days.map(([d, lo, hi]) => [d, Math.max(1e-3, (fall ? lo : hi) / r.base)]));
@@ -86,7 +90,7 @@ export function changeChart(lead: { model: string; change: RunChange }, parts: r
   return {
     series, grid,
     days: [0, mid, days.length - 1].map((i) => ({ x: x(i), label: changeDay(days[i]!, today) })),
-    mark: c.dir !== "steady" && mi >= 0 && lr !== undefined ? { x: x(mi), y: y(Math.log(lr)), label: words.mark } : null,
+    mark: dir !== "steady" && mi >= 0 && lr !== undefined ? { x: x(mi), y: y(Math.log(lr)), label: words.mark } : null,
     handovers: stops.map((s) => ({ x: Math.round(((x(s.at) + x(s.at + 1)) / 2) * 10) / 10, model: s.model })),
     label: words.label + stops.map((s) => `; ${s.model}'s forecast ends ${changeDay(s.day, today)}`).join(""),
   };
@@ -124,14 +128,14 @@ export function changeView(runs: readonly { model: string; change?: RunChange | 
   // (T367) the station's line says what will happen; who says it is the note under it, so it opens on the words
   const lines: ChangeRunVM[] = source
     ? [{ model: changeSourceName(source.models), line: changeSourceLine(source, day, source.models.length < 2),
-         part: false }]
+         brief: changeBrief(source, day), more: changeMore(source, said, day), part: false }]
     : said.map((r) => ({ model: r.model, line: changeLine(r.model, r.change, day), part: false }));
   const lead = source ? { model: changeSourceName(source.models), change: source as RunChange }
     : said[0] ? { model: said[0].model, change: said[0].change } : null;
   const parts = said.filter((r) => !lead || r.model !== lead.model).map((r) => ({ model: r.model, change: r.change }));
   return {
     runs: lines,
-    caveat: source?.lowWater ? CHANGE_LOW_WATER : null,
+    caveat: [source?.far ? FORECAST_FAR : null, source?.lowWater ? CHANGE_LOW_WATER : null].filter((t) => t !== null).join(" ") || null,
     note: source ? changeReachNote(source, day) : null,
     none: lines.length ? null : CONDITIONS_WORDS.changeNone,
     attribution: lines.length ? attribution : null,

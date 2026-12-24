@@ -13,6 +13,7 @@ import { pair, type Held, type Manifest } from "@app/data";
 import { releaseTiles, type Booted } from "@app/data/release";
 import type { StatusIndex } from "@app/core";
 import { useMemo } from "react";
+import { useAskAgain } from "./askAgain";
 import { useAsync } from "./async";
 
 /** Where the day's status index comes from. `key` names it (one load per key). */
@@ -44,12 +45,16 @@ export function releaseStatus(loader: { release: string; handles?: string; paint
 /**
  * THE DAY'S STATUS OF EVERY SECTION AND WATER — the index, once it has loaded. Null until then, and while it cannot be
  * had: every surface then draws no status at all, which is what `statusOn` / `waterStatusOn` in @app/core return for it.
- * A failure is not kept (`statusOf`), so a later mount asks again.
+ * A failure is not kept (`statusOf`), so a later mount asks again, and so does a line that comes back (`useAskAgain`).
+ * (T1688) `waiting`: there is a status to read and it is not in, still being read or failed: the map's water stays grey.
  */
-export function useStatusIndex(status: StatusSource | null): StatusIndex | null {
-  const got = useAsync(async () => (status ? statusOf(status) : null), `status-index:${status?.key ?? ""}`, !!status,
+export function useStatusRead(status: StatusSource | null): { index: StatusIndex | null; waiting: boolean } {
+  const ask = useAskAgain();
+  const got = useAsync(async () => (status ? statusOf(status) : null), `status-index:${status?.key ?? ""}${ask.n ? `#${ask.n}` : ""}`, !!status,
                        status?.same ? `status-index~${status.same}` : undefined);
-  return got.state === "ready" ? got.value : null;
+  ask.watch(got.state === "failed");
+  const index = got.state === "ready" ? got.value : null;
+  return { index, waiting: !!status && index === null };
 }
 
 /** What the pairing is checked from. */

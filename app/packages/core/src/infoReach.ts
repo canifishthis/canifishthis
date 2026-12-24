@@ -41,8 +41,13 @@ export const kmFromMouth = (km: number, outsideKm = 0): number => km + outsideKm
 function answers(r: ReachRow | null): Answer[] {
   if (!r) return [];
   const out: Answer[] = [];
-  if (r.salmon) out.push({ fish: "salmon", kind: r.salmon, km: r.salmon === "lower" ? r.salmon_km : null });
-  if (r.steelhead) out.push({ fish: "steelhead", kind: r.steelhead, km: r.steelhead === "lower" ? r.steelhead_km : null });
+  const add = (fish: Fish, kind: Answer["kind"] | null, km: number | null) => {
+    if (!kind) return;
+    // (T1688, owner 2026-12-22) falls at the mouth (Falls River): a limit that rounds to 0 km is a creek the fish cannot swim up
+    out.push(kind === "lower" && km !== null && km1(km) === km1(0) ? { fish, kind: "none", km: null } : { fish, kind, km: kind === "lower" ? km : null });
+  };
+  add("salmon", r.salmon, r.salmon_km);
+  add("steelhead", r.steelhead, r.steelhead_km);
   return out;
 }
 
@@ -70,6 +75,22 @@ export function reachTile(r: ReachRow | null, noun: string, outsideKm = 0): Info
   const question = steelheadAnswer ? INFO_CARD_WORDS.tiles.seaRunSteelhead : INFO_CARD_WORDS.tiles.seaRun;
   return { key: "seaRun", question, answer, sub, modelled: true, osm: false,
            label: INFO_CARD_WORDS.tileLabel(question, answer, sub, true) };
+}
+
+/** Runs the fish map speaks against (T1849). `brief` stands under the shut fold's title, `why` above the opened runs. */
+export interface RunsDoubt { readonly brief: string; readonly why: string }
+
+/**
+ * (T1849, owner 2026-12-23: "yes fix it but we can make it collapsible when unsure instead? usually this means old data surveys before dams etc..")
+ * THE RUNS AND THE REACH DISAGREE: the model says that a fish cannot swim up this water, and a run of that fish is listed on it (the runs are
+ * a whole watershed's, or a stream count from any year). Neither is dropped: the runs start folded, with the doubt said. Null: they agree.
+ */
+export function runsDoubt(reach: ReachRow | null, fish: readonly { readonly code: string | null }[], noun: string): RunsDoubt | null {
+  const kept = answers(reach).filter((a) => a.kind === "none"
+    && fish.some((f) => f.code !== null && (f.code === "ST") === (a.fish === "steelhead"))).map((a) => R[a.fish]);
+  if (!kept.length) return null;
+  const who = kept.join(" and "), W = INFO_CARD_WORDS.runs;
+  return { brief: W.doubt(who, noun), why: W.doubtWhy(who, noun) };
 }
 
 export interface ReachWords {

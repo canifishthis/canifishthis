@@ -200,6 +200,15 @@ export const FACTS_MAP_HEIGHT = { min: 160, max: 320 } as const;
 /** What the two corner pieces take: the name chip's and the expand button's own height (a 44 px press). */
 export const FACTS_MAP_PIECE = 44;
 
+type Box = readonly [number, number, number, number];
+/**
+ * (T1829) THE LAKE AND ITS MARKS IN ONE BOX: a launch or a campground can stand outside the lake's own box, and the key then named a mark the
+ * opened map did not show (45 of 870 lakes). The map opens on, and is held to, this box; the whole lake is always in it.
+ */
+export function boxWithMarks(box: Box, points: readonly Pick<AccessPoint, "lon" | "lat">[] | null): Box {
+  return (points ?? []).reduce<Box>((b, p) => [Math.min(b[0], p.lon), Math.min(b[1], p.lat), Math.max(b[2], p.lon), Math.max(b[3], p.lat)], box);
+}
+
 export interface FactsMapFrame {
   /** the map's height, px */
   readonly height: number;

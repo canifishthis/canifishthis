@@ -20,7 +20,7 @@
  *   - THE ROW KEEPS ONE HEIGHT while the map moves (T1283): two sentence lines and one key line (two at a large text size, T1408) are reserved.
  */
 import { BASIN_DAYS_WORDS, FORECAST_ROW_WORDS, temperatureFootVM, type DayHorizon, type ForecastRowVM, type ForecastTile, type Horizon } from "@app/core";
-import type { ForecastRowState } from "@app/ui";
+import { useUnits, type ForecastRowState } from "@app/ui";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
@@ -210,7 +210,7 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
 
 /** Temperature's foot: no group sentence and no forecast, so its title, that there is none, and its three bands in words. */
 export function TemperatureRow({ palette, testID = "temperature-row" }: { palette: Palette; testID?: string }) {
-  const t = temperatureFootVM();
+  const t = temperatureFootVM(useUnits());
   return (
     <View testID={testID} style={{ gap: SPACE.s2 }}>
       <Text accessibilityRole="header" style={{ ...TYPE.bodyStrong, fontSize: 13.5, lineHeight: 19, color: palette.ink }}>{t.title}</Text>

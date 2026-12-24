@@ -173,9 +173,10 @@ def test_a_gzip_file_out_of_order_or_beside_the_old_one_is_refused(tmp_path):
 # T546 item 8: DFO placements, tidal / outside, the curator's diagnostics — and what was not compared
 # ---------------------------------------------------------------------------------------------
 
-def _side(d, *, dfo=(), tidal=(), diags=(), dfo_diags=(), report=None, steelhead=(), carried=(), placed=()):
+def _side(d, *, dfo=(), tidal=(), diags=(), dfo_diags=(), report=None, steelhead=(), carried=(), placed=(), law=()):
     import gzip
     for name, rows in (("licensing_section", ()), ("steelhead_presence", steelhead), ("licensing_carried", carried),
+                       ("licensing_by_law", law),
                        ("licensing_placement", placed)):
         f = d / f"{name}.jsonl"
         if rows or not f.exists():
@@ -224,7 +225,7 @@ def test_a_side_table_a_run_lacks_is_listed_not_skipped(tmp_path, capsys):
     rep = BD.diff_runs(a, b)
     assert not BD.differs(rep)
     assert set(rep["not_compared"]) == {"licensing_section.jsonl", "steelhead_presence.jsonl",
-                                        "licensing_carried.jsonl", "licensing_placement.jsonl", "dfo_salmon.jsonl.gz", "tidal.jsonl", "outside_bc.jsonl",
+                                        "licensing_carried.jsonl", "licensing_by_law.jsonl", "licensing_placement.jsonl", "dfo_salmon.jsonl.gz", "tidal.jsonl", "outside_bc.jsonl",
                                         "rule_diagnostic.jsonl", "dfo_salmon_diagnostic.jsonl"}
     assert BD.main([str(a), str(b)]) == 0
     assert "NOT COMPARED" in capsys.readouterr().out
@@ -238,6 +239,7 @@ _PLACED = {"entry_id": "e1", "record_id": "cw", "kind": "designation", "placemen
 @pytest.mark.parametrize("kw,table,before,after,said", [
     ("steelhead", "steelhead_presence", [_STEEL], [{**_STEEL, "rules": False}], '"rules": true'),
     ("carried", "licensing_carried", [], [_MAY_NEED], "s2: None → "),
+    ("law", "licensing_by_law", [], [_MAY_NEED], "s2: None → "),
     ("placed", "licensing_placement", [_PLACED], [{**_PLACED, "placement": "undrawn", "reason": "no_cut"}],
      '"reason": "no_cut"')])
 def test_a_steelhead_or_licence_list_that_moves_alone_fails_the_diff(tmp_path, capsys, kw, table, before, after, said):

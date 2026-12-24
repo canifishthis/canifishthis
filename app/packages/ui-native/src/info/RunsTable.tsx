@@ -91,7 +91,10 @@ function FishRow({ fish, table, open, onPress, art, palette }: {
                  onPress={onPress} style={{ minHeight: MIN_HIT, paddingVertical: SPACE.s2, gap: SPACE.s1 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
           {art ? <Image source={art} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: 44, height: 22 }} /> : null}
-          <Text style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1, flexGrow: 1 }}>{fish.name}</Text>
+          <View style={{ flexShrink: 1, flexGrow: 1 }}>
+            <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{fish.name}</Text>
+            {fish.years && <Text testID="runs-years" style={{ ...TYPE.small, color: palette.sub }}>{fish.years}</Text>}
+          </View>
           {fish.now && <Text testID="runs-now" style={{ ...TYPE.small, color: palette.ink, fontWeight: "600", flexShrink: 1, textAlign: "right" }}>
             {runsNowLine(fish.nowWords)}</Text>}
           <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />

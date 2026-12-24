@@ -10,7 +10,7 @@
  * or `buildHydrograph`'s; this holds the state and hands the component actions that only take measurements.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { bcHour, FORECAST_DASH, forecastDash, OTHER_MODEL_DASH, localDate, reportFailure, CHART_ZOOM, CONDITIONS_WORDS, chartReadout, type ChartReadout, fitDomain, isZoomed, monthAbbr, pad2,
+import { bcHour, bcMidnight, FORECAST_DASH, forecastDash, OTHER_MODEL_DASH, localDate, reportFailure, CHART_ZOOM, CONDITIONS_WORDS, chartReadout, type ChartReadout, fitDomain, isZoomed, monthAbbr, pad2,
          panDomain, now as clockNow, readingCurrentNow, timeAt, zoomChanges, zoomDomain, type ChartSpan, type Domain } from "@app/core";
 import { draftSeriesOf, type GaugeFeed, type Parameter, type WaterSource, type Series, type StationId } from "@app/data";
 import { useAsync, type Async } from "./async";
@@ -179,6 +179,15 @@ export function stepSample(samples: readonly number[], from: number | null, dir:
   return best ?? from;
 }
 
+/**
+ * (T1854) A FORECAST OF WHOLE DAYS STANDS AT MIDDAY OF EACH DAY, B.C. time, on a chart of hours. Its bare "2027-01-05" is midnight UTC to a
+ * clock, which is 17:00 of January 4 here. The Year chart keeps the stamps: there every sample is a day, laid on the same midnight.
+ */
+function daysAtMidday<T extends { step: string; at: readonly string[] }>(run: T, span: ChartSpan): T {
+  return run.step !== "1d" || span === "year" ? run
+    : { ...run, at: run.at.map((d) => new Date(bcMidnight(d.slice(0, 10)) + 12 * 3_600_000).toISOString()) };
+}
+
 const NO_DAYS: readonly { at: number; label: string; kind: "conditions" | "regs" }[] = [];
 
 export function useChartView(source: Pick<WaterSource, "gaugeSeries">, station: StationId | null, span: ChartSpan,
@@ -224,7 +233,7 @@ export function useChartView(source: Pick<WaterSource, "gaugeSeries">, station: 
   const extra = useAsync(
     () => Promise.all(alsoList.map((m) => askOnce(source, seriesKey(station, span, parameter, m),
                                                   () => source.gaugeSeries(station!, span, parameter, m))
-      .then((a) => ({ key: m, series: a?.value?.forecast?.series ?? null }), (e: unknown) => {
+      .then((a) => { const r = a?.value?.forecast?.series; return { key: m, series: r ? daysAtMidday(r, span) : null }; }, (e: unknown) => {
         reportFailure(e);
         return { key: m, series: null };
       }))),
@@ -238,9 +247,10 @@ export function useChartView(source: Pick<WaterSource, "gaugeSeries">, station: 
   const early = series.state === "loading" && wantsDraft && drafted.state === "ready" ? drafted.value?.value ?? null : null;
   const both = whole ?? early;
   const s = useMemo(() => {
-    const f = both && !drawForecast && both.forecast ? { ...both, forecast: null } : both;
+    const f = both?.forecast ? { ...both, forecast: !drawForecast ? null
+      : both.forecast.series ? { ...both.forecast, series: daysAtMidday(both.forecast.series, span) } : both.forecast } : both;
     return f && lineOnly ? { ...f, band: [], yearBand: [], priorYears: [] } : f;
-  }, [both, drawForecast, lineOnly]);
+  }, [both, drawForecast, lineOnly, span]);
   // (T1043, owner 2026-11-23: "the scale of the chart should use the year data if not enough histroical data exists")
   // A 72 H CHART WITH NO BAND IS SCALED TO ITS YEAR. The release's Year series is null for exactly these stations (no
   // envelope: `seriesOf`), so the year is read where the Year view's values come from: the feed's own record of this year
@@ -333,7 +343,7 @@ export function useChartView(source: Pick<WaterSource, "gaugeSeries">, station: 
     const fineT = s.fineFrom === undefined ? NaN : s.fineFrom >= s.at.length ? Infinity : Date.parse(s.at[s.fineFrom]!);
     const say = (q: Pick<Probe, "t" | "value" | "kind" | "median">) =>
       chartReadout({ t: q.t, value: q.value, unit: CONDITIONS_WORDS.unit[s.parameter], quantity: s.parameter, kind: q.kind,
-                     daily: span === "year" || (q.kind === "reading" && q.t < fineT), median: q.median });
+                     daily: span === "year" || (q.kind === "reading" ? q.t < fineT : s.forecast?.series?.step === "1d"), median: q.median });
     const readout = p ? { x: p.x, y: p.y, kind: p.kind, said: say(p) } : null;
     // the bar's place before it is used: the newest reading on screen
     const newest = shape.newest;

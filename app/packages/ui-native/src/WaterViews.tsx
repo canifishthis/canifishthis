@@ -22,7 +22,7 @@ import { useContext, useEffect, useMemo, useRef, useState, type ComponentProps }
 import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { useLowWindow } from "./lowWindow";
-import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
+import { boxWithMarks, infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { LayoutWidthContext, useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -59,7 +59,7 @@ export function WaterConditions(p: Omit<Parameters<typeof WaterConditionsBody>[0
   return <Again>{(again) => <WaterConditionsBody {...p} onRetry={again} />}</Again>;
 }
 
-function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, opening, gauge, from, feed,
+function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, opening, gauge, onGauge, from, feed,
                                   credits, horizon, onHorizon, regsDay, loader = null, part = null, onRetry }: {
   /** (T1708) the view again, from its reads on (`Again`) */
   onRetry: () => void;
@@ -81,6 +81,8 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
   opening?: Parameter;
   /** (T1516) The gauge the card's picker opens on (the frame's `gauge`, a link's `gauge=`); the water must list it, else the lead stands. */
   gauge?: StationId;
+  /** (T1851) Open this water where a gauge of its own stands (`ConditionsPanel`). */
+  onGauge?: (station: StationId) => void;
   /** Where the tap landed, for the route map's "you are here". */
   from?: { lat: number; lon: number } | null;
   /** The live index, for the donor panel — see ConditionsPanel. */
@@ -198,7 +200,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
             <AccessNoticeBlock access={where.access} palette={palette} />
           </>)} section={section} palette={palette}
                            tiles={tiles} theme={theme} feed={feed}
-                           parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} from={here}
+                           parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} onGauge={onGauge} from={here}
                            credits={credits} horizon={horizon} onHorizon={onHorizon} regsDay={regsDay} waterLine={item !== null && boxRead.state === "loading" ? undefined : line} lineBox={box} waterBox={here ? null : box}
                            alertWater={name ? { item, name } : null}
                            note={start.note} offer={start.offer}
@@ -286,7 +288,8 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const access = infoMapAccess(waterKind, facts?.access_points ?? null);
   const lakeMap = waterKind === "lake" && lakeGetsPinnedMap({ charted: chart !== null, access });
   const boxRead = useWaterBoxRead(source, lakeMap ? item : null);
-  const box = boxRead.state === "ready" ? boxRead.value ?? null : null;
+  const lakeBox = boxRead.state === "ready" ? boxRead.value ?? null : null;
+  const box = useMemo(() => (lakeBox ? boxWithMarks(lakeBox, access) : null), [lakeBox, access]);   // (T1829) the marks the key names are on the opened map
   // (T1362, owner 2026-12-04 "A: all four ideas") THE MAP FITS THE LAKE: on a phone its height comes from the lake's shape (core
   // `factsMapFrame`: 160-320 px, with the name chip's and the expand button's room kept clear); in the wide split it is the pane
   const win = useWindowDimensions();
@@ -314,6 +317,8 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
     [runs.facts, runs.problem, section, runs.chosen, runs.pentad, runs.year]);
   // (T1332, F5) the river's runs as ONE table (every species the water has, from `runSheet`'s rows: one load path, T369)
   const table = useMemo(() => (vm ? runsTable(vm) : null), [vm]);
+  // (T1849) the fish map speaks against a listed run: the runs start folded, and the page says why
+  const doubt = useMemo(() => (table ? runsDoubt(facts?.reach ?? null, table.fish, infoNoun(waterKind, facts?.stream ?? null)) : null), [table, facts, waterKind]);
   // DRAWN WHOLE (T508): the pane is held until the section is known and the run timing in, or why not
   // (T1332) and the water's facts and its stream map card, so neither moves the page in after it is shown
   // (an unnamed reach, item null, asks no facts: its read never starts, so it is not waited on)
@@ -457,7 +462,12 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
           )}
           {section !== null && fish && <FishSeenSection fish={fish} fishImages={fishImages} palette={palette} source={source} item={item} section={section} part={part} loader={loader} />}
           {section !== null && (
-            <InfoSection testID="info-runs" title={RUN_WORDS.sheetTitle} palette={palette}>{runsBody}</InfoSection>
+            // `key`: a doubt known only after the page was drawn (the water's facts came late) still starts the fold shut
+            <InfoSection key={doubt ? "doubt" : "sure"} testID="info-runs" title={RUN_WORDS.sheetTitle} palette={palette}
+                         open={!doubt} summary={doubt?.brief}>
+              {doubt && line(doubt.why, "info-runs-doubt")}
+              {runsBody}
+            </InfoSection>
           )}
           {section !== null && chart && (
             <InfoSection testID="info-depth" title={W.depthTitle} palette={palette}

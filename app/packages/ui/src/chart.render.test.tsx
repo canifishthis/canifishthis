@@ -79,6 +79,24 @@ describe("(T1205) the chart's Today mark is the last point only while it is curr
   it("absent for a last point nine hours old (the line and its dates stay)", async () => { expect(await markAt(LAST + 9 * H)).toEqual([false, false]); });
 });
 
+describe("(T1854) a forecast of whole days on a chart of hours", () => {
+  const run = (step: "1h" | "1d", at: string[]) => ({ gaugeSeries: async () => ({ fetchedAt: 0, value: { ...SERIES, forecast: {
+    model: "ELF", series: { step, at, mid: at.map((_, i) => 18 + i), lo: [], hi: [] } } } }) }) as unknown as WaterSource;
+  const lastOf = async (src: WaterSource) => {
+    const { result } = renderHook(() => useChartView(src, ST, "72h", undefined, "ELF", 600));
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    const v = () => (result.current.state === "ready" ? result.current.value! : null)!;
+    act(() => v().probeAt(596));
+    return [v().readout!.said.what, v().readout!.said.when, new Date(v().shape.full!.t1).toISOString()];
+  };
+  it("names the forecast's own day and no hour, and stands at midday of it in B.C.; an hourly run keeps its hours", async () => {
+    expect(await lastOf(run("1d", ["2026-10-22", "2026-10-23"]))).toEqual(["19 m³/s forecast", "2026-10-23", "2026-10-23T19:00:00.000Z"]);
+    // COFFEE's days carry the Centre's midnight
+    expect(await lastOf(run("1d", ["2026-10-22T00:00:00-08:00", "2026-10-23T00:00:00-08:00"]))).toEqual(["19 m³/s forecast", "2026-10-23", "2026-10-23T19:00:00.000Z"]);
+    expect(await lastOf(run("1h", ["2026-10-22T00:00:00-08:00", "2026-10-22T01:00:00-08:00"]))).toEqual(["19 m³/s forecast", "2026-10-22 at 02:00 PT", "2026-10-22T09:00:00.000Z"]);
+  });
+});
+
 describe("useChartView", () => {
   const draw = (width = 600) => renderHook(({ w }) => useChartView(source, ST, "72h", undefined, undefined, w),
                                            { initialProps: { w: width } });

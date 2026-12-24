@@ -585,6 +585,13 @@ const SHORT_REPORTED = new WeakMap<Payload, WeakSet<SalmonFeed>>();
 const SHORT = Symbol("salmonFeedShort");
 
 /**
+ * (T1820) A release's own file that answers in the feed's place: when DFO was last read for it at the least (its newest page's day, newer
+ * than the capture), or null where no feed was ever captured. Not here: a loader with no feed at all (a website page built in Node).
+ */
+const RELEASE_READ = new WeakMap<SalmonFacts, string | null>();
+export const releaseReadAt = (f: SalmonFacts): string | null | undefined => RELEASE_READ.get(f);
+
+/**
  * THE ONE CHOICE: the captured feed, unless there is none or the release was cut from pages newer than the capture
  * (its newest page date after the capture's day) — then the release's own file. (T757 item 6) So too when the feed
  * does not carry the shape the release requires (`requiredFeedShape`): the release's own file for EVERY chain, said on
@@ -592,7 +599,11 @@ const SHORT = Symbol("salmonFeedShort");
  */
 export function pickSalmon(release: SalmonFacts, feed: SalmonFeed | null): SalmonFacts {
   const newest = Object.values(release.payload.regions).map((r) => r.asof).filter((x): x is string => !!x).sort().pop();
-  if (!feed || (newest && newest > feed.at.slice(0, 10))) return releaseOnly(release);
+  if (!feed || (newest && newest > feed.at.slice(0, 10))) {
+    const own = releaseOnly(release);
+    RELEASE_READ.set(own, feed ? `${newest}T12:00:00Z` : null);
+    return own;
+  }
   const need = requiredFeedShape(release.payload);
   if (feedMeets(feed, need)) return withSalmonFeed(release, feed);
   let seen = SHORT_REPORTED.get(release.payload);

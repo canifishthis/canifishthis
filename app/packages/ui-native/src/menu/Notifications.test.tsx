@@ -172,7 +172,7 @@ describe("More → Notifications (T234, T527)", () => {
     render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
     await flush();
     const r1 = "Vedder Crossing · Flow crosses above 50 m³/s · last fired 2026-11-05 at 14:05 PT";
-    const r2 = "Lake Cowichan · Flow crosses above the level higher than 8 days in 10 for the day · not fired yet";
+    const r2 = "Lake Cowichan · Flow crosses above the level that 8 of 10 days are under at this time of year · not fired yet";
     expect(screen.getByTestId("notify-alert-r1").textContent).toContain(r1);
     expect(screen.getByTestId("notify-alert-r2").textContent).toContain(r2);
     // the alert's own switch never moves the master switch; off says so in its line
@@ -457,12 +457,12 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     fireEvent.click(screen.getByTestId("alert-me-open"));
     await flush();
     fireEvent.click(screen.getByTestId("alert-form-line-percentile"));
-    // 8 in 10 days lower (the 75th) by default; the median preset
-    expect(screen.getByRole("radio", { name: "8 in 10 days lower" }).getAttribute("aria-checked")).toBe("true");
-    expect(line()).toBe("You get one notification each time the flow at Vedder Crossing crosses above the level higher than 8 days in 10 "
-      + "for the day. The line changes with the date. The app works out the line for each day from the gauge's past data. For Nov 9, the line is 60 m³/s. The alert is ready again after the flow goes back below the line.");
+    // more than 8 of 10 days (the 75th) by default; the median preset
+    expect(screen.getByRole("radio", { name: "more than 8 of 10 days" }).getAttribute("aria-checked")).toBe("true");
+    expect(line()).toBe("You get one notification each time the flow at Vedder Crossing crosses above the level that 8 of 10 days are under at this time of year. "
+      + "The line changes with the date. The app works out the line for each day from the gauge's past data. For Nov 9, the line is 60 m³/s. The alert is ready again after the flow goes back below the line.");
     fireEvent.click(screen.getByTestId("alert-form-p50"));
-    expect(line()).toBe("You get one notification each time the flow at Vedder Crossing crosses above the middle level for the day. "
+    expect(line()).toBe("You get one notification each time the flow at Vedder Crossing crosses above the middle level for this time of year. "
       + "The line changes with the date. The app works out the line for each day from the gauge's past data. For Nov 9, the line is 40 m³/s. The alert is ready again after the flow goes back below the line. The flow is above "
       + "the line now (42.5 m³/s). You get the first notification after the flow goes back below the line, then crosses above it again.");
     // custom: out of the record's range is refused and said

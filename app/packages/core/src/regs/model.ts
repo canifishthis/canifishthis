@@ -187,6 +187,8 @@ export interface BannerVM {
     about?: string }[];  // .closechain li
   readonly reopen: { text: string; day: Day } | null;  // (T1344) said as words only: no link, the day never moves by a tap in the card
   readonly merged: { label: string; items: readonly { text: string; level: string | null; rule: RuleKey | null; book: Line }[] } | null;   // page v36 mergedHtml
+  /** (T1820) DFO closes the water (a finfish closure): when the app last checked with DFO; the banner's Source line is DFO's page */
+  readonly dfo?: { readonly checked: string | null };
   /** (T1658) the paragraph (one of `paras`) that says DFO's finfish closure keeps the water closed past the book's day */
   readonly dfoLine?: string;
   /** (T1052) the closure(s) here close the salmon too, by the same rule, all year (`closedWithSalmon`): the banner says it

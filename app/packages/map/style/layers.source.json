@@ -1303,6 +1303,13 @@
             "token": "color.water.mapped"
           }
         },
+        "waiting": {
+          "label": "Waiting for the colours",
+          "scale": "static",
+          "color": {
+            "token": "color.water.ungauged"
+          }
+        },
         "standing": {
           "label": "Flow for the date",
           "scale": "continuous",
@@ -1481,7 +1488,7 @@
               "token": "color.run.spawn"
             },
             "pass": {
-              "token": "color.run.none"
+              "token": "color.run.pass"
             },
             "off": {
               "token": "color.run.off"
@@ -1516,6 +1523,13 @@
           "scale": "static",
           "color": {
             "token": "color.lake.fill"
+          }
+        },
+        "waiting": {
+          "label": "Waiting for the colours",
+          "scale": "static",
+          "color": {
+            "token": "color.water.ungauged"
           }
         },
         "standing": {
@@ -1752,7 +1766,7 @@
               "token": "color.run.spawn"
             },
             "pass": {
-              "token": "color.run.none"
+              "token": "color.run.pass"
             },
             "off": {
               "token": "color.run.off"
@@ -1912,6 +1926,13 @@
           "scale": "static",
           "color": {
             "token": "color.water.mapped"
+          }
+        },
+        "waiting": {
+          "label": "Waiting for the colours",
+          "scale": "static",
+          "color": {
+            "token": "color.water.ungauged"
           }
         },
         "standing": {
@@ -2092,7 +2113,7 @@
               "token": "color.run.spawn"
             },
             "pass": {
-              "token": "color.run.none"
+              "token": "color.run.pass"
             },
             "off": {
               "token": "color.run.off"
@@ -2776,6 +2797,13 @@
           "scale": "static",
           "color": {
             "token": "color.water.mapped"
+          }
+        },
+        "waiting": {
+          "label": "Waiting for the colours",
+          "scale": "static",
+          "color": {
+            "token": "color.water.ungauged"
           }
         },
         "standing": {

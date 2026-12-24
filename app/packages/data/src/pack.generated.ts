@@ -741,6 +741,11 @@ export const PACK_FILES: Record<string, PackFile> = {
         "yx",
         "j"
       ],
+      "law_note": [
+        "lx",
+        "unit_name",
+        "through"
+      ],
       "meta": [
         "k",
         "v"
@@ -749,6 +754,10 @@ export const PACK_FILES: Record<string, PackFile> = {
         "sid",
         "ix",
         "yx"
+      ],
+      "section_law": [
+        "sid",
+        "lx"
       ]
     }
   },

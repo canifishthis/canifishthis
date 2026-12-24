@@ -20,7 +20,7 @@ import { accessNeedsWeights, buildRegsPage, imperialDeep, offlineAs, reported, h
          salmonCardLive, tapDay, type AccessNotice, type Day, type RegsInputs,
          type PartPlaces, type RegsPage, type RegsTarget, type SalmonCardLiveVM,
          type Weekday, type Who, bcNow, now as clockNow, pagePlaceChips, placeDrainIds, type PlaceChip,
-         finfishOfSections, mayCloseWithSalmon, START_COMING_MAX_MS, type FinfishYear, type RuleIndex, loadOnceBy, type OnceBy } from "@app/core";
+         dfoGap, dfoReadAt, dfoRegionsOf, salmonFeedLine, type DfoGap, finfishOfSections, mayCloseWithSalmon, START_COMING_MAX_MS, type FinfishYear, type RuleIndex, loadOnceBy, type OnceBy } from "@app/core";
 import { downstreamWater, openProbe, type SalmonOnDevice, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 /** a bundle region, as the loader names it */
@@ -388,6 +388,12 @@ export interface FinfishClosure {
   readonly coming: boolean;
   /** (T1748) the read failed and none has answered since; it is asked again by itself */
   readonly missing: boolean;
+  /** (T1820) what to say about the answer: DFO's closures not checked, or checked too long ago; null: nothing */
+  readonly gap: DfoGap | null;
+  /** (T1820) "Checked with DFO …", the Salmon card's own line; null: no live feed */
+  readonly checked: string | null;
+  /** (T1820) the reader's Try again */
+  readonly again: () => void;
 }
 
 /**
@@ -414,7 +420,12 @@ export function useFinfishClosure(loader: SalmonLoader | null, store: Pick<RegsS
   const said = useMemo(() => (!asks || !got ? null : got.value ? finfishOfSections(got.value.f, got.value.sids, on) : NO_FINFISH),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the day's identity is its date, not the Date object
     [asks, got?.value, !got, dayKey]);
-  return { words: said && said.finfish, year: said && (said.finfishYear ?? NO_FINFISH.finfishYear), coming: coming && said === null, missing };
+  // (T1820) the wait for DFO used up with no answer at all: not checked either
+  const waited = !useBoundedHold(coming && said === null, FINFISH_HOLD_MAX_MS, key) && coming && said === null;
+  const v = got?.value ?? null;
+  const gap = !asks || got?.value === null ? null : dfoGap({ missing: missing || waited, readAt: v ? dfoReadAt(v.f, v.sids) : undefined, now: clockNow() });
+  return { words: said && said.finfish, year: said && (said.finfishYear ?? NO_FINFISH.finfishYear), coming: coming && said === null, missing, gap,
+           again: ask.again, checked: v ? salmonFeedLine(v.f, dfoRegionsOf(v.f, v.sids)) : null };
 }
 
 /**

@@ -290,5 +290,11 @@ from __future__ import annotations
 #:     Banon, Parker ... creeks open under their region's rules). P2, the Classified Waters licence climbs head lakes
 #:     like the fishing rules (`build.LICENSING_CLIMBS_HEAD_LAKES`: the Stellako, Lakelse, Yakoun and Elk). Built in the
 #:     cloud: the binding diff on the live atlas is not yet read.
-POLICY_VERSION = "61"
+#: 62: (T1876, owner 2026-12-24, q-words-80 and -81; RULINGS Li5b, Li5c) A ROW SILENT ON CLASS COUNTS LIKE ITS RIVER
+#:     (`licensing.A_ROW_SILENT_ON_CLASS_COUNTS_LIKE_ITS_RIVER`): Gosnell Creek, the Endako and the other rowed creeks
+#:     whose row prints no class take the unit of the first classified water below them, plainly, as the law's Schedule A
+#:     "includes unspecified tributaries"; the Thompson below Kamloops Lake reaches its tributaries (curated), the
+#:     Horsefly leaves three rowed creeks out and McKinley Creek below its lake has the class by name. LICENSING ONLY: no
+#:     rule binding changed. Built in the cloud: the binding diff on the live atlas is not yet read. On top of 61.
+POLICY_VERSION = "62"
 

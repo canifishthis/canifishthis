@@ -808,9 +808,10 @@ export const SALMON_WORDS = {
   barSalmonLocal: (tag: string) => `Salmon (${tag})`,
   barSalmonLocalBoth: (tag: string) => `Salmon (DFO and ${tag})`,
   /** (T796 A6, owner 2026-11-16: "Closes the whole page") DFO's "Finfish closure" closes ALL fishing on the stretch
-   *  that day, trout included: the page's closed banner, DFO's words after the colon */
-  finfishClosed: (dfo: readonly string[]) =>
-    `DFO closes this water to all fishing {day} (a finfish closure), trout and other fish included: ${dfo.join("; ")}`,
+   *  that day, trout included: the page's closed banner (T1820: who closes it first, then what, then DFO's own words) */
+  finfishHead: "Closed by DFO",
+  finfishAll: "No fishing for any fish, trout and salmon included.",
+  finfishWords: (dfo: readonly string[]) => `DFO’s notice: ${dfo.join("; ")}`,
   /** (T1658, a proposal for the owner) the book's closure ends while DFO's goes on: why the water opens later than the book's day */
   finfishThen: (dfo: readonly string[]) =>
     `DFO also closes this water to all fishing (a finfish closure), trout and other fish included: ${dfo.join("; ")}`,

@@ -66,11 +66,17 @@ export interface DonorRow {
   aheadWhy?: AheadWhy;
   /** Today, the other quantity is the only one it reports (`otherOnly`, T567): which; absent otherwise. */
   otherOnly?: Quantity;
+  /** (T1845) Today, ice can make its reading too high, so it is not ranked (the index's `ice`); absent otherwise. */
+  ice?: true;
   /**
    * `true` only, under Change: this member's expected change is the low-water model's alone (the feed's
    * `change.lowWater`, T144: ELF, no flood model reaches it), so the answer it counts in carries the caveat (T157).
    */
   lowWater?: true;
+  /** (T1841) `true` only, under a day ahead or Change: this member's forecast starts far from its reading (the feed's `far` on the change, or on that day's flow). */
+  far?: true;
+  /** (T1862) Under Change: the day by which this member rises a lot before it falls a lot (the feed's `change.thenFalls`); absent otherwise. */
+  riseThenFall?: string;
 }
 
 export interface PanelAnswer {
@@ -126,7 +132,7 @@ export type Quantity = "discharge" | "level";
 
 /** `model` ran the discharge (else the level); `levelModel` only where the level came from another run (T143 review);
  *  `move` (T1299) the day's flow over the day before, flow only (`dayMove`). */
-type Ahead = Record<string, { discharge?: number; level?: number; model?: string; levelModel?: string; move?: number }>;
+type Ahead = Record<string, { discharge?: number; level?: number; model?: string; levelModel?: string; move?: number; far?: true }>;
 
 /**
  * A station's EXPECTED CHANGE over the next ten days (T52, the feed's `change`, the feeds worker's `stationChange`): the
@@ -139,7 +145,11 @@ export interface StationChange {
   models: readonly string[];
   /** Only the low-water model (ELF) spoke. */
   lowWater?: true;
+  /** (T1841) A model behind it stands 1.5 times or more from the gauge's reading now (the publisher's `FAR_START_RATIO`). */
+  far?: true;
   dir: "rise" | "fall" | "both" | "steady";
+  /** (T1862) `ratio` and `day` are a big rise's, and a big fall comes after it. */
+  thenFalls?: true;
   ratio: number;
   day: string;
   /**
@@ -173,8 +183,13 @@ type Index = { stations: Record<string, { percentile: number | null;
                                           parameter?: "discharge" | "level";
                                           /** (T830) The quantities the reading carries, ranked or not (publish `live_quantities`). */
                                           reports?: readonly ("discharge" | "level")[];
+                                          /** (T1845) Ice can make this reading too high: nothing of it is ranked (publish `iceLifts`). */
+                                          ice?: true;
                                           /** The station's last observation (ISO), from the feed. */
                                           observedAt?: string | null;
+                                          /** (T1855) The gauge's own water temperature and when it was read (ISO); a reading too old is taken out. */
+                                          temperatureC?: number | null;
+                                          temperatureAt?: string | null;
                                           /** Forecast percentiles, keyed by days ahead. */
                                           ahead?: Ahead;
                                           /** Every forecast day's discharge percentile (T171); absent on an older feed. */
@@ -302,8 +317,11 @@ export function answerFrom(panel: Panel | undefined, index: Index,
                ...(listed && !listed.has(m.station) ? { realtime: false as const } : {}),
                ...(why ? { aheadWhy: why } : {}),
                ...(other ? { otherOnly: other } : {}),
+               ...(horizon === 0 && row?.ice ? { ice: true as const } : {}),
                // (T157 review) only a member the answer counts: a reserve member that stood back is not part of "this change"
-               ...(own !== null && !back && horizon === "change" && row?.change?.lowWater ? { lowWater: true as const } : {}) });
+               ...(own !== null && !back && horizon === "change" && row?.change?.lowWater ? { lowWater: true as const } : {}),
+               ...(own !== null && !back && farAhead(row, chosen, horizon) ? { far: true as const } : {}),
+               ...(own !== null && !back && horizon === "change" && row?.change?.thenFalls ? { riseThenFall: row.change.day } : {}) });
   }
   /*
    * A DAY AHEAD THAT NO RUN REACHES is said as that. With no donor reading at the horizon
@@ -402,8 +420,10 @@ export function throughLakeStations(routes: readonly PanelRoute[] | null): Reado
  *                        flow. Change is flow only (T52), so under Level it is no-forecast too.
  */
 export function silentWhy(panel: Panel, index: NonNullable<Index>, quantity: Quantity, horizon: Horizon):
-    "no-record" | "no-forecast" | "flow-forecast-only" | "forecast-unranked" | "level-only" | "flow-only" {
+    "no-record" | "no-forecast" | "flow-forecast-only" | "forecast-unranked" | "level-only" | "flow-only" | "ice" {
   if (!isAhead(horizon)) {
+    // (T1845) none is ranked, and at one of them ice is why: the refusal says so before anything else
+    if (panel.members.some((m) => index.stations[m.station]?.ice)) return "ice";
     // (T567) today, and a member reports the other quantity: the refusal names it instead of "no reading"
     const has = new Set(panel.members.map((m) => otherOnly(index.stations[m.station], quantity, horizon)));
     return has.has("level") ? "level-only" : has.has("discharge") ? "flow-only" : "no-record";
@@ -455,6 +475,12 @@ export function aheadWhy(row: NonNullable<Index>["stations"][string] | null | un
     return undefined;
   if (quantity === "level" && reading(row, "discharge", horizon) !== null) return "flow-only";
   return row.forecast && row.change && !row.ahead ? "no-record" : undefined;
+}
+
+/** (T1841) Does the forecast this answer reads start far from the gauge's reading? The feed compares flow only, so a level ahead is never marked. */
+function farAhead(row: NonNullable<Index>["stations"][string] | null | undefined, quantity: Quantity, horizon: Asked): boolean {
+  if (horizon === "change") return row?.change?.far === true;
+  return quantity === "discharge" && row?.ahead?.[String(horizon)]?.far === true;
 }
 
 /**

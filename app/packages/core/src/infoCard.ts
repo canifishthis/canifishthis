@@ -104,7 +104,7 @@ function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readon
     osm ||= usesOsm;
   }
   if (a?.road) {
-    tiles.push(tile("road", T.road, a.road === "2wd" ? T.road2wd : a.road === "4wd" ? T.road4wd : T.roadTrail, T.roadSub[a.road]));
+    tiles.push(tile("road", a.road === "trail_or_boat" ? T.recSiteWay : T.road, a.road === "2wd" ? T.road2wd : a.road === "4wd" ? T.road4wd : T.roadTrail, T.roadSub[a.road]));
     subjects.push(T.accessSubjects.road);
     rec = true;
   }
