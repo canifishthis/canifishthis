@@ -591,6 +591,11 @@ export const LIC = Object.freeze({
    *  look A: "Class II water · Classified Waters Licence · Jul 1–Dec 31" (no period: "Class II water · Classified Waters Licence") */
   CLASS_LINE: (cls: string, period: string | null) =>
     `${cls} water · Classified Waters Licence${period ? ` · ${period}` : ""}`,
+  /** (T1879, owner 2026-12-24 on r37-eyes-1: yes to these words, "Should still add date too") the same line where the book puts
+   *  the licence to sleep while the water is closed to steelhead fishing (the Bella Coola, p.43). The dates stand beside
+   *  the class, so they are not read as the day steelhead reopens */
+  CLASS_LINE_NOT_NOW: (cls: string, period: string | null) =>
+    `${cls} water${period ? ` · ${period}` : ""} · no Classified Waters Licence needed until steelhead fishing reopens`,
   UNIT: (u: string) => `Licence unit: ${u}`,
   STAMP_DURING: (dates: string) => `. Steelhead Stamp needed ${dates}, whatever you fish for`, IN_FORCE: " (applies {day})",
   STAMP_OTHER_TIME: "; at any other time only to fish for steelhead",
