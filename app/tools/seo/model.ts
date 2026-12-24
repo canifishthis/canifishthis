@@ -190,12 +190,14 @@ export function sectionsOf(page: Omit<RegsPage, "sheet">): Section[] {
   if (lic) {
     put("Licence", lic.blocks.flatMap((b): (Item | null)[] => {
       switch (b.cls) {
-        case "classbox": case "classbox youth": return [item(b.head), item(b.body)];
+        // (T1837) why a carried class may not apply here, which the app shows behind a fold (T973)
+        case "classbox": return [item(b.head), item(b.body), item(b.why)];
+        case "classbox youth": return [item(b.head), item(b.body)];
         case "flag": case "muted": return [item(b.text)];
         case "scopenote": return [item(b.text)];
         case "paper": return [item(`${b.lead} ${b.strong} ${b.tail}`)];
         // (T670 G7, RULINGS Li13, T672) a classified water's p.7 licence terms, in the book's words, under what you need
-        case "needs": return [...b.items, ...(b.onlyIf?.items ?? [])].flatMap((i) => i.book.map((t) => item(t)));
+        case "needs": return [...b.items, ...(b.onlyIf?.items ?? [])].flatMap((i) => [item(i.why), ...i.book.map((t) => item(t))]);
         default: return [];
       }
     }));

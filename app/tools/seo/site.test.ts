@@ -696,6 +696,7 @@ describe("T198 hosting config (code half)", () => {
     const rules = JSON.parse(built.files.get("redirects.json")!) as { redirects: { from_host: string }[] };
     expect(rules.redirects.map((r) => r.from_host)).toEqual(["canifishthis.com", "www.canifishthis.com", "www.canifishthis.ca"]);
     expect(redirectsFile([{ slug: "a", region: 1 }])).toBe("/water/a /region/1 301\n");
+    expect(redirectsFile([], [], [{ slug: "b", to: "/water/c" }])).toBe("/water/b /water/c 301\n");
   });
 
   it("the generated host worker (canifishthis.com, www) answers every URL exactly as redirectFor does: one 301, HSTS", async () => {
@@ -707,6 +708,8 @@ describe("T198 hosting config (code half)", () => {
       expect([r.status, r.headers.get("location")], u).toEqual([301, redirectFor(u, site, rm)!.to]);
       expect(r.headers.get("strict-transport-security")).toBe(HSTS);
     }
+    const moved = await import(/* @vite-ignore */ `data:text/javascript;base64,${Buffer.from(hostWorker(site, rm, [], [{ slug: "b", to: "/water/c" }])).toString("base64")}`);
+    expect(((await moved.default.fetch(new Request("https://canifishthis.com/water/b"))) as Response).headers.get("location")).toBe(`${site.origin}/water/c`);
     expect(built.files.get("host-worker.js")).toContain(`const ORIGIN = "${site.origin}"`);
   });
 
