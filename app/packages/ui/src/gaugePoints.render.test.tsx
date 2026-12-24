@@ -11,7 +11,7 @@ import { gaugeGeoJSON, gaugeLabel } from "./gaugePoints";
 
 const pts = [{ station: "08MH001", name: "Chilliwack R", lon: -121.9, lat: 49.1 },
              { station: "08QUIET", name: "Quiet Ck", lon: -122.0, lat: 49.2 }];
-const idx = (stations: Record<string, { percentile: number | null }>) =>
+const idx = (stations: Record<string, { percentile: number | null; temperatureC?: number; temperatureBand?: string }>) =>
   ({ fetchedAt: "t", stations } as never);
 
 describe("gaugeLabel", () => {
