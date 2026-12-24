@@ -2,8 +2,9 @@
 
 One branch holds every data-build pull request, so the Mac only builds. One merge commit each, in this order: #1135, #1141, #1224,
 #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, `fix/T1759-river-parts-in-order` (T1759, T1870), then main, then
-`fix/T1874-stored-answers` (T1874, five sentences; no clash, built on this branch with its own second review).
-Not in it: #1260 (needs its source file pinned on the Mac), T1871 and T1648 (each waits for Dawson's yes).
+`fix/T1874-stored-answers` (T1874, five sentences; no clash, built on this branch with its own second review), then
+`fix/T1871-inches` (T1871, Dawson's yes of December 24 on the list of inches).
+Not in it: #1260 (needs its source file pinned on the Mac) and T1648 (waits for Dawson's yes).
 
 ## How each clash was settled
 | file | settled |
@@ -21,6 +22,8 @@ Not in it: #1260 (needs its source file pinned on the Mac), T1871 and T1648 (eac
 | `BOOK-QUESTIONS.md` | #1224's lines; the Frog Lake question is answered and gone |
 | tests that count | 139 curated paths; corpus severities 133 / 358 / 1025, measured again |
 | `places.test.ts` | gives `appPage` the DFO argument main's #1250 added |
+| `trout_g2_keys.json.gz` | T1871's inches on every line, and #1256's one new sentence for Canuck Lake |
+| five test files | their sizes say one digit more (T1871) |
 | generated files | made again: mini release, style files, licence and source lists |
 
 ## What was run
@@ -32,4 +35,5 @@ Not in it: #1260 (needs its source file pinned on the Mac), T1871 and T1648 (eac
 - Not run: the `slow` project, the phone builds, every test that needs built data. The Mac runs them (steps 4 and 7 of its page).
 
 ## For the Mac
+After the build: `scripts/trout-refresh.sh --release <the side release>` (T1871).
 Read the binding diff against the expected changes of ALL joined pull requests together: each list was written for its branch alone.
