@@ -109,6 +109,10 @@ interface IndexFile {
      * Canyon) is listed, a level on another datum (T550) is not. Absent on a feed from before it: nothing is known.
      */
     reports?: Parameter[];
+    /** (T1845) The water is at the freezing point and the flow reads high: ice can lift it (the publisher's `iceLifts`). Absent otherwise. */
+    ice?: true;
+    /** (T1850) The tide moves this gauge's level (the publisher's `clim.json` list): an alert on it goes by the last tidal day's average. */
+    tidal?: true;
     /**
      * DEGREES, NOT A RANKING — and that asymmetry against every other value in this file
      * is deliberate. There is no historical water-temperature record anywhere to rank
@@ -128,7 +132,7 @@ interface IndexFile {
      * Forecast percentiles keyed by days ahead (the feeds worker's `forecastPercentiles`); read by `reading` in ../panel. `move`
      * (T1299, `dayMoves`): the day's flow over the day before, flow only; absent on an older feed.
      */
-    ahead?: Record<string, { discharge?: number; level?: number; model?: string; levelModel?: string; move?: number }>;
+    ahead?: Record<string, { discharge?: number; level?: number; model?: string; levelModel?: string; move?: number; far?: true }>;
     /** The expected change over the next ten days (T52), flow only: `discharge` is the coded ratio, `ratio` the ratio. */
     change?: StationChange;
     /** Every forecast day's discharge percentile (T171, publish `change.forecast_days`); read by spots' `flowAhead`. */
@@ -171,9 +175,9 @@ export function ageIndex(idx: IndexFile | null, nowMs: number): IndexFile | null
     }
     // already stripped (the publisher's own age gate wrote it so): nothing to take away
     if ((s.percentile ?? null) === null && s.discharge === undefined && s.level === undefined && s.reports === undefined
-        && s.temperatureC === undefined && s.temperatureAt === undefined && s.temperatureBand === undefined) continue;
+        && s.ice === undefined && s.temperatureC === undefined && s.temperatureAt === undefined && s.temperatureBand === undefined) continue;
     out ??= { ...idx.stations };
-    const { discharge: _d, level: _l, reports: _r, temperatureC: _t, temperatureAt: _ta, temperatureBand: _tb, dischargeAt: _da, levelAt: _la,
+    const { discharge: _d, level: _l, reports: _r, temperatureC: _t, temperatureAt: _ta, temperatureBand: _tb, dischargeAt: _da, levelAt: _la, ice: _i,
             ...rest } = s;
     out[id] = { ...rest, percentile: null };
   }
@@ -705,9 +709,12 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           standing: standing(percentile),
           // (T1685) the quantity the index shows for this very reading: the file's own may have gone old since it was written
           parameter: (row && same ? row.parameter : undefined) ?? f.now.parameter ?? null,
-          ...(same ? {} : { rankedAt: row!.observedAt ?? null }),
+          // (T1688) no index to rank by and none in the file: not compared yet, never "no past years"
+          ...(!same ? { rankedAt: row!.observedAt ?? null } : !idx && percentile === null ? { rankedAt: null } : {}),
           // (T830) the quantities the publisher says this station reports live (the index row's; none without an index)
           ...(row?.reports ? { reports: row.reports } : {}),
+          ...(row?.ice ? { ice: true as const } : {}),
+          ...(row?.tidal ? { tidal: true as const } : {}),
         },
       };
     },

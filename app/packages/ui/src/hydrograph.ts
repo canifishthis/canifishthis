@@ -150,8 +150,9 @@ export interface Probe {
 /** Within this many px of the plot's edge, an x label hangs inward rather than centring off the frame. */
 const EDGE = 24;
 
+/** (T1842) Under 0.01 only a log axis stands (`minSpan` keeps a straight one coarser): one figure, or 0.001 and 0.005 both read "0" and "0.01". */
 const fmt = (v: number): string =>
-  v >= 1000 ? `${Math.round(v / 100) / 10}k`
+  v > 0 && v < 0.01 ? String(Number(v.toPrecision(1))) : v >= 1000 ? `${Math.round(v / 100) / 10}k`
     : v >= 100 ? String(Math.round(v))
       : v >= 10 ? String(Math.round(v * 10) / 10)
         : String(Math.round(v * 100) / 100);

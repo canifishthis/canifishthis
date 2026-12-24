@@ -368,6 +368,8 @@ export interface CorridorSaveVM {
   readonly download: { readonly label: string; readonly enabled: boolean };
   /** why it cannot be saved now (past the limit); null: it can */
   readonly refused: string | null;
+  /** (T1856) Every picture is on the device already: why Download is grey. */
+  readonly held: string | null;
 }
 
 export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
@@ -402,6 +404,7 @@ export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
     note: W.note,
     download: { label: W.download, enabled: est !== null && est.packs > 0 && !est.full },
     refused: est?.full ? W.full : null,
+    held: est !== null && est.packs === 0 && !est.full ? W.held : null,
   };
 }
 

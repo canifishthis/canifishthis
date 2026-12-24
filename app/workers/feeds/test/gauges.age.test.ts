@@ -29,6 +29,16 @@ describe("ageGate", () => {
     expect(Object.keys(got)).toEqual(["percentile", "parameter", "observedAt", "forecast"]);
   });
 
+  it("(T1853) the days worked out from the old reading go with it, and the days of a forecast that stands alone stay", () => {
+    const ahead = { 1: { discharge: 0.9, model: "CLEVER+COFFEE" }, 2: { discharge: 0.4, model: "CLEVER" } };
+    const change = { discharge: 1.8, ratio: 1.3, models: ["CLEVER"], percentile: 0.9 };
+    const got = ageGate({ ...entry, ahead, change }, at + 7 * HOUR);
+    expect([got.ahead, got.change]).toEqual([{ 2: { discharge: 0.4, model: "CLEVER" } }, { discharge: 1.8, ratio: 1.3, models: ["CLEVER"] }]);
+    // the flow alone is old: judged by its own stamp
+    const level = ageGate({ ...entry, reports: ["discharge", "level"], ahead, dischargeAt: "2026-11-08T04:40:00-08:00", observedAt: "2026-11-08T11:00:00-08:00" }, at + 7 * HOUR);
+    expect([level.ahead, level.parameter]).toEqual([{ 2: { discharge: 0.4, model: "CLEVER" } }, "level"]);
+  });
+
   it("a naive stamp is not judged (ECCC zones every stamp; Python leaves it too)", () => {
     const naive = { ...entry, observedAt: "2026-11-08T04:40:00" };
     expect(ageGate(naive, at + 72 * HOUR)).toBe(naive);

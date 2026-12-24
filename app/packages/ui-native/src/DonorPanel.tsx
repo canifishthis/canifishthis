@@ -39,7 +39,8 @@
  */
 import type { SectionKey } from "@app/core";
 import { Divider } from "./Divider";
-import { CONDITIONS_WORDS, now } from "@app/core";
+import { CHANGE_WORDS, CONDITIONS_WORDS, now } from "@app/core";
+import { About } from "./StationChart";
 import { useState, type ReactNode } from "react";
 import { LayoutChangeEvent, View } from "react-native";
 import { Text } from "./Text";
@@ -308,7 +309,12 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           </Text>
         </View>
         {theme ? <ScaleBar palette={palette} stops={rampOf(theme, vm.scale.ramp)} scale={vm.scale} /> : null}
-        {vm.rank ? vm.rank.map((row) => (
+        {vm.change ? <>
+          <Text testID="change-line" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.change.line}</Text>
+          <About palette={palette} label={CHANGE_WORDS.more} testID="spot-change-more">
+            {vm.change.more.map((t) => <Text key={t} style={{ ...TYPE.meta, color: palette.ink }}>{t}</Text>)}
+          </About></> :
+        vm.rank ? vm.rank.map((row) => (
           <View key={row.label} testID="estimate-rank-row" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: SPACE.s2,
                                                                     paddingVertical: SPACE.s1, borderTopWidth: 1, borderTopColor: palette.line }}>
             <Text style={{ ...TYPE.meta, color: palette.sub }}>{row.label}</Text>
@@ -318,6 +324,10 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           <Text style={{ ...TYPE.meta, color: palette.ink }}>{vm.sentence}</Text>
           <Text style={{ ...TYPE.meta, color: palette.sub }}>{vm.range}</Text>
         </>}
+        {/* (T1841) a forecast that starts far from the reading: beside the answer it qualifies (never folded) */}
+        {vm.far && (
+          <Text testID="section-far" style={{ ...TYPE.meta, color: palette.ink }}>{vm.far}</Text>
+        )}
         {/* (T157) the low-water caveat for the spot's own Change, beside the answer it qualifies (never folded) */}
         {vm.lowWater && (
           <Text testID="section-low-water" style={{ ...TYPE.meta, color: palette.ink }}>{vm.lowWater}</Text>

@@ -36,8 +36,10 @@ describe("the Facts tiles' plain words", () => {
     expect([1.5, 3.3, 9].map((m) => clear(m).answer)).toEqual(["1.5 m", "3.3 m", "9 m"]);
   });
   it("each road class says what it means", () => {
-    expect((["2wd", "4wd", "trail_or_boat"] as const).map((r) => infoTiles(road(r))!.tiles[0]!.sub)).toEqual([
-      "a normal car is fine", "you need a 4WD truck", "no road for cars"]);
+    expect((["2wd", "4wd", "trail_or_boat"] as const).map((r) => infoTiles(road(r))!.tiles[0]!).map((t) => [t.question, t.answer, t.sub])).toEqual([
+      ["Road", "2WD", "a normal car is fine"], ["Road", "4WD", "you need a 4WD truck"],
+      // (T1846) the record is about one recreation site, never the whole water
+      ["Recreation site", "Trail or boat", "a road may reach the water in other places"]]);
   });
   it("the estimate tag word, in the tag and the screen reader's line", () => {
     expect(INFO_CARD_WORDS.modelled).toBe("Estimate");

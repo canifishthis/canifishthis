@@ -141,7 +141,7 @@ describe("(T1780) DFO's closures to all fishing are in the website's year (owner
   it("built on a closed day the page's own words say closed, in DFO's words", async () => {
     const m = await river(dfoClosing(() => true), buildDayOf(new Date(2027, 6, 15, 12)));
     expect(m.status).toBe("closed");
-    expect(m.parts[0]!.today).toBe(`DFO closes this water to all fishing today (a finfish closure), trout and other fish included: ${DFO_FINFISH}`);
+    expect(m.parts[0]!.today).toBe(`Closed by DFO. No fishing for any fish, trout and salmon included. DFO’s notice: ${DFO_FINFISH}`);
   }, 60_000);
   it("a DFO closure for salmon alone changes nothing: the trout stay open", async () => {
     expect(factsOf(await river(dfoClosing(() => false)))[0]).toBe("Open all year");

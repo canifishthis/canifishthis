@@ -30,6 +30,7 @@ describe("T582: the regulations day against the Conditions window", () => {
     expect(DAY_LABELS.map(null, NOW)).toBeNull();
     expect(DAY_LABELS.map(plus(0), NOW)).toBeNull();
     expect(DAY_LABELS.map(plus(20), NOW)).toBe("Rules for Mon 30 Nov");
+    expect(DAY_LABELS.map(plus(-1), NOW)).toBe("Rules for Mon 9 Nov");   // (T1688) a past day is named too
     // Runs names its own pentad, and "(today)" only when it holds B.C.'s today (T624)
     expect(DAY_LABELS.runs(pentadOf(NOW), pentadOf(NOW))).toBe(`Runs: ${pentadLabel(pentadOf(NOW))} (today)`);
     expect(DAY_LABELS.runs(pentadOf(NOW) + 3, pentadOf(NOW))).toBe(`Runs: ${pentadLabel(pentadOf(NOW) + 3)}`);

@@ -27,7 +27,7 @@ import { failedSources, hydatNotice as noticeOf, UPDATE_WORDS, type HydatNotice,
          type MobileDataSetting, type UpdateSourceKey, now as clockNow, reportFailure } from "@app/core";
 import { FEED_TTL_MS, type GaugeFeed, type UpdateService, type UpdateSnapshot } from "@app/data";
 import { usePoll } from "./async";
-import { feedMoved } from "./feedVersion";
+import { feedMoved, handFeedChecker } from "./feedVersion";
 
 /**
  * (T68) The index's word on forecasts: the stamp, null when it says none is held, undefined when it does not say (an
@@ -123,6 +123,8 @@ export function useSync({ feed, release, checkRelease, named = null, updates = n
     feedMoved(id);
     if (id === "inseason") setInSeasonEpoch((e) => e + 1); else setEpoch((e) => e + 1);
   }), [updates]);
+  // (T1820) and a page's Try again asks this service
+  useEffect(() => (updates ? handFeedChecker(() => updates.check({ manual: true })) : undefined), [updates]);
   // the brief check after a clean manual check: shown, then cleared by a re-render when its time is up
   const [, setDoneTick] = useState(0);
   const manualAt = snap?.manual?.at ?? null;

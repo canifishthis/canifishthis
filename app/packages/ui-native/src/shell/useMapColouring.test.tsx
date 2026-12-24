@@ -223,3 +223,15 @@ describe("(T1681) Salmon pressed while a Standard class is shown alone", () => {
     expect(seen).toEqual(["standard drawn: base", "salmon loading: null", "salmon loading: null", "salmon drawn: closed"]);
   });
 });
+
+describe("(T1852) the map's first line is about the place the map opens on", () => {
+  afterEach(cleanup);
+  it("asks for the watershed in the view of a link's place, and knows its zoom, before the map has moved", async () => {
+    const asked: number[][] = [];
+    const src = { ...makeFixtureSource(), basinIn: async (box: readonly number[]) => { asked.push([...box]); return null; } };
+    const { result } = renderHook(() => useMapColouring({ source: src as never, status: STATUS, pairing: PAIRING, tiles: TILES, mapTab: "conditions",
+      mapDay: null, epoch: 0, startsAt: { lat: 49.4, lon: -123, zoom: 13 } }));
+    await waitFor(() => expect(asked).toEqual([[-123, 49.4, -123, 49.4]]));
+    expect([result.current.zoomedOut, result.current.landFar]).toEqual([false, false]);
+  });
+});

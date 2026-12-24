@@ -46,14 +46,17 @@ export function tapRing(x: number, y: number, r: number): [[number, number], [nu
  * (tile order within a layer), so a creek meeting a river could open either one. The tap box is asked once; only when
  * it holds MORE THAN ONE water are the narrower rings asked, innermost first, and the first ring holding a section
  * decides (still the stream group before still water). No geometry: the phone's bridge cannot project synchronously.
- * A ring that finds nothing (a hit only in the wide box) falls back to the wide box's own first hit.
+ * A ring that finds nothing (a hit only in the wide box) falls back to the wide box's own hit.
+ *
+ * (T1860, owner 2026-12-24, yes to "A tap where two lines meet opens the bigger river.") Two streams in ONE ring lie equally near:
+ * the bigger one wins (`tappedSection`). The engine's order did: a finger on the closed Thompson opened a creek that ends there.
  *
  * (T1821, owner 2026-12-22: "The lake: A creek opens only when the finger is right on its line.") With a stream AND still water in the
  * box, each ring asks both before a wider one is tried: the middle of a lake opened the creek 10 px away, and that creek's rules.
  */
 export async function pickSection(
   query: (box: [[number, number], [number, number]], group: { as: string; layers: readonly string[] })
-    => Promise<readonly { id?: unknown }[] | null>,
+    => Promise<readonly { id?: unknown; properties?: unknown }[] | null>,
   x: number, y: number,
 ): Promise<{ layer: string; id: number } | null> {
   const held: { g: (typeof TAP_GROUPS)[number]; first: number; waters: number }[] = [];
@@ -61,7 +64,7 @@ export async function pickSection(
     if (g.yields && held.some((h) => h.g.as === "stream")) continue;
     const wide = await query(tapBox(x, y), g);
     if (wide === null) return null;
-    const first = firstSection(wide);
+    const first = tappedSection(wide);
     if (first !== null) held.push({ g, first, waters: visibleSections(wide).length });
   }
   if (!held.length) return null;
@@ -69,7 +72,7 @@ export async function pickSection(
     for (const r of TAP_RINGS)
       // the groups of one ring are asked together (the phone's bridge answers each in turn), and read in order: a stream first
       for (const [i, hits] of (await Promise.all(held.map(({ g }) => query(tapRing(x, y, r), g)))).entries()) {
-        const id = firstSection(hits ?? []);
+        const id = tappedSection(hits ?? []);
         if (id !== null) return { layer: held[i]!.g.as, id };
       }
   return { layer: held[0]!.g.as, id: held[0]!.first };
@@ -128,6 +131,24 @@ export function firstSection(features: readonly { id?: unknown }[]): number | nu
     if (id !== null) return id;
   }
   return null;
+}
+
+/** (T1860) The section a finger means among the features of one box: the engine's first, and where that is a stream line (it carries
+ *  its Strahler order, `ord`; a lake's polygon does not), the line of the largest order; the engine's order between equals. */
+export function tappedSection(features: readonly { id?: unknown; properties?: unknown }[]): number | null {
+  const ord = (f: { properties?: unknown }): number | null => {
+    const v = (f.properties as { ord?: unknown } | null | undefined)?.ord;
+    return typeof v === "number" ? v : null;
+  };
+  let best: { id: number; ord: number | null } | null = null;
+  for (const f of features) {
+    const id = sectionOfFeature(f.id);
+    if (id === null) continue;
+    const o = ord(f);
+    if (best === null) best = { id, ord: o };
+    else if (best.ord !== null && o !== null && o > best.ord) best = { id, ord: o };
+  }
+  return best?.id ?? null;
 }
 
 /**

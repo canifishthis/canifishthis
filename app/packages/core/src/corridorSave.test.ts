@@ -124,7 +124,7 @@ describe("(T1411, pick A) the save window under the map", () => {
       pictureWait: "Finding the river on the map…",
       note: "Saved satellite works with no internet. Remove it any time in More, Offline maps.",
       download: { label: "Download", enabled: true },
-      refused: null,
+      refused: null, held: null,
     });
   });
 
@@ -165,7 +165,7 @@ describe("(T1411, pick A) the save window under the map", () => {
     const held = corridorSaveVM(input({ estimate: { standard: { packs: 0, bytes: 0, full: false },
                                                     closeup: { packs: 3, bytes: 1, full: false } } }));
     // nothing to fetch: Download is greyed (the button's own disabled look, no new one)
-    expect([held.size, held.download.enabled]).toEqual([{ line: "It is already on this device.", sub: null }, false]);
+    expect([held.size, held.held, held.download.enabled]).toEqual([{ line: "It is already on this device.", sub: null }, "It is already on this device.", false]);
     const full = corridorSaveVM(input({ estimate: { standard: { packs: 4, bytes: 1, full: true }, closeup: { packs: 9, bytes: 1, full: true } } }));
     expect([full.refused, full.download.enabled]).toEqual([CORRIDOR_SAVE_WORDS.full, false]);
     expect(full.refused).toBe("Too much satellite is saved on this device. Remove some in More, Offline maps first.");

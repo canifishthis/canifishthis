@@ -165,7 +165,7 @@ describe("Level and Temperature", () => {
     render(<TemperatureRow palette={LIGHT} />);
     expect(screen.getByTestId("temperature-row").textContent).toContain("Water temperature now");
     expect(screen.getByTestId("temperature-row-note").textContent).toBe("No forecast for temperature");
-    for (const b of TEMP_LEGEND) expect(screen.getByText(b.label)).toBeTruthy();
+    for (const b of TEMP_LEGEND.metric) expect(screen.getByText(b.label)).toBeTruthy();
     expect(screen.queryByTestId("forecast-row-day-0")).toBeNull();
   });
 });

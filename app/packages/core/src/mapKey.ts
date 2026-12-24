@@ -125,11 +125,6 @@ export const DEPTH_UNCHARTED = "Not charted";
  *  Atlas shore. One line; the chart itself is drawn as it is. */
 export const DEPTH_PAST_SHORE = "Depth chart goes past the dotted shore line";
 
-/** (T1269, T1397, T1401) the depth lines' key rows while they are drawn, in the reader's one unit: the thin line with its number, and the heavier line every 10 m (33 ft). */
-export function depthLineWords(unit: DepthUnit = DEFAULT_DEPTH_UNIT): { readonly line: string; readonly index: string } {
-  return unit === "feet" ? { line: "Depth line, in feet", index: `Every ${feetOf(10)} ft` } : { line: "Depth line, in metres", index: "Every 10 m" };
-}
-
 /** (T1289) What the whole depth-colour strip says aloud. */
 export function depthBandKeyAloud(unit: DepthUnit = DEFAULT_DEPTH_UNIT): string {
   return `Depth colours, pale to dark: ${depthBandKey(DEPTH_BAND_STEPS_M, unit).map((e) => e.said).join("; ")}. Hatched: ${DEPTH_UNCHARTED.toLowerCase()}`;
