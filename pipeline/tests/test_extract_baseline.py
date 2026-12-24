@@ -88,14 +88,13 @@ def test_a_page_check_compares_only_its_pages():
 
 def test_the_committed_baseline_and_accepted_diffs_agree():
     m = json.loads(B.DEFAULT_MANIFEST.read_text(encoding="utf-8"))
-    assert m["pdf_sha256"] == "08f58537261ffe51c513193013ba165754285719dec8d0332beaef1cbab8ecfa"
-    assert m["rows_count"] == len(m["rows"]) == sum(m["pages"].values()) == 1393 and len(m["pages"]) == 39
+    assert m["pdf_sha256"] == "bd6d926ed3c60fcc5a9b3fcabcb2baa8751e35665652468017da1446b3b1b37c"
+    assert m["rows_count"] == len(m["rows"]) == sum(m["pages"].values()) == 1395 and len(m["pages"]) == 39
     acc = B.load_accepted(B.DEFAULT_ACCEPTED, m)          # same baseline, every entry has a reason
     for a in acc["accepted"]:
         assert a["was"] is None or m["rows"][a["key"]]["sha"] == a["was"], a["key"]
         assert a["was"] is None or m["rows"][a["key"]]["image"] == a["image"], a["key"]
-    # T415's Heber fix is the first change through the gate
-    assert [a["water"] for a in acc["accepted"]][:1] == ["HEBER RIVER"]
+    assert acc["accepted"] == []                          # the baseline was cut anew for the December 2026 copy (T1179)
 
 
 def test_accepted_diffs_for_another_baseline_are_refused(tmp_path):

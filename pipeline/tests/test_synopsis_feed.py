@@ -14,10 +14,9 @@ from pipeline import reports as R
 from pipeline.common.curated import SOURCE
 from pipeline import synopsis_feed as F
 
-#: PDF pages whose text differs between the pinned book and gov.bc.ca's 2026-08 revision (T1157 read 37 by eye on rendered
-#: pages; the text hash finds these 36)
-CHANGED_2026_08 = [2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 14, 17, 18, 19, 22, 23, 29, 34, 35, 36, 47, 48, 54, 55, 63, 69, 70,
-                   73, 75, 76, 77, 80, 81, 82, 83, 85]
+#: PDF pages whose text differs between the pinned book (the December 2026 copy, T1179) and gov.bc.ca's 2026-08 revision:
+#: Little Qualicum River (18) and Lizard Lake (19), which August lost and December prints again
+CHANGED_2026_08 = [18, 19]
 
 
 #: the cover's words, as the 2025-27 book prints them (its years and its last day in force)
