@@ -13,11 +13,13 @@ import { LIGHT } from "../theme";
 import { MapGroundProvider } from "../shell/MapGround";
 
 vi.mock("../MiniMap", () => ({
-  MiniMap: (p: { info?: unknown; waterLine?: { sections: readonly number[] }; height?: number; bare?: boolean; creditsChip?: boolean; onError?: (e: Error) => void; lockTo?: unknown; zoomControls?: boolean }) => (
-    <View><Text testID="mini-map">{JSON.stringify({ info: p.info, water: p.waterLine?.sections, height: p.height, bare: p.bare, chip: p.creditsChip })}</Text>
+  MiniMap: (p: { info?: unknown; waterLine?: { sections: readonly number[]; box?: unknown }; height?: number; bare?: boolean; creditsChip?: boolean; onError?: (e: Error, asksAgain?: boolean) => void; onWhole?: () => void; lockTo?: unknown; zoomControls?: boolean }) => (
+    <View><Text testID="mini-map">{JSON.stringify({ info: p.info, water: p.waterLine?.sections, box: p.waterLine?.box, height: p.height, bare: p.bare, chip: p.creditsChip })}</Text>
       <Text testID="mini-map-lock">{JSON.stringify(p.lockTo ?? null)}</Text>
       <Text testID="mini-map-zoom">{String(p.zoomControls)}</Text>
-      <Text testID="mini-map-fail" onPress={() => p.onError?.(new Error("info marks: lines refused"))}>fail</Text></View>
+      <Text testID="mini-map-fail" onPress={() => p.onError?.(new Error("info marks: lines refused"))}>fail</Text>
+      <Text testID="mini-map-lost" onPress={() => p.onError?.(new Error("a tile did not come"), true)}>lost</Text>
+      <Text testID="mini-map-whole" onPress={() => p.onWhole?.()}>whole</Text></View>
   ),
 }));
 // (W46) the card's map failures are REPORTED (`mapError`, recorded here) and said
@@ -67,6 +69,7 @@ describe("(T1332) the stream map card", () => {
     expect(map.bare).toBe(true);
     expect(map.chip).toBe(true);
     expect(map.water).toEqual([56957, 56958, 56959, 56960, 56961, 349]);
+    expect(map.box).toEqual([-124.6, 49.2, -124.26, 49.33]);   // (T1742) where the map reads those sections' line
     expect(map.info.key).toBe("2855:1");
     expect(map.info.access).toBeNull();
     expect(map.info.reach.dark).toEqual([56957, 56958, 56959, 56960]);
@@ -120,6 +123,17 @@ describe("(T1332 review, W46) a failure of the card's map", () => {
     expect(screen.getByTestId("stream-map-card-map-failed").textContent).toBe("Part of this map could not be drawn. That is a fault, not missing data.");
     expect(reported).toEqual(["info marks: lines refused"]);
     expect(screen.getByTestId("stream-map-card-along")).toBeTruthy();
+  });
+
+  it("(T1825) goes when what was lost has come; a failure that does not mend stays", () => {
+    render(<StreamMapCard model={model(ENGLISHMAN)} tiles={{} as never} theme="light" palette={LIGHT} />);
+    fireEvent.click(screen.getByTestId("mini-map-lost"));
+    expect(screen.queryByTestId("stream-map-card-map-failed")).not.toBeNull();
+    fireEvent.click(screen.getByTestId("mini-map-whole"));
+    expect(screen.queryByTestId("stream-map-card-map-failed")).toBeNull();
+    fireEvent.click(screen.getByTestId("mini-map-fail"));
+    fireEvent.click(screen.getByTestId("mini-map-whole"));
+    expect(screen.queryByTestId("stream-map-card-map-failed")).not.toBeNull();
   });
 });
 

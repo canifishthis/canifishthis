@@ -8,6 +8,7 @@
  *    and pages, highlighted) — the card's `whoBy`.
  * Nothing is decided here: every word is the card's or the rule's.
  */
+import { sayDay } from "./dayWords";
 import { reportFailure } from "./failure";
 import { SALMON_SPECIES, placeRowsFor, salmonSpeciesName, salmonTable, type SalmonCardVM, type SalmonSpecies, type SalmonWhoVM } from "./salmon";
 import { text, type Line } from "./regs/line";
@@ -49,7 +50,7 @@ export class SalmonBookRuleMissing extends Error {
 export function salmonSourcesSheet(key: SheetKey, code: SalmonSpecies, card: SalmonCardVM, sheet: (k: SheetKey) => SheetVM | null): SheetVM | null {
   const row = salmonTable(card).species.find((r) => r.code === code);
   if (!row) return null;
-  const blocks: SheetBlock[] = [{ k: "head", text: SPECIES_SHEET.HERE }, { k: "value", text: [text(row.statusLabel)] }];
+  const blocks: SheetBlock[] = [{ k: "head", text: sayDay(SPECIES_SHEET.HERE, card.when) }, { k: "value", text: [text(row.statusLabel)] }];
   for (const l of [row.quotaRuns ?? (row.quota ? [text(row.quota)] : null), row.window ? [text(row.window)] : null,
                    row.limit ? [text(row.limit)] : null] as (Line | null)[]) if (l) blocks.push({ k: "para", text: l });
   const who = card.whoBy?.[code] ?? [];

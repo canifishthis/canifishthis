@@ -1,12 +1,15 @@
 name: mutation
 
-# (T1041, owner 2026-11-23 "Report only") THE MUTATION REPORT: on a pull request, mutate ONLY its changed lines —
+# (T1041, owner 2026-11-23 "Report only") THE MUTATION REPORT: on a pull request that asks for it, mutate ONLY its changed lines —
 # Stryker for the app's TypeScript, mutmut for the pipeline's Python — and list in each job's summary the mutants no
 # test killed (a changed line whose behaviour no test pins: AGENTS rule 33). NEVER A REQUIRED CHECK and never a red PR:
 # not in the "main trunk (T995)" ruleset, `continue-on-error` on both jobs, and scripts/mutation_report.py exits 0 once
 # it has started (a tool that broke is said in the summary and as a warning). No merge_group: a queue waits only on the
 # required checks. The work and its bounds are scripts/mutation_report.py's (its docstring); each part stops at its
 # --budget (900 s) under the job's timeout-minutes.
+# (T1493, owner 2026-12-23 "Yes, only for sensitive changes") ONLY WHEN ASKED: adding the label `mutation report` to the
+# pull request runs it once, on the head as it is then (AGENTS W69 says which changes are sensitive). To run it again
+# after a push, take the label off and put it on. Any other label's run skips the job, which takes no machine.
 # (T1041 review, 0.9.1) PATH-GATED, CHEAPLY: each job's first step after the checkout asks the script (`--gate`: git
 # and the runner's python3, nothing installed) whether the PR changes a line that part mutates; when it says no, the
 # summary says so and every later step is skipped (no app setup, no tool install). A gate that breaks gives no answer:
@@ -14,10 +17,7 @@ name: mutation
 
 on:
   pull_request:
-
-concurrency:
-  group: mutation-${{ github.ref }}
-  cancel-in-progress: true
+    types: [labeled]
 
 permissions:
   contents: read
@@ -28,6 +28,11 @@ jobs:
   # tool and mutate steps are its own, each `continue-on-error`, so a broken part never stops the other nor reddens the PR.
   mutation:
     name: mutation (report only)
+    if: github.event.label.name == 'mutation report'
+    # on the job, not the workflow: another label's skipped run must not cancel a report that is running
+    concurrency:
+      group: mutation-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: true

@@ -70,7 +70,15 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 18. T1652, the ended rules: on a phone with its date set to April 5, 2027, the Rules map and a water's own Map show "Out of date:
     these rules were valid to Mar 31, 2027." The bar covers no button, and a tap opens the Province's page.
 
+### Both apps, T1670
+19. T1670, the picked day: on a phone, pick August 1 on Anderson River and open Lake trout, Sources. It says "Here, on Aug 1". Go back to
+    today: it says "Here, today".
+
 ### Mobile app
+- T1822 (land in the key), any phone, once: the Rules, Conditions and Facts maps, Key open: the "Land" group's four squares look like the land
+    on the map (red hatching crossed, purple hatching one way), at the largest text and in dark mode.
+- T1825, T1826, any phone, once: a water's own Map offers only Map, Satellite and Corridors. Private land on and zoomed out: the key says to zoom
+  in. A gauged river with no usual range is dashed. Conditions, zoomed far out: the areas have the same colours as the key.
 - T1749: save Cultus Lake (Map tab, "Save satellite for offline"), then airplane mode and the Corridors layer: the satellite fills
    the whole lake inside one outline, with no plain patch or line in the middle. The same on Harrison Lake, on iPhone and Android.
 12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
@@ -82,6 +90,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    phone yet" with no Update. When Play offers the newest, Update is there and installs. Close the app during that
    update and open it again: Update is still there and resumes it.
 15. #1059 (T1125 item 4): on the Nakina, the north bank shows no stripe and no card line while DFO lists no rules for it.
+    Also (T1651, link to a one-part river): open `https://canifishthis.ca/?regs=gnis:3062` from another app. The app opens the
+    Vedder's Regulations, not its Map; `?regs=gnis:8634` (Chilliwack) still opens its Map with the list of parts.
 
 16. T1603 (App Review fixes): on an iPhone, a fresh install's location question reads "Allow Can I Fish This? to show where you are
     on the map…" and ends "goes to a weather service."
@@ -94,6 +104,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     not go back. Time a first open in Satellite until rivers have colours and answer a tap; over about 3 s is worth its own fix.
     T1683, any phone, once: on Conditions tap the dot "Chilliwack River Above Slesse Creek": the page is the stretch above Slesse Creek with
     that gauge chosen, and Back is the map. Tap the North Arm Fraser dot at Vancouver: the gauge's own page stays.
+    T1745, any phone, once: on Rules pick Salmon, open Lost Lagoon (Vancouver), Map tab: the lake is red, not blue.
+    T1746, any phone, once: Nitinat River, Map tab, the part "Little Nitinat River confluence to Powerline crossing": red, not orange.
+    T1747, any phone, once, app just started on a weak line: open Nitinat River at the same part: the page says Closed from the start, never Open.
     T1682, any phone, once: open a lake with a depth chart from Rules, Facts, "Show on map": the Runs tab opens on that lake. With the same
     lake's Facts open, tap a link to a gauge's page: the gauge's page opens.
     T1685, T1689, T1684, any phone, once: a river's Conditions, 72 h, 1 week and Year: the line, its numbers and the date bar draw (a
@@ -105,6 +118,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 
 19. T1658, before #1167 merges: its three steps on an emulator (empty `release/current`, then one file in `release/data/`): the app opens.
 20. T1658, after #1165 and #1166 merge: deploy the feeds worker. The next run keeps the salmon warnings and reads the in-season page.
+20b. T1744, on a phone at the release pass: Kootenay Lake, Facts: the boat, anchor and tent marks are small on the whole lake and grow when
+    you zoom in.
 21. T1658, next data build (#1175, #1176, #1178, #1187): Edmond Creek and Grady Creek say no open day on closed days; the Stellako
     between the signs has no bait ticked; Littlejohn Creek, child from away: permit, then an adult or a licence; Adsett Creek on Jul 15:
     bull trout "in your possession: no more than 1". Compare the exemption lines before and after: one closed fish drops the group's line.
@@ -113,11 +128,17 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     step may stop on a searched place far from every part: it names it. "Cedarvale" opens the stretch at Cedarvale.
 23. T1658, on a phone at the release pass: My Spots, move a visit's day, save, and edit another visit at once: both stay (#1162);
     Bugaboo Creek's headline (#1164); Facts of Kootenay Lake Main Body (#1185); search "Revelstoke Dam" (#1177).
+24. T1821, on a phone at the release pass: zoomed out over Whistler, tap the middle of Green Lake: Green Lake opens, not
+    Fitzsimmons Creek. Zoomed in, a tap right on a creek's line still opens the creek.
 
 ## 4. Full test tier (every cloud PR)
 18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
     main (Tier 2: data and slow tests), and the whole `pnpm -C app check`. The full app vitest run was not seen to
     finish in #1061, #1063, #1082 or #1087.
+
+24. T1741, T1742 (release pass, one phone of each kind): open Chehalis River on Conditions, then Facts: the purple line has no gap up to
+    the lake. Open Brydges Creek from search and from a link, on Map and Facts: its line shows at once and the map does not zoom by itself. The
+    same with the phone in airplane mode, with a saved spot on a small creek, and with one small lake.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

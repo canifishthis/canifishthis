@@ -52,7 +52,7 @@ describe("(T1211) the floating Map key", () => {
     expect(words()).toEqual([]);
   });
 
-  it("a press opens the whole key in a card (the bar's seven in its two rows, then the region boundary under them); a second press closes it", () => {
+  it("a press opens the whole key in a card (the bar's seven in its two rows, then the region boundary and the land under them); a second press closes it", () => {
     show();
     fireEvent.click(screen.getByTestId("map-key-chip"));
     expect(screen.getByTestId("map-key-chip").getAttribute("aria-expanded")).toBe("true");
@@ -60,7 +60,7 @@ describe("(T1211) the floating Map key", () => {
     expect(screen.getByTestId("map-key-chip").getAttribute("aria-label")).toBe("Key");
     expect(words()).toEqual(["Closed", "Its own rules", "Region rules only", "No access", "Fly only", "Bait ban", "Not fishable"]);
     expect(screen.getAllByTestId("legend-row")).toHaveLength(2);
-    expect(screen.getByTestId("map-key-lines").textContent).toBe(MAP_KEY.region);
+    expect(screen.getByTestId("map-key-lines").textContent).toBe("Region boundaryLandParkIndigenous landNo entry or no fishingPermission needed");
     // (T1208) the boundary's swatch is the map's dash-dot: a dash, a gap, a dot, a gap
     const parts = [...screen.getByTestId("swatch-boundary").children].map((e) => [parseFloat((e as HTMLElement).style.width), (e as HTMLElement).style.backgroundColor !== ""]);
     expect(parts.slice(0, 4)).toEqual([[10, true], [4, false], [2, true], [4, false]]);

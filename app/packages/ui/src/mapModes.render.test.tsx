@@ -22,6 +22,7 @@ describe("useMapModes", () => {
     expect(next.standingHorizon).toBe(3);
     expect(next.modes).toBe(first.modes);
     expect(next.activeGroups).toBe(first.activeGroups);
+    expect(next.waterModes).toBe(first.waterModes);   // (T1745) the water's own map
   });
 
   it("Change (T52) is a horizon like the days: the same `modes` and `activeGroups` objects, so no paint call", () => {
@@ -62,7 +63,7 @@ describe("useMapModes", () => {
     r.rerender({ ...base, groups: { water: true } });
     expect(r.result.current.activeGroups).toBe(first);
     r.rerender({ ...base, groups: { water: false } });
-    expect(r.result.current.activeGroups).toEqual({ water: false });
+    expect(r.result.current.activeGroups).toEqual({ water: false, depth: false });
   });
 
   it("losing the imagery moves only the ground: the same `modes` and `activeGroups`, the drawn map, the reason", () => {

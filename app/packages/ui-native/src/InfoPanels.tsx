@@ -14,7 +14,8 @@ import { MAP_EDGE, SPACE, type Palette } from "./theme";
 import { CAPPED_SCALE, TYPE } from "./type";
 import { useCappedScale } from "./textScale";
 import { MiniMap } from "./MiniMap";
-import { mapError, mapModes, useWindowClass } from "@app/ui";
+import { useMapFault } from "./info/mapFault";
+import { mapModes, useWindowClass } from "@app/ui";
 import { zoomButtonsShown } from "./MapRail";
 import { ErrorState } from "./ErrorState";
 import { type Camera, type MapProps, type TileEndpoints } from "@app/map";
@@ -113,7 +114,7 @@ export const STREAM_CARD_MODES = STREAM_CARD_LOOK.modes;
 export const STREAM_CARD_GROUPS = STREAM_CARD_LOOK.activeGroups;
 
 export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes, label, testID, access = null, lockTo = null, fill = false,
-                          height = DEPTH_MAP_HEIGHT, name = null, onMap = null }: {
+                          height = DEPTH_MAP_HEIGHT, name = null, onMap = null, box = null }: {
   at: TileEndpoints; theme: string; palette: Palette; camera: Camera; sections: readonly SectionKey[];
   basemap?: MapProps["basemap"]; lakes: MapProps["lakes"]; label: string; testID: string;
   /**
@@ -125,6 +126,8 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   access?: readonly AccessPoint[] | null;
   /** (T1332, owner 2026-11-30) hold the map to the lake (core `infoMapLock` of its box); null: not held */
   lockTo?: MapProps["lockTo"];
+  /** (T1742) where the lake is: its outline is read from the atlas file there (`MapProps.waterLine`) */
+  box?: readonly [number, number, number, number] | null;
   /** (T1366) fill the pane it is in (the wide split's bordered map pane, which draws the frame) instead of its fixed height and own foot line */
   fill?: boolean;
   /** (T1362) the map's height, px (the lake's shape: core `factsMapFrame`); the phone's Facts map only */
@@ -153,8 +156,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   const lines = Math.ceil(2 * useCappedScale());   // the name keeps its words at larger text, as the title row's did (T40)
   const framed = name !== null && !fill;
   // (W46) a map failure is reported AND said under the map, never a map quietly missing its marks
-  const [failed, setFailed] = useState(false);
-  const onError = (e: Error) => { mapError(e); setFailed(true); };
+  const { failed, onError, onWhole } = useMapFault();
   // (T1506) a window onto the browse map: this slot draws no map of its own, it asks the Shell for one
   const store = useContext(FactsWindowContext);
   // (T1570, owner 2026-12-14 "A: grey others") a lake's chart is always on and the other waters are grey, as the Map tab draws them
@@ -187,8 +189,8 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
         {!slot.on && (
         <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={height} style={fill ? { flex: 1 } : undefined} bare creditsChip zoomControls={zoomControls} view="plain"
                  basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
-                 waterLine={{ sections }} highlight={sections} focus selection="dim"
-                 info={info} onError={onError} lockTo={lockTo} />
+                 waterLine={{ sections, box }} highlight={sections} focus selection="dim"
+                 info={info} onError={onError} onWhole={onWhole} lockTo={lockTo} />
         )}
         {/* (T1629) the window covered until the browse map has drawn its fit */}
         {slot.covered && <FactsWindowCover palette={palette} testID={`${testID}-window-cover`} />}

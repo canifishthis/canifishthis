@@ -1,5 +1,5 @@
 /**
- * (T456, a tester: "the menu stays in the way" — the day chips sat under the card) WHERE THE WALKTHROUGH'S CARD GOES, and
+ * (T456, a tester: the card was in the way — the day chips sat under the card) WHERE THE WALKTHROUGH'S CARD GOES, and
  * how far a page scrolls so the control a step is about can be seen with the card beside it. Pure: the card measures, this
  * decides, and a test sweeps every ring at phone and desktop sizes (`Walkthrough.test.tsx`).
  *

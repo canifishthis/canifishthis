@@ -1,5 +1,5 @@
 /**
- * (T1427, staging report 2026-12-05: "swiping left or right does not switch between the water's tabs") THE TAB SWIPE ON A
+ * (T1427, staging report 2026-12-05: a swipe did not change the water's tab) THE TAB SWIPE ON A
  * PHONE. Two things this ticket changed, each pinned here:
  *
  *  1. A detector with nothing shielded under it (the Rules body, the headers) activates on the recogniser's own offsets,

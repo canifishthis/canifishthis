@@ -127,18 +127,21 @@ export function useRunTiming(i: { source: RunTimingSource | null | undefined; wa
   const year = day.getFullYear();
   // (T624, owner 2026-11-10: "Runs is its own thing") RUNS' DAY IS ITS OWN: it opens on today's pentad, the map's day
   // never moves it and it never moves the map's; the caption names it (`DAY_LABELS.runs`, from the one B.C. clock).
-  const [pentad, setPentadRaw] = useState(today);
+  // (T1673) null: the reader has not moved it, so it follows today (an app left open for a week said the week before)
+  const [held, setHeld] = useState<number | null>(null);
+  const pentad = held ?? today;
   const [playing, setPlaying] = useState(false);
   const setPentad = useCallback((p: number) => {
     setPlaying(false);
-    setPentadRaw(Math.max(0, Math.min(72, Math.round(p))));
-  }, []);
+    const to = Math.max(0, Math.min(72, Math.round(p)));
+    setHeld(to === today ? null : to);
+  }, [today]);
   // PLAY: a pentad a step, round the year, until the reader touches the slider or presses Pause
   useEffect(() => {
     if (!playing) return;
     // (T1402) only at the front: the play holds in the background and goes on at the return
-    return frontInterval(() => setPentadRaw((p) => (p + 1) % 73), RUNS_PLAY_MS);
-  }, [playing]);
+    return frontInterval(() => setHeld((p) => ((p ?? today) + 1) % 73), RUNS_PLAY_MS);
+  }, [playing, today]);
   const painted = useThrottled(pentad, RUNS_PAINT_MS);
 
   const ours = facts !== null && i.paired && handles === facts.handles;

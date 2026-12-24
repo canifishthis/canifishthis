@@ -168,6 +168,11 @@ def spawners(row: dict, field: str = COUNT_FIELD) -> Optional[int]:
     return int(round(v))
 
 
+def _middle(windows: List[tuple], i: int) -> float:
+    """The middle first (0) or last (1) day of some years' windows."""
+    return statistics.median(w[i] for w in windows)
+
+
 def dfo_records(rows: Iterable[dict], sites: Dict[str, Tuple[float, float, str]]) -> Tuple[List[dict], dict]:
     """The NuSEDS rows -> one record per (site, species, run type[, pink brood line]) with enough dated years. A site
     DFO types as an aggregate ("Stream Aggregate": the uncounted remainder of a system) is not a place, and gives no
@@ -212,7 +217,12 @@ def dfo_records(rows: Iterable[dict], sites: Dict[str, Tuple[float, float, str]]
             dropped += 1
             continue
         ws = [by[k][y] for y in years]
-        peaks = [w[2] for w in ws if w[2] is not None]
+        dates, peaks = ws, [w[2] for w in ws if w[2] is not None]
+        if peaks and not _middle(ws, 0) <= statistics.median(peaks) <= _middle(ws, 1):
+            # (T1846) the peak comes from fewer years than the dates and fell outside them (Keith River coho: Sep 21 to Oct 27, peak
+            # Oct 31): both from the years that hold a peak inside their own dates, or, with too few of those, no peak
+            same = [w for w in ws if w[2] is not None and w[0] <= w[2] <= w[1]]
+            dates, peaks = (same, [w[2] for w in same]) if len(same) >= MIN_YEARS else (ws, [])
         ll = sites.get(gfe)
         counts = sorted(counted.get(k, {}).items())[-COUNT_YEARS:]
         adult = sorted(adults.get(k, {}).items())[-COUNT_YEARS:]
@@ -221,8 +231,8 @@ def dfo_records(rows: Iterable[dict], sites: Dict[str, Tuple[float, float, str]]
             "name": titled(names[k]), "label": RUN_LABELS.get(run),
             "curve": presence_curve([(a, b) for a, b, _ in ws]),
             "peak": fmt_day(unseason(statistics.median(peaks))) if peaks else None,
-            "window": [fmt_day(unseason(statistics.median(w[0] for w in ws))),
-                       fmt_day(unseason(statistics.median(w[1] for w in ws)))],
+            "window": [fmt_day(unseason(_middle(dates, 0))),
+                       fmt_day(unseason(_middle(dates, 1)))],
             "years": len(years), "first_year": years[0], "last_year": years[-1], "wsc": wsc,
             "lon": ll[0] if ll else None, "lat": ll[1] if ll else None, "site_kind": ll[2] if ll else None,
             "counts": [list(c) for c in counts] or None,

@@ -8,8 +8,7 @@
  * decoder but does not export it, and the native renderer carries a different one in C++.
  * Adding `@mapbox/vector-tile` + `pbf` would put two packages on both platforms for ~150
  * lines of a fixed, versioned format (MVT 2.1), and this reader needs a sliver of it: layer
- * name, extent, feature id, type and geometry. Tags (properties) are skipped unread — the
- * id IS the section handle (P18), so nothing else on the feature is needed.
+ * name, extent, feature id, type, properties and geometry.
  *
  * Pure bytes in, coordinates out: no DOM, no renderer, the same on every platform.
  */
@@ -103,19 +102,20 @@ export function decodeGeometry(cmds: readonly number[]): [number, number][][] {
   return rings;
 }
 
-/** A feature's id and type, and WHERE its geometry is — not the geometry itself. */
-function readFeature(r: Reader): { id: number | null; type: number; geometry: Reader | null } {
+/** A feature's id, type and tags, and WHERE its geometry is — not the geometry itself. */
+function readFeature(r: Reader): { id: number | null; type: number; tags: Reader | null; geometry: Reader | null } {
   let id: number | null = null, type = 0;
-  let geometry: Reader | null = null;
+  let tags: Reader | null = null, geometry: Reader | null = null;
   while (r.pos < r.end) {
     const key = r.varint();
     const field = key >> 3, wire = key & 0x7;
     if (field === 1 && wire === 0) id = r.varint();
+    else if (field === 2 && wire === 2) tags = r.sub();
     else if (field === 3 && wire === 0) type = r.varint();
     else if (field === 4 && wire === 2) geometry = r.sub();
     else r.skip(wire);
   }
-  return { id, type, geometry };
+  return { id, type, tags, geometry };
 }
 
 function unpack(r: Reader): number[] {
@@ -124,54 +124,11 @@ function unpack(r: Reader): number[] {
   return out;
 }
 
-/**
- * The layers of an ATLAS tile, with only the features `want` accepts decoded, each id the section's handle.
- *
- * `layers` limits which layers are read at all (the rest are skipped by length, unparsed);
- * `want` is asked about each feature's id BEFORE its geometry is decoded, so a z12 tile of
- * a few thousand streams costs a scan of ids and the decoding of the handful wanted.
- */
-export function decodeTile(bytes: Uint8Array, layers: ReadonlySet<string>,
-                           want: (id: number) => boolean): TileLayer[] {
-  const out: TileLayer[] = [];
-  const top = new Reader(bytes);
-  while (top.pos < top.end) {
-    const key = top.varint();
-    if (key >> 3 !== 3 || (key & 0x7) !== 2) { top.skip(key & 0x7); continue; }
-    const lr = top.sub();
-    let name = "", extent = 4096;
-    const raw: Reader[] = [];
-    while (lr.pos < lr.end) {
-      const k = lr.varint();
-      const field = k >> 3, wire = k & 0x7;
-      if (field === 1 && wire === 2) name = lr.string();
-      else if (field === 2 && wire === 2) raw.push(lr.sub());
-      else if (field === 5 && wire === 0) extent = lr.varint();
-      else lr.skip(wire);
-    }
-    // The name is read before any feature is touched — MVT writes it first in practice but
-    // does not promise to, so features are held as unread slices until it is known.
-    if (!layers.has(name)) continue;
-    const features: TileFeature[] = [];
-    for (const fr of raw) {
-      const f = readFeature(fr);
-      // (T1446) an atlas tile's id is a KEY: read as the section HANDLE it names (`tile-keys.ts`); none, not wanted
-      const id = f.id === null ? null : sectionOfFeature(f.id);
-      if (id === null || !want(id)) continue;
-      if ((f.type !== 1 && f.type !== 2 && f.type !== 3) || !f.geometry) continue;
-      features.push({ id, type: f.type, rings: decodeGeometry(unpack(f.geometry)) });
-    }
-    out.push({ name, extent, features });
-  }
-  return out;
-}
-
-/* ------------------------------------------------------ features with properties ---- */
-
-/** (T1541) A feature with its properties (the basemap's `kind`, `kind_detail` …), for a copy of a basemap layer. */
+/** A feature with its properties. */
 export interface PropFeature extends TileFeature {
   props: Record<string, string | number | boolean>;
 }
+export interface PropLayer extends TileLayer { features: PropFeature[] }
 
 /** MVT 2.1 §4.1 Value: the one field set in it. */
 function readValue(r: Reader): string | number | boolean | null {
@@ -191,52 +148,63 @@ function readValue(r: Reader): string | number | boolean | null {
 }
 
 /**
- * (T1541) The layers of ANY tile (the basemap's), every feature with its geometry and the properties `keep` accepts by
- * name. Unlike `decodeTile`, ids are not section handles here and every feature is decoded.
+ * The named layers of a tile: each feature `idOf` answers for (`undefined`: not wanted) with that id, its geometry and the
+ * properties `keep` accepts by name. `layers` limits which layers are read at all (the rest are skipped by length, unparsed),
+ * and `idOf` is asked BEFORE a feature's geometry is decoded, so a z12 tile of a few thousand streams costs a scan of ids and
+ * the decoding of the ones wanted.
  */
-export function decodeTileProps(bytes: Uint8Array, layers: ReadonlySet<string>,
-                                keep: (key: string) => boolean): (TileLayer & { features: PropFeature[] })[] {
-  const out: (TileLayer & { features: PropFeature[] })[] = [];
+function readLayers(bytes: Uint8Array, layers: ReadonlySet<string>, idOf: (raw: number | null) => number | null | undefined,
+                    keep: (key: string) => boolean): PropLayer[] {
+  const out: PropLayer[] = [];
   const top = new Reader(bytes);
   while (top.pos < top.end) {
     const key = top.varint();
     if (key >> 3 !== 3 || (key & 0x7) !== 2) { top.skip(key & 0x7); continue; }
     const lr = top.sub();
     let name = "", extent = 4096;
-    const raw: Reader[] = [], keys: string[] = [], values: (string | number | boolean | null)[] = [];
+    const raw: Reader[] = [], keys: Reader[] = [], values: Reader[] = [];
     while (lr.pos < lr.end) {
       const k = lr.varint();
       const field = k >> 3, wire = k & 0x7;
       if (field === 1 && wire === 2) name = lr.string();
       else if (field === 2 && wire === 2) raw.push(lr.sub());
-      else if (field === 3 && wire === 2) keys.push(lr.string());
-      else if (field === 4 && wire === 2) values.push(readValue(lr.sub()));
+      else if (field === 3 && wire === 2) keys.push(lr.sub());
+      else if (field === 4 && wire === 2) values.push(lr.sub());
       else if (field === 5 && wire === 0) extent = lr.varint();
       else lr.skip(wire);
     }
+    // The name is read before any feature is touched — MVT writes it first in practice but
+    // does not promise to, so features are held as unread slices until it is known.
     if (!layers.has(name)) continue;
+    const names = keys.map((k) => new TextDecoder().decode(k.buf.subarray(k.pos, k.end)));
+    const said = values.map(readValue);
     const features: PropFeature[] = [];
     for (const fr of raw) {
-      let id: number | null = null, type = 0;
-      let geometry: Reader | null = null, tags: number[] = [];
-      while (fr.pos < fr.end) {
-        const k = fr.varint();
-        const field = k >> 3, wire = k & 0x7;
-        if (field === 1 && wire === 0) id = fr.varint();
-        else if (field === 2 && wire === 2) tags = unpack(fr.sub());
-        else if (field === 3 && wire === 0) type = fr.varint();
-        else if (field === 4 && wire === 2) geometry = fr.sub();
-        else fr.skip(wire);
-      }
-      if ((type !== 1 && type !== 2 && type !== 3) || !geometry) continue;
-      const props: Record<string, string | number | boolean> = {};
+      const f = readFeature(fr);
+      const id = idOf(f.id);
+      if (id === undefined || (f.type !== 1 && f.type !== 2 && f.type !== 3) || !f.geometry) continue;
+      const tags = f.tags ? unpack(f.tags) : [];
+      const props: PropFeature["props"] = {};
       for (let i = 0; i + 1 < tags.length; i += 2) {
-        const kn = keys[tags[i]!], v = values[tags[i + 1]!];
+        const kn = names[tags[i]!], v = said[tags[i + 1]!];
         if (kn !== undefined && v !== null && v !== undefined && keep(kn)) props[kn] = v;
       }
-      features.push({ id, type, rings: decodeGeometry(unpack(geometry)), props });
+      features.push({ id, type: f.type, rings: decodeGeometry(unpack(f.geometry)), props });
     }
     out.push({ name, extent, features });
   }
   return out;
+}
+
+/** (T1446) The layers of an ATLAS tile, with only the features `want` accepts, each id (a KEY in the tile) the section HANDLE it names. */
+export function decodeTile(bytes: Uint8Array, layers: ReadonlySet<string>, want: (id: number) => boolean): PropLayer[] {
+  return readLayers(bytes, layers, (raw) => {
+    const id = raw === null ? null : sectionOfFeature(raw);
+    return id !== null && want(id) ? id : undefined;
+  }, () => true);
+}
+
+/** (T1541) The layers of ANY tile (the basemap's), every feature with its own id and the properties `keep` accepts by name. */
+export function decodeTileProps(bytes: Uint8Array, layers: ReadonlySet<string>, keep: (key: string) => boolean): PropLayer[] {
+  return readLayers(bytes, layers, (raw) => raw, keep);
 }

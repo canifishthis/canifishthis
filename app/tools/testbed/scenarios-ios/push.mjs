@@ -74,6 +74,8 @@ export const pushIos = {
       await ctx.step('register: "New regulations data" on → one iOS token at the stub, the line says registered', async () => {
         ctx.flow('scroll-to-id', { ID: 'notify-update-ready' });
         ctx.flow('tap-id', { ID: 'notify-update-ready' });
+        await ctx.settle({ ms: 1500 });
+        if (ctx.hasId('notify-ask-yes')) ctx.flow('tap-id', { ID: 'notify-ask-yes' });   // (T1761) a phone that already allowed it is asked by the app
         const said = await allow();
         let toks = [];
         await ctx.until(async () => { toks = await stubTokens(); return toks.length > 0; }, { ms: 60_000, what: 'a token at the stub' });
@@ -97,6 +99,8 @@ export const pushIos = {
       });
       await ctx.step('unregister: Notifications off → the stub holds no token, the line says so', async () => {
         ctx.flow('tap-id', { ID: 'notify-master' });
+        await ctx.until(() => ctx.hasId('notify-ask-yes'), { ms: 10_000, what: 'the question before everything is turned off (T1761)' });
+        ctx.flow('tap-id', { ID: 'notify-ask-yes' });
         await ctx.until(async () => (await stubTokens()).length === 0, { ms: 60_000, what: 'the stub emptied' });
         await ctx.until(async () => /^Server signals are off/.test(line(await words())), { ms: 30_000, what: 'the line says off' });
         const dark = await save('3-off-dark');

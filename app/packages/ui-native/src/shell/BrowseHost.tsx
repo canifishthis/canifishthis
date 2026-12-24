@@ -2,7 +2,7 @@
  * THE BROWSE TABS' BODIES: the Map and Conditions tabs' ONE map, the Spots tab and the More tab (T62 3.4: out of the
  * Shell, unchanged). The top bar, the search sheet, the legend and the tab bar are the Shell's, drawn over these.
  */
-import { dayLabel, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
+import { dayLabel, PRIVATE_LAND_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
 import { useCallback, useContext, useMemo, useRef, type MutableRefObject } from "react";
 import { Platform, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
@@ -40,7 +40,7 @@ const NONE: readonly SectionKey[] = [];
 const NONE_PINS: readonly never[] = [];
 
 export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, onCamera, insetTop, insetBottom, creditsBottom,
-                             spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
+                             spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, refreshNone = null, me = null,
                              photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, appLine = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
                              onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
                              lookKey, look, railOver = false, cue, gaugeLit, tap, factsWin = null, onRestoreDrawn }: {
@@ -50,7 +50,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   /** (T1532) the foot's height under its floating line: the map's credits row stands above it */
   creditsBottom: number;
   spots: readonly Spot[]; spotsShown: boolean; spotLayer: MapSpots | undefined;
-  spotsError?: string | null; onRefreshSpots?: () => void | Promise<void>; refreshing?: boolean;
+  spotsError?: string | null; onRefreshSpots?: () => void | Promise<void>; refreshing?: boolean; refreshNone?: import("@app/ui").RefreshNone | null;
   /** (T303) my location on the map (the rail's button and the dot) */
   me?: MyLocation | null;
   photos?: SpotPhotos; loader: ReleaseLoader | null; syncState: SyncState;
@@ -98,7 +98,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   onRestoreDrawn?: () => void;
 }) {
   const { route, go, tab, back } = nav;
-  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut,
+  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar,
           vintage } = col;
   const { searching, session, arrive, wideSearch, closeSearch } = search;
   /**
@@ -215,7 +215,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     // (T48) THE SPOTS TAB: the list, open one, Show it on the map, add one — the long press on the maps stays
     ? <SpotsScreen palette={palette} contact={menuInfo?.contact ?? null}
                    onReport={(ask) => menu.report({ ...routeWhere(route, mapDay ? dayLabel(mapDay) : null), ask })}
-                   vm={spotsMenu(spots, { error: spotsError, canAdd: !!onSaveSpot, canRefresh: !!onRefreshSpots,
+                   vm={spotsMenu(spots, { error: spotsError, canAdd: !!onSaveSpot, canRefresh: !!onRefreshSpots, refreshNone,
                                           ...(folderBook && !folderBook.error ? { folders: folderBook.folders } : {}) })}
                    // (T1334) folders above the spots, and an open folder's page
                    book={folderBook}
@@ -274,7 +274,9 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      highlight={winOpen && factsWin?.look ? factsWin.look.sections : searching ? session.focus?.highlight ?? NONE : tapLit}
                      focus={winOpen && !!factsWin?.look}
                      selection={winOpen && factsWin?.look ? "dim" : undefined}
-                     waterLine={winOpen && factsWin?.look ? { sections: factsWin.look.sections } : undefined}
+                     // (T1742) the open water, or the searched one, is read from the atlas file, so its line shows however far out it is framed
+                     waterLine={winOpen && factsWin?.look ? { sections: factsWin.look.sections, box: factsWin.box }
+                       : searching && session.focus?.outline ? { sections: session.focus.highlight, box: session.focus.outline } : undefined}
                      standing={cond.standing}
                      lakes={lakeFeed}
                      salmon={salmonFeed}
@@ -311,6 +313,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                        // it changes, so panning still costs no renders.
                        setZoomedOut((was) => (at.zoom < HANDOVER_Z) === was
                          ? was : at.zoom < HANDOVER_Z);
+                       setLandFar(at.zoom < PRIVATE_LAND_Z);
                      }}
                      view="plain" modes={winOpen && factsWin?.look ? factsWin.look.modes : modes}
                      /*

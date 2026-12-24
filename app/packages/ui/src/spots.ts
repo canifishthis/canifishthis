@@ -3,7 +3,7 @@
  * it and keeps the sheet open. The list is re-read after each write. A weather refresh writes through `patch`, so it
  * fills a spot only if nobody changed or deleted it meanwhile.
  */
-import { reportFailure } from "@app/core";
+import { reportFailure, SPOT_NOT_DONE } from "@app/core";
 import { useEffect, useRef, useState } from "react";
 import type { Spot } from "@app/data/spots";
 import { useAsync, type Async } from "./async";
@@ -16,9 +16,10 @@ export interface SpotsStoreLike {
   patch(id: string, change: (spot: Spot) => Spot): Promise<void>;
 }
 
-/** The sentence a reader sees when a spot could not be written (the store's own words for a corrupt file). */
-export function spotSaveFailed(e: unknown): string {
-  if (e instanceof Error && e.name === "SpotsCorrupt") return e.message;
+/** The sentence a reader sees when a spot could not be written (the store's own words for a corrupt file). `what`: a delete or a move (T1732). */
+export function spotSaveFailed(e: unknown, what?: keyof typeof SPOT_NOT_DONE): string {
+  if (e instanceof Error && (e.name === "SpotsCorrupt" || e.name === "SpotsUnread")) return e.message;
+  if (what) return SPOT_NOT_DONE[what];
   const why = e instanceof Error ? e.message : String(e);
   return `This spot was not saved (${why}). It is still on screen; try again.`;
 }
@@ -30,7 +31,8 @@ export function useSpots(store: SpotsStoreLike): {
   /** (T1334) change one spot inside the store's queue: what was changed meanwhile by someone else is kept */
   patch(id: string, change: (spot: Spot) => Spot): Promise<void>;
   /** Fill in what spots could not know when they were made; `fill` returns the same object when there is nothing. */
-  refresh(fill: (spot: Spot) => Promise<Spot>): Promise<void>;
+  /** Answers how many spots it filled in. */
+  refresh(fill: (spot: Spot) => Promise<Spot>): Promise<number>;
   error: string | null;
 } {
   const [version, setVersion] = useState(0);
@@ -54,18 +56,47 @@ export function useSpots(store: SpotsStoreLike): {
     save: (spot) => write(() => store.put(spot)),
     remove: (id) => write(() => store.remove(id)),
     patch: (id, change) => write(() => store.patch(id, change)),
-    refresh: (fill) => write(async () => {
+    refresh: async (fill) => {
+      let got = 0;
+      await write(async () => {
       for (const s of await store.list()) {
         // (T314) one spot's failed fill never stops the rest: it keeps what it holds and is asked again next time
         const filled = await fill(s).catch(() => s);
         // only onto the spot as it was read: an edit made meanwhile wins, and the next refresh fills it. (T1317) A patch
         // the store refuses (a fill that broke the spot) is reported and the loop goes on with the next spot
         if (filled !== s) {
-          try { await store.patch(s.id, (cur) => (cur.updatedAt === s.updatedAt ? filled : cur)); }
+          try { await store.patch(s.id, (cur) => (cur.updatedAt === s.updatedAt ? filled : cur)); got++; }
           catch (e) { reportFailure(e); }
         }
       }
-    }),
+      });
+      return got;
+    },
+  };
+}
+
+/** Why a pressed Refresh got nothing: the phone has no connection, or it has one and nothing came. */
+export type RefreshNone = "offline" | "failed";
+
+/**
+ * (T1732) THE REFRESH BUTTON'S ANSWER. A read that fails leaves its spot as it was (`refresh`), so a press with no signal changed
+ * nothing on the screen and said nothing. `none` is the last refresh's: gone when the next one starts, and never set by one that filled
+ * something in.
+ */
+export function usePressedRefresh(refresh: (() => Promise<number>) | null, online: () => boolean): {
+  refresh(): Promise<void>; refreshing: boolean; none: RefreshNone | null;
+} {
+  const [refreshing, setRefreshing] = useState(false);
+  const [none, setNone] = useState<RefreshNone | null>(null);
+  return {
+    refreshing, none,
+    refresh: async () => {
+      if (!refresh) return;
+      setRefreshing(true); setNone(null);
+      try { if (await refresh() === 0) setNone(online() ? "failed" : "offline"); }
+      catch { /* reported and said by `useSpots`; the list keeps what was saved */ }
+      finally { setRefreshing(false); }
+    },
   };
 }
 

@@ -3,8 +3,8 @@
  * water (or, T53, the unnamed reach) the route holds (T62 3.4: out of the Shell, unchanged). Every move it makes is a
  * route action or the one opener's.
  */
-import { useContext, useState, type ComponentProps, type MutableRefObject, type ReactNode } from "react";
-import { now as clockNow, regsLapsedMap } from "@app/core";
+import { useContext, useMemo, useState, type ComponentProps, type MutableRefObject, type ReactNode } from "react";
+import { groundGroups, now as clockNow, regsLapsedMap } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, useConditionsFit, useFrameViewQuiet, useRegsStoreQuiet,
@@ -50,14 +50,14 @@ const WaterScreen = part<React.ComponentProps<typeof WaterScreenType>>(() => imp
  * (T1211 review) A WATER'S OWN MAP VIEW DRAWS EVERY CLASS. A class shown alone on the main map (the key's isolate, T377)
  * is a way of looking at the browse map, with the chip that says so; a water's Map view has no chip, and greying the
  * water you opened (a closed water drawn grey because "Its own rules" was isolated) would misstate its rules. So the
- * day's status goes in whole: `only` is never passed.
+ * day's status goes in whole, and (T1746) so does the salmon: `only` is never passed.
  */
 export function waterMapStatus<S extends { only?: unknown }>(s: S | null): S | null {
   return s && { ...s, only: null };
 }
 
 function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, feed, rail, spotLayer, camera,
-                                waterCamera, fishImages, mapDay, onDay, onShowBox, start, onStarted, onLayers, bare = false, partsAsked = 0 }: {
+                                waterCamera, fishImages, mapDay, onDay, onShowBox, start, onStarted, onLayers, onMapDrawn, bare = false, partsAsked = 0 }: {
   frame: NonNullable<ReturnType<typeof waterFrame>>; nav: ShellNav; col: MapColouring; source: WaterSource;
   palette: Palette; loader: ReleaseLoader | null; tiles: TileEndpoints; theme: string;
   feed?: import("@app/data").GaugeFeed; rail: MapRail; spotLayer: MapSpots | undefined;
@@ -71,8 +71,10 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
   mapDay: Date | null; onDay: (d: Date | null) => void;
   /** (T1297) frame the browse map on a water's box and leave the water for its Info tab (the Shell's `landOnBox`, the app's one way) */
   onShowBox: (box: readonly [number, number, number, number]) => void;
-  /** (T1378) the water map's Layers button: the Shell's sheet, the water's kind (the ground rows and the water's switches; the water map draws the app's one ground) */
+  /** (T1378) the water map's Layers button: the Shell's sheet, the water's kind (the ground rows alone, T1825; the water map draws the app's one ground) */
   onLayers: () => void;
+  /** (T1746) the web: this map's first report (it is painted), so the closures' files may be read (`settled`); absent once settled, and on a phone */
+  onMapDrawn?: (from?: "tap") => void;
   start: RegsStart | null; onStarted: (spent: RegsStart) => void;
   /** (T1630) the Map view without its frame (no header, no name row): the map pane beside the card */
   bare?: boolean;
@@ -81,7 +83,9 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
 }) {
   const { go, back, opener } = nav;
   const item: ItemId | null = nav.item;
-  const { credits, horizon, pickDay, mm, mapStatus } = col;
+  const { credits, horizon, pickDay, mm, mapStatus, salmonFeed, halvesFeed } = col;
+  // (T1825) this map's Layers sheet is the ground alone, so nothing a switch turned on for the big map is drawn on it
+  const ownGroups = useMemo(() => groundGroups(mm.activeGroups), [mm.activeGroups]);
   const lapsed = regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow());
   // (T1425 pick B, owner 2026-12-08) where the water's name is shared, the line under it on every view ("Cariboo · near 100 Mile
   // House"); null: a name no other water has, or not read yet (nothing drawn)
@@ -128,8 +132,11 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                         listOpen={partsAsked || frame.parts === true}
                         map={{ at: tiles, theme, camera: waterCamera.current ?? camera.current,
                                basemap: mm.basemap, status: waterMapStatus(mapStatus),
+                               // (T1746) what closes a line on the Rules map over the book's day closes it here too: DFO's finfish closures
+                               // (read from the salmon, T796) and the book's one-bank closures (T1029)
+                               salmon: waterMapStatus(salmonFeed), halves: halvesFeed,
                                // (T1378) the same switch the browse maps have: the rail's Layers button, and a failed imagery tile falls back
-                               onLayers, onImageryError: col.imagery.tileFailed,
+                               onRegion: onMapDrawn && ((_region, from) => onMapDrawn(from)), onLayers, onImageryError: col.imagery.tileFailed,
                                // (T1424) a water's own map shows its spots at any zoom (the browse maps: from zoom 9)
                                spots: spotLayer && { ...spotLayer, ownMap: true },
                                // (T1411) a phone's saved satellite corridors (none on the web)
@@ -137,7 +144,9 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                                // T145: a tap off every spot clears the selected spot's pin, here as on the browse maps
                                onMapPoint: mapPointTap(rail, null),
                                onMoved: (at) => { waterCamera.current = at; col.corridors.noteCamera("water", at); },
-                               view: "plain", modes: mm.modes, groups: mm.activeGroups,
+                               view: "plain",
+                               // (T1745) always the Game fish colours: a Salmon choice is the browse map's
+                               modes: mm.waterModes, groups: ownGroups,
                                onError: mapError }}
                         // (T58) through the opener: the receiving water's lake areas known, a late answer dropped
                         onOpenWater={(id, p) => void opener.flow(id, (g) => exitAction(id, p, g))}

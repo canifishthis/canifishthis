@@ -20,6 +20,7 @@
  * misplaced one, never drawn.
  */
 import type { Band, Box, DateSet, Stamp, TroutValue } from "../answers.generated";
+import { DAY_SLOT } from "../dayWords";
 import { reportFailure } from "../failure";
 import type { RegsInputs } from "./inputs";
 import type { Day, TroutBandVM, TroutBoxVM, TroutRefusedVM, TroutRowVM, TroutVM } from "./model";
@@ -27,8 +28,6 @@ import { dayPhrase } from "./strip";
 import { stampLine } from "./tree";
 import { TROUT_NAV } from "./words";
 
-/** The top line's one day slot (contract Q-D2). */
-export const DAY_SLOT = "{day}";
 /** The payload's reopening form (`model/trout.py` REOPENS): only where something is closed today. */
 const REOPENS = "reopens ";
 /** A row key: a fish of `common.trout_char()`, or one origin of a twin pair (`model/trout.py` RowKey). */
