@@ -13,7 +13,7 @@ HAZELTON) or simply was not transmitting (Chilliwack, six gauges, grey because t
 was quiet). The whole roster ships now and the client combines it.
 """
 
-from pipeline.gauges.consume.basins import groups_to_measure, land_inside, roster
+from pipeline.gauges.consume.basins import groups_to_measure, land_inside, roster, sections_in_groups
 
 YEARS = {st: {"discharge": {"years": 40}, "level": {"years": 40}}
          for st in ("S", "small", "big", "mid", "aaa", "bbb", "known", "unknown")}
@@ -92,3 +92,21 @@ def test_the_land_inside_is_told_from_the_streams():
         ("A", "river"): 400.0, ("A", "creek"): 640.0, ("A", "small"): 20.0}
     # never more than the gauge's published land
     assert land_inside({"A": [("river", 50.0)]}, {"A": 1000.0}, group_of, above, length) == {("A", "river"): 50.0}
+
+
+def test_a_piece_nobody_drew_has_no_length_and_no_group():
+    """The Chilliwack's top piece: measured 22 km, its line ends where it begins, so its shape is a point."""
+    import geopandas as gpd
+    from types import SimpleNamespace as N
+
+    from shapely.geometry import LineString, MultiLineString, Point, box
+
+    def node(kind, m):
+        return N(kind=N(value=kind), length_m=m, up_m=0, down_m=0)
+
+    graph = N(nodes={"drawn": node("stream", 40.0), "two": node("stream", 20.0), "undrawn": node("stream", 22_425.0),
+                     "nowhere": node("stream", 5.0), "lake": node("lake", 0.0)})
+    geoms = {"drawn": LineString([(10, 10), (10, 50)]), "two": MultiLineString([[(20, 10), (20, 20)], [(20, 30), (20, 40)]]),
+             "undrawn": Point(10, 50), "lake": box(0, 0, 5, 5)}
+    frame = gpd.GeoDataFrame({"basin_id": ["A"]}, geometry=[box(0, 0, 100, 100)], crs=3005)
+    assert sections_in_groups(graph, geoms, frame) == ({"drawn": "A", "two": "A"}, {"drawn": 40.0, "two": 20.0})

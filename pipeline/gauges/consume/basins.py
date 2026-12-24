@@ -135,14 +135,17 @@ def gauged_groups(stations, frame) -> dict[str, list[tuple[str, float]]]:
 
 def sections_in_groups(graph, geoms, frame) -> tuple[dict[str, str], dict[str, float]]:
     """(`{stream section: the group its middle lies in}` for the groups of `frame`, `{every stream section: its metres}`).
-    A lake has no length on a line and counts in neither."""
+    A lake has no length on a line and counts in neither, and so does a piece that nobody drew: the Chilliwack's top piece
+    begins where its line ends, so its shape is a point and its measure is 22 km (`splits/border.py`)."""
     import geopandas as gpd
 
+    from pipeline.atlas.splits.border import midpoint
+
     length = {s: max(0.0, float(n.length_m or (n.up_m - n.down_m) or 0.0)) for s, n in graph.nodes.items()
-              if n.kind.value != "lake"}
+              if n.kind.value != "lake" and geoms.get(s) is not None and geoms[s].length > 0}
     if frame.empty:
         return {}, length
-    secs = sorted(s for s in length if s in geoms)
-    pts = gpd.GeoDataFrame({"sec": secs}, geometry=[geoms[s].interpolate(0.5, normalized=True) for s in secs], crs=3005)
+    secs = sorted(length)
+    pts = gpd.GeoDataFrame({"sec": secs}, geometry=[midpoint(geoms[s]) for s in secs], crs=3005)
     hit = gpd.sjoin(pts, frame[["basin_id", "geometry"]], how="inner", predicate="within")
     return dict(zip(hit["sec"], hit["basin_id"])), length

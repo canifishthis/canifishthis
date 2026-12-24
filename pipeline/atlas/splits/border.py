@@ -149,7 +149,7 @@ def border_split_points(chains: list[BlkChain], outline, prof=None,
     return out
 
 
-def _midpoint(g) -> Optional[Point]:
+def midpoint(g) -> Optional[Point]:
     """A representative interior point for any piece geometry (LineString or MultiLineString)."""
     if g is None or g.is_empty:
         return None
@@ -171,7 +171,7 @@ def _pieces_in_polygon(graph: StreamGraph, geoms: dict, poly, blks=None, inside:
     for nid, node in list(graph.nodes.items()):
         if node.kind != NodeKind.stream or (blks is not None and node.blk not in blks):
             continue
-        mp = _midpoint(geoms.get(nid))
+        mp = midpoint(geoms.get(nid))
         if mp is not None and poly.contains(mp) == inside:
             yield nid
 
@@ -821,7 +821,7 @@ def _crossings_take_the_creeks_units(graph: StreamGraph, pieces: list[tuple[str,
 
 def _side(poly, g) -> bool:
     """Does `poly` hold the middle of line `g`?"""
-    mid = _midpoint(g)
+    mid = midpoint(g)
     return mid is not None and poly is not None and poly.covers(mid)
 
 
@@ -848,7 +848,7 @@ def _claim_unheld_pieces(graph: StreamGraph, nids: list, gs: list, polys_by_name
                 or any(_regions.is_region(a) for a in node.in_areas):
             continue
         hits = [int(j) for j in rtree.query(g, predicate="intersects")]
-        mid = _midpoint(g)
+        mid = midpoint(g)
         if not hits or mid is None:
             continue
         shares = {names[j]: polys[j].intersection(g).length for j in hits}

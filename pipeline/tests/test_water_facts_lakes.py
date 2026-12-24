@@ -59,15 +59,15 @@ def test_a_survey_filed_under_another_lakes_number_goes_to_its_own():
     got = L.correct_surveys({"two": [one, old, small], "other": [old]}, [one, two, old, small], rows, {"one", "two", "other"}, cls, sizes)
     assert got == {"two": [old, two], "other": [old], "one": [one]}
     assert dict(cls) == {"corrected_by_hand": 2, "corrected_lake_not_here": 1, "corrected_drop_not_there": 1}
-    assert L.say(L.pick_latest(got["two"], Counter()), rows[0]) == {"max_depth": (6.7, 1972)}
-    assert L.say(L.pick_latest(got["one"], Counter()), rows[1]) == {"max_depth": (29.9, 1972), "secchi": (2.1, 1972)}
+    assert L.say(L.pick_latest(got["two"], Counter()), rows[0], Counter()) == {"max_depth": (6.7, 1972)}
+    assert L.say(L.pick_latest(got["one"], Counter()), rows[1], Counter()) == {"max_depth": (29.9, 1972), "secchi": (2.1, 1972)}
 
 
 def test_a_lake_left_with_no_right_number_says_none():
     got = L.correct_surveys({"a": [_sv(1, "1990-01-01Z", MAXIMUM_DEPTH=16.0)]}, [], [_row("a", drop=[1])], {"a"}, Counter())
     assert got == {}
-    assert L.say({"max_depth": (35.0, 1995), "secchi": (13.8, 1995)}, _row("a", say={"max_depth": None})) == {"secchi": (13.8, 1995)}
-    assert L.say({"max_depth": (35.0, 1995)}, None) == {"max_depth": (35.0, 1995)}
+    assert L.say({"max_depth": (35.0, 1995), "secchi": (13.8, 1995)}, _row("a", say={"max_depth": None}), Counter()) == {"secchi": (13.8, 1995)}
+    assert L.say({"max_depth": (35.0, 1995)}, None, Counter()) == {"max_depth": (35.0, 1995)}
 
 
 def test_a_survey_to_take_that_the_table_does_not_hold_stops_the_build():
@@ -250,6 +250,19 @@ def test_outlet_z_is_the_lowest_segment_on_the_most_common_line(monkeypatch):
         def layer(self, k):
             return k
     assert L.outlet_z(Src(), {7}) == {7: 700.6}
+
+
+def test_what_the_survey_still_says_must_fit_the_depth_its_chart_prints():
+    """(T1648) Boswell Lake: its table says 4 m and its chart 2.5 m. An average of 2.8 m would be below the bottom."""
+    drops = Counter()
+    survey = {"max_depth": (4.0, 1979), "mean_depth": (2.8, 1979), "secchi": (3.0, 1979), "shoal": (100.0, 1979)}
+    assert L.say(survey, {"say": {"max_depth": [2.5, 1979]}}, drops) == {"shoal": (100.0, 1979), "max_depth": (2.5, 1979)}
+    assert drops == {"mean_depth > the depth its chart prints": 1, "secchi > the depth its chart prints": 1}
+    # a share the new bottom rules out goes too; a value the row itself says stands
+    deep = {"max_depth": (30.0, 1979), "mean_depth": (12.0, 1979), "shoal": (40.0, 1979)}
+    assert L.say(deep, {"say": {"max_depth": [14.0, 1979]}}, Counter()) == {"max_depth": (14.0, 1979), "mean_depth": (12.0, 1979)}
+    assert L.say(deep, {"say": {"max_depth": [14.0, 1979], "shoal": [40.0, 1979]}}, Counter())["shoal"] == (40.0, 1979)
+    assert L.say(deep, None, Counter()) == deep
 
 
 # ---- the real facts stage -----------------------------------------------------------------------------------------

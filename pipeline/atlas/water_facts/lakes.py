@@ -309,13 +309,27 @@ def correct_surveys(matched: Dict[str, List[dict]], surveys: List[dict], rows: L
     return out
 
 
-def say(p: Dict[str, tuple], row: Optional[dict]) -> Dict[str, tuple]:
+def say(p: Dict[str, tuple], row: Optional[dict], drops: Counter) -> Dict[str, tuple]:
     """`pick_latest`'s values with what the row `say`s from the printed chart in their place; null takes the value away."""
     out = dict(p)
-    for k, v in (row or {}).get("say", {}).items():
+    said = (row or {}).get("say", {})
+    for k, v in said.items():
         out.pop(k, None)
         if v is not None:
             out[k] = (float(v[0]), v[1])
+    if "max_depth" not in said or "max_depth" not in out:
+        return out
+    # the chart's bottom is not the survey's: what the survey still says must fit it, as `pick_latest` asks of its own. A value the
+    # row itself says stands
+    deepest = out["max_depth"][0]
+    for k in ("mean_depth", "secchi"):
+        if k in out and k not in said and out[k][0] > deepest:
+            drops[f"{k} > the depth its chart prints"] += 1
+            del out[k]
+    if "shoal" in out and "shoal" not in said and "mean_depth" in out and not share_fits(
+            out["shoal"][0], out["mean_depth"][0], deepest):
+        drops["shoal share the chart's depth rules out"] += 1
+        del out["shoal"]
     return out
 
 
@@ -486,7 +500,7 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
     z = outlet_z(src, set(lakes))
     rows = []
     for w, iid in sorted(lakes.items(), key=lambda kv: kv[1]):
-        p = say(pick_latest(matched.get(iid, []), drops), said.get(iid))
+        p = say(pick_latest(matched.get(iid, []), drops), said.get(iid), drops)
         mx, mn, sc, sh = (p.get(k, (None, None)) for k in ("max_depth", "mean_depth", "secchi", "shoal"))
         row = (iid,
                q(mx[0], 0.1), 0 if mx[0] is not None else None, _year(mx[1]),

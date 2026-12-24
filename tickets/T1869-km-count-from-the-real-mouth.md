@@ -31,6 +31,7 @@ places on the map stay in the facts' own km.
 - Facts of the Similkameen, Liard and Peace: the length says "in B.C.", and the km agree with the names of the parts. The Fraser and the Cowichan: no change.
 
 ## Not changed
+The rings of "save a stretch" on the map still count from the border.
 On such a river "at the mouth" beside the August water temperature and the elevation still means the place where it leaves B.C.
 
 ## Owner
