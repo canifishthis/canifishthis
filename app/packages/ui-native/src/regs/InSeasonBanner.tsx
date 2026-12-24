@@ -71,7 +71,7 @@ export function InSeasonBanners({ banners: all, palette }: { banners: readonly I
             <Text testID="inseason-mark" style={[TYPE.metaBold, { color: palette.ink, marginBottom: 2 }]}>{b.mark}</Text>
           )}
           {/* (T1767) on a side creek: the river the Province's words are about, above them */}
-          {b.river && <Text testID="inseason-river" style={[TYPE.metaBold, { color: palette.ink, marginBottom: 2 }]}>{b.river}</Text>}
+          {b.river && <Text testID="inseason-river" style={[TYPE.metaBold, { color: palette.ink, marginBottom: SPACE.s1 }]}>{b.river}</Text>}
           <Text accessibilityRole="alert" style={[TYPE.regsBody, { color: palette.ink }]}>
             {!one && b.warn && <Text testID="inseason-banner-warn" aria-hidden style={TYPE.regsBodyBold}>{`${b.warn} `}</Text>}
             {!one && <Text style={TYPE.regsBodyBold}>{b.head}: </Text>}
