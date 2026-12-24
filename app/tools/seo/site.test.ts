@@ -25,7 +25,7 @@ import { checkJsonLd, waterLd } from "./jsonld";
 import { buildDayOf, formerName, regionBox } from "./model";
 import { regionLabel } from "./html";
 import { fitQuery, parseStartLink } from "@app/ui";
-import { SHARE_LINE } from "./site";
+import { SHARE_LINE, watersOf } from "./site";
 
 /** the smallest alpha in an 8-bit RGBA, non-interlaced PNG (inflate its IDATs, undo the row filters): 255 = every pixel opaque */
 function minAlpha(png: Uint8Array): number {
@@ -176,6 +176,16 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
     expect(hubs().every((p) => p.html.includes('<a href="/open-source">Open-source licences</a>'))).toBe(true);
   });
 
+  it("(T1737) a region, letter, topic and changes page says the rule book's last day beside its release, and nothing where the release has none", async () => {
+    const line = (b: typeof built) => { const p = b.build.pages.find((x) => x.path === "/region/2")!; return /Rules from release [^.]*?\. ?(Valid to [^.]*\.)?/.exec(text(p.html))?.[1] ?? null; };
+    const until = async (valid_until: string | null) => {
+      const l = openRegsFixture();
+      const loader = Object.assign(Object.create(l), { manifest: { ...l.manifest, regulations: { ...l.manifest.regulations, valid_until } } });
+      return line(await buildAll({ loader, on: TODAY, bare: true }));
+    };
+    expect([await until("2027-03-31"), await until(null)]).toEqual(["Valid to Mar 31, 2027.", null]);
+  });
+
   it("the privacy policy is a page, linked from every footer, and says what leaves the device", () => {
     const pv = built.build.pages.find((p) => p.path === "/privacy")!;
     expect(text(pv.html)).toMatch(/Open-Meteo/);
@@ -207,6 +217,14 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
     expect(text(pv.html)).not.toContain("Imagery is shown only while online");
     expect(text(pv.html)).toContain("The services named above (Cloudflare, Open-Meteo, Esri, Mapbox, Apple for push and for the App Store version check, and Google Play for its update check) receive only "
       + "the requests described here.");
+    // (T1737) the phone's own backup holds the spots (`plugins/with-backup-rules.js`, iCloud): the page never says they are only on the device
+    for (const said of ["Your photos and the spots you save stay on your device, and in your phone’s own backup if you have it on. I never see either, and the app never sends me your GPS position.",
+      "The pictures stay on your device and are never sent to me. Your phone’s own backup can keep a copy.",
+      "Spots, notes and photos are stored on your device, and there is no account. I never see them. If your phone’s own backup is on, it can keep a copy in your Google account or iCloud. "
+        + "If you delete the app or clear its data, they are gone from the device and I cannot recover them. Your phone’s backup may bring them back when you install the app again.",
+      "Spots, photos, notes and settings live on your device: delete them in the app, or uninstall the app, and they are gone from it. If your phone’s own backup is on, it can keep its last copy in your Google account or iCloud; you delete that copy there."])
+      expect(text(pv.html)).toContain(said);
+    expect(text(pv.html)).not.toMatch(/only on your device/);
     // (T1098) the page's claims pinned to the code where it is cheap: the map app per platform, the headers sent, the install id with an email
     const t = text(pv.html);
     expect(t).toContain("Directions, in the phone app, opens the map app you choose from your phone’s own list");
@@ -517,6 +535,11 @@ describe("T195 hubs and dated pages", () => {
       const n = Number(p.path.split("/")[2]);
       expect(/<a class="app" href="([^"]+)">/.exec(p.html)?.[1]?.replace(/&amp;/g, "&"), p.path).toBe(`${site.origin}/${fitQuery(regionBox(built.build.models, n)!)}`);
     }
+  });
+
+  it("(T1673) a count of one reads \"1 water\", on every page and in every description", () => {
+    expect([0, 1, 2].map(watersOf)).toEqual(["0 waters", "1 water", "2 waters"]);
+    for (const p of built.build.pages) expect(`${p.description} ${text(p.html)}`, p.path).not.toMatch(/(?<![\d,.])1 (?:B\.C\. freshwater )?waters\b/);
   });
 
   it("(T1010) the privacy page names every script the site ships", () => {

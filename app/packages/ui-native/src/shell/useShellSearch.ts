@@ -10,6 +10,7 @@ import { Keyboard, useWindowDimensions, type TextInputInstance } from "react-nat
 import type { ItemId, WaterSource } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
 import { NO_SEARCH, reportFailure, searchStep, useRecentSearches, useSearchSession, type SearchAction, type SearchMemory } from "@app/ui";
+import type { FromTown } from "@app/ui/searchPart";
 import { searchPanelWidth } from "../TopBar";
 import { CLOSE_KEEPS_FOCUS } from "../searchFocus";
 import { sheetRows } from "../search/rows";
@@ -88,8 +89,7 @@ export function useShellSearch({ source, nav, recentStore }: {
     if (arrivedAt.current === null) { if (route.mode === "browse") arrivedAt.current = route; }
     else if (arrivedAt.current !== route) { arrivedAt.current = null; setArrive(null); }
   }, [route, arrive]);
-  /** A water picked from the results — (T927) a boundary place too: its water, at the part holding the place. */
-  const openSearched = (id: ItemId, at: StreamPlace | null = null) => {
+  const openPicked = (id: ItemId, at: StreamPlace | null, from: FromTown | null) => {
     const n = ++arrivals.current;
     const key = `arrive:${id}:${n}`;
     const f = session.focus?.key === `item:${id}` ? session.focus : null;
@@ -104,8 +104,12 @@ export function useShellSearch({ source, nav, recentStore }: {
     // before, the browse screen drew one more screen between the results and the pane (the field
     // emptied, the recent searches, the water's outline gone), and only then was the opened pane held over it
     const q = searchMemory.q;
-    void opener.searched(id, at).then(() => { recents.push(q); setSearchMemory(NO_SEARCH); }, reportFailure);
+    void opener.searched(id, at, from).then(() => { recents.push(q); setSearchMemory(NO_SEARCH); }, reportFailure);
   };
+  /** A water picked from the results; `from` (T1810): the town whose "Water near" list it was picked from. */
+  const openSearched = (id: ItemId, from: FromTown | null = null) => openPicked(id, null, from);
+  /** (T927) A boundary place picked: its water, at the part holding the place. */
+  const openAtPlace = (id: ItemId, at: StreamPlace) => openPicked(id, at, null);
   /**
    * (T269, owner 2026-10-29) THE PAGE STARTED ON A WATER (a `/water/<slug>` page, a start link) or at one (`?show=`):
    * the map, whenever it comes back — the ‹ or × of that first water, the system back — comes back FRAMED ON THAT WATER,
@@ -155,7 +159,7 @@ export function useShellSearch({ source, nav, recentStore }: {
   const stops = useMemo(() => searching ? keyStops(sheetRows(searchMemory.pick, session, recents.list), searchMemory.pick) : [],
                         [searching, searchMemory.pick, session, recents.list]);
   const keys = useListKeys({ open: searching, stops, query: searchMemory.q, field });
-  return { searching, searchMemory, recents, pickRecent, session, field, arrive, openSearched, landOn, landOnBox, searchAct, searchType, closeSearch,
+  return { searching, searchMemory, recents, pickRecent, session, field, arrive, openSearched, openAtPlace, landOn, landOnBox, searchAct, searchType, closeSearch,
            closeToField, wideSearch, onFieldFocus, keys };
 }
 

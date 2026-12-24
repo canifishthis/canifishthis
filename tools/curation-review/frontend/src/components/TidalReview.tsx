@@ -10,6 +10,7 @@ import { MapPanel } from "./MapPanel";
 import { TopNav, FoldToggle, useFold } from "./TopNav";
 import { applyPv, PV_DEFAULT, PvBadge, PvControls, type PvFilter } from "./Preverify";
 import { errorText, failed } from "../failures";
+import { latest } from "../latest";
 
 export const TIDAL_HASH = "tidal/";
 
@@ -358,7 +359,13 @@ function TidalCandidateView({ detail, mode, nav, onMarked }: {
     return () => { live = false; };
   }, [c.id]);
 
+  // T1719: a clicked point still being placed is dropped when he chooses something else meanwhile
+  const [places] = useState(latest);
+  const [placing, setPlacing] = useState(false);     // and a mark is not recorded without it
+  useEffect(() => () => places.drop(), [places]);
+  const dropPlace = () => { places.drop(); setPlacing(false); };
   function accept() {
+    dropPlace();
     const pa = alts.find((a) => a.proposed);
     if (pa) { choose(pa); return; }
     setWhole(false);
@@ -370,6 +377,7 @@ function TidalCandidateView({ detail, mode, nav, onMarked }: {
    *  the mark's cut becomes it (its source in the note); the owner then answers y and Records. "n"
    *  stays for rejecting the candidate outright. Nothing is saved until Record mark. */
   function choose(a: TidalAlternate) {
+    dropPlace();
     setWhole(false);
     setChosen(a.id);
     setPicking(false);
@@ -380,6 +388,7 @@ function TidalCandidateView({ detail, mode, nav, onMarked }: {
   }
   /** THE WHOLE WATER IS TIDAL (T359): no cut — Place y, call whole; nothing is saved until Record mark */
   function chooseWhole() {
+    dropPlace();
     setWhole(true);
     setSplit(null);
     setChosen(null);
@@ -393,7 +402,11 @@ function TidalCandidateView({ detail, mode, nav, onMarked }: {
   }
   const onPick = picking ? (ll: [number, number]) => {
     setPicking(false);
+    const still = places.ask();
+    setPlacing(true);
     api.tidalSnap(c.id, ll).then((sn) => {
+      if (!still()) return;
+      setPlacing(false);
       setWhole(false);
       setChosen("custom");
       setCustomAbove(sn.above_mouth_m);
@@ -403,7 +416,11 @@ function TidalCandidateView({ detail, mode, nav, onMarked }: {
       setProblem("");
       setAccepted(`your point is the cut (snapped ${Math.round(sn.distance_m)} m to the stream`
         + `${sn.above_mouth_m != null ? `, ${Math.round(sn.above_mouth_m)} m above the mouth` : ""}): press y, then Record mark (nothing is saved yet)`);
-    }).catch((e) => setErrors([`that point was not placed on ${c.water}: ${errorText(e)} (a point more than 500 m from the stream is refused: click on it)`]));
+    }).catch((e) => {
+      if (!still()) return;
+      setPlacing(false);
+      setErrors([`that point was not placed on ${c.water}: ${errorText(e)} (a point more than 500 m from the stream is refused: click on it)`]);
+    });
   } : null;
 
   // the map's points: the candidate's (proposed / polygon / mouth / located words), the pending cut, the mark in force's
@@ -430,6 +447,7 @@ function TidalCandidateView({ detail, mode, nav, onMarked }: {
 
   async function submit(defer = false) {
     setErrors([]);
+    if (placing) { setErrors(["Not saved: your point is still being placed. Wait until it shows, then save again."]); return; }
     if (!reviewer.trim()) { setErrors(["Type your name first: every mark names its reviewer."]); return; }
     setReviewer(reviewer.trim());
     setBusy(true);
@@ -637,7 +655,7 @@ function TidalCandidateView({ detail, mode, nav, onMarked }: {
               </> : split ? <>
                 <span className="chip-tag new">{split.ref}</span>
                 <span>{split.name} at {split.coord?.[1].toFixed(5)}, {split.coord?.[0].toFixed(5)}</span>
-                <button type="button" className="btn small" onClick={() => { setSplit(null); setChosen(null); }}>remove</button>
+                <button type="button" className="btn small" onClick={() => { dropPlace(); setSplit(null); setChosen(null); }}>remove</button>
               </> : <span className="dim">no cut in the mark yet — accept the proposal, or click your own point</span>}
               <button type="button" className={`btn small${picking ? " primary" : ""}`} data-testid="tidal-pick"
                 disabled={!c.items.length} onClick={() => (picking ? setPicking(false) : pickPoint())}>

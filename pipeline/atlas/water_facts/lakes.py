@@ -175,8 +175,11 @@ def survey_values(s: dict, drops: Counter) -> Dict[str, float]:
 
 
 def pick_latest(surveys: List[dict], drops: Counter) -> Dict[str, Tuple[float, Optional[int]]]:
-    """{value: (v, year or None)} from the latest survey (date, then id; undated surveys oldest) holding each value."""
+    """{value: (v, year or None)} from the latest survey (date, then id; undated surveys oldest) holding each value. The clarity is the
+    MIDDLE reading of its latest day (T1846): Quesnel Lake was read four times on 1973-07-09, 8.5, 6.7, 5.5 and 1.2 m, and the last by its
+    number called it cloudy. Of an even count, the clearer of the two in the middle: always a reading that was made."""
     best: Dict[str, Tuple[tuple, float, Optional[int]]] = {}
+    clarity: Dict[str, List[float]] = {}
     for s in surveys:
         d = survey_date(s.get("SURVEY_DATE"))
         key = (d or "", int(s["LAKE_SURVEY_ID"]))
@@ -184,7 +187,12 @@ def pick_latest(surveys: List[dict], drops: Counter) -> Dict[str, Tuple[float, O
         for k, v in survey_values(s, drops).items():
             if k not in best or key > best[k][0]:
                 best[k] = (key, v, year)
+            if k == "secchi":
+                clarity.setdefault(d or "", []).append(v)
     out = {k: (v, y) for k, (_, v, y) in best.items()}
+    if clarity:
+        same_day = sorted(clarity[max(clarity)])
+        out["secchi"] = (same_day[len(same_day) // 2], out["secchi"][1])
     if "mean_depth" in out and "max_depth" in out and out["mean_depth"][0] > out["max_depth"][0]:
         drops["mean_depth > the lake's max (another survey)"] += 1
         del out["mean_depth"]

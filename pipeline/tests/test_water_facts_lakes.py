@@ -103,6 +103,16 @@ def test_the_curated_corrections_are_whole():
     assert dropped
 
 
+def test_the_clarity_is_the_middle_reading_of_its_latest_day():
+    """T1846: Quesnel Lake, four readings of one day, the odd one last by its number."""
+    day = [_sv(i, "1973-07-09Z", SECCHI_DEPTH=v) for i, v in enumerate((8.5, 6.7, 5.5, 1.2), 2726)]
+    older = _sv(9000, "1960-01-01Z", SECCHI_DEPTH=2.0)
+    assert L.pick_latest([older, *day], Counter())["secchi"] == (6.7, 1973)
+    assert L.pick_latest(day[1:], Counter())["secchi"] == (5.5, 1973)
+    # a survey of that day with no clarity in it changes nothing, and other values still come from the last survey
+    assert L.pick_latest([*day, _sv(2730, "1973-07-09Z", MAXIMUM_DEPTH=9.0)], Counter()) == {"secchi": (6.7, 1973), "max_depth": (9.0, 1973)}
+
+
 def test_undated_survey_counts_only_alone():
     assert L.pick_latest([_sv(9, None, MAXIMUM_DEPTH=3.0)], Counter())["max_depth"] == (3.0, None)
 

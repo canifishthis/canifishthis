@@ -28,7 +28,7 @@ export function reachBox(at: LatLon, spanM: number | null): [number, number, num
 export const reachKey = (p: StreamPlace): string => `place:${p.blk}:${p.m}`;
 
 /** An unnamed section's durable place and its length in metres (null: open), from the release's `lines`; null: no place. */
-export async function reachPlace(store: RegsStore, loader: Pick<ReleaseLoader, "manifest" | "db">, sid: SectionId):
+export async function reachPlace(store: RegsStore, loader: Pick<ReleaseLoader, "manifest" | "db" | "shippedSalmon" | "regionsOf">, sid: SectionId):
   Promise<{ place: StreamPlace; spanM: number | null } | null> {
   const reads = placeReads(store, loader);
   const place = await placeOf(reads, { item: null, part: null, tapSid: sid, at: null, view: "regs" });
@@ -50,7 +50,7 @@ export function reachGroup(r: { key: string; name: string; sid: number; box: Bbo
  * The reach's group for the map; `wanted` false (a named water, or no tap): none, nothing read. A reach with no tap point has no
  * frame (the map says it is unavailable, as a part with no box).
  */
-export function useReachGroup(store: RegsStore | null, loader: Pick<ReleaseLoader, "manifest" | "db"> | null,
+export function useReachGroup(store: RegsStore | null, loader: Pick<ReleaseLoader, "manifest" | "db" | "shippedSalmon" | "regionsOf"> | null,
                               sid: SectionId | null, at: LatLon | null, wanted: boolean): Async<WaterGroup | null> {
   const on = wanted && !!store && !!loader && sid !== null;
   const key = `reach-group:${sid ?? ""}:${at ? `${at.lat},${at.lon}` : ""}`;

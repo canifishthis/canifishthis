@@ -141,10 +141,18 @@ export const HANDICAP_KM: Readonly<Record<string, number>> = {
 };
 /** A kind not listed above. (T182) The release cuts core's `item_near` by these two — held equal by a test. */
 export const UNKNOWN_HANDICAP_KM = 6;
+/**
+ * (T1815, owner 2026-12-23) Names a water is never "near": a launch, a beach or a camp that tells nobody where it is, and the
+ * plateaus and plains as big as a region. The next place names the water. The release leaves them out too — held equal by a test.
+ */
+export const NEAR_NEVER: readonly string[] = [
+  "Boat Launch", "Cat Lake Dog Beach", "Cayoosh Resort Protest Camp", "Dease Plateau", "Fraser Plateau",
+  "Interior Plateau", "Liard Plain", "Liard Plateau", "Mid Valley Fisheries Enhancement", "Nechako Plateau",
+  "Nisutlin Plateau", "Squamish Riverside Day Use Area", "Stikine Plateau", "Teslin Plateau", "Thompson Plateau",
+];
 export function describeBy(near: readonly NearPlace[]): NearPlace | null {
-  if (!near.length) return null;
   const cost = (p: NearPlace) => p.km + (HANDICAP_KM[p.kind] ?? UNKNOWN_HANDICAP_KM);
-  return [...near].sort((a, b) => cost(a) - cost(b) || a.name.localeCompare(b.name))[0]!;
+  return near.filter((p) => !NEAR_NEVER.includes(p.name)).sort((a, b) => cost(a) - cost(b) || a.name.localeCompare(b.name))[0] ?? null;
 }
 
 /** "near Fernie · 3 km", "at Hope", or "near Fernie · under 1 km". */

@@ -21,7 +21,7 @@ import { Pressable } from "../Pressable";
 import { PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, placeLine } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { inSeasonSections, markTap, withLabelRoom, useAsync, useBackLayer, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useWaterMap,
+import { inSeasonSections, markTap, withLabelRoom, useAsync, useBackLayer, useFrameViewQuiet, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useWaterMap,
          type WaterMapPartVM, type WaterMapVM, type WaterMapAction } from "@app/ui";
 import { MapScreen } from "../MapScreen";
 import { useSplitReport, useWaterMapSplit, WaterInset, WaterSplit } from "../WaterFrame";
@@ -39,6 +39,7 @@ import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
 import { SPACE, type Palette } from "../theme";
 import { useCoachTarget } from "../CoachMarks";
+import { useLowWindow } from "../lowWindow";
 import { useBarFloor } from "./useBarFloor";
 import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
 import { arrowFocusProps } from "../arrowFocus";
@@ -58,6 +59,8 @@ const stepHeight = (scale: number) => 2 * TYPE.bodyStrong.lineHeight * scale + 2
 
 /** (T1418 "C") the map's share of the Map tab under the short card (the owner's mock: about a third) */
 const GROWN_MAP = "34%";
+/** (T1687) and in a low window, where a third of what is left would be a strip */
+const LOW_MAP = "56%";
 
 /** The part's (or a tidal water's) name under the map: one style for every bar */
 const NAME = { ...TYPE.name, fontSize: 19, lineHeight: 23, marginTop: 2 };
@@ -100,7 +103,7 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
   /** (T520) THE day (the Shell's map day; null = today): the in-season changes outlined are those in force then */
   day?: Date | null;
   /** (T1140) opened from a head's line to the list of parts (`WaterFrame.parts`): the list starts open */
-  listOpen?: boolean;
+  listOpen?: boolean | number;
 }) {
   const split = useWaterMapSplit();
   const report = useSplitReport();
@@ -144,12 +147,15 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
   // (`GROWN_MAP`): the part's name whole, ▼ / ▲ stacked full width, "Show regulations", the satellite row, and a
   // "More about this water" row holding the parts, the where line, the exit and the report. The default size is as before.
   const grown = textScale >= LABEL_SCALE && !split;
+  const low = useLowWindow() && !split;
   const [more, setMore] = useState(false);
   // (review) another water opens with its More row shut (the view is not remounted for a new water)
   useEffect(() => { setMore(false); }, [item]);
   // (T688) a wholly tidal water lists no part, so the map has no view model: it frames the water itself and says what is
   // true (a tidal water), instead of keeping the last water's camera under "not available"
-  const td = useTidalWaterMap(store.value ?? null, item, !!store.value && wm.state === "ready" && vm === null);
+  // (T1687) the part the frame is on, as `useWaterMap` reads it: named by the link, or the tap's
+  const framePart = useFrameViewQuiet(store.value ?? null, { item, part, tapSid, at: null }).value?.part ?? part;
+  const td = useTidalWaterMap(store.value ?? null, item, !!store.value && wm.state === "ready" && vm === null, framePart);
   const tidal = td.value;
   const status = store.error || wm.error || td.error ? WATER_MAP_WORDS.unavailable
     : wm.state === "loading" || store.state === "loading" || td.state === "loading" ? WATER_MAP_WORDS.loading
@@ -210,9 +216,9 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
                    litLine={reachLine?.lines}
                    inSeason={d.inSeason}
                    water={dv?.water ?? []}
-                   // (T175) the whole water's line at every zoom, and it opens no further out than its first zoom
+                   // (T175) the whole water's line at every zoom, (T1742) read from the atlas file by the water's own box
                    // (T1545) an unnamed reach has no kept line at any zoom yet: the map steps in about the tap, a point on it, until its tiles carry it
-                   waterLine={dv ? { sections: [...dv.selected, ...dv.water], ...(item === null ? { at } : {}) } : undefined}
+                   waterLine={dv ? { sections: [...dv.selected, ...dv.water], ...(item === null ? { at } : { box: dv.wholeBounds }) } : undefined}
                    selection="dim"
                    // (T459) step mode: every other water grey, the receiving water kept
                    focus near={d.near ?? NO_NEAR}
@@ -360,11 +366,12 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
   if (!split) {
     // (T1418 "C") from 1.3x the map keeps its share at the top and the card under it scrolls (a little) for what is below
     // the steps. One tree whatever the size or the satellite window: the map is never mounted again by a switch between them.
-    const short = grown && !save.panel;
+    // (T1687) and in a low window (a phone browser held sideways: the bar took all of it, the map 4 px)
+    const short = (grown || low) && !save.panel;
     return (
       <View style={{ flex: 1, backgroundColor: palette.card }} testID="water-map">
         <LeaveSheet palette={palette} name={ask?.name ?? null} onStay={() => setAsk(null)} onGo={() => { const g = ask?.go; setAsk(null); g?.(); }} />
-        <View style={short ? { height: GROWN_MAP } : { flex: 1 }} testID={short ? "water-map-pane" : undefined}>{mapPane}</View>
+        <View style={short ? { height: low ? LOW_MAP : GROWN_MAP } : { flex: 1 }} testID={short ? "water-map-pane" : undefined}>{mapPane}</View>
         {/* (T1411, pick A) while a satellite corridor is chosen, its window takes the bar's place under the map */}
         {save.panel ?? (!short ? bar : (
           // a tidal water and the waiting words keep the bar they have (it has its own top line)
@@ -539,7 +546,7 @@ function PartLine({ p, palette }: { p: WaterMapPartVM; palette: Palette }) {
 }
 
 const card = (palette: Palette) => ({
-  position: "absolute" as const, left: 10, right: 10, bottom: 10, paddingTop: 6, paddingBottom: 8, paddingLeft: 12,
+  maxHeight: "100%" as const, flexShrink: 1, paddingTop: 6, paddingBottom: 8, paddingLeft: 12,
   paddingRight: 6, backgroundColor: palette.card, borderWidth: 1.5, borderColor: palette.ink, ...palette.lift,
 });
 
@@ -569,10 +576,15 @@ function MarkPop({ vm, palette, act }: { vm: WaterMapVM; palette: Palette; act: 
     </View>
   );
   return (
+    // (T1687) never taller than the map it stands on: its title and × stay, its two lists scroll
+    <View style={{ position: "absolute", left: 10, right: 10, top: 10, bottom: 10, justifyContent: "flex-end" }} pointerEvents="box-none">
     <View style={card(palette)} role="dialog" aria-label={pop.title} testID="water-map-mark">
       <Head title={pop.title} close={pop.close} palette={palette} onClose={() => act({ type: "mark", ix: null })} />
-      {side(pop.upLabel, pop.up)}
-      {side(pop.downLabel, [pop.down])}
+      <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} testID="water-map-mark-lists">
+        {side(pop.upLabel, pop.up)}
+        {side(pop.downLabel, [pop.down])}
+      </ScrollView>
+    </View>
     </View>
   );
 }

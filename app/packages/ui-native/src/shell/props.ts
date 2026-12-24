@@ -80,6 +80,8 @@ export interface ShellProps {
   /** (T261) where the Runs tab's species are kept between visits (`openRunSpeciesStore`). Absent: kept for this run. */
   runSpeciesStore?: import("@app/ui").RunSpeciesStore | null;
   refreshing?: boolean;
+  /** (T1732) why the last refresh of the spots got nothing (null: it did, or none was made) */
+  refreshNone?: import("@app/ui").RefreshNone | null;
   attribution?: readonly string[];
   /** The fish pictures by species code, registered by the app (T20). Absent -> silhouettes. */
   fishImages?: FishImages;
@@ -135,6 +137,8 @@ export interface ShellProps {
   onRoute?: (r: Route) => void;
   /** (T41) the day it opens on (the web start link); today when absent. Read once, on mount. */
   initialDay?: Date | null;
+  /** (T1674) told when a link's day was after the last day the regulations answer for, and today opened instead */
+  onDayOutside?: () => void;
   /** (T369 D10) the Conditions forecast horizon it opens on (the address's; a recreated activity's). Read once. */
   initialHorizon?: Horizon | null;
   /** (T369 D10/D11) the day and horizon on screen, told on every change: the address keeps them, and an app whose

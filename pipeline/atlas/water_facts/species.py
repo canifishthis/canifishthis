@@ -29,7 +29,7 @@ THE MATCH: the record's own code is the gate, its point picks among the waters t
 - nearest is looked for at the radii `SEARCH_M` in turn; a record with no candidate within the last falls back to the
   name, then the most code length / waterbody keys, ties to the lower id (counted). Names compare with accents folded.
 
-THE FACTS per (water, species): last year = the newest dated record's year (a year before `YEAR_MIN` or after the year
+THE FACTS per (water, species): last year = the newest dated record's year (`NO_DATE`, a year before `YEAR_MIN` or after the year
 the source was fetched is a typo: the record counts as undated); spawn = any record with a spawning activity
 (`SPAWN`). Deterministic: records read in id order, every map sorted.
 """
@@ -66,6 +66,14 @@ SP_INDEX = {c: i for i, c in enumerate(S.SPECIES)}
 SPAWN = frozenset({"S", "SPL", "SPM", "SPE"})
 #: the earliest year a record may carry (FISS holds a few 1000s and 9990s)
 YEAR_MIN = 1850
+#: (T1846) the source's filler for "no date": every one of its 16 records of 1901 is dated this very day, from four old surveys
+NO_DATE = "1901-01-01"
+#: (T1846) surveys the source filed under the wrong water, by its `SOURCE` text, and why we know. Left out whole.
+WRONG_WATER = {
+    # "GOLDSTREAM RIVER ADULT COUNTING FENCE IMPROVEMENTS", 1999: chinook, coho, chum and cutthroat, filed under the Goldstream River near
+    # Revelstoke. No salmon has passed Grand Coulee Dam since about 1940; the Goldstream near Victoria has all four and a salmon fence.
+    "FISS Database: survey_id 281410": "the Goldstream River near Victoria",
+}
 #: the FWA polygon sources a WATERBODY_IDENTIFIER may name (all three layers of fwa/fwa.gpkg)
 WATERBODY_SOURCES = ("lakes", "wetlands", "manmade_waterbodies")
 #: (T1340) a stream record on a water holding under this share of its code's FWA length ...
@@ -94,9 +102,9 @@ def spawning(activity: Optional[str]) -> bool:
 
 
 def year(date: Optional[str], latest: int) -> Optional[int]:
-    """The record's year, or None (undated, or outside YEAR_MIN..latest)."""
+    """The record's year, or None (undated, `NO_DATE`, or outside YEAR_MIN..latest)."""
     s = str(date or "")
-    if len(s) < 4 or not s[:4].isdigit():
+    if s[:10] == NO_DATE or len(s) < 4 or not s[:4].isdigit():
         return None
     y = int(s[:4])
     return y if YEAR_MIN <= y <= latest else None
@@ -444,6 +452,9 @@ def _match(ix, records, latest, rep, weights, code_length, wb_keys, wb_layers, b
             continue
         if is_release(source):
             rep["dropped: a stocking release record"] += 1
+            continue
+        if source in WRONG_WATER:
+            rep["dropped: a survey filed under the wrong water"] += 1
             continue
         sp = fold(code)
         if sp is None:

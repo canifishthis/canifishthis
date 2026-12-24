@@ -344,6 +344,16 @@ export function isNoPlayService(e: unknown): boolean {
     && (x.name === "NoPlayService" || (typeof x.message === "string" && /Failed to bind to the service/i.test(x.message)));
 }
 
+/**
+ * (T1763) Play answered the check with "not on this phone", a normal answer and no fault of the app: the app did not come
+ * from Google Play (-10), or the phone's state does not allow an install now, as with a low battery or a full disk (-6).
+ * Shown as every failed store check is (nothing; the strong prompt promises nothing), never an error report.
+ */
+export function isPlayRefusal(e: unknown): boolean {
+  const m = (e as { message?: unknown } | null)?.message;
+  return typeof m === "string" && /Install Error\((?:-6|-10)\)/.test(m);
+}
+
 /** What the button last did. */
 export type AppUpdateStart = "idle" | "working" | "downloading" | "opened" | "listing" | "none" | "failed" | "offline";
 

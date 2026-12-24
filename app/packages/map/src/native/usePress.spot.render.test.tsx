@@ -1,5 +1,5 @@
 /**
- * (T1427, staging report 2026-12-05: "after saving a spot, going back to the map, the spot's dot cannot be tapped") A TAP ON A
+ * (T1427, staging report 2026-12-05: a saved spot's dot did not answer a tap on the map) A TAP ON A
  * SAVED SPOT'S DOT OPENS ITS SPOT, on the phone map (`usePress`, the Mapbox binding's `onPress`). The dot the map DREW under
  * the finger answers first (`spotDrawnUnder`): the marks' own 44 px measure (`spotUnder`) is taken at the zoom the camera last
  * settled at, and a camera not at rest since a zoom left that zoom stale, so a tap on the dot found nothing and fell through

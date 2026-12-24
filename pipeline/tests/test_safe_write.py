@@ -140,7 +140,7 @@ OWN_REPLACE_ALLOWED = {
     "pipeline/deliver/tiles/basemap_source.py": "the pmtiles tool writes and verifies each part and the merge",
     "pipeline/deliver/tiles/version.py": "renames a staged tiles folder into place; a scratch metadata file for pmtiles",
     "pipeline/release.py": "swaps the baseline folder (copied file by file into its temp folder)",
-    "pipeline/tools/source_pins.py": "a download lands as .part and is sha256-checked before it is renamed",
+    "pipeline/tools/source_pins.py": "a download lands (and unpacks) as .part and is sha256-checked before it is renamed",
     "tools/curation-review/backend/writes.py": "the rollback's own temp + replace, deliberately not the writer it "
                                                "rolls back (its `_restore`)",
 }
