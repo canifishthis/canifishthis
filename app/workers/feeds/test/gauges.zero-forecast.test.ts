@@ -10,7 +10,7 @@ const NOW = Date.parse(fx.now);
 type Gauge = "08HA010" | "08GF007" | "08HA003";
 const runs = (g: Gauge) => fx[g].forecasts as unknown as Runs;
 const picks = (r: Runs, flow: number | null) => dayPicks(r, NOW, flow)[1].map((p) => (p ? [p[0].join("+"), Math.round(p[1])] : null));
-const change = (r: Runs, flow: number | null) => stationChange(r, NOW, flow, null);
+const change = (r: Runs, flow: number | null, now = NOW) => stationChange(r, now, flow, null);
 
 /** a run of hourly flows from the start of 2026-12-24: one list per day, stretched over its 24 hours */
 const hourly = (model: string, days: readonly (readonly number[])[]): Runs => ({ [model]: { model, issuedAt: "2026-12-24T08:00:00", series: {
@@ -27,6 +27,11 @@ describe("T1864: a forecast of 0 on a river that runs", () => {
     expect(dayMoves(runs("08HA010"), NOW, fx["08HA010"].flow).slice(0, 5).map((m) => (m === null ? null : Math.round(m * 100) / 100))).toEqual([0.99, 0.84, 1.03, 0.83, null]);
   });
 
+  it("the San Juan says the same all day, as the hours of its fall go by", () => {
+    for (let h = 0; h <= 12; h++)
+      expect(change(runs("08HA010"), fx["08HA010"].flow, NOW + h * 3600_000)[2], `${h} h later`).toMatchObject({ models: ["COFFEE"], dir: "steady" });
+  });
+
   it("the Wakeman: only the days at 0 go, so its big rise on Sunday stays", () => {
     expect(picks(runs("08GF007"), fx["08GF007"].flow)).toEqual([["COFFEE", 67], ["CLEVER+COFFEE", 83], ["CLEVER+COFFEE", 191], ["CLEVER+COFFEE", 172],
       ["CLEVER", 49], ["CLEVER", 45], null, null, null, null]);
@@ -37,12 +42,15 @@ describe("T1864: a forecast of 0 on a river that runs", () => {
     expect([...zeroDays("CLEVER", runs("08HA003").CLEVER, NOW, fx["08HA003"].flow)].sort()).toEqual(["2027-01-01", "2027-01-02"]);
   });
 
-  it("the day that falls into the 0 goes too, and a day alone between two; a slow fall and a day beside only one stay", () => {
+  it("the day that falls into the 0 goes too, the day that climbs out of it, and a day alone between two; a slow fall and a day beside only one stay", () => {
     const left = (days: readonly (readonly number[])[]) => [...zeroDays("CLEVER", hourly("CLEVER", days).CLEVER, NOW, 100)].sort().map((d) => d.slice(5));
     expect(left([[100], [100, 9], [0], [50], [50]])).toEqual(["12-25", "12-26"]);
     expect(left([[100], [100, 10], [0], [50], [50]])).toEqual(["12-26"]);
     expect(left([[100], [100], [0], [50], [0], [50], [50]])).toEqual(["12-26", "12-27", "12-28"]);
+    expect(left([[100], [0], [0.5, 30, 60], [80]])).toEqual(["12-25", "12-26"]);
+    expect(left([[100], [0], [6, 30, 60], [80]])).toEqual(["12-25"]);
     expect(left([[100], [50, 0.001, 50], [50]])).toEqual([]);
+    expect(left([[0, 100, 100, 100], [100]])).toEqual([]);   // an hour of 0 this morning, before now, is no forecast
   });
 
   it("a creek with no water now may be forecast at 0; with no reading, the run's own flow now decides", () => {
@@ -51,6 +59,12 @@ describe("T1864: a forecast of 0 on a river that runs", () => {
     expect(picks(r, 0).slice(0, 3)).toEqual([["CLEVER", 5], ["CLEVER", 0], ["CLEVER", 0]]);
     expect([...zeroDays("CLEVER", r.CLEVER, NOW, null)]).toEqual(["2026-12-26", "2026-12-27"]);
     expect(zeroDays("CLEVER", hourly("CLEVER", [[0], [5], [0]]).CLEVER, NOW, null).size).toBe(0);
+  });
+
+  it("a level day goes by the run's flow: the reading of a level says nothing of it", () => {
+    const r = hourly("CLEVER", [[5], [0], [5]]);
+    (r.CLEVER!.series as Record<string, unknown>).level_mid = (r.CLEVER!.series!.mid as number[]).map(() => 1.5);
+    expect(dayPicks(r, NOW, 0, "level")[1].slice(0, 2)).toEqual([null, [["CLEVER"], 1.5, false]]);
   });
 
   it("only CLEVER: a 0 of another model is as it was", () => {

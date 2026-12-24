@@ -19,7 +19,7 @@ running rivers had such hours that day: San Juan, Little Wedeene, Koksilah, Wake
 ## What changes
 `zeroDays` (feed worker, `gauges/change.ts`). On a river that runs now, CLEVER is left out of:
 - a day in which it has an hour of exactly 0;
-- the day that falls into it, where the day ends under a tenth of its highest hour;
+- the day that falls into it or climbs out of it, where the day ends (or starts) under a tenth of its highest hour;
 - a day alone between two such days.
 
 The other model speaks alone on those days. Where there is none, the day has no rank. The expected change is made from the same days.

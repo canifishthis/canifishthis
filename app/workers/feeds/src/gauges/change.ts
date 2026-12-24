@@ -278,12 +278,12 @@ export function gaugeScale(model: string, run: Run, now: number, observed: numbe
 
 /** The flood model whose file can hold a flow of exactly 0 for a river that runs (T1864). */
 const ZERO_MODEL = "CLEVER";
-/** A day that ends under this share of its own highest hour, with a day of zeros next, is the fall into those zeros. */
-const FALL_INTO_ZERO = 0.1;
+/** Beside a day of zeros: a day that ends (before it) or starts (after it) under this share of its own highest hour is the way in or out. */
+const BESIDE_ZERO = 0.1;
 
 /**
  * (T1864, owner 2026-12-24 "Yes, fix it now") THE DAYS OF A RUN THAT CANNOT BE TRUE: on a river that runs, a Centre day in which CLEVER
- * has an hour of exactly 0, the day that falls into it (`FALL_INTO_ZERO`), and a day alone between two such days. The model holds a flow at 0 when its sum goes under
+ * has an hour of exactly 0, the day that falls into it or climbs out of it (`BESIDE_ZERO`), and a day alone between two such days. The model holds a flow at 0 when its sum goes under
  * it. On 2026-12-24 it gave the San Juan, in flood at 367 m3/s, 0 for the next day, and joined with COFFEE's 297 (a product, so the
  * small number wins) the app said "Far lower than normal" for that Saturday. Those days are left out of every joined day and of the change;
  * the other model speaks alone, or nobody does. The run itself is published as it came.
@@ -296,19 +296,23 @@ export function zeroDays(model: string, run: Run | null | undefined, now: number
   if (model !== ZERO_MODEL || !series) return out;
   const running = flow ?? baseOf(series, centreWall(now));
   if (running === null || running <= 0) return out;
-  const hour = Math.floor(centreWall(now) / HOUR) * HOUR;   // the hours before this one are no forecast
-  const days = new Map<string, { top: number; end: number }>();
+  const hour = Math.floor(centreWall(now) / HOUR) * HOUR;   // a 0 before this hour is no forecast
+  const days = new Map<string, { start: number; top: number; end: number }>();
   for (const [at, v] of zip<unknown, number | null>(series.at, series.mid)) {
     const t = local(at);
+    if (v === null || v === undefined || t === null) continue;
     const step = stepDay(series, at);
-    if (v === null || v === undefined || t === null || (step === null && t < hour)) continue;
     const d = step ?? dayOf(t);
-    days.set(d, { top: Math.max(days.get(d)?.top ?? v, v), end: v });
-    if (v === 0) out.add(d);
+    const was = days.get(d);
+    // the whole day counts, its past hours too: else the fall is lost as the clock moves past its top
+    days.set(d, { start: was?.start ?? v, top: Math.max(was?.top ?? v, v), end: v });
+    if (v === 0 && (step !== null || t >= hour)) out.add(d);
   }
   for (const d of [...out]) {
     const before = days.get(addDays(d, -1));
-    if (before && before.end < FALL_INTO_ZERO * before.top) out.add(addDays(d, -1));
+    const after = days.get(addDays(d, 1));
+    if (before && before.end < BESIDE_ZERO * before.top) out.add(addDays(d, -1));
+    if (after && after.start < BESIDE_ZERO * after.top) out.add(addDays(d, 1));
   }
   const left = new Set(out);
   for (const d of days.keys()) if (left.has(addDays(d, -1)) && left.has(addDays(d, 1))) out.add(d);
