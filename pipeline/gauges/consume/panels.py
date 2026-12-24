@@ -585,7 +585,9 @@ def side_channel_waters(graph, area_of, water_of: dict[str, str] | None, kind_of
     Branch Kootenay; Widgeon off the Pitt (real graph 2026-10-23: 30 waters). The river's own unnamed or same-named
     side pieces (Bella Coola at Hagensborg) are the river; a water one `water_continue` system joins to its parent
     (T76) is one river too. A backwater FWA codes like a tributary (Nelson Slough) has no adopted line and is not one:
-    its answer stays the walk's (Q44, T101).
+    its answer stays the walk's (Q44, T101). (T1857) Neither is A RIVER WITH A MAIN LINE OF ITS OWN: a main-flow line on
+    a code below the parent's. The Kitsumkalum owns braids drawn on the Skeena's code (T1259 E34) and flows into it; it
+    took the Skeena's size and gauges from mouth to source. Its braids alone take the Skeena's answer (`build`).
 
     Its river section is the LARGEST of the river sections its lines were adopted onto (then the id): the river where
     the channel gives its water back. Every section of the water — lines of every edge type and its polygons — takes
@@ -602,6 +604,11 @@ def side_channel_waters(graph, area_of, water_of: dict[str, str] | None, kind_of
         if w is None or pw is None or system(w) == system(pw) or (kind_of or {}).get(w) != "stream":
             continue
         parents[w].append(parent)
+    for sec, w in water_of.items():
+        node = graph.nodes.get(sec)
+        if w in parents and node is not None and fwa_edge_types.is_main_flow(node) and _kind(node) == "stream" \
+                and any(_code_child(graph.nodes[p].wsc, node.wsc) for p in parents[w]):
+            del parents[w]
     return {w: max(ps, key=lambda p: (area_of(graph.nodes[p]) or 0.0, p)) for w, ps in sorted(parents.items())}
 
 
@@ -779,7 +786,9 @@ def stream_polygons(graph, water_of: dict[str, str], kind_of: dict[str, str],
     Such a polygon takes its stream's answer — the panel AND the target area of the nearest line of the SAME water that
     has one, DOWNSTREAM first (the water leaving a polygon is the water that went through it), upstream only when
     nothing below answers. The search keeps to the water's own sections and never borrows another water's answer (the
-    walk is what brings other waters' gauges, exactly as it does to a line).
+    walk is what brings other waters' gauges, exactly as it does to a line). (T1857) Nor does it go through a MAIN-FLOW line
+    with no answer: that line was walked at its own size and nothing may speak for it, so what lies past it is another
+    stretch of the river (the ponds of the upper Goat River wore the answer of its mouth).
 
     A lake item's polygon is not touched — a lake's answer is `lake_gauge` (level), never a river's flow. `panelled`
     is `by_section` as the walk and side channels left it; anything already answered keeps its answer.
@@ -806,9 +815,11 @@ def stream_polygons(graph, water_of: dict[str, str], kind_of: dict[str, str],
                         if other in seen or water_of.get(other) != water:
                             continue
                         seen.add(other)
-                        nxt.append(other)
                         if other in panelled and _kind(graph.nodes.get(other)) == "stream":
                             hits.append(other)
+                        elif other not in panelled and _own_stretch(graph.nodes.get(other)):
+                            continue
+                        nxt.append(other)
                 frontier = nxt
             if hits:
                 # Two answered lines at one distance (a braid below the polygon): the larger target, then the id —
@@ -829,6 +840,11 @@ WATER_LINE_GAPS = True
 REPEAT_POLYGON_FALLBACK = True
 
 
+def _own_stretch(node) -> bool:
+    """A line of the river's own main flow: it has a catchment of its own, so the walk alone answers for it (T1857)."""
+    return node is not None and _kind(node) == "stream" and fwa_edge_types.is_main_flow(node)
+
+
 def water_line_gaps(graph, water_of: dict[str, str], kind_of: dict[str, str],
                     panelled: dict[str, tuple]) -> dict[str, str]:
     """`unanswered line of a STREAM water -> the piece of that water whose answer it takes` (T174, Q155).
@@ -842,6 +858,11 @@ def water_line_gaps(graph, water_of: dict[str, str], kind_of: dict[str, str],
     with at least one above and one below: the same source on both sides, so nothing new enters between. Another
     water at an end (a creek, the river it joins) is never read; an end with no answer is not an answer. Two answers
     at the ends (a gauge between them, a confluence) leave the run as it is.
+
+    NEVER A MAIN-FLOW LINE (T1857, owner 2026-12-24: "yes" to r24-network-2). A connector inside a polygon has a stub's
+    catchment, so the walk cannot judge it; a main-flow line was judged at its own size and got nothing. The piece "above"
+    it often holds a copy itself (a side channel's, a pond's) of the answer below, so this pass and the polygon fallback
+    carried the mouth's answer to the source, with gauges below called "upstream": 713 pieces of 285 rivers, 2,013 km.
     """
     up: dict[str, list[str]] = collections.defaultdict(list)
     down: dict[str, list[str]] = collections.defaultdict(list)
@@ -850,7 +871,8 @@ def water_line_gaps(graph, water_of: dict[str, str], kind_of: dict[str, str],
         down[e.from_node].append(e.to_node)
 
     def gap(x: str, water: str) -> bool:
-        return (x not in panelled and water_of.get(x) == water and _kind(graph.nodes.get(x)) == "stream")
+        node = graph.nodes.get(x)
+        return x not in panelled and water_of.get(x) == water and _kind(node) == "stream" and not _own_stretch(node)
 
     out: dict[str, str] = {}
     done: set[str] = set()
