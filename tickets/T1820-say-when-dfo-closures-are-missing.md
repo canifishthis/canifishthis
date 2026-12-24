@@ -36,3 +36,4 @@ Source: bug hunt r2-net-2, r14-free-1 and r15-lost-1, 2026-12-22. T1747 and T174
 - [x] 2026-12-22 — The lines on the map (q-words-47) "yes use it but it should be dismissable (then it is permanent notification in bell until
   fixed. other things like this should do that too)".
 - [x] 2026-12-23 — A map line can be closed and the bell keeps it: is this how it should work? (q-words-50) "yes".
+- [x] 2026-12-23 — DFO's closures are old in one region only: name the region, or the line for all of B.C.? (q-words-71) "A: name the region".
