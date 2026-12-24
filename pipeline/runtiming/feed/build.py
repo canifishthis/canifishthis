@@ -270,7 +270,8 @@ def build(timing_path: Path, polygons_path: Path, base_path: Path,
         sha = hashlib.sha256(raw).hexdigest()
         index["files"][name] = {"url": f"{name}-{sha[:12]}.json.gz", "bytes": len(raw), "sha256": sha}
     report.update({"runs": len(runs), "runs_unbound": len(all_runs) - len(runs), "profiles": len(profiles),
-                   "painted_sections": len(sids), "base_sections": len(a.sids),
+                   # T1859: the painted sections of a PSF run whose way to the sea has a river the atlas does not hold
+                   "km_to_sea_unknown": len(psf_here - set(km)), "painted_sections": len(sids), "base_sections": len(a.sids),
                    "dfo_runs_with_counts": sum(1 for r in runs if r.source == "dfo" and r.counts),
                    "dfo_runs_with_adults": sum(1 for r in runs if r.source == "dfo" and r.adults),
                    "dfo_runs_with_both": sum(1 for r in runs if r.source == "dfo" and r.counts and r.adults),
