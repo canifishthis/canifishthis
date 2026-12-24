@@ -5,27 +5,35 @@
  *
  * Slug = the name folded to ASCII, lowercase, words joined by "-". Two waters that fold to the same slug BOTH take the
  * region suffix (`mill-creek-r3`), so neither URL depends on which was seen first; a slug already held by the committed map
- * is never taken from its owner. A third collision (same name, same region) takes `-2`, `-3` in item-id order.
+ * is never taken from its owner. (T1837) A slug that was moved (`app/seo/moved-slugs.json`, `MovedSlugs`) is never given to a water again. A third collision (same name, same region) takes `-2`, `-3` in item-id order.
  */
 
 import { slugOf } from "@app/core";
 
 export interface SlugEntry { readonly slug: string; readonly region: number }
 export interface SlugMap { readonly version: 1; readonly waters: Readonly<Record<string, SlugEntry>> }
+/**
+ * (T1837) The addresses with no page of their own, and the item whose page each one opens (one 301): an address that held another
+ * creek's name (the creek got a new one, and is never given its neighbour's old one: today's right links would open the wrong creek),
+ * and a lake the rules cut into named parts (`kootenay-lake` -> its main body).
+ */
+export type MovedSlugs = Readonly<Record<string, string>>;
 /** `town`: the nearest settlement's name (the bundle's item_near), the human qualifier for a repeated name */
 export interface WaterRef { readonly id: string; readonly name: string; readonly region: number; readonly town?: string | null; readonly mus?: readonly string[] }
 /** how many fresh slugs stopped at each step of the chain */
 export interface Steps { readonly name: number; readonly region: number; readonly mu: number; readonly town: number; readonly index: number }
-export interface Assigned { readonly steps: Steps; readonly map: SlugMap; readonly removed: readonly (SlugEntry & { readonly id: string })[] }
+export interface Assigned { readonly steps: Steps; readonly map: SlugMap; readonly removed: readonly (SlugEntry & { readonly id: string })[];
+  /** (T1837) kept addresses that hold the name of another water of their region, not their own: "<slug>: <name>" */
+  readonly misnamed: readonly string[] }
 
 export const EMPTY_SLUG_MAP: SlugMap = { version: 1, waters: {} };
 
 export { slugOf };
 
 /** The map for `waters`: every committed slug kept, new waters assigned, waters gone reported in `removed` (and kept in the map). */
-export function assignSlugs(waters: readonly WaterRef[], committed: SlugMap = EMPTY_SLUG_MAP): Assigned {
+export function assignSlugs(waters: readonly WaterRef[], committed: SlugMap = EMPTY_SLUG_MAP, moved: MovedSlugs = {}): Assigned {
   const out: Record<string, SlugEntry> = { ...committed.waters };
-  const taken = new Set(Object.values(out).map((e) => e.slug));
+  const taken = new Set([...Object.values(out).map((e) => e.slug), ...Object.keys(moved)]);
   const fresh = waters.filter((w) => !(w.id in out)).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const groups = new Map<string, WaterRef[]>();
   for (const w of fresh) {
@@ -67,6 +75,12 @@ export function assignSlugs(waters: readonly WaterRef[], committed: SlugMap = EM
   for (const w of waters) { const e = out[w.id]!; if (e.region !== w.region) out[w.id] = { slug: e.slug, region: w.region }; }
   const removed = Object.entries(out).filter(([id]) => !here.has(id)).map(([id, e]) => ({ id, ...e }))
     .sort((a, b) => (a.slug < b.slug ? -1 : 1));
+  // a renamed water keeps its slug (Chilko Lake's), so only a name that another water of the region has NOW is said
+  const named = new Set(waters.map((w) => `${w.region}/${slugOf(w.name)}`));
+  const misnamed = waters.flatMap((w) => {
+    const { slug } = out[w.id]!, own = slugOf(w.name), base = slug.replace(/-r\d.*$/, "");
+    return slug !== own && !slug.startsWith(`${own}-`) && named.has(`${w.region}/${base}`) ? [`${slug}: ${w.name}`] : [];
+  }).sort();
   const sorted = Object.fromEntries(Object.entries(out).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
-  return { map: { version: 1, waters: sorted }, removed, steps };
+  return { map: { version: 1, waters: sorted }, removed, steps, misnamed };
 }

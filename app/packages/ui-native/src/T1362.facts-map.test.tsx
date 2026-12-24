@@ -92,6 +92,21 @@ describe("(T1362) the Facts map on a phone", () => {
   });
 });
 
+describe("(T1817) a low window: a phone browser held sideways", () => {
+  // MUTATION: keep the map above the scroller -> 0 px of facts on an 844 x 390 screen
+  it("the map is the least height and stands in the page that scrolls; upright it stays above it", async () => {
+    const tall = (h: number) => Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: h });
+    const seen = async () => [(await handed()).height, screen.getByTestId("water-info").contains(screen.getByTestId("mini-map-props"))];
+    tall(390);
+    open(844);
+    const sideways = await seen();
+    cleanup();
+    tall(844);
+    open(390);
+    expect([sideways, await seen()]).toEqual([[160, true], [320, false]]);
+  });
+});
+
 describe("(T1362) the wide split", () => {
   it("keeps its two columns and its title row, no chip or expand button; the right-hand map is grey and lit", async () => {
     open(1280);
