@@ -263,7 +263,10 @@ def km_to_sea(a: Atlas) -> Dict[int, float]:
 
 
 def observed(dfo: Sequence[Tuple[int, TimedRun]], by_wsc: Mapping[str, Sequence[int]], a: Atlas) -> Dict[int, Dict[tuple, int]]:
-    """{sid: {(slot, label): run index}} — each DFO record on its stream's sections, the nearest site winning.
+    """{sid: {(slot, label, run code): run index}} — each DFO record on its stream's sections, the nearest site winning.
+
+    TWO RUNS OF ONE SITE THAT DFO TELLS APART BY NUMBER ONLY ARE BOTH KEPT (T1868: the Orford's November chum was dropped
+    for its September one): the code is in the key only for a site with several unlabelled runs of the fish.
 
     A SITE BINDS THE SECTIONS OF ITS CODE THAT CARRY ITS NAME (every name the atlas gives the section — the Vedder's
     pieces carry "Chilliwack River" too). NuSEDS gives a slough or a side creek the FWA has no line for the code of the
@@ -276,6 +279,8 @@ def observed(dfo: Sequence[Tuple[int, TimedRun]], by_wsc: Mapping[str, Sequence[
     for c in by_wsc:
         if "-" in c:
             children[c.rsplit("-", 1)[0]].append(c)
+    site_code = lambda r: tuple(r.key.rsplit(":", 1))                                # noqa: E731  (site and fish, run code)
+    numbered = Counter((site_code(r)[0], r.label) for _, r in dfo)
     best: Dict[int, Dict[tuple, Tuple[tuple, int]]] = defaultdict(dict)
     for ix, r in dfo:
         secs = list(by_wsc.get(r.wsc or "", ()))
@@ -292,7 +297,7 @@ def observed(dfo: Sequence[Tuple[int, TimedRun]], by_wsc: Mapping[str, Sequence[
             if long_water and site and d > NEAR_SITE_KM:
                 continue
             rank = (d, -(r.last_year or 0), -(r.years or 0), r.key)
-            k = (r.slot, r.label)
+            k = (r.slot, r.label, site_code(r)[1] if numbered[(site_code(r)[0], r.label)] > 1 else None)
             if k not in best[s] or rank < best[s][k][0]:
                 best[s][k] = (rank, ix)
     return {s: {k: v[1] for k, v in m.items()} for s, m in best.items()}

@@ -1,10 +1,10 @@
 # T1859 — Fish runs: only on the rivers they use, and the real distance to the sea
 
-Status: IN PROGRESS — built, waits for the owner's answer on the small ponds
+Status: IN PROGRESS — built, its pull request is next, then one new run feed
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1859 | Fish runs: only on the rivers they use, and the real distance to the sea | IN PROGRESS | — | the owner's answer on the ponds, the words of r22-fish-2, one new run feed |
+| T1859 | Fish runs: only on the rivers they use, and the real distance to the sea | IN PROGRESS | — | the pull request, one new run feed (the owner starts it) |
 
 Release: this release
 Affects: data
@@ -43,4 +43,5 @@ Only the owner starts it. After it: look at the Quesnel, Nechako, Owikeno (Washw
 ## Owner
 - [x] 2026-12-24 — Are these bugs? Yes to both, on the findings page. His note on r22-fish-1: "We should double check all the psf and dfo run code for
   correctness too".
-- [ ] 2026-12-24 — May the small ponds, and the creeks below them, go from the Runs map? (findings page)
+- [x] 2026-12-24 — May the small ponds, and the creeks below them, go from the Runs map? His pick on the findings page (q-words-85): A, take the
+  runs away there.

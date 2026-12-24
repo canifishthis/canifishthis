@@ -9,7 +9,8 @@ sha256 is not the index's — refused here, never in the app.
 
 IN THE WATER, per month and per pentad: a PSF curve at `PRESENT["psf"]` % of its own peak or more (its tails below that
 are a trickle the 5th–95th percentile window already brackets); a DFO curve where at least `PRESENT["dfo"]` % of the
-surveyed years saw fish in the stream.
+surveyed years, and at least `PRESENT_YEARS` of them, saw fish in the stream. A DFO run of which the last `GONE_COUNTS`
+counts or more, all made after its last dated survey, are 0 is in the water at no time (T1868).
 
 ADDED IN T261 (optional keys; every format stays /1 and a reader that ignores them reads the files as before):
   runs   a DFO run's `n`: [[year, spawners counted], ...] ascending (DFO's NATURAL_SPAWNERS_TOTAL, the most recent 12
@@ -49,6 +50,11 @@ WATERS_FORMAT = "runtiming-waters/1"
 #: Q144 (owner 2026-10-28): the species the mode opens on
 DEFAULT_SLOT = "Steelhead"
 PRESENT = {"psf": 10, "dfo": 25}
+#: (T1868, owner 2026-12-24) one year is not enough: of 3 or 4 surveyed years it is 25 % or more by itself
+PRESENT_YEARS = 2
+#: (T1868, owner 2026-12-24) so many counts of 0 on end, and the run is not in the water any more. Not fewer: sockeye come
+#: back strong only one year in four
+GONE_COUNTS = 8
 #: what every surface showing a timing credits, and on what terms (T162: PSF's reply is never stored or quoted)
 TERMS = {"psf": {"terms": "Used with the written permission of the Pacific Salmon Foundation.",
                  "url": "https://www.salmonexplorer.ca"},
@@ -74,8 +80,22 @@ def _month_pentads() -> List[List[int]]:
 MONTH_PENTADS = _month_pentads()
 
 
+def gone(r: TimedRun) -> bool:
+    """Did DFO look for the run again and again since the years of its dates, and count no fish (Railroad Creek's sockeye)?"""
+    zeros = 0
+    for year, n in reversed(r.counts or r.adults or ()):
+        if n or year <= (r.last_year or 0):
+            break
+        zeros += 1
+    return zeros >= GONE_COUNTS
+
+
 def present(r: TimedRun) -> List[bool]:
+    if r.source == "dfo" and gone(r):
+        return [False] * PENTADS
     t = PRESENT[r.source]
+    if r.source == "dfo":                           # the curve is whole percents of `years`
+        return [v >= t and round(v * r.years / 100) >= PRESENT_YEARS for v in r.curve]
     return [v >= t for v in r.curve]
 
 

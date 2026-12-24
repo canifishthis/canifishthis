@@ -190,8 +190,11 @@ export function runsTable(vm: RunSheetVM): RunsTable | null {
     const broods = new Set(g.rows.map((r) => r.row.brood ?? null));
     const brood = broods.size === 1 ? [...broods][0]! : null;
     const years = brood ? RW.brood[brood] : null;
-    // (T1861) one DFO survey says "in the water"; the Foundation's dates alone say "coming in from the sea"
-    const nowWords = runNowWords(g.rows.filter((r) => r.row.now === now).every((r) => r.row.entry), now, p);
+    // (T1861) one DFO survey says "in the water"; the Foundation's dates alone say "coming in from the sea". (T1868) A DFO
+    // run in the water in some years only speaks last: "some years" where no other run of the fish is here or coming in
+    const does = g.rows.map((r) => r.row).filter((r) => r.now === now);
+    const says = does.find((r) => !r.entry && !r.someYears) ?? does.find((r) => r.entry) ?? does[0]!;
+    const nowWords = runNowWords(says, p);
     const name = g.code && g.code in FISH_SEEN_NAMES ? FISH_SEEN_NAMES[g.code as keyof typeof FISH_SEEN_NAMES] : sp;
     const laneWords = lanes.map((l) => RW.lane(l.name,
       monthRanges(months.map((c) => c.seasons.includes(l.season)))));
