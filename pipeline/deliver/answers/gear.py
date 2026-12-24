@@ -40,6 +40,8 @@ from pipeline.deliver.answers.common import AnswersError, Bundle, RuleKey, dumps
 from pipeline.deliver.calendar import month_day
 from pipeline.deliver import types as T
 from pipeline.deliver.bundle import read
+from pipeline.deliver.bundle.rules import closure_grade
+from pipeline.deliver.verdicts import project
 from pipeline.common import entry_id as EID
 #: a terminal attachment's noun (`terminal_attachments_per_line` members): (T1085) the catalogue's one table, which the
 #: rules' labels and the Methods tab's line read too
@@ -993,11 +995,11 @@ def gear_answer(B: Bundle, key: RuleKey, md, lawful: Sequence[str],
 
 
 def shut_to(B: Bundle, store, key_ix: int, reading: int, fish: str) -> bool:
-    """(T1870) Whether nobody may fish for `fish` here on this reading: a rule the stored verdict says speaks for it holds
-    `may_target` false."""
-    return any(T.by_code(T.RuleState, st).value in read.SPEAKER_STATES and
-               B.rules[tuple(store.rule_ids[r].split("::", 1))].get("may_target") is False
-               for r, st, _rs, _by, _lift in store.rows(store.verdict_id(key_ix, reading, fish, "none")))
+    """(T1870) Whether nobody may fish for `fish` here on this reading: its stored verdict closes the water to it
+    (`project.closes`, the one closed predicate: a closure that holds only for some fish or gear, or is partly lifted, is
+    none)."""
+    rows = list(store.rows(store.verdict_id(key_ix, reading, fish, "none")))
+    return project.closes(rows, {r[0]: closure_grade(B.rules[tuple(store.rule_ids[r[0]].split("::", 1))]) for r in rows})
 
 
 def gear_readings(B: Bundle, key: RuleKey, lawful: Sequence[str], ref: Callable = rule_id, *,
