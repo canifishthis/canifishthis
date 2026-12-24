@@ -1,10 +1,10 @@
 # T1845 — In freezing weather the app called ice high water
 
-Status: IN PROGRESS — the look is built, waits for the owner's pick; the feed's side is not built
+Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1845 | In freezing weather the app called ice high water | IN PROGRESS | — | the pick, the feeds worker's `ice`, the gauge page, tests, the pull request |
+| T1845 | In freezing weather the app called ice high water | IN PROGRESS | — | the pull request |
 
 Release: this release
 Affects: both apps
@@ -22,6 +22,14 @@ The source file does not mark ice.
   gauges here read too high. So the app does not say if the flow is high or low today."
 - Pictures of A, B (rank kept, sentence added) and today: project files, `bug-fixes/shots-T1845/`.
 
+## As built
+- `iceGate` (`app/workers/feeds/src/gauges/publish.ts`) reads every entry the index writes. A gauge that reports no flow goes by its level.
+- A forecast that is put on the reading (COFFEE) has the same error: its days go too. The other models' days stay, and the change keeps its ratio.
+- `obs.json` names these gauges (`ice`): an alert against past years waits there. An alert on the angler's own number goes on.
+- The map draws no dot for such a gauge, as for one with no rank today.
+- Not checked: how many gauges it is on a given day after this rule. It needs one run of the staging feed.
+
 ## Owner
 - [x] 2026-12-23 — Is it a bug that rivers with ice say "Far higher than normal"? (r18-gauge-2) yes
-- [ ] 2026-12-23 — What should the app say at a gauge in ice water: no rank and why (A), the rank with a warning (B), or as today (C)?
+- [x] 2026-12-23 — What should the app say at a gauge in ice water: no rank and why (A), the rank with a warning (B), or as today (C)?
+  (q-words-66) "A: Do not say high or low".

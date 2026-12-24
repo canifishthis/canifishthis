@@ -86,6 +86,7 @@ describe("donorReason: why there is no estimate, per reason", () => {
     "forecast-unranked": "The app cannot show the flow for this day. The gauges here have a forecast, but no past years to compare with.",
     // Today, the gauges report the other quantity only (T567: Fraser at Mission reports a level, no flow).
     "level-only": "The app cannot show the flow here today. The gauges here report only water level today. Choose Level to see their readings.",
+    "ice": "Ice can make the gauges here read too high. So the app does not say if the flow is high or low today.",
     "flow-only": "The app cannot show the water level here today. The gauges here report only flow today. Choose Flow to see their readings.",
   };
   it.each(Object.entries(WHY))("%s", (why, sentence) => {

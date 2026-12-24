@@ -28,7 +28,7 @@
  * remembers it.
  */
 import {
-  alertNotification, alertSilentNotification, APP_VERSION_NOTE, appVersionToTell, evaluateAlerts, isEnvironment, isFeedTooNew, newestReading,
+  alertNotification, alertSilentNotification, APP_VERSION_NOTE, appVersionToTell, evaluateAlerts, isEnvironment, isFeedTooNew, alertReading,
   NOTIFY_WORDS, releaseAllowed, reportFailure, UPDATE_DOWNLOAD_NOTE, UPDATE_READY_NOTE, type AppVersion,
 } from "@app/core";
 import type { Manifest } from "../manifest";
@@ -129,7 +129,7 @@ async function check(d: CheckDeps): Promise<BgResult> {
       const mem = unsaved.get(d.settings) ?? {};
       const base = (id: string) => JSON.stringify(cur.ruleState[id] ?? null);
       const stateNow = { ...cur.ruleState, ...Object.fromEntries(Object.entries(mem).filter(([id, m]) => m.over === base(id)).map(([id, m]) => [id, m.state])) };
-      const e = evaluateAlerts(wanted, stateNow, (r) => newestReading(obs.stations[r.station], r.quantity), d.now(),
+      const e = evaluateAlerts(wanted, stateNow, (r) => alertReading(obs, r.station, r.quantity), d.now(),
                                (r) => r.quantity === "level" && !!obs.offRecord?.includes(r.station));
       const states = { ...e.states };
       for (const f of e.fire) {

@@ -16,7 +16,7 @@ const idx = (stations: Record<string, { percentile: number | null }>) =>
 
 describe("gaugeLabel", () => {
   it("pairs the reading with where it sits against normal", () => {
-    expect(gaugeLabel({ discharge: 15.7, level: null }, 0.04)).toBe("15.7 m³/s · less than almost all days");
+    expect(gaugeLabel({ discharge: 15.7, level: null }, 0.04)).toBe("15.7 m³/s · less water than on almost every day on record");
   });
 
   it("uses metres for a station that measures stage, not m³/s", () => {
@@ -30,8 +30,8 @@ describe("gaugeLabel", () => {
   });
 
   it("writes the percentile the way a person reads one", () => {
-    expect(gaugeLabel(undefined, 0.03)).toBe("less than almost all days");
-    expect(gaugeLabel(undefined, 0.02)).toBe("less than almost all days");
+    expect(gaugeLabel(undefined, 0.03)).toBe("less water than on almost every day on record");
+    expect(gaugeLabel(undefined, 0.02)).toBe("less water than on almost every day on record");
     expect(gaugeLabel(undefined, 0.11)).toBe("less water than on 9 of 10 days");
     expect(gaugeLabel(undefined, 0.21)).toBe("less water than on 8 of 10 days");
   });
@@ -45,7 +45,7 @@ describe("gaugeGeoJSON", () => {
   it("draws a station that is reading", () => {
     const g = JSON.parse(gaugeGeoJSON(pts, idx({ "08MH001": { percentile: 0.04 } }))!);
     expect(g.features).toHaveLength(1);
-    expect(g.features[0].properties.label).toBe("less than almost all days");
+    expect(g.features[0].properties.label).toBe("less water than on almost every day on record");
     expect(g.features[0].geometry.coordinates).toEqual([-121.9, 49.1]);
   });
 

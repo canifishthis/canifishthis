@@ -147,6 +147,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     the lake. Open Brydges Creek from search and from a link, on Map and Facts: its line shows at once and the map does not zoom by itself. The
     same with the phone in airplane mode, with a saved spot on a small creek, and with one small lake.
 
+25. T1845, T1850 (after the new feeds worker runs on staging): count the gauges with `"ice":true` in the staging `index.json` and open one: the
+    number shows, then "Ice can make this reading too high.", with no "high" or "low". `obs.json` lists the lower Fraser gauges under `tidal`
+    (only after the new `clim.json`).
+
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
 The tests for deliberate breaks (T1041, new test files only): their logic ran in the cloud.

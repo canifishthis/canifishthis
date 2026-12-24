@@ -18,7 +18,7 @@ export const INDEX_KEYS = ["format", "minAppVersion", "fetchedAt", "forecastIssu
 /** One station's entry in the index (`IndexFile.stations`): what colours a dot and when it was read. `temperature` is the
  *  temperature's place in its own envelope, written by the publisher and not read by the app yet. */
 export const INDEX_STATION_KEYS = ["percentile", "parameter", "reports", "discharge", "level", "observedAt", "dischargeAt", "levelAt",
-                                   "stale", "staleSince",
+                                   "stale", "staleSince", "ice",
                                    "forecast", "ahead", "aheadDays", "change", "temperatureC", "temperatureAt",
                                    "temperatureBand", "temperature"] as const;
 /** What the bundle owns (the `gauge` table): never re-shipped by a feed. */
@@ -27,8 +27,9 @@ export const BUNDLE_OWNED = ["name", "at", "areaKm2", "area_km2", "river", "sect
 export const STATION_KEYS = ["format", "minAppVersion", "fetchedAt", "station", "now", "recent", "daily", "priorYears", "forecasts",
                              "change"] as const;
 export const NOW_KEYS = ["discharge", "level", "at", "dischargeAt", "levelAt", "percentile", "parameter"] as const;
-/** obs.json (`ObsFile`); `offRecord` (T1694) names the stations whose level does not fit their record, read by the alert check. */
-export const OBS_KEYS = ["format", "minAppVersion", "fetchedAt", "windowHours", "stations", "offRecord"] as const;
+/** obs.json (`ObsFile`); `offRecord` (T1694) names the stations whose level does not fit their record, read by the alert check; so are
+ *  `ice` (T1845: ice can make the reading too high) and `tidal` (T1850: the level's average over the last tidal day, null without a whole one). */
+export const OBS_KEYS = ["format", "minAppVersion", "fetchedAt", "windowHours", "stations", "offRecord", "ice", "tidal"] as const;
 /** One forecast day (`ahead[N]`); `move` (T1299) is the day's flow over the day before, read by the forecast row's arrows; `far` (T1841) that its flow starts far from the reading. */
 const AHEAD_KEYS = ["discharge", "level", "model", "levelModel", "move", "far"];
 
@@ -96,6 +97,10 @@ export function gaugeFeedContract(files: Record<string, unknown>): string[] {
           bad.push(`${name} ${st}: rows are not [time, level, discharge]`);
       if ("offRecord" in d && !(Array.isArray(d.offRecord) && d.offRecord.every((st) => st in (d.stations as object))))
         bad.push(`${name}: offRecord is not a list of its own stations`);
+      if ("ice" in d && !(Array.isArray(d.ice) && d.ice.every((st) => st in (d.stations as object))))
+        bad.push(`${name}: ice is not a list of its own stations`);
+      if ("tidal" in d && !(isObj(d.tidal) && Object.entries(d.tidal).every(([st, v]) => st in (d.stations as object) && (v === null || typeof v === "number"))))
+        bad.push(`${name}: tidal is not an average level, or null, of its own stations`);
     } else {
       unknownKeys(name, d, STATION_KEYS);
       if (`${d.station}.json` !== name) bad.push(`${name}: names station ${JSON.stringify(d.station)}`);

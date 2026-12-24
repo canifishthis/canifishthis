@@ -1,10 +1,10 @@
 # T1840 — Easier words for how a gauge compares with past years
 
-Status: IN PROGRESS — built, waits for the owner's look at the pictures
+Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1840 | Easier words for a gauge's rank | IN PROGRESS | — | the owner's yes to the pictures, then the pull request |
+| T1840 | Easier words for a gauge's rank | IN PROGRESS | — | the pull request |
 
 Release: this release
 Affects: both apps
@@ -21,4 +21,5 @@ share card change together. The short form for a small place is "more than 7 of 
 - [x] 2026-12-23 — "everythign should be written as if esl is using it" (findings page, q-words-57).
 - [x] 2026-12-23 — Which words are easier? (q-words-61) A: "More water than on 7 of 10 days at this time of year", and for low water "Less
   water than on 8 of 10 days at this time of year".
-- [ ] 2026-12-23 — Do the pictures look right? (findings page)
+- [x] 2026-12-23 — Do the pictures look right? (q-words-65) yes, "Should all be from same source generator too". They are: every place asks
+  `core/src/standing.ts`, and `app/tools/one-standing-words.test.ts` fails on a rank worded anywhere else.
