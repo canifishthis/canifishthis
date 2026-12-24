@@ -774,6 +774,27 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect(fs.files.has(POINTER)).toBe(false);                       // nothing swapped: no set points at it
     });
 
+  it("(T1763) the start after an update stopped part way keeps its finished file and downloads only the rest; what no release names goes", async () => {
+    const r1 = fixtureRelease("plain"), r2 = fixtureRelease("lakeGauged");
+    const fs = memFs(), whole = memFs(), log: string[] = [];
+    const disk = (d: ReturnType<typeof memFs>): ReleaseFs => ({ ...d, list: async (p) =>
+      [...new Set([...d.files.keys()].filter((k) => k.startsWith(`${p}/`)).map((k) => k.slice(p.length + 1).split("/")[0]!))] });
+    const boot = (d: ReturnType<typeof memFs>, f: typeof fetch) => bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "",
+                                                                                 platform: phone(d, disk(d)), fetch: f, manifestTimeoutMs: 1000 });
+    const { manifest: m2 } = await boot(whole, releaseFetch(BASE, r2.dir, []));
+    await boot(fs, releaseFetch(BASE, r1.dir, []));
+    // the update was closed with `core` in and `conditions` still to come; an older one left a file nobody names
+    const core = `release/data/${m2.files.core!.sha256}`, orphan = `release/data/${"0".repeat(64)}`;
+    fs.files.set(core, whole.files.get(core)!);
+    fs.files.set(orphan, new Uint8Array(4));
+    await boot(fs, offline);
+    expect([fs.files.has(core), fs.files.has(orphan)]).toEqual([true, true]);        // no signal: nothing is deleted
+    const again = await boot(fs, releaseFetch(BASE, r2.dir, log));
+    expect(fs.files.has(orphan)).toBe(false);
+    expect((await again.update)!.release).toBe(m2.data_release);
+    expect(log).toEqual([`${BASE}manifest.json`, `${BASE}${m2.files.conditions!.url}`]);
+  });
+
   it("(T919 c) a pack an install killed after its swap left behind is removed at the next boot", async () => {
     const fx = JSON.parse(readFileSync(join(__dirname, "../packages/data/dev/assets-pack-parity.json"), "utf8")) as
       { folder: Record<string, string>; pack: string };

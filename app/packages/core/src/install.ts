@@ -128,13 +128,17 @@ const mb = (bytes: number) => {
 /** (T238) a size in words: "1.2 MB" */
 export const megabytes = (bytes: number): string => `${mb(bytes)} MB`;
 
+const NO_SPACE = "Not enough free space";
+/** (T1763) an error whose message is `spaceLine`'s: already in the reader's words, on every screen that shows one */
+export const isSpaceLine = (message: string): boolean => message.startsWith(`${NO_SPACE}: `);
+
 /**
  * (T722 F9) A RELEASE DOWNLOAD THAT WILL NOT FIT, said before anything downloads (both platforms, the first install and
  * an update): how much it still needs and how much the phone has free. Without it a full disk failed as "Check the
  * connection".
  */
 export function spaceLine(need: number, free: number): string {
-  return `Not enough free space: the download needs about ${megabytes(need)} and this phone has ${megabytes(free)} free. `
+  return `${NO_SPACE}: the download needs about ${megabytes(need)} and this phone has ${megabytes(free)} free. `
     + "Free up some space and try again.";
 }
 

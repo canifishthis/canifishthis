@@ -173,11 +173,30 @@ describe("(T1590) the shared store and its prune", () => {
     fs.files.set(`${storePath(sha("core Y"))}.dl`, enc("gz"));
     fs.files.set(`${storePath(sha("core Z"))}.dl.claim`, enc("half"));
     fs.files.set(`${storePath(sha("core Z"))}.dl.claim.src`, enc("7 4"));
-    await sweepStore(fs);
+    await sweepStore(fs, manifest("r-n", { core: "core N" }));
     expect(store(fs)).toEqual([...[sha("core A"), sha("core B"), sha("core R"), sha("water")].map(storePath),
       `${storePath(sha("core Z"))}.dl.claim`, `${storePath(sha("core Z"))}.dl.claim.src`].sort());
     expect(fs.files.has(orphan)).toBe(false);
     expect(fs.files.has(`${storePath(sha("core Y"))}.dl`)).toBe(false);
+    expect(reported).toEqual([]);
+  });
+
+  it("(T1763) an update stopped part way keeps its finished files while it is the newest, and with no signal nothing is swept", async () => {
+    const fs = memFs();
+    const A = { core: "core A", water: "water" }, B = { core: "core B", water: "water" };
+    await install(manifest("r-a", A), fs, serve(A), "https://r2/");
+    const kept = store(fs), done = storePath(sha("core B"));
+    fs.files.set(done, enc("core B"));                                 // B's small file is in; its map was still coming
+    fs.files.set(storePath(sha("core X")), enc("core X"));             // an update nobody goes on with
+    await sweepStore(fs, null);
+    expect(store(fs)).toEqual([...kept, done, storePath(sha("core X"))].sort());
+    await sweepStore(fs, manifest("r-b", B));
+    expect(store(fs)).toEqual([...kept, done].sort());                 // MUTATION PIN: B's file deleted at every start
+    const asked: string[] = [];
+    await install(manifest("r-b", B), fs, serve(B, asked), "https://r2/", await heldFrom(fs));
+    expect(asked).toEqual([]);                                         // nothing is downloaded twice
+    await sweepStore(fs, manifest("r-c", { core: "core C" }));         // overtaken: A and B are on record or gone
+    expect(store(fs)).toContain(done);
     expect(reported).toEqual([]);
   });
 
@@ -187,7 +206,7 @@ describe("(T1590) the shared store and its prune", () => {
     const at = `${storePath(sha("core B"))}.dl`;
     fs.files.set(`${at}.claim`, enc("the moved tail"));
     fs.files.set(`${at}.claim.src`, enc("12 4096"));
-    await sweepStore(fs);
+    await sweepStore(fs, manifest("r-n", { core: "core N" }));
     expect(fs.files.get(`${at}.claim`)).toEqual(enc("the moved tail"));
     expect(fs.files.get(`${at}.claim.src`)).toEqual(enc("12 4096"));
   });
@@ -198,7 +217,7 @@ describe("(T1590) the shared store and its prune", () => {
     fs.files.set(storePath(sha("core X")), enc("core X"));
     fs.files.set(REFUSED, enc("{ not json"));
     const before = store(fs);
-    await sweepStore(fs);
+    await sweepStore(fs, manifest("r-n", { core: "core N" }));
     expect(store(fs)).toEqual(before);
     expect(reported.map(String)).toEqual([expect.stringMatching(/^Error: \[sweep\] release\/refused could not be read .*: nothing is deleted$/)]);
   });
@@ -224,7 +243,7 @@ describe("(T1590) the shared store and its prune", () => {
     expect(said).toContain('Error: [prune] refused the tile version "../../spots": not one folder name');
     // the sweep refuses a store entry that is not one plain name
     const odd = { ...fs, list: async () => [".."] };
-    await sweepStore(odd);
+    await sweepStore(odd, manifest("r-n", { core: "core N" }));
     expect(reported.map(String)).toContain('Error: [sweep] refused the store entry "..": not one name');
     expect(fs.files.get("spots/spots.json")).toEqual(enc("my spots"));
   });
@@ -249,7 +268,7 @@ describe("(T1697) a swap killed between its delete and its move", () => {
     const { fs, b } = await killed();
     expect(await heldFrom(fs)).toEqual(b);
     expect([fs.files.has(POINTER), fs.files.has(`${POINTER}.part`), await heldFrom(fs), reported]).toEqual([true, false, b, []]);
-    await sweepStore(fs);
+    await sweepStore(fs, manifest("r-n", { core: "core N" }));
     expect(store(fs)).toEqual([sha("core A"), sha("core B")].map(storePath).sort());
   });
 

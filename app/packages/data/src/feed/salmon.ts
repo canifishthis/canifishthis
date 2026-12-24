@@ -108,7 +108,9 @@ export function httpSalmonFeed(base: string, store?: SalmonFeedStore, fetchImpl:
   };
   return {
     latest() {
-      if (!held || now() - held.at > ttl) held = { at: now(), p: get() };
+      const t = now();
+      // (T1762) read at a time still to come: the phone's clock was ahead then, and is put right
+      if (!held || t - held.at > ttl || held.at > t) held = { at: t, p: get() };
       return held.p;
     },
     offer(text) {

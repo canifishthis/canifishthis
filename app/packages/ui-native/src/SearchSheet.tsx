@@ -121,7 +121,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   const [height, setHeight] = useState(0);
   const [shown, setShown] = useState(open);
   /*
-   * (T1377, a tester: "the keyboard covers some of the search items") THE KEYBOARD OVER THE LIST'S FOOT. Android draws
+   * (T1377, a tester: the keyboard covers some rows) THE KEYBOARD OVER THE LIST'S FOOT. Android draws
    * edge-to-edge (API 35): the window is not shrunk for the keyboard, so the sheet's lower rows sat under it and could not be
    * scrolled clear. The list gets as much foot padding as the keyboard overlaps the sheet (`footRoom` against the sheet's own
    * box: nothing where the platform already shrank the page), so the last row scrolls up above the keyboard.

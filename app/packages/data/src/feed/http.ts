@@ -519,15 +519,18 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
     else opts.gate!.checkFile(doc, "gauges", url);
   };
 
+  /** asked within FEED_TTL_MS; (T1762) a time still to come was stamped while the phone's clock was ahead: asked again */
+  const justAsked = (at: number) => { const t = clockNow(); return at <= t && t - at < FEED_TTL_MS; };
+
   async function load<T>(path: string): Promise<T | null> {
     const url = `${trimmed}/${path}`;
     const hit = cache.get(url);
-    if (hit && (held(url) || clockNow() - hit.at < FEED_TTL_MS)) return hit.value as T;
+    if (hit && (held(url) || justAsked(hit.at))) return hit.value as T;
     // (T315) offline: no request (it would only wait out its timeouts); what this session or the phone holds answers
     if (opts.online && !opts.online()) return fallback<T>(path, url);
     // (T676 L2) refused a moment ago: nothing is asked; the gate still holds its need
     const rem = opts.gate ? refusedFiles.get(url) : undefined;
-    if (rem && clockNow() - rem.at < FEED_TTL_MS) return fallback<T>(path, url);
+    if (rem && justAsked(rem.at)) return fallback<T>(path, url);
 
     let p = inflight.get(url) as Promise<T | null> | undefined;
     if (!p) {

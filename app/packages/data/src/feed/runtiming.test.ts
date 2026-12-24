@@ -51,6 +51,17 @@ describe("httpRunTiming", () => {
     } finally { undo(); warn.mockRestore(); }
   });
 
+  it("(T1762) read while the phone's clock was ahead, then put right: asked again at once", async () => {
+    const calls: string[] = [], files = serve({ "index.json": JSON.stringify(index), "runs-a.json.gz": runs, "paint-b.json.gz": paint }, calls);
+    let t = 1_000;
+    const f = httpRunTiming("o", memStore(), files, { ttlMs: 10, now: () => t });
+    await f.latest();
+    t = 500;
+    await f.latest();
+    await f.latest();
+    expect(calls.filter((c) => c === "index.json")).toHaveLength(2);
+  });
+
   it("(T1013) the answer does not wait for the capture's write; the capture still lands", async () => {
     let finish: () => void = () => {};
     const written: string[] = [];
