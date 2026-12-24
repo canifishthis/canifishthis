@@ -14,7 +14,7 @@ import { accessOfWater, aboutBody, licencesBody, privacyBody, CSS, SHARE_FONT, S
 import { aboutLd, checkJsonLd, gaugeLd, pageLd, waterLd } from "./jsonld";
 import { appPage, formerNames, listWaterOrds, managementUnits, nearestTowns, regionBox, rulesKey, waterModel, type Box, type BuildDay, type WaterModel } from "./model";
 import { TOPICS, topicReader, type TopicKey } from "./topics";
-import { assignSlugs, type SlugMap, type Steps } from "./slug";
+import { assignSlugs, type MovedSlugs, type SlugMap, type Steps } from "./slug";
 import { hasRules } from "./prerender";
 import { verifyAgainstApp } from "./verify";
 import { regionYear, yearCardHtml } from "./regionYear";
@@ -63,6 +63,8 @@ export function changesOf(was: Snapshot["waters"], ids: readonly string[], rules
 export interface BuildOpts {
   readonly store: RegsStore; readonly site: Site; readonly release: Release; readonly on: BuildDay;
   readonly slugMap: SlugMap; readonly previous: Snapshot | null;
+  /** (T1837) addresses that open another water's page (moved-slugs.json); absent: none */
+  readonly moved?: MovedSlugs;
   /** (T1811) the release's access tags, for the text search engines show; null: a release (the regs fixture) that ships none */
   readonly access: AccessTagsFile | null;
   /** a region with more waters than this lists them on A-Z pages, not on its hub (default 400) */
@@ -103,6 +105,8 @@ export interface SiteBuild {
   /** (T1039) the binary files the site build itself makes: the gauge chart's pictures */
   readonly binary: ReadonlyMap<string, Uint8Array>;
   readonly slugSteps: Steps; readonly slugMap: SlugMap; readonly removed: readonly { id: string; slug: string; region: number }[];
+  /** (T1837) the moved addresses and the path each opens; kept addresses that hold another water's name */
+  readonly moved: readonly { slug: string; to: string }[]; readonly misnamed: readonly string[];
   readonly snapshot: Snapshot; readonly models: readonly WaterModel[]; readonly cssHref: string; readonly regions: readonly number[];
   /** (T487) the gauge pages built */
   readonly gauges: readonly GaugeModel[];
@@ -178,7 +182,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   const towns = await nearestTowns(store), units = await managementUnits(store);
   // (T1011) a renamed water's former names ("formerly Chilko Lake"): in its title, description and JSON-LD, so a search for the old name finds it
   const formerly = await formerNames(store);
-  const { map: slugMap, removed, steps: slugSteps } = assignSlugs(models.map((m) => ({ id: m.id, name: m.name, region: m.region, town: towns.get(m.id) ?? null, mus: units.get(m.id) ?? [] })), o.slugMap);
+  const { map: slugMap, removed: gonePages, steps: slugSteps, misnamed } = assignSlugs(models.map((m) => ({ id: m.id, name: m.name, region: m.region, town: towns.get(m.id) ?? null, mus: units.get(m.id) ?? [] })), o.slugMap, o.moved);
   const slugOf = (id: string) => slugMap.waters[id]!.slug;
   const byName = (a: WaterModel, b: WaterModel) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
   const regions = [...new Set(models.flatMap((m) => m.regions))].sort((a, b) => a - b);
@@ -187,6 +191,15 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   const cssHref = `/assets/site.${sha(CSS, 10)}.css`;
   const regionPath = (r: number) => `/region/${r}`;
   const waterPath = (m: WaterModel) => `/water/${slugOf(m.id)}`;
+  // (T1837) a moved address opens its water's page, or that water's region once the water has none; never a page of the site
+  const live = new Map(models.map((m) => [m.id, slugOf(m.id)])), liveSlugs = new Set(live.values());
+  const moved = Object.entries(o.moved ?? {}).map(([slug, id]) => {
+    const e = slugMap.waters[id];
+    if (!e) throw new Error(`seo: moved-slugs.json sends ${slug} to ${id}, which has no address in slug-map.json`);
+    if (liveSlugs.has(slug)) throw new Error(`seo: moved-slugs.json moves ${slug}, which is the address of a page`);
+    return { slug, to: live.has(id) ? `/water/${e.slug}` : `/region/${e.region}` };
+  });
+  const removed = gonePages.filter((r) => !(r.slug in (o.moved ?? {})));
 
   const pages: PageRec[] = [];
   const files = new Map<string, string>(), binary = new Map<string, Uint8Array>();
@@ -493,5 +506,5 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     waters: Object.fromEntries(models.map((m) => [m.id, { slug: slugOf(m.id), name: m.name, hash: waterHash.get(m.id)!, rules: waterRules.get(m.id)! }])),
   };
   files.set("snapshot.json", `${JSON.stringify(snapshot, null, 1)}\n`);
-  return { files, binary, pages, slugSteps, slugMap, removed, snapshot, models, cssHref, regions, gauges };
+  return { files, binary, pages, slugSteps, slugMap, removed, moved, misnamed, snapshot, models, cssHref, regions, gauges };
 }

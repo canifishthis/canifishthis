@@ -51,6 +51,18 @@ describe("(T1563) the stamp lines on the site", () => {
     expect(verifyAgainstApp(m, [p])).toEqual([]);
   });
 
+  it("(T1837) a class that may not apply here says why, under its line", () => {
+    const WHY = "Stellako River’s Class II covers its tributaries. Endako River has its own line in the B.C. Synopsis without Classified Waters, so it may not apply here. Check with a CO.";
+    const NEED = { name: "Classified Waters Licence", terms: [], when: "", price: null, book: ["The book's words."], why: WHY };
+    const p = { ...planted(page), licence: { question: null, questionTerms: [], axes: [], label: "", blocks: [
+      { cls: "classbox", head: "Classified (Class II)", terms: [], body: "whenever this water is open", why: WHY },
+      { cls: "needs", label: "You need", items: [NEED], onlyIf: null, priceNote: null }] } } as RegsPage;
+    const m = modelOf(p);
+    expect(m.parts[0]!.sections.find((s) => s.title === "Licence")?.items.map((i) => i.text)).toEqual(
+      ["Classified (Class II)", "whenever this water is open", WHY, WHY, "The book's words."]);
+    expect(verifyAgainstApp(m, [p])).toEqual([]);
+  });
+
   it("the check catches a page that drops them (mutation: the model of the page without the lines)", () => {
     const p = planted(page), m = modelOf(planted(page, false));   // the model of the page without them, held to the planted page
     const bad = verifyAgainstApp(m, [p]);
