@@ -7,6 +7,7 @@ the December book and the Mac data build. Stocking follows as 1.2.0.").
 **Changed on December 24, 4:12 PM.** He wrote "Add into 1.1.0 with stocked" on the depth chart plan, and then picked "Both in 1.1.0" on the
 card "When should depth charts and stocked lakes ship?". The card told him that the Saturday cutoff moves and that his bug fixes reach
 anglers later. So depth charts (T1910 to T1912) and stocked lakes (T200) are in 1.1.0. The cutoff has no day: see part 3.
+At 4:32 PM, asked about code structure fixes 1, 2 and 5 and told of their risk: "Yes we should add it". They are in 1.1.0 too.
 
 **1.1.0-rc.1 does not become the final 1.1.0.** The dates and the two "leave out" lists below are Claude's proposals.
 
@@ -26,8 +27,9 @@ Seen on GitHub December 24, 4 PM. Look again before each step. The cloud thread 
 | On main | every fix merged since rc.1 was cut | nothing |
 | **Depth charts in the app** | the chart on the Facts page (T1910), download by region (T1911), the chart on the map (T1912) | building; his pick of the look; the chart files on staging (Mac); a phone test |
 | **Stocked lakes** (T200) | match file, daily job in the feeds worker, Facts section, map, alerts | building; his picks; a phone test; a feeds worker deploy after the one of December 31 |
+| **Code structure fixes 1, 2 and 5** (T1793, T1794, T1795) | one place that answers salmon and game fish apart; one way to open a link, alert or gauge; the two big files split | building; the merge order in part 3; the phone pass |
 | A Mac test first | #1270 (the update waits while you type) | the Mac builds both phone apps once from its branch |
-| The one data build | one joined branch, `claude/project-thread-w6ola3`; what is in it and how it was joined: [data-join.md](data-join.md). Still to come: T1648 (98 lake depths, his yes), T1913 (four ponds with a chart, his yes), T1880 (small), T1857, T1688 (new tiles), T1901, T1869. He sees the Kootenay Canal's lines of the diff before the build is used | those, then the Mac |
+| The one data build | one joined branch, `claude/project-thread-w6ola3`; what is in it and how it was joined: [data-join.md](data-join.md). Still to come: T1648 (98 lake depths, his yes), T1880 (small), T1921 (two park names with a "?", through main), T1857, T1688 (new tiles), T1901, T1869. He sees the Kootenay Canal's lines of the diff before the build is used | those, then the Mac |
 | New in it: #1264 (T1832) | Frog Lake (5-6), Redfern Lake (5-15) and both Squirrel Lakes (6-1) get their rules, and Katherine Lake's rule moves to the right lake (5-15). He said yes to each | built and reviewed; green checks. It needs the new atlas |
 | Also in it: #1224 | T1653, T1660 to T1664, and T1800 to T1803: the closure lines he answered. Being added: the Rubble Creek area and note, the thin ice and mercury warnings, twelve rule cards | that work, its review, its push. It needs the new atlas |
 | Also in it: closures by other laws | #1181 (T1720 drinking water areas, T1722 five National Wildlife Areas), then #1233 (T1723: 13 lakes and ponds, 21 Mile Creek, Chilliwack's four nature areas, Lake Maxwell as no public access, dock and beach notes on seven waters; no note for Sardis Pond) | a full new atlas. The area-edge gate may stop on creeks along a wildlife area's line: each such stretch is his call |
@@ -40,7 +42,6 @@ T1665 (its list must be settled first), T1656 (he must see pictures first), T164
 - #1209 (T1714, T1715): it changes the release and deploy tools. Merge it after `v1.1.0`. Without it, two checks are
   by hand: deploy the staging data worker before the data if `deploy/staging/data-worker.js` changed (it had not on December 22), and
   compare the release the production pages were built on with the live data before that website goes up.
-- Code structure fixes 1, 2 and 5: they merge only after main is in release/1.1.0 for the last time, with the data. 3, 4 and 6 may go in if merged by the cutoff.
 - Dependabot PRs: never during a release (W70). #1136 #1140: our own tools, no need to wait for them.
 - Audit findings he has not gone through: 1.2.0.
 
@@ -80,7 +81,8 @@ Then, before the push:
 | 4 | main into release/1.1.0 (part 2), rc.2 on staging: every fix and the new data, without the two features | Mac | after 3 |
 | all along | depth charts and stocked lakes are built, reviewed and merged to main step by step; he picks the looks | cloud, owner | now |
 | 5 | the chart files go to staging; the stocking job goes into the staging feeds worker | Mac | their pull requests are merged, and after December 31 |
-| **6** | **The cutoff: both features are on main and work on staging. After it, only repairs** | everyone | the last one is in |
+| all along | the structure fixes merge in the order below | cloud | now |
+| **6** | **The cutoff: both features and the three structure fixes are on main and work on staging. After it, only repairs** | everyone | the last one is in |
 | 7 | main into release/1.1.0 again, rc.3; store builds; phone pass with charts, stocking and an alert | Mac, owner | after 6 |
 | 8 | `release --final 1.1.0` on his word, the store submissions, the website and feeds worker of 1.1.0 | Mac, owner | he is happy with rc.3 |
 
@@ -90,6 +92,12 @@ stocking alert, which needs a phone test. His picks of the looks come before bot
 **Why the data build stays early:** it does not need the features, one long-lived branch goes stale each day, and the features are then tested
 on the data they ship with. The match file of the stocked lakes is checked once more on that data. If the build is not clean, rc.2 goes out
 without it and it comes in rc.3.
+
+**The structure fixes** (a proposal, sent to their thread). They do not hold the data build or rc.2, only the cutoff.
+- T1793 after #1311 (both change `standing.ts`). The data branch changes that file too (closed lake parts, Lake Maxwell). So before T1793 is
+  queued, its thread tries it merged with `claude/project-thread-w6ola3`, and the same waters must give the same answers.
+- Then T1794, then T1795 one job at a time. T1795's update job waits for #1270 (`App.tsx`, a Mac test). Depth charts and stocking add only
+  small lines to `Shell.tsx`; whoever merges second takes main in. No structure pull request merges after the phone pass starts.
 
 **The feeds worker of December 31 must not hold the stocking job:** that pull request is merged after the deploy.
 

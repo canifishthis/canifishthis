@@ -54,7 +54,7 @@ it waits for no answer from the owner.
    it needs rebuilding, build the atlas again on main.
    It also reads code files, packages and config: so no other atlas code lands on main between the build and the merge.
 7. **Main goes into `release/1.1.0` a second and last time** (rc.2 went out without the data), then rc.3. So until this step nothing
-   lands on main that 1.1.0 must not have: code structure fixes 1, 2 and 5, Dependabot, #1209 (that one waits for `v1.1.0`).
+   lands on main that 1.1.0 must not have: Dependabot, #1209 (that one waits for `v1.1.0`).
 8. **Shipping order, because of #1247,** on staging for rc.3 and again in production: the feeds worker that holds it, then the data release,
    then that release's day in `live`, at the top of `data/curated/dfo_salmon/notices.json`, once for each of the two places, and a sync.
    If the worker that goes to production by December 31 does not hold #1247 yet, the worker is deployed once more before the data.

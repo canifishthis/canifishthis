@@ -3,8 +3,9 @@
 One branch holds every data-build pull request, so the Mac only builds. One merge commit each, in this order: #1135, #1141, #1224,
 #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, `fix/T1759-river-parts-in-order` (T1759, T1870), then main, then
 `fix/T1874-stored-answers` (T1874, five sentences; no clash, built on this branch with its own second review), then
-`fix/T1871-inches` (T1871, Dawson's yes of December 24 on the list of inches), then `fix/T1876-creeks-count-like-their-river` (T1876, his yes too).
-Still to come: T1648 (98 lake depths), T1913 (four ponds), T1880, and in one stack with T1648: T1857, T1688, T1901, T1869. #1260 needs its source file pinned on the Mac first.
+`fix/T1871-inches` (T1871, Dawson's yes of December 24 on the list of inches), then `fix/T1876-creeks-count-like-their-river` (T1876, his yes too), then
+`fix/T1913-chart-ponds` (T1913: three charted ponds get their names; the atlas already draws all four; no added lake; own second review).
+Still to come: T1648 (98 lake depths), T1880, T1921 (two park names, through main), and in one stack with T1648: T1857, T1688, T1901, T1869. #1260 needs its source file pinned on the Mac first.
 
 ## How each clash was settled
 | file | settled |
@@ -31,11 +32,14 @@ Still to come: T1648 (98 lake depths), T1913 (four ponds), T1880, and in one sta
 ## What was run
 - Second reader (W69), 2026-12-24: nothing lost, two notes corrected (Seven Mile Reservoir is added lake 28; the T1686 and T1848 checks have
   their own bullet). It did not read every file that merged by itself.
+- On the newest state before T1913: Python 12,215 passed, app logic and render 12,724 passed, none failed that main does not fail too. After T1913: the curated tests, core and website tests.
 - Python, no-data tier: 12,136 passed. Failures from the join were fixed. Four tests fail here and on main alike, because of the cloud
   machine: three in `test_makefile.py`, one in `test_depth_tiles_z8.py` (an older tippecanoe). Not counted as passed.
 - App: logic and render tests 12,509 passed, one failure fixed; `check:fast` passes. After main was taken in: the website, core and data tests.
 - Not run: the `slow` project, the phone builds, every test that needs built data. The Mac runs them (steps 4 and 7 of its page).
 
 ## For the Mac
+T1913: `wbk` 329676604 is "Shaw Lake", 329676763 "Kingswood Pond" (both 1-1), 329533184 "Marie Lake" (2-6): found by search, with their region's
+general rules. 329676629 stays "Sherwood Pond", 329101341 stays "Shaw Lake"; the other three Marie lakes keep names and rules.
 After the build: `scripts/trout-refresh.sh --release <the side release>` (T1871).
 Read the binding diff against the expected changes of ALL joined pull requests together: each list was written for its branch alone.
