@@ -239,7 +239,7 @@ const capped = (events: FeedEvent[], where: string): Item[] =>
     : [...events.slice(0, MAX_LINES_PER_KIND).map(generic), { text: `…and ${events.length - MAX_LINES_PER_KIND} more: ${where}.` }];
 
 export function healthSection(events: FeedEvent[], statusUrl: string | null, worker: string | null = null): Section {
-  const bad = events.filter((e) => !e.fine);
+  const bad = events.filter((e) => !e.fine && e.need !== "fyi");
   const items: Item[] = events.map((e) =>
     e.data?.job
       ? {
@@ -257,7 +257,7 @@ export function healthSection(events: FeedEvent[], statusUrl: string | null, wor
         { text: "Read the run's error in the worker's logs:",
           code: `npx --prefix app wrangler tail ${worker ?? "<the feeds worker (WORKER_NAME is not set)>"}` },
       ]
-    : [{ text: "Nothing to do: the feed recovered." }];
+    : [{ text: events.some((e) => e.fine) ? "Nothing to do: the feed recovered." : "Nothing to do." }];
   const word = (e: FeedEvent) => (e.fine ? "recovered" : e.data?.to ?? "");
   const one = events.length === 1 ? (events[0]!.data?.job ? `${items[0]!.name} ${word(events[0]!)}` : events[0]!.title.split(" — ")[0]!) : "";
   return {

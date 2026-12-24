@@ -85,6 +85,19 @@ class Part:
                         self._notes.setdefault(t, []).append({"by": L.key, "q": q})
         return self._notes.get(win.key, [])
 
+    def no_crayfish_by(self, verdict: dict) -> Optional[R]:
+        """RULINGS G12: the "fly fishing only" rule that shuts crayfish trapping today (`gear.no_crayfish_by`), of the rules
+        that speak for crayfish (`verdict`), or None."""
+        from pipeline.deliver.answers import gear as GE
+        on = [r for r in self.cands if (r.f.get("gear") or r.f.get("conduct")) and self.applies(r)
+              and (verdict.get(r.key) or [None])[0] == "speaks"]
+        if not on:
+            return None
+        parent = lambda r: self.by_key.get(f"{r.entry_id}::{r.f['condition_of']}") if r.f.get("condition_of") else None  # noqa: E731
+        key = GE.no_crayfish_by([GE.Rule(r.key, r.rank, r.f, GE.cond_methods(r.f, p.f if (p := parent(r)) else None))
+                                 for r in on], self.kind)
+        return self.by_key[key] if key else None
+
     def open_gates(self) -> List[R]:
         """Decision R5: the open-subject gate rules that speak (the page's `ctx.active`)."""
         from pipeline.regs.parsing.catalogue import PROTECTED_FISH, SPECIES_GROUPS, OPEN_SUBJECTS

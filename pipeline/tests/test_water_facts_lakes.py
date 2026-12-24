@@ -44,6 +44,65 @@ def test_t1686_nobody_sees_deeper_than_the_bottom():
     assert L.pick_latest([_sv(1, "1975-07-01Z", MAXIMUM_DEPTH=3.0, SECCHI_DEPTH=3.0)], Counter())["secchi"] == (3.0, 1975)
 
 
+# ---- the corrections made by hand (T1648) --------------------------------------------------------------------------
+def _row(water, **v):
+    return {"water": water, "name": water, "why": "a chart", **v}
+
+
+def test_a_survey_filed_under_another_lakes_number_goes_to_its_own():
+    """One Lake's survey is filed as Two Lake, whose own is filed under a third number: each gets its own, past the size check."""
+    one, two, old, small = (_sv(1, "1972-07-11Z", MAXIMUM_DEPTH=109.7, SECCHI_DEPTH=2.1), _sv(2, "1972-07-10Z", MAXIMUM_DEPTH=6.7),
+                            _sv(3, "1950-01-01Z", MAXIMUM_DEPTH=6.0), _sv(4, "1990-01-01Z", MAXIMUM_DEPTH=1.0))
+    rows = [_row("two", drop=[1, 99], take=[2]), _row("one", take=[1], say={"max_depth": [29.9, 1972]}, chart="1"), _row("elsewhere", drop=[7])]
+    cls = Counter()
+    sizes = lambda m: {i: [s for s in ss if s is not small] for i, ss in m.items()}     # noqa: E731
+    got = L.correct_surveys({"two": [one, old, small], "other": [old]}, [one, two, old, small], rows, {"one", "two", "other"}, cls, sizes)
+    assert got == {"two": [old, two], "other": [old], "one": [one]}
+    assert dict(cls) == {"corrected_by_hand": 2, "corrected_lake_not_here": 1, "corrected_drop_not_there": 1}
+    assert L.say(L.pick_latest(got["two"], Counter()), rows[0]) == {"max_depth": (6.7, 1972)}
+    assert L.say(L.pick_latest(got["one"], Counter()), rows[1]) == {"max_depth": (29.9, 1972), "secchi": (2.1, 1972)}
+
+
+def test_a_lake_left_with_no_right_number_says_none():
+    got = L.correct_surveys({"a": [_sv(1, "1990-01-01Z", MAXIMUM_DEPTH=16.0)]}, [], [_row("a", drop=[1])], {"a"}, Counter())
+    assert got == {}
+    assert L.say({"max_depth": (35.0, 1995), "secchi": (13.8, 1995)}, _row("a", say={"max_depth": None})) == {"secchi": (13.8, 1995)}
+    assert L.say({"max_depth": (35.0, 1995)}, None) == {"max_depth": (35.0, 1995)}
+
+
+def test_a_survey_to_take_that_the_table_does_not_hold_stops_the_build():
+    with pytest.raises(ValueError, match="takes survey 5, which the survey table does not hold"):
+        L.correct_surveys({}, [], [_row("a", take=[5])], {"a"}, Counter())
+
+
+@pytest.mark.parametrize("rows, said", [
+    ([_row("a")], "changes nothing"),
+    ([_row("a", drop=[1]), _row("a", drop=[2])], "named twice"),
+    ([_row("a", take=[1]), _row("b", take=[1])], "survey 1 is given to a too"),
+    ([_row("a", say={"max_depth": [900, 1972]}, chart="1")], "max_depth says"),
+    ([_row("a", say={"depth": [9, 1972]}, chart="1")], "depth says"),
+    ([_row("a", say={"max_depth": [9, 1972]})], "names no chart"),
+    ([_row("a", drops=[1])], "a row holds"),
+    ([_row("a", drop=["1"])], "named by its number"),
+    ([_row("a", drop=[1], take=[1])], "survey 1 is both taken off and given"),
+    ([_row("a", say={"shoal": [300, 1972]}, chart="1")], "shoal says"),
+    ([_row("a", say={"secchi": [200, 1972]}, chart="1")], "secchi says"),
+    ([_row("a", say={"max_depth": [9, 72]}, chart="1")], "max_depth says"),
+    ([_row("a", say={"max_depth": [9, True]}, chart="1")], "max_depth says"),
+    ([_row("a", say={"max_depth": [5, 1972], "mean_depth": [50, 1972]}, chart="1")], "deeper than its deepest place"),
+])
+def test_a_correction_that_is_not_whole_is_refused(rows, said):
+    with pytest.raises(ValueError, match=said):
+        L.check_corrections({"schema": L.CORRECTIONS_SCHEMA, "lakes": rows})
+
+
+def test_the_curated_corrections_are_whole():
+    rows = L.load_corrections()
+    assert rows and all(r["why"].endswith(".") for r in rows)
+    dropped = {s for r in rows for s in r.get("drop", ())}
+    assert dropped
+
+
 def test_the_clarity_is_the_middle_reading_of_its_latest_day():
     """T1846: Quesnel Lake, four readings of one day, the odd one last by its number."""
     day = [_sv(i, "1973-07-09Z", SECCHI_DEPTH=v) for i, v in enumerate((8.5, 6.7, 5.5, 1.2), 2726)]
@@ -78,9 +137,9 @@ def test_sentinels_dropped_and_counted(vals, gone, reason):
 
 def test_values_at_the_edge_kept():
     out = L.survey_values(_sv(1, "2000-01-01", MAXIMUM_DEPTH=520.0, MEAN_DEPTH=520.0, SECCHI_DEPTH=40.0,
-                              PERCENT_LITTORAL_AREA=100.0, ACAT_REPORT_URL="http://x/viewReport.do?reportId=123"),
-                          Counter())
-    assert out == {"max_depth": 520.0, "mean_depth": 520.0, "secchi": 40.0, "shoal": 100.0, "report": 123}
+                              ACAT_REPORT_URL="http://x/viewReport.do?reportId=123"), Counter())
+    assert out == {"max_depth": 520.0, "mean_depth": 520.0, "secchi": 40.0, "report": 123}
+    assert L.survey_values(_sv(1, None, PERCENT_LITTORAL_AREA=100.0), Counter()) == {"shoal": 100.0}
 
 
 def test_zero_is_absent():
@@ -91,6 +150,18 @@ def test_a_mean_deeper_than_the_lakes_max_from_another_survey_is_dropped():
     drops = Counter()
     p = L.pick_latest([_sv(1, "1970-01-01", MAXIMUM_DEPTH=8.0), _sv(2, "1990-01-01", MEAN_DEPTH=9.0)], drops)
     assert "mean_depth" not in p and drops["mean_depth > the lake's max (another survey)"] == 1
+
+
+@pytest.mark.parametrize("mx,mn,shoal,fits", [
+    (65, 30, 77.7, False), (65, 30, 22.3, True),       # a deep lake said to be mostly shallow, and turned round
+    (9, 1.7, 8.7, False), (9, 1.7, 91.3, True),        # a shallow lake said to be mostly deep, and turned round
+    (30, 10, 50, True), (5, 2, 10, True),              # both ways round are possible; no water of 6 m to judge by
+])
+def test_t1648_a_share_the_average_rules_out_is_not_told(mx, mn, shoal, fits):
+    drops = Counter()
+    got = L.survey_values(_sv(1, "1980-01-01", MAXIMUM_DEPTH=mx, MEAN_DEPTH=mn, PERCENT_LITTORAL_AREA=shoal), drops)
+    assert (got.get("shoal") == shoal) is fits and ("shoal" in got) is fits
+    assert dict(drops) == ({} if fits else {"shoal share the survey's mean rules out": 1})
 
 
 def test_survey_date_forms():

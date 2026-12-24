@@ -517,17 +517,23 @@ def _is_braid_row(r: dict) -> bool:
 
 
 def cut_place_rows(resolved: list[dict]) -> list[tuple]:
-    """(T927) The `cut_place` table: (split_id, blk, m) for every CURATED cut (`source: curated`), at its HOST row — the
-    first by (braid row last, blk, measure), as `split_rows` takes it — `m` the route measure in whole metres (the
-    section ids' rule, `int`). A place on a blue line, never a section (AGENTS 5)."""
+    """(T927) The `cut_place` table: (split_id, n, blk, m) for every place of every CURATED cut (`source: curated`), its HOST
+    row first (n 0) — by (braid row last, blk, measure), as `split_rows` takes it — `m` the route measure in whole metres
+    (the section ids' rule, `int`). A place on a blue line, never a section (AGENTS 5). (T1658) Every row, not the host
+    alone: a cut across a river and its side channels is hosted on whichever stream key is lowest, and the release takes
+    the one on the water the place is listed under (`release.build.core_cut_place`)."""
     by_id: dict[str, list[dict]] = defaultdict(list)
     for r in resolved:
         if r.get("source") == "curated":
             by_id[r["split_id"]].append(r)
     out = []
     for sid in sorted(by_id):
-        host = sorted(by_id[sid], key=lambda r: (_is_braid_row(r), str(r["blk"]), r["route_measure"]))[0]
-        out.append((sid, int(host["blk"]), int(float(host["route_measure"]))))
+        places: list[tuple[int, int]] = []
+        for r in sorted(by_id[sid], key=lambda r: (_is_braid_row(r), str(r["blk"]), r["route_measure"])):
+            at = (int(r["blk"]), int(float(r["route_measure"])))
+            if at not in places:
+                places.append(at)
+        out.extend((sid, n, blk, m) for n, (blk, m) in enumerate(places))
     return out
 
 
@@ -725,7 +731,7 @@ def write(db: sqlite3.Connection, graph, build_dir: Path, cov, *, ends: dict[int
                    "lake_id, confidence) VALUES (?,?,?,?,?,?,?,?)", srows)
     cov.filled("split", len(srows))
     cuts = cut_place_rows(resolved)
-    db.executemany("INSERT INTO cut_place (split_id, blk, m) VALUES (?,?,?)", cuts)
+    db.executemany("INSERT INTO cut_place (split_id, n, blk, m) VALUES (?,?,?,?)", cuts)
     cov.filled("cut_place", len(cuts))
     return lake_edges
 

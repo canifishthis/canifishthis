@@ -7,6 +7,7 @@ from pydantic import Field, StrictBool, StrictFloat, StrictInt, StrictStr, model
 from pipeline.deliver import types as T
 from pipeline.deliver.answers.model.base import Cm, Count, FishLit, LicIx, Model, Positive, RuleIx, _enum
 from pipeline.deliver.answers.model.rows import Stamp
+from pipeline.regs.parsing.catalogue import ClosedPlace
 
 
 class InheritedLift(Model):
@@ -130,6 +131,8 @@ class Cited(Model):
     quote: StrictStr = Field(min_length=1)
     #: (T1512) the authority's short name, as the page's line names it ("Vancouver Park Board"; the entry's `short`)
     body: StrictStr = Field(min_length=1)
+    #: (T1720) the kind of place it closes: the page's level word and its line's shape
+    place: ClosedPlace
 
 
 class RuleFacts(Model):

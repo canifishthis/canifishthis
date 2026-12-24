@@ -186,6 +186,21 @@
       "ladder": "area",
       "flows": null
     },
+    "hazard_area": {
+      "geometry": "polygon",
+      "attrs": [
+        "area_id",
+        "name",
+        "lt"
+      ],
+      "featureId": "area_id",
+      "decorative": false,
+      "mvtId": false,
+      "minzoom": 8,
+      "maxzoom": 12,
+      "ladder": "area",
+      "flows": null
+    },
     "wma": {
       "geometry": "polygon",
       "attrs": [
@@ -341,6 +356,20 @@
       "decorative": true,
       "mvtId": false,
       "minzoom": 9,
+      "maxzoom": 12,
+      "ladder": "none",
+      "flows": null
+    },
+    "hazard_area_label": {
+      "geometry": "point",
+      "attrs": [
+        "name",
+        "lt"
+      ],
+      "featureId": null,
+      "decorative": true,
+      "mvtId": false,
+      "minzoom": 8,
       "maxzoom": 12,
       "ladder": "none",
       "flows": null

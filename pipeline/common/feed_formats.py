@@ -22,9 +22,9 @@ FEEDS = {
     "dfo_pairs": ("dfo-pairs/1", "R2 private/feeds/dfo/pairs.json (T668): deliver/salmon_pairs.py writes through "
                                  "sync_inputs, the feeds worker reads it and carries it into feeds/dfo/index.json "
                                  "`pairs`, the app reads it there (core salmonFeed.ts)"),
-    "dfo_notices": ("dfo-notices/1", "R2 private/feeds/dfo/notices.json (T1645): the approved DFO fishery notices the "
+    "dfo_notices": ("dfo-notices/2", "R2 private/feeds/dfo/notices.json (T1645): the approved DFO fishery notices the "
                                      "region pages leave out (curated dfo_salmon/notices.json); sync_inputs writes it, the "
-                                     "feeds worker reads it (dfo/notices.ts)"),
+                                     "feeds worker reads it (dfo/notices.ts); /2 adds the optional `closes`"),
     "dfo_state": ("dfo-state/1", "R2 private/feeds/dfo/state.json (T905): the feeds worker (dfo/live.ts) writes and "
                                  "reads back its own per-region bookkeeping (page hash, texts, fetch failures…), "
                                  "regs/dfo_salmon/live.py the same in <feed dir>.state.json beside its feed; never "
@@ -33,7 +33,7 @@ FEEDS = {
                                          "reads (core inseason.ts)"),
     "inseason_links": ("inseason-links/4", "feeds/inseason/matches.json: regs/inseason/publish.py writes, the feeds "
                                            "worker and the app read (core inseason.ts)"),
-    "gauge_feed": ("gauge-feed/1", "feeds/live/: the feeds worker and gauges/feed/publish.py write index.json, the "
+    "gauge_feed": ("gauge-feed/1", "feeds/live/: the feeds worker writes index.json, the "
                                    "station files and obs.json; the app reads (core gaugeFeed.ts)"),
     "runtiming_index": ("runtiming-index/1", "runtiming/index.json: runtiming/feed/build.py writes, the app reads "
                                              "(core runTiming.ts)"),

@@ -12,6 +12,7 @@ the map only after the next atlas build (`pipeline build --atlas --promote`).
 | `line_owners.json` | authored (T1259: blue lines given to another water, each with its source words) | hand (like `name_variants.json`) | atlas (`graph.names.apply_line_owners`, the name-variant mechanism with validation; `check_line_owners` after the registry) |
 | `area_closures.json` | authored | hand | atlas (cuts streams at area edges); tiles |
 | `added_areas.geojson` | authored | hand-drawn polygons | an `area_closures.json` def with `file` |
+| `wildlife_areas.geojson` | copied (T1722: the federal outlines of the National Wildlife Areas in B.C., Canadian Protected and Conserved Areas Database, OGL-Canada; source and date in its `_about`), `fishing` authored: `none` / `listed` in Schedule I.1 of the Wildlife Area Regulations | hand | the two `area_closures.json` defs with `file` + `where` |
 | `added_lakes.geojson` | authored | hand-drawn polygons | atlas |
 | `added_streams.json` | promoted | the added-streams resolver (never rerun casually: negative `blk` ids are an ABI) | atlas |
 | `added_stream_calls.json` | authored (T679 #13: the resolver's hand fixes — drop by name / src_id, a name typo, a receiver override; each with its `why`) | hand | the added-streams resolver only (`added_streams.clean.calls`), never the atlas |
@@ -20,7 +21,7 @@ the map only after the next atlas build (`pipeline build --atlas --promote`).
 | `tidal_split_authority.json` | classified (Claude, cited; owner may correct) | hand, T678 2026-11-11 | the atlas tidal cut (T678 step 10, not wired yet) |
 | `shore_held.json` | the owner's rulings on single lines for the coast cut (every row `decided`) | by hand, from a recorded owner answer | atlas (`build.cut_shores`, `coast_owner.json`) |
 | `slough_calls.json` | applied | `pipeline.tools.slough_calls` / write-through (slough marks) | atlas registry |
-| `pond_calls.json` | authored (owner calls: unnamed ponds kept as lakes, owner 2026-11-13 Gagnon) | hand, from a recorded owner answer | atlas registry (`registry.flowing.load_pond_calls`: the D1 widening fold leaves them) |
+| `pond_calls.json` | authored (owner calls on unnamed ponds: kept as lakes, owner 2026-11-13 Gagnon; or the river, owner 2026-12-22 T1659) | hand, from a recorded owner answer | atlas registry (`registry.flowing.load_pond_calls`: the D1 widening fold leaves them; `load_river_calls`: `fold_river_calls` joins them to their river) |
 | `slough_page_calls.json` | frozen | the retired slough page (2026-10-28) | review app (old notes) |
 | `steelhead_waters.json` | accepted | `python -m pipeline.regs.steelhead.accept --write` | reach run |
 | `steelhead_barriers.json` | authored (the owner's rulings, T1250 S14; T1257 adds dams and falls): `basin` and `upstream_of` rows, each with its reason, source, who and when | hand, from a recorded owner answer | reach run (`steelhead.load_barriers`: held out of the Pacific-stream presence) |

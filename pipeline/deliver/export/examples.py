@@ -121,9 +121,9 @@ EXAMPLES: tuple[Example, ...] = (
       named_as="Williston Lake"),
     E("duncan_rainbow_5_lifts_clauses", ("ladder.quotas_sit_beside",), "gnis:22255", "07-01", "RB",
       ("r4:duncan_river@4-19::duncan_river.r4", f"{Z4}.r1"), (f"{Z4}.r2", f"{Z4}.r3")),
-    E("gwillim_lake_trout_sizes", ("ladder.quotas_sit_beside", "gotchas.size_clause_override"),
-      "wbk:329397725", "07-01", "LT", ("r7:gwillim_lake@7-21::gwillim_lake.r1", f"{Z7B}.r1"),
-      (f"{Z7B}.r2",)),
+    E("bennett_lake_trout_sizes", ("ladder.quotas_sit_beside", "gotchas.size_clause_override"),
+      "wbk:328961756", "07-01", "LT", ("r6:bennett_lake@6-28::bennett_lake.r1", f"{Z6}.r1"),
+      (f"{Z6}.r2",)),
     E("quesnel_lake_trout_5_any_size", ("gotchas.size_clause_override",), "wbk:329480766",
       "07-01", "LT", ("r5:quesnel_lake@5-15::quesnel_lake.r3",), (f"{Z5}.r2", f"{Z5}.r5")),
     E("kitimat_hatchery_rainbow_partly_lifts", ("ladder.quotas_sit_beside",), "gnis:3225",
@@ -200,11 +200,10 @@ EXAMPLES: tuple[Example, ...] = (
       "gnis:32069", "07-01", "ST", ("r8:okanagan_river@8-1::okanagan_river.r5",), (f"{Z8}.r1",)),
     E("khartoum_lake_carries_the_release_twin", ("ladder.steelhead_definition",), "wbk:329197063",
       "07-01", "ST", (f"{Z2}.r7b",)),
-    E("tenas_lake_is_not_steelhead_water", ("ladder.steelhead_definition",), "wbk:329021804",
-      "09-01", "ST", (f"{Z5}.r1",),
-      ("zp:steelhead::steelhead.r1b", "zp:steelhead::steelhead.r2b", f"{Z5}.r6b"),
-      says="a steelhead row's closure binds it, but its own row prints no steelhead (user ruling "
-           "2026-10-06): a big rainbow is a rainbow under Region 5's trout quota"),
+    E("tenas_lake_releases_steelhead", ("ladder.steelhead_definition",), "wbk:329021804",
+      "09-01", "ST", (f"{Z5}.r6b",), (f"{Z5}.r1",),
+      says="its own row prints no steelhead but is flagged `anadromous_rainbow` by the owner's word (2026-12-23): "
+           "steelhead are released; it is a lake, so a big rainbow is a rainbow"),
     E("gravel_slough_is_a_stream", ("ladder.steelhead_definition",), "gnis:8009", "07-01", "ST",
       (f"{Z2}.r2b", f"{Z2}.r7")),
     E("maria_slough_is_a_stream", ("ladder.steelhead_definition",), "gnis:13499", "07-01", "ST",
@@ -236,10 +235,11 @@ EXAMPLES: tuple[Example, ...] = (
       "RB", ("r8:granby_river@8-15::granby_river.r3",),
       ("r8:kettle_river_s_tributaries@8-14::kettle_river_s_tributaries.r2",),
       says="user ruling 2026-10-07 (Q5): the water's own row beats what the tributary walk brings"),
-    E("granby_inherited_closure_still_closes", ("ladder.who_speaks",), "gnis:18775", "08-01",
-      "RB", ("r8:kettle_river_s_tributaries@8-14::kettle_river_s_tributaries.r1",),
-      ("r8:granby_river@8-15::granby_river.r3",),
-      part=("r8:granby_river@8-15::granby_river.r3",)),
+    # owner 2026-12-22 (RULINGS T26): the Kettle's closure no longer reaches the Granby; Christina Creek shows T4 instead
+    E("christina_creek_inherited_closure_still_closes", ("ladder.who_speaks",), "gnis:13822", "08-01",
+      "SMB", ("r8:kettle_river_s_tributaries@8-14::kettle_river_s_tributaries.r1",),
+      ("r8:christina_creek@8-15::christina_creek.r1",),
+      part=("r8:christina_creek@8-15::christina_creek.r1",)),
     E("duck_lake_row_beats_cvwma", ("ladder.who_speaks",), "wbk:329246292", "07-01", "SMB",
       ("r4:duck_lake_permit_required_see_note_on_page_34@4-6::duck_lake.r1",),
       ("r4:creston_valley_wildlife_management_area_cvwma_waters@4-6::creston_valley_wma_waters.r1",)),
@@ -274,7 +274,8 @@ NAMED_NOT_CLAIMED: dict[tuple[str, str], str] = {
     ("ladder.who_speaks", "Burrell Creek"): "a place on the Granby ('above Burrell Creek'); the "
                                             "claim is granby_own_row_beats_inherited_release",
     ("ladder.who_speaks", "Kettle River"): "names the row 'Kettle River's tributaries'; the claim is "
-                                           "the Granby examples",
+                                           "granby_own_row_beats_inherited_release and "
+                                           "christina_creek_inherited_closure_still_closes",
     ("gotchas.excepted_rivers_creeks_stay_closed", "Powerhouse Channel"):
         "quotes the Squamish row's exception list (a binding, pinned in test_rules_round.py)",
 }

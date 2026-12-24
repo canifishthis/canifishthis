@@ -48,6 +48,38 @@ def test_a_rule_whose_sentence_prints_dates_carries_them():
         CatalogueRule.model_validate(wrong)
 
 
+def _closed(words, **kw):
+    return CatalogueRule.model_validate(_r(rule_id="a.r1", type="retention_limit", verbatim=words, species=["ALL_GAME_FISH"],
+                                           take=0, may_target=False, **kw))
+
+
+@pytest.mark.parametrize("words, said", [
+    ("No Fishing on July 1", "july 1"), ("No Fishing until July 1st", "july 1st"), ("No Fishing on Fridays", "fridays"),
+    ("No Fishing after July 1", "july 1"), ("No Fishing before June 15", "june 15"), ("No Fishing Mon-Fri", "mon-fri"),
+    ("No Fishing July 1 to August 31", "july 1"), ("No Fishing January to March", "january to march"),
+    ("No Fishing 9 pm to 5 am", "9 pm"), ("No Fishing noon to midnight", "noon"), ("No Fishing on weekends", "weekends"),
+    ("No Fishing from 21:00 to 05:00", "21:00"), ("No Fishing 2100 hours to 0500 hours", "2100 hours")])
+def test_a_day_a_weekday_or_an_hour_printed_with_no_when_is_found(words, said):
+    """r5-mutate-5: the check knew a season only as "July 1-Aug 31"; each of these was taken as closed all year."""
+    assert C.time_left_off(_closed(words)) == said
+    assert C.time_left_off(_closed(words, when={"weekdays": ["fri"]})) is None
+
+
+@pytest.mark.parametrize("words", [
+    "No Fishing downstream of Friday Creek", "No Fishing in Friday, Saturday, and Sunday Lakes", "No Fishing in Sunday Slough",
+    "No Fishing within 100 m of the hatchery", "No Fishing all year, July 1 included", "See the 1:40,000 map: No Fishing",
+    "No Fishing upstream of the 15 km sign"])
+def test_words_that_print_no_time_are_left_alone(words):
+    assert C.time_left_off(_closed(words)) is None
+
+
+def test_an_advisory_and_a_dfo_row_are_never_asked():
+    """"Effective April 1, 2026 …" informs; and a DFO row with a time in its limits cell keeps its closure."""
+    assert C.time_left_off(CatalogueRule.model_validate(_r(
+        rule_id="a.r1", type="advisory", verbatim="Effective April 1, 2026 anglers can state their Fish and Wildlife ID"))) is None
+    assert _closed("No fishing after September 15").take == 0
+
+
 def test_the_complement_and_the_other_half_are_readings_of_the_words():
     # "Open June 16-Apr 30" is a closure on the other days (Fulton River)
     CatalogueRule.model_validate(_r(
@@ -242,6 +274,10 @@ def test_stripping_any_real_rules_dates_is_nearly_always_caught(raw):
         # (coquihalla_river.r2 was here: its season was the bait ban's across a `;`, and it
         # carries none now — the 2026-09-25 ruling)
         ("r2:coquihalla_river", "coquihalla_river.r6"),
+        # (T1723) a town's beaches, "between May 1st and October 1st": the city source's own check refuses these
+        # (`local_closures._check_places`, `test_a_row_of_places_in_any_other_shape_is_refused`)
+        *[(e, f"{e[3:]}.r1") for e in ("r3:mara_lake_beaches_local", "r3:shuswap_lake_beaches_local",
+                                       "r4:windermere_lake_beaches_local", "r8:osoyoos_lake_beaches_local")],
         *[("r3:mahood_lake_see_map_on_page_28_for_area_closure", f"mahood_lake.r{k}")
           for k in (2, 3, 4, 6, 7, 8)],
         ("r6:tchesinkut_lake", "tchesinkut_lake.r1"),
@@ -263,7 +299,10 @@ def test_stripping_any_real_rules_dates_is_nearly_always_caught(raw):
         ("r3:nicola_river", "nicola_river.r3x"),
         # RULINGS L29 (owner O1, T1177): on the Little River map A's "rainbow trout and char catch and release, May
         # 15-Mar 14" lifts Region 3's spring closure on those dates, for rainbow trout and char
-        ("r3:shuswap_lake_see_maps_on_page_28_includes_little_shuswap_lak", "shuswap_lake.r2x")]), json.dumps(missed)
+        ("r3:shuswap_lake_see_maps_on_page_28_includes_little_shuswap_lak", "shuswap_lake.r2x"),
+        # RULINGS Z18 (owner O8): Robb Lake's row prints no dates; its quota holds on Zone B's (p.64's note), which the
+        # row's words cannot show. `test_t1179_late_rulings.py` pins them
+        ("r7:robb_lake", "robb_lake.r1")]), json.dumps(missed)
 
 
 # --------------------------------------------------------------------------- ruling of 2026-09-25

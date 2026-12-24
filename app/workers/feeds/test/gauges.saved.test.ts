@@ -1,0 +1,137 @@
+// T1790: the worker answers as the Python gauge program did. That program (pipeline/gauges/feed/publish.py, change.py,
+// forecast.py, skill.py: the spec this worker was ported from) is retired; every call its own suite made of its pure
+// functions was saved with the answer first (fixtures/gauges-saved-answers.json), and the worker is asked the same here.
+// The whole run on the recording is gauges.golden.test.ts. A deliberate change of a rule edits the answers it changes.
+// Mutation pins: `<` for `<=` at p10 in `percentileOf`, RISE_RATIO 2 -> 2.5, dropping the holiday walk in `nextIssueDay`,
+// `DAY_COVER` 0.75 -> 0.5 and dropping the `- 0.5` centre offset in `bandFor` each fail here.
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { firstDiff } from "../parity/gauges/node";
+import * as C from "../src/gauges/change";
+import * as F from "../src/gauges/forecast";
+import { listedStations, rosterDrift, stationsToAsk } from "../src/gauges/liveness";
+import * as P from "../src/gauges/publish";
+import * as S from "../src/gauges/score";
+import { runRecord } from "../src/gauges/skill";
+import { instant, zoned } from "../src/gauges/time";
+import { readingCurrent } from "../../../packages/core/src/freshness";
+
+type Call = { args: any; out?: unknown; raises?: string };
+const SAVED = JSON.parse(readFileSync(new URL("./fixtures/gauges-saved-answers.json", import.meta.url), "utf-8")) as { shared: unknown[]; calls: Record<string, Call[]> };
+
+/** An entry of the file with its own `$ref`, if any, followed. */
+const deref = (x: any): any => (x !== null && typeof x === "object" && "$ref" in x ? deref(SAVED.shared[x.$ref]) : x);
+
+/** An aware stamp is epoch ms; a naive one is a wall clock, ms as if UTC (time.ts). */
+const ms = (s: string) => Date.parse(/(Z|[+-]\d\d:\d\d)$/.test(s) ? s : `${s}Z`);
+
+/** The saved spelling as the worker's own values. */
+function read(x: any): any {
+  if (x === null || typeof x !== "object") return x;
+  if (Array.isArray(x)) return x.map(read);
+  if ("$ref" in x) return read(SAVED.shared[x.$ref]);
+  if ("$dt" in x) return ms(x.$dt);
+  if ("$date" in x) return x.$date;
+  if ("$set" in x) return new Set(read(x.$set));
+  if ("$rank" in x) {
+    const asked = read(x.$rank) as Array<[number, string, number | null]>;
+    return (v: number, day: string) => {
+      const hit = asked.find(([w, d]) => d === day && Math.abs(w - v) <= 1e-12 * Math.max(Math.abs(w), Math.abs(v)));
+      if (!hit) throw new Error(`the saved ranking was never asked for ${v} on ${day}`);
+      return hit[2];
+    };
+  }
+  return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, read(v)]));
+}
+/** The worker's Maps and Sets as plain JSON, to compare. */
+function plain(x: any): any {
+  if (x instanceof Map) return Object.fromEntries([...x].map(([k, v]) => [k, plain(v)]));
+  if (x instanceof Set) return [...x].sort();
+  if (Array.isArray(x)) return x.map(plain);
+  if (x !== null && typeof x === "object") return Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined).map(([k, v]) => [k, plain(v)]));
+  return x ?? null;
+}
+const map = (o: Record<string, any>) => new Map(Object.entries(o));
+
+const ASK: Record<string, (a: Record<string, any>) => unknown> = {
+  "change.base_of": (a) => C.baseOf(a.series, a.now_local, a.key),
+  "change.bc_holidays": (a) => C.bcHolidays(a.y),
+  "change.change_source": (a) => C.changeSource(map(a.runs)),
+  "change.coded": (a) => C.coded(a.ratio),
+  "change.combine_day": (a) => C.combineDay(a.values),
+  "change.daily_extremes": (a) => C.dailyExtremes(a.series, a.start, a.last),
+  "change.day_means": (a) => C.dayMeans(a.series, a.key),
+  "change.day_moves": (a) => C.dayMoves(a.runs, a.now, a.observed),
+  "change.day_picks": (a) => C.dayPicks(a.runs, a.now, a.observed, a.quantity),
+  "change.due_by": (a) => C.dueBy(a.issued_at),
+  "change.forecast_days": (a) => C.forecastDays(a.runs, a.now, a.observed, a.rank),
+  "change.gauge_scale": (a) => C.gaugeScale(a.model, a.run, a.now, a.observed, a.quantity),
+  "change.model_name": (a) => C.modelName(a.models),
+  "change.next_issue_day": (a) => C.nextIssueDay(a.d),
+  // the worker has no `run_change`: one model's change is `stationChange`'s own entry for it
+  "change.run_change": (a) => C.stationChange({ [a.run.model]: a.run }, a.now, a.observed, a.rank)[0][a.run.model] ?? null,
+  "change.run_days": (a) => C.runDays(a.run, a.now),
+  "change.stale": (a) => C.stale(a.run, a.now),
+  "change.station_change": (a) => C.stationChange(a.runs, a.now, a.observed, a.rank),
+  "forecast._issued": (a) => F.issued(a.v),
+  "forecast._num": (a) => F.num(a.v),
+  "forecast.ahead_of_issue": (a) => F.aheadOfIssue(a.run),
+  "forecast.instant": (a) => instant(a.at)?.ms ?? null,
+  "forecast.parse_series": (a) => F.parseSeries(a.text, a.model),
+  "forecast.plan_series": (a) => F.planSeries(a.summary, a.stations ?? null, a.keep ?? null, a.now ?? null),
+  "forecast.settle": (a) => F.settle(a.run),
+  "forecast.step_day": (a) => C.stepDay(a.series, a.at),
+  "forecast.summary_from_series": (a) => F.summaryFromSeries(a.run),
+  "forecast.zoned": (a) => zoned(a.at),
+  "liveness.listed_stations": (a) => listedStations(a.text),
+  "liveness.roster_drift": (a) => rosterDrift(a.roster, a.listed),
+  "liveness.stations_to_ask": (a) => stationsToAsk(a.roster, a.listed),
+  "publish._parse_hourly": (a) => P.parseHourly(a.station, a.text),
+  "publish.age_gate": (a) => P.ageGate(a.entry, a.now),
+  "publish.band_for": (a) => P.bandFor(a.bands, a.when),
+  "publish.daily_gaps": (a) => P.dailyGaps(a.rows, a.today),
+  "publish.daily_means": (a) => P.dailyMeans(a.text),
+  "publish.day_runs": (a) => P.dayRuns(a.days),
+  "publish.forecast_percentiles": (a) => P.forecastPercentiles(a.runs, a.envelopes, a.now, a.observed ?? null),
+  "publish.level_on_rating": (a) => P.levelOnRating(a.rating, a.discharge, a.level, a.pad),
+  "publish.live_quantities": (a) => P.liveQuantities(a.discharge, a.level, a.level_off_datum),
+  "publish.maintenance_notices": (a) => P.maintenanceNotices({ ...a, checkError: a.check_error } as any),
+  "publish.merge_daily": (a) => P.mergeDaily(a.previous, map(a.fresh) as any, a.year, a.month),
+  "publish.never_seen": (a) => P.neverSeen(a.latest),
+  "publish.newest_forecast_issue": (a) => P.newestForecastIssue(a.forecast),
+  "publish.pentad_of": (a) => P.pentadOf(a.when),
+  "publish.percentile_of": (a) => P.percentileOf(a.value, a.band),
+  "publish.reading_current": (a) => readingCurrent(a.observed_at, a.now),
+  "publish.roster_action": (a) => P.rosterAction(a.roster),
+  "publish.shown_parameter": (a) => P.shownParameter(a.envelope, a.discharge, a.level),
+  "publish.temperature_band": (a) => P.temperatureBand(a.celsius),
+  "publish.temperature_envelope": (a) => P.temperatureEnvelope(a.hist, a.min_obs),
+  "skill.band": (a) => S.band(a.p),
+  "skill.cases": (a) => S.cases(a.records, a.observed, a.before),
+  "skill.run_record": (a) => runRecord(a.station, a.model, a.run, a.now, a.observed),
+  "skill.verdict": (a) => S.verdict(a.row),
+};
+
+describe("the worker gives the retired Python program's saved answers (T1790)", () => {
+  it("asks for every saved function, and saves no other", () => {
+    expect(Object.keys(ASK).sort()).toEqual(Object.keys(SAVED.calls).sort());
+    for (const [fn, calls] of Object.entries(SAVED.calls)) expect(calls.length, fn).toBeGreaterThan(0);
+  });
+  it.each(Object.keys(ASK))("%s", (fn) => {
+    const wrong: string[] = [];
+    SAVED.calls[fn]!.map(deref).forEach((c: Call, i) => {
+      const { args, out, raises } = { out: c.out, raises: c.raises, args: read(c.args) };
+      if (raises !== undefined) {
+        try {
+          wrong.push(`#${i}: answered ${JSON.stringify(ASK[fn]!(args))}, Python raised ${raises}`);
+        } catch (e) {
+          if ((e as Error).message !== raises) wrong.push(`#${i}: threw ${(e as Error).message}, Python raised ${raises}`);
+        }
+        return;
+      }
+      const d = firstDiff(plain(read(out)), plain(ASK[fn]!(args)));
+      if (d) wrong.push(`#${i} ${JSON.stringify(c.args).slice(0, 160)}: ${d}`);
+    });
+    expect(wrong).toEqual([]);
+  });
+});

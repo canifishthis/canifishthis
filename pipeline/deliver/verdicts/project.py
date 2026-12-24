@@ -55,6 +55,9 @@ def beyond_base(rule: dict, via: str) -> bool:
     """Is this bound rule MORE than the base — a rule of a water table's row (`r<n>:` entries)?
     Everything a zone or provincial table writes (`z<n>:` / `zp:`) is the base, including the
     rules those tables write about named waters; a row reaching a tributary by the walk is the
-    row's rule there too (`via` is accepted for symmetry and unused). A key is `own` when any
+    row's rule there too (`via` is accepted for symmetry and unused). (T1723) A superior authority's STANDING
+    rule is not: a town's wharf or beach is one line on the page, and the lake keeps the base's rules. A key is `own` when any
     bound rule is (`key_meta.own`: the status index's floor, the water's "own regulations")."""
+    if rule.get("standing") and rule.get("authority") == "superior":
+        return False
     return not EID.is_table(str(rule["entry"]))

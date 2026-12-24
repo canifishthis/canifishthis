@@ -3528,8 +3528,22 @@
       {
        "op": "whole",
        "item_id": "gnis:13499"
+      },
+      {
+       "op": "whole",
+       "item_id": "blk:355994562"
+      },
+      {
+       "op": "whole",
+       "item_id": "blk:355992187"
+      },
+      {
+       "op": "whole",
+       "item_id": "blk:355991777"
       }
-     ]
+     ],
+     "review_reason": "T1803, owner 2026-12-23 (findings page, r2-fraser-side-channels): \"yes\" to \"Should these Fraser side channels get the same sturgeon bait line and boat line as the main river?\": the Herrling, Seabird Island and small Jesperson side channels, as in r3 and r4",
+     "extent_text": "upstream of the CPR Bridge at Mission"
     },
     {
      "rule_id": "fraser_river_upstream_of_mission.r2",
@@ -3694,8 +3708,21 @@
       {
        "op": "whole",
        "item_id": "gnis:13499"
+      },
+      {
+       "op": "whole",
+       "item_id": "blk:355994562"
+      },
+      {
+       "op": "whole",
+       "item_id": "blk:355992187"
+      },
+      {
+       "op": "whole",
+       "item_id": "blk:355991777"
       }
-     ]
+     ],
+     "review_reason": "T1803, owner 2026-12-23 (findings page, r2-fraser-side-channels): \"yes\" to \"Should these Fraser side channels get the same sturgeon bait line and boat line as the main river?\": the Herrling, Seabird Island and small Jesperson side channels, as in r3 and r4"
     }
    ]
   },
@@ -9840,7 +9867,8 @@
    "matched": [
     "gnis:14589",
     "blk:355993381",
-    "wsc:100-046202-028692-080600"
+    "wsc:100-046202-028692-080600",
+    "wsc:100-046202-028692"
    ],
    "extents": [
     {
@@ -9878,9 +9906,17 @@
       {
        "op": "whole",
        "item_id": "wsc:100-046202-028692-080600"
+      },
+      {
+       "op": "upstream_of",
+       "splits": [
+        "thompson_creek__northrop_spawning_channel"
+       ],
+       "item_id": "wsc:100-046202-028692"
       }
      ],
-     "extent_text": "in the Northrop Spawning Channel, from the intake downstream to where the channel joins the Stave River main"
+     "extent_text": "in the Northrop Spawning Channel, from the intake downstream to where the channel joins the Stave River main, including its tributaries containing the fishway",
+     "includes_tributaries": true
     }
    ]
   },
@@ -10567,6 +10603,24 @@
        "item_id": "wbk:329177889"
       }
      ]
+    },
+    {
+     "rule_id": "weaver_lake_and_weaver_creek.r3",
+     "type": "retention_limit",
+     "verbatim": "No Fishing from fishing boundary signs at log booms on Weaver Lake downstream to where Sakwi Creek enters Weaver Creek",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:329177889"
+      }
+     ],
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the closure goes on into the lake, where no line is drawn (T1661)",
+     "undrawn_part": "from fishing boundary signs at log booms on Weaver Lake downstream to where Sakwi Creek enters Weaver Creek"
     }
    ]
   },
@@ -10990,7 +11044,7 @@
       }
      ],
      "extent_text": "Rubble Creek Landslide Hazard Area",
-     "review_reason": "Placed on Rubble Creek: the Landslide Hazard Area has no polygon in the atlas. A notice, so it decides nothing about the water."
+     "review_reason": "Placed on Rubble Creek as the book's record. The area itself is a shape on the map (T1802, `added_areas.geojson`), and every water in it shows this notice on its page. A notice, so it decides nothing about the water."
     }
    ]
   },

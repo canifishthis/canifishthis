@@ -3,11 +3,11 @@
  "format": "tidal_split_authority/2",
  "classified": "2026-11-11",
  "counts": {
-  "splits": 34,
+  "splits": 35,
   "dfo_written": 24,
-  "not_shown": 10,
+  "not_shown": 11,
   "authority_dfo": 24,
-  "authority_owner": 10,
+  "authority_owner": 11,
   "authority_none": 0
  },
  "splits": [
@@ -316,6 +316,16 @@
    "agrees": "the 1.5 km sign is located at 5750.1 m, the split at 5750.3 m; DFO's two pages disagree by 500 m"
   },
   {
+   "blk": "360659433",
+   "name": "Hays Creek",
+   "split": "hays_creek__lower_culvert_near_cannery",
+   "dfo_written": false,
+   "authority": "owner",
+   "note": "the owner's own call 2026-12-23; DFO writes no tidal boundary here. The last 135 m is a buried pipe to the harbour",
+   "owner": "owner 2026-12-23, verbatim: \"isnt it tidal below that so it should be cut and removed? so closed but removed closed. \" (T1800). The owner's boundary: it governs its water like a DFO-written one (T678).",
+   "decided": "2026-12-23"
+  },
+  {
    "blk": "360874940",
    "name": "Pallant Creek",
    "split": "pallant_creek__bridge_near_mouth",
@@ -355,11 +365,11 @@
    "split": "chambers_creek__tidal_boundary_dfo_subarea_3_18",
    "dfo_written": false,
    "authority": "owner",
-   "quote": "SOR/2007-77 Subarea 3-18: \"Those waters of Iceberg Bay and adjacent waters lying westerly of a line that begins at 54°57.732′N 129°57.043′W [Mylor Peninsula] ...\" (a subarea line in tidal water: tidal water reaches it; no words name the creek's tidal boundary)",
+   "quote": "SOR/2007-77 Subarea 3-18: \"Those waters of Iceberg Bay and adjacent waters lying westerly of a line that begins at 54°57.732′N 129°57.043′W [Mylor Peninsula] ...\" (Iceberg Bay is tidal water inside the subarea; no words name the creek's tidal boundary)",
    "url": "https://laws-lois.justice.gc.ca/eng/regulations/SOR-2007-77/FullText.html",
    "cached": "data/source/dfo/tidal_area_pages/2026-10-28 and 2026-11-11: laws-lois/SOR-2007-77-FullText.html",
-   "agrees": "the line crosses at 2598.2 m, where the split is",
-   "owner": "owner 2026-11-12, verbatim: \"Keep all as my decisions\" (the ten splits not traced to DFO: Qualicum, Toquaht, Sooke, Chemainus, Campbell River Area 13, Nitinat, Yorkson, Chambers, Noons, Nass). The owner's boundary: it governs its water like a DFO-written one (T678).",
+   "agrees": "the split is at the creek's mouth, the head of Iceberg Bay, 8,165 m (T1805); the subarea's own line crosses the open bay at 2598.2 m, where the split was",
+   "owner": "owner 2026-11-12, verbatim: \"Keep all as my decisions\" (the ten splits not traced to DFO: Qualicum, Toquaht, Sooke, Chemainus, Campbell River Area 13, Nitinat, Yorkson, Chambers, Noons, Nass). The owner's boundary: it governs its water like a DFO-written one (T678). Moved by the owner 2026-12-24 (findings page, q-closures-iceberg, \"Move the end of the creek to the head of the bay?\"): \"Yes, move it\".",
    "decided": "2026-11-12"
   },
   {

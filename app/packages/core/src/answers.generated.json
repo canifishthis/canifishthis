@@ -447,6 +447,17 @@
        "title": "Link",
        "type": "string"
       },
+      "place": {
+       "enum": [
+        "city_park",
+        "water_supply",
+        "wildlife_area",
+        "nature_sanctuary",
+        "shore_place"
+       ],
+       "title": "Place",
+       "type": "string"
+      },
       "quote": {
        "minLength": 1,
        "title": "Quote",
@@ -462,7 +473,8 @@
       "link",
       "url",
       "quote",
-      "body"
+      "body",
+      "place"
      ],
      "title": "Cited",
      "type": "object"
@@ -2085,6 +2097,22 @@
        ],
        "default": null,
        "title": "Not For"
+      },
+      "not_here": {
+       "anyOf": [
+        {
+         "items": {
+          "type": "string"
+         },
+         "minItems": 1,
+         "type": "array"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Not Here"
       },
       "while": {
        "anyOf": [

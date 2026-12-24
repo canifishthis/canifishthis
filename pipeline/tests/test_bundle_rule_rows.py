@@ -398,8 +398,6 @@ def test_every_exemption_in_the_corpus_lifts_a_real_rule_or_says_why():
          1, (1, 2)),
         ("r7:unnamed_lake_redstart_lake_located_approx_200_m_southwest_of@7-15", "redstart_lake",
          1, (1, 2)),
-        ("r7:gwillim_lake@7-21", "gwillim_lake", 1, (2,)),
-        ("r7:muncho_lake@7-51", "muncho_lake", 1, (2,)),
         ("r7:williston_lake_in_zone_b@7-31+7-36", "williston_lake_zone_b", 5, (4,)),
         ("r8:jewel_lake@8-14", "jewel_lake", 1, (1, 2))) for t in ts]
     assert sorted(p for p in partial if p[2] != "invasive_species_notice.r1") == sorted(larger + [

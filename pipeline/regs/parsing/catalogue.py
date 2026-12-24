@@ -60,7 +60,7 @@ from .catalogue_parts.lengths import (  # noqa: F401
 )
 from .catalogue_parts.checks import (  # noqa: F401
     _RANGE, printed_ranges, _dates_are_printed, _ALL_YEAR_SAID, _CUT_DATE, _year_days,
-    _own_dates_carried, _ALL_SPECIES_SAID, _all_species_is_game_fish, WINDOWS_HELD_ELSEWHERE,
+    _own_dates_carried, time_left_off, _ALL_SPECIES_SAID, _all_species_is_game_fish, WINDOWS_HELD_ELSEWHERE,
     _whens_in, _unique_span, _JOIN_NEXT, _BARE_GAP, _dates_lost, _extents_the_resolver_reads,
     LIST_MARKER, PLACE_VALUE, UNIDENTIFIED_PART, part_identifies_place, part_words,
     strip_list_marker, bare_whole
@@ -90,7 +90,7 @@ from .catalogue_parts.licensing_labels import (  # noqa: F401
     licensing_parts, compose_licensing, licensing_label
 )
 from .catalogue_parts.entry import (  # noqa: F401
-    GLYPH_INCLUDES_TRIBUTARIES, _extent_errors, CatalogueEntry, CatalogueFile, LocalAuthority
+    GLYPH_INCLUDES_TRIBUTARIES, _extent_errors, CatalogueEntry, CatalogueFile, ClosedPlace, LocalAuthority
 )
 
 

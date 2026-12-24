@@ -1077,6 +1077,15 @@ def sheet_problems(c: Cell, T: Table) -> List[str]:
                 want = {y.fish for y in T.boxes[r.b]["rows"] if y.fish != r.fish}
                 if x[1] != T.boxes[r.b]["n"] or others != want:
                     probs.append(f"{where}: {ln['t']!r}; the box holds {T.boxes[r.b]['n']} of {sorted(want)}")
+                two = W.parse_head_except(r.box["head"])
+                if two is not None and r.fish not in two[1]:
+                    probs.append(f"{where}: {ln['t']!r}; this fish is held by the {two[0]} of {r.box['head']!r}")
+            elif k == "box_except":
+                two = W.parse_head_except(r.box["head"])
+                want = {y.fish for y in T.boxes[r.b]["rows"] if y.fish != r.fish} - set(two[1] if two else ())
+                if two is None or r.fish in two[1] or (x[1], set(x[3]), x[4]) != (two[0], set(two[1]), two[2]) \
+                        or set(x[2]) != want:
+                    probs.append(f"{where}: {ln['t']!r}; the box says {r.box['head']!r} and holds {sorted(want)}")
             elif k == "own":
                 if not r.band or r.band[0] != "own" or r.band[1] != x[1]:
                     probs.append(f"{where}: {ln['t']!r}; the row's band {r.band}")
@@ -1162,8 +1171,15 @@ def _licence_problems(c: Cell, r: Row, parts, docs, where) -> List[str]:
             if p[1] not in names:
                 probs.append(f"{where}: the stamp {p[1]!r}, which the licence answer does not list for {r.fish}")
         elif p[0] == "annual":
-            if not any(x["t"] == "annual" and c.rule(x["r"]).get("take") == p[1] for x in lines):
+            held = [c.rule(x["r"]) for x in lines if x["t"] == "annual"]
+            held = [x for x in held if x.get("take") == p[1]]
+            if not held:
                 probs.append(f"{where}: '{p[1]} a year', which no yearly limit of the fish's answer says")
+            elif not any(set(p[3]) == (s if len(s) > 1 else set())
+                         for s in (set(common.expand(x.get("species") or [])) for x in held)):
+                # (T1675) a limit two fish share says so on both sheets, or 5 of the two reads as 5 of each
+                probs.append(f"{where}: '{p[1]} a year' of {sorted(p[3]) or 'this fish alone'}, which is not who the "
+                             "yearly limit counts together")
         elif p[0] == "record":
             if not any(x["t"] == "record" or (x["t"] == "duty" and c.rule(x["r"]).get("record_retention"))
                        for x in lines):
@@ -1174,7 +1190,7 @@ def _licence_problems(c: Cell, r: Row, parts, docs, where) -> List[str]:
 # -- the kept-elsewhere lines ------------------------------------------------------------------------------
 
 def _elsewhere_holds(E, q, a, kinds: Sequence[str], other: str, away: str, covered: Sequence[str],
-                     every: bool = True):
+                     every: bool = True, lifted: Sequence[Tuple[str, Optional[str]]] = ()):
     """Whether "Kept n [fish] <place>? Keep N more here." holds for a box of `kinds`: keeping n of EVERY fish the question
     covers (`covered`: the fish it names, else every trout and char; the re-review of 3f273c172 — "the line reads as any
     fish") there, each in turn, leaves exactly N here. True; None (no such basket can be kept today: nothing to prove);
@@ -1182,6 +1198,18 @@ def _elsewhere_holds(E, q, a, kinds: Sequence[str], other: str, away: str, cover
     n, place = q[1], q[2]
     places = (other, away) if place == "elsewhere" else (place,)
     claim, seen, held, any_basket = a[1], [], False, False
+    here = E.fish(list(kinds))
+    # (T1874) the lake line of a share one water lifts a kind out of (`lifted`: fish, origin): its number is the other
+    # kinds', together; a bigger one names its fish
+    split = bool(lifted) and a[0] in ("more_or", "more_tally")
+    if a[0] == "more_or" and not split:
+        return ["a bigger number, and no fish lifted past the share"]
+    past = [f for f in here if any(f[0] == S and o in (None, f[1]) for S, o in lifted)]
+    plain = [f for f in here if f not in past]
+    named = [f for f in past if f[0] in a[3] and a[4] in (None, f[1])] if a[0] == "more_or" else []
+    if a[0] == "more_or" and {f[0] for f in named} != set(a[3]):
+        return [f"{a[3]} are not all lifted past the share"]
+    left: List[float] = []
     for p in places:
         for S in covered:
             for o in common.ORIGINS:
@@ -1192,13 +1220,27 @@ def _elsewhere_holds(E, q, a, kinds: Sequence[str], other: str, away: str, cover
                 if len(got) != n:
                     continue
                 any_basket = True
-                m = E.most(E.fish(list(kinds)), got, cap=int(claim) + 1)
+                if split:
+                    # each lifted kind alone: the named ones reach their number, no other passes it. One the line leaves
+                    # out (the Kitimat's 2 hatchery steelhead) is a number too low, never too high
+                    top = a[2] if a[0] == "more_or" else INF
+                    cap = int(a[2] if a[0] == "more_or" else claim) + 25
+                    alone = [E.most([f for f in past if f[:2] == k], got, cap=cap) for k in dict.fromkeys(f[:2] for f in past)]
+                    most_plain, most_named = E.most(plain, got, cap=cap), E.most(named, got, cap=cap) if named else top
+                    left.append(max(alone, default=0))
+                    m = claim if most_plain == claim and most_named == top and left[-1] <= top else (most_plain, *alone)
+                else:
+                    m = E.most(here, got, cap=int(claim) + 1)
                 if m == claim:
                     held = True
                 else:
                     seen.append(m)
     if not any_basket:
         return None
+    if split and a[0] == "more_tally" and min(left) != claim:
+        # no bigger number is said only where some fish kept there leaves the lifted kinds no more than the others (the
+        # Peace River's lake trout, after one kept at a lake)
+        seen.append(("lifted", min(left)))
     if A_ELSEWHERE_EVERY_FISH and every:
         return True if not seen else seen
     return True if held else seen
@@ -1214,6 +1256,32 @@ A_ELSEWHERE_EVERY_FISH = True
 #: it covers (unnamed: every trout and char). False = the pin (an unnamed same-water line held to the box's kinds, some
 #: one of them: Abies Creek's "Keep 3 more here" after 2 lake trout passed)
 A_ELSEWHERE_EVERY_LINE = True
+
+
+#: (T1675) a size limit the table states for a fish counted by its water's own rule is also in the kept-elsewhere list: a
+#: big fish kept on another water used it up. False = the check is off (the mutation pin)
+A_ELSEWHERE_SIZE_PROOF = True
+
+
+def elsewhere_size_problems(c: Cell, T: Table) -> List[str]:
+    """Byers Lake's own "2 a day" counted 105 waters' fish kept elsewhere and left out Zone A's "1 over 50 cm", which the
+    table states: each "Only N over X cm" on the sheet of a fish of a covered water's-own row needs a kept-elsewhere line
+    over X (or over a smaller size, which holds it too). A piece in two regions says no worked line (`two_tables`)."""
+    if not A_ELSEWHERE_SIZE_PROOF:
+        return []
+    rows = c.today.get("rows") or []
+    own = {S for i in c.cell["covers"] if i < len(rows) and rows[i].get("kind") == "keep"
+           for sc in [rows[i].get("scope") or {}] if sc.get("of") == "water" and not sc.get("both")
+           for S in rows[i].get("members") or ()}
+    said = [q[2] for _t, (q, _a) in T.elsewhere if q[0] == "over"]
+    probs = []
+    for r in T.rows:
+        for h in r.r["sheet"]["here"] if r.fish in own else ():
+            m = W.re.match(rf"Only {W._NUM} over {W._CM}", h["t"])
+            if m and not any(x <= W._cm(m[2], m[3]) for x in said):
+                probs.append(f"{r.fish}: the sheet says {h['t']!r} and the kept-elsewhere list says nothing of a fish that "
+                             "size kept elsewhere")
+    return probs
 
 
 def elsewhere_said_problems(c: Cell, T: Table) -> List[str]:
@@ -1274,6 +1342,10 @@ def elsewhere_problems(c: Cell, T: Table) -> List[str]:
     tc = sorted(TC)
     named = {(q[1], q[2]): set(q[3]) for _t, (q, _a) in T.elsewhere if q[0] == "kept" and q[3] not in (None, "other")}
     by_name = {W.fish_name(S): S for S in tc}
+    # (T1874) the fish a water's own rule lifts past the share of this kind of water, as the card's share holds them
+    lifted = sorted({(S, c.rule(L["by"]).get("origin")) for r in c.today.get("rows") or () if r.get("group")
+                     for x in r["group"]["subcaps"] if x.get("water") == c.P.kind
+                     for L in x.get("lifted") or () for S in L["members"]}, key=str)
     for text, (q, a) in T.elsewhere:
         if q[0] == "kept":
             # the fish the question covers (the re-review of 3f273c172): the fish it names; "other": every trout and char
@@ -1288,12 +1360,12 @@ def elsewhere_problems(c: Cell, T: Table) -> List[str]:
                 covered = list(q[3])
             elif sub is not None:
                 covered = [sub]
-            elif q[2] in ("stream", "lake") and q[2] != c.P.kind and a[0] == "more_tally" \
+            elif q[2] in ("stream", "lake") and q[2] != c.P.kind and a[0] in ("more_tally", "more_or") \
                     or A_ELSEWHERE_EVERY_LINE:
                 covered = tc
             else:
                 covered, every = None, False
-            if a[0] not in ("more", "more_but", "more_tally"):
+            if a[0] not in ("more", "more_but", "more_tally", "more_or"):
                 probs.append(f"{text!r}: a count question with a size answer")
                 continue
             seen: List[float] = []
@@ -1302,13 +1374,13 @@ def elsewhere_problems(c: Cell, T: Table) -> List[str]:
                 if b["kind"] != "keep":
                     continue
                 kinds = sorted({r.fish for r in b["rows"]})
-                got = _elsewhere_holds(E, q, a, kinds, other, away, covered or kinds, every)
+                got = _elsewhere_holds(E, q, a, kinds, other, away, covered or kinds, every, lifted)
                 if got is None or got is True:
                     ok = True
                     break
                 seen += got
             if not ok:
-                probs.append(f"{text!r}: after {q[1]} kept {q[2]}, the engine keeps {sorted(set(seen))} more here")
+                probs.append(f"{text!r}: after {q[1]} kept {q[2]}, the engine keeps {sorted(set(seen), key=str)} more here")
         else:
             _q, fish, cm = q
             if a[0] != "over":
@@ -1510,7 +1582,8 @@ def change(a, b) -> Tuple[str, frozenset]:
         ns = {n for _x, _y, n in drops}
         if len(ns) == 1:
             n = ns.pop()
-            parts.add(("count", n) if len(drops) == len(inside) else ("band", n, drops[0][0], drops[-1][1]))
+            left = {count_at(lb, (x + y) / 2 if y != INF else x + 0.25) for x, y in inside} - {0}
+            parts.add(("count", n) if left == {n} else ("band", n, drops[0][0], drops[-1][1]))
     if a[2] != b[2] and b[2] is not None and (a[2] is None or b[2] < a[2]):
         parts.add(("possession", b[2]))
     return "tighter", frozenset(parts)
@@ -1747,7 +1820,7 @@ def check_key(cells, frames, displays, licences, starts, moments, rule: Callable
             got.append(f"covers {list(cell['covers'])}; the rows frame's trout rows are {covers_of(frames[j])}")
         try:
             for f in (law_problems, top_problems, possession_problems, origin_problems, sheet_problems,
-                      elsewhere_problems, elsewhere_said_problems, src_problems, down_problems):
+                      elsewhere_problems, elsewhere_said_problems, elsewhere_size_problems, src_problems, down_problems):
                 got += f(c, T)
             got += joint_problems(c, T, f"{seed}:{j}")
             got += stated_cap_problems(c, T)

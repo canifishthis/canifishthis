@@ -16,7 +16,7 @@
  */
 import { createElement, useEffect, useState, type ComponentType } from "react";
 import { View } from "react-native";
-import { NET_WORDS } from "@app/core";
+import { NET_WORDS, loadOnce } from "@app/core";
 import { reportFailure } from "@app/ui";
 import { ErrorState } from "./ErrorState";
 import { ASK_AT_ONCE, askPart } from "./partAsk";
@@ -39,14 +39,13 @@ export function part<P extends object>(load: () => Promise<ComponentType<P>>, wh
                                        loading?: ComponentType<P>):
     ((props: P) => ReturnType<typeof createElement> | null) & { preload(): Promise<void> } {
   let C: ComponentType<P> | null = null;
-  let p: Promise<void> | null = null;
   // a failed load is reported here, once per attempt, and forgotten so the next ask tries again; the rejection still
   // reaches every caller (a drawn part shows it)
-  const preload = (): Promise<void> => (p ??= askPart(load).then((c) => {
+  const preload = loadOnce((): Promise<void> => askPart(load).then((c) => {
     // a chunk that hands back nothing (Metro's importAll when the module is still unknown) is a failure
     if (typeof c !== "function" && (typeof c !== "object" || c === null)) throw new Error("a part's code is not in its chunk");
     C = c;
-  }).catch((e: unknown) => { p = null; reportFailure(e); throw e; }));
+  }), { failed: reportFailure });
   // reported in preload; a wanted part shows it when drawn
   const settle = () => preload().then(() => true, () => false);
   all.push(settle);

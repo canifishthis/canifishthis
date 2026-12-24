@@ -1,16 +1,18 @@
-// (T1685) Each quantity of a gauge by its own rules, on the cases the Python publisher reads too
-// (pipeline/tests/test_t1685_gauge_quantities.py), and a forecast that failed once is asked for again.
+// (T1685) Each quantity of a gauge by its own rules, on the cases the retired Python publisher
+// answered the same way, and a forecast that failed once is asked for again.
 import { cpSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { percentileInBand, type Band } from "../../../packages/core/src/flow";
-import { ageGate, FORECAST_STATE, levelOnRating, parseHourly, percentileOf, runGauges, temperatureEnvelope, waterTemperature } from "../src/gauges/publish";
+import { healthSection } from "../src/email";
+import { refusedNumberEvents } from "../src/index";
+import { ageGate, dailyMeans, fetchTemperatures, FORECAST_STATE, levelOnRating, mergeDaily, parseHourly, percentileOf, runGauges, temperatureEnvelope, waterTemperature } from "../src/gauges/publish";
 import type { Fetch } from "../src/io";
 import { dirStore, fixtureFetch, loadRecording, readStation } from "../parity/gauges/node";
 import CASES from "./fixtures/gauge-quantity-cases.json";
 
-describe("the cases both publishers answer", () => {
+describe("the cases of each quantity's rules", () => {
   it.each(CASES.rank)("ranks a value many years share in the middle of them: $name", (c) => {
     expect(percentileOf(c.value, c.band)).toBeCloseTo(c.want, 12);
     expect(percentileInBand(c.value, c.band as unknown as Band)).toBeCloseTo(c.want, 12);   // and the app the same
@@ -28,9 +30,38 @@ describe("the cases both publishers answer", () => {
   it.each(CASES.temperature)("a number no river can have is no temperature: $c", (c) => {
     expect(waterTemperature(c.c)).toBe(c.want);
   });
+  it("impossible and old temperatures are not published", async () => {
+    const now = Date.parse("2026-12-22T20:00:00Z"), at = (h: number) => new Date(now - h * 3_600_000).toISOString().replace(".000", "");
+    const rows: [string, string, number][] = [["08AA001", at(1), -8.2], ["08AA002", at(1), 3.4], ["08AA003", at(7), 5], ["08AA004", at(2), 6],
+                                              ["08AA004", at(1), 99999]];
+    const fetch: Fetch = async () => new Response(rows.map(([s, t, v]) => `${s},${t},5,${v},,,Provisional,,\n`).join(""));
+    expect([...await fetchTemperatures(fetch, [...new Set(rows.map((r) => r[0]))], now, async () => {})])
+      .toEqual([["08AA002", [at(1), 3.4]], ["08AA004", [at(2), 6]]]);
+  });
   it("impossible temperatures kept from before count for nothing", () => {
     expect(temperatureEnvelope({ "08KH020": { "1": [...Array(9).fill(-96.7), ...Array(9).fill(4)] } })).toEqual({});
     expect(temperatureEnvelope({ "08KH020": { "1": [...Array(9).fill(-96.7), ...Array(10).fill(4)] } })).toEqual({ "08KH020": { "1": [4, 4, 4, 4, 4] } });
+  });
+});
+
+describe("(T1836) numbers no gauge can send", () => {
+  const head = CASES.parse[0]!.csv.split("\n")[0]!;
+  // MUTATION: average every row -> the day's mean level is 25001.155
+  it("a day's mean leaves them out, and each day is judged beside itself", () => {
+    const rows = (day: string, levels: number[]) => levels.map((lv, i) => `08XX001,2026-12-${day}T0${i}:00:00-08:00,${lv},,,1,,,,1`);
+    const text = [head, ...rows("21", [340.1, 340.3]), ...rows("22", [1.5, 1.6, 99999, 1.52])].join("\n");
+    expect([...dailyMeans(text)]).toEqual([["2026-12-21", [340.2, null]], ["2026-12-22", [1.54, null]]]);
+  });
+  it.each(CASES.kept)("the kept record: $name", ({ daily, want }) => {
+    expect(mergeDaily(daily, new Map(), 2026)).toEqual(want);
+  });
+  it("the owner is told once for each gauge and day, with nothing to do", () => {
+    const day = (h: string) => `2026-12-22T${h}:00-08:00`;
+    const [a, ...rest] = refusedNumberEvents("09AA001", [[day("10:30"), "level", 99999], [day("10:35"), "level", 99999]], "2026-12-22T19:00:00Z");
+    expect(rest).toEqual([]);
+    expect(a).toEqual({ key: "gauge-number:09AA001:2026-12-22", kind: "health", need: "fyi", at: "2026-12-22T19:00:00Z", title: "Gauge 09AA001 sent a number that cannot be real",
+      text: "Gauge 09AA001 sent a water level of 99999 m on 2026-12-22 at 10:30, and 1 more like it that day. The app does not use it: the chart has a gap there." });
+    expect(healthSection([a!], null).steps).toEqual([{ text: "Nothing to do." }]);
   });
 });
 
@@ -91,6 +122,20 @@ describe("a forecast series that was not read", () => {
     expect(Object.values((await third.file(st)).forecasts as Record<string, { series?: unknown }>).every((f) => f.series)).toBe(true);
     expect(third.missing).toEqual([]);
     expect((await run(0.75)).asked).toEqual([]);         // and never again
+  });
+
+  // (T1836) MUTATION: leave `refused` out of the run's summary -> undefined
+  it("a run says which gauge sent an impossible number, and publishes the number before it", async () => {
+    const good = await bed()(0);
+    const st = good.s.stationFiles!.find((x) => [...rec.urls.keys()].some((u) => u.includes(`BC_${x}_hourly`)) && typeof (good.index[x] as { level?: number }).level === "number")!;
+    const url = [...rec.urls.keys()].find((u) => u.includes(`BC_${st}_hourly`))!;
+    const text = (await (await fixtureFetch(rec).fetch(url)).text()).trimEnd();
+    const last = text.split("\n").at(-1)!.split(",");
+    const at = last[1]!.replace(/T\d\d:\d\d/, "T23:59");
+    const broken = `${text}\n${[st, at, "99999", ...last.slice(3).map(() => "")].join(",")}\n`;
+    const r = await bed()(0, (u) => (u === url ? new Response(broken) : null));
+    expect(r.s.refused).toEqual([{ station: st, numbers: [[at, "level", 99999]] }]);
+    expect((r.index[st] as { level?: number }).level).toBe((good.index[st] as { level?: number }).level);
   });
 
   it("read for a station whose own file the run could not make is asked for with the next one", async () => {

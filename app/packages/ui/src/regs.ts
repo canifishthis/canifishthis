@@ -20,7 +20,7 @@ import { accessNeedsWeights, buildRegsPage, imperialDeep, offlineAs, reported, h
          salmonCardLive, tapDay, type AccessNotice, type Day, type RegsInputs,
          type PartPlaces, type RegsPage, type RegsTarget, type SalmonCardLiveVM,
          type Weekday, type Who, bcNow, now as clockNow, pagePlaceChips, placeDrainIds, type PlaceChip,
-         finfishWordsOn, mayCloseWithSalmon, START_COMING_MAX_MS, type RuleIndex } from "@app/core";
+         finfishOfSections, mayCloseWithSalmon, START_COMING_MAX_MS, type FinfishYear, type RuleIndex, loadOnceBy, type OnceBy } from "@app/core";
 import { downstreamWater, openProbe, type SalmonOnDevice, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 /** a bundle region, as the loader names it */
@@ -51,7 +51,7 @@ export function regsStoreKey(loader: Pick<RegsLoader, "release">, expect: RegsEx
   return `${loader.release}#${expect.tiles === undefined ? "manifest" : expect.tiles ?? "none"}`;
 }
 
-const stores = new WeakMap<RegsLoader, Map<string, Promise<RegsStore>>>();
+const stores = new WeakMap<RegsLoader, OnceBy<string, RegsStore>>();
 
 /**
  * One open + pairing per (loader, expectation), shared by every screen. A refusal is cached too — the same release
@@ -61,16 +61,12 @@ const stores = new WeakMap<RegsLoader, Map<string, Promise<RegsStore>>>();
  */
 export function loadRegsStore(loader: RegsLoader, expect: RegsExpect = {}): Promise<RegsStore> {
   let byKey = stores.get(loader);
-  if (!byKey) stores.set(loader, byKey = new Map());
-  const key = regsStoreKey(loader, expect);
-  let p = byKey.get(key);
-  if (!p) {
-    p = openRegsStore(loader, expect);
-    byKey.set(key, p);
-    p.then((st) => { st.statics().catch(() => {}); st.rules().catch(() => {}); },
-           (e: unknown) => { if (!(e instanceof RegsStoreError)) byKey!.delete(key); });
-  }
-  return p;
+  if (!byKey) stores.set(loader, byKey = loadOnceBy({ keep: (e) => e instanceof RegsStoreError }));
+  return byKey.get(regsStoreKey(loader, expect), () => {
+    const p = openRegsStore(loader, expect);
+    p.then((st) => { st.statics().catch(() => {}); st.rules().catch(() => {}); }, () => {});   // said by the ask itself
+    return p;
+  });
 }
 
 /**
@@ -381,9 +377,13 @@ const onDevice = (l: SalmonLoader): Pick<SalmonLoader, "salmon" | "regionsOf"> =
 /** (T1747) How long a page waits for the live DFO feed before the files on the device answer in its place. */
 export const FINFISH_FEED_MS = 3_000;
 
+const NO_FINFISH: { readonly finfish: readonly string[]; readonly finfishYear: FinfishYear } = { finfish: [], finfishYear: [] };
+
 /** Whether DFO closes a page's water to all fishing that day: its words ([] no), or null while nobody knows. */
 export interface FinfishClosure {
   readonly words: readonly string[] | null;
+  /** (T1784) the same closure over the book's year, for the year bars; null with `words` */
+  readonly year: FinfishYear | null;
   /** nothing is known yet, and the first answer is on its way */
   readonly coming: boolean;
   /** (T1748) the read failed and none has answered since; it is asked again by itself */
@@ -411,10 +411,10 @@ export function useFinfishClosure(loader: SalmonLoader | null, store: Pick<RegsS
   const device = answerFor(useAsync(askedFor(key, () => pageSalmon(onDevice(loader!), store!, page!)),
     `device:${key}`, slow), key);
   const got = read.state === "ready" ? read : slow && device.state === "ready" ? device : null;
-  const words = useMemo(() => (!asks || !got ? null : got.value ? finfishWordsOn(got.value.f, got.value.sids, on) : []),
+  const said = useMemo(() => (!asks || !got ? null : got.value ? finfishOfSections(got.value.f, got.value.sids, on) : NO_FINFISH),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the day's identity is its date, not the Date object
     [asks, got?.value, !got, dayKey]);
-  return { words, coming: coming && words === null, missing };
+  return { words: said && said.finfish, year: said && (said.finfishYear ?? NO_FINFISH.finfishYear), coming: coming && said === null, missing };
 }
 
 /**
@@ -483,12 +483,18 @@ export function useSalmonHold(page: RegsPage | null, rules: RuleIndex | null, co
  * joins nothing while the live salmon reading is loading, stuck or failed (and the group unread or failed: `entries` null),
  * so the part's own row; when the reading lands and joins, the joined row, at the moment the map flips. The page is never
  * blank for a join it cannot know (a no-access part must show its tag). One hook for every view that draws the tags.
+ * (T1816, owner 2026-12-23) THE FILE IS ASKED WITH THE PAGE'S OWN FILES, not after them: "Open, trout 4 a day" stood alone for
+ * 1 to 3 s on a first visit to Coquitlam Lake before "No public access" came above it. A failure is not kept (the loader
+ * forgets it): the page's own read asks again and says it.
  */
 export function useAccessNotices(loader: Pick<ReleaseLoader, "paint" | "access" | "accessTags"> | null,
                                  store: Pick<RegsStore, "navRows" | "partLengths"> | null,
                                  subject: PageSubject | null,
                                  /** the map's entries (`useMapEntries`): which pieces hold each part; null: none read, each part alone */
                                  entries: Pick<MapEntries, "pieces"> | null = null): Async<AccessDraw> {
+  useEffect(() => {
+    if (loader && store) void loader.accessTags().catch(() => { /* the page's read says it */ });
+  }, [loader, store]);
   const asks = !!loader && !!store && !!subject;
   const pieces = subject?.kind === "part" ? entries?.pieces.get(subject.partIx) ?? [subject.partIx] : null;
   const page = `access:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${pageSubjectKey(subject)}`;

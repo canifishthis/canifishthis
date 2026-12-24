@@ -5,7 +5,7 @@ there."""
 
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .vocab import RuleType, says_no_fishing
@@ -26,6 +26,10 @@ from pipeline.common import entry_id as EID
 # Entries
 # --------------------------------------------------------------------------------------- #
 
+#: (T1720) the kinds of place a local authority closes; the app holds each one's words (core `LOCAL_WORDS.PLACE`)
+ClosedPlace = Literal["city_park", "water_supply", "wildlife_area", "nature_sanctuary", "shore_place"]
+
+
 class LocalAuthority(BaseModel):
     """(T981) WHO CLOSED THIS WATER, WHEN IT IS NOT THE SYNOPSIS: a city, park board or other local authority, and
     where it says so. Only an entry of the local-closures source carries one (`pipeline.regs.local_closures`); it
@@ -45,6 +49,8 @@ class LocalAuthority(BaseModel):
     url: str = Field(..., pattern=r"^https://\S+$")
     #: what that page says, copied as written
     quote: str = Field(..., min_length=1)
+    #: (T1720) what kind of place it closes: the app words a city park and a drinking-water supply area differently
+    place: ClosedPlace
 
 
 #: The book's "includes tributaries" glyph, as the extractor writes it into `symbols`
@@ -134,7 +140,8 @@ class CatalogueEntry(BaseModel):
     #: are found" — `DEFINITIONAL_SIZE`): a rainbow over 50 cm IS a steelhead, governed by the
     #: steelhead rules, and a rainbow rule speaks only for rainbow of 50 cm or less. The book states
     #: the definition for every such water but lists none, so it is set per row where the fact is
-    #: known (Chilliwack/Vedder, user ruling 2026-09-25), never inferred. The bundle marks the row's
+    #: known (Chilliwack/Vedder, user ruling 2026-09-25; Tenas Lake, 2026-12-23, S16: a lake, so it gets the
+    #: steelhead rules and the stamp, and its big rainbow stay rainbow, S6), never inferred. The bundle marks the row's
     #: waters (`steelhead_water`); `read.effective_rules` reads a rainbow there by it.
     anadromous_rainbow: bool = False
     #: THE BOOK SAYS THIS WATER IS TIDAL: "Nitinat Lake is tidal water; tidal regulations apply and a

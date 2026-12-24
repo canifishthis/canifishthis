@@ -11,7 +11,9 @@ import json
 import re
 import sqlite3
 from collections import defaultdict
+from functools import lru_cache
 from pathlib import Path
+from pipeline.deliver import closed_parts
 from pipeline.deliver.bundle import spans as SP
 from pipeline.deliver.bundle.place_names import display_case
 from pipeline.regs.parsing import catalogue as C
@@ -95,7 +97,8 @@ def _rule_record(r: dict, entry_name: str, entry: dict | None = None) -> dict:
         "type": r["type"], "family": r["family"], "dimension": r["dimension"],
         "label": r["label"], "parts": _j(r["parts"], {}), "verbatim": r["verbatim"],
         "binds": _binds(r),
-        **({"not_yet_mapped": not_yet_mapped(r, r["verbatim"] or "", entry)}
+        **({"not_yet_mapped": {**not_yet_mapped(r, r["verbatim"] or "", entry),
+                               **({"drawn": True} if (r["entry_id"], r["rule_id"]) in drawn_lake_parts() else {})}}
            if _binds(r) == "sections_in_part" else {}),
         "fields": dict(sorted(fields.items())),
         "provenance": {
@@ -203,6 +206,14 @@ def not_yet_mapped(r: dict, verbatim: str = "", entry: dict | None = None) -> di
     return {"display": "prominent", "part": part, "identified": identified,
             **({"map": mp} if mp else {}),
             "says": _not_yet_mapped_says(part, mp) if identified else _unidentified_says(part)}
+
+
+@lru_cache(maxsize=1)
+def drawn_lake_parts() -> frozenset[tuple[str, str]]:
+    """(T1801) THE CLOSURES WHOSE PART THE APP'S MAP DOES COLOUR RED (`closed_lake_parts.geojson`, stamped by
+    `closed_parts`): `(entry_id, rule_id)`. The rule stays a note on its lake; its record says `not_yet_mapped.drawn`, so a
+    page never says that the map cannot show the part. One file decides both the colour and the words."""
+    return frozenset((p["entry_id"], p["rule_id"]) for p in closed_parts.load())
 
 
 #: A MAP THE BOOK NAMES FOR A PART (T100). The part or the rule's line names it ("(map A)",

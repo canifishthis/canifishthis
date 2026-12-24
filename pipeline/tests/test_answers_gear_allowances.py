@@ -46,6 +46,50 @@ def test_one_rule_says_it_once_and_the_set_lining_allowance_is_kept():
         {"says": "Dead fin fish may be used while set lining.", "by": [["zp:bait::bait.r2", 0]]}]
 
 
+SET_OK = G.Rule("z6:set_lining::set_lining.r1", 3, {"gear": [{"allow": ["set_lining"], "slot": "method"}], "water": "lake"})
+NILKITKWA = "r6:nilkitkwa_lake@6-8"
+
+
+def _own(entry, *gear, r="r1", **x):
+    return G.Rule(f"{entry}::own.{r}", 0, {"gear": list(gear), **x})
+
+
+@pytest.mark.parametrize("on", [True, False], ids=["the lake's ban wins", "mutation: every allowance shown"])
+def test_a_lakes_own_bait_ban_covers_set_lines(monkeypatch, on):
+    """r3-gear-3 (owner yes, 2026-12-22; RULINGS G11): Ogston Lake prints "bait ban" and no exception, so the province's
+    "dead fin fish while set lining", which lifts only the province's own ban, is not said there."""
+    monkeypatch.setattr(G, "A_WATERS_OWN_BAN_COVERS_SET_LINES", on)
+    ban = _own("r6:ogston_lake@6-15", {"ban": ["any_bait"], "slot": "bait"})
+    b = fin([BAN, R2, SET_OK, ban], "lake")
+    assert (b["ok"], b["why"]) == (False, "bait_ban")
+    assert [a["says"] for a in b.get("allowances", [])] == ([] if on else ["Dead fin fish may be used while set lining."])
+
+
+def test_a_water_with_its_own_bait_ban_keeps_the_sturgeon_allowance():
+    """RULINGS G1: dead fin fish for sturgeon is the printed exemption from a bait ban."""
+    ban = _own("r2:x_river@2-4", {"ban": ["any_bait"], "slot": "bait"})
+    assert [a["says"] for a in fin([BAN, R3, ban], "stream")["allowances"]] == [
+        "Dead fin fish may be used when fishing for white sturgeon."]
+
+
+def test_nilkitkwa_lake_allows_set_lines_with_dead_fin_fish_and_no_other_bait():
+    """r3-gear-2, T1657 (RULINGS G4), the final answer and not only the stored rule: p.53 "Fly fishing only, bait ban
+    (EXCEPT dead fin fish may be used as bait when set lining)"."""
+    fly = _own(NILKITKWA, {"slot": "method", "only": ["fly_fishing"], "unless": [{"method": "set_lining"}]})
+    ban = _own(NILKITKWA, {"ban": ["any_bait"], "slot": "bait"}, r="r2")
+    dead = _own(NILKITKWA, *DEAD, r="r3", **{"while": ["set_lining"]})
+    got = G.resolve([fly, ban, dead, BAN, R2, SET_OK], "lake", ["angling", "set_lining"])
+    ways = {w["method"]: w["allowed"] for w in got["ways"]}
+    assert (got["fly"], ways["angling"], ways["set_lining"], ways["spear_fishing"]) == ("fly_fishing_only", True, True, False)
+    bait = {b["element"]: b for b in got["bait"]}
+    assert [b["ok"] for b in bait.values()] == [False] * 4
+    assert bait["fin_fish"]["allowances"] == [{"says": "Dead fin fish may be used while set lining.",
+                                               "by": [[dead.key, 0]]}]
+    # the clause without its "unless" still bans every other way
+    alone = _own(NILKITKWA, {"slot": "method", "only": ["fly_fishing"]})
+    assert {w["method"]: w["allowed"] for w in G.resolve([alone, SET_OK], "lake", ["set_lining"])["ways"]}["set_lining"] is False
+
+
 def test_different_allowances_stay_apart():
     """Mutation: an allowance for another fish is not the sturgeon's (dedup is by the words, not the element)."""
     other = G.Rule("r9:x::x.r1", 0, {"gear": DEAD, "when_targeting": ["BB"]})
@@ -61,3 +105,38 @@ def test_no_allowance_no_field():
 def test_the_model_refuses_an_allowance_with_no_rule():
     with pytest.raises(ValidationError):
         Allowance.model_validate_json(json.dumps({"says": "Dead fin fish may be used.", "by": []}))
+
+
+def test_a_bait_for_a_fish_that_is_closed_here_is_not_said():
+    """(T1870) The Lower Pitt River: p.8 names it for dead fin fish as sturgeon bait, p.7 closes white sturgeon there. The
+    set-lining allowance names no fish and stays; the rule is still cited (`decides`)."""
+    ans = G.resolve([BAN, R3, R2], "lake", list(G.METHODS), shut_fish=frozenset({"WSG"}))
+    b = next(b for b in ans["bait"] if b["element"] == "fin_fish")
+    assert [a["says"] for a in b["allowances"]] == ["Dead fin fish may be used while set lining."]
+    assert "zp:bait::bait.r3" in ans["decides"]
+    assert "allowances" not in next(b for b in G.resolve([BAN, R3], "stream", list(G.METHODS), shut_fish=frozenset({"WSG"}))["bait"]
+                                    if b["element"] == "fin_fish")
+
+
+RELEASE = {"type": "retention_limit", "family": "retention", "period": "daily", "species": ["ALL_GAME_FISH"],
+           "species_except": ["BB"], "take": 0, "may_target": True, "while": ["set_lining"],
+           "parts": {"what": "All game fish other than burbot — release all"}}
+OK = G.Rule("zp:set_lining::set_lining.r1", 4, {"family": "method", "gear": [{"slot": "method", "allow": ["set_lining"]}]})
+
+
+def set_lines(*rules):
+    ans = G.resolve([OK], "lake", list(G.METHODS), while_rules=rules)
+    return next(w for w in ans["ways"] if w["method"] == "set_lining"), ans
+
+
+def test_the_same_release_from_two_rows_is_said_once_and_both_are_cited():
+    """(T1870) Region 6's row (book p.49) and p.8 both release every game fish but burbot caught on a set line."""
+    z6 = G.Rule("z6:set_lining::set_lining.r3", 3, {**RELEASE, "water": "lake"})
+    zp = G.Rule("zp:set_lining::set_lining.r3", 4, RELEASE)
+    w, ans = set_lines(z6, zp)
+    assert w["while_rules"] == ["zp:set_lining::set_lining.r3"]
+    assert w["cites"] == ["zp:set_lining::set_lining.r1", "zp:set_lining::set_lining.r3", "z6:set_lining::set_lining.r3"]
+    assert ans["while_rules"] == ["z6:set_lining::set_lining.r3", "zp:set_lining::set_lining.r3"]
+    # one that says something else is its own line
+    other = G.Rule("r6:x::x.r1", 0, {**RELEASE, "species_except": ["BB", "LT"], "parts": {"what": "other"}})
+    assert set_lines(z6, zp, other)[0]["while_rules"] == ["zp:set_lining::set_lining.r3", "r6:x::x.r1"]

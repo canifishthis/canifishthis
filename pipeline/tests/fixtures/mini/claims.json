@@ -11,6 +11,8 @@
    ],
    "water": "gnis:990002",
    "date": "06-01",
+   "weekday": "Monday",
+   "inside": false,
    "fish": "RB",
    "speaks": [
     "r1:mock_creek@1-1::mock_creek.r2"

@@ -1,7 +1,7 @@
 /**
  * The water-temperature legend (P12), worded from the publisher's bands.
  *
- * The publisher writes a class onto every temperature reading (`_TEMP_BANDS` in pipeline/gauges/feed/publish.py) and
+ * The publisher writes a class onto every temperature reading (`TEMP_BANDS` in pipeline/gauges/feed/policy.py) and
  * the map colours the gauge dots by it. The Conditions legend used to type "under 18 °C / 18–20 °C / 20 °C and over"
  * into `Shell.tsx` — a second copy of the thresholds that a curated change would have left behind. It now reads the
  * same bands, emitted by `python -m pipeline.tools.emit.gauge_policy`.

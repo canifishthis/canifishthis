@@ -29,18 +29,19 @@
  * (ordered, the first that holds wins). The file is validated on decode (`checkPayload`): a bad index is an error, never
  * a quiet "closed".
  */
-import { DAYS_BEFORE_MONTH, MONTHS } from "./calendar.generated";
+import { CALENDAR_DAYS, DAYS_BEFORE_MONTH, MONTHS } from "./calendar.generated";
 import { RULE_BOOK } from "./sourceNames";
 import { METHOD_WORDS, type MethodClass } from "./method";
 import type { CaveatItemVM, CaveatVM, GearVM, MethodsVM } from "./regs/model";
 import { inPartBlock } from "./regs/caveats";
 import { BOOK_DAYS, dayPhrase, fmtDay, legendText } from "./regs/strip";
 import { sayDay } from "./dayWords";
-import { WORDS, answerMark } from "./regs/words";
+import { LOCAL_WORDS, WORDS, answerMark } from "./regs/words";
 import { kindWords, tierWords } from "./regs/tree";
 import { text, type Line } from "./regs/line";
 import type { TreeKind, TreeTier } from "./answers.generated";
 import { runNow, runSliced, YIELD_EVERY, type Steps } from "./sliced";
+import { readingDayOf } from "./statusIndex";
 import { salmonIssueBanners, type SalmonIssues, type SalmonIssueVM } from "./salmonIssues";
 import { hex2 } from "./format";
 
@@ -164,12 +165,19 @@ export type SalmonBank = typeof SALMON_BANKS[number];
  *  row), `water` the book row's name, `book` the rule and its printed pages — what the card names the row by. */
 export interface SalmonBookPlace {
   readonly r?: string; readonly water?: string; readonly static: 1;
-  readonly book: { readonly rule: string; readonly pages: readonly number[] };
+  readonly book: { readonly rule: string; readonly pages: readonly number[];
+    /** (T1720) a local authority's closure, not the book's (`pages` empty): who closed it, and the page that says so */
+    readonly cited?: { readonly body: string; readonly link: string; readonly url: string } };
 }
 /** (T796 A5) a static place's year: per species runs of a RELEASE verdict index (-1: says nothing that day), gear runs —
  *  the live feed's place shape (`live.location_calendar`) */
 export interface SalmonStaticYear { readonly sp: readonly (readonly number[])[]; readonly g: readonly number[] }
 const isBook = (p: SalmonPlace | SalmonBookPlace): p is SalmonBookPlace => (p as SalmonBookPlace).static === 1;
+/** (T1720) Is every closure answering today a local authority's (none the book's)? */
+const localOnly = (book: readonly Pick<SalmonBookVM, "cited">[]): boolean => book.length > 0 && book.every((b) => !!b.cited);
+/** What a static place is named by: the book's pages and its row, or (T1720) the local authority that closed it. */
+const bookFrom = (p: SalmonBookPlace): string => (p.book.cited
+  ? SALMON_WORDS.placeFromLocal(p.book.cited.body, p.water) : SALMON_WORDS.placeFromBook(p.book.pages, p.water));
 /** (T549) why the release does not show a curated DFO place (`deliver.salmon.OFF_KIND`) */
 export const SALMON_OFF_KINDS = ["tidal", "unplaced", "no_section"] as const;
 export type SalmonOffKind = typeof SALMON_OFF_KINDS[number];
@@ -239,6 +247,15 @@ interface Payload {
    *  non-closure side rule). The Standard map draws that half closed (`bookHalves`). Absent: no section has one, or a
    *  release before it. */
   readonly bs?: Readonly<Record<string, 1 | -1>>;
+  /** (T1801, owner 2026-12-23, answer A) THE CLOSED PART OF A LAKE, by its shape's id (`pipeline/deliver/closed_parts.py`): a
+   *  rule book closure that goes on into a lake, coloured on the Game fish map on its own days (`closedPartsOn`). Drawing
+   *  only: the lake stays open and keeps its note. Absent: no lake has one, or a release before it. */
+  readonly lp?: Readonly<Record<string, ClosedLakePart>>;
+}
+/** (T1801) one closed part: `g` its ring [lon, lat], closed, as the pipeline drew it; `d` the runs of reading days
+ *  (`readingDayOf`, 1..366) its rule closes it, first and last included; `i` the lake's item. */
+export interface ClosedLakePart {
+  readonly g: readonly (readonly [number, number])[]; readonly d: readonly (readonly [number, number])[]; readonly i: string;
 }
 /** (T812, owner 2026-11-16: "we want the circles to just be circles on the map not separate sections of the lake") ONE
  *  CLOSED AREA DRAWN AS A CIRCLE: `c` its centre [lon, lat], `radius` metres, `g` its ring at true ground radius as the
@@ -370,6 +387,20 @@ function checkPayload(P: Payload): Payload {
     for (const [sid, v] of Object.entries(bs as Record<string, unknown>))
       if (!/^(0|[1-9]\d*)$/.test(sid) || (v !== 1 && v !== -1)) bad(`bs section ${sid} side ${JSON.stringify(v)}`);
   }
+  // (T1801) a closed lake part: a closed ring of [lon, lat] pairs, its days as rising runs inside the year, its lake
+  if (P.lp !== undefined) {
+    const lp: unknown = P.lp;
+    if (lp === null || typeof lp !== "object" || Array.isArray(lp) || !Object.keys(lp).length) bad(`lp ${JSON.stringify(lp)}`);
+    const pair = (q: unknown): q is [number, number] => Array.isArray(q) && q.length === 2 && q.every((x) => typeof x === "number" && Number.isFinite(x));
+    for (const [id, a] of Object.entries(lp as Record<string, Partial<ClosedLakePart> | null>)) {
+      const g = a?.g, d = a?.d, end = g?.[g.length - 1];
+      if (!Array.isArray(g) || g.length < 4 || !g.every(pair) || g[0]![0] !== end![0] || g[0]![1] !== end![1]
+          || !Array.isArray(d) || !d.length || typeof a?.i !== "string"
+          || !d.every((r, k) => pair(r) && Number.isInteger(r[0]) && Number.isInteger(r[1]) && r[0] >= 1 && r[1] <= CALENDAR_DAYS
+                                && r[0] <= r[1] && (k === 0 || r[0] > d[k - 1]![1])))
+        bad(`lp ${id}: not {g (a closed ring), d (rising day runs), i}`);
+    }
+  }
   // (T870) a place's printed rows are strings, never an empty list
   for (const [lid, rows] of Object.entries(P.pr ?? {}))
     if (!Array.isArray(rows) || !rows.length || rows.some((r) => typeof r !== "string" || !r)) bad(`pr ${lid}: not a list of rows`);
@@ -424,6 +455,14 @@ export function bookHalves(f: SalmonFacts): ReadonlyMap<number, "L" | "R"> {
   const out = new Map<number, "L" | "R">(Object.entries(P.bs ?? {}).map(([sid, v]) => [Number(sid), v === 1 ? "R" : "L"]));
   BOOK_HALVES.set(P, out);
   return out;
+}
+
+/** (T1801, owner 2026-12-23: "solid red, only on closed days") THE CLOSED LAKE PARTS OF A DAY: each part whose closure holds on
+ *  `on`, read by the rule book's reading day; none on any other day, and none in a release before it. */
+export function closedPartsOn(parts: Payload["lp"], on: Date): { readonly id: string; readonly ring: ClosedLakePart["g"] }[] {
+  const day = readingDayOf(on);
+  return Object.entries(parts ?? {}).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))
+    .filter(([, a]) => a.d.some(([from, to]) => day >= from && day <= to)).map(([id, a]) => ({ id, ring: a.g }));
 }
 
 /** (T356) the region header note `id` of one of the chain's regions (its closure's words) */
@@ -743,24 +782,38 @@ export const SALMON_WORDS = {
    *  closed to fishing is closed for salmon too): "Rule book p.9 · Skeena River" — the book's printed page(s), its row */
   placeFromBook: (pages: readonly number[], water: string | undefined) =>
     [pages.length ? `${RULE_BOOK} p.${pages.join(", ")}` : RULE_BOOK, water].filter(Boolean).join(" · "),
+  /** (T1720) the same where a LOCAL AUTHORITY closed it, never the Synopsis: "Greater Vancouver Water District · Capilano
+   *  Water Supply Area" */
+  placeFromLocal: (body: string, water: string | undefined) => [body, water].filter(Boolean).join(" · "),
   /** (T796, owner 2026-11-16 15:19: "we need to make sure it says where the closure is from though") a book closure
    *  in force every day: its words carry no dates of their own, so the card says so */
   bookAllYear: (words: string) => `${words} (all year)`,
   /** (T796) whose answer the card's head names: DFO's, the rule book's, or both on one page-day */
   badgeBook: RULE_BOOK,
   badgeBoth: `${RULE_BOOK} · DFO`,
+  badgeLocalBoth: (tag: string) => `${tag} · DFO`,
   /** (T796) the source fold's title where the rule book closes some of the page's salmon today */
   sourceFoldBook: `Sources (${RULE_BOOK} and DFO)`,
   /** (T796) the source fold's note there, in place of `noteTwoAuthorities` (rule book p.77) */
   noteBook: `Where the ${RULE_BOOK} closes a water to all fishing, salmon are closed there too (${RULE_BOOK} p.77). `
     + "Elsewhere, DFO sets the salmon rules. The B.C. rules above also apply. Follow both.",
+  /** (T1720) both where every closure is a local authority's (words: a proposal) */
+  sourceFoldLocal: (tag: string) => `Sources (${tag} and DFO)`,
+  noteLocal: "This water is closed to all fishing, so salmon are closed here too. "
+    + "Elsewhere, DFO sets the salmon rules. The B.C. rules above also apply. Follow both.",
   /** (T796) the salmon bar's name where some of its days are the rule book's closure, or all of them */
   barSalmonBoth: `Salmon (DFO and ${RULE_BOOK})`,
   barSalmonBook: `Salmon (${RULE_BOOK})`,
+  /** (T1720) the same where every closure is a local authority's, named by its block's tag ("Local rule") */
+  barSalmonLocal: (tag: string) => `Salmon (${tag})`,
+  barSalmonLocalBoth: (tag: string) => `Salmon (DFO and ${tag})`,
   /** (T796 A6, owner 2026-11-16: "Closes the whole page") DFO's "Finfish closure" closes ALL fishing on the stretch
    *  that day, trout included: the page's closed banner, DFO's words after the colon */
   finfishClosed: (dfo: readonly string[]) =>
     `DFO closes this water to all fishing {day} (a finfish closure), trout and other fish included: ${dfo.join("; ")}`,
+  /** (T1658, a proposal for the owner) the book's closure ends while DFO's goes on: why the water opens later than the book's day */
+  finfishThen: (dfo: readonly string[]) =>
+    `DFO also closes this water to all fishing (a finfish closure), trout and other fish included: ${dfo.join("; ")}`,
   /** (T668) a straddler's answer that is both regions' words together */
   bothRegions: (regions: readonly string[]) => `${regions.map((r) => `Region ${r.toUpperCase()}`).join(" and ")} together`,
   /** between two places on one row */
@@ -1045,7 +1098,12 @@ export interface SalmonCardVM extends SalmonBlockVM {
   /** (T796 A6) DFO's words of a "Finfish closure" answering on the page's drawn chains that day (a verdict's `f`): ALL
    *  fishing is closed, trout included (`closeForFinfish` closes the page); [] none */
   readonly finfish: readonly string[];
+  /** (T1658) the same over the 365 days of the book's year, run-length ([] on a day with none), so the page can name the day
+   *  the water really opens; absent: no such closure on any day */
+  readonly finfishYear?: FinfishYear;
 }
+/** (T1658) DFO's words of the finfish closure on each day of the book's year, run-length; [] no closure */
+export type FinfishYear = readonly { readonly words: readonly string[]; readonly days: number }[];
 /** (T1031 item 4) one source of a salmon species' answer today: a DFO place ("Region 6 · Skeena River · B(ii)", or a
  *  region page header) with DFO's rows as printed, or the rule book's closure of the stretch by its rule (`entry::rule`) */
 export type SalmonWhoVM =
@@ -1053,7 +1111,8 @@ export type SalmonWhoVM =
    *  in no region (the default "Not opened by DFO") */
   | { readonly k: "dfo"; readonly from: string; readonly lines: readonly string[]; readonly page: { readonly region: string; readonly url: string } | null }
   /** `water`: the book row it is (null: a row the payload names no water for) */
-  | { readonly k: "book"; readonly from: string; readonly rule: string; readonly water: string | null };
+  | { readonly k: "book"; readonly from: string; readonly rule: string; readonly water: string | null;
+      /** (T1720) a local authority's closure, not the book's */ readonly local?: true };
 /** (T870) one group of the Source (DFO) fold's rows: where from ("Region 2 · Mamquam River", "Region 2 Lower Mainland ·
  *  page header") and DFO's words as printed */
 export interface SalmonSourceVM { readonly from: string; readonly lines: readonly string[] }
@@ -1066,6 +1125,8 @@ export interface SalmonBookVM {
    *  pages, each PDF page null until the page's map gives it (`tabSources.salmonWithPdf`), for its Source line */
   readonly water: string | null;
   readonly pages: readonly { readonly printed: number; readonly pdf: number | null }[];
+  /** (T1720) a local authority's closure (`pages` empty): the page that says so, for its Source line */
+  readonly cited?: { readonly link: string; readonly url: string };
   /** (T1036) the closure's rule (`entry::rule`), so the page's every-source sheet lists the rule this line cites */
   readonly rule: string;
 }
@@ -1299,7 +1360,7 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
         else if (v >= 0) {
           const p = P.p![ch.l[v]!]!;
           // (T796 A5) the rule book's closure is named by the book's page, not a DFO region
-          parts.add(isBook(p) ? SALMON_WORDS.placeFromBook(p.book.pages, p.water) : SALMON_WORDS.placeFrom(p.r, p.water, p.sec));
+          parts.add(isBook(p) ? bookFrom(p) : SALMON_WORDS.placeFrom(p.r, p.water, p.sec));
         }
       }
     }
@@ -1418,7 +1479,7 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
     const add = (lid: string) => {
       const p = P.p?.[lid];
       if (!p) throw new SalmonError(`salmon: place ${lid} answers a chain and is not in p`);
-      if (isBook(p)) { const from = SALMON_WORDS.placeFromBook(p.book.pages, p.water); out.set(from, { k: "book", from, rule: p.book.rule, water: p.water ?? null }); return; }
+      if (isBook(p)) { const from = bookFrom(p); out.set(from, { k: "book", from, rule: p.book.rule, water: p.water ?? null, ...(p.book.cited ? { local: true as const } : {}) }); return; }
       const from = SALMON_WORDS.placeFrom(p.r, p.water, p.sec), had = out.get(from), lines = had?.k === "dfo" ? [...had.lines] : [];
       for (const r of P.pr?.[lid] ?? []) if (!lines.includes(r)) lines.push(r);
       out.set(from, { k: "dfo", from, lines, page: regionPage(p.r) });
@@ -1444,7 +1505,7 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
       return lines.length ? [{ k: "dfo", from: SALMON_WORDS.sourceHeader(r, P.regions[r]?.name ?? ""), lines, page: regionPage(r) }] : [];
     }),
     // the book closes the stretch to all fishing: every species
-    ...book.map((b): SalmonWhoVM => ({ k: "book", from: b.from, rule: b.rule, water: b.water }))];
+    ...book.map((b): SalmonWhoVM => ({ k: "book", from: b.from, rule: b.rule, water: b.water, ...(b.cited ? { local: true as const } : {}) }))];
   const source = [SALMON_WORDS.agency, ...regionsUsed.map((r) => `Region ${r.toUpperCase()} ${P.regions[r]?.name ?? ""}`.trim())].join(" · ");
   // a species closed with no place answering it ("Not opened by DFO", a water DFO does not list): DFO's words on its row
   const unplacedWho = (sp: SalmonSpecies): SalmonWhoVM[] => {
@@ -1479,7 +1540,10 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
                  ...regionsUsed.filter((r) => P.feedOnly?.[r]).map((r) => SALMON_WORDS.feedOnly(P.feedOnly![r]!, r)),
                  ...(chains.some((c) => P.chains[c]!.l.some((l) => P.held?.includes(l))) ? [SALMON_WORDS.heldRow] : [])],
     title: SALMON_WORDS.title,
-    badge: todayBy === "book" ? SALMON_WORDS.badgeBook : todayBy === "both" ? SALMON_WORDS.badgeBoth : SALMON_WORDS.badge,
+    badge: todayBy === "dfo" ? SALMON_WORDS.badge
+      // (T1720) every closure a local authority's: the head names it as the page's block does, never the Synopsis
+      : localOnly(book) ? (todayBy === "book" ? LOCAL_WORDS.TAG : SALMON_WORDS.badgeLocalBoth(LOCAL_WORDS.TAG))
+        : todayBy === "book" ? SALMON_WORDS.badgeBook : SALMON_WORDS.badgeBoth,
     headline: part ? part.headline : headTbd ? SALMON_WORDS.tbd.headline : SALMON_WORDS.headline[headlineStatus], headlineStatus,
     notListed: listed || unmapped.length || unplaced.length || offs.length ? null : SALMON_WORDS.notListedLine,
     caveat: part && inPart ? { ...inPart, title: part.headline, calm: part.calm } : inPart,
@@ -1489,20 +1553,20 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
     // (T851) the DFO regions this card speaks for: the feed's read time for the card is theirs alone (`salmonReadAt`)
     regions: named,
     source,
-    book: book.map(({ from, words, water, pages, rule }) => ({ from, words, water, pages, rule })),
+    book: book.map(({ from, words, water, pages, rule, cited }) => ({ from, words, water, pages, rule, ...(cited ? { cited } : {}) })),
     // (T1052) the rules of `book` whose closure stands every day of its own year (payload `static`, the release's), and
     // whose answers the salmon are today (the badge's)
     bookAllYear: [...new Set(book.filter((b) => b.allYear).map((b) => b.rule))], todayBy,
     dfoPages: regionsUsed.map((r) => ({ region: `Region ${r.toUpperCase()} ${P.regions[r]?.name ?? ""}`.trim(), url: P.regions[r]!.url })),
-    sourceTitle: book.length ? SALMON_WORDS.sourceFoldBook : SALMON_WORDS.sourceFold,
+    sourceTitle: localOnly(book) ? SALMON_WORDS.sourceFoldLocal(LOCAL_WORDS.TAG) : book.length ? SALMON_WORDS.sourceFoldBook : SALMON_WORDS.sourceFold,
     asOf: SALMON_WORDS.asOf(dates[dates.length - 1] ?? null),
     credit: SALMON_WORDS.credit(P.credit),
-    note: book.length ? SALMON_WORDS.noteBook : SALMON_WORDS.noteTwoAuthorities,
+    note: localOnly(book) ? SALMON_WORDS.noteLocal : book.length ? SALMON_WORDS.noteBook : SALMON_WORDS.noteTwoAuthorities,
     // (T820, owner 2026-11-16 21:37: "the calendar bar doesnt have a full red line for salmon when closed but instead it
     // is empty with no color on the calendar bar") the region-wide closure keeps its one statement AND draws its year:
     // every day closed, the full closed bar (T227's and X1's "no bar" overruled)
     year: salmonYear(f, chains, day, on),
-    finfish: finfishToday(f, chains, day),
+    ...finfishOf(f, chains, day),
     // (T759) the feed's issues on this water: every stretch of it (its item), never its chains; a place its chains
     // already list as not drawn is the in-part caveat's
     issues: banners,
@@ -1576,12 +1640,29 @@ function finfishToday(f: SalmonFacts, chains: readonly number[], day: number): s
   })))];
 }
 
+/** (T1658) `finfishToday` over the book's year (`SalmonCardVM.finfishYear`); nothing where no day has one. */
+function finfishYear(f: SalmonFacts, chains: readonly number[]): { finfishYear?: FinfishYear } {
+  const P = f.payload;
+  if (!chains.some((c) => P.chains[c]!.sp.some((runs) => runs.some((v, j) => j % 2 === 1 && !!P.verdicts[v]?.f)))) return {};
+  const out: { words: readonly string[]; days: number }[] = [];
+  for (let i = 0; i < BOOK_YEAR_DAYS; i++) {
+    const words = finfishToday(f, chains, fileDay(i)), l = out[out.length - 1];
+    if (l && l.words.join("\n") === words.join("\n")) l.days++; else out.push({ words, days: 1 });
+  }
+  return { finfishYear: out };
+}
+
+const finfishOf = (f: SalmonFacts, chains: readonly number[], day: number): Pick<SalmonCardVM, "finfish" | "finfishYear"> =>
+  ({ finfish: finfishToday(f, chains, day), ...finfishYear(f, chains) });
+
 /**
- * (T1747) `finfishToday` for a page before its Salmon card is in: the closure needs the salmon files alone, the card also the gear
- * file. The same chains as `salmonCard`'s, so the card never says another thing.
+ * DFO's finfish closure on a page's sections, the card's two fields without the card: what `closeForFinfish` reads. For a page before
+ * its Salmon card is in (T1747: the closure needs the salmon files alone, the card also the gear file) and for a reader that draws no
+ * card (T1780: the website's text for search engines and its region year bar). The same chains as `salmonCard`'s, so the card never
+ * says another thing.
  */
-export function finfishWordsOn(f: SalmonFacts, sids: readonly number[], on: Date): readonly string[] {
-  return finfishToday(f, pageChains(f, sids), salmonDayIndex(on));
+export function finfishOfSections(f: SalmonFacts, sids: readonly number[], on: Date): Pick<SalmonCardVM, "finfish" | "finfishYear"> {
+  return finfishOf(f, pageChains(f, sids), salmonDayIndex(on));
 }
 
 /** The chains of a page's sections; a page with no section in the file reads the unlisted chain. */
@@ -1647,8 +1728,9 @@ function bookToday(f: SalmonFacts, chains: readonly number[], day: number): (Sal
       const t = P.verdicts[at(ch.sp[k]!, day)]!.t;
       const allYear = year.every((x, j) => j % 2 === 0 || x >= 0);
       const words = allYear ? SALMON_WORDS.bookAllYear(t) : t;
-      if (!out.has(words)) out.set(words, { t, allYear, from: SALMON_WORDS.placeFromBook(p.book.pages, p.water), words, rule: p.book.rule,
-                                            water: p.water ?? null, pages: p.book.pages.map((printed) => ({ printed, pdf: null })) });
+      if (!out.has(words)) out.set(words, { t, allYear, from: bookFrom(p), words, rule: p.book.rule,
+                                            water: p.water ?? null, pages: p.book.pages.map((printed) => ({ printed, pdf: null })),
+                                            ...(p.book.cited ? { cited: { link: p.book.cited.link, url: p.book.cited.url } } : {}) });
     });
   }
   return [...out.values()];
@@ -1980,8 +2062,10 @@ export function salmonStripOf(card: SalmonCardVM, general: {
   const present = new Set(runs.map((r) => r.drawn));
   return {
     // (T796) a bar some of whose days are the rule book's closure is not named DFO's alone
-    title: ({ dfo: SALMON_WORDS.barSalmon, both: SALMON_WORDS.barSalmonBoth, book: SALMON_WORDS.barSalmonBook } satisfies
-      Record<SalmonSourceBy, string>)[card.year.by],
+    // (T1720) and a local authority's closure names itself, never the Synopsis
+    title: card.year.by === "dfo" ? SALMON_WORDS.barSalmon
+      : localOnly(card.book) ? (card.year.by === "book" ? SALMON_WORDS.barSalmonLocal(LOCAL_WORDS.TAG) : SALMON_WORDS.barSalmonLocalBoth(LOCAL_WORDS.TAG))
+        : card.year.by === "book" ? SALMON_WORDS.barSalmonBook : SALMON_WORDS.barSalmonBoth,
     by: card.year.by,
     status: bar.today,
     // (T1514) the one mark spelling the game-fish bar uses too (`answerMark`): no space in it; the screen gives it its own room

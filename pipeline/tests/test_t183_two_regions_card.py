@@ -238,7 +238,9 @@ def test_mutation_each_size_cap_alone_offers_a_second_steelhead(monkeypatch):
 
 
 def test_mutation_the_kind_rows_from_the_rows_number_say_2_rainbow_where_1_may_be_kept(monkeypatch):
-    from pipeline.deliver.answers.rows import conds
+    from pipeline.deliver.answers.rows import conds, evaluate
+    # (T1675) the other region's "1 trout from streams" is now the rainbow's own `narrow`, which says 1 by itself
+    monkeypatch.setattr(evaluate, "A_PEERS_CLAUSE_NARROWS", False)
     monkeypatch.setattr(conds, "A_KIND_NEVER_SAYS_MORE_THAN_ITS_OWN_ANSWER", False)
     out, P = _card("qualcho_5_6")
     assert any("kind ['RB'] says 2" in p for p in CC.check_card(P, out))     # (and the brook trout's kind)
@@ -297,8 +299,8 @@ def test_f14_the_fraser_in_regions_3_and_5_speaks_of_both_regions_once():
                          "included. Every one you keep that day, at any stream or lake, counts toward the 5; no more "
                          "than 2 of them may come from streams.")
     assert v["share"] == ["Up to 2 a day between them — all streams in Regions 3 and 5 combined"]
-    assert v["elsewhere"] == ("Your own limit, counted across every water in Regions 3 and 5 you fish today, lakes and "
-                              "streams alike.")
+    # (T1675, r3-gear-6) the 2 is Region 5's "from streams": a fish kept at a lake does not count toward it
+    assert v["elsewhere"] == "Your own limit, counted across every stream in Regions 3 and 5 you fish today."
     assert v["gate"] == []
 
 
@@ -309,8 +311,7 @@ def test_f14_the_nechako_shape_in_regions_6_and_7a_never_says_zone_a_beside_regi
     v = _voice("big_bend_6_7a")
     assert v["total_line"] == "No more than 5 trout and char a day per angler across Regions 6 and 7A, lakes included."
     assert v["share"] == ["Up to 2 a day between them — all streams in Regions 6 and 7A combined"]
-    assert v["elsewhere"] == ("Your own limit, counted across every water in Regions 6 and 7A you fish today, lakes and "
-                              "streams alike.")
+    assert v["elsewhere"] == "Your own limit, counted across every stream in Regions 6 and 7A you fish today."
     out, _P = _card("big_bend_6_7a")
     _row, g = _trout(out)
     named = sorted({S for x, _p in walk(g["tree"]) if x.get("node") == "kind" for S in x["species"]})

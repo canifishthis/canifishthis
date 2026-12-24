@@ -279,5 +279,16 @@ from __future__ import annotations
 #:     channel's item's (nor under one), or is missing; a channel ending in a pond with no outlet is taken as before.
 #:     Reverses T1146 for MacMillan's channel; the binding diff on the live atlas is not yet read (cloud: no data).
 #:     No classify.py outcome changed; the bump marks the binding diff. On top of 58.
-POLICY_VERSION = "59"
+#: 60: (T1179, owner 2026-11-26 P9 "Treat marshes as lakes"; RULINGS K12) A NAMED MARSH IS A LAKE
+#:     (`registry.still_water.marshes_are_lakes`): every registry item left as `wetland` becomes `lake`, so a
+#:     `feature_types: [lake]` rule binds the 45 named waters FWA draws as wetlands, and `registry.basins.give_marshes_their_basin`
+#:     gives them a named watershed. An unnamed wetland and a slough are unchanged. Decided in the atlas, so no classify.py outcome changed; the bump
+#:     marks the binding diff, not yet read (cloud: no data). On top of 59.
+#: 61: (T1752; 60 is the marsh round above, PR 1141) two owner answers of 2026-11-26, asked again with their size on
+#:     2026-12-22. P5, "yes to leave out x unless including is what i want": a creek with no row that the book names only
+#:     as the END of a fishing rule is not in that rule (`tributaries.A_CREEK_NAMED_ONLY_AS_A_RULES_END_STAYS_OUT`; Sakwi,
+#:     Banon, Parker ... creeks open under their region's rules). P2, the Classified Waters licence climbs head lakes
+#:     like the fishing rules (`build.LICENSING_CLIMBS_HEAD_LAKES`: the Stellako, Lakelse, Yakoun and Elk). Built in the
+#:     cloud: the binding diff on the live atlas is not yet read.
+POLICY_VERSION = "61"
 

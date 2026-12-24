@@ -275,7 +275,8 @@ class Waters(_Tree):
     #: (`registry.flowing.fold_confirmed_sloughs`).
     slough_calls: Annotated[FilePath, At("waters/slough_calls.json")]
     #: AUTHORED (first case: Gagnon Creek): unnamed polygons the owner keeps as LAKES of their own: the
-    #: registry's widening fold leaves them (`registry.flowing.load_pond_calls`). Hand-written only.
+    #: registry's widening fold leaves them (`registry.flowing.load_pond_calls`); and (T1659) the ones he called the
+    #: river, each joined to the stream it names (`load_river_calls`). Hand-written only.
     pond_calls: Annotated[FilePath, At("waters/pond_calls.json")]
     #: The retired slough review page's database — the owner's verdicts and free-text notes
     #: (`pipeline.regs.review.slough.page_note`). Was the slough page's dated marks file under `sloughs/`.
@@ -296,6 +297,9 @@ class Waters(_Tree):
     #: reach. Selected by an `area_closures.json` def that names it in `file` (instead of a fetched gpkg `layer`);
     #: see `load_area_polys`.
     added_areas: Annotated[FilePath, At("waters/added_areas.geojson")]
+    #: (T1722) The National Wildlife Areas' outlines, one row per unit (Environment and Climate Change Canada's CPCAD, copied):
+    #: selected by two `area_closures.json` defs (`file` + `where`), as `added_areas` is.
+    wildlife_areas: Annotated[FilePath, At("waters/wildlife_areas.geojson")]
     #: AUTHORED: hand-drawn lake polygons, read by the atlas build.
     added_lakes: Annotated[FilePath, At("waters/added_lakes.geojson")]
     #: PROMOTED, not authored — 361 minted streams whose negative `blk` ids are a live ABI.
@@ -350,6 +354,10 @@ class DfoSalmon(_Tree):
     #: AUTHORED (T1645): DFO's fishery notices whose rules its region pages leave out, each approved by the owner
     #: (`pipeline.regs.dfo_salmon.notices`); synced to R2 `private/feeds/dfo/notices.json`
     notices: Annotated[FilePath, At("dfo_salmon/notices.json")]
+    #: AUTHORED (T1645): where those notices hold when no place of a page does (`pipeline.regs.dfo_salmon.notice_places`):
+    #: the reach run binds them, the bundle puts them first on their waters. The promote guards read it too, but a cut on an
+    #: unnamed line (`blk:`) is on no registry item, so no guard sees that one move
+    notice_places: Annotated[FilePath, At("dfo_salmon/notice_places.json")]
     #: REVIEWED: the closed areas the owner confirmed, one record per closed area of a DFO row's entry B (a stretch
     #: between two cuts, or a circle), written only by the review apply (`pipeline.regs.review.closed_areas`); the reach
     #: run binds the live ones and the bundle ships them. A plain `Path` ON PURPOSE: the key must be stated, the file
@@ -413,6 +421,9 @@ class Regulations(_Tree):
     #: by the synopsis (`region-*.json`, each entry a water's closure with its `authority` cited). A second ENTRY SOURCE
     #: beside `synopsis` (`parsing.io.entry_sources`); read and checked by `pipeline.regs.local_closures`.
     local_closures: Annotated[DirectoryPath, At("regulations/local_closures")]
+    #: AUTHORED (T1801): the closed part of a lake as a shape, for a closure held on the lake as an undrawn part. A place,
+    #: never a rule: the days are the rule's (`pipeline.deliver.closed_parts`). Drawn on the Game fish map only.
+    closed_lake_parts: Annotated[FilePath, At("regulations/closed_lake_parts.geojson")]
     #: MACHINE-MADE, ADOPTED (T1383): THE synopsis extraction the parsed entries were read from (`pdfplumber` over the
     #: synopsis PDF, `pipeline.regs.extraction.extract_synopsis`; no LLM). In git beside `synopsis`, not a bucket pin: a
     #: new book's extraction is adopted by copying it here (docs/runbooks/annual-synopsis.md step 9). A plain `Path`:
@@ -495,7 +506,7 @@ class InSeason(_Tree):
 class Bathymetry(_Tree):
     """The lake bathymetry charts matched to lakes: the owner's accepted matches, frozen. Written ONLY by
     `python -m pipeline.bathymetry.accept`, one owner decision per row, from the proposals under `GENERATED.bathymetry`;
-    no build reads them yet. The accepted PLACINGS of the vector depth sheets (T1267) are written ONLY by
+    the lake facts step of deliver reads them. The accepted PLACINGS of the vector depth sheets (T1267) are written ONLY by
     `python -m pipeline.bathymetry.placings`; the printed charts' depth units by a person reading them."""
 
     model_config = _STRICT
@@ -509,6 +520,9 @@ class Bathymetry(_Tree):
     #: sheets whose vector file says no units (the words read, where, the page). `placings` holds a sheet out until
     #: its row here names a unit.
     sheet_units: Annotated[FilePath, At("bathymetry/sheet_units.json")]
+    #: AUTHORED (T1648): the lakes whose depth or clarity the Province's survey table files under another lake's number,
+    #: or holds wrong, each row from the lake's own printed chart. Read by the water facts' lakes builder.
+    lake_surveys: Annotated[FilePath, At("bathymetry/lake_surveys.json")]
 
     #: PROMOTED: chart -> lake matches the owner accepted (or refused, with the reason). A plain `Path`: the file MAY BE
     #: ABSENT until the first accept writes it.
@@ -632,8 +646,7 @@ class GeneratedRegs(_Tree):
 class GeneratedGauges(_Tree):
     model_config = _STRICT
 
-    #: The published feed: per-station JSON (`<station>.json`) plus `index.json`, `clim.json`, `stats.json`,
-    #: `temp_history.json`.
+    #: The local dev feed: per-station JSON (`<station>.json`) plus `index.json`, `obs.json`, `clim.json`.
     feeds: Annotated[Path, At("gauges/feeds")]
     #: The matcher's RAW output (`pipeline.gauges.generate.match`), never the curated file: only
     #: `promote` writes `CURATED.gauges.matches`, and only after it has shown what would be demoted.
@@ -802,8 +815,8 @@ class Source(BaseModel):
 
     model_config = _STRICT
 
-    #: The repo copy of the synopsis PDF, tracked in git: the edition the entries were read from (gov.bc.ca's file is
-    #: the same edition, but its bytes move day to day). The page numbers, the synopsis period and the extractor read it.
+    #: The repo copy of the synopsis PDF, tracked in git: the edition the entries were read from (gov.bc.ca's
+    #: revision of 2026-12-02, T1179). The page numbers, the synopsis period and the extractor read it.
     synopsis_pdf: Annotated[Path, At("bc_copyright/fishing_synopsis.pdf")]
     #: The Province's 2026-08 revision of the book, kept beside it for the extraction checks (T1190); nothing builds from it.
     synopsis_pdf_2026_08: Annotated[Path, At("bc_copyright/fishing_synopsis.2026-08.pdf")]
@@ -905,7 +918,7 @@ class Source(BaseModel):
     basemap: Annotated[Path, At("protomaps/basemap.pmtiles")]
     #: OpenStreetMap places (the gazetteer search and the place tile layer read).
     osm_places: Annotated[Path, At("osm/places.json")]
-    #: Hand-picked OpenStreetMap stream lines (the added-streams generator reads: Northrop Channel).
+    #: Hand-picked OpenStreetMap stream lines (the added-streams generator reads: Northrop Channel, Ruskin Channel).
     osm_streams: Annotated[Path, At("osm/streams.geojson")]
     #: The four cities' stream exports (the added-streams generator reads; one folder per city and licence).
     abbotsford_streams: Annotated[Path, At("abbotsford/streams.geojson")]

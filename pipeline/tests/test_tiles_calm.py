@@ -344,6 +344,7 @@ def test_a_run_with_a_river_on_both_sides_is_kept_unless_every_river_piece_is_bo
     ("area:restricted_land_access:dnd_range", False),               # no-access land: the map's fourth colour
     ("area:national_parks:pacific_rim", False),                     # a province-wide requirement stops there
     ("area:permit_land_access:ten_mile_point", False),              # permit land: the page's banner
+    ("area:no_access_waters:maxwell_lake", False),                  # (T1723) a water nobody may enter: the same grey
     ("Hamber Prov. Park boundary", False),                          # a split's own label: cannot be told apart
 ])
 def test_an_area_only_the_channel_lies_in_keeps_it_when_it_reaches_the_answer_without_a_rule(tmp_path, area, calm):
@@ -356,7 +357,7 @@ def test_an_area_only_the_channel_lies_in_keeps_it_when_it_reaches_the_answer_wi
 def test_the_area_kinds_the_tiles_hold_are_pinned():
     """Dropping one (permit land, no-access land, national parks) fails here: each is a kind a piece's answer or the map's
     colour reads without a rule binding (`calm.ANSWER_AREA_KINDS`)."""
-    assert C.ANSWER_AREA_KINDS == ("national_parks", "restricted_land_access", "permit_land_access")
+    assert C.ANSWER_AREA_KINDS == ("national_parks", "restricted_land_access", "no_access_waters", "permit_land_access")
 
 
 def test_the_bundle_build_runs_the_proof():

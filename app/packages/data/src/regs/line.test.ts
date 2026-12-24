@@ -39,7 +39,7 @@ describe("section_line (T369)", () => {
       .toEqual([mid, mouth, mouth, low, high, null, null, null]);      // under Twofold Lake: no stream line
     const [above, below] = await Promise.all([st.sectionAt(MOCK, 6000), st.sectionAt(MOCK, 5998)]);
     expect([await st.sectionLine(below!), await st.sectionLine(above!)])
-      .toEqual([{ blk: MOCK, from: 0, to: 5999 }, { blk: MOCK, from: 5999, to: 8000 }]);
+      .toEqual([{ blk: MOCK, from: 4500, to: 5999 }, { blk: MOCK, from: 5999, to: 7000 }]);
     const u = (await st.sectionAt(TRIB, 2500))!;
     expect(await st.sectionLine(u)).toEqual({ blk: TRIB, from: 0, to: LINE_OPEN });
     // a lake's handle has no line

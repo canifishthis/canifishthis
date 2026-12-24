@@ -67,6 +67,38 @@
     "zp:steelhead::steelhead.r4",
     "zp:steelhead::steelhead.r4b"
    ]
+  },
+  "bd6d926ed3c60fcc5a9b3fcabcb2baa8751e35665652468017da1446b3b1b37c": {
+   "about": "fishing_synopsis.pdf, 2025-2027 edition, the December 2026 copy (T1179)",
+   "unlocated": [
+    "z1:daily_quotas::species_quotas.r4",
+    "z1:daily_quotas::trout_quota.r2",
+    "z1:daily_quotas::trout_quota.r5",
+    "z1:daily_quotas::trout_quota.r5b",
+    "z4:kootenay_lake_boundaries::kootenay_lake_boundaries.r1",
+    "z4:kootenay_lake_boundaries::kootenay_lake_boundaries.r3",
+    "z4:kootenay_lake_boundaries::kootenay_lake_boundaries.r4",
+    "z4:tributaries_of_lakes::tributaries_of_lakes.r1",
+    "z6:atlantic_salmon_alert::atlantic_salmon_alert.r1",
+    "z6:set_lining::set_lining.r1",
+    "z6:set_lining::set_lining.r2",
+    "z6:set_lining::set_lining.r3",
+    "z6:steelhead_stream_closure::steelhead_stream_closure.r2",
+    "z7a:set_lining::set_lining.r1",
+    "z7a:set_lining::set_lining.r2",
+    "z7a:set_lining::set_lining.r3",
+    "z7a:stocked_lakes::stocked_lakes.r1",
+    "z7b:possession_exceptions::possession_exceptions.r0",
+    "z7b:possession_exceptions::possession_exceptions.r1",
+    "z7b:possession_exceptions::possession_exceptions.r2",
+    "z7b:possession_exceptions::possession_exceptions.r3",
+    "z8:syilx_territory::syilx_territory.r1",
+    "zp:bait::bait.r5",
+    "zp:measuring_and_possession::measuring_and_possession.r1",
+    "zp:no_fishing_scope::no_fishing_scope.r1",
+    "zp:quota_defaults::quota_defaults.r3",
+    "zp:spear_fishing::spear_fishing.r4"
+   ]
   }
  }
 }

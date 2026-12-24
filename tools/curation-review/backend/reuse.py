@@ -495,14 +495,14 @@ def _used_splits() -> frozenset[str]:
     the files' stamps, so a curated edit is seen on the next request."""
     dfo = sorted(Path(CURATED.dfo_salmon.places).glob("region-*.json"))
     regions_ = sorted(Path(entries_dir()).glob("region-*.json"))
-    return _used_splits_for(_stamp((splits_path(), REGISTRY_PATH, *regions_, *dfo)))
+    return _used_splits_for(_stamp((splits_path(), REGISTRY_PATH, *regions_, *dfo, Path(CURATED.dfo_salmon.notice_places))))
 
 
 @lru_cache(maxsize=1)
 def _used_splits_for(key: tuple) -> frozenset[str]:
     from pipeline.regs.review.split_use import used_split_ids
     dfo = [json.loads(Path(p).read_text(encoding="utf-8")) for p, *_ in key
-           if Path(p).parent == Path(CURATED.dfo_salmon.places)]
+           if Path(p).parent == Path(CURATED.dfo_salmon.places) or Path(p) == Path(CURATED.dfo_salmon.notice_places)]
     return frozenset(used_split_ids([e for _r, e in _all_entries()],
                                     json.loads(splits_path().read_text(encoding="utf-8")),
                                     dfo=dfo, registry=_registry()))

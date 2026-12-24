@@ -72,7 +72,7 @@ def size_clause_caution(z) -> dict:
     than its region allows overrides the region's "only 1 over 50 cm" too, "(any size)" or not.
     Only "(any size)" is ambiguous — no size limit at all, or just no minimum? — so only that lift
     says so, in a field the reader can show (`guide.gotchas`). A row printing its own sizes
-    (Gwillim Lake's "none under 40 cm or over 60 cm") or none at all (Jewel Lake's "Brook trout
+    (Bennett Lake's "only 1 over 90 cm") or none at all (Jewel Lake's "Brook trout
     daily quota = 20") overrides the clause with no caution (`prints_any_size`)."""
     return {"kind": SIZE_CLAUSE_OVERRIDE,
             "says": f"overrides the region's 'only {z.take} over {z.lengths[0].min_cm:g} cm'; "

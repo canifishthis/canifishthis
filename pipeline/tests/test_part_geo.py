@@ -61,6 +61,31 @@ def test_a_side_channel_with_no_shared_end_goes_beside_the_first_part_it_touches
     assert [p["v"] for p in T.order_parts(parts[:3] + [withkm, _side(7, "a", "zz")])] == [0, 7, 6, 1, 2]
 
 
+def _part(v, *runs):
+    rs = [{"from": f, "to": t, "km_from": a, "km_to": b, **({"branch": True} if side else {})} for f, t, a, b, side in runs]
+    return {"v": v, "km": T.part_km(rs), "runs": rs}
+
+
+def test_the_part_with_the_mouth_comes_first_even_where_it_runs_round_shorter_ones():
+    """(T1759) The Beaverfoot River: the part inside Yoho National Park holds the mouth and runs round two short open pieces
+    (km 12.0-12.3 and 13.3-14.3). By its top (km 16.7) it stood third, so the page opened on the first open piece and
+    "Flows into Kicking Horse River" stood 6.6 km from the mouth."""
+    yoho = "area:Yoho National Park of Canada"
+    parts = [_part(0, (yoho, yoho, 12.31, 12.05, False)), _part(1, (yoho, yoho, 14.25, 13.3, False)),
+             _part(2, (yoho, "mouth", 12.05, 0.0, False), (yoho, yoho, 13.3, 12.31, False), (yoho, yoho, 16.74, 14.25, False)),
+             _part(3, ("source", yoho, 34.83, 16.74, False))]
+    assert [p["v"] for p in T.order_parts(parts)] == [2, 0, 1, 3]
+
+
+def test_a_side_channel_up_the_river_never_comes_before_the_mouth():
+    """(T1759) The Burman River's side channel (km 5.46) after its main stem (mouth to source); the Skeena's by its reserve
+    stays before the part that begins where it meets the river (T710)."""
+    assert [p["v"] for p in T.order_parts([_part(0, ("a", "b", 5.46, 5.46, True)), _part(1, ("source", "mouth", 29.43, 0.0, False))])] == [1, 0]
+    assert [p["v"] for p in T.order_parts([_part(0, ("a", "b", 0.0, 0.0, True)), _part(1, ("source", "mouth", 29.43, 0.0, False))])] == [1, 0]
+    assert [p["v"] for p in T.order_parts([_part(0, ("a", "b", 67.92, 67.92, True)), _part(1, ("lakelse", "exchamsiks", 108.51, 67.92, False)),
+                                           _part(2, ("exchamsiks", "reserve", 67.92, 66.56, False))])] == [2, 0, 1]
+
+
 def test_the_midpoint_is_the_section_holding_half_the_stem_length():
     assert T.stem_midpoint([(10, 100.0), (11, 100.0), (12, 100.0), (13, 700.0)]) == 13
     assert T.stem_midpoint([(10, 400.0), (11, 100.0), (12, 500.0)]) == 11

@@ -47,6 +47,8 @@ describe("the regulations' as-of line (T236)", () => {
     expect(MENU_WORDS.about.notOfficial).toContain("Nothing in this app is legal advice.");
   });
   it("(T1163 G15) the first-run notice says the whole of it, with the non-affiliation sentence in the first point", () => {
+    // (T1152) what the app does, first: the words a new visitor and Google read on the home page
+    expect(LEGAL_WORDS.firstRun.lead).toBe("Can I Fish This? shows the B.C. fishing regulations on a map. Tap a river or lake to see if it is open today, what you can keep, and how the water is running.");
     expect(LEGAL_WORDS.firstRun.points.map((x) => `${x.title}: ${x.body}`)).toEqual([
       "Not the official regulations: This app reads the B.C. Freshwater Fishing Regulations Synopsis, the Province's "
         + "in-season changes and DFO's salmon notices onto a map. It is not legal advice. This app is not affiliated "
@@ -141,9 +143,9 @@ describe("Sources and licences (T235)", () => {
       "Contains information licensed under the Open Government Licence – British Columbia.",
       "https://catalogue.data.gov.bc.ca", []]);
     // (T1332) OpenStreetMap credits the access points (launches, marinas, docks); Rec Sites its places on the map
-    expect(row("osm").shows).toBe("Roads, towns and land on the basemap. Town names in search. One side channel "
-      + "(Northrop Channel). Boat launches, marinas and docks. Five lake and pond outlines. Some local water names. Some "
-      + "bridges, dams and falls where a rule starts or ends. Offered under the ODbL in the app's public repository.");
+    expect(row("osm").shows).toBe("Roads, towns and land on the basemap. Town names in search. Two side channels "
+      + "(Northrop Channel, Ruskin Channel). Boat launches, marinas and docks. Seven lake and pond outlines. Some local "
+      + "water names. Some bridges, dams and falls where a rule starts or ends. Offered under the ODbL in the app's public repository.");
     expect(row("recsites").shows).toBe("Launches, roads, campsites and docks at a water, and recreation sites on the "
       + "map.");
     // a row spanning a further licence names it, linked, with its words unless the row's own words hold them

@@ -16,13 +16,17 @@ the water file's own `part` / `str`.
                    never cut), kept ONLY where the area's rule binds the part
             binds  a rule of the part's set whose extent (its own or its row's) is `within` the area (`area_id`) or its
                    family (`area_kind`, the Province's eco reserve / national park closures): `closes` when one such
-                   rule is a full closure (`rule.closure_grade`), else `rules`; null when none
+                   rule is a full closure (`rule.closure_grade`) of the whole year (T1753: no `when_`), else `rules`; null
+                   when none
   why     side: why it is not folded into its host, in this order — `area` (an area it lies wholly in whose rule binds
           it, or no-access land), `drains` (`w`: the water named by a row that reaches it by the tributary walk and
           reaches none of its water's stem parts: Theodosia's channel, Powell Lake's row), `access` (the bundle's
           no-access break). A water with no stem part has no host: its stemless parts are `stem`. stem (design rule 4):
           `area` for an area it lies wholly in whose rule binds it (or no-access land) when one of its two ends is that
           area's boundary (`area:<name>` end token): the composer names it "Inside <short>". [] otherwise
+  around  (T1759) ONLY where there is one: the areas that CLOSE another stem part of the water lying INSIDE this stem part
+          (between two of its own main-line sections), which that part is named by: the Nimpkish River Ecological Reserve
+          inside "Davie River confluence → Source". The composer adds ", except <short>" to the name
   rb      {"lo", "hi"}: an end that is also a REGION LINE (`region_line:<code>` / `region:<a>|<b>` end tokens) carries its
           region code(s) ("7A", "5|7A"); null otherwise
 
@@ -48,7 +52,7 @@ import json
 import math
 import unicodedata
 from collections import defaultdict
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import AbstractSet, Dict, Iterable, List, Optional, Sequence, Tuple
 
 #: the fact's version (`v`)
 VERSION = 1
@@ -57,7 +61,8 @@ WHOLE = 0.95
 #: the catalogue kind -> the fact's area kind (spec: eco_reserve | national_park | provincial_park | wma | no_access |
 #: chilkoot | other)
 AREA_KIND = {"ecological_reserves": "eco_reserve", "national_parks": "national_park", "park": "provincial_park",
-             "wma": "wma", "restricted_land_access": "no_access", "chilkoot_trail": "chilkoot"}
+             "wma": "wma", "restricted_land_access": "no_access",
+             "no_access_waters": "no_access", "chilkoot_trail": "chilkoot"}
 #: the water file's static key, and the tables (the release writes them; `store.release` keeps the static out of the
 #: reassembled regs store, which never held it)
 AREAS_STATIC = "display.areas"
@@ -121,11 +126,12 @@ def _components(sids: Sequence[int], touch: Dict[int, set]) -> int:
 
 
 def _set_binds(con, b: str) -> Dict[int, List[Tuple[frozenset, frozenset, bool, str, Optional[list]]]]:
-    """{set_id: [(area ids, area kinds, full closure?, via, the row's matched items)]} for every rule of a set with a
-    `within` extent of its own or its row's."""
+    """{set_id: [(area ids, area kinds, a full closure of the whole year?, via, the row's matched items)]} for every rule of a set with a
+    `within` extent of its own or its row's. (T1722) A closure of some HOURS of the day only (a wildlife area's nights) is no
+    full closure here: the area has rules, and its chip never says "Closed: <area>" over a water open by day."""
     rules = {}
-    for e, r, grade, cond, ex in con.execute(
-            f"SELECT r.entry_id, r.rule_id, r.closure_grade, r.conditions, e.extents FROM {b}.rule r "
+    for e, r, grade, when, cond, ex in con.execute(
+            f"SELECT r.entry_id, r.rule_id, r.closure_grade, r.when_, r.conditions, e.extents FROM {b}.rule r "
             f"JOIN {b}.entry e USING (entry_id)"):
         xs = [*(json.loads(ex or "[]") or []), *((json.loads(cond or "{}") or {}).get("extents") or [])]
         ids, kinds = set(), set()
@@ -137,7 +143,9 @@ def _set_binds(con, b: str) -> Dict[int, List[Tuple[frozenset, frozenset, bool, 
                 ids.add(a if a.startswith("area:") else f"area:{a}")
             if x.get("area_kind"):
                 kinds.add(str(x["area_kind"]))
-        rules[(e, r)] = (frozenset(ids), frozenset(kinds), grade == "full")
+        # (T1753) only a closure with no dates, weekdays or hours closes the AREA: Hamber Park's "Sept 1-Nov 30" is a rule
+        # of the park, and its tag stood red ("Closed: Hamber Park") over "Open" in July
+        rules[(e, r)] = (frozenset(ids), frozenset(kinds), grade == "full" and not json.loads(when or "null"))
     out: Dict[int, list] = defaultdict(list)
     for sid, e, r, via in con.execute(f"SELECT set_id, entry_id, rule_id, via FROM {b}.ruleset"):
         if (e, r) in rules:
@@ -161,7 +169,11 @@ def part_place_rows(con, b: str = "b") -> Tuple[List[tuple], Dict[str, dict]]:
     secs: Dict[Tuple[int, int], List[int]] = defaultdict(list)
     for o, s, p in con.execute(f"SELECT ord, sid, part_ix FROM {b}.part_section ORDER BY ord, part_ix, sid"):
         secs[(o, p)].append(s)
-    off = dict(con.execute(f"SELECT sid, off_stem FROM {b}.section_span"))
+    off, stem_m = {}, {}
+    for s, x, lo_m, hi_m in con.execute(f"SELECT sid, off_stem, lo_m, hi_m FROM {b}.section_span"):
+        off[s] = x
+        if x == 0 and lo_m is not None and hi_m is not None:
+            stem_m[s] = (lo_m, hi_m)
     touch: Dict[int, set] = defaultdict(set)
     for x, y in con.execute(f"SELECT a, b FROM {b}.section_touch"):
         touch[x].add(y)
@@ -200,7 +212,7 @@ def part_place_rows(con, b: str = "b") -> Tuple[List[tuple], Dict[str, dict]]:
         return None if not hit else ("closes" if any(hit) else "rules")
 
     words: Dict[str, dict] = {}
-    out = []
+    facts: List[Tuple[int, int, dict]] = []
     for o, p, lo, hi in con.execute(
             "SELECT p.item_ord, p.part_ix, lo.text, hi.text FROM part p LEFT JOIN str lo ON lo.id = p.lo_s "
             "LEFT JOIN str hi ON hi.id = p.hi_s ORDER BY p.item_ord, p.part_ix").fetchall():
@@ -252,8 +264,43 @@ def part_place_rows(con, b: str = "b") -> Tuple[List[tuple], Dict[str, dict]]:
         for x in areas:
             n, k, _c = place[x["a"]]
             words[x["a"]] = {"kind": AREA_KIND.get(k, "other"), **area_place_words(n)}
-        out.append((o, p, _dumps({"v": VERSION, "shape": shape, "ch": ch, "areas": areas, "why": why, "rb": rb})))
-    return out, {a: words[a] for a in sorted(words)}
+        facts.append((o, p, {"v": VERSION, "shape": shape, "ch": ch, "areas": areas, "why": why, "rb": rb}))
+    closed_in = areas_around(facts, {k: [stem_m[s] for s in ss if s in stem_m] for k, ss in secs.items()},
+                             {(o, p) for o, p in con.execute("SELECT item_ord, part_ix FROM part WHERE closed_all_year = 1")})
+    for o, p, f in facts:
+        if closed_in.get((o, p)):
+            f["around"] = closed_in[(o, p)]
+    return [(o, p, _dumps(f)) for o, p, f in facts], {a: words[a] for a in sorted(words)}
+
+
+def areas_around(facts: Sequence[Tuple[int, int, dict]], stem: Dict[Tuple[int, int], Sequence[Tuple[float, float]]],
+                 shut: AbstractSet[Tuple[int, int]]) -> Dict[Tuple[int, int], List[str]]:
+    """(T1759) {(item_ord, part_ix): [area id]}: per stem part that is not closed all year itself, the areas that close
+    ANOTHER stem part of its water lying between two of its own main-line sections (`stem`: each part's main-line
+    (from, to) measures), where the area is that part's name (`why`) and the part is closed all year (`shut`: a park
+    closed for some months is open in the others). An area the part lies in itself is never an exception to it. A part's
+    name runs from its lowest end to its highest, so it runs over such a part too."""
+    by_item: Dict[int, List[Tuple[int, dict]]] = defaultdict(list)
+    for o, p, f in facts:
+        if f["shape"] == "stem" and stem.get((o, p)):
+            by_item[o].append((p, f))
+    out: Dict[Tuple[int, int], List[str]] = {}
+    for o, parts in by_item.items():
+        for p, f in parts:
+            if (o, p) in shut:
+                continue
+            mine, got = stem[(o, p)], set()
+            for q, g in parts:
+                if q == p or (o, q) not in shut:
+                    continue
+                lo, hi = min(a for a, _ in stem[(o, q)]), max(b for _, b in stem[(o, q)])
+                if any(b <= lo for _, b in mine) and any(a >= hi for a, _ in mine):
+                    why = {w["a"] for w in g["why"] if w["kind"] == "area"}
+                    got |= {x["a"] for x in g["areas"] if x["a"] in why and x["binds"] == "closes"}
+            got -= {x["a"] for x in f["areas"]}
+            if got:
+                out[(o, p)] = sorted(got)
+    return out
 
 
 def check_part_place(con, rows: Sequence[tuple], areas: Dict[str, dict]) -> List[str]:
@@ -268,6 +315,9 @@ def check_part_place(con, rows: Sequence[tuple], areas: Dict[str, dict]) -> List
         for x in f.get("areas") or []:
             if x.get("a") not in areas:
                 bad.append(f"area_unknown: item {o} part {p} names {x.get('a')!r}, not in {AREAS_STATIC}")
+        for a in f.get("around") or []:
+            if a not in areas:
+                bad.append(f"area_unknown: item {o} part {p} is around {a!r}, not in {AREAS_STATIC}")
         for x in f.get("why") or []:
             if x.get("kind") == "area" and x.get("a") not in areas:
                 bad.append(f"area_unknown: item {o} part {p} why names {x.get('a')!r}, not in {AREAS_STATIC}")

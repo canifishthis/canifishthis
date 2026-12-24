@@ -8,7 +8,7 @@
  *             established, which colours nothing and raises no alarm — and, once checked with no tile version found
  *             (`unproven`), says why in one quiet line (core `unprovenLine`).
  */
-import { offlineAs } from "@app/core";
+import { offlineAs, loadOnceBy } from "@app/core";
 import { pair, type Held, type Manifest } from "@app/data";
 import { releaseTiles, type Booted } from "@app/data/release";
 import type { StatusIndex } from "@app/core";
@@ -27,22 +27,12 @@ export interface StatusSource {
   load(): Promise<StatusIndex>;
 }
 
-const LOADED = new Map<string, Promise<StatusIndex>>();
-const KEEP = 2;
+/** (T360) the newest two only: an applied update's index is a new key, and the one before it (on screen until the new one is in) is
+ *  the only older one still asked for; earlier sets' indexes are let go. */
+const LOADED = loadOnceBy<string, StatusIndex>({ newest: 2 });
 
 /** The status index of `src`, loaded once per key — and a FAILURE IS NOT KEPT: the next ask loads again. */
-export function statusOf(src: StatusSource): Promise<StatusIndex> {
-  let got = LOADED.get(src.key);
-  if (!got) {
-    got = src.load();
-    got.catch(() => { if (LOADED.get(src.key) === got) LOADED.delete(src.key); });
-    LOADED.set(src.key, got);
-    // (T360) the newest KEEP only: an applied update's index is a new key, and the one before it (on screen until the
-    // new one is in) is the only older one still asked for; earlier sets' indexes are let go
-    while (LOADED.size > KEEP) LOADED.delete(LOADED.keys().next().value!);
-  }
-  return got;
-}
+export const statusOf = (src: StatusSource): Promise<StatusIndex> => LOADED.get(src.key, () => src.load());
 
 /** The release's status: paint's status half (decoded once by the loader, checked against the release's handles). */
 export function releaseStatus(loader: { release: string; handles?: string; paint(): Promise<{ status: StatusIndex }> }):
