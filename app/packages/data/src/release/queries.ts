@@ -187,6 +187,13 @@ export const CROSS = {
   /** water: the answer keys of a water's parts (part's primary key is (item_ord, part_ix)). */
   AKEYS_FOR_ORD: { file: "water", sql:
     "SELECT DISTINCT akey FROM part WHERE item_ord = ? AND akey IS NOT NULL ORDER BY akey" },
+  /** (T1835) water: which of these waters have a part B.C.'s book does not answer for (tidal water, or outside B.C.: no key). */
+  KEYLESS_ORDS: (n: number) => ({ file: "water", sql:
+    `SELECT DISTINCT item_ord FROM part WHERE item_ord IN (${ids(n)}) AND akey IS NULL` }),
+  /** (T1835) water: these waters' parts with rules, and geo: every part's box. */
+  KEYED_PARTS: (n: number) => ({ file: "water", sql:
+    `SELECT item_ord, part_ix FROM part WHERE item_ord IN (${ids(n)}) AND akey IS NOT NULL` }),
+  PART_BOXES: (n: number) => ({ file: "geo", sql: `SELECT ord, part_ix, w, s, e, n FROM part_geo WHERE ord IN (${ids(n)})` }),
 } as const;
 
 /**

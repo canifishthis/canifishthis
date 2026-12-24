@@ -76,3 +76,22 @@ describe("(T686) near/2: a town's waters and a water's towns read from the packe
     expect(fix.near.map((r) => [r.lat, r.km])).toEqual([[49.4, 0.3], [49.5, 9]]);   // Mosquito Flats, then Fernie
   });
 });
+
+describe("(T1835) a town's waters leave out the ones that are tidal where they pass it", () => {
+  /** Two towns by the Elk (part 0 tidal, no key; part 1 with rules, 30 km up): Fernie beside part 0, Mosquito Flats beside part 1. */
+  const tidal = (boxed = true): MemorySeed => ({ ...seed(true),
+    water: (d) => d.exec("INSERT INTO part (item_ord, part_ix, akey) VALUES (1, 0, NULL), (1, 1, 7), (2, 0, 8)"),
+    geo: (d) => d.exec(`INSERT INTO part_geo (ord, part_ix, w, s, e, n) VALUES (1, 0, -115100000, 49450000, -115000000, 49550000), (1, 1, ${boxed
+      ? "-115100000, 49300000, -114950000, 49405000" : "NULL, NULL, NULL, NULL"}), (2, 0, -115100000, 49450000, -115000000, 49550000)`) });
+  const near = async (s: MemorySeed, town: string) => (await makeReleaseSource(memoryRelease(s)).watersNear(town as never)).map((h) => h.item);
+
+  // MUTATION: keep every stored row -> the Elk is offered at Fernie, and opens on a part far from it
+  it("the river is offered where a part with rules passes the town, and not where only its tidal part does", async () => {
+    expect([await near(tidal(), "1"), await near(tidal(), "2")]).toEqual([["wbk:2"], ["gnis:1", "wbk:2"]]);
+  });
+  it("a part with rules and no box may pass the town: the river stays; a wholly tidal one does not", async () => {
+    expect(await near(tidal(false), "1")).toEqual(["gnis:1", "wbk:2"]);
+    const whole = { ...tidal(), water: (d: Parameters<NonNullable<MemorySeed["water"]>>[0]) => d.exec("INSERT INTO part (item_ord, part_ix, akey) VALUES (1, 0, NULL), (1, 1, NULL), (2, 0, 8)") };
+    expect([await near(whole, "1"), await near(whole, "2")]).toEqual([["wbk:2"], ["wbk:2"]]);
+  });
+});

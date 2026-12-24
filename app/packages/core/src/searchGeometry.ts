@@ -242,7 +242,7 @@ export function bboxOfGeometry(g: { type: string; coordinates?: unknown } | null
 export interface PartShape { box: Bbox | null; line: readonly LatLon[] }
 
 /** The distance from a point to a box, km: 0 inside it, and never more than to what the box holds. */
-function boxKm(p: LatLon, b: Bbox): number {
+export function boxKm(p: LatLon, b: Bbox): number {
   return distanceKm(p, { lat: Math.min(Math.max(p.lat, b[1]), b[3]), lon: Math.min(Math.max(p.lon, b[0]), b[2]) });
 }
 
