@@ -276,8 +276,8 @@ def why_not_yield(own, inherited) -> str | None:
 
 
 #: POLICY (user rulings 2026-10-03), named so a test can switch it off and watch it go red: a
-#: section takes the Classified Waters designation of the FIRST classified water it flows into,
-#: and a tributary with a row of its own that prints no designation is not classified at all.
+#: section takes the Classified Waters designation of the FIRST classified water it flows into.
+#: (What a tributary row that prints no class does: `A_ROW_SILENT_ON_CLASS_COUNTS_LIKE_ITS_RIVER`.)
 FIRST_CLASSIFIED_WATER_DOWNSTREAM = True
 
 #: POLICY (owner 2026-11-16, T798 item 1, RULINGS Li5a): a water a designation EXCEPTS BY PART and walks past
@@ -307,6 +307,49 @@ A_ROWED_NO_UNIT_WATER_CARRIES_THE_UNIT = True
 #: `through`. Asked through `claims` (the designations reaching their tributaries, `build_reaches`); without it, every
 #: designation claims as before. False = the mutation pin.
 ONLY_A_UNIT_ON_ITS_TRIBUTARIES_CLAIMS_THEM = True
+
+
+#: POLICY (owner 2026-12-24, q-words-80 "a": "18 of the 21 creeks need the same licence as their river, and every tab says
+#: so."; T1876, RULINGS Li5b; it answers T973's question and replaces LI-2): A ROW THAT PRINTS NO CLASS IS SILENT, NOT A
+#: "NO". B.C. Reg. 125/90, Schedule A lists each classified water as "includes unspecified tributaries unless indicated by
+#: an * before the name", so a tributary with a row of its own that says nothing about a class (Gosnell Creek, the Endako,
+#: Grave Creek) and everything above it are classified like the first classified water below, plainly placed. A row that
+#: SAYS it is not classified (a `not_classified` record: Joseph Creek, Coal Creek below the bridge) still stops the walk,
+#: and a tributary the law leaves out (the Horsefly has the *) is a printed-out carve-out of the designation
+#: (`tributary_excludes`). False = the mutation pin: LI-2 and T973's "may need".
+A_ROW_SILENT_ON_CLASS_COUNTS_LIKE_ITS_RIVER = True
+
+
+@dataclass(frozen=True)
+class ByLaw:
+    """A section whose class is the law's word, not its own row's (T1876; the owner: "We also want to say where the
+    classified came from"). `entry_id` / `record_id`: the designation that holds it; `through`: the waters with a row of
+    their own that is silent on class, up from the classified water, as `CarriedUnit.through`; empty where the designation
+    itself reaches the section only by the law (`Designation.law`: the Thompson's tributaries, McKinley Creek)."""
+
+    section: str
+    entry_id: str
+    record_id: str
+    through: tuple[tuple[str, str], ...] = ()
+
+
+def by_law_sections(silent: list[ByLaw], placements: list[LicensingPlacement], designations: dict) -> list[ByLaw]:
+    """The sections classified by the law's words, ONE ROW EACH, sorted by section: those that kept a unit past a silent
+    row (`silent`, where the designation named still holds the section), then those a designation holds only by its `law`
+    (`adds`: its tributaries, or its whole water)."""
+    held = {(p.entry_id, p.record_id): p for p in placements if p.kind == "designation" and p.placement == "sections"}
+    sections = {k: set(p.sections) for k, p in held.items()}
+    out: dict[str, ByLaw] = {}
+    for b in sorted(silent, key=lambda b: (b.section, b.entry_id, b.record_id, b.through)):
+        if b.section in sections.get((b.entry_id, b.record_id), ()):
+            out.setdefault(b.section, b)
+    for k, p in sorted(held.items()):
+        law = getattr(designations.get(k), "law", None)
+        if law is None:
+            continue
+        for s in (p.via_tributary if law.adds == "tributaries" else p.sections):
+            out.setdefault(s, ByLaw(s, *k))
+    return [out[s] for s in sorted(out)]
 
 
 @dataclass(frozen=True)
@@ -397,8 +440,8 @@ def _below_the_cut(graph, e) -> str:
 
 def first_classified_downstream(placements: list[LicensingPlacement], records: dict, graph,
                                 registry, owned, kind_of, matched_of: dict | None = None,
-                                carried: list[CarriedUnit] | None = None, claims: set | None = None
-                                ) -> tuple[list[LicensingPlacement], list[Diagnostic]]:
+                                carried: list[CarriedUnit] | None = None, claims: set | None = None,
+                                by_law: list[ByLaw] | None = None) -> tuple[list[LicensingPlacement], list[Diagnostic]]:
     """ONE CLASSIFIED WATERS UNIT PER SECTION (user rulings 2026-10-03, RU-13 and LI-2).
 
     Two designations' tributary walks both reach a creek above the Morice (the Bulkley's, the
@@ -410,13 +453,12 @@ def first_classified_downstream(placements: list[LicensingPlacement], records: d
     Morice's, although the Morice's own walk stops at the lake at the top of its reach — the
     Bulkley's walk found it and hands it on (`rehomed`).
 
-    And a TRIBUTARY WITH A ROW OF ITS OWN THAT PRINTS NO DESIGNATION IS NOT CLASSIFIED (LI-2):
-    the Endako under the Stellako's "[Includes Tributaries]", Gosnell Creek under the Morice's.
-    The 2026-09-30 ruling for a joining water at a confluence cut ("whose own row prints no CW —
-    the Iltasyuko — does not inherit") holds for every walked tributary: the row is the book's
-    word on that water, and it says nothing of a licence. Streams only — "tributaries" are
-    streams (p.80) — so a rowed LAKE the flow passes through is not a stop. It and everything
-    above it are left out, as at a cut.
+    A TRIBUTARY WITH A ROW OF ITS OWN THAT PRINTS NO CLASS COUNTS LIKE ITS RIVER (T1876, owner 2026-12-24,
+    `A_ROW_SILENT_ON_CLASS_COUNTS_LIKE_ITS_RIVER`: the law "includes unspecified tributaries"): the Endako is the
+    Stellako's, Gosnell Creek the Morice's, and so is everything above them. `by_law` collects those sections with the
+    silent waters passed. A row that SAYS the water is not classified (a `not_classified` record placed there) stops the
+    walk: it and everything above it are left out, as at a cut. Streams only — "tributaries" are streams (p.80) — so a
+    rowed LAKE the flow passes through is no stop. (LI-2, 2026-10-03, left every silent row out; the switch off is LI-2.)
 
     HOW: walking DOWN from each inherited section (`graph.down_adj`, the main flow first), the
     first section met that is any designation's own reach, or a stream of a rowed water, decides:
@@ -424,8 +466,8 @@ def first_classified_downstream(placements: list[LicensingPlacement], records: d
       · another designation's own      → the section is RE-HOMED to that designation
                                          (its `via_tributary`), whatever its class or period
                                          (one unit per section; `why_not_yield` is reported);
-      · a water with a row of its own
-        and no designation             → the section is dropped (`own_row_not_classified`);
+      · a rowed water with no class    → the walk goes on below it (T1876); one whose row SAYS "not a
+                                         Classified Water" drops the section (`own_row_not_classified`);
       · nothing before the sea         → it stays.
     A row of the walker's own entry, or one pointing at it (`build.own_rows`), is no stop, and
     neither is the walker's OWN WATER (`matched_of[entry_id]`, the entry's matched items — a
@@ -474,6 +516,9 @@ def first_classified_downstream(placements: list[LicensingPlacement], records: d
                     own_of.setdefault(s, set()).add((p.entry_id, p.record_id))
     rowed: set[str] = set()
     rowed_items: dict[str, set[str]] = {}       # section -> the rowed items holding it (T973's `through`)
+    silence = A_ROW_SILENT_ON_CLASS_COUNTS_LIKE_ITS_RIVER
+    # the sections of a row that SAYS "not a Classified Water"
+    said_not = {s for p in placements if p.kind == "not_classified" and p.placement == "sections" for s in p.sections}
     carrying = carried is not None and A_ROWED_NO_UNIT_WATER_CARRIES_THE_UNIT
     passing = claims is not None and ONLY_A_UNIT_ON_ITS_TRIBUTARIES_CLAIMS_THEM
 
@@ -488,7 +533,7 @@ def first_classified_downstream(placements: list[LicensingPlacement], records: d
             continue
         secs = set(registry[item].section_ids)
         rowed |= secs
-        if carrying or passing:
+        if carrying or passing or silence:
             for sec in secs:
                 rowed_items.setdefault(sec, set()).add(item)
         for row in rows:
@@ -594,43 +639,63 @@ def first_classified_downstream(placements: list[LicensingPlacement], records: d
         past = _walked_past_sections(records.get(me), registry)
         rehomed: dict[tuple[str, str], set[str]] = {}
         dropped: dict[str, set[str]] = {}
+        silent: dict[str, set[str]] = {}          # T1876: rows silent on class -> the sections kept past them
         passed_by: dict[str, set[str]] = {}       # T973: designations whose unit stops at their own water -> sections
         yielded: dict[str, set[tuple[str, str]]] = {}
         kept: dict[tuple[tuple[str, str], str], int] = {}
-        carry_memo: dict[str, tuple[tuple[str, str], tuple[tuple[str, str], ...]]] = {}
+        carry_memo: dict[str, tuple[tuple[str, str] | None, tuple[tuple[str, str], ...], bool]] = {}
 
         def carry_from(t0: str, me=me, mine=mine, past=past, p=p, memo=carry_memo):
             """(T973) From a stop `t0` on a rowed water with no designation, on down to the first stop that decides:
-            (the designation, the rowed no-unit waters passed — up from the classified water)."""
+            (the designation, the rowed no-unit waters passed — up from the classified water, whether a unit that stops
+            at its own water was passed). The designation is None where a row that SAYS "not a Classified Water" is met
+            (T1876)."""
             if t0 in memo:
                 return memo[t0]
-            met: list[tuple[str, str]] = []           # nearest the section first
-            to: tuple[str, str] | None = None
-            t: str | None = t0
-            seen: set[str] = set()
-            while t is not None and t not in seen:    # a braid turning back: stop
-                seen.add(t)
+            # EVERY WAY DOWN, the main flow first, no section twice: a creek's own side channel turns back into the
+            # creek (Glacier Creek above the Nanika), and a walk along first edges alone ended there as the walker's.
+            end = None                                # where the first way down ends with nothing that decides
+            asked: set[str] = set()
+            # (section, the waters passed so far, nearest the section first, whether a unit that stops at its own was)
+            stack: list[tuple[str, tuple[tuple[str, str], ...], bool]] = [(t0, (), False)]
+            while stack:
+                t, way, over = stack.pop()
+                if t in asked:
+                    continue
+                asked.add(t)
+                met = list(way)
+                to: tuple[str, str] | None = None
                 if t in mine:
                     to = me
+                elif silence and t in said_not:
+                    memo[t0] = got = (None, tuple(reversed(met)), over)
                     break
-                others = own_of.get(t, set()) - {me}
-                if others:
+                elif others := own_of.get(t, set()) - {me}:
                     claim = claimers(others)
                     if claim:
                         to = min(claim)
-                        break
-                    note_waters(t, met, None, others)      # a unit that stops at its own water: passed
-                elif t not in past:
+                    else:
+                        over = True
+                        note_waters(t, met, None, others)      # a unit that stops at its own water: passed
+                elif is_stop(t) and t not in past:
                     rows = own_rows(registry, owned, {t}, p.entry_id)
                     if rows:
                         with_desig = sorted(d for r in rows for d in desig_rows.get(r, ()))
                         claim = sorted(claimers(with_desig))
                         if claim:
                             to = claim[0]
-                            break
-                        note_waters(t, met, None if with_desig else p.entry_id, with_desig)
-                t = stop_at_or_below(next_down(t))
-            memo[t0] = got = (to or me, tuple(reversed(met)))
+                        else:
+                            over = over or bool(with_desig)
+                            note_waters(t, met, None if with_desig else p.entry_id, with_desig)
+                if to is not None:
+                    memo[t0] = got = (to, tuple(reversed(met)), over)
+                    break
+                on = [(n, tuple(met), over) for n in reversed(options(t)) if n not in asked]
+                if not on and end is None:
+                    end = (me, tuple(reversed(met)), over)
+                stack.extend(on)
+            else:
+                memo[t0] = got = end                  # nothing decides before the sea: it stays the walker's
             return got
 
         def note_waters(t, met, walker, desigs):
@@ -675,8 +740,9 @@ def first_classified_downstream(placements: list[LicensingPlacement], records: d
                     else:                                 # T973: its unit stops at its own water — passed
                         passed_by.setdefault(",".join(sorted(f"{e}#{r}" for e, r in others)), set()).add(s)
                         if carrying:
-                            to, through = carry_from(t)
-                            carried.append(CarriedUnit(s, to[0], to[1], through))
+                            to, through, _ = carry_from(t)
+                            if to is not None:
+                                carried.append(CarriedUnit(s, to[0], to[1], through))
                     break
                 if t in past:                             # walked past: keep going down (Li5a)
                     t = stop_at_or_below(next_down(t))
@@ -693,13 +759,25 @@ def first_classified_downstream(placements: list[LicensingPlacement], records: d
                     elif with_desig:                      # T973: its unit stops at its own water — passed
                         passed_by.setdefault(",".join(f"{e}#{r}" for e, r in with_desig), set()).add(s)
                         if carrying:
-                            to, through = carry_from(t)
-                            carried.append(CarriedUnit(s, to[0], to[1], through))
+                            to, through, _ = carry_from(t)
+                            if to is not None:
+                                carried.append(CarriedUnit(s, to[0], to[1], through))
+                    elif silence and (found := carry_from(t))[0] is None:
+                        dropped.setdefault(",".join(rows), set()).add(s)     # its row, or one below, SAYS it is not
+                    elif silence and not found[2]:
+                        # T1876: a silent row counts like the first classified water below it
+                        to, through, _ = found
+                        if to != me:
+                            rehomed.setdefault(to, set()).add(s)
+                        silent.setdefault(",".join(rows), set()).add(s)
+                        if by_law is not None:
+                            by_law.append(ByLaw(s, to[0], to[1], through))
                     else:
                         dropped.setdefault(",".join(rows), set()).add(s)
                         if carrying:                      # T973: the unit below, as a "may need"
-                            to, through = carry_from(t)
-                            carried.append(CarriedUnit(s, to[0], to[1], through))
+                            to, through, _ = carry_from(t)
+                            if to is not None:
+                                carried.append(CarriedUnit(s, to[0], to[1], through))
                     break
                 t = stop_at_or_below(next_down(t))
         gone = set().union(*rehomed.values(), *dropped.values(), *passed_by.values()) \
@@ -722,6 +800,9 @@ def first_classified_downstream(placements: list[LicensingPlacement], records: d
         for ds, secs in sorted(passed_by.items()):
             diags.append(Diagnostic(p.entry_id, p.record_id, "unit_not_on_tributaries", {
                 "removed": len(secs), "passed": ds.split(",")}))
+        for rows, secs in sorted(silent.items()):
+            diags.append(Diagnostic(p.entry_id, p.record_id, "silent_row_counts", {
+                "kept": len(secs), "rows": rows.split(",")}))
         for rows, secs in sorted(dropped.items()):
             diags.append(Diagnostic(p.entry_id, p.record_id, "own_row_not_classified", {
                 "removed": len(secs), "rows": rows.split(",")}))

@@ -421,6 +421,7 @@ def test_policy_version_is_bumped_when_classify_changes():
         "a_dead_end_flows_where_its_water_flows": tributaries.A_DEAD_END_FLOWS_WHERE_ITS_WATER_FLOWS,
         # (T944 review, LF) pinned at 49: the live reach run is unchanged by it (rules and licensing digests)
         "a_mouth_never_flows_back_up": tributaries.A_MOUTH_NEVER_FLOWS_BACK_UP,
+        "a_row_silent_on_class_counts_like_its_river": licensing.A_ROW_SILENT_ON_CLASS_COUNTS_LIKE_ITS_RIVER,
         "a_rowed_no_unit_water_carries_the_unit": licensing.A_ROWED_NO_UNIT_WATER_CARRIES_THE_UNIT,
         "only_a_unit_on_its_tributaries_claims_them": licensing.ONLY_A_UNIT_ON_ITS_TRIBUTARIES_CLAIMS_THEM,
         # (T1053) pinned at 50
@@ -479,6 +480,7 @@ def test_policy_version_is_bumped_when_classify_changes():
                      "a_through_river_stays_out_with_its_side_channels": True,
                      "a_dead_end_flows_where_its_water_flows": True,
                      "a_mouth_never_flows_back_up": True,
+                     "a_row_silent_on_class_counts_like_its_river": True,
                      "a_rowed_no_unit_water_carries_the_unit": True,
                      "only_a_unit_on_its_tributaries_claims_them": True,
                      "a_whole_waters_walk_climbs_its_head_lake": True,
@@ -488,7 +490,7 @@ def test_policy_version_is_bumped_when_classify_changes():
                      "a_canal_piece_of_a_river_goes_with_its_river": True,
                      "a_stream_joining_its_river_past_the_border_is_its_tributary": True,
                      "a_side_channel_into_another_basin_stays_out": True})
-    assert cache.POLICY_VERSION == "61", "update this pin with the version it was taken at"
+    assert cache.POLICY_VERSION == "62", "update this pin with the version it was taken at"
     assert policy == expected, (
         f"classify.py policy changed to {policy} — bump cache.POLICY_VERSION "
         f"(currently {cache.POLICY_VERSION!r}) and update this test together")

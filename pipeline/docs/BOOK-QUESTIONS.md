@@ -69,9 +69,6 @@ water's number at or below it sits inside it; one above it raises that cap for t
   Built: no (GOTCHAS, the Kitimat).
 - Region 6, Zymoetz (Copper) River, p.54: at which power line crossing is the Jan 1-June 15 sign, 6.1 km up or 18.3 km up,
   and where are the signs in Zymoetz Canyon? Owner 2026-12-22: 6.1 km, and the gorge above it; 18.3-19.4 km stays closed too (GOTCHAS).
-- **Classified Waters licence** (any region; T973): a river is Classified "[Includes Tributaries]" and a tributary's
-  own row says nothing of it (Stellako, p.53, and its tributary the Endako). Does a non-resident need the river's
-  licence on that tributary and above it? Built: no.
 - DFO (salmon): is coho closed on the Tatshenshini below the border Jul 24-Aug 14 (built: yes, GOTCHAS, the
   All closure)? May coho be kept Nov 1-Dec 31 on the Cowichan, 66 Mile Trestle to the Sandy Pool (built: yes)? Is the
   Skeena's Kispiox sign closure one zone, and where are its signs? Is "the Kispiox River Resort" the Kispiox River

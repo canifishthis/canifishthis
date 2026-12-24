@@ -48,6 +48,9 @@ LICENSING_TABLES = ("licensing_placement", "licensing_section", "licensing_diagn
 #: entry_id, record_id, through: [[item_id, name], …] up from the classified water}. Beside the licensing tables, never
 #: in them, with a digest of its own (`licensing_carried_digest`), so `licensing_digest` is what it was.
 CARRIED_TABLE = "licensing_carried"
+#: (T1876) the sections classified by the law's words, not their own row's (`licensing.ByLaw`): {section_id, entry_id,
+#: record_id, through: [[item_id, name], …]}, one row per section, beside the licensing tables like the carried units
+BY_LAW_TABLE = "licensing_by_law"
 #: `steelhead: known | possible` per section (`pipeline.atlas.reach.steelhead`): one row per section
 #: that has the attribute — the steelhead row that binds it (or `curated list`, or `zp:steelhead` for
 #: possible), whether the book (`regulations`) or the curated list (`listed`) makes it known, and
@@ -351,6 +354,10 @@ def write_run(out_dir: str | Path, result, entries=None, *,
         {"section_id": c.section, "entry_id": c.entry_id, "record_id": c.record_id,
          "through": [list(w) for w in c.through]}
         for c in sorted(getattr(result, "licensing_carried", None) or (), key=lambda c: c.section)]
+    tables[BY_LAW_TABLE] = [
+        {"section_id": b.section, "entry_id": b.entry_id, "record_id": b.record_id,
+         "through": [list(w) for w in b.through]}
+        for b in sorted(getattr(result, "licensing_by_law", None) or (), key=lambda b: b.section)]
     tables[STEELHEAD_TABLE] = list(getattr(result, "steelhead", None) or [])
     tables[TIDAL_TABLE] = [{"section_id": s, "entry_id": e}
                            for s, e in sorted((getattr(result, "tidal", None) or {}).items())]
@@ -368,6 +375,7 @@ def write_run(out_dir: str | Path, result, entries=None, *,
     report["licensing_digest"] = licensing_digest(result)
     report["steelhead_digest"] = _table_digest(tables[STEELHEAD_TABLE])
     report["licensing_carried_digest"] = _table_digest(tables[CARRIED_TABLE])
+    report["licensing_by_law_digest"] = _table_digest(tables[BY_LAW_TABLE])
     report["tidal_digest"] = _table_digest(tables[TIDAL_TABLE])
     report["outside_digest"] = _table_digest(tables[OUTSIDE_TABLE])
     if isinstance(entries, dict):           # the corpus the run was made from (P2)

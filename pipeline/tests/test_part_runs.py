@@ -14,6 +14,7 @@ cannot be read is refused.
 from __future__ import annotations
 
 import copy
+import json
 import sqlite3
 from collections import defaultdict
 from pathlib import Path
@@ -615,6 +616,20 @@ DATED = {"classified": "II", "when": {"dates": [{"from_month": 9, "from_day": 1,
 def test_a_period_that_cannot_be_read_is_refused(fields, verbatim, match):
     with pytest.raises(SystemExit, match=match):
         export_read.designation_period("r9:x#x", fields, verbatim, {"when": "Sep 1-Apr 30"})
+
+
+def test_every_designation_of_the_corpus_has_a_period_the_export_can_read():
+    """T1876: McKinley Creek's dates stand in the law's words alone, and the export stopped on it. Every designation is
+    asked here, with no bundle."""
+    asked = {}
+    for path in sorted(under_test.curated().regulations.synopsis.glob("region-*.json")):
+        for e in json.loads(path.read_text(encoding="utf-8"))["entries"]:
+            for d in e.get("licensing") or ():
+                if d["kind"] == "designation":
+                    rid = f"{e['entry_id']}#{d['id']}"
+                    asked[rid] = export_read.designation_period(rid, d, d["verbatim"], {})["kind"]
+    assert asked["r5:mckinley_creek@5-2#mckinley_creek"] == "dates"
+    assert set(asked.values()) == {"dates", "all_year", "when_open"}
 
 
 @pytest.mark.needs_bundle
