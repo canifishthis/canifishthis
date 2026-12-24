@@ -119,9 +119,9 @@ def test_the_owners_answers_stand():
     assert by_name["TACHEEDA LAKES"]["items"] == ["wbk:329468810"]
     listed = {r["gofishbc"]["name"]: r for r in lakes.values() if "gofishbc" in r}
     assert listed["RICK"]["items"] == ["wbk:329520185"] and listed["JOHNNY"]["items"] == ["wbk:329520169"]
-    assert {n for n, r in listed.items() if r["state"] == "held"} == {
+    assert {r["gofishbc"]["name"] for r in lakes.values() if "gofishbc" in r and r["state"] == "held"} == {
         "WYSE", "GARDNER", "HALL ROAD POND", "SILVER SPRING 2", "WEST HIGHLANDS PARK POND", "SNAKE", "MOOSE",
-        "KENTUCKY SE POTHOLE", "SW DENISON (UPPER)", "WOLLASTON (SOUTH)", "LEECH PONDS", "GREYHORSE 1", "CHAIN 2", "BOULDER"}
+        "KENTUCKY SE POTHOLE", "SW DENISON (UPPER)", "WOLLASTON (SOUTH)", "LEECH PONDS", "GREY HORSE 1", "CHAIN 2", "BOULDER"}
 
 
 def test_a_likely_lakes_note_says_the_name_gofishbc_uses():
