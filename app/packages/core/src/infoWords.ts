@@ -60,10 +60,11 @@ export const INFO_CARD_WORDS = {
     marinaToo: "marina too",
     road2wd: "2WD",
     road4wd: "4WD",
-    /** NEW: Rec Sites' "trail or boat access only" */
+    /** (T1846) Rec Sites' "trail or boat access only" is about ONE recreation site, never the water: Roberts Lake lies beside Highway 19 */
+    recSiteWay: "Recreation site",
     roadTrail: "Trail or boat",
     /** (T1401) what each road class means, plain and short, under the answer */
-    roadSub: { "2wd": "a normal car is fine", "4wd": "you need a 4WD truck", trail_or_boat: "no road for cars" },
+    roadSub: { "2wd": "a normal car is fine", "4wd": "you need a 4WD truck", trail_or_boat: "a road may reach the water in other places" },
     sites: (n: number) => counted(n, "site", "sites"),
     recSite: "rec site",
     /** (T1354, owner 2026-12-01) a BC Parks park with camping holds the water or comes within 50 m of it (the feed has
