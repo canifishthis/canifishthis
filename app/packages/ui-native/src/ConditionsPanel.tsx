@@ -245,6 +245,9 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // (T567) the station reports the asked quantity too, but its standing was ranked in the other: the figure of the asked
   // one, with the standing said to be the other's — never the other quantity's figure under this chart
   const figure = reading ? reading.figures[shown] ?? reading.figure : 0;
+  // (T1867, owner 2026-12-24) that figure's own rank where the feed has one: the box above says the level under Level, and so does this one
+  const others = reading && reading.quantity !== shown ? reading.others[shown] ?? null : null;
+  const at = others ?? reading;
   // (T581) the station's quantities not yet known and the asked one not among the reading's: nothing is said yet, rather than
   // a claim about the other quantity or its figure under this chart (the pane waits for `known` before it is shown)
   const undecided = reading && !known && reading.figures[shown] == null;
@@ -272,12 +275,12 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
           </View>
           {/* (T1845) in ice water the rank is left out: the ice line says why */}
           {reading.ice && !readingRanked(reading) ? null : <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
-            {reading.percentile != null && theme && !noRecord ? (
+            {at?.percentile != null && theme && !noRecord ? (
               <View testID="reading-dot" style={{ width: 10, height: 10, borderRadius: round(10),
-                                                  backgroundColor: rampAt(flowRampStops(theme), reading.percentile) }} />
+                                                  backgroundColor: rampAt(flowRampStops(theme), at.percentile) }} />
             ) : null}
             <Text testID={noRecord ? "reading-no-record" : undefined} style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1 }}>
-              {noRecord ?? (reading.quantity === shown || !readingRanked(reading) ? reading.standing : standingRankedIn(reading.standing, reading.quantity))}
+              {noRecord ?? others?.standing ?? (reading.quantity === shown || !readingRanked(reading) ? reading.standing : standingRankedIn(reading.standing, reading.quantity))}
             </Text>
           </View>}
           {reading.ice && <Text testID="reading-ice" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{reading.ice}</Text>}

@@ -209,6 +209,11 @@ function daysFrom(s: IndexFile["stations"][string], today: number, published: nu
   return { ...s, ahead };
 }
 /** (T1685) one station's entry less the parts whose own time is past: the same rule as the feeds worker's `ageGate` */
+/** (T1867) An index row's ranks, by quantity: only the ones it gives (it has none for a level with no past years, nor in ice). */
+function ranksOf(row: IndexFile["stations"][string]): Partial<Record<Parameter, number>> {
+  return { ...(typeof row.discharge === "number" ? { discharge: row.discharge } : {}), ...(typeof row.level === "number" ? { level: row.level } : {}) };
+}
+
 function without(s: IndexFile["stations"][string], old: { discharge: boolean; level: boolean; temperature: boolean }): IndexFile["stations"][string] {
   const r = { ...s };
   for (const q of ["discharge", "level"] as const) {
@@ -713,6 +718,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           ...(!same ? { rankedAt: row!.observedAt ?? null } : !idx && percentile === null ? { rankedAt: null } : {}),
           // (T830) the quantities the publisher says this station reports live (the index row's; none without an index)
           ...(row?.reports ? { reports: row.reports } : {}),
+          ...(row && same ? { ranks: ranksOf(row) } : {}),
           ...(row?.ice ? { ice: true as const } : {}),
           ...(row?.tidal ? { tidal: true as const } : {}),
         },
