@@ -128,6 +128,9 @@ export type TownLists = ReadonlyMap<string, readonly string[]>;
 
 // ── what a name and a query are compared by ───────────────────────────────────────────────────────────────────────────
 
+/** the word people type for the other: "tranquille creek" is the Tranquille River (not a water's noun: that is `waterNoun`'s) */
+const OTHER_WORD: ReadonlyMap<string, string> = new Map([["creek", "river"], ["river", "creek"]]);
+
 /** (T1702) Short ways to write a kind of water. */
 const SHORT_KINDS: ReadonlyMap<string, string> = new Map([["ck", "creek"], ["crk", "creek"], ["lk", "lake"]]);
 /** (T1835, r32-names-4, Dawson 2026-12-24: "yes") Figures before a word, as the names spell them: "10 mile lake" is Ten Mile Lake (and not 101 Mile Lake). */
@@ -597,7 +600,7 @@ function askIndex<W extends IndexWater, P extends IndexPlace>(
   // (T1835, r32-names-5, Dawson 2026-12-24: "yes") creek for river, or river for creek: the water of that very name, below what fits as typed
   const other = / (creek|river)$/.exec(q);
   if (other) {
-    const swapped = q.slice(0, -5) + (other[1] === "creek" ? "river" : "creek");
+    const swapped = q.slice(0, -5) + OTHER_WORD.get(other[1]!)!;
     for (const e of ix._e) if (e.key === swapped && !(scoped && !inArea(waters[e.water]!))) offer(e, FUZZY_BASE + (e.alias !== null ? 1 : 0));
   }
   // (T1702) an everyday name ("kal lake"): the water it means, said as that name
