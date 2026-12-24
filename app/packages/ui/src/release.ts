@@ -8,11 +8,12 @@
  *             established, which colours nothing and raises no alarm — and, once checked with no tile version found
  *             (`unproven`), says why in one quiet line (core `unprovenLine`).
  */
-import { offlineAs } from "@app/core";
+import { offlineAs, loadOnceBy } from "@app/core";
 import { pair, type Held, type Manifest } from "@app/data";
 import { releaseTiles, type Booted } from "@app/data/release";
 import type { StatusIndex } from "@app/core";
 import { useMemo } from "react";
+import { useAskAgain } from "./askAgain";
 import { useAsync } from "./async";
 
 /** Where the day's status index comes from. `key` names it (one load per key). */
@@ -27,22 +28,12 @@ export interface StatusSource {
   load(): Promise<StatusIndex>;
 }
 
-const LOADED = new Map<string, Promise<StatusIndex>>();
-const KEEP = 2;
+/** (T360) the newest two only: an applied update's index is a new key, and the one before it (on screen until the new one is in) is
+ *  the only older one still asked for; earlier sets' indexes are let go. */
+const LOADED = loadOnceBy<string, StatusIndex>({ newest: 2 });
 
 /** The status index of `src`, loaded once per key — and a FAILURE IS NOT KEPT: the next ask loads again. */
-export function statusOf(src: StatusSource): Promise<StatusIndex> {
-  let got = LOADED.get(src.key);
-  if (!got) {
-    got = src.load();
-    got.catch(() => { if (LOADED.get(src.key) === got) LOADED.delete(src.key); });
-    LOADED.set(src.key, got);
-    // (T360) the newest KEEP only: an applied update's index is a new key, and the one before it (on screen until the
-    // new one is in) is the only older one still asked for; earlier sets' indexes are let go
-    while (LOADED.size > KEEP) LOADED.delete(LOADED.keys().next().value!);
-  }
-  return got;
-}
+export const statusOf = (src: StatusSource): Promise<StatusIndex> => LOADED.get(src.key, () => src.load());
 
 /** The release's status: paint's status half (decoded once by the loader, checked against the release's handles). */
 export function releaseStatus(loader: { release: string; handles?: string; paint(): Promise<{ status: StatusIndex }> }):
@@ -54,12 +45,16 @@ export function releaseStatus(loader: { release: string; handles?: string; paint
 /**
  * THE DAY'S STATUS OF EVERY SECTION AND WATER — the index, once it has loaded. Null until then, and while it cannot be
  * had: every surface then draws no status at all, which is what `statusOn` / `waterStatusOn` in @app/core return for it.
- * A failure is not kept (`statusOf`), so a later mount asks again.
+ * A failure is not kept (`statusOf`), so a later mount asks again, and so does a line that comes back (`useAskAgain`).
+ * (T1688) `waiting`: there is a status to read and it is not in, still being read or failed: the map's water stays grey.
  */
-export function useStatusIndex(status: StatusSource | null): StatusIndex | null {
-  const got = useAsync(async () => (status ? statusOf(status) : null), `status-index:${status?.key ?? ""}`, !!status,
+export function useStatusRead(status: StatusSource | null): { index: StatusIndex | null; waiting: boolean } {
+  const ask = useAskAgain();
+  const got = useAsync(async () => (status ? statusOf(status) : null), `status-index:${status?.key ?? ""}${ask.n ? `#${ask.n}` : ""}`, !!status,
                        status?.same ? `status-index~${status.same}` : undefined);
-  return got.state === "ready" ? got.value : null;
+  ask.watch(got.state === "failed");
+  const index = got.state === "ready" ? got.value : null;
+  return { index, waiting: !!status && index === null };
 }
 
 /** What the pairing is checked from. */

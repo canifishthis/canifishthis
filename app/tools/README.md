@@ -11,6 +11,7 @@ Node scripts and their tests for the app workspace, run from `app/`. Every top-l
 | `check-deps.mjs` | every top-level dependency has a one-line reason in `deps.md` (`pnpm deps`) |
 | `check-no-render-throw.mjs` | no `throw` in a render path (`pnpm no-render-throw`) |
 | `check-pair-types.mjs` | a web file or a phone file that does not fit the types of their shared `.d.ts` (`pnpm pair-types`) |
+| `check-load-once.mjs` | a promise kept by hand where `loadOnce` of `@app/core` keeps it, a failure never (`pnpm load-once`) |
 | `phone-code.sh` | compiles `apps/mobile/modules` (Kotlin, Swift, C) alone; app-ci.yml runs it when they change |
 | `check-platform.mjs` | the mechanically detectable "works on one platform only" faults (`pnpm platform`) |
 | `check-promises.mjs` | no floating promises in app source (`pnpm promises`) |

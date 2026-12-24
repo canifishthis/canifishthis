@@ -95,7 +95,7 @@ describe("(T168) on this water first", () => {
                             folded: x.folded.map((c) => c.station), fold: x.fold?.label ?? null }))).toEqual([
       { side: "own", shown: [["LEAD", false, "54%"], ["STALE", true, "not reporting"]], folded: [], fold: null },
       { side: "donor", shown: [["SECOND", false, "46%"]], folded: ["COAL", "RANKLESS"],
-        fold: "2 not reporting, or no past years to compare" },
+        fold: "2 not reporting, or not compared with past years" },
     ]);
     expect(gaugeChoiceGroups(rows, null, {}, null)).toBeNull();
   });

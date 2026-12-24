@@ -94,6 +94,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    the whole lake inside one outline, with no plain patch or line in the middle. The same on Harrison Lake, on iPhone and Android.
 12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
     once back online. The What happened box stops at 4000 characters.
+- T1688 (colours and words), any phone, once: Facts, Runs, Steelhead: Harrison Lake wears "Passing through", and the key's square for it. A
+    water's own Map with another day picked says that day. Facts, Depth: the Key button's bars are blue.
 13. #1087 (T1164): a screen fault with TalkBack and with VoiceOver on. The focus does not jump (the phone is unchanged).
 14. #1065 (T1338): an Android backup and restore keeps the spots, and the old `spots.spots` file is not in the backup.
 - T1073 (Update only when the store's build reads the new data): Play Internal, a phone two builds behind, a staging
@@ -118,6 +120,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     T1745, any phone, once: on Rules pick Salmon, open Lost Lagoon (Vancouver), Map tab: the lake is red, not blue.
     T1746, any phone, once: Nitinat River, Map tab, the part "Little Nitinat River confluence to Powerline crossing": red, not orange.
     T1747, any phone, once, app just started on a weak line: open Nitinat River at the same part: the page says Closed from the start, never Open.
+    T1820, any phone, once: app not opened for two days, then opened in airplane mode: the Rules map says "DFO closures last checked ...";
+    close the line: the bell counts one more and holds it; back online it leaves the bell by itself.
     T1682, any phone, once: open a lake with a depth chart from Rules, Facts, "Show on map": the Runs tab opens on that lake. With the same
     lake's Facts open, tap a link to a gauge's page: the gauge's page opens.
     T1685, T1689, T1684, any phone, once: a river's Conditions, 72 h, 1 week and Year: the line, its numbers and the date bar draw (a
@@ -126,6 +130,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     title: Done stays on screen and the text scrolls. Tap a boundary mark on the Stamp River's map: its title and × stay. Turn the
     phone sideways in its browser: the search field and the map buttons stand side by side and clear of the notch, and typing in the
     search does not change the field's width. Open a saved spot from the Spots tab and go back.
+    T1827, at the next data build: rebuild `clim.json` (`pipeline.gauges.feed.climatology`). It must hold `tidal` (Steveston in it),
+    `unsettledLevels` with 07FD001 and 08KH019, and `levelShifts` with 08HB017 cut at 2024. Compare it with the one before: no flow band may change, and
+    only 08HB017's level bands. After the feeds worker runs with it, Steveston's level rank barely moves between low and high tide.
 
 19. T1658, before #1167 merges: its three steps on an emulator (empty `release/current`, then one file in `release/data/`): the app opens.
 20. T1658, after #1165 and #1166 merge: deploy the feeds worker. The next run keeps the salmon warnings and reads the in-season page.
@@ -152,6 +159,14 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 24. T1741, T1742 (release pass, one phone of each kind): open Chehalis River on Conditions, then Facts: the purple line has no gap up to
     the lake. Open Brydges Creek from search and from a link, on Map and Facts: its line shows at once and the map does not zoom by itself. The
     same with the phone in airplane mode, with a saved spot on a small creek, and with one small lake.
+
+25. T1845, T1850 (after the new feeds worker runs on staging): count the gauges with `"ice":true` in the staging `index.json` and open one: the
+    number shows, then "Ice can make this reading too high.", with no "high" or "low". `obs.json` lists the lower Fraser gauges under `tidal`
+    (only after the new `clim.json`).
+
+26. T1851 to T1862, on a phone at the release pass: tap where a small creek meets a big river: the river opens. Wakeman River, Conditions,
+    Change (or any river that rises and then falls that week): "A big rise by ..., then a fall", and blue on the map. A gauge with a water
+    temperature: "Water ... °C, measured at ... PT", in °F with Imperial. The Depth map's key has no row for depth lines.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

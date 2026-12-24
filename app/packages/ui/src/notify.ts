@@ -18,7 +18,7 @@
  * (the update service on start, every 3 h while open and on a return to the front; the periodic background check).
  */
 import { createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, createContext, type ReactNode } from "react";
-import { findGauges, hasRecord, now as coreNow, normalRangeOf, refreshAlertLines, reportFailure, reportOnce, type AlertNow, type AlertQuantity, type Band,
+import { NOTIFY_WORDS, findGauges, hasRecord, now as coreNow, normalRangeOf, refreshAlertLines, reportFailure, reportOnce, type AlertNow, type AlertQuantity, type Band,
          type AlertReading, type GaugeAlertRule } from "@app/core";
 import {
   dismissRefused, notifyActive, putRule as put, removeRule as drop, setAppVersionNotice, setNotifyOn, setRuleOn as ruleOn,
@@ -275,6 +275,8 @@ export interface AlertContext {
   readonly loading: boolean;
   readonly current: AlertNow | null;
   readonly normal: { readonly lo: number; readonly hi: number } | null;
+  /** (T1850) core's line where the tide moves this level (the alert goes by an average); null otherwise */
+  readonly tidal: string | null;
 }
 
 /**
@@ -286,14 +288,16 @@ export interface AlertContext {
 export function useAlertContext(source: WaterSource, station: string, quantity: AlertQuantity): AlertContext {
   const s = useSeries(source, station as StationId, "72h", quantity);
   const off = useOffRecord(source, station, quantity) === true;
+  const reading = useStationReading(source, station as StationId);
+  const tidal = quantity === "level" && reading.state === "ready" && reading.value.tidal ? NOTIFY_WORDS.editor.tidal : null;
   return useMemo(() => {
-    if (s.state !== "ready") return { loading: s.state === "loading", current: null, normal: null };
+    if (s.state !== "ready") return { loading: s.state === "loading", current: null, normal: null, tidal };
     const v = s.value;
-    if (!v || v.parameter !== quantity || !v.now) return { loading: false, current: null, normal: null };
+    if (!v || v.parameter !== quantity || !v.now) return { loading: false, current: null, normal: null, tidal };
     const at = v.at[v.now.index];
     return { loading: false, current: at ? { value: v.now.value, at } : null,
-             normal: off ? null : normalRangeOf(v.band[v.now.index] ?? null) };
-  }, [s, quantity, off]);
+             normal: off ? null : normalRangeOf(v.band[v.now.index] ?? null), tidal };
+  }, [s, quantity, off, tidal]);
 }
 
 /**

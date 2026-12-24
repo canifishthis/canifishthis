@@ -300,6 +300,7 @@ export function makeFixtureSource(now = Date.parse("2026-08-30T12:00:00Z")): Wat
     async lakeStationsFor() { return new Map(); },
     // No stations stand on any fixture water: every water is its own, and no gauge is placed.
     async gaugeWaters() { return { waters: [], gauges: new Map() }; },
+    async gaugesOnWater() { return []; },
     // The design fixture has no watershed polygons, so the field has nothing to colour.
     // Empty is the real answer, and the map draws no field rather than a wrong one.
     async basinMembers() { return new Map(); },

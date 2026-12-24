@@ -236,7 +236,7 @@ export function partModel(page: RegsPage): Omit<PartModel, "akey" | "regions"> {
   return {
     closedBy: by.size === 1 ? [...by][0]! : null,
     partIx: page.target.kind === "part" ? page.target.partIx : 0, label: page.header.place?.aria ?? page.header.place?.full ?? page.header.name,
-    status: page.status, today: banner?.big[0] ?? banner?.paras[0] ?? (strip || TODAY_WORDS[page.status]),
+    status: page.status, today: (banner?.dfo ? `${banner.big[0]}. ${banner.paras.join(" ")}` : banner?.big[0] ?? banner?.paras[0]) ?? (strip || TODAY_WORDS[page.status]),
     sections: sectionsOf(bare), year: yearOf(page), yearBits: page.keep.strip?.runs.map((r) => ({ bits: r.bits, days: r.days })) ?? null,
     marks: (page.keep.strip?.legend ?? []).map((l) => ({ bit: l.bit, label: l.label })),
   };

@@ -280,6 +280,16 @@ reading is the right one. Before you move one, look for newer evidence in the cu
 - **Heber River,** top of the lower canyon: the printed 1.3 km gives our point, the canyon itself ends 170 m lower. Nothing closed reads open.
 - **Little Qualicum River,** falls in the park: we take the longest closure. For the lower falls, 680 m reads closed Dec 1 to May 31 that is open.
 
+## Brunette River reads open for 264 m below Cariboo Dam: ask the Region 2 office
+
+The book (PDF page 24): "No Fishing upstream of Burnaby Lake or from Cariboo Dam to Salamander Creek". Salamander Creek joins 498 m **above** the
+dam, so the 264 m from the dam down to the Cariboo Road bridge are open. **The other reading:** they are still closed. The books of 1959 to 2017
+closed exactly that piece ("No Fishing from Cariboo Dam to Cariboo Rd"), and the 2019 book called the change a "Lengthened segment of the Brunette
+River No Fishing area", not a moved one.
+
+The owner, 2026-12-24: "Leave it but add a gotcha for this so I know to ask region office". **Built:** nothing changes, the 264 m read open.
+**To ask the Region 2 fisheries office:** is the Brunette River still closed between Cariboo Dam and Cariboo Road?
+
 ## The Kasiks "Upper Pool" is a place we inferred
 
 DFO splits the Kasiks for coho at "fishing boundary signs located below the Upper Pool"; no source names or places the

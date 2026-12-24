@@ -45,6 +45,8 @@ describe("the gauge feed contract on the worker's own output", () => {
     // (T1694) obs.json's list names only stations it carries
     expect(gaugeFeedContract({ ...files, "obs.json": { ...(files["obs.json"] as object), offRecord: ["no-such"] } }))
       .toEqual(["obs.json: offRecord is not a list of its own stations"]);
+    expect(gaugeFeedContract({ ...files, "obs.json": { ...(files["obs.json"] as object), ice: ["no-such"], tidal: { "no-such": 1 } } }))
+      .toEqual(["obs.json: ice is not a list of its own stations", "obs.json: tidal is not an average level, or null, of its own stations"]);
     const renamed = { ...idx, stations: { ...idx.stations, [first!]: { ...idx.stations[first!], pct: 0.5 } } };
     expect(gaugeFeedContract({ ...files, "index.json": renamed }))
       .toEqual([`index.json ${first}: 'pct' is not a key the app reads`]);

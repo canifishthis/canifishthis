@@ -18,10 +18,10 @@ export const ESTIMATE_RANK_WORDS = {
 
 export interface EstimateRankRow { readonly label: string; readonly value: string }
 
-/** The estimate's three rows: Rank, Sure, From. */
-export function estimateRank(e: Estimate): readonly EstimateRankRow[] {
+/** The estimate's three rows: Rank, Sure, From. `far` (T1841): the forecast starts far from today's reading, so the app is not sure of it. */
+export function estimateRank(e: Estimate, far = false): readonly EstimateRankRow[] {
   const W = ESTIMATE_RANK_WORDS;
   return [{ label: W.rankLabel, value: daysRank(e.percentile) },
-          { label: W.sureLabel, value: W.sure(confidenceWord(e.plusMinus)) },
+          { label: W.sureLabel, value: far ? W.sure("very rough") : W.sure(confidenceWord(e.plusMinus)) },
           { label: W.fromLabel, value: W.from(e.donors) }];
 }
