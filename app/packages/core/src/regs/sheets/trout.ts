@@ -95,7 +95,7 @@ function rowAt(t: TroutVM, rowKey: string): { box: TroutBoxVM; row: TroutRowVM }
 export function troutFishSheet(key: SheetKey, t: TroutVM, rowKey: string, rules: Pick<RuleIndex, "get">, fish: FishManifest = FISH,
   answers?: TroutAnswers, water = ""): SheetVM | null {
   const at = rowAt(t, rowKey);
-  if (!at) return null;
+  if (!at) return twinSheet(key, t, rowKey, (k) => troutFishSheet(key, t, k, rules, fish, answers, water));
   const { box, row } = at, s = row.sheet;
   const blocks: SheetBlock[] = [{ k: "value", text: [text(s.head)] }];
   // Here, today
@@ -121,7 +121,11 @@ export function troutFishSheet(key: SheetKey, t: TroutVM, rowKey: string, rules:
  */
 export function troutIdSheet(key: SheetKey, t: TroutVM, rowKey: string, fish: FishManifest = FISH): SheetVM | null {
   const at = rowAt(t, rowKey);
-  if (!at) return null;
+  if (!at) {
+    // (T1679) a fish of two rows is one fish: the pictures and the hatchery link of its first row, neither row's origin
+    const [first] = twinsOf(t, rowKey), vm = first && troutIdSheet(key, t, first.key, fish);
+    return vm ? { ...vm, sub: null } : null;
+  }
   const { box, row } = at;
   const pics = fish[row.fish] ?? [], tips = FISH_TIPS[row.fish] ?? [];
   if (!pics.length) reportFailure(new TroutLooksMissing(row.fish, "picture"));
@@ -132,8 +136,29 @@ export function troutIdSheet(key: SheetKey, t: TroutVM, rowKey: string, fish: Fi
   return { key, title: row.name, sub: row.label ?? box.label ?? row.origin, blocks };
 }
 
-/** (T1031) the trout table's row whose fish is `code` (the first, a twin's hatchery row before its wild one): its key. */
+/** (T1679) the two rows of a fish whose hatchery and wild ones differ today (`CT/hatchery`, `CT/wild`); [] a fish of one row */
+function twinsOf(t: TroutVM, code: string): readonly TroutRowVM[] {
+  const rows = t.boxes.flatMap((b) => b.rows.filter((r) => r.fish === code && r.origin !== null));
+  return rows.length > 1 ? rows : [];
+}
+
+/** (T1679, r9-agree-2) THE FISH SHEET OF BOTH ROWS (`tf:CT` where the table holds `CT/hatchery` and `CT/wild`): both rows'
+ *  answers first, each under "Hatchery" / "Wild", then how each was decided under the same word. A line that names only the fish (Facts) opens it: it opened the first row's alone,
+ *  so Dodd Lake's cutthroat said "Any size, 4 a day" and never the wild ones' 2, none over 40 cm. */
+function twinSheet(key: SheetKey, t: TroutVM, code: string, sheet: (rowKey: string) => SheetVM | null): SheetVM | null {
+  const twins = twinsOf(t, code);
+  if (!twins.length) return null;
+  const parts = twins.map((r) => {
+    const b = sheet(r.key)?.blocks ?? [], n = b.findIndex((x) => x.k === "source" || (x.k === "head" && x.text !== TROUT_SHEET.HERE));
+    const head: SheetBlock = { k: "head", text: r.origin === "wild" ? WORDS.SHEET_HATCH_WILD : WORDS.SHEET_HATCH_CLIPPED };
+    return { answer: [head, ...b.slice(0, n)], why: [head, ...b.slice(n)] };
+  });
+  return { key, title: twins[0]!.name, sub: null, blocks: [...parts.flatMap((p) => p.answer), ...parts.flatMap((p) => p.why)] };
+}
+
+/** (T1031) the trout table's row whose fish is `code`: its key; (T1679) the fish's own where it has two (`twinSheet`). */
 export function troutRowOf(t: TroutVM, code: string): string | null {
+  if (twinsOf(t, code).length) return code;
   for (const box of t.boxes) for (const row of box.rows) if (row.fish === code) return row.key;
   return null;
 }

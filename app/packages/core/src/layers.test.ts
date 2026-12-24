@@ -6,7 +6,7 @@
  * ignored makes a case here fail — memory "checks seeded from input launder").
  */
 import { describe, expect, it } from "vitest";
-import { LAYER_DEFAULTS, LAYERS, RETIRED_LAYER_IDS, availability, chooseLayer, chooseShow, layersVM, restoreLayers, saveLayers, waterLegend, wantsLakeFacts, depthLegend,
+import { LAYER_DEFAULTS, LAYERS, RETIRED_LAYER_IDS, availability, chooseLayer, chooseShow, groundGroups, groundOnly, layersVM, restoreLayers, saveLayers, waterLegend, wantsLakeFacts, depthLegend,
          type LayerFacts } from "./layers";
 
 const NONE: LayerFacts = { carries: { stocked: false }, online: true };
@@ -98,6 +98,13 @@ describe("availability: built -> release -> network", () => {
 const SHARED_ROWS = ["overlay.spots *", "overlay.private", "overlay.obstacles"];
 
 describe("layersVM: the sheet, whole", () => {
+  it("(T1707) where no map is kept on the device (the web) the Map tile does not say it works offline; the others are as they were", () => {
+    const notes = (f: Parameters<typeof layersVM>[2]) => layersVM("map", LAYER_DEFAULTS, f).ground.tiles.map((t) => [t.label, t.note]);
+    expect([notes({ ...NONE, corridors: false, offline: false }), notes({ ...NONE, corridors: false })]).toEqual([
+      [["Map", null], ["Satellite", "Photo map · needs internet"]],
+      [["Map", "Works offline"], ["Satellite", "Photo map · needs internet"]]]);
+  });
+
   it("the default sheet on the Map tab: the ground, then the shared switches; no colouring tile, no tab group", () => {
     const vm = layersVM("map", LAYER_DEFAULTS, NONE);
     expect({ title: vm.title, ground: { ...vm.ground, tiles: tiles(vm.ground.tiles) },
@@ -118,7 +125,7 @@ describe("layersVM: the sheet, whole", () => {
     expect([...vm.ground.tiles, ...vm.overlays.rows, ...vm.tab.rows].map((t) => `${t.label} · ${t.note}`)).toEqual([
       "Map · Works offline", "Satellite · Photo map · needs internet", "Corridors · Close-up photos of rivers. Download them to use offline.",
       "Spots · Your saved spots",
-      "Private land · Who owns the land, not who may enter. Off at first.",
+      "Private land · Who owns the land, not who may enter. Off at first. Zoom in to see it.",
       "Fish obstacles · Waterfalls, cascades, culverts and dams. Zoom in to see them.",
       "Gauges · Gauges, coloured by their reading", "Flow arrows · Which way the water runs",
     ]);
@@ -364,5 +371,18 @@ describe("the Spots switch (T1607 item 3, owner 2026-12-05: spots never on the s
       expect(web.overlays.rows.map((r) => r.id), view).not.toContain("overlay.spots");
       expect(web.effective.pins.spots, view).toBe(false);
     }
+  });
+});
+
+describe("(T1825) a water's own maps hold no switches, and draw none", () => {
+  const all = { ...LAYER_DEFAULTS, on: { "overlay.private": true, "overlay.obstacles": true } };
+  it("their sheet is the ground alone, whatever is on for the big map", () => {
+    const vm = groundOnly(layersVM("info", all, NONE));
+    expect([vm.ground.tiles.map((t) => t.label), vm.overlays.rows, vm.tab.rows]).toEqual([["Map", "Satellite", "Corridors"], [], []]);
+  });
+  it("groundGroups turns off what the switches turn on and leaves the rest", () => {
+    const { groups } = layersVM("map", all, NONE).effective;
+    expect(groups).toEqual({ ownership: true, obstacles: true });
+    expect(groundGroups({ ...groups, depth: true })).toEqual({ ownership: false, obstacles: false, depth: true });
   });
 });

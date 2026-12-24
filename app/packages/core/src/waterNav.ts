@@ -73,6 +73,10 @@ export interface NavPart {
    *  map joins where the live salmon reads them alike (`mergeNav`). */
   readonly grp: number;
   readonly run: number;
+  /** (T1679) The answers keys of its pieces, each once (`part.akey`; [] a part with none): all that a page's rules are read
+   *  from but the salmon, so two entries of the same keys have the same rules though their `grp` (which also holds the
+   *  no-access tier) differs. Absent: rows that carry none. */
+  readonly akeys?: readonly number[];
   /** The box of its geometry `[w, s, e, n]` in degrees, or null where the builder wrote none. */
   readonly box: Bbox | null;
   /** A point on it (`part_geo.mid_lon / mid_lat`), in degrees. */
@@ -127,6 +131,8 @@ export interface WaterGroup {
   readonly next: NavCross | null;
   /** The water this one goes on from, above its top (the Vedder's: the Chilliwack), or null. */
   readonly prev: NavCross | null;
+  /** (T1687) The tidal parts of the group's items, which are never listed (T278): `item/partIx`. A link can still name one. */
+  readonly tidal?: readonly string[];
 }
 
 /** One `water_continue` row as an item's rows carry it: the other water (its ord, id and name, from core), `part` this
@@ -146,6 +152,8 @@ export interface ItemNavRows {
   readonly parts: readonly { readonly partIx: number; readonly label: string;
                               readonly lo: string | null; readonly hi: string | null;
                               readonly side?: boolean; readonly grp: number; readonly run: number;
+                              /** (T1679) its answers key (`NavPart.akeys`); null: none (outside B.C.) */
+                              readonly akey?: number | null;
                               /** (T1140) outside B.C.: no key, no facts (`NavPart.outside`) */
                               readonly outside?: boolean;
                               /** (T1140) a part with no ends: the release's words for its runs (`NavPart.said`) */
@@ -216,7 +224,8 @@ export function waterGroup(all: readonly ItemNavRows[], ends: EndsTable, areas?:
       if (!own) throw defect(i, `part ${p.partIx} has no part_section row`);
       at.set(`${i.ord}:${p.partIx}`, parts.length);
       parts.push({ item: i.item, itemName: i.name, kind: i.kind, partIx: p.partIx, pieces: [p.partIx], label: p.label,
-                   lo: p.lo, hi: p.hi, grp: p.grp, run: p.run, ...(p.side ? { side: true } : {}),
+                   lo: p.lo, hi: p.hi, grp: p.grp, run: p.run, ...(p.akey !== undefined ? { akeys: p.akey === null ? [] : [p.akey] } : {}),
+                   ...(p.side ? { side: true } : {}),
                    ...(p.outside ? { outside: true } : {}), ...(p.said ? { said: p.said } : {}),
                    ...(p.place ? { place: p.place, km: p.km ?? null } : {}),
                    box: g.box, mid: g.mid, sids: [...own].sort((a, b) => a - b) });
@@ -259,7 +268,8 @@ export function waterGroup(all: readonly ItemNavRows[], ends: EndsTable, areas?:
   if (next && next.at !== 0) throw defect(low!, `goes on as ${next.item} at part ${parts[next.at]!.partIx}, not its lowest part`);
   if (prev && prev.at !== parts.length - 1)
     throw defect(top!, `goes on from ${prev.item} at part ${parts[prev.at]!.partIx}, not its top part`);
-  return { parts, ends, ...(areas ? { areas } : {}), marks, exit, next, prev };
+  const tidal = all.flatMap((i) => i.tidal.map((p) => `${i.item}/${p}`));
+  return { parts, ends, ...(areas ? { areas } : {}), marks, exit, next, prev, ...(tidal.length ? { tidal } : {}) };
 }
 
 /**
@@ -322,7 +332,8 @@ export function mergeNav(g: WaterGroup, salmonKey: ((sid: number) => string) | n
     const joined = facts.every((f) => f)
       ? joinFacts(gr.map((i, k) => ({ fact: facts[k]!, lo: g.parts[i]!.lo, hi: g.parts[i]!.hi, km: g.parts[i]!.km ?? null })))
       : null;
-    return { ...rest, box, sids, pieces, lo, hi, ...(side ? { side: true } : {}),
+    const akeys = gr.every((i) => g.parts[i]!.akeys) ? { akeys: [...new Set(gr.flatMap((i) => g.parts[i]!.akeys!))].sort((a, b) => a - b) } : {};
+    return { ...rest, ...akeys, box, sids, pieces, lo, hi, ...(side ? { side: true } : {}),
              ...(joined ? { place: joined.fact, km: joined.km ?? null } : {}) };
   });
   const marks: NavMark[] = [];
@@ -336,7 +347,8 @@ export function mergeNav(g: WaterGroup, salmonKey: ((sid: number) => string) | n
     marks.push({ ...m, down, up });
   }
   const at = (c: NavCross | null) => (c ? { ...c, at: newIx.get(c.at)! } : null);
-  return { parts, ends: g.ends, ...(g.areas ? { areas: g.areas } : {}), marks, exit: g.exit, next: at(g.next), prev: at(g.prev) };
+  return { parts, ends: g.ends, ...(g.areas ? { areas: g.areas } : {}), marks, exit: g.exit, next: at(g.next), prev: at(g.prev),
+           ...(g.tidal ? { tidal: g.tidal } : {}) };
 }
 
 /** An item's lowest part: its first in river order (`part_ix`, mouth first). */
@@ -365,6 +377,8 @@ export function entryNames(g: WaterGroup, item: string): ReadonlyMap<number, str
  * another rule set (`grp`, the picker's choice), or, with the live salmon read, another salmon reading. Entries of one
  * rule set and one salmon reading (two runs of one rule set a lake parts) are not "different". Empty for a group the map
  * shows as ONE entry: then the page is the whole water's, and says nothing new (a single-part water is unchanged).
+ * (T1679, r9-agree-3) nor are two of the same answers keys whose `grp` differs: that is the no-access tier alone (Page Creek's
+ * middle part, inside a naval radio station), and the line is about rules.
  */
 export interface PartPlace { readonly differs: boolean }
 export type PartPlaces = ReadonlyMap<number, PartPlace>;
@@ -374,9 +388,10 @@ export function entryPlaces(g: WaterGroup, item: string, salmonKey: ((sid: numbe
   if (g.parts.length < 2) return out;
   // each entry's salmon reading, as `mergeNav` keys it (null: not read, never a difference)
   const keys = salmonKey ? g.parts.map((p) => [...new Set(p.sids.map(salmonKey))].sort().join("|")) : null;
-  const other = (a: number, b: number) => {
+  const other = (a: number, b: number): boolean => {
     const p = g.parts[a]!, q = g.parts[b]!;
-    return p.item !== q.item || p.grp !== q.grp || (keys !== null && keys[a] !== keys[b]);
+    if (p.item !== q.item || (keys !== null && keys[a] !== keys[b])) return true;
+    return p.grp !== q.grp && !(p.akeys?.length && p.akeys.join() === q.akeys?.join());
   };
   g.parts.forEach((p, i) => {
     if (p.item !== item) return;
@@ -601,7 +616,7 @@ export const WATER_MAP_WORDS = {
   /** (T1196, owner 2026-11-26: "Plain \"Side channel\" / \"3 side channels\" (Recommended)") side channels with no
    *  named end, joined into one entry: the plain count. */
   sideChannels: (n: number) => (n === 1 ? "Side channel" : `${n} side channels`),
-  /** (T1140, proposed words for the owner) Under the Regulations and Conditions heads of a part whose water has others with
+  /** (T1679, owner 2026-12-23: no line at all where only the access differs) (T1140, proposed words for the owner) Under the Regulations and Conditions heads of a part whose water has others with
    *  other rules (`entryPlaces` `differs`): opens the Map with the list of parts open. No part is ever numbered (owner
    *  2026-11-25: "there should be no partt x of n nameas anywhewre in the app"). */
   partsOthers: "Other parts of this water have different rules",

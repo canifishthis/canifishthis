@@ -10,7 +10,7 @@ import type { ItemId, SectionId } from "@app/data";
 import type { MapProps } from "@app/map";
 import { openRegsFixture, openRegsFixtureWithLines, regsFixtureLines, sectionNames } from "@app/data/release/node";
 import { loadWaterGroup, openRegsStore } from "@app/data/regs";
-import { markLabel, partName, partWhere, placeLine, setFailureSink } from "@app/core";
+import { groupBounds, markLabel, partName, partWhere, placeLine, setFailureSink } from "@app/core";
 import { BackLayerContext, HOME, openWater, parseStartLink, partAction, partOfTap, reduce, useBack, useRoute,
          waterFrame, withLabelRoom, type Route, type StartLink, type SystemBack } from "@app/ui";
 import { linkSearch, placeReads, resolveStartLink } from "@app/ui/place";
@@ -185,6 +185,8 @@ describe("<WaterMapView>", () => {
       maxZoom: 12 });
     // (T768) every mark's words are the group's (markLabel); only the part's own ends are labelled, the rest are rings
     const chw = await groupOf("gnis:8634");
+    // (T1742) the line of every part is read in the whole water's box, whichever part is framed
+    expect(seen.props?.waterLine).toEqual({ sections: [...lit().highlight, ...lit().water], box: groupBounds(chw) });
     // (T985 #2) the boundaries only: a release with the mouth's place adds the mouth mark last
     expect(seen.props?.marks?.filter((m) => !m.a11y.startsWith("Mouth: ")).map((m) => `${m.label ?? "(ring)"} ${m.a11y}`)).toEqual(chw.marks.map((m) => {
       const w = markLabel(chw, m);

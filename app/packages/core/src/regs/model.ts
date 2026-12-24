@@ -180,6 +180,8 @@ export interface BannerVM {
   readonly chain: readonly { text: string; scope: string; rule: RuleKey; book: Line;
     /** (T1611) the areas this outright closure (`closingAreas` form "in") closes the part by, by name; absent: none named */
     areas?: readonly string[];
+    /** (T1811) who made this closure, when it is a local authority's and not the synopsis's (`facts.cited.body`); absent: the synopsis */
+    by?: string;
     /** (T1052) what the line's Source links are about for a screen reader, where `text` is too long to name it ("Nelson
      *  Creek’s row"); absent: `text` */
     about?: string }[];  // .closechain li
@@ -406,7 +408,9 @@ export interface GearVM {
 export interface GearLineVM { readonly k: "lines" | "hook" | "weight"; readonly label: string; readonly values: readonly string[]; readonly terms: readonly string[]; readonly changes: readonly ChangeVM[]; readonly src: SourceLineVM | null;
   /** (T30) the ⓘ after each value (`terms` is their union): one id an ⓘ, two or more one "What these words mean" */
   readonly valueTerms: readonly (readonly string[])[] }
-export interface ChangeVM { readonly chip: "Now" | "Next"; readonly when: string; readonly says: string; readonly inForce: boolean }
+export interface ChangeVM { readonly chip: "Now" | "Next"; readonly when: string; readonly says: string; readonly inForce: boolean;
+  /** (T1670) in force on the page's day, in words that name it ("· applies on May 15") */
+  readonly mark?: string }
 export interface SourceLineVM {
   readonly who: string;                     // includes the trailing " ›" exactly as golden
   readonly aria: string;

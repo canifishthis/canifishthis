@@ -29,7 +29,7 @@ export interface BgRun {
 
 export interface NotifyState {
   readonly v: 3;
-  /** the global switch */
+  /** the global switch. (T1761) Off: every other switch is off too (`allOff`), so none says On while nothing can come */
   readonly on: boolean;
   /** tell me when newer regulations data is ready */
   readonly updateReady: boolean;
@@ -102,7 +102,7 @@ function parse(text: string | null): NotifyState {
   }
   if (lost) reportOnce("notify-rules-refused", new Error(`notify.json v${j.v}: ${lost} alert(s) could not be kept as a crossing alert`));
   const states = j.ruleState && typeof j.ruleState === "object" ? j.ruleState : {};
-  return {
+  const s: NotifyState = {
     v: 3,
     on: j.on === true,
     updateReady: j.updateReady === true,
@@ -118,6 +118,7 @@ function parse(text: string | null): NotifyState {
     toldAppVersion: typeof j.toldAppVersion === "string" ? j.toldAppVersion : null,
     runs: Array.isArray(j.runs) ? j.runs.filter((r) => r && typeof r.at === "number").slice(-RUNS_KEPT) : [],
   };
+  return s.on ? s : allOff(s);                     // (T1761) a file from before held switches that were on while nothing could come
 }
 
 export interface NotifySettings {
@@ -163,10 +164,13 @@ export function createNotifySettings(store: NotifyText): NotifySettings {
 /** An alert starting again: its side read on the next check, when it last fired kept. */
 const restarted = (s: AlertRuleState | undefined): AlertRuleState => (s?.firedAt ? { past: null, firedAt: s.firedAt } : { past: null });
 
-/** The global switch. (T1694) Turned on, every alert starts again, as its own switch does: a crossing while it was off is
- *  not told ("until it happens again after it is open for notifications again", owner 2026-11-05). */
-export const setNotifyOn = (on: boolean) => (s: NotifyState): NotifyState => (!on || s.on ? { ...s, on } : {
-  ...s, on, ruleState: Object.fromEntries(s.rules.map((r) => [r.id, restarted(s.ruleState[r.id])])) });
+/** Every notification off, and every switch with it; the alerts stay in the list. */
+const allOff = (s: NotifyState): NotifyState => ({
+  ...s, on: false, updateReady: false, appVersion: false, rules: s.rules.map((r) => (r.on ? { ...r, on: false } : r)) });
+
+/** The global switch. (T1761, owner 2026-12-22: "it will switch them all off") Off turns every alert and notice off; on brings
+ *  none back, each is turned on by itself and starts again then (`setRuleOn`). */
+export const setNotifyOn = (on: boolean) => (s: NotifyState): NotifyState => (on ? { ...s, on } : allOff(s));
 export const setUpdateReady = (on: boolean) => (s: NotifyState): NotifyState => ({ ...s, updateReady: on });
 export const setAppVersionNotice = (on: boolean) => (s: NotifyState): NotifyState => ({ ...s, appVersion: on });
 
@@ -183,7 +187,7 @@ export const putRule = (r: GaugeAlertRule, reading: AlertReading | null = null) 
 export const setRuleOn = (id: string, on: boolean) => (s: NotifyState): NotifyState => {
   const r = s.rules.find((x) => x.id === id);
   if (!r || r.on === on) return s;
-  // the master switch is the reader's own: one alert's switch never moves it
+  // the master switch is the reader's own: this never moves it. (T1761) The page asks to turn it on first (`useNotifications`)
   return { ...s, rules: s.rules.map((x) => (x.id === id ? { ...x, on } : x)),
            ruleState: { ...s.ruleState, [id]: restarted(s.ruleState[id]) } };
 };

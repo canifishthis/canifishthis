@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { DecidedFlow } from "../answers.generated";
 import { setFailureSink } from "../failure";
 import type { CardModel, HydRow } from "./card";
-import { DecidedAnswerMismatch, DecidedRailMissing, railsOf } from "./decided";
+import { DecidedAnswerMismatch, DecidedRailMissing, railsOf, rowItems } from "./decided";
 import type { RegsInputs, RuleIndex, RuleView } from "./inputs";
 import { plain } from "./line";
 import type { FlowRailVM, FlowVM } from "./model";
@@ -18,15 +18,15 @@ const rule = (key: string, page: number): RuleView => ({ key, missing: false, fa
 const RS = new Map([[1, rule("r3bp", 41)], [2, rule("r3b", 41)], [3, rule("r3yp", 41)], [4, rule("r3pos", 40)]]);
 const st = (rule: number, role: string, words: string, effect: string | null) =>
   ({ rule, role, level: "Region 3 · base rule", words, effect, by: role === "agrees" ? 1 : null }) as DecidedFlow["steps"][number];
-/** Bass's and perch's rails on a Region 3 lake, as `decided_steps.flow_of` builds them: the same deciding step, each
- *  its own "says the same" rule */
+/** Bass's rail on a Region 3 lake, as `decided_steps.flow_of` builds it: the deciding step and its "says the same" rule;
+ *  perch's, decided by a rule of its own */
 const flowFor = (same: [number, string]): DecidedFlow => ({
   answer: "Closed here.",
   steps: [st(1, "sets", "No fishing for bass and yellow perch", null)],
   other: [st(4, "possession", "Possession: twice the daily quota", null)],
   aside: [st(same[0], "agrees", same[1], "Says the same")],
 });
-const BASS = flowFor([2, "No fishing for bass"]), PERCH = flowFor([3, "No fishing for yellow perch"]);
+const BASS = flowFor([2, "No fishing for bass"]), PERCH: DecidedFlow = { ...flowFor([1, "No fishing for bass and yellow perch"]), steps: [st(3, "sets", "No fishing for yellow perch", null)] };
 const TODAY = { result: "So: Closed here." } as FlowVM;
 
 const inputs = (fish: Record<string, DecidedFlow | null>, GROUPS: object = {}): RegsInputs => ({
@@ -64,12 +64,22 @@ describe("(T883 item 2) railsOf: Python's rail, the row's answer line", () => {
         steps: [["Region 3 · base rule", "No fishing for bass and yellow perch", null, "won", "p.41 ↗"]],
         result: null, other: ["Possession: twice the daily quota"], quiet: [["No fishing for bass", "Says the same"]] },
       { fish: "For yellow perch",
-        steps: [["Region 3 · base rule", "No fishing for bass and yellow perch", null, "won", "p.41 ↗"]],
-        result: "So: Closed here.", other: ["Possession: twice the daily quota"], quiet: [["No fishing for yellow perch", "Says the same"]] },
+        steps: [["Region 3 · base rule", "No fishing for yellow perch", null, "won", "p.41 ↗"]],
+        result: "So: Closed here.", other: ["Possession: twice the daily quota"], quiet: [["No fishing for bass and yellow perch", "Says the same"]] },
     ]);
     // a set that is a whole group of the species book is named by it (`lcNames`): "For bass"
     const bass = railsOf(row(["LMB", "SMB", "YP"]), card, inputs({ LMB: BASS, SMB: BASS, YP: PERCH }, { BASS: { name: "Bass", members: ["LMB", "SMB"] } }), TODAY);
     expect(bass?.map((r) => r.fish)).toEqual(["For bass", "For yellow perch"]);
+  });
+
+  it("(T1673) fish decided by the same steps that differ only in an 'also says the same' rule: one rail, every quiet rule on it once", () => {
+    const perch = flowFor([3, "No fishing for yellow perch"]), both: DecidedFlow = { ...perch, aside: [...BASS.aside, ...perch.aside] };
+    expect(shape(railsOf(row(["LMB", "SMB", "YP"]), card, inputs({ LMB: BASS, SMB: both, YP: perch }), TODAY))).toEqual([{
+      fish: null,
+      steps: [["Region 3 · base rule", "No fishing for bass and yellow perch", null, "won", "p.41 ↗"]],
+      result: "So: Closed here.", other: ["Possession: twice the daily quota"],
+      quiet: [["No fishing for bass", "Says the same"], ["No fishing for yellow perch", "Says the same"]],
+    }]);
   });
 
   it("a fish with no Python rail (a release before the T883 build): reported, no rails (the sheet draws core's), never the other fish's", () => {
@@ -136,5 +146,16 @@ describe("(T883 item 2) railsOf: Python's rail, the row's answer line", () => {
       ["DecidedAnswerMismatch", 'row of LW: core says "10 a day here, for all of Zone B together.", Python says "Keep up to 15 a day here." for LW'],
       ["DecidedAnswerMismatch", 'row of LW, MW: core says "15 a day here, for all of Zone B together.", Python says "Keep up to 8 a day here." for LW']]);
     expect(seen[0]).toBeInstanceOf(DecidedAnswerMismatch);
+  });
+});
+
+describe("(T1673) rowItems: \"See every regulation line\"", () => {
+  const settled = { lifted: [] } as unknown as Parameters<typeof rowItems>[2];
+  it("a row whose fish have no stored answer (\"Protected species\") lists the rule that closes it, never nothing", () => {
+    const win = rule("zp:protected", 9);
+    expect(rowItems(row(["GREEN_STURGEON"], { win }), card, settled, inputs({})).map((i) => [i.r.key, i.role])).toEqual([["zp:protected", "governs"]]);
+  });
+  it("a row that no rule decides stays empty", () => {
+    expect(rowItems(row(["GREEN_STURGEON"], { win: null }), card, settled, inputs({}))).toEqual([]);
   });
 });

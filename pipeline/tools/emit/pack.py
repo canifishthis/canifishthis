@@ -82,6 +82,8 @@ export const WEB_BUDGET: Record<string, {{ files: readonly string[]; gate: numbe
  */
 export const NEAR_HANDICAP_KM: Record<string, number> = {json.dumps(C.NEAR_HANDICAP_KM, sort_keys=True)};
 export const NEAR_HANDICAP_UNKNOWN_KM = {json.dumps(C.NEAR_HANDICAP_UNKNOWN_KM)};
+/** (T1815) The places a water is never "near" ("Boat Launch"), held equal to `@app/core` search.ts's own the same way. */
+export const NEAR_NEVER: readonly string[] = {json.dumps(C.NEAR_NEVER)};
 
 /** Units of the columns the release transforms (the decoders read these). */
 export const PACK_UNITS: Record<string, string> = {json.dumps(C.UNITS, indent=2, sort_keys=True)};

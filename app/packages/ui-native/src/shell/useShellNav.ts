@@ -12,6 +12,7 @@ import { carryRoute, frameViews, gaugeHomeOf, loadRegsStore, regsGroupOf, regsPa
          useRoute, waterFrame, type BrowseTab, type Route } from "@app/ui";
 import { backDepth, edgeBackDepth, useBack, useEdgeBack, useViewSwipe, type SystemBack } from "@app/ui";
 import { placeIn, placePartOf, placeReads, plainLandsOnMap, type StreamPlace } from "@app/ui/place";
+import { searchPartOf } from "@app/ui/searchPart";
 import { TABS, type TabKey } from "../TabBar";
 import type { WaterViews } from "../ViewSwipe";
 import { isTouchDevice } from "../touchDevice";
@@ -92,6 +93,8 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   // (T927) a boundary place picked in search opens its water on the part holding it (the named link's own lookup)
   const placePart = useMemo(() => (loader ? placePartOf(async () => placeReads(await loadRegsStore(loader), loader)) : undefined),
                             [loader]);
+  // (T1810) a water of several parts picked in search: the main river's first part, or the part nearest the town it was picked from
+  const searchPart = useMemo(() => (loader ? searchPartOf(() => loadRegsStore(loader)) : undefined), [loader]);
   // (T1698) a link's place (`blk`, `m`): the part of its water that holds it, or an unnamed reach
   const placeAt = useMemo(() => (loader ? async (item: ItemId | null, at: StreamPlace) =>
     placeIn(placeReads(await loadRegsStore(loader), loader), source, item, at) : undefined), [loader, source]);
@@ -102,11 +105,11 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
     return ord === null ? null : (await store.parts(ord)).length;
   } : undefined), [loader]);
   // (T1140) a plain link to a water of several parts lands on its Map, the list of parts open (the web's start link's rule)
-  const plainMap = useMemo(() => (loader ? async (item: ItemId) => plainLandsOnMap(await loadRegsStore(loader), item) : undefined),
-                           [loader]);
+  const plainMap = useMemo(() => (loader ? async (item: ItemId) => plainLandsOnMap(placeReads(await loadRegsStore(loader), loader), item)
+                                             : undefined), [loader]);
   // (T1683) a gauge opens its water at the section it stands on
   const gaugeHome = useMemo(() => (loader ? gaugeHomeOf(loader, source) : undefined), [loader, source]);
-  const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, warm, placePart, placeAt, partCount, plainMap, gaugeHome });
+  const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, warm, placePart, placeAt, searchPart, partCount, plainMap, gaugeHome });
   /*
    * (T369 D8, owner 2026-11-04) A NEW RELEASE WITH A WATER OPEN is applied at once, and the open stack is CARRIED to the
    * same place on the water in it (`carryRoute`: by item and point, never by the old part index). Until it is, the water

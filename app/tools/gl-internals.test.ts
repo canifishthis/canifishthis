@@ -8,7 +8,9 @@
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
+import { runInNewContext } from "node:vm";
 import { dirname, join } from "node:path";
 import { GL_INTERNALS, sourceTiles, tileIds } from "../packages/map/src/web/tileIds";
 import { glWorkerUrl } from "../packages/map/src/web/glWorker";
@@ -69,13 +71,14 @@ describe("reading a tile shaped like 6.19's", () => {
 
 describe("the worker GL 6 starts (T1252)", () => {
   // apps/mobile/gl-worker.js: what Metro copies into public/ at start (plain CommonJS)
-  const { glWorkerDir, glWorkerFiles } = require("../apps/mobile/gl-worker.js") as {
+  const { forOldBrowsers, glWorkerDir, glWorkerFiles } = require("../apps/mobile/gl-worker.js") as {
+    forOldBrowsers: (name: string, code: string) => string;
     glWorkerDir: (v: string) => string; glWorkerFiles: (dist: string) => string[] };
   const version = (JSON.parse(read("package.json")) as { version: string }).version;
 
   it("is asked for where gl-worker.js puts it, in a folder named by GL's version", () => {
     expect(glWorkerUrl(version)).toBe(`/${glWorkerDir(version)}/maplibre-gl-worker.mjs`);
-    expect(glWorkerUrl(version)).toBe(`/maplibre-gl-${version}/maplibre-gl-worker.mjs`);
+    expect(glWorkerUrl(version)).toBe(`/maplibre-gl-${version}-old1/maplibre-gl-worker.mjs`);
   });
 
   it("is copied with every module it imports, each one in the package", () => {
@@ -85,5 +88,42 @@ describe("the worker GL 6 starts (T1252)", () => {
       const src = read(`dist/${f}`);
       for (const m of src.matchAll(/(?:\bfrom|\bimport)\s*["']\.\/([^"']+)["']/g)) expect(files).toContain(m[1]);
     }
+  });
+
+  it("(T1819) is written so that Safari 15 can read it, with what that browser lacks in front", () => {
+    const shipped = read("dist/maplibre-gl-worker.mjs"), ours = forOldBrowsers("maplibre-gl-worker.mjs", shipped);
+    // `static {}` came with Safari 16.4; MUTATION: copy the file as it ships -> [true, true]
+    expect([shipped, ours].map((s) => /\bstatic\s*\{/.test(s))).toEqual([true, false]);
+    expect(ours.startsWith(readFileSync(new URL("../apps/mobile/oldBrowser.js", import.meta.url), "utf8"))).toBe(true);
+    // browsers keep the file for a year by its folder's name: other bytes (GL, esbuild, oldBrowser.js, OLDEST) need another
+    // name, so on a red line here move `-old1` on (gl-worker.js, glWorker.ts) and then this hash
+    expect([glWorkerDir(version), createHash("sha256").update(ours).digest("hex")]).toEqual(
+      ["maplibre-gl-6.19.0-old1", "fa9ebb77071ee2fadc96a2cc765d40e0a58615f69d78619a723b703925d1bf9a"]);
+  });
+});
+
+describe("(T1819) what a browser of about 2021 lacks (apps/mobile/oldBrowser.js)", () => {
+  const code = readFileSync(new URL("../apps/mobile/oldBrowser.js", import.meta.url), "utf8");
+  /** the script in a page of its own, whose built-ins were taken away first */
+  const page = (old: boolean, about = "") => runInNewContext(`
+    globalThis.document = {};
+    globalThis.DOMException = class extends Error { constructor(m, n) { super(m); this.name = n; } };
+    globalThis.AbortSignal = class { constructor(aborted, reason) { this.aborted = aborted; this.reason = reason; } ${old ? "" : "throwIfAborted() { return 'its own'; }"} };
+    ${old ? "delete Object.hasOwn; delete Array.prototype.at; delete String.prototype.at; delete Object.getPrototypeOf(Int8Array).prototype.at;" : ""}
+    ${about}
+    ${code}
+    const said = (s) => { try { return s.throwIfAborted() ?? "goes on"; } catch (e) { return e.name + ": " + e.message; } };
+    JSON.stringify([typeof AbortSignal.prototype.throwIfAborted, typeof Object.hasOwn, typeof [].at, typeof "".at,
+      ...(typeof AbortSignal.prototype.throwIfAborted === "function" ? [said(new AbortSignal(false)), said(new AbortSignal(true)), said(new AbortSignal(true, new Error("stopped")))] : [])])`) as string;
+
+  it("gives it the four, and a stopped read stops as the browser's own would", () => {
+    expect(JSON.parse(page(true))).toEqual(["function", "function", "function", "function", "goes on", "AbortError: The operation was aborted.", "Error: stopped"]);
+  });
+  it("counts from the end as the browser's own does", () => {
+    expect(runInNewContext(`globalThis.document = {}; delete Array.prototype.at; ${code} JSON.stringify([[1, 2, 3].at(-1), [1, 2, 3].at(0), [1].at(-2) ?? null])`)).toBe("[3,1,null]");
+  });
+  it("leaves a new browser its own, and a phone (no page) as it is", () => {
+    expect(JSON.parse(page(false)).slice(4)).toEqual(["its own", "its own", "its own"]);
+    expect(JSON.parse(page(true, "delete globalThis.document;"))).toEqual(["undefined", "undefined", "undefined", "undefined"]);
   });
 });

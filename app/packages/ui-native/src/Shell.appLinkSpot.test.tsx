@@ -14,6 +14,8 @@ import { HOME, reduce, type Route } from "@app/ui";
 import type { ItemId } from "@app/data";
 import { LIGHT } from "./theme";
 
+/** the gate the Shell hands the add page */
+const adding = vi.hoisted(() => ({ gate: undefined as { current: ((go: () => void) => boolean) | null } | undefined }));
 vi.mock("./MapScreen", () => ({ MapScreen: () => <Text testID="map">map</Text> }));
 vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
 // the phone's spot parts (the vitest alias would pick the web's notice); the spot page itself is a stub
@@ -21,7 +23,7 @@ vi.mock("./spotParts", async () => ({
   // the spot page stub opens an edit when asked (the Shell holds the draft, `spotEdit`)
   SpotHost: (p: { spotEdit: { edit: unknown; setEdit: (d: unknown) => void } }) => (
     <Pressable testID="spot-page" onPress={() => p.spotEdit.setEdit({ title: "half typed" })}><Text>{p.spotEdit.edit ? "editing" : "spot page"}</Text></Pressable>),
-  AddSpot: () => <Text testID="add-page">adding</Text>, SpotsScreen: () => null, SPOTS_HERE: true,
+  AddSpot: (p: { leaveGate?: typeof adding.gate }) => { adding.gate = p.leaveGate; return <Text testID="add-page">adding</Text>; }, SpotsScreen: () => null, SPOTS_HERE: true,
   SpotLinkSheet: (await import("./spot/SpotLinkSheet")).SpotLinkSheet,
 }));
 const { Shell } = await import("./Shell");
@@ -106,5 +108,25 @@ describe("(T1572) a spot's link over the spot page", () => {
     rerender(tree({ item: chilliwack, n: 5 }));
     await act(async () => { await Promise.resolve(); });
     expect([routes.at(-1), queryByTestId("spot-page")]).toEqual([reduce(under, { type: "openWater", item: chilliwack!, view: "conditions" }), null]);
+  });
+
+  // the page asks its own question (`addSpot.render.test.tsx`); here: the tap goes to it first, and on only when it lets go
+  it("(T1731) a gauge alert tapped while a spot is being added waits for the page's answer, then opens its water", async () => {
+    const water = "gnis:8634" as ItemId, routes: Route[] = [];
+    const tree = (openRequest: unknown) => (
+      <GestureHandlerRootView>
+        <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}} spots={[SAVED]} onSaveSpot={async () => {}}
+               tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={reduce(HOME, { type: "addSpot" })}
+               onRoute={(r: Route) => routes.push(r)} openRequest={openRequest as never} />
+      </GestureHandlerRootView>);
+    const { rerender, getByTestId } = render(tree(null));
+    await act(async () => {});
+    let go: (() => void) | null = null;
+    adding.gate!.current = (g) => { go = g; return true; };
+    rerender(tree({ item: water, n: 6 }));
+    await act(async () => { await Promise.resolve(); });
+    getByTestId("add-page");
+    await act(async () => { go!(); await Promise.resolve(); });
+    expect(routes.at(-1)).toEqual(reduce(HOME, { type: "openWater", item: water, view: "conditions" }));
   });
 });

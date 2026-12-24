@@ -4,7 +4,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import { leadUpDays, setFailureSink } from "@app/core";
 import type { WaterSource } from "@app/data";
 import { needsRefresh, openSpotsWith, refreshSpot, spotOf, type Spot, type SpotsFs } from "@app/data/spots";
-import { spotSaveFailed, useRefreshOnReconnect, useSpots, type OnlineLike, type SpotsStoreLike } from "./spots";
+import { spotSaveFailed, usePressedRefresh, useRefreshOnReconnect, useSpots, type OnlineLike, type SpotsStoreLike } from "./spots";
 
 afterEach(cleanup);
 const settle = () => act(async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); });
@@ -112,6 +112,27 @@ describe("useSpots (P01)", () => {
     await settle();
     expect(container.textContent).toBe("failed:|" + corrupt.message);
     expect(spotSaveFailed(corrupt)).toBe(corrupt.message);
+  });
+});
+
+describe("(T1732) what could not be done is said as what it was", () => {
+  it("a delete, a removed visit and a move have their own sentences; a damaged file keeps the store's", () => {
+    const full = new Error("disk full"), corrupt = Object.assign(new Error("The saved spots could not be read."), { name: "SpotsCorrupt" });
+    expect([spotSaveFailed(full, "deleted"), spotSaveFailed(full, "visitDeleted"), spotSaveFailed(full, "moved"), spotSaveFailed(full), spotSaveFailed(corrupt, "deleted")])
+      .toEqual(["This spot was not deleted. Try again.", "This visit was not deleted. Try again.", "This spot was not moved. Try again.",
+                "This spot was not saved (disk full). It is still on screen; try again.", "The saved spots could not be read."]);
+  });
+
+  // MUTATION: answer nothing when no spot was filled in -> the pressed Refresh is silent again
+  it("a pressed Refresh that got nothing says why; one that filled a spot in does not, and the next press clears it", async () => {
+    let online = false, got = 0, now: ReturnType<typeof usePressedRefresh> | null = null;
+    function P() { now = usePressedRefresh(async () => got, () => online); return null; }
+    render(<P />);
+    const press = async () => { await act(async () => { await now!.refresh(); }); return now!.none; };
+    const said = [await press()];
+    online = true; said.push(await press());
+    got = 1; said.push(await press());
+    expect(said).toEqual(["offline", "failed", null]);
   });
 });
 

@@ -335,7 +335,7 @@ export function showRegsActions(onScreen: ItemId, item: ItemId, partIx: number):
 /**
  * "Flows into …": the receiving water, opened on top at the part the mouth meets (the one `openWater` path). `group`
  * (T58): its split-lake areas, when the opener read them — a lake already held in another area is gone back to.
- * (T1023, owner 2026-11-23: "it should go to that section in the map … not open the regulation tab") it opens on its MAP,
+ * (T1023, a staging report of 2026-11-23: show the section it flows into, not the other water's rules) it opens on its MAP,
  * framed on that part (a water with no Map view opens on its first, `openWater`): the link was pressed on a map.
  */
 export function exitAction(item: ItemId, part: number | null, group?: readonly ItemId[]): RouteAction {
@@ -467,18 +467,18 @@ export interface WaterMapTidalVM {
 /** The tidal water's bar and frame (pure). */
 export function waterMapTidalView(t: TidalWater): WaterMapTidalVM {
   return { name: t.name, title: WATER_MAP_WORDS.tidal, body: TIDAL_SHEET_WORDS.body[0], bounds: t.bounds,
-           fitKey: `${t.item}:tidal`, sids: t.sids,
+           fitKey: `${t.item}:tidal:${t.partIx}`, sids: t.sids,
            regs: { label: WATER_MAP_WORDS.tidalRegs, item: t.item, partIx: t.partIx } };
 }
 
 /**
  * The water map's tidal case: asked only when `wanted` (the group is read and lists no part). Loading while it is read;
- * null: the water is not wholly tidal (so the map really has nothing to show, and says so).
+ * null: neither the water nor `part` is tidal (so the map really has nothing to show, and says so).
  */
-export function useTidalWaterMap(store: RegsStore | null, item: ItemId | null, wanted: boolean): Async<WaterMapTidalVM | null> {
-  const key = `water-tidal:${store ? idOf(store) : ""}:${item ?? ""}`;
+export function useTidalWaterMap(store: RegsStore | null, item: ItemId | null, wanted: boolean, part: number | null = null): Async<WaterMapTidalVM | null> {
+  const key = `water-tidal:${store ? idOf(store) : ""}:${item ?? ""}:${part ?? ""}`;
   const r = useAsync(async () => {
-    const t = store && item ? await loadTidalWater(store, item) : null;
+    const t = store && item ? await loadTidalWater(store, item, part) : null;
     return { key, vm: t ? waterMapTidalView(t) : null };
   }, key, wanted && !!store && !!item);
   if (!wanted || !store || !item) return { state: "ready", value: null, error: null };
@@ -544,8 +544,9 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
                             /** (T459, T517) the salmon slices, for the receiving water's own live key (its map's entries) */
                             salmon: SalmonLoader | null = null,
                             /** (T1140) the frame asks for the list of parts open (`WaterFrame.parts`): the map starts with it
-                             *  open, on a water of several parts (one of one part has no list) */
-                            list = false,
+                             *  open, on a water of several parts (one of one part has no list). (T1687) A number counts the presses that
+                             *  asked for it: the next one opens a list the reader has closed */
+                            list: boolean | number = false,
                             /** (T1545) an UNNAMED reach (no item): its group of one part (`reachMap.ts`), read by the caller */
                             reach: Async<WaterGroup | null> | null = null): Async<WaterMap | null> {
   const read = useRef<{ item: ItemId; g: WaterGroup } | null>(null);
@@ -567,7 +568,7 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
   // (`useFeedVersion("dfo")`) hands a new reading that most often groups the pieces exactly as before, and keyed on its
   // identity that reset an open mark and the parts list under the reader's finger
   const grouping = useMemo(() => (g ? g.parts.map((p) => `${p.item}/${p.pieces.join("+")}/${p.sids.length}:${p.sids[0] ?? ""}`).join(",") : ""), [g]);
-  const key = `${group.state}:${gKey ?? ""}:${startPart ?? ""}:${grouping}:${list ? "list" : ""}`;
+  const key = `${group.state}:${gKey ?? ""}:${startPart ?? ""}:${grouping}:${list ? `list${Number(list)}` : ""}`;
   // THIS FRAME's visit: a new number each time the key changes, so what was held on an EARLIER visit to the same frame
   // (A → B → back to A by Show regulations and back) is never taken for this one's
   const visit = useRef({ key, n: 0 });
@@ -587,8 +588,10 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
   let heldS: WaterMapState | null = null;
   // (T688) a group with no part (a wholly tidal water: every piece is tidal and never listed) has no part to start on —
   // not a failure: `useTidalWaterMap` frames it
-  try { heldS = held && held.at === at ? held.s : g && gKey && g.parts.length
-    ? waterMapStart(waterMapStartIx(g, gKey, unnamed ? null : startPart), false, (list || listOf.current === grouping) && g.parts.length > 1) : null; }
+  // (T1687) nor does a tidal part of a river that has others: no list holds it, and the same hook frames it alone
+  const tidalPart = !!g && startPart !== null && !!g.tidal?.includes(`${gKey}/${startPart}`);
+  try { heldS = held && held.at === at ? held.s : g && gKey && g.parts.length && !tidalPart
+    ? waterMapStart(waterMapStartIx(g, gKey, unnamed ? null : startPart), false, (!!list || listOf.current === grouping) && g.parts.length > 1) : null; }
   // (no silent fallbacks) a frame on a part its group does not hold: the map is FAILED (shown unavailable) and reported
   catch (e) { startFailed = e instanceof Error ? e : new Error(String(e)); reportOnce(`waterMapStart:${startFailed.message}`, e); }
   // (T369 D7) ⤢ is the FRAME's (`whole`), never held: a view switch, back and a reload keep it
