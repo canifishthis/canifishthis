@@ -1,5 +1,5 @@
-// (T1381) A SHEET'S DONE WITH THE NOTIFICATION SHADE PULLED DOWN (the staging report: "when the new app version is
-// downloading and you have notifications open you can't click done; drag down to close the notification"). A system
+// (T1381) A SHEET'S DONE WITH THE NOTIFICATION SHADE PULLED DOWN (a staging report: Done could not be tapped
+// under the open notifications while a new version downloaded). A system
 // download notification is posted (`cmd notification post`, as the DownloadManager's is), the layers sheet is open, the
 // shade is expanded, and Done is tapped: the shade is the SYSTEM's window above the app, so the tap shows what the app can
 // and cannot do. Then the shade is collapsed and Done works. Not in `all`.

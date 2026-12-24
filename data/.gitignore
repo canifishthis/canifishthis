@@ -19,6 +19,8 @@ source/eccc/hydat.*.sqlite3
 # the resumable HYDAT zip + its sha256 (scripts/hydat-fetch.sh, via fetch_data's hydat layer)
 source/eccc/hydat-download/
 source/*.gpkg
+# (T1089) a source file on its way in or out (`pipeline.tools.source_pins`: a download, its unpacked or packed copy)
+source/**/*.part
 source/protomaps/*.pmtiles
 
 # Run timing (PSF, 2026-10-24 owner): the Explorer pages are NOT tracked — the repo is public and PSF's permission

@@ -18,6 +18,7 @@ import { useFonts } from "expo-font";
 // (T741, T910) the faces per platform: the phone's TTF, each from its own weight's folder (`fonts.native.ts`); the web's
 // WOFF2 from our own /assets/fonts/ (`fonts.web.ts`). `tools/font-imports.test.ts` holds both to the faces drawn.
 import { FONT_SOURCES } from "./fonts";
+import "./highContrast";
 import { applyLine, DOWNLOAD_NOTE_WORDS, downloadFraction, failedStartLine, restartsByItself, INSTALL_WORDS, WEB_RELOAD_WORDS, stillLine, MAP_CREDITS, MOBILE_DATA_WORDS, mobileDataDecision, installLine, SETUP_WORDS, setupFraction, setupLine, netBanner, progressWords, rolledBackLine, splashLineFor, startStage, updatedToast, UPDATE_LOG_WORDS, UPDATE_WORDS, versionHeaders,
          versionLine, duringExternalFlow, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
 import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpSalmonFeed, manifestDate, noteHeld, openRunTimingStore,
@@ -28,12 +29,12 @@ import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGa
 import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, FirstDownload, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
-         loadRegsStore, reportFailure, resumeNoteOf, resumeNoteText, startNeedsRelease, startNoticeLine, takeResumeNote,
+         loadRegsStore, reportFailure, resumeNoteOf, resumeNoteText, START_NOTICE_WORDS, startNeedsRelease, startNoticeLine, takeResumeNote,
          type AddressState, type PairingInput, type Route, type StartLink, type StatusSource,
-         useAppUpdate } from "@app/ui";
+         draftOpen, feedMoved, useAppUpdate } from "@app/ui";
 import { onAppLink } from "./appLink";
 import { keepTheme, readTheme } from "./themeChoice";
-import { applyAppLink, nextAsk, shownNotice, type OpenRequest } from "./appLinkOpen";
+import { applyAppLink, nextAsk, shownNotice, tapRequest, type OpenRequest } from "./appLinkOpen";
 import { useSpotsApp } from "./spotsApp";
 import { routeAddress, routeCamera, routeLinks, routeUrl, systemBack } from "./systemBack";
 import { locate } from "./locate";
@@ -48,11 +49,12 @@ import { autoReload, dataReload, installReplaced, reloadPage } from "./replaced"
 // (T1330) a downloaded release is put in use by restarting the app; where the reader was is kept across it
 import { restart } from "./envStore";
 import { setRestartStuckSink } from "./restartStuck";
-import { RESUME_OPENS, resumeStore } from "./resumeNote";
+import { RESUME_OPENS, resumePlace, resumeStore } from "./resumeNote";
 import { backgroundDownloads, excludeFromBackup } from "./bgDownload";
 import { corridorService } from "./corridorService";
 import { clearMapCacheOnce } from "./mapCache";
 import { releaseSplash } from "./splash";
+import { addPrintStyle } from "./printStyle";
 // (T234) the phone's local notifications (gauge alerts, new data ready) and their background check; none on the web
 import { notifications, onTap, setWakeUpdates } from "./notify";
 
@@ -68,6 +70,7 @@ import { APP_ENV, APP_VERSION, MAP_GUARD_URL, ENDPOINTS, IMAGERY_TILES, MENU_INF
 teeConsoleErrors(console);
 import { FISH_IMAGES } from "./fishImages.generated";
 
+addPrintStyle();   // (T1674) the web only: a printed water prints whole
 // (T319) a store-shots web build (never deployed) draws the phone's Spots and Help lines
 if (STORE_SHOTS) drawPhoneScreensOnWeb(true);   // only the web reads it: the phone draws its own screens anyway
 
@@ -279,6 +282,8 @@ export default function App() {
   useEffect(() => { void feed.syncObservations?.(); }, [feed]);
   // T211: the live DFO salmon rules, the last capture kept on the device for offline
   const salmonFeed = useMemo(() => httpSalmonFeed(ENDPOINTS.dfoFeed, openSalmonFeedStore(), timedFetch(fetch), { gate: feedGate }), []);
+  // (T1671) DFO's not-yet-placed list came on a later try: the open page and the bell read it in place
+  useEffect(() => salmonFeed.onMore?.(() => feedMoved("dfo")), [salmonFeed]);
   // T230: the provincial in-season changes and where each applies, the last capture kept for offline; the ids shown
   const inSeason = useMemo(() => httpInSeason(ENDPOINTS.inSeason, openInSeasonStore(), timedFetch(fetch), { gate: feedGate }), []);
   const inSeasonSeen = useMemo(() => openInSeasonSeenStore(), []);
@@ -392,7 +397,7 @@ export default function App() {
   // (T234 v1.1) a new-app-version tap: the bell opens on its App update, the version asked now
   const [openUpdate, setOpenUpdate] = useState(0);
   useEffect(() => onTap((d) => {
-    if (d.kind === "gauge") setOpenRequest({ item: d.item, n: nextAsk() });
+    if (d.kind === "gauge") setOpenRequest(tapRequest(d, nextAsk()));
     if (d.kind === "app") setOpenUpdate(nextAsk());
   }), []);
   // (T625) a tapped share link (Android App Links) opens its water through the same request, on the view the link names
@@ -401,14 +406,16 @@ export default function App() {
   // (T1038) its day, horizon, page start, angler and `whole` as the web's start link hands them; a past day is said
   const [noticeShut, setNoticeShut] = useState(false);
   const [linkNotice, setLinkNotice] = useState<string | null>(null);
+  const [dayNotice, setDayNotice] = useState<string | null>(null);   // (T1674) the link's day was past the regulations' last one
   useEffect(() => onAppLink((o) => applyAppLink(o, { setTheme, setOpenRequest, setWho: setAnglerProfile,
-                                                     setNotice: (l) => { setLinkNotice(l); setNoticeShut(false); } })), []);
+                                                     setNotice: (l) => { setLinkNotice(l); setDayNotice(null); setNoticeShut(false); } }),
+                             { resumed: RESUME !== null }), []);
   // (T1330) the place the restart left from (the resume note): opened once, through the same link path
   useEffect(() => {
     const o = resumeOpen;
     resumeOpen = null;
     if (o) applyAppLink(o, { setTheme, setOpenRequest, setWho: setAnglerProfile,
-                             setNotice: (l) => { setLinkNotice(l); setNoticeShut(false); } });
+                             setNotice: (l) => { setLinkNotice(l); setDayNotice(null); setNoticeShut(false); } });
   }, []);
 
   /*
@@ -488,9 +495,13 @@ export default function App() {
    * toast, and its note is taken back, so a later cold start never reads a stale `before`. A note that cannot be
    * written or taken back is reported (the app then opens on the map, or as any launch).
    */
-  const restartNow = useCallback(() => {
+  const restartNow = useCallback(() => { void (async () => {
+    // (T1698) the open part as a place on its river, read before the restart: the new release may number the parts another way
+    let from = place.route, at = await resumePlace(bootedRef.current?.loader ?? null, from);
+    // the reader may open another water during those reads: its place is asked once more, then it goes without one
+    if (place.route !== from) { from = place.route; at = await resumePlace(bootedRef.current?.loader ?? null, from); }
     const note = resumeNoteText(resumeNoteOf(RESUME_OPENS ? place.route : null, RESUME_OPENS ? place.address : null,
-                                             bootedRef.current?.held ?? null, clockNow()));
+                                             bootedRef.current?.held ?? null, clockNow(), place.route === from ? at : "unread"));
     restart({
       asked: () => { try { resumeStore.put(note); } catch (e) { reportFailure(e); } },
       stuck: () => {
@@ -498,7 +509,7 @@ export default function App() {
         setToast(UPDATE_WORDS.restartStuck);
       },
     });
-  }, []);
+  })().catch(reportFailure); }, []);
   /** (T1330) A staged update put in use: only while the update service holds one ready. */
   const restartForUpdate = useCallback(() => {
     if (updates.snapshot().release?.phase !== "ready") return;
@@ -511,8 +522,9 @@ export default function App() {
     // (T723 G2) from the BACKGROUND only: iOS's "inactive" (Control Center, a permission alert) is not a return
     // (T1330 review) and never from one of the phone's own flows (a permission dialog, the camera or the photo picker,
     // the share chooser): Android puts the app in the background for those too (core `inExternalFlow`)
+    // (T1698) nor while a spot, a visit, an alert or a report is being written (`draftOpen`): on a return after it is done
     const sub = AppState.addEventListener("change", (st) => {
-      if (returnedFromBackground(was, st) && !inExternalFlow()) restartForUpdate();
+      if (returnedFromBackground(was, st) && !inExternalFlow() && !draftOpen()) restartForUpdate();
       was = st;
     });
     return () => sub.remove();
@@ -636,7 +648,7 @@ export default function App() {
   // (T360) Android asking for memory back: the maps drop what they do not draw (native), the databases their page caches
   useEffect(() => (data ? trimOnPressure(data.loader, reportFailure) : undefined), [data]);
   // (T1038) a phone link's notice (the web's start notice, same words) is said in the same line
-  const startNotice = shownNotice(startNoticeLine(start ?? null), linkNotice, noticeShut);
+  const startNotice = shownNotice(startNoticeLine(start ?? null), linkNotice, noticeShut, dayNotice);
 
   const dataSource = data?.source ?? null;
   // (T1423) the spots (phone only; the web's is empty): store, photos, writes, refresh, follow, the day's flow
@@ -801,8 +813,10 @@ export default function App() {
                spots={spotsApp.spots}
                fishImages={FISH_IMAGES}
                systemBack={systemBack}
-               initialRoute={place.route ?? start?.route} onRoute={holdPlace} openRequest={openRequest} openUpdate={openUpdate}
+               initialRoute={place.route ?? start?.route} onRoute={holdPlace} openRequest={openRequest} onLinkNotice={(l) => { setLinkNotice(l); setNoticeShut(false); }} openUpdate={openUpdate}
                initialDay={place.address ? place.address.day : start?.day ?? null}
+               // (T1674) a link's day after the regulations' last one opened as today: said in the start notice's line
+               onDayOutside={() => { setDayNotice(START_NOTICE_WORDS["day-outside"]); setNoticeShut(false); }}
                initialHorizon={place.address ? place.address.horizon : start?.horizon ?? null} onAddress={holdAddress}
                cameraHold={place.cameras} onCamera={routeCamera} regsStart={start?.regs ?? null} arriveAt={start?.arrive ?? null} fitAt={start?.fit ?? null}
                locate={locate} locationAsk={locationAsk} share={share}

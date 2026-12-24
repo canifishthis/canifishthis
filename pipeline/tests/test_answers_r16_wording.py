@@ -88,6 +88,29 @@ def test_4_the_under_16_answers_say_what_the_book_says():
                               "and stamps you need, and keep your own limit.")
 
 
+def test_t1658_a_child_who_needs_a_permit_of_their_own_is_told_both_ways_too():
+    """core-regs-3, Littlejohn Creek (Creston Valley): an under-16 from another province was told of the permit alone. RULINGS
+    Li3: "Both paths show on the tile and in 'You need'". The permit is needed either way, and is said once."""
+    P = LI.profiles()
+    ix = {(p["residency"], p["age"]): i for i, p in enumerate(P)
+          if p["guidance"] == "non_guided" and p["status"] == "none"}
+    basic = ("basic_licence", {"year": 62.87})
+    permit = ("cvwma_permit", {"year": 20})
+    youth = [{"accompanied_by": {"holding": "what_this_fishing_requires", "who": {"age": ["16_plus"]}},
+              "quota": "counts_to_companion"},
+             {"as": {"age": ["16_plus"], "residency": ["non_resident", "non_resident_alien"]}, "quota": "own"}]
+    answers = list([_ans(True)] * len(P))
+    answers[ix[("non_resident", "16_plus")]] = _ans(False, [basic, permit])
+    answers[ix[("non_resident", "under_16")]] = _ans(False, [permit], paths=youth)
+    got = LI.under_16_summary(answers, {"basic_licence": "basic angling licence", "cvwma_permit": "Creston Valley permit"})[1]
+    assert (got["with_adult"], got["own_limit"], [b["doc"] for b in got["buy"]]) == (
+        {"who": "16 or older", "counts": True}, True, ["cvwma_permit", "basic_licence"])
+    assert got["says"] == (
+        "Buy Creston Valley permit ($20.00 a year). Fish with someone 16 or older who holds the licences and stamps this fishing "
+        "needs: what you keep counts toward their limit. Or buy your own basic angling licence ($62.87 a year) and any "
+        "supplementary licences and stamps you need, and keep your own limit.")
+
+
 # Q1 --------------------------------------------------------------------------------------------
 _DUNCAN, _TROUT, _WILKIE = "r4:duncan_river@4-19", "r4:trout_lake_s_tributaries@4-30", "r4:wilkie_creek@4-30"
 _ZONE = ("z4:spring_stream_closure", "spring_stream_closure.r1")

@@ -21,6 +21,10 @@ any fixes we end up making including other region issues will go into a future b
   nameas anywhewre in the app" (T1158; T780, 2026-11-20).
 - Cloud work: five rules (Test on the Mac levels, what a change affects, UI by the ui-change skill, data builds read only,
   one ticket per thread): "All as proposed" (2026-12-17, T1614); they are in docs/runbooks/cloud-sessions.md.
+- A split carries its own evidence: whoever adds or moves a cut writes, in the same change, the source, its exact words and link, why that
+  point was selected, the alternatives and what speaks against it into the cut's `_note` in `cuts.json`. "make sure for all changes we add the
+  evidence to the splits. themselves as they are consumed." and "make sure it is compiled as why it was the selected point and alternatives to
+  the location if any exist" (2026-12-22, T1800).
 - Questions after midnight wait for the morning, unless urgent: "questions uo to midnight is okay then batch them
   after (unless urgent)" (2026-11-25, T1159).
 

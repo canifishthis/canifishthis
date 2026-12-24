@@ -27,6 +27,7 @@ describe("store listing limits", () => {
     ["full description (Play)", full, src.limits.fullDescription, codePoints],
     ["full description (App Store)", full, src.limits.fullDescription, utf16],
     ["App Store keywords", src.appStoreKeywords, src.limits.appStoreKeywords, utf16],
+    ["website home title", src.websiteHomeTitle, src.limits.websiteHomeTitle, utf16],
     ["website home description", src.websiteHomeDescription, src.limits.websiteHomeDescription, utf16],
     ["App Store What's New (first version)", src.whatsNew.appStoreFirstVersionProposal, src.whatsNew.appStoreLimit, utf16],
   ];
@@ -38,7 +39,7 @@ describe("store listing limits", () => {
   }
   it("the limits are the stores' published ones", () => {
     expect(src.limits).toEqual({ name: 30, appStoreSubtitle: 30, playShortDescription: 80, appStorePromotionalText: 170,
-      fullDescription: 4000, appStoreKeywords: 100, websiteHomeDescription: 155 });
+      fullDescription: 4000, appStoreKeywords: 100, websiteHomeTitle: 60, websiteHomeDescription: 155 });
     expect(src.whatsNew.playLimit).toBe(500);
     expect(src.whatsNew.appStoreLimit).toBe(4000);
   });
@@ -51,7 +52,7 @@ describe("store listing limits", () => {
     expect(src.creativeAssetLine.length).toBeLessThanOrEqual(60);
     expect(src.creativeAssetLine).toContain("by the water");
   });
-  it("the website description is safe in a meta attribute", () => expect(src.websiteHomeDescription).not.toMatch(/["<>&]/));
+  it("the website title and description are safe in the page's head", () => expect(src.websiteHomeTitle + src.websiteHomeDescription).not.toMatch(/["<>&]/));
   it("the URLs are https and the contact is an address", () => {
     for (const u of Object.values<string>(src.urls)) expect(u).toMatch(/^https:\/\/\S+$/);
     expect(src.contactEmail).toMatch(/^[^@\s]+@[^@\s]+$/);

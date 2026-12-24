@@ -227,6 +227,40 @@ describe("feeds", () => {
     s.stop();
   });
 
+  it("(T1762) the phone's clock was ahead and is put right: a return checks at once, and the open app goes on within an interval", async () => {
+    const HOUR = 3_600_000, EVERY = UPDATE_POLICY.feedEveryMs;
+    for (const ahead of [2 * HOUR, 26 * HOUR, 40 * 24 * HOUR]) {
+      const m = manifest("r1");
+      const o = origin({ [G]: "g1", [D]: "d1", [I]: "i1", [M]: JSON.stringify(m) }), c = clock(100 * 24 * HOUR);
+      let wall = ahead;
+      const fg: (() => void)[] = [];
+      const s = createUpdateService({ feeds: feedsWith({}), fetch: o.fetch, now: () => c.now() + wall, timers: c.timers,
+                                      release: { manifestUrl: M, held: () => heldOf(m), stage: async () => OK },
+                                      lifecycle: { subscribe: (on) => { fg.push(on); return () => {}; } } });
+      const asked = () => o.log.filter((l) => l.url === I).length, askedRelease = () => o.log.filter((l) => l.url === M).length;
+      s.start();
+      await flush();
+      expect(asked()).toBe(1);
+      wall = 0;                                                    // put right, the app still open
+      c.advance(EVERY); await flush();                             // MUTATION PIN: 1, until the clock gets there again
+      expect([ahead, asked()]).toEqual([ahead, 2]);
+      expect(c.next()).toBe(EVERY);                                // and every interval from here, not every second
+      wall = ahead;
+      c.advance(EVERY); await flush();
+      expect(asked()).toBe(3);
+      wall = 0;
+      fg.forEach((on) => on());
+      await flush();
+      expect(asked()).toBe(4);
+      // the release (every 3 h) too: at once on the return, and on time from there
+      const n = askedRelease();
+      expect(s.snapshot().release!.checkedAt).toBe(c.now());
+      for (let left = UPDATE_POLICY.releaseEveryMs; left > 0; left -= EVERY) { c.advance(EVERY); await flush(); }
+      expect(askedRelease()).toBe(n + 1);
+      s.stop();
+    }
+  });
+
   it("what was seen is KEPT across launches: the next launch's first check is conditional", async () => {
     const o = origin({ [G]: "g1", [D]: "d1", [I]: "i1" }), store = memStore();
     const a = createUpdateService({ feeds: feedsWith({}), fetch: o.fetch, store });

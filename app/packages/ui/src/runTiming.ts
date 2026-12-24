@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pentadOf, restoreRunSpecies, runSpecies, saveRunSpecies, slotsFor, type RunSpecies,
          type RunTimingFacts, bcNow, now as clockNow } from "@app/core";
 import type { RunTimingSource } from "@app/data";
+import { useAskAgain } from "./askAgain";
 import { useAsync } from "./async";
 import { frontInterval } from "./frontTimer";
 
@@ -32,6 +33,8 @@ export interface RunTimingVM {
   readonly loading: boolean;
   /** "stale": loaded, but for another atlas (nothing is painted, and it is said); "failed": nothing could be read */
   readonly problem: "stale" | "failed" | null;
+  /** (T1682) ask for a run timing that failed again (Try again) */
+  readonly again: () => void;
   /** from the last capture (offline), not fetched now */
   readonly captured: boolean;
   readonly species: readonly RunSpecies[];
@@ -82,8 +85,11 @@ export function useRunTiming(i: { source: RunTimingSource | null | undefined; wa
   if (asked && firstEpoch.current === null) firstEpoch.current = i.epoch ?? 0;
   const [recheck, setRecheck] = useState(false);
   const fresh = recheck || (firstEpoch.current !== null && (i.epoch ?? 0) !== firstEpoch.current);
-  const got = useAsync(() => i.source!.latest({ handles, fresh }), `runtiming:${i.tiles ?? ""}:${i.epoch ?? 0}${recheck ? ":recheck" : ""}`,
-                       asked && !!i.source, "runtiming");
+  // (T1682) a failed one is asked again on Try again and when the line comes back: a new question, so its wait is shown
+  const ask = useAskAgain();
+  const tries = ask.n ? `#${ask.n}` : "";
+  const got = useAsync(() => i.source!.latest({ handles, fresh: fresh || ask.n > 0 }), `runtiming:${i.tiles ?? ""}:${i.epoch ?? 0}${recheck ? ":recheck" : ""}${tries}`,
+                       asked && !!i.source, `runtiming${tries}`);
   const recheckAsked = useRef(false);
   useEffect(() => {
     if (got.state !== "ready" || recheckAsked.current || (firstEpoch.current ?? 0) === 0) return;
@@ -121,18 +127,21 @@ export function useRunTiming(i: { source: RunTimingSource | null | undefined; wa
   const year = day.getFullYear();
   // (T624, owner 2026-11-10: "Runs is its own thing") RUNS' DAY IS ITS OWN: it opens on today's pentad, the map's day
   // never moves it and it never moves the map's; the caption names it (`DAY_LABELS.runs`, from the one B.C. clock).
-  const [pentad, setPentadRaw] = useState(today);
+  // (T1673) null: the reader has not moved it, so it follows today (an app left open for a week said the week before)
+  const [held, setHeld] = useState<number | null>(null);
+  const pentad = held ?? today;
   const [playing, setPlaying] = useState(false);
   const setPentad = useCallback((p: number) => {
     setPlaying(false);
-    setPentadRaw(Math.max(0, Math.min(72, Math.round(p))));
-  }, []);
+    const to = Math.max(0, Math.min(72, Math.round(p)));
+    setHeld(to === today ? null : to);
+  }, [today]);
   // PLAY: a pentad a step, round the year, until the reader touches the slider or presses Pause
   useEffect(() => {
     if (!playing) return;
     // (T1402) only at the front: the play holds in the background and goes on at the return
-    return frontInterval(() => setPentadRaw((p) => (p + 1) % 73), RUNS_PLAY_MS);
-  }, [playing]);
+    return frontInterval(() => setHeld((p) => ((p ?? today) + 1) % 73), RUNS_PLAY_MS);
+  }, [playing, today]);
   const painted = useThrottled(pentad, RUNS_PAINT_MS);
 
   const ours = facts !== null && i.paired && handles === facts.handles;
@@ -144,7 +153,8 @@ export function useRunTiming(i: { source: RunTimingSource | null | undefined; wa
   const loading = asked && got.state === "loading";
   const problem = got.state === "failed" || (got.state === "ready" && !facts) ? "failed"
     : facts && i.paired && handles !== null && handles !== facts.handles ? "stale" : null;
-  return { feed, facts, loading, problem, captured: data?.from === "capture", species, chosen, toggle, only, all,
+  ask.watch(problem === "failed");   // the source answers null, never rejects, when it could not be read
+  return { feed, facts, loading, problem, again: ask.again, captured: data?.from === "capture", species, chosen, toggle, only, all,
            pentad, today, year, setPentad, playing, setPlaying };
 }
 

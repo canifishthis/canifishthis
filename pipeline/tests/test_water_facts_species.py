@@ -50,6 +50,8 @@ def test_release_records_spawning_and_years():
     assert not SP.spawning("OBL") and not SP.spawning("") and not SP.spawning(None) and not SP.spawning("SP")
     assert SP.year("1992-03-17", 2026) == 1992 and SP.year("2026-01-01", 2026) == 2026
     assert SP.year("2080-06-01", 2026) is None and SP.year("1000-01-01", 2026) is None
+    # T1846: the source writes this one day for "no date"; another day of that year is a date
+    assert SP.year("1901-01-01", 2026) is None and SP.year("1901-01-01T00:00:00Z", 2026) is None and SP.year("1901-06-02", 2026) == 1901
     assert SP.year("", 2026) is None and SP.year(None, 2026) is None
 
 
@@ -160,6 +162,14 @@ def test_build_folds_drops_and_dates(tmp_path):
     assert r["match Stream: a code FWA does not hold"] == 1
     assert r["match Lake: an identifier FWA does not hold"] == 1
     assert r["waters: stream"] == 1 and r["waters: lake"] == 2 and r["waters with spawning seen: stream"] == 1
+
+
+def test_t1846_a_survey_filed_under_the_wrong_water_is_left_out_whole(tmp_path):
+    filed_wrong = next(iter(SP.WRONG_WATER))
+    ix, src = _world(tmp_path, [_rec(1, "CH", source=filed_wrong), _rec(2, "CT", source=filed_wrong), _rec(3, "BT")])
+    b = SP.build(ix, src)
+    assert [(r[0], S.SPECIES[r[1]]) for r in b.tables["species"]] == [("gnis:1", "DV")]
+    assert b.report["dropped: a survey filed under the wrong water"] == 2
 
 
 def _got(ix, src):

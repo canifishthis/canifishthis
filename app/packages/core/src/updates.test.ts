@@ -1,5 +1,6 @@
 /** (T231) The data updates in words, and the sync icon's states over them — whole strings pinned. */
 import { describe, expect, it } from "vitest";
+import { spaceLine } from "./install";
 import { syncVM } from "./more";
 import { updateLogText, updateLogVM } from "./updateLog";
 import { bellLabel, dataUpdatePopupVM, failedSources, failureWords, syncErrorVM, updatedToast, updateSourcesVM, UPDATE_WORDS,
@@ -85,6 +86,16 @@ describe("the sources' words", () => {
     expect(vm.retry).toBe("Retry");
   });
 
+  it("(T1763) an update the phone has no room for says so, and what it needs, on More and in the bell", () => {
+    const full = spaceLine(173_600_000, 90_000_000);
+    const words = "Not enough free space: the download needs about 173.6 MB and this phone has 90.0 MB free. Free up some space and try again.";
+    const s = [src("release", { error: full })];
+    expect(updateSourcesVM({ sources: s, release: { phase: "current", progress: null }, now: NOW }).sources[0]!.shown)
+      .toBe(`Regulations, map and salmon data: Checked 3 min ago · updated 2h ago · ${words}`);
+    const row = syncErrorVM(s, NOW).rows[0]!;
+    expect([row.problem, row.label]).toEqual([words, `Regulations, map and salmon data. ${words} Last succeeded 3 min ago.`]);
+  });
+
   it("the toast and the bell", () => {
     expect(updatedToast("2026-10-27")).toBe("Updated to Oct 27, 2026");
     expect(updatedToast(null)).toBe("Data updated");
@@ -102,6 +113,16 @@ describe("the sources' words", () => {
     expect(failedSources(vm.sources.map((s) => src(s.k, { needsApp: "0.9.0" })), true)).toEqual([]);
     expect(updateSourcesVM({ sources: [src("dfo", { needsApp: "0.9.0" })], release: { phase: "app-too-old", progress: null }, now: NOW }).notice)
       .toBe(UPDATE_WORDS.row.appTooOld);
+  });
+
+  it("(T1698) the bell's sentence is More's too: a release, a feed, and a feed with no row here (run timing)", () => {
+    const appLine = "New data needs a newer app. It is not available for your phone yet.";
+    const at = (o: Partial<Parameters<typeof updateSourcesVM>[0]>) => {
+      const vm = updateSourcesVM({ sources: [src("gauges")], release: null, now: NOW, appLine, ...o });
+      return [vm.line, vm.notice, vm.sources.at(-1)!.problem];
+    };
+    expect([at({ release: { phase: "app-too-old", progress: null } }), at({ sources: [src("dfo", { needsApp: "0.9.0" })] }), at({ needsApp: "0.9.0" })])
+      .toEqual([[appLine, appLine, null], [appLine, appLine, appLine], [appLine, appLine, null]]);
   });
 });
 

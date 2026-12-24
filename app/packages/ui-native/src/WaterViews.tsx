@@ -21,11 +21,11 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
-import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
+import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
-import { useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
+import { LayoutWidthContext, useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
-import { frameBasinAsk, useBasinDays, useFrameView, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBox, useWaterBoxRead,
+import { frameBasinAsk, useAskAgain, useBasinDays, useFrameView, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBoxRead,
          useWaterLine, useWaterName, useWaterPlace, useWaterStreamMap } from "@app/ui";
 import type { ReleaseLoader } from "@app/data/release";
 import { ConditionsPanel } from "./ConditionsPanel";
@@ -46,14 +46,22 @@ import type { FishImages } from "./regs/types";
 import type { MapColouring } from "./shell/useMapColouring";
 import { LoadingState } from "./LoadingState";
 import { ErrorState } from "./ErrorState";
-import { MAP_EDGE, WATER_FRAME, type Palette } from "./theme";
+import { Again, LoadFailed } from "./LoadFailed";
+import { OfflineWait } from "./regs/NetWaiting";
+import { MAP_EDGE, SPACE, WATER_FRAME, type Palette } from "./theme";
 import { SPLIT_MAP_MIN_HEIGHT, SPLIT_TEXT_WIDTH, SplitReportContext, useWaterMapSplit, WaterFrame, WaterInset, WaterSplit, WaterTitle } from "./WaterFrame";
 import { WaterReportLink } from "./menu/ReportLink";
 import { BasinDays } from "./BasinDays";
 import { usePaneReady } from "./shell/paneReveal";
 
-export function WaterConditions({ source, item, tapSid, palette, tiles, theme, opening, gauge, from, feed,
-                                  credits, horizon, onHorizon, regsDay, loader = null, part = null }: {
+export function WaterConditions(p: Omit<Parameters<typeof WaterConditionsBody>[0], "onRetry">) {
+  return <Again>{(again) => <WaterConditionsBody {...p} onRetry={again} />}</Again>;
+}
+
+function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, opening, gauge, from, feed,
+                                  credits, horizon, onHorizon, regsDay, loader = null, part = null, onRetry }: {
+  /** (T1708) the view again, from its reads on (`Again`) */
+  onRetry: () => void;
   source: WaterSource;
   /** (T53) the release, for an unnamed reach's name (the store's, as its Regulations page heads with); null: no name */
   loader?: ReleaseLoader | null;
@@ -103,7 +111,8 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
   // `conditionsOpening`, the one decision). What those gauges measure is the bundle's (`useSpeakerMeasures`); the water's
   // last answer is kept while a part step reads the next (the body stays up, T584), and the card's first spinner waits
   // for the first (`holding`), so a level-only water never draws Flow first.
-  const measures = useSpeakerMeasures(source, section);
+  const askGauges = useAskAgain(), askDays = useAskAgain();   // (T1689) the panel tells the first whether its gauges could be read
+  const measures = useSpeakerMeasures(source, section, askGauges.n);
   const held = useRef<{ item: ItemId | null; value: readonly (readonly Parameter[])[] } | null>(null);
   if (measures.state === "ready") held.current = { item, value: measures.value };
   const measured = measures.state === "ready" ? measures.value : held.current?.item === item ? held.current.value : null;
@@ -118,8 +127,10 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
   const failed = loader ? store.error ?? fv.error : null;
   // (T175) the water's own sections: the Conditions map keeps their line at every zoom (`MapProps.waterLine`)
   const line = useWaterLine(source, item, tapSid);
-  // and where it is, for the frame when no point says where the reader stands
-  const box = useWaterBox(source, here ? null : item);
+  // and where it is: (T1742) for that line, read from the atlas file there; and for the frame when no point says where the reader stands
+  const boxRead = useWaterBoxRead(source, item);
+  // a reach with no name has no box and none is read (`useAsync` then keeps its last state): its map steps in as before
+  const box = item !== null && boxRead.state === "ready" ? boxRead.value ?? null : null;
   // THE WATER'S NAME, in the same place the Regulations view puts it — one water, one header, every view (T369: the
   // water's own sheet, as the Map view titles it, never a read that waits on which reach is shown)
   const water = useWaterName(source, item === null ? null : section);
@@ -137,9 +148,12 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
   const views = useContext(WaterViewsContext);
   // (T377) THE WATER'S OWN WATERSHED GROUP and its days — its tap, else its own point; never the map's centre. The
   // quantity is the card's (T728: this view's pick, opening on the map's Flow or Level); a tap on a day is the panel's horizon pick.
-  const basin = useWaterBasin(source, frameBasinAsk({ item, tapSid, at: from ?? null }, here), section !== null);
+  const basin = useWaterBasin(source, frameBasinAsk({ item, tapSid, at: from ?? null }, here), section !== null, askDays.n);
   const days = useBasinDays({ source, feed, basin, for: "water", quantity: parameter ?? "discharge",
-                              horizon: horizon ?? 0, enabled: section !== null });
+                              horizon: horizon ?? 0, enabled: section !== null, epoch: askDays.n });
+  askDays.watch(days.state === "failed");
+  // one lost file can take both the gauges and the watershed's days: the page's Try again asks for both
+  const askBoth = { ...askGauges, again: () => { askGauges.again(); if (days.state === "failed") askDays.again(); } };
 
   // (T508) DRAWN WHOLE, this view's own part: the reach known (or why not), the place label and the access notices, the
   // watershed group's days — the panel says its own (`ConditionsPanel`), and its maps theirs (`MiniMap`)
@@ -165,11 +179,12 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
   return (
     <WaterFrame palette={palette} face="conditions" title={<WaterTitle name={name} palette={palette} />}>
       {section === null ? (
-        failed ? <ErrorState palette={palette} size="body" message={failed.message} />
-        : waiting && (
+        failed ? <WaterInset style={{ paddingTop: SPACE.s4 }}><LoadFailed error={failed} what={NET_WORDS.part.water} palette={palette} onRetry={onRetry} /></WaterInset>
+        : waiting && (<>
           <LoadingState palette={palette} size={110} label={WATER_SCREEN_WORDS.loading}
                         style={{ flex: 1, alignItems: "center", justifyContent: "center" }} />
-        )
+          <OfflineWait palette={palette} />
+        </>)
       ) : (
         <>
           {/* (T367) where on the water, and what land, as the Regulations view heads with them */}
@@ -183,12 +198,13 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
           </>)} section={section} palette={palette}
                            tiles={tiles} theme={theme} feed={feed}
                            parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} from={here}
-                           credits={credits} horizon={horizon} onHorizon={onHorizon} regsDay={regsDay} waterLine={line} waterBox={box}
+                           credits={credits} horizon={horizon} onHorizon={onHorizon} regsDay={regsDay} waterLine={item !== null && boxRead.state === "loading" ? undefined : line} lineBox={box} waterBox={here ? null : box}
                            alertWater={name ? { item, name } : null}
                            note={start.note} offer={start.offer}
                            reportAbout={{ water: item, place: name, part: part ?? null, partLabel: where.place?.full ?? null }}
-                           footer={<BasinDays state={days} palette={palette} theme={theme ?? "light"} onPick={onHorizon}
+                           footer={<BasinDays state={days} palette={palette} theme={theme ?? "light"} onPick={onHorizon} onRetry={askDays.again}
                                               testID="water-basin-days" />}
+                           askAgain={askBoth}
                            holding={measured === null && measures.state !== "failed"} />
         </>
       )}
@@ -210,8 +226,13 @@ const splitPane = (win: { width: number; height: number }) => ({
   height: Math.max(SPLIT_MAP_MIN_HEIGHT, win.height - WATER_FRAME.headerHeight - WATER_FRAME.titleHeight - 16),
 });
 
-export function WaterInfo({ source, item, tapSid, part = null, from = null, palette, theme, loader = null, runs, offered, fishImages, lakes,
-                            tiles, basemap, lakeFeed, onView, onShowOnMap }: {
+export function WaterInfo(p: Omit<Parameters<typeof WaterInfoBody>[0], "onRetry">) {
+  return <Again>{(again) => <WaterInfoBody {...p} onRetry={again} />}</Again>;
+}
+
+function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette, theme, loader = null, runs, offered, fishImages, lakes,
+                            tiles, basemap, lakeFeed, onView, onShowOnMap, onRetry }: {
+  onRetry: () => void;
   source: WaterSource; item: ItemId | null; tapSid: SectionId | null; part?: number | null;
   from?: { lat: number; lon: number } | null;
   palette: Palette; theme?: string; loader?: ReleaseLoader | null;
@@ -221,7 +242,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   offered: boolean;
   fishImages?: FishImages;
   /** (T1189 lane ii) the release's lake file (its state and, once read, its facts): a lake's depth block is read from it; absent, no block */
-  lakes?: { file: string; facts: LakeFacts | null };
+  lakes?: { file: string; facts: LakeFacts | null; again?: () => void };
   /** (T1297) the pinned depth map of a charted lake: the tiles, the ground and the lake feed the main map is handed (all three, or no map) */
   tiles?: TileEndpoints; basemap?: MapProps["basemap"]; lakeFeed?: MapProps["lakes"];
   /** (T1297) the links across to the water's other views */
@@ -254,7 +275,9 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const waterKind = sheet.state === "ready" ? sheet.value?.kind ?? null : null;
   const areaHa = sheet.state === "ready" ? sheet.value?.areaHa ?? null : null;
   // (T1332) the water's facts (the release's water-facts file: none in an older release, then no tiles, fish or fold)
-  const factsRead = useItemFacts(source, store.value ?? null, item);
+  const askFacts = useAskAgain(), askStream = useAskAgain();   // (T1682)
+  const factsRead = useItemFacts(source, store.value ?? null, item, askFacts.n);
+  askFacts.watch(factsRead.state === "failed");
   const facts = factsRead.value;
   // (T1332, M2) A LAKE'S PUBLIC ACCESS POINTS (launches, docks, marinas, campgrounds) are marked on its pinned map, and an
   // uncharted lake with some gets that map too (core `lakeGetsPinnedMap`); a release without them: null, as before.
@@ -267,7 +290,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   // `factsMapFrame`: 160-320 px, with the name chip's and the expand button's room kept clear); in the wide split it is the pane
   const win = useWindowDimensions();
   const pane = splitPane(win);
-  const phoneWidth = Math.min(win.width, WATER_FRAME.maxWidth);
+  // (T1687) the width it is laid out in: a desktop's card is a 520 px column, and a frame for the window cut a long lake's ends off
+  const phoneWidth = Math.min(useContext(LayoutWidthContext) ?? win.width, WATER_FRAME.maxWidth);
   const frame = useMemo(() => (box && !split ? factsMapFrame(box, { width: phoneWidth, edge: MAP_EDGE, maxZoom: PIN_FIT.maxZoom }) : null), [box, split, phoneWidth]);
   const mapCamera = useMemo(() => (box ? frame?.camera ?? fitCamera(box, PIN_FIT.maxZoom, pane.width, pane.height, PIN_FIT.pad) : null), [box, frame, pane.width, pane.height]);
   // (owner 2026-11-30) the pinned map is held to the lake, framed as above: a pan or a zoom out stops around it
@@ -276,14 +300,15 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     : { maxZoom: PIN_FIT.maxZoom, width: pane.width, height: pane.height, pad: PIN_FIT.pad }) : null), [box, frame, phoneWidth, pane.width, pane.height]);
   // (T1332 U-map, M2 + R3) A STREAM'S MAP CARD: its sea-run reach and what is along it, on the release's own lines
   const lines = useReleaseLines(loader);
-  const streamMap = useWaterStreamMap({ store: waterKind === "stream" ? store.value ?? null : null, lines, item, facts: facts ?? null });
+  const streamMap = useWaterStreamMap({ store: waterKind === "stream" ? store.value ?? null : null, lines, item, facts: facts ?? null, retry: askStream.n });
+  askStream.watch(streamMap.state === "failed");
   const units = useUnits();   // (T1458) a river's length and August temperature follow the Units choice too
   const answers = useMemo(() => infoTiles({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
   const fish = useMemo(() => fishSeen(facts?.species), [facts]);
   const more = useMemo(() => moreAbout({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
   const vm = useMemo(() => (runs.facts && !runs.problem && section !== null && runs.chosen.length
-    ? runSheet(runs.facts, Number(section), runs.chosen, runs.pentad) : null),
-    [runs.facts, runs.problem, section, runs.chosen, runs.pentad]);
+    ? runSheet(runs.facts, Number(section), runs.chosen, runs.pentad, runs.year) : null),
+    [runs.facts, runs.problem, section, runs.chosen, runs.pentad, runs.year]);
   // (T1332, F5) the river's runs as ONE table (every species the water has, from `runSheet`'s rows: one load path, T369)
   const table = useMemo(() => (vm ? runsTable(vm) : null), [vm]);
   // DRAWN WHOLE (T508): the pane is held until the section is known and the run timing in, or why not
@@ -297,11 +322,15 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const inSection = { alignItems: "center", paddingVertical: 8 } as const;
   // (T1508, owner: "short line below") a lake's runs say that dams are not counted, once: the short line stands for the long sentence in its caption
   const damLine = waterKind === "lake" ? LAKE_RUN_DAM_WORDS.line : null;
-  const tilesCaption = damLine ? withoutDamSentence(answers?.caption) : answers?.caption ?? null;
+  // (T1658, owner 2026-12-22: "yes but add disclaimer to bottom") a lake part's facts are the whole lake's: said over the tiles, and first in the small print under them
+  const wholeLake = facts?.whole ? INFO_CARD_WORDS.wholeLake(facts.whole) : null;
+  const ownCaption = damLine ? withoutDamSentence(answers?.caption) : answers?.caption ?? null;
+  const tilesCaption = [wholeLake, ownCaption].filter(Boolean).join(" ") || null;
   const runsBody = !offered ? line(RUN_WORDS.notOffered, "info-not-offered")
     : runs.problem === "stale" ? line(RUN_WORDS.stale, "info-stale")
     // (T1297) a failed load is a quiet line inside its own section, never the page
-    : runs.problem === "failed" ? <ErrorState palette={palette} size="small" message={RUN_WORDS.failed} testID="info-runs-failed" />
+    : runs.problem === "failed" ? <ErrorState palette={palette} size="small" message={RUN_WORDS.failed} testID="info-runs-failed"
+                                                onRetry={runs.again} retryLabel={NET_WORDS.part.retry} retryTestID="info-runs-retry" />
     : runs.loading || !runs.facts ? <LoadingState palette={palette} size={64} label={RUN_WORDS.loading} style={inSection} />
     : table ? <>
         <RunsTableView table={table} fishImages={fishImages} palette={palette} />
@@ -312,7 +341,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
              <Text testID="runs-credit" style={{ ...TYPE.small, color: palette.sub }}>{vm.credit}</Text></>
     : line(RUN_WORDS.noSpeciesChosen, "info-no-species");   // (T1189 PROPOSAL) never a heading over nothing
   const pageBody = section === null
-    ? failed ? <ErrorState palette={palette} size="body" message={failed.message} />
+    ? failed ? <LoadFailed error={failed} what={NET_WORDS.part.water} palette={palette} onRetry={onRetry} />
       : waiting ? <LoadingState palette={palette} size={110} label={WATER_SCREEN_WORDS.loading}
                                 style={{ flex: 1, alignItems: "center", justifyContent: "center" }} /> : null
     : null;
@@ -341,7 +370,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     <DepthMap testID="info-depth-map" at={tiles} theme={theme ?? "light"} palette={palette} camera={mapCamera}
               label={chart ? W.map : lakeAccessMapLabel(access)}
               sections={sheet.value!.sections as readonly SectionKey[]} basemap={basemap} lakes={lakeFeed} access={access}
-              lockTo={mapLock} fill={!!splitMap} height={frame?.height}
+              box={box} lockTo={mapLock} fill={!!splitMap} height={frame?.height}
               name={chipped ? name ?? "" : null}
               onMap={frame && box ? { box, room: frame.room, maxZoom: PIN_FIT.maxZoom, key: `lake:${item}` } : null} />
   );
@@ -366,6 +395,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     && (streamMap.state === "loading" || (item !== null && factsRead.state === "loading"));
   // (T1506) a window onto the browse map under the card is offered and this page's map slot is on a phone: the slot is see-through
   // and the facts' scroll below it has its own ground (the frame lays none)
+  const held = !!mapSpace || streamUnknown || (item !== null && sheet.state === "loading");
   const windowed = useFactsWindowClaimed();   // the slot's own `on` (a lake's, or a stream's), not a guess from the store, the pin map and the split
   // in the split the text column is the gutter's (as the Map tab's bar): no inset of the view's own
   const Inset = splitMap ? View : WaterInset;
@@ -398,10 +428,13 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
           {/* (T1629) while the map's room is a guess (its height is the lake's shape, known with its box) nothing is drawn under it: the tiles drawn
               there stood in the room's place, then moved down when the real height came (device run 2, +33 ms to +66 ms); and the same until the water's sheet
               says what it is (a lake or not: whether a room is held at all) */}
-          {!(mapSpace || streamUnknown || (item !== null && sheet.state === "loading")) && <>
+          {(held || (section === null && waiting && !failed)) && <OfflineWait palette={palette} />}
+          {!held && <>
           {/* (W46) a water-facts file that could not be read is said, never a card quietly missing its tiles */}
           {section !== null && factsRead.state === "failed" && (
-            <ErrorState palette={palette} size="small" message={INFO_CARD_WORDS.factsFailed} testID="info-facts-failed" />
+            <ErrorState palette={palette} size="small" testID="info-facts-failed" onRetry={askFacts.again} retryLabel={NET_WORDS.part.retry} retryTestID="info-facts-retry"
+                        // (T1682) a lost connection is no error in the app
+                        message={isEnvironment(factsRead.error) ? NET_WORDS.part.failed(NET_WORDS.part.facts) : INFO_CARD_WORDS.factsFailed} />
           )}
           {/* (T1536 A, owner 2026-12-11) right under the map, before the tiles: the numbers on the map are read first. (T1332 U-map) a stream's card: how far fish swim up, "Along the river", the key; nothing until it is read, and
               a stream with nothing to say has none (AGENTS 32). A failed read is said in its place, never the page */}
@@ -409,8 +442,11 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
             <StreamMapCard model={streamMap.value} tiles={tiles} theme={theme ?? "light"} palette={palette} basemap={basemap} noMap={streamPinned} />
           )}
           {section !== null && streamMap.state === "failed" && (
-            <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.streamFailed} testID="stream-map-failed" />
+            <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.streamFailed} testID="stream-map-failed"
+                        onRetry={askStream.again} retryLabel={NET_WORDS.part.retry} retryTestID="stream-map-retry" />
           )}
+          {/* (T1658) a part of a split lake: the facts below are the whole lake's */}
+          {section !== null && wholeLake && line(wholeLake, "info-whole-lake")}
           {/* (T1354) a caption with no tiles (a water whose one access fact is a possibly private point) is still said */}
           {section !== null && (tileCells.length > 0 || answers?.caption) && (
             <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={tilesCaption} palette={palette} />
@@ -437,7 +473,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
             <View testID="info-depth" style={{ gap: 4 }}>
               <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{depth.title}</Text>
               {depth.state === "failed"
-                ? <ErrorState palette={palette} size="small" message={depth.line} testID="info-depth-failed" />
+                ? <ErrorState palette={palette} size="small" message={depth.line} testID="info-depth-failed"
+                              onRetry={lakes?.again} retryLabel={NET_WORDS.part.retry} retryTestID="info-depth-retry" />
                 : <Text testID={`info-depth-${depth.state}`} style={{ ...TYPE.small, color: palette.sub }}>{depth.line}</Text>}
             </View>
           )}

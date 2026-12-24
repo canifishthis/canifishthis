@@ -1,3 +1,4 @@
+import { runsTable } from "./infoRuns";
 import { describe, expect, it } from "vitest";
 import { checkRunTiming, countHeight, inWaterOn, MONTH_PENTADS, parseRunTimingIndex, pentadDay, pentadLabel, pentadOf,
          restoreRunSpecies, runCounts, sliderKey, runSheet, runSpecies, RunTimingFacts, saveRunSpecies, slotFor, slotsFor,
@@ -108,27 +109,36 @@ describe("run timing", () => {
   });
 
   it("sizes a run from DFO's counts only: bars on the log scale, the latest, a trend from six years", () => {
-    expect(runCounts(runs.runs[0]!)).toBeNull();                       // a PSF run: no counts, never guessed
-    const c = runCounts(runs.runs[1]!)!.series[0]!;
+    expect(runCounts(runs.runs[0]!, 2026)).toBeNull();                       // a PSF run: no counts, never guessed
+    const c = runCounts(runs.runs[1]!, 2026)!.series[0]!;
     expect(c.latest).toBe("Latest count 2,900 (2022)");
     expect(c.trend).toBe("Recent counts are higher than the years before");
     expect(c.bars.map((b) => b.label)[0]).toBe("2016: 900");
     expect([countHeight(0), countHeight(10), countHeight(100_000), countHeight(5_000_000)]).toEqual([0, 0.2, 1, 1]);
-    expect(runCounts({ n: [[2020, 5], [2021, 6]] })!.series[0]!.trend).toBeNull();
-    expect(runCounts({ n: [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0]] })!.series[0]!.trend)
+    expect(runCounts({ n: [[2020, 5], [2021, 6]] }, 2026)!.series[0]!.trend).toBeNull();
+    expect(runCounts({ n: [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0]] }, 6)!.series[0]!.trend)
       .toBe("Recent counts are about the same as the years before");
-    expect(runCounts({ n: [[1, 100], [2, 100], [3, 100], [4, 40], [5, 50], [6, 60]] })!.series[0]!.trend)
+    expect(runCounts({ n: [[1, 100], [2, 100], [3, 100], [4, 40], [5, 50], [6, 60]] }, 6)!.series[0]!.trend)
       .toBe("Recent counts are lower than the years before");
   });
 
+  it("(T1846) says \"recent\" only of counts of the last ten years", () => {
+    // the Nanaimo's summer chinook: counted until 1994, and its newer series beside it
+    const n = (last: number) => [1, 2, 3, 4, 5, 6].map((k) => [last - 6 + k, k < 4 ? 900 : 300] as const);
+    const trend = (last: number) => runCounts({ n: n(last) }, 2026)!.series[0]!.trend;
+    expect([trend(1994), trend(2017), trend(2018), trend(2025)]).toEqual([null, null,
+      "Recent counts are lower than the years before", "Recent counts are lower than the years before"]);
+    expect(runCounts({ n: n(1994) }, 2026)!.series[0]!.latest).toBe("Latest count 300 (1994)");      // the count itself stays, with its year
+  });
+
   it("keeps DFO's total and adult spawners as two labelled series, total first, adults alone when no total", () => {
-    const both = runCounts({ n: [[2020, 500], [2021, 600]], na: [[2020, 300], [2021, 20]] })!;
+    const both = runCounts({ n: [[2020, 500], [2021, 600]], na: [[2020, 300], [2021, 20]] }, 2026)!;
     expect(both.series.map((s) => [s.label, s.latest])).toEqual([
       ["Total spawners", "Latest count 600 (2021)"], ["Adult spawners", "Latest count 20 (2021)"]]);
-    const adultOnly = runCounts({ na: [[2019, 40]] })!;
+    const adultOnly = runCounts({ na: [[2019, 40]] }, 2026)!;
     expect(adultOnly.series.map((s) => s.label)).toEqual(["Adult spawners"]);
-    expect(runCounts({ n: [[2019, 40]] })!.series.map((s) => s.label)).toEqual(["Total spawners"]);
-    expect(runCounts({ na: [] })).toBeNull();
+    expect(runCounts({ n: [[2019, 40]] }, 2026)!.series.map((s) => s.label)).toEqual(["Total spawners"]);
+    expect(runCounts({ na: [] }, 2026)).toBeNull();
   });
 
   it("dates a day by its pentad on the common year", () => {
@@ -141,7 +151,7 @@ describe("run timing", () => {
 
   it("words the sheet whole: the chosen species first, its source's terms, river entry, the km, the counts", () => {
     const sp = runSpecies(facts)[0]!;
-    const vm = runSheet(facts, 15, [sp], 37);
+    const vm = runSheet(facts, 15, [sp], 37, 2026);
     expect(vm.rows.map((r) => [r.title, r.code, r.population, r.relation, r.kind, r.dates, r.nowWords, r.survey,
                                r.counts?.series.map((x) => `${x.label}: ${x.latest}`).join("; ") ?? "No counts"])).toEqual([
       ["Steelhead — summer", "ST", "Skeena Summer", "Passes through here", "pass",
@@ -161,9 +171,24 @@ describe("run timing", () => {
       + "permission of the Pacific Salmon Foundation.");
   });
 
+  it("(T1682) pink of the other brood line are not in the water this year, as the map paints them; their dates stay listed", () => {
+    // the same pentads for both lines, on one section
+    const both: RunsDoc = { ...runs, runs: [
+      { id: "psf:2", src: "psf", sp: "Pink", slot: 3, name: "Fraser River (even)", label: "even", months: 1 << 8, pentads: hex([50]) },
+      { id: "psf:3", src: "psf", sp: "Pink", slot: 4, name: "Fraser River (odd)", label: "odd", months: 1 << 8, pentads: hex([50, 51]) }] };
+    const f = new RunTimingFacts(index, both, { ...paint, sid: [10], p: [0], km: [0], profiles: [{ r: [0, 3], s: 0, m: [] }] });
+    const said = (year: number, pentad: number) => {
+      const vm = runSheet(f, 10, runSpecies(f), pentad, year), pink = runsTable(vm)!.fish[0]!;
+      return [vm.rows.map((r) => [r.population, r.now, r.year.filter(Boolean).length]), pink.now, pink.nowWords];
+    };
+    expect(said(2026, 51)).toEqual([[["Fraser River (even)", false, 1], ["Fraser River (odd)", false, 2]], false, "Not in the water Sep 13–17"]);
+    expect(said(2027, 51)).toEqual([[["Fraser River (even)", false, 1], ["Fraser River (odd)", true, 2]], true, "In the water Sep 13–17"]);
+    expect(said(2026, 50)[0]).toEqual([["Fraser River (even)", true, 1], ["Fraser River (odd)", false, 2]]);
+  });
+
   it("says no run of the species is recorded — never no fish", () => {
     const sp = runSpecies(facts);
-    expect(runSheet(facts, 10, sp.filter((s) => ["Chinook", "Chum"].includes(s.name)), 37).noneOfSpecies)
+    expect(runSheet(facts, 10, sp.filter((s) => ["Chinook", "Chum"].includes(s.name)), 37, 2026).noneOfSpecies)
       .toBe("No chinook and chum run is recorded on this water. No record does not mean no fish.");
   });
 });

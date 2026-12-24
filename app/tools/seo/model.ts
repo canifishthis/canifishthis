@@ -30,10 +30,16 @@ export interface PartModel {
   /** (T1042) the strip's runs with their bits (bit 1 closed, 4/8 fly, 16 bait): what a mark "holds on every open day" is read from; null: no strip */
   readonly yearBits: readonly { readonly bits: number | null; readonly days: number }[] | null;
   readonly partIx: number; readonly label: string;
+  /** (T1811) the one local authority whose closure the page names on the build day; null: the synopsis's, several, or no closure */
+  readonly closedBy: string | null;
   readonly status: Status;
   /** the presenter's strip words ("Open today", "Closed", ...) or its banner's headline */
   readonly today: string;
   readonly sections: readonly Section[];
+  /** (T1705) the part's answer key, and the regions (1-8) that key is for: a region's lists and year bar read only the parts
+   *  that lie in it. Not in the water's content hash. */
+  readonly akey: number;
+  readonly regions: readonly number[];
 }
 export type WaterStatus = Status | "mixed";
 export interface Neighbour { readonly id: string; readonly name: string; readonly how: "flows-into" | "continues-as" | "continues-from" }
@@ -123,7 +129,7 @@ export function troutWords(t: TroutVM): (Item | null)[] {
 }
 
 /** The sections of one part's page: what the Regulations page says on its Keep, Gear, Methods and Licence tabs. */
-function sectionsOf(page: Omit<RegsPage, "sheet">): Section[] {
+export function sectionsOf(page: Omit<RegsPage, "sheet">): Section[] {
   const k = page.keep, out: Section[] = [];
   const put = (title: string, xs: readonly (Item | null)[]) => { const it = items(xs); if (it.length) out.push({ title, items: it }); };
   put(page.status === "closed" || page.status === "tidal" ? "Why it is closed" : "Closures", bannerItems(k.banner));
@@ -214,12 +220,14 @@ function yearOf(page: RegsPage): PartModel["year"] {
   return out;
 }
 
-/** One part's model on `day`. */
-export function partModel(page: RegsPage): PartModel {
+/** One part's model on `day`: what its page says (the part's key and its regions come from the store, `waterModel`). */
+export function partModel(page: RegsPage): Omit<PartModel, "akey" | "regions"> {
   const { sheet: _sheet, ...bare } = page;
   const strip = page.keep.strip?.line.map((l) => l.text).join(" ") ?? "";
   const banner = page.keep.banner;
+  const by = new Set((banner?.chain ?? []).map((c) => c.by ?? null));
   return {
+    closedBy: by.size === 1 ? [...by][0]! : null,
     partIx: page.target.kind === "part" ? page.target.partIx : 0, label: page.header.place?.aria ?? page.header.place?.full ?? page.header.name,
     status: page.status, today: banner?.big[0] ?? banner?.paras[0] ?? (strip || TODAY_WORDS[page.status]),
     sections: sectionsOf(bare), year: yearOf(page), yearBits: page.keep.strip?.runs.map((r) => ({ bits: r.bits, days: r.days })) ?? null,
@@ -326,9 +334,10 @@ export async function waterModel(store: RegsStore, ord: number, on: BuildDay): P
   for (const p of live) {
     const page = await appPage(store, it.id, p.partIx, on);
     if (page.status === "outside") continue;
-    models.push(partModel(page));
+    const own = await regionsOf(store, [p.akey!]);
+    models.push({ ...partModel(page), akey: p.akey!, regions: own });
     const g = nav.geo.find((x) => x.partIx === p.partIx);
-    if (g) at.push({ mid: [g.mid[0], g.mid[1]], regions: await regionsOf(store, [p.akey!]) });
+    if (g) at.push({ mid: [g.mid[0], g.mid[1]], regions: own });
   }
   if (!models.length) return null;
   const r = rollup(models);

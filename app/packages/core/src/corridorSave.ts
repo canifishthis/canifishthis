@@ -180,7 +180,8 @@ export const scopeStart = (scope: Pick<CorridorScope, "key">, saved: CorridorStr
   saved && (saved.of ?? "whole") === scope.key ? saved : null;
 
 /** A corridor's outline and length, from its lines (`@app/map/corridors` `corridorLines`); null: no line to widen.
- *  The outline does not depend on the detail: one piece serves both of the window's estimates. */
+ *  The outline does not depend on the detail: one piece serves both of the window's estimates. (T1749) `lake`: the lines
+ *  are a shore, and the water inside it is saved too. */
 export interface CorridorPiece {
   readonly shape: MultiPolygonCoords;
   readonly box: Bbox;
@@ -199,8 +200,8 @@ export function riverPoint(lines: readonly (readonly LonLat[])[]): LonLat | null
   return best && best[Math.floor(best.length / 2)]!;
 }
 
-export function corridorPiece(lines: readonly (readonly LonLat[])[]): CorridorPiece | null {
-  const got = corridorShape(lines), at = riverPoint(lines);
+export function corridorPiece(lines: readonly (readonly LonLat[])[], { lake = false } = {}): CorridorPiece | null {
+  const got = corridorShape(lines, { filled: lake }), at = riverPoint(lines);
   return got && at && { ...got, km: linesKm(lines), at };
 }
 

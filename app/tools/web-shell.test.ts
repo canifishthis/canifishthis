@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { JSDOM } from "jsdom";
 // @ts-expect-error a plain .mjs tool (no types)
-import { afterPaint as shellAfterPaint, bootCoho, cohoFacts, HOME_CANONICAL_TAG, HOME_DESCRIPTION, HOME_DESCRIPTION_TAG, MARKED, paintFirst, shellExport, withBootCoho,
+import { afterPaint as shellAfterPaint, bootCoho, cohoFacts, HOME_CANONICAL_TAG, HOME_DESCRIPTION, HOME_DESCRIPTION_TAG, HOME_TITLE_TAG, MARKED, paintFirst, shellExport, withBootCoho,
          withHomeHead } from "./web-shell.mjs";
 import { ICON_LINKS } from "./web-icons.mjs";
 import { COHO } from "../packages/ui-native/src/coho.generated";
@@ -28,7 +28,8 @@ const at = (p: string) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 /** (T1252) the installed GL's worker files, and the folder gl-worker.js names for its version */
 const glRequire = createRequire(at("packages/map/package.json"));
 const GL_DIST = join(glRequire.resolve("maplibre-gl/package.json"), "../dist");
-const { glWorkerDir, glWorkerFiles } = createRequire(import.meta.url)("../apps/mobile/gl-worker.js") as {
+const { forOldBrowsers, glWorkerDir, glWorkerFiles } = createRequire(import.meta.url)("../apps/mobile/gl-worker.js") as {
+  forOldBrowsers: (name: string, code: string) => string;
   glWorkerDir: (v: string) => string; glWorkerFiles: (dist: string) => string[] };
 const ZSTD_WASM = /ZSTD_WASM_FILE = "([^"]+)"/.exec(readFileSync(new URL("../packages/map/src/web/zstd.ts", import.meta.url), "utf8"))![1]!;
 const GL_DIR = glWorkerDir((JSON.parse(readFileSync(join(GL_DIST, "../package.json"), "utf8")) as { version: string }).version);
@@ -120,6 +121,39 @@ describe("the web's opening is the coho (T844)", () => {
     });
   });
 
+  describe("(T1708) a browser that cannot read the app's script is told so", () => {
+    // the page's scripts stand still in this window ("outside-only"); the one plain script is run by hand
+    const open = () => new JSDOM(withBootCoho(BARE_APP, SHELL), { runScripts: "outside-only" }).window;
+    const plain = (w: ReturnType<typeof open>) => [...w.document.scripts].find((x) => x.attributes.length === 0)!.textContent!;
+    const page = () => {
+      const w = open();
+      w.eval(plain(w));
+      const said = () => { const p = w.document.getElementById("too-old")!; return [p.style.display, p.textContent]; };
+      const fail = (message: string) => w.dispatchEvent(new w.ErrorEvent("error", { message }));
+      return { w, said, fail };
+    };
+    const WORDS = "This browser is too old for this site. Update it, or open the site on a newer phone or computer.";
+    it("a script it cannot parse, in Safari's words and in Chrome's; nothing before that", () => {
+      for (const m of ["SyntaxError: Invalid regular expression: invalid group specifier name", "Uncaught SyntaxError: Unexpected token '?'"]) {
+        const p = page();
+        const before = p.said();
+        p.fail(m);
+        expect([before, p.said()]).toEqual([["", ""], ["block", WORDS]]);
+      }
+    });
+    it("no other error, and none once the app has drawn", () => {
+      const p = page();
+      p.fail("TypeError: Failed to fetch");
+      p.w.document.getElementById("root")!.innerHTML = '<div data-testid="map"></div>';
+      p.fail("SyntaxError: Unexpected token '<'");
+      expect(p.said()).toEqual(["", ""]);
+    });
+    it("a browser with no module scripts at once: the script is old syntax only", () => {
+      expect(SHELL.body).toContain("<script nomodule>tooOld()</script>");
+      expect(plain(open())).not.toMatch(/=>|`|\b(?:const|let)\b|\?\./);
+    });
+  });
+
   it("goes into the export's index.html: the style before </head>, the picture and its watcher after the root; a second run is the same page", () => {
     const once = withBootCoho(BARE_APP, SHELL);
     expect(once).toContain(`<div id="root"></div>${SHELL.body}`);
@@ -142,6 +176,13 @@ describe("the web's opening is the coho (T844)", () => {
     expect(appDocument(withHomeHead(paintFirst(withBootCoho(EXPORT_APP, SHELL))), d)).toBe(appDocument(EXPORT_APP, d));
   });
 
+  it("(T1812) the home page's title says what the site is, once; a water page never has it", () => {
+    const t = withHomeHead(EXPORT_APP);
+    expect(HOME_TITLE_TAG).toBe("<title>BC Fishing Regulations Map — Can I Fish This?</title>");
+    expect(t.match(/<title>[^<]*<\/title>/g)).toEqual([HOME_TITLE_TAG]);
+    const w = appDocument(t, { head: "<title>Vedder River fishing regulations, B.C. — Can I Fish This?</title>", critical: "", cssHref: "/c.css", preload: [], item: "gnis:1", region: "2", pane: "" });
+    expect(w.match(/<title>[^<]*<\/title>/g)).toEqual(["<title>Vedder River fishing regulations, B.C. — Can I Fish This?</title>"]);
+  });
   it("(T910) the home page has a description (the owner's store words, the site's 155-character limit), once", () => {
     const t = withHomeHead(EXPORT_APP);
     expect(t).toContain(`</title>${HOME_DESCRIPTION_TAG}`);
@@ -185,7 +226,7 @@ describe("the web's opening is the coho (T844)", () => {
       writeFileSync(join(dir, "index.html"), EXPORT_APP);
       writeFileSync(join(dir, "_expo/static/js/web/index-1.js"), `var f=${JSON.stringify(faces)};`);
       // (T1252) the GL worker folder Metro copies into public/ and the export carries
-      if (worker) { mkdirSync(join(dir, GL_DIR), { recursive: true }); for (const f of GL_FILES) writeFileSync(join(dir, GL_DIR, f), readFileSync(join(GL_DIST, f))); }
+      if (worker) { mkdirSync(join(dir, GL_DIR), { recursive: true }); for (const f of GL_FILES) writeFileSync(join(dir, GL_DIR, f), forOldBrowsers(f, readFileSync(join(GL_DIST, f), "utf8"))); }
       // (T1445) the zstd decoder Expo copies from public/ to the site's root
       writeFileSync(join(dir, ZSTD_WASM), readFileSync(at(`apps/mobile/public/${ZSTD_WASM}`)));
       return dir;
@@ -228,6 +269,9 @@ describe("the web's opening is the coho (T844)", () => {
       expect(() => shellExport(exported(WEB_FONTS, false))).toThrow(new RegExp(`has no ${GL_DIR}/maplibre-gl-worker\\.mjs`));
       rmSync(dir, { recursive: true, force: true });
       exported(); writeFileSync(join(dir, GL_DIR, "maplibre-gl-worker.mjs"), "export {};");
+      expect(() => shellExport(dir)).toThrow(/is not maplibre-gl .*'s own/);
+      // (T1819) nor GL's file as it ships: Safari before 16.4 cannot read it
+      writeFileSync(join(dir, GL_DIR, "maplibre-gl-worker.mjs"), readFileSync(join(GL_DIST, "maplibre-gl-worker.mjs")));
       expect(() => shellExport(dir)).toThrow(/is not maplibre-gl .*'s own/);
     });
   });

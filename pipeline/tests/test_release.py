@@ -520,13 +520,15 @@ def test_t182_item_near_ships_the_town_the_search_row_names_and_its_exact_ties()
     _rings(con, [(1, 440, 10), (2, 10, 10),            # water 10: Fernie (city) 4.4 km, Mosquito Flats (locality) 0.1
                  (3, 0, 20), (4, 0, 20), (1, 900, 20),  # water 20: two localities ON it, Fernie 9 km (9 > 0 + 6? no: 9)
                  (5, 0, 30), (6, 700, 30),              # water 30: the nearest has no position; a hamlet 7 km
-                 (7, 100, 40), (2, 650, 40)],           # water 40: an unknown kind 1 km (+6 = 7) vs a locality 6.5 (12.5)
+                 (7, 100, 40), (2, 650, 40),            # water 40: an unknown kind 1 km (+6 = 7) vs a locality 6.5 (12.5)
+                 (8, 0, 50), (2, 900, 50),              # water 50: a boat launch on it, never its "near" (T1815)
+                 (8, 0, 60)],                           # water 60: nothing but the launch: no row, no "near"
            [(1, "Fernie", "city", 49.5), (2, "Mosquito Flats", "locality", 49.5), (3, "Bravo", "locality", 50.0),
             (4, "Alpha", "locality", 50.0), (5, "Nowhere", "town", None), (6, "Elko", "hamlet", 49.3),
-            (7, "Odd", "camp", 49.1)])
+            (7, "Odd", "camp", 49.1), (8, "Boat Launch", "locality", 49.0)])
     B.core_near(con)
     assert con.execute("SELECT ord, place_id, ckm FROM item_near ORDER BY ord, place_id").fetchall() == [
-        (10, 1, 440), (20, 3, 0), (20, 4, 0), (30, 6, 700), (40, 7, 100)]
+        (10, 1, 440), (20, 3, 0), (20, 4, 0), (30, 6, 700), (40, 7, 100), (50, 2, 900)]
     # MUTATION: the nearest town alone (no handicap) names Mosquito Flats for the Elk — the pin above tells them apart
     assert con.execute("SELECT place_id FROM b.place_water WHERE ord = 10 ORDER BY ckm LIMIT 1").fetchone() == (2,)
     from pipeline.deliver.release import contract as C

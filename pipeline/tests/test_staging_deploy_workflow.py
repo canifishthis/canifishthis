@@ -45,9 +45,68 @@ def test_the_deploys_call_the_scripts_and_wait_for_the_tag_check():
 
 def test_the_site_job_names_the_runners_chrome_for_the_smoke():
     """site.sh ends with the smoke, whose browser driver defaults to the Mac's Chrome path: unset, a deployed site ends red"""
-    env = next(s for s in _steps("site") if "site-all.sh" in s.get("run", ""))["env"]
+    envs = [s["env"] for s in _steps("site") if re.search(r"site(-all)?\.sh", s.get("run", ""))]
+    assert len(envs) == 2, "the pages (their first checks start Chrome, T1643) and the deploy"
     shots = yaml.safe_load((ROOT / ".github/workflows/store-shots.yml").read_text())["jobs"]["shoot"]["env"]
-    assert env["CHROME"] == shots["CHROME"] == "/usr/bin/google-chrome" and env["CHROME_FLAGS"] == shots["CHROME_FLAGS"]
+    for env in envs:
+        assert env["CHROME"] == shots["CHROME"] == "/usr/bin/google-chrome" and env["CHROME_FLAGS"] == shots["CHROME_FLAGS"]
+
+
+def test_a_finished_build_is_looked_for_before_the_pages_and_kept_before_the_deploy():
+    """(T1643) kept only when it was built here; neither the fetch nor the keeping stops a deploy; no renaming of stored pages"""
+    S = _steps("site")
+    at = {k: next(i for i, s in enumerate(S) if k in s.get("run", "") + s.get("uses", "")) for k in
+          ("ci-release.sh", "site-store.py find", "download-artifact", "site-all.sh", "upload-artifact", "staging/site.sh")}
+    assert list(at.values()) == sorted(at.values()), at
+    get, pages, keep = S[at["download-artifact"]], S[at["site-all.sh"]], S[at["upload-artifact"]]
+    assert get["if"] == "steps.store.outputs.run != ''" and keep["if"] == "steps.pages.outputs.keep == 'true'"
+    assert get["continue-on-error"] is True and keep["continue-on-error"] is True
+    assert get["with"]["name"] == keep["with"]["name"] == "${{ steps.store.outputs.name }}"
+    assert get["with"]["path"] == keep["with"]["path"] == "app/dist/site-store"
+    assert pages["env"]["SITE_DAY"] == "${{ steps.store.outputs.day }}" and "secrets." not in yaml.safe_dump(pages)
+    assert "relink" not in "".join(s.get("run", "") for s in S)
+
+
+def _step_run(tmp_path, step, have=(), rc=0, **env):
+    """a step's own shell, over stand-in scripts that say their name and end with `rc` (site-store.py) or 0"""
+    root = tmp_path / "step"
+    shutil.rmtree(root, ignore_errors=True)
+    (root / "deploy/staging").mkdir(parents=True)
+    (root / "bin").mkdir()
+    (root / "store").mkdir()
+    (root / "bin/python3").write_text(f'#!/bin/bash\necho "ran $*"; exit {rc}\n')
+    for n in ("site.sh", "site-all.sh", *have):
+        (root / "deploy/staging" / n).write_text(f'#!/bin/bash\necho "ran {n} $*"\n')
+    for f in (*(root / "bin").iterdir(), *(root / "deploy/staging").iterdir()):
+        f.chmod(0o755)
+    (root / "out").write_text("")
+    r = subprocess.run(["bash", "-eo", "pipefail", "-c", step["run"]], cwd=root, capture_output=True, text=True,
+                       env={"PATH": f"{root / 'bin'}:/usr/bin:/bin", "GITHUB_OUTPUT": str(root / "out"), **env})
+    return r.returncode, r.stdout.splitlines(), (root / "out").read_text()
+
+
+def test_an_rc_tag_from_before_the_store_is_deployed_by_its_own_script(tmp_path):
+    S = {s.get("id") or s.get("name"): s for s in _steps("site")}
+    code, said, _ = _step_run(tmp_path, S["store"])
+    assert code == 0 and said == ["::notice::this commit is from before T1643: no build is reused or stored"]
+    assert _step_run(tmp_path, S["store"], ["site-store.py"])[1] == ["ran deploy/staging/site-store.py find"]
+    assert S["pages"]["if"] == "steps.store.outputs.day != ''"
+    deploy, keys = S["Deploy and smoke (deploy/staging/site.sh)"], {"CLOUDFLARE_API_TOKEN": "t", "CLOUDFLARE_ACCOUNT_ID": "a"}
+    assert deploy["env"]["BUILT"] == "${{ steps.store.outputs.day }}"
+    assert _step_run(tmp_path, deploy, BUILT="", **keys)[1] == ["ran site-all.sh "]
+    assert _step_run(tmp_path, deploy, BUILT="2026-12-22", **keys)[1] == ["ran site.sh "]
+
+
+def test_a_build_that_cannot_be_packed_is_still_deployed_and_that_is_said(tmp_path):
+    pages = next(s for s in _steps("site") if s.get("id") == "pages")
+    assert _step_run(tmp_path, pages, STORED="") == (0, ["ran site-all.sh --pages", "ran deploy/staging/site-store.py pack"], "keep=true\n")
+    code, said, out = _step_run(tmp_path, pages, rc=1, STORED="7")
+    assert (code, out, said[0]) == (0, "", "ran site-all.sh --pages --stored")
+    assert said[-1] == "::warning::the finished build could not be packed (above): it is deployed, not stored"
+
+
+def test_the_site_job_may_read_stored_builds_and_change_nothing():
+    assert WF["jobs"]["site"]["permissions"] == {"contents": "read", "actions": "read"}
 
 
 def test_the_token_is_checked_before_any_setup_and_an_rcs_site_needs_its_worker():
