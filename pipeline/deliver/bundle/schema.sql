@@ -1242,7 +1242,8 @@ CREATE TABLE place (place_id INTEGER PRIMARY KEY, osm TEXT NOT NULL, name TEXT, 
                     pop INTEGER, lat REAL, lon REAL);
 
 -- Measured to every named WATERBODY, not to every section. That is what makes the full
--- matrix cheap enough to just compute rather than approximate.
+-- matrix cheap enough to just compute rather than approximate. (T1839) Tidal sections are not measured to, so a
+-- water that is all tidal is in no town's list; a lake with no line is measured to its outline.
 --
 -- NEVER KEYED ON THE DISPLAY NAME: joining a precompute back to a water by its NAME is the
 -- classic silent mismatch. It is keyed on `item.ord`, which resolves to item_id in the same

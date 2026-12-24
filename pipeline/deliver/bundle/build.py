@@ -159,6 +159,39 @@ def _reach_run(build_dir: Path) -> Path | None:
     return max(runs)[1]
 
 
+def _reaches_for(build_dir: Path, reaches: Path | None) -> Path:
+    """The reach run this bundle reads: the one named, held to the pairing, else the newest one of this atlas. No run stops
+    the build. Asked before the first table that reads it (T1839: the towns' lists need the tidal water)."""
+    if reaches is not None:
+        # A NAMED RUN, for building against a reach run that is not (yet) under
+        # GENERATED.reaches — a side build. Held to the same pairing `_reach_run` enforces: a
+        # run resolved against a different atlas binds rules to sections that are not these.
+        from pipeline.common.section_handles import digest_for
+        _rep = json.loads((Path(reaches) / "report.json").read_text())
+        if _rep.get("handles") != digest_for(build_dir):
+            raise SystemExit(f"--reaches {reaches} was resolved against atlas handles "
+                             f"{_rep.get('handles')!r}, not {build_dir}'s")
+        return Path(reaches)
+    _reaches = _reach_run(build_dir)
+    if _reaches is None:
+        # NOT `cov.skip`. A skipped table prints "not wired" and exits 0, and for the
+        # regulations that is a province-wide lie: `statusFor` is written so that a section
+        # with no rule row means "open under the general rules", which is correct against a
+        # table that HAS rows. Against an empty one, every water in British Columbia renders
+        # OPEN · GENERAL RULES and the build reports success.
+        #
+        # `skip` is right for a table whose producer genuinely does not exist yet — the
+        # bathymetry charts, the stocking roster. It is wrong for one whose absence changes
+        # what the app asserts about closed water.
+        raise SystemExit(
+            f"no reach run reports build {build_dir.name!r} under {GENERATED.reaches}.\n"
+            f"  Bundling without one produces a bundle in which every water in the province\n"
+            f"  renders as open. Run:\n"
+            f"    python -m pipeline.atlas.reach.cli --build {build_dir} --out "
+            f"{GENERATED.reaches / build_dir.name}")
+    return _reaches
+
+
 def _lake_parts(items: list[dict]) -> dict[str, str]:
     """{part item_id: parent item_id} — every curated lake PART in this build, and its lake.
 
@@ -411,9 +444,14 @@ def _places(db: sqlite3.Connection, places_json: Path, boundary: Path,
 
 
 def _place_water(db: sqlite3.Connection, build_dir: Path, places: list[dict],
-                 registry_items: list[dict], geoms, cov: Coverage,
+                 registry_items: list[dict], geoms, reaches: Path, cov: Coverage,
                  radius_km: float = 25.0) -> None:
     """What water is near each town.
+
+    (T1839) NOT TIDAL WATER (the reach run's `tidal` table, as `rules.write` reads it): the book does not answer for it, so a town gets the
+    distance to a river's fresh water only, and a water that is all tidal is in no town's list (its name still finds it).
+    A LAKE no line runs through has no geometry of its own; it is measured to its outline (`waterbody_polys.pkl`), as
+    the parts are (`topology.keep_named`). A named water with neither stops the build.
 
     THE PRECOMPUTE, done here so the phone never has to hold geometry. Measured to every
     named WATERBODY, not to every section — that is what makes the full matrix cheap enough
@@ -446,10 +484,26 @@ def _place_water(db: sqlite3.Connection, build_dir: Path, places: list[dict],
         for sec in i.get("section_ids", []):
             owner.setdefault(sec, (i["id"], i["name"]))
 
-    keys = [s for s in owner if s in geoms]
-    if not keys:
+    shapes = {s: geoms[s] for s in owner if s in geoms}
+    if len(shapes) < len(owner):
+        import pickle
+        with (build_dir / "waterbody_polys.pkl").open("rb") as fh:
+            polys = pickle.load(fh)
+        shapes.update({s: polys[s] for s in owner if s not in shapes and s in polys})
+        del polys
+    if not shapes:
         raise SystemExit("place_water: no named section has geometry in this build")
-    tree = STRtree([geoms[s] for s in keys])
+    # per WATER, not per section: a river may own a piece with no line and still be found by the rest
+    lost = sorted({own for own in owner.values()} - {owner[s] for s in shapes})
+    if lost:
+        raise SystemExit(f"place_water: {len(lost)} named water(s) have no line and no outline in {build_dir}, so no "
+                         f"town could list them: {', '.join(f'{name} ({i})' for i, name in lost[:10])}")
+    from pipeline.atlas.reach.io import TIDAL_TABLE, read_table
+    tidal = {x["section_id"] for x in read_table(reaches, TIDAL_TABLE)}
+    keys = [s for s in shapes if s not in tidal]
+    if not keys:
+        raise SystemExit("place_water: every named section is tidal in this build")
+    tree = STRtree([shapes[s] for s in keys])
     # Read the handles back rather than passing them across half the module: `item` is
     # already written by the time this runs, and one source for `ord` cannot drift.
     ords: dict[str, int] = dict(db.execute("SELECT item_id, ord FROM item"))
@@ -461,7 +515,7 @@ def _place_water(db: sqlite3.Connection, build_dir: Path, places: list[dict],
     for n, (place, pt) in enumerate(zip(places, pts), 1):
         best: dict[str, tuple[str, float]] = {}
         for ix in tree.query(pt.buffer(radius_m)):
-            d = geoms[keys[ix]].distance(pt)
+            d = shapes[keys[ix]].distance(pt)
             if d > radius_m:
                 continue                      # the query is the bbox; this is the circle
             item_id, name = owner[keys[ix]]
@@ -580,6 +634,7 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     # THE ATLAS'S BIG INPUTS, EACH LOADED ONCE (DATAFLOW P1b, M10.2): `registry.json` was parsed
     # five times and `graph.pkl` / `geometries.pkl` twice each. Loaded here, handed down, dropped
     # after their last reader.
+    _reaches = _reaches_for(build_dir, reaches)
     import pickle
     registry_items = json.loads(registry.read_text())["items"]
     _items(db, build_dir, registry_items, cov)
@@ -651,7 +706,7 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     with geom_path.open("rb") as fh:
         geoms = pickle.load(fh)
     _lap("geometries.pkl load")
-    _place_water(db, build_dir, places, registry_items, geoms, cov)
+    _place_water(db, build_dir, places, registry_items, geoms, _reaches, cov)
     _lap("place water")
     # (T1530 P2, the owner's one approved pool) THE GAUGE TABLES IN A FORKED CHILD beside access and the rules: they
     # read only the atlas objects held now and their own files, and write only their own tables, which nothing reads
@@ -704,35 +759,7 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     _lap("access")
     # The regulations. The reach builder resolved which water every rule covers; this only
     # interns and writes. See pipeline/deliver/bundle/rules/ for why it must not re-derive.
-    if reaches is not None:
-        # A NAMED RUN, for building against a reach run that is not (yet) under
-        # GENERATED.reaches — a side build. Held to the same pairing `_reach_run` enforces: a
-        # run resolved against a different atlas binds rules to sections that are not these.
-        from pipeline.common.section_handles import digest_for
-        _rep = json.loads((Path(reaches) / "report.json").read_text())
-        if _rep.get("handles") != digest_for(build_dir):
-            raise SystemExit(f"--reaches {reaches} was resolved against atlas handles "
-                             f"{_rep.get('handles')!r}, not {build_dir}'s")
-        _reaches = Path(reaches)
-    else:
-        _reaches = _reach_run(build_dir)
-    if _reaches is None:
-        # NOT `cov.skip`. A skipped table prints "not wired" and exits 0, and for the
-        # regulations that is a province-wide lie: `statusFor` is written so that a section
-        # with no rule row means "open under the general rules", which is correct against a
-        # table that HAS rows. Against an empty one, every water in British Columbia renders
-        # OPEN · GENERAL RULES and the build reports success.
-        #
-        # `skip` is right for a table whose producer genuinely does not exist yet — the
-        # bathymetry charts, the stocking roster. It is wrong for one whose absence changes
-        # what the app asserts about closed water.
-        raise SystemExit(
-            f"no reach run reports build {build_dir.name!r} under {GENERATED.reaches}.\n"
-            f"  Bundling without one produces a bundle in which every water in the province\n"
-            f"  renders as open. Run:\n"
-            f"    python -m pipeline.atlas.reach.cli --build {build_dir} --out "
-            f"{GENERATED.reaches / build_dir.name}")
-    else:
+    if _reaches is not None:                    # always: `_reaches_for` stops the build when there is none
         # THE SAME REGISTRY THE REACH RUN READ (P2): handles pair section numbers; the registry
         # digest pairs the items' names and kinds, which `pipeline.atlas.sidecars` can rewrite
         # without touching a handle.
