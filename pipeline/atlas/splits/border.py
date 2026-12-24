@@ -224,6 +224,9 @@ def mark_regionless(graph: StreamGraph, registry) -> int:
 #: A piece has to claim this many metres of route before its missing geometry means anything —
 #: below it, a zero-length piece is a cut-point artifact, not a river leaving the province.
 _NO_GEOM_MIN_M = 250.0
+#: ...and to draw less than this share of it (T1686): the line and its measure differ by about a millimetre, so a creek of
+#: 250.0 m drawn as 249.998 m is all there. The real cases draw under 1 m.
+_DRAWN_SHARE = 0.5
 
 
 def _mark_measure_beyond_the_data(graph: StreamGraph, geoms: dict) -> int:
@@ -252,7 +255,8 @@ def _mark_measure_beyond_the_data(graph: StreamGraph, geoms: dict) -> int:
         if span < _NO_GEOM_MIN_M:
             continue
         g = geoms.get(nid)
-        if g is not None and getattr(g, "length", 0.0) >= _NO_GEOM_MIN_M:
+        drawn = getattr(g, "length", 0.0) if g is not None else 0.0
+        if drawn >= _NO_GEOM_MIN_M or drawn >= _DRAWN_SHARE * span:
             continue
         graph.nodes[nid] = replace(node, out_of_bc=True)
         n += 1

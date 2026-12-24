@@ -55,9 +55,11 @@ from pipeline.atlas.water_facts.barriers_fwa import SNAP_M, Snapper, Stems
 from pipeline.atlas.water_facts.base import Built, Sources
 from pipeline.atlas.water_facts.index import AtlasIndex
 from pipeline.atlas.water_facts.streams import main_stem
-from pipeline.atlas.water_facts.streams_lines import Line, open_ro, scan
+from pipeline.atlas.water_facts.streams_lines import Line, gpkg_wkb, open_ro, scan
 from pipeline.deliver.tiles import obstacles as OB
 
+#: a measure this far past its line's end is still the end (FWA rounds both)
+EPS_M = 1.0
 #: points of one kind this close on one line are one feature (chained)
 MATCH_M = 100.0
 #: two falls of the same name this close on one stream are one falls
@@ -107,7 +109,8 @@ _REACH = {"none": 0, "whole": 1, "lower": 2}       # schema.REACH's indexes
 
 @dataclass(frozen=True)
 class Feature:
-    """One source record of a falls / dam / rapids / fishway. Either a point (x, y in EPSG:3005) or a place (blk, m)."""
+    """One source record of a falls / dam / rapids / fishway. Either a point (x, y in EPSG:3005) or a place (blk, m; its
+    point too, for a measure past the line's end)."""
     src: str                       # fiss | wris | fwa | osm | cabd
     fid: str                       # the source's id, for the sort and the report
     kind: str                      # falls | dam | rapids | fishway
@@ -246,16 +249,21 @@ def read_obstacles(src: Sources, rep: Counter) -> Tuple[List[Feature], List[Feat
 
 
 def read_fwa_obstructions(src: Sources, rep: Counter) -> List[Feature]:
-    """FWA obstructions: falls, dams and rapids, each on its own blue line at its own route measure."""
+    """FWA obstructions: falls, dams and rapids, each on its own blue line at its own route measure, with its point (T1686:
+    some measures are past their line's end; `place` reads those by the point)."""
+    import shapely
     path, layer = src.path("fwa_obstructions"), src.layer("fwa_obstructions")
+    if _layer_crs(path, layer) != 3005:
+        raise ValueError(f"water facts: {path} layer {layer} is not EPSG:3005 (BC Albers)")
     con = open_ro(path)
     try:
-        rows = con.execute(f"select OBSTRUCTION_ID, OBSTRUCTION_TYPE, GNIS_NAME, BLUE_LINE_KEY, ROUTE_MEASURE "
+        geom = con.execute("select column_name from gpkg_geometry_columns where table_name = ?", (layer,)).fetchone()
+        rows = con.execute(f"select OBSTRUCTION_ID, OBSTRUCTION_TYPE, GNIS_NAME, BLUE_LINE_KEY, ROUTE_MEASURE, \"{geom[0]}\" "
                            f"from \"{layer}\" order by OBSTRUCTION_ID").fetchall()
     finally:
         con.close()
     out = []
-    for oid, t, name, blk, meas in rows:
+    for oid, t, name, blk, meas, blob in rows:
         kind = FWA_KINDS.get(t)
         if kind is None:
             rep[f"fwa: {t}"] += 1
@@ -263,7 +271,9 @@ def read_fwa_obstructions(src: Sources, rep: Counter) -> List[Feature]:
         if blk is None or meas is None:
             rep["fwa: no blue line or measure"] += 1
             continue
-        out.append(Feature("fwa", str(int(oid)), kind, _name(name), None, blk=int(blk), m=float(meas)))
+        p = shapely.from_wkb(gpkg_wkb(blob)).centroid if blob is not None else None
+        out.append(Feature("fwa", str(int(oid)), kind, _name(name), None, *((p.x, p.y) if p is not None else (None, None)),
+                           blk=int(blk), m=float(meas)))
     return out
 
 
@@ -350,6 +360,8 @@ class LakeParts:
 
     def __init__(self, lines: Dict[int, List[Line]], lake_wbks: Iterable[int]):
         wb = set(lake_wbks)
+        #: each line's last measure in the data
+        self.ends: Dict[int, float] = {blk: max(s.end for s in segs) for blk, segs in lines.items() if segs}
         self.parts: Dict[int, List[Tuple[float, float]]] = {}
         for blk, segs in lines.items():
             ps = sorted((s.drm, s.end, s.wbk) for s in segs if s.wbk is not None and s.wbk in wb)
@@ -414,14 +426,24 @@ class Outlets:
 
 
 def place(features: Sequence[Feature], ix: AtlasIndex, snapper: Snapper, stems: Stems, rep: Counter,
-          in_lake=lambda blk, m: False, outlets: Optional[Outlets] = None) -> List[Placed]:
+          in_lake=lambda blk, m: False, outlets: Optional[Outlets] = None,
+          ends: Optional[Dict[int, float]] = None) -> List[Placed]:
     """Each feature on its stream item, or counted by why not. `in_lake(blk, m)`: the place is in a lake on the line
-    (`LakeParts`). `outlets`: where a WRIS dam the snap leaves off every line or in a lake stands (`Outlets`)."""
+    (`LakeParts`). `outlets`: where a WRIS dam the snap leaves off every line or in a lake stands (`Outlets`).
+    `ends`: each water's line's last measure (`LakeParts.ends`), for a source's measure past it."""
     located = []
     for f in features:
         at_outlet = False
         if f.blk is not None:
             blk, m = f.blk, f.m
+            if m > (ends or {}).get(blk, _LINE_END) + EPS_M:
+                # Wapiti Falls: its measure counts from another start of the line, 168 km past the line's end in B.C.
+                s = snapper.nearest(f.x, f.y, SNAP_M, blks=[blk]) if f.x is not None else None
+                if s is None:
+                    rep[f"{f.src} {f.kind}: past the end of its line, and its point is not on it"] += 1
+                    continue
+                m = s.measure
+                rep[f"{f.src} {f.kind}: past the end of its line, placed by its point"] += 1
         else:
             s = snapper.nearest(f.x, f.y, SNAP_M)
             if f.src == "wris" and outlets is not None and (s is None or in_lake(s.blk, s.measure)):
@@ -737,7 +759,7 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
         osm = read_osm_falls(src, rep)
         cabd = read_cabd_fishways(src, rep)
         feats = sorted(fiss + wris + fwa + osm + cabd, key=lambda f: (f.src, f.kind, f.fid))
-        placed = place(feats, ix, snapper, stems, rep, in_lake, Outlets(in_lake, ix, snapper))
+        placed = place(feats, ix, snapper, stems, rep, in_lake, Outlets(in_lake, ix, snapper), in_lake.ends)
     finally:
         snapper.close()
     by_kind: Dict[str, List[Placed]] = defaultdict(list)

@@ -29,12 +29,12 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from pipeline.atlas.fwa import FWADataAccessor, get_area_polys, get_lake_wbk_kind, source_tree
+from pipeline.atlas.fwa import FWADataAccessor, get_area_polys, get_lake_wbk_kind, get_waterbody_polys, source_tree
 
 from pipeline.atlas.graph.blk_chains import build_blk_chains, load_stream_fids
 from pipeline.common.io.export_gpkg import export_graph_gpkg, export_lake_io, export_tributaries
 from pipeline.atlas.graph.graph import build_section_geometries, build_stream_graph
-from pipeline.atlas.graph.names import resolve_names
+from pipeline.atlas.graph.names import plain_name, resolve_names
 from pipeline.atlas.graph.prune import SMALL_LOOP_TRIAL_M
 from pipeline.common.io.serialize import write_artifact
 from pipeline.atlas.splits.splits import load_split_defs
@@ -139,7 +139,7 @@ def _gnis_name_pairs(fwa: FWADataAccessor, layers, bbox=None) -> dict[str, tuple
     def _clean(n) -> str:
         if n is None:
             return ""
-        s = str(n).strip()
+        s = plain_name(str(n))
         return "" if s.lower() in ("", "nan", "none") else s
 
     def _cid(n) -> str:
@@ -179,26 +179,6 @@ def get_wetland_names(fwa: FWADataAccessor, bbox=None) -> dict[str, tuple]:
     ``kind='wetland'`` items keyed by wbk. The vast majority of the ~375k wetlands are unnamed and
     excluded here."""
     return _gnis_name_pairs(fwa, ("wetlands",), bbox)
-
-
-def get_waterbody_polys(fwa: FWADataAccessor, wbks: set[str], bbox=None) -> dict:
-    """wbk -> its (unioned) FWA polygon, for the given ``wbks`` across the lake/manmade/wetland layers.
-    Isolated named lakes/reservoirs and wetlands never become graph nodes, so they carry no section
-    geometry — this loads their OWN polygon so the registry can compute the MUs they intersect (a wbk
-    can span several reaches; they're unioned). Only wbks in ``wbks`` are kept."""
-    from shapely.ops import unary_union
-    if not wbks:
-        return {}
-    parts: dict[str, list] = {}
-    for layer in ("lakes", "manmade_waterbodies", "wetlands"):
-        if not fwa.has_layer(layer):
-            continue
-        gdf = fwa.get_layer(layer, columns=["WATERBODY_KEY"], bbox=bbox)
-        for row in gdf.itertuples():
-            wbk = str(row.WATERBODY_KEY) if row.WATERBODY_KEY else ""
-            if wbk in wbks and row.geometry is not None and not row.geometry.is_empty:
-                parts.setdefault(wbk, []).append(row.geometry)
-    return {w: (g[0] if len(g) == 1 else unary_union(g)) for w, g in parts.items()}
 
 
 def get_mu_polys(fwa: FWADataAccessor) -> dict:
@@ -631,6 +611,10 @@ def load_fwa(b: _Build) -> None:
     print("loading stream fids ...")
     fids = load_stream_fids(fwa.tree, bbox=bbox)
     print(f"  {len(fids)} fids")
+    from pipeline.atlas.graph.lake_lines import give_to_their_lake
+    given = give_to_their_lake(fids, lake_kind, lambda wbks: get_waterbody_polys(fwa, wbks, bbox))
+    print(f"  (T1848) {sum(given.values())} line(s) drawn through {len(given)} lake(s) carried another key: "
+          + ", ".join(f"{' / '.join(nm for nm, _g in lake_names.get(w, ())) or 'unnamed'} (wbk {w}, {n})" for w, n in given.most_common()))
 
     # Curated lake polygons the FWA waterbody layer is missing (Redsand Lake). MUST run before
     # build_blk_chains: the whole mechanism is re-stamping FidRow.wbk inside each polygon, and the

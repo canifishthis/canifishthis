@@ -53,6 +53,8 @@ from __future__ import annotations
 import json
 import math
 import re
+import sys
+from collections import Counter
 from pathlib import Path
 
 #: (T1333) The three fetched source layers the marks are made from, a file each (`SOURCE_LAYERS` names): FISS, WRIS and
@@ -68,7 +70,7 @@ OBSTACLE_TYPES = ("falls", "cascade", "canyon", "velocity", "culvert", "dam")
 #: not code: the code `PD` means both "Private Dam" and "Persistent debris".
 FISS_TYPES = {
     "falls": "falls",
-    "cascade": "cascade", "cascade or chute": "cascade",
+    "cascade": "cascade", "cascade or chute": "cascade", "cascade/chute": "cascade",
     "canyon": "canyon",
     "velocity barrier": "velocity",
     "culvert": "culvert",
@@ -270,14 +272,20 @@ def build(source=None, *, show=PSCIS_SHOW, types=PSCIS_TYPES) -> list[dict]:
     f, d = _read(tree, FISS), _read(tree, DAMS)
 
     fiss: list[dict] = []
+    dropped = Counter()
     for n, r in enumerate(f.sort_values("FISH_OBSTACLE_POINT_ID").itertuples(index=False)):
         t = fiss_type(r.OBSTACLE_NAME)
+        if t is None:
+            dropped[str(r.OBSTACLE_NAME)] += 1
         if t is None or r.geometry is None or r.geometry.is_empty:
             continue
         fiss.append({"obstacle_id": f"fiss:{int(r.FISH_OBSTACLE_POINT_ID)}", "type": t, "name": None,
                      "water": _text(r.GAZETTED_NAME), "height_m": height(r.HEIGHT), "source": "fiss",
                      "year": year_of(r.SURVEY_DATE), "x": r.geometry.x, "y": r.geometry.y, "_n": n})
 
+    # (T1686) every name left out, with its count, at each build: a new spelling of one we keep ("Cascade/Chute", 572 points) is seen
+    print("  obstacles: names left out: " + ", ".join(f"{k} {n:,}" for k, n in sorted(dropped.items(), key=lambda kv: (-kv[1], kv[0]))),
+          file=sys.stderr)
     pg = _read(tree, PSCIS)
     pscis = [m for m in (pscis_record(r) for r in pg.sort_values("STREAM_CROSSING_ID").itertuples(index=False)) if m]
 
@@ -329,7 +337,6 @@ def export_obstacles(out_dir: Path, source=None) -> dict:
 
 if __name__ == "__main__":                       # a census, no files written
     import collections
-    import sys
 
     got = build(sys.argv[1] if len(sys.argv) > 1 else None)     # a source tree's directory (none: the configured)
     print(json.dumps({"marks": len(got),

@@ -323,6 +323,10 @@ def _world(tmp_path):
          "ROUTE_MEASURE": 200.0, "geometry": Point(200, 0)},                     # below the mouth: the water below
         {"OBSTRUCTION_ID": 16, "OBSTRUCTION_TYPE": "Rapids", "GNIS_NAME": "Big Falls", "BLUE_LINE_KEY": 100,
          "ROUTE_MEASURE": 1700.0, "geometry": Point(1700, 0)},                   # the falls' name 170 m on: the falls
+        {"OBSTRUCTION_ID": 17, "OBSTRUCTION_TYPE": "Falls", "GNIS_NAME": "Far Falls", "BLUE_LINE_KEY": 100,
+         "ROUTE_MEASURE": 9900.0, "geometry": Point(2700, 5)},                   # past the line's end: by its point
+        {"OBSTRUCTION_ID": 18, "OBSTRUCTION_TYPE": "Falls", "GNIS_NAME": "Lost Falls", "BLUE_LINE_KEY": 100,
+         "ROUTE_MEASURE": 9900.0, "geometry": Point(2700, 900)},                 # and its point is on no line: left out
     ], crs=3005).to_file(obs, layer="fwa_obstructions", driver="GPKG", engine="pyogrio")
     from pyproj import Transformer
     to_ll = Transformer.from_crs(3005, 4326, always_xy=True)
@@ -357,7 +361,7 @@ def test_build_end_to_end(tmp_path):
     b = B.build(ix, src)
     t = b.tables
     # FISS 12 m at 1500 + the FWA name at 1530, on line 100 from the mouth at 500; Low Falls is the water below's
-    assert t["falls"] == [("gnis:1", 10, "Big Falls", 12), ("gnis:9", 2, "Low Falls", None)]
+    assert t["falls"] == [("gnis:1", 10, "Big Falls", 12), ("gnis:1", 22, "Far Falls", None), ("gnis:9", 2, "Low Falls", None)]
     assert t["falls_osm"] == [("gnis:1", 30, "Osm Falls", None)]
     # the two lake dams at the outflow (3200 - 500, on the river leaving the lake, never on the inflow); 0.3 m is 1 m
     assert t["dams"] == [("gnis:1", 27, "Far Dam", None), ("gnis:1", 27, "Lake Dam", 1), ("gnis:1", 41, "Big Dam", 25)]

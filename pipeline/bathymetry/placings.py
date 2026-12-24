@@ -122,6 +122,14 @@ LEVEL_RULINGS: Mapping[str, Tuple[Mapping, ...]] = {
                 (7240.4, 3873.7), (7316.7, 4274.3), (7796.4, 4202.5), (8409.9, 3966.9))},
     ),
 }
+#: (T1686) A SHEET WHOSE WHOLE FILE IS ON ANOTHER SCALE than its printed chart: sheet -> {code in the file: the metres or
+#: feet the chart prints}, every level named. Donnely Lake 00095401 prints "DEPTHS IN METRES", lines 3 to 33 every 3 and
+#: "MAX. DEPTH 35.5 m"; its file codes the same eleven lines 58 to 641 (x 3500/180), so a 35 m lake read 641 m deep.
+#: A level the map does not name RAISES: the file changed.
+SHEET_LEVELS: Mapping[str, Mapping[float, float]] = {
+    "00095401": {58.0: 3.0, 116.0: 6.0, 175.0: 9.0, 233.0: 12.0, 291.0: 15.0, 350.0: 18.0, 408.0: 21.0, 466.0: 24.0,
+                 525.0: 27.0, 583.0: 30.0, 641.0: 33.0},
+}
 #: (native units) two arcs of a ruled code whose ends lie this close are one piece of a line (the zip's own node: 0)
 LINE_JOIN_TOL = 0.01
 #: (native units) an `at` point names the piece passing this close to it (the lines of one code lie 8.2 units apart at
@@ -478,13 +486,24 @@ def ruled_arcs(sheet: str, contours: Sequence[Tuple], rule: Mapping) -> List[int
     return out
 
 
+def _sheet_levels(sheet: str, contours: List[Tuple]) -> List[Tuple]:
+    """SHEET_LEVELS applied, sign kept; RecodeError on a level it does not name."""
+    levels = SHEET_LEVELS.get(sheet)
+    if levels is None:
+        return contours
+    odd = sorted({abs(float(c)) for c, _f, _p in contours if c not in (None, 0)} - set(levels))
+    if odd:
+        raise RecodeError(f"{sheet}: the file holds levels {odd} its scale ruling does not name")
+    return [(c if c in (None, 0) else math.copysign(levels[abs(float(c))], float(c)), f, p) for c, f, p in contours]
+
+
 def recode_contours(sheet: str, contours: Sequence[Tuple]) -> List[Tuple]:
     """A sheet's arcs (CONTOUR, FCODE, pts) with its rulings applied, sign kept (the zips store depths negative):
     NO_DATA_RECODE (each arc at the code becomes `outside` or `inside` by where it lies against the `line`'s ring), then
-    (T1296) LEVEL_RULINGS (the one line each names by position recoded `to`, or a wall carried at both its levels). A
-    sheet with neither comes back unchanged.
+    (T1296) LEVEL_RULINGS (the one line each names by position recoded `to`, or a wall carried at both its levels), after
+    (T1686) SHEET_LEVELS (every level of a sheet filed on another scale). A sheet with none comes back unchanged.
     RecodeError when a ring will not close, an arc of the code crosses it, or a ruled line is not found exactly."""
-    contours = _level_rulings(sheet, list(contours))
+    contours = _level_rulings(sheet, _sheet_levels(sheet, list(contours)))
     rule = NO_DATA_RECODE.get(sheet)
     if rule is None:
         return list(contours)

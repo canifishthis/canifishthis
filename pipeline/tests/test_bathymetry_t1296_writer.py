@@ -296,6 +296,20 @@ def test_a_ruled_line_is_recoded_by_position_and_every_other_arc_of_its_code_sta
     assert P.recode_contours("00000002", arcs) == arcs                           # no ruling: unchanged
 
 
+def test_a_sheet_filed_on_another_scale_is_read_at_its_printed_levels(monkeypatch):
+    """T1686: the real ruling (Donnely Lake 00095401, printed 3 to 33 m, filed 58 to 641), sign kept, shapes untouched; a
+    level it does not name raises."""
+    levels = P.SHEET_LEVELS["00095401"]
+    assert list(levels.values()) == [3.0 * k for k in range(1, 12)]
+    assert all(abs(code - to * 3500 / 180) < 1 for code, to in levels.items())
+    monkeypatch.setitem(P.SHEET_LEVELS, "00000001", levels)
+    arcs = [(-58.0, "HA", [(0, 0), (1, 1)]), (0, "WA", [(0, 0), (9, 9)]), (641.0, "HA", [(2, 2), (3, 3)])]
+    assert P.recode_contours("00000001", arcs) == [(-3.0, "HA", arcs[0][2]), arcs[1], (33.0, "HA", arcs[2][2])]
+    assert P.recode_contours("00000002", arcs) == arcs
+    with pytest.raises(P.RecodeError, match=r"holds levels \[60.0\] its scale ruling does not name"):
+        P.recode_contours("00000001", [*arcs, (-60.0, "HA", [(4, 4), (5, 5)])])
+
+
 @pytest.mark.parametrize("rule, why", [
     (dict(RULE, at=((50.0, 50.0),)), "names 0 lines"),                         # nowhere near a line of the code
     (dict(RULE, at=((50.0, 20.0), (80.0, 50.0))), "two points name one piece"),

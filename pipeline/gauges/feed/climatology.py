@@ -125,15 +125,15 @@ def _sig4(v: float) -> float:
     return round(v, -int(floor(log10(abs(v)))) + 3)
 
 
-#: (T1047) A LEVEL PUT ON A NEW ZERO KEEPS THE RECORD'S MILLIMETRES. Four significant figures of 07FD001's ~95 m
-#: (+94.826 m) keep 1 cm; HYDAT records stage to the millimetre, so a moved station's levels are rounded to 3 decimals.
-#: Every other value is `_sig4` as before (no accepted change: clim.json byte-identical).
-MOVED_DECIMALS = 3
+#: A LEVEL KEEPS THE RECORD'S MILLIMETRES (T1047 for a station put on a new zero, T1686 for every level). A level is read
+#: from the gauge's own zero, so four significant figures keep 10 cm at Kootenay Lake (08NH067, 531.888 m) and "how high for
+#: the date" moved by several places in a hundred. HYDAT records stage to the millimetre.
+LEVEL_DECIMALS = 3
 
 
-def _lv(v: float, moved: bool) -> float:
-    """A level value as written: `_sig4`, or (a station whose record an accepted datum change moved) millimetres."""
-    return round(v, MOVED_DECIMALS) if moved else _sig4(v)
+def _lv(v: float) -> float:
+    """A level value as written: millimetres."""
+    return round(v, LEVEL_DECIMALS)
 
 
 def _quantile(xs: list[float], q: float) -> float:
@@ -235,7 +235,7 @@ def level_shifts(points: list[tuple[int, float]]) -> list[int]:
     return level_shifts(pts[:k]) + [pts[k][0]] + level_shifts(pts[k:])
 
 
-def rating_of(pairs: list[tuple[float, float]], moved: bool = False) -> list[list[float]] | None:
+def rating_of(pairs: list[tuple[float, float]]) -> list[list[float]] | None:
     """[[flow knot, level p1, level p99], ...] over flow deciles; None under RATING_MIN_PAIRS pairs. See RATING_PAD_M."""
     if len(pairs) < RATING_MIN_PAIRS:
         return None
@@ -248,7 +248,7 @@ def rating_of(pairs: list[tuple[float, float]], moved: bool = False) -> list[lis
         hs = sorted(h for q, h in pairs if lo <= q <= hi)
         if not hs:
             return None
-        out.append([_sig4(lo), _lv(_quantile(hs, 0.01), moved), _lv(_quantile(hs, 0.99), moved)])
+        out.append([_sig4(lo), _lv(_quantile(hs, 0.01)), _lv(_quantile(hs, 0.99))])
     out.append([_sig4(knots[-1]), out[-1][1], out[-1][2]])
     return out
 
@@ -277,7 +277,7 @@ def level_record(db, station: str, moves: list[tuple[date, float]] | None = None
     shifts = level_shifts(points)
     since = shifts[-1] if shifts else None
     pairs = [(fl[d], h) for d, h in lv.items() if d in fl and (since is None or d.year >= since)]
-    return {"since": since, "shifts": shifts, "rating": rating_of(pairs, bool(moves)) if fl else None}
+    return {"since": since, "shifts": shifts, "rating": rating_of(pairs) if fl else None}
 
 
 def _read(db, table: str, col: str, where: str, args: list, since: dict[str, int] | None = None,
@@ -324,7 +324,7 @@ def _read(db, table: str, col: str, where: str, args: list, since: dict[str, int
             days[st] += 1
             if yr in keep:
                 slot = recent[st].setdefault(yr, [None] * 366)
-                slot[yday - 1] = _lv(val, bool(moves and st in moves))
+                slot[yday - 1] = _lv(val) if col == "LEVEL" else _sig4(val)
     return pooled, years, days, recent
 
 
@@ -388,8 +388,8 @@ def build(hydat: Path, stations: list[str] | None = None,
                 if len(vals) < MIN_OBS:
                     continue      # absent, not guessed
                 vals.sort()
-                moved = param == "level" and st in moves
-                bands[str(p)] = [_lv(_quantile(vals, q / 100), moved) for q in PCTILES]
+                written = _lv if param == "level" else _sig4
+                bands[str(p)] = [written(_quantile(vals, q / 100)) for q in PCTILES]
             if not bands:
                 continue
             envelope.setdefault(st, {})[param] = bands

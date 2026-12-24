@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from pipeline.atlas.graph.prune import loop_nodes, prune_mainstem_loops
+from pipeline.atlas.graph.prune import _nearest_exit, _same_river, loop_nodes, prune_mainstem_loops
 from pipeline.common.models import FlowEdge, NameSource, NameTuple, NodeKind, StreamGraph, StreamNode
 
 MAIN = "100-0001"          # the river's watershed code
@@ -381,6 +381,44 @@ def test_a_water_that_joins_the_river_at_its_own_mouth_gets_no_second_junction()
     _g, n, _fids = prune_mainstem_loops(g, geoms, reconnect_tributaries=True)
     assert n == 1 and "9:0" not in g.nodes
     assert [(e.to_node, e.at_measure, e.x, e.y) for e in g.edges if e.from_node == "5:0"] == [("1:0", 2500.0, 2500.0, 0.0)]
+
+
+def test_a_junction_goes_to_the_channel_nearest_to_it_not_to_the_lowest_number():
+    """T1686: a removed channel touches every channel it leaves or meets, so its whole line is 0 m from each of them and the
+    lowest id won; the junction's own point says which is near."""
+    from shapely.geometry import LineString
+    g = StreamGraph(nodes={k: StreamNode(node_id=k, kind=NodeKind.stream, blk=k[0]) for k in ("2:0", "7:0", "9:0")})
+    geoms = {"9:0": LineString([(0, 0), (3000, 0)]), "2:0": LineString([(3000, 0), (3000, 900)]),
+             "7:0": LineString([(0, 0), (0, 900)])}
+    assert _nearest_exit(geoms, g, ["2:0", "7:0"], "9:0", (100.0, 0.0)) == "7:0"
+    assert _nearest_exit(geoms, g, ["2:0", "7:0"], "9:0", (2900.0, 0.0)) == "2:0"
+    assert _nearest_exit(geoms, g, ["2:0", "7:0"], "9:0") == "2:0"           # an edge with no point: the channel's line
+
+
+def test_a_rivers_side_channel_is_the_river_to_a_tributary_but_not_to_the_river_itself():
+    nodes = {"1:0": ("1", "100"), "1:9": ("1", "100"), "4:0": ("4", "100"), "5:0": ("5", "200"), "6:0": ("6", "300")}
+    g = StreamGraph(nodes={k: StreamNode(node_id=k, kind=NodeKind.stream, blk=b, wsc=w) for k, (b, w) in nodes.items()})
+    assert _same_river(g, "5:0", "1:0", "4:0") and _same_river(g, "5:0", "1:0", "1:9")
+    assert not _same_river(g, "5:0", "1:0", "6:0")
+    assert not _same_river(g, "1:9", "1:0", "4:0") and _same_river(g, "4:0", "1:0", "1:9")
+    # T1848: a side channel with a name of its own is another water, and a creek that joins both keeps both junctions
+    g.nodes["1:0"], g.nodes["4:0"] = replace(g.nodes["1:0"], display_name="Fraser River"), replace(g.nodes["4:0"], display_name="Nicomen Slough")
+    assert not _same_river(g, "5:0", "1:0", "4:0")
+    g.nodes["4:0"] = replace(g.nodes["4:0"], display_name="FRASER RIVER")
+    assert _same_river(g, "5:0", "1:0", "4:0")
+
+
+def test_a_creek_whose_channels_lead_to_two_named_waters_of_one_code_keeps_a_junction_on_each():
+    """T1848: the Fraser and Nicomen Slough carry one watershed code. A creek that reached each by a removed braid is moved onto both."""
+    def left(slough: str) -> list[str]:
+        own = (NameTuple(slough, NameSource.gazette, gnis_id="21105"),)
+        g = _river([("M:hi", "S:hi"), ("S:hi", "S:lo"), ("S:lo", "M:lo"), ("C:0", "S:lo"), ("B:0", "S:lo"), ("T:0", "B:0"), ("T:0", "C:0")],
+                   [_n("S:hi", "S", name=slough, tuples=own, length=3000.0), _n("S:lo", "S", name=slough, tuples=own, length=3000.0),
+                    _n("C:0", "C"), _n("T:0", "T", wsc=TRIB, name="Small Creek")])
+        g, _n_out, _fids = prune_mainstem_loops(g, reconnect_tributaries=True)
+        return sorted(e.to_node for e in g.edges if e.from_node == "T:0")
+    assert left("Nicomen Slough") == ["M:lo", "S:lo"]
+    assert len(left("Big River")) == 1
 
 
 def test_the_measure_falls_back_to_projection_when_the_braid_left_none():
