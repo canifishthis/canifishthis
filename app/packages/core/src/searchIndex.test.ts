@@ -317,10 +317,12 @@ describe("(T1702) what an angler types, found", () => {
     for (const q of ["st mary river", "st. mary river", "st mary"]) expect(got(q), q).toEqual(["st"]);
     for (const q of ["fort st john", "fort st. john", "near fort st john"]) expect(queryIndex(tx, q).places.map((p) => p.name), q).toEqual(["Fort St. John"]);
   });
-  it("ck and crk are creek, lk is lake; not where a name holds the word", () => {
+  // (T1835, Dawson 2026-12-24: "yes" to r25-names-3) both spellings are one: a name that holds "CK" no longer hides the Kyle Creek
+  it("ck and crk are creek, lk is lake; a name that holds the short word is found beside them", () => {
     expect([got("kyle ck"), got("kyle crk"), got("quesnel lk")]).toEqual([["ky"], ["ky"], ["qu"]]);
     const own = buildSearchIndex({ ...D, waters: [...D.waters, w("x", "Kyle CK Pond"), w("y", "Pete LK")] });
-    expect([queryIndex(own, "kyle ck").waters.map((x) => x.item), queryIndex(own, "quesnel lk").waters.map((x) => x.item)]).toEqual([["x"], ["qu"]]);
+    expect([queryIndex(own, "kyle ck").waters.map((x) => x.item), queryIndex(own, "quesnel lk").waters.map((x) => x.item)]).toEqual([["ky", "x"], ["qu"]]);
+    expect(queryIndex(own, "pete lake").waters.map((x) => x.item)).toEqual(["y"]);
   });
   // MUTATION: key a place by its words as stored -> "chehalis lk bridge" finds nothing
   it("(T1738) a boundary place with a short word in its own name, typed short or long, and where a water's name holds the word too", () => {
@@ -350,6 +352,84 @@ describe("(T1702) what an angler types, found", () => {
   });
   it("a boundary place by its words in any order, one of them more than a kind of place", () => {
     expect([placed("mission bridge"), placed("mission cpr"), placed("bridge at"), placed("falls lower")]).toEqual([["CPR Bridge at Mission"], ["CPR Bridge at Mission"], [], []]);
+  });
+  describe("(T1835) the towns' own lists, and a name written another way", () => {
+    const more: SearchIndexData = { ...D,
+      waters: [...D.waters, w("ro", "Roche Lake", { kind: "lake", near: { ...town("Range Valley"), lat: 50.3, lon: -120.0 } }), w("sv", "Stave Lake", { kind: "lake" }),
+               w("cl", "Campbell Lake", { kind: "lake" }), w("uc", "Upper Campbell Lake", { kind: "lake" }), w("c1", "Champion Lake #1", { kind: "lake" }), w("bc", "Alder BC", {})],
+      aliases: [{ item: "cl", alias: "LOWER CAMPBELL", source: "Freshwater Fisheries Society stocking records" }] };
+    const mx = buildSearchIndex(more);
+    const ask = (q: string, lists: ReadonlyMap<string, readonly string[]> | null = null) => {
+      const a = queryIndex(mx, q, 40, 6, lists);
+      return [a.waters.map((x) => x.item), a.askTowns.map((p) => p.name)];
+    };
+    const kelowna = new Map([["6", ["ok", "ro", "g1"]]]);
+    // MUTATION: never name the towns -> the caller reads no list and "roche lake kelowna" stays empty
+    it("a lake whose own town is another: the town's list is asked for, and holds it", () => {
+      expect([ask("roche lake kelowna"), ask("roche lake kel"), ask("roche lake, kelowna bc")]).toEqual([[[], ["Kelowna"]], [[], ["Kelowna"]], [[], ["Kelowna"]]]);
+      expect([ask("roche lake kelowna", kelowna), ask("roche lake kel", kelowna), ask("roche lake kelowna", new Map([["6", []]]))]).toEqual([[["ro"], []], [["ro"], []], [[], []]]);
+      // the water known there by its own town needs no list; a name no water has asks for none
+      expect([ask("green lake lantzville"), ask("zzz lake kelowna")]).toEqual([[["g1"], []], [[], []]]);
+    });
+    it("a town half typed: the lists of the four biggest towns are asked for", () => {
+      const pop = (place: string, name: string, n: number) => ({ place, name, kind: "town", lat: 50, lon: -120 - Number(place) / 10, pop: n });
+      const tx5 = buildSearchIndex({ ...more, places: [pop("1", "Kela", 5), pop("2", "Kelb", 90), pop("3", "Kelc", 70), pop("4", "Keld", 80), pop("5", "Kele", 60)] });
+      expect(queryIndex(tx5, "roche lake kel").askTowns.map((p) => p.name)).toEqual(["Kelb", "Keld", "Kelc", "Kele"]);
+    });
+    it("near a town: its list, in its own order; without the list, the waters that say the town, as before", () => {
+      expect([ask("near kelowna"), ask("near kelowna", kelowna)]).toEqual([[[], ["Kelowna"]], [["ok", "ro", "g1"], []]]);
+      expect(ask("near lantzville", new Map([["3", ["ok"]]]))).toEqual([["ok"], []]);
+    });
+    it("saint for St., no #, a comma, and a last bc", () => {
+      expect([got("saint mary river"), ask("champion lake 1")[0], ask("okanagan lake bc")[0], ask("okanagan lake, b.c.")[0], got("trout lake, region 7a"), ask("alder bc")[0]])
+        .toEqual([["st"], ["c1"], ["ok", "oc"], ["ok", "oc"], ["a7"], ["bc"]]);
+      expect(queryIndex(tx, "fort saint john").places.map((p) => p.name)).toEqual(["Fort St. John"]);
+    });
+    it("words too many: the, reservoir, upper, lower, middle and words in brackets go only when the whole names nothing", () => {
+      expect([ask("stave lake reservoir")[0], ask("the stave lake")[0], ask("stave (big) lake")[0], ask("upper quesnel lake")[0], ask("upper campbell lake")[0], ask("upper campbell reservoir")[0]])
+        .toEqual([["sv"], ["sv"], ["sv"], ["qu"], ["uc"], ["uc"]]);
+      expect([ask("the lake")[0], ask("upper river")[0], ask("the zzzzz")[0]]).toEqual([[], [], []]);
+      const f = queryIndex(mx, "lower fraser river");
+      expect(f.waters.map((x) => x.item)).toEqual(["fr"]);
+    });
+    // MUTATION: drop what brackets hold at once -> "trout lake (region 7a)" lists the Trout Lakes of every region
+    it("brackets come off before what they hold does, and an area in them always counts", () => {
+      expect([got("trout lake (region 7a)"), got("trout lake (region 6)"), got("green lake (lantzville)"), got("green (big) lake")]).toEqual([["a7"], [], ["g1"], ["g1", "g2"]]);
+    });
+    it("a boundary place already found: only a water of exactly the name left joins it", () => {
+      const cuts = [...more.cuts!, { item: "fr", words: "Lower Fraser River ladder", alt: [], generic: false, blk: 1, m: 1, lat: null, lon: null },
+                    { item: "fr", words: "Upper Quesnel ledge", alt: [], generic: false, blk: 1, m: 9900, lat: null, lon: null }];
+      const cx = buildSearchIndex({ ...more, cuts });
+      const both = (q: string) => { const a = queryIndex(cx, q); return [a.waters.map((x) => x.item), a.cuts.map((c) => c.words)]; };
+      expect([both("lower fraser river"), both("upper quesnel")]).toEqual([[["fr"], ["Lower Fraser River ladder", "Lower falls"]], [[], ["Upper Quesnel ledge"]]]);
+    });
+    // MUTATION: read figures anywhere -> "region 2 trout" is a name, and finds nothing
+    it("a number in figures or in words, and never a longer number", () => {
+      const nx = buildSearchIndex({ ...more, waters: [...more.waters, w("t1", "Ten Mile Lake", { kind: "lake" }), w("o1", "One Mile Lake", { kind: "lake" }), w("h1", "101 Mile Lake", { kind: "lake" }),
+        w("f3", "3 Mile Creek", {}), w("r2", "Trout Creek", { regions: ["2"], mus: ["2-8"] })] });
+      const n = (q: string) => queryIndex(nx, q).waters.map((x) => x.item);
+      expect([n("10 mile lake"), n("ten mile lake"), n("1 mile lake"), n("101 mile lake"), n("three mile creek"), n("3 mile creek"), n("ten").slice(0, 1)])
+        .toEqual([["t1"], ["t1"], ["o1"], ["h1"], ["f3"], ["f3"], ["t1"]]);
+      expect([n("region 2 trout"), n("trout 2 - 8"), n("2 - 8 trout")]).toEqual([["r2"], ["a7", "r2"], ["a7", "r2"]]);
+    });
+    it("creek typed for river, or river for creek: the water of that very name, below one that fits", () => {
+      const cx = buildSearchIndex({ ...more, waters: [...more.waters, w("tq", "Tranquille River", {}), w("mi", "Miami Creek", {}), w("dc", "Deadman Creek", {}), w("dr", "Deadman River", { size: 9000 }), w("tn", "Tenquille Creek", {})] });
+      const n = (q: string) => queryIndex(cx, q).waters.map((x) => x.item);
+      expect([n("tranquille creek"), n("miami river"), n("deadman creek"), n("tranquille cr")]).toEqual([["tq", "tn"], ["mi"], ["dc", "dr"], ["tn"]]);
+    });
+    it("a lake's other name with its kind after it", () => {
+      const said = (q: string) => queryIndex(mx, q).waters.map((x) => [x.item, x.matchedAs]);
+      expect([said("lower campbell lake"), said("lower campbell reservoir")]).toEqual([[["cl", "LOWER CAMPBELL"]], [["cl", "LOWER CAMPBELL"]]]);
+    });
+    it("two points of one place are one row, the one with people; the same name far off stays", () => {
+      const at = (place: string, name: string, kind: string, lat: number, lon: number, pop: number | null = null) => ({ place, name, kind, lat, lon, pop });
+      const two = buildSearchIndex({ waters: [], aliases: [], places: [at("a", "West Kelowna", "locality", 49.86, -119.58), at("b", "West Kelowna", "city", 49.86, -119.615, 36000),
+        at("c", "West Kelowna", "locality", 50.5, -119.6)] });
+      expect(two.places.map((p) => p.place)).toEqual(["b", "c"]);
+      const apart = buildSearchIndex({ waters: [], aliases: [], places: [at("d", "Yale", "locality", 49.5, -121), at("e", "Yale", "locality", 49.54, -121)] });
+      expect(apart.places.map((p) => p.place), "4.4 km apart: two places").toEqual(["d", "e"]);
+      expect(queryPlaces(two, "west kelowna").map((p) => p.place)).toEqual(["b", "c"]);
+    });
   });
   it("an everyday name finds the water and says itself, in its region alone", () => {
     const said = (q: string) => queryIndex(tx, q).waters.map((x) => [x.item, x.matchedAs]);

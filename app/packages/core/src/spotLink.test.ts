@@ -136,6 +136,13 @@ describe("parseSpotLink: a link that is refused", () => {
     expect(why(raw({ ...good, a: "two\nlines" }))).toBe("ok");
     expect(why(raw({ ...good, a: "bell\u0007" }))).toBe("text");
   });
+  it("(T1838) reads a joined emoji and a Persian half-space, in a name, a note, a water and a visit; the sender still leaves them out", () => {
+    const FAMILY = "\u{1F468}\u200D\u{1F469}\u200D\u{1F467} beach", PERSIAN = "\u0631\u0648\u062F\u062E\u0627\u0646\u0647\u200C\u06CC";
+    expect(parseSpotLink(raw({ ...good, n: FAMILY, a: PERSIAN, w: ["", PERSIAN, ""], v: [[1765000000, 0, 0, FAMILY]] })))
+      .toMatchObject({ ok: true, spot: { name: FAMILY, note: PERSIAN, waterName: PERSIAN, visits: [{ notes: FAMILY }] } });
+    // the app of 1.0.0 refuses them, so this release sends none
+    expect(parseSpotLink(mintSpotLink(O, { ...SPOT, name: FAMILY }))).toMatchObject({ ok: true, spot: { name: "\u{1F468}\u{1F469}\u{1F467} beach" } });
+  });
   it("a day that is not one", () => {
     for (const d of ["2026-13-01", "2026-02-30", "2027-02-29", "1999-12-31", "2101-01-01", "2026-1-1", "yesterday", 5, null]) expect(why(raw({ ...good, d }))).toBe("date");
     expect(why(raw({ ...good, d: "2028-02-29" }))).toBe("ok");
