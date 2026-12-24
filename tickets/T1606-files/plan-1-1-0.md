@@ -27,13 +27,13 @@ Seen on GitHub December 24, 3 PM. Look again before each step. The cloud thread 
 | **Depth charts in the app** | the chart on the Facts page (T1910), download by region (T1911), the chart on the map (T1912) | building; his pick of the look; the chart files on staging (Mac); a phone test |
 | **Stocked lakes** (T200) | match file, daily job in the feeds worker, Facts section, map, alerts | building; his picks; a phone test; a feeds worker deploy after the one of December 31 |
 | A Mac test first | #1270 (the update waits while you type) | the Mac builds both phone apps once from its branch |
-| The one data build | one joined branch, `claude/project-thread-w6ola3`; what is in it and how it was joined: [data-join.md](data-join.md). Still to come: T1648 (98 lake depths, his yes), T1913 (four ponds with a chart, his yes), T1880 (small). He sees the Kootenay Canal's lines of the diff before the build is used | those three, then the Mac |
+| The one data build | one joined branch, `claude/project-thread-w6ola3`; what is in it and how it was joined: [data-join.md](data-join.md). Still to come: T1648 (98 lake depths, his yes), T1913 (four ponds with a chart, his yes), T1880 (small), T1857, T1688 (new tiles), T1901, T1869. He sees the Kootenay Canal's lines of the diff before the build is used | those, then the Mac |
 | New in it: #1264 (T1832) | Frog Lake (5-6), Redfern Lake (5-15) and both Squirrel Lakes (6-1) get their rules, and Katherine Lake's rule moves to the right lake (5-15). He said yes to each | built and reviewed; green checks. It needs the new atlas |
 | Also in it: #1224 | T1653, T1660 to T1664, and T1800 to T1803: the closure lines he answered. Being added: the Rubble Creek area and note, the thin ice and mercury warnings, twelve rule cards | that work, its review, its push. It needs the new atlas |
 | Also in it: closures by other laws | #1181 (T1720 drinking water areas, T1722 five National Wildlife Areas), then #1233 (T1723: 13 lakes and ponds, 21 Mile Creek, Chilliwack's four nature areas, Lake Maxwell as no public access, dock and beach notes on seven waters; no note for Sardis Pond) | a full new atlas. The area-edge gate may stop on creeks along a wildlife area's line: each such stretch is his call |
 
 **Left out if late** (none holds 1.1.0; a finished fix that lands a little after the cutoff is weighed, not dropped by rule):
-T1665 (its list must be settled first), T1656 (he must see pictures first), the regions tile rebuild of T1688 (he said yes), T1647
+T1665 (its list must be settled first), T1656 (he must see pictures first), T1647
 (federal reserves, #1260), step 3 of T1645. A fix that waits for words may not go in with words he has not agreed to.
 
 **Kept out on purpose:**
@@ -76,7 +76,7 @@ Then, before the push:
 |---|---|---|---|
 | 1 | the website copy (`website-copy.md`), live before January 1 | Mac, owner | the Mac is on, in a morning |
 | 2 | the other jobs of part B, and the feeds worker on staging by December 30, in production December 31 | Mac, owner | after 1 |
-| 3 | the one data build beside the live one (`mac-data-build.md`), read the binding diff, merge it, promote its atlas | Mac | its list is closed: T1648, T1913, T1880 in, or left out |
+| 3 | the one data build beside the live one (`mac-data-build.md`), read the binding diff, merge it, promote its atlas | Mac | its list (part 1) is closed: each late one in, or left out |
 | 4 | main into release/1.1.0 (part 2), rc.2 on staging: every fix and the new data, without the two features | Mac | after 3 |
 | all along | depth charts and stocked lakes are built, reviewed and merged to main step by step; he picks the looks | cloud, owner | now |
 | 5 | the chart files go to staging; the stocking job goes into the staging feeds worker | Mac | their pull requests are merged, and after December 31 |

@@ -4,7 +4,7 @@ One branch holds every data-build pull request, so the Mac only builds. One merg
 #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, `fix/T1759-river-parts-in-order` (T1759, T1870), then main, then
 `fix/T1874-stored-answers` (T1874, five sentences; no clash, built on this branch with its own second review), then
 `fix/T1871-inches` (T1871, Dawson's yes of December 24 on the list of inches), then `fix/T1876-creeks-count-like-their-river` (T1876, his yes too).
-Still to come: T1648 (98 lake depths), T1913 (four ponds), T1880. #1260 needs its source file pinned on the Mac first.
+Still to come: T1648 (98 lake depths), T1913 (four ponds), T1880, and in one stack with T1648: T1857, T1688, T1901, T1869. #1260 needs its source file pinned on the Mac first.
 
 ## How each clash was settled
 | file | settled |
