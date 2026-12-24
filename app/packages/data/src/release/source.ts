@@ -24,7 +24,7 @@
  * T182 holds down / climate / geo's tables in their old files and has no `item_near` / `lake_section`: each read then
  * goes the old way (`fileFor`; the two has-table checks below).
  */
-import { boxKm, describeBy, nextTurn, now, shownParameter, SLICE_MS, SMALL_WATER_TEXT_KEY, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix } from "@app/core";
+import { describeBy, nextTurn, now, shownParameter, SLICE_MS, SMALL_WATER_TEXT_KEY, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix } from "@app/core";
 import { num, str, type Db, type Row } from "../sql/db";
 import * as BQ from "../sql/queries";
 import { boxOfGeoRows, climSeries, pointOfGeoRows, continuedOrds, gaugeWatersOf, link, nearHit, parametersOf, placesOf, pointerHits, rankNameHits, routesOf, withNameSources, sid,
@@ -48,9 +48,6 @@ async function chunked<T>(keys: readonly T[], each: (part: T[]) => Promise<Row[]
   for (let i = 0; i < keys.length; i += CHUNK) out.push(...await each(keys.slice(i, i + CHUNK)));
   return out;
 }
-
-/** (T1835) A part with rules this much farther than the water itself still passes the town: Mission stands where the tidal Fraser ends. */
-const TIDAL_SLACK_KM = 2;
 
 /** SQLite's BINARY collation on ASCII-and-beyond names, as the bundle's `ORDER BY ... name` sorted them. */
 const binary = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -222,26 +219,6 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
     if (!(r.b instanceof Uint8Array)) throw new Error(`near/2: town ${String(id)} is not bytes`);
     const t = decodeNear(r.b), n = Math.min(limit, t.ord.length);
     return Array.from({ length: n }, (_, i) => ({ ord: t.ord[i]!, ckm: t.ckm[i]! }));
-  };
-
-  /**
-   * (T1835, Dawson 2026-12-24 on the Fraser at Steveston: "I think Fraser maybe just shouldn't even show up here tidal shouldn't
-   * proplmpt being in search") A town's waters without those that are tidal (or outside B.C.) where they pass it: no part the book
-   * answers for comes within `TIDAL_SLACK_KM` of the distance stored. Opened from such a town, the Fraser gave the rules above Mission.
-   */
-  const withRulesNear = async (place: string | number, near: readonly Row[]): Promise<readonly Row[]> => {
-    if (!near.length || !loader.manifest.files.water || !loader.manifest.files.geo) return near;
-    const some = (await chunked(near.map((r) => Number(r.ord)), (c) => all(CROSS.KEYLESS_ORDS(c.length), ...c))).map((r) => Number(r.item_ord));
-    if (!some.length) return near;
-    const [[town], keyed, boxes] = await Promise.all([all(CROSS.PLACES(1), place), chunked(some, (c) => all(CROSS.KEYED_PARTS(c.length), ...c)),
-                                                      chunked(some, (c) => all(CROSS.PART_BOXES(c.length), ...c))]);
-    if (!town) throw new Error(`near: town ${String(place)} has a list and no point`);
-    const at = { lat: Number(town.lat), lon: Number(town.lon) }, deg = (c: unknown) => Number(c) / 1_000_000;
-    const boxAt = new Map(boxes.map((b) => [`${Number(b.ord)}:${Number(b.part_ix)}`, b.w === null ? 0 : boxKm(at, [deg(b.w), deg(b.s), deg(b.e), deg(b.n)])]));
-    const reach = new Map(some.map((o) => [o, Infinity]));
-    // a part with rules and no box may pass the town: its water stays
-    for (const k of keyed) reach.set(Number(k.item_ord), Math.min(reach.get(Number(k.item_ord))!, boxAt.get(`${Number(k.item_ord)}:${Number(k.part_ix)}`) ?? 0));
-    return near.filter((r) => (reach.get(Number(r.ord)) ?? 0) <= Number(r.ckm) / 100 + TIDAL_SLACK_KM);
   };
 
   /** The towns these waters come near (near → core), nearest first; rows shaped like the bundle's NEAR_FOR_ITEMS. */
@@ -544,7 +521,7 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
     async watersNear(place): Promise<readonly NearHit[]> {
       const id = /^\d+$/.test(place) ? Number(place) : place;
       // every water within 25 km (the cap only guards a bad build; see the bundle reader)
-      const near = await withRulesNear(id, await nearPlace(id, 2000));
+      const near = await nearPlace(id, 2000);
       if (!near.length) return [];
       const ords = [...new Set(near.map((r) => Number(r.ord)))];
       const [items, towns] = await Promise.all([

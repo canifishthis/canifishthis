@@ -130,14 +130,23 @@ export type TownLists = ReadonlyMap<string, readonly string[]>;
 
 /** (T1702) Short ways to write a kind of water. */
 const SHORT_KINDS: ReadonlyMap<string, string> = new Map([["ck", "creek"], ["crk", "creek"], ["lk", "lake"]]);
+/** (T1835, r32-names-4, Dawson 2026-12-24: "yes") Figures before a word, as the names spell them: "10 mile lake" is Ten Mile Lake (and not 101 Mile Lake). */
+const FIGURES: ReadonlyMap<string, string> = new Map(["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
+  "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"].map((x, i) => [String(i + 1), x]));
+/** What a number after it is an area's, not a name's ("region 2 elk", "2 - 8 elk"). */
+const AREA_WORDS: ReadonlySet<string> = new Set(["region", "reg", "zone", "r", "mu", "wmu", "unit", "-", "–"]);
 /**
  * (T1702) The search key with its full stops off: "St. Mary River" is "st mary river". (T1835, Dawson 2026-12-24) A "#" counts for nothing, a
  * comma is a space, a short kind is written out and "saint" with a name after it is "st", in the names as in what is typed: "clearwater lk"
  * is every Clearwater Lake, a record's "PETE LK" among them. In memory only; the stored keys keep them.
  */
-const foldKey = (s: string): string =>
-  searchKey(searchKey(s).replace(/[.#]/g, "").replace(/,/g, " ")).replace(/(^| )saint (?=\S)/g, "$1st ")
-    .split(" ").map((t) => SHORT_KINDS.get(t) ?? t).join(" ");
+function foldKey(s: string): string {
+  const t = searchKey(searchKey(s).replace(/[.#]/g, "").replace(/,/g, " ")).replace(/(^| )saint (?=\S)/g, "$1st ").split(" ");
+  return t.map((x, i) => {
+    const n = FIGURES.get(x);
+    return n !== undefined && /^[a-z]/.test(t[i + 1] ?? "") && !AREA_WORDS.has(t[i - 1] ?? "") ? n : SHORT_KINDS.get(x) ?? x;
+  }).join(" ");
+}
 /** (T1835) The province after a name says nothing here: "okanagan lake bc". */
 const PROVINCE_RE = / (?:bc|british columbia)$/;
 /** (T1702) A key with its spaces, hyphens and brackets out: "white swan lake" and "whiteswan lake" are one. */
@@ -444,11 +453,14 @@ const BY_SIZE = (size: Float64Array) => (a: { w: number; tier: number }, b: { w:
 
 /** (T1835) Words an angler adds that a water's name may not hold, the likeliest to be extra first; each step takes off the ones before it too. */
 const EXTRA_WORDS: readonly (readonly string[])[] = [["the"], ["the", "reservoir"], ["the", "reservoir", "upper", "lower", "middle"]];
-/** The query without them and without words in brackets; the ones that name something of their own and are new. */
+/** The query with its brackets off, then without these words and without what the brackets held (never an area: "elk creek (region 2)"); the ones
+ *  that name something of their own and are new. */
 function withoutExtras(key: string): string[] {
+  const open = (t: string) => t.replace(/[()]/g, " ");
+  const inside = key.replace(/\(([^)]*)\)?/g, (_, held: string) => { const a = parseArea(held); return a.area || a.muPrefix ? ` ${held} ` : " "; });
   const out: string[] = [];
-  for (const extra of EXTRA_WORDS) {
-    const left = key.replace(/\([^)]*\)?/g, " ").split(" ").filter((x) => x && !extra.includes(x));
+  for (const [text, extra] of [[open(key), []], ...EXTRA_WORDS.map((x) => [open(inside), x] as const)] as const) {
+    const left = text.split(" ").filter((x) => x && !extra.some((e) => e === x));
     const rest = left.join(" ");
     if (rest !== key && !out.includes(rest) && left.some((x) => x.length >= 3 && !KIND_WORDS.has(x))) out.push(rest);
   }
@@ -458,23 +470,25 @@ function withoutExtras(key: string): string[] {
 /**
  * Answer one query: the waters (best first, same-named waters together), the towns, and the area asked for, if any.
  * (T1835, r31-trips-1, Dawson 2026-12-24: "yes") Where it names no water and no town, it is asked again without the words that are often
- * extra: "Stave Lake Reservoir" as BC Hydro prints it, "the Elk River", "Upper Pitt River". The places it did name stay.
+ * extra: "Stave Lake Reservoir" as BC Hydro prints it, "the Elk River", "Upper Pitt River". A close spelling is looked for once, in the words
+ * left at the end. Where it did name a boundary place, only a water of exactly the name left joins it ("lower fraser river", not "lower falls").
  */
 export function queryIndex<W extends IndexWater, P extends IndexPlace>(
     ix: SearchIndex<W, P>, query: string, limit = 40, placeLimit = 6, lists: TownLists | null = null): IndexAnswer<W, P> {
   const first = askIndex(ix, query, limit, placeLimit, lists);
   if (first.waters.length || first.places.length) return first;
-  for (const less of withoutExtras(foldKey(query))) {
-    const next = askIndex(ix, less, limit, placeLimit, lists);
+  const tries = withoutExtras(foldKey(query)).filter((less) => !first.cuts.length || ix._e.some((e) => e.key === less));
+  for (const [i, less] of tries.entries()) {
+    const next = askIndex(ix, less, limit, placeLimit, lists, i === tries.length - 1);
     if (next.waters.length || next.places.length || next.askTowns.length)
       return { ...next, cuts: first.cuts.length ? first.cuts : next.cuts, askTowns: [...new Set([...first.askTowns, ...next.askTowns])] };
   }
   return first;
 }
 
-/** `queryIndex` for the words as they stand. */
+/** `queryIndex` for the words as they stand; `spelling`: a close spelling of a name counts too. */
 function askIndex<W extends IndexWater, P extends IndexPlace>(
-    ix: SearchIndex<W, P>, query: string, limit: number, placeLimit: number, lists: TownLists | null): IndexAnswer<W, P> {
+    ix: SearchIndex<W, P>, query: string, limit: number, placeLimit: number, lists: TownLists | null, spelling = true): IndexAnswer<W, P> {
   const typed = foldKey(query);
   const key = ix._e.some((e) => e.key === typed) ? typed : typed.replace(PROVINCE_RE, "");
   if (key.length < 2) return { waters: [], places: [], area: null, fuzzy: false, cuts: [], askTowns: [] };
@@ -580,6 +594,12 @@ function askIndex<W extends IndexWater, P extends IndexPlace>(
     offer(e, 2);
     exact.add(water.item);
   }
+  // (T1835, r32-names-5, Dawson 2026-12-24: "yes") creek for river, or river for creek: the water of that very name, below what fits as typed
+  const other = / (creek|river)$/.exec(q);
+  if (other) {
+    const swapped = q.slice(0, -5) + (other[1] === "creek" ? "river" : "creek");
+    for (const e of ix._e) if (e.key === swapped && !(scoped && !inArea(waters[e.water]!))) offer(e, FUZZY_BASE + (e.alias !== null ? 1 : 0));
+  }
   // (T1702) an everyday name ("kal lake"): the water it means, said as that name
   for (const nick of NICKNAMES) {
     const said = foldKey(nick.say);
@@ -596,7 +616,7 @@ function askIndex<W extends IndexWater, P extends IndexPlace>(
   }
   const cuts = queryCuts(ix, q, scoped ? inArea : null);
   let fuzzy = false;
-  if (best.size < FUZZY_BELOW && q.length >= 3) {
+  if (spelling && best.size < FUZZY_BELOW && q.length >= 3) {
     const had = new Set(best.keys());
     const slip = (e: Entry, edits: number) => {
       if (had.has(e.water) || (scoped && !inArea(waters[e.water]!))) return;

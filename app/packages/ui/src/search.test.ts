@@ -292,6 +292,13 @@ describe("(T1835) searchWaters: the towns' lists are read when the index asks fo
     const src = source(async () => [row]);
     for (const q of ["roche lake kelowna", "near kelowna"]) expect((await searchWaters(src, q, 40, 6)).waters.map((w) => w.item), q).toEqual(["ro"]);
   });
+  it("near a town: the order of the town's own row, the big lake before the nearer creek", async () => {
+    const creek = { ...lake, item: "cr", name: "Mill Creek", kind: "stream", size: 1, areaHa: null }, big = { ...lake, item: "ok", name: "Okanagan Lake", areaHa: 34000 };
+    const src = { searchIndex: async () => ({ waters: [creek, big], aliases: [], places: [town] }),
+      watersNear: async () => [{ ...row, item: "cr", name: "Mill Creek", kind: "stream", km: 0.1, signals: { ...row.signals, mag: 1, areaHa: null } },
+                               { ...row, item: "ok", name: "Okanagan Lake", km: 1, signals: { ...row.signals, areaHa: 34000, pieces: 20, towns: 30 } }] } as unknown as WaterSource;
+    expect((await searchWaters(src, "near kelowna", 40, 6)).waters.map((w) => w.item)).toEqual(["ok", "cr"]);
+  });
   it("a plain name reads no list; a list that cannot be read fails the search", async () => {
     const down = source(async () => { throw new Error("near: 503"); });
     expect((await searchWaters(down, "roche lake", 40, 6)).waters.map((w) => w.item)).toEqual(["ro"]);
