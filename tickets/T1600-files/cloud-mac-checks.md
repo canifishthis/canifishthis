@@ -63,6 +63,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    (`water_facts/lakes.py` refuses two lakes on one waterbody key). Expected with it: the 45 get an area, lake facts and an
    info card, the word "lake" for "wetland", and `water: "lake"` in the tiles' wetland layer. Open one marsh's card, and look
    at it on the map: drawn as before.
+- T1686 and T1848 (#1275):
     T1686: a full atlas, facts, gauges and bundle build beside live, then the binding diff by place, then what the ticket's last list
     names ("flows into" of eight lakes, "TIDE:" lines, Sproat 2.6 km, Donnely Lake 33 m). It stops if two waters flow into each other.
     T1848: the same build; its ticket's list says what to run before it and what to read after it.
