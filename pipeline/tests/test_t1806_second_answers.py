@@ -120,6 +120,7 @@ def test_two_oliver_loops_have_the_rivers_rules_and_not_the_oxbow_row():
     river = _raw(RIVER)
     on = {r["rule_id"]: {x.get("item_id") for x in r["extents"]} & LOOPS for r in river["rules"]}
     assert on == {**{f"okanagan_river.r{i}": LOOPS for i in (1, 2, 3, 5, 6)}, "okanagan_river.r4": set()}
+    assert {x.get("item_id") for x in river["extents"]} == {None, *LOOPS}       # or the row's scope would clip them away
     links = json.loads(under_test.curated().regulations.book_name_links.read_text(encoding="utf-8"))
     rows = [x for x in links if (x.get("criteria") or {}).get("name_verbatim") == "OKANAGAN RIVER OXBOWS"]
     assert len(rows) == 1 and not {f"wbk:{w}" for w in rows[0]["waterbody_keys"]} & LOOPS
