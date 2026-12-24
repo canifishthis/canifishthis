@@ -208,6 +208,7 @@ const source = {
   panelRoutes: async () => [{ station: "LEAD", name: "Lead Creek near Town", lat: 49,
                               lon: -122, role: "up", path: [SEC] }],
   lakeStationsFor: async () => new Map(),
+  gaugesOnWater: async () => [], waterFor: async () => null,
   gaugePoints: async () => [{ station: "LAKE", name: "Lake at Outlet", lon: -122, lat: 49, mag: null }],
   gaugeForSection: async () => ({ station: "MATCH", name: "Matched River", trust: "close",
                                   reachMagnitude: 1, gaugeMagnitude: 2, lon: -122, lat: 49 }),

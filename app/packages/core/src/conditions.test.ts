@@ -75,6 +75,7 @@ describe("donorReason: why there is no estimate, per reason", () => {
     "no-record": "The app cannot show the flow here today. The nearby gauges have no reading to compare with past years.",
     "regulated": "The app cannot show the flow here. The only nearby gauges are below dams. They show dam releases, not rain.",
     "too-uncertain": "The app cannot show the flow here. The nearby gauges do not agree.",
+    "poor-match": "The app cannot show the flow here. The nearby gauges are not a good enough match.",
     "offline": "The app cannot show the flow here now. The app could not get the live readings.",
     "own-gauge": "This lake has its own gauge. The app shows the gauge's real reading. Nothing is estimated.",
     // The chosen day is past every forecast run for these gauges (the owner's +10 day often
@@ -98,6 +99,7 @@ describe("donorReason: why there is no estimate, per reason", () => {
     ["no-record", "The app cannot show the water level here today. The nearby gauges have no reading to compare with past years."],
     ["regulated", "The app cannot show the water level here. The only nearby gauges are below dams. They show dam releases, not rain."],
     ["too-uncertain", "The app cannot show the water level here. The nearby gauges do not agree."],
+    ["poor-match", "The app cannot show the water level here. The nearby gauges are not a good enough match."],
     ["offline", "The app cannot show the water level here now. The app could not get the live readings."],
     ["no-forecast", "The app cannot show the water level for this day. The gauges here have no forecast that far ahead."],
     ["forecast-unranked", "The app cannot show the water level for this day. The gauges here have a forecast, but no past years to compare with."],

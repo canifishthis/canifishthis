@@ -235,6 +235,9 @@ describe("the Change horizon on the conditions surfaces", () => {
   });
 
   it("T380: says the percentile today and at the extreme when both answer, each for its own date", () => {
+    // (T1851) very low now and still very low at the peak: the same words once
+    expect(changeSentence(5, 10, 1, { from: 0.05, to: 0.05 }, true)).toBe(
+      "At its highest, about 5× today's flow, and still less water than on almost every day on record. The forecast comes from one nearby gauge.");
     expect(changeSentence(3, 10, 4, { from: 0.05, to: 0.95 })).toBe(
       "At its highest, from less water than on almost every day on record today to about more water than on almost every day on record (about 3× today's flow). The app is fairly sure of the forecast. The forecast comes from 4 nearby gauges.");
     expect(changeSentence(0.59, 16, 1, { from: 0.6, to: 0.2 })).toBe(

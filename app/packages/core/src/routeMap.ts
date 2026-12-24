@@ -152,7 +152,7 @@ export interface DonorRelationFacts {
 /**
  * ONE PLAIN LINE per gauge estimating from another water (owner 2026-10-28): how it relates to the water being read,
  * and that its reading is scaled by drainage. Three cases, said as they are: it joins this water below here; it is on
- * this water's own line; or no path joins them and it stands in for this water by similar country.
+ * this water's own line; or the release holds no path, and only the direction is known.
  *
  * (T252) A DRAWN PATH SAYS ITS DISTANCE ALONG THE RIVER, and where the waters meet ("at the mouth of the Alouette
  * River"); the straight line is said only where no path joins them, or on a release with no reach lengths.
@@ -181,8 +181,9 @@ export function donorRelation(r: DonorRelationFacts): string {
     const far = along !== null ? `, ${aboutKm(along)} ${way}` : r.km === null ? "" : `, ${aboutKm(r.km)} away`;
     return `${where}. The gauge is on this water${far}. ${scaled}`;
   }
-  return `${where}${r.km === null ? "" : `, ${aboutKm(r.km)} away`}. No mapped river joins this gauge to this water. `
-    + `The app uses this gauge because its land is similar. ${scaled}`;
+  // (T1851, owner 2026-12-24) no path is stored for most small creeks, or it is a loop: the build found the gauge along the river
+  // all the same, so only what is known is said, never "no mapped river joins"
+  return `${where}, ${way} of here${r.km === null ? "" : `, ${aboutKm(r.km)} away`}. ${scaled}`;
 }
 
 /**

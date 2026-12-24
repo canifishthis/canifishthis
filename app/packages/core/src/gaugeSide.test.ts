@@ -13,7 +13,7 @@
  *   - `gaugeCountLine` counting quiet own gauges as "on this water" fails "the count line, every shape".
  */
 import { describe, expect, it } from "vitest";
-import { gaugeCountLine, gaugeSide, gaugeSides, groupGauges, quietWord, stateAt, type GaugePlace,
+import { gaugeCountLine, gaugeElsewhereSentence, gaugeSide, gaugeSides, groupGauges, quietWord, stateAt, type GaugePlace,
          type GaugeSide } from "./gaugeSide";
 import type { DonorState } from "./conditions";
 
@@ -136,6 +136,30 @@ describe("the count line, every shape", () => {
     expect(gaugeCountLine(all([["donor", "reads"], ["donor", "reads"]])))
       .toBe("No gauge on this water · 2 on other waters, used for the estimate");
     expect(gaugeCountLine([])).toBeNull();
+  });
+
+  it("(T1851) an own gauge the estimate leaves out is on this water; a refused answer used no gauge", () => {
+    const donor = all([["donor", "reads"]]);
+    expect(gaugeCountLine(donor, 0, { unused: [{ kind: "other-quantity", has: "level" }] }))
+      .toBe("The gauge on this water measures level only · 1 on another water, used for the estimate");
+    expect(gaugeCountLine(donor, 0, { unused: [{ kind: "other-quantity", has: "discharge" }, { kind: "other-quantity", has: "discharge" }] }))
+      .toBe("The gauges on this water measure flow only · 1 on another water, used for the estimate");
+    expect(gaugeCountLine(donor, 0, { unused: [{ kind: "unranked" }] }))
+      .toBe("No gauge on this water compared with past years · 1 on another water, used for the estimate");
+    expect(gaugeCountLine(donor, 0, { unused: [{ kind: "reads", percentile: 0.5 }] }))
+      .toBe("No gauge on this water used for the estimate · 1 on another water, used for the estimate");
+    expect(gaugeCountLine(donor, 0, { answered: false })).toBe("No gauge on this water · 1 on another water");
+  });
+
+  it("(T1851) a part no gauge may speak for, on a water that has one", () => {
+    expect(gaugeElsewhereSentence({ name: "Tsolum River", kind: "stream" }, 1))
+      .toBe("The app cannot show conditions here. This river has a gauge, but not one that fits this part.");
+    expect(gaugeElsewhereSentence({ name: "Lambly Creek", kind: "stream" }, 2))
+      .toBe("The app cannot show conditions here. This creek has 2 gauges, but none that fits this part.");
+    expect(gaugeElsewhereSentence({ name: "Kootenay Lake", kind: "lake" }, 1))
+      .toBe("The app cannot show conditions here. This lake has a gauge, but not one that fits this part.");
+    expect(gaugeElsewhereSentence({ name: null, kind: "stream" }, 1))
+      .toBe("The app cannot show conditions here. This water has a gauge, but not one that fits this part.");
   });
 
   it("an own gauge reporting unranked is not called silent", () => {

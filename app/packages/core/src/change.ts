@@ -397,6 +397,9 @@ export function changeSentence(ratio: number, plusMinus: number, donors: number,
                                ends?: { from: number; to: number }, far = false): string {
   const what = changeKind(ratio) === "steady"
     ? "Staying near today's flow"
+    : ends && daysInTen(ends.from) === daysInTen(ends.to)
+      // (T1851, owner 2026-12-24) the same words at both ends are said once
+      ? `At its ${ratio >= 1 ? "highest" : "lowest"}, ${ratioWords(ratio)}, and still ${daysInTen(ends.to)}`
     : ends
       ? `At its ${ratio >= 1 ? "highest" : "lowest"}, from ${daysInTen(ends.from)} today to about `
         + `${daysInTen(ends.to)} (${ratioWords(ratio)})`

@@ -106,6 +106,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                        from={frame.at}
                        // (T1516) a link's gauge: the card's picker opens on it when the water lists it
                        gauge={frame.gauge}
+                       // (T1851) the gauge of a river that may not speak for this part: the river, where that gauge stands
+                       onGauge={(station) => void opener.gauge(station)}
                        feed={feed}
                        credits={credits} horizon={horizon}
                        // (T582) the regulations day: Conditions names its own day and links to this one

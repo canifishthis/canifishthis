@@ -137,7 +137,8 @@ export type NoEstimate =
   | "no-station"        // nothing within reach on this water
   | "no-record"         // stations exist but none has enough history for a percentile
   | "regulated"         // the only candidates are dam-controlled and cannot speak for rain
-  | "too-uncertain"     // the interval is wider than MAX_USEFUL_SPREAD
+  | "too-uncertain"     // the gauges stand too far apart: their own spread makes the interval wider than MAX_USEFUL_SPREAD
+  | "poor-match"        // (T1851) the gauges agree, or there is one: too far from this water's size to say anything
   | "offline"           // the feed did not answer; say nothing rather than something stale
   | "own-gauge"         // a gauged lake: its own station reads it, so nothing is estimated (T105 review)
   | "no-forecast"       // a day ahead that no forecast run for these gauges reaches
@@ -437,7 +438,7 @@ export function answering(targetAreaKm2: number | null, contributions: readonly 
   });
   let answer = combineVotes(votes);
   if (!votes.some((v) => !v.reserve)) return { answer, stoodBack };
-  while (!answer.ok && answer.why === "too-uncertain") {
+  while (!answer.ok && (answer.why === "too-uncertain" || answer.why === "poor-match")) {
     let drop = -1;
     votes.forEach((v, i) => { if (v.reserve && (drop < 0 || v.w <= votes[drop]!.w)) drop = i; });
     if (drop < 0) break;
@@ -451,7 +452,7 @@ export function answering(targetAreaKm2: number | null, contributions: readonly 
 function combineVotes(votes: readonly Vote[]): Answer {
   if (!votes.length) return { ok: false, why: "no-record" };
   const total = votes.reduce((a, v) => a + v.w, 0);
-  if (total < MIN_TOTAL_WEIGHT) return { ok: false, why: "too-uncertain" };
+  if (total < MIN_TOTAL_WEIGHT) return { ok: false, why: "poor-match" };
 
   // A WATER'S OWN GAUGE COMES FIRST (owner 2026-10-22): the shares below are the usual weights normalised, with the
   // leading own gauge — if one may lead and is reporting — raised to OWN_LEAD_SHARE. Everything after reads `shares`.
@@ -514,7 +515,8 @@ function combineVotes(votes: readonly Vote[]): Answer {
   const measured = votes.some((v) => v.sameRiver) || leader !== null;
   const [lo, hi] = interval(value);
   if (!measured && hi - lo > MAX_USEFUL_SPREAD)
-    return { ok: false, why: "too-uncertain" };
+    // (T1851) the reason is the half that made the interval wide: the gauges' own spread, or how badly their rivers match this one
+    return { ok: false, why: plusMinus >= spread / 2 ? "poor-match" : "too-uncertain" };
   return { ok: true, value };
 }
 

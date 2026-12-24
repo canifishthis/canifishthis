@@ -63,6 +63,7 @@ describe("the route map's words", () => {
       up: "gauge upstream: its water flows down to you",
       quiet: "not reporting",
       unranked: "reporting, no past years to compare",
+      ice: "ice, not used",
       late: expect.any(Function),
       notRealtime: "no live readings",
       noForecast: "no forecast",
@@ -80,7 +81,7 @@ describe("donorRelation (owner 2026-10-28)", () => {
     expect(donorRelation(base)).toBe(
       "08MH006 is on North Alouette River. The gauge's river joins this water below here (the gauge is about 12 km away). The app adjusts the gauge's number for river size (45 times different in size).");
   });
-  it("(T1343) says a gauge on this water's line by distance, never a count of reaches; an unjoined one by its country", () => {
+  it("(T1343) says a gauge on this water's line by distance, never a count of reaches; one with no path by its direction", () => {
     expect(donorRelation({ ...base, joined: false, role: "down", reaches: 3 })).toBe(
       "08MH006 is on North Alouette River, downstream on this water's line (the gauge is about 12 km away). The app adjusts the gauge's number for river size (45 times different in size).");
     expect(donorRelation({ ...base, joined: false, role: "down", reaches: 3, km: null })).toBe(
@@ -91,7 +92,8 @@ describe("donorRelation (owner 2026-10-28)", () => {
       "08MH006 is on North Alouette River. The gauge is on this water, about 12 km away. The app adjusts the gauge's number for river size (45 times different in size).");
     expect(donorRelation({ ...base, joined: false, reaches: 1, km: null })).toBe(
       "08MH006 is on North Alouette River. The gauge is on this water. The app adjusts the gauge's number for river size (45 times different in size).");
-    expect(donorRelation({ ...base, joined: false, reaches: 0 })).toContain("about 12 km away. No mapped river joins this gauge to this water");
+    expect(donorRelation({ ...base, joined: false, reaches: 0 })).toBe(
+      "08MH006 is on North Alouette River, upstream of here, about 12 km away. The app adjusts the gauge's number for river size (45 times different in size).");
   });
   it("names the station alone when its name has no water to split off", () => {
     expect(stationWater("SOMEWHERE")).toBeNull();
@@ -105,7 +107,7 @@ describe("donorRelation (owner 2026-10-28)", () => {
     expect(donorRelation({ ...base, joined: false, role: "down", reaches: 3, alongKm: 7.04 }))
       .toContain("about 7.0 km downstream on this water's line");
     // no path: the straight line stays, whatever lengths there are
-    expect(donorRelation({ ...base, joined: false, reaches: 0, alongKm: 50 })).toContain("about 12 km away. No mapped river");
+    expect(donorRelation({ ...base, joined: false, reaches: 0, alongKm: 50 })).toContain("upstream of here, about 12 km away. The app");
   });
   it("labels the confluence on the map with the same distance", () => {
     expect(joinMapLabel("Alouette River", 34.2)).toBe("joins at the mouth of Alouette River · about 34 km along the river");

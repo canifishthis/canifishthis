@@ -58,7 +58,7 @@ export function WaterConditions(p: Omit<Parameters<typeof WaterConditionsBody>[0
   return <Again>{(again) => <WaterConditionsBody {...p} onRetry={again} />}</Again>;
 }
 
-function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, opening, gauge, from, feed,
+function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, opening, gauge, onGauge, from, feed,
                                   credits, horizon, onHorizon, regsDay, loader = null, part = null, onRetry }: {
   /** (T1708) the view again, from its reads on (`Again`) */
   onRetry: () => void;
@@ -80,6 +80,8 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
   opening?: Parameter;
   /** (T1516) The gauge the card's picker opens on (the frame's `gauge`, a link's `gauge=`); the water must list it, else the lead stands. */
   gauge?: StationId;
+  /** (T1851) Open this water where a gauge of its own stands (`ConditionsPanel`). */
+  onGauge?: (station: StationId) => void;
   /** Where the tap landed, for the route map's "you are here". */
   from?: { lat: number; lon: number } | null;
   /** The live index, for the donor panel — see ConditionsPanel. */
@@ -197,7 +199,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
             <AccessNoticeBlock access={where.access} palette={palette} />
           </>)} section={section} palette={palette}
                            tiles={tiles} theme={theme} feed={feed}
-                           parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} from={here}
+                           parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} onGauge={onGauge} from={here}
                            credits={credits} horizon={horizon} onHorizon={onHorizon} regsDay={regsDay} waterLine={item !== null && boxRead.state === "loading" ? undefined : line} lineBox={box} waterBox={here ? null : box}
                            alertWater={name ? { item, name } : null}
                            note={start.note} offer={start.offer}

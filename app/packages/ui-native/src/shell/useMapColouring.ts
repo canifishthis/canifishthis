@@ -39,7 +39,9 @@ export const HANDOVER_Z = FIELD_HANDOVER_Z;
 
 export function useMapColouring({ source, feed, status, pairing, tiles, layerStore, attribution, mapTab, mapDay,
                                   epoch, settled = true, gearSettled = settled, salmonOnDemand = false,
-                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, frontMap = "browse", searching = false }: {
+                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, frontMap = "browse", searching = false, startsAt = HOME }: {
+  /** (T1852) Where the browse map starts (the address's place, a kept camera): read once, until the map first comes to rest. */
+  startsAt?: Camera;
   /** (T369 D10) the Conditions horizon it opens on (the address's, a recreated activity's); Now when absent. */
   initialHorizon?: Horizon;
   source: WaterSource; feed?: GaugeFeed; status: StatusSource | null; pairing: PairingInput | null;
@@ -100,9 +102,9 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const hz = useHorizon(initialHorizon);
   // Which side of the handover zoom the camera is on — the one bit of the camera that is render state (see onMoved).
-  const [zoomedOut, setZoomedOut] = useState(HOME.zoom < HANDOVER_Z);
+  const [zoomedOut, setZoomedOut] = useState(startsAt.zoom < HANDOVER_Z);
   // (T1825) and whether it is further out than private land is drawn from: the key says to zoom in
-  const [landFar, setLandFar] = useState(HOME.zoom < PRIVATE_LAND_Z);
+  const [landFar, setLandFar] = useState(startsAt.zoom < PRIVATE_LAND_Z);
   /*
    * THE LAYERS CHOICE (owner 2026-10-21 late, layers menu B): one ground, ONE water colouring for every feature, the
    * Conditions map's ONE quantity (Show: Flow · Level · Temperature — owner 2026-10-22, never two on one ramp) and the
@@ -291,7 +293,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    * water's Conditions view asks its OWN group (`useWaterBasin`), never this one. Asked on a proven pair only, as the
    * standings are: the conditions file it reads is then already being opened for them, so it adds no fetch of its own.
    */
-  const view = useViewBasin(source, mm.onConditions && paired, HOME);
+  const view = useViewBasin(source, mm.onConditions && paired, startsAt);
   /*
    * (T1189) THE MAP GROUP'S FORECAST ROW, for the Conditions foot (the sentence, a tile per day, the key): its standing on Now and
    * each forecast day, from the gauge feed the map already holds (no second fetch). A tap on a tile is `pickDay`, the day

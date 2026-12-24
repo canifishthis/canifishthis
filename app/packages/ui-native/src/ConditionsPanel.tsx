@@ -48,6 +48,7 @@ import { flowRampStops, GUTTER, SPACE, type Palette, round } from "./theme";
 import { arrowFocusProps } from "./arrowFocus";
 import { hitProps } from "./regs/hit";
 import { NoneLine } from "./EmptyState";
+import { NavRow } from "./Disclosure";
 import { PartPending } from "./regs/NetWaiting";
 import { SourceRow } from "./SourceRow";
 import { CoachScrollContext, useCoachScroller, useCoachTarget } from "./CoachMarks";
@@ -63,7 +64,7 @@ export type Span = ChartSpan;
 const W = CONDITIONS_WORDS;
 
 export function ConditionsPanel({ source, section, palette, tiles, theme, colour,
-                                  parameter, onParameter, gauge = null, from, feed, scroll = true,
+                                  parameter, onParameter, gauge = null, onGauge, from, feed, scroll = true,
                                   footer, credits, horizon = 0, onHorizon, day = null, regsDay, waterLine, lineBox, waterBox, alertWater, reportAbout = null,
                                   note = null, offer = null, holding = false, lead = null, askAgain }: {
   /** (T1568) a block drawn at the top of the scrolling body (a water view's place, parts line and access tags), not pinned over it.
@@ -83,6 +84,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   parameter?: Parameter; onParameter?: (p: Parameter) => void;
   /** (T1516) The gauge the card's picker opens on (a link's `gauge=`), when the water lists it; the reader's own pick replaces it. */
   gauge?: StationId | null;
+  /** (T1851) Open this water where a gauge of its own stands; absent, the refusal has no rows to them. */
+  onGauge?: (station: StationId) => void;
   /** Data credits for the foot of the screen, passed down rather than restated. */
   credits?: readonly string[];
   /** Where the reader tapped, so the route map can mark where they are standing. */
@@ -298,6 +301,9 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const detail = refuse || memberVM ? (
     <>
       {refuse && <NoneLine palette={palette} size="body">{vm.noGauge}</NoneLine>}
+      {/* (T1851) the way to the gauge this water has all the same */}
+      {refuse && onGauge && vm.elsewhere.map((g) => (
+        <NavRow key={g.station} palette={palette} label={g.name} testID={`gauge-elsewhere-${g.station}`} onPress={() => onGauge(g.station)} />))}
       {memberVM && tiles && theme && <MemberMap vm={memberVM} palette={palette} at={tiles} theme={theme} height={260} />}
     </>
   ) : undefined;

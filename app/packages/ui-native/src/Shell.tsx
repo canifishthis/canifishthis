@@ -285,7 +285,7 @@ export function Shell(p: ShellProps) {
                                 searching, epoch: syncState.epoch, settled: settled || ownMapDrawn, gearSettled: settled && quietLine,
                                 salmonOnDemand: !!(p.prefetch && loader),
                                 runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
-                                initialHorizon: p.initialHorizon ?? 0,
+                                initialHorizon: p.initialHorizon ?? 0, startsAt: camera.current,
                                 // (T1189) the card's Info view asks the run timing the Info map asks: one load path
                                 infoAsked: frame?.view === "info",
                                 // (T1411) the corridors' scene follows the map in front (a water's page over the browse map)

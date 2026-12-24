@@ -6,7 +6,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { speaks, speakerFit, leadOver, usualShares, smallWaterText, throughLakeStations, type DonorRow, type Horizon, type PanelAnswer, type PanelRoute, type Parameter, type Quantity,
          type WaterSource, type SectionId, type StationId } from "@app/data";
 import { ICE_LINE, aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forecastDayMark, forecastDayName,
-         forecastFigureLine, donorCounted, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence,
+         forecastFigureLine, gaugeElsewhereSentence, donorCounted, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence,
          ownGaugeMap, readingAgeLine, readingHeading, readingIn, readingStanding, shownParameter, stageLine, stateAt,
          type ConditionsFit, type SectionKey, type Standing, bcMidnight, readingCurrentNow, shiftDay, wallIso, now } from "@app/core";
 import { readingAt, READING_REUSE_MS, stationReading, useGaugeTrace, useStationReading, type Conditions } from "../hooks";
@@ -14,7 +14,7 @@ import { askOnce, cardParameters } from "../answers";
 import { isPrerendering, useAsync, type Async } from "../async";
 import { useBcToday } from "../today";
 import { routeLabels, routeValues, type RouteColourVM } from "../routeColour";
-import { useLastReports, type PanelFeed } from "./feed";
+import { useGaugesElsewhere, useLastReports, type PanelFeed } from "./feed";
 import { useJoinedRoutes, usePanelAsk, usePanelStandings, useRoutes, useSpeaker } from "./standings";
 import { gaugeChoiceGroups, gaugeChoices, useGaugeSides, type GaugeChoiceVM, type GaugeGroupVM,
          type GaugeSides } from "./donor";
@@ -129,6 +129,8 @@ export interface ConditionsVM {
   /** True where nothing speaks for the section (`speakerFor` null): draw `noGauge`, the refusal. */
   refuse: boolean;
   noGauge: string;
+  /** (T1851) This water's own gauges that report now and may not speak for this part: a row to each, under `noGauge`. */
+  elsewhere: readonly { station: StationId; name: string }[];
   /**
    * (T1560, owner 2026-12-13: "the map showing how the overall one was determined") EVERY gauge the headline uses (the panel's
    * core with a usual share above 0: `usualShares`) with its route to the spot and that share, only where the panel could not answer (`no-station`, `offline`: its donor map has no rows to draw). Null otherwise.
@@ -291,6 +293,7 @@ export function useConditionsView(
   const stations = useMemo(() => (stationKey ? stationKey.split(",") as StationId[] : []), [stationKey]);
   const sides = useGaugeSides(source, section, stations);
   const ask = { ref, now: now(), horizon };
+  const listed = (r: DonorRow) => donorSilent(r, ask) || (donorState(r, ask).kind === "reads" && r.weight > 0);
   const count = !sides ? null
     : speaker?.kind === "lake"
       ? (got.state === "ready" ? gaugeCountLine([{ side: sides.get(speaker.station) ?? "donor",
@@ -298,9 +301,9 @@ export function useConditionsView(
                                                                     observedAt: c?.observedAt ?? null }, ask) }],
                                                  horizon) : null)
       // (T1561) the count line counts what the list lists: the gauges used, and those not reporting today
-      : gaugeCountLine(panel.rows.filter((r) => donorSilent(r, ask) || (donorState(r, ask).kind === "reads" && r.weight > 0))
-                                 .map((r) => ({ side: sides.get(r.station) ?? "donor", state: stateAt(r, ask) })),
-                       horizon);
+      : gaugeCountLine(panel.rows.filter(listed).map((r) => ({ side: sides.get(r.station) ?? "donor", state: stateAt(r, ask) })), horizon,
+                       // (T1851) an own gauge the estimate leaves out is still on this water, and a refused answer used no gauge
+                       { answered: panel.answer.ok, unused: panel.rows.filter((r) => !listed(r) && sides.get(r.station) === "own").map((r) => donorState(r, ask)) });
   const name = panel.rows.find((r) => r.station === lead)?.route?.name
     ?? (speaker?.kind === "lake" && spoken.state === "ready" ? spoken.value.name : null)
     ?? lead ?? "";
@@ -362,14 +365,17 @@ export function useConditionsView(
     : speaker?.kind === "lake" || (c && figure !== null) ? lakeQuietHead(name, c?.observedAt ?? null, ref, horizon)
     : null;
 
-  const failed = spoken.state === "failed" || (speaker?.kind === "panel" && asked.failed);
+  // (T1851) nothing speaks here, but the water may have a gauge all the same (past a lake or a dam): said, with the way to it
+  const refuse = spoken.state === "ready" && speakerFit(speaker) === "none";
+  const others = useGaugesElsewhere(source, feed, refuse ? section : null), elsewhere = others.value;
+  const failed = spoken.state === "failed" || (speaker?.kind === "panel" && asked.failed) || (refuse && others.state === "failed");
 
   return {
     loading: spoken.state === "loading",
     failed,
     // (T508) every first answer in: who speaks, the panel and its routes (the route map's chain), the lead's reading
     settled: spoken.state !== "loading" && traced.state !== "loading" && (speaker?.kind !== "panel" || (!asked.loading && routes !== null))
-      && (lead === null || got.state !== "loading"),
+      && (lead === null || got.state !== "loading") && (!refuse || others.state !== "loading"),
     // A LAKE IS READ AT ITS OWN GAUGE: the donor panel says so, not "no gauge on this water" (answerFrom's "no-station"
     // for a section with no panel), which the lake's own reading under it would contradict (T105 review).
     day: today, ref, panel: speaker?.kind === "lake" ? { ...panel, answer: { ok: false, why: "own-gauge" } } : panel,
@@ -377,8 +383,9 @@ export function useConditionsView(
     // THE REFUSAL ONLY WHERE NOTHING SPEAKS (`speakerFit` none: no speaker, or a panel with no gauges): a panel offline, a lake
     // gone quiet, or a panel with gauges and no catchment area has a gauge that speaks for it, and "No gauge is entitled to
     // speak for this water" over it would be false (T105 review).
-    refuse: spoken.state === "ready" && speakerFit(speaker) === "none",
-    noGauge: noGaugeSentence(),
+    refuse: refuse && others.state === "ready",
+    noGauge: elsewhere ? gaugeElsewhereSentence(elsewhere.water, elsewhere.gauges.length) : noGaugeSentence(),
+    elsewhere: elsewhere?.gauges ?? [],
     // THE MATCH RECORD, only for a station that speaks here: where the panel could not answer, how this reach reaches
     // the one of its donors it was matched to. Never a trace to a gauge the map does not colour by.
     // (T568, shot 2026-11-10) ONLY where the panel has no gauges to draw (`no-station`, `offline`): a refusal that is about

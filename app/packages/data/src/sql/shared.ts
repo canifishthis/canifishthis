@@ -4,7 +4,7 @@
  * from any SQLite with the pipeline bundle's columns. (Its second reader, the dev bundle's, was retired in T61.)
  */
 import { bandAt, boxOfParts, CHANGE_POLICY, calendarDayOfYear, localDate, describeBy, metresOfBucket, rankPointers, rankWaters, relOfCode, shownParameter, type Band,
-         type Bbox, type ChartSpan, type NearPlace, now as clockNow } from "@app/core";
+         type Bbox, gaugeSide, type ChartSpan, type NearPlace, now as clockNow } from "@app/core";
 import { forecastFor, type Observations } from "../feed/http";
 import type { Aged, GaugeLink, GaugeWaters, ItemId, NameHit, NearHit, Parameter, PanelRoute, PointerHit, SectionId,
               Series, StationId } from "../index";
@@ -725,4 +725,16 @@ export function gaugeWatersOf(waters: readonly string[], rows: readonly Row[]): 
       section: r.sid == null ? null : sid(r.sid),
     });
   return { waters: [...new Set(waters)].sort() as ItemId[], gauges };
+}
+
+/**
+ * (T679 #8) WHICH STATIONS STAND ON THIS WATER on a release with `flow-own`: `mask`'s bit k is the panel's member k. (T1851) The flag
+ * speaks for the panel's members only. A gauged lake has no panel, and its own gauge was called another water's: a station that is
+ * no member is placed by its water, as on a release without the flag.
+ */
+export function ownStations(stations: readonly StationId[], w: GaugeWaters, section: SectionId,
+                            members: readonly StationId[], mask: number): ReadonlySet<StationId> {
+  const place = { waters: w.waters, section };
+  return new Set([...members.filter((_, k) => (mask >>> k) & 1),
+                  ...stations.filter((s) => !members.includes(s) && gaugeSide(w.gauges.get(s), place) === "own")]);
 }

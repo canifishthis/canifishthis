@@ -355,7 +355,7 @@ export const CONDITIONS_WORDS = {
   changeNone: "There is no forecast for this gauge now.",
   /** Under Change (T52): what the figure is, and that the gauges behind it may peak on different days. */
   changeExplainer: CHANGE_EXPLAINER,
-  explainer: "This estimate comes from nearby gauges. There is no gauge at this spot. A gauge counts more if its "
+  explainer: "This estimate comes from nearby gauges. A gauge counts more if its "
     + "river is about the size of this one. A gauge also counts more if it is upstream, or if it has many years of "
     + "data. The % beside each gauge shows how much of the estimate comes from that gauge.",
 } as const;
@@ -378,6 +378,8 @@ const WHY: Record<NoEstimate, (t: string) => string> = {
   "regulated": (t) => `The app cannot show the ${t} here. The only nearby gauges are below dams. `
              + "They show dam releases, not rain.",
   "too-uncertain": (t) => `The app cannot show the ${t} here. The nearby gauges do not agree.`,
+  // (T1851, owner 2026-12-24) one gauge cannot disagree with itself: its river is too unlike this one
+  "poor-match": (t) => `The app cannot show the ${t} here. The nearby gauges are not a good enough match.`,
   "offline": (t) => `The app cannot show the ${t} here now. The app could not get the live readings.`,
   // A GAUGED LAKE (T105 review): its own station reads it, under this line; nothing is carried to it from other water.
   // Not "no-station" ("no gauge on this water"), which its own reading would contradict.

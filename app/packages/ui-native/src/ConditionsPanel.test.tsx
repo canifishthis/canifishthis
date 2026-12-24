@@ -37,6 +37,7 @@ const sourceWith = (now: Record<string, unknown> | null, panel: Panel | null) =>
   panelRoutes: async () => [{ station: "LEAD", name: "Lead Creek near Town", lat: 49,
                               lon: -122, role: "up", path: [SEC] }],
   lakeStationsFor: async () => new Map(),
+  gaugesOnWater: async () => [], waterFor: async () => null,
   gaugeForSection: async () => null,
   traceToGauge: async () => [],
   gaugeSeries: async () => null,
@@ -286,6 +287,22 @@ describe("the conditions panel", () => {
   it("refuses in words where no gauge may speak", async () => {
     render(<ConditionsPanel source={sourceWith(null, null)} section={SEC} palette={LIGHT}
                             feed={feed} scroll={false} />);
+    await waitFor(() => expect(screen.getByText(noGaugeSentence())).toBeTruthy());
+  });
+
+  it("(T1851) refuses with the gauge the river has elsewhere, and a tap on its row opens it; one the feed lacks is not offered", async () => {
+    const refused = (stations: string[]) => ({ ...sourceWith(null, null),
+      gaugesOnWater: async () => stations.map((station) => ({ station, name: `Gauge ${station}` })),
+      waterFor: async () => ({ name: "Lead River", kind: "stream" }) }) as unknown as WaterSource;
+    const onGauge = vi.fn();
+    render(<ConditionsPanel source={refused(["LEAD", "SILENT"])} section={SEC} palette={LIGHT} feed={feed} scroll={false} onGauge={onGauge} />);
+    await waitFor(() => expect(screen.getByText("The app cannot show conditions here. This river has a gauge, but not one that fits this part.")).toBeTruthy());
+    expect(screen.queryByText(noGaugeSentence())).toBeNull();
+    expect(screen.queryByTestId("gauge-elsewhere-SILENT")).toBeNull();
+    fireEvent.click(screen.getByTestId("gauge-elsewhere-LEAD"));
+    expect(onGauge.mock.calls).toEqual([["LEAD"]]);
+    cleanup();
+    render(<ConditionsPanel source={refused(["SILENT"])} section={SEC} palette={LIGHT} feed={feed} scroll={false} onGauge={onGauge} />);
     await waitFor(() => expect(screen.getByText(noGaugeSentence())).toBeTruthy());
   });
 

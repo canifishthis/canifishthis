@@ -3,9 +3,9 @@
  * Province's forecast attribution.
  */
 import { useMemo } from "react";
-import { answerFrom, type DonorRow, type GaugeFeed, type PanelAnswer, type StationId } from "@app/data";
+import { answerFrom, type DonorRow, type GaugeFeed, type PanelAnswer, type SectionId, type StationId, type WaterSource } from "@app/data";
 import { offlineAs, donorCounted } from "@app/core";
-import { useAsync } from "../async";
+import { useAsync, type Async } from "../async";
 import { useFeedVersion } from "../feedVersion";
 
 type Index = Parameters<typeof answerFrom>[1];
@@ -59,6 +59,27 @@ export function useLastReports(feed: PanelFeed | undefined, panel: PanelAnswer):
     const rows = withLastReports(panel.rows, map);
     return rows === panel.rows ? panel : { ...panel, rows };
   }, [panel, map]);
+}
+
+/** (T1851) A water with gauges of its own where none may speak for the part shown: whose they are, and which report now. */
+export interface GaugesElsewhere {
+  water: { name: string | null; kind: string | null };
+  gauges: readonly { station: StationId; name: string }[];
+}
+
+/**
+ * (T1851) THE GAUGES A WATER HAS ALL THE SAME, for a section nothing speaks for: null when it has none that reports. With no
+ * feed to ask, every one it has. `section` null: nothing is asked.
+ */
+export function useGaugesElsewhere(source: WaterSource, feed: PanelFeed | undefined, section: SectionId | null): Async<GaugesElsewhere | null> {
+  const v = useFeedVersion("gauges");
+  return useAsync(async (): Promise<GaugesElsewhere | null> => {
+    const on = await source.gaugesOnWater(section!);
+    if (!on.length) return null;
+    const [index, water] = await Promise.all([feed ? feed.index().catch(offlineAs(null)) : null, source.waterFor(section!)]);
+    const gauges = index ? on.filter((g) => index.stations[g.station] !== undefined) : on;
+    return gauges.length ? { water: { name: water?.name ?? null, kind: water?.kind ?? null }, gauges } : null;
+  }, `gauges-elsewhere:${section ?? ""}#${v}`, section !== null, `gauges-elsewhere:${section ?? ""}`);
 }
 
 /** The Province's forecast attribution, as the live feed carries it (T52); null until it is in, or when absent. */
