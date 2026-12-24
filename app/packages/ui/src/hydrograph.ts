@@ -130,6 +130,10 @@ export interface Hydrograph {
   plot: { x: number; y: number; width: number; height: number };
   /** The sample nearest the asked-for instant (`BuildInput.probe`), placed; null when nothing is near. */
   probe: Probe | null;
+  /** (T1684) The newest reading on screen, placed; null: none, or no clock. */
+  newest: Probe | null;
+  /** (T1684) The instants on screen that hold a value (readings, then the forecast's steps), in order: what the date bar steps along. */
+  samples: readonly number[];
 }
 
 /** A sample under a finger or a pointer — a measurement or a forecast step, never a gap. */
@@ -159,7 +163,7 @@ const fmtStep = (v: number): number => (v >= 1000 ? 100 : v >= 100 ? 1 : v >= 10
 const Y_TICKS = 4;
 
 /**
- * (T1043) THE SMALLEST LINEAR AXIS: `Y_TICKS` of `fmt`'s finest steps, widened about the middle (never below 0). Capilano's
+ * (T1043) THE SMALLEST LINEAR AXIS: `Y_TICKS` of `fmt`'s finest steps, widened about the middle (never below 0 where nothing drawn is). Capilano's
  * level moved 0.01 m in 72 h, so `niceTicks` stepped 0.005 and `fmt` wrote "0.59 0.59 0.6 0.6". Every station, either
  * quantity: a span this wide steps at least one `fmtStep`, so no two gridlines carry the same label. A flat record draws
  * as a near-flat line, which is what it is.
@@ -170,7 +174,7 @@ export function minSpan(lo: number, hi: number): [number, number] {
   const step = Math.max(fmtStep(Math.abs(hi)), fmtStep(Math.abs(hi) + (Y_TICKS * fmtStep(Math.abs(hi))) / 2));
   const want = Y_TICKS * step * 1.01;
   if (hi - lo >= want) return [lo, hi];
-  const from = Math.max(0, (lo + hi) / 2 - want / 2);
+  const mid = (lo + hi) / 2 - want / 2, from = lo < 0 ? mid : Math.max(0, mid);
   return [from, from + want];
 }
 
@@ -194,6 +198,16 @@ export function yearScale(year: { values: readonly (number | null)[];
   return { lo: at(YEAR_SCALE_PCT[0]), hi: at(YEAR_SCALE_PCT[1]) };
 }
 
+/** (T1684) Two daily averages further apart than this have a day between them that nobody measured. */
+const DAY_HOLE_MS = 36 * 3_600_000;
+
+/** (T1684) How long a hole must be to break the line: three hours, or four of the station's own usual steps where it reports less often. */
+function holeAfter(stamps: readonly number[], vals: readonly (number | null)[], from: number): number {
+  const at = stamps.filter((_, i) => i >= from && vals[i] != null);
+  const steps = at.slice(1).map((t, i) => t - at[i]!).sort((a, b) => a - b);
+  return Math.max(GAP_MS, GAP_STEPS * (steps[Math.floor(steps.length / 2)] ?? 0));
+}
+
 /** Log ticks: every 1, 2, 5 within the decades the data spans. */
 export function logTicks(lo: number, hi: number): number[] {
   const out: number[] = [];
@@ -205,6 +219,28 @@ export function logTicks(lo: number, hi: number): number[] {
   }
   return out;
 }
+
+/** The most numbers a log axis carries. */
+const LOG_TICKS = 7;
+
+/**
+ * (T1684) A LOG AXIS'S NUMBERS, over its whole height: every second (or third) of the 1, 2, 5 steps where there are too many, never the
+ * lowest few alone (a flood peak had no number beside it). A zoomed window that holds fewer than two of them is numbered evenly.
+ */
+export function logAxis(lo: number, hi: number): number[] {
+  const all = logTicks(lo, hi);
+  if (all.length < 2) {
+    const said = new Set<string>();
+    return niceTicks(lo, hi, Y_TICKS).filter((v) => v > 0 && !said.has(fmt(v)) && !!said.add(fmt(v)));
+  }
+  const every = Math.ceil(all.length / LOG_TICKS);
+  // by threes the steps kept are the whole decades (1, 10, 100)
+  const from = every % 3 === 0 ? Math.max(0, all.findIndex((v) => Number.isInteger(Math.round(Math.log10(v) * 1e6) / 1e6))) % every : 0;
+  return all.filter((_, i) => i % every === from);
+}
+
+/** (T1684) The shortest hole in the readings that breaks the line, and how many of the station's usual steps it must be. */
+const GAP_MS = 3 * 3_600_000, GAP_STEPS = 4;
 
 export interface BuildInput {
   /** Observed values, evenly spaced. */
@@ -247,6 +283,11 @@ export interface BuildInput {
   alsoForecasts?: readonly { key: string; at: readonly string[]; mid: readonly (number | null)[] }[];
   /** Observation stamps, for laying the forecast on the same clock. */
   at?: readonly string[];
+  /**
+   * (T1684) From this index on the stamps are readings as they came (30 minutes apart): a hole of several hours between two breaks the
+   * line, since nothing was measured there. Absent: the line breaks at a null alone.
+   */
+  readingsFrom?: number;
   /** Earlier years of the same record, aligned to `values` by index. */
   priorYears?: readonly { year: number; values: readonly (number | null)[] }[];
   log?: boolean;
@@ -372,7 +413,7 @@ export function buildHydrograph(input: BuildInput): Hydrograph {
     lo = Math.max(lo * 0.85, hi / 3000);
   } else {
     const pad = (hi - lo) * 0.18;
-    lo = Math.max(0, lo - pad);
+    lo = lo < 0 ? lo - pad : Math.max(0, lo - pad);   // (T1684) a level below its gauge's zero is drawn, not run off the bottom
     hi += pad * 0.4;
     [lo, hi] = minSpan(lo, hi);
   }
@@ -398,13 +439,22 @@ export function buildHydrograph(input: BuildInput): Hydrograph {
   // Observed. A null is a gap in the record, so the line breaks rather than inventing one.
   const segments: string[] = [];
   let run: string[] = [];
+  let before = -1;   // the last index with a value
+  const holes = timed && input.readingsFrom !== undefined ? holeAfter(stamps, vals, input.readingsFrom) : Infinity;
+  // one reading alone between two holes is a dot (the stroke's round end), not nothing
+  const close = () => {
+    if (run.length > 1) segments.push(`M${run.join("L")}`);
+    else if (run.length === 1 && holes !== Infinity) segments.push(`M${run[0]}L${run[0]}`);
+    run = [];
+  };
   vals.forEach((v, i) => {
-    if (v === null || !Number.isFinite(v)) {
-      if (run.length > 1) segments.push(`M${run.join("L")}`);
-      run = [];
-    } else run.push(pt(i, v));
+    if (v === null || !Number.isFinite(v)) { close(); return; }
+    // a day missing from the daily averages is a hole too: they stand a day apart
+    if (before >= 0 && stamps[i]! - stamps[before]! > (before >= (input.readingsFrom ?? 0) ? holes : Math.max(holes, DAY_HOLE_MS))) close();
+    run.push(pt(i, v));
+    before = i;
   });
-  if (run.length > 1) segments.push(`M${run.join("L")}`);
+  close();
 
   const trace = (pick: (b: Band) => number): string[] =>
     bands.map((b, i) => (b ? pt(i, pick(b)) : "")).filter(Boolean);
@@ -436,7 +486,7 @@ export function buildHydrograph(input: BuildInput): Hydrograph {
   }).filter((y) => y.d !== "");
 
   const medianPts = trace((b) => b[2]);
-  const yValues = log ? logTicks(10 ** L0, 10 ** L1).slice(0, 7) : niceTicks(lo, hi, Y_TICKS);
+  const yValues = log ? logAxis(10 ** L0, 10 ** L1) : niceTicks(lo, hi, Y_TICKS);
 
   const nowIndex = nowI;
   const nowValue = input.nowValue ?? (nowIndex >= 0 ? vals[nowIndex] ?? null : null);
@@ -534,7 +584,20 @@ export function buildHydrograph(input: BuildInput): Hydrograph {
     view,
     plot: { x: padLeft, y: padTop, width: innerW, height: innerH },
     probe: probeOf(),
+    newest: newestOf(),
+    samples: view ? [...stamps.filter((t, i) => vals[i] != null && Number.isFinite(vals[i]!) && seen(t)),
+                     ...(fc ?? []).map((p) => p.t).filter(seen)] : [],
   };
+
+  function newestOf(): Probe | null {
+    if (!view) return null;
+    for (let i = vals.length - 1; i >= 0; i--) {
+      const v = vals[i];
+      if (v == null || !Number.isFinite(v) || !seenAt(i)) continue;
+      return { x: x(i), y: y(v), t: stamps[i]!, value: v, kind: "reading", median: bands[i]?.[2] ?? null };
+    }
+    return null;
+  }
 
   /**
    * THE SAMPLE UNDER THE FINGER: the nearest measurement or forecast step to the asked-for instant, within a

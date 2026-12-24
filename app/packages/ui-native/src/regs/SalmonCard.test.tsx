@@ -6,7 +6,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { FISH, WORDS, salmonCard, salmonGlance, salmonRowTexts, salmonWithPdf, type RegsPage, type SalmonFacts } from "@app/core";
+import { FISH, WORDS, salmonCard, salmonGlance, salmonRowTexts, salmonWithPdf, type RegsPage, type SalmonFacts , type CaveatItemVM } from "@app/core";
 import { LIGHT } from "../theme";
 import { SPINNER_TIMING } from "../LoadingState";
 import { hitArea } from "./hit";
@@ -129,6 +129,18 @@ describe("the Salmon card", () => {
     expect(screen.getByTestId("salmon-credit").textContent).toContain("Fisheries and Oceans Canada (DFO)");
     // the release's own file: no feed line
     expect(screen.queryByTestId("salmon-checked")).toBeNull();
+  });
+
+  it("(T1674) the rule book's closed hours stand under DFO's, with their page; none given, none drawn", () => {
+    const at = salmonCard(FACTS, { sids: [101], item: null }, JUL20);
+    const hours = [{ what: [{ t: "text", s: "No fishing 21:00–05:00, salmon too" }], where: null, rule: "r2:campbell_river::r4", fish: null,
+                     book: [{ t: "book", printed: 22, pdf: 24, box: [] }] }] as unknown as readonly CaveatItemVM[];
+    render(<SalmonCard card={at} bookHours={hours} palette={LIGHT} />);
+    expect(screen.getByTestId("salmon-book-hours-line").textContent).toBe("No fishing 21:00–05:00, salmon too");
+    expect(screen.getByTestId("salmon-book-hours").textContent).toBe("No fishing 21:00–05:00, salmon tooB.C. Synopsis p.22 ↗");
+    cleanup();
+    render(<SalmonCard card={at} palette={LIGHT} />);
+    expect(screen.queryByTestId("salmon-book-hours")).toBeNull();
   });
 
   it("(T482) the page's salmon hours are one line in the section (the daylight note folds into it)", () => {

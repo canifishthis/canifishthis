@@ -46,7 +46,7 @@ const { FootLine } = await import("../packages/ui-native/src/shell/FootLine");
 const { TABS } = await import("../packages/ui-native/src/TabBar");
 const { MapKeyChip } = await import("../packages/ui-native/src/shell/MapKey");
 const { MapLegend } = await import("../packages/ui-native/src/shell/MapLegend");
-const { MAP_KEY, SALMON_WORDS, CONDITIONS_PICKER } = await import("@app/core");
+const { MAP_KEY, runsKey, SALMON_WORDS, CONDITIONS_PICKER } = await import("@app/core");
 const { CornerStrip, MAP_CELL } = await import("../packages/ui-native/src/CornerStrip");
 const { MapCredits } = await import("../packages/map/src/MapCredits");
 const { mapChrome, footRow } = await import("../packages/map/src/index");
@@ -539,13 +539,15 @@ const CARDS = {
   conditions: () => h(ConditionsKeyGroups, { palette: LIGHT, theme: "light", f: CARD_FOR }),
   change: () => h(ConditionsKeyGroups, { palette: LIGHT, theme: "light", f: { ...CARD_FOR, change: true } }),
   temperature: () => h(ConditionsKeyGroups, { palette: LIGHT, theme: "light", f: { ...CARD_FOR, temperature: true, moves: false, ring: null } }),
-  runs: () => h(RunsKeyGroups, { palette: LIGHT, theme: "light" }),
+  runs: () => h(RunsKeyGroups, { palette: LIGHT, theme: "light", today: true }),
+  runsDay: () => h(RunsKeyGroups, { palette: LIGHT, theme: "light", today: false }),
 } as const;
 const CARD_WORDS: Record<keyof typeof CARDS, readonly string[]> = {
   conditions: [...BAND_SHORT_ORDER.map((b) => bandShort(b)!), MOVE_KEY_WORDS.lead, ...MOVE_KEY_WORDS.moves.map((m) => m.word), LEVEL_RING_KEY],
   change: [CHANGE_LEGEND.high, CHANGE_LEGEND.mid, CHANGE_LEGEND.low],
   temperature: TEMP_LEGEND.map((b) => b.label),
   runs: MAP_KEY.runs.rows.map((r) => r.label),
+  runsDay: runsKey(false).rows.map((r) => r.label),
 };
 function cardsLaidOut(which: keyof typeof CARDS): Record<string, { labels: Label[]; card: { r: number; w: number } | null }> {
   const jobs: { page: string; size: [number, number]; measure: string }[] = [];

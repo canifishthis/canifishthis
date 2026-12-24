@@ -202,7 +202,8 @@ export function climSeries(bands: Uint8Array | null | undefined, obs: Observatio
  *
  * TWO SPANS, TWO DIFFERENT AXES:
  *
- *   72h    the observations, at 30-minute steps, over the envelope for those days.
+ *   72h    the observations, at 30-minute steps, over the envelope for those days; (T1684) a day the feed's 30-minute readings no
+ *          longer hold comes from its daily means, as in the week.
  *          What is the river doing right now.
  *   year   the whole envelope, 73 pentads, with today's reading marked on it. There
  *          are NO observations here and that is honest rather than missing: the daily
@@ -297,7 +298,8 @@ export function seriesOf(pentads: (Band | null)[], obs: Observations | null, spa
   }
 
   if (!obs) return null;
-  if (span === "week") return weekOf(pentads, obs, param, chosen, runs);
+  // (T1684) the 30-minute readings start at a midnight, so "72 h" held as little as 48: its first day is the day's average, as the week's are
+  if (span === "week" || obs.at.length) return finedOf(pentads, obs, param, chosen, runs, span === "week" ? WEEK_MS : THREE_DAYS_MS);
   const values = param === "level" ? obs.level : obs.discharge;
   // Each observation takes the envelope for the day its own timestamp falls in,
   // interpolated between pentads, so a series spanning weeks bends rather than steps.
@@ -316,30 +318,35 @@ export function seriesOf(pentads: (Band | null)[], obs: Observations | null, spa
 }
 
 /** (T1206) How far back the week span looks from its last reading. */
-const WEEK_MS = 7 * 86_400_000;
+const WEEK_MS = 7 * 86_400_000, THREE_DAYS_MS = 3 * 86_400_000;
 
 /**
  * (T1206) THE WEEK: 7 days back from the last reading. The feed keeps 30-minute readings for about 3 days only (`recent`);
  * the days before the first of them come from its daily means (`daily`), one point a day. A daily mean is placed at 20:00 UTC
  * on its day (about midday in B.C.), so it sits in the middle of its own day and is read as that day (`chartReadout`, daily).
  * The days the 30-minute readings cover are never also drawn from the daily means: one record per instant. A daily point
- * more than 7 days before the last reading is left out.
+ * further back than the span is left out. (T1684) The 72 h chart is made the same way (`back`).
  */
-function weekOf(pentads: (Band | null)[], obs: Observations, param: Parameter, chosen: Series["forecast"],
-                runs: Series["forecasts"]): Aged<Series> | null {
+function finedOf(pentads: (Band | null)[], obs: Observations, param: Parameter, chosen: Series["forecast"],
+                runs: Series["forecasts"], back: number): Aged<Series> | null {
   const fine = param === "level" ? obs.level : obs.discharge;
   const fineAt = obs.at;
   const end = fineAt.length ? Date.parse(fineAt[fineAt.length - 1]!) : clockNow();
   const firstDay = fineAt.length ? localDate(Date.parse(fineAt[0]!)) : "9999-12-31";
   const dayAt = (day: string) => `${day}T20:00:00Z`;
-  const days = obs.daily.filter(([day]) => Date.parse(dayAt(day)) >= end - WEEK_MS && day < firstDay);
+  const said = (lv: number | null, q: number | null) => (param === "level" ? lv : q);
+  const inSpan = obs.daily.filter(([day]) => Date.parse(dayAt(day)) >= end - back && day < firstDay);
+  // the 72 h chart starts at a day it has the average of, never at an empty one; an empty day after it stays, as the hole it is
+  const first = back === WEEK_MS ? 0 : inSpan.findIndex(([, lv, q]) => said(lv, q) !== null);
+  const days = first < 0 ? [] : inSpan.slice(first);
   const at = [...days.map(([day]) => dayAt(day)), ...fineAt];
   const values = [...days.map(([, lv, q]) => {
-    const v = param === "level" ? lv : q;
+    const v = said(lv, q);
     return v !== null && Number.isFinite(v) ? v : null;
   }), ...fine];
   const band = at.map((t) => bandAt(pentads, calendarDayOfYear(t)));
-  const idx = lastIndex(values);
+  // (T1684) a day's average before the readings is never what the water does now: "Now" is a reading, or nothing
+  const idx = lastIndex(fine) < 0 ? -1 : days.length + lastIndex(fine);
   return {
     fetchedAt: obs.fetchedAt,
     ...(obs.kept ? { kept: true as const } : {}),

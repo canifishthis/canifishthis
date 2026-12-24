@@ -12,6 +12,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import type { MapProps } from "../map-props";
+import { encodeTile } from "../mvt.fixture";
+import { project } from "../trace-geometry";
 
 const log: string[] = [];
 type Handler = (e?: unknown) => void;
@@ -104,9 +106,21 @@ vi.mock("maplibre-gl", () => ({ Map: FakeGl, NavigationControl: Control, ScaleCo
                                 setWorkerUrl: () => {}, getVersion: () => "6.19.0" }));
 vi.mock("pmtiles", () => ({ Protocol: class { tile = () => {}; } }));
 
+/** (T1742) the atlas file itself, whatever the map has loaded: the creek is in its z12 tile, inside `BOX` */
+let signal = true;
+vi.mock("../archive-source", () => ({ openPMTiles: () => ({
+  getHeader: async () => { if (!signal) throw new TypeError("Failed to fetch"); return { maxZoom: 12 }; },
+  getZxy: async (z: number, x: number, y: number) => {
+    if (!signal) throw new TypeError("Failed to fetch");
+    return z === 12 && x === 660 && y === 1404 ? { data: encodeTile({ stream: [
+      { id: 501, type: 2, parts: [[[100, 100], [900, 900]]] }, { id: 502, type: 2, parts: [[[900, 900], [1800, 1200]]] }] }).buffer } : undefined;
+  } }) }));
+const [MID_LON, MID_LAT] = project(12, 660, 1404, 1, [0.5, 0.5]);
+const BOX = [MID_LON - 0.01, MID_LAT - 0.005, MID_LON + 0.01, MID_LAT + 0.005] as const;
+
 const { Map: WebMap } = await import("../Map.web");
 
-afterEach(() => { cleanup(); log.length = 0; gl = null; cam = { lng: -121.6, lat: 49.1, zoom: 8 }; atlasState.clear(); ready = true; });
+afterEach(() => { cleanup(); log.length = 0; gl = null; cam = { lng: -121.6, lat: 49.1, zoom: 8 }; atlasState.clear(); ready = true; signal = true; });
 
 const AT = { atlas: "file:///d/atlas.pmtiles", basemap: "file:///d/basemap.pmtiles" };
 const props = (p: Partial<MapProps>): MapProps => ({
@@ -190,5 +204,43 @@ describe("T175: a creek's own line at every zoom, in the web map", () => {
     act(() => gl!.fire("idle"));
     await settle();
     expect(log.filter((x) => x.startsWith("data water-copy"))).toEqual(["data water-copy [501,502]"]);
+  });
+});
+
+/** (T1742) each test its own archive: what one read is kept for the next */
+describe("T1742: a water whose box is known is read from the atlas file, whatever the map has loaded", () => {
+  const at = (n: number) => ({ ...AT, atlas: `file:///d/atlas-t1742-${n}.pmtiles` });
+  const labels = { classOf: () => 0 };
+  const standing = { labels, values: { section: () => 31, basins: {} } };
+
+  it("framed at z8, away from the creek: the line is there, in its colour and lit, and the camera is not moved", async () => {
+    cam = { lng: -130, lat: 55, zoom: 8 };
+    render(<WebMap {...props({ at: at(1), highlight: [501], standing, waterLine: { sections: [501, 502], box: BOX } })} />);
+    await settle();
+    await waitFor(() => expect(log).toContain("data water-copy [501,502]"));
+    expect(log.filter((x) => x.startsWith("ease"))).toEqual([]);
+    expect([...new Set(log.filter((x) => x.startsWith("set water-copy")))].sort()).toEqual([
+      'set water-copy 501 {"selected":true}', 'set water-copy 501 {"standing":31}', 'set water-copy 502 {"standing":31}']);
+    expect(log.filter((x) => x.startsWith("range")).slice(-2)).toEqual(["range water-copy-casing 0-12", "range water-copy-line 0-12"]);
+  });
+
+  it("the file has none of the water in its box: the map steps in, as with no box", async () => {
+    render(<WebMap {...props({ at: at(3), waterLine: { sections: [501, 502], box: [10, 10, 10.01, 10.01] } })} />);
+    await settle();
+    await waitFor(() => expect(log.filter((x) => x.startsWith("ease"))).toEqual(["ease z9", "ease z10", "ease z11", "ease z12"]));
+    expect(log).toContain("data water-copy [501,502]");
+  });
+
+  it("no signal, then the connection back: the line is read then", async () => {
+    signal = false;
+    const faults: string[] = [];
+    render(<WebMap {...props({ at: at(2), waterLine: { sections: [501, 502], box: BOX }, onError: (e: Error) => faults.push(e.message) })} />);
+    await settle();
+    expect(log.filter((x) => x.startsWith("data water-copy"))).toEqual([]);
+    expect(faults).toContain("Failed to fetch");
+    signal = true;
+    act(() => { window.dispatchEvent(new Event("online")); });
+    await settle();
+    await waitFor(() => expect(log).toContain("data water-copy [501,502]"));
   });
 });

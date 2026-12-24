@@ -27,7 +27,7 @@ import type { WebMapRefs } from "./refs";
 import { markStyledIn } from "./restyle";
 
 type Made = Pick<MapProps, "at" | "theme" | "modes" | "gauges" | "initial" | "bare" | "zoomControls" | "onError"
-                          | "onImageryError" | "lockTo">;
+                          | "onWhole" | "onImageryError" | "lockTo">;
 
 /**
  * (T1005, T1252) A failure of the BROWSER or the SITE — no WebGL, GL's worker file missing — meets every map on the page
@@ -58,7 +58,7 @@ function reportWorkerOnce(cause: Error, version: string, onError: MapProps["onEr
 }
 
 export function useMapInstance(refs: WebMapRefs,
-                               { at, theme, modes, gauges, initial, bare, zoomControls, onError, onImageryError, lockTo }: Made,
+                               { at, theme, modes, gauges, initial, bare, zoomControls, onError, onWhole, onImageryError, lockTo }: Made,
                                /** (T1005) told when this browser cannot draw a map (no WebGL): the map says so */
                                onUnavailable?: (why: MapUnavailableReason | null) => void,
                                /** (T1424) told once the map exists: the hooks that read `refs.map` first see it on the render this asks for */
@@ -67,6 +67,8 @@ export function useMapInstance(refs: WebMapRefs,
   // read by the map's one `error` handler, which is bound once at construction
   const imageryError = useRef(onImageryError);
   imageryError.current = onImageryError;
+  const wholeAgain = useRef(onWhole);
+  wholeAgain.current = onWhole;
   // (T181) the theme NOW, for the generated images: the map is built once per set of archives, so a closure over
   // `theme` would repaint the pill in the theme the map was built with after every light / dark / cvd switch
   const themeNow = useRef(theme);
@@ -158,6 +160,7 @@ export function useMapInstance(refs: WebMapRefs,
     // travels (GL JS's AJAXError carries it; a network failure has none).
     // (T1680) …and a source or a tile that did not come is asked for again (`again.ts`), not only said
     const again = followFailures(m);
+    let lost = false;
     m.on("error", (e) => {
       // (T1252) GL 6 types the event's `error` as `{ message }`; the source's id and the AJAXError's status ride on it
       const ev = e as typeof e & { sourceId?: string; error?: { status?: number };
@@ -176,9 +179,12 @@ export function useMapInstance(refs: WebMapRefs,
         reportWorkerOnce(err, maplibregl.getVersion(), onError);
         return;
       }
-      if (ev.sourceId !== undefined && ev.sourceId !== IMAGERY.source) again.failed(ev.sourceId, ev.tile?.tileID?.canonical);
-      onError?.(err);
+      const asksAgain = ev.sourceId !== undefined && ev.sourceId !== IMAGERY.source;
+      if (asksAgain) { again.failed(ev.sourceId!, ev.tile?.tileID?.canonical); lost = true; }
+      onError?.(err, asksAgain);
     });
+    // (T1825) what was lost has come: the words a caller put up for it can go
+    m.on("idle", () => { if (lost && again.whole()) { lost = false; wholeAgain.current?.(); } });
     /**
      * THE GAUGE LABEL'S PILL, as pixels (and the hatches and the "you are here" pin: `images.ts`).
      *

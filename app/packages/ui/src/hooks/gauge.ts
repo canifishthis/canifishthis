@@ -27,6 +27,9 @@ export interface Conditions {
   fetchedAt: number | null;
   /** The reading's own observation time (ISO), or null when the feed does not say (P02). */
   observedAt: string | null;
+  /** (T1685) A quantity's own time, where it is older than `observedAt`: read through `readingAt`. */
+  dischargeAt?: string;
+  levelAt?: string;
   /** The reaches between here and the station that measures it. */
   trace: readonly SectionId[];
   /**
@@ -96,6 +99,10 @@ function offRecordOf(r: { reports?: readonly Parameter[]; discharge: number | nu
   return out.length ? out : null;
 }
 
+/** (T1685) WHEN the shown quantity was read: its own time where it has one, else the reading's. */
+export const readingAt = (c: Pick<Conditions, "observedAt" | "dischargeAt" | "levelAt">, quantity: Parameter): string | null =>
+  (quantity === "discharge" ? c.dischargeAt : c.levelAt) ?? c.observedAt;
+
 export async function stationReading(source: Pick<WaterSource, "gaugeNow">, station: StationId | null): Promise<Conditions> {
   const empty: Conditions = {
     station: null, stationName: null, discharge: null, level: null, parameter: null, percentile: null,
@@ -117,6 +124,8 @@ export async function stationReading(source: Pick<WaterSource, "gaugeNow">, stat
     discharge: now.value.discharge, level: now.value.level, parameter: now.value.parameter,
     percentile: now.value.percentile, standing: now.value.standing,
     fetchedAt: now.fetchedAt, observedAt: now.value.at || null,
+    ...(now.value.dischargeAt !== undefined ? { dischargeAt: now.value.dischargeAt } : {}),
+    ...(now.value.levelAt !== undefined ? { levelAt: now.value.levelAt } : {}),
     ...(now.value.rankedAt !== undefined ? { rankedAt: now.value.rankedAt } : {}),
     ...(now.value.reports ? { reports: now.value.reports } : {}),
     ...(offRecordOf(now.value) ? { offRecord: offRecordOf(now.value)! } : {}),

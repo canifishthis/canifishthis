@@ -192,10 +192,11 @@ export const FLOW_SAMPLE_SLACK_MS = 15 * 60_000;
  * flow — outside it the feed does not know, and the hour is null. Null when none of the three is known, or the series is
  * not discharge (a level never stands in for a flow).
  */
-export function flowHoursIn(series: Pick<Series, "at" | "values" | "parameter"> | null, station: string,
+export function flowHoursIn(series: Pick<Series, "at" | "values" | "parameter" | "fineFrom"> | null, station: string,
                             visitedAt: number): FlowHours | null {
   if (!series || series.parameter !== "discharge") return null;
   const obs = series.at.flatMap((at, i) => {
+    if (i < (series.fineFrom ?? 0)) return [];   // (T1684) a day's average is no hour's reading
     const t = Date.parse(at), v = series.values[i];
     return Number.isFinite(t) && typeof v === "number" && Number.isFinite(v) ? [{ at, t, v }] : [];
   });

@@ -42,6 +42,8 @@ export interface MapFocus {
    * outline (`extentOf`, every water in a release) and for a town, whose boxes are already exactly what is wanted.
    */
   refine: boolean;
+  /** (T1742) The one lit water's own outline box, whatever `bbox` frames: where the map reads its line. None: a town, or a water placed by evidence. */
+  outline?: Bbox;
   /** A point to mark — the town itself. */
   marker: LatLon | null;
   /** The caption under the map, composed here so every surface says the same thing. */
@@ -63,6 +65,8 @@ export interface TownView {
   /** The sections of every water in `near`, so the map can light them all. */
   sections: readonly SectionId[];
 }
+
+const outlineOf = (w: Located): Pick<MapFocus, "outline"> => (w.extent?.basis === "outline" ? { outline: w.extent.bbox } : {});
 
 /**
  * THE DECISION. A picked town wins over the water (it is a narrower question the reader
@@ -97,6 +101,7 @@ export function focusFor(input: {
       bbox: spot.point ? boxAround(spot.point, CUT_BOX_KM) : best.extent?.bbox ?? null,
       highlight: best.sections,
       refine: !spot.point && best.extent?.basis !== "outline",
+      ...outlineOf(best),
       marker: spot.point,
       caption: SEARCH_FIND.cutCaption(spot.words, best.name),
     };
@@ -120,6 +125,7 @@ export function focusFor(input: {
       highlight: best.sections,
       // the water's own outline is already its shape; only evidence (gauges, towns) is refined against the tiles
       refine: best.extent?.basis !== "outline",
+      ...outlineOf(best),
       marker: pin ? { lat: pin.lat, lon: pin.lon } : null,
       caption: waterCaption(best.name, best.extent !== null),
     };

@@ -32,7 +32,8 @@ export function useChannels(refs: WebMapRefs, { wasLit, wasWater, wasCue, wasNea
     loaded: () => {
       const held = forcePublic() ? null : sourceTiles(m, "atlas");
       const read = held?.map((t) => tileIds(t, LABEL_SOURCE_LAYERS));
-      return read && read.every((x) => x !== null) ? read as TileSections[] : [publicSections(m)];
+      // (T1742) and the open water's own sections: read from the file, some are in no tile this map has loaded
+      return [...(read && read.every((x) => x !== null) ? read as TileSections[] : [publicSections(m)]), copy.current.tile()];
     },
     restore: () => {
       adapter.current.highlight(r.states(() => []), [...wasLit.current], [...wasWater.current], wasCue.current, [...wasNear.current],
