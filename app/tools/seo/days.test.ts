@@ -130,7 +130,7 @@ describe("a page opened on a later day says what a page drawn that day says", ()
     // the waters with the most turns, some of several parts (a phone opens those on their Map)
     const waters: { item: ItemId; parts: number; turns: number }[] = [];
     for (const ord of await listWaterOrds(fx.store)) {
-      const m = await waterModel(fx.store, ord, buildDayOf(dateOf(from)));
+      const m = await waterModel(fx.store, null, ord, buildDayOf(dateOf(from)));
       if (m) waters.push({ item: m.id as ItemId, parts: m.parts.length, turns: (await turnsOf(fx.loader, m.id as ItemId, from)).dates.length });
     }
     waters.sort((a, b) => b.turns - a.turns);
