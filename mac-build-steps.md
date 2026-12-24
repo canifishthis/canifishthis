@@ -1,4 +1,4 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-24 17:55Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-24 18:30Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. STOP: do not start before Dawson says so in the Mac chat.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 READY means: code written, second review done, `ci ok` green on its last commit, main merged in by its own thread, no answer from Dawson open.
@@ -7,7 +7,7 @@ READY means: code written, second review done, `ci ok` green on its last commit,
    #1233 (built on #1181, so after it; only the city rows Dawson accepted), #1264 (T1832, Frog, Katherine, Redfern and Squirrel Lakes; if ready), and last #1268 (T1753 to T1755; if ready;
    at ac41f1e62 or newer: older ones reuse #1233's lake numbers), then T1759 (with T1870) and T1871 (only after Dawson's look), once they have a pull request. Must be in: #1135, #1181, #1233.
    Rides only if ready: #1260 (T1647, all 1,602 reserves from the federal map; atlas and tiles), after #1255 and before #1181. Its source file is job 9 in part B.
-   A late one of the others is left out.
+   A late one of the others is left out. Already in main before the build, and so in the joined branch: #1299 (T1839). Check it: `gh pr view 1299 --json state` says MERGED.
 2. DO NOT JOIN THE BRANCHES YOURSELF, and do not start step 3. Joined together they clash in 32 files, so the cloud joins them once the list is closed. Wait until this line names
    the finished branch on GitHub to fetch. Then check that it holds what step 1 names, and go on at step 3. For the cloud, how it is joined:
    `git fetch origin && git switch -c data/1-1-0 origin/main`, then `git merge --no-ff origin/<branch>` for each, in the order of 1. No squash.
