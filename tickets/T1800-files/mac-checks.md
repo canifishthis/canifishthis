@@ -32,7 +32,8 @@ no other water.
    Lake's outlet is red on any day; Seton Lake's arm above the dam is red on Apr 1 and May 31, not on Mar 31 or Jun 1; Prudhomme Lake south of the
    bridge on Aug 1 and Oct 31, not on Jul 31. None shows on the
    Salmon map. Look on web, iPhone and Android, light and dark. A tap on the red opens the lake.
-   Each of the three is red on its own Map too, and its page says "The red part of the map is closed at those times. This page shows the rest of the lake."
+   Each of the three is red on its own Map too, and its page says "The red part of the map is closed at those times. This page shows the rest of the lake." on a closed day;
+   on an open day only "This page shows the rest of the lake."
 - T1802: the registry holds `area:hazard_area:rubble_creek_landslide_hazard_area`; the binding diff shows nothing for it. The tiles hold the layer
    `hazard_area`. `section_note` gains the slide warning on every section of the Cheakamus River, Daisy, Shadow, Lucille and Deadmans lakes and the creeks
    there. Look on web, iPhone and Android: the shape with its name on the map, the warning at the top of the Cheakamus River and Daisy Lake pages,
@@ -56,4 +57,7 @@ no other water.
    row's, for whichever of the two rows walks creeks, and its Class II pins and notice places move by the same metres; `sooke_river.r1` leaves 7,385 to 8,648 m, Mary Vine
    Creek and 354144711; `columbia_river.r12`, `.r13`, `.r14` leave 1,740,165 to 1,741,687 m, no creek changes; `toquart_river.r2` leaves 7,306 to 7,463 m;
    `somass_river.r1` and DFO's four places end at 6,212 m; on the Stamp 4,018 to 4,131 m goes from `.r3` to `.r4` and `.r4x`, DFO's bait place too; the two oxbow
-   lines lose the exemption above the new ends. No creek joins the moved metres of the Toquart, Somass or Stamp. No other water changes.
+   lines lose the exemption above the new ends. No creek joins the moved metres of the Toquart, Somass or Stamp. Two side channels
+   may be cut too, where a cut now stands between their two ends: the Columbia's 356369273 (1,741,614 to 1,742,253 m) and the Thompson's 355995299 (44,822 to
+   46,179 m); 355995303 joins the Thompson at 45,989 m. No other water changes. The next fixture has the label "bridge below McDonell Lake": then
+   `waterGroup.fixture.test.ts` and `WaterMapView.test.tsx` follow it. A search for "Sooke River Falls" still finds the river.

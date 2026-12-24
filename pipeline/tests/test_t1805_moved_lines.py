@@ -54,7 +54,9 @@ def test_the_sookes_two_rules_end_at_one_falls():
     assert fly["extents"] == [{"op": "downstream_of", "splits": ["sooke_river__lower_potholes_falls"]}]
     assert closed["extents"][0]["splits"][0] == "sooke_river__lower_potholes_falls"
     assert fly["extent_text"] == "downstream of Sooke River Falls"
-    assert "sooke_river__sooke_river_falls" not in _cuts()
+    cuts = _cuts()
+    assert cuts["sooke_river__lower_potholes_falls"]["label"] == "Sooke River Falls (lower potholes falls)"
+    assert "sooke_river__sooke_river_falls" not in cuts
 
 
 def test_the_columbias_boat_rules_end_at_the_federal_donald():

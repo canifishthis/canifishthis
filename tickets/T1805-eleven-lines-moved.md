@@ -21,6 +21,8 @@ Affects: data
 ## Built
 Each cut's `_note` holds the book's words, the sources for and against, how it was measured, why this point, the alternatives and how sure.
 
+Pages are the PDF's, 2 more than the printed ones.
+
 | Water | Line, metres up the river | What changes for an angler | Sure |
 |---|---|---|---|
 | Zymoetz below McDonell Lake (p.60) | 110,096 to 109,028, the bridge | 1,068 m more is closed, with four small creeks | medium |
@@ -29,7 +31,7 @@ Each cut's `_note` holds the book's words, the sources for and against, how it w
 | Chambers Creek (Region 6) | 2,598 to 8,165, the head of Iceberg Bay | 5.6 km of sea no longer shows a creek's rules | high |
 | Lodgepole Creek (p.40) | 23,081 to 7,120, the falls at km 26 | 16 km takes the upper row: 1 trout or char, was release | high |
 | Sooke River Falls (p.20) | 8,648 to 7,385 | fly fishing only ends at the lower falls | high |
-| Columbia at Donald (p.35) | gauge, 1,740,165, to 1,741,687 | no towing, 15 kW and the wetlands note end 1.5 km sooner | high |
+| Columbia at Donald (p.37) | gauge, 1,740,165, to 1,741,687 | no towing, 15 kW and the wetlands note end 1.5 km sooner | high |
 | Toquart falls (p.21) | 7,306 to 7,463 | 157 m opens Nov 1-May 31 | medium |
 | Somass, upper signs (p.20) | 6,827 to 6,212, 500 m above the tidal board | 615 m opens Aug 25-Nov 15, for salmon too | medium |
 | Stamp, Girl Guide Falls (p.20) | 4,018 to 4,131 | 113 m takes the lower river's bait dates | medium |
@@ -37,6 +39,8 @@ Each cut's `_note` holds the book's words, the sources for and against, how it w
 
 - The Sooke's fly fishing row ends at the cut the closed 100 m already uses; `sooke_river__sooke_river_falls` is gone, so no two cuts share a place.
 - Kept, with the evidence in the cut: the Gold at the Muchalat, the Nass tidal line, Dutch Creek at Columbia Lake.
+- His Trinity note: our map draws the old bridge, because OpenStreetMap does; the bridge is not drawn by us. His oxbow note is checked in the
+  findings work, and no oxbow is added here.
 - RULINGS E72 to E74.
 
 ## Not covered

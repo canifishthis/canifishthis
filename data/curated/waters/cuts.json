@@ -26,7 +26,6 @@
    "ksi_sii_aks_river__nass_road_bridge",
    "lakelse_river__power_line_crossing",
    "little_qualicum_river__upper_waterfall",
-   "lodgepole_creek__falls",
    "lynn_creek__sign_150_m_downstream_of_twin_falls_bridge",
    "lynn_creek__sign_200_m_upstream_of_twin_falls_bridge",
    "michel_creek__easternmost_hwy_3",
@@ -63,7 +62,8 @@
    "trepanier_river__hwy_97c_bridge",
    "trout_creek__rail_trestle_trout_creek_canyon",
    "yakoun_river__6_mile_bridge",
-   "zymoetz__transmission_line_crossing_6_km"
+   "zymoetz__transmission_line_crossing_6_km",
+   "zymoetz__mcdonell_lake_3000_m_downstream"
   ]
  },
  "waterbodies": [
@@ -2243,7 +2243,7 @@
    "splits": [
     {
      "id": "sooke_river__lower_potholes_falls",
-     "label": "lower potholes falls",
+     "label": "Sooke River Falls (lower potholes falls)",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -5367,7 +5367,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-donald): \"Yes, move it\". BOOK (Region 4, PDF p.35): \"no towing\" and \"engine power restriction - 15 kW (20 hp), in main channel from Fairmont to Donald\"; these repeat federal rules. FOR: both federal rules, and the ban on motor boats in the wetlands beside the river, end at a \"point at 51°28′48″ 117°09′33″, on the northernmost tip of a small island (approximately 1.8 km south of the Trans-Canada Highway bridge at Donald)\" (Vessel Operation Restriction Regulations, Schedule 2 items 99 and 100, Schedule 6 item 10, https://publications.gc.ca/collections/collection_2026/tc/T29-176-2024-eng.pdf, PDF p.46, 47 and 247). AGAINST: the book prints only \"Donald\", and the highway bridge there is the plain place to think of. MEASURED: the printed point is on a side island, 137 m from the river line, at 1,741,687 m; the bridge is at 1,740,020 m. WHY THIS POINT: the law gives the exact point. ALTERNATIVES: (a) the water gauge at Donald, 1,740,165 m, where the boat rules ended before. (b) the bridge, 1,740,020 m. HOW SURE: high. OLD PLACE: 1,740,057 m (-117.1804, 51.48411), beside the bridge; no rule used it, the three boat rules ended at the gauge 08NB005 and end here now. BEFORE: [curated 2026-08-07 manual-review batch=fraser/columbia] [structural -a/-b split]",
+     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-donald): \"Yes, move it\". BOOK (Region 4, printed p.35, PDF p.37): \"no towing\" and \"engine power restriction - 15 kW (20 hp), in main channel from Fairmont to Donald\"; these repeat federal rules. FOR: both federal rules, and the ban on motor boats in the wetlands beside the river, end at a \"point at 51°28′48″ 117°09′33″, on the northernmost tip of a small island (approximately 1.8 km south of the Trans-Canada Highway bridge at Donald)\" (Vessel Operation Restriction Regulations, Schedule 2 items 99 and 100, Schedule 6 item 10, https://publications.gc.ca/collections/collection_2026/tc/T29-176-2024-eng.pdf, PDF p.46, 47 and 247). AGAINST: the book prints only \"Donald\", and the highway bridge there is the plain place to think of. MEASURED: the printed point is on a side island, 137 m from the river line, at 1,741,687 m; the bridge is at 1,740,020 m. WHY THIS POINT: the law gives the exact point. ALTERNATIVES: (a) the water gauge at Donald, 1,740,165 m, where the boat rules ended before. (b) the bridge, 1,740,020 m. HOW SURE: high. OLD PLACE: 1,740,057 m (-117.1804, 51.48411), beside the bridge; no rule used it, the three boat rules ended at the gauge 08NB005 and end here now. BEFORE: [curated 2026-08-07 manual-review batch=fraser/columbia] [structural -a/-b split]",
      "_coord": [
       -117.15866,
       51.48119
