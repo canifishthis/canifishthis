@@ -26,6 +26,7 @@ Affects: data
   q-closures-sanjuan-side "a", "Yes, make it river water", with "Could we look for Gordon rive too? This needs more work I think we could find the real
   tidal boundary". q-closures-campbell-both "c", "Leave it as it is", with "Look at it on the Internet cement block is definitely tidal boundary here".
 - [x] 2026-12-24 — sixth: q-closures-nitinat-pool "a", "At the upper end of the pool, 1,300 m" (it replaces the bend).
+- [x] 2026-12-24 — seventh: q-closures-atnarko-lodge "yes", "Yes, move it". q-closures-atnarko-camp "no", "No, keep our point", with "We should look more".
 
 ## Built
 Pages are the PDF's. Each cut's `_note` holds the evidence, why this point and the alternatives.
@@ -50,6 +51,7 @@ Pages are the PDF's. Each cut's `_note` holds the evidence, why this point and t
 | Nine old loops join the oxbows (p.76) | whole | the oxbows' rules: stream limits, no spring closure | high to medium |
 | Nitinat, tidal boundary (DFO's words on the tidal part) | 23,306 to 24,606 | 1.3 km is tidal water: sea rules and the sea licence | medium |
 | San Juan side channel 354087703 (p.20) | the cut at 681 m is gone | 681 m, and the loop 354087702 beside it (447 m), are river water: closed July 15-Aug 31 | medium |
+| Atnarko, the coho sign near the lodge (DFO) | 2,339 to 2,865 | 526 m opens for coho Jan 1-Oct 15, with the creek 360471530 | medium |
 
 - **Nitinat side channel 354087840:** it leaves the river above the line and comes back below it, so by RULINGS E21 only its lowest 115 m are tidal.
 - **The nine loops:** three are atlas lakes with no name (329461526, 329461334, 329461401). Six are not in the atlas: their shapes come from
@@ -58,7 +60,7 @@ Pages are the PDF's. Each cut's `_note` holds the evidence, why this point and t
 - **Nass:** the rule has two stretches that meet at the Meziadin. One stretch from the signs would have closed every creek above Meziadin Lake too, against
   RU-14. The note "signs nobody has placed" (`nass_river.r2b`, T1800) is gone.
 - **The loops** get the names of the 1999 air photo plates, "Nemes Oxbow" and "Lougheed Oxbow": proposals until he agrees.
-- RULINGS E75 to E84, E86 to E88.
+- RULINGS E75 to E84, E86 to E89.
 
 ## Not covered
 Weaver Creek is T1807. The eleven fair loops and the four dry ones stay out, and the ones the last audit is not sure of stay as they are.

@@ -11656,17 +11656,17 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -126.073265,
-       52.370657
+       -126.072323,
+       52.366177
       ],
       "is_lonlat": true
      },
      "note": "",
      "confidence": "medium",
-     "_note": "[T185 proposal 2026-11-15] proposed in review marks on 5b:atnarko-river:downstream-of-the-fishing-boundary",
+     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-atnarko-lodge): \"yes\", \"Yes, move it\", to \"Move the line up to the bridge?\". BOOK: no line here; the words are DFO's: \"downstream of the fishing boundary sign located near Tweedsmuir Park Lodge.\" (salmon table, Region 5B, Atnarko River including tributaries). FOR: DFO's guide of 2011 names the bridge and the lodge in one sentence, in this same coho row: \"below signs located approx. 50m below Corbould Bridge, located at / Tweedsmuir Lodge\" (https://publications.gc.ca/collections/collection_2012/mpo-dfo/Fs1-43-1-2011-eng.pdf, PDF p.22); the guide of 2013 (PDF p.22) and the B.C. books of 1978 to 1999 put the signs about 50 m below this bridge too. AGAINST: the bridge is gone, DFO's page names only the lodge now, and the sign could have been moved; nobody shows the sign as it stands today. MEASURED: 2,865 m up FWA line 360879335, 526 m above the old place; the B.C. road atlas still has the road over the river at 2,912 m (road piece 1111699), and a GPS point of 1997 \"near Corbould\" lies 35 m from it (B.C. report 20532, PDF p.91). WHY THIS POINT: about 50 m below the old bridge, where the guides put the signs. ALTERNATIVES: (a) the river spot nearest the lodge building, the old place; (b) the lodge's viewing platform, 2,400 m; (c) the river south east of the lodge, by Stuie, 3,500 m. HOW SURE: medium. OLD PLACE: 2,339 m (-126.073265, 52.370657). BEFORE: [T185 proposal 2026-11-15] proposed in review marks on 5b:atnarko-river:downstream-of-the-fishing-boundary",
      "_coord": [
-      -126.073265,
-      52.370657
+      -126.072323,
+      52.366177
      ]
     }
    ]

@@ -40,6 +40,7 @@ LOOPS = {"wbk:329461445", "wbk:329461320"}
     (QUINSAM, [-125.30162, 50.01949], "fishing boundary signs near the Cold Creek Bridge"),
     ("yakoun_river__signs_13_km_below_yakoun_lake", [-132.2754, 53.43524], "fishing boundary signs ~13 km below Yakoun Lake"),
     (NASS_TIDE, [-129.90641, 54.98142], "tidal boundary (line from Fort Point across the river)"),
+    ("atnarko_river__signs_near_tweedsmuir_park_lodge_stuie", [-126.072323, 52.366177], "signs near Tweedsmuir Park Lodge (Stuie)"),
     (GORGE[0], [-126.47546, 51.1715], "the falls at the foot of the gorge"),
     (GORGE[1], [-126.47678, 51.17183], "100 m below the falls at the foot of the gorge"),
     (DITCH, [-119.53898, 49.08537], "upper end of the ditch (Okanagan River Oxbows channel)"),

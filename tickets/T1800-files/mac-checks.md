@@ -84,3 +84,5 @@ no other water.
    water. Two new cuts at the river's edge: the creek 354152925 near 35 m and the side channel 354087840 near 115 m, tidal below them, river water above.
    The San Juan side channel 354087703 has no cut at 681 m and no tidal piece, and its loop 354087702 (447 m) is river water with it: both read closed July 15-Aug 31, 1.1 km that
    was tidal. If a piece still reads tidal, stop. The Campbell's cement block does not move.
+- T1806, seventh round. `atnarko_river__signs_near_tweedsmuir_park_lodge_stuie` stands at 2,865 m, within 20 m: DFO's coho place below it gains 2,339 to 2,865 m with the creek
+   360471530 (joins at 2,350 m), and the place above it loses them. Nothing else moves.
