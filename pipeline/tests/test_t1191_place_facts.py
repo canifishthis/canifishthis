@@ -37,7 +37,7 @@ def _world() -> sqlite3.Connection:
     5 Range Creek (stream): p0 stem wholly in no-access land from its boundary, no rule there."""
     con = sqlite3.connect(":memory:")
     con.executescript("""
-        CREATE TABLE part (item_ord INTEGER, part_ix INTEGER, lo_s INTEGER, hi_s INTEGER);
+        CREATE TABLE part (item_ord INTEGER, part_ix INTEGER, lo_s INTEGER, hi_s INTEGER, closed_all_year INTEGER);
         CREATE TABLE str (id INTEGER PRIMARY KEY, text TEXT);
         CREATE TABLE static (k TEXT PRIMARY KEY, j BLOB);
         ATTACH ':memory:' AS b;
@@ -58,7 +58,7 @@ def _world() -> sqlite3.Connection:
             "near:side:[]", "area:Range [7]"]
     con.executemany("INSERT INTO str VALUES (?, ?)", list(enumerate(strs)))
     S = {t: i for i, t in enumerate(strs)}
-    con.executemany("INSERT INTO part VALUES (?, ?, ?, ?)", [
+    con.executemany("INSERT INTO part VALUES (?, ?, ?, ?, NULL)", [
         (1, 0, S["mouth"], S["area:SKEENA RIVER ECOLOGICAL RESERVE@km63.5"]),
         (1, 1, S["area:SKEENA RIVER ECOLOGICAL RESERVE@km63.5"], S["region_line:7A@near:place:Terrace"]),
         (1, 2, S["near:side:[]"], S["near:side:[]"]), (1, 3, None, None), (1, 4, None, None),
@@ -432,9 +432,20 @@ def test_a_part_is_around_the_reserve_that_closes_a_piece_in_its_middle():
     er = "area:ecological_reserves:nimpkish_river_ecological_reserve"
     stem = {(1, 0): [(0, 69379)], (1, 1): [(69379, 87529), (88645, 117018)], (1, 2): [(87529, 88645)]}
     facts = [(1, 0, _stem_fact()), (1, 1, _stem_fact()), (1, 2, _stem_fact(er))]
-    assert F.areas_around(facts, stem) == {(1, 1): [er]}
+    shut = {(1, 2)}
+    assert F.areas_around(facts, stem, shut) == {(1, 1): [er]}
     # the reserve at the end of a part, not in its middle: the name does not run over it
-    assert F.areas_around(facts, {**stem, (1, 1): [(69379, 87529)]}) == {}
+    assert F.areas_around(facts, {**stem, (1, 1): [(69379, 87529)]}, shut) == {}
     # an area that only gives its own rules, and an open piece inside a closed area (the Beaverfoot), add no words
-    assert F.areas_around(facts[:2] + [(1, 2, _stem_fact(er, "rules"))], stem) == {}
-    assert F.areas_around([(1, 1, _stem_fact(er)), (1, 2, _stem_fact())], stem) == {}
+    assert F.areas_around(facts[:2] + [(1, 2, _stem_fact(er, "rules"))], stem, shut) == {}
+    assert F.areas_around([(1, 1, _stem_fact(er)), (1, 2, _stem_fact())], stem, {(1, 1)}) == {}
+
+
+def test_a_part_is_around_only_what_is_closed_all_year_while_it_is_open():
+    er, stem = "area:parks:p", {(1, 1): [(0, 5), (8, 10)], (1, 2): [(5, 8)]}
+    facts = [(1, 1, _stem_fact()), (1, 2, _stem_fact(er))]
+    assert F.areas_around(facts, stem, {(1, 2)}) == {(1, 1): [er]}
+    assert F.areas_around(facts, stem, set()) == {}                 # a park closed for some months only
+    assert F.areas_around(facts, stem, {(1, 1), (1, 2)}) == {}      # the part itself is closed all year
+    # both lie in the closed park: "Inside the park, except the park" is never said
+    assert F.areas_around([(1, 1, _stem_fact(er)), facts[1]], stem, {(1, 2)}) == {}

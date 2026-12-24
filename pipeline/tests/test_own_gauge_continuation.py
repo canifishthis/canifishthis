@@ -177,6 +177,7 @@ def test_the_table_must_be_what_the_panels_were_built_with():
     db = _db()
     db.executescript("""
         CREATE TABLE part_section (ord INTEGER NOT NULL, sid INTEGER NOT NULL, part_ix INTEGER NOT NULL);
+        CREATE VIEW part AS SELECT DISTINCT ord, part_ix, 0 AS tidal FROM part_section;
         CREATE TABLE water_continue (ord INTEGER, part INTEGER, next_ord INTEGER, next_part INTEGER);
         INSERT INTO part_section VALUES (1, 11, 0), (2, 21, 0);
     """)

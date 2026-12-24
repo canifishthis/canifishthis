@@ -17,7 +17,8 @@ an open piece 12 km up, and "Flows into Kicking Horse River" stood 6.6 km from t
 (`topology.low_km`, `river_key`). `part.km` (a part's top) is the same as before.
 
 **The name (`r25-river-1`).** "Davie River confluence → Source" on the Nimpkish is open, but 1.1 km in its middle is an ecological reserve,
-closed all year. The place fact of such a part now has `around` (the closed areas inside it), and the app adds them to the name: "Davie River
+closed all year. The place fact of such a part now has `around` (the areas inside it that are closed all year; never an area
+the part lies in itself, and never on a part that is closed all year too), and the app adds them to the name: "Davie River
 confluence → Source, except Nimpkish River Eco Reserve". An app without this change ignores the new fact.
 
 ## What moves (tried on staging's release r-82fc4a03690c, all rivers)
@@ -27,6 +28,9 @@ confluence → Source, except Nimpkish River Eco Reserve". An app without this c
 | Nimpkish River | the reserve is listed after the part it lies in; that part has the new name (the only river with one) |
 | Big Creek, Wap Creek, Will Creek | a short piece inside a reserve is listed after the reserve's part |
 | Burman, Bedwell, Gordon, Squamish rivers; Thelwood, Rees, Comox creeks | the side channel up the river is listed after the part with the mouth |
+
+A river that goes on as another river (17 reviewed links) must do so from its lowest part into the other's top part: the app takes the
+map away otherwise. The build now stops with both names if a new cut ever breaks that (`continuation.write`); today none does.
 
 Nothing else moves, and no rule changes. The two pieces of ground where the Nimpkish reserve begins and ends still share one ring on the map.
 
