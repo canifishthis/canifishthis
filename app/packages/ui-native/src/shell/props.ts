@@ -135,6 +135,8 @@ export interface ShellProps {
   /** (T50) every route the Shell moves to, for an app that must put the reader back after Android recreates the
    *  activity (a font-size or display change) — the JS outlives the React tree, so the app holds the last one. */
   onRoute?: (r: Route) => void;
+  /** (T1658) the line to say over the app while a water is open that a searched place could not be found on; null: none */
+  onPlaceNote?: (line: string | null) => void;
   /** (T41) the day it opens on (the web start link); today when absent. Read once, on mount. */
   initialDay?: Date | null;
   /** (T1674) told when a link's day was after the last day the regulations answer for, and today opened instead */

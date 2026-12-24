@@ -150,6 +150,12 @@ function tierOf(q: string, qWord: boolean, key: string, wordKey: string, isAlias
 const FUZZY_BASE = 8;
 /** A water found only because it is the "near X" town's: below every name, fuzzy or not. */
 const TOWN_TIER = 30;
+/** (T1814) A water that passes more towns than the one it is described by: a lake of this many hectares, or a stream of this magnitude. */
+const LONG_WATER = { areaHa: 1000, size: 500 } as const;
+/** (T1814) How far from the town a big water says may the town typed be: the province's longest lakes are 110 to 150 km. A big river may pass a
+ *  town farther off, unless a smaller stream of its name could be the one meant. */
+const LONG_REACH_KM = 150;
+const isLong = (w: IndexWater): boolean => (w.kind === "lake" ? (w.areaHa ?? 0) >= LONG_WATER.areaHa : (w.size ?? 0) >= LONG_WATER.size);
 
 /** Fuzzy matching runs only when fewer than this many waters matched as typed. */
 const FUZZY_BELOW = 8;
@@ -554,7 +560,8 @@ export function queryIndex<W extends IndexWater, P extends IndexPlace>(
     }
   }
   // (T1702) A NAME AND ITS TOWN, where the whole text named nothing
-  if (!best.size && !places.length && !cuts.length) for (const { e, tier } of nameAndTown(ix, q)) if (!scoped || inArea(waters[e.water]!)) offer(e, tier);
+  // (T1814) with places only on it found ("fraser river mission": its bridges), the river itself too
+  if (!best.size && !places.length) for (const { e, tier } of nameAndTown(ix, q, cuts.length > 0)) if (!scoped || inArea(waters[e.water]!)) offer(e, tier);
   return finish(best, fuzzy, places, cuts);
 }
 
@@ -565,8 +572,11 @@ const isTown = (ix: SearchIndex<IndexWater, IndexPlace>, q: string): boolean => 
  * (T1702) "green lake lantzville": the last words are a town and the first a name. The longest town that answers wins. First the waters of the
  * name described by that town, then those described by another town within `NEAR_KM` of it (each row says its own). The last word may
  * be half typed. The name is matched from its start, so "lake" alone is not every lake there.
+ * (T1814, Dawson 2026-12-23) "okanagan lake kelowna": a big water passes many towns and says one, which may be far from the town typed. With no
+ * water of exactly that name found so, the big one of it (`isLong`) nearest to the town follows, with the place it says; a small lake far away never
+ * does. A lake reaches `LONG_REACH_KM` at most: "trout lake vancouver" is not the Trout Lake of the Kootenays. `whole`: those of exactly that name alone.
  */
-function nameAndTown(ix: SearchIndex<IndexWater, IndexPlace>, q: string): { e: Entry; tier: number }[] {
+function nameAndTown(ix: SearchIndex<IndexWater, IndexPlace>, q: string, whole: boolean): { e: Entry; tier: number }[] {
   const words = q.split(" ");
   for (let n = 1; n < words.length; n++) {
     const town = words.slice(n).join(" ");
@@ -578,12 +588,24 @@ function nameAndTown(ix: SearchIndex<IndexWater, IndexPlace>, q: string): { e: E
     const at = ix._pk.flatMap((k, i) => (townTier(k, town, exactTown) !== null ? [ix.places[i]!] : []));
     const out: { e: Entry; tier: number }[] = [];
     for (const e of ix._e) {
-      if (!e.key.startsWith(name)) continue;
+      if (whole ? e.key !== name : !e.key.startsWith(name)) continue;
       const near = ix.waters[e.water]!.near;
       if (!near) continue;
       const own = townTier(ix._town[e.water]!, town, exactTown);
       if (own === null && !at.some((p) => metresApart(p, near) <= NEAR_KM * 1000)) continue;
       out.push({ e, tier: TOWN_TIER + (own === null ? 4 : 0) + (e.key === name ? 0 : 2) + (e.alias !== null ? 1 : 0) });
+    }
+    // (T1834) the biggest lakes are listed by their parts alone ("babine lake — main body"): a part answers for its lake
+    const named = (e: Entry) => e.key === name || e.key.startsWith(`${name} — `);
+    if (at.length && !out.some((r) => named(r.e))) {
+      const far = (e: Entry) => { const near = ix.waters[e.water]!.near; return near ? Math.min(...at.map((p) => metresApart(p, near))) : Infinity; };
+      // a smaller stream of the name with no town known may be the one meant: then none is offered from farther off
+      const unplaced = ix._e.some((e) => e.key === name && !ix.waters[e.water]!.near && !isLong(ix.waters[e.water]!));
+      const reaches = (w: IndexWater, m: number) => m <= LONG_REACH_KM * 1000 || (w.kind !== "lake" && !unplaced);
+      const big = ix._e.filter((e) => named(e) && isLong(ix.waters[e.water]!)).map((e) => ({ e, m: far(e) }))
+        .filter(({ e, m }) => reaches(ix.waters[e.water]!, m)).sort((a, b) => a.m - b.m);
+      // the nearest water of the name; of a lake in parts, each big part in reach (their order is `offer`'s: the biggest first)
+      for (const { e } of big[0]?.e.key === name ? big.slice(0, 1) : big.filter((b) => b.e.key !== name)) out.push({ e, tier: TOWN_TIER + 10 });
     }
     if (out.length) return out;
   }

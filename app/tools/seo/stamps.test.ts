@@ -20,10 +20,10 @@ let page: RegsPage, water: WaterModel;
 beforeAll(async () => {
   const { store } = await openFixture();
   for (const ord of await listWaterOrds(store)) {
-    const m = await waterModel(store, ord, TODAY);
+    const m = await waterModel(store, null, ord, TODAY);
     if (!m) continue;
     for (const p of m.parts) {
-      const pg = await appPage(store, m.id, p.partIx, TODAY);
+      const pg = await appPage(store, null, m.id, p.partIx, TODAY);
       if (pg.keep.trout?.kind === "table" && pg.keep.trout.boxes.some((b) => b.rows.length)) { page = pg; water = { ...m, parts: [m.parts.find((x) => x.partIx === p.partIx)!] }; return; }
     }
   }

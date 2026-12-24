@@ -32,6 +32,8 @@ const FACTS = { handles: "0".repeat(16), chains: 1, chainOf: () => 0, loaded: []
   format: "salmon/4", credit: "Fisheries and Oceans Canada (DFO)", default: 0, regions: {}, scopes: {}, unmapped: [], gears: [],
   verdicts: [{ s: "closed", t: "Not opened by DFO", d: 1 }, { s: "closed", t: "Finfish closure", f: 1 }],
   chains: [{ r: [], w: "", l: [], sp: [0, 1, 2, 3, 4].map(() => [0, 0, 283, 1, 284, 0]), g: [0, -1], m: [0, 3] }] } } as unknown as SalmonFacts;
+/** the same closure over the book's year (January 1 to December 31, no February 29), for the year bars (T1784) */
+const YEAR = [{ words: [], days: 282 }, { words: ["Finfish closure"], days: 1 }, { words: [], days: 82 }];
 const OCT_10 = new Date(2026, 9, 10, 12), OCT_12 = new Date(2026, 9, 12, 12);
 
 function release(salmon: () => Promise<SalmonFacts | null>, method: () => Promise<null>): ReleaseLoader {
@@ -92,7 +94,7 @@ describe("(T1747) useFinfishClosure", () => {
   const store = { navRows: async () => ({ sections: [{ partIx: 0, sid: 1 }, { partIx: 1, sid: 2 }] }) } as unknown as RegsStore;
   const part = (partIx: number) => ({ subject: { kind: "part" as const, ord: 7, partIx, item: "gnis:1", sids: null } as never, akey: partIx });
   const of = (loader: object) => renderHook(({ p }) => useFinfishClosure(loader as never, store, p, OCT_10), { initialProps: { p: part(0) } });
-  const known = ({ words, coming, missing }: FinfishClosure) => ({ words, coming, missing });
+  const known = ({ words, year, coming, missing }: FinfishClosure) => ({ words, year, coming, missing });
   const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 
   it("a slow DFO feed: the files on the device answer after three seconds, and the live answer takes over when it is in", async () => {
@@ -104,8 +106,8 @@ describe("(T1747) useFinfishClosure", () => {
     await pass(1);
     const device = result.current;
     await act(async () => { live(null); });
-    expect([before, device, result.current].map(known)).toEqual([{ words: null, coming: true, missing: false },
-      { words: ["Finfish closure"], coming: false, missing: false }, { words: [], coming: false, missing: false }]);
+    expect([before, device, result.current].map(known)).toEqual([{ words: null, year: null, coming: true, missing: false },
+      { words: ["Finfish closure"], year: YEAR, coming: false, missing: false }, { words: [], year: [], coming: false, missing: false }]);
   });
 
   it("one part's lost answer is not the next part's: that one is on its way, and the page waits for it", async () => {
@@ -116,7 +118,7 @@ describe("(T1747) useFinfishClosure", () => {
     const lost = result.current;
     rerender({ p: part(1) });
     await pass(0);
-    expect([lost, result.current].map(known)).toEqual([{ words: null, coming: false, missing: true }, { words: null, coming: true, missing: false }]);
+    expect([lost, result.current].map(known)).toEqual([{ words: null, year: null, coming: false, missing: true }, { words: null, year: null, coming: true, missing: false }]);
   });
 });
 

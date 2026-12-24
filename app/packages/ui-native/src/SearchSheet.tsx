@@ -74,7 +74,7 @@ export const searchCover = (top: number): MapCover => ({ top: top + SHEET_GAP, s
 /** The transition's length, ms (F2–F3 of the approved frames: the dim and the rise together). */
 export const SHEET_MS = 240;
 
-export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWater, onOpenPlace, onAddSpot, onClose, statusIndex, source, salmon = null, day = null, total, recents = [], onRecent, onClearRecents, active = null }: {
+export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWater, onOpenPlace, onAddSpot, onClose, statusIndex, source, salmon = null, salmonView = false, day = null, total, recents = [], onRecent, onClearRecents, active = null }: {
   /** Search is open (route `search`). Closed: the sheet slides (or fades) away and its rows go. */
   open: boolean;
   /**
@@ -100,6 +100,8 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   statusIndex: StatusIndex | null;
   /** (T1733) what a row's dot reads besides the index: its water's sections, and the salmon facts the map holds */
   source: WaterSource; salmon?: SalmonFacts | null;
+  /** (T1734) the map is in the Salmon view: the dots are its answers */
+  salmonView?: boolean;
   /** The day the map is on (the picked day), null = today: the rows' status dots answer for THE SAME day (T620 G1). */
   day?: Date | null;
   /** How many named waters there are (the source's count), for the sheet's head; absent until read. */
@@ -308,7 +310,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                 onScrollToIndexFailed={(f) => list.current?.scrollToOffset({ offset: f.averageItemLength * f.index, animated: false })}
                 renderItem={({ item: r }) => (
                   <SheetRow r={r} palette={palette} pick={pick} act={act} onOpenWater={onOpenWater} onOpenPlace={onOpenPlace} onAddSpot={onAddSpot}
-                            statusIndex={statusIndex} today={today} source={source} salmon={salmon} onRecent={onRecent}
+                            dots={{ source, index: statusIndex, facts: salmon, salmon: salmonView, on: today }} onRecent={onRecent}
                             onClearRecents={onClearRecents} active={active} />
                 )}
               />

@@ -227,6 +227,21 @@ function withoutRanks(change: Record<string, any>): Record<string, any> {
   return { ...change, ...(change.peak ? { peak: bare(change.peak) } : {}), ...(change.trough ? { trough: bare(change.trough) } : {}) };
 }
 
+/**
+ * (T1694) The background alert check reads obs.json alone: whose level is on another zero than its record (`offDatum`), so an
+ * alert against past years is not worked out from it. As the index's `reports` say, of rewritten and kept stations.
+ * (T1766) The newest level may stand on an older row than the newest flow (`levelAt`). One past the reading limit is out of
+ * `reports` for its age, not its zero; an entry an older worker wrote has no `levelAt`, and is judged by its newest row.
+ */
+export function offRecordStations(obs: Record<string, unknown[]>, index: Record<string, Record<string, any>>, now: number): string[] {
+  return Object.keys(obs).filter((st) => {
+    const reports = index[st]?.reports as string[] | undefined;
+    if (!reports || reports.includes("level")) return false;
+    const rows = obs[st] as Row[], level = rows.filter((r) => r[1] !== null).at(-1);
+    return !!level && readingCurrent(level[0], now) && (level === rows.at(-1) || index[st]!.levelAt != null);
+  }).sort();
+}
+
 const num = (v: string | null | undefined): Num => (v === null || v === undefined || v === "" ? null : pyFloat(v));
 
 async function get(fetch: Fetch, url: string, ua = UA, ms = 30_000): Promise<string | null> {
@@ -1470,13 +1485,8 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       if (keep.length && prevObs?.tidal && st in prevObs.tidal) tidal[st] = prevObs.tidal[st]!;
     }
   }
-  // (T1694) the background alert check reads this file alone: whose level is on another zero than its record (`offDatum`),
-  // so an alert against past years is not worked out from it. As the index's `reports` say, of rewritten and kept stations
-  const offRecord = Object.keys(obs).filter((st) => {
-    const reports = index[st]?.reports as string[] | undefined;
-    return !!reports && !reports.includes("level") && (obs[st]!.at(-1) as Num[] | undefined)?.[1] != null;
-  }).sort();
-  // (T1845) and whose reading ice can lift, for the same reason
+  const offRecord = offRecordStations(obs, index, now);
+  // (T1845) and, for the alert check too, whose reading ice can lift
   const ice = Object.keys(obs).filter((st) => index[st]?.ice).sort();
   if (!indexKept) await feed.put(OBS_FILE, JSON.stringify({ format: GAUGE_FEED_FORMAT, minAppVersion: FEED_MIN_APP.gaugeFeed, fetchedAt, windowHours: OBS_WINDOW_MS / 3_600_000, stations: obs, offRecord, ice, tidal }), JSON_CT);
 

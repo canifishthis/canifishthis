@@ -7,7 +7,8 @@
  *
  * The angler is the adult resident, as the app defaults (the licence never changes open/closed).
  */
-import { WEEKDAYS, type BannerVM, type Day, type Line, type RegsPage, type TreeNodeVM, type TroutVM, type Weekday } from "@app/core";
+import { closeForFinfish, finfishOfSections, WEEKDAYS, type BannerVM, type Day, type Line, type RegsPage, type TreeNodeVM, type TroutVM, type Weekday } from "@app/core";
+import type { ReleaseLoader } from "@app/data/release";
 import { liveParts, PAGE_ORDS_SQL, regionsOfKeys, regsPage, type RegsStore } from "@app/data/regs";
 
 export interface BookRef { readonly printed: number; readonly pdf: number | null }
@@ -317,14 +318,30 @@ async function focusOf(store: RegsStore, akeys: readonly number[]): Promise<stri
   return null;
 }
 
-/** The app's page for one part on `on` (the angler defaults as the app's do). */
-export async function appPage(store: RegsStore, itemId: string, partIx: number, on: BuildDay, today: Day = on.day): Promise<RegsPage> {
+/** where a page's DFO finfish closures are read: the release's salmon; null: a release (the regs fixture) that ships none */
+export type SalmonOf = Pick<ReleaseLoader, "salmon" | "regionsOf"> | null;
+
+/**
+ * The app's page for one part on `on` (the angler defaults as the app's do). (T1780, owner 2026-12-22: marked a bug) WITH DFO'S
+ * FINFISH CLOSURES IN IT, by the app's own step (`closeForFinfish`): the page's year was the book's alone, so the text for search
+ * engines said "Open Jul 1–Nov 30" of a river that DFO closes to all fishing until Aug 31, and the region's year bar counted it open.
+ */
+export async function appPage(store: RegsStore, salmon: SalmonOf, itemId: string, partIx: number, on: BuildDay): Promise<RegsPage> {
   // (T810 T, S) the crawler draws the trout table as the app does: wherever the cell names one (one trout path)
-  return regsPage(store, itemId, partIx, on, today);
+  const page = await regsPage(store, itemId, partIx, on);
+  if (!salmon) return page;
+  const ord = await store.itemOrd(itemId);
+  if (ord === null) throw new Error(`seo: ${itemId} is not a water of the release`);
+  const akey = (await store.parts(ord)).find((p) => p.partIx === partIx)?.akey ?? null;
+  const facts = await salmon.salmon(akey === null ? undefined : await salmon.regionsOf(akey));
+  if (!facts) return page;
+  const sids = (await store.navRows(ord)).sections.filter((s) => s.partIx === partIx).map((s) => s.sid);
+  const { finfish, finfishYear } = finfishOfSections(facts, sids, new Date(on.year, on.day.month - 1, on.day.day, 12));
+  return closeForFinfish(page, finfish, finfishYear);
 }
 
 /** The water at `ord`, as of `on`; null when it has no page (every part outside B.C. or without rules). */
-export async function waterModel(store: RegsStore, ord: number, on: BuildDay): Promise<WaterModel | null> {
+export async function waterModel(store: RegsStore, salmon: SalmonOf, ord: number, on: BuildDay): Promise<WaterModel | null> {
   const [it, parts, nav] = await Promise.all([store.item(ord), store.parts(ord), store.navRows(ord)]);
   const live = liveParts(parts);
   if (!live.length) return null;
@@ -332,7 +349,7 @@ export async function waterModel(store: RegsStore, ord: number, on: BuildDay): P
   const focus = await focusOf(store, live.map((p) => p.akey!));
   const models: PartModel[] = [], at: { mid: readonly [number, number]; regions: number[] }[] = [];
   for (const p of live) {
-    const page = await appPage(store, it.id, p.partIx, on);
+    const page = await appPage(store, salmon, it.id, p.partIx, on);
     if (page.status === "outside") continue;
     const own = await regionsOf(store, [p.akey!]);
     models.push({ ...partModel(page), akey: p.akey!, regions: own });

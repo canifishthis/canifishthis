@@ -12,7 +12,7 @@ import { fitQuery, HOME, reduce, routeSearch, slugShard, SLUG_SHARDS } from "@ap
 import { spotPageHtml, spotPageScript } from "./spotPageBuild";
 import { accessOfWater, aboutBody, licencesBody, privacyBody, CSS, SHARE_FONT, SHARE_GROUND, SHARE_H, SHARE_INK, SHARE_W, clip, descriptionOf, descriptionProblem, esc, headOf, NOT_LEGAL, branded, notFoundBody, regionLabel, shell, titleOf, waterRegion, type Release, type Site } from "./html";
 import { aboutLd, checkJsonLd, gaugeLd, pageLd, waterLd } from "./jsonld";
-import { appPage, formerNames, listWaterOrds, managementUnits, nearestTowns, regionBox, rulesKey, waterModel, type Box, type BuildDay, type WaterModel } from "./model";
+import { appPage, formerNames, listWaterOrds, managementUnits, nearestTowns, regionBox, rulesKey, waterModel, type Box, type BuildDay, type SalmonOf, type WaterModel } from "./model";
 import { TOPICS, topicReader, type TopicKey } from "./topics";
 import { assignSlugs, type SlugMap, type Steps } from "./slug";
 import { hasRules } from "./prerender";
@@ -20,7 +20,7 @@ import { verifyAgainstApp } from "./verify";
 import { regionYear, yearCardHtml } from "./regionYear";
 import { pageSize, type PageSize } from "./budget";
 import { dotPicture, namesFile, regionLead } from "./regionMap";
-import { isoDayWords, MORE_WORDS, type AccessTagsFile, type IndexPlace, type IndexWater, type SalmonFacts, type SearchIndexData } from "@app/core";
+import { isoDayWords, MORE_WORDS, type AccessTagsFile, type IndexPlace, type IndexWater, type SearchIndexData } from "@app/core";
 import { gaugeSearchFile } from "./gaugeSearch";
 import { gaugeFindScript, gaugeWordsProblems, searchGauges, chartInputsOf, chartScript, clientScript, findScript, LIVE, gaugeBody, gaugeDescription, gaugeModels, gaugesIndexBody, gaugeTitle, siteGaugeCardSvg, stationsFile, type GaugeModel, type GaugeRows } from "./gauges";
 import type { StationClim } from "@app/data";
@@ -65,10 +65,11 @@ export interface BuildOpts {
   readonly slugMap: SlugMap; readonly previous: Snapshot | null;
   /** (T1811) the release's access tags, for the text search engines show; null: a release (the regs fixture) that ships none */
   readonly access: AccessTagsFile | null;
+  /** the release's salmon, for DFO's closures to all fishing (T1780, model.ts `appPage`) and the salmon list (T1705, topics.ts); null: the
+   *  release has none */
+  readonly salmon: SalmonOf;
   /** a region with more waters than this lists them on A-Z pages, not on its hub (default 400) */
   readonly hubSplitAt?: number;
-  /** (T1705) the release's DFO salmon, for the salmon list (topics.ts); null: the release has none */
-  readonly salmon: SalmonFacts | null;
   /**
    * (T269) THE WATER PAGE: the app's own document with the water's regs pane prerendered in it (build.ts over pane.tsx and
    * prerender.ts), given the page's head tags. There is no other water page.
@@ -157,7 +158,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   // ── the waters ─────────────────────────────────────────────────────────────────────────────────────────────────────
   const models: WaterModel[] = [];
   for (const ord of await listWaterOrds(store)) {
-    const m = await waterModel(store, ord, on);
+    const m = await waterModel(store, o.salmon, ord, on);
     if (m && m.region >= 1 && (!o.only || o.only.has(m.id))) { models.push(m); o.drawAhead?.(m.id); }
     // a turn between waters: the reads answer at once, and the render threads' messages would wait for the last water
     if (o.drawAhead) await new Promise((turn) => setImmediate(turn));
@@ -168,7 +169,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     const differ: string[] = [];
     for (const m of models) {
       if (o.drawAhead) await new Promise((turn) => setImmediate(turn));   // as above
-      const pages = await Promise.all(m.parts.map((p) => appPage(store, m.id, p.partIx, on)));
+      const pages = await Promise.all(m.parts.map((p) => appPage(store, o.salmon, m.id, p.partIx, on)));
       differ.push(...verifyAgainstApp(m, pages));
     }
     if (differ.length) throw new Error(`seo: ${differ.length} page(s) differ from the app:\n${differ.slice(0, 20).join("\n")}`);
@@ -219,7 +220,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   const made: { path: string; hash: string; title: string; description: string; page: Promise<WaterMade> }[] = [];
   /** (T1705) each water's topics, region by region: what its parts in that region have */
   const waterTopics = new Map<string, ReadonlyMap<number, ReadonlySet<TopicKey>>>();
-  const topicsOf = topicReader(store, on, o.salmon);
+  const topicsOf = topicReader(store, on, o.salmon ? await o.salmon.salmon() : null);
   const nameCount = new Map<string, number>(), sameQual = new Map<string, WaterModel[]>();
   for (const m of models) {
     nameCount.set(m.name, (nameCount.get(m.name) ?? 0) + 1);
