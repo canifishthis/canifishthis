@@ -7,11 +7,11 @@
  *   1. no module but standing.ts defines or calls the old speakers (`standingWord`, `plainStanding`, `percentileLabel`,
  *      `readingStandingLine`, `chartFigure`), and none spells the old `p20th` format;
  *   2. no module composes a percentile phrase of its own: a number, an ordinal or an interpolation followed by
- *      "percentile" (`${…} percentile`, `th percentile`) or "N days in 10";
+ *      "percentile" (`${…} percentile`, `th percentile`) or "N of 10 days" (T1840; before it "N days in 10");
  *   3. no module defines a `figure` / `chartFigure` formatter of its own (the three-figure rounding is core's).
  *   4. (T598) no string or template in any module says "percentile" to a reader: a literal with a space in it that holds the word
  *      is refused (a bare identifier such as the kind tag "percentile" or a testID is not text). The reader sees "lower than
- *      8 days in 10", and "8 in 10 days higher" where that does not fit.
+ *      8 days in 10", and "less than 8 of 10 days" where that does not fit.
  * Each pattern is proven able to fail on the spelling it replaced (`SPELLINGS`).
  *
  * Mutations: re-adding `const word = standingWord(...)` anywhere but standing.ts fails 1; `${percentileOrdinal(p)} percentile`
@@ -39,13 +39,13 @@ function sources(dir: string, out: string[] = []): string[] {
 const files = () => ROOTS.flatMap((r) => sources(join(APP, r))).map((p) => relative(APP, p)).sort();
 /** Source files other than the module that say it. Comments are skipped: a doc may name the old function. */
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-/** The Help line that explains the plain form may show it ("lower than 8 days in 10"); nothing else may. */
+/** The Help line that explains the plain form may show it ("less water than on 8 of 10 days"); nothing else may. */
 const HELP = "packages/core/src/help.ts";
 const hits = (re: RegExp) => files().filter((p) => p !== MODULE && !(re === PHRASE && p === HELP) && re.test(strip(readFileSync(join(APP, p), "utf8"))));
 
 const OLD_SPEAKERS = /\b(?:standingWord|plainStanding|percentileLabel|readingStandingLine|chartFigure)\b/;
 const OLD_FORMAT = /`p\$\{(?:percentile|ordinal)|\bp\d+(?:st|nd|rd|th)\b/;
-const PHRASE = /\}\s*percentile\b|\d(?:st|nd|rd|th)\s+percentile\b|\bdays in 10\b/;
+const PHRASE = /\}\s*percentile\b|\d(?:st|nd|rd|th)\s+percentile\b|\bdays in 10\b|\bof 10 days\b/;
 const OWN_FIGURE = /\bfunction\s+figure\b|\b(?:const|let)\s+figure\s*=\s*\(/;
 
 /**
@@ -91,6 +91,7 @@ const SPELLINGS: [RegExp, string][] = [
   [OLD_FORMAT, "export const label = (p: number) => `p${percentileOrdinal(p)}`;"],
   [PHRASE, "  return `${percentileOrdinal(e.percentile)} percentile, ${w}`;"],
   [PHRASE, "  const side = `lower than ${n} days in 10`;"],
+  [PHRASE, "  const side = `less water than on ${n} of 10 days`;"],
   [OWN_FIGURE, "export function figure(v: number): string {"],
 ];
 

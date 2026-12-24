@@ -58,6 +58,8 @@ export const fahrenheitOf = (c: number): number => Math.round(c * 9 / 5 + 32);
 export const airText = (c: number, u: Units): string => (u === "imperial" ? `${fahrenheitOf(c)}°F` : `${Math.round(c)}°C`);
 /** A water temperature, as the Facts tiles say it: "15 °C" / "59 °F". */
 export const waterTempText = (c: number, u: Units): string => (u === "imperial" ? `${fahrenheitOf(c)} °F` : `${Math.round(c)} °C`);
+/** A gauge's own water temperature, to a tenth: "4.1 °C" / "39.4 °F" (T1855). */
+export const gaugeTempText = (c: number, u: Units): string => (u === "imperial" ? `${(c * 9 / 5 + 32).toFixed(1)} °F` : `${c.toFixed(1)} °C`);
 /** A wind speed: "8 km/h" / "5 mph". */
 export const windText = (kmh: number, u: Units): string => (u === "imperial" ? `${Math.round(kmh / KM_PER_MI)} mph` : `${Math.round(kmh)} km/h`);
 /** Rain: "2.5 mm" (one decimal) / "0.1 in" (two decimals). */
@@ -98,9 +100,9 @@ const BRACKET: readonly (readonly [string, (v: number) => string])[] = [
   ["m", (v) => `${round(v / M_PER_FT, 0)} ft`],
 ];
 const NUM = String.raw`\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?`;
-// a number, or a range of two ("30–50"), a space (or the no-break space `nbsp()` puts there), the unit; not a longer word
+// a number, or a range of two ("30–50", "36 to 44"), a space (or the no-break space `nbsp()` puts there), the unit; not a longer word
 // ("min", "metres"), not m² / m³ / m/s, and not where the brackets are already written
-const LEGAL = new RegExp(String.raw`(${NUM})(?:\s?[–-]\s?(${NUM}))?[  ](${BRACKET.map(([u]) => u.replace("/", "\\/")).join("|")})(?![\p{L}\p{N}²³/])(?! ?\(\d)`, "gu");
+const LEGAL = new RegExp(String.raw`(${NUM})(?:(?:\s?[–-]\s?| to )(${NUM}))?[  ](${BRACKET.map(([u]) => u.replace("/", "\\/")).join("|")})(?![\p{L}\p{N}²³/])(?! ?\(\d)`, "gu");
 const numOf = (s: string): number => Number(s.replace(/,/g, ""));
 
 /** Every legal number in a sentence with its imperial figure after it: "over 50 cm" → "over 50 cm (19.7 in)". Metric: as is. */

@@ -13,7 +13,7 @@
 import { useState } from "react";
 import { Divider } from "../Divider";
 import { Image, View } from "react-native";
-import { runsRiverLine, runsNowLine, runsHowLine, runsSeriesLabel, INFO_CARD_WORDS, MONTH_PENTADS, PENTADS, RUN_WORDS, type RunCountsVM, type RunFish, type RunLane, type RunsTable, type Season } from "@app/core";
+import { runsNowLine, runsHowLine, runsSeriesLabel, INFO_CARD_WORDS, MONTH_PENTADS, PENTADS, RUN_WORDS, type RunCountsVM, type RunFish, type RunLane, type RunsTable, type Season } from "@app/core";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { Disclosure } from "../Disclosure";
@@ -72,7 +72,7 @@ export function RunsTableView({ table, fishImages, palette }: { table: RunsTable
       {/* (T1508) where the runs come from: one closed fold, the river line, the counts note and the credit inside */}
       <Disclosure palette={palette} look="strong" title={RUN_WORDS.fold} open={from} onToggle={() => setFrom((o) => !o)} testID="runs-fold">
         <View style={{ gap: SPACE.s2, paddingTop: SPACE.s2 }}>
-          {table.riverEntry && <Text style={{ ...TYPE.small, color: palette.sub }}>{runsRiverLine(table.riverEntry, table.km)}</Text>}
+          {table.riverEntry && <Text style={{ ...TYPE.small, color: palette.sub }}>{table.riverEntry}</Text>}
           {table.countsNote && <Text testID="runs-counts-note" style={{ ...TYPE.small, color: palette.sub }}>{table.countsNote}</Text>}
           <Text testID="runs-credit" style={{ ...TYPE.small, color: palette.sub }}>{table.credit}</Text>
         </View>
@@ -91,7 +91,10 @@ function FishRow({ fish, table, open, onPress, art, palette }: {
                  onPress={onPress} style={{ minHeight: MIN_HIT, paddingVertical: SPACE.s2, gap: SPACE.s1 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
           {art ? <Image source={art} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: 44, height: 22 }} /> : null}
-          <Text style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1, flexGrow: 1 }}>{fish.name}</Text>
+          <View style={{ flexShrink: 1, flexGrow: 1 }}>
+            <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{fish.name}</Text>
+            {fish.years && <Text testID="runs-years" style={{ ...TYPE.small, color: palette.sub }}>{fish.years}</Text>}
+          </View>
           {fish.now && <Text testID="runs-now" style={{ ...TYPE.small, color: palette.ink, fontWeight: "600", flexShrink: 1, textAlign: "right" }}>
             {runsNowLine(fish.nowWords)}</Text>}
           <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />
@@ -141,6 +144,8 @@ function Lane({ lane, table, palette }: { lane: RunLane; table: RunsTable; palet
         </View>
       </View>
       {lane.dates.map((d) => <Text key={d} style={{ ...TYPE.small, color: palette.ink }}>{d}</Text>)}
+      {/* (T1861) those dates are when fish leave the sea: said beside them, not in the fold */}
+      {lane.later && <Text testID="runs-later" style={{ ...TYPE.small, color: palette.ink }}>{lane.later}</Text>}
       {lane.runs.map((r) => (
         <View key={r.key} testID="runs-run" style={{ gap: 2 }}>
           <Text style={{ ...TYPE.small, color: palette.sub }}>{r.population} · {r.relation}</Text>

@@ -283,7 +283,7 @@ describe("the Help page (T248)", () => {
     let off = 0;
     render(<HelpPage palette={LIGHT} theme="light" onOffline={() => { off++; }} />);
     const order = screen.getAllByTestId(/^help-(section-|facts$)/).map((e) => e.getAttribute("data-testid"));
-    expect(order).toEqual(["help-section-colours", "help-section-lines", "help-section-salmon", "help-section-runs",
+    expect(order).toEqual(["help-section-colours", "help-section-lines", "help-section-salmon", "help-section-conditions", "help-section-runs",
                            "help-facts", "help-section-sync", "help-section-badges"]);
     expect(screen.getByTestId("help-intro").textContent).toBe(HELP_WORDS.intro);
     for (const t of HELP_WORDS.facts.web) expect(screen.getByText(t)).toBeTruthy();

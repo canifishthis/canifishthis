@@ -5,18 +5,18 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { speaks, speakerFit, leadOver, usualShares, smallWaterText, throughLakeStations, type DonorRow, type Horizon, type PanelAnswer, type PanelRoute, type Parameter, type Quantity,
          type WaterSource, type SectionId, type StationId } from "@app/data";
-import { aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forecastDayMark, forecastDayName,
-         forecastFigureLine, donorCounted, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence,
-         ownGaugeMap, readingAgeLine, readingHeading, readingIn, readingStanding, shownParameter, stageLine, stateAt,
+import { ICE_LINE, aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forecastDayMark, forecastDayName,
+         forecastFigureLine, gaugeElsewhereSentence, donorCounted, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence,
+         ownGaugeMap, readingAgeLine, readingHeading, readingIn, levelApartLine, readingStanding, standingLong, shownParameter, stageLine, stateAt,
          type ConditionsFit, type SectionKey, type Standing, bcMidnight, readingCurrentNow, shiftDay, wallIso, now } from "@app/core";
 import { readingAt, READING_REUSE_MS, stationReading, useGaugeTrace, useStationReading, type Conditions } from "../hooks";
 import { askOnce, cardParameters } from "../answers";
 import { isPrerendering, useAsync, type Async } from "../async";
 import { useBcToday } from "../today";
 import { routeLabels, routeValues, type RouteColourVM } from "../routeColour";
-import { useLastReports, type PanelFeed } from "./feed";
+import { useGaugesElsewhere, useLastReports, type PanelFeed } from "./feed";
 import { useJoinedRoutes, usePanelAsk, usePanelStandings, useRoutes, useSpeaker } from "./standings";
-import { gaugeChoiceGroups, gaugeChoices, useGaugeSides, type GaugeChoiceVM, type GaugeGroupVM,
+import { gaugeChoiceGroups, gaugeChoices, standsAlone, useGaugeSides, type GaugeChoiceVM, type GaugeGroupVM,
          type GaugeSides } from "./donor";
 
 /** The lead station's own reading, finished. */
@@ -36,6 +36,8 @@ export interface ReadingVM {
   reports: readonly Parameter[] | null;
   /** (T1047) Quantities it carries live on another zero than its record (`Conditions.offRecord`); [] when none. */
   offRecord: readonly Parameter[];
+  /** (T1845) core `ICE_LINE` where ice can make the reading too high; null otherwise. */
+  ice: string | null;
   /** (T567) On a forecast day, whose this figure is: "Today's reading" (the day asked has its own line, `forecast`); else null. */
   scope: string | null;
   /** (T567) On a forecast day, the lead gauge's forecast for the day asked, finished; null on Now / Change or without a row. */
@@ -43,6 +45,10 @@ export interface ReadingVM {
   standing: string;
   /** (T367) the reading's percentile, 0–1, for the standing's dot in the map's colour; null without a record */
   percentile: number | null;
+  /** (T1867) the same two for the OTHER quantity the station reads, where the feed ranks that one by its own past years */
+  others: Readonly<Partial<Record<Parameter, { standing: string; percentile: number }>>>;
+  /** (T1867) Under Level: the flow stands far from the level, and why; null where the two agree or one has no rank. */
+  levelApart: string | null;
   age: string;
   /** (T1685) the same for each quantity: the card shows the one the chart is about, which can be read at another time */
   ages?: Readonly<Record<Parameter, string>>;
@@ -127,6 +133,8 @@ export interface ConditionsVM {
   /** True where nothing speaks for the section (`speakerFor` null): draw `noGauge`, the refusal. */
   refuse: boolean;
   noGauge: string;
+  /** (T1851) This water's own gauges that report now and may not speak for this part: a row to each, under `noGauge`. */
+  elsewhere: readonly { station: StationId; name: string }[];
   /**
    * (T1560, owner 2026-12-13: "the map showing how the overall one was determined") EVERY gauge the headline uses (the panel's
    * core with a usual share above 0: `usualShares`) with its route to the spot and that share, only where the panel could not answer (`no-station`, `offline`: its donor map has no rows to draw). Null otherwise.
@@ -289,6 +297,7 @@ export function useConditionsView(
   const stations = useMemo(() => (stationKey ? stationKey.split(",") as StationId[] : []), [stationKey]);
   const sides = useGaugeSides(source, section, stations);
   const ask = { ref, now: now(), horizon };
+  const listed = (r: DonorRow) => donorSilent(r, ask) || (donorState(r, ask).kind === "reads" && r.weight > 0);
   const count = !sides ? null
     : speaker?.kind === "lake"
       ? (got.state === "ready" ? gaugeCountLine([{ side: sides.get(speaker.station) ?? "donor",
@@ -296,9 +305,9 @@ export function useConditionsView(
                                                                     observedAt: c?.observedAt ?? null }, ask) }],
                                                  horizon) : null)
       // (T1561) the count line counts what the list lists: the gauges used, and those not reporting today
-      : gaugeCountLine(panel.rows.filter((r) => donorSilent(r, ask) || (donorState(r, ask).kind === "reads" && r.weight > 0))
-                                 .map((r) => ({ side: sides.get(r.station) ?? "donor", state: stateAt(r, ask) })),
-                       horizon);
+      : gaugeCountLine(panel.rows.filter(listed).map((r) => ({ side: sides.get(r.station) ?? "donor", state: stateAt(r, ask) })), horizon,
+                       // (T1851) an own gauge the estimate leaves out is still on this water, and a refused answer used no gauge
+                       { answered: panel.answer.ok, unused: panel.rows.filter((r) => !listed(r) && sides.get(r.station) === "own").map((r) => donorState(r, ask)) });
   const name = panel.rows.find((r) => r.station === lead)?.route?.name
     ?? (speaker?.kind === "lake" && spoken.state === "ready" ? spoken.value.name : null)
     ?? lead ?? "";
@@ -329,6 +338,7 @@ export function useConditionsView(
       figures: { ...(c.discharge != null ? { discharge: c.discharge } : {}), ...(c.level != null ? { level: c.level } : {}) },
       reports: c.reports ?? null,
       offRecord: c.offRecord ?? [],
+      ice: c.ice ? ICE_LINE : null,
       scope: dayName ? FORECAST_DAY_WORDS.today : null,
       forecast: dayName && cardRow
         ? (quantity === "level" && donorState(cardRow, ask).kind === "flow-only" ? leadGapLine(dayName)
@@ -337,6 +347,8 @@ export function useConditionsView(
       standing: readingStanding({ percentile: c.percentile, standing: c.standing as Standing | null,
                                   ...(c.rankedAt !== undefined ? { rankedAt: c.rankedAt } : {}), observedAt: c.observedAt }),
       percentile: c.percentile ?? null,
+      others: Object.fromEntries(Object.entries(c.ranks ?? {}).filter(([q]) => q !== shown).map(([q, p]) => [q, { standing: standingLong(p), percentile: p }])),
+      levelApart: levelApartLine(c.ranks, readingAt(c, "level")),
       age: ageOf(shown),
       ...(c.dischargeAt || c.levelAt ? { ages: { discharge: ageOf("discharge"), level: ageOf("level") } } : {}),
     };
@@ -359,14 +371,17 @@ export function useConditionsView(
     : speaker?.kind === "lake" || (c && figure !== null) ? lakeQuietHead(name, c?.observedAt ?? null, ref, horizon)
     : null;
 
-  const failed = spoken.state === "failed" || (speaker?.kind === "panel" && asked.failed);
+  // (T1851) nothing speaks here, but the water may have a gauge all the same (past a lake or a dam): said, with the way to it
+  const refuse = spoken.state === "ready" && speakerFit(speaker) === "none";
+  const others = useGaugesElsewhere(source, feed, refuse ? section : null), elsewhere = others.value;
+  const failed = spoken.state === "failed" || (speaker?.kind === "panel" && asked.failed) || (refuse && others.state === "failed");
 
   return {
     loading: spoken.state === "loading",
     failed,
     // (T508) every first answer in: who speaks, the panel and its routes (the route map's chain), the lead's reading
     settled: spoken.state !== "loading" && traced.state !== "loading" && (speaker?.kind !== "panel" || (!asked.loading && routes !== null))
-      && (lead === null || got.state !== "loading"),
+      && (lead === null || got.state !== "loading") && (!refuse || others.state !== "loading"),
     // A LAKE IS READ AT ITS OWN GAUGE: the donor panel says so, not "no gauge on this water" (answerFrom's "no-station"
     // for a section with no panel), which the lake's own reading under it would contradict (T105 review).
     day: today, ref, panel: speaker?.kind === "lake" ? { ...panel, answer: { ok: false, why: "own-gauge" } } : panel,
@@ -374,15 +389,16 @@ export function useConditionsView(
     // THE REFUSAL ONLY WHERE NOTHING SPEAKS (`speakerFit` none: no speaker, or a panel with no gauges): a panel offline, a lake
     // gone quiet, or a panel with gauges and no catchment area has a gauge that speaks for it, and "No gauge is entitled to
     // speak for this water" over it would be false (T105 review).
-    refuse: spoken.state === "ready" && speakerFit(speaker) === "none",
-    noGauge: noGaugeSentence(),
+    refuse: refuse && others.state === "ready",
+    noGauge: elsewhere ? gaugeElsewhereSentence(elsewhere.water, elsewhere.gauges.length) : noGaugeSentence(),
+    elsewhere: elsewhere?.gauges ?? [],
     // THE MATCH RECORD, only for a station that speaks here: where the panel could not answer, how this reach reaches
     // the one of its donors it was matched to. Never a trace to a gauge the map does not colour by.
     // (T568, shot 2026-11-10) ONLY where the panel has no gauges to draw (`no-station`, `offline`): a refusal that is about
     // the day or quantity asked has its donor map, and this trace's own map stood above it, moving it down the page.
     members,
-    gauges: gaugeChoices(panel.rows, lead, { ref, now: now(), horizon }),
-    gaugeGroups: gaugeChoiceGroups(panel.rows, lead, ask, sides),
+    gauges: gaugeChoices(panel.rows, lead, { ...ask, alone: standsAlone(panel.answer) }),
+    gaugeGroups: gaugeChoiceGroups(panel.rows, lead, { ...ask, alone: standsAlone(panel.answer) }, sides),
     // (T1043) "No gauge here reports flow today" is false where the lead reports a live flow it has no record to rank
     // against (Gun Creek, 08ME030): the card's own line says that, so the note is not drawn
     ahead, sides, count, leadNote: levelOnly && !reading?.reports?.includes("discharge") ? LEVEL_ONLY_LEAD : null,

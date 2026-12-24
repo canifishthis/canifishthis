@@ -10,8 +10,8 @@
  * Stations with no reading today are DROPPED rather than drawn bare. A dot with no number
  * invites the reader to assume the map failed rather than that the station is quiet.
  */
-import { changeDotLabel, changeRatio, daysShort, figureIn, readingIn, shownParameter,
-         zoomForMagnitude } from "@app/core";
+import { changeDotLabel, changeRatio, daysInTen, figureIn, readingIn, shownParameter,
+         gaugeTempText, zoomForMagnitude, type Units } from "@app/core";
 import { otherOnly, reading, reportsLevel, type GaugeFeed, type Horizon, type Parameter } from "@app/data";
 import { toRamp } from "./routeColour";
 
@@ -33,7 +33,7 @@ export type GaugeQuantity = "flow" | "level" | "temperature";
 export function gaugeLabel(now: { discharge: number | null; level: number | null;
                                   parameter?: Parameter | null } | undefined,
                            percentile: number | null,
-                           temperatureC?: number | null): string | null {
+                           temperatureC?: number | null, units: Units = "metric"): string | null {
   /*
    * TEMPERATURE REPLACES THE LABEL RATHER THAN JOINING IT.
    *
@@ -43,7 +43,7 @@ export function gaugeLabel(now: { discharge: number | null; level: number | null
    * record, but 20 °C is the threshold this province closes rivers at.
    */
   if (temperatureC !== null && temperatureC !== undefined)
-    return `${temperatureC.toFixed(1)} °C`;
+    return gaugeTempText(temperatureC, units);
   const parts: string[] = [];
   if (now) {
     const shown = shownParameter(now);              // the declared quantity, never inferred (T106)
@@ -53,7 +53,7 @@ export function gaugeLabel(now: { discharge: number | null; level: number | null
   }
   // THE SAME LABEL THE SHEET USES. This rounded while the chip kept a decimal below 1%,
   // so a dot could read "p1st" beside a sheet saying "p0.4th" about that very station.
-  if (percentile !== null) parts.push(daysShort(percentile));
+  if (percentile !== null) parts.push(daysInTen(percentile));
   return parts.length ? parts.join(" · ") : null;
 }
 
@@ -66,7 +66,7 @@ export function gaugeLabel(now: { discharge: number | null; level: number | null
  * rather than recolouring.
  */
 export function gaugeGeoJSON(points: readonly GaugePoint[], index: Index,
-                             quantity: GaugeQuantity = "flow", horizon: Horizon = 0): string | null {
+                             quantity: GaugeQuantity = "flow", horizon: Horizon = 0, units: Units = "metric"): string | null {
   if (!index) return null;
   const features = [];
   for (const p of points) {
@@ -116,7 +116,7 @@ export function gaugeGeoJSON(points: readonly GaugePoint[], index: Index,
     // under Change the label is the station's own ratio (the coded number the colour rides is clamped)
     const label = quantity !== "temperature" && horizon === "change" && pct !== null
       ? changeDotLabel(row.change?.ratio ?? changeRatio(pct), row.change?.lowWater === true)
-      : gaugeLabel(undefined, pct, tC);
+      : gaugeLabel(undefined, pct, tC, units);
     if (!label) continue;                   // quiet station: a bare dot would read as a bug
     features.push({
       type: "Feature" as const,

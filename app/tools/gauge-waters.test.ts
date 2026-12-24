@@ -10,6 +10,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { WaterSource, SectionId, StationId } from "@app/data";
+import { ownStations } from "../packages/data/src/sql/shared";
 import { memorySource, type MemorySeed } from "../packages/data/src/sql/drivers/memoryRelease";
 
 /** `continuation` false: a release with no water file (or one cut before `water_continue`). */
@@ -57,5 +58,19 @@ describe("gaugeWaters", () => {
   it("a section of no water has no waters; no stations asks nothing of the gauges", async () => {
     const w = await release().gaugeWaters(99 as SectionId, []);
     expect(w).toEqual({ waters: [], gauges: new Map() });
+  });
+
+  it("(T1851) every gauge standing on the section's own water, whether or not it speaks for it", async () => {
+    expect(await release().gaugesOnWater(11 as SectionId)).toEqual([{ station: "08MH001", name: "CHILLIWACK RIVER AT VEDDER CROSSING" }]);
+    expect(await release().gaugesOnWater(10 as SectionId)).toEqual([]);
+    expect(await release().gaugesOnWater(99 as SectionId)).toEqual([]);
+  });
+
+  it("(T1851) `flow-own` speaks for the panel's members; a gauge that is no member (a lake's own) is placed by its water", async () => {
+    const w = await release().gaugeWaters(11 as SectionId, ST);
+    const own = (members: string[], mask: number) => [...ownStations(ST, w, 11 as SectionId, members as StationId[], mask)];
+    expect(own([], 0)).toEqual(["08MH001"]);
+    expect(own(["08MH001", "08MF005"], 0b10)).toEqual(["08MF005"]);
+    expect(own(["08MF005"], 0)).toEqual(["08MH001"]);
   });
 });

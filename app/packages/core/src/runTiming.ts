@@ -446,7 +446,7 @@ export const RUN_WORDS = {
   allSpeciesSaid: "Show every species",
   chipSaid: (name: string, on: boolean) => `${name}, ${on ? "shown" : "hidden"}. Press and hold to show only ${name}`,
   loading: "Loading run timing…",
-  legend: { spawn: "In the water: spawning or counted here", pass: "Passing through", off: "A run here, but not on this day",
+  legend: { spawn: "Coming in from the sea, or counted here", pass: "Passing through", off: "A run here, but not on this day",
             none: "No run recorded" } satisfies Record<RunState | "none", string>,
   legendTitle: (species: readonly string[]) => `${speciesList(species)} runs`,
   /** below the field's handover: each watershed group by its runs */
@@ -463,8 +463,12 @@ export const RUN_WORDS = {
     `No ${speciesList(species).toLowerCase()} run is recorded on this water. No record does not mean no fish.`,
   inWater: (p: number) => `In the water ${pentadLabel(p)}`,
   notInWater: (p: number) => `Not in the water ${pentadLabel(p)}`,
+  /** (T1861, owner 2026-12-24, r22-fish-2) the Foundation's dates are the days fish leave the sea, so on them no page says "in the water" */
+  entering: "Coming in from the sea",
+  notEntering: "Not coming in from the sea",
   riverEntry: "Pacific Salmon Foundation (PSF) dates are when fish enter fresh water.",
-  km: (n: number) => `This water is about ${n} km from the sea. Fish reach this water later than those dates.`,
+  /** (T1861, owner 2026-12-24) beside those dates, on a water far from the sea */
+  later: (n: number) => `This water is about ${n} km from the sea. Fish get here later.`,
   surveyed: (y: readonly [number, number, number]) => `DFO surveys: ${y[0]} years, ${y[1]}–${y[2]}`,
   noCounts: "No counts",
   /** the two series' labels: DFO's total and its adult-only estimate, side by side, never added */
@@ -561,8 +565,12 @@ export interface RunRowVM {
   /** how the map draws this run here: spawn (solid) or pass (dashed) — the year chart's colour */
   readonly kind: "spawn" | "pass";
   readonly dates: string | null;
+  /** (T1861) its dates are the days fish come in from the sea (PSF), not the days they are in this water (DFO) */
+  readonly entry: boolean;
   readonly now: boolean;
   readonly nowWords: string;
+  /** (T1688) the years its line comes back in; null or absent: every year */
+  readonly brood?: "odd" | "even" | null;
   /** the year chart: 73 pentads, in the water or not */
   readonly year: readonly boolean[];
   readonly survey: string | null;
@@ -587,6 +595,13 @@ export interface RunSheetVM {
   readonly credit: string;
 }
 
+/** (T1688) The years a brood line comes back in, from its slot's name ("Pink (odd)"); null: every year. */
+const broodOf = (slot: string | undefined): "odd" | "even" | null => (slot?.endsWith("(odd)") ? "odd" : slot?.endsWith("(even)") ? "even" : null);
+
+/** (T1861) What a run does on the days shown: a PSF run comes in from the sea or not, a DFO run is in this water or not. */
+export const runNowWords = (entry: boolean, now: boolean, p: number): string =>
+  entry ? (now ? RUN_WORDS.entering : RUN_WORDS.notEntering) : now ? RUN_WORDS.inWater(p) : RUN_WORDS.notInWater(p);
+
 /**
  * The sheet for a tapped section: the chosen species' runs first, then the others; on the pentad shown, in `year`. (T1682) Pink of
  * the other brood line are NOT in the water that year, as the map paints them (`slotFor`): the table had said "In the water" for
@@ -603,8 +618,9 @@ export function runSheet(f: RunTimingFacts, sid: number, chosen: readonly RunSpe
     const now = bits[pentad] === 1 && thisYear.has(run.slot);
     return { key: `${run.id}:${relation}`, title: runTitle(run), code: RUN_SPECIES_CODE[run.sp] ?? null,
              population: run.name, relation: f.relationWords[relation] ?? relation,
-             kind: relation === "passage" ? "pass" as const : "spawn" as const, dates: runDates(run), now,
-             nowWords: now ? RUN_WORDS.inWater(pentad) : RUN_WORDS.notInWater(pentad),
+             kind: relation === "passage" ? "pass" as const : "spawn" as const, dates: runDates(run),
+             entry: run.src === "psf", now, nowWords: runNowWords(run.src === "psf", now, pentad),
+             brood: broodOf(f.slots[run.slot]),
              year: Array.from(bits, (b) => b === 1),
              survey: run.years ? RUN_WORDS.surveyed(run.years) : null, counts: runCounts(run, year),
              source: f.sources[run.src]?.credit ?? run.src };
@@ -619,7 +635,7 @@ export function runSheet(f: RunTimingFacts, sid: number, chosen: readonly RunSpe
       ? RUN_WORDS.more(rows.length - here.filter((h) => mine(h.run)).length) : null,
     noneOfSpecies: here.some((h) => mine(h.run)) ? null : RUN_WORDS.none(names),
     riverEntry: psf ? RUN_WORDS.riverEntry : null,
-    km: psf && km !== null && km > 0 ? RUN_WORDS.km(km) : null,
+    km: psf && km !== null && km > 0 ? RUN_WORDS.later(km) : null,
     countsNote: rows.length ? RUN_WORDS.countsNote : null,
     credit: runCredit(f, used.length ? used : Object.keys(f.sources).sort()),
   };

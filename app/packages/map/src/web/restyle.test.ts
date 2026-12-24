@@ -27,6 +27,7 @@ function fakeMap(style: S) {
     getPaintProperty: (id: string, k: string) => (paint.get(id) as Record<string, unknown> | undefined)?.[k],
     setPaintProperty: (id: string, k: string, v: unknown) => { calls.push(`${id}.${k}`); (paint.get(id) as Record<string, unknown>)[k] = v; },
     setSprite(s: string) { this.sprite = s; },
+    removeLayer: (id: string) => { paint.delete(id); },
     addLayer: (l: L) => { paint.set(l.id, { ...(l.paint ?? {}) }); },
   };
   return { m: m as unknown as maplibregl.Map, paint, calls, raw: m };
@@ -40,6 +41,7 @@ describe("a theme switch restyles the live map to the fresh style", () => {
       restyleForTheme(m, AT, to, {});
       const fresh = made(to);
       for (const l of fresh.layers) expect(paint.get(l.id), l.id).toEqual(l.paint ?? {});
+      expect([...paint.keys()].sort()).toEqual(fresh.layers.map((l) => l.id).sort());   // (T1900) and no layer of the old theme's own is left
       expect(raw.sprite).toBe(fresh.sprite);
     });
   }

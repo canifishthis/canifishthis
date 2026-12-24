@@ -70,7 +70,7 @@ describe.skipIf(!LIVE)(`T672: the site's model carries what T670 put on the app'
   ];
   const TABLE_RUNS = new Set(["K3 Shuswap Lake", "K4 Bruer Creek", "K5 Mat Creek"]);
   const pageOf = async (item: string, ends: readonly [string, string] | null, day: BuildDay) =>
-    appPage(st, item, ends ? await names.part(item, ends[0], ends[1]) : 0, day);
+    appPage(st, null, item, ends ? await names.part(item, ends[0], ends[1]) : 0, day);
 
   it.each(CASES)("%s: the pinned line is in the model, whole", async (_name, item, ends, day, lines) => {
     const got = said(await pageOf(item, ends, day));

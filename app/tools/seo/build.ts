@@ -57,13 +57,20 @@ import { buildDayOf, type BuildDay } from "./model";
 import { buildSite, changesOf, rulesSha, type BuildOpts, type Snapshot, type SiteBuild, type WaterMade } from "./site";
 import { listWaterOrds, rulesKey } from "./model";
 import { gzipSync } from "node:zlib";
-import { EMPTY_SLUG_MAP, type SlugMap } from "./slug";
+import { EMPTY_SLUG_MAP, type MovedSlugs, type SlugMap } from "./slug";
 import { readGaugeClim, readGaugeRows, type GaugeRows } from "./gauges";
 import type { StationClim } from "@app/data";
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const DEFAULT_OUT = join(APP, "dist/seo");
 export const SLUG_MAP_FILE = join(APP, "seo/slug-map.json");
+/** (T1837) the addresses that open another water's page (slug.ts `MovedSlugs`) */
+export const MOVED_SLUGS_FILE = join(APP, "seo/moved-slugs.json");
+/** the moved addresses kept beside a slug map: the committed map always has them; another map (`--slug-map`) may have none */
+const movedBeside = (slugFile: string): MovedSlugs => {
+  const f = join(dirname(slugFile), "moved-slugs.json");
+  return f === MOVED_SLUGS_FILE || existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as MovedSlugs) : {};
+};
 export const CROSSWALK_FILE = join(APP, "seo/legacy-crosswalk.json");
 const SNAPSHOT_DIR = join(APP, "dist/seo-snapshots");
 
@@ -111,6 +118,8 @@ export interface BuildArgs {
   readonly loader: ReturnType<typeof openRegsFixture>;
   readonly config?: Config; readonly on: BuildDay;
   readonly slugMap?: SlugMap; readonly previous?: Snapshot | null;
+  /** (T1837) moved-slugs.json; none = no moved addresses */
+  readonly moved?: MovedSlugs;
   /** the v1 site's indexed paths and the items that hold them (legacy-crosswalk.json); none = no v1 redirects */
   readonly crosswalk?: Crosswalk;
   readonly hubSplitAt?: number;
@@ -229,8 +238,8 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   try {
     try {
       build = await buildSite({
-        store, access, site: config, release: { id: store.meta.release, validUntil: a.loader.manifest.regulations.valid_until },
-        on: a.on, salmon: await a.loader.salmon(), slugMap: a.slugMap ?? EMPTY_SLUG_MAP, previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}),
+        store, access, salmon: a.loader, site: config, release: { id: store.meta.release, validUntil: a.loader.manifest.regulations.valid_until },
+        on: a.on, slugMap: a.slugMap ?? EMPTY_SLUG_MAP, ...(a.moved ? { moved: a.moved } : {}), previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}),
         waterPage, ...(pool ? { drawAhead: (id: string) => pool!.draw(id), early } : {}), ...(a.only ? { only: a.only } : {}), gauges: gaugeRows, gaugeClim, gaugeSearch, gaugeFonts: fonts.css || null, sameNames,
       });
       parts = await cssParts();
@@ -260,9 +269,9 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   // (T1100) the open-source licence texts, served by us at /licences/<slug>.txt (the Sources page links them; `pnpm notices` keeps them current)
   const NOTICE_DIR = join(APP, "LICENSES/packages");
   for (const f of readdirSync(NOTICE_DIR)) files.set(`licences/${f}`, readFileSync(join(NOTICE_DIR, f), "utf8"));
-  files.set("_redirects", redirectsFile(build.removed, build.regions));
+  files.set("_redirects", redirectsFile(build.removed, build.regions, build.moved));
   files.set("redirects.json", `${JSON.stringify(hostRules(config, config.alsoHosts), null, 1)}\n`);
-  files.set("host-worker.js", hostWorker(config, build.removed, build.regions));
+  files.set("host-worker.js", hostWorker(config, build.removed, build.regions, build.moved));
   let legacy: LegacyBuilt | null = null;
   if (a.crosswalk) {
     const pathOfItem = new Map(build.models.map((m) => [m.id, `/water/${build.slugMap.waters[m.id]!.slug}`]));
@@ -379,6 +388,7 @@ export async function main(args: readonly string[]): Promise<void> {
   const built = await buildAll({
     loader, on: buildDayOf(now), iosTeamId,
     slugMap: existsSync(slugFile) ? (JSON.parse(readFileSync(slugFile, "utf8")) as SlugMap) : EMPTY_SLUG_MAP,
+    moved: movedBeside(slugFile),
     ...(existsSync(CROSSWALK_FILE) ? { crosswalk: JSON.parse(readFileSync(CROSSWALK_FILE, "utf8")) as Crosswalk } : {}),
     previous: prevFile ? (JSON.parse(readFileSync(resolve(prevFile), "utf8")) as Snapshot) : null,
     ...(app ? { app } : {}),
@@ -397,6 +407,8 @@ export async function main(args: readonly string[]): Promise<void> {
   if (args.includes("--update-slugs") && !args.includes("--only")) writeFileSync(slugFile, built.files.get("slug-map.json")!);
   // kept for the next release's diff (a sample build is never kept)
   if (!fixture && !args.includes("--only")) put(SNAPSHOT_DIR, `${built.build.snapshot.release}.json`, built.files.get("snapshot.json")!);
+  if (built.build.misnamed.length)
+    console.warn(`seo: ${built.build.misnamed.length} address(es) hold the name of another water, not their own (move each in seo/moved-slugs.json): ${built.build.misnamed.join(", ")}`);
   console.log(`seo: ${built.build.pages.length} pages (${built.build.models.length} waters), largest ${built.measured.largest.gzipBytes} B gzip, ` +
     `p95 ${built.measured.p95GzipBytes} B gzip, css ${built.measured.cssGzipBytes} B gzip, ${Math.round((Date.now() - started) / 1000)} s` +
     (threads ? ` on ${threads.n} render + ${threads.jobs} job threads; stored ${JSON.stringify(JSON.parse(built.files.get("budget.json")!).compressed)}` : "") +
@@ -442,7 +454,8 @@ async function snapshotOnly(dir: string, args: readonly string[]): Promise<void>
   const date = opt(args, "--date"), now = date ? new Date(`${date}T12:00:00`) : bcNow();   // (T551) the B.C. day, not the build machine's
   const slugFile = resolve(opt(args, "--slug-map") ?? SLUG_MAP_FILE);
   const built = await buildAll({ loader: openReleaseDir(resolve(dir)), on: buildDayOf(now), bare: true,
-    slugMap: existsSync(slugFile) ? (JSON.parse(readFileSync(slugFile, "utf8")) as SlugMap) : EMPTY_SLUG_MAP });
+    slugMap: existsSync(slugFile) ? (JSON.parse(readFileSync(slugFile, "utf8")) as SlugMap) : EMPTY_SLUG_MAP,
+    moved: movedBeside(slugFile) });
   // (T490) `--keep-pages`: rewrite a kept snapshot with today's water hashes, carrying its as-of day and its pages' lastmods (an older snapshot
   // format, upgraded without losing when each page last moved)
   const kept = join(SNAPSHOT_DIR, `${built.build.snapshot.release}.json`);

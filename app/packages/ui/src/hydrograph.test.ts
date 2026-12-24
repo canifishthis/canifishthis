@@ -320,6 +320,13 @@ describe("(T1684) what is drawn stays in the picture, and only what was measured
     }
   });
 
+  it("(T1842) a small creek's lines each have their own number, never 0 on a log scale", () => {
+    // Twain Creek Tributary's year: 0.0005 to 0.06 m3/s. It said 0, 0, 0, 0.01, 0.01, 0.02, 0.05.
+    const flows = [0.0005, 0.001, 0.004, 0.02, 0.06];
+    const h = buildHydrograph({ values: flows, bands: flows.map(() => [0.0005, 0.001, 0.004, 0.02, 0.06] as const), xLabels: [], log: true });
+    expect(h!.yTicks.map((t) => t.label)).toEqual(["0.0005", "0.001", "0.002", "0.005", "0.01", "0.02", "0.05"]);
+  });
+
   it("hours with no readings break the line; a reading alone between two holes is a dot", () => {
     const minutes = [0, 30, 60, 60 + 16.5 * 60, 90 + 16.5 * 60, 90 + 30 * 60];
     const h = (o: object) => buildHydrograph({ values: [5, 5, 5, 6, 6, 7], bands: [], xLabels: [], at: at(minutes), ...o });

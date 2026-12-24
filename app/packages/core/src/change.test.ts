@@ -40,65 +40,81 @@ const FALL: RunChange = {
   trough: { day: "2026-11-01", ratio: 0.5884, value: 6.5968, percentile: 0.1502, points: -0.2551, back: null },
   days: [],
 };
+/** the run the publisher calls steady, both ends inside the headline's limits too */
+const STEADY: RunChange = { ...FALL, dir: "steady", peak: { ...FALL.peak, ratio: 1.1 }, trough: { ...FALL.trough, ratio: 0.9 } };
 
 describe("one model's expected change, said whole", () => {
   it("a spike between the sampled days: dated, and when it is back down", () => {
     expect(changeLine("CLEVER", SPIKE, TODAY)).toBe(
-      "CLEVER: rises to about 25× today's flow on Mon (higher than 8 days in 10, higher than normal for the time of year), back down by Tue.");
+      "CLEVER: rises to about 25× today's flow on Mon (more water than on 8 of 10 days, higher than normal for the time of year), back down by Tue.");
   });
 
   it("a step: dated, and that it stays up", () => {
     expect(changeLine("CLEVER", STEP, TODAY)).toBe(
-      "CLEVER: rises to about 3× today's flow by Wed (higher than 6 days in 10, normal for the time of year) and stays up.");
+      "CLEVER: rises to about 3× today's flow by Wed (more water than on 6 of 10 days, normal for the time of year) and stays up.");
   });
 
   it("a fall a week or more out names the date as well as the day", () => {
     expect(changeLine("ELF", FALL, TODAY)).toBe(
-      "ELF: falls to about 60% of today's flow by Sun 1 Nov (lower than 8 days in 10, lower than normal for the time of year).");
+      "ELF: falls to about 60% of today's flow by Sun 1 Nov (less water than on 8 of 10 days, lower than normal for the time of year).");
   });
 
   it("a move still going on the last day shown is never said to stay up: the forecast stops there (T52 review)", () => {
     // 08EE020's ELF run as read: its window ends Sun 1 Nov, the very day of its lowest
     const fallDays: RunChange["days"] = [["2026-10-31", 6.7, 6.7], ["2026-11-01", 6.5968, 6.5968]];
     expect(changeLine("ELF", { ...FALL, days: fallDays }, TODAY)).toBe(
-      "ELF: falls to about 60% of today's flow by Sun 1 Nov (lower than 8 days in 10, lower than normal for the time of year), still falling on the last day "
+      "ELF: falls to about 60% of today's flow by Sun 1 Nov (less water than on 8 of 10 days, lower than normal for the time of year), still falling on the last day "
       + "shown.");
     // a COFFEE run (five days) still climbing on its last
     const open: RunChange = { ...STEP, days: [["2026-10-27", 1.5, 1.6], ["2026-10-28", 2.0, 2.127]] };
     expect(changeLine("COFFEE", open, TODAY)).toBe(
-      "COFFEE: rises to about 3× today's flow by Wed (higher than 6 days in 10, normal for the time of year), still rising on the last day "
+      "COFFEE: rises to about 3× today's flow by Wed (more water than on 6 of 10 days, normal for the time of year), still rising on the last day "
       + "shown.");
     // the same peak with a day after it, held: a step
     expect(changeLine("COFFEE", { ...open, days: [...open.days, ["2026-10-29", 2.1, 2.12]] }, TODAY)).toBe(
-      "COFFEE: rises to about 3× today's flow by Wed (higher than 6 days in 10, normal for the time of year) and stays up.");
+      "COFFEE: rises to about 3× today's flow by Wed (more water than on 6 of 10 days, normal for the time of year) and stays up.");
   });
 
   it("steady says so, and says nothing of the record", () => {
-    expect(changeLine("COFFEE", { ...FALL, dir: "steady" }, TODAY)).toBe("COFFEE: little change expected.");
+    expect(changeLine("COFFEE", STEADY, TODAY)).toBe("COFFEE: little change expected.");
+  });
+
+  it("(T1824) a run the publisher calls steady is said by the headline's own limits: never 'little change' under 'Rising'", () => {
+    const at = (peak: number, trough: number): RunChange => ({ ...FALL, dir: "steady",
+      peak: { day: "2026-10-29", ratio: peak, value: peak, back: null }, trough: { day: "2026-10-30", ratio: trough, value: trough, back: null } });
+    const said = (peak: number, trough: number) => [changeHeadline(Math.abs(Math.log(peak)) >= Math.abs(Math.log(trough)) ? peak : trough),
+      changeLine(null, at(peak, trough), TODAY).split(" by ")[0], changeShort(at(peak, trough), TODAY)];
+    expect(said(1.99, 0.95)).toEqual(["Rising", "Rises to about 100% more than today's flow", "rises to 2.0× (Thu 29 Oct)"]);
+    expect(said(1.05, 0.7)).toEqual(["Falling", "Falls to about 70% of today's flow", "falls to 0.7× (Fri 30 Oct)"]);
+    expect(said(1.2, 0.85)).toEqual([changeHeadline(1.2), "Little change expected.", "little change"]);
   });
 
   it("both, in the order they happen", () => {
     const both: RunChange = { ...SPIKE, dir: "both",
       trough: { day: "2026-10-30", ratio: 0.4, value: 0.19, back: null } };
     expect(changeLine("CLEVER", both, TODAY)).toBe(
-      "CLEVER: rises to about 25× today's flow by Mon (higher than 8 days in 10, higher than normal for the time of year), "
+      "CLEVER: rises to about 25× today's flow by Mon (more water than on 8 of 10 days, higher than normal for the time of year), "
       + "then falls to about 40% of today's flow by Fri 30 Oct.");
   });
 
   it("(T367) the end's percentile is said whenever the station has a record, a small move too; never without one", () => {
     const small = { ...SPIKE, peak: { ...SPIKE.peak, points: CHANGE_POLICY.bigPoints - 0.01 } };
     expect(changeLine("CLEVER", small, TODAY)).toBe(
-      "CLEVER: rises to about 25× today's flow on Mon (higher than 8 days in 10, higher than normal for the time of year), back down by Tue.");
+      "CLEVER: rises to about 25× today's flow on Mon (more water than on 8 of 10 days, higher than normal for the time of year), back down by Tue.");
     const unranked = { ...SPIKE, peak: { ...SPIKE.peak, percentile: undefined, points: undefined } };
     expect(changeLine("CLEVER", unranked, TODAY)).toBe("CLEVER: rises to about 25× today's flow on Mon, back down by Tue.");
   });
 
   it("(T367) unnamed, the station's own line opens on what happens; the models are one quiet note", () => {
     expect(changeLine(null, STEP, TODAY)).toBe(
-      "Rises to about 3× today's flow by Wed (higher than 6 days in 10, normal for the time of year) and stays up.");
-    expect([changeShort(SPIKE, TODAY), changeShort(FALL, TODAY), changeShort({ ...FALL, dir: "steady" }, TODAY)])
+      "Rises to about 3× today's flow by Wed (more water than on 6 of 10 days, normal for the time of year) and stays up.");
+    expect([changeShort(SPIKE, TODAY), changeShort(FALL, TODAY), changeShort(STEADY, TODAY)])
       .toEqual(["rises to 23× (Mon)", "falls to 0.6× (Sun 1 Nov)", "little change"]);
-    expect(changeModelsNote([{ model: "CLEVER", change: SPIKE }, { model: "COFFEE", change: { ...FALL, dir: "steady" } }], TODAY))
+    // (T1865) both ways: the words have the order of the days
+    const both = (peak: string, trough: string): RunChange => ({ ...SPIKE, dir: "both", peak: { ...SPIKE.peak, ratio: 9, day: peak }, trough: { ...FALL.trough, day: trough } });
+    expect([changeShort(both("2026-10-24", "2026-10-27"), TODAY), changeShort(both("2026-10-27", "2026-10-24"), TODAY)])
+      .toEqual(["rises then falls", "falls, then rises to 9× (Tue)"]);
+    expect(changeModelsNote([{ model: "CLEVER", change: SPIKE }, { model: "COFFEE", change: STEADY }], TODAY))
       .toBe("Models: CLEVER rises to 23× (Mon) · COFFEE little change");
     expect(changeModelsNote([{ model: "CLEVER", change: SPIKE }], TODAY)).toBeNull();
   });
@@ -195,8 +211,8 @@ describe("the Change horizon on the conditions surfaces", () => {
       "At its highest, about 3× today's flow. The app is fairly sure of the forecast. The forecast comes from 2 nearby gauges.");
     expect(estimateSentence(e(1.1), "change")).toBe(
       "Staying near today's flow. The app is fairly sure of the forecast. The forecast comes from 2 nearby gauges.");
-    expect(estimateRange(e(3), new Date(2026, 9, 22), "change", 50)).toBe(
-      "Between 1.8× and 6× today's flow over the next 10 days · 50 km² of land drains to this spot");
+    expect(estimateRange(e(3), new Date(2026, 9, 22), "change")).toBe(
+      "Between 1.8× and 6× today's flow over the next 10 days");
     expect(changeRange(0.5, 0.5)).toBe("About 1.0× today's flow over the next 10 days");
   });
 
@@ -223,10 +239,13 @@ describe("the Change horizon on the conditions surfaces", () => {
   });
 
   it("T380: says the percentile today and at the extreme when both answer, each for its own date", () => {
+    // (T1851) very low now and still very low at the peak: the same words once
+    expect(changeSentence(5, 10, 1, { from: 0.05, to: 0.05 }, true)).toBe(
+      "At its highest, about 5× today's flow, and still less water than on almost every day on record. The forecast comes from one nearby gauge.");
     expect(changeSentence(3, 10, 4, { from: 0.05, to: 0.95 })).toBe(
-      "At its highest, from lower than almost every day on record today to about higher than almost every day on record (about 3× today's flow). The app is fairly sure of the forecast. The forecast comes from 4 nearby gauges.");
+      "At its highest, from less water than on almost every day on record today to about more water than on almost every day on record (about 3× today's flow). The app is fairly sure of the forecast. The forecast comes from 4 nearby gauges.");
     expect(changeSentence(0.59, 16, 1, { from: 0.6, to: 0.2 })).toBe(
-      "At its lowest, from higher than 6 days in 10 today to about lower than 8 days in 10 (about 60% of today's flow). The forecast is rough. The forecast comes from one nearby gauge.");
+      "At its lowest, from more water than on 6 of 10 days today to about less water than on 8 of 10 days (about 60% of today's flow). The forecast is rough. The forecast comes from one nearby gauge.");
     // steady says no percentile move; without ends the sentence is the ratio's alone
     expect(changeSentence(1.1, 16, 1, { from: 0.5, to: 0.52 })).toBe(
       "Staying near today's flow. The forecast is rough. The forecast comes from one nearby gauge.");
@@ -284,7 +303,7 @@ describe("the station's change, by the models the publisher chose (T144)", () =>
 
   it("says a joined change as one line", () => {
     expect(changeSourceLine(JOINED, TODAY)).toBe(
-      "CLEVER and COFFEE together: rises to more than 100 times today's flow on Sun (higher than almost every day on record, far higher than normal for the time of year), "
+      "CLEVER and COFFEE together: rises to more than 100 times today's flow on Sun (more water than on almost every day on record, far higher than normal for the time of year), "
       + "back down by Mon.");
   });
 

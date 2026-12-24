@@ -109,7 +109,7 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
 }
 
 /** (T300) A shut-by-default line of detail: one toggle, its text when opened. */
-function About({ palette, label, children }: { palette: Palette; label: string; children: React.ReactNode }) {
+export function About({ palette, label, children, testID = "about-forecast" }: { palette: Palette; label: string; children: React.ReactNode; testID?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <View style={{ gap: SPACE.s2 }}>
@@ -118,7 +118,7 @@ function About({ palette, label, children }: { palette: Palette; label: string; 
         <Text style={{ ...TYPE.metaBold, color: palette.sub }}>{label}</Text>
         <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />
       </Pressable>
-      {open && <View testID="about-forecast" style={{ gap: SPACE.s1 }}>{children}</View>}
+      {open && <View testID={testID} style={{ gap: SPACE.s1 }}>{children}</View>}
     </View>
   );
 }

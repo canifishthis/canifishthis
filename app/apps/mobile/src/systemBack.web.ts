@@ -5,8 +5,8 @@
  */
 import type { Camera } from "@app/map";
 import type { ReleaseLoader } from "@app/data/release";
-import type { RegsStore } from "@app/data/regs";
-import { APP_NAME } from "@app/core";
+import { APP_NAME, loadOnce } from "@app/core";
+import { RegsStoreError, type RegsStore } from "@app/data/regs";
 import { addressKept, historySync, reportFailure, routeSearch, spotRoute, withSpot, waterFrame, waterPageAddress, type AddressState, type HistoryPort, type Route,
          type SystemBack } from "@app/ui";
 import { linkSearch, placeReads } from "@app/ui/place";
@@ -47,21 +47,11 @@ let spot: Camera | null = null;
 let listening = false;
 /** (T369) How to open the release's reads a place is made from (`routeLinks`); null until the release is open. */
 let opener: { open: () => Promise<RegsStore>; loader: ReleaseLoader } | null = null;
-let storeP: Promise<RegsStore | null> | null = null;
+let storeOnce: (() => Promise<RegsStore>) | null = null;
 /** The regs store is opened only when a water's place is first asked: a first paint on the map never reads `water`
- *  (the request walk, T129). A store that cannot open is reported, and the address keeps its plain links. */
-function storeNow(): Promise<RegsStore | null> {
-  if (opener === null) return Promise.resolve(null);
-  if (storeP === null) {
-    const mine: Promise<RegsStore | null> = opener.open().catch((e: unknown) => {
-      reportFailure(e);
-      if (storeP === mine) storeP = null;   // (T1703) a failed open is not kept: the next move asks again
-      return null;
-    });
-    storeP = mine;
-  }
-  return storeP;
-}
+ *  (the request walk, T129). A store that cannot open is reported, and the address keeps its plain links: for good when the
+ *  store refused the release, until the next move when a file did not load (T1703, T1792). */
+const storeNow = (): Promise<RegsStore | null> => (storeOnce ? storeOnce().catch(() => null) : Promise.resolve(null));
 
 /**
  * (T1703) THE TAB'S TITLE FOLLOWS THE ROUTE: the page a search engine sent the reader to keeps the title it came with; another
@@ -160,6 +150,6 @@ export function routeAddress(a: AddressState): void {
 /** (T369) The release the address makes places from (its regs store, opened on first need, + loader: `lines`). */
 export function routeLinks(open: (() => Promise<RegsStore>) | null, loader: ReleaseLoader | null): void {
   opener = open && loader ? { open, loader } : null;
-  storeP = null;
+  storeOnce = open ? loadOnce(open, { keep: (e) => e instanceof RegsStoreError, failed: reportFailure }) : null;
   if (last !== null) queueMicrotask(() => void write());
 }

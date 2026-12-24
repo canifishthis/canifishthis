@@ -15,7 +15,7 @@
  * the session's profile (D8), the sheet a `SheetKey` the page opens like any press would. A bad value throws, naming it,
  * so a typo in a test never opens some other page silently.
  */
-import { HORIZONS, WATER_VIEWS, parseSheetKey, mapHorizon, type Horizon, type SheetKey, type Tab, type Who, bcNow, reportFailure, reportOnce } from "@app/core";
+import { HORIZONS, WATER_VIEWS, parseSheetKey, mapHorizon, type Horizon, type SheetKey, type Tab, type Who, bcNow, loadOnceBy, reportFailure, reportOnce } from "@app/core";
 import { isItemId, type ItemId, type StationId } from "@app/data";
 import { openGauge, openWater } from "./openWater";
 import type { StreamPlace } from "@app/data/regs/place";
@@ -249,7 +249,7 @@ export interface SlugReader {
  * reported and answers null.
  */
 export function slugReader(origin: string, fetcher: (url: string) => Promise<Response> = (u) => fetch(u)): SlugReader {
-  const shards = new Map<string, Promise<Readonly<Record<string, string>> | null>>();
+  const shards = loadOnceBy<string, Readonly<Record<string, string>> | null>({ failed: (_, e) => { reportFailure(e); } });
   const known = new Map<string, string>();
   return {
     known: (item) => known.get(item) ?? null,
@@ -258,17 +258,11 @@ export function slugReader(origin: string, fetcher: (url: string) => Promise<Res
       const hit = known.get(item);
       if (hit) return Promise.resolve(hit);
       const path = slugShardPath(item);
-      let p = shards.get(path);
-      if (!p) {
-        // (T716) a site that answers every path with its page (200, text/html: the production site before the new build
-        // is deployed there) has no shards either — answered null, as a 404 is; a body that claims JSON and is not one
-        // is still a failure, reported
-        p = fetcher(origin + path).then((r) => (r.ok && !/^text\/html\b/i.test(r.headers.get("content-type") ?? "")
-          ? r.json() as Promise<Record<string, string>> : null))
-          .catch((e: unknown) => { shards.delete(path); reportFailure(e); return null; });
-        shards.set(path, p);
-      }
-      return p.then((m) => {
+      // (T716) a site that answers every path with its page (200, text/html: the production site before the new build
+      // is deployed there) has no shards either — answered null, as a 404 is; a body that claims JSON and is not one
+      // is still a failure, reported
+      return shards.get(path, () => fetcher(origin + path).then((r) => (r.ok && !/^text\/html\b/i.test(r.headers.get("content-type") ?? "")
+        ? r.json() as Promise<Record<string, string>> : null))).catch(() => null).then((m) => {
         const slug = m?.[item] ?? null;
         if (slug) known.set(item, slug);
         return slug;

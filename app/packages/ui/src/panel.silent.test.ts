@@ -56,8 +56,8 @@ describe("a silent panel member", () => {
     // Weight order is LEAD, SECOND, then the weight-0 members in panel order: STALE, COAL, RANKLESS, GONE.
     expect(answer().rows.map((r) => r.station)).toEqual(["LEAD", "SECOND", "STALE", "COAL", "RANKLESS", "GONE"]);
     expect(vm.rows.map((r) => [r.station, r.row, r.quiet, r.reads])).toEqual([
-      ["LEAD", 0, false, "Reads lower than normal · lower than 8 days in 10."],
-      ["SECOND", 1, false, "Reads normal · lower than 7 days in 10."],
+      ["LEAD", 0, false, "Reads lower than normal · less water than on 8 of 10 days."],
+      ["SECOND", 1, false, "Reads normal · less water than on 7 of 10 days."],
     ]);   // (T1561) the list is the members that vote: RANKLESS reports today but is not in the estimate
   });
 
@@ -121,7 +121,7 @@ describe("a silent panel member", () => {
     const quiet = { listed: INDEX.listed, stations: { STALE: INDEX.stations.STALE } };
     const vm = donorView(routed(answerFrom(PANEL, quiet, "discharge", 0)), opts());
     expect(vm).toEqual({
-      ok: false, heading: "NO ESTIMATE",
+      ok: false, elsewhere: [], heading: "NO ESTIMATE",
       reason: "The app cannot show the flow here today. The nearby gauges have no reading to compare with past years.",
       horizons: null,
       silent: "Not reporting: Lead Creek (last report date unknown) · Liard River at Upper Crossing (last 14 Oct, 09:00 PDT) · "
@@ -146,7 +146,7 @@ describe("a silent panel member", () => {
 
   it("a refusal with no members says no line at all", () => {
     expect(donorView(answerFrom(undefined, INDEX), opts())).toEqual({
-      ok: false, heading: "NO ESTIMATE", reason: "The app cannot show the flow here. No nearby gauge is on a river this size.",
+      ok: false, elsewhere: [], heading: "NO ESTIMATE", reason: "The app cannot show the flow here. No nearby gauge is on a river this size.",
       horizons: null, silent: null, map: null });
   });
 

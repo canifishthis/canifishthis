@@ -3,7 +3,7 @@
  * navigation, read once here and handed down (T62 3.4).
  */
 import type { MutableRefObject } from "react";
-import { GAUGE_PAGE_WORDS, waterExit } from "@app/core";
+import { GAUGE_PAGE_WORDS, PLACE_MISSED_WORDS, waterExit } from "@app/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 import type { ItemId, WaterSource } from "@app/data";
@@ -18,9 +18,11 @@ import type { WaterViews } from "../ViewSwipe";
 import { isTouchDevice } from "../touchDevice";
 import { usePrewarmFacts, usePrewarmRegs } from "./prewarm";
 
-export function useShellNav({ source, loader, systemBack, initialRoute, onRoute, leaveGate }: {
+export function useShellNav({ source, loader, systemBack, initialRoute, onRoute, onPlaceNote, leaveGate }: {
   source: WaterSource; loader: ReleaseLoader | null; systemBack: SystemBack | null; initialRoute?: Route;
   onRoute?: (r: Route) => void;
+  /** (T1658) the line to show while a water is open that a searched place could not be found on; null: none */
+  onPlaceNote?: (line: string | null) => void;
   /** (T1629, owner "A: hold the card") asked before a move that leaves a water (× or ‹ from its first frame): true = held, fired later */
   leaveGate?: MutableRefObject<((fire: () => void) => boolean) | null>;
 }) {
@@ -90,11 +92,20 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   const partOf = useMemo(() => (loader ? warmedFirst(warm, regsPartOf(loader)) : undefined), [loader, warm]);
   // (T737) an unnamed reach's tap: what its page waits on (regs-sid, down, its region's water slice, access), together
   const unnamed = useMemo(() => (loader ? warmUnnamedPage(loader) : undefined), [loader]);
-  // (T927) a boundary place picked in search opens its water on the part holding it (the named link's own lookup)
-  const placePart = useMemo(() => (loader ? placePartOf(async () => placeReads(await loadRegsStore(loader), loader)) : undefined),
-                            [loader]);
+  // (T1658) a searched place that opened no part: said for as long as its water is the one open, or until the next search
+  const [missed, setMissed] = useState<{ item: ItemId; why: keyof typeof PLACE_MISSED_WORDS } | null>(null);
+  // (T927) a boundary place picked in search opens its water on the part it stands on
+  const placePart = useMemo(() => {
+    if (!loader) return undefined;
+    const ask = placePartOf(async () => placeReads(await loadRegsStore(loader), loader));
+    return (...a: Parameters<typeof ask>) => { setMissed(null); return ask(...a); };
+  }, [loader]);
   // (T1810) a water of several parts picked in search: the main river's first part, or the part nearest the town it was picked from
-  const searchPart = useMemo(() => (loader ? searchPartOf(() => loadRegsStore(loader)) : undefined), [loader]);
+  const searchPart = useMemo(() => {
+    if (!loader) return undefined;
+    const ask = searchPartOf(() => loadRegsStore(loader));
+    return (...a: Parameters<typeof ask>) => { setMissed(null); return ask(...a); };
+  }, [loader]);
   // (T1698) a link's place (`blk`, `m`): the part of its water that holds it, or an unnamed reach
   const placeAt = useMemo(() => (loader ? async (item: ItemId | null, at: StreamPlace) =>
     placeIn(placeReads(await loadRegsStore(loader), loader), source, item, at) : undefined), [loader, source]);
@@ -107,9 +118,15 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   // (T1140) a plain link to a water of several parts lands on its Map, the list of parts open (the web's start link's rule)
   const plainMap = useMemo(() => (loader ? async (item: ItemId) => plainLandsOnMap(placeReads(await loadRegsStore(loader), loader), item)
                                              : undefined), [loader]);
+  const placeMissed = useCallback((at: ItemId, why: keyof typeof PLACE_MISSED_WORDS) => setMissed({ item: at, why }), []);
+  useEffect(() => { if (missed && missed.item !== item) setMissed(null); }, [item, missed]);
+  const placeNote = missed?.item === item && missed ? PLACE_MISSED_WORDS[missed.why] : null;
+  const tellNote = useRef(onPlaceNote);
+  tellNote.current = onPlaceNote;
+  useEffect(() => { tellNote.current?.(placeNote); }, [placeNote]);
   // (T1683) a gauge opens its water at the section it stands on
   const gaugeHome = useMemo(() => (loader ? gaugeHomeOf(loader, source) : undefined), [loader, source]);
-  const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, warm, placePart, placeAt, searchPart, partCount, plainMap, gaugeHome });
+  const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, warm, placePart, placeMissed, placeAt, searchPart, partCount, plainMap, gaugeHome });
   /*
    * (T369 D8, owner 2026-11-04) A NEW RELEASE WITH A WATER OPEN is applied at once, and the open stack is CARRIED to the
    * same place on the water in it (`carryRoute`: by item and point, never by the old part index). Until it is, the water

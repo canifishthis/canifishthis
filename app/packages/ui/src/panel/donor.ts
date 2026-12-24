@@ -3,7 +3,7 @@ import { type DonorRow, type Horizon, type PanelAnswer, type Quantity, type Wate
          type StationId } from "@app/data";
 import { changeLowWaterNote, donorState, CONDITIONS_WORDS, disagreeNote, donorBecause, donorCounted, donorDetailLine, donorFacts, donorRelation, donorLastReport,
          donorPinTitle, donorReads, donorReason, donorRowLabel, donorSilent, donorVotes, donorWeightLine,
-         estimateHeadline, estimateRange, estimateRank, type EstimateRankRow, estimateSentence, gaugeChoiceLabel, HORIZON_LABELS, isAhead, metresApart, rankedOnWords,
+         CHANGE_LOW_WATER, estimateHeadline, forecastDoubt, estimateRange, estimateRank, type EstimateRankRow, spotChange, estimateSentence, gaugeChoiceLabel, HORIZON_LABELS, isAhead, metresApart, rankedOnWords, changeKind, changeRatio, riseThenFall, wallIso,
          panelCamera, ROUTE_MARK_PX, refusalIsAboutTheDay, regulatedNote, SAME_PLACE_M, shortRecordNote, silentLine, sizeApart, tidalNote,
          throughLakeNote, interval,
          backwaterNote, diversionNote, unplacedNote, type DonorAsk, type SectionKey } from "@app/core";
@@ -122,6 +122,8 @@ export type DonorVM =
       horizons: readonly HorizonChipVM[] | null;
       /** Every member is silent (no-record, no-forecast): the line naming them. Null with no members. */
       silent: string | null;
+      /** (T1866) Under "forecast-elsewhere": each small water's own forecast, under its own name ("Chehalis River near Harrison Mills: Far higher"). */
+      elsewhere: readonly string[];
       /**
        * (T568) THE MAP STAYS WHEN THE ESTIMATE DOES NOT ANSWER: every located member is a pin that says why it does not
        * count (its state, in `donorMapLabel`'s words). Same frame (camera, key) the answering sheet has.
@@ -143,6 +145,8 @@ export type DonorVM =
       range: string;
       /** (T1517) the rank said once, as three short rows (Rank, Sure, From); null under Change, which says `sentence` and `range` */
       rank: readonly EstimateRankRow[] | null;
+      /** (T1824) under Change: the answer in one short line, and the short sentences in the fold under it; null on every other view */
+      change: ReturnType<typeof spotChange> | null;
       /**
        * (T367) WHERE THE ESTIMATE SITS, 0–1: the estimate and its interval, for the tile's scale bar on the map's own
        * ramp — the flow ramp (a percentile), or under Change the change ramp (the change's coded ratio, falling ←
@@ -183,6 +187,8 @@ export type DonorVM =
        * caveat the charted gauge's Change block says, said for the spot's own answer; null otherwise.
        */
       lowWater: string | null;
+      /** (T1841, T1866) Why the app is not sure of the forecast shown (core `forecastDoubt`); null otherwise. */
+      far: string | null;
       explainer: string;
     };
 
@@ -218,6 +224,8 @@ export interface DonorViewOptions {
    * lead's, in Flow, whatever the gauge card shows). It decides the horizon chips (Change is Flow only); left out, `quantity`.
    */
   rankedIn?: Quantity;
+  /** (T1866) What the water is called ("river", "lake"), where the page knows. */
+  noun?: string;
   /** (T168) Each member's side; null or absent: one run, as before. */
   sides?: GaugeSides;
   /**
@@ -234,6 +242,13 @@ export interface DonorViewOptions {
    */
   own?: { lat: number; lon: number; name: string; label: string; key: string; live: boolean } | null;
 }
+
+/** (T1866) "Browns River near Courtenay: A big rise expected. The app is not sure of this forecast.": a gauge's own forecast, with what to know before trusting it. */
+const ownForecastLine = (r: DonorRow, said: string): string =>
+  [`${r.route?.name || r.station}: ${said}.`, forecastDoubt(r), r.lowWater ? CHANGE_LOW_WATER : null].filter(Boolean).join(" ");
+
+/** (T1866) Refused though a gauge here has a forecast: that gauge has no share of an estimate, and its own forecast stands under its own name. */
+export const standsAlone = (a: PanelAnswer["answer"]): boolean => !a.ok && a.why === "forecast-elsewhere";
 
 /** The donor panel's view model, from an answer. Pure: a saved spot builds it from frozen data. */
 export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
@@ -312,7 +327,8 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
   // (T168) on this water first: the key reads own gauges first, and their labels win a crowded map (`rank`)
   const sides = o.sides ?? null;
   const sideOf = (r: DonorRow): GaugeSide => sides?.get(r.station) ?? "donor";
-  const ask = { ref, ...nowOf, horizon: o.horizon };
+  const alone = standsAlone(answer);
+  const ask = { ref, ...nowOf, horizon: o.horizon, alone };
   // every key stays in sight: each names a pin drawn on the map (a silent member has neither), so none folds
   const placedGroups = sides
     ? groupGauges(placed, sideOf, (r) => stateAt(r, ask), { horizon: o.horizon, keep: () => true }) : null;
@@ -335,8 +351,8 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
       ...placed.map((r): DonorPinVM => {
         const row = toneOf(r);
         return { lat: r.route!.lat!, lon: r.route!.lon!, row, kind: "gauge",
-                 title: donorPinTitle(r, r === atSpot), ...(r.route?.name ? { name: r.route.name } : {}), label: donorMapLabel(r, ask), rank: sides ? rankOf.get(r) ?? row : row,
-                 share: donorState(r, ask).kind === "reads" ? r.weight : null };
+                 title: alone ? donorMapKey(r, ask) : donorPinTitle(r, r === atSpot), ...(r.route?.name ? { name: r.route.name } : {}), label: donorMapLabel(r, ask), rank: sides ? rankOf.get(r) ?? row : row,
+                 share: !alone && donorState(r, ask).kind === "reads" ? r.weight : null };
       }),
       // (T817) a gauged lake's own station, in the first gauge tone (a lake has no donors to share the tones with)
       ...(own ? [{ lat: own.lat, lon: own.lon, row: 0, kind: "gauge" as const, title: own.name, label: own.label, rank: 0, share: null }] : []),
@@ -372,11 +388,12 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
   } : null;
 
   if (!answer.ok)
-    return { ok: false, heading: CONDITIONS_WORDS.noEstimate, reason: donorReason(answer.why, o.horizon, o.rankedIn ?? o.quantity),
+    return { ok: false, heading: CONDITIONS_WORDS.noEstimate, reason: donorReason(answer.why, o.horizon, o.rankedIn ?? o.quantity, o.noun),
              horizons: refusalIsAboutTheDay(answer.why) ? horizonChips(o.horizon, o.rankedIn ?? o.quantity) : null,
              // T143: under a flow-only forecast the members are not without one — "No forecast this far ahead: …" under
              // the reason that says the forecast is there, in flow, would contradict it
-             silent: answer.why === "flow-forecast-only" ? null : silent, map };
+             silent: answer.why === "flow-forecast-only" ? null : silent,
+             elsewhere: alone ? rows.filter((r) => donorState(r, ask).kind === "reads").map((r) => ownForecastLine(r, donorMapLabel(r, ask))) : [], map };
   const e = answer.value;
 
   function rowVM(r: DonorRow): DonorRowVM {
@@ -402,16 +419,26 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     };
   }
 
+  // (T1841, T1866) said of the spot where gauges with such a forecast make half of its answer or more
+  const half = (mark: "far" | "apart") => rows.reduce((a, r) => a + (r[mark] ? r.weight : 0), 0) >= 0.5;
+  const doubt = forecastDoubt({ far: half("far"), apart: half("apart") });
+
+  // (T1862) a big rise and then a big fall is said where such gauges make half of the answer or more, by the last of their days
+  const rises = rows.filter((r) => r.riseThenFall !== undefined);
+  const riseBy = o.horizon === "change" && changeKind(changeRatio(e.percentile)) === "big-rise" && rises.reduce((a, r) => a + r.weight, 0) >= 0.5
+    ? rises.map((r) => r.riseThenFall!).sort().at(-1)! : null;
+
   return {
     ok: true,
     heading: HORIZON_LABELS[o.horizon].heading,
     rankedNote: o.quantity && o.rankedIn && o.rankedIn !== o.quantity ? rankedOnWords(o.rankedIn) : null,
-    headline: estimateHeadline(e, o.horizon),
+    headline: riseBy ? riseThenFall(riseBy, wallIso(o.day)) : estimateHeadline(e, o.horizon),
     // "by then" is about a DAY; Change spans the window and its heading says so
     headlineSuffix: isAhead(o.horizon) && o.horizon !== "change" ? CONDITIONS_WORDS.byThen : null,
-    sentence: estimateSentence(e, o.horizon, value.changeEnds),
-    range: estimateRange(e, o.day, o.horizon, value.areaKm2),
-    rank: o.horizon === "change" ? null : estimateRank(e),
+    sentence: estimateSentence(e, o.horizon, value.changeEnds, doubt !== null),
+    range: estimateRange(e, o.day, o.horizon),
+    rank: o.horizon === "change" ? null : estimateRank(e, doubt !== null),
+    change: o.horizon === "change" ? spotChange(e, value.changeEnds, doubt !== null) : null,
     scale: { at: e.percentile, lo: interval(e)[0] / 100, hi: interval(e)[1] / 100,
              ramp: o.horizon === "change" ? "change" : "flow" },
     horizons: horizonChips(o.horizon, o.rankedIn ?? o.quantity),
@@ -431,6 +458,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     diversion: diversionNote(rows),
     throughLake: throughLakeNote(rows),
     disagree: disagreeNote(e, o.horizon),
+    far: doubt,
     lowWater: o.horizon === "change" ? lowWaterNote(shown) : null,
     explainer: o.horizon === "change" ? `${CONDITIONS_WORDS.changeExplainer} ${CONDITIONS_WORDS.explainer}`
       : CONDITIONS_WORDS.explainer,
@@ -516,7 +544,7 @@ export function useGaugeSides(source: WaterSource, section: SectionId | null,
 
 /** `donorView`, memoised for a component. */
 export function useDonorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
-  const { day, ref, now, horizon, from, size, selected, pickable, quantity, rankedIn, sides, place, own } = o;
+  const { day, ref, now, horizon, from, size, selected, pickable, quantity, rankedIn, noun, sides, place, own } = o;
   const t = day.getTime();
   const lat = from?.lat;
   const lon = from?.lon;
@@ -527,8 +555,8 @@ export function useDonorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     () => donorView(value, { day: new Date(t), ...(ref !== undefined ? { ref } : {}), ...(now !== undefined ? { now } : {}), horizon,
                              from: lat != null && lon != null ? { lat, lon } : null,
                              size: { width, height }, selected, pickable,
-                             ...(quantity ? { quantity } : {}), ...(rankedIn ? { rankedIn } : {}), sides: sides ?? null,
+                             ...(quantity ? { quantity } : {}), ...(rankedIn ? { rankedIn } : {}), ...(noun ? { noun } : {}), sides: sides ?? null,
                              place: placeKey ? place ?? null : null, own: ownKey ? own ?? null : null }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the box and the lake's own gauge by value
-    [value, t, ref, now, horizon, lat, lon, width, height, selected, pickable, quantity, rankedIn, sides, placeKey, ownKey]);
+    [value, t, ref, now, horizon, lat, lon, width, height, selected, pickable, quantity, rankedIn, noun, sides, placeKey, ownKey]);
 }

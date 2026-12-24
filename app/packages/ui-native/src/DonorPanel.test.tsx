@@ -93,18 +93,27 @@ describe("the donor panel", () => {
     expect(screen.queryByTestId("section-low-water")).toBeNull();
   });
 
+  it("(T1841) says that the app is not sure of a forecast that starts far from the reading, never folded away", () => {
+    const v: PanelAnswer = { ...answer(), rows: [row("08MH001", { far: true }), row("08MH024", { weight: 0.4 })] };
+    draw({ value: v, horizon: "change" });
+    expect(screen.getByTestId("section-far").textContent).toBe("The app is not sure of this forecast. It starts far from today's reading.");
+    cleanup();
+    draw({ value: { ...v, rows: [row("08MH001"), row("08MH024", { weight: 0.4 })] }, horizon: "change" });
+    expect(screen.queryByTestId("section-far")).toBeNull();
+  });
+
   // (T1517, owner: "C: three rows") the rank is said once, as Rank / Sure / From rows; no range line, no drainage row
   it("says the rank once, as three short rows, and never a bare percentile or a drainage row", () => {
     draw({ value: answer() });
     expect(screen.getAllByTestId("estimate-rank-row").map((r) => r.textContent))
-      .toEqual(["RankLower than 9 in 10 days", "SureFairly", "From2 gauges nearby"]);
+      .toEqual(["RankLess water than on 9 of 10 days", "SureFairly", "From2 gauges nearby"]);
     expect(screen.queryByText(/land drains to this spot/)).toBeNull();
   });
 
   it("says the same three rows for a forecast day", () => {
     render(<DonorPanel palette={LIGHT} value={answer()} day={new Date(2026, 5, 18, 12)} horizon={5} />);
     expect(screen.getAllByTestId("estimate-rank-row").map((r) => r.textContent))
-      .toEqual(["RankLower than 9 in 10 days", "SureFairly", "From2 gauges nearby"]);
+      .toEqual(["RankLess water than on 9 of 10 days", "SureFairly", "From2 gauges nearby"]);
   });
 
   it("names every gauge that voted, with where it is and how far off in size", () => {
@@ -154,8 +163,8 @@ describe("the donor panel", () => {
     expect(text()).not.toContain("disagree");
   });
 
-  const REASONS: NoEstimate[] = ["no-station", "no-record", "regulated", "too-uncertain",
-                                 "offline", "no-forecast", "own-gauge", "flow-forecast-only"];
+  const REASONS: NoEstimate[] = ["no-station", "no-record", "regulated", "too-uncertain", "poor-match",
+                                 "offline", "no-forecast", "own-gauge", "flow-forecast-only", "forecast-elsewhere"];
   it.each(REASONS)("explains a refusal (%s) instead of showing a blank", (why) => {
     draw({ value: { answer: { ok: false, why }, rows: [], areaKm2: null, routesReady: true } });
     expect(screen.getByText("NO ESTIMATE")).toBeTruthy();
@@ -225,7 +234,7 @@ describe("the donor panel", () => {
   it("leads with a sentence, not a percentile", () => {
     draw({ value: answer({ percentile: 0.15 }) });
     expect(screen.getByText("Lower than normal for the time of year")).toBeTruthy();
-    expect(screen.getByText("Lower than 9 in 10 days")).toBeTruthy();
+    expect(screen.getByText("Less water than on 9 of 10 days")).toBeTruthy();
   });
 
   it("says a forecast is a forecast, in the headline", () => {
@@ -244,12 +253,12 @@ describe("the donor panel", () => {
     const v = answer();
     draw({ value: { ...v, rows: [
       row("08MH001", { route: { station: "08MH001" as never, name: "VEDDER", lat: 49,
-                                lon: -122, role: "up", path: ["a", "b", "c"] as never, alongM: 7_040 } }),
+                                lon: -122, role: "up", path: ["a", "b", "c"] as never, alongM: 7_040, landKm2: 216_600 } }),
       row("08MH024", { route: { station: "08MH024" as never, name: null, lat: 49,
                                 lon: -122, role: "up", path: ["a"] as never } }),
     ] } });
-    expect(screen.getByTestId("donor-detail-08MH001").textContent).toBe("Reads lower than normal · lower than 9 days in 10 · upstream · 120 km² of land drains to this gauge · 2.4 times different in size · about 7.0 km along the river");
-    expect(screen.getByTestId("donor-detail-08MH024").textContent).toBe("Reads lower than normal · lower than 9 days in 10 · upstream · 120 km² of land drains to this gauge · 2.4 times different in size · on this water");
+    expect(screen.getByTestId("donor-detail-08MH001").textContent).toBe("Reads lower than normal · less water than on 9 of 10 days · upstream · 216,600 km² of land drains to this gauge · 2.4 times different in size · about 7.0 km along the river");
+    expect(screen.getByTestId("donor-detail-08MH024").textContent).toBe("Reads lower than normal · less water than on 9 of 10 days · upstream · 2.4 times different in size · on this water");
     expect(screen.getByTestId("donor-share-08MH001").textContent).toBe("60% of the estimate comes from this gauge");
     expect(screen.getByTestId("donor-share-08MH024").textContent).toBe("60% of the estimate comes from this gauge");   // both rows weigh 0.6 here
   });
@@ -281,7 +290,7 @@ describe("the donor panel", () => {
 
   it("(T920 round 3, owner: \"we lost other detil in the gauge legend\") says what each gauge reads on its legend row", () => {
     draw({ value: { ...answer(), rows: [row("08MH001", { percentile: 0.2 })] } });
-    expect(screen.getByTestId("donor-detail-08MH001").textContent).toBe("Reads lower than normal · lower than 8 days in 10 · upstream · 120 km² of land drains to this gauge · 2.4 times different in size");
+    expect(screen.getByTestId("donor-detail-08MH001").textContent).toBe("Reads lower than normal · less water than on 8 of 10 days · upstream · 2.4 times different in size");
   });
 
   const DAM = "A dam controls this water. The reading is real. But dam releases change the reading as much as the weather does. A low river here can mean the dam gate is shut, not that the weather is dry.";

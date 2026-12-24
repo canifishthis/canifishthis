@@ -52,6 +52,18 @@ describe("(T625) a shared link opened by the installed app", () => {
     expect(() => parseAppLink("https://canifishthis.ca/water/x?fit=-118,49,-114,52")).toThrow(/a box beside a water/);
   });
 
+  it("(T1837) a link to a place on the map, copied from the website's address bar, frames the map round it; beside a water it is said and dropped", async () => {
+    const at = "https://canifishthis.ca/?lat=49.08&lon=-121.95&z=12";
+    const got = await resolveAppLink(at, async () => { throw new Error("no fetch"); }, NOW) as unknown as { fit: number[] };
+    expect({ ...got, fit: got.fit.map((x) => Math.round(x * 1e4) / 1e4) }).toEqual({ fit: [-121.9757, 49.0631, -121.9243, 49.0969], ...D0 });
+    const day = parseAppLink(`${at}&date=2027-05-01`, NOW)!;
+    expect([day.fit?.length, day.days.day?.getMonth()]).toEqual([4, 4]);
+    expect(() => parseAppLink("https://canifishthis.ca/?lat=49.08&lon=-121.95", NOW)).toThrow("start link: lat=49.08 is not a map spot without z (lat, lon and z come together)");
+    const beside = parseAppLink("https://canifishthis.ca/?regs=gnis:1&lat=49.08&lon=-121.95&z=12", NOW)!;
+    expect([beside.item, beside.fit, beside.problems]).toEqual(["gnis:1", undefined,
+      ["lat", "lon", "z"].map((k) => `app link: ${k}= does nothing beside a water, a box or a gauge: dropped`)]);
+  });
+
   it("(T1194) a web-app `/?gauge=<station>` opens that gauge's page on the phone; a bad station, or one beside a water or a box, throws by name", async () => {
     expect(parseAppLink("https://canifishthis.ca/?gauge=08MH024", NOW))
       .toEqual({ slug: null, item: null, view: "regs", part: null, theme: null, days: D0, page: P0, problems: [], gauge: "08MH024" });

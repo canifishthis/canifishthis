@@ -18,7 +18,7 @@ export const INDEX_KEYS = ["format", "minAppVersion", "fetchedAt", "forecastIssu
 /** One station's entry in the index (`IndexFile.stations`): what colours a dot and when it was read. `temperature` is the
  *  temperature's place in its own envelope, written by the publisher and not read by the app yet. */
 export const INDEX_STATION_KEYS = ["percentile", "parameter", "reports", "discharge", "level", "observedAt", "dischargeAt", "levelAt",
-                                   "stale", "staleSince",
+                                   "stale", "staleSince", "ice", "iceAt", "tidal",
                                    "forecast", "ahead", "aheadDays", "change", "temperatureC", "temperatureAt",
                                    "temperatureBand", "temperature"] as const;
 /** What the bundle owns (the `gauge` table): never re-shipped by a feed. */
@@ -26,11 +26,12 @@ export const BUNDLE_OWNED = ["name", "at", "areaKm2", "area_km2", "river", "sect
 /** A station file's keys (`StationFile`) and its `now`. */
 export const STATION_KEYS = ["format", "minAppVersion", "fetchedAt", "station", "now", "recent", "daily", "priorYears", "forecasts",
                              "change"] as const;
-export const NOW_KEYS = ["discharge", "level", "at", "dischargeAt", "levelAt", "percentile", "parameter"] as const;
-/** obs.json (`ObsFile`); `offRecord` (T1694) names the stations whose level does not fit their record, read by the alert check. */
-export const OBS_KEYS = ["format", "minAppVersion", "fetchedAt", "windowHours", "stations", "offRecord"] as const;
-/** One forecast day (`ahead[N]`); `move` (T1299) is the day's flow over the day before, read by the forecast row's arrows. */
-const AHEAD_KEYS = ["discharge", "level", "model", "levelModel", "move"];
+export const NOW_KEYS = ["discharge", "level", "at", "dischargeAt", "levelAt", "percentile", "parameter", "ice"] as const;
+/** obs.json (`ObsFile`); `offRecord` (T1694) names the stations whose level does not fit their record, read by the alert check; so are
+ *  `ice` (T1845: ice can make the reading too high) and `tidal` (T1850: the level's average over the last tidal day, null without a whole one). */
+export const OBS_KEYS = ["format", "minAppVersion", "fetchedAt", "windowHours", "stations", "offRecord", "ice", "tidal"] as const;
+/** One forecast day (`ahead[N]`); `move` (T1299) is the day's flow over the day before, read by the forecast row's arrows; `far` (T1841) that its flow starts far from the reading; `apart` (T1866) that the two flood forecasts of its flow stand far apart. */
+const AHEAD_KEYS = ["discharge", "level", "model", "levelModel", "move", "far", "apart"];
 
 /** "{blk}:{measure}", the shape a section id takes: it never leaves the bundle. */
 const SECTION_ID = /^\d{6,}:\d+$/;
@@ -84,6 +85,8 @@ export function gaugeFeedContract(files: Record<string, unknown>): string[] {
               if (q in at && !isRank(at[q])) bad.push(`${name} ${st}: ahead ${day} ${q} is not a percentile`);
             if ("move" in at && !(typeof at.move === "number" && Number.isFinite(at.move) && at.move > 0))
               bad.push(`${name} ${st}: ahead ${day} move is not a positive ratio`);
+            for (const k of ["far", "apart"])
+              if (k in at && !(at[k] === true && "discharge" in at)) bad.push(`${name} ${st}: ahead ${day} ${k} is not true beside a flow`);
             if ("move" in at && !("discharge" in at)) bad.push(`${name} ${st}: ahead ${day} has a move but no flow`);
           }
         }
@@ -95,6 +98,10 @@ export function gaugeFeedContract(files: Record<string, unknown>): string[] {
           bad.push(`${name} ${st}: rows are not [time, level, discharge]`);
       if ("offRecord" in d && !(Array.isArray(d.offRecord) && d.offRecord.every((st) => st in (d.stations as object))))
         bad.push(`${name}: offRecord is not a list of its own stations`);
+      if ("ice" in d && !(Array.isArray(d.ice) && d.ice.every((st) => st in (d.stations as object))))
+        bad.push(`${name}: ice is not a list of its own stations`);
+      if ("tidal" in d && !(isObj(d.tidal) && Object.entries(d.tidal).every(([st, v]) => st in (d.stations as object) && (v === null || typeof v === "number"))))
+        bad.push(`${name}: tidal is not an average level, or null, of its own stations`);
     } else {
       unknownKeys(name, d, STATION_KEYS);
       if (`${d.station}.json` !== name) bad.push(`${name}: names station ${JSON.stringify(d.station)}`);

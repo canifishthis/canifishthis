@@ -39,7 +39,7 @@ describe("donorView", () => {
   it("refuses with the reason, per NoEstimate", () => {
     const vm = donorView({ answer: { ok: false, why: "offline" }, rows: [], areaKm2: null,
                            routesReady: true }, opts);
-    expect(vm).toEqual({ ok: false, heading: "NO ESTIMATE", reason: donorReason("offline"),
+    expect(vm).toEqual({ ok: false, elsewhere: [], heading: "NO ESTIMATE", reason: donorReason("offline"),
                          horizons: null, silent: null, map: null });
   });
 
@@ -49,7 +49,7 @@ describe("donorView", () => {
     const vm = donorView({ answer: { ok: false, why: "no-forecast" }, rows: [], areaKm2: 50,
                            routesReady: true }, { ...opts, horizon: 7 });
     expect(vm).toEqual({
-      ok: false, heading: "NO ESTIMATE",
+      ok: false, elsewhere: [], heading: "NO ESTIMATE",
       reason: "The app cannot show the flow for this day. The gauges here have no forecast that far ahead.",
       horizons: ROW_HORIZONS.map((d) => ({ day: d, chip: horizonDateChip(d, bcNow()), label: horizonChipLabel(d, d === 7), on: d === 7 })),
       silent: null, map: null,
@@ -65,9 +65,9 @@ describe("donorView", () => {
     expect(vm.headline).toBe(estimateHeadline(e));
     expect(vm.headlineSuffix).toBe("by then");
     expect(vm.sentence).toBe(estimateSentence(e, 3));
-    expect(vm.range).toBe(estimateRange(e, DAY, 3, 50));
+    expect(vm.range).toBe(estimateRange(e, DAY, 3));
     // The day, not the clock: the same inputs give the same range whenever this runs.
-    expect(vm.range).toBe("Lower than 7 to 9 days in 10 for early September · 50 km² of land drains to this spot");
+    expect(vm.range).toBe("Less water than on 7 to 9 of 10 days in early September");
   });
 
   it("has no suffix now, and offers every horizon with its own label", () => {
@@ -208,6 +208,7 @@ const source = {
   panelRoutes: async () => [{ station: "LEAD", name: "Lead Creek near Town", lat: 49,
                               lon: -122, role: "up", path: [SEC] }],
   lakeStationsFor: async () => new Map(),
+  gaugesOnWater: async () => [], waterFor: async () => null,
   gaugePoints: async () => [{ station: "LAKE", name: "Lake at Outlet", lon: -122, lat: 49, mag: null }],
   gaugeForSection: async () => ({ station: "MATCH", name: "Matched River", trust: "close",
                                   reachMagnitude: 1, gaugeMagnitude: 2, lon: -122, lat: 49 }),
@@ -275,7 +276,7 @@ describe("useConditionsView", () => {
       useConditionsView(source, SEC, DAY, 3, { feed: ahead, quantity: "discharge" }));
     await waitFor(() => expect(result.current.reading?.heading).toBeDefined());
     const r = result.current.reading!;
-    expect([r.figure, r.scope, r.forecast]).toEqual([12.5, "Today's reading", "Mon 7 Sep, forecast: Reads normal · lower than 6 days in 10."]);
+    expect([r.figure, r.scope, r.forecast]).toEqual([12.5, "Today's reading", "Mon 7 Sep, forecast: Reads normal · less water than on 6 of 10 days."]);
     expect(r.figures).toEqual({ discharge: 12.5, level: 1.2 });
     expect(result.current.ahead).toEqual({ at: new Date(2026, 8, 7, 12).getTime(), label: "Mon 7 Sep" });
   });
@@ -347,7 +348,7 @@ describe("useConditionsView", () => {
     expect([result.current.lead, shown, result.current.refuse, result.current.quiet, result.current.panel.answer])
       .toEqual(["LAKE", {
         heading: readingHeading("Lake at Outlet"), title: "Lake at Outlet", figure: 2.31, unit: "m",
-        quantity: "level", stage: null, figures: { level: 2.31 }, reports: null, offRecord: [], scope: null, forecast: null,
+        quantity: "level", stage: null, others: {}, levelApart: null, figures: { level: 2.31 }, reports: null, offRecord: [], ice: null, scope: null, forecast: null,
         standing: standingLong(0.6, "normal"), percentile: 0.6 }, false, null,
         // the donor panel says the lake is read at its own gauge — not answerFrom's "no gauge on this water"
         { ok: false, why: "own-gauge" }]);
@@ -391,10 +392,10 @@ describe("useConditionsView", () => {
     const { age: _age, ...shown } = result.current.reading!;
     expect(shown).toEqual({
       heading: readingHeading("Lead Creek near Town"), title: "Lead Creek near Town",
-      figure: 4.162, unit: "m", quantity: "level",
+      figure: 4.162, unit: "m", quantity: "level", others: {}, levelApart: null,
       stage: null,                                        // the stage line is said beside a discharge only
       standing: standingLong(0.432, "normal"), percentile: 0.432,
-      figures: { discharge: 5.46, level: 4.162 }, reports: null, offRecord: [], scope: null, forecast: null,
+      figures: { discharge: 5.46, level: 4.162 }, reports: null, offRecord: [], ice: null, scope: null, forecast: null,
     });
     // and declared discharge, the same two values: the discharge, with its stage beside it
     const src2 = { ...source, gaugeNow: async () => ({ fetchedAt: Date.now() - 5 * 60_000,

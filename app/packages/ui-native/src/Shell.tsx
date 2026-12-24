@@ -128,7 +128,7 @@ export function Shell(p: ShellProps) {
           menuInfo, checkRelease = null, releaseNamed = null, hydat, updates = null } = p;
   const leaveGate = useRef<((fire: () => void) => boolean) | null>(null);
   const nav = useShellNav({ source, loader, systemBack: p.systemBack ?? null, initialRoute: p.initialRoute,
-                           onRoute: p.onRoute, leaveGate });
+                           onRoute: p.onRoute, onPlaceNote: p.onPlaceNote, leaveGate });
   /** (T186) the map's region reports drive the web prefetch; undefined (a phone): the map is not asked. (T182) The
    *  Salmon / Bait & fly files wait for its idle start on the web (`settled`), so first paint fetches paint alone. */
   const [settled, setSettled] = useState(!(p.prefetch && loader));
@@ -240,7 +240,12 @@ export function Shell(p: ShellProps) {
   const warm = useIdleOnce(landed && frame !== null && start === null);
   // (T269) a page started on (or at) a water: the map comes back framed on it
   // (T1010) a page started on a box (`?fit=`, a region page's link): the map opens framed on it
-  useEffect(() => { if (p.arriveAt) search.landOn(p.arriveAt); else if (p.fitAt) search.landOnBox(p.fitAt); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- once, on mount
+  // (T1900) a page started on a gauge's own page: the map behind it at that gauge, unless a camera is held from before (a remount)
+  useEffect(() => {
+    if (p.arriveAt) search.landOn(p.arriveAt);
+    else if (p.fitAt) search.landOnBox(p.fitAt);
+    else if (p.initialRoute?.mode === "gauge" && camera.current === HOME) search.landOnGauge(p.initialRoute.station);
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- once, on mount
   useEscapeBack(nav.back, nav.escapeBack && !searching);   // T214 item 2: on the desktop web Escape is Back (a no-op on a phone)
   /** One placeholder line, never cycled while on screen; a new one each return to the Map tab (T1401, below). */
   const [placeholder, setPlaceholder] = useState(() => placeholderFor(Math.random() * 1e6));
@@ -285,7 +290,7 @@ export function Shell(p: ShellProps) {
                                 searching, epoch: syncState.epoch, settled: settled || ownMapDrawn, gearSettled: settled && quietLine,
                                 salmonOnDemand: !!(p.prefetch && loader),
                                 runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
-                                initialHorizon: p.initialHorizon ?? 0,
+                                initialHorizon: p.initialHorizon ?? 0, startsAt: camera.current,
                                 // (T1189) the card's Info view asks the run timing the Info map asks: one load path
                                 infoAsked: frame?.view === "info",
                                 // (T1411) the corridors' scene follows the map in front (a water's page over the browse map)
@@ -329,7 +334,7 @@ export function Shell(p: ShellProps) {
   const spotsShown = col.layers.effective.pins.spots;
   const spotPoints = useMemo(() => spotPins(spots, spotsShown), [spots, spotsShown]);
   const spotLayer: MapSpots | undefined = spotPoints.length === 0 ? undefined : {
-    points: spotPoints, selected: rail.selected, onOpen: rail.openPin, onList: () => rail.listSpots(),
+    points: spotPoints, selected: rail.selected, onOpen: rail.openPin, onList: rail.listSpots,
     // (T316) the marks are map layers, drawn in the spot tokens
     colours: palette.spot,
   };
@@ -783,8 +788,8 @@ export function Shell(p: ShellProps) {
         {topBar && (
           <TopBar ref={field} palette={palette} placeholder={placeholder} sync={sync} onSync={onSync}
                   // (T231, owner 2026-10-28) one bell: the unread in-season notices (T700), and the updates that failed
-                  notices={{ count: inbox.count + dfoNotice.count + syncState.failed.length + releaseCount,
-                             label: bellLabel([inbox.label, dfoNotice.label], syncState.failed.length, releaseVM?.counts ? releaseVM : null,
+                  notices={{ count: inbox.count + dfoNotice.count + col.standing.bell.length + syncState.failed.length + releaseCount,
+                             label: bellLabel([...col.standing.bell.map((n) => n.text.replace(/\.$/, "")), inbox.label, dfoNotice.label], syncState.failed.length, releaseVM?.counts ? releaseVM : null,
                                               appVM?.counts ? appVM : null),
                              onPress: () => setBellOpen(true) }}
                   open={searching}
@@ -803,7 +808,7 @@ export function Shell(p: ShellProps) {
                        // (T927) a boundary place: its water, opened at the part holding the place
                        onOpenPlace={search.openAtPlace}
                        onClose={search.closeToField}
-                       statusIndex={col.statusIndex} source={source} salmon={col.salmonFacts} day={mapDay} total={counts?.waters}
+                       statusIndex={col.statusIndex} source={source} salmon={col.salmonFacts} salmonView={tab === "map" && col.regsLayer === "salmon"} day={mapDay} total={counts?.waters}
                        recents={search.recents.list} onRecent={search.pickRecent} onClearRecents={search.recents.clear}
                        active={search.keys.active}
                        // (T1482) a typed point's "Add a spot here": the add flow at that point
@@ -948,7 +953,7 @@ export function Shell(p: ShellProps) {
       {/* (T230, T700) the bell's sheet: from the bell, and by itself once for an in-season notice not on the map yet */}
       {/* (`bellUp` above is this same expression: the popup's `bell`; spelled out here for tools/back-layers.test.ts) */}
       <InSeasonNotice open={(inbox.open && !firstRun.open && !guide.open && !guide.pending) || bellOpen} dfo={dfoNotice}
-                      inbox={inbox} downloads={downloads}
+                      inbox={inbox} downloads={downloads} standing={col.standing.bell}
                       palette={palette} onClose={() => { setBellOpen(false); inbox.close(); }}
                       sync={{ failed: syncState.failed, checking: syncState.checking, onRetry: syncState.refresh }}
                       release={releaseVM ? { vm: releaseVM, onAction: onReleaseAction } : null}

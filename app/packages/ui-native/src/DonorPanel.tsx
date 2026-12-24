@@ -39,7 +39,8 @@
  */
 import type { SectionKey } from "@app/core";
 import { Divider } from "./Divider";
-import { CONDITIONS_WORDS, now } from "@app/core";
+import { CHANGE_WORDS, CONDITIONS_WORDS, now } from "@app/core";
+import { About } from "./StationChart";
 import { useState, type ReactNode } from "react";
 import { LayoutChangeEvent, View } from "react-native";
 import { Text } from "./Text";
@@ -84,7 +85,7 @@ const placeMid = (b: readonly [number, number, number, number] | null | undefine
 
 export function DonorPanel({ palette, value, day, askedAt, at, theme, from, selected,
                              horizon = 0, onHorizon, onQuantity, chain: chainProp, standing,
-                             detail, chart, foot, sources, after, quantity, rankedIn, sides, count, waterLine, lineBox, place, holdKey, own }: {
+                             detail, chart, foot, sources, after, quantity, rankedIn, sides, count, waterLine, lineBox, place, holdKey, own, noun }: {
   palette: Palette; value: PanelAnswer;
   /**
    * The quantity the answer is in, when the caller knows it (the conditions sheet: the one the map paints). Only the
@@ -152,6 +153,8 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
   place?: readonly [number, number, number, number] | null;
   /** (T817) A gauged lake's own station, pinned on its route map (`DonorViewOptions.own`). */
   own?: DonorViewOptions["own"];
+  /** (T1866) What the water is called ("river", "lake"), where the page knows. */
+  noun?: string;
 }) {
   /*
    * MEASURED, NOT ASSUMED. The panel is rendered at every width from a phone to a desktop
@@ -181,7 +184,7 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
                                    size: { width: mapWidth, height: mapH },
                                    selected: selected ?? null, pickable: false,   // (T920) the list is a legend; the gauge card's title picks the chart
                                    ...(quantity ? { quantity } : {}), ...(rankedIn ? { rankedIn } : {}), sides: sides ?? null, place: place ?? null,
-                                   own: own ?? null });
+                                   own: own ?? null, ...(noun ? { noun } : {}) });
 
   /**
    * A donor's colour — GREY WHEN IT IS QUIET. A station that is not reporting contributes nothing, and a live tone would
@@ -229,6 +232,7 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
         <Block palette={palette} first>
           <Kicker palette={palette}>{vm.heading}</Kicker>
           <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.reason}</Text>
+          {vm.elsewhere.map((line) => <Text key={line} testID="forecast-elsewhere" style={{ ...TYPE.meta, color: palette.ink }}>{line}</Text>)}
           {count ? <CountLine palette={palette}>{count}</CountLine> : null}
           {/* EVERY MEMBER SILENT: the same line the table carries, naming them all (owner 2026-10-22). */}
           {vm.silent ? <Silent palette={palette}>{vm.silent}</Silent> : null}
@@ -308,7 +312,12 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           </Text>
         </View>
         {theme ? <ScaleBar palette={palette} stops={rampOf(theme, vm.scale.ramp)} scale={vm.scale} /> : null}
-        {vm.rank ? vm.rank.map((row) => (
+        {vm.change ? <>
+          <Text testID="change-line" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.change.line}</Text>
+          <About palette={palette} label={CHANGE_WORDS.more} testID="spot-change-more">
+            {vm.change.more.map((t) => <Text key={t} style={{ ...TYPE.meta, color: palette.ink }}>{t}</Text>)}
+          </About></> :
+        vm.rank ? vm.rank.map((row) => (
           <View key={row.label} testID="estimate-rank-row" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: SPACE.s2,
                                                                     paddingVertical: SPACE.s1, borderTopWidth: 1, borderTopColor: palette.line }}>
             <Text style={{ ...TYPE.meta, color: palette.sub }}>{row.label}</Text>
@@ -318,6 +327,10 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           <Text style={{ ...TYPE.meta, color: palette.ink }}>{vm.sentence}</Text>
           <Text style={{ ...TYPE.meta, color: palette.sub }}>{vm.range}</Text>
         </>}
+        {/* (T1841) a forecast that starts far from the reading: beside the answer it qualifies (never folded) */}
+        {vm.far && (
+          <Text testID="section-far" style={{ ...TYPE.meta, color: palette.ink }}>{vm.far}</Text>
+        )}
         {/* (T157) the low-water caveat for the spot's own Change, beside the answer it qualifies (never folded) */}
         {vm.lowWater && (
           <Text testID="section-low-water" style={{ ...TYPE.meta, color: palette.ink }}>{vm.lowWater}</Text>
