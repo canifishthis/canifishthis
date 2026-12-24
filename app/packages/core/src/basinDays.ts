@@ -13,6 +13,7 @@ import { DAY_HORIZONS, HORIZON_LABELS, horizonChipLabel, horizonDateChip, horizo
 import { FORECAST_SURE_COVER, type GroupForecastDay } from "./trust";
 import { weekdayAbbr } from "./flow";
 import { TEMP_LEGEND, type TempLegendRow } from "./temperature";
+import type { Units } from "./units";
 
 export const BASIN_DAYS_WORDS = {
   /** the card's title: the group's name as sourced, and the word around it */
@@ -403,6 +404,6 @@ export function forecastSentence(name: string, tiles: readonly ForecastTile[]): 
 }
 
 /** Temperature's foot: its three bands in words (the legend's), and that there is no forecast. No group sentence: the feed has none. */
-export function temperatureFootVM(): { readonly title: string; readonly note: string; readonly key: readonly TempLegendRow[] } {
-  return { title: FORECAST_ROW_WORDS.tempTitle, note: FORECAST_ROW_WORDS.noForecastFor.temperature, key: TEMP_LEGEND };
+export function temperatureFootVM(units: Units = "metric"): { readonly title: string; readonly note: string; readonly key: readonly TempLegendRow[] } {
+  return { title: FORECAST_ROW_WORDS.tempTitle, note: FORECAST_ROW_WORDS.noForecastFor.temperature, key: TEMP_LEGEND[units] };
 }

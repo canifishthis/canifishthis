@@ -8,6 +8,7 @@ import { FEED_TTL_MS } from "@app/data";
 import type { Horizon, Parameter, WaterSource, SectionId, Series, StationId } from "@app/data";
 import { useAsync, usePoll, type Async } from "../async";
 import { askOnce, peekAnswer, seriesKey } from "../answers";
+import { useUnits } from "../units";
 import { gaugeGeoJSON, type GaugeQuantity } from "../gaugePoints";
 import { useFeedVersion } from "../feedVersion";
 
@@ -200,21 +201,23 @@ export function useGaugeGeoJSON(
   horizon: Horizon = 0,
 ): string | null {
   const v = useFeedVersion("gauges");
+  const units = useUnits();   // (T1855) the temperature dots in the reader's units; flow and level stay metric
+  const inUnits = quantity === "temperature" ? `:${units}` : "";
   const got = useAsync(
     async () => {
       if (!feed) return null;
       const [points, idx] = await Promise.all([source.gaugePoints(), feed.index()]);
-      return gaugeGeoJSON(points, idx, quantity, horizon);
+      return gaugeGeoJSON(points, idx, quantity, horizon, units);
     },
     // THE QUANTITY IS PART OF THE CACHE KEY. These are different sets of features, not
     // three colourings of one — 361 stations publish a discharge percentile, 419 a level
     // and 274 a temperature, and they are not nested. A shared cache would show one
     // roster under another's heading. SO IS THE HORIZON (T126): the dots follow it, and a
     // day no run reaches drops the dots a forecast cannot speak for.
-    `gaugepoints:${quantity}:${horizon}#${v}`,
+    `gaugepoints:${quantity}:${horizon}${inUnits}#${v}`,
     enabled,
     // a moved feed is a refresh: the dots stay drawn until the new ones are in
-    `gaugepoints:${quantity}:${horizon}`,
+    `gaugepoints:${quantity}:${horizon}${inUnits}`,
   );
   // (T360) switched off, nothing: `useAsync` hands back its last answer for an unchanged key, which kept the dots drawn
   return enabled && got.state === "ready" ? got.value : null;

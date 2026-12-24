@@ -61,6 +61,12 @@ describe("gaugeGeoJSON", () => {
     expect(gaugeGeoJSON(pts, idx({ "08MH001": { percentile: null } }))).toBeNull();
   });
 
+  it("(T1855) a temperature is written in the reader's units, to a tenth", () => {
+    const at = (units?: "metric" | "imperial") => JSON.parse(gaugeGeoJSON(pts, idx({ "08MH001": { percentile: null, temperatureC: 4.1, temperatureBand: "cool" } }),
+      "temperature", 0, units)!).features.map((f: { properties: { label: string } }) => f.properties.label);
+    expect([at(), at("imperial")]).toEqual([["4.1 °C"], ["39.4 °F"]]);
+  });
+
   it("returns null when the feed could not be reached", () => {
     expect(gaugeGeoJSON(pts, null)).toBeNull();
   });

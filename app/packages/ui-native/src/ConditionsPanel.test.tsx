@@ -290,6 +290,18 @@ describe("the conditions panel", () => {
     await waitFor(() => expect(screen.getByText(noGaugeSentence())).toBeTruthy());
   });
 
+  it("(T1855) the gauge's card says its water temperature and when it was measured, and nothing where the gauge gives none", async () => {
+    const now = { discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below", at: "2026-09-04T06:00:00Z" };
+    const warm = { index: async () => ({ stations: { LEAD: { percentile: 0.15, parameter: "discharge" as const, discharge: 0.15,
+      temperatureC: 4.1, temperatureAt: "2026-09-04T11:00:00Z" } } }) };
+    render(<ConditionsPanel source={sourceWith(now, PANEL)} section={SEC} palette={LIGHT} feed={warm} scroll={false} day={new Date(2026, 8, 4, 12)} />);
+    await waitFor(() => expect(screen.getByTestId("gauge-temperature").textContent).toBe("Water 4.1 °C, measured at 04:00 PT"));
+    cleanup();
+    render(<ConditionsPanel source={sourceWith(now, PANEL)} section={SEC} palette={LIGHT} feed={feed} scroll={false} day={new Date(2026, 8, 4, 12)} />);
+    await waitFor(() => expect(screen.getByTestId("reading-figure")).toBeTruthy());
+    expect(screen.queryByTestId("gauge-temperature")).toBeNull();
+  });
+
   it("(T1851) refuses with the gauge the river has elsewhere, and a tap on its row opens it; one the feed lacks is not offered", async () => {
     const refused = (stations: string[]) => ({ ...sourceWith(null, null),
       gaugesOnWater: async () => stations.map((station) => ({ station, name: `Gauge ${station}` })),

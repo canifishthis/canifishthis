@@ -183,6 +183,9 @@ type Index = { stations: Record<string, { percentile: number | null;
                                           ice?: true;
                                           /** The station's last observation (ISO), from the feed. */
                                           observedAt?: string | null;
+                                          /** (T1855) The gauge's own water temperature and when it was read (ISO); a reading too old is taken out. */
+                                          temperatureC?: number | null;
+                                          temperatureAt?: string | null;
                                           /** Forecast percentiles, keyed by days ahead. */
                                           ahead?: Ahead;
                                           /** Every forecast day's discharge percentile (T171); absent on an older feed. */
