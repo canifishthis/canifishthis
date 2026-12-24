@@ -301,8 +301,9 @@ export const SEARCH_BAR = {
   backToAll: "Back to all results",
   near: (town: string) => `Water near ${town}`,
   nearFailed: "Could not read what is near this town.",
-  /** (T180) A place row's line under its name (`kind`: the place's kind, capitalised), and any row's action aloud. */
-  placeSub: (kind: string, apart?: string) => `${kind}${apart ? ` · ${apart}` : ""} · every named water around it`,
+  /** (T180) A place row's line under its name (`kind`: the place's kind, capitalised), and any row's action aloud. Tidal water is in no town's list (T1839), so the line
+   *  says freshwater (q-words-83, Dawson 2026-12-24: a). */
+  placeSub: (kind: string, apart?: string) => `${kind}${apart ? ` · ${apart}` : ""} · every named freshwater lake and river around it`,
   show: (name: string) => `Show ${name} on the map`,
   /** (T972) a place row's action aloud: the visible line's `apart` is said too, as the label replaces the row's text */
   showPlace: (name: string, apart?: string) => `Show ${name}${apart ? `, ${apart},` : ""} on the map`,

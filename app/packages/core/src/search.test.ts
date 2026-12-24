@@ -142,7 +142,7 @@ describe("(T48) the top bar's search field and its results sheet", () => {
         backToAll: "Back to all results",
         near: "Water near Hope",
         nearFailed: "Could not read what is near this town.",
-        placeSub: "Town · every named water around it",
+        placeSub: "Town · every named freshwater lake and river around it",
         show: "Show Hope on the map",
         showPlace: "Show Hope, 5 km N of Hope, on the map",
         placeholders: 8,
