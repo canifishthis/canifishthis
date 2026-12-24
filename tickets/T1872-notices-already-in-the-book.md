@@ -1,10 +1,10 @@
 # T1872 — A notice that is already in our rules is not shown on the page
 
-Status: IN PROGRESS — built; Dawson picks how it looks (`q-words-74`) before it goes in
+Status: IN PROGRESS — built and agreed (`q-words-74`, 2026-12-24); waits to merge, then the Mac places three notices again
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1872 | Old notices already in the rules | IN PROGRESS | — | Dawson's pick; then the notices are placed again on the Mac |
+| T1872 | Old notices already in the rules | IN PROGRESS | — | three notices are placed again on the Mac |
 
 Release: this release
 Affects: data, both apps
@@ -31,6 +31,11 @@ says release), Forsyth Creek's licence name, and the end of the reward tags.
 **The places (`r23-sources-2`).** Duncan: the tributaries below the dam, not the river. Lardeau and Kaslo: the whole river. Written with
 `curated_write`, one history row each.
 
+**The answer to his question: yes, one boolean, with its proof beside it.** In our own file (`notice_waters.json`) the mark is `in_book`: which
+row of the book, and the words it must say. A person sets it, never a script. The app gets only `"book": true`. The proof is why the mark can not
+go stale: each time the file is made, the row is read again, and if the book no longer says the words, the mark does not count and the notice is
+shown.
+
 ## On the Mac
 `python -m pipeline.regs.inseason.resolve` (part of the release) places the three again; then `publish`. The app part and the file can go out in
 either order.
@@ -40,4 +45,5 @@ either order.
 - [x] 2026-12-24 — Is it a bug that old notices say this? → yes, with: "I don't understand this. How does it already applied? Updated synopsis? Also
   the notice doesn't say it is a tributary notice (the source). Also reminding is a weird state because then it can show closed but not be and
   not show quotas. I think this one really needs more thought before anything."
-- [ ] 2026-12-24 — What should happen to a notice that is already in the rules? (`q-words-74`; built: do not show it)
+- [x] 2026-12-24 — What should happen to a notice that is already in the rules? → do not show it (`q-words-74`, choice a), with: "How would
+  we represent this? In a clean way. Maybe just an extra boolena saying synopsis was appended for it?"
