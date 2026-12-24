@@ -189,6 +189,13 @@ def accepted(rows: list[dict]) -> dict[str, list[tuple[date, float]]]:
     return {st: sorted(v) for st, v in sorted(out.items())}
 
 
+def unsettled(rows: list[dict]) -> dict[str, str]:
+    """(T1827) `station -> the first day on a zero nobody has settled yet` (a `proposed` row that names its day): from that day the
+    live level is on another zero than the record, by an amount the owner has not accepted, so it is ranked against nothing.
+    The off-rating check alone let 9 of 168 days of 08KH019 (Moffat Creek) through."""
+    return {r["station"]: str(r["effective"]) for r in rows if r["status"] == "proposed" and r["effective"]}
+
+
 def offset_before(moves: list[tuple[date, float]], when: date) -> float:
     """What to add to a level read on `when` to put it on today's zero: every accepted change AFTER that day (a reading
     on or after `effective` is already on the new zero)."""

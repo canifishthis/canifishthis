@@ -149,6 +149,7 @@ const COVERED: Record<string, string> = {
   "packages/ui-native/src/WaterScreen.tsx#WaterScreenBody: takes onBack": "the on-screen ‹; system back is the Shell's route layer (water → tab)",
   "packages/ui-native/src/WaterFrame.tsx#WaterFrame: takes onBack": "T44: hands the on-screen ‹ to the FaceBar it draws (a view mounted alone); system back is the Shell's route layer",
   "packages/ui-native/src/TopBar.tsx#TopBar: takes onClose (TopBarProps)": "T48: the field's ‹ and Escape; search open is ROUTE state (route `search`), so system back closes it through the Shell's route layer, first",
+  "packages/ui-native/src/shell/LostMarksBar.tsx#LostMarksBar: takes onClose": "(T1820) a line in the map's notices, not a surface: it covers nothing and stands until its fault ends, so back must not close it",
   "packages/ui-native/src/Faces.tsx#FaceBar: takes onBack": "the water header's ‹ button; system back is the Shell's route layer",
   "packages/ui-native/src/ViewSwipe.tsx#WaterViewsContext: takes onBack (WaterViews)": "carries the Shell's back to the header's ‹ and the edge swipe; not a surface",
   "packages/ui-native/src/water/WaterMapView.tsx#Head: takes onClose": "a header's × button; MarkPop, which draws it, registers (T750: the Chooser that also drew it is gone)",
@@ -310,6 +311,7 @@ describe("back, everywhere: every surface registers a back layer", () => {
       // (T1211) the floating Map key, open: a back layer (back closes the card; a tap on the map does too, `noteMapTap`)
       // (T1189) the map key's open state is the `useMapKey` hook's now (it calls useBackLayer itself, pinned in T1211.map-key.test.tsx),
       // not a component's: the net lists components, so its line is gone; the hook is pinned by name below ("the hooks that own an open state")
+      "packages/ui-native/src/shell/LostMarksBar.tsx#LostMarksBar: takes onClose",
       "packages/ui-native/src/spot/Confirm.tsx#Confirm: takes onCancel",
       // (T1334) a folder's page (the open folder is the shell's state, not a route: it registers, so back closes it to the list),
       // its name form, its Move spots in pick and its delete question: each registers (useBackLayer)
@@ -322,6 +324,8 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/spot/PageFrame.tsx#PageFrame: takes onCancel",
       "packages/ui-native/src/spot/ParkingPick.tsx#ParkingPick: takes onCancel",
     "packages/ui-native/src/spot/PhotoViewer.tsx#PhotoViewer: a Modal",
+      // (T1838) the spots at one place, over the Spots list: registered (back returns to the list)
+      "packages/ui-native/src/spot/PlacedPage.tsx#PlacedPage: takes onBack",
       "packages/ui-native/src/spot/SpotLinkSheet.tsx#SpotLinkSheet: takes onClose",
       "packages/ui-native/src/spot/SpotLinkSheet.tsx#LinkMap: a Modal",
       "packages/ui-native/src/spot/SpotMenu.tsx#SpotMenu: takes onClose",

@@ -1,5 +1,6 @@
 // The BC River Forecast Centre's model runs — the summary
 // layer (three ArcGIS queries) and the per-station series CSVs fetched only for runs whose issue time moved.
+import { bcOffsetHours } from "../../../../packages/core/src/clock";
 import { CREDITS } from "../../../../packages/core/src/sources.generated";
 import type { Fetch } from "../io";
 import { stale } from "./change";
@@ -89,6 +90,18 @@ export function issued(v: unknown): string | null {
 }
 
 /**
+ * (T1854) THE "ISSUED AT" STAMP IS B.C.'S OWN CLOCK (UTC-7), NOT THE CENTRE'S UTC-8 OF THE HOURLY STEPS, and it is written with its zone:
+ * a phone set to Toronto time read "09:50" as its own morning, and the website said an hour later than the app. Seen twice: a run stamped
+ * 13:22 was in a file fetched at 20:41 UTC on 2026-10-23, and one stamped 09:28 in a feed written at 17:05 UTC on 2026-12-24. At UTC-8 both
+ * would be made after they were read. A stamp with a zone, or a bare day, stays as it is.
+ */
+export function onBcClock(at: string | null): string | null {
+  if (at === null || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(at)) return at;
+  const h = bcOffsetHours(Date.parse(`${at}-08:00`));
+  return `${at}${h < 0 ? "-" : "+"}${String(Math.abs(h)).padStart(2, "0")}:00`;
+}
+
+/**
  * Every row of one FeatureServer layer, paged (forecast._query). (T552 item 4) A BROKEN ANSWER THROWS; it is never read
  * as "the model is out of season": ArcGIS commonly answers HTTP 200 with `{"error": {...}}` and no `features`, which read
  * as zero rows dropped every run of the model with no failure recorded. An `error` key, a body that is not an object, a
@@ -155,7 +168,7 @@ export async function fetchSummary(fetch: Fetch, log: (s: string) => void, model
       if (rep === null) continue;
       const row: Run = {
         model: name,
-        issuedAt: issued(a[cfg.issued]),
+        issuedAt: onBcClock(issued(a[cfg.issued])),
         horizonDays: cfg.horizon_days,
         value: rep, extreme: cfg.rep,
         min: lo, ave: av, max: hi,
@@ -305,7 +318,7 @@ export function planSeries(summary: Summary, stations: Set<string> | null, keep:
     for (const model of Object.keys(runs).sort()) {
       const row = runs[model]!;
       const prev = (keep?.[st] || {})[model] || {};
-      if (prev.series && (prev.issuedAt || "") === (row.issuedAt || "")) {
+      if (prev.series && (onBcClock(prev.issuedAt ?? null) || "") === (onBcClock(row.issuedAt ?? null) || "")) { // (T1854) a file from before the zone too
         row.series = prev.series;
         carried += 1;
       } else if (now !== null && stale(row, now)) old += 1;

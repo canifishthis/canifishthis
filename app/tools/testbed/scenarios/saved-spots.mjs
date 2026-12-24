@@ -1,7 +1,7 @@
 // (T603) SAVED SPOTS, THROUGH THE APP'S OWN UI: a spot saved online on a gauged river (the Fraser at Hope, "At my
 // location", the day before: a day whose record is whole), then everything a saved spot shows is read back — the Spots
 // row, the spot page's visit card and rating, the week-before strip (weather columns, the gauge's daily means with their
-// short "N in 10 days higher" place, the trend line) — and the alert editor on a gauge card (its chips, the level-for-
+// short "less than N of 10 days" place, the trend line) — and the alert editor on a gauge card (its chips, the level-for-
 // the-day presets, the one line saying what will happen), one alert saved, read in More → Notifications and removed.
 //
 // (T1315/T1317, 0.11.0) WALKS THE NEW PAGES, same purpose. The capture is the ADD PAGE (1 Where: At my location and the
@@ -49,7 +49,7 @@ const STAR_WORD = 'Good';
 /** T598: no reader-facing "percentile" */
 const noPercentile = (words, where) => {
   const bad = words.find((w) => /percentile/i.test(w));
-  if (bad) throw new Error(`${where} says "percentile" (T598: days in 10): "${bad}"`);
+  if (bad) throw new Error(`${where} says "percentile" (T598, T1840: "N of 10 days"): "${bad}"`);
 };
 const fail = (problems) => { const p = problems.filter(Boolean); if (p.length) throw new Error(p.join('; ')); };
 /** a table cell's day column: its id ends in the day's date */
@@ -192,7 +192,7 @@ export const savedSpots = {
       problems.push(labelProblem(trend, { screenW: W }), labelProblem(meta, { screenW: W }));
       fail(problems);
       noPercentile([...places, ...rows.map((r) => r.desc), trend.text], 'the week-before strip');
-      const odd = places.find((p) => !/\d\+? in 10 days (higher|lower)|middle level|highest|lowest|every day/i.test(p));
+      const odd = places.find((p) => !/(less|more) than (\d\+? of 10|almost all) days|middle level|highest|lowest|every day/i.test(p));
       if (odd) throw new Error(`a day's place is not the short days-in-10 form: "${odd}"`);
       return `${rows.length} rows · ${places.at(-1)} · ${trend.text} · ${meta.text}`;
     });
@@ -259,12 +259,12 @@ export const savedSpots = {
       fail(chips.map((c, i) => chipProblem(ns, c, { screenW: W, what: `preset ${i + 1}` })));
       const labels = chips.map((c) => c.desc);
       noPercentile(labels, 'a preset');
-      const odd = labels.slice(0, 5).find((l) => !/^(\d in 10 days (higher|lower)|Middle)$/.test(l));
+      const odd = labels.slice(0, 5).find((l) => !/^((less|more) than \d of 10 days|Middle)$/.test(l));
       if (odd) throw new Error(`a preset is not the short days-in-10 form: "${odd}" (all: ${labels.join(' | ')})`);
       const line = find(ns, 'resource-id="alert-form-line"');
       fail([labelProblem(line, { screenW: W })]);
       noPercentile([line.text], 'the alert line');
-      if (!/^You get one notification each time the .* crosses above the level (higher|lower) than \d days in 10 for the day\. .*\.$/.test(line.text))
+      if (!/^You get one notification each time the .* crosses above the level that \d of 10 days are (over|under) at this time of year\. .*\.$/.test(line.text))
         throw new Error(`the level line reads: "${line.text}"`);
       return `${labels.join(' | ')} · ${line.text}`;
     });
@@ -329,7 +329,7 @@ export const savedSpots = {
       const lines = rows.map((r) => within(ns, r).find((n) => n.text && n.text.length > 8));
       fail(lines.map((l) => labelProblem(l, { screenW: W, what: 'the alert\'s line' })));
       noPercentile(lines.map((l) => l.text), 'the alert\'s line');
-      const mine = lines.find((l) => /crosses above the level (higher|lower) than \d days in 10/.test(l.text));
+      const mine = lines.find((l) => /crosses above the level that \d of 10 days are (over|under)/.test(l.text));
       if (!mine) throw new Error(`no alert line in the days-in-10 form (saw: ${lines.map((l) => l.text).join(' / ')})`);
       const said = mine.text;
       // remove every alert this scenario (or a run cut short) left: the list ends empty

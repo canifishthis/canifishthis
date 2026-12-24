@@ -29,6 +29,17 @@ export function feedMoved(id: LiveFeedId): void {
 }
 
 /**
+ * (T1820) A READER'S TRY AGAIN ON A NOTICE ABOUT A FEED asks the app's one checker (the update service, handed here by `useSync`): a changed
+ * feed then moves its version, and every reader of it asks again. Asking the reader's own hook alone re-read the answer it held.
+ */
+let checker: (() => Promise<void>) | null = null;
+export function handFeedChecker(check: () => Promise<void>): () => void {
+  checker = check;
+  return () => { if (checker === check) checker = null; };
+}
+export const checkFeedsNow = (): Promise<void> => checker?.() ?? Promise.resolve();
+
+/**
  * (T1205) THE JUDGEMENT OF A READING'S AGE RE-RUNS AS TIME PASSES, with no fetch: a gauge reading is current by the clock
  * (`readingCurrentNow`), so a feed that stopped, or a phone offline with the app open, must see its readings go old. While
  * anything watches the gauges, one beat per feed lifetime (the poll the colours already use) and the app's return to the

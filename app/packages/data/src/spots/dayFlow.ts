@@ -20,7 +20,7 @@
  * spot's "Get the flow for that day" both go through `fillDayFlow`, which asks it. A reading taken ON the visit day is
  * never replaced (`readingIsTheDays`).
  */
-import { trimTrailingSlashes, isEnvironment, lakeDamped, offlineAs, localDate, percentileInBand, placeInBand, now as clockNow } from "@app/core";
+import { trimTrailingSlashes, isEnvironment, lakeDamped, offlineAs, localDate, percentileInBand, placeInBand, now as clockNow, loadOnceBy } from "@app/core";
 import type { Panel, PanelMember, WaterSource, StationId } from "../index";
 import { answerFrom, type PanelAnswer } from "../panel";
 import { dayIn } from "./leadup";
@@ -63,20 +63,13 @@ const slotOf = (month: number, day: number) =>
  */
 export function storedHydat(feedBase: string, fetchFn: typeof fetch = fetch): HydatDaily {
   const base = trimTrailingSlashes(feedBase);
-  const cache = new Map<string, Promise<StoredDaily | null>>();
-  const load = (station: string) => {
-    let p = cache.get(station);
-    if (!p) {
-      p = fetchFn(`${base}/${encodeURIComponent(station)}.json`).then(async (res) => {
-        if (res.status === 404 || res.status === 403) return null;
-        if (!res.ok) throw new Error(`HYDAT daily means: HTTP ${res.status}`);
-        return parseHydatDaily(await res.json(), station);
-      });
-      p.catch(() => cache.delete(station));                // a failure is asked again, not kept
-      cache.set(station, p);
-    }
-    return p;
-  };
+  const files = loadOnceBy<string, StoredDaily | null>();
+  const load = (station: string) => files.get(station, () =>
+    fetchFn(`${base}/${encodeURIComponent(station)}.json`).then(async (res) => {
+      if (res.status === 404 || res.status === 403) return null;
+      if (!res.ok) throw new Error(`HYDAT daily means: HTTP ${res.status}`);
+      return parseHydatDaily(await res.json(), station);
+    }));
   return {
     async day(station, date) {
       const doc = await load(station);

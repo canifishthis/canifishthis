@@ -122,6 +122,11 @@ export interface WaterSource {
    */
   gaugeWaters(section: SectionId, stations: readonly StationId[]): Promise<GaugeWaters>;
   /**
+   * (T1851) EVERY GAUGE STANDING ON THIS SECTION'S OWN WATER, whether or not it may speak for the section: a stretch past a
+   * lake or a dam has no estimate, and its river still has a gauge. By station; empty where the section is on no named water.
+   */
+  gaugesOnWater(section: SectionId): Promise<readonly { station: StationId; name: string }[]>;
+  /**
    * Which station speaks for each catchment, and how far the reading travelled.
    *
    * The whole table, because it is 9,642 rows and the zoomed-out map needs most of them at

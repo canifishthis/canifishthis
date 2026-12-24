@@ -271,6 +271,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
           )}
         </Field>
       )}
+      {ctx.tidal && <Text testID="alert-form-tidal" style={{ ...TYPE.small, color: palette.sub }}>{ctx.tidal}</Text>}
       <Text testID="alert-form-line" accessibilityLiveRegion="polite"
             style={{ ...TYPE.small, color: toneColour(palette, errorTone(bad, "ink")) }}>
         {message}

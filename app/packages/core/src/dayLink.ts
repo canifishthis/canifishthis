@@ -62,7 +62,8 @@ export const DAY_LABELS = {
    */
   runs: (pentad: number, today: number): string =>
     `Runs: ${pentadLabel(pentad)}${pentad === today ? " (today)" : ""}`,
-  /** (T1348, owner 2026-12-04) The water's Map: no line for today; "Rules for <day>" only when a later day is picked. */
+  /** (T1348, owner 2026-12-04) The water's Map: no line for today; "Rules for <day>" when another day is picked, (T1688) a past one too:
+   *  the map wears that day's colours. */
   map: (regsDay: Date | null, now: Date): string | null =>
-    regsDay === null || daysFromToday(regsDay, now) <= 0 ? null : `Rules for ${dayWords(regsDay)}`,
+    regsDay === null || daysFromToday(regsDay, now) === 0 ? null : `Rules for ${dayWords(regsDay)}`,
 } as const;

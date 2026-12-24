@@ -4,7 +4,7 @@
  */
 import { useMemo } from "react";
 import type { ItemId, NameHit, PlaceHit, PointerHit, WaterSource, SectionId, Water } from "@app/data";
-import { queryIndex, rankNear, runSliced, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type SearchIndex, type TownLists } from "@app/core";
+import { queryIndex, rankNear, runSliced, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type SearchIndex, type TownLists, loadOnceFor } from "@app/core";
 import type { StreamPlace } from "@app/data/regs/place";
 import { useAsync, useDebounced, type Async } from "../async";
 import { askOnce, peekAnswer } from "../answers";
@@ -90,17 +90,10 @@ export interface SearchResults {
  * the next keystroke asks again, and `useSearch` falls back to the source's SQL searches meanwhile.
  */
 export type WaterIndex = SearchIndex<IndexWater, PlaceHit>;
-const INDEXES = new WeakMap<WaterSource, Promise<WaterIndex>>();
-export function searchIndexOf(source: WaterSource): Promise<WaterIndex> {
-  let p = INDEXES.get(source);
-  if (!p) {
-    // (T1578) built in slices: on a phone the build held the JS thread about a second while the first card of a session opened
-    p = Promise.resolve().then(() => source.searchIndex()).then((d) => runSliced(searchIndexSteps(d)));
-    INDEXES.set(source, p);
-    p.catch(() => { if (INDEXES.get(source) === p) INDEXES.delete(source); });
-  }
-  return p;
-}
+const INDEXES = loadOnceFor<WaterSource, WaterIndex>();
+export const searchIndexOf = (source: WaterSource): Promise<WaterIndex> => INDEXES.get(source, () =>
+  // (T1578) built in slices: on a phone the build held the JS thread about a second while the first card of a session opened
+  Promise.resolve().then(() => source.searchIndex()).then((d) => runSliced(searchIndexSteps(d))));
 /**
  * (T1425 pick B) THE SHARED-NAME LINES, once per source: item -> "Cariboo · near 100 Mile House" for every water whose
  * name another shares (`sameNameOfIndex` over the search index and `itemPoints`). A water of its own name is absent. A
@@ -114,16 +107,9 @@ export const idOfSource = (s: WaterSource): number => {
   if (i === undefined) SOURCE_IDS.set(s, i = ++nextSourceId);
   return i;
 };
-const SAME_NAMES = new WeakMap<WaterSource, Promise<ReadonlyMap<string, string>>>();
-export function sameNameLinesOf(source: WaterSource): Promise<ReadonlyMap<string, string>> {
-  let p = SAME_NAMES.get(source);
-  if (!p) {
-    p = Promise.all([searchIndexOf(source), source.itemPoints()]).then(([ix, pts]) => runSliced(sameNameOfIndexSteps(ix.waters, pts, ix.places)));
-    SAME_NAMES.set(source, p);
-    p.catch(() => { if (SAME_NAMES.get(source) === p) SAME_NAMES.delete(source); });
-  }
-  return p;
-}
+const SAME_NAMES = loadOnceFor<WaterSource, ReadonlyMap<string, string>>();
+export const sameNameLinesOf = (source: WaterSource): Promise<ReadonlyMap<string, string>> => SAME_NAMES.get(source, () =>
+  Promise.all([searchIndexOf(source), source.itemPoints()]).then(([ix, pts]) => runSliced(sameNameOfIndexSteps(ix.waters, pts, ix.places))));
 /** (T1425 pick B) The line under a water's name where its name is shared, else null (`sameNameLinesOf`). */
 export function useSameNameLine(source: WaterSource, item: ItemId | null): Async<string | null> {
   return useAsync(() => (item ? sameNameLinesOf(source).then((m) => m.get(item) ?? null) : Promise.resolve(null)),

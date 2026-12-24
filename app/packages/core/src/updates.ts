@@ -67,6 +67,8 @@ export const UPDATE_WORDS = {
   bell: {
     count: (n: number) => (n === 1 ? "1 update failed" : `${n} updates failed`),
     title: "Notices",
+    /** (T1820) the section of what the map draws without */
+    map: "Missing from the map",
     /** (owner 2026-10-29) the bell is always drawn: its label aloud, and the open sheet's line, when nothing is pending */
     none: "No notifications",
     /** the empty sheet's title */

@@ -285,7 +285,7 @@ export function Shell(p: ShellProps) {
                                 searching, epoch: syncState.epoch, settled: settled || ownMapDrawn, gearSettled: settled && quietLine,
                                 salmonOnDemand: !!(p.prefetch && loader),
                                 runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
-                                initialHorizon: p.initialHorizon ?? 0,
+                                initialHorizon: p.initialHorizon ?? 0, startsAt: camera.current,
                                 // (T1189) the card's Info view asks the run timing the Info map asks: one load path
                                 infoAsked: frame?.view === "info",
                                 // (T1411) the corridors' scene follows the map in front (a water's page over the browse map)
@@ -329,7 +329,7 @@ export function Shell(p: ShellProps) {
   const spotsShown = col.layers.effective.pins.spots;
   const spotPoints = useMemo(() => spotPins(spots, spotsShown), [spots, spotsShown]);
   const spotLayer: MapSpots | undefined = spotPoints.length === 0 ? undefined : {
-    points: spotPoints, selected: rail.selected, onOpen: rail.openPin, onList: () => rail.listSpots(),
+    points: spotPoints, selected: rail.selected, onOpen: rail.openPin, onList: rail.listSpots,
     // (T316) the marks are map layers, drawn in the spot tokens
     colours: palette.spot,
   };
@@ -783,8 +783,8 @@ export function Shell(p: ShellProps) {
         {topBar && (
           <TopBar ref={field} palette={palette} placeholder={placeholder} sync={sync} onSync={onSync}
                   // (T231, owner 2026-10-28) one bell: the unread in-season notices (T700), and the updates that failed
-                  notices={{ count: inbox.count + dfoNotice.count + syncState.failed.length + releaseCount,
-                             label: bellLabel([inbox.label, dfoNotice.label], syncState.failed.length, releaseVM?.counts ? releaseVM : null,
+                  notices={{ count: inbox.count + dfoNotice.count + col.standing.bell.length + syncState.failed.length + releaseCount,
+                             label: bellLabel([...col.standing.bell.map((n) => n.text.replace(/\.$/, "")), inbox.label, dfoNotice.label], syncState.failed.length, releaseVM?.counts ? releaseVM : null,
                                               appVM?.counts ? appVM : null),
                              onPress: () => setBellOpen(true) }}
                   open={searching}
@@ -948,7 +948,7 @@ export function Shell(p: ShellProps) {
       {/* (T230, T700) the bell's sheet: from the bell, and by itself once for an in-season notice not on the map yet */}
       {/* (`bellUp` above is this same expression: the popup's `bell`; spelled out here for tools/back-layers.test.ts) */}
       <InSeasonNotice open={(inbox.open && !firstRun.open && !guide.open && !guide.pending) || bellOpen} dfo={dfoNotice}
-                      inbox={inbox} downloads={downloads}
+                      inbox={inbox} downloads={downloads} standing={col.standing.bell}
                       palette={palette} onClose={() => { setBellOpen(false); inbox.close(); }}
                       sync={{ failed: syncState.failed, checking: syncState.checking, onRetry: syncState.refresh }}
                       release={releaseVM ? { vm: releaseVM, onAction: onReleaseAction } : null}
