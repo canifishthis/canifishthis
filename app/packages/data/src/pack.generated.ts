@@ -2943,6 +2943,8 @@ export const WEB_BUDGET: Record<string, { files: readonly string[]; gate: number
  */
 export const NEAR_HANDICAP_KM: Record<string, number> = {"city": 0, "hamlet": 5, "locality": 6, "neighbourhood": 4, "quarter": 4, "suburb": 3, "town": 0.5, "village": 3};
 export const NEAR_HANDICAP_UNKNOWN_KM = 6;
+/** (T1815) The places a water is never "near" ("Boat Launch"), held equal to `@app/core` search.ts's own the same way. */
+export const NEAR_NEVER: readonly string[] = ["Boat Launch", "Cat Lake Dog Beach", "Cayoosh Resort Protest Camp", "Dease Plateau", "Fraser Plateau", "Interior Plateau", "Liard Plain", "Liard Plateau", "Mid Valley Fisheries Enhancement", "Nechako Plateau", "Nisutlin Plateau", "Squamish Riverside Day Use Area", "Stikine Plateau", "Teslin Plateau", "Thompson Plateau"];
 
 /** Units of the columns the release transforms (the decoders read these). */
 export const PACK_UNITS: Record<string, string> = {

@@ -25,3 +25,13 @@ the web's start link, the phone's app link and the Map. Not decided here: parts 
 
 ## Tests
 A water of two parts with one `grp` and `run` opens its Rules from a plain link; one with two rule sets still opens its Map.
+
+## Built (2026-12-22, cloud thread)
+- `place.ts` `entriesShown`: the link counts the entries the Map lists (`mergeNav`), on the web and in the phone's app link. To the
+  owner's word in T1140 (2026-11-25): "also if it is a single part then it could open regulations directly". No new look or words.
+- Changes 7 of the 589 waters with several parts in staging's r-82fc4a03690c: Nakina, Shegunia, Vedder, Exstew, Zymagotitz, Ecstall
+  and Khyex Rivers.
+- Parts split on salmon alone: the release's own salmon decides (`shippedSalmon`), never the live DFO feed, which could hold a start
+  for 30 s (review, W69). So while a live notice splits one of the 7, its link still opens Regulations.
+- The address of a river the release holds in several parts keeps `view=regs`, so a reload comes back to Regulations.
+- The website's own pages (`/water/<slug>`, `tools/seo/pane.tsx`) ask the same rule, so the build draws Regulations for the 7 rivers.

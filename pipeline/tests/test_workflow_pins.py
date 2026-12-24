@@ -309,7 +309,7 @@ _FILES = (r"(?:README\.md|AGENTS\.md|config\.yaml|project_config\.py|requirement
           r"|conftest\.py|\.gitignore)")
 _LIT = re.compile(rf"""["']({_TOP}/[\w./*{{}}-]*|{_FILES})["']""")
 _CHAIN = re.compile(r"""(?:ROOT|REPO|REPO_ROOT|_ROOT|parents\[\d\])\s*((?:/\s*["'][^"'\n]+["']\s*)+)""")
-_JOIN = re.compile(r"""join\(\s*(?:REPO|ROOT)\s*,\s*((?:["'][^"'\n]+["']\s*,?\s*)+)\)""")
+_JOIN = re.compile(r"""join\(\s*(?:REPO|ROOT)\s*,\s*((?:["'][^"'\n]+["']\s*(?:,\s*)?)+)\)""")
 NOT_READ = {
     ("test_before_push.py", "AGENTS.md"): "a made-up changed path (the --changed plan)",
     ("test_before_push.py", "docs/STATUS.md"): "a made-up changed path (the --changed plan)",

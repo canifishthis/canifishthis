@@ -3824,7 +3824,7 @@
       "width.park.edge": 1,
       "width.basin.seam": 1,
       "opacity.admin.edge": 0.35,
-      "opacity.basin": 0.55,
+      "opacity.basin": 1,
       "color.stock.season": "#00224E",
       "color.stock.year": "#47516C",
       "color.stock.recent": "#6A6C71",
@@ -4106,7 +4106,7 @@
       "width.park.edge": 1,
       "width.basin.seam": 1,
       "opacity.admin.edge": 0.45,
-      "opacity.basin": 0.55,
+      "opacity.basin": 1,
       "color.stock.season": "#2ED573",
       "color.stock.year": "#94D82D",
       "color.stock.recent": "#FFC93C",
@@ -4388,7 +4388,7 @@
       "width.park.edge": 1,
       "width.basin.seam": 1,
       "opacity.admin.edge": 0.35,
-      "opacity.basin": 0.55,
+      "opacity.basin": 1,
       "color.stock.season": "#12873F",
       "color.stock.year": "#5E9B12",
       "color.stock.recent": "#B58105",
@@ -5190,7 +5190,7 @@
     "opacity.basin": {
       "type": "number",
       "themeable": true,
-      "$comment": "The field is a GROUND, not an answer in itself — the reader is looking for a region, not a value to three figures. Solid enough to read the ramp across a province, quiet enough that the coastline and the place names stay legible through it."
+      "$comment": "The field is a GROUND, not an answer in itself — the reader is looking for a region, not a value to three figures. 1 since T1826: mixed paler, an area read as another row of the key."
     },
     "color.stock.season": {
       "type": "color",

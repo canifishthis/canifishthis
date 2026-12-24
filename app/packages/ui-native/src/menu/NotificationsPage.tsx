@@ -14,12 +14,14 @@
  */
 import { useState } from "react";
 import { Platform, TextInput, View } from "react-native";
-import { named, alertListLine, localStamp, NOTIFY_WORDS, runLine, type AlertQuantity, type AlertReading, type GaugeAlertRule } from "@app/core";
+import { named, NET_WORDS, alertCannotRing, alertListLine, localStamp, NOTIFY_WORDS, runLine, type AlertQuantity, type AlertReading, type GaugeAlertRule } from "@app/core";
 import type { StationId, WaterSource } from "@app/data";
 import { useAlertGauges, useGaugeParameters, type AlertGauge, type NotificationsVM } from "@app/ui";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { Button } from "../Button";
+import { ErrorState } from "../ErrorState";
+import { Sheet } from "../Sheet";
 import { AlertEditor, AlertStatus, newAlert } from "../AlertMe";
 import { Fold } from "../regs/sheet/Fold";
 import { hitProps } from "../regs/hit";
@@ -71,10 +73,19 @@ function PickedGauge({ palette, source, gauge, onSave, onCancel }: {
   palette: Palette; source: WaterSource; gauge: AlertGauge;
   onSave: (r: GaugeAlertRule, seen: AlertReading | null) => Promise<void>; onCancel: () => void;
 }) {
-  const params = useGaugeParameters(source, gauge.station as StationId);
-  if (params.state === "loading") return <Text style={{ ...TYPE.small, color: palette.sub }}>{W.editor.loading}</Text>;
-  if (params.state === "failed")
-    return <Text testID="notify-add-failed" style={{ ...TYPE.small, color: palette.closed }}>{params.error.message}</Text>;
+  const [attempt, setAttempt] = useState(0);
+  const params = useGaugeParameters(source, gauge.station as StationId, attempt);
+  // (T1698) while it loads and when it fails there is a way out, and a failure is said in plain words (`useAsync` reports it)
+  if (params.state !== "ready")
+    return (
+      <View style={{ gap: SPACE.s2 }}>
+        {params.state === "loading"
+          ? <Text style={{ ...TYPE.small, color: palette.sub }}>{W.editor.loading}</Text>
+          : <ErrorState palette={palette} testID="notify-add-failed" message={W.add.failedGauge} retryLabel={NET_WORDS.part.retry}
+                        retryTestID="notify-add-retry" onRetry={() => setAttempt((n) => n + 1)} />}
+        <Button palette={palette} kind="ghost" label={W.add.cancel} testID="notify-add-cancel" onPress={onCancel} />
+      </View>
+    );
   const qs = params.value as readonly AlertQuantity[];
   if (!qs.length)
     return (
@@ -96,7 +107,8 @@ function AddAlert({ palette, source, n, onDone, onCancel }: { palette: Palette; 
                                                              onDone: () => void; onCancel: () => void }) {
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<AlertGauge | null>(null);
-  const hits = useAlertGauges(source, q);
+  const [attempt, setAttempt] = useState(0);
+  const hits = useAlertGauges(source, q, attempt);
   const A = W.add;
   return (
     <Card palette={palette} testID="notify-add">
@@ -113,7 +125,8 @@ function AddAlert({ palette, source, n, onDone, onCancel }: { palette: Palette; 
                                 borderRadius: palette.r.box, padding: SPACE.s2, backgroundColor: palette.card }} />
             {hits.state === "loading" && <Text style={{ ...TYPE.small, color: palette.sub }}>{A.loading}</Text>}
             {hits.state === "failed" && (
-              <Text testID="notify-add-failed" style={{ ...TYPE.small, color: palette.closed }}>{hits.error.message}</Text>
+              <ErrorState palette={palette} testID="notify-add-failed" message={A.failedList} retryLabel={NET_WORDS.part.retry}
+                          retryTestID="notify-add-retry" onRetry={() => setAttempt((k) => k + 1)} />
             )}
             {hits.state === "ready" && q.trim().length >= 2 && hits.value.length === 0 && (
               <Text testID="notify-add-none" style={{ ...TYPE.small, color: palette.sub }}>{A.none}</Text>
@@ -142,6 +155,7 @@ function AlertRow({ n, r, palette, first }: { n: NotificationsVM; r: GaugeAlertR
                    borderTopWidth: first ? 0 : 1, borderTopColor: palette.line }}>
       <View style={{ flex: 1 }}>
         <SwitchRow palette={palette} testID={`notify-alert-on-${r.id}`} first label={line} aloud={W.alerts.switchAloud(line)}
+                   hint={alertCannotRing(r, n.state.ruleState[r.id]) ?? undefined}
                    on={r.on} onPress={() => { void n.setRuleOn(r.id, !r.on); }} />
       </View>
       <Button palette={palette} kind="link" size="meta" label={W.alerts.remove} testID={`notify-remove-${r.id}`}
@@ -169,6 +183,26 @@ function PushLine({ n, palette }: { n: NotificationsVM; palette: Palette }) {
   );
 }
 
+/** (T1761) the question before everything is turned off, or before one thing turns notifications on again; closing it is Cancel.
+ *  As `water/LeaveSheet`, the app's other question */
+function AskSheet({ n, palette }: { n: NotificationsVM; palette: Palette }) {
+  const q = n.ask && W.ask[n.ask];
+  const no = () => { void n.answer(false); };
+  return (
+    <Sheet open={q !== null} onClose={no} title={q?.title ?? ""} palette={palette} dialog>
+      {q && (
+        <View testID={`notify-ask-${n.ask}`} style={{ paddingHorizontal: SPACE.s4, paddingTop: 12, paddingBottom: SPACE.s3, gap: SPACE.s3 }}>
+          <Text style={{ ...TYPE.body, color: palette.sub }}>{q.text}</Text>
+          <View style={{ flexDirection: "row", gap: SPACE.s2 }}>
+            <Button palette={palette} kind="ghost" label={q.no} testID="notify-ask-no" onPress={no} />
+            <Button palette={palette} label={q.yes} testID="notify-ask-yes" onPress={() => { void n.answer(true); }} />
+          </View>
+        </View>
+      )}
+    </Sheet>
+  );
+}
+
 export function NotificationsPage({ n, palette, source = null }: {
   n: NotificationsVM; palette: Palette;
   /** the gauges: "Add an alert" and its editor; null: adding is not offered here */
@@ -180,6 +214,7 @@ export function NotificationsPage({ n, palette, source = null }: {
   const [saved, setSaved] = useState(false);
   return (
     <View testID="notifications-page" style={{ gap: SPACE.s4 }}>
+      <AskSheet n={n} palette={palette} />
       <Card palette={palette}>
         <SwitchRow palette={palette} testID="notify-master" first label={W.master.label} hint={W.master.hint} on={s.on}
                    onPress={() => { void n.setOn(!s.on); }} />
@@ -236,10 +271,10 @@ export function NotificationsPage({ n, palette, source = null }: {
         <Kicker palette={palette}>{W.sections.other}</Kicker>
         <Card palette={palette}>
           <SwitchRow palette={palette} testID="notify-update-ready" first label={W.updateReady.label} hint={W.updateReady.hint}
-                     on={s.on && s.updateReady} onPress={() => { void n.setUpdateReady(!(s.on && s.updateReady)); }} />
+                     on={s.updateReady} onPress={() => { void n.setUpdateReady(!s.updateReady); }} />
           {n.canAppVersion && (
             <SwitchRow palette={palette} testID="notify-app-version" label={W.appVersion.label} hint={W.appVersion.hint}
-                       on={s.on && s.appVersion} onPress={() => { void n.setAppVersion(!(s.on && s.appVersion)); }} />
+                       on={s.appVersion} onPress={() => { void n.setAppVersion(!s.appVersion); }} />
           )}
         </Card>
       </View>
