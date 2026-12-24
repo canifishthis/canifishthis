@@ -509,14 +509,19 @@ export function markDaysFar(ahead: Record<string, any>, far: readonly string[]):
   }));
 }
 
-/** (T1866) Over the days that both runs reach: does one expect a big rise, and the other a big fall and no big rise? */
-function runsOppose(runs: ReadonlyArray<[number, Day[]]>): boolean {
-  if (runs.length < 2) return false;
-  const ends = runs.map(([base, days]) => {
-    const both = days.filter(([d]) => runs.every((r) => r[1].some(([x]) => x === d)));
-    return both.length ? [minOf(both.map(([, lo]) => lo)) / base, maxOf(both.map(([, , hi]) => hi)) / base] as const : null;
-  });
-  return ends.some((a) => a !== null && a[1] >= RISE_RATIO && ends.some((b) => b !== null && b[0] <= FALL_RATIO && b[1] < RISE_RATIO));
+/**
+ * (T1866) Do the two flood runs of a change speak against each other, in the days that both reach? Yes where their highest flows stand
+ * `APART_RATIO` apart, or their lowest (`daysApart`), or where one expects a big rise and the other a big fall and no big rise.
+ */
+function runsApart(runs: Record<string, [number, Day[]]>, today: number | null): boolean {
+  const ends = Object.fromEntries(Object.entries(runs).map(([m, [base, days]]) => {
+    const both = days.filter(([d]) => Object.values(runs).every((r) => r[1].some(([x]) => x === d)));
+    return [m, both.length ? { lo: minOf(both.map(([, lo]) => lo)) / base, hi: maxOf(both.map(([, , hi]) => hi)) / base, flow: today ?? base } : null];
+  }));
+  const flows = (end: "lo" | "hi") => Object.fromEntries(Object.entries(ends).map(([m, e]) => [m, e && e[end] * e.flow]));
+  const said = Object.values(ends);
+  return daysApart(flows("lo")) || daysApart(flows("hi"))
+    || said.some((a) => a !== null && a.hi >= RISE_RATIO && said.some((b) => b !== null && b.lo <= FALL_RATIO && b.hi < RISE_RATIO));
 }
 
 /** change.station_change: `[per model, source, summary]`. */
@@ -543,14 +548,8 @@ export function stationChange(runs: Runs | null | undefined, now: number, observ
     ...measure(chosen.days, 1.0, observed && observed > 0 ? observed : null, rank, p0, stops),
   };
   const summary = summaryOf(src);
-  // (T1866) `daysApart` of the day it is told by: the high of a rise, else the low
-  const told = summary.day as string, end = summary.ratio === src.peak.ratio && told === src.peak.day ? 2 : 1;
-  const said = Object.fromEntries(chosen.models.map((m) => {
-    const [base, days] = raw.get(m)!;
-    const day = days.find(([d]) => d === told);
-    return [m, day ? (day[end] / base) * (observed && observed > 0 ? observed : base) : null];
-  }));
-  if (!daysApart(said) && !runsOppose(chosen.models.map((m) => raw.get(m)!))) return [per, src, summary];
+  const runsOf = Object.fromEntries(chosen.models.map((m) => [m, raw.get(m)!]));
+  if (chosen.models.length < 2 || !runsApart(runsOf, observed && observed > 0 ? observed : null)) return [per, src, summary];
   return [per, { ...src, apart: true }, { ...summary, apart: true }];
 }
 

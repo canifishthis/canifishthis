@@ -205,11 +205,11 @@ describe("the conditions panel", () => {
       clearPanelCache();
       render(<ConditionsPanel source={stikine} section={SEC} palette={LIGHT} theme="light" feed={index} parameter={parameter} scroll={false} day={new Date(2026, 8, 4, 12)} />);
       await waitFor(() => expect(screen.getByTestId("reading-dot")).toBeTruthy());
-      const out = [screen.getByTestId("reading-figure").textContent, screen.queryByText(standingLong(0.05)) !== null, screen.queryByText(standingLong(0.95)) !== null, screen.queryByText(/compared by/)];
+      const out = [screen.getByTestId("reading-figure").textContent, screen.queryByText(standingLong(0.05)) !== null, screen.queryByText(standingLong(0.95)) !== null, screen.queryByText(/compared by/), screen.queryByTestId("reading-level-apart")?.textContent ?? null];
       cleanup();
       return out;
     };
-    expect([await said("level"), await said("discharge")]).toEqual([["1.18", true, false, null], ["182", false, true, null]]);
+    expect([await said("level"), await said("discharge")]).toEqual([["1.18", true, false, null, "The flow at this gauge is far higher than normal."], ["182", false, true, null, null]]);
   });
 
   it("(T830) offers Level for a station that reads a level live with no band, and shows it unranked in Python's words", async () => {

@@ -328,7 +328,7 @@ describe("the donor panel under Change", () => {
     const river = { areaKm2: 8000, members: [{ ...PANEL.members[0]!, station: "OWN" as StationId, areaKm2: 7900, sameRiver: true },
                                                     { ...PANEL.members[0]!, station: "CREEK" as StationId, areaKm2: 640, sameRiver: false }] };
     const idx = { stations: { OWN: { percentile: 0.4, discharge: 0.4, parameter: "discharge" }, CREEK: { percentile: 0.5, discharge: 0.5, parameter: "discharge",
-      ahead: { 3: { discharge: 0.98, model: "CLEVER" } }, change: { discharge: codedChange(6) } } } } as never;
+      ahead: { 3: { discharge: 0.98, model: "CLEVER" } }, change: { discharge: codedChange(6), apart: true } } } } as never;
     const said = (horizon: "change" | 3) => {
       const a = answerFrom(river, idx, "discharge", horizon);
       const rows = a.rows.map((r) => ({ ...r, route: { path: [], lat: 49.35, lon: -121.8, name: r.station === "CREEK" ? "Chehalis River" : "Harrison River" } })) as never;
@@ -339,9 +339,9 @@ describe("the donor panel under Change", () => {
               gaugeChoices(rows, "CREEK" as StationId, { horizon, alone: true })[0]!.label];
     };
     const WHY = "No forecast for this river. The gauges with a forecast measure only a small part of its land.";
-    expect(said(3)).toEqual([WHY, ["Chehalis River: Far higher than normal"], "Far higher than normal", "CREEK · Far higher than normal", null, "CREEK · Far higher than normal",
+    expect(said(3)).toEqual([WHY, ["Chehalis River: Far higher than normal."], "Far higher than normal", "CREEK · Far higher than normal", null, "CREEK · Far higher than normal",
       "Showing CREEK, Chehalis River, Far higher than normal"]);
-    expect(said("change")).toEqual([WHY, ["Chehalis River: A big rise expected"], "A big rise expected", "CREEK · A big rise expected", null, "CREEK · A big rise expected",
+    expect(said("change")).toEqual([WHY, ["Chehalis River: A big rise expected. The app is not sure of this forecast."], "A big rise expected", "CREEK · A big rise expected", null, "CREEK · A big rise expected",
       "Showing CREEK, Chehalis River, A big rise expected"]);
   });
 

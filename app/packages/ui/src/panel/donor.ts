@@ -3,7 +3,7 @@ import { type DonorRow, type Horizon, type PanelAnswer, type Quantity, type Wate
          type StationId } from "@app/data";
 import { changeLowWaterNote, donorState, CONDITIONS_WORDS, disagreeNote, donorBecause, donorCounted, donorDetailLine, donorFacts, donorRelation, donorLastReport,
          donorPinTitle, donorReads, donorReason, donorRowLabel, donorSilent, donorVotes, donorWeightLine,
-         estimateHeadline, forecastDoubt, estimateRange, estimateRank, type EstimateRankRow, spotChange, estimateSentence, gaugeChoiceLabel, HORIZON_LABELS, isAhead, metresApart, rankedOnWords, changeKind, changeRatio, riseThenFall, wallIso,
+         CHANGE_LOW_WATER, estimateHeadline, forecastDoubt, estimateRange, estimateRank, type EstimateRankRow, spotChange, estimateSentence, gaugeChoiceLabel, HORIZON_LABELS, isAhead, metresApart, rankedOnWords, changeKind, changeRatio, riseThenFall, wallIso,
          panelCamera, ROUTE_MARK_PX, refusalIsAboutTheDay, regulatedNote, SAME_PLACE_M, shortRecordNote, silentLine, sizeApart, tidalNote,
          throughLakeNote, interval,
          backwaterNote, diversionNote, unplacedNote, type DonorAsk, type SectionKey } from "@app/core";
@@ -243,6 +243,10 @@ export interface DonorViewOptions {
   own?: { lat: number; lon: number; name: string; label: string; key: string; live: boolean } | null;
 }
 
+/** (T1866) "Browns River near Courtenay: A big rise expected. The app is not sure of this forecast.": a gauge's own forecast, with what to know before trusting it. */
+const ownForecastLine = (r: DonorRow, said: string): string =>
+  [`${r.route?.name || r.station}: ${said}.`, forecastDoubt(r), r.lowWater ? CHANGE_LOW_WATER : null].filter(Boolean).join(" ");
+
 /** (T1866) Refused though a gauge here has a forecast: that gauge has no share of an estimate, and its own forecast stands under its own name. */
 export const standsAlone = (a: PanelAnswer["answer"]): boolean => !a.ok && a.why === "forecast-elsewhere";
 
@@ -389,7 +393,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
              // T143: under a flow-only forecast the members are not without one — "No forecast this far ahead: …" under
              // the reason that says the forecast is there, in flow, would contradict it
              silent: answer.why === "flow-forecast-only" ? null : silent,
-             elsewhere: alone ? rows.filter((r) => donorState(r, ask).kind === "reads").map((r) => `${r.route?.name || r.station}: ${donorMapLabel(r, ask)}`) : [], map };
+             elsewhere: alone ? rows.filter((r) => donorState(r, ask).kind === "reads").map((r) => ownForecastLine(r, donorMapLabel(r, ask))) : [], map };
   const e = answer.value;
 
   function rowVM(r: DonorRow): DonorRowVM {

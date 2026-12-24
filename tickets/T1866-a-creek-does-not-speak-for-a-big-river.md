@@ -22,8 +22,8 @@ Source: the bug hunt, confirmed by the owner on the findings page on 2026-12-24 
   creek's own forecast stands under its own name, and the map gives it no share. The map has no colour there. On the real release and that
   day's feed: 34 of about 12,200 kinds of place.
 - `apart` (the feeds worker's `gauges/change.ts`, an optional key of the feed): on a day ahead, the two flood forecasts stand 4 times or more
-  apart. Under Change, that, or one run doubles and the other halves in the days that both reach. The app then says "The app is not sure of this forecast."
-  and leaves out how sure it is. On that day's feed: 14 of the 120 gauges that have both, under Change.
+  apart. Under Change, their highest or lowest flows in the days that both reach stand so far apart, or one doubles and the other halves. The app then says "The app is not sure of this forecast."
+  and leaves out how sure it is. On that day's feed: 27 of the 120 gauges that have both, under Change.
 
 ## Not changed
 - Today's answer from a creek: a reading is ranked against past years, and the page says which gauges it comes from.

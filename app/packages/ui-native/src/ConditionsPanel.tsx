@@ -283,6 +283,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
               {noRecord ?? others?.standing ?? (reading.quantity === shown || !readingRanked(reading) ? reading.standing : standingRankedIn(reading.standing, reading.quantity))}
             </Text>
           </View>}
+          {shown === "level" && !noRecord && reading.levelApart && <Text testID="reading-level-apart" style={{ ...TYPE.meta, color: palette.ink }}>{reading.levelApart}</Text>}
           {reading.ice && <Text testID="reading-ice" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{reading.ice}</Text>}
           {reading.forecast && <Text testID="reading-forecast" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{reading.forecast}</Text>}
         </View>

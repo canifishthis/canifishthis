@@ -43,6 +43,13 @@ describe("gaugeTrend (a measured line)", () => {
     const lvl = line([30, 24, 6, 0], [1, 1, 1.9, 1.5]);
     expect(gaugeLevelTrend(lvl.at, lvl.values)).toBeNull();
   });
+  it("(T1865) nor may the top it had since: the Englishman (2026-12-24), 100 now, 112 three hours ago, 79 six hours ago, 10 yesterday", () => {
+    const of = (vals: number[]) => gaugeTrend(...Object.values(line([24, 6, 3, 0], vals)) as [string[], number[]]);
+    expect([of([9.8, 78.8, 112, 100]), of([9.8, 78.8, 110, 100]), of([9.8, 78.8, 90, 100])]).toEqual([null, "rise", "rise"]);
+    expect([of([100, 12, 9, 10]), of([100, 12, 11, 10])]).toEqual([null, "fall"]);
+    const level = (vals: number[]) => gaugeLevelTrend(...Object.values(line([24, 6, 3, 0], vals)) as [string[], number[]]);
+    expect([level([1, 1.5, 1.6, 1.55]), level([1, 1.5, 1.56, 1.55])]).toEqual([null, "rise"]);
+  });
   it("a line that does not reach back a day, an empty line and unreadable stamps say nothing (never a guess)", () => {
     expect(gaugeTrend(...Object.values(line([10, 5, 0], [9, 9, 9])) as [string[], number[]])).toBeNull();
     expect(gaugeTrend([], [])).toBeNull();

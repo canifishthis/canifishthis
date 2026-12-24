@@ -20,6 +20,13 @@ describe("T1866: a creek's forecast on the river it flows into", () => {
     expect(answer.ok && answer.value.percentile).toBe(panelStanding(river(1600), INDEX, "discharge", 3));
     expect(answer.ok).toBe(true);
   });
+  it("counts every gauge with a forecast, also one that the answer leaves out: the same two creeks answer on a day and under Change", () => {
+    // Puntledge, 2026-12-24: together a quarter of the land, the first alone less than a fifth; under Change they say opposite things
+    const two: Panel = { areaKm2: 629, members: [member("BROWNS", 124.7, false), member("DOVE", 30.9, false)] };
+    const idx = { stations: { BROWNS: { discharge: 0.9, ahead: { 3: { discharge: 0.9 } }, change: { discharge: 0.88 } },
+                              DOVE: { discharge: 0.9, ahead: { 3: { discharge: 0.8 } }, change: { discharge: 0.13 } } } } as never;
+    expect(([3, "change"] as const).map((h) => { const a = answerFrom(two, idx, "discharge", h).answer; return a.ok || a.why; })).not.toContain("forecast-elsewhere");
+  });
   it("leaves the reading now as it was", () => {
     expect(answerFrom(river(640), INDEX, "discharge", 0).answer.ok).toBe(true);
   });

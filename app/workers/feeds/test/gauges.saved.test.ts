@@ -112,13 +112,21 @@ const ASK: Record<string, (a: Record<string, any>) => unknown> = {
   "skill.verdict": (a) => S.verdict(a.row),
 };
 
+/**
+ * What the worker says beyond the retired program, by function: the cases of the saved calls that carry it. `apart` (T1866, tested in
+ * `gauges.apart.test.ts`) is taken off before the comparison, and only there: a case that gains or loses it fails.
+ */
+const SINCE: Record<string, readonly number[]> = { "change.station_change": [7, 14], "publish.forecast_percentiles": [6] };
+const withoutApart = (v: unknown): unknown => Array.isArray(v) ? v.map(withoutApart)
+  : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== "apart").map(([k, x]) => [k, withoutApart(x)])) : v;
+
 describe("the worker gives the retired Python program's saved answers (T1790)", () => {
   it("asks for every saved function, and saves no other", () => {
     expect(Object.keys(ASK).sort()).toEqual(Object.keys(SAVED.calls).sort());
     for (const [fn, calls] of Object.entries(SAVED.calls)) expect(calls.length, fn).toBeGreaterThan(0);
   });
   it.each(Object.keys(ASK))("%s", (fn) => {
-    const wrong: string[] = [];
+    const wrong: string[] = [], since: number[] = [];
     SAVED.calls[fn]!.map(deref).forEach((c: Call, i) => {
       const { args, out, raises } = { out: c.out, raises: c.raises, args: read(c.args) };
       if (raises !== undefined) {
@@ -129,9 +137,12 @@ describe("the worker gives the retired Python program's saved answers (T1790)", 
         }
         return;
       }
-      const d = firstDiff(plain(read(out)), plain(ASK[fn]!(args)));
+      const said = plain(ASK[fn]!(args));
+      if (firstDiff(withoutApart(said), said)) since.push(i);
+      const d = firstDiff(plain(read(out)), withoutApart(said));
       if (d) wrong.push(`#${i} ${JSON.stringify(c.args).slice(0, 160)}: ${d}`);
     });
     expect(wrong).toEqual([]);
+    expect(since).toEqual(SINCE[fn] ?? []);
   });
 });

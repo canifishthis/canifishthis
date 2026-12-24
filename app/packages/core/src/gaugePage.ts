@@ -177,20 +177,27 @@ function lookBack(at: readonly string[], values: readonly (number | null)[], win
   return null;
 }
 
+/** (T1865) Water this far off its own top (or low) of the last six hours has turned: neither "rising" nor "falling" by the day before is true of it. */
+export const TURN_RATIO = 1.1;
+
 type Trend = keyof typeof GAUGE_PAGE_WORDS.trend | null;
 
 /**
  * (T1865) THE WORD FOR A MEASURED LINE: what it did over the day, only where the last six hours do not speak against it. Six steady hours leave
- * the day's word; "steady" over a day that ends in a rise or a fall is no word, as is "rising" on water that now drops.
+ * the day's word; "steady" over a day that ends in a rise or a fall is no word, as is "rising" on water that now drops: from six hours ago, or
+ * from the top it had since (`turned`: is the second value off the first?).
  */
-function trendOf(at: readonly string[], values: readonly (number | null)[], word: (before: number, now: number) => Trend): Trend {
+function trendOf(at: readonly string[], values: readonly (number | null)[], word: (before: number, now: number) => Trend, turned: (a: number, b: number) => boolean): Trend {
   const [day, late] = [TREND_WINDOW_MS, TREND_NOW_MS].map((ms) => { const e = lookBack(at, values, ms); return e ? word(e.before, e.now) : null; });
-  return day && late && (late === "steady" || late === day) ? day : null;
+  if (!day || !late || (late !== "steady" && late !== day)) return null;
+  const end = values.reduce<number>((l, v, i) => (v !== null && v !== undefined ? i : l), -1), t = Date.parse(at[end]!), now = values[end]!;
+  const since = values.filter((v, i): v is number => typeof v === "number" && i <= end && t - Date.parse(at[i]!) <= TREND_NOW_MS);
+  return (day === "rise" && turned(Math.max(...since), now)) || (day === "fall" && turned(now, Math.min(...since))) ? null : day;
 }
 
 /** THE TREND OF A MEASURED FLOW LINE, by the "little change" ratio (`observedTrend`), over a day and six hours (`trendOf`). Never across a gap. */
 export function gaugeTrend(at: readonly string[], values: readonly (number | null)[]): keyof typeof GAUGE_PAGE_WORDS.trend | null {
-  return trendOf(at, values, observedTrend);
+  return trendOf(at, values, observedTrend, (a, b) => a > b * TURN_RATIO);
 }
 
 /**
@@ -205,7 +212,7 @@ export function gaugeLevelTrend(at: readonly string[], values: readonly (number 
   return trendOf(at, values, (before, now) => {
     const d = now - before;
     return d > LEVEL_DEADBAND_M ? "rise" : d < -LEVEL_DEADBAND_M ? "fall" : "steady";
-  });
+  }, (a, b) => a - b > LEVEL_DEADBAND_M);
 }
 
 /** The flow bar's aloud description: its scale (title, ends, middle) then the gauge's mark: "Flow vs. past years, this date: colours from low to high; normal is the middle half of past years. This gauge: near normal". */

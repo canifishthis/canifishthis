@@ -18,7 +18,8 @@ Source: the bug hunt, confirmed by the owner on the findings page on 2026-12-24 
   Saturday and rise to 9 times its flow on Tuesday.
 
 ## What changes
-- `trendOf` (core `gaugePage.ts`): the word of the day stays only where the last six hours do not speak against it. Else the reading has no such
+- `trendOf` (core `gaugePage.ts`): the word of the day stays only where the last six hours do not speak against it, nor the top (or
+  the low) since: 10% off it, the water has turned (2 cm for a level). Else the reading has no such
   word. Flow and level both.
 - `changeShort` (core `change.ts`): "falls, then rises to 9× (Tue)" where the low comes first.
 

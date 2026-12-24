@@ -208,12 +208,12 @@ function daysFrom(s: IndexFile["stations"][string], today: number, published: nu
   }
   return { ...s, ahead };
 }
-/** (T1685) one station's entry less the parts whose own time is past: the same rule as the feeds worker's `ageGate` */
 /** (T1867) An index row's ranks, by quantity: only the ones it gives (it has none for a level with no past years, nor in ice). */
 function ranksOf(row: IndexFile["stations"][string]): Partial<Record<Parameter, number>> {
   return { ...(typeof row.discharge === "number" ? { discharge: row.discharge } : {}), ...(typeof row.level === "number" ? { level: row.level } : {}) };
 }
 
+/** (T1685) one station's entry less the parts whose own time is past: the same rule as the feeds worker's `ageGate` */
 function without(s: IndexFile["stations"][string], old: { discharge: boolean; level: boolean; temperature: boolean }): IndexFile["stations"][string] {
   const r = { ...s };
   for (const q of ["discharge", "level"] as const) {

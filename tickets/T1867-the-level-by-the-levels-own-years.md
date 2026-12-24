@@ -4,7 +4,7 @@ Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1867 | Under Level a gauge is compared by its level, not by its flow | IN PROGRESS | — | the pull request; the owner's pick on one line |
+| T1867 | Under Level a gauge is compared by its level, not by its flow | IN PROGRESS | — | the pull request |
 
 Release: this release
 Affects: both apps
@@ -29,5 +29,6 @@ quantity it shows. "(compared by flow)" stays only where the level has no rank o
 ## Owner
 - [x] 2026-12-24 — Is this a bug, and may both boxes say the level under Level? Yes, on the findings page: "It is hard to say that is the reason?
   Couldn't it be a difference of flow and level with lag in river etc?"
-- [ ] 2026-12-24 — A line under the level where the two stand far apart? Findings page, q-words-88: A "The flow at this gauge is far higher than normal.
-  In winter, ice can lift the water, so the level is hard to compare." B "... Choose Flow to see it." C no line. Built: C.
+- [x] 2026-12-24 — A line under the level where the two stand far apart? Findings page, q-words-88: A "The flow at this gauge is far higher than normal.
+  In winter, ice can lift the water, so the level is hard to compare." B "... Choose Flow to see it." C no line. A, "Yes, and say why". Built: A, from half the scale
+  apart (`LEVEL_APART`), the ice sentence from November to April.

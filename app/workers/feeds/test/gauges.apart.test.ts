@@ -19,6 +19,11 @@ describe("T1866: forecasts that speak against each other", () => {
     const [, station, index] = change({ CLEVER: [10, 10, 9, 4, 4], COFFEE: [10, 25, 20, 12, 10] });
     expect([station!.apart, index!.apart]).toEqual([true, true]);
   });
+  it("Change is marked where one falls to almost nothing and the other hardly moves, though the change is told by a later day that one run alone reaches", () => {
+    // the Koksilah, 2026-12-24
+    const [, , index] = change({ CLEVER: [10, 9, 2, 0.5, 0.4], COFFEE: [10, 9.5, 9, 9] });
+    expect([index!.day, index!.apart]).toEqual(["2026-12-27", true]);
+  });
   it("Change is not marked where the runs agree on the way, nor where one goes further in days that the other does not reach", () => {
     expect([change({ CLEVER: [10, 25, 20, 12, 10], COFFEE: [10, 30, 30, 20, 15] }), change({ CLEVER: [10, 11, 10, 3, 3], COFFEE: [10, 25] }), change({ CLEVER: [10, 60, 10, 10, 10] })]
       .map((c) => [c[1]!.apart, c[2]!.apart])).toEqual([[undefined, undefined], [undefined, undefined], [undefined, undefined]]);

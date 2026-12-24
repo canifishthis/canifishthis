@@ -514,7 +514,7 @@ export function contributionsOf(panel: Panel, index: NonNullable<Index>, quantit
 /** `answering`, and under a day ahead or Change the refusal where only small waters that flow into this one have a forecast (`forecastFits`, T1866). */
 function answerAt(areaKm2: number | null, contributions: readonly Contribution[], horizon: Horizon): ReturnType<typeof answering> {
   const got = answering(areaKm2, contributions);
-  if (!got.answer.ok || !isAhead(horizon) || forecastFits(areaKm2, contributions.filter((_, i) => !got.stoodBack.has(i)))) return got;
+  if (!got.answer.ok || !isAhead(horizon) || forecastFits(areaKm2, contributions)) return got;
   return { ...got, answer: { ok: false, why: "forecast-elsewhere" } };
 }
 

@@ -7,7 +7,7 @@ import { speaks, speakerFit, leadOver, usualShares, smallWaterText, throughLakeS
          type WaterSource, type SectionId, type StationId } from "@app/data";
 import { ICE_LINE, aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forecastDayMark, forecastDayName,
          forecastFigureLine, gaugeElsewhereSentence, donorCounted, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence,
-         ownGaugeMap, readingAgeLine, readingHeading, readingIn, readingStanding, standingLong, shownParameter, stageLine, stateAt,
+         ownGaugeMap, readingAgeLine, readingHeading, readingIn, levelApartLine, readingStanding, standingLong, shownParameter, stageLine, stateAt,
          type ConditionsFit, type SectionKey, type Standing, bcMidnight, readingCurrentNow, shiftDay, wallIso, now } from "@app/core";
 import { readingAt, READING_REUSE_MS, stationReading, useGaugeTrace, useStationReading, type Conditions } from "../hooks";
 import { askOnce, cardParameters } from "../answers";
@@ -47,6 +47,8 @@ export interface ReadingVM {
   percentile: number | null;
   /** (T1867) the same two for the OTHER quantity the station reads, where the feed ranks that one by its own past years */
   others: Readonly<Partial<Record<Parameter, { standing: string; percentile: number }>>>;
+  /** (T1867) Under Level: the flow stands far from the level, and why; null where the two agree or one has no rank. */
+  levelApart: string | null;
   age: string;
   /** (T1685) the same for each quantity: the card shows the one the chart is about, which can be read at another time */
   ages?: Readonly<Record<Parameter, string>>;
@@ -346,6 +348,7 @@ export function useConditionsView(
                                   ...(c.rankedAt !== undefined ? { rankedAt: c.rankedAt } : {}), observedAt: c.observedAt }),
       percentile: c.percentile ?? null,
       others: Object.fromEntries(Object.entries(c.ranks ?? {}).filter(([q]) => q !== shown).map(([q, p]) => [q, { standing: standingLong(p), percentile: p }])),
+      levelApart: levelApartLine(c.ranks, readingAt(c, "level")),
       age: ageOf(shown),
       ...(c.dischargeAt || c.levelAt ? { ages: { discharge: ageOf("discharge"), level: ageOf("level") } } : {}),
     };
