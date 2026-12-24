@@ -274,6 +274,15 @@ export function combineDay(values: Record<string, number | null | undefined>): [
   return null;
 }
 
+/** The two flood forecasts of one day speak against each other from here on: as far as "double" is from "half". */
+const APART_RATIO = 4;
+
+/** (T1866) Do the flood models of a day (`combineDay`'s values) stand `APART_RATIO` apart or more? Under `FAR_FLOOR` all water is the same. */
+export function daysApart(values: Record<string, number | null | undefined>): boolean {
+  const vs = FLOOD_MODELS.map((m) => values[m]).filter((v): v is number => typeof v === "number").map((v) => Math.max(v, FAR_FLOOR));
+  return vs.length > 1 && Math.max(...vs) >= APART_RATIO * Math.min(...vs);
+}
+
 export function modelName(models: string[]): string {
   return models.join("+");
 }
@@ -372,6 +381,12 @@ const without = (means: Map<string, number>, left: ReadonlySet<string>): Map<str
  * horizons (`publish.forecastPercentiles`) both read this.
  */
 export function dayPicks(runs: Runs | null | undefined, now: number, observed: number | null | undefined, quantity = "discharge"): [string, Array<[string[], number, boolean] | null>] {
+  const [first, values] = dayValues(runs, now, observed, quantity);
+  return [first, values.map(combineDay)];
+}
+
+/** Each forecast day's value of every fresh run, on the gauge's scale: what `dayPicks` joins, and `daysApart` compares. */
+export function dayValues(runs: Runs | null | undefined, now: number, observed: number | null | undefined, quantity = "discharge"): [string, Array<Record<string, number | null>>] {
   const first = addDays(dayOf(centreWall(now)), 1);
   const key = quantity === "level" ? "level_mid" : "mid";
   const means = new Map<string, [Map<string, number>, number | null]>();
@@ -382,14 +397,14 @@ export function dayPicks(runs: Runs | null | undefined, now: number, observed: n
     if (!series || !Object.keys(series).length || stale(run, now)) continue;
     means.set(model, [without(dayMeans(series, key), zeroDays(model, run, now, flow)), gaugeScale(model, run!, now, observed, quantity)]);
   }
-  const picks: Array<[string[], number, boolean] | null> = [];
+  const values: Array<Record<string, number | null>> = [];
   for (let k = 0; k < AHEAD_DAYS; k++) {
     const d = addDays(first, k);
     const vals: Record<string, number | null> = {};
     for (const [m, [v, s]] of means) vals[m] = v.has(d) && s !== null ? v.get(d)! * s : null;
-    picks.push(combineDay(vals));
+    values.push(vals);
   }
-  return [first, picks];
+  return [first, values];
 }
 
 /**
@@ -494,6 +509,21 @@ export function markDaysFar(ahead: Record<string, any>, far: readonly string[]):
   }));
 }
 
+/**
+ * (T1866) Do the two flood runs of a change speak against each other, in the days that both reach? Yes where their highest flows stand
+ * `APART_RATIO` apart, or their lowest (`daysApart`), or where one expects a big rise and the other a big fall and no big rise.
+ */
+function runsApart(runs: Record<string, [number, Day[]]>, today: number | null): boolean {
+  const ends = Object.fromEntries(Object.entries(runs).map(([m, [base, days]]) => {
+    const both = days.filter(([d]) => Object.values(runs).every((r) => r[1].some(([x]) => x === d)));
+    return [m, both.length ? { lo: minOf(both.map(([, lo]) => lo)) / base, hi: maxOf(both.map(([, , hi]) => hi)) / base, flow: today ?? base } : null];
+  }));
+  const flows = (end: "lo" | "hi") => Object.fromEntries(Object.entries(ends).map(([m, e]) => [m, e && e[end] * e.flow]));
+  const said = Object.values(ends);
+  return daysApart(flows("lo")) || daysApart(flows("hi"))
+    || said.some((a) => a !== null && a.hi >= RISE_RATIO && said.some((b) => b !== null && b.lo <= FALL_RATIO && b.hi < RISE_RATIO));
+}
+
 /** change.station_change: `[per model, source, summary]`. */
 export function stationChange(runs: Runs | null | undefined, now: number, observed: number | null, rank: Rank | null): [Record<string, any>, Record<string, any> | null, Record<string, any> | null] {
   const raw = new Map<string, [number, Day[]]>();
@@ -517,7 +547,10 @@ export function stationChange(runs: Runs | null | undefined, now: number, observ
     models: chosen.models, lowWater: chosen.lowWater, reach: chosen.reach,
     ...measure(chosen.days, 1.0, observed && observed > 0 ? observed : null, rank, p0, stops),
   };
-  return [per, src, summaryOf(src)];
+  const summary = summaryOf(src);
+  const runsOf = Object.fromEntries(chosen.models.map((m) => [m, raw.get(m)!]));
+  if (chosen.models.length < 2 || !runsApart(runsOf, observed && observed > 0 ? observed : null)) return [per, src, summary];
+  return [per, { ...src, apart: true }, { ...summary, apart: true }];
 }
 
 /**

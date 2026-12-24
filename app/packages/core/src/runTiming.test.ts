@@ -155,7 +155,7 @@ describe("run timing", () => {
     expect(vm.rows.map((r) => [r.title, r.code, r.population, r.relation, r.kind, r.dates, r.nowWords, r.survey,
                                r.counts?.series.map((x) => `${x.label}: ${x.latest}`).join("; ") ?? "No counts"])).toEqual([
       ["Steelhead — summer", "ST", "Skeena Summer", "Passes through here", "pass",
-       "Enters fresh water Jul 2 – Sep 20, peak Aug 11", "In the water Jul 5–9", null, "No counts"],
+       "Enters fresh water Jul 2 – Sep 20, peak Aug 11", "Coming in from the sea", null, "No counts"],
       ["Coho", "CO", "Kitwanga River", "Seen in this stream (DFO spawner surveys)", "spawn", "In the stream Oct 1 – Nov 30",
        "Not in the water Jul 5–9", "DFO surveys: 12 years, 2001–2024", "Total spawners: Latest count 2,900 (2022); Adult spawners: Latest count 410 (2022)"],
     ]);
@@ -163,7 +163,7 @@ describe("run timing", () => {
     expect([vm.mine, vm.moreWords]).toEqual([1, "1 run of another species here"]);
     expect(vm.noneOfSpecies).toBeNull();
     expect(`${vm.riverEntry} ${vm.km}`).toBe("Pacific Salmon Foundation (PSF) dates are when fish enter fresh water. This water is about 120 km "
-      + "from the sea. Fish reach this water later than those dates.");
+      + "from the sea. Fish get here later.");
     expect(vm.countsNote).toBe("Counts are DFO's estimates of spawning fish in this stream. Total spawners and adult spawners are two "
       + "separate estimates. The app shows the two estimates apart. PSF runs have no counts here.");
     expect(vm.credit).toBe("Run timing: Fisheries and Oceans Canada — Contains information licensed under the Open "
@@ -181,14 +181,14 @@ describe("run timing", () => {
       const vm = runSheet(f, 10, runSpecies(f), pentad, year), pink = runsTable(vm)!.fish[0]!;
       return [vm.rows.map((r) => [r.population, r.now, r.year.filter(Boolean).length]), pink.now, pink.nowWords];
     };
-    expect(said(2026, 51)).toEqual([[["Fraser River (even)", false, 1], ["Fraser River (odd)", false, 2]], false, "Not in the water Sep 13–17"]);
-    expect(said(2027, 51)).toEqual([[["Fraser River (even)", false, 1], ["Fraser River (odd)", true, 2]], true, "In the water Sep 13–17"]);
+    expect(said(2026, 51)).toEqual([[["Fraser River (even)", false, 1], ["Fraser River (odd)", false, 2]], false, "Not coming in from the sea"]);
+    expect(said(2027, 51)).toEqual([[["Fraser River (even)", false, 1], ["Fraser River (odd)", true, 2]], true, "Coming in from the sea"]);
     expect(said(2026, 50)[0]).toEqual([["Fraser River (even)", true, 1], ["Fraser River (odd)", false, 2]]);
     // (T1688) one line alone says which years, in the water or not
     const odd = new RunTimingFacts(index, { ...both, runs: [both.runs[1]!] }, { ...paint, sid: [10], p: [0], km: [0], profiles: [{ r: [0], s: 0, m: [] }] });
     expect([2026, 2027].map((y) => { const p = runsTable(runSheet(odd, 10, runSpecies(odd), 51, y))!.fish[0]!; return [p.years, p.nowWords, p.label]; }))
-      .toEqual([["Odd years only", "Not in the water Sep 13–17", "Pink salmon. Odd years only. Not in the water Sep 13–17. Run: Sep."],
-                ["Odd years only", "In the water Sep 13–17", "Pink salmon. Odd years only. In the water Sep 13–17. Run: Sep."]]);
+      .toEqual([["Odd years only", "Not coming in from the sea", "Pink salmon. Odd years only. Not coming in from the sea. Run: Sep."],
+                ["Odd years only", "Coming in from the sea", "Pink salmon. Odd years only. Coming in from the sea. Run: Sep."]]);
     expect(runsTable(runSheet(f, 10, runSpecies(f), 51, 2026))!.fish[0]!.years).toBe(null);   // both lines come here: every year has pink
   });
 

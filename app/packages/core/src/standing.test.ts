@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { standing } from "./flow";
-import {
+import { levelApartLine,
   bandWord, daysInTen, daysNear, daysRange, daysShort, figure, figureIn, inTen, levelChip, levelName, placeChip, placeSaid,
   standingHeadline, standingLong, standingReads, standingShort,
 } from "./standing";
@@ -94,5 +94,22 @@ describe("figureIn", () => {
   it("leaves a flow (and anything not a level) as figure", () => {
     expect([25.7, 1234.5, 0.3349, 12].map((v) => figureIn(v, "discharge"))).toEqual(["25.7", "1235", "0.33", "12"]);
     expect(figureIn(1.5, "discharge")).toBe(figure(1.5));
+  });
+});
+
+describe("(T1867) under Level, a gauge whose flow stands far from its level", () => {
+  const DEC = "2026-12-24T09:40:00-08:00", JUL = "2026-07-24T09:40:00-07:00";
+  it("is told so, with the ice from November to April only", () => {
+    expect(levelApartLine({ discharge: 0.95, level: 0.05 }, DEC))
+      .toBe("The flow at this gauge is far higher than normal. In winter, ice can lift the water, so the level is hard to compare.");
+    expect(levelApartLine({ discharge: 0.95, level: 0.05 }, JUL)).toBe("The flow at this gauge is far higher than normal.");
+    expect(levelApartLine({ discharge: 0.05, level: 0.72 }, null)).toBe("The flow at this gauge is far lower than normal.");
+    expect(["2026-10-31T23:00:00-07:00", "2026-11-01T01:00:00-07:00", "2026-04-30T23:00:00-07:00", "2026-05-01T01:00:00-07:00"]
+      .map((at) => /ice/.test(levelApartLine({ discharge: 0.95, level: 0.05 }, at)!))).toEqual([false, true, true, false]);
+  });
+  it("is not where the two stand less than half the scale apart, or one has no rank", () => {
+    expect([levelApartLine({ discharge: 0.95, level: 0.46 }, DEC), levelApartLine({ discharge: 0.95 }, DEC), levelApartLine({ level: 0.05 }, DEC), levelApartLine(undefined, DEC)])
+      .toEqual([null, null, null, null]);
+    expect(levelApartLine({ discharge: 0.95, level: 0.44 }, DEC)).not.toBeNull();
   });
 });

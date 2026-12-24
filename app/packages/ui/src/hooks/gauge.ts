@@ -48,6 +48,8 @@ export interface Conditions {
    * same as cap"); a chart of one draws its line without the record.
    */
   offRecord?: readonly Parameter[];
+  /** (T1867) The reading's own rank per quantity, where the index has it (`Reading.ranks`). */
+  ranks?: Readonly<Partial<Record<Parameter, number>>>;
   /** (T1845) Ice can make this reading too high: the card says it (core `ICE_LINE`). */
   ice?: true;
   /** (T1850) The tide moves its level: a level alert goes by an average. */
@@ -133,6 +135,7 @@ export async function stationReading(source: Pick<WaterSource, "gaugeNow">, stat
     ...(now.value.levelAt !== undefined ? { levelAt: now.value.levelAt } : {}),
     ...(now.value.rankedAt !== undefined ? { rankedAt: now.value.rankedAt } : {}),
     ...(now.value.reports ? { reports: now.value.reports } : {}),
+    ...(now.value.ranks ? { ranks: now.value.ranks } : {}),
     ...(now.value.ice ? { ice: true as const } : {}),
     ...(now.value.tidal ? { tidal: true as const } : {}),
     ...(offRecordOf(now.value) ? { offRecord: offRecordOf(now.value)! } : {}),
