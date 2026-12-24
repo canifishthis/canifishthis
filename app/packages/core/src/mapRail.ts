@@ -66,6 +66,11 @@ export const SPOTS_MENU = {
   refresh: "Refresh",
   refreshing: "Refreshing…",
   refreshLabel: "Refresh spots",
+  /** (T1732) Refresh was pressed and nothing came: said after the line that offers it. Proposed words, not agreed yet. */
+  refreshNone: {
+    offline: "You have no connection now. The app gets it when you are back online.",
+    failed: "The app could not get it now. Try again later.",
+  },
 } as const;
 
 /** The sheet a long press on the browse map raises over the provisional pin. Cancel leaves nothing behind. */
