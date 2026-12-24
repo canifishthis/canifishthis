@@ -1,0 +1,69 @@
+/**
+ * (T200) THE STOCKED FISH, over HTTP: `{base}/index.json` (`stocking-feed/1`, the feeds worker's once-a-day copy of GoFishBC's
+ * list), R2's `feeds/stocking/` on the data origin. NOT the release.
+ *
+ * THE LAST CAPTURE IS KEPT, as for the other feeds, and is answered AT ONCE (`kept`): the page never waits for the network when it
+ * has a copy. A fetch that fails, or an index this app does not read, leaves the capture.
+ * NO FILE (404) IS NOT A FAILURE: the feed is not published yet, or was taken back. The app then shows no stocking it has not
+ * already kept, and reports nothing.
+ */
+import { isFeedTooNew, parseStockingFeed, reportFailure, stockingFeedRefusal, type FeedGate, type StockingFeed } from "@app/core";
+
+export interface StockingStore { read(): string | null; write(text: string): void }
+export interface StockingSource {
+  /** the last capture, at once; null: none on this device */
+  kept(): StockingFeed | null;
+  /** the newest: fetched at most once an hour, else the capture, else null. Never rejects. */
+  latest(): Promise<StockingFeed | null>;
+}
+
+const STOCKING_TTL_MS = 60 * 60_000;
+
+export function httpStocking(base: string, store?: StockingStore, fetchImpl: typeof fetch = fetch,
+                             opts: { ttlMs?: number; now?: () => number; gate?: FeedGate } = {}): StockingSource {
+  const url = `${base.replace(/\/$/, "")}/index.json`, ttl = opts.ttlMs ?? STOCKING_TTL_MS, now = opts.now ?? Date.now;
+  let held: { at: number; p: Promise<StockingFeed | null> } | null = null;
+  /** the feed in hand and its text: an unchanged file answers the same object, so nothing on screen moves */
+  let mine: { text: string; feed: StockingFeed } | null = null;
+  const kept = (): StockingFeed | null => {
+    if (mine) return mine.feed;
+    const text = store?.read();
+    if (!text) return null;
+    try {
+      const feed = parseStockingFeed(JSON.parse(text));
+      if (feed) mine = { text, feed };
+    } catch (e) { reportFailure(e); }
+    return mine?.feed ?? null;
+  };
+  /** reads the index into `mine`; throws when it cannot be had or read */
+  const read = async (): Promise<void> => {
+    const r = await fetchImpl(url, { cache: "no-store" });
+    if (r.status === 404) return;
+    if (!r.ok) throw new Error(`stocking index.json: HTTP ${r.status}`);
+    const text = await r.text(), was = kept();
+    if (mine?.text === text) return;
+    const raw: unknown = JSON.parse(text);
+    opts.gate?.check(raw, "stocking");
+    const feed = parseStockingFeed(raw);
+    if (!feed) throw new Error(`stocking index.json: ${stockingFeedRefusal(raw)}`);
+    if (feed.unread) reportFailure(new Error(`stocking index.json: ${feed.unread} rows unreadable, dropped`));
+    if (was && feed.checkedAt < was.checkedAt) return;   // an older copy from a cache on the way
+    mine = { text, feed };
+    try { store?.write(text); } catch (e) { reportFailure(e); }   // costs the next offline open
+  };
+  return {
+    kept,
+    latest() {
+      const t = now();
+      if (!held || t - held.at > ttl || held.at > t) {
+        const h: { at: number; p: Promise<StockingFeed | null> } = { at: t, p: read().catch((e: unknown) => {
+          if (isFeedTooNew(e)) return;                // the gate raises the update prompt
+          reportFailure(e);                           // (says nothing when it is only the line that is down)
+          if (held === h) held = null;                // asked again next time, not in an hour
+        }).then(kept) };
+        held = h;
+      }
+      return held.p;
+    },
+  };
+}

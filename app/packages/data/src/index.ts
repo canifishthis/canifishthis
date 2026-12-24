@@ -35,6 +35,7 @@ export { httpSalmonFeed, type SalmonFeedSource, type SalmonOnDevice } from "./fe
 export { httpInSeason, INSEASON_RETRY_MS, type InSeasonData, type InSeasonSource } from "./feed/inseason";
 // (T199) the run timing (its own feed, not the release), read lazily, the last capture kept on the device
 export { httpRunTiming, type RunTimingSource } from "./feed/runtiming";
+export { httpStocking, type StockingSource } from "./feed/stocking";
 export { openRunTimingStore } from "./spots/runTimingStore";
 
 // The panel arithmetic: bundle rows plus a feed reading -> one answer. Three callers,
