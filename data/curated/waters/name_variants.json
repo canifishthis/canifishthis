@@ -73528,5 +73528,59 @@
     "note": "The added lake 28 (added_lakes.geojson) behind Seven Mile Dam on the Pend-d'Oreille River. The book's own name (Region 4, p.39). Owner 2026-12-23: a lake, as Waneta Reservoir. (T1754) It replaces the display reach of 2026-08-17 (blk 356570104, 10,128 to 20,554 m), the same water."
    }
   ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329676604"
+   ]
+  },
+  "names": [
+   {
+    "name": "Shaw Lake",
+    "source": "bathymetry",
+    "display": true,
+    "note": "T1913: the name printed on provincial bathymetric chart 00265001 (title block \"SHAW LAKE\", surveyed 1984-05-15). The Province's fish database gives this lake, number 00002VICT, the alias \"SHAW\". Its printed place falls on this lake and its outline fits (88 % the same, turned as the chart's north arrow says). 0.43 ha, Galiano Island, inside marsh 328943451. The Freshwater Atlas leaves it unnamed, so it had no registry item. Not the Shaw Lake 66 km west (wbk 329101341). Owner 2026-12-24 (q-charts-14): yes, \"Makes sure they are added like other lakes\". Shown as the lake's label.",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00265001.pdf",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329676763"
+   ]
+  },
+  "names": [
+   {
+    "name": "Kingswood Pond",
+    "source": "bathymetry",
+    "display": true,
+    "note": "T1913: the name printed on provincial bathymetric chart 00091101 (title block \"KINGSWOOD POND\", surveyed 1979-03-01). Its printed place falls about 70 m from this pond (read as NAD27); the outline fits (92 % the same, turned as the chart's north arrow says) and so does the size (2,270 sq. m and 180 m around on the chart, 2,126 and 174 here). 0.21 ha, North Saanich, on private land. The Province's fish database puts the name on lake 00078VICT (wbk 329676418, 1.6 ha, 1 km east): seven times too big for this chart, so not that one. The Freshwater Atlas leaves it unnamed, so it had no registry item. Owner 2026-12-24 (q-charts-14): yes, \"Makes sure they are added like other lakes\". Shown as the lake's label.",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00091101.pdf",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329533184"
+   ]
+  },
+  "names": [
+   {
+    "name": "Marie Lake",
+    "source": "bathymetry",
+    "display": true,
+    "note": "T1913: the name printed on provincial bathymetric chart 00265901 (title block \"MARIE LAKE\", surveyed 1953-07). The Province's fish database gives this lake, number 00403SQAM, the alias \"MARIE\", and its list of charts puts this chart on that number. The outline alone is weaker: 86 % the same, not turned, but only after scaling. The chart prints 1.84 acres; the Atlas draws 0.38 ha, about half. Beside Lake Lucille, near Squamish. The Freshwater Atlas leaves it unnamed, so it had no registry item. No other Marie Lake lies within 400 km. Owner 2026-12-24 (q-charts-14): yes, \"Makes sure they are added like other lakes\". Shown as the lake's label.",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00265901.pdf",
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-24"
+   }
+  ]
  }
 ]
