@@ -77,10 +77,9 @@ def _day(v: object, where: str) -> date | None:
 
 
 def this_year_starts(today: date) -> date:
-    """The first day of the THIS-YEAR line (the station file's `daily`, `publish._record_start`): a change after it would
-    leave that line on two zeros."""
-    from pipeline.gauges.feed.publish import _record_start     # lazy: publish imports climatology, which imports this
-    return _record_start(today)
+    """The first day of the THIS-YEAR line (the station file's `daily`: the worker's `recordStart`, 1 January, or
+    1 December while it is January, S1): a change after it would leave that line on two zeros."""
+    return date(today.year - 1, 12, 1) if today.month == 1 else date(today.year, 1, 1)
 
 
 def _check_decision(row: dict, at: str) -> None:

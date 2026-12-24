@@ -59,7 +59,7 @@ def test_no_workflow_has_a_schedule():
 def test_ci_jobs_have_timeouts_and_the_ci_workflows_cancel_superseded_runs():
     app, pipe = _load("app-ci.yml"), _load("pipeline-ci.yml")
     assert {j: d["timeout-minutes"] for j, d in app["jobs"].items()} == {"changes": 5, "gates": 20, "vitest": 25, "vitest-slow": 25,
-                                                                         "bundles": 15, "ok": 5}
+                                                                         "bundles": 15, "phone-android": 30, "phone-ios": 45, "ok": 5}
     assert pipe["jobs"]["check"]["timeout-minutes"] == 30
     # the slowest tests are printed, so a slow run names its tests (a 2x slower runner and a slow test look alike)
     assert pipe["jobs"]["tests"]["timeout-minutes"] == 30
@@ -114,7 +114,7 @@ def test_app_ci_is_parallel_jobs_and_no_step_masks_another():
     """(T993) one failing step used to skip the worker suite and the bundles (a red `pnpm check` hid 0.8.5 stop 4 for
     20.9 h): the checks are jobs of their own, and the two bundle steps both run."""
     app = _load("app-ci.yml")["jobs"]
-    assert set(app) == {"changes", "gates", "vitest", "vitest-slow", "bundles", "ok"}
+    assert set(app) == {"changes", "gates", "vitest", "vitest-slow", "bundles", "phone-android", "phone-ios", "ok"}
     assert all(d["needs"] == "changes" for j, d in app.items() if j not in ("changes", "ok"))   # no job waits on another
     app = {j: d for j, d in app.items() if j not in ("changes", "ok")}
     runs = {j: [s.get("run", "") for s in d["steps"]] for j, d in app.items()}
@@ -252,6 +252,9 @@ def test_every_ci_workflow_runs_on_every_pr_and_ends_in_one_required_check():
         if long_jobs:
             outputs["suites"] = "${{ steps.c.outputs.suites }}"
             assert ch["permissions"] == {"contents": "read", "actions": "read"}, name
+        phone_jobs = ["phone-android", "phone-ios"] if area == "app" else []
+        if phone_jobs:                    # (T1791) the phone's own Kotlin and Swift: only when they change
+            outputs["phone"] = "${{ steps.c.outputs.phone }}"
         if area == "pipeline":            # (T1493) only its tests are cut for an app-only change
             outputs["scope"] = "${{ steps.c.outputs.scope }}"
         assert "needs" not in ch and "if" not in ch and ch["outputs"] == outputs
@@ -266,7 +269,7 @@ def test_every_ci_workflow_runs_on_every_pr_and_ends_in_one_required_check():
                 assert "needs" not in jobs[j] and jobs[j]["if"] == every[j], (name, j)
                 continue
             # the guards run whenever the area changed; only the long suites may be skipped for an already-passed tree
-            asked = "suites" if j in long_jobs else "run"
+            asked = "suites" if j in long_jobs else "phone" if j in phone_jobs else "run"
             assert jobs[j]["needs"] == "changes" and jobs[j]["if"] == f"needs.changes.outputs.{asked} == 'true'", (name, j)
         assert set(every) <= set(real), name
         ok = jobs["ok"]
@@ -306,7 +309,7 @@ _FILES = (r"(?:README\.md|AGENTS\.md|config\.yaml|project_config\.py|requirement
           r"|conftest\.py|\.gitignore)")
 _LIT = re.compile(rf"""["']({_TOP}/[\w./*{{}}-]*|{_FILES})["']""")
 _CHAIN = re.compile(r"""(?:ROOT|REPO|REPO_ROOT|_ROOT|parents\[\d\])\s*((?:/\s*["'][^"'\n]+["']\s*)+)""")
-_JOIN = re.compile(r"""join\(\s*(?:REPO|ROOT)\s*,\s*((?:["'][^"'\n]+["']\s*,?\s*)+)\)""")
+_JOIN = re.compile(r"""join\(\s*(?:REPO|ROOT)\s*,\s*((?:["'][^"'\n]+["']\s*(?:,\s*)?)+)\)""")
 NOT_READ = {
     ("test_before_push.py", "AGENTS.md"): "a made-up changed path (the --changed plan)",
     ("test_before_push.py", "docs/STATUS.md"): "a made-up changed path (the --changed plan)",

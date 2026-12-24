@@ -167,7 +167,7 @@ export function endpointsFor(base: string, channel: UpdateChannel = "live") {
       /** (T270) our glyphs + sprites, when the release names no assets folder */
       assets: `${base}/map-assets/v1/`,
     },
-    /** The live gauge feed: real ECCC data from `python -m pipeline.gauges.feed.publish`, matching the release. */
+    /** The live gauge feed: real ECCC data from `scripts/dev-build.sh`, matching the release. */
     feed: `${base}/feeds/live`,
     /** (T274) HYDAT's daily means, one file per station (pipeline.gauges.feed.hydat_daily; R2 `feeds/hydat/`). */
     hydat: `${base}/feeds/hydat`,

@@ -133,6 +133,12 @@ describe("(T1732) what could not be done is said as what it was", () => {
     online = true; said.push(await press());
     got = 1; said.push(await press());
     expect(said).toEqual(["offline", "failed", null]);
+    // (T1813) the app's own refresh, which nobody pressed, says nothing, and keeps a press's answer until something comes
+    const fill = async () => { await act(async () => { await now!.fill(); }); return now!.none; };
+    got = 0; const quiet = [await fill()];
+    await press(); quiet.push(await fill());
+    got = 1; quiet.push(await fill());
+    expect(quiet).toEqual([null, "failed", null]);
   });
 });
 
@@ -206,6 +212,27 @@ describe("useRefreshOnReconnect (T255)", () => {
     await act(async () => { n.set(true); });
     await tick(5000);
     expect(calls).toBe(0);
+  });
+
+  // MUTATION: the effect on `c` itself -> a try at every render, 200 of them here
+  it("(T1813) a visit that waits for its gauge: one try, then one every 10 minutes, though every render hands in a new object", async () => {
+    vi.useFakeTimers();
+    const n = net(true);
+    let calls = 0, subs = 0;
+    const fresh = (): OnlineLike => ({ online: () => n.c.online(), subscribe: (f) => { subs++; return n.c.subscribe(f); } });
+    const refresh = async () => { calls++; };
+    const { rerender } = render(<R c={fresh()} pending refresh={refresh} />);
+    for (let i = 0; i < 200; i++) { rerender(<R c={fresh()} pending refresh={refresh} />); await tick(0); }
+    expect([calls, subs]).toEqual([1, 1]);
+    await tick(10 * 60_000);
+    expect(calls).toBe(2);
+    await act(async () => { n.set(false); });
+    await tick(10 * 60_000);
+    expect(calls).toBe(2);                                       // offline: nothing is asked
+    rerender(<R c={fresh()} pending={false} refresh={refresh} />);
+    await act(async () => { n.set(true); });
+    await tick(60 * 60_000);
+    expect(calls).toBe(2);                                       // the reading came: the clock is off
   });
 
   it("one at a time: a try while a refresh runs does not start another", async () => {

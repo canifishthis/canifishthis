@@ -238,8 +238,8 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   try {
     try {
       build = await buildSite({
-        store, access, site: config, release: { id: store.meta.release, validUntil: a.loader.manifest.regulations.valid_until },
-        on: a.on, salmon: await a.loader.salmon(), slugMap: a.slugMap ?? EMPTY_SLUG_MAP, ...(a.moved ? { moved: a.moved } : {}), previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}),
+        store, access, salmon: a.loader, site: config, release: { id: store.meta.release, validUntil: a.loader.manifest.regulations.valid_until },
+        on: a.on, slugMap: a.slugMap ?? EMPTY_SLUG_MAP, ...(a.moved ? { moved: a.moved } : {}), previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}),
         waterPage, ...(pool ? { drawAhead: (id: string) => pool!.draw(id), early } : {}), ...(a.only ? { only: a.only } : {}), gauges: gaugeRows, gaugeClim, gaugeSearch, gaugeFonts: fonts.css || null, sameNames,
       });
       parts = await cssParts();

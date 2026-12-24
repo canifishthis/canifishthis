@@ -54,7 +54,7 @@ function geojsonData(raw: string): unknown {
  * own hue, `color.temp.warm`; the band -> token table is @app/core `TEMP_BAND_TOKEN`, read
  * here and by the legend, so the dot and its swatch cannot disagree.
  *
- * The thresholds come from the publisher (`_TEMP_BANDS`) and are POLICY awaiting curation,
+ * The thresholds come from the publisher (`TEMP_BANDS`) and are POLICY awaiting curation,
  * not physics — the band is carried on the feature rather than recomputed here, so there
  * is one place to change when the real per-river numbers are curated.
  */

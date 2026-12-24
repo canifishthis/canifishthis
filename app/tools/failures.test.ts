@@ -128,7 +128,7 @@ const WARM = "warming / prefetch: the real ask shows and reports its own failure
 const PROBE = "a test-bed probe or instrumentation";
 const CAP = "a capability the platform may not have (shown as that state)";
 const ENV = "the environment (offline, no fix, a refused permission, a share sheet closed): shown, never reported (owner Q1)";
-const W_STATE = "the worker's own kept state in R2: unreadable → started fresh this run (as the Python publisher does)";
+const W_STATE = "the worker's own kept state in R2: unreadable → started fresh this run";
 const W_TORN = "a torn or unreadable stored object or line is skipped (the next write replaces it)";
 const W_ABSENT = "a station or source that did not answer is absent this run (the run's source health counts it)";
 export const FINE: Record<string, { n: number; why: string }> = {
@@ -236,7 +236,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/data/src/notify/push.ts": { n: 1, why: "(T739) the sync queue's own link: each sync's failure is its caller's promise (NotifyRoot reports it), the queue only goes on" },
   "packages/ui/src/recentSearches.ts": { n: 2, why: PREF },
   "packages/ui/src/async.ts": { n: 1, why: "(T1342) `useAsyncQuiet`: a read made beside the view that reads the same thing and reports it (\"one fault, one report\"); the failure is still the returned state (`failed`, with its error), and `tools/quiet-reads.test.ts` lets it be named only beside that loud reader" },
-  "packages/ui/src/regs.ts": { n: 11, why: `${WARM} (T737: the opener's geo, warmWaterPage; and an unnamed tap's regs-sid, down, water slice and access, warmUnnamedPage — the loader forgets a failed open and the page's own reads of the same files ask again and say it); ${UNCACHE}; a probe` },
+  "packages/ui/src/regs.ts": { n: 12, why: `${WARM} (T737: the opener's geo, warmWaterPage; T1816: access-tags with the page's own files, useAccessNotices; and an unnamed tap's regs-sid, down, water slice and access, warmUnnamedPage — the loader forgets a failed open and the page's own reads of the same files ask again and say it); ${UNCACHE}; a probe` },
   "packages/ui/src/release.ts": { n: 1, why: UNCACHE },
   "packages/ui/src/replaced.ts": { n: 2, why: "T1016: reloadOnce, T1330: reloadOncePerRelease — session storage that throws (a blocked or private window) means NO automatic reload (it could loop); the reason is returned, and createReplacedState shows it on the notice and reports it (ReplacedRefreshNotMade)" },
   "packages/ui/src/runTiming.ts": { n: 3, why: PREF },

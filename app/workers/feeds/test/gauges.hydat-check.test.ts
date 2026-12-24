@@ -1,5 +1,5 @@
-// T1066 (W46): the HYDAT release check REPORTS a failure. The rule runs in Python (fetch_data.hydat_listing_release,
-// publish.maintenance_notices) and here (hydatListing, maintenanceNotices): ONE committed fixture pins both sides
+// T1066 (W46): the HYDAT release check REPORTS a failure. The listing is read in Python (fetch_data.hydat_listing_release)
+// and here (hydatListing); the notices are the worker's alone (maintenanceNotices). ONE committed fixture pins them
 // (AGENTS 40), test/fixtures/hydat-check-cases.json, which pipeline/tests/test_t1066_hidden_failures.py reads too.
 import { cpSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";

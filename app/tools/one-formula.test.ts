@@ -22,6 +22,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { answering, bandAt, calendarDayOfYear, errorFor, leadShares, leaderOf, PENTADS, percentileInBand, weightFactors, type Band }
   from "@app/core";
+import { bandFor, localDay, percentileOf, rankWhen } from "../workers/feeds/src/gauges/publish";
+import { yday } from "../workers/feeds/src/gauges/time";
 
 const ROOT = new URL("../../", import.meta.url).pathname;
 const PY = `${ROOT}.venv/bin/python`;
@@ -212,7 +214,7 @@ describe.skipIf(!has)("one combine, two languages (T125 item 7)", () => {
 
 /*
  * ONE DAY'S ENVELOPE (T107). "What is today's normal envelope for this station, and where does today's value rank in
- * it?" The feed answers it in `pipeline/gauges/feed/publish.py` (`band_for`, `percentile_of`) and publishes the rank;
+ * it?" The feeds worker answers it in `src/gauges/publish.ts` (`bandFor`, `percentileOf`) and publishes the rank;
  * the app answers it in `@app/core` `flow.ts` (`bandAt`, `percentileInBand`) to draw the band and freeze a lead-up day.
  * They disagreed by half a pentad every day and across New Year (08MF005 day 109: 1,818 vs 2,058), so the same reading
  * sat in one place on the feed and another on the chart. Both are run here, over every day of a leap year.
@@ -239,75 +241,50 @@ const DAYS = Array.from({ length: 366 }, (_, i) => i + 1);
 /** Values ranked on every day: the edges, knots and the gaps between them for every station above. */
 const VALUES = [0, 0.2, 1, 1.7, 2.5, 3.3, 6, 12.3, 30, 40, 55, 80, 120, 250, 400, 600];
 
-function envelopeFromPython(): Record<string, { bands: (number[] | null)[]; ranks: (number | null)[][] }> {
-  const script = `
-import json, sys
-from datetime import datetime, timedelta, timezone
-sys.path.insert(0, ${JSON.stringify(ROOT)})
-from pipeline.gauges.feed.publish import band_for, percentile_of
-stations = json.loads(${JSON.stringify(JSON.stringify(STATIONS))})
-values = ${JSON.stringify(VALUES)}
-out = {}
-for name, pentads in stations.items():
-    env = {str(i): b for i, b in enumerate(pentads) if b is not None}
-    bands, ranks = [], []
-    for yday in ${JSON.stringify(DAYS)}:
-        when = datetime(2024, 1, 1, 12, tzinfo=timezone.utc) + timedelta(days=yday - 1)   # 2024: a leap year
-        b = band_for(env, when)
-        bands.append(b)
-        ranks.append([percentile_of(v, b) for v in values])
-    out[name] = {"bands": bands, "ranks": ranks}
-print(json.dumps(out))
-`;
-  return JSON.parse(execFileSync(PY, ["-c", script], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }));
-}
+/** The publisher's answers: the feeds worker's own functions (the Python twin was retired in T1790). */
+const feed = Object.fromEntries(Object.entries(STATIONS).map(([name, pentads]) => {
+  const env = Object.fromEntries(pentads.flatMap((b, i) => (b ? [[String(i), [...b]]] : [])));
+  const bands = DAYS.map((d) => bandFor(env, Date.UTC(2024, 0, 1, 12) + (d - 1) * 86_400_000));   // 2024: a leap year
+  return [name, { bands, ranks: bands.map((b) => VALUES.map((v) => percentileOf(v, b))) }];
+}));
 
 // (T550 item 5) WHICH DAY is fed in, not only the formula: the publisher ranks a reading on its own local date
-// (`publish.rank_when` of `_local_day`), the app's chart band and alerts on `calendarDayOfYear` of the same stamp. An
+// (`rankWhen` of `localDay`), the app's chart band and alerts on `calendarDayOfYear` of the same stamp. An
 // evening reading (17:10 PST is 01:10 UTC tomorrow) was ranked on tomorrow's band by the feed.
-describe.skipIf(!has)("one day for a reading, publisher and app (T550)", () => {
+describe("one day for a reading, publisher and app (T550)", () => {
   const STAMPS = ["2026-11-09T17:10:00-08:00", "2026-11-09T23:55:00-08:00", "2026-11-10T00:05:00-08:00",
                   "2024-02-29T20:00:00-08:00", "2026-12-31T23:00:00-08:00", "2026-01-01T00:30:00-08:00"];
   it("ranks every stamp on the day of year the app reads it on", () => {
-    const script = `
-import json, sys
-from datetime import date
-sys.path.insert(0, ${JSON.stringify(ROOT)})
-from pipeline.gauges.feed.publish import _local_day, rank_when
-print(json.dumps([rank_when(_local_day(s, date(1970, 1, 1))).timetuple().tm_yday for s in ${JSON.stringify(STAMPS)}]))
-`;
-    const py = JSON.parse(execFileSync(PY, ["-c", script], { encoding: "utf8" }));
-    expect(py).toEqual(STAMPS.map(calendarDayOfYear));
-    expect(py[0]).toBe(313); // 08MF005's 17:10 PST Nov 9 reading: day 313, not the UTC day 314
+    const ranked = STAMPS.map((s) => yday(rankWhen(localDay(s, "1970-01-01"))));
+    expect(ranked).toEqual(STAMPS.map(calendarDayOfYear));
+    expect(ranked[0]).toBe(313); // 08MF005's 17:10 PST Nov 9 reading: day 313, not the UTC day 314
   });
 });
 
-describe.skipIf(!has)("one day's envelope, two languages (T107)", () => {
-  const py = has ? envelopeFromPython() : {};
-
+describe("one day's envelope, publisher and app (T107)", () => {
   it("draws the same band, day for day, for every fixture station", () => {
     for (const [name, pentads] of Object.entries(STATIONS)) {
       const ours = DAYS.map((d) => bandAt(pentads, d));
       // exact: the same arithmetic in the same order gives the same doubles
-      expect({ name, bands: ours }).toEqual({ name, bands: py[name]!.bands });
+      expect({ name, bands: ours }).toEqual({ name, bands: feed[name]!.bands });
     }
   });
 
   it("gives the same rank, value for value, on every day", () => {
     for (const name of Object.keys(STATIONS)) {
-      const ours = DAYS.map((_, i) => VALUES.map((v) => percentileInBand(v, py[name]!.bands[i] as Band | null)));
-      expect({ name, ranks: ours }).toEqual({ name, ranks: py[name]!.ranks });
+      const ours = DAYS.map((_, i) => VALUES.map((v) => percentileInBand(v, feed[name]!.bands[i] as Band | null)));
+      expect({ name, ranks: ours }).toEqual({ name, ranks: feed[name]!.ranks });
     }
   });
 
   it("is actually comparing something, across New Year", () => {
     // A guard on the guard: every station on every day, the wrap days present and non-trivial, the edges reached.
-    for (const name of Object.keys(STATIONS)) expect(py[name]!.bands.length).toBe(366);
-    const ramp = py.ramp!.bands;
+    for (const name of Object.keys(STATIONS)) expect(feed[name]!.bands.length).toBe(366);
+    const ramp = feed.ramp!.bands;
     expect(ramp[0]![2]).toBeCloseTo((5 + 72 * 3.17 + 5) / 2, 9);       // 1 Jan: halfway between pentads 72 and 0
     expect(ramp[365]![2]).toBeCloseTo((5 + 72 * 3.17 + 5) / 2, 9);     // 31 Dec of a leap year: the same place
-    expect(py.thin!.bands[0]).toBeNull();                               // pentads 72 and 0 both empty: no answer
-    const ranks = Object.values(py).flatMap((s) => s.ranks.flat());
+    expect(feed.thin!.bands[0]).toBeNull();                               // pentads 72 and 0 both empty: no answer
+    const ranks = Object.values(feed).flatMap((s) => s.ranks.flat());
     expect(ranks).toContain(0.05);
     expect(ranks).toContain(0.95);
     expect(new Set(ranks).size).toBeGreaterThan(500);

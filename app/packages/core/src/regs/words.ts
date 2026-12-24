@@ -92,6 +92,8 @@ export const WORDS = Object.freeze({
   // (T1126, owner 2026-12-16 "C: one line, 2 blocks (Rec.)") the same closure shuts all fishing, salmon too, for PART of
   // the year: one headline line naming the day it reopens; both calendars stay
   CLOSED_ALL_FISHING_UNTIL: (md: string) => `Closed to all fishing until ${md}, salmon included`,
+  /** (T1658, a proposal for the owner) the same, where the salmon are still closed on the day the game fish open */
+  CLOSED_ALL_UNTIL_SALMON_CLOSED: (md: string) => `Closed to all fishing until ${md}. Salmon stays closed.`,
   // (a book line that ends its own sentence takes no second full stop)
   BOOK_ROW_READS: (row: string, line: string) => `The ${RULE_BOOK} row for ${row} reads “${line}”${/[.!?]$/.test(line) ? "" : "."}`,
   /** (T1611 pick A, owner 2026-12-18: "A: the line names it (Rec.)") the park or reserve that closes the part first, then the book row that closes it */
@@ -587,6 +589,8 @@ export const LIC = Object.freeze({
   YOUTH_NOTHING_ELSE: "Nothing else, if you fish with a licensed adult (16 or older)",
   YOUTH_COUNTS: "What you keep counts toward their limit", YOUTH_HOLD: "They must hold what this fishing needs",
   YOUTH_OWN: "Or, for your own limit: what a 16+ angler buys",
+  /** (T1672, proposal) over the documents only the own limit needs, each with its own "Only if you …" */
+  YOUTH_ALSO: "For your own limit you also need:",
   // the needs list (prototype render: the "Also, only if…" split; the kokanee words)
   YOU_NEED: "You need", ONLY_IF_HEAD: "Also, only if…",
   PRICE_NOTE: `Prices as printed in the ${RULE_BOOK}, before tax. Today’s prices: gov.bc.ca/fish-licence`,

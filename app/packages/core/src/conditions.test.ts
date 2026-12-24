@@ -31,7 +31,7 @@ const est = (over: Partial<Estimate> = {}): Estimate => ({
 
 describe("the horizons", () => {
   it("are the publisher's days, and every one has its words", () => {
-    // Mirrors HORIZONS in pipeline/gauges/feed/publish.py, and the Change view after +10 (T52).
+    // Mirrors HORIZONS in pipeline/gauges/feed/policy.py, and the Change view after +10 (T52).
     expect(HORIZONS).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, "change"]);
     // Object key order puts integer keys ascending, then the one string key — which is HORIZONS' own order.
     expect(Object.keys(HORIZON_LABELS)).toEqual(HORIZONS.map(String));
