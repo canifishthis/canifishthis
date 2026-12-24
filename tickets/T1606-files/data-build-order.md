@@ -7,6 +7,8 @@ the Mac's page, `mac-data-build.md` on the `notes` branch. This page is the orde
 READY means: the code is written, its second review is done, `ci ok` is green on its last commit, main is merged in by its own thread, and
 it waits for no answer from the owner.
 
+**December 24, evening:** T1871, T1874 and T1876 are joined too. T1648, T1913 and T1880 are still to come ([data-join.md](data-join.md) is the newest list).
+
 1. **Ready, in this order:** #1135, #1141, #1224 (it holds #1220), #1207, #1247 (T1645 step 2), #1275 (T1686 and three more
    fixes; run the query in its ticket on today's bundle before the build), #1256 (T1675, T1657, T1751), #1255 (T1676, T1752), #1181 (T1720 and T1722), #1233 (the city rows he
    accepted), #1264 (T1832, Frog, Katherine, Redfern and two Squirrel Lakes), #1268 (T1753, T1754, T1755), then two branches
