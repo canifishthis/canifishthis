@@ -83,6 +83,8 @@ describe("(T623 F4) partClosedOf: a closure of a part of the water the map can't
     const red = (r: typeof bay) => ({ ...r, export: { ...r.export, not_yet_mapped: { part: r.part!, drawn: true } } });
     const calm = (...rules: (typeof bay)[]) => partClosedOf(settled({ day: NOV10, inpart: rules.map((rule) => ({ rule, now: rule.rix === 11 })) }), lake, NOV10)!.calm;
     expect(calm(red(bay), red(albas))).toBe("The red part of the map is closed at those times. This page shows the rest of the lake.");
+    // a day none of them is closed: the map has no red, so the page names none
+    expect(calm(red(albas))).toBe("This page shows the rest of the lake.");
     expect(calm(red(bay), albas)).toBe("The map cannot show that part yet. This page shows the rest of the lake.");
   });
   it("not in force on the day: a standing warning, every closure listed with its dates", () => {
