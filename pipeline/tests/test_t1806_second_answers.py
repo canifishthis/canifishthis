@@ -217,12 +217,12 @@ def test_the_nass_tidal_line_says_which_rule_of_dfo_it_follows():
     assert "between the two most seaward points of land" in row["quote"] and "4,732 m" in row["agrees"]
 
 
-def test_the_nitinat_is_tidal_up_to_the_first_big_bend():
+def test_the_nitinat_is_tidal_up_to_the_top_of_sturgeon_pool():
     """RULINGS E86: DFO writes that a part of the river is tidal."""
-    at = [-124.678351, 48.825377]
+    at = [-124.669603, 48.828602]
     c = _cuts()[NITINAT_TIDE]
     assert (c["label"], c["anchor"], c["_coord"]) == (
-        "first big bend above Nitinat Lake (tidal boundary)", {"type": "point", "coord": at, "is_lonlat": True}, at)
+        "upper end of Sturgeon Pool (tidal boundary)", {"type": "point", "coord": at, "is_lonlat": True}, at)
     assert [w for w in EVIDENCE if w not in c["_note"]] == []
     row = _authority(NITINAT_TIDE)
     assert row["authority"] == "owner" and "This includes the tidal portions of the Nitinat River." in row["quote"]

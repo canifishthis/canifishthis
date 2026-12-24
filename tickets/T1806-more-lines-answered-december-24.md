@@ -25,6 +25,7 @@ Affects: data
 - [x] 2026-12-24 — fifth round: q-closures-nitinat-tide "b", "Move the tide line up to the bend", with "Can we hunt more for the pool".
   q-closures-sanjuan-side "a", "Yes, make it river water", with "Could we look for Gordon rive too? This needs more work I think we could find the real
   tidal boundary". q-closures-campbell-both "c", "Leave it as it is", with "Look at it on the Internet cement block is definitely tidal boundary here".
+- [x] 2026-12-24 — sixth: q-closures-nitinat-pool "a", "At the upper end of the pool, 1,300 m" (it replaces the bend).
 
 ## Built
 Pages are the PDF's. Each cut's `_note` holds the evidence, why this point and the alternatives.
@@ -47,10 +48,10 @@ Pages are the PDF's. Each cut's `_note` holds the evidence, why this point and t
 | The line at Oliver 356548176, no oxbow (p.76) | off the oxbows | closes Apr 1-June 30 | medium |
 | The sewage pond and the low field, Okanagan Falls (p.76) | off the oxbows | two creeks with no name, closed Apr 1-June 30; the two ponds are in no water | high, medium |
 | Nine old loops join the oxbows (p.76) | whole | the oxbows' rules: stream limits, no spring closure | high to medium |
-| Nitinat, tidal boundary (DFO's words on the tidal part) | 23,306 to 23,850 | 543 m is tidal water: sea rules and the sea licence | low to medium |
-| San Juan side channel 354087703 (p.20) | the cut at 681 m is gone | 681 m is river water: closed July 15-Aug 31 | medium |
+| Nitinat, tidal boundary (DFO's words on the tidal part) | 23,306 to 24,606 | 1.3 km is tidal water: sea rules and the sea licence | medium |
+| San Juan side channel 354087703 (p.20) | the cut at 681 m is gone | 681 m, and the loop 354087702 beside it (447 m), are river water: closed July 15-Aug 31 | medium |
 
-- **The Nitinat and the San Juan can still change:** the evidence thread looks for Sturgeon Pool and for the Gordon's tidal line.
+- **Nitinat side channel 354087840:** it leaves the river above the line and comes back below it, so by RULINGS E21 only its lowest 115 m are tidal.
 - **The nine loops:** three are atlas lakes with no name (329461526, 329461334, 329461401). Six are not in the atlas: their shapes come from
   OpenStreetMap (added lakes 30 to 35, `data/LICENSE-ODbL.md`). Ids 26 to 29 are taken by PR 1233 and PR 1268.
 - **Loop 44** (Oxbow 32, Oliver) is mostly reeds today; the audit is sure of the loop, not of the water.

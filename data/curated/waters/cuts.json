@@ -1630,22 +1630,22 @@
     },
     {
      "id": "nitinat_river__head_of_nitinat_lake_tidal_bound",
-     "label": "first big bend above Nitinat Lake (tidal boundary)",
+     "label": "upper end of Sturgeon Pool (tidal boundary)",
      "kind": "point",
      "anchor": {
       "type": "point",
       "coord": [
-       -124.678351,
-       48.825377
+       -124.669603,
+       48.828602
       ],
       "is_lonlat": true
      },
      "note": "",
      "confidence": "low",
-     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-nitinat-tide): \"b\", \"Move the tide line up to the bend\". His note: \"Can we hunt more for the pool\", so the place can still change when Sturgeon Pool is found. BOOK: only the lake is named (\"Nitinat Lake is tidal water\", 2025-2027, p.17). FOR: DFO closes finfish August 1 to October 31 north-east of Windy Point and writes \"This includes the tidal portions of the Nitinat River.\" (notice of 2026-07-08, https://notices.dfo-mpo.gc.ca/fns-sap/index-eng.cfm?pg=view_notice&DOC_ID=359775&ID=all), so a part of the river is tidal; \"A tidal influence can be felt on the river for approximately 500 metres from its mouth.\" (DFO's office in Port Alberni, 1989, https://waves-vagues.dfo-mpo.gc.ca/Library/133204.pdf, PDF p.4); DFO's guide of 1992 puts signs at the top of the tidal part, \"the fishing boundary signs at Sturgeon Pool\" (https://waves-vagues.dfo-mpo.gc.ca/Library/350345.pdf, PDF p.93). AGAINST: DFO's general rule is the line across the mouth; nobody prints the top end today; 1989 is old and says how far the tide goes, not where the legal line is. MEASURED: 23,850 m up FWA line 354155007, 543 m above the old place; the river has moved, so the pool lies about 105 m from the drawn line, at -124.6780, 48.8264. WHY THIS POINT: the first big bend is the first pool above the lake and fits the 500 m; that it is Sturgeon Pool is a guess. The point stands 16 m below the join of the side channel 354087840 (23,866 m), so the channel meets river water. ALTERNATIVES: (a) the lake's head, the old place; (b) about 1.5 km up, near 24,796 m, the highest it can be: DFO called Glory Hole Slough there fresh water in 2001. HOW SURE: medium that the river is tidal above the lake, low to medium on the place. OLD PLACE: 23,306.5 m (-124.681897, 48.821445), the head of Nitinat Lake. BEFORE: [T185 proposal 2026-10-29] proposed in review marks on tidal:354155007",
+     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-nitinat-pool): \"a\", \"At the upper end of the pool, 1,300 m\". Before it, the same day (q-closures-nitinat-tide): \"b\", \"Move the tide line up to the bend\", and his note \"Can we hunt more for the pool\"; the pool was found then. BOOK: only the lake is named (\"Nitinat Lake is tidal water\", 2025-2027, p.17). FOR: DFO closes finfish August 1 to October 31 north-east of Windy Point and writes \"This includes the tidal portions of the Nitinat River.\" (notice of 2026-07-08, https://notices.dfo-mpo.gc.ca/fns-sap/index-eng.cfm?pg=view_notice&DOC_ID=359775&ID=all), so a part of the river is tidal; DFO's guide of 1992 puts signs at the top of the tidal part, \"the fishing boundary signs at Sturgeon Pool\" (https://waves-vagues.dfo-mpo.gc.ca/Library/350345.pdf, PDF p.93); DFO's own map prints \"Sturgeon Pool\" at the first pool above the lake (salmon survey of 2016, https://waves-vagues.dfo-mpo.gc.ca/Library/40718931.pdf, PDF p.29, Figure 5-1). AGAINST: no source says at which end of the pool the signs stood, or if they still stand; DFO's office in Port Alberni said in 1989 that the tide goes about 500 m up (https://waves-vagues.dfo-mpo.gc.ca/Library/133204.pdf, PDF p.4); DFO's general rule is the line across the mouth. MEASURED: 24,606 m up FWA line 354155007, 1,299 m above the old place; the map was fitted to the government's streams, good to 50 to 100 m, and the river has moved since. WHY THIS POINT: it is the careful end, no water of the pool then reads open in the closed months. ALTERNATIVES: (a) the lower end of the pool, 24,158 m; (b) the first big bend, 23,866 m, his first pick; (c) the lake's head, the old place. HOW SURE: high for the pool, medium that the tide line is still there, low for which end. OLD PLACE: 23,306.5 m (-124.681897, 48.821445), the head of Nitinat Lake. BEFORE: [T185 proposal 2026-10-29] proposed in review marks on tidal:354155007",
      "_coord": [
-      -124.678351,
-      48.825377
+      -124.669603,
+      48.828602
      ]
     }
    ]

@@ -80,6 +80,7 @@ no other water.
    tidal water (E21: fresh to their own mouth; no creek above 4,732 m changes); `okanagan_river_oxbows.r1` leaves 517 to 2,359 m of line 356528832 and 2,431 m to the top of
    356557229, and both read closed Apr 1-June 30. The added lakes read "6 more" (`wbk:-30` to `wbk:-35`) and `one_water_report.json` has them and 329461526, 329461334,
    329461401 under `took_still_water`, 17 in all. If one is kept apart, stop. Look at the nine loops on the map in stream colours, on web, iPhone and Android: six are not in the atlas.
-- T1806, fifth round. The Nitinat's tidal cut stands at 23,850 m on 354155007, within 5 m: the river from the lake (23,306 m) to there leaves the river's rules and reads as tidal
-   water; the side channel 354087840 (joins at 23,866 m) stays river water, and the creek 354152925 (joins at 23,534 m) gets a new cut near 35 m, tidal below it. The San Juan side channel 354087703 has no cut at 681 m and no tidal piece: all of it reads closed July 15-Aug 31.
-   If a piece of it still reads tidal, stop. The Campbell's cement block does not move.
+- T1806, fifth round. The Nitinat's tidal cut stands at 24,606 m on 354155007, within 5 m: the river from the lake (23,306 m) to there leaves the river's rules and reads as tidal
+   water. Two new cuts at the river's edge: the creek 354152925 near 35 m and the side channel 354087840 near 115 m, tidal below them, river water above.
+   The San Juan side channel 354087703 has no cut at 681 m and no tidal piece, and its loop 354087702 (447 m) is river water with it: both read closed July 15-Aug 31, 1.1 km that
+   was tidal. If a piece still reads tidal, stop. The Campbell's cement block does not move.

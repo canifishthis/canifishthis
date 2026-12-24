@@ -223,7 +223,7 @@ def test_owner_stated_nitinat_is_words_not_default():
     from pipeline.regs.review import tidal as T
     out = T.apply_default({"tidal:354155007": _cand(id="tidal:354155007", water="Nitinat River")}, None)["tidal:354155007"]
     assert out["dfo_default"] is None and out["specified"][0].startswith("owner 2026-10-28")
-    assert out["proposed"]["measure"] == 23850.0
+    assert out["proposed"]["measure"] == 24606.0
 
 
 def test_located_source_or_pass2_is_specifies_so_no_default():
