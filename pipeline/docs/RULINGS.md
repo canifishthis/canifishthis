@@ -212,6 +212,7 @@ Never cite a PDF page without writing "PDF p.".
 |---|---|---|---|---|---|
 | W1 | White sturgeon may be fished (catch and release) ONLY in the licensed Fraser watershed: from the CPR Bridge at Mission up to and including the Williams Lake River, tributaries included. They are CLOSED everywhere else, and a region's "release all sturgeon" is that closure. | 2026-10-07 (Q40, replaces RR21) | Region 8: closed to white sturgeon. The Harrison and the Thompson system (inside the licensed area): catch and release. | 7 | `zp:white_sturgeon_licence.r4` / `r4x`; `test_rules_round.py::test_q40_white_sturgeon_closed_everywhere_but_the_licensed_fraser`; `test_watershed_parts.py::test_the_sturgeon_licence_is_mission_to_and_including_the_wlr` |
 | W2 | Dead fin fish (head or headless body) may be used as sturgeon bait only where p.8 lists it. The list is the Region 2 Fraser, the Lower Pitt (CPR Bridge to Pitt Lake) and the Lower Harrison (Fraser River to Harrison Lake). | 2026-10-07 | — | 8 | `bait.r3`; `test_rules_round.py::test_dead_fin_fish_for_sturgeon_where_p8_lists_it` |
+| W4 | A bait the book allows only while fishing for one fish is not said where that fish is closed. p.8 names the Lower Pitt River for dead fin fish as sturgeon bait, and p.7 closes white sturgeon there (W1). | 2026-12-24 (owner, "yes" to `isbug-r30-trips-3`: "Leave this bait line out where white sturgeon is closed.") | — | 7, 8 | `test_answers_gear_allowances.py::test_a_bait_for_a_fish_that_is_closed_here_is_not_said` |
 
 ## 8. Gear and bait (G)
 

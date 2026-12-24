@@ -14,8 +14,7 @@ The app draws lines and polygons from the tiles (feature id = sid). The bundle c
 
 THE RULES (stated, pinned in test_part_geo.py), moved here from `pipeline/tools/audit/water_map_export.py`, which now imports
 `order_parts` and `split_label` from this module (one implementation):
-  rank      by the part's km from the mouth (the highest `km_from` of its main-stem runs, else of its side channels;
-            `answers.display.part_km`), mouth first; a side-channel part with no km right after the main-stem part it
+  rank      by where the part begins, its lowest point's km from the mouth (`low_km`, T1759), mouth first; a side-channel part with no km right after the main-stem part it
             runs beside (`side_host`, T710); the other parts with no km last, in part order.
   midpoint  a stream part: the point at half its main-stem length, walked mouth first by route measure
             (`section_span`), or by summed section length where a section has no span; `mid_sid` is the section
@@ -82,6 +81,20 @@ def part_km(runs: Sequence[dict]) -> Optional[float]:
     return max(m) if m else max(b) if b else None
 
 
+def low_km(p: dict) -> float:
+    """(T1759) Where a part BEGINS, going up from the mouth: the lowest `km_to` (a run's lower end) of its main-stem runs,
+    else of its side channels; its `km` where no run says one."""
+    runs = p.get("runs") or ()
+    for branch in (False, True):
+        at = [r["km_to"] for r in runs if bool(r.get("branch")) == branch and r.get("km_from") is not None
+              and r.get("km_to") is not None]
+        if at:
+            return min(at)
+        if any(bool(r.get("branch")) == branch and r.get("km_from") is not None for r in runs):
+            break
+    return p["km"]
+
+
 # end tokens every water has: they say nothing about which main-stem part a side channel runs beside
 _COMMON_ENDS = frozenset({"mouth", "source", "lake_inlet", "lake_outlet"})
 
@@ -109,11 +122,19 @@ def side_host(p: dict, mains: Sequence[dict]) -> Optional[dict]:
     return next((m for m in mains if m["v"] in near), None)
 
 
+def river_key(p: dict) -> tuple:
+    low, side = low_km(p), is_side_part(p)
+    return low, side if low == 0 else not side, p["km"], p["v"]
+
+
 def order_parts(parts: Sequence[dict]) -> List[dict]:
-    """Within one water: by km, mouth up. A side-channel part with no km goes right after the main-stem part it runs
+    """Within one water: mouth up, by where each part BEGINS (`low_km`, T1759: by its top, a part that runs round shorter
+    ones came after them, so the Beaverfoot River's mouth part stood third and "Flows into" stood 6.6 km from the
+    mouth). A side channel that meets the river where a main-stem part begins stands before that part, beside the one below
+    (T710, the Skeena's); at the mouth itself the main stem comes first. A side-channel part with no km goes right after the main-stem part it runs
     beside (`side_host`, T710), after any side part already there; the other parts with no km (lake parts, a side
     part with no host) last — both in part order (`v`, the input order)."""
-    with_km = sorted((p for p in parts if p.get("km") is not None), key=lambda p: (p["km"], p["v"]))
+    with_km = sorted((p for p in parts if p.get("km") is not None), key=river_key)
     mains = [p for p in with_km if any(not r.get("branch") for r in p.get("runs") or ())]
     beside: Dict[int, List[dict]] = defaultdict(list)
     last: List[dict] = []
