@@ -1,7 +1,7 @@
 /** (T1824) The expected change in plain words: the owner's picks of 2026-12-23 (findings page, q-words-57 and q-words-64), whole strings. */
 import { describe, expect, it } from "vitest";
 import { FORECAST_FAR, codedChange, type ChangeEnd, type SourceChange } from "./change";
-import { CHANGE_WORDS, changeBrief, changeMore, spotChange, waterThanToday } from "./changeWords";
+import { CHANGE_WORDS, changeBrief, changeMore, riseThenFall, spotChange, waterThanToday } from "./changeWords";
 import type { Estimate } from "./trust";
 
 const TODAY = "2026-12-23";                                          // a Wednesday
@@ -25,6 +25,11 @@ describe("the short sentence of a gauge's change", () => {
     ["down first, then up", change("both", end("2026-12-28", 2.4), end("2026-12-25", 0.4)),
       "On Friday the river has the least water: about 60% less than today. On Monday the river has the most water: about 2 times as much as today."],
   ])("%s", (_n, c, want) => expect(changeBrief(c, TODAY)).toBe(want));
+
+  it("(T1862) the headline of a big rise that comes before a big fall", () => {
+    expect(["2026-12-23", "2026-12-24", "2026-12-27", "2027-01-01"].map((d) => riseThenFall(d, TODAY))).toEqual([
+      "A big rise today, then a fall", "A big rise by tomorrow, then a fall", "A big rise by Sunday, then a fall", "A big rise by Friday, January 1, then a fall"]);
+  });
 
   it("says the amounts so that no rounding reads as nothing", () => {
     expect([1, 1.2, 1.3, 1.9, 2, 23, 101, 0.7, 0.01].map((r) => waterThanToday(r))).toEqual([

@@ -75,6 +75,8 @@ export interface DonorRow {
   lowWater?: true;
   /** (T1841) `true` only, under a day ahead or Change: this member's forecast starts far from its reading (the feed's `far` on the change, or on that day's flow). */
   far?: true;
+  /** (T1862) Under Change: the day by which this member rises a lot before it falls a lot (the feed's `change.thenFalls`); absent otherwise. */
+  riseThenFall?: string;
 }
 
 export interface PanelAnswer {
@@ -146,6 +148,8 @@ export interface StationChange {
   /** (T1841) A model behind it stands 1.5 times or more from the gauge's reading now (the publisher's `FAR_START_RATIO`). */
   far?: true;
   dir: "rise" | "fall" | "both" | "steady";
+  /** (T1862) `ratio` and `day` are a big rise's, and a big fall comes after it. */
+  thenFalls?: true;
   ratio: number;
   day: string;
   /**
@@ -316,7 +320,8 @@ export function answerFrom(panel: Panel | undefined, index: Index,
                ...(horizon === 0 && row?.ice ? { ice: true as const } : {}),
                // (T157 review) only a member the answer counts: a reserve member that stood back is not part of "this change"
                ...(own !== null && !back && horizon === "change" && row?.change?.lowWater ? { lowWater: true as const } : {}),
-               ...(own !== null && !back && farAhead(row, chosen, horizon) ? { far: true as const } : {}) });
+               ...(own !== null && !back && farAhead(row, chosen, horizon) ? { far: true as const } : {}),
+               ...(own !== null && !back && horizon === "change" && row?.change?.thenFalls ? { riseThenFall: row.change.day } : {}) });
   }
   /*
    * A DAY AHEAD THAT NO RUN REACHES is said as that. With no donor reading at the horizon

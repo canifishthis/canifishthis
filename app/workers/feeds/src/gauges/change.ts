@@ -469,15 +469,27 @@ export function stationChange(runs: Runs | null | undefined, now: number, observ
     models: chosen.models, lowWater: chosen.lowWater, reach: chosen.reach,
     ...measure(chosen.days, 1.0, observed && observed > 0 ? observed : null, rank, p0, stops),
   };
-  const e = extreme(src);
+  return [per, src, summaryOf(src)];
+}
+
+/**
+ * A station's change as the index carries it, told by its end farther from today.
+ *
+ * (T1862) A BIG RISE THAT COMES BEFORE A BIG FALL IS THE NEWS, however deep the fall: a river that floods on Sunday and is almost dry on
+ * Thursday was "A big fall expected". The index tells the rise, and `thenFalls` that a big fall comes after it. An app without the word for it
+ * still says and paints the rise.
+ */
+function summaryOf(src: Record<string, any>): Record<string, any> {
+  const riseFirst = src.dir === "both" && src.peak.ratio >= RISE_RATIO && src.peak.day < src.trough.day;
+  const e = riseFirst ? src.peak : extreme(src);
   const srcDays = src.days as Array<[string, number, number]>;
-  const summary = {
+  return {
     discharge: pyRound(coded(e.ratio), 4), models: src.models, dir: src.dir,
     ratio: e.ratio, day: e.day,
     ...(e.percentile !== undefined ? { percentile: e.percentile } : {}),   // T380: the extreme day's own percentile
     shape: e.back ? "spike" : e.until || e.day === srcDays[srcDays.length - 1]![0] ? "open" : "step",
     ...(e.back ? { back: e.back } : {}),
     ...(src.lowWater ? { lowWater: true } : {}),
+    ...(riseFirst ? { thenFalls: true } : {}),
   };
-  return [per, src, summary];
 }

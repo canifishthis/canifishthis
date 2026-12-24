@@ -3,7 +3,7 @@ import { type DonorRow, type Horizon, type PanelAnswer, type Quantity, type Wate
          type StationId } from "@app/data";
 import { changeLowWaterNote, donorState, CONDITIONS_WORDS, disagreeNote, donorBecause, donorCounted, donorDetailLine, donorFacts, donorRelation, donorLastReport,
          donorPinTitle, donorReads, donorReason, donorRowLabel, donorSilent, donorVotes, donorWeightLine,
-         estimateHeadline, FORECAST_FAR, estimateRange, estimateRank, type EstimateRankRow, spotChange, estimateSentence, gaugeChoiceLabel, HORIZON_LABELS, isAhead, metresApart, rankedOnWords,
+         estimateHeadline, FORECAST_FAR, estimateRange, estimateRank, type EstimateRankRow, spotChange, estimateSentence, gaugeChoiceLabel, HORIZON_LABELS, isAhead, metresApart, rankedOnWords, changeKind, changeRatio, riseThenFall, wallIso,
          panelCamera, ROUTE_MARK_PX, refusalIsAboutTheDay, regulatedNote, SAME_PLACE_M, shortRecordNote, silentLine, sizeApart, tidalNote,
          throughLakeNote, interval,
          backwaterNote, diversionNote, unplacedNote, type DonorAsk, type SectionKey } from "@app/core";
@@ -409,11 +409,16 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
   // (T1841) said of the spot where gauges whose forecast starts far from their reading make half of its answer or more
   const far = rows.reduce((a, r) => a + (r.far ? r.weight : 0), 0) >= 0.5;
 
+  // (T1862) a big rise and then a big fall is said where such gauges make half of the answer or more, by the last of their days
+  const rises = rows.filter((r) => r.riseThenFall !== undefined);
+  const riseBy = o.horizon === "change" && changeKind(changeRatio(e.percentile)) === "big-rise" && rises.reduce((a, r) => a + r.weight, 0) >= 0.5
+    ? rises.map((r) => r.riseThenFall!).sort().at(-1)! : null;
+
   return {
     ok: true,
     heading: HORIZON_LABELS[o.horizon].heading,
     rankedNote: o.quantity && o.rankedIn && o.rankedIn !== o.quantity ? rankedOnWords(o.rankedIn) : null,
-    headline: estimateHeadline(e, o.horizon),
+    headline: riseBy ? riseThenFall(riseBy, wallIso(o.day)) : estimateHeadline(e, o.horizon),
     // "by then" is about a DAY; Change spans the window and its heading says so
     headlineSuffix: isAhead(o.horizon) && o.horizon !== "change" ? CONDITIONS_WORDS.byThen : null,
     sentence: estimateSentence(e, o.horizon, value.changeEnds, far),
