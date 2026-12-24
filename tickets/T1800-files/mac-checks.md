@@ -67,11 +67,11 @@ no other water.
    active Nass places meet at the signs (its dormant one names the confluence and stays there; the side channel 360233024 straddles the signs); DFO's three Skeena sockeye places end at 335,400 m, not at the gauge (337,741); the Skeena 2 licence, its stamp waiver and DFO's Kitsumkalum
    place go up from 123,961 to 125,460 m, the river only, with the side channels there (360235002, 360237772, 360238936, 360238609, 360241422; E17 cuts the ones that straddle an end);
    `campbell_river.r3` and DFO's place gain 957 to 1,647 m with the creek 356136026; the two Oliver loops leave `okanagan_river_oxbows.r1` and gain `okanagan_river.r1`, `.r2`, `.r3`, `.r5`, `.r6`,
-   and read closed Apr 1-June 30 and Oct 1-Nov 15. If a loop is not a stream, stop: it would read open. T1805's two oxbow names end at 1,378 and 252 m. `test_one_water_kind.py` counts 47 polygons (38 and the nine below).
+   and read closed Apr 1-June 30 and Oct 1-Nov 15. If a loop is not a stream, stop: it would read open. T1805's two oxbow names end at 1,378 and 252 m. `test_one_water_kind.py` counts 44 polygons (38 and the nine below, less the three of round four).
 - T1806, fourth round. Lost from the oxbows' one water: `wbk:329459219`, `wbk:329459234`, the lines 356548176, 356522958 and 356455105. `wbk:329460316` is absorbed by Park Rill (`fold_confirmed_sloughs`),
    which then reads closed Apr 1-June 30 to its mouth.
 - T1807. The build prints no error of `FWA correction weaver-creek`. Weaver Creek runs under bridge No. 3 (-121.8746, 49.32813); the Sakwi cut stands at 2,212.5 m on 356303490, within 5 m; Weaver above it is closed all year with
-   356328559 and its side creeks; Sakwi Creek and 356150807 stay closed; Weaver below keeps its season. The gauges 08MG009 and 08MG010 stay on Weaver Creek. No loop, and no line at -121.8763, 49.3300.
+   356328559 and its side creeks; Sakwi Creek stays closed, its new last 446 m and 356150807 (open before) close too; Weaver below keeps its season. The gauges 08MG009 and 08MG010 stay on Weaver Creek. No loop, and no line at -121.8763, 49.3300.
 - T1806, third round. New cuts: `wahpeeto_creek__falls_at_the_foot_of_the_gorge` (3,575 m), `wahpeeto_creek__100_m_below_falls_at_the_foot_of_the_gorge` (3,475 m),
    `okanagan_river_oxbows__461418_upper_end_of_the_ditch` (2,359 m), `okanagan_river_oxbows__558447_foot_of_west_slope` (2,431 m); moved: Kasiks 17,200, Quinsam 3,035,
    Yakoun 45,765, Nass tidal 4,732 m, each within 20 m. Binding diff, only these: DFO's two Kasiks places meet at 17,200 m, with the creek 360872425 and the side channel 360232397, which straddles the line;
@@ -80,3 +80,6 @@ no other water.
    tidal water (E21: fresh to their own mouth; no creek above 4,732 m changes); `okanagan_river_oxbows.r1` leaves 517 to 2,359 m of line 356528832 and 2,431 m to the top of
    356557229, and both read closed Apr 1-June 30. The added lakes read "6 more" (`wbk:-30` to `wbk:-35`) and `one_water_report.json` has them and 329461526, 329461334,
    329461401 under `took_still_water`, 17 in all. If one is kept apart, stop. Look at the nine loops on the map in stream colours, on web, iPhone and Android: six are not in the atlas.
+- T1806, fifth round. The Nitinat's tidal cut stands at 23,850 m on 354155007, within 5 m: the river from the lake (23,306 m) to there leaves the river's rules and reads as tidal
+   water; the side channel 354087840 (joins at 23,866 m) stays river water. The San Juan side channel 354087703 has no cut at 681 m and no tidal piece: all of it reads closed July 15-Aug 31.
+   If a piece of it still reads tidal, stop. The Campbell's cement block does not move.

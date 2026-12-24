@@ -22,6 +22,9 @@ Affects: data
   harder for the tide line you might have them wrong". So Campbell, San Juan, Sooke, Toquaht and the seven small creeks did not move.
 - [x] 2026-12-24 — fourth round: q-closures-parkrill "yes", "Yes, take the creek off". q-closures-ox31 "yes", "Yes, take it off". q-closures-ox22-32 "yes",
   "Yes, take both off". q-closures-southlagoon "yes": the lagoon has had Vaseux Lake's rules on this branch since T1800.
+- [x] 2026-12-24 — fifth round: q-closures-nitinat-tide "b", "Move the tide line up to the bend", with "Can we hunt more for the pool".
+  q-closures-sanjuan-side "a", "Yes, make it river water", with "Could we look for Gordon rive too? This needs more work I think we could find the real
+  tidal boundary". q-closures-campbell-both "c", "Leave it as it is", with "Look at it on the Internet cement block is definitely tidal boundary here".
 
 ## Built
 Pages are the PDF's. Each cut's `_note` holds the evidence, why this point and the alternatives.
@@ -42,16 +45,19 @@ Pages are the PDF's. Each cut's `_note` holds the evidence, why this point and t
 | Oxbow line 356528832 from the lake to 2,359 m, a ditch (p.76) | new cut | 1.8 km closes Apr 1-June 30 | medium |
 | Park Rill at Oliver, its last 482 m (p.76) | off the oxbows | closes Apr 1-June 30, like the creek above it | high |
 | The line at Oliver 356548176, no oxbow (p.76) | off the oxbows | closes Apr 1-June 30 | medium |
-| The sewage pond and the low field, Okanagan Falls (p.76) | off the oxbows | no longer shown as a place to fish | high, medium |
+| The sewage pond and the low field, Okanagan Falls (p.76) | off the oxbows | two creeks with no name, closed Apr 1-June 30; the two ponds are in no water | high, medium |
 | Nine old loops join the oxbows (p.76) | whole | the oxbows' rules: stream limits, no spring closure | high to medium |
+| Nitinat, tidal boundary (DFO's words on the tidal part) | 23,306 to 23,850 | 543 m is tidal water: sea rules and the sea licence | low to medium |
+| San Juan side channel 354087703 (p.20) | the cut at 681 m is gone | 681 m is river water: closed July 15-Aug 31 | medium |
 
+- **The Nitinat and the San Juan can still change:** the evidence thread looks for Sturgeon Pool and for the Gordon's tidal line.
 - **The nine loops:** three are atlas lakes with no name (329461526, 329461334, 329461401). Six are not in the atlas: their shapes come from
   OpenStreetMap (added lakes 30 to 35, `data/LICENSE-ODbL.md`). Ids 26 to 29 are taken by PR 1233 and PR 1268.
 - **Loop 44** (Oxbow 32, Oliver) is mostly reeds today; the audit is sure of the loop, not of the water.
 - **Nass:** the rule has two stretches that meet at the Meziadin. One stretch from the signs would have closed every creek above Meziadin Lake too, against
   RU-14. The note "signs nobody has placed" (`nass_river.r2b`, T1800) is gone.
 - **The loops** get the names of the 1999 air photo plates, "Nemes Oxbow" and "Lougheed Oxbow": proposals until he agrees.
-- RULINGS E75 to E84.
+- RULINGS E75 to E84, E86 to E88.
 
 ## Not covered
 Weaver Creek is T1807. The eleven fair loops and the four dry ones stay out, and the ones the last audit is not sure of stay as they are.

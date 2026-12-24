@@ -1,5 +1,6 @@
 """T1806 (owner 2026-12-24, findings page): the Nass signs, the Skeena's two salmon ends, the Little Campbell signs, and two loops of the
-Okanagan River that are the river again. The third round: Kasiks, Quinsam, Yakoun, Wahpeeto, the Nass tidal line and the oxbows."""
+Okanagan River that are the river again. The third round: Kasiks, Quinsam, Yakoun, Wahpeeto, the Nass tidal line and the oxbows.
+The fifth: the tide lines of the Nitinat, the San Juan side channel and the Campbell."""
 
 from __future__ import annotations
 
@@ -23,6 +24,7 @@ BABINE, GATE = "skeena_river__babine_river_into_skeena_river", "skeena_river__ki
 WHITE_SIGNS = "campbell_river__two_white_triangular_fishing_boundary_signs_200_m_upstream"
 QUINSAM = "quinsam_river__fishing_boundary_signs_300_m_downstream_of_quinsam_hatchery_weir"
 NASS_TIDE = "nass_river__tidal_boundary_dfo_subarea_3_12"
+NITINAT_TIDE = "nitinat_river__head_of_nitinat_lake_tidal_bound"
 GORGE = ("wahpeeto_creek__falls_at_the_foot_of_the_gorge", "wahpeeto_creek__100_m_below_falls_at_the_foot_of_the_gorge")
 DITCH, HILL = "okanagan_river_oxbows__461418_upper_end_of_the_ditch", "okanagan_river_oxbows__558447_foot_of_west_slope"
 OXBOW_NAME = "Okanagan River Oxbows"
@@ -204,8 +206,37 @@ def test_the_quinsam_sign_is_off_the_openstreetmap_list():
     assert QUINSAM not in doc["_licence"]["ids"]
 
 
+def _authority(split: str) -> dict:
+    doc = json.loads(under_test.curated().waters.tidal_split_authority.read_text(encoding="utf-8"))
+    return next(x for x in doc["splits"] if x["split"] == split)
+
+
 def test_the_nass_tidal_line_says_which_rule_of_dfo_it_follows():
     """RULINGS E80."""
-    doc = json.loads(under_test.curated().waters.tidal_split_authority.read_text(encoding="utf-8"))
-    row = next(x for x in doc["splits"] if x["split"] == NASS_TIDE)
+    row = _authority(NASS_TIDE)
     assert "between the two most seaward points of land" in row["quote"] and "4,732 m" in row["agrees"]
+
+
+def test_the_nitinat_is_tidal_up_to_the_first_big_bend():
+    """RULINGS E86: DFO writes that a part of the river is tidal."""
+    at = [-124.678351, 48.825377]
+    c = _cuts()[NITINAT_TIDE]
+    assert (c["label"], c["anchor"], c["_coord"]) == (
+        "first big bend above Nitinat Lake (tidal boundary)", {"type": "point", "coord": at, "is_lonlat": True}, at)
+    assert [w for w in EVIDENCE if w not in c["_note"]] == []
+    row = _authority(NITINAT_TIDE)
+    assert row["authority"] == "owner" and "This includes the tidal portions of the Nitinat River." in row["quote"]
+
+
+def test_the_san_juan_side_channel_has_no_tide_line_of_its_own():
+    """RULINGS E87: it joins the Gordon River, which is fresh to its mouth; the main river's row says why."""
+    doc = json.loads(under_test.curated().waters.tidal_limits.read_text(encoding="utf-8"))
+    juan = [w for w in doc["waters"] if w["name"] == "San Juan River"]
+    assert [w["limit"] for w in juan] == ["mouth"] and "Yes, make it river water" in juan[0]["why"]
+    assert [w["limit"] for w in doc["waters"] if w["name"] == "Gordon River"] == ["mouth"]
+
+
+def test_the_campbell_stays_tidal_below_the_cement_block():
+    """RULINGS E88."""
+    row = _authority("campbell_river__cement_block_boundary_sign")
+    assert row["authority"] == "owner" and "cement block is definitely tidal boundary here" in row["owner"]
