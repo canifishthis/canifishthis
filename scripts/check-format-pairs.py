@@ -70,7 +70,6 @@ MEMBER = [
 GENERATED = [
     ("pipeline/regs/dfo_salmon/live.py", r'^FORMAT = FEED_FORMATS\["dfo_feed"\]'),
     ("pipeline/regs/inseason/publish.py", r'^FORMAT = FEED_FORMATS\["inseason_links"\]'),
-    ("pipeline/gauges/feed/publish.py", r'^FEED_FORMAT = FEED_FORMATS\["gauge_feed"\]'),
     ("pipeline/runtiming/feed/build.py", r'^INDEX_FORMAT = FEED_FORMATS\["runtiming_index"\]'),
     ("pipeline/runtiming/feed/build.py", r'^RUNS_FORMAT = FEED_FORMATS\["runtiming_runs"\]'),
     ("pipeline/runtiming/feed/build.py", r'^PAINT_FORMAT = FEED_FORMATS\["runtiming_paint"\]'),

@@ -1,5 +1,5 @@
-// (T1685) Each quantity of a gauge by its own rules, on the cases the Python publisher reads too
-// (pipeline/tests/test_t1685_gauge_quantities.py), and a forecast that failed once is asked for again.
+// (T1685) Each quantity of a gauge by its own rules, on the cases the retired Python publisher
+// answered the same way, and a forecast that failed once is asked for again.
 import { cpSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,12 +7,12 @@ import { describe, expect, it } from "vitest";
 import { percentileInBand, type Band } from "../../../packages/core/src/flow";
 import { healthSection } from "../src/email";
 import { refusedNumberEvents } from "../src/index";
-import { ageGate, dailyMeans, FORECAST_STATE, levelOnRating, mergeDaily, parseHourly, percentileOf, runGauges, temperatureEnvelope, waterTemperature } from "../src/gauges/publish";
+import { ageGate, dailyMeans, fetchTemperatures, FORECAST_STATE, levelOnRating, mergeDaily, parseHourly, percentileOf, runGauges, temperatureEnvelope, waterTemperature } from "../src/gauges/publish";
 import type { Fetch } from "../src/io";
 import { dirStore, fixtureFetch, loadRecording, readStation } from "../parity/gauges/node";
 import CASES from "./fixtures/gauge-quantity-cases.json";
 
-describe("the cases both publishers answer", () => {
+describe("the cases of each quantity's rules", () => {
   it.each(CASES.rank)("ranks a value many years share in the middle of them: $name", (c) => {
     expect(percentileOf(c.value, c.band)).toBeCloseTo(c.want, 12);
     expect(percentileInBand(c.value, c.band as unknown as Band)).toBeCloseTo(c.want, 12);   // and the app the same
@@ -29,6 +29,14 @@ describe("the cases both publishers answer", () => {
   });
   it.each(CASES.temperature)("a number no river can have is no temperature: $c", (c) => {
     expect(waterTemperature(c.c)).toBe(c.want);
+  });
+  it("impossible and old temperatures are not published", async () => {
+    const now = Date.parse("2026-12-22T20:00:00Z"), at = (h: number) => new Date(now - h * 3_600_000).toISOString().replace(".000", "");
+    const rows: [string, string, number][] = [["08AA001", at(1), -8.2], ["08AA002", at(1), 3.4], ["08AA003", at(7), 5], ["08AA004", at(2), 6],
+                                              ["08AA004", at(1), 99999]];
+    const fetch: Fetch = async () => new Response(rows.map(([s, t, v]) => `${s},${t},5,${v},,,Provisional,,\n`).join(""));
+    expect([...await fetchTemperatures(fetch, [...new Set(rows.map((r) => r[0]))], now, async () => {})])
+      .toEqual([["08AA002", [at(1), 3.4]], ["08AA004", [at(2), 6]]]);
   });
   it("impossible temperatures kept from before count for nothing", () => {
     expect(temperatureEnvelope({ "08KH020": { "1": [...Array(9).fill(-96.7), ...Array(9).fill(4)] } })).toEqual({});

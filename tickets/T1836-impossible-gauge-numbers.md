@@ -18,8 +18,7 @@ level of 99999 m. The chart became one tall line, and the share picture of that 
 - [ ] 2026-12-24 — deploy the feeds worker with this in it (with the other feed fixes): staging, then production
 
 ## What it does now
-- Each gauge's file is checked before anything reads it, in the worker and in the local Python feed, by the same cases. A number is taken out,
-  and the chart has a gap there, when it is:
+- The feeds worker checks each gauge's file before anything reads it. A number is taken out, and the chart has a gap there, when it is:
   - a level over 2,000 m or under -100 m, or more than 100 m from the middle of that file's levels;
   - a flow over 50,000 m³/s, or one over 3,000 m³/s that is more than 100 times the middle size of that file's flows.
 - The bounds are far past anything real, so a flood is never taken for a fault: the Fraser's largest was about 17,000 m³/s.

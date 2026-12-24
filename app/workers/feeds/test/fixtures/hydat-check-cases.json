@@ -1,5 +1,5 @@
 {
- "_about": "T1066 + AGENTS 40: ONE shared fixture for the HYDAT release check, read by pipeline/tests/test_t1066_hidden_failures.py (Python) and app/workers/feeds/test/gauges.hydat-check.test.ts (worker). `listing`: what hydat_listing_release / the worker's listing read answers for a served page; `notices`: maintenance_notices / maintenanceNotices.",
+ "_about": "T1066 + AGENTS 40: ONE shared fixture for the HYDAT release check, read by pipeline/tests/test_t1066_hidden_failures.py (Python) and app/workers/feeds/test/gauges.hydat-check.test.ts (worker). `listing`: what hydat_listing_release / the worker's listing read answers for a served page; `notices`: the worker's maintenanceNotices.",
  "listing": [
   {
    "name": "newest of several",

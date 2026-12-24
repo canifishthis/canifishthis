@@ -22,7 +22,8 @@ Cadences are `app/workers/feeds/wrangler.toml`.
 | `pipeline.gauges.feed.hydat_daily --index` | with the climatology | the HYDAT release | `hydat_daily/<station>.json` -> R2 `feeds/hydat/<station>.json`, the daily means a past day's flow is read from (`dayFlow.ts`) |
 | the feeds Worker, `runGauges` (`app/workers/feeds/src/gauges/publish.ts`) | every 30 min by day, hourly at night | ECCC readings, BCRFC forecasts, `clim.json` | `feeds/live/index.json`, `feeds/live/<station>.json`, `feeds/live/obs.json` |
 
-The Worker is the one gauge publisher. `pipeline/gauges/feed/publish.py` is its parity spec and the local dev feed only.
+The Worker is the one gauge publisher; `scripts/dev-build.sh` runs the same code for the local dev feed. Its thresholds and
+model weights are typed in `pipeline/gauges/feed/policy.py` and generated into it and the app (`pipeline.tools.emit.gauge_policy`).
 Inside its gauge run it asks HYDAT's listing once a day and ECCC's real-time list every run, and writes what is due into
 `index.json` `maintenance` (`hydat`, `roster`; AGENTS 64).
 
@@ -97,7 +98,7 @@ holds a stream station's `wsc` + `blk` + `measure`, a lake station's `wbk`, or `
 
 ## The forecast
 
-The BC River Forecast Centre's three seasonal models ride in the same feed files (`pipeline/gauges/feed/forecast.py`),
+The BC River Forecast Centre's three seasonal models ride in the same feed files (`app/workers/feeds/src/gauges/forecast.ts`),
 each an ArcGIS layer read in one request: CLEVER (freshet, hourly, 10 days), COFFEE (fall floods, daily, 5 days), ELF
 (low flow, daily, 30 days).
 
@@ -106,7 +107,7 @@ each an ArcGIS layer read in one request: CLEVER (freshet, hourly, 10 days), COF
 - It never fetches the per-station CSVs (three requests, not ~450 every half hour).
 - It never lands on a level chart (the models output discharge; `gaugeSeries` attaches it only to an m³/s chart) and
   is never drawn as an observation.
-- The Province's attribution is required verbatim wherever a forecast appears: `forecast.py` `ATTRIBUTION` (the feed
+- The Province's attribution is required verbatim wherever a forecast appears: `pipeline/gauges/feed/policy.py` (the feed
   carries it) and the app's attribution list, identical.
 
 ## Stocking and bathymetry

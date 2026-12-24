@@ -14,8 +14,7 @@
 #   2. the envelope       clim.json, from that HYDAT, into the served feed directory
 #      (T557: no step republishes the feed here. The feeds worker is the ONE gauge publisher: it re-ranks every station
 #      on its next run once this clim.json is on R2 (the "feeds — HYDAT → climatology → R2" workflow uploads it), and the
-#      hydat notice clears there. pipeline/gauges/feed/publish.py is the worker's spec — the parity test's oracle and
-#      the local dev feed (scripts/dev-build.sh) — never a feed anyone is served.)
+#      hydat notice clears there. The local dev feed is scripts/dev-build.sh.)
 #   3. the bundle         `pipeline build --hold-latest` reruns its clim stage (keyed on the HYDAT stamp: the same
 #                         envelope again) and the deliver stage (its key holds the hydat stamp and clim's hash):
 #                         gauge_clim / gauge_stats / section_panel, and a new release whose manifest dates HYDAT. The

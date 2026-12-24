@@ -1,5 +1,5 @@
-// T225 port of pipeline/gauges/liveness.py: which stations the feed asks (ECCC's real-time list this run, else the
-// roster's snapshot) and how far the roster has drifted from that list.
+// Which stations the feed asks (ECCC's real-time list this run, else the
+// roster's snapshot) and how far the roster has drifted from that list. The list itself is read the same way by pipeline/gauges/liveness.py (`listed_stations`), for the roster.
 import { dictRows } from "./py";
 
 export const STATION_LIST = "https://dd.weather.gc.ca/today/hydrometric/doc/hydrometric_StationList.csv";

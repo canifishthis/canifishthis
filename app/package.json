@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "check": "pnpm run check:fast && pnpm run test",
-    "check:fast": "pnpm run tickets && pnpm run anchors && pnpm run changelog && pnpm run boundaries && pnpm run platform && pnpm run style && pnpm run colours && pnpm run ui && pnpm run spinner && pnpm run coho && pnpm run adipose && pnpm run switch-fish && pnpm run splash && pnpm run gauge-policy && pnpm run calendar && pnpm run fish && pnpm run answers && pnpm run pack && pnpm run water-facts && pnpm run access-tags && pnpm run sources && pnpm run notices && pnpm run app-reads && pnpm run feed-formats && pnpm run deps && pnpm run knip && pnpm run typecheck && pnpm run typecheck:worker && pnpm run typecheck:seo && pnpm run promises && pnpm run no-render-throw && pnpm run inventories",
+    "check:fast": "pnpm run tickets && pnpm run anchors && pnpm run changelog && pnpm run boundaries && pnpm run platform && pnpm run pair-types && pnpm run style && pnpm run colours && pnpm run ui && pnpm run spinner && pnpm run coho && pnpm run adipose && pnpm run switch-fish && pnpm run splash && pnpm run gauge-policy && pnpm run calendar && pnpm run fish && pnpm run answers && pnpm run pack && pnpm run water-facts && pnpm run access-tags && pnpm run sources && pnpm run notices && pnpm run app-reads && pnpm run feed-formats && pnpm run deps && pnpm run knip && pnpm run typecheck && pnpm run typecheck:worker && pnpm run typecheck:seo && pnpm run promises && pnpm run no-render-throw && pnpm run inventories",
     "dev:web": "pnpm --filter @app/mobile run web",
     "dev:android": "pnpm --filter @app/mobile run android",
     "dev:ios": "pnpm --filter @app/mobile run ios",
@@ -30,6 +30,7 @@
     "anchors": "node tools/check-test-anchors.mjs --strict",
     "changelog": "node ../scripts/check-changelog.mjs",
     "platform": "node tools/check-platform.mjs",
+    "pair-types": "node tools/check-pair-types.mjs",
     "spinner": "node tools/build-spinner.mjs && git diff --exit-code packages/ui-native/src/fish-sprite.generated.ts tools/fish-sprite/fish-sprite.png tools/fish-sprite/fish-sprite.html",
     "spinner:build": "node tools/build-spinner.mjs",
     "spinner:view": "node tools/build-spinner.mjs && open tools/fish-sprite/fish-sprite.html",

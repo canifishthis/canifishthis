@@ -1,4 +1,4 @@
-// T225 port of pipeline/gauges/feed/forecast.py (the spec): the BC River Forecast Centre's model runs — the summary
+// The BC River Forecast Centre's model runs — the summary
 // layer (three ArcGIS queries) and the per-station series CSVs fetched only for runs whose issue time moved.
 import { CREDITS } from "../../../../packages/core/src/sources.generated";
 import type { Fetch } from "../io";
@@ -241,7 +241,7 @@ export function parseSeries(text: string, model: string): Record<string, any> | 
 
 /**
  * forecast.series: one station's CSV for one model, or null when the Centre has none (404 = not in season).
- * (T994 #17, the Python side's rule) ONLY a 404 is "not in season": a 5xx, a timeout or a DNS failure THROWS, and
+ * (T994 #17) ONLY a 404 is "not in season": a 5xx, a timeout or a DNS failure THROWS, and
  * `withSeries` counts and says it, so a Centre outage never reads as a province with no forecasts.
  */
 export async function fetchSeries(fetch: Fetch, station: string, model: string): Promise<Record<string, any> | null> {

@@ -1,5 +1,6 @@
-// T225 port of pipeline/gauges/feed/publish.py (the spec): `publish()` and `main()`'s orchestration as one Worker-safe
-// job, `runGauges`. Network only through `deps.fetch`, storage only through two Stores (no node: imports):
+// THE GAUGE FEED'S ONE PUBLISHER: every step of a run as one Worker-safe job, `runGauges`. Ported from the Python program
+// in T225, which was retired in T1790 with its answers saved as this one's tests (gauges.saved, gauges.golden). A comment
+// here or beside it that names `publish.x`, `change.x`, `forecast.x` or `skill.x` means that program's function. Network only through `deps.fetch`, storage only through two Stores (no node: imports):
 //   feed  — the PUBLISHED prefix (feeds/live/): index.json, shards/<hex>.json (the 16 objects the <station>.json files
 //           are served from, T1337), clim.json (input, written by the yearly HYDAT tier in Python)
 //   priv  — never served: runs/ (append-only, see skill.ts), temp_history.json, notified.json (`<out>.notified.json`),
@@ -17,7 +18,7 @@ import { addDays, centreWall, DAY_MS, dayMs, dayOf, HOUR, hours, instant, wallIs
 import { readingCurrent, READING_MAX_AGE_MS } from "../../../../packages/core/src/freshness";
 import { GAUGE_FEED_FORMAT } from "../../../../packages/core/src/gaugeFeed";
 import { FEED_MIN_APP } from "../../../../packages/core/src/feedFormats.generated";
-import { FORECAST_DAYS, TEMP_LIMITS_C } from "../../../../packages/core/src/gauge-policy.generated";
+import { FORECAST_DAYS, PERCENTILE_KNOTS, TEMP_BANDS, TEMP_LIMITS_C } from "../../../../packages/core/src/gauge-policy.generated";
 
 const BASE = "https://dd.weather.gc.ca/today/hydrometric/csv/BC";
 const UA = "BC-FishRegs-Hydro/1.0";
@@ -30,8 +31,8 @@ const TEMP_PARAM = "5";
 const TEMP_BATCH = 80;
 const TEMP_TRIES = 4;
 const TEMP_BACKOFF_S = 5.0;
-export const PCTILES = [10, 25, 50, 75, 90]; // climatology.PCTILES
-/** publish.HORIZONS: every day (T375), from core's copy generated from publish.py (T557: never typed a second time) */
+/** every day (T375), from core's copy generated from policy.py (T557: never typed a second time; the temperature bands
+ *  and the percentile knots are read the same way since T1790) */
 export const HORIZONS: readonly number[] = FORECAST_DAYS;
 export const TEMP_SAMPLES_PER_PENTAD = 400;
 export const ARCHIVE_DAYS = 29;
@@ -59,7 +60,7 @@ interface Reading {
   level: Num;
   discharge: Num;
   recent: Row[];
-  /** (T1685) a quantity's own stamp, only where its newest number is older than `at` (publish.own_stamps) */
+  /** (T1685) a quantity's own stamp, only where its newest number is older than `at` */
   dischargeAt?: string;
   levelAt?: string;
   /** (T1685) beside them: [level, flow] of the newest row with both, what the rating is asked about (null: no row has both) */
@@ -68,13 +69,15 @@ interface Reading {
   refused?: [string, "level" | "discharge", number][];
 }
 
-/** publish.FLOOD_LOOKBACK_DAYS (T1685) */
+/** (T1685) how many days back a flood asks whether the gauge's zero was still where it was (`levelOnRating`) */
 const FLOOD_LOOKBACK_DAYS = 5;
 
 /**
  * publish.level_on_rating (T550 item 2): a live (flow, level) pair on the station's rating over its kept HYDAT years.
- * (T1685) A big flood is not a moved gauge: with the flow in the highest tenth and the level above it, the gauge's own last
- * days decide (`daily`: `[day, level, flow]` rows; `day`: the reading's): `floodSince`.
+ * (T1685) A BIG FLOOD IS NOT A MOVED GAUGE. The top bin's level comes from few days, so the crest of a flood stands above it
+ * (Squamish 08GA022, 2024-01-30: 7.11 m at 1,680 m3/s, limit 6.60 m; on its rating the day before and the day after), and the
+ * level lost its rank when the river was at its most dangerous. So with the flow in the highest tenth and the level ABOVE
+ * the bin, the gauge's own last days decide (`daily`: `[day, level, flow]` rows; `day`: the reading's): `floodSince`.
  */
 export function levelOnRating(rating: unknown, discharge: Num, level: Num, pad: unknown, day?: string, daily?: readonly unknown[][]): boolean {
   if (!Array.isArray(rating) || !rating.length || discharge === null || level === null) return true;
@@ -88,7 +91,12 @@ export function levelOnRating(rating: unknown, discharge: Num, level: Num, pad: 
   return floodSince(r, discharge, level, pad, day, daily ?? []);
 }
 
-/** publish._flood_since (T1685): since the newest day on the rating, has the level only risen with the flow? */
+/**
+ * (T1685) Did the river rise to this level since the gauge last agreed with its record? From the newest day within
+ * `FLOOD_LOOKBACK_DAYS` that is on the rating, every later day and the reading itself must have RISEN WITH THE FLOW: no more than
+ * the whole range of levels the rating holds for each e-fold of flow, plus the pad. The four floods of 2024-2025 rose 0.3 to 0.7
+ * of that range an e-fold; a zero that moved jumps with the flow hardly changed.
+ */
 function floodSince(rating: number[][], discharge: number, level: number, pad: number, day: string, daily: readonly unknown[][]): boolean {
   const since = addDays(day, -FLOOD_LOOKBACK_DAYS);
   const days = daily.filter((x): x is [string, number, number] => since <= String(x[0]) && String(x[0]) < day && typeof x[1] === "number" && typeof x[2] === "number")
@@ -157,7 +165,7 @@ async function get(fetch: Fetch, url: string, ua = UA, ms = 30_000): Promise<str
 }
 
 /** (T1066) fetch_data.hydat_listing_release: the newest release the listing names, or the CAUSE of a failed check (a GET that
- * did not answer, or a page naming no `Hydat_sqlite3_<date>.zip`). Same words as Python; test/fixtures/hydat-check-cases.json. */
+ * did not answer, or a page naming no `Hydat_sqlite3_<date>.zip`). Same words as data/fetch_data.py; test/fixtures/hydat-check-cases.json. */
 export async function hydatListing(fetch: Fetch): Promise<{ latest: string } | { error: string }> {
   let html: string;
   try {
@@ -172,12 +180,14 @@ export async function hydatListing(fetch: Fetch): Promise<{ latest: string } | {
   return { latest: found[found.length - 1]! };
 }
 
-/** publish.LEVEL_MIN_M, LEVEL_MAX_M, LEVEL_JUMP_M, FLOW_MAX_M3S, FLOW_JUMP (T1836): numbers no gauge in B.C. can send (publish.py says from what). */
+/** (T1836) numbers no gauge in B.C. can send, far past anything real, so a flood is never taken for a fault: the highest gauged lake stands under
+ *  2,000 m and none reads 100 m below its own zero, no water moves 100 m within one file, the Fraser's largest flood was about 17,000 m³/s, and a
+ *  flow over 3,000 m³/s does not stand beside a middle a hundredth of it. */
 const LEVEL_MIN_M = -100, LEVEL_MAX_M = 2000, LEVEL_JUMP_M = 100, FLOW_MAX_M3S = 50_000, FLOW_JUMP = { times: 100, over: 3000 } as const;
 
 const inBounds = (v: number, i: 1 | 2): boolean => (i === 1 ? v >= LEVEL_MIN_M && v <= LEVEL_MAX_M : Math.abs(v) <= FLOW_MAX_M3S);
 
-/** publish._impossible (T1836, Dawson 2026-12-24: "We want to protect all gauges for numbers like this"): is `v` a number no water can have,
+/** (T1836, Dawson 2026-12-24: "We want to protect all gauges for numbers like this"): is `v` a number no water can have,
  *  beside `mid`, a usual number of the same gauge? `i`: 1 level, 2 flow. */
 function impossible(v: number, mid: Num, i: 1 | 2): boolean {
   if (!inBounds(v, i)) return true;
@@ -185,7 +195,7 @@ function impossible(v: number, mid: Num, i: 1 | 2): boolean {
   return i === 1 ? Math.abs(v - mid) > LEVEL_JUMP_M : Math.abs(v) > FLOW_JUMP.over && Math.abs(v) > FLOW_JUMP.times * Math.abs(mid);
 }
 
-/** publish.without_impossible (T1836): one file's rows with such numbers taken out (a gap there), and which they were. The middle of the
+/** (T1836) one file's rows with such numbers taken out (a gap there), and which they were. The middle of the
  *  file's levels, and of the sizes of its flows (a tide turns a flow back), says what is usual. */
 export function withoutImpossible<T extends readonly unknown[]>(rows: readonly T[]): { rows: T[]; refused: [string, "level" | "discharge", number][] } {
   const middle = (i: 1 | 2): Num => {
@@ -207,7 +217,7 @@ export function withoutImpossible<T extends readonly unknown[]>(rows: readonly T
   return { rows: out, refused };
 }
 
-/** publish._kept_possible (T1836): the kept daily record without the days an impossible number got into. A day is judged beside the day before
+/** (T1836) the kept daily record without the days an impossible number got into. A day is judged beside the day before
  *  AND the day after it, never beside the year: a gauge whose zero is moved by 100 m or more changes once and keeps every day. A bad day
  *  the archive still holds goes whole, so it is asked again (`dailyGaps`); an older one loses only the bad number. */
 function keptPossible(rows: readonly unknown[][]): unknown[][] {
@@ -247,7 +257,10 @@ export function parseHourly(station: string, text: string): Reading | null {
     }
   }
   if (last === null) return null;
-  // (T1685) flow and level each from its own newest row, not both from that one (publish.py says why)
+  // (T1685) FLOW AND LEVEL EACH FROM ITS OWN NEWEST ROW, not both from that one: 40 stations' newest row lacks one of the two
+  // while a row minutes older has it, and the app then said the gauge does not report it. Never one more than the age limit
+  // older than the newest row; one that is older than it carries its own stamp (`levelAt`). The level is held to the station's
+  // rating with a flow of the SAME row (`pair`, null: no row has both), never one hours apart.
   const [level, levelAt] = newestOf(series, last, 1);
   const [discharge, dischargeAt] = newestOf(series, last, 2);
   const stamps = ownStamps(last[0], levelAt, dischargeAt);
@@ -259,7 +272,7 @@ export function parseHourly(station: string, text: string): Reading | null {
   };
 }
 
-/** publish._newest_of (T1685): the newest number in a column (1 level, 2 flow) and its stamp, inside the age limit. */
+/** (T1685) The newest number in a column (1 level, 2 flow) and its stamp, inside the age limit. */
 function newestOf(series: Row[], last: Row, i: 1 | 2): [Num, string | null] {
   if (last[i] !== null) return [last[i], last[0]];
   const until = instant(last[0]);
@@ -272,14 +285,14 @@ function newestOf(series: Row[], last: Row, i: 1 | 2): [Num, string | null] {
   return [null, null];
 }
 
-/** publish._newest_pair (T1685): [level, flow] of the newest row that has both, inside the age limit. */
+/** (T1685) [level, flow] of the newest row that has both, inside the age limit. */
 function newestPair(series: Row[], last: Row): [number, number] | null {
   const both = series.filter((s) => s[1] !== null && s[2] !== null);
   const [level] = newestOf(both, [last[0], null, null], 1);
   return level === null ? null : [level, both[both.length - 1]![2]!];
 }
 
-/** publish.own_stamps (T1685) */
+/** (T1685) a quantity's own stamp, only where it is not the reading's `at` */
 function ownStamps(at: string, levelAt: string | null, dischargeAt: string | null): { dischargeAt?: string; levelAt?: string } {
   return { ...(dischargeAt !== null && dischargeAt !== at ? { dischargeAt } : {}), ...(levelAt !== null && levelAt !== at ? { levelAt } : {}) };
 }
@@ -376,7 +389,7 @@ export function shownParameter(envelope: Record<string, unknown>, discharge: Num
 /** publish.percentile_of */
 export function percentileOf(value: Num | undefined, band: Array<number | null> | null | undefined): Num {
   if (value === null || value === undefined || !band || band.length < 5 || band.some((b) => b === null)) return null;
-  const ps = PCTILES.map((p) => p / 100);
+  const ps = PERCENTILE_KNOTS;
   const vs = band as number[];
   // (T1685) a value many past years share (a creek dry on this date in most of them) ranks in the middle of them
   const first = vs.indexOf(value), end = vs.lastIndexOf(value);
@@ -431,7 +444,7 @@ export function forecastPercentiles(runs: Runs | null | undefined, envelopes: Re
     for (const q of ["discharge", "level"] as const) {
       const [first, list] = picks[q];
       const pick = list[days - 1] ?? null;
-      const p = pick !== null ? percentileOf(pick[1], bandFor(envelopes[q], dayMs(addDays(first, days - 1))! + 12 * HOUR)) : null;
+      const p = pick !== null ? percentileOf(pick[1], bandFor(envelopes[q], rankWhen(addDays(first, days - 1)))) : null;
       if (pick !== null && p !== null) {
         by[q] = modelName(pick[0]);
         got[q] = p;
@@ -448,7 +461,7 @@ export function forecastPercentiles(runs: Runs | null | undefined, envelopes: Re
 }
 
 /** publish.fetch_temperatures: station -> [stamp, degrees]; insertion order as Python's dict. */
-async function fetchTemperatures(fetch: Fetch, stations: string[], now: number, sleep: (ms: number) => Promise<void>, hoursBack = 24): Promise<Map<string, [string, number]>> {
+export async function fetchTemperatures(fetch: Fetch, stations: string[], now: number, sleep: (ms: number) => Promise<void>, hoursBack = 24): Promise<Map<string, [string, number]>> {
   const fmt = (ms: number) => wallIso(ms).replace("T", " ");
   const start = fmt(now - hoursBack * HOUR);
   const end = fmt(now);
@@ -479,13 +492,12 @@ async function fetchTemperatures(fetch: Fetch, stations: string[], now: number, 
   return out;
 }
 
-/** publish.water_temperature (T1685): can water in a river or lake have this temperature? The missing-value 99999 cannot. */
+/** (T1685) Can water in a river or lake have this temperature? The missing-value 99999 cannot. */
 export const waterTemperature = (c: number): boolean => TEMP_LIMITS_C[0] <= c && c <= TEMP_LIMITS_C[1];
 
-const TEMP_BANDS: Array<[number, string]> = [[18.0, "cool"], [20.0, "warm"], [Infinity, "critical"]];
 export function temperatureBand(c: number): string {
-  for (const [ceiling, name] of TEMP_BANDS) if (c < ceiling) return name;
-  return "critical";
+  for (const [name, ceiling] of TEMP_BANDS) if (ceiling === null || c < ceiling) return name;
+  throw new Error(`no temperature band holds ${c}`); // the last band is open-ended
 }
 
 /** publish.temperature_envelope */
@@ -534,10 +546,14 @@ export function dayRuns(days: string[]): string[][] {
 }
 
 /** publish._local_day: the reading's own day, else the fallback (now's UTC day). */
-function localDay(at: string, fallback: string): string {
+export function localDay(at: string, fallback: string): string {
   const s = String(at).slice(0, 10);
   return dayMs(s) !== null ? s : fallback;
 }
+/** (T550 item 5) The instant a reading is ranked at: noon UTC of the reading's OWN local date (`localDay`), so `bandFor`
+ *  reads that date's day of year, the day the app's chart band and a percentile alert take from the same stamp (core
+ *  `calendarDayOfYear`). Held with the app's in app/tools/one-formula.test.ts. */
+export const rankWhen = (day: string): number => dayMs(day)! + 12 * HOUR;
 
 type Means = Map<string, [Num, Num]>;
 function meansOf(rows: Iterable<[string, Num, Num]>): Means {
@@ -600,7 +616,7 @@ export interface GaugeDeps {
   sleep?: (ms: number) => Promise<void>;
   /** how often the HYDAT listing is asked (change-aware; default a day) */
   hydatCheckMs?: number;
-  /** skip parse/compute/writes for stations whose CSV is not modified (default true; the parity test passes false) */
+  /** skip parse/compute/writes for stations whose CSV is not modified (default true; the recorded run passes false) */
   changeAware?: boolean;
   meter?: Meter;
 }
@@ -656,9 +672,8 @@ export const TEMP_HISTORY = "temp_history.json";
 /**
  * (T994 #5) STORED GAUGE STATE: `null` text (no file) is a first run; a body that does not parse, or is not an object,
  * THROWS naming the file — never `{}`, which the run then writes back over months of samples (the temperature history is
- * the only temperature record there is) or a station's year-to-date daily record. The Python twin
- * (pipeline/gauges/feed/publish.py `_stored_json`) answers the same on the one shared fixture
- * (test/fixtures/state-reads.json). The run fails, says why, and the last good file stays.
+ * the only temperature record there is) or a station's year-to-date daily record. The cases:
+ * test/fixtures/state-reads.json. The run fails, says why, and the last good file stays.
  */
 function storedObject(name: string, t: string | null, shape: string): Record<string, any> | null {
   if (t === null) return null;
@@ -705,7 +720,7 @@ interface BelievedList { stations: string[]; shortSince?: string }
 export const RANK_DROP_SHARE = 0.5;
 export const OBS_WINDOW_MS = 6 * 3_600_000;
 
-/** `python -m pipeline.gauges.feed.publish` as one call: list, HYDAT check, forecasts, publish, archive, notify. */
+/** One run: list, HYDAT check, forecasts, publish, archive, notify. */
 export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
   const log = deps.log ?? (() => {});
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
@@ -734,7 +749,7 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
   // (T550 item 3) A SHRUNKEN ECCC LIST is not believed: more than LIST_SHRINK_SHARE fewer stations than the last index
   // listed (a truncated hydrometric_StationList.csv gave a 40-station run, recorded ok) → the roster's realtime stations
   // are asked, no drift is announced from the broken list, and the index carries no `listed` (unknown, never "nobody").
-  // Change-aware runs only (the Python spec has no previous index to compare).
+  // Change-aware runs only (the recorded run has no list to compare).
   // (T1699) compared with the last BELIEVED list, kept in LIST_BELIEVED: the index of a refused run carries none, so the
   // second short list in a row used to be taken as it came, and most gauges left the app.
   let listShrunk: { was: number; now: number; since: string; until: string } | null = null;
@@ -834,7 +849,7 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
     let p = files.get(st);
     if (!p) {
       p = shards.station(st).then((t) => {
-        // (T994 #5) a file that is stored but does not read FAILS the run (publish.py `previous` too): read as "nothing", the
+        // (T994 #5) a file that is stored but does not read FAILS the run: read as "nothing", the
         // station's year-to-date daily record was rewritten from today's two days
         const f = stationFileOf(st, t);
         if (f === null) return null;
@@ -1186,7 +1201,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
   // (T633 item 8) ECCC writes the day's first daily CSV into /today/ at about 02:18 UTC; until then every daily file
   // answers 404 (8 or 9 a run, every night since 2026-11-04: the "degraded" on /status). Before DAILY_NOT_BEFORE_UTC_H
   // the refill is NOT ASKED: said in the run log and counted (`archive.deferred`); the gap is still in the station's
-  // record, so the first run after the window asks for it. Worker only: publish.py (the local dev feed) asks any hour.
+  // record, so the first run after the window asks for it.
   const deferred = gappy.length > 0 && new Date(now).getUTCHours() < DAILY_NOT_BEFORE_UTC_H ? gappy.length : 0;
   if (deferred) log(`  daily    ${deferred} station record(s) with a gap NOT refilled this run: ECCC's daily files are absent until about 02:30 UTC; asked again from ${String(DAILY_NOT_BEFORE_UTC_H).padStart(2, "0")}:00 UTC`);
   else if (gappy.length) {
@@ -1236,7 +1251,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       continue;
     }
     let have: Record<string, any> = envelope[st] || {};
-    // (T550 item 2) a live level off the record's rating is on another datum: no level ranked this run (publish.py)
+    // (T550 item 2) a live level off the record's rating is on another datum: no level ranked this run
     const rated = r.pair === undefined ? [r.level, r.discharge] as const : r.pair ?? [null, null] as const; // (T1685) of ONE row
     const offDatum = "level" in have && !levelOnRating((clim || {}).ratings?.[st], rated[1], rated[0], (clim || {}).ratingPadM,
       todayOf.get(st)!, mergeDaily(prior.get(st)!.daily, seenBy.get(st)!, ...ym(todayOf.get(st)!)));
@@ -1246,14 +1261,14 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     }
     const param = shownParameter(have, r.discharge, r.level);
     // (T550 item 5) publish.rank_when: ranked on the reading's OWN local date (noon UTC of it), never now's UTC day
-    const rankedAt = dayMs(todayOf.get(st)!)! + 12 * HOUR;
+    const rankedAt = rankWhen(todayOf.get(st)!);
     const band = bandFor(have[param], rankedAt);
     const observed = param === "level" ? r.level : r.discharge;
     const t = temps.get(st);
     const tAt = t ? t[0] : null;
     const tC = t ? t[1] : null;
     const flowEnv = have.discharge;
-    const rankDay: Rank | null = truthy(flowEnv) ? (v, d) => percentileOf(v, bandFor(flowEnv, dayMs(d)! + 12 * HOUR)) : null;
+    const rankDay: Rank | null = truthy(flowEnv) ? (v, d) => percentileOf(v, bandFor(flowEnv, rankWhen(d))) : null;
     const runs = forecast[st];
     const cprev = a.reuse ? cache?.st[st] : undefined;
     const prevFile = a.reuse ? await a.stationFile(st) : null;
@@ -1402,7 +1417,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
   const maintenance = maintenanceNotices({ release, latest: a.latest, drift: a.drift, previous: before, at: fetchedAt, roster: a.roster, checkError: a.latestError ?? null });
   if (!indexKept) await feed.put("index.json", JSON.stringify({
     format: GAUGE_FEED_FORMAT,
-    minAppVersion: FEED_MIN_APP.gaugeFeed,   // (T676 item 2) the oldest app that reads it (publish.py's MIN_APP)
+    minAppVersion: FEED_MIN_APP.gaugeFeed,   // (T676 item 2) the oldest app that reads it
     fetchedAt,
     // T225 follow-up: written ONCE. Python's dict literal names it twice and the second (T52: the newest issue among the
     // runs with a `change` block) silently replaced the first; the app's Forecasts line (T68) means the newest run
