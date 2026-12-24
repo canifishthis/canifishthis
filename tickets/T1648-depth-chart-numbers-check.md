@@ -95,7 +95,7 @@ with no more words it is the part DEEPER than 6 m; some say "deeper than", "abov
 table, not with a built sidecar: the cloud has none.
 
 ## What the Mac must look at
-- Facts' `report.json`: `match.corrected_by_hand` is 166, or less with `match.corrected_lake_not_here` making up the rest; `match.corrected_drop_not_there`
+- Facts' `report.json`: `match.corrected_by_hand` is 263, or less with `match.corrected_lake_not_here` making up the rest; `match.corrected_drop_not_there`
   names how many of the taken-off surveys were not on their lake (expect 0; tell the cloud the number if not).
 - `lake_physical` before and after, by lake: only lakes in the file differ. Read ten: Rainbow 30.2 m, West 25.3, Tatlayoko 209.7, Tetachuck 61.3, Tranquille
   13, Munro 11.3, Darke 8.2, Tatlatui 82, Kains 23.5, Alava none.
@@ -115,3 +115,4 @@ Depends: —. Not the same as T1352 (colour wedges). Size: S. Owner: yes. Defaul
 - [x] 2026-12-24 — Is it a bug that about 47 lakes may show the shallow and the deep part the wrong way round? (isbug-depth-1) yes
 - [x] 2026-12-24 — Crest Lake and the Drum Lakes: which depth? (q-charts-7) "Show no depth", with the note: "Can we look better use satellite and also give
   more info about why you chose this area and other possibilities"
+- [ ] 2026-12-24 — Use the right depths of 98 more lakes? (this branch only; list: project files `bug-fixes/depths/chart-check-before-after.csv`)
