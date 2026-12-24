@@ -1,10 +1,10 @@
 # T1780 — The website's year and search text hold DFO's closures to all fishing
 
-Status: IN PROGRESS — the pull request below, after PR 1164
+Status: IN PROGRESS — merged (fd6151ce1); waits for the next website build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1780 | The website's year and search text hold DFO's closures to all fishing | IN PROGRESS | — | the pull request, then the next website build |
+| T1780 | The website's year and search text hold DFO's closures to all fishing | IN PROGRESS | fd6151ce1 | one look after the next website build (Mac) |
 
 Release: this release
 Affects: web app

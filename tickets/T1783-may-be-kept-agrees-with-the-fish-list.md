@@ -1,10 +1,10 @@
 # T1783 — "May be kept" agrees with the fish list, and a gate holds it
 
-Status: IN PROGRESS — the pull request below, after PR 1175
+Status: IN PROGRESS — merged (778a776b3); waits for the next data build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1783 | "May be kept" agrees with the fish list, and a gate holds it | IN PROGRESS | — | the pull request, then the next data build |
+| T1783 | "May be kept" agrees with the fish list, and a gate holds it | IN PROGRESS | 778a776b3 | the next data build |
 
 Release: this release
 Affects: data

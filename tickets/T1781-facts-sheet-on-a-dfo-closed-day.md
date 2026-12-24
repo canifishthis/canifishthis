@@ -1,10 +1,10 @@
 # T1781 — A fish's sheet never says "Keep" on a day DFO closes the water to all fishing
 
-Status: IN PROGRESS — the pull request below, after PR 1164
+Status: DONE — fd6151ce1 (PR 1204 in PR 1250)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1781 | A fish's sheet never says "Keep" on a day DFO closes the water to all fishing | IN PROGRESS | — | the pull request |
+| T1781 | A fish's sheet never says "Keep" on a day DFO closes the water to all fishing | DONE | fd6151ce1 | — |
 
 Release: this release
 Affects: both apps

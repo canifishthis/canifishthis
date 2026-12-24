@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ItemId, PlaceId, SectionId } from "@app/data";
-import type { NameHit } from "@app/data";
+import type { NameHit, WaterSource } from "@app/data";
 import {
   NO_PICK, focusFor, isSelected, resultGroups, searchSheet, searchStep, subjectOf, targetKey,
   type Located, type SearchPick, type SearchTarget, type TownView,
 } from "./search";
 import type { CutHit } from "./hooks";
+import { searchWaters } from "./hooks/water";
 
 const sid = (n: number) => n as SectionId;
 const chilliwack: Located = {
@@ -278,5 +279,29 @@ describe("(T927) the book's boundary places", () => {
   it("a place with no mark frames its water, unmarked", () => {
     const f = focusFor({ town: null, best: chilliwack, spot: { key: "cut:x", point: null, words: "Lower falls" } })!;
     expect([f.bbox, f.marker]).toEqual([chilliwack.extent!.bbox, null]);
+  });
+});
+
+describe("(T1835) searchWaters: the towns' lists are read when the index asks for them", () => {
+  const town = { place: "6", name: "Kelowna", kind: "city", lat: 49.89, lon: -119.5, pop: 140000 };
+  const lake = { item: "ro", name: "Roche Lake", kind: "lake", size: null, areaHa: 100, pieces: 1, regions: ["3"], mus: [], near: null };
+  const source = (read: () => Promise<unknown>) => ({ searchIndex: async () => ({ waters: [lake], aliases: [], places: [town] }), watersNear: read }) as unknown as WaterSource;
+  const row = { item: "ro", name: "Roche Lake", kind: "lake", km: 20, signals: { mag: null, areaHa: 100, pieces: 1, towns: 1, gauged: false, stocked: false, listed: true } };
+
+  it("a name and its town, and near the town", async () => {
+    const src = source(async () => [row]);
+    for (const q of ["roche lake kelowna", "near kelowna"]) expect((await searchWaters(src, q, 40, 6)).waters.map((w) => w.item), q).toEqual(["ro"]);
+  });
+  it("near a town: the order of the town's own row, the big lake before the nearer creek", async () => {
+    const creek = { ...lake, item: "cr", name: "Mill Creek", kind: "stream", size: 1, areaHa: null }, big = { ...lake, item: "ok", name: "Okanagan Lake", areaHa: 34000 };
+    const src = { searchIndex: async () => ({ waters: [creek, big], aliases: [], places: [town] }),
+      watersNear: async () => [{ ...row, item: "cr", name: "Mill Creek", kind: "stream", km: 0.1, signals: { ...row.signals, mag: 1, areaHa: null } },
+                               { ...row, item: "ok", name: "Okanagan Lake", km: 1, signals: { ...row.signals, areaHa: 34000, pieces: 20, towns: 30 } }] } as unknown as WaterSource;
+    expect((await searchWaters(src, "near kelowna", 40, 6)).waters.map((w) => w.item)).toEqual(["ok", "cr"]);
+  });
+  it("a plain name reads no list; a list that cannot be read fails the search", async () => {
+    const down = source(async () => { throw new Error("near: 503"); });
+    expect((await searchWaters(down, "roche lake", 40, 6)).waters.map((w) => w.item)).toEqual(["ro"]);
+    await expect(searchWaters(down, "roche lake kelowna", 40, 6)).rejects.toThrow("near: 503");
   });
 });

@@ -36,6 +36,10 @@
  * matched the whole; "near" is part of a name where a water starts with it; and a longer town's name ("Victoria Camp") stands for the
  * one typed only when no town is called exactly that.
  *
+ * (T1835, r14-free-2 and r25-names-2 to -7, r31-trips-1 and -2, each confirmed by Dawson) A town's STORED LIST answers where the index's one town
+ * for each water cannot ("roche lake kamloops", "near kelowna"): `askTowns` names the lists wanted, and the caller asks again with them. "saint",
+ * "#", a comma and a last "bc" are read as the names have them; words that are often extra are left off when the whole names nothing.
+ *
  * The towns themselves (`places`) are matched the same way, a typo included. Pure, no I/O: the data layer hands in rows.
  */
 import { NEAR_KM, sizeSignal } from "./near";
@@ -43,7 +47,7 @@ import { searchKey } from "./searchKey";
 import { NICKNAMES } from "./searchNicknames";
 import { runNow, YIELD_EVERY, type Steps } from "./sliced";
 import { metresApart } from "./trace";
-import type { NearPlace } from "./search";
+import { HANDICAP_KM, UNKNOWN_HANDICAP_KM, type NearPlace } from "./search";
 
 /** One searchable water, as the data layer reads it from core. */
 export interface IndexWater {
@@ -115,16 +119,39 @@ export interface IndexAnswer<W extends IndexWater, P extends IndexPlace> {
   fuzzy: boolean;
   /** (T927) the boundary places the query names, best first (none for an area alone or a town) */
   cuts: CutMatch<W>[];
+  /** (T1835) towns typed after a name no water of which is known there: their stored lists may hold it. Read them and ask again with `lists`. */
+  askTowns: P[];
 }
+
+/** (T1835) A town's stored waters (every named water within `NEAR_KM` of it, measured to its shore), best first (`rankNear`), by the town's id. */
+export type TownLists = ReadonlyMap<string, readonly string[]>;
 
 // ── what a name and a query are compared by ───────────────────────────────────────────────────────────────────────────
 
-/** (T1702) The search key with its full stops off: "St. Mary River" is "st mary river". In memory only; the stored keys keep them. */
-const foldKey = (s: string): string => searchKey(searchKey(s).replace(/\./g, ""));
+/** the word people type for the other: "tranquille creek" is the Tranquille River (not a water's noun: that is `waterNoun`'s) */
+const OTHER_WORD: ReadonlyMap<string, string> = new Map([["creek", "river"], ["river", "creek"]]);
+
 /** (T1702) Short ways to write a kind of water. */
 const SHORT_KINDS: ReadonlyMap<string, string> = new Map([["ck", "creek"], ["crk", "creek"], ["lk", "lake"]]);
-/** A key with those written out. */
-const longKinds = (key: string): string => key.split(" ").map((t) => SHORT_KINDS.get(t) ?? t).join(" ");
+/** (T1835, r32-names-4, Dawson 2026-12-24: "yes") Figures before a word, as the names spell them: "10 mile lake" is Ten Mile Lake (and not 101 Mile Lake). */
+const FIGURES: ReadonlyMap<string, string> = new Map(["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
+  "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"].map((x, i) => [String(i + 1), x]));
+/** What a number after it is an area's, not a name's ("region 2 elk", "2 - 8 elk"). */
+const AREA_WORDS: ReadonlySet<string> = new Set(["region", "reg", "zone", "r", "mu", "wmu", "unit", "-", "–"]);
+/**
+ * (T1702) The search key with its full stops off: "St. Mary River" is "st mary river". (T1835, Dawson 2026-12-24) A "#" counts for nothing, a
+ * comma is a space, a short kind is written out and "saint" with a name after it is "st", in the names as in what is typed: "clearwater lk"
+ * is every Clearwater Lake, a record's "PETE LK" among them. In memory only; the stored keys keep them.
+ */
+function foldKey(s: string): string {
+  const t = searchKey(searchKey(s).replace(/[.#]/g, "").replace(/,/g, " ")).replace(/(^| )saint (?=\S)/g, "$1st ").split(" ");
+  return t.map((x, i) => {
+    const n = FIGURES.get(x);
+    return n !== undefined && /^[a-z]/.test(t[i + 1] ?? "") && !AREA_WORDS.has(t[i - 1] ?? "") ? n : SHORT_KINDS.get(x) ?? x;
+  }).join(" ");
+}
+/** (T1835) The province after a name says nothing here: "okanagan lake bc". */
+const PROVINCE_RE = / (?:bc|british columbia)$/;
 /** (T1702) A key with its spaces, hyphens and brackets out: "white swan lake" and "whiteswan lake" are one. */
 const unspaced = (key: string): string => key.replace(/[\s\-(/]+/g, "");
 /** (T1702) The words between a water's name and its town ("green lake near lantzville"). */
@@ -156,6 +183,9 @@ const LONG_WATER = { areaHa: 1000, size: 500 } as const;
  *  town farther off, unless a smaller stream of its name could be the one meant. */
 const LONG_REACH_KM = 150;
 const isLong = (w: IndexWater): boolean => (w.kind === "lake" ? (w.areaHa ?? 0) >= LONG_WATER.areaHa : (w.size ?? 0) >= LONG_WATER.size);
+
+/** (T1835) A town half typed can be many: only the lists of this many are asked for, the biggest towns first. */
+const ASK_TOWNS = 4;
 
 /** Fuzzy matching runs only when fewer than this many waters matched as typed. */
 const FUZZY_BELOW = 8;
@@ -326,8 +356,10 @@ export function* searchIndexSteps<W extends IndexWater, P extends IndexPlace>(da
   }
   const pk: string[] = [];
   const pvocab = new Map<string, number[]>();
-  for (let pi = 0; pi < data.places.length; pi++) {
-    const k = foldKey(data.places[pi]!.name);
+  const places = onePerPlace(data.places);
+  yield;
+  for (let pi = 0; pi < places.length; pi++) {
+    const k = foldKey(places[pi]!.name);
     pk.push(k);
     for (const t of new Set(wordsOf(k))) (pvocab.get(t) ?? pvocab.set(t, []).get(t)!).push(pi);
     if (++n % YIELD_EVERY === 0) yield;
@@ -338,13 +370,13 @@ export function* searchIndexSteps<W extends IndexWater, P extends IndexPlace>(da
     const w = byItem.get(c.item);
     if (w === undefined) continue;
     // (T1738) "Bridge below Chehalis Lk": a place's own short words are written out as the typed ones are
-    const keys = [{ key: longKinds(foldKey(c.words)), alt: null as string | null },
-                  ...c.alt.map((a) => ({ key: longKinds(foldKey(a)), alt: a }))]
+    const keys = [{ key: foldKey(c.words), alt: null as string | null },
+                  ...c.alt.map((a) => ({ key: foldKey(a), alt: a }))]
       .filter((k) => k.key).map((k) => ({ ...k, wordKey: wordKeyOf(k.key) }));
     cuts.push({ cut: c, water: w, keys, words: [...new Set(keys.flatMap((k) => wordsOf(cutWordsKey(k.key))))] });
   }
   yield;
-  return { waters: data.waters, places: tellPlacesApart(data.places), entries: entries.length, _e: entries, _size: size, _town: town,
+  return { waters: data.waters, places: tellPlacesApart(places), entries: entries.length, _e: entries, _size: size, _town: town,
            _vocab: vocab, _pk: pk, _pvocab: pvocab, _c: cuts };
 }
 
@@ -422,14 +454,47 @@ const townTier = (t: string, q: string, exactTown: boolean): 0 | 1 | null => (t 
 const BY_SIZE = (size: Float64Array) => (a: { w: number; tier: number }, b: { w: number; tier: number }) =>
   a.tier - b.tier || size[b.w]! - size[a.w]!;
 
-/** Answer one query: the waters (best first, same-named waters together), the towns, and the area asked for, if any. */
+/** (T1835) Words an angler adds that a water's name may not hold, the likeliest to be extra first; each step takes off the ones before it too. */
+const EXTRA_WORDS: readonly (readonly string[])[] = [["the"], ["the", "reservoir"], ["the", "reservoir", "upper", "lower", "middle"]];
+/** The query with its brackets off, then without these words and without what the brackets held (never an area: "elk creek (region 2)"); the ones
+ *  that name something of their own and are new. */
+function withoutExtras(key: string): string[] {
+  const open = (t: string) => t.replace(/[()]/g, " ");
+  const inside = key.replace(/\(([^)]*)\)?/g, (_, held: string) => { const a = parseArea(held); return a.area || a.muPrefix ? ` ${held} ` : " "; });
+  const out: string[] = [];
+  for (const [text, extra] of [[open(key), []], ...EXTRA_WORDS.map((x) => [open(inside), x] as const)] as const) {
+    const left = text.split(" ").filter((x) => x && !extra.some((e) => e === x));
+    const rest = left.join(" ");
+    if (rest !== key && !out.includes(rest) && left.some((x) => x.length >= 3 && !KIND_WORDS.has(x))) out.push(rest);
+  }
+  return out;
+}
+
+/**
+ * Answer one query: the waters (best first, same-named waters together), the towns, and the area asked for, if any.
+ * (T1835, r31-trips-1, Dawson 2026-12-24: "yes") Where it names no water and no town, it is asked again without the words that are often
+ * extra: "Stave Lake Reservoir" as BC Hydro prints it, "the Elk River", "Upper Pitt River". A close spelling is looked for once, in the words
+ * left at the end. Where it did name a boundary place, only a water of exactly the name left joins it ("lower fraser river", not "lower falls").
+ */
 export function queryIndex<W extends IndexWater, P extends IndexPlace>(
-    ix: SearchIndex<W, P>, query: string, limit = 40, placeLimit = 6): IndexAnswer<W, P> {
+    ix: SearchIndex<W, P>, query: string, limit = 40, placeLimit = 6, lists: TownLists | null = null): IndexAnswer<W, P> {
+  const first = askIndex(ix, query, limit, placeLimit, lists);
+  if (first.waters.length || first.places.length) return first;
+  const tries = withoutExtras(foldKey(query)).filter((less) => !first.cuts.length || ix._e.some((e) => e.key === less));
+  for (const [i, less] of tries.entries()) {
+    const next = askIndex(ix, less, limit, placeLimit, lists, i === tries.length - 1);
+    if (next.waters.length || next.places.length || next.askTowns.length)
+      return { ...next, cuts: first.cuts.length ? first.cuts : next.cuts, askTowns: [...new Set([...first.askTowns, ...next.askTowns])] };
+  }
+  return first;
+}
+
+/** `queryIndex` for the words as they stand; `spelling`: a close spelling of a name counts too. */
+function askIndex<W extends IndexWater, P extends IndexPlace>(
+    ix: SearchIndex<W, P>, query: string, limit: number, placeLimit: number, lists: TownLists | null, spelling = true): IndexAnswer<W, P> {
   const typed = foldKey(query);
-  // (T1702) "kyle ck": read as creek, where no name has the text as typed (a stocking record's "PETE LK" does)
-  const long = longKinds(typed);
-  const key = long === typed || ix._e.some((e) => e.wordKey.includes(` ${typed}`)) ? typed : long;
-  if (key.length < 2) return { waters: [], places: [], area: null, fuzzy: false, cuts: [] };
+  const key = ix._e.some((e) => e.key === typed) ? typed : typed.replace(PROVINCE_RE, "");
+  if (key.length < 2) return { waters: [], places: [], area: null, fuzzy: false, cuts: [], askTowns: [] };
   // "near creek" is Near Creek; "near cr" is still a town being typed
   const parsed = parseQuery(key, (words) => words.length >= 9 && ix._e.some((e) => e.alias === null && e.key.startsWith(words)));
   const waters = ix.waters;
@@ -443,7 +508,7 @@ export function queryIndex<W extends IndexWater, P extends IndexPlace>(
   /** (T926) the waters found by a name or alias typed EXACTLY: never cut off by the limit */
   const exact = new Set<string>();
   const finish = (best: Map<number, { w: number; tier: number; e: Entry }>, fuzzy: boolean, places: P[],
-                  cuts: CutMatch<W>[] = []): IndexAnswer<W, P> => {
+                  cuts: CutMatch<W>[] = [], askTowns: P[] = []): IndexAnswer<W, P> => {
     const ranked = [...best.values()].sort((a, b) =>
       a.tier - b.tier || sizeOf[b.w]! - sizeOf[a.w]! || waters[b.w]!.pieces - waters[a.w]!.pieces
       || waters[a.w]!.name.length - waters[b.w]!.name.length || waters[a.w]!.name.localeCompare(waters[b.w]!.name));
@@ -461,7 +526,7 @@ export function queryIndex<W extends IndexWater, P extends IndexPlace>(
         shown = all.filter((h) => exact.has(h.item) || room-- > 0);
       }
     }
-    return { waters: shown, places, area: areaAsk, fuzzy, cuts };
+    return { waters: shown, places, area: areaAsk, fuzzy, cuts, askTowns };
   };
 
   // AN AREA ALONE: its biggest waters.
@@ -489,7 +554,18 @@ export function queryIndex<W extends IndexWater, P extends IndexPlace>(
       if (w.near && !best.has(i) && here.some((p) => metresApart(p, w.near!) <= NEAR_KM * 1000)) best.set(i, { w: i, tier: TOWN_TIER + 1, e: ix._e[i]! });
     });
     // a slip in the town's name: the town the places index means
-    if (!best.size && !isTown(ix, parsed.town) && places.length) take(foldKey(places[0]!.name));
+    const slip = !best.size && !here.length && places.length ? places[0]! : null;
+    if (slip) take(foldKey(slip.name));
+    // (T1835, r25-names-2) the town's own stored list, in its order, is the answer: a big water says one town and passes many
+    const towns = (slip ? [slip] : here).slice(0, ASK_TOWNS);
+    if (!lists || !towns.length) return finish(best, false, places, [], towns);
+    best.clear();
+    const byItem = new Map(waters.map((w, i) => [w.item, i]));
+    const rows = towns.map((p) => lists.get(p.place) ?? []);
+    for (let i = 0, n = 0; i < Math.max(...rows.map((x) => x.length)); i++) for (const row of rows) {
+      const w = row[i] === undefined ? undefined : byItem.get(row[i]!);
+      if (w !== undefined && !best.has(w)) best.set(w, { w, tier: TOWN_TIER + n++ / 10_000, e: ix._e[w]! });
+    }
     return finish(best, false, places);
   }
 
@@ -514,6 +590,19 @@ export function queryIndex<W extends IndexWater, P extends IndexPlace>(
     if (t !== null) offer(e, t);
     if (e.key === q) exact.add(waters[e.water]!.item);
   }
+  // (T1835, r31-trips-2) a lake's other name that has no kind word, typed with it: "LOWER CAMPBELL" is Lower Campbell Lake
+  if (!best.size && q.endsWith(" lake")) for (const e of ix._e) {
+    const water = waters[e.water]!;
+    if (e.alias === null || water.kind !== "lake" || e.key !== q.slice(0, -5) || (scoped && !inArea(water))) continue;
+    offer(e, 2);
+    exact.add(water.item);
+  }
+  // (T1835, r32-names-5, Dawson 2026-12-24: "yes") creek for river, or river for creek: the water of that very name, below what fits as typed
+  const other = / (creek|river)$/.exec(q);
+  if (other) {
+    const swapped = q.slice(0, -5) + OTHER_WORD.get(other[1]!)!;
+    for (const e of ix._e) if (e.key === swapped && !(scoped && !inArea(waters[e.water]!))) offer(e, FUZZY_BASE + (e.alias !== null ? 1 : 0));
+  }
   // (T1702) an everyday name ("kal lake"): the water it means, said as that name
   for (const nick of NICKNAMES) {
     const said = foldKey(nick.say);
@@ -530,7 +619,7 @@ export function queryIndex<W extends IndexWater, P extends IndexPlace>(
   }
   const cuts = queryCuts(ix, q, scoped ? inArea : null);
   let fuzzy = false;
-  if (best.size < FUZZY_BELOW && q.length >= 3) {
+  if (spelling && best.size < FUZZY_BELOW && q.length >= 3) {
     const had = new Set(best.keys());
     const slip = (e: Entry, edits: number) => {
       if (had.has(e.water) || (scoped && !inArea(waters[e.water]!))) return;
@@ -561,8 +650,13 @@ export function queryIndex<W extends IndexWater, P extends IndexPlace>(
   }
   // (T1702) A NAME AND ITS TOWN, where the whole text named nothing
   // (T1814) with places only on it found ("fraser river mission": its bridges), the river itself too
-  if (!best.size && !places.length) for (const { e, tier } of nameAndTown(ix, q, cuts.length > 0)) if (!scoped || inArea(waters[e.water]!)) offer(e, tier);
-  return finish(best, fuzzy, places, cuts);
+  let askTowns: P[] = [];
+  if (!best.size && !places.length) {
+    const found = nameAndTown(ix, q, cuts.length > 0, lists);
+    for (const { e, tier } of found.out) if (!scoped || inArea(waters[e.water]!)) offer(e, tier);
+    askTowns = found.ask;
+  }
+  return finish(best, fuzzy, places, cuts, askTowns);
 }
 
 /** (T1702) Is there a town of exactly this name? */
@@ -574,9 +668,14 @@ const isTown = (ix: SearchIndex<IndexWater, IndexPlace>, q: string): boolean => 
  * be half typed. The name is matched from its start, so "lake" alone is not every lake there.
  * (T1814, Dawson 2026-12-23) "okanagan lake kelowna": a big water passes many towns and says one, which may be far from the town typed. With no
  * water of exactly that name found so, the big one of it (`isLong`) nearest to the town follows, with the place it says; a small lake far away never
- * does. A lake reaches `LONG_REACH_KM` at most: "trout lake vancouver" is not the Trout Lake of the Kootenays. `whole`: those of exactly that name alone.
+ * does, unless the town's stored list holds it (T1835, `lists`). A lake reaches `LONG_REACH_KM` at most: "trout lake vancouver" is not the Trout Lake of the Kootenays. `whole`: those of exactly that name alone.
+ * (T1835, r14-free-2, Dawson 2026-12-23) "roche lake kamloops": a lake 20 km from Kamloops may say a nearer town that is itself farther off. The town's
+ * stored list is measured to the lake's own shore, so it knows. It is not in the index: `ask` names the towns whose list is wanted.
  */
-function nameAndTown(ix: SearchIndex<IndexWater, IndexPlace>, q: string, whole: boolean): { e: Entry; tier: number }[] {
+function nameAndTown<P extends IndexPlace>(ix: SearchIndex<IndexWater, P>, q: string, whole: boolean,
+                                           lists: TownLists | null): { out: { e: Entry; tier: number }[]; ask: P[] } {
+  const ask = new Set<P>();
+  const listed = lists && new Map([...lists].map(([place, items]) => [place, new Set(items)]));
   const words = q.split(" ");
   for (let n = 1; n < words.length; n++) {
     const town = words.slice(n).join(" ");
@@ -589,15 +688,16 @@ function nameAndTown(ix: SearchIndex<IndexWater, IndexPlace>, q: string, whole: 
     const out: { e: Entry; tier: number }[] = [];
     for (const e of ix._e) {
       if (whole ? e.key !== name : !e.key.startsWith(name)) continue;
-      const near = ix.waters[e.water]!.near;
-      if (!near) continue;
-      const own = townTier(ix._town[e.water]!, town, exactTown);
-      if (own === null && !at.some((p) => metresApart(p, near) <= NEAR_KM * 1000)) continue;
+      const { near, item } = ix.waters[e.water]!;
+      const own = near ? townTier(ix._town[e.water]!, town, exactTown) : null;
+      if (own === null && !at.some((p) => (near && metresApart(p, near) <= NEAR_KM * 1000) || listed?.get(p.place)?.has(item))) continue;
       out.push({ e, tier: TOWN_TIER + (own === null ? 4 : 0) + (e.key === name ? 0 : 2) + (e.alias !== null ? 1 : 0) });
     }
     // (T1834) the biggest lakes are listed by their parts alone ("babine lake — main body"): a part answers for its lake
     const named = (e: Entry) => e.key === name || e.key.startsWith(`${name} — `);
     if (at.length && !out.some((r) => named(r.e))) {
+      if (!lists && ix._e.some((e) => (whole ? e.key === name : e.key.startsWith(name))))
+        for (const p of [...at].sort((a, b) => (b.pop ?? 0) - (a.pop ?? 0)).slice(0, ASK_TOWNS)) ask.add(p);
       const far = (e: Entry) => { const near = ix.waters[e.water]!.near; return near ? Math.min(...at.map((p) => metresApart(p, near))) : Infinity; };
       // a smaller stream of the name with no town known may be the one meant: then none is offered from farther off
       const unplaced = ix._e.some((e) => e.key === name && !ix.waters[e.water]!.near && !isLong(ix.waters[e.water]!));
@@ -607,9 +707,9 @@ function nameAndTown(ix: SearchIndex<IndexWater, IndexPlace>, q: string, whole: 
       // the nearest water of the name; of a lake in parts, each big part in reach (their order is `offer`'s: the biggest first)
       for (const { e } of big[0]?.e.key === name ? big.slice(0, 1) : big.filter((b) => b.e.key !== name)) out.push({ e, tier: TOWN_TIER + 10 });
     }
-    if (out.length) return out;
+    if (out.length) return { out, ask: [...ask] };
   }
-  return [];
+  return { out: [], ask: [...ask] };
 }
 
 /**
@@ -623,7 +723,7 @@ function nameAndTown(ix: SearchIndex<IndexWater, IndexPlace>, q: string, whole: 
  */
 export function queryCuts<W extends IndexWater, P extends IndexPlace>(
     ix: SearchIndex<W, P>, asked: string, inArea: ((w: W) => boolean) | null = null, limit = CUT_LIMIT): CutMatch<W>[] {
-  const q = longKinds(asked);
+  const q = foldKey(asked);
   if (q.length < 3 || !ix._c.length) return [];
   const qWord = !hasSep(q);
   const qWords = wordsOf(cutWordsKey(q));
@@ -632,7 +732,7 @@ export function queryCuts<W extends IndexWater, P extends IndexPlace>(
   const nameWords = new Map<number, readonly string[]>();
   const wordsOfWater = (w: number) => {
     let n = nameWords.get(w);
-    if (!n) nameWords.set(w, n = wordsOf(cutWordsKey(longKinds(ix._e[w]!.key))));
+    if (!n) nameWords.set(w, n = wordsOf(cutWordsKey(ix._e[w]!.key)));
     return n;
   };
   for (const c of ix._c) {
@@ -722,6 +822,27 @@ const distanceWords = (m: number, fine: 0 | 1 | 2 | 3): string =>
   fine === 0 ? (m < 500 ? "under 1 km" : `${Math.round(m / 1000)} km`)
     : fine === 1 ? `${(m / 1000).toFixed(1)} km` : fine === 2 ? `${Math.round(m / 10) * 10} m` : `${Math.round(m)} m`;
 const NEAREST_TOWNS = 4;
+
+/** (T1835) Two points of one name nearer than this are one place, drawn twice in the source: West Kelowna's are 2.7 km apart. */
+const ONE_PLACE_KM = 3;
+
+/**
+ * (T1835, r25-names-6, Dawson 2026-12-24: "yes") ONE ROW FOR A PLACE: of the points of one name within `ONE_PLACE_KM` of each other, the one
+ * with the most people, else the bigger kind, else the first. Their lists of waters are the same but for the edge.
+ */
+function onePerPlace<P extends IndexPlace>(places: readonly P[]): readonly P[] {
+  const rank = (p: P) => HANDICAP_KM[p.kind] ?? UNKNOWN_HANDICAP_KM;
+  const same = new Map<string, P[]>();
+  for (const p of places) { const k = foldKey(p.name); (same.get(k) ?? same.set(k, []).get(k)!).push(p); }
+  const drop = new Set<P>();
+  for (const group of same.values()) {
+    if (group.length < 2) continue;
+    const kept: P[] = [];
+    for (const p of [...group].sort((a, b) => (b.pop ?? 0) - (a.pop ?? 0) || rank(a) - rank(b)))
+      if (kept.some((k) => metresApart(k, p) <= ONE_PLACE_KM * 1000)) drop.add(p); else kept.push(p);
+  }
+  return drop.size ? places.filter((p) => !drop.has(p)) : places;
+}
 
 /**
  * (T972) Places that share a name and a kind ("Thompson Plateau" is ten gazetteer points) read as identical rows. Each of
