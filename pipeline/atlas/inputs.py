@@ -61,6 +61,7 @@ ATLAS_INPUTS: dict[str, str] = {
     "curated:waters.name_variants": "build_graph / add_waters (`graph.names.load_name_variants`)",
     "curated:waters.found_names": "add_waters → registry labels (`registry.mined`)",
     "curated:waters.line_owners": "build_graph / add_waters (`graph.names.apply_line_owners`, T1259)",
+    "curated:waters.fwa_corrections": "load_fwa (`graph.blk_chains.load_stream_fids` → `graph.fwa_corrections`, T1807)",
     "curated:waters.added_lakes": "load_fwa (`waters.added_lakes.ingest.merge`)",
     "curated:waters.added_streams": "load_fwa (`waters.added_streams.build_dataset.to_graph_inputs`)",
     "curated:waters.areas": "cut_areas (`splits.area_splits.load_area_split_defs`) + outside_items",

@@ -250,6 +250,9 @@ class Waters(_Tree):
     #: mouth braids): the atlas names them to that water (`graph.names.apply_line_owners`, the name-variant mechanism
     #: with validation) and checks they landed there (`check_line_owners`).
     line_owners: Annotated[FilePath, At("waters/line_owners.json")]
+    #: AUTHORED (T1807): creeks the Freshwater Atlas draws in the wrong place, put right on its stream rows before the
+    #: graph is built, each with the owner's words and the evidence (`graph.fwa_corrections`; first: Weaver Creek).
+    fwa_corrections: Annotated[FilePath, At("waters/fwa_corrections.json")]
     #: AUTHORED: the owner's calls on single found-name candidates (accept / hold, a stored name, display),
     #: by candidate id — was `names.OWNER` in code. Read by `pipeline.regs.review.names`; an input to `mined_names`.
     found_name_calls: Annotated[FilePath, At("waters/found_name_calls.json")]
@@ -1567,6 +1570,11 @@ class _SourceTree(_Lazy):
             raise FileNotFoundError(f"source layer {layer!r}: {path} holds no such layer (it holds {', '.join(sorted(held))}); "
                               f"fetch it: {fetch}")
         return path, layer
+
+    @property
+    def is_configured(self) -> bool:
+        """Is this the configured source root itself (`SOURCE`), and no scratch tree (`under`)?"""
+        return self._root is None
 
     @property
     def outline_dir(self) -> Path:

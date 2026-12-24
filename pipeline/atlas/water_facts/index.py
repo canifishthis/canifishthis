@@ -15,6 +15,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+from pipeline.atlas.graph.fwa_corrections import government_spans
 from pipeline.common.registry_kinds import is_water
 from pipeline.common.section_handles import FILENAME, digest_for, registry_digest_for, split_section_id
 
@@ -74,7 +75,9 @@ class AtlasIndex:
 
     @cached_property
     def _spans(self) -> Dict[int, List[Tuple[float, Optional[float], str]]]:
-        """blk -> [(from_m, to_m or None = the line's end, item_id)] of the stream sections WATERS own, by from_m."""
+        """blk -> [(from_m, to_m or None = the line's end, item_id)] of the stream sections WATERS own, by from_m.
+        IN THE GOVERNMENT'S NUMBERING (T1807): the water facts read the Province's own rows and measures, so a section
+        on a corrected line (`fwa_corrections`) is said as the government stretches it is made of."""
         out: Dict[int, List[Tuple[float, Optional[float], str]]] = {}
         starts = self._line_starts
         for w in self.waters.values():
@@ -87,7 +90,8 @@ class AtlasIndex:
                 if not st:
                     raise ValueError(f"water facts: section {sid} of {w.item_id} is not in {FILENAME}")
                 j = bisect.bisect_right(st, m)
-                out.setdefault(blk, []).append((m, st[j] if j < len(st) else None, w.item_id))
+                for g, a, b in government_spans(blk, m, st[j] if j < len(st) else None):
+                    out.setdefault(g, []).append((a, b, w.item_id))
         for v in out.values():
             v.sort()
         return out

@@ -68,6 +68,10 @@ no other water.
    place go up from 123,961 to 125,460 m, the river only, with the side channels there (360235002, 360237772, 360238936, 360238609, 360241422; E17 cuts the ones that straddle an end);
    `campbell_river.r3` and DFO's place gain 957 to 1,647 m with the creek 356136026; the two Oliver loops leave `okanagan_river_oxbows.r1` and gain `okanagan_river.r1`, `.r2`, `.r3`, `.r5`, `.r6`,
    and read closed Apr 1-June 30 and Oct 1-Nov 15. If a loop is not a stream, stop: it would read open. T1805's two oxbow names end at 1,378 and 252 m. `test_one_water_kind.py` counts 47 polygons (38 and the nine below).
+- T1806, fourth round. Lost from the oxbows' one water: `wbk:329459219`, `wbk:329459234`, the lines 356548176, 356522958 and 356455105. `wbk:329460316` is absorbed by Park Rill (`fold_confirmed_sloughs`),
+   which then reads closed Apr 1-June 30 to its mouth.
+- T1807. The build prints no error of `FWA correction weaver-creek`. Weaver Creek runs under bridge No. 3 (-121.8746, 49.32813); the Sakwi cut stands at 2,212.5 m on 356303490, within 5 m; Weaver above it is closed all year with
+   356328559 and its side creeks; Sakwi Creek and 356150807 stay closed; Weaver below keeps its season. The gauges 08MG009 and 08MG010 stay on Weaver Creek. No loop, and no line at -121.8763, 49.3300.
 - T1806, third round. New cuts: `wahpeeto_creek__falls_at_the_foot_of_the_gorge` (3,575 m), `wahpeeto_creek__100_m_below_falls_at_the_foot_of_the_gorge` (3,475 m),
    `okanagan_river_oxbows__461418_upper_end_of_the_ditch` (2,359 m), `okanagan_river_oxbows__558447_foot_of_west_slope` (2,431 m); moved: Kasiks 17,200, Quinsam 3,035,
    Yakoun 45,765, Nass tidal 4,732 m, each within 20 m. Binding diff, only these: DFO's two Kasiks places meet at 17,200 m, with the creek 360872425 and the side channel 360232397, which straddles the line;

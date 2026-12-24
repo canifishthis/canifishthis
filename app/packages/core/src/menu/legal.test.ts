@@ -145,7 +145,7 @@ describe("Sources and licences (T235)", () => {
     // (T1332) OpenStreetMap credits the access points (launches, marinas, docks); Rec Sites its places on the map
     expect(row("osm").shows).toBe("Roads, towns and land on the basemap. Town names in search. Two side channels "
       + "(Northrop Channel, Ruskin Channel). Boat launches, marinas and docks. Eleven lake and pond outlines. Some local "
-      + "water names. Some bridges, dams and falls where a rule starts or ends. Offered under the ODbL in the app's public repository.");
+      + "water names. Some bridges, dams and falls where a rule starts or ends. A short stretch of Weaver Creek. Offered under the ODbL in the app's public repository.");
     expect(row("recsites").shows).toBe("Launches, roads, campsites and docks at a water, and recreation sites on the "
       + "map.");
     // a row spanning a further licence names it, linked, with its words unless the row's own words hold them

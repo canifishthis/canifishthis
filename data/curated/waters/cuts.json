@@ -4063,10 +4063,10 @@
       "_name": "Sakwi Creek"
      },
      "note": "",
-     "_note": "Confluence = mouth of Sakwi Creek (blk 356357734); parent = Weaver Creek. Author as confluence anchor tributary_wsc=100-077501-154487-942852-376971-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000. OSM: https://www.openstreetmap.org/?mlat=49.32952&mlon=-121.87778#map=15/49.32952/-121.87778",
+     "_note": "T1807. OWNER 2026-12-24 (findings page, q-closures-weaver2): \"Yes, move the point and draw the creek\", and his note \"Okay you convinced me. But we need to correct the creek the proper way so the graph builds nice for tributaries and the format works properly with the fwa. Can you plan this out? \". BOOK (Region 2, printed p.26): \"No Fishing from fishing boundary signs at log booms on Weaver Lake downstream to where Sakwi Creek enters Weaver Creek\". FOR: the builders of the spawning channel wrote in 1977 \"Water for the channel is diverted from Weaver Creek just above its confluence with Sakwi Creek\", and drew it so (Cooper 1977, salmon commission Progress Report 36, PDF pp.33-34, https://www.psc.org/download/50/ipsfc-progress-reports/2438/ipsfcpr36.pdf); the report for 1977 gives 1.3 miles (2,090 m) from the meeting place to Morris Lake (PDF p.39), and this place is 2,067 m from it, the old one 2,516 m; air photos of 1995 and 2009; the B.C. water licence map; OpenStreetMap, corrected 2025-07-07. The closure is older than the channel: the book of 1960 has it. AGAINST: a ditch brings some Sakwi water into Weaver Creek near bridge No. 3; a federal habitat report's round lengths fit the old place better; no map from before 1965 was found; nobody walked it for us. MEASURED: 449 m below the old place, 2,212.5 m up Weaver Creek. The anchor did not change: it is Sakwi Creek's mouth, and the government's wrong lines are put right in fwa_corrections.json, so it follows. WHY THIS POINT: it is where the two creeks meet, beside the dam and bridge No. 2. ALTERNATIVES: the end of the ditch near bridge No. 3 (dug in 1965, after the rule); the old place. HOW SURE: high, about 95 in 100. OLD PLACE: 2,659 m (-121.87778, 49.32952), beside the settling pond.",
      "_coord": [
-      -121.87778,
-      49.32952
+      -121.87672,
+      49.32593
      ],
      "applies_to": {
       "wsc": "100-077501-154487-942852"

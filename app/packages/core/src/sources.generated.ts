@@ -434,6 +434,10 @@ export const CREDITS = {
         "path": "data/curated/waters/cuts.json"
       },
       {
+        "label": null,
+        "path": "data/curated/waters/fwa_corrections.json"
+      },
+      {
         "label": "fetch_data.py (how the layers are built)",
         "path": "data/fetch_data.py"
       }
@@ -442,7 +446,7 @@ export const CREDITS = {
     "heading": "OpenStreetMap contributors",
     "licence": "odbl",
     "name": "OpenStreetMap",
-    "shows": "Roads, towns and land on the basemap. Town names in search. Two side channels (Northrop Channel, Ruskin Channel). Boat launches, marinas and docks. Eleven lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. Offered under the ODbL in the app's public repository.",
+    "shows": "Roads, towns and land on the basemap. Town names in search. Two side channels (Northrop Channel, Ruskin Channel). Boat launches, marinas and docks. Eleven lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. A short stretch of Weaver Creek. Offered under the ODbL in the app's public repository.",
     "url": "https://www.openstreetmap.org/copyright",
     "wording": "© OpenStreetMap contributors"
   },

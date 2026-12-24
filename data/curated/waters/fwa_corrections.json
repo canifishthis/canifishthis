@@ -1,0 +1,240 @@
+{
+ "_about": "CREEKS THE FRESHWATER ATLAS DRAWS IN THE WRONG PLACE, put right on its stream rows before the atlas builds its graph (T1807; the format and its checks: pipeline/atlas/graph/fwa_corrections.py). AUTHORED by hand, only on the owner's words; the fetched file itself is never edited. Each entry carries its evidence: his words, why, the sources, what speaks against it, how sure, the old line.",
+ "_licence": {
+  "spdx": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "applies_to": "the points of every `draw` piece (OpenStreetMap way 102443571, Weaver Creek). Everything else is the Freshwater Atlas (OGL-BC) or the curator's own reading.",
+  "url": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "source": "https://www.openstreetmap.org/copyright",
+  "notice": "data/LICENSE-ODbL.md"
+ },
+ "corrections": [
+  {
+   "id": "weaver-creek",
+   "water": "Weaver Creek (gnis 25951), Sakwi Creek (gnis 20502) and the creek with no name from the lakes in the east (blue line 356328559), at the Weaver Creek spawning channel",
+   "words": "Owner 2026-12-24, on the question if the closure's end moves to the real meeting place and the missing creek is drawn (findings page, q-closures-weaver2: \"Yes, move the point and draw the creek\"): \"Okay you convinced me. But we need to correct the creek the proper way so the graph builds nice for tributaries and the format works properly with the fwa. Can you plan this out? \"",
+   "why": "The Freshwater Atlas lets Weaver Creek meet Sakwi Creek beside the settling pond (mark 2,659 m). The real creek goes on east of the road, under bridge No. 3, joins the small creek from the east, runs through the dam pond and meets Sakwi Creek 449 m lower, beside bridge No. 2. So: Weaver Creek gets its real last stretch, the 446 m of river below the wrong meeting place are the end of Sakwi Creek, and the small creek joins Weaver Creek above the dam pond.",
+   "sources": [
+    "OpenStreetMap way 102443571 (Weaver Creek; moved to the eastern way on 2025-07-07, change set 168584764, \"correct creek pathing\", from \"local knowledge;aerial imagery;gps;Strava Heatmap;Lidar\"): the drawn stretch",
+    "B.C. water licence map, line 93382102 \"Weaver Creek\" (WLS_NON_TRIM_HYDRGRPH_LINE_SVW, OGL-BC): the same course, up to 76 m from the OpenStreetMap line; not drawn, because it misses bridge No. 3 by 38 m",
+    "Cooper 1977, salmon commission Progress Report 36, PDF pages 33 and 34: its map draws Weaver Creek into the small stream from the lakes and only then into Sakwi Creek; \"Water for the channel is diverted from Weaver Creek just above its confluence with Sakwi Creek.\"",
+    "Salmon commission report for 1977, PDF page 39: gravel \"between the Sakwi confluence and Morris Lake, a distance of 1.3 miles\" (2,090 m; the lower place is 2,067 m from the lake, the old one 2,516 m)",
+    "The Freshwater Atlas's own count of creeks: 39 on Weaver and 14 on the small creek make 53, Sakwi's 52 and one side creek make 53, together the 106 it gives below the lower place; gauge 08MG010 (upper Weaver) stands on the real course"
+   ],
+   "against": "The ditch from the settling pond brings some Sakwi water into Weaver Creek near bridge No. 3. A federal habitat report gives round lengths that fit the old place better. A fish crew of 2015 called a site between the two places Weaver Creek (Sakwi Creek in 2018 and 2024). Nobody has walked it for us.",
+   "sure": "About 95 in 100 on the meeting place. The drawn line is good to some tens of metres: gravel moves in floods.",
+   "old": "Weaver Creek ran from mark 2,970.9 m past the settling pond (wetland 329178280) to Sakwi Creek at mark 2,658.99 m (-121.87778, 49.32952).",
+   "licence": "The `draw` points of blue line 356303490: © OpenStreetMap contributors, ODbL-1.0. The rest: Freshwater Atlas, OGL-BC.",
+   "rows": {
+    "356303490": [
+     ["701339246", 0, 142.52],
+     ["701339260", 142.52, 1167.45],
+     ["701338896", 1309.97, 386.37],
+     ["701338670", 1696.33, 516.2],
+     ["701338477", 2212.53, 47.49],
+     ["701338432", 2260.02, 158.23],
+     ["701338340", 2418.26, 116.04],
+     ["701338258", 2534.29, 124.7],
+     ["701338185", 2658.99, 12.93],
+     ["701338177", 2671.92, 65.44],
+     ["701338147", 2737.36, 7.66],
+     ["701338139", 2745.02, 631.4],
+     ["701337903", 3376.42, 224.22],
+     ["701337788", 3600.64, 1450.9],
+     ["701337002", 5051.54, 18.28],
+     ["701336988", 5069.82, 148.1],
+     ["701336897", 5217.93, 57.81],
+     ["701336867", 5275.74, 162.78],
+     ["701336800", 5438.51, 58.25],
+     ["701336788", 5496.76, 15.7],
+     ["701336781", 5512.46, 23.92],
+     ["701336756", 5536.38, 30.37],
+     ["701336734", 5566.75, 376.29],
+     ["701336644", 5943.04, 184.92],
+     ["701336634", 6127.96, 158.69],
+     ["701336629", 6286.65, 90.52],
+     ["701336675", 6377.17, 238.54],
+     ["701336801", 6615.71, 437.86]
+    ],
+    "356357734": [
+     ["701338186", 0, 19.63],
+     ["701338169", 19.63, 271.64],
+     ["701338042", 291.27, 101.23],
+     ["701337985", 392.5, 66.73],
+     ["701337949", 459.23, 1217.52],
+     ["701337393", 1676.75, 1102.8],
+     ["701336905", 2779.55, 311.8],
+     ["701336894", 3091.35, 207.03],
+     ["701336902", 3298.39, 667.54],
+     ["701336831", 3965.93, 372.69],
+     ["701336711", 4338.62, 210.75],
+     ["701336608", 4549.37, 169.77],
+     ["701336498", 4719.14, 19.23],
+     ["701336482", 4738.37, 128.92],
+     ["701336393", 4867.29, 53.1],
+     ["701336361", 4920.39, 246.89],
+     ["701336231", 5167.28, 143.95],
+     ["701336180", 5311.23, 19.65],
+     ["701336163", 5330.88, 1043.09],
+     ["701335711", 6373.97, 795.39],
+     ["701335391", 7169.36, 83.69],
+     ["701335376", 7253.05, 390.57],
+     ["701335257", 7643.63, 348.14],
+     ["701335109", 7991.77, 434.26],
+     ["701334985", 8426.03, 37.77],
+     ["701334956", 8463.8, 505.7],
+     ["701334714", 8969.5, 679.7]
+    ],
+    "356328559": [
+     ["701338476", 0, 13.59],
+     ["701338489", 13.59, 54.05],
+     ["701338487", 67.64, 58.29],
+     ["701338469", 125.93, 90.66],
+     ["701338434", 216.59, 109.35],
+     ["701338409", 325.93, 5.09],
+     ["701338406", 331.02, 174.32],
+     ["701338326", 505.35, 53.32],
+     ["701338457", 558.67, 708.48],
+     ["701338453", 1267.15, 43.85],
+     ["701338431", 1311.01, 60.35],
+     ["701338410", 1371.36, 117.21],
+     ["701338347", 1488.57, 18.1],
+     ["701338330", 1506.67, 38.92],
+     ["701338313", 1545.59, 50.56],
+     ["701338355", 1596.15, 98.85],
+     ["701338356", 1695.0, 72.07],
+     ["701338327", 1767.07, 27.73],
+     ["701338304", 1794.8, 338.94],
+     ["701338197", 2133.74, 102.61],
+     ["701338162", 2236.35, 51.74],
+     ["701338144", 2288.08, 474.66],
+     ["701337999", 2762.74, 381.48],
+     ["701337900", 3144.23, 111.99],
+     ["701337871", 3256.22, 229.69],
+     ["701337850", 3485.91, 418.27],
+     ["701337636", 3904.18, 165.1],
+     ["701337546", 4069.28, 70.04],
+     ["701337492", 4139.32, 34.18],
+     ["701337540", 4173.5, 48.94],
+     ["701337552", 4222.44, 29.74],
+     ["701337618", 4252.17, 170.62],
+     ["701337620", 4422.8, 14.37],
+     ["701337739", 4437.17, 500.15],
+     ["701337737", 4937.32, 75.03]
+    ],
+    "356150807": [
+     ["701338444", 0, 17.86],
+     ["701338447", 17.86, 293.57]
+    ]
+   },
+   "lines": {
+    "356303490": [
+     {
+      "at": [0, 2212.53],
+      "keep": [0, 2212.53]
+     },
+     {
+      "at": [2212.53, 2400.43],
+      "take": {
+       "blk": "356328559",
+       "from": 0,
+       "to": 187.9
+      },
+      "order": 4,
+      "magnitude": 53
+     },
+     {
+      "at": [2400.43, 3054.8],
+      "draw": [
+       [-121.8741874, 49.3258781],
+       [-121.8741767, 49.3260901],
+       [-121.8741188, 49.3262518],
+       [-121.8740941, 49.3263466],
+       [-121.8741619, 49.3264165],
+       [-121.8742913, 49.3265065],
+       [-121.8743456, 49.3265651],
+       [-121.8743677, 49.3266326],
+       [-121.8743382, 49.3266968],
+       [-121.8742731, 49.3267599],
+       [-121.8740466, 49.3268854],
+       [-121.8739277, 49.3270044],
+       [-121.8738527, 49.327176],
+       [-121.8738201, 49.3273633],
+       [-121.8739036, 49.3275396],
+       [-121.8741684, 49.3277499],
+       [-121.8744133, 49.3279446],
+       [-121.8745299, 49.3281347],
+       [-121.874649, 49.3282916],
+       [-121.8747031, 49.328369],
+       [-121.874718, 49.3284181],
+       [-121.8747161, 49.3285277],
+       [-121.8747334, 49.3285915],
+       [-121.8747918, 49.3286636],
+       [-121.8749247, 49.3287844],
+       [-121.8750723, 49.3289345],
+       [-121.8751379, 49.3290242],
+       [-121.8751506, 49.3291369],
+       [-121.8751625, 49.3291694],
+       [-121.8752496, 49.3292204],
+       [-121.8753658, 49.3293135],
+       [-121.8754506, 49.3294031],
+       [-121.8754676, 49.3294963],
+       [-121.8754784, 49.3296039],
+       [-121.8755035, 49.3297449],
+       [-121.8755054, 49.3298209],
+       [-121.8754553, 49.3299453],
+       [-121.8753579, 49.3300915],
+       [-121.875211, 49.3302348],
+       [-121.8749918, 49.3303915],
+       [-121.8747188, 49.3305317],
+       [-121.8745297, 49.3306395],
+       [-121.8743165, 49.3307845],
+       [-121.8742511, 49.3308134],
+       [-121.8741901, 49.3308223]
+      ],
+      "edge_type": "1000",
+      "order": 4,
+      "magnitude": 39
+     },
+     {
+      "at": [3054.8, null],
+      "keep": [2970.9, null]
+     }
+    ],
+    "356357734": [
+     {
+      "at": [0, 446.46],
+      "take": {
+       "blk": "356303490",
+       "from": 2212.53,
+       "to": 2658.99
+      },
+      "order": 4,
+      "magnitude": 53
+     },
+     {
+      "at": [446.46, null],
+      "keep": [0, null]
+     }
+    ],
+    "356328559": [
+     {
+      "at": [0, null],
+      "keep": [187.9, null]
+     }
+    ]
+   },
+   "removed": [
+    {
+     "blk": "356303490",
+     "from": 2658.99,
+     "to": 2970.9,
+     "words": "PROPOSED: asked on the findings page 2026-12-24 (take off the stretch where there is no creek, or leave it drawn). Every other government line stays (owner 2026-10-29)."
+    }
+   ],
+   "codes": {
+    "356150807": "100-077501-154487-942852-376971-000001"
+   }
+  }
+ ]
+}
