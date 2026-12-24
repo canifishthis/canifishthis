@@ -108,6 +108,8 @@ export const WORDS = Object.freeze({
   DAY_LINE: (dayWord: string, date: string) => `${dayWord}, ${date}`,
   SUB_CLOSED_ALL_YEAR: "closed all year",
   /** (T53) an unnamed section's label slot: the named water it flows into (a stream is that water's tributary) */
+  /** (T1882) after a river's rule on its side creek, before the river's place words (`river` in the possessive) */
+  SIDE_CREEKS: (river: string, where: string) => `: ${river} side creeks, ${where}`,
   TRIBUTARY_OF: (name: string) => `Tributary of ${name}`,
   FLOWS_INTO: (name: string) => `Flows into ${name}`,
   // T15 standing.ts: page v36 inheritedHtml / whereHtml / possessionHtml; prototype buildKeep (.inh, section.nofish, .posrow)
@@ -420,7 +422,8 @@ export const METHODS = Object.freeze({
   /** (T395) the section under Methods that holds the water's vessel restrictions (they sat at the top of the page) */
   VESSELS: "Vessel restrictions",
   RULES_EVERYWHERE: (n: number) => `${n} rules that apply everywhere`,
-  NOT_GAME: ". Not for trout or other game fish.",
+  /** (T1886, q-words-82, owner 2026-12-24: "Name three fish") the book names only carp (p.8); its game fish list leaves out suckers and pikeminnow */
+  NOT_GAME: ". For fish that are not game fish, such as carp, suckers and northern pikeminnow.",
   NOT_FOR: (t: string) => `not for ${t}`, FOR: (t: string) => `${t} allowed`,
   MUST_BE: (xs: string) => `must be ${xs}`, WITH_DEVICE: (d: string, xs: string) => `with a ${d}: ${xs}`,
   SLOT_COUNT: (slot: string, n: string) => `${slot}: ${n}`,
