@@ -1,5 +1,5 @@
 """THE 2026-10-03 RULINGS ON THE BUILT BUNDLE (Phase 3): one Classified Waters unit per section
-(RU-13), a rowed tributary printing no designation is not classified (LI-2), a joining water the
+(RU-13), a rowed tributary printing no class counts like its river (T1876; LI-2 left it out), a joining water the
 signs pull into a cut is bounded at its first lake (RU-14), Kennedy Lake is outside Pacific Rim
 (curated `areas.json` `outside_items`). Reader-side rulings are in test_competition.py.
 
@@ -77,13 +77,33 @@ def test_no_section_carries_two_classified_waters_units(db, units):
 
 
 @pytest.mark.needs_bundle
-def test_gosnell_creek_and_the_endako_are_not_classified(db):
-    """LI-2: a tributary with its own row and no designation — Gosnell Creek (under the Morice
-    and the Bulkley), the Endako (under the Stellako's [Includes Tributaries]) — carries none."""
-    for name in ("Gosnell Creek", "Endako River"):
+def test_gosnell_creek_and_the_endako_count_like_their_rivers(db):
+    """T1876 (owner 2026-12-24): a tributary whose own row prints no class takes the first classified water below it:
+    Gosnell Creek the Morice's (never the Bulkley's), the Endako the Stellako's. Its sections say it is the law's word."""
+    for name, unit in (("Gosnell Creek", "morice_river"), ("Endako River", "stellako_river")):
         sids = _sids_of(db, name)
         assert sids, name
-        assert not any(_designations_of(db, s) for s in sids), name
+        for s in sids:
+            assert {d for _, d in _designations_of(db, s)} == {unit}, name
+            assert db.execute("SELECT count(*) FROM designation_by_law WHERE sid = ?", (s,)).fetchone() == (1,), name
+
+
+@pytest.mark.needs_bundle
+def test_the_horseflys_three_rowed_creeks_and_the_lower_thompson(db):
+    """T1876: Moffat Creek and the Little Horsefly River carry no unit (the law's *), McKinley Creek the Horsefly's on a
+    part of it only; the Deadman River, below Kamloops Lake, the Thompson's."""
+    for name in ("Moffat Creek", "Little Horsefly River"):
+        sids = [s for (s,) in db.execute(
+            "SELECT s.sid FROM item i JOIN item_section s ON s.ord = i.ord WHERE i.item_id = ?",
+            ({"Moffat Creek": "gnis:14045", "Little Horsefly River": "gnis:10857"}[name],))]
+        assert sids and not any(_designations_of(db, s) for s in sids), name
+    mck = [_designations_of(db, s) for (s,) in db.execute(
+        "SELECT s.sid FROM item i JOIN item_section s ON s.ord = i.ord WHERE i.item_id = 'gnis:25591'")]
+    assert any(mck) and not all(mck)
+    assert {d for ds in mck for d in ds} == {("r5:mckinley_creek@5-2", "mckinley_creek")}
+    for s in _sids_of(db, "Deadman River"):
+        assert {d for _, d in _designations_of(db, s)} == {"thompson_river"}
+    assert db.execute("SELECT count(*) FROM designation_carried").fetchone() == (0,)      # no "may need" is left
 
 
 @pytest.mark.needs_bundle

@@ -2,10 +2,10 @@
 
 A walked section takes the designation of the FIRST classified water it flows into (the nearest
 downstream water with a designation of its own): Gosnell Creek joins the Morice before the
-Bulkley, so it is the Morice's; the Nanika above Morice Lake flows into the Morice, so it is the
-Morice's although the Morice's own walk stops at the lake. A tributary with a row of its own that
-prints no designation is not classified at all (the Endako under the Stellako's "[Includes
-Tributaries]"). `licensing.first_classified_downstream` is the pass; this is its tiny world.
+Bulkley, so it is the Morice's, though its own row prints no class (T1876: the law's "unspecified tributaries"); the Nanika above Morice Lake flows into the Morice, so it is the
+Morice's although the Morice's own walk stops at the lake. A row that SAYS "not a Classified Water" is
+not classified, nor is anything above it. The tests of LI-2 and T973 (a silent row leaves its creek out)
+run with `A_ROW_SILENT_ON_CLASS_COUNTS_LIKE_ITS_RIVER` off (`li2`): the rule it replaced. `licensing.first_classified_downstream` is the pass; this is its tiny world.
 """
 from __future__ import annotations
 
@@ -77,6 +77,12 @@ OWNED = {"gnis:b": ((BULKLEY, ()), (BULKLEY2, ())), "gnis:m": ((MORICE, ()),),
          "gnis:k": ((SUSKWA, ()),), "gnis:g": ((GOSNELL, ()),)}
 
 
+@pytest.fixture
+def li2(monkeypatch):
+    """The rule before T1876: a row that prints no class leaves its creek, and all above it, unclassified."""
+    monkeypatch.setattr(L, "A_ROW_SILENT_ON_CLASS_COUNTS_LIKE_ITS_RIVER", False)
+
+
 def _desig(cls="II", unit="u"):
     return Designation.model_validate({"kind": "designation", "id": "d", "classified": cls, "verbatim": "Class " + cls + " water",
                                        "unit": unit, "unit_name": unit})
@@ -113,7 +119,7 @@ def _run(world, placements=None):
 def test_one_unit_per_section_the_first_classified_water_downstream(world):
     got, diags = _run(world)
     assert got[BULKLEY] == {"B", "C", "C2"}                # the Morice's and the Suskwa's are theirs
-    assert got[MORICE] == {"M", "N", "N2"}                 # the Nanika, re-homed through the lake
+    assert got[MORICE] == {"M", "N", "N2", "G", "G_up"}    # the Nanika, re-homed through the lake; Gosnell Creek
     assert got[SUSKWA] == {"K", "K_trib", "K_hi", "K_hi_trib"}
     kinds = {(d.entry_id, d.kind): d.payload for d in diags}
     assert kinds[(BULKLEY, "first_classified_downstream")]["rehomed"] >= 1
@@ -125,8 +131,74 @@ def test_one_unit_per_section_the_first_classified_water_downstream(world):
     assert all(len(u) == 1 for u in units.values())
 
 
-def test_a_rowed_tributary_printing_no_designation_is_not_classified(world):
-    """LI-2: Gosnell Creek has a row of its own and no designation — not the Morice's, not the
+def test_a_rowed_tributary_printing_no_class_counts_like_its_river(world):
+    """T1876 (owner 2026-12-24): Gosnell Creek's row prints no class: it and the creek above it are the Morice's, the
+    first classified water below, once each; never the Bulkley's, whose walk reaches them too."""
+    got, diags = _run(world)
+    assert {"G", "G_up"} <= got[MORICE] and not {"G", "G_up"} & got[BULKLEY]
+    assert {(d.entry_id, d.payload["kept"], tuple(d.payload["rows"])) for d in diags if d.kind == "silent_row_counts"} \
+        == {(e, 2, (GOSNELL,)) for e in (MORICE, BULKLEY)}               # both walks met the silent row
+
+
+def _law_run(world, extra=(), records=None):
+    """The pass with the law's sections collected: ({entry: sections}, the final `by_law_sections`)."""
+    g, reg = world
+    recs = records or RECORDS
+    silent: list[L.ByLaw] = []
+    out, _ = first_classified_downstream(_placements() + list(extra), recs, g, reg, OWNED,
+                                         lambda s: "lake" if s.startswith("lake:") else "stream", by_law=silent)
+    return {p.entry_id: set(p.sections) for p in out}, L.by_law_sections(silent, out, recs)
+
+
+def test_the_sections_past_a_silent_row_say_so_with_the_waters_passed(world):
+    """"We also want to say where the classified came from" (owner 2026-12-24): one row per section, its river's
+    designation and the silent rows passed; a creek with no row, and the river itself, are the book's."""
+    _, law = _law_run(world)
+    assert law == [L.ByLaw(s, MORICE, "d", (("gnis:g", "Gosnell Creek"),)) for s in ("G", "G_up")]
+
+
+def test_a_row_that_says_not_classified_still_stops_the_walk(world):
+    """Joseph Creek: "This tributary of St. Mary River is not a Classified Water". Its record on G drops G and G_up,
+    and nothing is said about them (no unit, no "may need", no law)."""
+    says = LicensingPlacement(GOSNELL, "not_classified", "not_classified", "sections", sections=("G",))
+    got, law = _law_run(world, [says])
+    assert not {"G", "G_up"} & (got[MORICE] | got[BULKLEY]) and law == []
+    g, reg = world
+    carried: list[L.CarriedUnit] = []
+    first_classified_downstream(_placements() + [says], RECORDS, g, reg, OWNED,
+                                lambda s: "lake" if s.startswith("lake:") else "stream", carried=carried)
+    assert not {"G", "G_up"} & {c.section for c in carried}
+
+
+def test_a_silent_row_above_a_row_that_says_not_classified_is_dropped_too(world):
+    """The creek above it: G_up has a row of its own, silent; the water it flows into, G, says no."""
+    g, reg = world
+    reg = {**reg, "gnis:up": RegistryItem(id="gnis:up", name="Upper Gosnell", kind="stream", section_ids=("G_up",)),
+           "gnis:g": replace(reg["gnis:g"], section_ids=("G",))}
+    owned = {**OWNED, "gnis:up": (("r6:upper@6-9", ()),)}
+    says = LicensingPlacement(GOSNELL, "not_classified", "not_classified", "sections", sections=("G",))
+    out, _ = first_classified_downstream(_placements() + [says], RECORDS, g, reg, owned,
+                                         lambda s: "lake" if s.startswith("lake:") else "stream")
+    assert not {"G", "G_up"} & {s for p in out if p.kind == "designation" for s in p.sections}
+
+
+@pytest.mark.parametrize("adds, sections", [("tributaries", ("K_hi", "K_hi_trib", "K_trib")),
+                                            ("water", ("K", "K_hi", "K_hi_trib", "K_trib"))])
+def test_a_designation_wider_by_the_law_says_so(world, adds, sections):
+    """The Thompson's tributaries (`adds: tributaries`), McKinley Creek (`adds: water`): the sections it holds by the law."""
+    words = "Suskwa River Sept. 1 Oct. 31"
+    law = {"item": 7, "verbatim": words, "adds": adds}
+    d = _desig("I", "suskwa").model_dump(mode="json", exclude_none=True) | {
+        "law": law, "includes_tributaries": True,
+        **({"verbatim": "Suskwa River", "when": {"dates": [
+            {"from_month": 9, "from_day": 1, "to_month": 10, "to_day": 31}]}} if adds == "water" else {})}
+    _, got = _law_run(world, records={**RECORDS, (SUSKWA, "d"): Designation.model_validate(d)})
+    assert tuple(b.section for b in got if b.entry_id == SUSKWA) == sections
+    assert all(b.through == () for b in got if b.entry_id == SUSKWA)
+
+
+def test_a_rowed_tributary_printing_no_designation_is_not_classified(world, li2):
+    """LI-2, the rule before T1876: Gosnell Creek has a row of its own and no designation — not the Morice's, not the
     Bulkley's, and nothing above it either."""
     got, diags = _run(world)
     assert not ({"G", "G_up"} & (got[MORICE] | got[BULKLEY]))
@@ -239,7 +311,7 @@ def test_a_part_the_designation_excepts_and_walks_past_is_no_stop(world):
     assert not any(d.kind == "own_row_not_classified" for d in diags)
 
 
-def test_without_walk_past_the_rowed_water_still_stops_the_walk(world):
+def test_without_walk_past_the_rowed_water_still_stops_the_walk(world, li2):
     """MUTATION GUARD for the exception's narrowness: a carve-out that does not walk past (or no
     carve-out at all) leaves Li5 as it was — the rowed creek and everything above it drop."""
     got, diags = _coal_creek_run(world, walk_past=False)
@@ -247,7 +319,7 @@ def test_without_walk_past_the_rowed_water_still_stops_the_walk(world):
     assert any(d.kind == "own_row_not_classified" and d.payload["rows"] == [GOSNELL] for d in diags)
 
 
-def test_mutation_switching_the_walk_past_exception_off_drops_it(world, monkeypatch):
+def test_mutation_switching_the_walk_past_exception_off_drops_it(world, monkeypatch, li2):
     monkeypatch.setattr(L, "A_WALKED_PAST_EXCEPTION_IS_NO_STOP", False)
     got, _ = _coal_creek_run(world, walk_past=True)
     assert "G_up" not in got
@@ -376,7 +448,8 @@ def _with_dead_ends(world):
 def test_a_dead_end_takes_the_unit_its_water_takes(world):
     w, pl = _with_dead_ends(world)
     got, _ = _run(w, pl)
-    assert not {"SH", "SH_dead"} & (got[BULKLEY] | got[MORICE])   # Shea flows into Gosnell: no unit, nor its end
+    # Shea flows into Gosnell and so into the Morice (T1876), and so does its end
+    assert {"SH", "SH_dead"} <= got[MORICE] and not {"SH", "SH_dead"} & got[BULKLEY]
     assert {"T", "T_dead"} <= got[MORICE] and not {"T", "T_dead"} & got[BULKLEY]
     per: dict[str, int] = {}
     for secs in got.values():
@@ -446,7 +519,7 @@ def _carry(world, placements=None, records=None, owned=None):
     return after, d1, kept, stats
 
 
-def test_a_section_above_a_rowed_no_unit_water_keeps_the_unit_below_it_with_its_path(world):
+def test_a_section_above_a_rowed_no_unit_water_keeps_the_unit_below_it_with_its_path(world, li2):
     """Gosnell Creek's row prints no unit (LI-2 drops it and everything above it); the walk goes on down to the Morice:
     each Gosnell section keeps the Morice's unit as a "may need", through Gosnell Creek."""
     out, diags, kept, stats = _carry(world)
@@ -483,7 +556,7 @@ def _with_more(world):
     return (g, reg), pl, recs, owned, upper
 
 
-def test_two_rowed_waters_are_both_in_through_in_order_up_from_the_classified_water(world):
+def test_two_rowed_waters_are_both_in_through_in_order_up_from_the_classified_water(world, li2):
     w, pl, recs, owned, _ = _with_more(world)
     _, _, kept, _ = _carry(w, pl, recs, owned)
     got = {c.section: (c.entry_id, c.through) for c in kept}
@@ -513,7 +586,7 @@ def test_a_carried_unit_never_lands_where_a_designation_holds_the_section(world)
         L.CarriedUnit("G", MORICE, "d", ())
 
 
-def test_mutation_switching_the_carry_off_carries_nothing(world, monkeypatch):
+def test_mutation_switching_the_carry_off_carries_nothing(world, monkeypatch, li2):
     """The pin: with `A_ROWED_NO_UNIT_WATER_CARRIES_THE_UNIT` off, Gosnell Creek keeps no unit at all (LI-2 as shipped)."""
     monkeypatch.setattr(L, "A_ROWED_NO_UNIT_WATER_CARRIES_THE_UNIT", False)
     _, _, kept, _ = _carry(world)

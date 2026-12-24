@@ -71,7 +71,7 @@ from .catalogue_parts.licensing import (  # noqa: F401
     StampPeriod, Suspension, _CLASS_SAID, _WAIVED_SAID, _DURING_SAID, _CONDITIONAL_WAIVER,
     _UNIT_SAID, Designation, NotClassified, Doing, Accompaniment, Path, Requirement, LicenceTerms,
     Exemption, Alternative, _STATUS_SAID, _STATUS_RESIDENCY, _ANY_DOCUMENT_SAID, _ANNUAL_SAID,
-    LicensingRecord, licensing_verbatims
+    LicensingRecord, licensing_verbatims, LawWords, LAW_URL
 )
 from .catalogue_parts.see import (  # noqa: F401
     See, _POINTER_WORDS, _NOT_A_WATER, _letters, see_relation

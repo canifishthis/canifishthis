@@ -37,7 +37,7 @@ from pipeline.atlas.reach.outside import (
 from pipeline.regs.parsing.catalogue import Designation
 from pipeline.atlas.reach.licensing import (
     PLACED_KINDS, LicensingPlacement, as_rule, carve_out_orphans, carve_outs_to_owner,
-    CarriedUnit, carried_units, first_classified_downstream, national_park_sections, on_designations,
+    ByLaw, CarriedUnit, by_law_sections, carried_units, first_classified_downstream, national_park_sections, on_designations,
     place_record, without_national_parks,
 )
 
@@ -64,6 +64,9 @@ class ReachResult:
     #: (T973) THE UNITS CARRIED THROUGH A ROWED NO-UNIT WATER (`licensing.CarriedUnit`), one per section, beside the
     #: placements: never in `licensing`, never in `licensing_digest` (`io.write_run`: `licensing_carried.jsonl`).
     licensing_carried: list = field(default_factory=list)
+    #: (T1876) the sections classified by the law's words, not their own row's (`licensing.ByLaw`), one row each:
+    #: `licensing_by_law.jsonl`, beside the placements like the carried units
+    licensing_by_law: list = field(default_factory=list)
     #: (T1177) every lake tributaries row's printed exception (`lake_row_stops`), handed to the DFO places' walks too
     #: (`dfo_salmon.resolve_all`): one tributary logic for the book and DFO
     stops: tuple = ()
@@ -263,10 +266,12 @@ def build_reaches(entries, registry, graph, *, build: str = "", handles: str = "
     # water it flows into, a water's own designation included; a rowed tributary printing no designation is not
     # classified (user rulings 2026-10-03, `licensing.first_classified_downstream`).
     carried: list[CarriedUnit] = []         # (T973) the units LI-2's drops keep as a "may need", beside the placements
+    silent: list[ByLaw] = []                # (T1876) the sections a row silent on class leaves to the law
     licensing, homed = first_classified_downstream(
         licensing, designations, graph, registry, owned,
         lambda s: _resolve._kind_of(graph, s, registry),
-        matched_of={e["entry_id"]: list(e.get("matched") or ()) for e in ents}, carried=carried, claims=on_tribs)
+        matched_of={e["entry_id"]: list(e.get("matched") or ()) for e in ents}, carried=carried, claims=on_tribs,
+        by_law=silent)
     lic_diags.extend(homed)
     for d in homed:
         k = f"designation:{d.kind}"
@@ -294,6 +299,8 @@ def build_reaches(entries, registry, graph, *, build: str = "", handles: str = "
     carried, report.licensing_carried = carried_units(
         carried, licensing, lambda k: (designations[k].unit, designations[k].classified) if k in designations else k)
     report.licensing_carried["sections"] = len(carried)
+    law = by_law_sections(silent, licensing, designations)
+    report.licensing_by_law = {"sections": len(law), "past_a_silent_row": sum(1 for b in law if b.through)}
     for d in narrowed:
         k = f"requirement:{d.kind}"
         report.licensing[k] = report.licensing.get(k, 0) + 1
@@ -336,7 +343,8 @@ def build_reaches(entries, registry, graph, *, build: str = "", handles: str = "
     lic_diags.sort(key=lambda d: (d.entry_id, d.rule_id, d.kind))
     steelhead, report.steelhead = presence.finish(bindings, twins)
     return ReachResult(bindings, diagnostics, report, licensing, lic_diags, steelhead,
-                       tidal=tidal_of, outside=outside, licensing_carried=carried, stops=stops)
+                       tidal=tidal_of, outside=outside, licensing_carried=carried, licensing_by_law=law,
+                       stops=stops)
 
 
 def tidal_limit(entry: dict, tidal):

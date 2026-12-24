@@ -7139,10 +7139,25 @@
       }
      ],
      "includes_tributaries": true,
+     "tributary_excludes": [
+      {
+       "op": "whole",
+       "item_id": "gnis:14045"
+      },
+      {
+       "op": "whole",
+       "item_id": "gnis:10857"
+      },
+      {
+       "op": "whole",
+       "item_id": "gnis:25591"
+      }
+     ],
      "steelhead_stamp_waived": {
       "verbatim": "Steelhead Stamp not required"
      },
      "verbatim": "Class II water June 1-Oct 31",
+     "review_reason": "SETTLED (owner 2026-12-24, q-words-80 \"a\": \"Moffat Creek and Little Horsefly River do not count, because the law has a * at the Horsefly. McKinley Creek counts only below McKinley Lake.\"; T1876): the three creeks with a row of their own are left out here; McKinley Creek below its lake has its own record. Creeks with no row stay in, as this row prints \"[Includes Tributaries]\". Item 48: \"*Horsefly River downstream of signs at Horsefly River Falls, including McKinley Creek downstream of McKinley Lake (Horsefly River) 5 400 June 1 Oct. 31 Exempt\". B.C. Reg. 125/90 (Angling and Scientific Collection Regulation), Schedule A, read 2026-12-24 at https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/125_90 ; its head: \"Waters (includes unspecified tributaries unless indicated by an * before the name)\".",
      "kind": "designation"
     }
    ]
@@ -8853,6 +8868,41 @@
        "op": "whole"
       }
      ]
+    }
+   ],
+   "licensing": [
+    {
+     "id": "mckinley_creek",
+     "classified": "II",
+     "unit": "horsefly_river",
+     "unit_name": "Horsefly River",
+     "when": {
+      "dates": [
+       {
+        "from_month": 6,
+        "from_day": 1,
+        "to_month": 10,
+        "to_day": 31
+       }
+      ]
+     },
+     "extents": [
+      {
+       "op": "downstream_of",
+       "splits": [
+        "mckinley_creek__mckinley_lake"
+       ]
+      }
+     ],
+     "includes_tributaries": false,
+     "law": {
+      "item": 48,
+      "verbatim": "*Horsefly River downstream of signs at Horsefly River Falls, including McKinley Creek downstream of McKinley Lake (Horsefly River) 5 400 June 1 Oct. 31 Exempt",
+      "adds": "water"
+     },
+     "verbatim": "including McKinley Creek downstream of McKinley Lake",
+     "review_reason": "SETTLED (owner 2026-12-24, q-words-80 \"a\": \"McKinley Creek counts only below McKinley Lake.\"; T1876): this row prints no class; the law names the creek with the Horsefly, and leaves unspecified tributaries out (its *). The law's stamp column says Exempt. B.C. Reg. 125/90 (Angling and Scientific Collection Regulation), Schedule A, read 2026-12-24 at https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/125_90 ; its head: \"Waters (includes unspecified tributaries unless indicated by an * before the name)\".",
+     "kind": "designation"
     }
    ]
   },

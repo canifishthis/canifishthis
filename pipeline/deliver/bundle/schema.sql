@@ -818,6 +818,14 @@ CREATE TABLE requirement (entry_id TEXT NOT NULL, req_id TEXT NOT NULL,
 CREATE TABLE designation_carried (sid INTEGER PRIMARY KEY,
                                   entry_id TEXT NOT NULL, designation_id TEXT NOT NULL,
                                   through TEXT NOT NULL) WITHOUT ROWID;
+-- (T1876, owner 2026-12-24) THE SECTIONS CLASSIFIED BY THE LAW'S WORDS, not their own row's (B.C. Reg. 125/90, Schedule A:
+-- "includes unspecified tributaries"): the designation that holds the section, and the waters whose own row prints no
+-- class passed on the way up from it (`through`, JSON [[item_id, name], …]; [] where the designation itself is wider by
+-- the law: the Thompson's tributaries, McKinley Creek). Says where the class comes from; changes no answer. One row per
+-- section, each bound by its designation. The reach run's `licensing_by_law.jsonl`.
+CREATE TABLE designation_by_law (sid INTEGER PRIMARY KEY,
+                                 entry_id TEXT NOT NULL, designation_id TEXT NOT NULL,
+                                 through TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE licence_terms (entry_id TEXT NOT NULL, terms_id TEXT NOT NULL,
                             document TEXT NOT NULL, classified TEXT,
                             units TEXT,                  -- JSON list; [] = every unit

@@ -81,6 +81,7 @@ OPTIONAL = frozenset({LF.RELEASE_FILE, "flow-small", "flow-own", "cw-through", *
 #: carries them (columns exactly as `FILES` says); one cut before (a committed fixture, the live release) is read as it
 #: was, and the app asks for each by its presence (`sqlite_master`), never by catching an error
 ADDITIVE_TABLES = {"water": frozenset({"part_place"}), "core": frozenset({"item_place"}),
+                   "cw-through": frozenset({"law_note", "section_law"}),
                    **{f"water-{r}": frozenset({"part_place"}) for r in SH.REGIONS}}
 
 #: {file: {"format", "kind": "sqlite" | "bin", "tables": {table: [columns]}}}
@@ -101,7 +102,10 @@ FILES = {
     "cw-through": {"format": "cw-through/1", "kind": "sqlite", "tables": {
         "meta": ["k", "v"], "cw_note": ["ix", "unit_name", "classified", "dates", "through"],
         # (owner 13:22) each carried section's licence year as if its unit held (`answers.licence.carried_year`)
-        "cw_year": ["yx", "j"], "section_cw": ["sid", "ix", "yx"]}},
+        "cw_year": ["yx", "j"], "section_cw": ["sid", "ix", "yx"],
+        # (T1876) where a class comes from: the sections classified by the law's words (`designation_by_law`): the unit
+        # name and the waters with a silent row passed. ADDITIVE; an app before it reads the other tables as before
+        "law_note": ["lx", "unit_name", "through"], "section_law": ["sid", "lx"]}},
     # (T54) the gentler access tiers (permit / reserve / private) a Regulations page notes; paint carries the no-access rows
     "access": {"format": PAINT.ACCESS_FORMAT, "kind": "bin", "tables": {}},
     # (T1357, owner 2026-12-01) every page's access tags and tap sentence, written whole by Python: per part, per joined

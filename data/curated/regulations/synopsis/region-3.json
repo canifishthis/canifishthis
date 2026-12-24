@@ -10155,6 +10155,7 @@
        ]
       }
      ],
+     "includes_tributaries": true,
      "steelhead_stamp_during": {
       "when": {
        "dates": [
@@ -10168,7 +10169,13 @@
       },
       "verbatim": "Steelhead Stamp mandatory Oct 1-Dec 31 (when open)"
      },
+     "law": {
+      "item": 15,
+      "verbatim": "Thompson River downstream of Savona (Thompson River) 0 0 Oct. 1 Dec. 31 Oct. 1 Dec. 31",
+      "adds": "tributaries"
+     },
      "verbatim": "Class II water Oct 1-Dec 31",
+     "review_reason": "SETTLED (owner 2026-12-24, q-words-81 \"a\": \"Yes, with a line that says why\"; T1876): the book prints the class for the river and says nothing of its tributaries; the law has no * at the Thompson, so the streams that flow into it below Kamloops Lake need the same licence and stamp, Oct 1 to Dec 31. B.C. Reg. 125/90 (Angling and Scientific Collection Regulation), Schedule A, read 2026-12-24 at https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/125_90 ; its head: \"Waters (includes unspecified tributaries unless indicated by an * before the name)\".",
      "kind": "designation"
     }
    ],

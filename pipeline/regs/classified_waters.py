@@ -32,6 +32,8 @@ THE CORPUS CHECK (`corpus_problems`, instant — fast-fail and the release prefl
   * a `via` row has no designation, and the row it names does, reaching its tributaries (or holding the same water);
   * every entry with a designation, the glyph, or a printed "Class I/II water" is a BOOK row — a new one is read on its
     page and added here, never passed over;
+  * where the corpus follows the law past the book (`LAW`: B.C. Reg. 125/90, Schedule A), the row is held to the law's
+    change instead, and only those records carry the law's words (`Designation.law`);
   * every NOT_CLASSIFIED row carries its `not_classified` record, and no other entry does.
 
 THE BUNDLE CHECK (`bundle_problems`, `--bundle` — the release's checks stage, on the candidate's bundle):
@@ -47,7 +49,7 @@ THE BUNDLE CHECK (`bundle_problems`, `--bundle` — the release's checks stage, 
   * the day's licence frame names every designation of the section in `holds.considered`, in period and out (the
     card's Class badge reads it there);
   * THE RULINGS' OWN WATERS (`NAMED`, Li5 / Li5a): Coal Creek above the old MF&M bridge the Elk's Class II, below it
-    none; Line, Grave, Gosnell, Endako none; the Nanika above Morice Lake the Morice's unit;
+    none; Line, Grave, Gosnell, Endako their river's (Li5b); Moffat, Little Horsefly none; the Nanika above Morice Lake the Morice's unit;
   * THE PINS (`classified_pins.json`, cut from a reviewed bundle by `--write-pins`, which prints what moved since the
     last cut): for each designation's own water and its tributary walk, the section count (1 % / 3), the length of
     every section named or not (2 % / 200 m) and the length on each named water (5 % / 200 m) — a walk that loses
@@ -453,6 +455,48 @@ NOT_CLASSIFIED: tuple[tuple[str, int, str], ...] = (
     ("4", 37, "JOSEPH CREEK"),
 )
 
+
+
+@dataclass(frozen=True)
+class Law:
+    """What B.C. Reg. 125/90, Schedule A changes on one corpus row (owner 2026-12-24, q-words-80 and -81; RULINGS Li5b,
+    Li5c): `item` its number there; `units` a class the row does not print (McKinley Creek), else (); `tributaries` the
+    law's word on them where it is wider than the row's (the Thompson); `excludes` the rowed creeks the law's * leaves out
+    (the Horsefly). The BOOK table stays the book; this one says where the corpus follows the law past it."""
+    region: str
+    page: int
+    name: str
+    item: int
+    units: tuple = ()
+    tributaries: Optional[bool] = None
+    excludes: str = ""
+
+
+LAW: tuple[Law, ...] = (
+    Law("3", 32, "THOMPSON RIVER (downstream of signs at Kamloops Lake outlet to the confluence with Fraser River)", 15,
+        tributaries=True),
+    Law("5", 45, "HORSEFLY RIVER (from Quesnel Lake to Horsefly River Falls)", 48,
+        excludes="whole gnis:14045; whole gnis:10857; whole gnis:25591"),
+    Law("5", 46, "MCKINLEY CREEK", 48, tributaries=False, units=(
+        U("II", "Jun 1-Oct 31", place="downstream_of mckinley_creek__mckinley_lake"),)),
+)
+
+
+def with_law(book: Sequence[Row], law: Sequence[Law]) -> list[Row]:
+    """The BOOK rows as the corpus holds them: each with the law's change, and the rows only the law classifies."""
+    from dataclasses import replace
+    by = {_key(x.region, x.name): x for x in law}
+    out = []
+    for r in book:
+        x = by.pop(_key(r.region, r.name), None)
+        if x is not None:
+            r = replace(r, units=tuple(replace(u, excludes=x.excludes) if x.excludes else u for u in r.units),
+                        tributaries=r.tributaries if x.tributaries is None else x.tributaries)
+        out.append(r)
+    return out + [Row(x.region, x.page, x.name, units=x.units, tributaries=x.tributaries, glyph=False)
+                  for x in by.values() if x.units]
+
+
 #: "Class I water", "Class 1 water", "Class II waters" — a printed class (the row's own words, never a zone table's)
 _CLASS_PRINTED = re.compile(r"\bClass\s+(I{1,2}|[12])\s+waters?\b", re.I)
 
@@ -536,9 +580,19 @@ def _row_name(r: Row) -> str:
 
 
 def corpus_problems(entries: Mapping[str, Mapping], book: Sequence[Row] = BOOK,
-                    not_classified: Sequence[tuple] = NOT_CLASSIFIED) -> list[str]:
-    """Every way the corpus disagrees with the book (see the module doc). [] when it agrees."""
+                    not_classified: Sequence[tuple] = NOT_CLASSIFIED, law: Sequence[Law] = LAW) -> list[str]:
+    """Every way the corpus disagrees with the book (see the module doc), and with the law where the corpus follows it
+    past the book (`LAW`). [] when it agrees."""
     out: list[str] = []
+    book = with_law(book, law)
+    # the law's words stand on exactly the records LAW says they add to
+    by_law = {_key(x.region, x.name): x for x in law if x.units or x.tributaries}
+    for e in entries.values():
+        x = by_law.get(_key(e.get("region", ""), e.get("name", ""))) if is_water_row(e) else None
+        for d in designations(e):
+            if (d.get("law") or {}).get("item") != (x.item if x else None):
+                out.append(f"{e['entry_id']}#{d.get('id')}: law item {(d.get('law') or {}).get('item')}; the LAW table: "
+                           f"{x.item if x else None}")
     by_name: dict[tuple, list[dict]] = {}
     for e in entries.values():
         if is_water_row(e):
@@ -853,11 +907,19 @@ NAMED: tuple[Case, ...] = (
     Case("Li5a", "Coal Creek above the old MF&M Railway bridge is the Elk River's Class II", row=_COAL, part="rest",
          unit="elk_river"),
     Case("Li5a", "Coal Creek below the bridge is not a Classified Water (its row)", row=_COAL, part="not_classified"),
-    Case("Li5a", "Line Creek (its own row, no class) is not classified", row=("4", "LINE CREEK")),
-    Case("Li5a", "Grave Creek (its own row, no class) is not classified", row=("4", "GRAVE CREEK")),
-    Case("Li5", "Gosnell Creek (its own row, no class) is not classified (owner 2026-11-17: keep)",
-         row=("6", "GOSNELL CREEK")),
-    Case("Li5", "the Endako River (its own row, no class) is not classified", row=("6", "ENDAKO RIVER")),
+    Case("Li5b", "Line Creek (its row prints no class) is the Elk River's Class II", row=("4", "LINE CREEK"),
+         unit="elk_river"),
+    Case("Li5b", "Grave Creek (its row prints no class) is the Elk River's Class II", row=("4", "GRAVE CREEK"),
+         unit="elk_river"),
+    Case("Li5b", "Gosnell Creek (its row prints no class) is the Morice River's Class II", row=("6", "GOSNELL CREEK"),
+         unit="morice_river"),
+    Case("Li5b", "the Endako River (its row prints no class) is the Stellako River's Class II",
+         row=("6", "ENDAKO RIVER"), unit="stellako_river"),
+    Case("Li5b", "Moffat Creek is not classified (the law's * at the Horsefly)", row=("5", "MOFFAT CREEK")),
+    Case("Li5b", "the Little Horsefly River is not classified (the law's * at the Horsefly)",
+         row=("5", "LITTLE HORSEFLY RIVER")),
+    Case("Li5c", "the Deadman River flows into the lower Thompson: its Class II", row=("3", "DEADMAN RIVER"),
+         unit="thompson_river"),
     Case("Li5", "the Nanika River above Morice Lake (no row) is the Morice River's Class II", item="gnis:16517",
          unit="morice_river"),
 )
@@ -906,6 +968,8 @@ def named_case_problems(db: sqlite3.Connection, entries: Mapping[str, Mapping],
 #: second resolver), so the gate holds its OUTCOME: a walk or stretch that loses or gains sections, length or a named
 #: water stops the release until the change is read and the pins re-cut. Rebuild noise measured 2026-11-17: the live
 #: atlas and rebuild3 give the same numbers for every designation but the Elk's (the Coal Creek fix).
+#: `to_cut`: designations the corpus has and no reviewed bundle has measured yet. They have no pin, so `pin_problems` stops
+#: the first release that carries them until its bundle is read and the pins are cut (which empties the list).
 PINS_FILE = Path(__file__).with_name("classified_pins.json")
 PIN_TOLERANCE = {"m": (0.02, 200), "n": (0.01, 3), "water_m": (0.05, 200)}   # the larger of (share, floor)
 
@@ -989,7 +1053,7 @@ def write_pins(bundle: Path, path: Path = PINS_FILE) -> dict:
                           "water's length and waters, its tributary walk's length and waters. Written by `python -m "
                           "pipeline.regs.classified_waters --write-pins BUNDLE`; read by its --check --bundle "
                           "(fast-fail's corpus half does not read it).",
-                "cut_from": meta, "designations": fresh}
+                "cut_from": meta, "to_cut": [], "designations": fresh}
     finally:
         db.close()
     Path(path).write_text(json.dumps(pins, indent=1, sort_keys=True) + "\n", encoding="utf-8")
