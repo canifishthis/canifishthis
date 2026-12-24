@@ -46,8 +46,8 @@ const zeroBased = (e: HTMLElement) => /^0(%|px)?$/.test(e.style.flexBasis) || /^
 
 describe("every map key opens, and its words take their own width (T1533)", () => {
   const cases: [string, () => void, RegExp][] = [
-    ["Facts, Runs", () => render(at(<InfoFoot col={info("runs")} palette={LIGHT} theme="light" />)), /^In the water now/],
-    ["Facts, Runs on another day (T1674)", () => render(at(<InfoFoot col={info("runs", 40)} palette={LIGHT} theme="light" />)), /^In the water on this day/],
+    ["Facts, Runs", () => render(at(<InfoFoot col={info("runs")} palette={LIGHT} theme="light" />)), /^Coming in from the sea now, or counted here/],
+    ["Facts, Runs on another day (T1674)", () => render(at(<InfoFoot col={info("runs", 40)} palette={LIGHT} theme="light" />)), /^Coming in from the sea on this day, or counted here/],
     ["Facts, Depth", () => render(at(<InfoFoot col={info("depth")} palette={LIGHT} theme="light" />)), /Depth chart goes past the dotted shore line/],
     ["Conditions, Flow", () => render(at(<ConditionsFoot col={conditions("discharge")} palette={LIGHT} theme="light" />)), /^Very high/],
     ["Conditions, Temp", () => render(at(<ConditionsFoot col={conditions("temperature")} palette={LIGHT} theme="light" />)), /°C/],

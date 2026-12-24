@@ -15,7 +15,7 @@
 import { PENTADS, monthAbbr } from "./flow";
 import { FISH_SEEN_NAMES } from "./infoCard";
 import { INFO_CARD_WORDS } from "./infoWords";
-import { MONTH_PENTADS, pentadLabel, pentadMonth, RUN_WORDS, type RunCountsVM, type RunSheetVM } from "./runTiming";
+import { MONTH_PENTADS, pentadLabel, pentadMonth, runNowWords, RUN_WORDS, type RunCountsVM, type RunSheetVM } from "./runTiming";
 import { WATER_FACTS_ENUMS } from "./waterFacts.generated";
 import { labelled } from "./a11y";
 
@@ -74,6 +74,8 @@ export interface RunLane {
   readonly how: readonly string[];
   /** the runs' dates in words, each once ("Enters fresh water Aug 4 – Sep 7, peak Aug 21") */
   readonly dates: readonly string[];
+  /** (T1861) under dates that say when fish leave the sea: how far that is, and that they get here later; null: no such dates */
+  readonly later: string | null;
   readonly runs: readonly LaneRun[];
 }
 
@@ -108,7 +110,6 @@ export interface RunsTable {
   readonly caption: string;
   /** `runSheet`'s lines, unchanged */
   readonly riverEntry: string | null;
-  readonly km: string | null;
   readonly countsNote: string | null;
   readonly credit: string;
 }
@@ -174,6 +175,7 @@ export function runsTable(vm: RunSheetVM): RunsTable | null {
         season: s, name: s === "other" ? (seasons.length === 1 ? RW.run : RW.other) : cap(s), token: SEASON_TOKEN[s],
         pentads, spans, now: rows.some((r) => r.now), how,
         dates: [...new Set(rows.map((r) => r.dates).filter((d): d is string => d !== null))],
+        later: rows.some((r) => r.entry && r.dates !== null) ? vm.km : null,
         runs: rows.map((r) => ({ key: r.key, population: r.population, relation: r.relation, dates: r.dates, survey: r.survey,
                                  counts: r.counts })),
       };
@@ -188,7 +190,8 @@ export function runsTable(vm: RunSheetVM): RunsTable | null {
     const broods = new Set(g.rows.map((r) => r.row.brood ?? null));
     const brood = broods.size === 1 ? [...broods][0]! : null;
     const years = brood ? RW.brood[brood] : null;
-    const nowWords = now ? RUN_WORDS.inWater(p) : RUN_WORDS.notInWater(p);
+    // (T1861) one DFO survey says "in the water"; the Foundation's dates alone say "coming in from the sea"
+    const nowWords = runNowWords(g.rows.filter((r) => r.row.now === now).every((r) => r.row.entry), now, p);
     const name = g.code && g.code in FISH_SEEN_NAMES ? FISH_SEEN_NAMES[g.code as keyof typeof FISH_SEEN_NAMES] : sp;
     const laneWords = lanes.map((l) => RW.lane(l.name,
       monthRanges(months.map((c) => c.seasons.includes(l.season)))));
@@ -200,12 +203,9 @@ export function runsTable(vm: RunSheetVM): RunsTable | null {
     key: SEASONS.filter((s) => used.has(s)).map((s) => ({ season: s, words: RW.season[s], token: SEASON_TOKEN[s] })),
     monthLetters: RW.monthLetters,
     day: { pentad: p, words: pentadLabel(p), x: p / PENTADS, month, inMonth: (p - MONTH_PENTADS[month]!) / pentadsOfMonth(month) },
-    caption: RW.caption, riverEntry: vm.riverEntry, km: vm.km, countsNote: vm.countsNote, credit: vm.credit,
+    caption: RW.caption, riverEntry: vm.riverEntry, countsNote: vm.countsNote, credit: vm.credit,
   };
 }
-
-/** The line under the runs table: "Enters the Fraser at 12 km"; the river's entry alone when there is no km. */
-export const runsRiverLine = (riverEntry: string, km: string | null | undefined): string => (km ? `${riverEntry} ${km}` : riverEntry);
 
 /** A fish's "in the water now" mark: "● Running now" (the dot and its words). */
 export const runsNowLine = (nowWords: string): string => `● ${nowWords}`;
