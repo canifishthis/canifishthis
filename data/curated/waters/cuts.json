@@ -1838,7 +1838,7 @@
    "splits": [
     {
      "id": "qualicum_river__boundary_signs_qfn",
-     "label": "boundary signs = QFN",
+     "label": "boundary signs at the Qualicum First Nation fence",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -4857,7 +4857,7 @@
     },
     {
      "id": "thompson_river__easterly_border_of_the_skihist_ecological_reserve_along_the",
-     "label": "easterly border of the Skihist Ecological reserve along the Thompson River locat",
+     "label": "easterly border of the Skihist Ecological Reserve",
      "kind": "point",
      "anchor": {
       "type": "point",

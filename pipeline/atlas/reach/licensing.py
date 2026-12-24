@@ -371,6 +371,30 @@ def _walked_past_sections(record, registry) -> set[str]:
     return out
 
 
+#: (T1676, r3-atlas-1; RULINGS Li5) a creek whose mouth IS the cut flows into the piece BELOW it. The splitter files such a
+#: creek with the piece above (`splits.sectionizer`: joins at or above the cut), and other walks read that; only the
+#: licence walk asks where the water goes. False = the mutation pin: Limonite Creek takes the Zymoetz's unit A, above it
+A_CREEK_AT_THE_CUT_FLOWS_BELOW_IT = True
+
+#: (T1676, reach-2) the walk marks a piece as seen when it is ASKED, not when it is listed: a braid's side branch no longer
+#: decides because a piece of it was listed first. False = the mutation pin
+A_WALK_ASKS_THE_MAIN_FLOW_FIRST = True
+
+
+def _below_the_cut(graph, e) -> str:
+    """The piece the edge `e` flows into: `to_node`, or, for a tributary whose mouth is exactly where that piece begins, the
+    piece of the same line that ends there (the cut's lower side)."""
+    from pipeline.common.models.graph import MAINSTEM_EDGE_KINDS
+    from pipeline.common.tolerances import at_cut, meets_at
+    top = graph.nodes.get(e.to_node)
+    if (not A_CREEK_AT_THE_CUT_FLOWS_BELOW_IT or e.kind != "confluence" or e.at_measure is None or top is None
+            or getattr(top, "lower_bound", None) is None or not at_cut(e.at_measure, top.down_m)):
+        return e.to_node
+    below = [f.to_node for f in (graph.edges[i] for i in graph.down_adj.get(e.to_node, ()))
+             if f.kind in MAINSTEM_EDGE_KINDS and meets_at(graph.nodes.get(f.to_node), top) is not None]
+    return below[0] if len(below) == 1 else e.to_node
+
+
 def first_classified_downstream(placements: list[LicensingPlacement], records: dict, graph,
                                 registry, owned, kind_of, matched_of: dict | None = None,
                                 carried: list[CarriedUnit] | None = None, claims: set | None = None
@@ -407,10 +431,10 @@ def first_classified_downstream(placements: list[LicensingPlacement], records: d
     neither is the walker's OWN WATER (`matched_of[entry_id]`, the entry's matched items — a
     tributaries-only row like "Elk River's tributaries" has no reach of its own and its river is
     where every section it binds flows first) — EXCEPT the reach of another designation of the
-    SAME entry: the Zymoetz's row prints unit A below Limonite Creek and unit B above it, and a
-    section walked by both takes the one whose reach it actually flows into (Limonite Creek and
-    the tributaries joining at the A/B cut take the reach the graph joins them to; ruling
-    2026-10-04 under the user's 2026-10-03 rule).
+    SAME entry: the Zymoetz's row prints unit A above Limonite Creek and unit B below it (p.54), and a
+    section walked by both takes the one whose reach it actually flows into: Limonite Creek's mouth is
+    the A/B cut, its water runs into the piece below, so it and every stream above it are unit B
+    (`_below_the_cut`; owner 2026-12-22, "Okay yes to suggestion").
     THE ONE PASS (T679 #10, 2026-11-20). A walked section that is ANOTHER designation's own reach is that
     designation's stop, so it is re-homed to it whatever its class or period. One case is decided before the
     walk, because the walker's own water is no stop: a walked section on the WALKER'S OWN WATER (`mine`, outside
@@ -494,7 +518,7 @@ def first_classified_downstream(placements: list[LicensingPlacement], records: d
         other eleven times before one enters Morice Lake."""
         eis = graph.down_adj.get(node, [])
         rank = {k: 0 for k in MAINSTEM_EDGE_KINDS} | {"lake_in": 1, "outlet": 1}
-        got = [graph.edges[i].to_node for i in
+        got = [_below_the_cut(graph, graph.edges[i]) for i in
                sorted(eis, key=lambda i: (rank.get(graph.edges[i].kind, 2), i))]
         # a dead end flows on where its water does (T944, `A_DEAD_END_FLOWS_WHERE_ITS_WATER_FLOWS`)
         return got + [x for x in outlets.get(node, ()) if x not in got]
@@ -517,9 +541,15 @@ def first_classified_downstream(placements: list[LicensingPlacement], records: d
             return got
         seen = {node}
         parent: dict[str, str | None] = {node: None}
-        stack = [node]
+        stack: list[tuple[str, str | None]] = [(node, None)]
+        asked: set[str] = set()
         while stack:
-            cur = stack.pop()
+            cur, above = stack.pop()
+            if A_WALK_ASKS_THE_MAIN_FLOW_FIRST:
+                if cur in asked:
+                    continue
+                asked.add(cur)
+                parent[cur] = above
             known = memo.get(cur, MISSING) if cur != node else MISSING
             if known is not MISSING:
                 if known is None:
@@ -529,10 +559,10 @@ def first_classified_downstream(placements: list[LicensingPlacement], records: d
                 found = cur
             else:
                 for nxt in reversed(options(cur)):
-                    if nxt not in seen:
+                    if nxt not in (asked if A_WALK_ASKS_THE_MAIN_FLOW_FIRST else seen):
                         seen.add(nxt)
-                        parent[nxt] = cur
-                        stack.append(nxt)
+                        parent.setdefault(nxt, cur)
+                        stack.append((nxt, cur))
                 continue
             x: str | None = cur
             while x is not None:                 # the path that led here flows into the stop
@@ -751,8 +781,8 @@ def carve_outs_to_owner(placements: list[LicensingPlacement],
     lakes Burnt Bridge runs through, the pond it rises from, and a creek joining one of the lakes —
     which the Atnarko had given up and nobody then held.
 
-    WHY HERE AND NOT IN THE WALK. Walking designations through lakes was measured and refused: it
-    handed Francois Lake's catchment (2,430 sections) to the Stellako's designation, Kitsumkalum
+    WHY HERE AND NOT IN THE WALK. Walking designations through EVERY lake was measured and refused then (a whole
+    water's designation climbs its head lake since T1752, `build.LICENSING_CLIMBS_HEAD_LAKES`): it handed Francois Lake's catchment (2,430 sections) to the Stellako's designation, Kitsumkalum
     Lake's (914) to the Kitsumkalum's and 7,635 sections to 39 designations in all. The carve-out is
     the one place the book itself says whose these sections are, so they go exactly there: the
     removed sections the owner does not already hold join its designation as tributary water

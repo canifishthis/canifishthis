@@ -66,6 +66,12 @@ def test_the_real_files_pass_without_a_registry(waters, tmp_path):
      "carries the review words"),
     ("cuts", lambda d: d["waterbodies"][1]["splits"][0].update(label="Hwy 16 bridge [review: check the side]"),
      "carries the review words"),
+    # T1676 (r3-words-1): the four labels this refused, as they were
+    ("cuts", lambda d: d["waterbodies"][0]["splits"][0].update(label="EXCEPT the outlet stream"), "starts with the book's"),
+    ("cuts", lambda d: d["waterbodies"][0]["splits"][0].update(label="Zymoetz Canyon lower entrance = transmission-line sign"),
+     "working note's"),
+    ("cuts", lambda d: d["waterbodies"][0]["splits"][0].update(
+        label="easterly border of the Skihist Ecological reserve along the Thompson River locat"), "is 80 characters long"),
 ])
 def test_one_bad_edit_fails(waters, tmp_path, name, mutate, says):
     _edit(getattr(waters, name), mutate)

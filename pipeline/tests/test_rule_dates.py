@@ -48,6 +48,38 @@ def test_a_rule_whose_sentence_prints_dates_carries_them():
         CatalogueRule.model_validate(wrong)
 
 
+def _closed(words, **kw):
+    return CatalogueRule.model_validate(_r(rule_id="a.r1", type="retention_limit", verbatim=words, species=["ALL_GAME_FISH"],
+                                           take=0, may_target=False, **kw))
+
+
+@pytest.mark.parametrize("words, said", [
+    ("No Fishing on July 1", "july 1"), ("No Fishing until July 1st", "july 1st"), ("No Fishing on Fridays", "fridays"),
+    ("No Fishing after July 1", "july 1"), ("No Fishing before June 15", "june 15"), ("No Fishing Mon-Fri", "mon-fri"),
+    ("No Fishing July 1 to August 31", "july 1"), ("No Fishing January to March", "january to march"),
+    ("No Fishing 9 pm to 5 am", "9 pm"), ("No Fishing noon to midnight", "noon"), ("No Fishing on weekends", "weekends"),
+    ("No Fishing from 21:00 to 05:00", "21:00"), ("No Fishing 2100 hours to 0500 hours", "2100 hours")])
+def test_a_day_a_weekday_or_an_hour_printed_with_no_when_is_found(words, said):
+    """r5-mutate-5: the check knew a season only as "July 1-Aug 31"; each of these was taken as closed all year."""
+    assert C.time_left_off(_closed(words)) == said
+    assert C.time_left_off(_closed(words, when={"weekdays": ["fri"]})) is None
+
+
+@pytest.mark.parametrize("words", [
+    "No Fishing downstream of Friday Creek", "No Fishing in Friday, Saturday, and Sunday Lakes", "No Fishing in Sunday Slough",
+    "No Fishing within 100 m of the hatchery", "No Fishing all year, July 1 included", "See the 1:40,000 map: No Fishing",
+    "No Fishing upstream of the 15 km sign"])
+def test_words_that_print_no_time_are_left_alone(words):
+    assert C.time_left_off(_closed(words)) is None
+
+
+def test_an_advisory_and_a_dfo_row_are_never_asked():
+    """"Effective April 1, 2026 …" informs; and a DFO row with a time in its limits cell keeps its closure."""
+    assert C.time_left_off(CatalogueRule.model_validate(_r(
+        rule_id="a.r1", type="advisory", verbatim="Effective April 1, 2026 anglers can state their Fish and Wildlife ID"))) is None
+    assert _closed("No fishing after September 15").take == 0
+
+
 def test_the_complement_and_the_other_half_are_readings_of_the_words():
     # "Open June 16-Apr 30" is a closure on the other days (Fulton River)
     CatalogueRule.model_validate(_r(

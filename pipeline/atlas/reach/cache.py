@@ -284,5 +284,11 @@ from __future__ import annotations
 #:     `feature_types: [lake]` rule binds the 45 named waters FWA draws as wetlands, and `registry.basins.give_marshes_their_basin`
 #:     gives them a named watershed. An unnamed wetland and a slough are unchanged. Decided in the atlas, so no classify.py outcome changed; the bump
 #:     marks the binding diff, not yet read (cloud: no data). On top of 59.
-POLICY_VERSION = "60"
+#: 61: (T1752; 60 is the marsh round above, PR 1141) two owner answers of 2026-11-26, asked again with their size on
+#:     2026-12-22. P5, "yes to leave out x unless including is what i want": a creek with no row that the book names only
+#:     as the END of a fishing rule is not in that rule (`tributaries.A_CREEK_NAMED_ONLY_AS_A_RULES_END_STAYS_OUT`; Sakwi,
+#:     Banon, Parker ... creeks open under their region's rules). P2, the Classified Waters licence climbs head lakes
+#:     like the fishing rules (`build.LICENSING_CLIMBS_HEAD_LAKES`: the Stellako, Lakelse, Yakoun and Elk). Built in the
+#:     cloud: the binding diff on the live atlas is not yet read.
+POLICY_VERSION = "61"
 
