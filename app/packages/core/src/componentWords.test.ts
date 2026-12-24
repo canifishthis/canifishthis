@@ -23,7 +23,7 @@ describe("(T180) words moved from components to core, composed whole", () => {
   });
 
   it("the legend ramp's lines aloud", () => {
-    expect(FLOW_LEGEND.near(0.2)).toBe("about 8 in 10 days higher");
+    expect(FLOW_LEGEND.near(0.2)).toBe("with less water than on about 8 of 10 days");
     expect(FLOW_LEGEND.scale(FLOW_LEGEND.title.discharge, FLOW_LEGEND.low, FLOW_LEGEND.high, FLOW_LEGEND.mid))
       .toBe("Flow compared with past years on this date: colours from low to high; normal is the middle half of past years");
   });

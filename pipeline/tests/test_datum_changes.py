@@ -327,7 +327,8 @@ def test_no_reader_names_the_file_but_the_loader():
     src = (ROOT / "pipeline/gauges/feed/climatology.py").read_text(encoding="utf-8")
     calls = {n.func.attr for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
              and isinstance(n.func.value, ast.Name) and n.func.value.id == "datum_file"}
-    assert calls == {"load", "check_remarks", "accepted", "plain_line"}
+    # (T1827) `unsettled` reads the proposed rows, only to refuse a rank: it never corrects a level by one
+    assert calls == {"load", "check_remarks", "accepted", "unsettled", "plain_line"}
 
 
 # ------------------------------------------------------------------------------------------------ the owner's two (2026-11-24)

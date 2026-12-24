@@ -107,6 +107,10 @@ export interface Reading {
    * A level with no band is in it, so the card offers Level for it unranked. Absent: a feed from before it, or no index.
    */
   reports?: readonly Parameter[];
+  /** (T1845) Ice can make this reading too high (the index's `ice`); absent otherwise. */
+  ice?: true;
+  /** (T1850) The tide moves its level (the index's `tidal`); absent otherwise. */
+  tidal?: true;
 }
 
 export interface GaugeLink {
@@ -279,6 +283,8 @@ export interface PanelRoute {
    * map key and `diversionNote` under the answer, in Flow and Level alike.
    */
   diversion?: true;
+  /** (T1843) The land that drains to this station, as published (`gauge.area_km2`); absent where none is. Never the weights' model. */
+  landKm2?: number;
   /**
    * The chain of reaches between the spot and this gauge, SPOT FIRST, gauge last.
    *

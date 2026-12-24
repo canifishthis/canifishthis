@@ -63,14 +63,15 @@ export function quietWord(states: readonly DonorState["kind"][], horizon: Horizo
   if (horizon) return "not used for this day";
   // "reporting, not ranked" is not "not reporting": the word says both when one is among them
   // (T567) a gauge reporting the other quantity only is reporting too: not ranked in the one asked
-  return states.includes("unranked") || states.includes("other-quantity") ? "not reporting, or no past years to compare" : "not reporting";
+  if (states.length && states.every((k) => k === "ice")) return "with ice, not used";
+  return states.includes("unranked") || states.includes("other-quantity") || states.includes("ice") ? "not reporting, or not compared with past years" : "not reporting";
 }
 
 /** The positive of `quietWord`, for "No gauge on this water reporting". */
 function countedWord(states: readonly DonorState["kind"][], horizon: Horizon): string {
   if (horizon === "change") return "with a forecast now";
   if (horizon) return "used for this day";
-  return states.includes("unranked") || states.includes("other-quantity") ? "with past years to compare" : "reporting";
+  return states.includes("unranked") || states.includes("other-quantity") || states.includes("ice") ? "compared with past years" : "reporting";
 }
 
 /** One group of a surface's items: those reporting shown, the rest under `fold`. */
@@ -115,6 +116,16 @@ function foldWords(side: GaugeSide, states: readonly DonorState["kind"][], horiz
            open: `${n} ${gauges(n)} ${where} ${word}. Hide them` };
 }
 
+/** (T1851, owner 2026-12-24) No gauge of this water is counted: what the ones it has measure, or that it has none. */
+function unusedOwnWords(unused: readonly DonorState[], horizon: Horizon): string {
+  if (!unused.length) return "No gauge on this water";
+  const other = unused.map((s) => (s.kind === "other-quantity" ? s.has : null));
+  if (!horizon && other[0] && other.every((q) => q === other[0]))
+    return `The ${gauges(unused.length)} on this water ${unused.length === 1 ? "measures" : "measure"} ${other[0] === "level" ? "level" : "flow"} only`;
+  if (unused.some((s) => s.kind === "reads")) return "No gauge on this water used for the estimate";
+  return `No gauge on this water ${countedWord(unused.map((s) => s.kind), horizon)}`;
+}
+
 /** A station in the count: its side and its donor state at the horizon asked about. */
 export interface CountedGauge { side: GaugeSide; state: DonorState["kind"] }
 
@@ -130,19 +141,22 @@ export const stateAt = (r: DonorReading, ask: DonorAsk = {}): DonorState["kind"]
  *   no station on this water        "No gauge on this water · …"
  *   own stations, none reporting    "No gauge on this water reporting · …" (they are in the last part; "ranked" where
  *                                   one reports unranked, "counted this far ahead" / "with a forecast running" ahead)
+ *   (T1851) `unused`, this water's own gauges that the estimate leaves out: "The gauge on this water measures level only · …",
+ *   never "No gauge on this water". `answered` false: there is no estimate, so nothing is "used for" it.
  */
-export function gaugeCountLine(gs: readonly CountedGauge[], horizon: Horizon = 0): string | null {
+export function gaugeCountLine(gs: readonly CountedGauge[], horizon: Horizon = 0,
+                               o: { answered?: boolean; unused?: readonly DonorState[] } = {}): string | null {
   if (!gs.length) return null;
   const reads = (side: GaugeSide) => gs.filter((g) => g.side === side && g.state === "reads").length;
   const ownAll = gs.filter((g) => g.side === "own").length;
   const own = reads("own"), donor = reads("donor");
   const quiet = gs.filter((g) => g.state !== "reads");
   const parts = [
-    ownAll === 0 ? "No gauge on this water"
+    ownAll === 0 ? unusedOwnWords(o.unused ?? [], horizon)
       : own === 0 ? `No gauge on this water ${countedWord(gs.filter((g) => g.side === "own").map((g) => g.state), horizon)}`
       : `${own} ${gauges(own)} on this water`,
   ];
-  if (donor) parts.push(`${donor} on ${donor === 1 ? "another water" : "other waters"}, used for the estimate`);
+  if (donor) parts.push(`${donor} on ${donor === 1 ? "another water" : "other waters"}${o.answered === false ? "" : ", used for the estimate"}`);
   if (quiet.length) parts.push(`${quiet.length} ${quietWord(quiet.map((g) => g.state), horizon)}`);
   return parts.join(" · ");
 }
@@ -157,4 +171,15 @@ export const NO_GAUGE_SENTENCE =
 /** The refusal where no gauge may speak for the water. */
 export function noGaugeSentence(): string {
   return NO_GAUGE_SENTENCE;
+}
+
+/**
+ * (T1851, owner 2026-12-24) The refusal where the water HAS gauges and none may speak for this part of it: a lake or a dam stands
+ * between, or the map has no way to the gauge. `kind` "lake" is a lake; else the water's own word, from its name.
+ */
+export function gaugeElsewhereSentence(w: { name: string | null; kind: string | null }, count: number): string {
+  // `waterNoun` is not read here: its file would add 14 kB to the script of every shared spot page. The last of the two words: "Bridge River Creek" is a creek
+  const named = /\b(creek|river)\b(?!.*\b(?:creek|river)\b)/i.exec(w.name ?? "")?.[1]?.toLowerCase();
+  const noun = w.kind === "lake" ? w.kind : named ?? "water";
+  return `The app cannot show conditions here. This ${noun} has ${count === 1 ? "a gauge, but not one that fits" : `${count} gauges, but none that fits`} this part.`;
 }

@@ -58,6 +58,8 @@ export const fahrenheitOf = (c: number): number => Math.round(c * 9 / 5 + 32);
 export const airText = (c: number, u: Units): string => (u === "imperial" ? `${fahrenheitOf(c)}°F` : `${Math.round(c)}°C`);
 /** A water temperature, as the Facts tiles say it: "15 °C" / "59 °F". */
 export const waterTempText = (c: number, u: Units): string => (u === "imperial" ? `${fahrenheitOf(c)} °F` : `${Math.round(c)} °C`);
+/** A gauge's own water temperature, to a tenth: "4.1 °C" / "39.4 °F" (T1855). */
+export const gaugeTempText = (c: number, u: Units): string => (u === "imperial" ? `${(c * 9 / 5 + 32).toFixed(1)} °F` : `${c.toFixed(1)} °C`);
 /** A wind speed: "8 km/h" / "5 mph". */
 export const windText = (kmh: number, u: Units): string => (u === "imperial" ? `${Math.round(kmh / KM_PER_MI)} mph` : `${Math.round(kmh)} km/h`);
 /** Rain: "2.5 mm" (one decimal) / "0.1 in" (two decimals). */

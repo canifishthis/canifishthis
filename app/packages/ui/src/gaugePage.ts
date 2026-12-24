@@ -6,7 +6,7 @@
  *                      reading (core `readingCurrentNow`, T1205: by the clock; this file only calls it), the plain line saying when it last reported.
  *   `useGaugePage`     the release's facts for one station (`readGaugePage`): name, flags, the waters it serves.
  */
-import { CONDITIONS_WORDS, GAUGE_PAGE_WORDS, donorLastReport, gaugeLevelTrend, gaugeTrend, figureIn, freshness, now as clockNow, readingAgeLine,
+import { CONDITIONS_WORDS, GAUGE_PAGE_WORDS, ICE_LINE, donorLastReport, gaugeLevelTrend, gaugeTrend, figureIn, freshness, now as clockNow, readingAgeLine,
          readingCurrentNow, readingRanked, readingStanding, type Standing } from "@app/core";
 import type { Parameter, Series } from "@app/data";
 import { readGaugePage, type GaugePageFacts, type ReleaseLoader } from "@app/data/release";
@@ -51,7 +51,8 @@ export function gaugeReadingVM(c: Conditions | null, measured: Pick<Series, "at"
     figure: `${figureIn(rq.figure, rq.quantity)} ${CONDITIONS_WORDS.unit[rq.quantity]}`,
     quantity: rq.quantity,
     standing: ranked ? readingStanding({ percentile: c.percentile, standing: c.standing as Standing | null,
-                                        ...(c.rankedAt !== undefined ? { rankedAt: c.rankedAt } : {}), observedAt: c.observedAt }) : null,
+                                        ...(c.rankedAt !== undefined ? { rankedAt: c.rankedAt } : {}), observedAt: c.observedAt })
+      : c.ice ? ICE_LINE : null,   // (T1845) the ice says why there is no rank
     percentile: ranked ? c.percentile! : null, ranked,
     // Flow by the ratio, Level by the change in the stage (a 2 cm deadband); tidal water none (the tide swings the stage metres); no line, no word
     trend: measured && !(rq.quantity === "level" && tidal)

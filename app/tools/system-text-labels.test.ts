@@ -545,7 +545,7 @@ const CARDS = {
 const CARD_WORDS: Record<keyof typeof CARDS, readonly string[]> = {
   conditions: [...BAND_SHORT_ORDER.map((b) => bandShort(b)!), MOVE_KEY_WORDS.lead, ...MOVE_KEY_WORDS.moves.map((m) => m.word), LEVEL_RING_KEY],
   change: [CHANGE_LEGEND.high, CHANGE_LEGEND.mid, CHANGE_LEGEND.low],
-  temperature: TEMP_LEGEND.map((b) => b.label),
+  temperature: TEMP_LEGEND.metric.map((b) => b.label),
   runs: MAP_KEY.runs.rows.map((r) => r.label),
   runsDay: runsKey(false).rows.map((r) => r.label),
 };

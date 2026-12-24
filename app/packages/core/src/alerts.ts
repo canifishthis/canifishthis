@@ -31,7 +31,7 @@
  * Every word the notifications and their settings draw is here (AGENTS 33: tests pin the finished strings).
  */
 import { CONDITIONS_WORDS } from "./conditions";
-import { figure, figureIn, levelChip, levelName, levelSpan } from "./standing";
+import { daysOn, figure, figureIn, levelChip, levelName, levelSpan } from "./standing";
 import { bcClockTime } from "./clock";
 import { calendarDayOfYear, localStamp } from "./day";
 import { monthAbbr, valueAtPercentile, type Band } from "./flow";
@@ -73,10 +73,12 @@ export interface AlertRuleState {
   /** the reading last evaluated (its time, ISO as the feed wrote it) */
   readonly at?: string | null;
   readonly value?: number | null;
+  /** (T1850) `true` only: the side and the value are of a tidal day's average */
+  readonly mean?: true;
   /** when it last fired (epoch ms) */
   readonly firedAt?: number | null;
   /**
-   * (T554 item 1) why the last check could not evaluate it (missing / stale / no-record / off-record), and since when it has not been
+   * (T554 item 1) why the last check could not evaluate it (missing / stale / no-record / off-record / unsure), and since when it has not been
    * evaluated (epoch ms, the first check of the run of skips); cleared by the next evaluation. Shown on the alert's row
    * (`alertListLine`) and in the run log; a gauge silent for ALERT_SILENT_TELL_MS is told once (`silentTold`).
    */
@@ -110,12 +112,20 @@ export const PERCENTILE_PRESETS: readonly number[] = [10, 25, 50, 75, 90];
 /** Days in the per-day line (a leap year's). */
 export const DAYS_IN_LINE = 366;
 
-export interface AlertReading { readonly at: string; readonly value: number }
+export interface AlertReading {
+  readonly at: string;
+  readonly value: number;
+  /** (T1850) `true` only: `value` is the level averaged over the last tidal day, at a gauge the tide moves */
+  readonly mean?: true;
+  /** (T1845, T1850) what can't be judged on it now: `rank` (ice can make it too high: no past year is compared with it), `all` (the tide
+   *  moves this level, and there is not a whole day of readings to average) */
+  readonly unsure?: "rank" | "all";
+}
 
 /** `no-record`: the record has no line for that day. (T1760) `off-record`: the gauge's live level is on another zero than its
- *  record (T550), so a level-for-the-day alert there can never ring while that stands. In both the gauge itself reports */
-export type AlertSkip = "missing" | "stale" | "no-record" | "off-record";
-const reports = (w: AlertSkip) => w === "no-record" || w === "off-record";
+ *  record (T550), so a level-for-the-day alert there can never ring while that stands. `unsure`: `AlertReading.unsure`. In all three the gauge itself reports */
+export type AlertSkip = "missing" | "stale" | "no-record" | "off-record" | "unsure";
+const reports = (w: AlertSkip) => w === "no-record" || w === "off-record" || w === "unsure";
 
 export interface AlertEvaluation {
   readonly state: AlertRuleState;
@@ -197,7 +207,10 @@ type Rule = Pick<GaugeAlertRule, "direction" | "threshold" | "quantity">;
  */
 export function evaluateAlert(rule: Rule, state: AlertRuleState | null, reading: AlertReading | null,
                               nowMs: number, offRecord = false): AlertEvaluation {
-  const held: AlertRuleState = state ?? { past: null };
+  // (T1850) one moment of the tide says nothing of the average's side: a state kept from one (the editor's, or a feed from before) starts
+  // again on the first average, so that change of measure is never told as a crossing
+  const { at: _at, value: _value, mean: _mean, ...anew } = state ?? { past: null };
+  const held: AlertRuleState = state && reading && !!state.mean !== !!reading.mean && reading.unsure !== "all" ? { ...anew, past: null } : state ?? { past: null };
   // (T554 item 1) a skip is kept with since-when (the first of a run of skips); an evaluation clears it. (T1694) A newer
   // reading moves the time a silence counts from. One that comes a day late is still silence, told once: only a reading
   // that is evaluated, or a day with no line (the gauge reports), lets the next silence be told
@@ -216,13 +229,14 @@ export function evaluateAlert(rule: Rule, state: AlertRuleState | null, reading:
   if (!Number.isFinite(t) || nowMs - t > ALERT_STALE_MS) return skip("stale");
   // (T1694) `offRecord`: the reading is on another zero than the gauge's record (T550), so no past year compares with it
   if (offRecord && rule.threshold.kind === "percentile") return skip("off-record");
+  if (reading.unsure === "all" || (reading.unsure && rule.threshold.kind === "percentile")) return skip("unsure");
   const line = thresholdAt(rule.threshold, reading.at);
   if (line === null) return skip("no-record");
   // the same reading again, or (T1694) one from before the reading the alert was saved on: nothing new
   if (prev.at && prev.past !== null && (prev.at === reading.at || (t < Date.parse(prev.at) && Date.parse(prev.at) <= nowMs)))
     return { state: prev, due: false, line, skipped: null };
   const m = reading.value;
-  const seen = { at: reading.at, value: m };
+  const seen = { at: reading.at, value: m, ...(reading.mean ? { mean: true as const } : {}) };
   if (prev.past === null) return { state: { ...prev, ...seen, past: isPast(rule.direction, m, line) }, due: false, line, skipped: null };
   if (!prev.past) {
     const past = isPast(rule.direction, m, line);
@@ -294,6 +308,19 @@ export function newestReading(rows: readonly Row[] | undefined, quantity: AlertQ
     bestT = t;
   }
   return best;
+}
+
+/**
+ * WHAT AN ALERT IS CHECKED AGAINST: the newest reading of its quantity, (T1850) or the level's average over the last tidal day where the tide
+ * moves it, (T1845) marked where ice can make it too high. `obs`: what the feed's rows file says of its gauges.
+ */
+export function alertReading(obs: { readonly stations: Readonly<Record<string, readonly Row[]>>; readonly ice?: readonly string[];
+                                    readonly tidal?: Readonly<Record<string, number | null>> }, station: string, quantity: AlertQuantity): AlertReading | null {
+  const r = newestReading(obs.stations[station], quantity);
+  if (!r) return null;
+  const mean = quantity === "level" ? obs.tidal?.[station] : undefined;
+  if (mean === null) return { ...r, unsure: "all" };
+  return { ...r, ...(mean !== undefined ? { value: mean, mean: true as const } : {}), ...(obs.ice?.includes(station) ? { unsure: "rank" as const } : {}) };
 }
 
 /** Read a number the reader typed ("12.5", "12,5", " 3 "); null when it is not one. (T1694, owner's yes 2026-12-22) A
@@ -462,8 +489,10 @@ export const NOTIFY_WORDS = {
     dayTitle: (where: string, q: AlertQuantity, d: AlertDirection, pct: number) =>
       `${where}: ${quantityWord(q)} ${d === "above" && pct > 50 ? "is high for the day" : d === "below" && pct < 50 ? "is low for the day" : "alert"}`,
     now: (reading: string, unit: string, time: string) => `Now ${reading} ${unit} (${time}).`,
+    /** (T1850) at a gauge the tide moves */
+    mean: (reading: string, unit: string) => `The average of the last 25 hours, high and low tides together, is ${reading} ${unit}.`,
     againstValue: (d: AlertDirection, line: string, unit: string) => `That is ${d} your line of ${line} ${unit}.`,
-    againstDays: (d: AlertDirection, n: number, day: string) => `That is ${d === "above" ? "higher" : "lower"} than on ${n} of 10 days for ${day}.`,
+    againstDays: (d: AlertDirection, n: number, day: string) => `That is ${daysOn(d === "above", n, day)}.`,
     gauge: (name: string) => `Gauge: ${name}.`,
   },
   /** "Add an alert" on More → Notifications: step 1, the gauge */
@@ -501,6 +530,8 @@ export const NOTIFY_WORDS = {
     normal: (q: AlertQuantity, lo: number, hi: number) => `normal today ${figureIn(lo, q)}–${figureIn(hi, q)} ${unitOf(q)}`,
     normalUnknown: "no range of past years for today",
     loading: "Reading the gauge…",
+    /** (T1850) under the line picked, for the level of a gauge the tide moves */
+    tidal: "The tide moves the water here. So this alert uses the average of the last 25 hours, high and low tides together.",
     /** why the percentile line cannot be picked (the chip is shown disabled, with this under it) */
     noRecord: (q: AlertQuantity) => `You cannot set a level-for-the-day alert here. This gauge has no past data on its ${quantityWord(q)}.`,
     recordLoading: "Reading the gauge's record…",
@@ -556,13 +587,13 @@ export const NOTIFY_WORDS = {
   },
 } as const;
 
-/** The line in words: "30 m³/s" / "the level higher than 8 days in 10 for the day". */
+/** The line in words: "30 m³/s" / "the level that 8 of 10 days are under at this time of year". */
 function thresholdWords(r: Pick<GaugeAlertRule, "quantity" | "threshold">): string {
   return r.threshold.kind === "value" ? `${figureIn(r.threshold.value, r.quantity)} ${unitOf(r.quantity)}`
-    : `${levelName(r.threshold.pct)} for the day`;
+    : levelName(r.threshold.pct);
 }
 
-/** An alert in words: "Flow crosses above 30 m³/s" / "Level crosses below the middle level for the day". */
+/** An alert in words: "Flow crosses above 30 m³/s" / "Level crosses below the middle level for this time of year". */
 export function alertLine(r: Pick<GaugeAlertRule, "quantity" | "direction" | "threshold">): string {
   return `${CONDITIONS_WORDS.quantity[r.quantity]} crosses ${r.direction} ${thresholdWords(r)}`;
 }
@@ -659,7 +690,7 @@ export function alertNotification(r: GaugeAlertRule, reading: AlertReading): { t
   return {
     title: r.threshold.kind === "value" ? W.title(where, r.quantity, r.direction)
       : W.dayTitle(where, r.quantity, r.direction, r.threshold.pct),
-    body: [W.now(figureIn(reading.value, r.quantity), u, bcClockTime(Date.parse(reading.at))), against, W.gauge(r.stationName)].join(" "),
+    body: [reading.mean ? W.mean(figureIn(reading.value, r.quantity), u) : W.now(figureIn(reading.value, r.quantity), u, bcClockTime(Date.parse(reading.at))), against, W.gauge(r.stationName)].join(" "),
   };
 }
 

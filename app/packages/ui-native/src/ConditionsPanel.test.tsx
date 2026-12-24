@@ -5,10 +5,10 @@
  * reading line that rendered broken cannot pass on a fragment.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
-import { CHANGE_LOW_WATER, changeSourceLine, CONDITIONS_WORDS, NO_RECORD_LINE, noGaugeSentence, readingHeading, standingLong,
+import { CHANGE_LOW_WATER, changeBrief, changeSourceLine, CONDITIONS_WORDS, NO_RECORD_LINE, noGaugeSentence, readingHeading, standingLong,
          stageLine, TIDAL_NOTE, BACKWATER_NOTE, rankedOnWords } from "@app/core";
 import type { Panel, WaterSource, SectionId } from "@app/data";
 import { clearPanelCache } from "@app/ui";
@@ -37,6 +37,7 @@ const sourceWith = (now: Record<string, unknown> | null, panel: Panel | null) =>
   panelRoutes: async () => [{ station: "LEAD", name: "Lead Creek near Town", lat: 49,
                               lon: -122, role: "up", path: [SEC] }],
   lakeStationsFor: async () => new Map(),
+  gaugesOnWater: async () => [], waterFor: async () => null,
   gaugeForSection: async () => null,
   traceToGauge: async () => [],
   gaugeSeries: async () => null,
@@ -80,9 +81,9 @@ describe("the conditions panel", () => {
     expect(screen.getByText("m³/s")).toBeTruthy();
     expect(screen.getByText(`· ${stageLine(1.2)}`)).toBeTruthy();   // (T367) beside the figure, after a dot
     expect(screen.getByText(standingLong(0.15, "below"))).toBeTruthy();
-    expect(screen.getByText("Lower than normal · lower than 9 days in 10 for this date")).toBeTruthy();
+    expect(screen.getByText("Lower than normal · less water than on 9 of 10 days at this time of year")).toBeTruthy();
     // The donor panel above it is drawn for the CHOSEN day.
-    expect(screen.getByText("Lower than 8 in 10 days")).toBeTruthy();
+    expect(screen.getByText("Less water than on 8 of 10 days")).toBeTruthy();
   });
 
   it("(T585 F8, F14) a figure the index did not rank says both times, a kept one says it is the phone's copy — never 'no record'", async () => {
@@ -97,7 +98,7 @@ describe("the conditions panel", () => {
     expect(screen.queryByText(standingLong(null))).toBeNull();
     expect(screen.queryByTestId("reading-dot")).toBeNull();              // no rank, no standing dot
     expect(screen.getByTestId("gauge-card-foot").textContent)
-      .toBe("Offline — reading saved on this phone · observed 2026-09-03 at 23:00 PT · checked 5 min ago");
+      .toBe("Reading saved on this device · observed 2026-09-03 at 23:00 PT · checked 5 min ago");
   });
 
   it("(T585 F12, F13; T920 owner 2026-11-19: \"we dont need the data release code just the last date\") the card's foot is the reading's date, never the data release", async () => {
@@ -233,7 +234,7 @@ describe("the conditions panel", () => {
     await waitFor(() => expect(screen.getByTestId("reading-scope")).toBeTruthy());
     expect([screen.getByTestId("reading-scope").textContent, screen.getByTestId("reading-figure").textContent,
             screen.getByTestId("reading-forecast").textContent])
-      .toEqual(["Today's reading", "12.5", "Mon 7 Sep, forecast: Reads normal · lower than 6 days in 10."]);
+      .toEqual(["Today's reading", "12.5", "Mon 7 Sep, forecast: Reads normal · less water than on 6 of 10 days."]);
   });
 
   /*
@@ -286,6 +287,34 @@ describe("the conditions panel", () => {
   it("refuses in words where no gauge may speak", async () => {
     render(<ConditionsPanel source={sourceWith(null, null)} section={SEC} palette={LIGHT}
                             feed={feed} scroll={false} />);
+    await waitFor(() => expect(screen.getByText(noGaugeSentence())).toBeTruthy());
+  });
+
+  it("(T1855) the gauge's card says its water temperature and when it was measured, and nothing where the gauge gives none", async () => {
+    const now = { discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below", at: "2026-09-04T06:00:00Z" };
+    const warm = { index: async () => ({ stations: { LEAD: { percentile: 0.15, parameter: "discharge" as const, discharge: 0.15,
+      temperatureC: 4.1, temperatureAt: "2026-09-04T11:00:00Z" } } }) };
+    render(<ConditionsPanel source={sourceWith(now, PANEL)} section={SEC} palette={LIGHT} feed={warm} scroll={false} day={new Date(2026, 8, 4, 12)} />);
+    await waitFor(() => expect(screen.getByTestId("gauge-temperature").textContent).toBe("Water 4.1 °C, measured at 04:00 PT"));
+    cleanup();
+    render(<ConditionsPanel source={sourceWith(now, PANEL)} section={SEC} palette={LIGHT} feed={feed} scroll={false} day={new Date(2026, 8, 4, 12)} />);
+    await waitFor(() => expect(screen.getByTestId("reading-figure")).toBeTruthy());
+    expect(screen.queryByTestId("gauge-temperature")).toBeNull();
+  });
+
+  it("(T1851) refuses with the gauge the river has elsewhere, and a tap on its row opens it; one the feed lacks is not offered", async () => {
+    const refused = (stations: string[]) => ({ ...sourceWith(null, null),
+      gaugesOnWater: async () => stations.map((station) => ({ station, name: `Gauge ${station}` })),
+      waterFor: async () => ({ name: "Lead River", kind: "stream" }) }) as unknown as WaterSource;
+    const onGauge = vi.fn();
+    render(<ConditionsPanel source={refused(["LEAD", "SILENT"])} section={SEC} palette={LIGHT} feed={feed} scroll={false} onGauge={onGauge} />);
+    await waitFor(() => expect(screen.getByText("The app cannot show conditions here. This river has a gauge, but not one that fits this part.")).toBeTruthy());
+    expect(screen.queryByText(noGaugeSentence())).toBeNull();
+    expect(screen.queryByTestId("gauge-elsewhere-SILENT")).toBeNull();
+    fireEvent.click(screen.getByTestId("gauge-elsewhere-LEAD"));
+    expect(onGauge.mock.calls).toEqual([["LEAD"]]);
+    cleanup();
+    render(<ConditionsPanel source={refused(["SILENT"])} section={SEC} palette={LIGHT} feed={feed} scroll={false} onGauge={onGauge} />);
     await waitFor(() => expect(screen.getByText(noGaugeSentence())).toBeTruthy());
   });
 
@@ -391,7 +420,16 @@ describe("the Change block, mounted (T144)", () => {
     render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={feed} horizon="change"
                             scroll={false} day={new Date(2026, 8, 4, 12)} />);
     await waitFor(() => expect(screen.getByTestId("change-block")).toBeTruthy());
-    expect(screen.getByText(changeSourceLine(low as never, "2026-09-04"))).toBeTruthy();
+    // (T1824) the short sentence stands on the page, the rest in its fold
+    expect(screen.getByText(changeBrief(low as never, "2026-09-04"))).toBeTruthy();
+    expect(screen.queryByText(changeSourceLine(low as never, "2026-09-04"))).toBeNull();
+    expect(screen.queryByTestId("change-more")).toBeNull();
+    // the block is drawn anew when the gauge's data settles, and the fold starts closed: press until the settled one is open
+    await waitFor(() => {
+      if (!screen.queryByTestId("change-more")) fireEvent.click(within(screen.getByTestId("change-block")).getByText("More details"));
+      expect(screen.getByTestId("change-more")).toBeTruthy();
+    });
+    expect(screen.getByTestId("change-more").textContent).toBe("The water is still falling on the last day shown.This is the ELF forecast.");
     expect(screen.getByTestId("change-caveat").textContent).toBe(CHANGE_LOW_WATER);
   });
 

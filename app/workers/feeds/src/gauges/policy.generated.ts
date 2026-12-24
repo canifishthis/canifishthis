@@ -8,6 +8,8 @@ export const CHANGE_DAYS = 10;
 export const RISE_RATIO = 2;
 export const FALL_RATIO = 0.5;
 export const BIG_POINTS = 0.25;
+export const FAR_START_RATIO = 1.5;
+export const FAR_FLOOR = 0.01;
 export const SPIKE_BACK = 0.5;
 /** (T347) a run is current to the next working day's issue plus this many hours */
 export const STALE_GRACE_HOURS = 12;

@@ -86,6 +86,11 @@ describe("now(): one rank for one reading", () => {
     expect(r.value.discharge).toBe(15.7);
     expect([r.value.percentile, r.value.rankedAt]).toEqual([null, "2026-09-01T10:30:00Z"]);
   });
+  it("(T1688) with no index to rank by, and no rank in the file, the reading is not compared yet: never a gauge with no past years", async () => {
+    const file = { ...STATION, now: { ...STATION.now, percentile: null } };
+    const r = (await httpFeed("http://x/g", server({ "08MH001.json": file })).now(S))!;
+    expect([r.value.percentile, r.value.rankedAt]).toEqual([null, null]);
+  });
   it("(T830) carries the quantities the index says the station reports live; none on an index from before them", async () => {
     const idx = { ...INDEX, stations: { "08MH001": { percentile: 0.5, observedAt: at, reports: ["discharge", "level"] } } };
     const r = (await httpFeed("http://x/g", server({ "index.json": idx, "08MH001.json": STATION })).now(S))!;

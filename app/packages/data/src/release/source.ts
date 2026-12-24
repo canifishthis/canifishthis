@@ -27,7 +27,7 @@
 import { describeBy, nextTurn, now, shownParameter, SLICE_MS, SMALL_WATER_TEXT_KEY, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix, loadOnce, loadOnceBy } from "@app/core";
 import { num, str, type Db, type Row } from "../sql/db";
 import * as BQ from "../sql/queries";
-import { boxOfGeoRows, climSeries, pointOfGeoRows, continuedOrds, gaugeWatersOf, link, nearHit, parametersOf, placesOf, pointerHits, rankNameHits, routesOf, withNameSources, sid,
+import { boxOfGeoRows, climSeries, pointOfGeoRows, continuedOrds, gaugeWatersOf, link, nearHit, ownStations, parametersOf, placesOf, pointerHits, rankNameHits, routesOf, withNameSources, sid,
          traceDown, withNear, decodeLen, type DownOf, type RouteFacts } from "../sql/shared";
 import type { Observations } from "../feed/http";
 import type { Aged, BasinMember, BundleCounts, BundleInfo, GaugeLink, ItemId, NameHit, NearHit, Panel, PanelMember,
@@ -701,7 +701,13 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
       const mask = bits && i !== null ? bits[i]! : 0;
       if (mask >>> list.length)
         throw new Error(`release ${loader.release}: flow-own flags member ${31 - Math.clz32(mask)} of panel ${panel}, which has ${list.length}`);
-      return { ...out, own: new Set(list.filter((_, k) => (mask >>> k) & 1).map((m) => m.station)) };
+      return { ...out, own: ownStations(stations, out, section, list.map((m) => m.station), mask) };
+    },
+
+    async gaugesOnWater(section) {
+      const items = (await all(CROSS.ITEMS_FOR_SECTIONS(1), section)).map((r) => str(r.item_id));
+      return items.length ? (await all(CROSS.GAUGES_ON_WATERS(items.length), ...items))
+        .map((r) => ({ station: str(r.station) as StationId, name: str(r.name) })) : [];
     },
 
     // no producer ships bathymetry charts or stocking records yet: the honest answers are none

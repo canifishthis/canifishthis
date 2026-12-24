@@ -20,6 +20,8 @@ describe("(T1194) the reading as the page says it", () => {
   });
   it("a reading with no record to rank by has a figure and no bar mark or standing", () => {
     const r = gaugeReadingVM(reading({ percentile: null }), null, FED);
+    // (T1845) in ice water the ice says why
+    expect(gaugeReadingVM(reading({ percentile: null, ice: true }), null, FED).standing).toBe("Ice can make this reading too high.");
     expect([r.figure, r.percentile, r.standing]).toEqual(["8.01 m³/s", null, null]);
   });
   it("a reading too old to be current (core readingCurrent) says plainly when it last reported: no figure, no mark", () => {

@@ -82,7 +82,7 @@ describe("info tiles (B+A)", () => {
     }) })).toEqual([
       ["Deepest", "7.4 m", "deepest chart line", false],
       ["See down to", "3.3 m", "fairly clear · 1990", false],
-      ["Road", "Trail or boat", "no road for cars", false],
+      ["Recreation site", "Trail or boat", "a road may reach the water in other places", false],
       ["Camping", "In a BC Park with camping", null, false],
     ]);
     expect(infoTiles({ kind: "lake", areaHa: null, facts: facts({
