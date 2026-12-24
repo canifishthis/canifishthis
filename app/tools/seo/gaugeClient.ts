@@ -86,11 +86,16 @@ const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;"
 // (T1194) THE READING, ITS STANDING AND THE COLOUR BAR ARE THE SHARED PIECE'S (ui-native `GaugeReading`, mounted by gaugeChart.tsx):
 // this script draws only what the app does not: the credit, the weather and the sun.
 
+/** (T1837, r33-site-1, Dawson 2026-12-24: "yes", "Maybe hyperlink it?") A credit's web address as a link: the words before "(https://…)" that name the
+ *  page carry it, and an address with no such words is the link itself. The Province's address was one unbroken piece wider than a phone. */
+const linked = (words: string): string => esc(words)
+  .replace(/(copyright terms) \((https:\/\/[^\s()]+)\)|https:\/\/[^\s()]*[^\s().,;]/g, (all, name?: string, url?: string) => `<a href="${url ?? all}">${name ?? all}</a>`);
+
 /** the credit under the chart: the readings', and the Province's for the forecast runs the facts name (the app's chart draws them) */
 export function creditHtml(f: Pick<Facts, "forecast" | "forecasts">): string {
   const run = f.forecasts?.[0] ?? f.forecast;
   return `<p class="small">Readings: Water Survey of Canada real-time data (Environment and Climate Change Canada), provisional.` +
-    `${run ? ` ${esc(run.attribution)}` : ""}</p>`;
+    `${run ? ` ${linked(run.attribution)}` : ""}</p>`;
 }
 
 interface Meteo {
