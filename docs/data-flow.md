@@ -104,7 +104,7 @@ gets an "N rules held unplaced" email.
 |---|---|---|
 | `matches.json` | `gauges.generate.promote` only, one station at a time | atlas, bundle |
 | `match_calls.json` | hand (his calls, an input to matching) | match, promote |
-| `tidal_stations.json`, `backwater_stations.json`, `diversion_stations.json`, `datum_change_stations.json` | hand | bundle |
+| `tidal_stations.json`, `backwater_stations.json`, `own_level_parts.json`, `diversion_stations.json`, `datum_change_stations.json` | hand | bundle |
 
 Generated side: `data/generated/gauges/match.json` and the review queue `candidates.json`. HYDAT comes in with
 `scripts/update-hydat.sh`; a newer HYDAT starts the `feeds-hydat` workflow from the Worker (never a GitHub schedule).

@@ -648,6 +648,9 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     with geom_path.open("rb") as fh:
         geoms = pickle.load(fh)
     _lap("geometries.pkl load")
+    # (T1858) a river that leaves B.C. for good has no mouth here; needs the shapes, and nothing has read the spans yet
+    from pipeline.atlas.splits.bc_boundary import load_outline
+    _spans.write_border_ends(db, graph, build_dir, geoms, load_outline(tree))
     _place_water(db, build_dir, places, registry_items, geoms, cov)
     _lap("place water")
     # (T1530 P2, the owner's one approved pool) THE GAUGE TABLES IN A FORKED CHILD beside access and the rules: they

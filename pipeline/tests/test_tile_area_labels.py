@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 
 import orjson
+import pytest
 from shapely.geometry import MultiPolygon, box, mapping
 
 from pipeline.deliver.tiles import export as E
@@ -111,3 +112,33 @@ def test_the_deep_points_are_written_from_z13_and_carry_the_same_attributes(tmp_
     assert zooms[0] == 8 and zooms[1:] == [12] * (n - 1)      # z13 is stamped z12 and late (`lt`)
     assert [f["properties"].get(LATE_ATTR, 0) for f in feats].count(1) == n - 1
     assert {f["properties"]["name"] for f in feats} == {"Long Lake"} and {f["properties"]["area_m2"] for f in feats} == {700000000}
+
+
+def _touches_itself(x, y):
+    """A park outline whose rounded corners touch: valid as published, and `make_valid` answers a collection holding a
+    multipolygon and a line, as it does for Strathcona and five more (T1858)."""
+    from shapely.geometry import Polygon
+    return Polygon([(x, y), (x + .4, y), (x + .4, y + .3), (x + .2, y + .3), (x + .2, y + .5), (x + .2, y + .3),
+                    (x + .1, y), (x, y + .3)])
+
+
+def test_a_park_whose_outline_touches_itself_is_named_too(tmp_path):
+    from shapely import make_valid
+    from shapely.geometry import shape
+    park = _touches_itself(-125.8, 49.5)
+    fixed = make_valid(park)
+    assert fixed.geom_type == "GeometryCollection" and any(p.geom_type == "MultiPolygon" for p in fixed.geoms)
+    (tmp_path / "park.geojsonl").write_bytes(
+        _line("park", park, {"area_id": "S", "name": "Strathcona Park", "kind": "provincial"}, 6))
+    assert E.export_area_labels(tmp_path)["park_label"] >= 1
+    first = min(_read(tmp_path / "park_label.geojsonl"), key=lambda f: f["tippecanoe"]["minzoom"])
+    assert first["properties"] == {"name": "Strathcona Park", "kind": "provincial"}
+    assert fixed.contains(shape(first["geometry"]))
+
+
+def test_a_named_area_with_no_place_for_its_name_stops_the_export(tmp_path):
+    from shapely.geometry import Polygon
+    flat = Polygon([(-125.8, 49.5), (-125.4, 49.5), (-125.6, 49.5)])
+    (tmp_path / "park.geojsonl").write_bytes(_line("park", flat, {"area_id": "F", "name": "Flat Park", "kind": "provincial"}, 6))
+    with pytest.raises(ValueError, match=r"1 named area\(s\) have no point to write the name at, .*: Flat Park \(park\)"):
+        E.export_area_labels(tmp_path)

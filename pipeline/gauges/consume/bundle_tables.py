@@ -183,6 +183,12 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
               f"{len(_cut_rep['held'])} cut(s) where no section begins and {len(_other)} cut(s) on another blue line "
               f"keep the projection ({', '.join(_other)})")
     prov = {m.station: m for m in matches}
+    # A STATION ON A LAKE CUT INTO PARTS STANDS ON ONE PART (T1858): the whole lake owns no section, so it was in no water
+    from pipeline.gauges.consume.lake_parts import load_own_level, on_parts, parts_by_lake, serve_parts
+    _cut_lakes = parts_by_lake(registry_items)
+    _on_part = on_parts(placed, {m.station: (m.lon, m.lat) for m in matches}, _cut_lakes, geoms)
+    placed.update(_on_part)
+    print(f"     gauge placement: {len(_on_part)} station(s) of a lake cut into parts stand on their part")
     # MATCHED BUT NOT USED (`liveness.dormant`, T226 item 2, owner 2026-10-28): a discontinued station that does not
     # transmit stays matched (matches.json, `gauge.matched_by` / `.match_m`) but is attached to NO water — no
     # `gauge.item_id` / `.sid`, lake, shed, donor panel or basin row. Every reader below takes `matched`, never `placed`.
@@ -278,8 +284,12 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
     print(f"     gauge policy '{GAUGE_POLICY}': {len(links):,} sections speak, of {len(candidates):,} candidates")
 
     # Lake stations, linked to the lake's registry item rather than to a reach.
-    lakes = [(owner[node], st) for node, st in lake_gauge_links(graph, stations, matched, kinds)
-             if node in owner]
+    # NONE IS DROPPED (T1858): a working gauge on a lake of no water is a page that says the lake has no gauge.
+    on_lakes = lake_gauge_links(graph, stations, matched, kinds)
+    homeless = [f"{st} at {node}" for node, st in on_lakes if node not in owner]
+    if homeless:
+        raise SystemExit(f"lake_gauge: {len(homeless)} lake station(s) stand on a lake no water owns: {', '.join(homeless)}")
+    lakes = [(owner[node], st) for node, st in on_lakes + serve_parts(on_lakes, _cut_lakes, owner, load_own_level())]
     db.executemany("INSERT OR IGNORE INTO lake_gauge VALUES (?,?)", sorted(set(lakes)))
     cov.filled("lake_gauge", len(set(lakes)))
 

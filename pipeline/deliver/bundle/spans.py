@@ -731,6 +731,62 @@ def write(db: sqlite3.Connection, graph, build_dir: Path, cov, *, ends: dict[int
 
 
 # --------------------------------------------------------------------------------------------
+# A river that leaves B.C. and does not come back (T1858)
+# --------------------------------------------------------------------------------------------
+#
+# The FWA stops at the province's edge, so the Kettle's lowest line begins at the 49th parallel, 53.5 km above its mouth in
+# Washington. No cut stands there (there is nothing on the other side to cut from), and `end_token` read the bare end as
+# `mouth`: "From Mouth to B.C. border". The line's own measure says that water goes on below it; the outline says why.
+
+#: How near the outline (m) such an end lies: a line leaving B.C. is drawn on past the outline before it stops, 70-90 m on
+#: the Alberta line (`atlas.splits.border`, measured over 1,402 lines).
+BORDER_END_M = 100.0
+
+
+def ends_at_the_border(rows, node_of: dict[int, str], flows_on: set[str], geoms: dict, edge) -> list[int]:
+    """The sections whose `mouth` is only the place where the water leaves B.C., sorted: a main-stem line whose measure
+    begins above 0 (`rows`: (sid, lo_m) of the `mouth` ends on a main stem), with no water below it in the graph
+    (`flows_on`: the nodes that have some), and whose lower end lies on the B.C. outline (`edge`, its boundary line). The
+    measure alone is not enough: a line can begin above 0 at a lake or a bigger river."""
+    from shapely.geometry import Point
+
+    out = []
+    for sid, lo_m in rows:
+        node = node_of[sid]
+        line = geoms.get(node)
+        if lo_m is None or lo_m <= 0 or node in flows_on or line is None or line.is_empty:
+            continue
+        first = min((Point(p.coords[0]) for p in getattr(line, "geoms", [line])), key=edge.distance)
+        if edge.distance(first) <= BORDER_END_M:
+            out.append(sid)
+    return sorted(out)
+
+
+def write_border_ends(db: sqlite3.Connection, graph, build_dir: Path, geoms: dict, outline) -> list[int]:
+    """Rewrite those ends (`ends_at_the_border`) in `section_span` to `bc_border`, and print the waters."""
+    from pipeline.common.section_handles import read as _read_handles
+
+    if outline is None:                          # P2: no missing-file fallbacks
+        raise SystemExit("section_span: the source tree has no wildlife_management_units layer, so no B.C. outline to "
+                         "read a river's lower end against")
+    _, handles = _read_handles(build_dir)
+    rows = db.execute("SELECT s.sid, s.lo_m FROM section_span s JOIN span_end e ON e.eid = s.lo WHERE e.token = 'mouth' "
+                      "AND s.off_stem = 0 AND s.shape = 0 AND s.lo_m > 0 ORDER BY s.sid").fetchall()
+    sids = ends_at_the_border(rows, {s: n for n, s in handles.items()}, {e.from_node for e in graph.edges}, geoms,
+                              outline.boundary)
+    if sids:
+        db.execute("INSERT INTO span_end (eid, token) SELECT (SELECT max(eid) + 1 FROM span_end), 'bc_border' "
+                   "WHERE NOT EXISTS (SELECT 1 FROM span_end WHERE token = 'bc_border')")
+        db.executemany("UPDATE section_span SET lo = (SELECT eid FROM span_end WHERE token = 'bc_border') WHERE sid = ?",
+                       [(s,) for s in sids])
+    names = sorted({n or i for s in sids for i, n in db.execute(
+        "SELECT i.item_id, i.name FROM item_section x JOIN item i ON i.ord = x.ord WHERE x.sid = ? AND i.kind = 'stream'",
+        (s,))})
+    print(f"     section_span: {len(sids)} lower end(s) read 'B.C. border', the water goes on outside B.C.: {', '.join(names)}")
+    return sids
+
+
+# --------------------------------------------------------------------------------------------
 # A line standing on an unnamed lake's edge (T697)
 # --------------------------------------------------------------------------------------------
 #

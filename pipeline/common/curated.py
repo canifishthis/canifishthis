@@ -450,6 +450,9 @@ class Gauges(_Tree):
     #: and quoting the HYDAT remark that says so, checked against the record by `pipeline.gauges.consume.tidal` into
     #: the bundle's `gauge.backwater`.
     backwater_stations: Annotated[FilePath, At("gauges/backwater_stations.json")]
+    #: AUTHORED — parts of a cut lake whose level is not the lake's (below a narrows), each with its reason and source: they
+    #: read no gauge of the other parts (`pipeline.gauges.consume.lake_parts`, T1858).
+    own_level_parts: Annotated[FilePath, At("gauges/own_level_parts.json")]
     #: AUTHORED — gauges on a DIVERSION canal that speak for the river above its intake instead of the
     #: gauges named (the owner's ruling that a canal gauge also serves its river: `pipeline/docs/RULINGS.md` P54),
     #: checked against HYDAT by `pipeline.gauges.consume.diversion` into the bundle's `gauge.diversion` and the intake
