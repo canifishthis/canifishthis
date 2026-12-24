@@ -1,6 +1,6 @@
 # T1648 — Check again: Donnely and Diana depth charts, three wrong deepest figures, no navigation warning
 
-Status: IN PROGRESS — he said yes to the 50 lakes; 114 more lakes with the shallow and the deep part the wrong way round are put right; waits for the one Mac data build
+Status: IN PROGRESS — every depth and shallow share he said yes to is in (263 lakes); waits for the one Mac data build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -89,7 +89,9 @@ with no more words it is the part DEEPER than 6 m; some say "deeper than", "abov
 - A rule in `lakes.py` (`share_fits`) drops a share that the survey's own average rules out, so lakes with no chart tell none.
 - Left: 33 charts with a share near 50 %, where the average can't tell; Shawnigan (its 134 ha has no label); 527 charts no machine could read,
   where the rule above still drops what cannot be.
-- Crest and Drum Lakes tell no depth (his q-charts-7). Their charts are solved now (7 m, 24 m) and he is asked again: to put them back, take out their rows.
+- The same rule answers r38-tabs-4 (38 lakes such as Tchesinkut, "Shallow shoal 89%" and 62 m deep on average): they tell no share.
+- Crest Lake (7 m) and the Drum Lakes (24 m) tell the depth of their 1985 surveys again: their charts are solved (q-charts-12), their rows are out.
+- Colliery #2 in Nanaimo (7.6 m, chart "Harewood Pond") and Darling Lake (8.8 m, chart "Rock Lake (near Jaffray)") are new rows (q-charts-17).
 
 **Not checked:** lakes with no chart, and charts whose printed numbers no machine could read. The numbers were compared with the Province's live
 table, not with a built sidecar: the cloud has none.
@@ -97,8 +99,9 @@ table, not with a built sidecar: the cloud has none.
 ## What the Mac must look at
 - Facts' `report.json`: `match.corrected_by_hand` is 263, or less with `match.corrected_lake_not_here` making up the rest; `match.corrected_drop_not_there`
   names how many of the taken-off surveys were not on their lake (expect 0; tell the cloud the number if not).
-- `lake_physical` before and after, by lake: only lakes in the file differ. Read ten: Rainbow 30.2 m, West 25.3, Tatlayoko 209.7, Tetachuck 61.3, Tranquille
-  13, Munro 11.3, Darke 8.2, Tatlatui 82, Kains 23.5, Alava none.
+- `lake_physical` before and after, by lake: only lakes in the file differ. Read these: Rainbow 30.2 m, West 25.3, Tatlayoko 209.7, Tetachuck 61.3, Tranquille
+  13, Munro 11.3, Darke 8.2, Tatlatui 82, Kains 23.5, Alava none, Crest 7, Drum Lakes 24, Colliery #2 7.6, Darling 8.8. Tchesinkut, Arden and Buntzen tell no share of
+  shallow water.
 
 ## Acceptance
 A verdict per lake with a picture. Fixes and the warning's words go to the owner first (ui-change skill for the words).
@@ -115,4 +118,9 @@ Depends: —. Not the same as T1352 (colour wedges). Size: S. Owner: yes. Defaul
 - [x] 2026-12-24 — Is it a bug that about 47 lakes may show the shallow and the deep part the wrong way round? (isbug-depth-1) yes
 - [x] 2026-12-24 — Crest Lake and the Drum Lakes: which depth? (q-charts-7) "Show no depth", with the note: "Can we look better use satellite and also give
   more info about why you chose this area and other possibilities"
-- [ ] 2026-12-24 — Use the right depths of 98 more lakes? (this branch only; list: project files `bug-fixes/depths/chart-check-before-after.csv`)
+- [x] 2026-12-24 — Use the right depths of 98 more lakes? (q-charts-10; list: project files `bug-fixes/depths/chart-check-before-after.csv`) yes
+- [x] 2026-12-24 — Show Crest Lake 7 m and the Drum Lakes 24 m? (q-charts-12) yes
+- [x] 2026-12-24 — East Second Lake keeps 13.1 m? (q-charts-11) yes: "Maybe this means this chart is for a lake nearby?"
+- [x] 2026-12-24 — Use the three more charts? (q-charts-17) "Use all three": "Check that colliery #2 is a real name it could be a bad name from previous
+  bathy or stocking matches... Also the road next to darling lake is rock lake road"
+- [x] 2026-12-24 — Is "Shallow shoal 89%" of a lake 62 m deep on average a bug? (r38-tabs-4) yes: "Could we calculate the shallow shoal ourself?"
