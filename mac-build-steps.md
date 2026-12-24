@@ -1,4 +1,4 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-23 11:00Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-24 16:45Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. STOP: do not start before Dawson says so in the Mac chat.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 READY means: code written, second review done, `ci ok` green on its last commit, main merged in by its own thread, no answer from Dawson open.
@@ -33,6 +33,7 @@ READY means: code written, second review done, `ci ok` green on its last commit,
    Every water that moved must be in one of the pull requests' Lines. #1141: the log says "marshes read as lakes (P9): N", 45 plus the
    Okanagan oxbows. T1645: both new cuts on the Silver Salmon River are placed. #1181: the area-edge gate may stop on creeks along a
    wildlife area's line: each such stretch is Dawson's call. Anything else moves: push nothing, ask Dawson.
+   #1207: show Dawson the Kootenay Canal's lines of the diff, and whether Rover and Bird Creeks change, and WAIT for his word before step 9.
 7. On that build: `--with-data` and `-m slow` tests; the answers diff (Robb Lake releases bull trout Aug 15 to Oct 15); one marsh's
    card and map. #1135: `extract_synopsis --check-against pipeline/regs/extraction/baseline/2025-27.json`. #1181:
    `.venv/bin/python -m pipeline.regs.local_closures --outside <bundle.sqlite>`, and the salmon size gate passes.
