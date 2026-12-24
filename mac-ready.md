@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-24 21:30Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-24 23:25Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -6,12 +6,12 @@ Arm a PR: `git fetch origin <branch> && git worktree add -B <branch> ../arm-N or
 pnpm -C app install && scripts/before_pr.sh --enqueue)`. "Lines" = tickets/T1600-files/cloud-mac-checks.md, on main or the PR's branch.
 BEFORE THE NEXT PULL OR MERGE OF MAIN (T1831 takes three saved pages out of git, so the pull deletes them here): copy data/source/psf/run_timing/*.html to a folder
 outside the repo, pull, copy them back. Git ignores them there: never add them with -f. Pulled already? Tell the cloud, nothing is lost. timing.json and fetched.json stay in git.
-## A. The bigger 1.1.0 (Dawson picked "All fixes, stocking next"; plan: tickets/T1606-files/plan-1-1-0.md, #1215; its dates are a working plan, not deadlines: Dawson, "dont worry about dates it will work out". Fixed: only Dec 31 and Jan 1 in part F)
+## A. The bigger 1.1.0 (Dawson, 12-24: "Both in 1.1.0", so depth charts, T1910 to T1912, and stocked lakes, T200, are in it; plan: tickets/T1606-files/plan-1-1-0.md, #1215; its dates are a working plan, not deadlines: Dawson, "dont worry about dates it will work out". Fixed: only Dec 31 and Jan 1 in part F)
 1. The small 1.1.0 is STOPPED: no `release --final 1.1.0`, no new rc from release/1.1.0 as it is, nothing pushed onto that branch, build 63 to
    no store. Do not delete or move release/1.1.0, v1.1.0-rc.1 or its data tag. Ask Dawson before you start the part after the cutoff.
-2. Before the cutoff (planned about Sat Dec 26): part B, all of it, then STOP and ask Dawson. The data build (C) has no fixed day.
-3. Proposal, not Dawson's word yet: rc.2 goes to staging after the cutoff WITHOUT the data build (merge main into release/1.1.0 as in part 2 of the
-   plan, new What's new bullets), and the data comes in rc.3. The website for January 1 does not wait for the data.
+2. ORDER (no Saturday cutoff any more): job W; the rest of part B; the feeds worker on staging by December 30, in production December 31 (part F); the one data build (C) when its list is
+   closed; main into release/1.1.0 and rc.2 with the new data; the two features; the cutoff when both work on staging; rc.3; phone pass; final. Ask Dawson before the data build and before each rc.
+3. LATER, NOT NOW, the cloud writes the steps: make the depth chart files from the Province's PDFs and put them on staging; a feeds worker with the stocking job, after December 31; the stocking match check on the new release; phone tests of charts, stocking and one alert.
 4. For job W, and if v1.0.0's website is rebuilt on January 1: check the finished build for pages without rules. This must print nothing:
    `find app/dist/seo-prod/water -name index.html.gz -exec sh -c 'gunzip -c "$1" | grep -c "data-testid=\"regs-scroll\"" >/dev/null || echo "$1"' _ {} \;`
 5. On rc.2, still owed: T733 two quiet runs; T1506 result into its ticket; T1594 on iOS; the old-app gate; phone shots (T1206, T1611,
@@ -20,7 +20,7 @@ outside the repo, pull, copy them back. Git ignores them there: never add them w
 
 ## B. BEFORE THE DATA BUILD: do these in order, then STOP. Every other part comes after it. STOP LINE: after these jobs start nothing else, no data build, no merge into release/1.1.0, no rc, until Dawson says so in the Mac chat. The merge queue comes first. Arm no pull request this page does not name.
 Done: B1 #1132, B2 #1167, B3 #1168, #1139, #1220, #1202, #1214 (all merged); 4 T1637 (its PR #1236 is armed); 5 the feeds worker on staging; 6 #1132's map
-stripe; the forecast score (#1248, armed); #1195, #1086, #1084. #1205 and #1228 are merged. ORDER NOW: W, 9, 10, 7, 8. #1177 and #1227 are stuck in the queue; their cloud threads have them.
+stripe; the forecast score (#1248, armed); #1195, #1086, #1084. #1205 and #1228 are merged. ORDER NOW: W, 9, 10, 7, 8, and the feeds worker on staging by December 30 (part F). #1177 and #1227 are stuck in the queue; their cloud threads have them.
 W. STARTED IN A MORNING, nothing heavy beside it: the small website update Dawson said yes to on 12-22. Read its page fresh just before you start, the commit
    to build has changed: `git show origin/notes:mac-website.md`. The Mac builds, checks and rehearses; only Dawson runs the production line.
 9. T1647's new source file, all Indian reserves from the federal map (Dawson's pick "federal", 12-23; #1260, branch claude/project-thread-bb97tz, in its own worktree).
@@ -56,5 +56,5 @@ What is in it: `git show origin/notes:mac-data-build.md`. The steps, in order: `
   `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh`. REAL MESSAGES: feeds.sh runs gauges, dfo and inseason for real. News in them is emailed to Dawson or queued for his daily email, and a changed feed
   wakes every iPhone on staging. feeds.sh has no quiet way: run it once. A repeat by hand is quiet with `POST /run/dfo?dryNotify=1` (gauges, inseason too). Report what was sent.
   `offRecord` in obs.json names 1 to 3 gauges, not about 40: the 40 was a wrong count (38 of them send their level some minutes after their flow; two that are really off are missed, the cloud has it). Then production,
-  the same two in deploy/prod/: Dawson runs them on December 31, not before: from v1.1.0, or from a green main if there is no final tag (then
+  the same two in deploy/prod/: Dawson runs them on December 31, not before, and WITHOUT the stocking job (T200; its pull request merges only after that deploy; if it is on main already, stop and tell the cloud): from v1.1.0, or from a green main if there is no final tag (then
   `deploy/staging/feeds.sh` from that same commit first). Store phones are on 1.0.0: check that they still read its feeds.
