@@ -1,9 +1,6 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-24 16:45Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-24 17:45Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
 Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). NOT READY on 2026-12-23. Sun Dec 27 is the earliest day, not a fixed one. Late ones wait for the next release: T1656, T1665, T1688's tile rebuild, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
-
-## Today
-Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which holds #1220's commit.
 
 ## 1. PRs that wait for this build (never arm them one by one: they land together, by the steps page)
 - #1135 December book, #1141 three late rulings (both T1179).
@@ -47,14 +44,17 @@ Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which h
   (it uses the Frog row and could not run in the cloud).
 - #1268 (new atlas; ac41f1e62 or newer) T1753 the Hamber Park tag; T1754 Waneta Reservoir up to Seven Mile Dam, and Seven Mile Reservoir up to the Salmo River, are lakes; T1755 31 river
   places named in full words. What must change, and nothing else: "Mac check" in the three tickets on its branch.
+- T1759 and T1870 (branch fix/T1759-river-parts-in-order; its PR opens when GitHub is less busy). Look at: Beaverfoot River, the first part holds the mouth, "Flows into Kicking Horse River"
+  beside it; Nimpkish "Davie River confluence → Source, except Nimpkish River Eco Reserve"; Tabor Lake one line about set lines, not two; Pitt River (lower) no bait for sturgeon,
+  Harrison River still one; Vedder to Chilliwack still steps on the map. The build stops if a cut would break the step from one river into the next.
+- T1871 (branch fix/T1871-inches, stands on T1759's; no PR yet; WAITS FOR DAWSON'S LOOK at its list, q-words-75): Adams River "80 cm (31.5 in) or longer". Needs the trout step on the steps page.
 
 ## 2. Planned, not ready (Dawson may take any out)
 - WAITS FOR DAWSON'S YES, no PR yet: T1648 (branch fix/T1648-lakes-show-their-own-depth, on top of #1275; facts only) 50 lakes get their right depth or none. Leave it out until this page gives its PR.
 - New atlas: T1656 the Creston area's bass and perch rule stops at its edge.
 - T1665 closures of upper creeks go on above the lake: a reach run and a count FIRST. If Dawson has not settled that list, build without it.
 
-## 3. Fixes that merge without the build, and show after it
-On their own page, look at each on the new build: `git show origin/notes:mac-after-build.md`.
+## 3. Fixes that merge without the build, and show after it: on their own page, look at each on the new build: `git show origin/notes:mac-after-build.md`.
 
 ## Steps: on their own page, `git show origin/notes:mac-build-steps.md`. Build first, then merge: one branch data/1-1-0, one build, one pull request.
 T1656 only after Dawson has seen before and after pictures of Goat River and Corn Creek; in the diff only waters that touch the Creston area move.
