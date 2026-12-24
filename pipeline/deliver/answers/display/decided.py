@@ -111,15 +111,37 @@ def inherited_kind(t: dict) -> Optional[str]:
     return None
 
 
+def _kept_words(codes: Sequence[str], days: set, no_keep: Optional[Callable[[str], Optional[set]]]) -> Optional[str]:
+    """(T1783) "Trout and char may be kept Nov 1–Mar 31", without the fish and the days of `no_keep(fish)` (the days it is
+    closed or must be released here; None: the page asks nothing about this fish here, and it is not named): the fish left
+    are named one by one, fish with other days in a clause of their own; None: no fish may be kept on any day."""
+    from pipeline.deliver.answers.common import expand, lc, lc_names
+    from pipeline.deliver.calendar import LEAP
+    if no_keep is None:
+        return f"{cap(lc_names(codes))} may be kept {_days_txt(days)}"
+    gone = {f: got for f in expand(codes) for got in (no_keep(f),) if got is not None}
+    by_days: Dict[frozenset, List[str]] = {}
+    for f, off in gone.items():
+        left = frozenset(days - off)
+        if left - {LEAP}:
+            by_days.setdefault(left, []).append(f)
+    said = [f"{cap(lc_names(codes if len(fs) == len(gone) else fs))} may be kept {_days_txt(set(left))}"
+            for left, fs in by_days.items()]
+    return "; ".join([*said[:1], *(lc(s) for s in said[1:])]) or None
+
+
 def inherited_line(lifter: str, lifted: Sequence[str], doc: dict,
-                   shut: Optional[Callable[[List[str]], set]] = None) -> Optional[str]:
+                   shut: Optional[Callable[[List[str]], set]] = None,
+                   no_keep: Optional[Callable[[str], Optional[set]]] = None) -> Optional[str]:
     """RULINGS P12: a lift the tributary walk carries from a ✱ row, in words — whose rule it is (the
     water `applies_trib` names), what it lifts and when: "Open Jul 15–Aug 31: the Quinsam River’s
     exemption from the summer stream closure (MUs 1-1 to 1-6) covers its tributaries." `doc`: the
     export ({rules, entries}) or the bundle's rules by id ({rules}).
     (T1658, answers-7) `shut(fish)`: the days ANOTHER closure holds one of these fish here ([]: the whole water). They are
-    no "Open" or "may be kept" days whatever the exemption lifts (Edmond Creek, a Chilko Lake tributary, is "No Fishing
-    Aug 1-June 30" by its own row); None: no day is left, and there is no line."""
+    no "Open" days whatever the exemption lifts (Edmond Creek, a Chilko Lake tributary, is "No Fishing Aug 1-June 30" by its
+    own row); None: no day is left, and there is no line.
+    (T1783) `no_keep(fish)`: the days that fish is closed or released here. "May be kept" names neither the days nor the
+    fish (`_kept_words`): bull trout is "catch and release" on Trout Lake's streams whatever the Lardeau River's row lifts."""
     from pipeline.deliver.answers.common import lc_names, the_poss
     from pipeline.deliver.calendar import LEAP
     x = doc["rules"][lifter]
@@ -134,8 +156,13 @@ def inherited_line(lifter: str, lifted: Sequence[str], doc: dict,
     t0 = ts[0]
     kind = inherited_kind(t0)
     sp = [c for c in fx.get("species") or [] if c != "ALL_GAME_FISH"]
-    if shut is not None and kind in ("closure", "release"):
-        days -= shut(sp or ([] if kind == "closure" else list(_fx(t0).get("species") or [])))
+    kept = None
+    if kind == "release":
+        kept = _kept_words(sp or list(_fx(t0).get("species") or []), days, no_keep)
+        if kept is None:
+            return None
+    elif kind == "closure" and shut is not None:
+        days -= shut(sp)
         if not days - {LEAP}:
             return None
     when = _days_txt(days)
@@ -156,7 +183,7 @@ def inherited_line(lifter: str, lifted: Sequence[str], doc: dict,
     if kind == "closure":
         lead = "Open" + (f" for {fish}" if fish else "") + f" {when}"
     elif kind == "release":
-        lead = f"{cap(fish or lc_names(_fx(t0).get('species') or []))} may be kept {when}"
+        lead = kept
     elif kind == "gear":
         lead = f"No {_parts(t0).get('what', '').lower() or 'such rule'} {when}"
     else:

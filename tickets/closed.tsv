@@ -845,7 +845,7 @@ T920	Conditions: the gauge map goes below the gauge chart; check the white map b
 T921	"Join the iPhone test" opens the public TestFlight link (web app + website) (owner)	DONE	82673b6f2		owner 2026-11-19 "join apple trial we could have this link"	closed-2026	
 T922	Gear / Methods read as run-on sentences; "Roe" said plainly (tester via owner)	DONE	a88ddb254 474ff31ee 79b8686bd 6520d6c42 66dcc548a		tester 2026-11-19 via owner	closed-2026	
 T923	Not-fishable land (reserves, private) hard to see on satellite and light mode: darker same-hue outline (tester via owner)	DONE	0ca408307, e5b0b4709, 79e7f4432, 7d4eca0d8, 42aead45f, merge d77d883bd		tester 2026-11-19 via owner	closed-2026	
-T924	Layers sheet wording read "a little weird" (tester via owner)	DONE	3c057089f 820fbcf32 32135b5d2		tester 2026-11-19 via owner	closed-2026	
+T924	Layers sheet wording read oddly (tester via owner)	DONE	3c057089f 820fbcf32 32135b5d2		tester 2026-11-19 via owner	closed-2026	
 T925	A water with one section gets its Map view too; the tapped part stays marked (tester via owner)	DONE	b5634ba92 34a10b157 70dce488f 2a4bedabb		tester 2026-11-19 via owner	closed-2026	
 T926	Search: every entry in name_variants.json, as it stands, finds its water (31 misses today); nothing else (owner)	DONE	8ad09bf33, 9f287e8d3, 65694b0b4, 986c6e190, 244d086e3, af0bb8a04, f0ff36ea8, de8be35a4, ee8a5de29, 2caea0ca0		—	closed-2026	
 T927	Search finds the book's boundary places (477 placed cuts: "Vedder Crossing", "Greendale Trestle") (owner)	DONE	8ad09bf33, 9f287e8d3, 65694b0b4, 986c6e190, 244d086e3, af0bb8a04		—	closed-2026	
@@ -899,7 +899,7 @@ T1000	Tiles: an Adskwatim Creek stream polygon draws in the lake layer, not the 
 T1001	Two data-tier test fixes left from T777 (the Deadman stretch-end test on the live tree; in-season tests between a promote and a release)	DONE	f3ecf0c8e		all (depends T777; from T777's 2026-11-16 additions)	closed-2026	
 T1002	Test-anchor scanners: an `absent` rule for pipeline/tests/anchors.py; the record-equality and toBeUndefined gaps; part numbers after short template slots	DROPPED	T768		— (in T667)	closed-2026	
 T1003	Android: R8 on for every release build, production included; mapping file uploaded to Play (Play Console: "Obfuscation 1%", under its 25% threshold)	DROPPED	c34b990ba, 6f0be8f4d (after T749)		— (in T1009)	closed-2026	
-T1004	In-app report: the Class II tag sits far right of the water's name, "kind of hidden" (Skeena part 11)	DONE	89df3fd7f		—	closed-2026	c1f639871183168d
+T1004	In-app report: the Class II tag sits far right of the water's name and is easy to miss (Skeena part 11)	DONE	89df3fd7f		—	closed-2026	c1f639871183168d
 T1005	Production crash reports 11-15 → 11-22: ~20 kinds no ticket names (0.8.4 404s, PMTiles magic number, …): triage	DROPPED	127296a64, fe477309b		— (in T595)	closed-2026	04ee0761cc3b8f45 1359978074f322d3 1bd22eea73a9dfb8 240b0d41d6fc2c88 26c207729b758da7 2c766955748940d9 3d5ded1b72ff865f 4ae7b62955bc9990 5588b32d5eacc9e3 77d7b2f24fd83f8a 7db2e9aa9ab7dbbc 804e01a3d7d4fd97 9621cbcdb5053a66 9e825d06c018b12a a10bd70844e3fa61 a916f6f81cd61f75 b5804f0e35787dbe bb863fcb6535d696 be0617731470214c c77d892e10eefbd1 c920e3c59673b7ec f529f96593774436 f6d0af3f051de23a f9bf618550381745
 T1006	One read-only command lists every new report (both workers, TestFlight, Play reviews); every chat runs it first	DONE	74cbc9bf0		—	closed-2026	
 T1007	Website: Chrome warns "StorageType.persistent is deprecated" (first party): Cloudflare's injected JavaScript Detections script, not our code; guard test	DONE	df4c72f0f		owner 2026-11-22 (Lighthouse)	closed-2026	
@@ -908,7 +908,7 @@ T1009	Android: Play "DEX code optimization: Low": measure optimization / shrinki
 T1010	Website: a region page's "Open the map" opens framed on the region (`?fit=w,s,e,n` start link, box from the release); redesign the page to lead into the app (water search, crawlable links kept below)	DONE	b1f4e84f0		—	closed-2026	
 T1011	Website: 156 waters partly outside B.C. get pages (`outside_bc` is a count); renamed waters' former names in title / description / JSON-LD / lists; static home links; top-100 indexing list	DROPPED	54778147e		—	closed-2026	
 T1012	Staging report: Serpentine River (`gnis:24978`) part 2 shows ditches on its mainstem in salmon mode	DONE	034f9a7b8, 9f78a15e1 (#40), fe97b72f9 (#90), 0.9.0	0.9.0	—	closed-2026	4ae7b62955bc9990 e552b9f0b31e2698
-T1013	Staging report: switching to Runs takes a very long time the first time (Android 0.8.5)	DONE	02d0a8a90		—	closed-2026	50e342ef056ab300
+T1013	Staging report: the first switch to Runs is slow (Android 0.8.5)	DONE	02d0a8a90		—	closed-2026	50e342ef056ab300
 T1015	Google's renderer runs the web app on cached old releases: does the indexed page show the app's boot error?	DROPPED			— (in T1173)	closed-2026	a916f6f81cd61f75
 T1016	Web: a tab kept open across two releases (or a site deploy) meets 404s on pruned files / a gone chunk: say it, reload	DONE	d787d0dff..81b177cdd		—	closed-2026	240b0d41d6fc2c88 2c766955748940d9 3d5ded1b72ff865f b99224ef706d45c9 bb863fcb6535d696 f6d0af3f051de23a
 T1017	Two one-report defects to locate: `expression.evaluate is not a function` (web), iOS "Unable to open URL" on Runs	DROPPED			— (in T1365)	closed-2026	7db2e9aa9ab7dbbc f529f96593774436
@@ -917,7 +917,7 @@ T1020	answers_diff: 28,714 licence frames differ on `alien_closures[].rule` acro
 T1021	The CI "no hard-coded data path" gate misses every multi-segment literal (T994 finding 7; ~10 live)	DONE	6e1289e3a, 0399ce248, 19a3704de		—	closed-2026	
 T1022	Release-tooling smalls: is_app_path counts dev tooling, a memory-note reference in release.py, prod_instructions names only PRODUCTION.md, T866 inventory line numbers	DONE	5befc9c32, 4e0ac69e0		—	closed-2026	
 T1023	Staging report: "Flows into X" should open the receiving water's section on the map, not its regulations (Liumchen Creek)	DONE	641725521, dd48e15d8		staging report 2026-11-23 (`c9abc20745908d89`)	closed-2026	c9abc20745908d89
-T1024	Staging report: "weird highlighting on the lake" at Gravel Slough	DONE	6704a3504, d298683a7, 50b018058, 3781d22a5, ff79377f1, da40871a5		—	closed-2026	3444007425e9d3bd 4ae7b62955bc9990
+T1024	Staging report: odd highlighting on a lake at Gravel Slough	DONE	6704a3504, d298683a7, 50b018058, 3781d22a5, ff79377f1, da40871a5		—	closed-2026	3444007425e9d3bd 4ae7b62955bc9990
 T1025	Switching regs sub-tabs (What you can keep ↔ Licence) scrolls through every section between	DONE	641725521, dd48e15d8		closed tester via owner 2026-11-22	closed-2026	
 T1026	The day picker stops at December 2026 although the synopsis is valid to March 31, 2027	DONE	e2cdbee15		closed tester via owner 2026-11-22	closed-2026	
 T1027	Android R8: push the optimization / shrinking / obfuscation scores past ~72% (restate library keep rules, each walked)	DROPPED	T1003, T1009		— (in T1009)	closed-2026	T1027-workmanager-input-merger

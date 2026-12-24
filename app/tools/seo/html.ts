@@ -155,21 +155,29 @@ function openingsOf(m: Pick<WaterModel, "parts">): string[] | null {
   return wins.length && wins.every((w) => w !== null) && new Set(wins.map((w) => w!.join("|"))).size === 1 ? wins[0]! : null;
 }
 
-/** (T1811) The no-access tag of a part that is ALL on such land, in the release's own words ("No public access"); null: the public may go to some of it. */
-export type AccessOf = (partIx: number) => string | null;
+/** (T1811) A part on land the public may not enter: the release's own tag ("No public access"), and whether that land is ALL of it. Null: none of it, or
+ *  under 1%. */
+export type AccessOf = (partIx: number) => { readonly tag: string; readonly all: boolean } | null;
 const NO_LAND: AccessOf = () => null;
 /** How the release's sentence starts for land that covers the whole subject (its words are Python's, `SHARE_ALL`; the strongest tag's sentence first). */
-const ALL_OF_IT = /^All of this (part|water) /;
+const ALL_OF_IT = /^All of this (part|water) /, HARDLY = /^Under 1% of this (part|water) /;
 /**
  * The `AccessOf` of one water, from the release's tags (the ones its page draws); a release without the file knows none. The tag stands on
  * a part that only touches such land too ("Under 1% of this water": Hayward Lake), so the share in its sentence decides.
  */
 export const accessOfWater = (file: AccessTagsFile | null, ord: number): AccessOf => (partIx) => {
   const f = file?.part(ord, [partIx]), tag = f?.tags.find((t) => t.tier === "no_access")?.tag ?? null;
-  return f && ALL_OF_IT.test(f.text) ? tag : null;
+  return f && tag !== null && !HARDLY.test(f.text) ? { tag, all: ALL_OF_IT.test(f.text) } : null;
 };
 
+const allTag = (access: AccessOf, p: PartModel): string | null => { const a = access(p.partIx); return a?.all ? a.tag : null; };
+/** (T1812, owner 2026-12-23) some of the water, not all of it, is on land the public may not enter */
+const somePartsBarred = (m: Pick<WaterModel, "parts">, access: AccessOf): boolean =>
+  m.parts.some((p) => access(p.partIx) !== null) && !m.parts.every((p) => allTag(access, p) !== null);
 const neverOpen = (m: Pick<WaterModel, "parts">): boolean => m.parts.length > 0 && m.parts.every((p) => openWindows(p.year)?.length === 0);
+/** (T1812) nobody may fish any part of it on any day: each is closed all year or all on land the public may not enter */
+const nobodyFishes = (m: Pick<WaterModel, "parts">, access: AccessOf): boolean =>
+  m.parts.length > 0 && m.parts.every((p) => allTag(access, p) !== null || openWindows(p.year)?.length === 0);
 /** "Closed all year", when no part opens on any day of its strip, and by whom when one local authority closed every part; else null. */
 function closedAllYear(m: Pick<WaterModel, "parts">): string | null {
   if (!neverOpen(m)) return null;
@@ -183,12 +191,13 @@ function closedAllYear(m: Pick<WaterModel, "parts">): string | null {
  * it is closed all year (a long name must not push that out for a shorter fact).
  */
 export function descriptionProblem(m: Pick<WaterModel, "parts">, access: AccessOf, description: string): string | null {
-  const barred = m.parts.map((p) => access(p.partIx));
-  const never = m.parts.every((p, i) => barred[i] !== null || openWindows(p.year)?.length === 0);
+  const barred = m.parts.map((p) => allTag(access, p));
+  const never = nobodyFishes(m, access);
   const says = description.slice(description.indexOf("): ") + 1);   // after the name and place: a creek may be named Open
   if (never && /\bOpen\b/.test(says)) return `says Open of a water nobody may fish: ${description}`;
   if (m.parts.length && barred.every((t) => t !== null) && !says.startsWith(`: ${barred[0]!}`)) return `does not say ${barred[0]!} first: ${description}`;
-  if (neverOpen(m) && barred.some((t) => t === null) && !says.startsWith(`: ${SEARCH_RESULT_WORDS.closed(null)}`)) return `does not say ${SEARCH_RESULT_WORDS.closed(null)} first: ${description}`;
+  if (never && barred.some((t) => t === null) && !says.startsWith(`: ${SEARCH_RESULT_WORDS.closed(null)}`)) return `does not say ${SEARCH_RESULT_WORDS.closed(null)} first: ${description}`;
+  if (somePartsBarred(m, access) && !says.includes(SEARCH_RESULT_WORDS.someBarred)) return `does not say ${SEARCH_RESULT_WORDS.someBarred} ${description}`;
   return null;
 }
 
@@ -205,10 +214,12 @@ export function factsOf(m: Pick<WaterModel, "parts">, access: AccessOf = NO_LAND
   const out: string[] = [];
   // (T1811, owner 2026-12-22: "yes" to “No public access” first) land nobody may enter, on every part: that, and who closed the water;
   // never the days it is "open", nor how to fish it
-  const barred = m.parts.map((p) => access(p.partIx)), shut = closedAllYear(m);
+  const barred = m.parts.map((p) => allTag(access, p)), shut = closedAllYear(m);
   if (barred.every((t) => t !== null)) return [barred[0]!, ...(shut ? [shut] : [])];
   const trim = (t: string) => t.replace(/[.\s]+$/, "");
   const w = openingsOf(m);
+  // (T1812) the Seymour River: one part closed all year, the other all watershed land. Nobody may fish it, and the text says closed
+  if (!w && nobodyFishes(m, access)) out.push(SEARCH_RESULT_WORDS.closed(null));
   if (w) {
     if (w.length === 0) out.push(shut!);
     else if (w[0] === "all year") out.push("Open all year");
@@ -237,7 +248,9 @@ export function descriptionOf(m: WaterModel, label: string = m.name, town: strin
   const heads = [`${label} fishing regulations, B.C. (${where}): `, `${label}, B.C. (${where}): `, `${label} (${where}): `];
   const facts = factsOf(m, access), shut = closedAllYear(m);
   // (T1811, owner 2026-12-22) the book's days, then that a tap shows what changed since: a notice moves them between two releases
-  const dated = openingsOf(m) !== null && !m.parts.every((p) => access(p.partIx) !== null);
+  const dated = openingsOf(m) !== null && !m.parts.every((p) => allTag(access, p) !== null);
+  // (T1812, owner 2026-12-23) land nobody may enter on some of it: said whatever else is left out
+  const some = somePartsBarred(m, access) ? ` ${SEARCH_RESULT_WORDS.someBarred}` : "";
   const said = (head: string, from: readonly string[], more: string): string[] => {
     const got: string[] = [];
     for (const f of from) if ((head + [...got, f].join("; ")).length + 1 + more.length <= DESC_MAX) got.push(f);
@@ -245,10 +258,11 @@ export function descriptionOf(m: WaterModel, label: string = m.name, town: strin
   };
   // the first fact (open, closed, no access) in the shortest head before it is given up; a closure drops who closed it before that
   const plain = facts.map((f) => (f === shut ? SEARCH_RESULT_WORDS.closed(null) : f));
-  for (const from of [facts, plain]) for (const more of dated ? [` ${SEARCH_RESULT_WORDS.inSeason}`, ""] : [""]) for (const head of heads) {
+  for (const from of [facts, plain]) for (const more of dated ? [`${some} ${SEARCH_RESULT_WORDS.inSeason}`, some] : [some]) for (const head of heads) {
     const got = said(head, from, more);
     if (got.length && got[0] === from[0]) return `${head}${got.join("; ")}.${more}`;
   }
+  if (some) for (const head of heads) if ((head + SEARCH_RESULT_WORDS.someBarred).length <= DESC_MAX) return head + SEARCH_RESULT_WORDS.someBarred;
   for (const head of heads) { const got = said(head, facts, ""); if (got.length) return `${head}${got.join("; ")}.`; }
   for (const head of heads) for (const tail of [FACTLESS_TAIL, FACTLESS_SHORT]) if ((head + tail).length <= DESC_MAX) return head + tail;
   return clip(`${label} (${where})`);   // a name too long for any whole sentence: the name, cut at a word
@@ -272,7 +286,7 @@ export function aboutBody(site: Site, asOf: string): string {
 
 /** where privacy questions go: a placeholder until the owner sets the mailbox up (an owner ask in its ticket) */
 export const PRIVACY_EMAIL = "privacy@canifishthis.ca";
-export const PRIVACY_EFFECTIVE = "2026-12-11";   // T1386: the phone tells my server when a map starts (the install id); before: T1122, phone imagery goes to Mapbox
+export const PRIVACY_EFFECTIVE = "2026-12-31";   // T1737: the phone's own backup can hold the spots (the planned go-live day); before: T1386: the phone tells my server when a map starts (the install id); before: T1122, phone imagery goes to Mapbox
 
 /** (owner 2026-10-29) THE PRIVACY POLICY. Every claim here is checked against the code (see T268): change the app, change this. */
 /** (T1572, owner 2026-12-14: "Add one line (Rec.)", reworded "Reword the line (Rec.)") what a shared spot's link holds and what our server sees when it is opened on our map (the area, never the spot's name or note) */
@@ -295,16 +309,17 @@ export function privacyBody(site: Site, asOf: string): string {
     `<p>${esc(site.name)} is a free, non-profit app and website that shows BC freshwater fishing regulations. ` +
     `It has no accounts, no ads and no tracking. This page says what the app and this website do with your information.</p>` +
     `<h2>The short version</h2><ul>` +
-    `<li>Your photos and the spots you save stay on your device, and the app never sends me your GPS position. Two things that can show roughly where you were do leave it, both explained below: a saved spot’s place, rounded to about 1 km, goes to a weather service, and a problem report you choose to send includes the middle of the map you were looking at.</li>` +
+    `<li>Your photos and the spots you save stay on your device, and in your phone’s own backup if you have it on. I never see either, and the app never sends me your GPS position. Two things that can show roughly where you were do leave it, both explained below: a saved spot’s place, rounded to about 1 km, goes to a weather service, and a problem report you choose to send includes the middle of the map you were looking at.</li>` +
     `<li>The app sends me four things: a problem report, only when you press Send; unless you switch it off, a short error report when the app itself fails; on an iPhone with notifications on, a push token so I can tell the app to check for new data; and, in the phone app, its random install id each time the app starts or comes back to the front, so I can count installs and keep Mapbox’s cost in check (see Counting map users).</li>` +
     `<li>I do not sell or share your information, and I use no advertising. The website counts visits with Cloudflare Web Analytics, which sets no cookies and records no identifier; the phone app does not use it.</li></ul>` +
     `<h2>Location</h2><p>If you allow it, the app uses your location while it is open, to show where you are on the map, ` +
     `to show what is near you, and to pin a spot where you are standing. It is used on your device and is not sent to me. Two things described below can show roughly where you were: the weather request for a spot you pinned where you stood, and the map centre in a problem report you choose to send. ` +
     `The app never uses your location in the background. You can turn the permission off in your phone settings; the map still works.</p>` +
     `<h2>Camera and photos</h2><p>The app asks for the camera or your photos only so you can attach a picture to a spot you saved. ` +
-    `The pictures stay on your device and are not uploaded.</p>` +
-    `<h2>Saved spots</h2><p>Spots, notes and photos are stored only on your device, and there is no account. ` +
-    `If you delete the app or clear its data, they are gone; I cannot recover them.</p>` +
+    `The pictures stay on your device and are never sent to me. Your phone’s own backup can keep a copy.</p>` +
+    `<h2>Saved spots</h2><p>Spots, notes and photos are stored on your device, and there is no account. I never see them. ` +
+    `If your phone’s own backup is on, it can keep a copy in your Google account or iCloud. ` +
+    `If you delete the app or clear its data, they are gone from the device and I cannot recover them. Your phone’s backup may bring them back when you install the app again.</p>` +
     `<h2>Sharing a spot</h2><p>${SHARE_SPOT_PRIVACY}</p>` +
     `<h2>Weather for a spot</h2><p>To show the weather at a spot you saved, the app sends that spot’s coordinates, rounded to about 1 km, and the date to ` +
     `<a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>, a weather service, and shows what comes back. ` +
@@ -389,7 +404,7 @@ export function privacyBody(site: Site, asOf: string): string {
     `<h2>Changes</h2><p>If this policy changes, this page will carry the new text and a new effective date.</p>` +
     // (owner 2026-10-29) Google Play's "delete data URL": the app's name, the steps, what is deleted and what is kept
     `<h2 id="delete">Deleting your data (Can I Fish This?)</h2>` +
-    `<p>Spots, photos, notes and settings live only on your device: delete them in the app, or uninstall the app, and they are gone. Your recent searches stay on your device.</p>` +
+    `<p>Spots, photos, notes and settings live on your device: delete them in the app, or uninstall the app, and they are gone from it. If your phone’s own backup is on, it can keep its last copy in your Google account or iCloud; you delete that copy there. Your recent searches stay on your device.</p>` +
     `<p>To delete a problem report you sent (and any email address in it): write to ${mail} from that address, or with the date ` +
     `and the words of the report, and ask for it to be deleted. I delete it within 30 days and reply to confirm.</p>` +
     `<p>Crash reports hold no name, email or place, only the random install id, which on its own I cannot connect to a person. The one way it can be connected is a problem report you send with your email address: that report holds the email and the same install id in one record. Crash reports are deleted automatically 90 days after the error was last seen. ` +

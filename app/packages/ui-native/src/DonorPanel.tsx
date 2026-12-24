@@ -343,8 +343,8 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
 
   const gaugeSide = (
     <>
-      {/* (T920, a tester via the owner 2026-11-19: "most people are not interested in this info and this can be made into
-          a drop-down box ... keep the page less messy") THE GAUGE LEGEND, IN ONE FOLD, closed by default: the count line,
+      {/* (T920, a tester via the owner 2026-11-19: most people do not need this, so fold it
+          away and keep the page tidy) THE GAUGE LEGEND, IN ONE FOLD, closed by default: the count line,
           the groups and their rows, the silent line. The map and its key stay open above it. */}
       <Fold palette={palette} label={vm.gaugesFold} testID="gauges-fold">
         {/* (T168) THE COUNT LINE first: how many gauges stand on this water, how many estimate from others */}

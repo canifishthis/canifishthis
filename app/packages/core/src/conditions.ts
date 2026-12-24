@@ -278,8 +278,7 @@ export const CONDITIONS_WORDS = {
   noEstimate: "NO ESTIMATE",
   donorList: "Gauges used for this estimate",
   /**
-   * (T920, a tester via the owner 2026-11-19: "most people are not interested in this info and this can be made into a
-   * drop-down box") the gauge legend's fold, closed by default: how many gauges stand behind the estimate
+   * (T920, a tester via the owner 2026-11-19: most people do not need it, so fold it away) the gauge legend's fold, closed by default: how many gauges stand behind the estimate
    */
   gaugesFold: (n: number) => `${n} ${n === 1 ? "gauge" : "gauges"} used for this estimate`,
   youAreHere: "you are here",

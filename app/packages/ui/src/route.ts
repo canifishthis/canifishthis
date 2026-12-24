@@ -215,7 +215,7 @@ export const HOME: BrowseRoute = { mode: "browse", tab: "map", spot: null, addin
  * answers its section: `RegsTarget` kind "section"), its Conditions and Info, and (T1545) its Map: a map of its one section
  * (`reachMap.ts`), the same view a named water has.
  *
- * (T925, a tester via the owner 2026-11-19: "make a map for every segment even if it's the only one") A water of ONE
+ * (T925, a tester via the owner 2026-11-19: show a map for a water's only section too) A water of ONE
  * part offers its Map too. T221 had taken it away (nothing to choose on that map), but the map is also where a reader
  * sees WHAT the rules cover: the part lit with its ends marked, the water above and below it drawn quiet. This is the
  * one gate; no frame carries a "solo" flag any more.

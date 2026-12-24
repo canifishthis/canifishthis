@@ -142,6 +142,8 @@ export const WORDS = Object.freeze({
   SIDE_TITLE: "⚠ On one side of the channel only",
   HALF_ONLY: (side: string) => side + " half only",
   TIMED_TITLE: "⚠ At certain times",
+  /** (T1674, proposed words for the owner) the book's closed hours, said in the salmon part too (`salmonBookHours`) */
+  SALMON_BOOK_HOURS: (hours: string) => `No fishing ${hours}, salmon too`,
   /** (T318) a closure of some hours of every day, said under the year bar: "Open in daylight only. Closed from 1 h after sunset to 1 h
    *  before sunrise"; (T898, owner 2026-11-19 pick "Times in the rule line") with the day's times known, each in brackets
    *  after its part: "… 1 h after sunset (18:21) to 1 h before sunrise (7:23)" */
@@ -581,6 +583,8 @@ export const LIC = Object.freeze({
   YOUTH_BUY: (docs: string) => ` Or buy ${docs} yourself to have your own limit.`, YOUTH_THE: (docs: string) => `the ${docs}`,
   YOUTH_ADULT_NEEDS: "what a 16+ angler needs", PLUS: " + ",
   YOUTH_NOTHING: "Nothing, if you fish with a licensed adult (16 or older)",
+  /** (T1658, his pick of 2026-12-22) the same where the child needs a document of their own as well (the Creston Valley permit) */
+  YOUTH_NOTHING_ELSE: "Nothing else, if you fish with a licensed adult (16 or older)",
   YOUTH_COUNTS: "What you keep counts toward their limit", YOUTH_HOLD: "They must hold what this fishing needs",
   YOUTH_OWN: "Or, for your own limit: what a 16+ angler buys",
   // the needs list (prototype render: the "Also, only if…" split; the kokanee words)
@@ -588,6 +592,8 @@ export const LIC = Object.freeze({
   PRICE_NOTE: `Prices as printed in the ${RULE_BOOK}, before tax. Today’s prices: gov.bc.ca/fish-licence`,
   /** (T670 G7, RULINGS Li13) the heading over a document's p.7 terms, drawn in the book's own words */
   BOOK_TERMS: `From the ${RULE_BOOK}:`,
+  /** (T1674, proposed words for the owner) p.5's price for people of 65 and over, said as the book says the one for disabled people */
+  SENIOR_FEE: (p: string) => `If you are a resident of B.C. and 65 or over: You may buy the annual licence for $${p}.`,
   NOT_KOKANEE: "(not kokanee)",
   // the paper licence
   PAPER_LEAD: (a: string, fish: string) => `Keep ${a} ${fish}? `, A: "a", AN: "an", PAPER_STRONG: "Carry your paper licence",

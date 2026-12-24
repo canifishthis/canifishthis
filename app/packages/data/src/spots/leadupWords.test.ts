@@ -64,6 +64,12 @@ describe("the week's rain", () => {
       .toBe("No rain in the week before.");
   });
 
+  it("(T1674) drizzle that made no day wet says so; a trace under 0.05 mm in all is no rain", () => {
+    expect(leadUpRainLine([w("2026-08-23", { precipMm: 0.1 }), w("2026-08-24", { precipMm: 0.3 }), w("2026-08-25", { precipMm: null })]))
+      .toBe("0.4 mm of rain in the week before, less than 1 mm on any day (1 day not recorded).");
+    expect(leadUpRainLine([w("2026-08-23", { precipMm: 0.04 })])).toBe("No rain in the week before.");
+  });
+
   it("says how many days it could not count", () => {
     expect(leadUpRainLine([w("2026-08-23", { precipMm: 1 }), w("2026-08-24", { precipMm: null }),
                            w("2026-08-25", { precipMm: null })]))
