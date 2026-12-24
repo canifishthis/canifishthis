@@ -49,9 +49,9 @@ def test_a_number_no_river_can_have_is_no_temperature(case):
     assert pub.water_temperature(case["c"]) is case["want"]
 
 
-def test_a_kept_day_with_an_impossible_number_is_a_hole_again():
-    kept = [["2026-12-20", 1.5, 3], ["2026-12-21", 1.52, 3.1], ["2026-12-22", 349.1, None], ["2026-12-23", 400, 3.2]]
-    assert pub.merge_daily(kept, {}, 2026) == [["2026-12-20", 1.5, 3], ["2026-12-21", 1.52, 3.1], ["2026-12-23", None, 3.2]]
+@pytest.mark.parametrize("case", CASES["kept"], ids=lambda c: c["name"])
+def test_the_kept_record_without_impossible_days(case):
+    assert pub.merge_daily(case["daily"], {}, 2026) == case["want"]
 
 
 def test_impossible_and_old_temperatures_are_not_published(monkeypatch):

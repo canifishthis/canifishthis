@@ -135,23 +135,30 @@ def fetch_station(station: str) -> dict | None:
 
 # (T1836) NUMBERS NO GAUGE IN B.C. CAN SEND. On 2026-12-22 the Atlin gauge (09AA001) sent a level of 99999 m. Dawson, 2026-12-24: "We want
 # to protect all gauges for numbers like this". The bounds are far past anything real, so a flood is never taken for a fault: the highest
-# gauged lake stands under 2,000 m, no water here moves 100 m within one file, the Fraser's largest flood was about 17,000 m3/s, and a flow
-# over 3,000 m3/s does not stand beside a middle a hundredth of it.
-LEVEL_MAX_M, LEVEL_JUMP_M = 2000.0, 100.0
+# gauged lake stands under 2,000 m and none reads 100 m below its own zero, no water here moves 100 m within one file, the Fraser's largest
+# flood was about 17,000 m3/s, and a flow over 3,000 m3/s does not stand beside a middle a hundredth of it (sizes: a tide turns a flow back).
+LEVEL_MIN_M, LEVEL_MAX_M, LEVEL_JUMP_M = -100.0, 2000.0, 100.0
 FLOW_MAX_M3S, FLOW_JUMP_TIMES, FLOW_JUMP_OVER = 50_000.0, 100.0, 3000.0
 
 
+def _in_bounds(v: float, i: int) -> bool:
+    return LEVEL_MIN_M <= v <= LEVEL_MAX_M if i == 1 else abs(v) <= FLOW_MAX_M3S
+
+
 def _impossible(v: float, mid: float | None, i: int) -> bool:
-    """Is `v` a number no water can have, beside `mid`, the middle of the same file's numbers? `i`: 1 level, 2 flow."""
-    if i == 1:
-        return abs(v) > LEVEL_MAX_M or (mid is not None and abs(v - mid) > LEVEL_JUMP_M)
-    return abs(v) > FLOW_MAX_M3S or (mid is not None and abs(v) > FLOW_JUMP_OVER and abs(v) > FLOW_JUMP_TIMES * abs(mid))
+    """Is `v` a number no water can have, beside `mid`, a usual number of the same gauge? `i`: 1 level, 2 flow."""
+    if not _in_bounds(v, i):
+        return True
+    if mid is None:
+        return False
+    return abs(v - mid) > LEVEL_JUMP_M if i == 1 else abs(v) > FLOW_JUMP_OVER and abs(v) > FLOW_JUMP_TIMES * abs(mid)
 
 
 def without_impossible(rows: list) -> tuple[list[tuple], list[list]]:
-    """(T1836) `[stamp, level, flow]` rows with such numbers taken out (a gap there), and which they were: [stamp, quantity, number]."""
+    """(T1836) One file's `[stamp, level, flow]` rows with such numbers taken out (a gap there), and which they were: [stamp, quantity,
+    number]. The middle of the file's levels, and of the sizes of its flows, says what is usual."""
     def middle(i: int) -> float | None:
-        xs = sorted(r[i] for r in rows if r[i] is not None and abs(r[i]) <= (LEVEL_MAX_M if i == 1 else FLOW_MAX_M3S))
+        xs = sorted(r[i] if i == 1 else abs(r[i]) for r in rows if r[i] is not None and _in_bounds(r[i], i))
         return xs[(len(xs) - 1) // 2] if xs else None
 
     mid, out, refused = {1: middle(1), 2: middle(2)}, [], []
@@ -163,6 +170,32 @@ def without_impossible(rows: list) -> tuple[list[tuple], list[list]]:
                 row[i] = None
         out.append(tuple(row))
     return out, refused
+
+
+def _kept_possible(rows: list[list]) -> list[list]:
+    """(T1836) The kept daily record without the days an impossible number got into. A day is judged beside the day before AND the day after
+    it, never beside the year: a gauge whose zero is moved by 100 m or more changes once and keeps every day. A bad day the archive still
+    holds goes whole, so it is asked again (`daily_gaps`); an older one loses only the bad number."""
+    def beside(at: int, i: int, step: int) -> float | None:
+        """the nearest kept number on one side of day `at` (step -1: before, 1: after)"""
+        ks = range(at + step, len(rows) if step > 0 else -1, step)
+        return next((rows[k][i] for k in ks if len(rows[k]) > i and rows[k][i] is not None), None)
+
+    out, newest = [], max((str(r[0]) for r in rows), default="")
+    for at, r in enumerate(rows):
+        bad = []
+        for i in range(1, min(len(r), 3)):
+            if r[i] is None:
+                continue
+            if not _in_bounds(r[i], i) or all((b := beside(at, i, step)) is not None and _impossible(r[i], b, i) for step in (-1, 1)):
+                bad.append(i)
+        if not bad:
+            out.append(r)
+        elif str(r[0]) < (date.fromisoformat(newest) - timedelta(days=ARCHIVE_DAYS)).isoformat():
+            row = [None if i in bad else x for i, x in enumerate(r)]
+            if any(x is not None for x in row[1:3]):
+                out.append(row)
+    return out
 
 
 def _parse_hourly(station: str, text: str) -> dict | None:
@@ -908,11 +941,12 @@ def daily_means(text: str) -> dict[str, tuple[float | None, float | None]]:
     Mixing the two would put an instantaneous value on a mean's scale.
     """
     acc: dict[str, list[list[float]]] = {}
-    rows, _ = without_impossible([(r.get("Date") or "", _num(r.get(_LEVEL)), _num(r.get(_FLOW))) for r in csv.DictReader(io.StringIO(text))])
-    for stamp, lv, q in rows:
-        day = stamp[:10]
-        if not day:
-            continue
+    days: dict[str, list[tuple]] = {}
+    for r in csv.DictReader(io.StringIO(text)):
+        if day := (r.get("Date") or "")[:10]:
+            days.setdefault(day, []).append((day, _num(r.get(_LEVEL)), _num(r.get(_FLOW))))
+    # (T1836) each day beside itself: a gauge whose zero is moved within the file keeps the days on both sides
+    for day, lv, q in (row for rows in days.values() for row in without_impossible(rows)[0]):
         cell = acc.setdefault(day, [[], []])
         if lv is not None:
             cell[0].append(lv)
@@ -941,9 +975,7 @@ def merge_daily(previous: list[list], fresh: dict[str, tuple[float | None, float
     place them on last year's line (`gaugeSeries`), never on this year's.
     """
     keep = (str(year),) + ((f"{year - 1}-12",) if month == 1 else ())
-    # (T1836) a day whose kept mean holds an impossible number is a hole again: refilled from ECCC's archive while it still has the day
-    have = {str(row[0]): list(row) for row in without_impossible(previous or [])[0]
-            if str(row[0]).startswith(keep) and any(x is not None for x in row[1:])}
+    have = {str(row[0]): row for row in _kept_possible(previous or []) if str(row[0]).startswith(keep)}
     for day, (lv, q) in fresh.items():
         if not day.startswith(keep):
             continue

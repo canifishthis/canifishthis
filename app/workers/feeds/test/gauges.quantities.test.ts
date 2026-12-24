@@ -39,11 +39,13 @@ describe("the cases both publishers answer", () => {
 describe("(T1836) numbers no gauge can send", () => {
   const head = CASES.parse[0]!.csv.split("\n")[0]!;
   // MUTATION: average every row -> the day's mean level is 25001.155
-  it("a day's mean leaves them out, and a kept day that holds one is a hole again", () => {
-    const text = [head, ...[1.5, 1.6, 99999, 1.52].map((lv, i) => `08XX001,2026-12-22T0${i}:00:00-08:00,${lv},,,1,,,,1`)].join("\n");
-    expect([...dailyMeans(text)]).toEqual([["2026-12-22", [1.54, null]]]);
-    const kept = [["2026-12-20", 1.5, 3], ["2026-12-21", 1.52, 3.1], ["2026-12-22", 349.1, null], ["2026-12-23", 400, 3.2]];
-    expect(mergeDaily(kept, new Map(), 2026)).toEqual([["2026-12-20", 1.5, 3], ["2026-12-21", 1.52, 3.1], ["2026-12-23", null, 3.2]]);
+  it("a day's mean leaves them out, and each day is judged beside itself", () => {
+    const rows = (day: string, levels: number[]) => levels.map((lv, i) => `08XX001,2026-12-${day}T0${i}:00:00-08:00,${lv},,,1,,,,1`);
+    const text = [head, ...rows("21", [340.1, 340.3]), ...rows("22", [1.5, 1.6, 99999, 1.52])].join("\n");
+    expect([...dailyMeans(text)]).toEqual([["2026-12-21", [340.2, null]], ["2026-12-22", [1.54, null]]]);
+  });
+  it.each(CASES.kept)("the kept record: $name", ({ daily, want }) => {
+    expect(mergeDaily(daily, new Map(), 2026)).toEqual(want);
   });
   it("the owner is told once for each gauge and day, with nothing to do", () => {
     const day = (h: string) => `2026-12-22T${h}:00-08:00`;
@@ -112,6 +114,20 @@ describe("a forecast series that was not read", () => {
     expect(Object.values((await third.file(st)).forecasts as Record<string, { series?: unknown }>).every((f) => f.series)).toBe(true);
     expect(third.missing).toEqual([]);
     expect((await run(0.75)).asked).toEqual([]);         // and never again
+  });
+
+  // (T1836) MUTATION: leave `refused` out of the run's summary -> undefined
+  it("a run says which gauge sent an impossible number, and publishes the number before it", async () => {
+    const good = await bed()(0);
+    const st = good.s.stationFiles!.find((x) => [...rec.urls.keys()].some((u) => u.includes(`BC_${x}_hourly`)) && typeof (good.index[x] as { level?: number }).level === "number")!;
+    const url = [...rec.urls.keys()].find((u) => u.includes(`BC_${st}_hourly`))!;
+    const text = (await (await fixtureFetch(rec).fetch(url)).text()).trimEnd();
+    const last = text.split("\n").at(-1)!.split(",");
+    const at = last[1]!.replace(/T\d\d:\d\d/, "T23:59");
+    const broken = `${text}\n${[st, at, "99999", ...last.slice(3).map(() => "")].join(",")}\n`;
+    const r = await bed()(0, (u) => (u === url ? new Response(broken) : null));
+    expect(r.s.refused).toEqual([{ station: st, numbers: [[at, "level", 99999]] }]);
+    expect((r.index[st] as { level?: number }).level).toBe((good.index[st] as { level?: number }).level);
   });
 
   it("read for a station whose own file the run could not make is asked for with the next one", async () => {

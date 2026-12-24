@@ -172,21 +172,25 @@ export async function hydatListing(fetch: Fetch): Promise<{ latest: string } | {
   return { latest: found[found.length - 1]! };
 }
 
-/** publish.LEVEL_MAX_M, LEVEL_JUMP_M, FLOW_MAX_M3S, FLOW_JUMP (T1836): numbers no gauge in B.C. can send (publish.py says from what). */
-const LEVEL_MAX_M = 2000, LEVEL_JUMP_M = 100, FLOW_MAX_M3S = 50_000, FLOW_JUMP = { times: 100, over: 3000 } as const;
+/** publish.LEVEL_MIN_M, LEVEL_MAX_M, LEVEL_JUMP_M, FLOW_MAX_M3S, FLOW_JUMP (T1836): numbers no gauge in B.C. can send (publish.py says from what). */
+const LEVEL_MIN_M = -100, LEVEL_MAX_M = 2000, LEVEL_JUMP_M = 100, FLOW_MAX_M3S = 50_000, FLOW_JUMP = { times: 100, over: 3000 } as const;
 
-/** publish.impossible (T1836, Dawson 2026-12-24: "We want to protect all gauges for numbers like this"): is `v` a number no water can have,
- *  beside `mid`, the middle of the same file's numbers? `i`: 1 level, 2 flow. */
+const inBounds = (v: number, i: 1 | 2): boolean => (i === 1 ? v >= LEVEL_MIN_M && v <= LEVEL_MAX_M : Math.abs(v) <= FLOW_MAX_M3S);
+
+/** publish._impossible (T1836, Dawson 2026-12-24: "We want to protect all gauges for numbers like this"): is `v` a number no water can have,
+ *  beside `mid`, a usual number of the same gauge? `i`: 1 level, 2 flow. */
 function impossible(v: number, mid: Num, i: 1 | 2): boolean {
-  if (i === 1) return Math.abs(v) > LEVEL_MAX_M || (mid !== null && Math.abs(v - mid) > LEVEL_JUMP_M);
-  return Math.abs(v) > FLOW_MAX_M3S || (mid !== null && Math.abs(v) > FLOW_JUMP.over && Math.abs(v) > FLOW_JUMP.times * Math.abs(mid));
+  if (!inBounds(v, i)) return true;
+  if (mid === null) return false;
+  return i === 1 ? Math.abs(v - mid) > LEVEL_JUMP_M : Math.abs(v) > FLOW_JUMP.over && Math.abs(v) > FLOW_JUMP.times * Math.abs(mid);
 }
 
-/** publish.without_impossible (T1836): the rows with such numbers taken out (a gap there), and which they were. */
+/** publish.without_impossible (T1836): one file's rows with such numbers taken out (a gap there), and which they were. The middle of the
+ *  file's levels, and of the sizes of its flows (a tide turns a flow back), says what is usual. */
 export function withoutImpossible<T extends readonly unknown[]>(rows: readonly T[]): { rows: T[]; refused: [string, "level" | "discharge", number][] } {
   const middle = (i: 1 | 2): Num => {
-    const max = i === 1 ? LEVEL_MAX_M : FLOW_MAX_M3S;
-    const xs = rows.map((r) => r[i]).filter((x): x is number => typeof x === "number" && Math.abs(x) <= max).sort((a, b) => a - b);
+    const xs = rows.map((r) => r[i]).filter((x): x is number => typeof x === "number" && inBounds(x, i))
+      .map((x) => (i === 1 ? x : Math.abs(x))).sort((a, b) => a - b);
     return xs.length ? xs[Math.floor((xs.length - 1) / 2)]! : null;
   };
   const mid = [middle(1), middle(2)] as const, refused: [string, "level" | "discharge", number][] = [];
@@ -201,6 +205,29 @@ export function withoutImpossible<T extends readonly unknown[]>(rows: readonly T
     return row;
   });
   return { rows: out, refused };
+}
+
+/** publish._kept_possible (T1836): the kept daily record without the days an impossible number got into. A day is judged beside the day before
+ *  AND the day after it, never beside the year: a gauge whose zero is moved by 100 m or more changes once and keeps every day. A bad day
+ *  the archive still holds goes whole, so it is asked again (`dailyGaps`); an older one loses only the bad number. */
+function keptPossible(rows: readonly unknown[][]): unknown[][] {
+  const newest = rows.reduce((m, r) => (String(r[0]) > m ? String(r[0]) : m), "");
+  /** the nearest kept number on one side of day `at` (step -1: before, 1: after) */
+  const beside = (at: number, i: 1 | 2, step: -1 | 1): Num => {
+    for (let k = at + step; k >= 0 && k < rows.length; k += step) if (typeof rows[k]![i] === "number") return rows[k]![i] as number;
+    return null;
+  };
+  return rows.flatMap((r, at) => {
+    const bad = ([1, 2] as const).filter((i) => {
+      const v = r[i];
+      if (typeof v !== "number") return false;
+      return !inBounds(v, i) || ([-1, 1] as const).every((step) => { const b = beside(at, i, step); return b !== null && impossible(v, b, i); });
+    });
+    if (!bad.length) return [r];
+    if (String(r[0]) >= new Date(dayMs(newest)! - ARCHIVE_DAYS * 86_400_000).toISOString().slice(0, 10)) return [];
+    const row = r.map((x, k) => (bad.some((i) => i === k) ? null : x));
+    return row[1] !== null || row[2] !== null ? [row] : [];
+  });
 }
 
 /** publish._parse_hourly */
@@ -532,7 +559,13 @@ function meansOf(rows: Iterable<[string, Num, Num]>): Means {
 
 /** publish.daily_means over an ECCC CSV */
 export function dailyMeans(text: string): Means {
-  return meansOf(withoutImpossible(dictRows(text).map((r) => [r.Date || "", num(r[LEVEL]), num(r[FLOW])] as [string, Num, Num])).rows);
+  const days = new Map<string, [string, Num, Num][]>();
+  for (const r of dictRows(text)) {
+    const day = (r.Date || "").slice(0, 10);
+    (days.get(day) ?? days.set(day, []).get(day)!).push([day, num(r[LEVEL]), num(r[FLOW])]);
+  }
+  // (T1836) each day beside itself: a gauge whose zero is moved within the file keeps the days on both sides
+  return meansOf([...days.values()].flatMap((rows) => withoutImpossible(rows).rows));
 }
 
 /** publish.merge_daily */
@@ -540,9 +573,7 @@ export function mergeDaily(previous: unknown[][], fresh: Means, year: number, mo
   const keep = [String(year), ...(month === 1 ? [`${year - 1}-12`] : [])];
   const starts = (s: string) => keep.some((k) => s.startsWith(k));
   const have = new Map<string, unknown[]>();
-  // (T1836) a day whose kept mean holds an impossible number is a hole again: refilled from ECCC's archive while it still has the day
-  for (const row of withoutImpossible(previous || []).rows)
-    if (starts(String(row[0])) && row.slice(1).some((x) => x !== null)) have.set(String(row[0]), row as unknown[]);
+  for (const row of keptPossible(previous || [])) if (starts(String(row[0]))) have.set(String(row[0]), row);
   for (const [day, [lv, q]] of fresh) {
     if (!starts(day)) continue;
     have.set(day, [day, lv, q]);

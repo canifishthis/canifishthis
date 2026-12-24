@@ -53,7 +53,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
-from pipeline.gauges.feed.publish import UA, daily_gaps, day_runs
+from pipeline.gauges.feed.publish import UA, daily_gaps, day_runs, without_impossible
 from pipeline.common.safe_write import atomic_write
 
 HYDAT_DAILY = "https://wateroffice.ec.gc.ca/services/daily_data/csv/inline"
@@ -168,8 +168,10 @@ def realtime_daily(text: str, offset: timedelta
         cell = acc.setdefault(stn, {}).setdefault(day, [[], [], True])
         cell[0 if param == _LEVEL_RT else 1].append(v)
         cell[2] = cell[2] and r[6].strip().lower().startswith("final")
+    # (T1836) a number no gauge can send stays out of the day's mean, as in the feed itself
+    ok = lambda xs, i: [r[i] for r in without_impossible([(None, x, None) if i == 1 else (None, None, x) for x in xs])[0] if r[i] is not None]  # noqa: E731
     mean = lambda xs: round(sum(xs) / len(xs), 4) if xs else None      # noqa: E731
-    return {s: {d: (mean(c[0]), mean(c[1]), "final" if c[2] else "provisional")
+    return {s: {d: (mean(ok(c[0], 1)), mean(ok(c[1], 2)), "final" if c[2] else "provisional")
                 for d, c in days.items()}
             for s, days in acc.items()}
 
