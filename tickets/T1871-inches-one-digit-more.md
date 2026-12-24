@@ -30,9 +30,10 @@ Three ranges: 20–30 cm (7.9–11.8 in), 25–33 cm (9.8–13 in), 30–50 cm (
 
 ## On the Mac
 After the build run `scripts/trout-refresh.sh`: the app's trout fixture still holds whole inches. The reader of old releases takes both
-(`trout.words._cm`), so `answers_diff` works; its diff must show no other change than these figures.
+(`trout.words._cm`), so `answers_diff` works; from this ticket its diff must show only these
+figures. The branch also holds T1759 and T1870: their tickets list what else moves.
 
 ## Owner
 - [x] 2026-12-24 — What should the inches in the rules say? → "a: One digit more: “80 cm (31.5 in)”" (`q-words-70`). The card promised: "You see
   the list first."
-- [ ] 2026-12-24 — Is this list of sizes fine?
+- [ ] 2026-12-24 — Is this list of sizes fine? (`q-words-75`)

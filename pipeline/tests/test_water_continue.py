@@ -334,6 +334,7 @@ def _bundle_tables():
         CREATE TABLE item_section (ord INTEGER NOT NULL, sid INTEGER NOT NULL);
         CREATE TABLE item_down (ord INTEGER NOT NULL, down_ord INTEGER NOT NULL);
         CREATE TABLE part_section (ord INTEGER NOT NULL, sid INTEGER NOT NULL, part_ix INTEGER NOT NULL);
+        CREATE VIEW part AS SELECT DISTINCT ord, part_ix, 0 AS tidal FROM part_section;
         CREATE TABLE entry (entry_id TEXT PRIMARY KEY, full_name TEXT, matched TEXT NOT NULL DEFAULT '[]');
         INSERT INTO item VALUES (1, 'gnis:1', 'Chilliwack River', 'stream'), (2, 'gnis:2', 'Vedder River', 'stream');
         INSERT INTO item_section VALUES (1, 1), (2, 2), (2, 3);
@@ -364,10 +365,10 @@ def test_the_bundle_links_while_the_graph_is_loaded_and_writes_parts_once_they_e
     ids = ["X:0", "Y:0", "Y:12723"]                          # handles 1, 2, 3
     links = C.links(db, ids, _G())
     assert links == [(1, 1, 2, 3, False)]
-    db.executescript("INSERT INTO part_section VALUES (1, 1, 1), (2, 2, 1), (2, 3, 0);")
+    db.executescript("INSERT INTO part_section VALUES (1, 1, 1), (2, 2, 0), (2, 3, 1);")
     cov = _Cov()
     C.write(db, links, cov, decided=OK)
-    assert db.execute("SELECT ord, part, next_ord, next_part FROM water_continue").fetchall() == [(1, 1, 2, 0)]
+    assert db.execute("SELECT ord, part, next_ord, next_part FROM water_continue").fetchall() == [(1, 1, 2, 1)]
     assert cov.rows == {"water_continue": 1}
 
 
@@ -384,7 +385,7 @@ def _confluence_bundle(heading, matched):
         INSERT INTO item VALUES (3, 'gnis:3', 'Talchako River', 'stream');
         INSERT INTO item_section VALUES (3, 4);
         INSERT INTO item_down VALUES (3, 2);
-        INSERT INTO part_section VALUES (1, 1, 1), (2, 2, 1), (2, 3, 0), (3, 4, 0);
+        INSERT INTO part_section VALUES (1, 1, 1), (2, 2, 0), (2, 3, 1), (3, 4, 0);
     """)
     import json
     db.execute("INSERT INTO entry VALUES ('r5:x@5-1', ?, ?)", (heading, json.dumps(matched)))
@@ -399,7 +400,7 @@ def test_the_bundle_keeps_a_confluence_link_only_where_an_entry_heading_pairs_th
     links = C.links(db, ids, _G2())
     assert links == [(1, 1, 2, 3, True), (3, 4, 2, 3, True)]
     C.write(db, links, _Cov(), decided=OK)
-    assert db.execute("SELECT ord, part, next_ord, next_part FROM water_continue").fetchall() == [(1, 1, 2, 0)]
+    assert db.execute("SELECT ord, part, next_ord, next_part FROM water_continue").fetchall() == [(1, 1, 2, 1)]
     # the heading names them, but the entry did not match the Chilliwack: no pairing
     db = _confluence_bundle("CHILLIWACK/VEDDER RIVERS", ["gnis:2"])
     C.write(db, C.links(db, ids, _G2()), _Cov(), decided=OK)
@@ -415,6 +416,15 @@ def test_a_link_whose_section_has_no_part_stops_the_build():
     db.execute("INSERT INTO part_section VALUES (1, 1, 1)")
     with pytest.raises(C.ContinuationError, match="has no part"):
         C.write(db, [(1, 1, 2, 3, False)], _Cov(), decided=OK)
+
+
+def test_a_link_past_a_part_in_the_middle_of_the_list_stops_the_build():
+    """(T1759) The app steps into the next water at the END of a list; a link at any other part took the map away."""
+    for rows in ("(1, 1, 0), (2, 2, 1), (2, 3, 0)", "(1, 9, 0), (1, 1, 1), (2, 2, 0), (2, 3, 1)"):
+        db = _bundle_tables()
+        db.execute(f"INSERT INTO part_section VALUES {rows}")
+        with pytest.raises(C.ContinuationError, match="not from its lowest part"):
+            C.write(db, [(1, 1, 2, 3, False)], _Cov(), decided=OK)
 
 
 @pytest.mark.needs_bundle

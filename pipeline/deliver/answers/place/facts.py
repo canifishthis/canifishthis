@@ -51,7 +51,7 @@ import json
 import math
 import unicodedata
 from collections import defaultdict
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import AbstractSet, Dict, Iterable, List, Optional, Sequence, Tuple
 
 #: the fact's version (`v`)
 VERSION = 1
@@ -260,33 +260,39 @@ def part_place_rows(con, b: str = "b") -> Tuple[List[tuple], Dict[str, dict]]:
             n, k, _c = place[x["a"]]
             words[x["a"]] = {"kind": AREA_KIND.get(k, "other"), **area_place_words(n)}
         facts.append((o, p, {"v": VERSION, "shape": shape, "ch": ch, "areas": areas, "why": why, "rb": rb}))
-    closed_in = areas_around(facts, {k: [stem_m[s] for s in ss if s in stem_m] for k, ss in secs.items()})
+    closed_in = areas_around(facts, {k: [stem_m[s] for s in ss if s in stem_m] for k, ss in secs.items()},
+                             {(o, p) for o, p in con.execute("SELECT item_ord, part_ix FROM part WHERE closed_all_year = 1")})
     for o, p, f in facts:
         if closed_in.get((o, p)):
             f["around"] = closed_in[(o, p)]
     return [(o, p, _dumps(f)) for o, p, f in facts], {a: words[a] for a in sorted(words)}
 
 
-def areas_around(facts: Sequence[Tuple[int, int, dict]], stem: Dict[Tuple[int, int], Sequence[Tuple[float, float]]]
-                 ) -> Dict[Tuple[int, int], List[str]]:
-    """(T1759) {(item_ord, part_ix): [area id]}: per stem part, the areas that close ANOTHER stem part of its water lying
-    between two of its own main-line sections (`stem`: each part's main-line (from, to) measures), where the area is that
-    part's name (`why`). A part's name runs from its lowest end to its highest, so it runs over such a part too."""
+def areas_around(facts: Sequence[Tuple[int, int, dict]], stem: Dict[Tuple[int, int], Sequence[Tuple[float, float]]],
+                 shut: AbstractSet[Tuple[int, int]]) -> Dict[Tuple[int, int], List[str]]:
+    """(T1759) {(item_ord, part_ix): [area id]}: per stem part that is not closed all year itself, the areas that close
+    ANOTHER stem part of its water lying between two of its own main-line sections (`stem`: each part's main-line
+    (from, to) measures), where the area is that part's name (`why`) and the part is closed all year (`shut`: a park
+    closed for some months is open in the others). An area the part lies in itself is never an exception to it. A part's
+    name runs from its lowest end to its highest, so it runs over such a part too."""
     by_item: Dict[int, List[Tuple[int, dict]]] = defaultdict(list)
     for o, p, f in facts:
         if f["shape"] == "stem" and stem.get((o, p)):
             by_item[o].append((p, f))
     out: Dict[Tuple[int, int], List[str]] = {}
     for o, parts in by_item.items():
-        for p, _f in parts:
+        for p, f in parts:
+            if (o, p) in shut:
+                continue
             mine, got = stem[(o, p)], set()
             for q, g in parts:
-                if q == p:
+                if q == p or (o, q) not in shut:
                     continue
                 lo, hi = min(a for a, _ in stem[(o, q)]), max(b for _, b in stem[(o, q)])
                 if any(b <= lo for _, b in mine) and any(a >= hi for a, _ in mine):
                     why = {w["a"] for w in g["why"] if w["kind"] == "area"}
                     got |= {x["a"] for x in g["areas"] if x["a"] in why and x["binds"] == "closes"}
+            got -= {x["a"] for x in f["areas"]}
             if got:
                 out[(o, p)] = sorted(got)
     return out
