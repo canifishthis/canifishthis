@@ -40,6 +40,8 @@ from pipeline.deliver.answers.common import AnswersError, Bundle, RuleKey, dumps
 from pipeline.deliver.calendar import month_day
 from pipeline.deliver import types as T
 from pipeline.deliver.bundle import read
+from pipeline.deliver.bundle.rules import closure_grade
+from pipeline.deliver.verdicts import project
 from pipeline.common import entry_id as EID
 #: a terminal attachment's noun (`terminal_attachments_per_line` members): (T1085) the catalogue's one table, which the
 #: rules' labels and the Methods tab's line read too
@@ -591,8 +593,10 @@ def no_crayfish_by(active: Sequence[Rule], kind: str):
 def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
             timed: Sequence[Rule] = (), in_part: Sequence[Rule] = (),
             side: Sequence[Rule] = (), overruled: Sequence = (),
-            while_rules: Sequence[Rule] = (), caught: Sequence[Rule] = ()) -> dict:
-    """The gear answer for one place and day, from the gear/conduct/vessel rules IN FORCE there
+            while_rules: Sequence[Rule] = (), caught: Sequence[Rule] = (),
+            shut_fish: frozenset = frozenset()) -> dict:
+    """`shut_fish` (T1870): the fish nobody may fish for here, so a bait allowed only while fishing for them is not said.
+    The gear answer for one place and day, from the gear/conduct/vessel rules IN FORCE there
     (`active`, in the page's order: reach rules then walked ones, each by id). Rule references in
     the answer are the rules' `key`s; a clause is [key, clause index]."""
     entries = _entries(active, kind)
@@ -714,6 +718,9 @@ def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
                 and (e["c"].get("allow") or e["c"].get("only"))
                 and says_about(e["c"], probe) == "allow"
                 and all(method_ok(m) for m in e["circ"]) and not own_ban_covers(x, e)
+                # (T1870, `isbug-r30-trips-3`) not a bait for a fish that is closed here: p.8 names the Lower Pitt River
+                # for white sturgeon, and p.7 closes them there (RULINGS W1, W2)
+                and not (e["targeting_codes"] and shut_fish.issuperset(e["targeting_codes"]))
                 # on fly-only water an allowance holds only for another way to fish (set lining, RULINGS G4)
                 and (not fly_only or any(m in METHOD_TOKENS and m not in ("angling", "fly_fishing") for m in e["circ"]))]
         if held:
@@ -774,9 +781,10 @@ def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
                                           for a in r.x["conduct"]))
                 if acts:
                     w["conduct"] = acts
-                wr = [r.key for r in while_rules if k in (r.x.get("while") or [])]
+                wr, again = said_once([r for r in while_rules if k in (r.x.get("while") or [])])
                 if wr:
                     w["while_rules"] = wr
+                wr = wr + again                      # one line, every rule that says it cited
                 dev_by: List = []
                 if k == "angling":
                     dev = {}
@@ -858,6 +866,30 @@ _VESSEL_SAYS = ("type", "dimension", "aspect", "level", "max_power_kw", "max_kmh
 def vessel_says(x: dict) -> str:
     """A vessel rule's statement, as one comparable string (`_VESSEL_SAYS`)."""
     return json.dumps({k: x.get(k) for k in _VESSEL_SAYS}, sort_keys=True, default=str)
+
+
+#: What a rule allowed WHILE fishing one way says, beside who says it and where (`rows._SAME_FIELDS`, without the kind of
+#: water: every rule compared is in force on this one water). Any other difference keeps two rules apart.
+_WHILE_SAYS = ("type", "species", "species_except", "take", "unlimited", "period", "when", "lengths", "origin", "while",
+               "when_targeting", "may_target", "caught", "closed_to", "condition_of", "exempts", "uncertain", "undrawn_part",
+               "side", "in_part")
+
+
+def while_says(x: dict) -> str:
+    return json.dumps([{k: x.get(k) for k in _WHILE_SAYS}, (x.get("parts") or {}).get("what") or x.get("label")],
+                      sort_keys=True, default=str)
+
+
+def said_once(rules: Sequence[Rule]) -> Tuple[list, list]:
+    """(T1870, `isbug-r30-trips-4`; owner 2026-10-22: "an identical rule from two entries reads once") The rules allowed WHILE
+    fishing one way: (keys shown, keys that say the same as one shown). On lakes of Regions 6 and 7A the region's row and
+    p.8 both say that every game fish but burbot caught on a set line is released. Of two alike the one with no `water`
+    word is shown (the page is already the lake's), else the first in the page's order."""
+    shown: Dict[str, Rule] = {}
+    for r in sorted(rules, key=lambda r: bool(r.x.get("water"))):
+        shown.setdefault(while_says(r.x), r)
+    keep = {id(r) for r in shown.values()}
+    return [r.key for r in rules if id(r) in keep], [r.key for r in rules if id(r) not in keep]
 
 
 def once(rules: Sequence[Rule]) -> Tuple[list, list]:
@@ -1002,8 +1034,18 @@ def gear_answer(B: Bundle, key: RuleKey, md, lawful: Sequence[str],
             (side if x.get("side") else timed).append(mk(k))
         elif state == "not_yet_mapped":
             in_part.append(mk(k))
+    targets = {f for r in active for f in r.x.get("when_targeting") or ()}
     return resolve(active, kind, lawful, timed=timed, in_part=in_part, side=side,
-                   overruled=overruled, while_rules=wr, caught=caught)
+                   overruled=overruled, while_rules=wr, caught=caught,
+                   shut_fish=frozenset(f for f in targets if shut_to(B, store, B.key_ix[key], reading, f)))
+
+
+def shut_to(B: Bundle, store, key_ix: int, reading: int, fish: str) -> bool:
+    """(T1870) Whether nobody may fish for `fish` here on this reading: its stored verdict closes the water to it
+    (`project.closes`, the one closed predicate: a closure that holds only for some fish or gear, or is partly lifted, is
+    none)."""
+    rows = list(store.rows(store.verdict_id(key_ix, reading, fish, "none")))
+    return project.closes(rows, {r[0]: closure_grade(B.rules[tuple(store.rule_ids[r[0]].split("::", 1))]) for r in rows})
 
 
 def gear_readings(B: Bundle, key: RuleKey, lawful: Sequence[str], ref: Callable = rule_id, *,

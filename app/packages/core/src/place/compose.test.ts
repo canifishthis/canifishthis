@@ -49,6 +49,14 @@ describe("composeNames: the grammar (T1191)", () => {
     expect(names("Snehumption Creek", [stem("mouth", "bridge"), side(2)]).names).toEqual(["Mouth → Canyon Bridge", "2 side channels"]);
   });
 
+  it("rule 2, stem: a stretch names the closed area that lies in its middle (T1759, the Nimpkish River)", () => {
+    const reserve = { areas: [{ a: "er:skeena", in: "whole" as const, binds: "closes" as const }], why: [{ kind: "area" as const, a: "er:skeena" }] };
+    expect(names("Nimpkish River", [stem("mouth", "bridge"), stem("bridge", "source", { around: ["er:skeena"] }), stem("exch", "exch", reserve)]).names)
+      .toEqual(["Mouth → Canyon Bridge", "Canyon Bridge → Source, except Skeena River Eco Reserve", "Inside Skeena River Eco Reserve"]);
+    expect(joinFacts([stem("mouth", "exch", { around: ["er:skeena"] }), stem("exch", "source")]).fact.around).toEqual(["er:skeena"]);
+    expect(joinFacts([stem("mouth", "exch"), stem("exch", "source")]).fact).not.toHaveProperty("around");
+  });
+
   it("rule 2, area as name: a binding area that is why the entry exists names it; a plain area does not", () => {
     const inside = { areas: [{ a: "er:baynes", in: "whole" as const, binds: "closes" as const }], why: [{ kind: "area" as const, a: "er:baynes" }] };
     expect(names("Squamish River", [stem("mouth", "source"), side(2, inside)]).names)

@@ -105,3 +105,38 @@ def test_no_allowance_no_field():
 def test_the_model_refuses_an_allowance_with_no_rule():
     with pytest.raises(ValidationError):
         Allowance.model_validate_json(json.dumps({"says": "Dead fin fish may be used.", "by": []}))
+
+
+def test_a_bait_for_a_fish_that_is_closed_here_is_not_said():
+    """(T1870) The Lower Pitt River: p.8 names it for dead fin fish as sturgeon bait, p.7 closes white sturgeon there. The
+    set-lining allowance names no fish and stays; the rule is still cited (`decides`)."""
+    ans = G.resolve([BAN, R3, R2], "lake", list(G.METHODS), shut_fish=frozenset({"WSG"}))
+    b = next(b for b in ans["bait"] if b["element"] == "fin_fish")
+    assert [a["says"] for a in b["allowances"]] == ["Dead fin fish may be used while set lining."]
+    assert "zp:bait::bait.r3" in ans["decides"]
+    assert "allowances" not in next(b for b in G.resolve([BAN, R3], "stream", list(G.METHODS), shut_fish=frozenset({"WSG"}))["bait"]
+                                    if b["element"] == "fin_fish")
+
+
+RELEASE = {"type": "retention_limit", "family": "retention", "period": "daily", "species": ["ALL_GAME_FISH"],
+           "species_except": ["BB"], "take": 0, "may_target": True, "while": ["set_lining"],
+           "parts": {"what": "All game fish other than burbot — release all"}}
+OK = G.Rule("zp:set_lining::set_lining.r1", 4, {"family": "method", "gear": [{"slot": "method", "allow": ["set_lining"]}]})
+
+
+def set_lines(*rules):
+    ans = G.resolve([OK], "lake", list(G.METHODS), while_rules=rules)
+    return next(w for w in ans["ways"] if w["method"] == "set_lining"), ans
+
+
+def test_the_same_release_from_two_rows_is_said_once_and_both_are_cited():
+    """(T1870) Region 6's row (book p.49) and p.8 both release every game fish but burbot caught on a set line."""
+    z6 = G.Rule("z6:set_lining::set_lining.r3", 3, {**RELEASE, "water": "lake"})
+    zp = G.Rule("zp:set_lining::set_lining.r3", 4, RELEASE)
+    w, ans = set_lines(z6, zp)
+    assert w["while_rules"] == ["zp:set_lining::set_lining.r3"]
+    assert w["cites"] == ["zp:set_lining::set_lining.r1", "zp:set_lining::set_lining.r3", "z6:set_lining::set_lining.r3"]
+    assert ans["while_rules"] == ["z6:set_lining::set_lining.r3", "zp:set_lining::set_lining.r3"]
+    # one that says something else is its own line
+    other = G.Rule("r6:x::x.r1", 0, {**RELEASE, "species_except": ["BB", "LT"], "parts": {"what": "other"}})
+    assert set_lines(z6, zp, other)[0]["while_rules"] == ["zp:set_lining::set_lining.r3", "r6:x::x.r1"]

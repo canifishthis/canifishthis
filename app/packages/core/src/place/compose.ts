@@ -32,6 +32,8 @@ export const PLACE_WORDS = {
   outside: (water: string) => `${water} outside B.C.`,
   side: (n: number) => (n === 1 ? "Side channel" : `${n} side channels`),
   sideInside: (n: number, area: string) => `${n === 1 ? "Side channel" : "Side channels"} inside ${area}`,
+  /** (T1759, `isbug-r25-river-1`) a stretch with a closed area in its middle: "Davie River confluence → Source, except Nimpkish River Eco Reserve" */
+  except: (name: string, areas: readonly string[]) => `${name}, except ${areas.join(" and ")}`,
   main: "Main channel",
   inside: (area: string) => `Inside ${area}`,
   /** (owner 2026-12-04, T1414: "Side channel below Euchiniko River (Region 7A boundary)") */
@@ -92,10 +94,12 @@ export function joinFacts(pieces: readonly PlacePiece[]): PlacePiece {
     const k = JSON.stringify(w);
     if (!seen.has(k)) { seen.add(k); why.push(w); }
   }
+  const around = [...new Set(pieces.flatMap((p) => p.fact.around ?? []))];
   const kms = pieces.flatMap((p) => (p.km ? [p.km[0], p.km[1]] : []));
   return {
     fact: { v: 1, shape, ch: shape === "side" ? pieces.reduce((n, p) => n + p.fact.ch, 0) : 0, areas,
             why: shape === "stem" ? why.filter((w) => w.kind !== "drains") : why,
+            ...(around.length ? { around } : {}),
             rb: { lo: loAt < 0 ? null : pieces[loAt]!.fact.rb.lo, hi: hiAt < 0 ? null : pieces[hiAt]!.fact.rb.hi } },
     lo: loAt < 0 ? null : pieces[loAt]!.lo,
     hi: hiAt < 0 ? null : pieces[hiAt]!.hi,
@@ -153,8 +157,13 @@ function loneInsideArea(e: PlacePiece, all: readonly PlacePiece[], ends: EndsTab
   return null;
 }
 
-/** One entry's scope words (rule 2), before telling alike entries apart. */
+/** One entry's scope words (rule 2), before telling alike entries apart; (T1759) with the closed areas that lie inside it. */
 function scopeName(water: string, e: PlacePiece, all: readonly PlacePiece[], ends: EndsTable, areas: AreasTable): string {
+  const name = ownScope(water, e, all, ends, areas), around = e.fact.around ?? [];
+  return around.length ? PLACE_WORDS.except(name, around.map((a) => area(areas, a).short)) : name;
+}
+
+function ownScope(water: string, e: PlacePiece, all: readonly PlacePiece[], ends: EndsTable, areas: AreasTable): string {
   const f = e.fact;
   if (f.shape === "outside") return PLACE_WORDS.outside(water);
   const named = namingArea(e, areas);

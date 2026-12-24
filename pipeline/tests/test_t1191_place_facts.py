@@ -37,14 +37,14 @@ def _world() -> sqlite3.Connection:
     5 Range Creek (stream): p0 stem wholly in no-access land from its boundary, no rule there."""
     con = sqlite3.connect(":memory:")
     con.executescript("""
-        CREATE TABLE part (item_ord INTEGER, part_ix INTEGER, lo_s INTEGER, hi_s INTEGER);
+        CREATE TABLE part (item_ord INTEGER, part_ix INTEGER, lo_s INTEGER, hi_s INTEGER, closed_all_year INTEGER);
         CREATE TABLE str (id INTEGER PRIMARY KEY, text TEXT);
         CREATE TABLE static (k TEXT PRIMARY KEY, j BLOB);
         ATTACH ':memory:' AS b;
         CREATE TABLE b.item (ord INTEGER, item_id TEXT, kind TEXT);
         CREATE TABLE b.part (ord INTEGER, part_ix INTEGER, set_id INTEGER, tidal INTEGER, no_access INTEGER);
         CREATE TABLE b.part_section (ord INTEGER, sid INTEGER, part_ix INTEGER);
-        CREATE TABLE b.section_span (sid INTEGER, off_stem INTEGER);
+        CREATE TABLE b.section_span (sid INTEGER, off_stem INTEGER, lo_m REAL, hi_m REAL);
         CREATE TABLE b.section_touch (a INTEGER, b INTEGER);
         CREATE TABLE b.part_area_held (ord INTEGER, part_ix INTEGER, area TEXT);
         CREATE TABLE b.part_inside (ord INTEGER, part_ix INTEGER, area TEXT, share REAL, how TEXT, cut INTEGER);
@@ -58,7 +58,7 @@ def _world() -> sqlite3.Connection:
             "near:side:[]", "area:Range [7]"]
     con.executemany("INSERT INTO str VALUES (?, ?)", list(enumerate(strs)))
     S = {t: i for i, t in enumerate(strs)}
-    con.executemany("INSERT INTO part VALUES (?, ?, ?, ?)", [
+    con.executemany("INSERT INTO part VALUES (?, ?, ?, ?, NULL)", [
         (1, 0, S["mouth"], S["area:SKEENA RIVER ECOLOGICAL RESERVE@km63.5"]),
         (1, 1, S["area:SKEENA RIVER ECOLOGICAL RESERVE@km63.5"], S["region_line:7A@near:place:Terrace"]),
         (1, 2, S["near:side:[]"], S["near:side:[]"]), (1, 3, None, None), (1, 4, None, None),
@@ -73,7 +73,7 @@ def _world() -> sqlite3.Connection:
     secs = [(1, 1, 0, 0), (1, 2, 0, 0), (1, 3, 1, 0), (1, 4, 2, 1), (1, 5, 2, 1), (1, 6, 2, 1), (1, 7, 3, 0),
             (1, 8, 4, 0), (2, 20, 0, 0), (3, 30, 0, 0), (3, 31, 1, 1), (4, 40, 0, 1), (5, 50, 0, 0)]
     con.executemany("INSERT INTO b.part_section VALUES (?, ?, ?)", [(o, s, p) for o, s, p, _ in secs])
-    con.executemany("INSERT INTO b.section_span VALUES (?, ?)", [(s, off) for _o, s, _p, off in secs])
+    con.executemany("INSERT INTO b.section_span VALUES (?, ?, NULL, NULL)", [(s, off) for _o, s, _p, off in secs])
     con.executemany("INSERT INTO b.section_touch VALUES (?, ?)", [(4, 5), (3, 4)])
     con.executemany("INSERT INTO b.area_place VALUES (?, ?, ?, ?)", [RESERVE, WMA, PARK, NO_ACCESS])
     con.executemany("INSERT INTO b.part_area_held VALUES (?, ?, ?)", [
@@ -438,3 +438,34 @@ def test_mutation_keeping_the_static_moves_the_reassembled_store(tmp_path, monke
     finally:
         a.close()
         b.close()
+
+
+# ---- a closed area inside another part (T1759) ----------------------------------------------------------------------
+
+def _stem_fact(closes=None, binds="closes"):
+    return {"shape": "stem", "areas": [{"a": closes, "in": "whole", "binds": binds}] if closes else [],
+            "why": [{"kind": "area", "a": closes}] if closes else []}
+
+
+def test_a_part_is_around_the_reserve_that_closes_a_piece_in_its_middle():
+    """The Nimpkish River: "Davie River confluence → Source" runs on both sides of the reserve's 1.1 km."""
+    er = "area:ecological_reserves:nimpkish_river_ecological_reserve"
+    stem = {(1, 0): [(0, 69379)], (1, 1): [(69379, 87529), (88645, 117018)], (1, 2): [(87529, 88645)]}
+    facts = [(1, 0, _stem_fact()), (1, 1, _stem_fact()), (1, 2, _stem_fact(er))]
+    shut = {(1, 2)}
+    assert F.areas_around(facts, stem, shut) == {(1, 1): [er]}
+    # the reserve at the end of a part, not in its middle: the name does not run over it
+    assert F.areas_around(facts, {**stem, (1, 1): [(69379, 87529)]}, shut) == {}
+    # an area that only gives its own rules, and an open piece inside a closed area (the Beaverfoot), add no words
+    assert F.areas_around(facts[:2] + [(1, 2, _stem_fact(er, "rules"))], stem, shut) == {}
+    assert F.areas_around([(1, 1, _stem_fact(er)), (1, 2, _stem_fact())], stem, {(1, 1)}) == {}
+
+
+def test_a_part_is_around_only_what_is_closed_all_year_while_it_is_open():
+    er, stem = "area:parks:p", {(1, 1): [(0, 5), (8, 10)], (1, 2): [(5, 8)]}
+    facts = [(1, 1, _stem_fact()), (1, 2, _stem_fact(er))]
+    assert F.areas_around(facts, stem, {(1, 2)}) == {(1, 1): [er]}
+    assert F.areas_around(facts, stem, set()) == {}                 # a park closed for some months only
+    assert F.areas_around(facts, stem, {(1, 1), (1, 2)}) == {}      # the part itself is closed all year
+    # both lie in the closed park: "Inside the park, except the park" is never said
+    assert F.areas_around([(1, 1, _stem_fact(er)), facts[1]], stem, {(1, 2)}) == {}

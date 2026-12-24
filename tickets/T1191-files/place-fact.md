@@ -19,6 +19,8 @@ column keeps its meaning, an installed 0.11.x app reads the release as before.
                              //   eco reserve / national park closure) binds this part
  "why": [{"kind": "area", "a": "<area id>"}],   // side parts: why it is not folded into its host. kinds: area | drains
                              //   ("w": the item id it drains to) | tidal | outside | access. [] for stem parts
+ "around": ["<area id>"],   // (T1759) stem parts, only where there is one: the areas that close another part lying INSIDE
+                             //   this one, between its own two ends ("… → Source, except Nimpkish River Eco Reserve")
  "rb": {"lo": null, "hi": "7A"}}                 // an end that is also a REGION LINE: the region code(s) it bounds
                              //   ("7A" or "5|7A"); null otherwise (owner 2026-12-04, T1414: "(Region 7A boundary)")
 ```
