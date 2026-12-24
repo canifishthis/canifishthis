@@ -27,7 +27,7 @@ const info = (picked: "runs" | "depth", pentad = 0) => ({
 }) as never;
 
 const days: GroupForecastDay[] = Array.from({ length: 8 }, (_, d) =>
-  ({ day: d, percentile: 0.8, cover: d === 0 ? null : 1, steadyPercentile: d === 0 ? 0.8 : null, elsewhere: false, unweighed: false, move: d === 2 ? 1.2 : null }));
+  ({ day: d, percentile: 0.8, cover: 1, unweighed: false, move: d === 2 ? 1.2 : null }));
 const conditions = (flowParam: string, horizon: unknown = 0) => ({
   flowParam, horizon, pickedHorizon: horizon, mm: { onConditions: true }, cond: { marks: [] }, regsLayer: "standard", setFlowParam: () => {}, pickDay: () => {},
   forecastRow: { state: "ready", basin: { id: "C", name: "Cowichan" }, vm: forecastRowVM("Cowichan", days, 0, "discharge", new Date(2026, 10, 28, 12)) },

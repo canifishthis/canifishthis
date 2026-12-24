@@ -17,7 +17,7 @@ const bandOf = (w: string) => WORDS.indexOf(w);
 function check(now: number, seq: readonly number[], n: number): string | null {
   const tiles = [tile(0, now, "now"), ...Array.from({ length: FORECAST_ROW_DAYS }, (_, i) =>
     i < n ? tile(i + 1, seq[i]!, "sure") : tile(i + 1, 2, "unsure"))];
-  const s = forecastSentence("N", tiles).replace(/^N: /, "");
+  const s = forecastSentence("N", tiles, true).replace(/^N: /, "");
   const bounded = n < FORECAST_ROW_DAYS;
   const bad = (why: string) => `${why}: now=${now} seq=${seq.join("")} n=${n} -> ${s}`;
   let m = new RegExp(`^${B} (all week|until the end of ${D})$`).exec(s);
@@ -64,6 +64,28 @@ function check(now: number, seq: readonly number[], n: number): string | null {
   return null;
 }
 
+/** (T1863) with a Now that may not start the week, the days say what they say after any Now, and Now's band is never named */
+function checkNoStart(now: number, seq: readonly number[], n: number): string | null {
+  const tiles = [tile(0, now, "now"), ...Array.from({ length: FORECAST_ROW_DAYS }, (_, i) =>
+    i < n ? tile(i + 1, seq[i]!, "sure") : tile(i + 1, 2, "unsure"))];
+  const s = forecastSentence("N", tiles, false).replace(/^N: /, "");
+  const bad = (why: string) => `${why}: now=${now} seq=${seq.join("")} n=${n} -> ${s}`;
+  if (/now|then/.test(s)) return bad("names Now");
+  const range = new RegExp(`^goes up and down between ${B} and ${B}( until the end of ${D})?$`).exec(s);
+  const said = new Array<number>(n + 1).fill(-1);
+  if (range) {
+    if (bandOf(range[1]!) !== Math.min(...seq) || bandOf(range[2]!) !== Math.max(...seq)) return bad("range is not min and max");
+    return (n < FORECAST_ROW_DAYS) === !!range[4] && (!range[4] || dayOf(range[4]) === n) ? null : bad("bound");
+  }
+  for (const c of s.split(", ")) {
+    const x = new RegExp(`^${B} (?:from ${D}|on ${D})(?: until the end of ${D})?$`).exec(c);
+    if (!x) return bad("unparsed clause");
+    const start = dayOf((x[2] ?? x[3])!), end = x[3] ? start : x[4] ? dayOf(x[4]) : n;
+    for (let d = start; d <= end; d++) said[d] = bandOf(x[1]!);
+  }
+  return said.slice(1).every((b, i) => b === seq[i]) ? null : bad("a day in another band");
+}
+
 describe("forecastSentence over every week", () => {
   it("is true by construction: 488,275 weeks, zero violations", () => {
     let total = 0;
@@ -71,7 +93,7 @@ describe("forecastSentence over every week", () => {
     for (let n = 1; n <= FORECAST_ROW_DAYS; n++) {
       const seq = new Array<number>(n).fill(0);
       for (;;) {
-        for (let now = 0; now < 5; now++) { total++; const v = check(now, seq, n); if (v && violations.length < 10) violations.push(v); else if (v) violations.push(""); }
+        for (let now = 0; now < 5; now++) { total++; const v = check(now, seq, n) ?? checkNoStart(now, seq, n); if (v && violations.length < 10) violations.push(v); else if (v) violations.push(""); }
         let i = n - 1;
         while (i >= 0 && seq[i] === 4) seq[i--] = 0;
         if (i < 0) break;
