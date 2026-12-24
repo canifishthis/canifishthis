@@ -369,13 +369,15 @@ export function changeLine(model: string | null, c: RunChange, today: string, st
   return model === null ? `${said[0]!.toUpperCase()}${said.slice(1)}.` : `${model}: ${said}.`;
 }
 
-/** (T367) One model's change in a few words for the note: "rises to 4× (Tue)", "falls to 0.6× (Sun 1 Nov)", "little change". */
+/** (T367) One model's change in a few words for the note: "rises to 4× (Tue)", "falls to 0.6× (Sun 1 Nov)", "rises then falls", "falls, then rises to 9× (Tue)", "little change". */
 export function changeShort(c: RunChange, today: string): string {
   const dir = saidDir(c);
   if (dir === "steady") return "little change";
   const end = dir === "fall" ? c.trough : c.peak;
-  const verb = dir === "both" ? "rises then falls" : dir === "rise" ? "rises to" : "falls to";
-  return dir === "both" ? verb : `${verb} ${ratioShort(end.ratio)} (${changeDay(end.day, today)})`;
+  const to = `${ratioShort(end.ratio)} (${changeDay(end.day, today)})`;
+  // (T1865) which comes first, as `changeLine` says it: a creek that drops and then floods never "rises then falls"
+  if (dir === "both") return isoDayNumber(c.peak.day) <= isoDayNumber(c.trough.day) ? "rises then falls" : `falls, then rises to ${to}`;
+  return `${dir === "rise" ? "rises to" : "falls to"} ${to}`;
 }
 
 /**

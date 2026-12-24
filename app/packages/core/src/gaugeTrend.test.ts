@@ -19,17 +19,29 @@ describe("observedTrend", () => {
 
 describe("gaugeTrend (a measured line)", () => {
   it("the last value against the latest one at least a day earlier", () => {
-    const { at, values } = line([48, 30, 24, 12, 0], [20, 14, 12, 9, 8]);
+    const { at, values } = line([48, 30, 24, 12, 6, 0], [20, 14, 12, 9, 8.5, 8]);
     expect(gaugeTrend(at, values)).toBe("fall");                  // 8 against the value 24 h back (12)
   });
   it("NEVER ACROSS A GAP: a gap at the line's end, or where the day-back value would be, says nothing (the look-back stays within 3 h of the 24 h mark)", () => {
     expect(TREND_SLACK_MS).toBe(3 * HOUR);
-    const trailing = line([50, 26, 25, 1, 0], [10, 10, 10, 11, null]);                 // the latest value is 1 h before the end: fine
+    const trailing = line([50, 26, 25, 7, 1, 0], [10, 10, 10, 11, 11, null]);                 // the latest value is 1 h before the end: fine
     expect(gaugeTrend(trailing.at, trailing.values)).toBe("steady");
     const endGap = line([48, 30, 12, 6, 0], [10, 10, 10, null, null]);          // no value for the last 12 h: the reading is not the line's end
     expect(gaugeTrend(endGap.at, endGap.values)).toBeNull();
     const midGap = line([48, 30, 12, 0], [10, null, 12, 12]);                   // nothing between 48 h and 12 h back: the 24 h mark is in a gap
     expect(gaugeTrend(midGap.at, midGap.values)).toBeNull();
+  });
+  it("(T1865) the last six hours may not speak against the day: the Zeballos after its flood (2026-12-24), 74 now, 121 six hours ago, 26 yesterday", () => {
+    const of = (day: number, late: number | null, now: number) => { const { at, values } = line([30, 24, 6, 0], [day, day, late, now]); return gaugeTrend(at, values); };
+    expect(of(25.7, 121, 74.4)).toBeNull();        // up on the day, dropping now
+    expect(of(121, 25.7, 74.4)).toBeNull();        // down on the day, rising now
+    expect(of(74, 121, 74.4)).toBeNull();          // the same as yesterday, dropping now: not steady
+    expect(of(25.7, 74, 74.4)).toBe("rise");       // up on the day, level for six hours
+    expect(of(25.7, 50, 74.4)).toBe("rise");
+    expect(of(74, 74, 74.4)).toBe("steady");
+    expect(of(25.7, null, 74.4)).toBeNull();       // a gap where the six-hour value would be
+    const lvl = line([30, 24, 6, 0], [1, 1, 1.9, 1.5]);
+    expect(gaugeLevelTrend(lvl.at, lvl.values)).toBeNull();
   });
   it("a line that does not reach back a day, an empty line and unreadable stamps say nothing (never a guess)", () => {
     expect(gaugeTrend(...Object.values(line([10, 5, 0], [9, 9, 9])) as [string[], number[]])).toBeNull();
@@ -39,7 +51,7 @@ describe("gaugeTrend (a measured line)", () => {
 });
 
 describe("gaugeLevelTrend (a measured LEVEL line): the change in the stage, not a ratio", () => {
-  const lvl = (before: number, now: number) => line([30, 24, 12, 0], [before, before, (before + now) / 2, now]);
+  const lvl = (before: number, now: number) => line([30, 24, 12, 6, 0], [before, before, (before + now) / 2, (before + 3 * now) / 4, now]);
   const word = (before: number, now: number) => { const { at, values } = lvl(before, now); return gaugeLevelTrend(at, values); };
   it("rising, falling and steady by the change over the day", () => {
     expect(word(1.0, 1.1)).toBe("rise");
