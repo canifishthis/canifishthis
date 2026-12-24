@@ -155,12 +155,14 @@ export function liveQuantities(discharge: Num, level: Num, levelOffDatum: boolea
  * (a CSV that answers 304 keeps its last row for days) and carried (`stale`).
  * (T1685) EACH QUANTITY BY ITS OWN STAMP: a flow or a level read longer ago than the newest row (`dischargeAt` / `levelAt`)
  * is no longer reported once that stamp is past the limit, and a water temperature (`temperatureAt`) goes with its own.
+ * (T1853) So do the days ahead worked out from that flow (`offReading`): a gauge that fell silent in a storm showed them for days.
  */
 export function ageGate<T extends Record<string, any>>(entry: T, now: number): T {
   if (!readingCurrent(entry.temperatureAt, now)) {
     const { temperature: _t, temperatureBand: _b, temperatureC: _c, temperatureAt: _a, ...rest } = entry;
     entry = rest as unknown as T;
   }
+  if (!readingCurrent(entry.dischargeAt ?? entry.observedAt, now)) entry = offReading(entry);
   for (const q of ["discharge", "level"]) {
     if (readingCurrent(entry[`${q}At`], now)) continue;
     const { [q]: _q, [`${q}At`]: _at, ...rest } = entry as Record<string, any>;
@@ -175,6 +177,25 @@ export function ageGate<T extends Record<string, any>>(entry: T, now: number): T
   if (readingCurrent(entry.observedAt, now)) return entry;
   const { discharge: _d, level: _l, ice: _ice, iceAt: _iceAt, ...rest } = entry;
   return { ...rest, percentile: null } as unknown as T;
+}
+
+/**
+ * An index entry without what its forecasts take from the gauge's own reading: the days of a model put on it (`PEAK_MODELS`) and the rank of
+ * the change's last day. The change itself stays: it is a ratio of the forecast to itself. For a reading that is not trusted (`iceGate`) or
+ * is too old (`ageGate`). `ahead` stays, empty too: its absence says "no record to rank against".
+ */
+function offReading<T extends Record<string, any>>(entry: T): T {
+  const { ahead, aheadDays, change, ...rest } = entry as Record<string, any>;
+  if (!ahead && !aheadDays && !change) return entry;
+  const onReading = (model: unknown): boolean => typeof model === "string" && model.split("+").some((m) => PEAK_MODELS.includes(m));
+  const days = Object.fromEntries(Object.entries((ahead ?? {}) as Record<string, any>).filter(([, d]) => !onReading(d.model) && !onReading(d.levelModel)));
+  const drop = aheadDays ? (aheadDays.model as unknown[]).map(onReading) : [];
+  const ranks = aheadDays ? { ...aheadDays, discharge: aheadDays.discharge.map((p: Num, i: number) => (drop[i] ? null : p)),
+                              model: aheadDays.model.map((m: string | null, i: number) => (drop[i] ? null : m)) } : null;
+  const { percentile: _p, ...ratio } = (change ?? {}) as Record<string, any>;
+  return { ...rest, ...(ahead ? { ahead: days } : {}),
+           ...(ranks && ranks.discharge.some((p: Num) => p !== null) ? { aheadDays: ranks } : {}),
+           ...(change ? { change: ratio } : {}) } as unknown as T;
 }
 
 /** (T1845) water this cold can carry ice, and a flow (or, with no flow, a level) that high in its record is then not trusted */
@@ -195,19 +216,9 @@ export function iceGate<T extends Record<string, any>>(entry: T, before: Record<
   const was = before?.ice === true && typeof before.iceAt === "string" ? before.iceAt as string : null;
   const cold = typeof c === "number" ? c <= (was ? ICE_OUT_C : ICE_MAX_C) : was !== null && now - (instant(was)?.ms ?? -Infinity) <= ICE_KEPT_MS;
   if (!cold || rank < ICE_MIN_RANK) return entry;
-  const { discharge: _d, level: _l, ahead, aheadDays, change, ...rest } = entry as Record<string, any>;
-  const onReading = (model: unknown): boolean => typeof model === "string" && model.split("+").some((m) => PEAK_MODELS.includes(m));
-  const days = Object.fromEntries(Object.entries((ahead ?? {}) as Record<string, any>).filter(([, d]) => !onReading(d.model) && !onReading(d.levelModel)));
-  const drop = aheadDays ? (aheadDays.model as unknown[]).map(onReading) : [];
-  const ranks = aheadDays ? { ...aheadDays, discharge: aheadDays.discharge.map((p: Num, i: number) => (drop[i] ? null : p)),
-                              model: aheadDays.model.map((m: string | null, i: number) => (drop[i] ? null : m)) } : null;
-  // the change is a ratio of the forecast to itself; the rank of its last day is worked out from the reading
-  const { percentile: _p, ...ratio } = (change ?? {}) as Record<string, any>;
-  // `iceAt`: when the water was last measured this cold. `ahead` stays, empty too: its absence says "no record to rank against"
-  return { ...rest, percentile: null, ice: true, iceAt: typeof c === "number" ? entry.temperatureAt ?? entry.observedAt : was,
-           ...(ahead ? { ahead: days } : {}),
-           ...(ranks && ranks.discharge.some((p: Num) => p !== null) ? { aheadDays: ranks } : {}),
-           ...(change ? { change: ratio } : {}) } as unknown as T;
+  const { discharge: _d, level: _l, ...rest } = offReading(entry) as Record<string, any>;
+  // `iceAt`: when the water was last measured this cold
+  return { ...rest, percentile: null, ice: true, iceAt: typeof c === "number" ? entry.temperatureAt ?? entry.observedAt : was } as unknown as T;
 }
 
 /** (T1845) a station file's change without the ranks of its highest and lowest day */
@@ -300,6 +311,10 @@ function ownStamps(at: string, levelAt: string | null, dischargeAt: string | nul
   return { ...(dischargeAt !== null && dischargeAt !== at ? { dischargeAt } : {}), ...(levelAt !== null && levelAt !== at ? { levelAt } : {}) };
 }
 const stampsOf = (r: Reading) => ownStamps(r.at, r.levelAt ?? null, r.dischargeAt ?? null);
+
+/** (T1853) May the flow and the level of this reading still be used as today's? Each by its own stamp, as `ageGate` judges it. */
+const usable = (r: { at: string; levelAt?: string | null; dischargeAt?: string | null }, now: number) =>
+  ({ flow: readingCurrent(r.dischargeAt ?? r.at, now), level: readingCurrent(r.levelAt ?? r.at, now) });
 
 /** publish._thinned (T554 item 1): every sixth row from the head, then the newest row with a number when thinning skipped
  *  it — obs.json and an alert's check then read the reading the card shows, not one up to 25 min (or a gap) older. */
@@ -1143,8 +1158,9 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     }
     return h;
   };
-  const ctxOf = (st: string) =>
-    contentHash(JSON.stringify([nowDay, pent, release, climSig(st), Object.keys(forecast[st] || {}).length ? (a.reuse ? fsigOf(forecast[st], now) : now) : null]));
+  // (T1853) and whether the reading may still be used: once it is too old the station is worked out again without it, though its CSV is the same
+  const ctxOf = (st: string, at: { flow: boolean; level: boolean }) =>
+    contentHash(JSON.stringify([at.flow, at.level, nowDay, pent, release, climSig(st), Object.keys(forecast[st] || {}).length ? (a.reuse ? fsigOf(forecast[st], now) : now) : null]));
   // (T1685) a reuse run that got a series the last file lacks writes that file, whatever the station's own CSV answers
   const gotSeries = (st: string) => !!a.reuse && Object.values(forecast[st] || {}).some((run) => truthy(run.series));
   const unchanged = new Set<string>();
@@ -1157,7 +1173,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
         return text ? parseHourly(st, text) : null;
       }
       const c = cache!.st[st];
-      const cond = c && c.ctx === ctxOf(st) && !gotSeries(st);
+      const cond = c && c.ctx === ctxOf(st, usable(c.reading, now)) && !gotSeries(st);
       const r = await getCond(fetch, url, cond ? c.etag : null, cond ? c.lm : null);
       if (r.same && c) {
         unchanged.add(st);
@@ -1271,12 +1287,15 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     const flowEnv = have.discharge;
     const rankDay: Rank | null = truthy(flowEnv) ? (v, d) => percentileOf(v, bandFor(flowEnv, rankWhen(d))) : null;
     const runs = forecast[st];
+    // (T1853) THE FORECASTS ARE PUT ON A READING OF NOW ONLY: one past the limit is no start for a day ahead. `ageGate` hides it as a reading;
+    // here it is not used as one either, so a model that needs it (`PEAK_MODELS`) has no days until the gauge reports again, and the others stay
+    const use = usable(r, now), flowNow = use.flow ? r.discharge : null, levelNow = use.level ? r.level : null;
     const cprev = a.reuse ? cache?.st[st] : undefined;
     const prevFile = a.reuse ? await a.stationFile(st) : null;
     // (T1685) and never for a run scaled by the gauge's own reading (`PEAK_MODELS`, COFFEE): its days' ranks follow the river, so
     // a reused block said the morning's place all day
     const reuseF = !!(cprev && cprev.fsig === fsigOf(runs, now) && prevFile?.ok && prevFile.forecastsText !== undefined
-      && !gotSeries(st) && !PEAK_MODELS.some((m) => runs?.[m]));
+      && usable(cprev.reading, now).flow === use.flow && !gotSeries(st) && !PEAK_MODELS.some((m) => runs?.[m]));
     let changed: ReturnType<typeof stationChange>;
     if (reuseF) changed = [{}, null, null] as unknown as ReturnType<typeof stationChange>;
     else if (a.reuse && prevFile?.ok && prevFile.forecastsText !== undefined) {
@@ -1286,8 +1305,8 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       const withSer: Runs = {};
       for (const [m, run] of Object.entries(runs || {})) withSer[m] = !run.series && fromFile[m]?.issuedAt === run.issuedAt && fromFile[m]?.series ? { ...run, series: fromFile[m]!.series } : run;
       forecast[st] = withSer;
-      changed = stationChange(withSer, now, r.discharge, rankDay);
-    } else changed = stationChange(runs, now, r.discharge, rankDay);
+      changed = stationChange(withSer, now, flowNow, rankDay);
+    } else changed = stationChange(runs, now, flowNow, rankDay);
     const runsNow = forecast[st];
     const per: Record<string, any> = {};
     for (const q of ["discharge", "level"]) {
@@ -1301,9 +1320,9 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       if (pt !== null) per.temperature = pt;
     }
     const starts = reuseF ? cprev!.starts : forecastStarts(runsNow, now);
-    const far = farModels(starts, now, r.discharge);
-    const ahead = markDaysFar(reuseF ? ((cprev!.base.ahead as Record<string, unknown>) ?? {}) : forecastPercentiles(runsNow, have, now, { discharge: r.discharge, level: r.level }), far);
-    const days = reuseF ? (cprev!.base.aheadDays ?? null) : forecastDays(runsNow, now, r.discharge, rankDay);
+    const far = farModels(starts, now, flowNow);
+    const ahead = markDaysFar(reuseF ? ((cprev!.base.ahead as Record<string, unknown>) ?? {}) : forecastPercentiles(runsNow, have, now, { discharge: flowNow, level: levelNow }), far);
+    const days = reuseF ? (cprev!.base.aheadDays ?? null) : forecastDays(runsNow, now, flowNow, rankDay);
     const idxChange = markFar(reuseF ? (cprev!.base.change as Record<string, any> | undefined) : changed[2], far);
     index[st] = {
       percentile: percentileOf(observed, band),
@@ -1374,7 +1393,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       if (ch !== undefined) base.change = ch;
       const v = validators.get(st) ?? { etag: null, lm: null };
       nextCache.st[st] = {
-        ctx: ctxOf(st), fsig: fsigOf(runs, now), etag: v.etag, lm: v.lm, reading: { at: r.at, level: r.level, discharge: r.discharge, ...stampsOf(r) }, base, starts,
+        ctx: ctxOf(st, use), fsig: fsigOf(runs, now), etag: v.etag, lm: v.lm, reading: { at: r.at, level: r.level, discharge: r.discharge, ...stampsOf(r) }, base, starts,
         newest: own.length ? own[own.length - 1]! : null, ...(beyondWindow[st] ? { beyond: beyondWindow[st] } : {}),
       };
     }

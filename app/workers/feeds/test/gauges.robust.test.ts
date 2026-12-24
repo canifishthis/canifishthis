@@ -301,6 +301,33 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     for (const [st, n, p] of before) expect(idx2.stations[st].ahead[n].discharge, `${st} day ${n}`).toBeGreaterThan(p);
   });
 
+  it("(T1853) a gauge silent for over six hours has no days from the forecast put on its reading; the other forecast's days stay, and both are back when it reports", async () => {
+    const dir = seeded(), edit = { v: 1 };
+    const base = withLayers(edit);
+    // the CSV answers 304 while nobody wrote a new row
+    const fetch: Fetch = async (url, init) => {
+      const r = await base(url, init);
+      if (!url.includes("_hourly_hydrometric.csv") || !r.ok) return r;
+      const body = await r.text(), etag = `"${contentHash(body)}"`;
+      return (init?.headers as Record<string, string> | undefined)?.["If-None-Match"] === etag ? new Response(null, { status: 304, headers: { ETag: etag } }) : new Response(body, { headers: { ETag: etag } });
+    };
+    const models = async (h: number) => {
+      const { feed } = await runOn(dir, fetch, { now: later(h) });
+      const idx = JSON.parse((await feed.get("index.json"))!);
+      return Object.fromEntries(on.map((st) => [st, [...new Set(Object.values<any>(idx.stations[st].ahead ?? {}).map((d) => String(d.model)))]]));
+    };
+    let on: string[] = [];
+    const first = await runOn(dir, fetch);
+    const idx1 = JSON.parse((await first.feed.get("index.json"))!);
+    on = Object.keys(idx1.stations).filter((st) => Object.values<any>(idx1.stations[st].ahead ?? {}).some((d) => d.model === "CLEVER+COFFEE"));
+    expect(on.length).toBeGreaterThan(0);
+    const silent = await models(8);
+    for (const st of on) expect(silent[st], st).toEqual(["CLEVER"]);
+    const again = await runOn(dir, risenBy(fetch, 1), { now: later(1) });
+    const idx3 = JSON.parse((await again.feed.get("index.json"))!);
+    for (const st of on) expect(Object.values<any>(idx3.stations[st].ahead).map((d) => d.model), st).toContain("CLEVER+COFFEE");
+  });
+
   it("(T1841) a river that moved away from its forecast is marked on a reuse run too, in the index and in its file", async () => {
     const dir = seeded();
     const edit = { v: 1 };
