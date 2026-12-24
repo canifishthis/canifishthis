@@ -443,7 +443,8 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
           <View style={{ flex: 1 }}>
             {/* (T907, owner 2026-11-19 ~06:50) no B.C. / DFO tag on a row: the calendar heads carry it */}
             <Text style={[TYPE.regsBody, { color: palette.ink }]}>{o.name}</Text>
-            {o.week && <Text style={[TYPE.metaSemi, { color: palette.sub, marginTop: 2 }]}>{o.week}</Text>}
+            {/* its weekdays, or (T1877) the last day of a limit that ends while the water stays open: never both (`untilOf`) */}
+            {(o.week ?? o.until) && <Text style={[TYPE.metaSemi, { color: palette.sub, marginTop: 2 }]}>{o.week ?? o.until}</Text>}
             {/* (T797 E5, owner 2026-12-07 "A: line under name") the row's stored size limit, whole, in grey */}
             {o.sizes?.map((s, i) => (
               <Text key={`size${i}`} testID="otherfish-size" style={[TYPE.meta, { color: palette.sub }]}>{s}</Text>

@@ -73,6 +73,8 @@ export const WORDS = Object.freeze({
   CLOSED_FROM: (md: string) => `Closed from ${md}`,
   CLOSED_SPAN: (span: string) => `Closed ${span}`,
   UNTIL: (md: string) => ` until ${md}`,
+  // (T1877, owner 2026-12-24 on r41-eyes-3) a limit that ends: the trout lines' words, on every other fish
+  UNTIL_THEN: (md: string, then: string) => `until ${md}, then ${then}`,
   // T14 the closed banner (page v36 closedBanner / mergedHtml / tidalHtml; prototype closechain rewrite)
   CLOSED_ALL_YEAR: "Closed all year",
   CLOSED_OPENS_AGAIN: (md: string) => `Closed · opens again ${md}`,

@@ -6,7 +6,7 @@
  */
 import type { GroupTotal, Row, TreeKind, TreeTier } from "../../answers.generated";
 import type { CardModel, HydRes, HydRow } from "../card";
-import { hydRow } from "../card";
+import { hydRow, hydRows } from "../card";
 import type { RegsInputs, RuleIndex, RuleView } from "../inputs";
 import { BOOK } from "./speciesBook";
 
@@ -65,7 +65,7 @@ export const TROUT_ROW = rowOf({ pool: 1, daily: 4, narrow: 2, members: ["RB", "
   group: GROUP(), elsewhere: { says: "Your own limit, counted across every Region 2 stream you fish today.", ask: [] } });
 
 export function cardOf(rows: Row[], o: { line?: CardModel["line"]; R?: CardModel["R"]; status?: CardModel["status"] } = {}): CardModel {
-  return { R: o.R ?? {}, rows: rows.map((r) => hydRow(RIX, r)), spp: [], line: o.line ?? null, missingRows: false, broad: [],
+  return { R: o.R ?? {}, rows: hydRows(RIX, rows), spp: [], line: o.line ?? null, missingRows: false, broad: [],
     status: o.status === undefined ? "own" : o.status, ctx: { status: { status: o.status ?? "own" } } as unknown as CardModel["ctx"] };
 }
 export const res = (role: [number, string][] = []): HydRes =>
