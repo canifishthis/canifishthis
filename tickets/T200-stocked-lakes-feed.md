@@ -34,8 +34,8 @@ distance cap; code only a late fallback; 550 unnamed rows matched unchecked). He
   review rows on a page. No credits, publishes nothing.
 - **Matcher:** FIDQ `wbody_id` -> WBID -> FWA polygons by `WATERBODY_KEY_GROUP_CODE_50K`; the FISS point must be inside or
   within 100 m; name (and variants) only confirms. Measured: 2,164 of 2,318 auto (93.4 %: A 1,674 named, B 490
-  unnamed), 154 to review. Frozen reviewed file `data/curated/stocking/matches.json` (`stocking-matches/1`, keyed by
-  `fidq:<id>`, value a `wbk:` item or a stream place), one writer (`accept`); the owner ticks proposals.
+  unnamed), 154 to review. Frozen reviewed file `data/curated/stocking/matches.json` (`stocking-matches/1`, planned key
+  `fidq:<id>`, as built the lake code; value a `wbk:` item or a stream place), one writer (`accept`); the owner ticks proposals.
 - **Data shapes:** feed `feeds/stocking/index.json` (`stocking-feed/1`, keyed by item id, no section id); `rel` rows
   `[date, species, stage, count, grams, strain]`; retire the bundle's `release` / `stock_water`. Size: 5 years 35 KB gzip,
   full history 354 KB gzip, last-stocked index 12 KB. Lake tab Stocking card; Stocked colouring reads the feed.

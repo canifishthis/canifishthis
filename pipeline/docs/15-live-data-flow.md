@@ -113,7 +113,7 @@ each an ArcGIS layer read in one request: CLEVER (freshet, hourly, 10 days), COF
 ## Stocking and bathymetry
 
 Stocking (T200) binds GoFishBC's list to lakes through a reviewed file, `data/curated/stocking/matches.json`
-(`pipeline/stocking/README.md`); it reaches the feeds worker as `private/feeds/stocking/lakes.json`. Bathymetry's survey
+(`pipeline/stocking/README.md`); the feeds worker's copy is `private/feeds/stocking/lakes.json`. Bathymetry's survey
 sheets are prepared, not fed: `pipeline/bathymetry/README.md` says what they need. Their rules here: a match is an exact key join first (FIDQ's `WATERBODY_IDENTIFIER` and a survey sheet's code are the
 FWA `WATERBODY_KEY_GROUP_CODE_50K`), names only confirm; two differently named waters in range is `ambiguous`, never a
 coin toss; an identifier no name corroborates matches as `unconfirmed`; and **no match ever writes back into a name

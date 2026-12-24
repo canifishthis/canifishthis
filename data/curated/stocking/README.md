@@ -2,7 +2,7 @@
 
 | file | kind | written by | read by |
 |---|---|---|---|
-| `matches.json` (`stocking-matches/1`) | promoted | by hand, through `pipeline.common.curated_write` (AGENTS A2), with the proof | `pipeline.stocking.matches`, which gives the feeds worker its copy through `pipeline.deliver.sync_inputs` |
+| `matches.json` (`stocking-matches/1`) | promoted | by hand, through `pipeline.common.curated_write` (AGENTS A2), with the proof | `pipeline.stocking.matches`, which makes the feeds worker's copy (uploaded once the worker's job is merged, T200) |
 
 One row per lake code. Four rounds of review in December 2026 made it, with the owner's answers of 2026-12-23. **No program
 re-makes it**: names repeat across B.C., and a wrong row sends an angler to a lake with no stocked fish.

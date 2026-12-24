@@ -519,7 +519,7 @@ class Bathymetry(_Tree):
 
 class Stocking(_Tree):
     """Which lake each stocking record belongs to (T200): reviewed matches, frozen. No build stage reads them; the feeds
-    worker gets its copy through `pipeline.deliver.sync_inputs`."""
+    worker reads its own copy (`pipeline.stocking.matches.for_worker`)."""
 
     model_config = _STRICT
 

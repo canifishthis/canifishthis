@@ -2,7 +2,7 @@
 
 The failure that matters is the WRONG lake: it tells an angler there are fish where there are none. So the file is
 reviewed data with a proof on every row, a row out of shape stops the load by name, and a lake a release no longer has
-stops the upload by name.
+is named.
 """
 from __future__ import annotations
 
@@ -11,7 +11,6 @@ import json
 
 import pytest
 
-from pipeline.deliver import sync_inputs as S
 from pipeline.stocking import matches as M
 from pipeline.tests import under_test
 
@@ -78,6 +77,18 @@ def test_a_file_out_of_shape_is_refused(doc, says):
         M.check(doc)
 
 
+def test_a_lake_code_written_twice_is_refused(tmp_path):
+    """JSON keeps the last of two equal keys without a word: a second row would move a lake's stocking elsewhere."""
+    text = M.dumps(GOOD)
+    row = next(line for line in text.splitlines() if "00001AAAA" in line)
+    twice = text.replace(row, row + "\n" + row.replace("wbk:1", "wbk:8"))
+    with pytest.raises(M.MatchError, match="00001AAAA is written twice"):
+        M.check_text(twice)
+    (tmp_path / "m.json").write_text(twice, encoding="utf-8")
+    with pytest.raises(M.MatchError, match="00001AAAA is written twice"):
+        M.load(tmp_path / "m.json")
+
+
 def test_a_missing_file_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         M.load(tmp_path / "matches.json")
@@ -90,28 +101,6 @@ def test_a_lake_the_release_lost_is_named_and_one_it_gained_only_told():
     assert M.now_there(GOOD, ["wbk:1", "wbk:2", "wbk:3", "wbk:5"]) == ["00002BBBB BIRCH: wbk:3"]
 
 
-def _stand_in(monkeypatch, items):
-    from pipeline.regs.inseason import resolve as R
-    rel = R.Release("r-x", "", {i: n for n, i in enumerate(items)}, {}, {}, {}, {})
-    monkeypatch.setattr(R, "release_dir", lambda arg=None: None)
-    monkeypatch.setattr(R, "read_release", lambda d: rel)
-    monkeypatch.setattr(M, "load", lambda path=None: GOOD)
-
-
-def test_the_sync_list_stages_the_workers_copy(tmp_path, monkeypatch):
-    _stand_in(monkeypatch, ["wbk:1", "wbk:2", "wbk:5"])
-    key = "private/feeds/stocking/lakes.json"
-    assert S.stage(tmp_path, ("stocking-lakes",)) == [(key, None)]
-    assert json.loads((tmp_path / key).read_text(encoding="utf-8")) == M.for_worker(GOOD)
-
-
-def test_a_lake_gone_from_the_live_release_stops_the_upload_of_this_input(tmp_path, monkeypatch):
-    _stand_in(monkeypatch, ["wbk:1", "wbk:5"])
-    with pytest.raises(SystemExit, match="00001AAAA ALDER LAKE: wbk:2 is not a water of r-x"):
-        S.stage(tmp_path, ("stocking-lakes",))
-    assert not (tmp_path / "private").exists()
-
-
 def test_the_curated_file_is_checked_and_is_written_as_the_writer_writes_it():
     path = under_test.curated().stocking.matches
     doc = M.load(path)
@@ -119,6 +108,29 @@ def test_the_curated_file_is_checked_and_is_written_as_the_writer_writes_it():
     shown = M.for_worker(doc)["lakes"]
     assert sum("called" in row for row in shown.values()) == 20            # the owner's "Show them now with a note"
     assert len(shown) > 700
+
+
+def test_the_owners_answers_stand():
+    """2026-12-22 and 12-23 (ticket T200): both basins of Thetis count; Tacheeda is the south lake only; Rick and Johnny are
+    each on their own lake, not on the lake their code points to; a lake that is not proven names no lake."""
+    lakes = M.load(under_test.curated().stocking.matches)["lakes"]
+    by_name = {r["name"]: r for r in lakes.values() if r["name"] in ("THETIS LAKE", "TACHEEDA LAKES")}
+    assert by_name["THETIS LAKE"]["items"] == ["wbk:329676322", "wbk:328996531"]
+    assert by_name["TACHEEDA LAKES"]["items"] == ["wbk:329468810"]
+    listed = {r["gofishbc"]["name"]: r for r in lakes.values() if "gofishbc" in r}
+    assert listed["RICK"]["items"] == ["wbk:329520185"] and listed["JOHNNY"]["items"] == ["wbk:329520169"]
+    assert {n for n, r in listed.items() if r["state"] == "held"} == {
+        "WYSE", "GARDNER", "HALL ROAD POND", "SILVER SPRING 2", "WEST HIGHLANDS PARK POND", "SNAKE", "MOOSE",
+        "KENTUCKY SE POTHOLE", "SW DENISON (UPPER)", "WOLLASTON (SOUTH)", "LEECH PONDS", "GREYHORSE 1", "CHAIN 2", "BOULDER"}
+
+
+def test_a_likely_lakes_note_says_the_name_gofishbc_uses():
+    """The note is "the lake GoFishBC calls ...", so `called` is GoFishBC's own name for it (it writes capitals, no "LAKE" or "#")."""
+    def plain(s: str) -> str:
+        return s.upper().removesuffix(" LAKE").replace("#", "").strip()
+    for code, r in M.load(under_test.curated().stocking.matches)["lakes"].items():
+        if r["state"] == "likely":
+            assert plain(r["called"]) == plain(r["gofishbc"]["name"]), code
 
 
 @pytest.mark.needs_bundle

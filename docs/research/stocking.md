@@ -56,7 +56,7 @@ blue line key plus the point's measure), not a whole water.
 
 ## Shapes and the next step
 
-- A curated `data/curated/stocking/matches.json` (`stocking-matches/1`, keyed by FIDQ waterbody id) and one
+- A curated `data/curated/stocking/matches.json` (`stocking-matches/1`; as built, keyed by lake code) and one
   release-independent feed `feeds/stocking/index.json` (`stocking-feed/1`, registered in
   `pipeline/common/feed_formats.py`, keyed by item id, copying the `inseason-links/4` publisher pattern). The app shows a
   Stocking card in the Lake tab (shared with depth charts) with its as-of date, and the Stocked colouring switches on.

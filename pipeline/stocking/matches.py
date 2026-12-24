@@ -17,8 +17,9 @@ lake), from the four-round review of December 2026 and the owner's answers on it
 
 `streams` are the stocked rivers by GoFishBC's lake number: known, and shown nowhere in the first version.
 
-`pipeline.deliver.sync_inputs` puts `for_worker()` at R2 `private/feeds/stocking/lakes.json`; the feeds worker
-(`app/workers/feeds/src/stocking.ts`) binds GoFishBC's rows by number AND code AND name AND town, and holds the rest.
+`for_worker()` is the feeds worker's copy (R2 `private/feeds/stocking/lakes.json`): it binds GoFishBC's rows by number AND
+code AND name AND town, and holds the rest. The upload comes with the worker's job (T200): `sync-inputs.sh` refuses a file
+the deployed worker does not read, and a refused input stops a release's upload.
 Never re-made from a matcher: edit a row by hand through `pipeline.common.curated_write`, with its proof.
 """
 from __future__ import annotations
@@ -103,15 +104,25 @@ def check(doc: object, where: str = "the match file") -> dict:
     return doc
 
 
-def check_text(text: str) -> None:
-    """The `validate` of `curated_write.write`."""
-    check(json.loads(text))
+def _once(pairs: list[tuple[str, object]]) -> dict:
+    """A JSON object whose keys are each written once (`json` keeps the last of two and says nothing)."""
+    out: dict = {}
+    for k, v in pairs:
+        if k in out:
+            raise MatchError(f"{k} is written twice")
+        out[k] = v
+    return out
+
+
+def check_text(text: str, where: str = "the match file") -> dict:
+    """The `validate` of `curated_write.write`; -> the document."""
+    return check(json.loads(text, object_pairs_hook=_once), where)
 
 
 def load(path: Path | None = None) -> dict:
     """The match file, checked. A missing or malformed file RAISES (never "no stocked lakes")."""
     p = Path(path or CURATED.stocking.matches)
-    return check(json.loads(p.read_text(encoding="utf-8")), str(p))
+    return check_text(p.read_text(encoding="utf-8"), str(p))
 
 
 def dumps(doc: dict) -> str:

@@ -209,7 +209,7 @@ NOT_DELIVER_INPUTS = ("review.proposal_overrides", "review.closed",
                       "waters.added_stream_calls",
                       # declared by T1192 and kept out as they were before it: review state read by the review app and
                       # the proposals only; the accepted bathymetry matches, which no stage reads yet, and the stocking
-                      # ones, which only the feeds worker reads (`sync_inputs`); and
+                      # ones, which only the feeds worker reads; and
                       # the closed areas, which the reach run reads (deliver is covered through its reach dependency)
                       "review.owner_carries", "review.recheck", "bathymetry.matches", "bathymetry.contour_matches",
                       # (T1267) the charts' units: read by `placings --freeze` only. (T1269) The frozen placings are a
