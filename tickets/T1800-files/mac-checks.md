@@ -42,8 +42,18 @@ no other water.
 - `answers_diff` does not compare `lp`: read the three shapes and their days in the salmon file.
 - The guide's cases: `lake_bound_by_a_steelhead_rows_other_line` names Morice Lake, because of `morice_river.r8`.
 - T1803: the registry holds `columbia_river__mud_lake` at 1,926,922 m. Binding diff, only these: `columbia_river.r11` starts there (was the Fairmont cut,
-   1,933,351 m) and ends at Columbia Lake as before; `columbia_river.r12` is on Columbia Lake to the Donald gauge only; the three side channels 355994562,
+   1,933,351 m) and ends at Columbia Lake as before; `columbia_river.r12` is on Columbia Lake to Donald only (T1805 below); the three side channels 355994562,
    355992187 and 355991777 gain `fraser_river_upstream_of_mission.r1` and `.r6`. No fish answer changes but bait for sturgeon in those channels. The two "Jeperson" channels read "Jesperson's". Twelve lakes
    lose the star in their name; eight cuts have new words, and no saved cut moves. The search for "Ten Mile Pool" still finds the Chuckwalla.
 - T1803, Chapman Creek: `chapman_creek.r2` and DFO's place `2:chapman-creek:upstream-of-tidal-water-fishing-bo` meet at 3,962 m (was 3,905 m), and
    the closure ends at 4,062 m (was 4,004 m), each within 20 m. No other water changes.
+- T1805, eleven lines. The registry loses `sooke_river__sooke_river_falls`. The cuts sit, each within 20 m, at: Zymoetz bridge 109,028; Shuswap 63,678 and
+   63,778; Thompson 45,942; Chambers Creek 8,165; Lodgepole 7,120; Sooke 7,385 (unmoved); Donald 1,741,687; Toquart 7,463; Somass 6,212; Stamp 4,131;
+   oxbow 356559193 at 1,378 and 356502967 at 252. Binding diff, only these: `zymoetz_river.r1` gains 109,028 to 110,096 m and the creeks 360784795,
+   360861943, 360788309, 360241575; `shuswap_river.r2` and DFO's row move 49 m up; `thompson_river_downstream_of_kamloops_lake.r5` gains 45,942 to
+   46,320 m; Chambers Creek is tidal up to 8,165 m; the Lodgepole from 7,120 to 23,081 m, with the 47 creeks that join it there (North Lodgepole, Pioneer, Sportsman,
+   Rockcleft, Campsite, Pylon, Pineclad, Turret, Abode and 38 without a name) and their side creeks, goes from the lower row's three rules to the upper
+   row's, for whichever of the two rows walks creeks, and its Class II pins and notice places move by the same metres; `sooke_river.r1` leaves 7,385 to 8,648 m, Mary Vine
+   Creek and 354144711; `columbia_river.r12`, `.r13`, `.r14` leave 1,740,165 to 1,741,687 m, no creek changes; `toquart_river.r2` leaves 7,306 to 7,463 m;
+   `somass_river.r1` and DFO's four places end at 6,212 m; on the Stamp 4,018 to 4,131 m goes from `.r3` to `.r4` and `.r4x`, DFO's bait place too; the two oxbow
+   lines lose the exemption above the new ends. No creek joins the moved metres of the Toquart, Somass or Stamp. No other water changes.

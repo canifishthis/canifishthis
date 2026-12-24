@@ -75,7 +75,7 @@ def test_the_columbias_wetlands_note_and_speed_limit_stand_on_their_own_stretch(
     row = _raw(COLUMBIA)
     wet, slow = (_rule(row, f"columbia_river.{n}") for n in ("r12", "r11"))
     assert (wet["extents"], wet["undrawn_part"]) == (
-        [{"op": "between", "splits": ["columbia_river__columbia_lake", "gauge__08NB005"]}], "in wetlands")
+        [{"op": "between", "splits": ["columbia_river__columbia_lake", "columbia_river__donald"]}], "in wetlands")
     assert slow["extents"] == [{"op": "between", "splits": ["columbia_river__mud_lake", "columbia_river__columbia_lake"]}]
     assert _cuts()["columbia_river__mud_lake"]["anchor"]["coord"] == [-115.879722, 50.352778]
 

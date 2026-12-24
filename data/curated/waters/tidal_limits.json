@@ -1056,7 +1056,7 @@
 {"blk": "360879980", "name": "Inrig Creek", "limit": "mouth", "decided": "2026-10-28", "mark": "0ad4e396044a", "why": "the mouth"},
 {"blk": "360879981", "name": "Kiskosh Creek", "limit": "mouth", "decided": "2026-10-28", "mark": "007f924b6081", "why": "the mouth"},
 {"blk": "360880023", "name": "Dala River", "limit": "mouth", "decided": "2026-10-28", "mark": "e195799dbf49", "why": "the mouth"},
-{"blk": "360880075", "name": "Chambers Creek", "limit": "split", "split": "chambers_creek__tidal_boundary_dfo_subarea_3_18", "decided": "2026-10-29", "mark": "d0644db030b8", "why": "words: the cut already there"},
+{"blk": "360880075", "name": "Chambers Creek", "limit": "split", "split": "chambers_creek__tidal_boundary_dfo_subarea_3_18", "decided": "2026-10-29", "mark": "d0644db030b8", "why": "the mouth, at the head of Iceberg Bay (owner 2026-12-24, findings page: \"Yes, move it\"; T1805)"},
 {"blk": "360880150", "name": "Range Creek", "limit": "mouth", "decided": "2026-10-28", "mark": "4119de558c7a", "why": "the mouth"},
 {"blk": "360880636", "name": "Anyox Creek", "limit": "mouth", "decided": "2026-10-28", "mark": "9dee7cc81a74", "why": "the mouth"},
 {"blk": "360880637", "name": "Tsaytis River", "limit": "mouth", "decided": "2026-10-28", "mark": "6e3d3b5af1d9", "why": "the mouth"},

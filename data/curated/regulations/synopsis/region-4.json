@@ -2358,7 +2358,7 @@
        "op": "between",
        "splits": [
         "columbia_river__columbia_lake",
-        "gauge__08NB005"
+        "columbia_river__donald"
        ]
       }
      ],
@@ -2375,7 +2375,7 @@
        "op": "between",
        "splits": [
         "columbia_river__fairmont",
-        "gauge__08NB005"
+        "columbia_river__donald"
        ]
       }
      ]
@@ -2392,7 +2392,7 @@
        "op": "between",
        "splits": [
         "columbia_river__fairmont",
-        "gauge__08NB005"
+        "columbia_river__donald"
        ]
       }
      ]

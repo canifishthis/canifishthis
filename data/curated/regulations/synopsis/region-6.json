@@ -10320,7 +10320,8 @@
         "zymoetz__mcdonell_lake_3000_m_downstream"
        ]
       }
-     ]
+     ],
+     "extent_text": "from McDonell Lake downstream approximately 3 km to fishing boundary signs"
     },
     {
      "rule_id": "zymoetz_river.r2",

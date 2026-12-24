@@ -892,7 +892,7 @@
       "_name": "Muchalat River"
      },
      "note": "",
-     "_note": "Confluence = mouth of Muchalat River (blk 354154901); parent = Gold River. Author as confluence anchor tributary_wsc=930-508366-413291-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000. OSM: https://www.openstreetmap.org/?mlat=49.84250&mlon=-126.09319#map=15/49.84250/-126.09319",
+     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-muchalat): \"No, keep our point\". The point stays. FOR a move: an air photo of 1995 to 2004 shows the rivers meeting at the head of the island, 24,975 m (-126.0965, 49.8434), 260 m above this point. AGAINST: the Freshwater Atlas and the official name record both have the mouth here, 24,680 m. HOW SURE: medium. BEFORE: Confluence = mouth of Muchalat River (blk 354154901); parent = Gold River. Author as confluence anchor tributary_wsc=930-508366-413291-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000. OSM: https://www.openstreetmap.org/?mlat=49.84250&mlon=-126.09319#map=15/49.84250/-126.09319",
      "_coord": [
       -126.09319,
       49.8425
@@ -2159,21 +2159,21 @@
     },
     {
      "id": "somass_river__signs_1_km_above_papermill_dam",
-     "label": "fishing boundary signs ~1 km above Papermill Dam",
+     "label": "fishing boundary signs at Collins Farm",
      "kind": "point",
      "anchor": {
       "type": "point",
       "coord": [
-       -124.86386,
-       49.28193
+       -124.85601,
+       49.28015
       ],
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[manual anchor 2026-08-09] upstream end of the Somass No-Fishing reach; southern end of Collins Farm/Arrow Vale Campground on Hector Rd (user pin); ~1km u/s of Paper Mill Dam. [dfo-salmon 2026-09-02] THE POINT IS CORRECT — do not move it. DFO has reworded this same boundary three times and its stated distance disagrees with the pin; that is wording and measurement drift, not a different feature. Archived region-1 pages: 20230215 'white triangular fishing boundary signs approximately 0.5 km upstream (Falls Road Gravel Pit and the southernmost end of Collins Farm/Arrow Vale Campground-Hector Road)'; 20231003 and 20240124 a bare 'approximately 0.5 km upstream'; 20240624 onward including the live page 'approximately 0.5km to the northeast corner of Collins Farm'. The pin resolves 1,304 m above the Papermill Dam cut, so DFO's '0.5 km' is loose and its 'southernmost end' / 'northeast corner' name two corners of one farm. Recorded so the next reader does not re-open it. [split-name audit 2026-10-26] renamed from `somass_river__boundary_signs_1km_u_s` / \"boundary signs ~1km u/s\": the old name was a phrase fragment that named no place, so the parser could not match it.",
+     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-somass-signs): \"Yes, move it to 0.5 km\". BOOK (Region 1, PDF p.20): \"to boundary signs approximately 1.0 km upstream (Falls Road Gravel Pit and the southern most end of Collins Farm/Arrow Vale Campground on Hector Road), Aug 25-Nov 15\". FOR: DFO's page of today: \"upstream approximately 0.5km to the northeast corner of Collins Farm\" (https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/region1-eng.html); DFO gave 0.5 km in 2017 for the book's own two places (notice FN0808); the farm's parcel (PID 001-538-161) meets the river from 6,020 to 7,025 m, with its north-east corner near 6,250 m; Falls Street and an old pit lie across from it. AGAINST: the book still prints 1.0 km; no sign has been seen; if the signs do stand at 1.0 km, about 600 m reads open while it is closed. MEASURED: 6,212 m up the FWA line, 500 m above the tidal board at 5,712 m. WHY THIS POINT: DFO, whose signs they are, prints this distance and this corner. ALTERNATIVES: (a) the south end of the farm parcel, 6,020 m. (b) the printed 1.0 km, 6,712 m. (c) a pit beside the campground, 7,011 m. HOW SURE: medium. OLD PLACE: 6,827 m (-124.8638, 49.28199), the owner's own pin of 2026-08-09. The words after BEFORE that keep that pin were Claude's, not his. BEFORE: [manual anchor 2026-08-09] upstream end of the Somass No-Fishing reach; southern end of Collins Farm/Arrow Vale Campground on Hector Rd (user pin); ~1km u/s of Paper Mill Dam. [dfo-salmon 2026-09-02] DFO has reworded this same boundary three times and its stated distance disagrees with the pin; that is wording and measurement drift, not a different feature. Archived region-1 pages: 20230215 'white triangular fishing boundary signs approximately 0.5 km upstream (Falls Road Gravel Pit and the southernmost end of Collins Farm/Arrow Vale Campground-Hector Road)'; 20231003 and 20240124 a bare 'approximately 0.5 km upstream'; 20240624 onward including the live page 'approximately 0.5km to the northeast corner of Collins Farm'. The pin resolves 1,304 m above the Papermill Dam cut, so DFO's '0.5 km' is loose and its 'southernmost end' / 'northeast corner' name two corners of one farm. Recorded so the next reader does not re-open it. [split-name audit 2026-10-26] renamed from `somass_river__boundary_signs_1km_u_s` / \"boundary signs ~1km u/s\": the old name was a phrase fragment that named no place, so the parser could not match it.",
      "_coord": [
-      -124.86386,
-      49.28193
+      -124.85601,
+      49.28015
      ]
     },
     {
@@ -2242,25 +2242,6 @@
    },
    "splits": [
     {
-     "id": "sooke_river__sooke_river_falls",
-     "label": "Sooke River Falls",
-     "kind": "point",
-     "anchor": {
-      "type": "point",
-      "coord": [
-       -123.72485,
-       48.44486
-      ],
-      "is_lonlat": true
-     },
-     "note": "",
-     "_note": " [human-review 2026-08-06] Sooke River Falls (#2).",
-     "_coord": [
-      -123.72485,
-      48.44486
-     ]
-    },
-    {
      "id": "sooke_river__lower_potholes_falls",
      "label": "lower potholes falls",
      "kind": "point",
@@ -2273,7 +2254,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "T1800. OWNER 2026-12-23 (findings page, q-closures-sooke): \"yes\", \"Yes, move it up\". BOOK (Region 1, printed p.18): \"No Fishing from the base of the lower \"potholes\" falls to signs approximately 100 m downstream\". FOR: this is the only falls B.C. has on record on the river (fish obstacles: \"OBSTACLE_NAME: Falls\", 446980 E 5364955 N), with white water there in the air photo. FOR: the 1980 inventory (B.C. report 52901, PDF p.12): \"This short canyon section (approximately 300 m) is extremely narrow and confined and has 4 separate falls with drops of between 4 m and 6 m each.\"; its photo 12 (PDF p.42): \"View of the lower drop of the Sooke River Falls.\" FOR: the 1999 report (52989, PDF p.169): \"Sooke River Potholes area. The series of falls are near the centre of the photo.\" FOR: the fish counts (16270, PDF p.14) put the falls that stops the salmon \"7.3 km up from the mouth\". AGAINST: the owner placed our old point by hand on 2026-08-06, between two candidates; no source writes \"lower potholes falls\"; nobody has written down where the signs are. WHY THIS POINT: it is the lowest of the four falls in the Potholes canyon. MEASURED: 7,385 m up the Freshwater Atlas line. ALTERNATIVES: (a) the narrow rock gap by the lower viewpoint, 7,049 m: no falls on record or in the photo. (b) the top falls of the canyon, 7,650 m: not the lower one. HOW SURE: high that the book means this canyon, medium for the exact foot. OLD PLACE: (-123.7156, 48.43361), 7,146 m, 239 m farther down, an even riffle in the photo. REPORTS: https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=52901 https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=52989 https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=16270 BEFORE: [structural-split 2026-08-05 from \"from the base of the lower \"potholes\" falls to signs approxi\"] boundary=base of the lower \"potholes\" falls [human-review 2026-08-06] lower Sooke Potholes falls (between candidates 1&2, user-located, snapped).",
+     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-sookefalls): \"Yes, move it\", and his note \"This will then take the same split as other I think\". BOOK (Region 1, PDF p.20), one row with two names: \"Fly fishing only downstream of Sooke River Falls, Sept 1-Nov 30\" and \"No Fishing from the base of the lower \"potholes\" falls to signs approximately 100 m downstream\". FOR: the B.C. inventory of 1980 shows this falls as \"the lower drop of the Sooke River Falls\" (B.C. report 52901, PDF p.42) and has the canyon \"approximately 7 km upstream from the mouth\" (PDF p.12, https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=52901); the watershed report of 1999 says \"the Sooke River falls\" for the falls at 7 km (report 52989, PDF p.95 and p.96). AGAINST: the book uses two names in one row, which could mean two places. MEASURED: 7,385 m up the FWA line, the foot of the lowest of the four falls. WHY THIS POINT: both rules name this falls, so both end here: the fly fishing rule had its own cut \"sooke_river__sooke_river_falls\" and that cut is gone. ALTERNATIVES: (a) the top of the four falls, 7,650 m. (b) the old cut, 8,648 m (-123.72485, 48.44486), which the inventory calls \"the second set of falls\". HOW SURE: high. OLD PLACE: this cut did not move; the fly fishing rule came down from 8,648 m, 1,263 m. BEFORE: T1800. OWNER 2026-12-23 (findings page, q-closures-sooke): \"yes\", \"Yes, move it up\". BOOK (Region 1, printed p.18): \"No Fishing from the base of the lower \"potholes\" falls to signs approximately 100 m downstream\". FOR: this is the only falls B.C. has on record on the river (fish obstacles: \"OBSTACLE_NAME: Falls\", 446980 E 5364955 N), with white water there in the air photo. FOR: the 1980 inventory (B.C. report 52901, PDF p.12): \"This short canyon section (approximately 300 m) is extremely narrow and confined and has 4 separate falls with drops of between 4 m and 6 m each.\"; its photo 12 (PDF p.42): \"View of the lower drop of the Sooke River Falls.\" FOR: the 1999 report (52989, PDF p.169): \"Sooke River Potholes area. The series of falls are near the centre of the photo.\" FOR: the fish counts (16270, PDF p.14) put the falls that stops the salmon \"7.3 km up from the mouth\". AGAINST: the owner placed our old point by hand on 2026-08-06, between two candidates; no source writes \"lower potholes falls\"; nobody has written down where the signs are. WHY THIS POINT: it is the lowest of the four falls in the Potholes canyon. MEASURED: 7,385 m up the Freshwater Atlas line. ALTERNATIVES: (a) the narrow rock gap by the lower viewpoint, 7,049 m: no falls on record or in the photo. (b) the top falls of the canyon, 7,650 m: not the lower one. HOW SURE: high that the book means this canyon, medium for the exact foot. OLD PLACE: (-123.7156, 48.43361), 7,146 m, 239 m farther down, an even riffle in the photo. REPORTS: https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=52901 https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=52989 https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=16270 BEFORE: [structural-split 2026-08-05 from \"from the base of the lower \"potholes\" falls to signs approxi\"] boundary=base of the lower \"potholes\" falls [human-review 2026-08-06] lower Sooke Potholes falls (between candidates 1&2, user-located, snapped).",
      "_coord": [
       -123.71693,
       48.43546
@@ -2445,16 +2426,16 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -124.89979,
-       49.31691
+       -124.90106,
+       49.31753
       ],
       "is_lonlat": true
      },
      "note": "",
-     "_note": " [human-review 2026-08-06] Girl Guide Falls signs (iMapBC falls/dams layer) [-124.89979, 49.31691].",
+     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-girlguide): \"Yes, move it\". BOOK (Region 1, PDF p.20): \"signs at \"Girl Guide Falls\" (approximately 250 m upstream of the mouth of Beaver Creek)\"; DFO prints 275 m. FOR: the strongest white water on the air photo is a chute here; the flood survey of 1994 (B.C. report 1933, sheet 94-8-4, https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=1933) draws the creek mouth at 3,896 m, so the chute is 235 m above it; a habitat study of 1999 has the mouth at about 3,854 m (report 52701, PDF p.58). AGAINST: the Freshwater Atlas has the mouth at 3,737 m, and from there the old point fits the printed distance (281 m); no record carries the name, and nobody has seen the signs. MEASURED: 4,131 m up the FWA line. WHY THIS POINT: from the best drawn mouth, the only strong chute lies at the printed distance. ALTERNATIVES: (a) 250 m above the atlas mouth, 3,987 m. (b) 250 m above the 1994 mouth, 4,146 m. (c) the next rapid, 4,326 m. HOW SURE: medium. OLD PLACE: 4,018 m (-124.90003, 49.31681), at a weaker mapped rapid. BEFORE:  [human-review 2026-08-06] Girl Guide Falls signs (iMapBC falls/dams layer) [-124.89979, 49.31691].",
      "_coord": [
-      -124.89979,
-      49.31691
+      -124.90106,
+      49.31753
      ]
     },
     {
@@ -2581,16 +2562,16 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -125.34172,
-       49.07043
+       -125.34145,
+       49.07185
       ],
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[curated 2026-08-08 manual-review batch=toquart-1-8] [falls = FISS obstacle 31206 / obj 71965100, Gazetted TOQUART RIVER, WSC 930-230500, height 3.5m]",
+     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-toquartfalls): \"Yes, move it\". BOOK (Region 1, PDF p.21): \"No Fishing upstream of the boundary sign located near the falls approximately 800 m downstream of Toquart Lake (including the Upper Toquart River) between Nov 1-May 31.\". FOR: a survey of 1972: \"The two falls on the Toquart are located a 1/2 mile below Toquart Lake\" (805 m), the second \"50 yards upstream of the first\" (B.C. report 9665, PDF p.3); a survey of 1973 starts the falls \"3,000 feet downstream from the lake\" (914 m, report 9329, PDF p.6); the air photo shows two white steps 47 m apart, at 7,463 and 7,510 m. AGAINST: nobody has seen the sign; a report of 2004 says \"approximately 1.0 km\" (report 5849, PDF p.13), which fits the old point too; this point is 915 m below the lake, not 800. MEASURED: 7,463 m up the FWA line, good to about 10 m; the lake ends at 8,378 m. WHY THIS POINT: it is the lower of the two falls, the first that an angler meets coming up. ALTERNATIVES: (a) the upper falls, 7,510 m: closes less. (b) exactly 800 m, 7,578 m: no falls there. (c) a small third step, 7,367 m. HOW SURE: medium. OLD PLACE: 7,306 m (-125.34168, 49.07044), on B.C. fish obstacle record 31213, a calm pool on the photo. BEFORE: [curated 2026-08-08 manual-review batch=toquart-1-8] [falls = FISS obstacle 31206 / obj 71965100, Gazetted TOQUART RIVER, WSC 930-230500, height 3.5m]",
      "_coord": [
-      -125.34172,
-      49.07043
+      -125.34145,
+      49.07185
      ]
     },
     {
@@ -4844,16 +4825,16 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -121.29808,
-       50.48643
+       -121.2994,
+       50.48316
       ],
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[curated 2026-08-11 needs-pin batch5] [user Martel 50.49303,-121.29045 (on-river 50.49324,-121.29058); walked 1km downstream on FWA Thompson]",
+     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-martel): \"Yes, move it\". BOOK (Region 3, PDF p.34): \"Upstream of boundary signs 1 km downstream of Martel: bait ban\". FOR: the federal railway map has the station \"Martel\" beside 46,942 m (B.C. copy, railway stations, record 262); the federal Toporama map prints Martel at 46,950 m; a B.C. map of 1979 draws it at about 46,790 m (B.C. report 340, Figure 2, PDF p.19). AGAINST: the report of 1979 gives \"48 kilometres\" from Martel to the Fraser, a little closer to the point used before (47,318 m); nobody has seen the signs; a small sketch of 2002 draws them lower still, at about 45,400 m (report 390, PDF p.8). MEASURED: on the FWA Thompson line, 1 km below the station is 45,942 m. WHY THIS POINT: three maps put Martel here, and it is the stricter side. ALTERNATIVES: (a) 1 km below OpenStreetMap's mile point \"CN Martel\", 46,127 m. (b) 1 km below the official place name, 46,060 m. (c) the 2002 sketch, about 45,400 m. HOW SURE: medium. OLD PLACE: 46,320 m (-121.29807, 50.48643), 1 km below a Martel point at 47,318 m that no map has. BEFORE: [curated 2026-08-11 needs-pin batch5] [user Martel 50.49303,-121.29045 (on-river 50.49324,-121.29058); walked 1km downstream on FWA Thompson]",
      "_coord": [
-      -121.29808,
-      50.48643
+      -121.2994,
+      50.48316
      ]
     },
     {
@@ -5380,16 +5361,16 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -117.1804,
-       51.48411
+       -117.15866,
+       51.48119
       ],
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[curated 2026-08-07 manual-review batch=fraser/columbia] [structural -a/-b split]",
+     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-donald): \"Yes, move it\". BOOK (Region 4, PDF p.35): \"no towing\" and \"engine power restriction - 15 kW (20 hp), in main channel from Fairmont to Donald\"; these repeat federal rules. FOR: both federal rules, and the ban on motor boats in the wetlands beside the river, end at a \"point at 51°28′48″ 117°09′33″, on the northernmost tip of a small island (approximately 1.8 km south of the Trans-Canada Highway bridge at Donald)\" (Vessel Operation Restriction Regulations, Schedule 2 items 99 and 100, Schedule 6 item 10, https://publications.gc.ca/collections/collection_2026/tc/T29-176-2024-eng.pdf, PDF p.46, 47 and 247). AGAINST: the book prints only \"Donald\", and the highway bridge there is the plain place to think of. MEASURED: the printed point is on a side island, 137 m from the river line, at 1,741,687 m; the bridge is at 1,740,020 m. WHY THIS POINT: the law gives the exact point. ALTERNATIVES: (a) the water gauge at Donald, 1,740,165 m, where the boat rules ended before. (b) the bridge, 1,740,020 m. HOW SURE: high. OLD PLACE: 1,740,057 m (-117.1804, 51.48411), beside the bridge; no rule used it, the three boat rules ended at the gauge 08NB005 and end here now. BEFORE: [curated 2026-08-07 manual-review batch=fraser/columbia] [structural -a/-b split]",
      "_coord": [
-      -117.1804,
-      51.48411
+      -117.15866,
+      51.48119
      ]
     },
     {
@@ -5521,7 +5502,7 @@
       "_name": "Dutch Creek"
      },
      "note": "",
-     "_note": "LAKE split: Dutch Creek reaches Columbia Lake/River here [-115.86053,50.29318]. Author as a LAKE anchor (Columbia Lake wbk), NOT a stream confluence — lake splitting not yet implemented (docs/15). Coord recorded for when it is.",
+     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-dutch): \"Leave it as lake\", and his note \"No we are just using the fwa. It is mostly just a reference that a user with validate against in person.\" The point stays. FOR a move: the photo of 2023 and OpenStreetMap (way 373901944) run the creek on to the lake's outlet channel, 322 m from here (-115.85661, 50.29455). AGAINST: the Freshwater Atlas ends the creek here, inside the lake, and the official name record has it flow into Columbia Lake. HOW SURE: medium. BEFORE: LAKE split: Dutch Creek reaches Columbia Lake/River here [-115.86053,50.29318]. Author as a LAKE anchor (Columbia Lake wbk), NOT a stream confluence — lake splitting not yet implemented (docs/15). Coord recorded for when it is.",
      "_coord": [
       -115.86053,
       50.29318
@@ -6132,16 +6113,16 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -114.76147,
-       49.28952
+       -114.93294,
+       49.30125
       ],
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[osm-candidate 2026-08-05] [-114.73204, 49.29352] (OSM Overpass ∩ MU-clipped FWA river; VERIFY). [human-review 2026-08-05 FISS-obstacle user-provided] [-114.76147, 49.28952].",
+     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-lodgepole): \"Yes, move it\". BOOK (Region 4, PDF p.40): \"LODGEPOLE CREEK (downstream of falls near the km 26 post on Lodgepole Road)\". FOR: the Ministry's bull trout reports end the spawning reach \"in Lodgepole Creek upstream to the falls at km 26\" (B.C. report 1296, PDF p.8, https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=1296); counted from the 25 km marker at the Ram Creek fork (site REC2045), this falls is beside km 25.8; the 1996 survey has a \"10m Rock falls which is a migration barrier\" in this reach (report 444, PDF p.17, https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=444); the Freshwater Atlas marks rapids here and the creek drops 10 m in 120 m. AGAINST: nobody has seen the km 26 post; B.C.'s own pin for the 10 m falls (record 26221) is 790 m lower, where the air photo shows no drop. MEASURED: 7,120 m up FWA line 356565430, the foot of the falls, read off an air photo, good to about 20 m. WHY THIS POINT: \"downstream of falls\" starts at the foot. ALTERNATIVES: (a) the main drop, 7,205 m. (b) B.C.'s pin, 6,329 m. (c) a rock falls in the headwaters, 27,194 m. HOW SURE: high. OLD PLACE: 23,081 m (-114.76142, 49.2897), beside km 40: a 1.3 m falls that the survey calls \"a large stable log fallen across the channel\". BEFORE: [osm-candidate 2026-08-05] [-114.73204, 49.29352] (OSM Overpass ∩ MU-clipped FWA river; VERIFY). [human-review 2026-08-05 FISS-obstacle user-provided] [-114.76147, 49.28952].",
      "_coord": [
-      -114.76147,
-      49.28952
+      -114.93294,
+      49.30125
      ]
     }
    ]
@@ -8463,7 +8444,7 @@
      },
      "note": "",
      "confidence": "medium",
-     "_note": "[T185 proposal 2026-10-29] proposed in review marks on tidal:360885942",
+     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-nass): \"Leave it as it is\", and his note \"Could you look into this more tidal only counts where the realt tidal boundary is defined by dfo. The 44km is not it. When do doesn't define an end we use the dfo general definition of furthest land points for mouth.\" The point stays. FOR a move: federal staff saw the tide as far up as Mile 32, about 45,600 m (report PAC/T-77-10, 1977, PDF p.30). AGAINST: a tide that can be seen is no boundary that DFO defines; this point, 1,805 m, is on the edge of Subarea 3-12. HOW SURE: medium. BEFORE: [T185 proposal 2026-10-29] proposed in review marks on tidal:360885942",
      "_coord": [
       -129.951193,
       54.979542
@@ -9009,21 +8990,22 @@
    "splits": [
     {
      "id": "zymoetz__mcdonell_lake_3000_m_downstream",
-     "label": "McDonell Lake (3000 m downstream)",
-     "kind": "lake",
+     "label": "bridge below McDonell Lake",
+     "kind": "point",
      "anchor": {
-      "type": "lake",
-      "wbk": "329682393",
-      "offset_m": 3000,
-      "offset_dir": "downstream"
+      "type": "point",
+      "coord": [
+       -127.69001,
+       54.78448
+      ],
+      "is_lonlat": true
      },
      "note": "",
-     "_note": "[lake-class: lake_split] McDonell Lake outlet + ~3 km offset downstream (lake anchor + offset). — [lake-bound-auto] OFFSET: McDonell Lake outlet is auto; the ~3 km downstream point needs authoring. [coord=temp reference; split via FWA target lake WBK] datum=wbk (lake edge); offset {m,dir} authoritative; anchor coord is a cache — resolver derives datum from wbk, dir-aware for multi-poly",
+     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-mcdonell): \"Yes, down to the bridge\". BOOK (Region 6, PDF p.60): \"No Fishing from McDonell Lake downstream approximately 3 km to fishing boundary signs\". FOR: the fisheries branch drew this closure (\"Angling Closure\") from the lake to the \"Bridge\" in January 1980 (B.C. report 2541, PDF p.7, Figure 3, https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=2541); its map of 1978 marks \"Fishing Boundary\" at about 109,300 m, near the same bridge (report 2537, PDF p.19, https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=2537); the same branch called that stretch \"from McDonell Lake downstream about 3 km\" (report 1676, PDF p.8). AGAINST: both maps are over 40 years old and nobody has seen the signs of today; along the river the bridge is 4,069 m below the lake, not 3 km. MEASURED: the bridge (OpenStreetMap way 592439840) is at 109,028 m up FWA line 360881231, the lake outlet at 113,097 m. WHY THIS POINT: it is the only bridge below the lake, two maps end the closure there, and it is the stricter side. ALTERNATIVES: (a) 3,000 m counted along the river, our old point: a count, no sign. (b) the arrow on the map of 1978, 109,300 m, good to about 250 m. HOW SURE: medium. OLD PLACE: 110,096 m (-127.67629, 54.78351), counted 3,000 m down from the lake by a script. BEFORE: [lake-class: lake_split] McDonell Lake outlet + ~3 km offset downstream (lake anchor + offset). — [lake-bound-auto] OFFSET: McDonell Lake outlet is auto; the ~3 km downstream point needs authoring. [coord=temp reference; split via FWA target lake WBK] datum=wbk (lake edge); offset {m,dir} authoritative; anchor coord is a cache — resolver derives datum from wbk, dir-aware for multi-poly",
      "_coord": [
-      -127.63541,
-      54.78145
-     ],
-     "_offset_m": 3000
+      -127.69001,
+      54.78448
+     ]
     },
     {
      "id": "zymoetz__transmission_line_crossing_6_km",
@@ -10364,18 +10346,18 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -119.01217,
-       50.54386
+       -119.01155,
+       50.54366
       ],
       "is_lonlat": true,
       "offset_m": 50,
       "offset_dir": "downstream"
      },
      "note": "",
-     "_note": "[auto-proposal L] Trinity Bridge over Shuswap River (+/- 50 m) on Shuswap River. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Locate the Trinity (Valley) Bridge over the Shuswap River (reach = 50 m either side); map.. Road bridge (Trinity Valley) on the middle Shuswap; not name-matched in FSR. Map/OSM-confirmable. [curated 2026-08-07 manual-review batch=shuswap-river] [Trinity Bridge (Trinity Valley Rd); closure = bridge +/-50m] buffer→two offset points; 50 m radius = ±50 m",
+     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-trinity): \"Yes, move both ends\", and his note \"Yeah also make sure our map has the proper bridge here. We won't fix it but\". BOOK (Region 8, PDF p.77): \"No Fishing 50 m upstream and 50 m downstream of Trinity Bridge, Jun 15-Nov 15\"; DFO: \"(lower) 50 meters upstream of the Trinity Valley Road Bridge to 50 m downstream\". FOR: \"Baxter Bridge (also known as Trinity Bridge)\" was replaced (B.C. report 64547, https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=64547), \"completed in November 2025\" (https://www2.gov.bc.ca/gov/content/transportation-projects/other-transportation-projects/baxter-bridge); the new bridge stands upstream of the old one: about 45 m on the ministry's mussel map of 2023 (report 62691, PDF p.3, https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=62691), the two work sites of the 2024 fish salvage lie on it, and an air photo of 2024-09-04 shows both, 49 m apart. AGAINST: OpenStreetMap (way 143921292) and the ministry's bridge records still draw the old line; nobody has seen where the signs stand now. MEASURED: the old bridge crosses FWA line at 63,679 m, the new one at 63,728 m, good to about 5 m; this point, 50 m downstream, is 63,678 m. WHY THIS POINT: the book counts from the bridge, and the old bridge is gone. ALTERNATIVES: (a) 50 m from the edge of the new bridge, not its middle: 6 m of difference. HOW SURE: medium. OLD PLACE: 63,629 m (-119.01283, 50.54402), counted from the old bridge. BEFORE: [auto-proposal L] Trinity Bridge over Shuswap River (+/- 50 m) on Shuswap River. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Locate the Trinity (Valley) Bridge over the Shuswap River (reach = 50 m either side); map.. Road bridge (Trinity Valley) on the middle Shuswap; not name-matched in FSR. Map/OSM-confirmable. [curated 2026-08-07 manual-review batch=shuswap-river] [Trinity Bridge (Trinity Valley Rd); closure = bridge +/-50m] buffer→two offset points; 50 m radius = ±50 m",
      "_coord": [
-      -119.01217,
-      50.54386
+      -119.01155,
+      50.54366
      ],
      "_offset_m": 50
     },
@@ -10386,18 +10368,18 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -119.01217,
-       50.54386
+       -119.01155,
+       50.54366
       ],
       "is_lonlat": true,
       "offset_m": 50,
       "offset_dir": "upstream"
      },
      "note": "",
-     "_note": "[auto-proposal L] Trinity Bridge over Shuswap River (+/- 50 m) on Shuswap River. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Locate the Trinity (Valley) Bridge over the Shuswap River (reach = 50 m either side); map.. Road bridge (Trinity Valley) on the middle Shuswap; not name-matched in FSR. Map/OSM-confirmable. [curated 2026-08-07 manual-review batch=shuswap-river] [Trinity Bridge (Trinity Valley Rd); closure = bridge +/-50m] buffer→two offset points; 50 m radius = ±50 m",
+     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-trinity): \"Yes, move both ends\", and his note \"Yeah also make sure our map has the proper bridge here. We won't fix it but\". BOOK (Region 8, PDF p.77): \"No Fishing 50 m upstream and 50 m downstream of Trinity Bridge, Jun 15-Nov 15\"; DFO: \"(lower) 50 meters upstream of the Trinity Valley Road Bridge to 50 m downstream\". FOR: \"Baxter Bridge (also known as Trinity Bridge)\" was replaced (B.C. report 64547, https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=64547), \"completed in November 2025\" (https://www2.gov.bc.ca/gov/content/transportation-projects/other-transportation-projects/baxter-bridge); the new bridge stands upstream of the old one: about 45 m on the ministry's mussel map of 2023 (report 62691, PDF p.3, https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=62691), the two work sites of the 2024 fish salvage lie on it, and an air photo of 2024-09-04 shows both, 49 m apart. AGAINST: OpenStreetMap (way 143921292) and the ministry's bridge records still draw the old line; nobody has seen where the signs stand now. MEASURED: the old bridge crosses FWA line at 63,679 m, the new one at 63,728 m, good to about 5 m; this point, 50 m upstream, is 63,778 m. WHY THIS POINT: the book counts from the bridge, and the old bridge is gone. ALTERNATIVES: (a) 50 m from the edge of the new bridge, not its middle: 6 m of difference. HOW SURE: medium. OLD PLACE: 63,729 m (-119.01156, 50.54364), counted from the old bridge. BEFORE: [auto-proposal L] Trinity Bridge over Shuswap River (+/- 50 m) on Shuswap River. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Locate the Trinity (Valley) Bridge over the Shuswap River (reach = 50 m either side); map.. Road bridge (Trinity Valley) on the middle Shuswap; not name-matched in FSR. Map/OSM-confirmable. [curated 2026-08-07 manual-review batch=shuswap-river] [Trinity Bridge (Trinity Valley Rd); closure = bridge +/-50m] buffer→two offset points; 50 m radius = ±50 m",
      "_coord": [
-      -119.01217,
-      50.54386
+      -119.01155,
+      50.54366
      ],
      "_offset_m": 50
     },
@@ -11193,22 +11175,22 @@
    "splits": [
     {
      "id": "chambers_creek__tidal_boundary_dfo_subarea_3_18",
-     "label": "tidal boundary (DFO Subarea 3-18)",
+     "label": "tidal boundary (mouth at the head of Iceberg Bay)",
      "kind": "point",
      "anchor": {
       "type": "point",
       "coord": [
-       -129.946238,
-       54.955691
+       -129.99722,
+       54.91639
       ],
       "is_lonlat": true
      },
      "note": "",
      "confidence": "low",
-     "_note": "[T185 proposal 2026-10-29] proposed in review marks on tidal:360880075",
+     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-iceberg): \"Yes, move it\". BOOK has no row for this creek; the tidal list held \"the cut already there\". FOR: the official name record has the mouth at the head of the bay, 8,165 m; a fish survey of 2001 prints \"UTM at Mouth\" 9.436080.6085960, 8,151 m, and \"flows north into Iceberg Bay\" (B.C. report 53291, PDF p.3 and p.18, https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=53291); its 5 m falls \"approximately 6.0km upstream\" fits that mouth; the federal map draws open sea in the whole bay. AGAINST: the owner ticked the old point on 2026-10-29 and kept it with nine others on 2026-11-12 (\"Keep all as my decisions\"); the tide may run a little way up the creek. MEASURED: 8,165 m up FWA line 360880075, which starts far out in the sea. WHY THIS POINT: the edge of DFO Subarea 3-18 only parts two pieces of sea; Iceberg Bay lies inside that subarea, so the water above the old point is sea too. ALTERNATIVES: (a) the top crossing of the tidal layer, 8,837 m (-130.00034, 54.91147): no words support it. HOW SURE: high. OLD PLACE: 2,598 m (-129.946238, 54.955691), in the open bay, 5,567 m farther out. BEFORE: [T185 proposal 2026-10-29] proposed in review marks on tidal:360880075",
      "_coord": [
-      -129.946238,
-      54.955691
+      -129.99722,
+      54.91639
      ]
     }
    ]
@@ -11310,16 +11292,16 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -119.54386,
-       49.1565
+       -119.54461,
+       49.15992
       ],
       "is_lonlat": true
      },
      "note": "",
-     "_note": "T637 (owner 2026-11-11, accepted): hillside cut on an Okanagan River Oxbows channel line — the last point within 400 m of the Okanagan mainstem or 150 m of an oxbow polygon; above it the line climbs the east slope and is not oxbow water. Map: handoff/PLAN/app-integration/T637-shots/fix-cut-500162.png. Coord on the FWA line at route measure 685 m.",
+     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-oxbows): \"Yes, both\", and his note \"Make sure we got all oxbow too\". BOOK (Region 8, PDF p.76): \"These isolated oxbows adjacent to Okanagan River downstream of the McIntyre Dam and upstream of Vaseux Lake are EXEMPT from the spring closure\"; it names no end point. FOR: the Freshwater Atlas draws this line through oxbow water only up to 252 m, and the ground starts to climb there: 295 m high at 313 m, 324 m at the old point. AGAINST: wetland edges on a map are not exact; the old point kept one distance rule for all five channels (T637, accepted by the owner 2026-11-11). MEASURED: 252 m up FWA line 356502967. WHY THIS POINT: a stream on a hill is not an oxbow, and it is the stricter side. ALTERNATIVES: none found. HOW SURE: medium. OLD PLACE: 685 m (-119.54386, 49.1565), 433 m up the hill. BEFORE: T637 (owner 2026-11-11, accepted): hillside cut on an Okanagan River Oxbows channel line — the last point within 400 m of the Okanagan mainstem or 150 m of an oxbow polygon; above it the line climbs the east slope and is not oxbow water. Map: handoff/PLAN/app-integration/T637-shots/fix-cut-500162.png. Coord on the FWA line at route measure 685 m.",
      "_coord": [
-      -119.54386,
-      49.1565
+      -119.54461,
+      49.15992
      ]
     }
    ]
@@ -11337,16 +11319,16 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -119.52724,
-       49.09022
+       -119.52774,
+       49.08882
       ],
       "is_lonlat": true
      },
      "note": "",
-     "_note": "T637 (owner 2026-11-11, accepted): hillside cut on an Okanagan River Oxbows channel line — the last point within 400 m of the Okanagan mainstem or 150 m of an oxbow polygon; above it the line climbs the east slope and is not oxbow water. Map: handoff/PLAN/app-integration/T637-shots/fix-cut-466472.png. Coord on the FWA line at route measure 1542 m.",
+     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-oxbows): \"Yes, both\", and his note \"Make sure we got all oxbow too\". BOOK (Region 8, PDF p.76): \"These isolated oxbows adjacent to Okanagan River downstream of the McIntyre Dam and upstream of Vaseux Lake are EXEMPT from the spring closure\"; it names no end point. FOR: the Freshwater Atlas draws this line through oxbow water only up to 1,378 m, and the ground starts to climb there: 279 to 281 m high below it, 293 m at 1,438 m; the Province's plan of 1985 puts the oxbows \"on the old floodplain of the Okanagan River\" (B.C. report 11857, PDF p.9, https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=11857). AGAINST: wetland edges on a map are not exact; the old point kept one distance rule for all five channels (T637, accepted by the owner 2026-11-11). MEASURED: 1,378 m up FWA line 356559193. WHY THIS POINT: a stream on a hill is not an oxbow, and it is the stricter side. ALTERNATIVES: none found. HOW SURE: medium. OLD PLACE: 1,542 m (-119.52724, 49.09022), 164 m up the hill. BEFORE: T637 (owner 2026-11-11, accepted): hillside cut on an Okanagan River Oxbows channel line — the last point within 400 m of the Okanagan mainstem or 150 m of an oxbow polygon; above it the line climbs the east slope and is not oxbow water. Map: handoff/PLAN/app-integration/T637-shots/fix-cut-466472.png. Coord on the FWA line at route measure 1542 m.",
      "_coord": [
-      -119.52724,
-      49.09022
+      -119.52774,
+      49.08882
      ]
     }
    ]

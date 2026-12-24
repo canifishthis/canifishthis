@@ -39,8 +39,8 @@ Affects: data
 - **The star:** Wentworth Lake loses it, and so do the 30 other names from the same depth maps (11 of them are the name an angler reads).
 
 ## Not covered
-The no towing and 15 kW lines start at our Fairmont point, 6.6 km above the federal line; the Donald end is 1.6 km below it. He chose to
-leave the first; both rules hold on more river than the federal ones.
+The no towing and 15 kW lines start at our Fairmont point, 6.6 km above the federal line, because he chose to leave it. Their Donald end
+moved to the federal point in T1805.
 
 ## Done when
 - `test_t1803_audit_cards.py` passes.
