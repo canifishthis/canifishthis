@@ -32,6 +32,8 @@ const FACTS = { handles: "0".repeat(16), chains: 1, chainOf: () => 0, loaded: []
   format: "salmon/4", credit: "Fisheries and Oceans Canada (DFO)", default: 0, regions: {}, scopes: {}, unmapped: [], gears: [],
   verdicts: [{ s: "closed", t: "Not opened by DFO", d: 1 }, { s: "closed", t: "Finfish closure", f: 1 }],
   chains: [{ r: [], w: "", l: [], sp: [0, 1, 2, 3, 4].map(() => [0, 0, 283, 1, 284, 0]), g: [0, -1], m: [0, 3] }] } } as unknown as SalmonFacts;
+/** the same closure over the book's year (January 1 to December 31, no February 29), for the year bars (T1784) */
+const YEAR = [{ words: [], days: 282 }, { words: ["Finfish closure"], days: 1 }, { words: [], days: 82 }];
 const OCT_10 = new Date(2026, 9, 10, 12), OCT_12 = new Date(2026, 9, 12, 12);
 
 function release(salmon: () => Promise<SalmonFacts | null>, method: () => Promise<null>): ReleaseLoader {
@@ -102,8 +104,8 @@ describe("(T1747) useFinfishClosure", () => {
     await pass(1);
     const device = result.current;
     await act(async () => { live(null); });
-    expect([before, device, result.current]).toEqual([{ words: null, coming: true, missing: false },
-      { words: ["Finfish closure"], coming: false, missing: false }, { words: [], coming: false, missing: false }]);
+    expect([before, device, result.current]).toEqual([{ words: null, year: null, coming: true, missing: false },
+      { words: ["Finfish closure"], year: YEAR, coming: false, missing: false }, { words: [], year: [], coming: false, missing: false }]);
   });
 
   it("one part's lost answer is not the next part's: that one is on its way, and the page waits for it", async () => {
@@ -114,7 +116,7 @@ describe("(T1747) useFinfishClosure", () => {
     const lost = result.current;
     rerender({ p: part(1) });
     await pass(0);
-    expect([lost, result.current]).toEqual([{ words: null, coming: false, missing: true }, { words: null, coming: true, missing: false }]);
+    expect([lost, result.current]).toEqual([{ words: null, year: null, coming: false, missing: true }, { words: null, year: null, coming: true, missing: false }]);
   });
 });
 

@@ -84,6 +84,20 @@ describe("(T1700) an answer that comes after a later choice is dropped", () => {
     expect([out.api!.view.kind, out.api!.water, out.api!.point]).toEqual(["steps", null, PARK]);
   });
 
+  // MUTATION: back only closes the map -> the moved pin stays
+  it("(T1813, owner 2026-12-23: \"The same as Cancel, the old place comes back\") the phone's Back on a map puts back what the map changed", () => {
+    const out = mountHook({ at: PARK });
+    act(() => out.api!.cancelPick());
+    act(() => out.api!.setView({ kind: "pick", only: "point" }));
+    act(() => out.api!.pickPoint({ lat: 49.3, lon: -122.3 }));
+    act(() => out.api!.back());
+    expect([out.api!.view.kind, out.api!.point]).toEqual(["steps", PARK]);
+    act(() => out.api!.setView({ kind: "parking" }));
+    act(() => out.api!.setParking({ lat: 49.3, lon: -122.3 }));
+    act(() => out.api!.back());
+    expect([out.api!.view.kind, out.api!.parking]).toEqual(["steps", null]);
+  });
+
   // MUTATION: drop the tap's number -> "Small Creek"
   it("the water: two taps, the first read last, and the last tap's water stays; after Cancel no water lands", async () => {
     const ends = new Map<number, () => void>();

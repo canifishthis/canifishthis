@@ -387,6 +387,11 @@ NEAR_NEVER = (
     "Squamish Riverside Day Use Area", "Stikine Plateau", "Teslin Plateau", "Thompson Plateau",
 )
 
+#: (T1658) how far past the end of a part's stream a boundary place in search (`cut_place`) may stand and still open that
+#: part: the dam or bridge a stretch ends at, and the short piece between them (Duncan Dam 122 m; the farthest today 1,447 m).
+#: Farther, the place opens no part: the release is refused (`build.core_cut_place`), and an app that meets one says so.
+CUT_PLACE_NEAR_M = 1500
+
 #: (T129) THE WEB REQUEST BUDGET. The release total (`build.OFFLINE_GATE`) is what a PHONE holds; a web visitor fetches
 #: lazily (MINIMAL-PACKAGING §2, the app's `release/loader.ts`), and nothing gated those paths. Per moment of a first
 #: visit: the release files it fetches, by manifest name ("manifest" is manifest.json itself; "mask" the tile set's

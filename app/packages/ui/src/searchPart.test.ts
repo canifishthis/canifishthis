@@ -55,7 +55,7 @@ describe("(T1810) a water of several parts picked in search", () => {
   it("the opener: the Map on that part, its list open, the search consumed; a boundary place keeps its own part", async () => {
     const sent: RouteAction[] = [];
     const o = waterOpener({ itemForSection: async () => null }, (a) => sent.push(a),
-                          { searchPart: searchPartOf(reads(SQUAMISH)), placePart: async () => 3 });
+                          { searchPart: searchPartOf(reads(SQUAMISH)), placePart: async () => ({ part: 3, missed: false }) });
     await o.searched(RIVER);
     await o.searched(RIVER, null, town(-123.5, 1.11));
     await o.searched(RIVER, { blk: 360000001, m: 10 });

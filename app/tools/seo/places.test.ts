@@ -11,7 +11,7 @@ import { appPage, buildDayOf, partModel } from "./model";
 describe("a lake's docks and beaches (T1723)", () => {
   it.each([["summer", new Date(2026, 6, 15)], ["winter", new Date(2026, 11, 22)]])(
     "%s: the lake is open, the app links the town by name, the website says the name", async (_season, on) => {
-      const page = await appPage(await openRegsStore(openMiniRelease()), "wbk:800000002", 0, buildDayOf(on));
+      const page = await appPage(await openRegsStore(openMiniRelease()), null, "wbk:800000002", 0, buildDayOf(on));
       expect(page.status).not.toBe("closed");
       expect(page.keep.whereNot!.items.map((i) => plain(i.text)).slice(0, 2)).toEqual([
         "No fishing: from Sample Wharf Village of Mini East ↗",

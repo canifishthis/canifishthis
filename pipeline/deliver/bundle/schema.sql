@@ -158,10 +158,12 @@ CREATE TABLE split (split_id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT
 
 -- (T927, owner 2026-11-19 23:49: "search something like ten Mile pool and get chuckwalla river") THE BOOK'S BOUNDARY
 -- PLACES, for search: every CURATED cut (`splits.resolved.json` `source: curated` — the cuts of `cuts.json` and the
--- curated tidal limits that are cuts), once, at its host row's PLACE: the FWA stream key and the route measure in whole
--- metres (AGENTS 5: a place on the water, never a section). Its words are the `split` row's; the release ships it in
--- core (`release.build.core_cut_place`) with the words the part ends say. A braid sweep's extra row never speaks for it.
-CREATE TABLE cut_place (split_id TEXT PRIMARY KEY, blk INTEGER NOT NULL, m INTEGER NOT NULL) WITHOUT ROWID;
+-- curated tidal limits that are cuts), at every PLACE it was put: the FWA stream key and the route measure in whole
+-- metres (AGENTS 5: a place on the water, never a section), `n` 0 its host row, a braid sweep's extra rows last. Its words
+-- are the `split` row's; the release ships it in core (`release.build.core_cut_place`) with the words the part ends say, at
+-- the place that stands on the water it is listed under (T1658: Cedarvale's host is a side channel of the Skeena).
+CREATE TABLE cut_place (split_id TEXT NOT NULL, n INTEGER NOT NULL, blk INTEGER NOT NULL, m INTEGER NOT NULL,
+                        PRIMARY KEY (split_id, n)) WITHOUT ROWID;
 
 -- regulations ---------------------------------------------------------------------
 -- `name` is the display name — "Chilliwack River". `full_name` is what the curator wrote:
