@@ -81,6 +81,8 @@ describe("donorReason: why there is no estimate, per reason", () => {
     // The chosen day is past every forecast run for these gauges (the owner's +10 day often
     // is). Said as that, not as "no gauge close enough", which would be false.
     "no-forecast": "The app cannot show the flow for this day. The gauges here have no forecast that far ahead.",
+    // (T1866) Only small waters that flow into this one have a forecast: the Chehalis, for the Harrison.
+    "forecast-elsewhere": "No forecast for this water. The gauges with a forecast measure only a small part of its land.",
     // Under Level, a day the runs forecast in flow only (T143): the forecast is there, in the other quantity.
     "flow-forecast-only": "The app cannot show the water level for this day. The gauges here have no level forecast to compare with past years. Choose Flow to see their flow forecast.",
     // A day the runs forecast at gauges with no record to rank it against (T157: 07FC008, 08FB012).
@@ -92,6 +94,11 @@ describe("donorReason: why there is no estimate, per reason", () => {
   };
   it.each(Object.entries(WHY))("%s", (why, sentence) => {
     expect(donorReason(why as NoEstimate)).toBe(sentence);
+  });
+  it("(T1866) calls the water what it is, where the page knows", () => {
+    expect(["river", "lake"].map((noun) => donorReason("forecast-elsewhere", 3, "discharge", noun))).toEqual([
+      "No forecast for this river. The gauges with a forecast measure only a small part of its land.",
+      "No forecast for this lake. The gauges with a forecast measure only a small part of its land."]);
   });
   // (T1343 review) the refusal shows under Level too: there it names the water level, never "the flow"
   it.each([

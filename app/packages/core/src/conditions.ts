@@ -369,7 +369,7 @@ export type ChartSpan = keyof typeof CONDITIONS_WORDS.span;
  * `t` is the quantity asked, in words ("flow" or "water level"): the refusal shows under Level as well as Flow
  * (`donorView`), and "We cannot show the flow" under Level would be wrong (T1343 review).
  */
-const WHY: Record<NoEstimate, (t: string) => string> = {
+const WHY: Record<NoEstimate, (t: string, noun: string) => string> = {
   "no-station": (t) => `The app cannot show the ${t} here. No nearby gauge is on a river this size.`,
   // Every gauge in the panel quiet in the asked quantity, or reporting with no record to rank against (owner
   // 2026-10-22, "chosen live": the panel holds every station that could speak here; the feed says which do today).
@@ -387,6 +387,8 @@ const WHY: Record<NoEstimate, (t: string) => string> = {
   // A day ahead past every forecast run for these gauges — the +10 day often is, and every
   // forecast day is out of season. Not "no gauge close enough", which would be false.
   "no-forecast": (t) => `The app cannot show the ${t} for this day. The gauges here have no forecast that far ahead.`,
+  // (T1866, owner 2026-12-24) the only forecasts here are of small waters that flow into this one: each stands under its own name
+  "forecast-elsewhere": (_t, noun) => `No forecast for this ${noun}. The gauges with a forecast measure only a small part of its land.`,
   // UNDER LEVEL, A DAY THE FEED RANKS ONLY IN FLOW (T143, owner 2026-10-23: "it says no forecast for gauges here even
   // tho there definitely is"). A flow never stands in for a level; the words say which quantity is ranked and where to
   // find it. Not "the forecast is of flow, not level" (the first T143 wording): until the per-quantity feed is
@@ -415,7 +417,7 @@ const WHY: Record<NoEstimate, (t: string) => string> = {
  * step back with. The one list; the donor view asks it.
  */
 export function refusalIsAboutTheDay(why: NoEstimate): boolean {
-  return why === "no-forecast" || why === "flow-forecast-only" || why === "forecast-unranked" || why === "ice";
+  return why === "no-forecast" || why === "flow-forecast-only" || why === "forecast-unranked" || why === "forecast-elsewhere" || why === "ice";
 }
 
 /**
@@ -425,10 +427,10 @@ export function refusalIsAboutTheDay(why: NoEstimate): boolean {
 const NO_CHANGE_FORECAST = "The app cannot show an expected change now. The gauges here have no forecast running. "
   + "The River Forecast Centre makes forecasts only in some months.";
 
-/** Why there is no answer, in words a reader can act on — at the horizon asked about. */
-export function donorReason(why: NoEstimate, horizon: Horizon = 0, quantity: "discharge" | "level" = "discharge"): string {
+/** Why there is no answer, in words a reader can act on — at the horizon asked about. `noun`: what the water is called ("river", "lake"), where known. */
+export function donorReason(why: NoEstimate, horizon: Horizon = 0, quantity: "discharge" | "level" = "discharge", noun = "water"): string {
   return why === "no-forecast" && horizon === "change" ? NO_CHANGE_FORECAST
-    : WHY[why](quantity === "level" ? "water level" : "flow");
+    : WHY[why](quantity === "level" ? "water level" : "flow", noun);
 }
 
 /* -------------------------------------------------------------- a donor row ---- */
@@ -500,7 +502,8 @@ export type DonorReading = Pick<DonorFacts, "percentile" | "realtime" | "observe
 /** The instant (`ref`) and horizon the answer is for. */
 /** `now`: the real instant (clock.ts) freshness is judged at (T1205); `ref` is the instant the answer is FOR (the picked day).
  *  Absent, `ref` stands in (a caller asking for today). */
-export interface DonorAsk { ref?: number; now?: number; horizon?: Horizon }
+/** `alone` (T1866): there is no estimate that a gauge could have a share of; its forecast is said as its own. */
+export interface DonorAsk { ref?: number; now?: number; horizon?: Horizon; alone?: boolean }
 
 /**
  * WHAT STATE A DONOR IS IN, at the horizon asked about (T123). The one place a donor's reading fields

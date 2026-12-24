@@ -16,7 +16,7 @@ import { useBcToday } from "../today";
 import { routeLabels, routeValues, type RouteColourVM } from "../routeColour";
 import { useGaugesElsewhere, useLastReports, type PanelFeed } from "./feed";
 import { useJoinedRoutes, usePanelAsk, usePanelStandings, useRoutes, useSpeaker } from "./standings";
-import { gaugeChoiceGroups, gaugeChoices, useGaugeSides, type GaugeChoiceVM, type GaugeGroupVM,
+import { gaugeChoiceGroups, gaugeChoices, standsAlone, useGaugeSides, type GaugeChoiceVM, type GaugeGroupVM,
          type GaugeSides } from "./donor";
 
 /** The lead station's own reading, finished. */
@@ -391,8 +391,8 @@ export function useConditionsView(
     // (T568, shot 2026-11-10) ONLY where the panel has no gauges to draw (`no-station`, `offline`): a refusal that is about
     // the day or quantity asked has its donor map, and this trace's own map stood above it, moving it down the page.
     members,
-    gauges: gaugeChoices(panel.rows, lead, { ref, now: now(), horizon }),
-    gaugeGroups: gaugeChoiceGroups(panel.rows, lead, ask, sides),
+    gauges: gaugeChoices(panel.rows, lead, { ...ask, alone: standsAlone(panel.answer) }),
+    gaugeGroups: gaugeChoiceGroups(panel.rows, lead, { ...ask, alone: standsAlone(panel.answer) }, sides),
     // (T1043) "No gauge here reports flow today" is false where the lead reports a live flow it has no record to rank
     // against (Gun Creek, 08ME030): the card's own line says that, so the note is not drawn
     ahead, sides, count, leadNote: levelOnly && !reading?.reports?.includes("discharge") ? LEVEL_ONLY_LEAD : null,

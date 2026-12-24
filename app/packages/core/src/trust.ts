@@ -142,6 +142,7 @@ export type NoEstimate =
   | "offline"           // the feed did not answer; say nothing rather than something stale
   | "own-gauge"         // a gauged lake: its own station reads it, so nothing is estimated (T105 review)
   | "no-forecast"       // a day ahead that no forecast run for these gauges reaches
+  | "forecast-elsewhere" // a day ahead: only small waters that flow into this one have a forecast (T1866)
   | "flow-forecast-only" // a day ahead under Level: the runs here forecast FLOW that day, no stage (T143)
   | "forecast-unranked" // a day ahead: the runs here forecast it, but no gauge has a record to rank it against (T157)
   | "level-only"        // today under Flow: the gauges here report a level and no flow (T567: Fraser at Mission)
@@ -408,6 +409,20 @@ export function probit(p: number): number {
 export function estimate(targetAreaKm2: number | null,
                          contributions: readonly Contribution[]): Answer {
   return answering(targetAreaKm2, contributions).answer;
+}
+
+/** (T1866) The share of a water's land that gauges on other waters must measure before their forecast may stand as its own. */
+export const FORECAST_LAND_SHARE = 0.2;
+
+/**
+ * (T1866, owner 2026-12-24) MAY THESE GAUGES' FORECASTS STAND AS THIS WATER'S? Yes where one is on the water itself (or leads as its own), else
+ * where they measure at least `FORECAST_LAND_SHARE` of its land, a gauge with as much land or more counting as all of it. The Harrison's own
+ * gauges had no forecast, and a big rise of the Chehalis, with 8% of its land, stood as "A big rise expected" on the Harrison.
+ */
+export function forecastFits(targetAreaKm2: number | null, contributions: readonly Contribution[]): boolean {
+  if (!targetAreaKm2 || !contributions.length) return true;   // no answer to refuse: `answering` says why
+  if (contributions.some((c) => c.sameRiver !== false || (c.lead ?? 0) > 0)) return true;
+  return contributions.reduce((a, c) => a + (c.areaKm2 ?? 0), 0) >= FORECAST_LAND_SHARE * targetAreaKm2;
 }
 
 type Vote = { z: number; w: number; ratio: number; sameRiver: boolean; lead: number; reserve: boolean; lake: boolean;

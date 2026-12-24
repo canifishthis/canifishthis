@@ -274,6 +274,15 @@ export function combineDay(values: Record<string, number | null | undefined>): [
   return null;
 }
 
+/** The two flood forecasts of one day speak against each other from here on: as far as "double" is from "half". */
+const APART_RATIO = 4;
+
+/** (T1866) Do the flood models of a day (`combineDay`'s values) stand `APART_RATIO` apart or more? Under `FAR_FLOOR` all water is the same. */
+export function daysApart(values: Record<string, number | null | undefined>): boolean {
+  const vs = FLOOD_MODELS.map((m) => values[m]).filter((v): v is number => typeof v === "number").map((v) => Math.max(v, FAR_FLOOR));
+  return vs.length > 1 && Math.max(...vs) >= APART_RATIO * Math.min(...vs);
+}
+
 export function modelName(models: string[]): string {
   return models.join("+");
 }
@@ -372,6 +381,12 @@ const without = (means: Map<string, number>, left: ReadonlySet<string>): Map<str
  * horizons (`publish.forecastPercentiles`) both read this.
  */
 export function dayPicks(runs: Runs | null | undefined, now: number, observed: number | null | undefined, quantity = "discharge"): [string, Array<[string[], number, boolean] | null>] {
+  const [first, values] = dayValues(runs, now, observed, quantity);
+  return [first, values.map(combineDay)];
+}
+
+/** Each forecast day's value of every fresh run, on the gauge's scale: what `dayPicks` joins, and `daysApart` compares. */
+export function dayValues(runs: Runs | null | undefined, now: number, observed: number | null | undefined, quantity = "discharge"): [string, Array<Record<string, number | null>>] {
   const first = addDays(dayOf(centreWall(now)), 1);
   const key = quantity === "level" ? "level_mid" : "mid";
   const means = new Map<string, [Map<string, number>, number | null]>();
@@ -382,14 +397,14 @@ export function dayPicks(runs: Runs | null | undefined, now: number, observed: n
     if (!series || !Object.keys(series).length || stale(run, now)) continue;
     means.set(model, [without(dayMeans(series, key), zeroDays(model, run, now, flow)), gaugeScale(model, run!, now, observed, quantity)]);
   }
-  const picks: Array<[string[], number, boolean] | null> = [];
+  const values: Array<Record<string, number | null>> = [];
   for (let k = 0; k < AHEAD_DAYS; k++) {
     const d = addDays(first, k);
     const vals: Record<string, number | null> = {};
     for (const [m, [v, s]] of means) vals[m] = v.has(d) && s !== null ? v.get(d)! * s : null;
-    picks.push(combineDay(vals));
+    values.push(vals);
   }
-  return [first, picks];
+  return [first, values];
 }
 
 /**
@@ -494,6 +509,16 @@ export function markDaysFar(ahead: Record<string, any>, far: readonly string[]):
   }));
 }
 
+/** (T1866) Over the days that both runs reach: does one expect a big rise, and the other a big fall and no big rise? */
+function runsOppose(runs: ReadonlyArray<[number, Day[]]>): boolean {
+  if (runs.length < 2) return false;
+  const ends = runs.map(([base, days]) => {
+    const both = days.filter(([d]) => runs.every((r) => r[1].some(([x]) => x === d)));
+    return both.length ? [minOf(both.map(([, lo]) => lo)) / base, maxOf(both.map(([, , hi]) => hi)) / base] as const : null;
+  });
+  return ends.some((a) => a !== null && a[1] >= RISE_RATIO && ends.some((b) => b !== null && b[0] <= FALL_RATIO && b[1] < RISE_RATIO));
+}
+
 /** change.station_change: `[per model, source, summary]`. */
 export function stationChange(runs: Runs | null | undefined, now: number, observed: number | null, rank: Rank | null): [Record<string, any>, Record<string, any> | null, Record<string, any> | null] {
   const raw = new Map<string, [number, Day[]]>();
@@ -517,7 +542,16 @@ export function stationChange(runs: Runs | null | undefined, now: number, observ
     models: chosen.models, lowWater: chosen.lowWater, reach: chosen.reach,
     ...measure(chosen.days, 1.0, observed && observed > 0 ? observed : null, rank, p0, stops),
   };
-  return [per, src, summaryOf(src)];
+  const summary = summaryOf(src);
+  // (T1866) `daysApart` of the day it is told by: the high of a rise, else the low
+  const told = summary.day as string, end = summary.ratio === src.peak.ratio && told === src.peak.day ? 2 : 1;
+  const said = Object.fromEntries(chosen.models.map((m) => {
+    const [base, days] = raw.get(m)!;
+    const day = days.find(([d]) => d === told);
+    return [m, day ? (day[end] / base) * (observed && observed > 0 ? observed : base) : null];
+  }));
+  if (!daysApart(said) && !runsOppose(chosen.models.map((m) => raw.get(m)!))) return [per, src, summary];
+  return [per, { ...src, apart: true }, { ...summary, apart: true }];
 }
 
 /**

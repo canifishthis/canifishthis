@@ -66,7 +66,7 @@ const W = CONDITIONS_WORDS;
 export function ConditionsPanel({ source, section, palette, tiles, theme, colour,
                                   parameter, onParameter, gauge = null, onGauge, from, feed, scroll = true,
                                   footer, credits, horizon = 0, onHorizon, day = null, regsDay, waterLine, lineBox, waterBox, alertWater, reportAbout = null,
-                                  note = null, offer = null, holding = false, lead = null, askAgain }: {
+                                  noun, note = null, offer = null, holding = false, lead = null, askAgain }: {
   /** (T1568) a block drawn at the top of the scrolling body (a water view's place, parts line and access tags), not pinned over it.
    *  The panel, which owns the body's padding, gives it the full width back: these blocks carry their own gutter (the water frame's). */
   lead?: React.ReactNode;
@@ -104,6 +104,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
    * sheet): no day line. It never moves the panel's own horizon.
    */
   regsDay?: Date | null;
+  /** (T1866) What the water is called ("river", "lake"), where the caller knows. */
+  noun?: string;
   /** (T175) The water's own sections, kept at every zoom on the route map (`MapProps.waterLine`). */
   waterLine?: readonly SectionId[];
   /** (T1742) Where the water is: its line is read from the atlas file there. */
@@ -386,7 +388,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                   onHorizon={onHorizon} onQuantity={onParameter} quantity={parameter ?? "discharge"} rankedIn={vm.estimateQuantity}
                   detail={detail} chart={graph}
                   foot={small} sources={<SourceRow vm={conditionsSourcesOf()} palette={palette} testID="conditions-sources" />} after={footer} holdKey={`${section ?? ""}:${String(horizon)}:${vm.day.toDateString()}`} sides={vm.sides} count={vm.count} waterLine={waterLine} lineBox={lineBox} place={waterBox}
-                  own={vm.own} />
+                  own={vm.own} {...(noun ? { noun } : {})} />
       {/* (T569) the way to report a problem from here, with the gauge charted, its quantity and span filled in */}
       {reportAbout && (
         <WaterReportLink where={waterReportWhere({ view: "conditions", ...reportAbout, day: dayLabel(vm.day), station,

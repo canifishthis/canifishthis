@@ -39,7 +39,7 @@ describe("donorView", () => {
   it("refuses with the reason, per NoEstimate", () => {
     const vm = donorView({ answer: { ok: false, why: "offline" }, rows: [], areaKm2: null,
                            routesReady: true }, opts);
-    expect(vm).toEqual({ ok: false, heading: "NO ESTIMATE", reason: donorReason("offline"),
+    expect(vm).toEqual({ ok: false, elsewhere: [], heading: "NO ESTIMATE", reason: donorReason("offline"),
                          horizons: null, silent: null, map: null });
   });
 
@@ -49,7 +49,7 @@ describe("donorView", () => {
     const vm = donorView({ answer: { ok: false, why: "no-forecast" }, rows: [], areaKm2: 50,
                            routesReady: true }, { ...opts, horizon: 7 });
     expect(vm).toEqual({
-      ok: false, heading: "NO ESTIMATE",
+      ok: false, elsewhere: [], heading: "NO ESTIMATE",
       reason: "The app cannot show the flow for this day. The gauges here have no forecast that far ahead.",
       horizons: ROW_HORIZONS.map((d) => ({ day: d, chip: horizonDateChip(d, bcNow()), label: horizonChipLabel(d, d === 7), on: d === 7 })),
       silent: null, map: null,

@@ -1,0 +1,26 @@
+// T1866: the Harrison. Its own gauges have a reading and no forecast; a creek with a small part of its land has both.
+import { describe, expect, it } from "vitest";
+import { answerFrom, panelStanding, type Panel, type StationId } from "./index";
+
+const member = (station: string, areaKm2: number, sameRiver: boolean) =>
+  ({ station: station as StationId, role: "up" as const, areaKm2, years: { discharge: 30, level: 30 }, regulated: false, sameRiver });
+const river = (creekKm2: number): Panel => ({ areaKm2: 8000, members: [member("OWN", 7900, true), member("CREEK", creekKm2, false)] });
+const INDEX = { stations: {
+  OWN: { percentile: 0.4, discharge: 0.4, parameter: "discharge" },
+  CREEK: { percentile: 0.5, discharge: 0.5, parameter: "discharge", ahead: { 3: { discharge: 0.98, model: "CLEVER" } }, change: { discharge: 0.9, dir: "rise", ratio: 6 } },
+} } as never;
+
+describe("T1866: a creek's forecast on the river it flows into", () => {
+  it.each([3, "change"] as const)("is refused at %s where the creek has 8% of the land; the map has no colour there", (horizon) => {
+    expect(answerFrom(river(640), INDEX, "discharge", horizon).answer).toEqual({ ok: false, why: "forecast-elsewhere" });
+    expect(panelStanding(river(640), INDEX, "discharge", horizon)).toBe(-0.01);
+  });
+  it("stands where the creek has a fifth of the land, on the sheet and on the map alike", () => {
+    const { answer } = answerFrom(river(1600), INDEX, "discharge", 3);
+    expect(answer.ok && answer.value.percentile).toBe(panelStanding(river(1600), INDEX, "discharge", 3));
+    expect(answer.ok).toBe(true);
+  });
+  it("leaves the reading now as it was", () => {
+    expect(answerFrom(river(640), INDEX, "discharge", 0).answer.ok).toBe(true);
+  });
+});
