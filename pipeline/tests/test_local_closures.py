@@ -4,6 +4,7 @@ the invented Bylaw Pond, closed by an invented parks board) and on the live corp
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 
 import pytest
@@ -14,6 +15,14 @@ from pipeline.tests import under_test
 LOST_LAGOON = "r2:lost_lagoon_local@2-8"
 
 
+#: (T1722) the section of the Wildlife Area Regulations each unit cites
+RULED = "sections 3(1) and 3.1(3), and Schedule I.1, Part VIII"
+SECTIONS = {("r2:alaksen_nwa_local@2-4", "section 3(1)(b)"),
+            ("r1:qualicum_nwa_nanoose_bay_local@1-5", "section 3(1)(b)"), ("r1:qualicum_nwa_marshall_stevenson_local@1-6", "section 3(1)(b)"),
+            ("r4:columbia_nwa_local@4-26", "section 3(1)(b)"), ("r1:qualicum_nwa_rosewall_creek_local@1-6", RULED),
+            ("r2:widgeon_valley_nwa_local@2-8", RULED), ("r8:vaseux_bighorn_nwa_local@8-1", RULED)}
+
+
 def _closure(**over) -> dict:
     e = {"entry_id": "r2:test_pond_local@2-8", "name": "TEST POND", "display_name": "Test Pond", "region": "2",
          "regs_verbatim": "No Fishing", "matched": ["wbk:1"], "extents": [{"op": "whole"}],
@@ -21,8 +30,17 @@ def _closure(**over) -> dict:
                     "species": ["ALL_GAME_FISH"], "take": 0, "may_target": False, "extents": [{"op": "whole"}],
                     "authority": "superior"}],
          "authority": {"body": "Test Parks Board", "short": "Test Parks Board", "instrument": "Parks Bylaw, as example.org gives it",
-                       "url": "https://example.org/bylaw", "quote": "No person shall fish in Test Pond."}}
+                       "url": "https://example.org/bylaw", "quote": "No person shall fish in Test Pond.", "place": "city_park"}}
     e.update(over)
+    return e
+
+
+def _area_closure() -> dict:
+    """(T1720) every water of one area: no `matched`, no entry `extents`, the rule's one extent `within` the area."""
+    e = _closure(entry_id="r2:test_supply_area_local@2-8")
+    del e["matched"], e["extents"]
+    e["rules"][0]["extents"] = [{"op": "within", "area_id": "area:restricted_land_access:test", "outside_items": ["gnis:1"]}]
+    e["authority"]["place"] = "water_supply"
     return e
 
 
@@ -42,6 +60,66 @@ def test_the_loader_raises_on_a_missing_source(tmp_path):
 
 def test_the_loader_reads_a_closure_in_its_one_shape(tmp_path):
     assert list(LC.load(_file(tmp_path, [_closure()]))) == ["r2:test_pond_local@2-8"]
+
+
+def test_the_loader_reads_an_area_closure(tmp_path):
+    got = LC.load(_file(tmp_path, [_area_closure()]))
+    assert [(k, LC.closes(e)) for k, e in got.items()] == [("r2:test_supply_area_local@2-8", "area:restricted_land_access:test")]
+
+
+@pytest.mark.parametrize("change, said", [
+    (lambda e: e.update(matched=["wbk:1"]), "closes an area: no `matched`"),
+    (lambda e: e.update(extents=[{"op": "whole"}]), "closes an area: no `matched`"),
+    (lambda e: e["rules"][0]["extents"].append({"op": "within", "area_id": "area:park:x"}), "exactly one named area"),
+    (lambda e: e["rules"][0]["extents"][0].update(feature_types=["lake"]), "exactly one named area"),
+    (lambda e: e["rules"][0].update(extents=[{"op": "within", "area_kind": "park"}]), "exactly one named area"),
+    (lambda e: e["authority"].pop("place"), "place"),
+    (lambda e: e["authority"].update(place="somewhere"), "place"),
+])
+def test_an_area_closure_out_of_its_shape_is_refused(tmp_path, change, said):
+    e = _area_closure()
+    change(e)
+    with pytest.raises(ValueError, match=said):
+        LC.load(_file(tmp_path, [e]))
+
+
+def _area_rules() -> dict:
+    """(T1722) an area where the authority allows fishing with conditions: its rules, each quoted, none a whole closure."""
+    e = _area_closure()
+    e["authority"]["place"] = "wildlife_area"
+    e["regs_verbatim"] = "Fishing from a boat\nOnly by day"
+    base = {"extents": e["rules"][0]["extents"], "authority": "superior"}
+    e["rules"] = [
+        {**base, "rule_id": "test_pond_local.r1", "type": "method_rule", "verbatim": "Fishing from a boat",
+         "gear": [{"slot": "method", "ban": ["angling"], "when": {"angler": "from_shore"}}]},
+        {**base, "rule_id": "test_pond_local.r2", "type": "retention_limit", "verbatim": "Only by day",
+         "species": ["ALL_GAME_FISH"], "take": 0, "may_target": False,
+         "when": {"hours": {"start": {"solar": "sunset"}, "end": {"solar": "sunrise"}}}}]
+    return e
+
+
+def test_the_loader_reads_an_areas_own_rules(tmp_path):
+    got = LC.load(_file(tmp_path, [_area_rules()]))
+    assert [LC.closes(e) for e in got.values()] == ["area:restricted_land_access:test"]
+
+
+@pytest.mark.parametrize("change, said", [
+    (lambda e: e["rules"][1].pop("when"), "closes the hours from sunset to sunrise and nothing else"),
+    (lambda e: e["rules"][1].update(when={"dates": [{"from_month": 5, "from_day": 1, "to_month": 6, "to_day": 30}]}), "closes the hours from sunset to sunrise and nothing else"),
+    (lambda e: e["rules"][0].pop("authority"), "not of a superior authority"),
+    (lambda e: e["rules"][0].update(verbatim="Fishing from a raft"), "not a contiguous substring"),
+    (lambda e: e["rules"][0].update(extents=[{"op": "within", "area_id": "area:park:x"}]), "all hold in exactly one named area"),
+    (lambda e: e["rules"][1].update(when={"hours": {"start": {"solar": "sunrise"}, "end": {"solar": "sunset"}}}), "sunset to sunrise and nothing else"),
+    (lambda e: e["rules"][0]["gear"][0]["when"].update(angler="in_boat"), "where an angler may not fish from"),
+    (lambda e: e["rules"][0]["gear"][0].pop("when"), "where an angler may not fish from"),
+    (lambda e: e["rules"].pop(), "prints words no rule carries"),
+    (lambda e: (e.update(regs_verbatim=e["regs_verbatim"] + "\nNo Fishing"), e["rules"][1].update(verbatim="No Fishing")), "exactly one rule"),       # a whole closure is the second shape
+])
+def test_an_areas_own_rules_out_of_shape_are_refused(tmp_path, change, said):
+    e = _area_rules()
+    change(e)
+    with pytest.raises(ValueError, match=said):
+        LC.load(_file(tmp_path, [e]))
 
 
 @pytest.mark.parametrize("change, said", [
@@ -82,10 +160,57 @@ def test_the_guard_refuses_a_water_the_book_has_a_row_for():
     LC.check_against_book(merged, origin)
 
 
-def test_lost_lagoon_is_the_one_accepted_row_and_cites_its_page():
-    """The live source (owner 2026-11-21: Lost Lagoon only, the page he knows for sure)."""
+def test_the_accepted_rows_are_lost_lagoon_the_drinking_water_and_the_wildlife_areas():
+    """The live source, and nothing else: Lost Lagoon (owner 2026-11-21) and the drinking-water supply areas (T1720, owner
+    2026-12-22) and the National Wildlife Areas (T1722, the same day: "we want them in this release"). The other city rules wait for him. Every row says where it was found: the document, its section, a link
+    to the page, the page's words."""
     got = LC.load()
-    assert list(got) == [LOST_LAGOON]
+    areas = {"r1:greater_victoria_water_supply_area_local@1-2", "r2:capilano_water_supply_area_local@2-8",
+             "r2:seymour_water_supply_area_local@2-8", "r2:coquitlam_water_supply_area_local@2-8", "r2:cornett_lakes_local@2-8"}
+    wildlife = {k for k, _s in SECTIONS}
+    assert set(got) == {LOST_LAGOON} | areas | wildlife
+    cited = {(a["short"], a["instrument"], a["section"], a["url"], a["quote"])
+             for a in (got[k]["authority"] for k in areas)}
+    assert cited == {
+        ("Greater Vancouver Water District", "Water Supply Areas Protection Bylaw No. 268, 2026", "section 59",
+         "https://metrovancouver.org/boards/Water/WAT-2026-01-21-AGE.pdf#page=42",
+         "A person must not fish, take fish, or attempt to take fish by any method in the water supply areas unless in "
+         "accordance with a written authorization and appropriate provincial and federal permitting."),
+        ("Capital Regional District", "Water Supply Area Regulations Bylaw No. 1, 2000 (Bylaw No. 2804)", "section 33",
+         "https://www.crd.ca/media/file/2026-05-20agendapkgrwsc#page=40",
+         "No person shall fish or take fish or attempt to take fish by any method in the water supply area, except by "
+         "written permission of the General Manager.")}
+    assert {got[k]["authority"]["place"] for k in areas} == {"water_supply"}
+
+
+def test_each_wildlife_area_is_closed_or_ruled_as_its_regulation_says():
+    """(T1722) Wildlife Area Regulations: section 3(1)(b) closes a wildlife area to fishing; Schedule I.1 lists what may be
+    done in some. Every unit with an outline is either closed whole or carries its schedule's conditions, and cites the one
+    regulation. MUTATION: give a listed unit the closure (or the reverse) and its `fishing` in the outline file disagrees."""
+    got = {k: e for k, e in LC.load().items() if e["authority"]["place"] == "wildlife_area"}
+    ruled = {k for k, e in got.items() if len(e["rules"]) > 1}
+    assert {k: LC.closes(e).split(":")[1] for k, e in got.items()} == {
+        k: "wildlife_areas_open" if k in ruled else "wildlife_areas_closed" for k in got}
+    # the outline file is the other side: every area it draws has its entry, closed or ruled as its `fishing` says
+    drawn = {f"{'wildlife_areas_closed' if p['fishing'] == 'none' else 'wildlife_areas_open'}:{re.sub(r'[^a-z0-9]+', '_', p['name'].lower()).strip('_')}"
+             for p in (f["properties"] for f in json.loads(under_test.curated().waters.wildlife_areas.read_text())["features"])}
+    assert {LC.closes(e).removeprefix("area:") for e in got.values()} == drawn
+    slug = lambda s: re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")
+    assert all(LC.closes(e).endswith(":" + slug(e["display_name"])) for e in got.values())
+    # who may fish from what: only the two units whose schedule says "from a non-motorized boat"
+    assert {k: [r["gear"][0]["when"]["angler"] for r in e["rules"] if r.get("gear")] for k, e in got.items() if k in ruled} == {
+        "r1:qualicum_nwa_rosewall_creek_local@1-6": [], "r2:widgeon_valley_nwa_local@2-8": ["from_shore", "in_powered_boat"],
+        "r8:vaseux_bighorn_nwa_local@8-1": ["from_shore", "in_powered_boat"]}
+    assert {(e["authority"]["body"], e["authority"]["short"], e["authority"]["instrument"]) for e in got.values()} == {
+        ("Environment and Climate Change Canada", "Canadian Wildlife Service", "Wildlife Area Regulations, C.R.C., c. 1609")}
+    assert {(k, e["authority"]["section"]) for k, e in got.items()} == SECTIONS
+    for k in ruled:
+        assert [r["when"] for r in got[k]["rules"] if r["type"] == "retention_limit"] == [
+            {"hours": {"start": {"solar": "sunset"}, "end": {"solar": "sunrise"}}}]
+
+
+def test_lost_lagoon_cites_its_page():
+    got = LC.load()
     e = got[LOST_LAGOON]
     assert e["matched"] == ["wbk:329532481"] and e["rules"][0]["authority"] == "superior"
     assert e["authority"]["url"] == "https://stanleyparkvan.com/stanley-park-van-location-lost-lagoon.html"
@@ -110,11 +235,17 @@ def test_the_answers_cite_the_authority_not_a_page():
            "entries": {LOST_LAGOON: {"kind": "water", "name": "Lost Lagoon", "pages": [], "authority": auth}}}
     f = {"kind": "gate", "title": "No fishing", "closure": True}
     add_sources([f], doc, ["k"])
+    # (T1722) a rule of the authority's that does not close the water whole never says it does: night hours, a boat rule
+    night = {**doc, "rules": {"k": {**doc["rules"]["k"], "fields": {"when": {"hours": {"start": {}, "end": {}}}}}}}
+    for g, d in (({"kind": "gate", "closure": True}, night), ({"kind": "gear"}, doc)):
+        add_sources([g], d, ["k"])
+        assert g["applies"] == ("A rule of the Vancouver Board of Parks and Recreation: Stanley Park rules, as "
+                                "StanleyParkVan.com gives them.")
     assert f["book"] == [] and "row" not in f
     assert f["applies"] == ("Closed to fishing by the Vancouver Board of Parks and Recreation: Stanley Park rules, as "
                             "StanleyParkVan.com gives them.")
     assert f["cited"] == {"link": "StanleyParkVan.com", "url": auth["url"], "quote": auth["quote"],
-                          "body": "Vancouver Park Board"}
+                          "body": "Vancouver Park Board", "place": "city_park"}
     RuleFacts.model_validate_json(json.dumps(f))          # as the answers file is read: JSON
     for bad in ({**f, "cited": None}, {**f, "book": [[22, 24]]}, {**f, "row": True}):
         with pytest.raises(ValueError):
@@ -135,11 +266,92 @@ def test_the_mini_release_answers_bylaw_pond_closed_with_its_citation():
     finally:
         rel.close()
     cited = [f for f in _facts({k: v for k, v in wire.items() if k != "schemas"}) if f.get("cited")]
-    assert cited == [{"kind": "gate", "title": "No fishing", "closure": True, "plain": "No fishing.", "book": [],
+    supply = [f for f in cited if f["cited"]["place"] == "water_supply"]
+    wild = [f for f in cited if f["cited"]["place"] == "wildlife_area"]
+    assert [f for f in cited if f not in supply and f not in wild] == [{"kind": "gate", "title": "No fishing", "closure": True, "plain": "No fishing.", "book": [],
                       "applies": "Closed to fishing by the Mini East Parks Board: Parks Bylaw No. 1, as example.org "
                                  "gives it, s.4.",
                       "cited": {"link": "example.org", "url": "https://example.org/mini-east/parks-bylaw",
-                                "quote": "No person shall fish in Bylaw Pond.", "body": "Mini East Parks Board"}}]
+                                "quote": "No person shall fish in Bylaw Pond.", "body": "Mini East Parks Board",
+                                "place": "city_park"}}]
+    assert [(f["applies"], f["cited"]) for f in supply] == [(
+        "Closed to fishing by the Mini East Water District: Water Supply Bylaw No. 2, section 9.",
+        {"link": "example.org", "url": "https://example.org/mini-east/water-bylaw#page=3",
+         "quote": "No person shall fish in the water supply area.", "body": "Mini East Water District",
+         "place": "water_supply"})]
+
+
+def test_a_wildlife_areas_own_rules_add_to_the_book_and_open_nothing():
+    """(T1722) END TO END on the committed mini release: Mock Creek runs through the invented Mini Heron National Wildlife
+    Area (fishing from a rowed boat, by day). Its two parts inside carry the area's rules beside the book's; the parts
+    outside carry none. Northward Creek's head, in Mini Plover (no fishing), is closed all year; the rest is as before.
+    MUTATION: a rule of the area reaching a part outside, or an open state where the book closes, shows here."""
+    from pipeline.tools.water_map import model as M
+    from pipeline.tools.water_map.release import Release
+    rel = Release(under_test.mini())
+    try:
+        r = M.Reader(rel, date(2026, 11, 18))
+        state = {n: [(u.span, u.today.state, any("Mini" in v and "National Wildlife Area row" in v for _k, v in u.rows)) for u in M.units(r, M.system(rel, M.resolve(rel, n)), "freshwater")[0] if u.title == n]
+                 for n in ("Mock Creek", "Northward Creek")}
+    finally:
+        rel.close()
+    assert state["Mock Creek"] == [("km 0.0–4.5", "open", False), ("km 4.5–6.0", "open", True),
+                                   ("km 6.0–7.0", "closed_all", True), ("km 7.0–8.0", "closed_all", False)]
+    assert [s[1] for s in state["Northward Creek"]] == ["open", "closed_all"]
+
+
+def test_an_area_ruled_by_night_hours_is_never_called_closed():
+    """(T1722) the place facts of the committed mini release: the part inside Mini Heron carries the area's "rules" (its night
+    closure is no full closure), the part inside Mini Plover "closes". Seen on the page: "Closed: <area>" over a water open by day.
+    MUTATION: grade the night closure full again and both say "closes"."""
+    from pipeline.tools.water_map.release import Release
+    rel = Release(under_test.mini())
+    try:
+        got = {(a["a"], a["binds"]) for (j,) in rel.db("water").execute("SELECT j FROM part_place") for a in json.loads(j)["areas"]
+               if "wildlife" in a["a"]}
+    finally:
+        rel.close()
+    assert got == {("area:wildlife_areas_open:mini_heron_national_wildlife_area", "rules"),
+                   ("area:wildlife_areas_closed:mini_plover_national_wildlife_area", "closes")}
+
+
+def test_an_area_closure_closes_only_the_length_inside_the_area():
+    """(T1720) END TO END on the committed mini release: Stub Creek runs through Mock Range (km 3 to 5), which the invented
+    water district closes. Its own row's rules stay on the parts below and above; the part inside is closed all year, above
+    the row and the zone (a superior authority)."""
+    from pipeline.tools.water_map import model as M
+    from pipeline.tools.water_map.release import Release
+    rel = Release(under_test.mini())
+    try:
+        w = M.resolve(rel, "Stub Creek")
+        r = M.Reader(rel, date(2026, 11, 18))
+        units, _ = M.units(r, M.system(rel, w), "freshwater")
+        assert [u.today.state for u in units if u.title == "Stub Creek"] == ["open", "closed_all"]
+    finally:
+        rel.close()
+
+
+def test_a_section_an_area_closes_outside_its_land_is_listed():
+    """(T1720 second review: 8.7 km of the Sooke River, held by the area's edge alone, would have closed.) A section bound
+    to an area closure with under half of it inside is listed, a section wholly outside too (no row: 0); one inside is not,
+    nor a section another entry closes."""
+    import sqlite3
+    area = "r1:greater_victoria_water_supply_area_local@1-2"
+    db = sqlite3.connect(":memory:")
+    db.executescript("CREATE TABLE section_ruleset (sid, set_id); CREATE TABLE ruleset (set_id, entry_id, rule_id);"
+                     "CREATE TABLE section_no_access (sid, permille);")
+    db.executemany("INSERT INTO ruleset VALUES (?,?,?)", [(1, area, "a.r1"), (2, LOST_LAGOON, "l.r1")])
+    db.executemany("INSERT INTO section_ruleset VALUES (?,?)", [(10, 1), (11, 1), (12, 1), (13, 2)])
+    db.executemany("INSERT INTO section_no_access VALUES (?,?)", [(10, 1000), (11, 310)])
+    assert LC.bound_outside(db) == [(11, area, 310), (12, area, 0)]
+
+
+def test_the_rivers_that_run_outside_the_victoria_area_are_left_out():
+    """(T1720 second review) the Sooke River and Waugh Creek touch the area's line and run outside it for kilometres: left
+    out by name until the area is cut clean (T1721); Old Wolf Creek is only clipped."""
+    e = LC.load()["r1:greater_victoria_water_supply_area_local@1-2"]
+    assert e["rules"][0]["extents"] == [{"op": "within", "outside_items": ["gnis:25725", "gnis:2849", "gnis:6277"],
+                                         "area_id": "area:restricted_land_access:greater_victoria_water_supply_area_5421076"}]
 
 
 def _facts(node):

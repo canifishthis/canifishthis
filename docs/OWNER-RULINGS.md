@@ -438,6 +438,15 @@ his words (verbatim, his spelling); "Reading:" is the planning chat's plain read
 - Asked: "on a lake that crosses a region line, does the stricter region also win for gear, such as set lines?" Owner:
   "Yes for lakes crosses boundaries the stricter wins" (RULINGS Z4c). T1653.
 
+### Drinking water areas and National Wildlife Areas (findings page and chat, 2026-12-22)
+- Close the waters in the Metro Vancouver and Greater Victoria drinking water areas by their bylaws: yes. "No we just need to add
+  the rule to the waterbodies too on top of access". Every closure keeps where we found it: "Make sure proper source is there",
+  "Make sure we source the place we found closures too also we aren't doing other municipal closures yet?" (RULINGS Z19, T1720).
+  The words on the page: "A: name who closed it, quote it", as for Lost Lagoon.
+- Add the five National Wildlife Areas and their fishing rules: yes, if we do not have them. "Are these national parks? We have
+  those already? If not we can add" They are not national parks and the app has none of them (T1722).
+  When: "we want them in this release. same with municipal ones once we go through them" (RULINGS Z20).
+
 ### Fish and season questions, taps on the findings page (2026-12-22)
 - **Lake trout in Gwillim and Muncho** (goes with O5): "Only one over 50 cm". T1663.
 - **Seeley Creek:** "Stop at the lake". T1664.

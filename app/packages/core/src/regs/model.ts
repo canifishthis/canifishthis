@@ -355,12 +355,14 @@ export interface DecidedStepVM {
 }
 export interface CaveatVM {                                           // page v36 inPartHtml / sideHtml / anglerClosures / timedHtml / uncertainHtml (T15b)
   /** (T796) `note`: a section's note from the release (core `section_note`), Python's own sentence as `title`, no items */
-  readonly kind: "note" | "partclosed" | "inpart" | "side" | "angler" | "timed"; readonly hot: boolean;
+  readonly kind: "note" | "partclosed" | "inpart" | "side" | "angler" | "timed" | "place"; readonly hot: boolean;
   readonly title: string; readonly calm: string | null;
   readonly items: readonly CaveatItemVM[]; readonly later: readonly CaveatItemVM[] | null;
   /** (T208, inpart) the distinct area tags of its items ("Outlet area only (see map 1)"), drawn on the folded head; `areaNow`:
    *  an area rule is in force on the day, so the block opens unfolded. Absent when no item has an area. */
   readonly areas?: readonly string[]; readonly areaNow?: boolean;
+  /** (T1722, place) the area is land the map draws in the park green, so the block's bar wears it as the area's tag does. Absent: the bar's own colour. */
+  readonly land?: "park";
 }
 export interface CaveatItemVM { readonly what: Line; readonly where: string | null; readonly rule: RuleKey | null; readonly fish: string | null; readonly book: Line;
   /** (T208) a rule held on an undrawn part of the water that the book shows on a map ("Outlet area only (see map 1)"): `what`

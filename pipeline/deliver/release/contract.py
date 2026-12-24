@@ -358,7 +358,7 @@ UNITS = {
               "place that answers), unmapped, scopes, x, shards; T549 off: every curated place no chain names, id -> "
               "{why, k, r, w, items}, shown as a text row on its water's page; p: each chain place's {r, water, sec}, "
               "what a row is named by; T796 a B.C. Synopsis closure is a place book:<entry_id>::<rule_id>[~n], first in "
-              "the chains it closes, its p {r?, water?, static 1, book {rule, pages}}; static: each such place's year "
+              "the chains it closes, its p {r?, water?, static 1, book {rule, pages, cited? {body, link, url}}}; static: each such place's year "
               "{sp: 5 runs of verdict indexes (-1 nothing), g}, kept by the app under a live feed) "
               "(pipeline/deliver/salmon.py, salmon_who.py)",
     **{SALMON.shard_name(r): "salmon-shard/1: 'BCSR', u8 1, 8 bytes section_handles, u8 region length + region, LEB128 "

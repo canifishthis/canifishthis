@@ -207,12 +207,18 @@
         "visibility": "visible"
       },
       "filter": [
-        "==",
+        "in",
         [
           "get",
           "kind"
         ],
-        "provincial"
+        [
+          "literal",
+          [
+            "provincial",
+            "wildlife"
+          ]
+        ]
       ]
     },
     {
@@ -225,12 +231,18 @@
       },
       "minzoom": 11,
       "filter": [
-        "==",
+        "in",
         [
           "get",
           "kind"
         ],
-        "provincial"
+        [
+          "literal",
+          [
+            "provincial",
+            "wildlife"
+          ]
+        ]
       ]
     },
     {
@@ -251,7 +263,8 @@
           "literal",
           [
             "national",
-            "historic"
+            "historic",
+            "wildlife_closed"
           ]
         ]
       ]
@@ -275,7 +288,8 @@
           "literal",
           [
             "national",
-            "historic"
+            "historic",
+            "wildlife_closed"
           ]
         ]
       ]
@@ -1354,12 +1368,18 @@
           ""
         ],
         [
-          "==",
+          "in",
           [
             "get",
             "kind"
           ],
-          "provincial"
+          [
+            "literal",
+            [
+              "provincial",
+              "wildlife"
+            ]
+          ]
         ]
       ]
     },
@@ -1587,7 +1607,8 @@
             "literal",
             [
               "national",
-              "historic"
+              "historic",
+              "wildlife_closed"
             ]
           ]
         ]

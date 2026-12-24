@@ -370,8 +370,8 @@ def check_waters(waters=None, registry: Path | None = None) -> tuple[list[str], 
                 err.append(f"added_areas[{props.get('id')}]: kind {props.get('kind')!r} is picked by "
                            f"{picks.count(want)} areas defs, not one")
 
-    # added_areas / added_lakes: GeoJSON polygons with unique ids, inside BC
-    for name in ("added_areas", "added_lakes"):
+    # added_areas / wildlife_areas / added_lakes: GeoJSON polygons with unique ids, inside BC
+    for name in ("added_areas", "wildlife_areas", "added_lakes"):
         g = load(name)
         if g is None:
             continue
@@ -533,8 +533,8 @@ def waters_main(registry: Path | None) -> int:
     for x in err:
         print(f" ERROR  {x}")
     print(f"waters check: {len(err)} error(s), {len(warn)} warning(s) in {time.time() - t:.1f}s "
-          "(name_variants, area_closures, added_areas, added_lakes, added_streams, continuations, unmapped_waters, "
-          "cut labels)")
+          "(name_variants, area_closures, added_areas, wildlife_areas, added_lakes, added_streams, continuations, "
+          "unmapped_waters, cut labels)")
     return 1 if err else 0
 
 

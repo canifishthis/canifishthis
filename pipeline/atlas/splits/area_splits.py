@@ -230,6 +230,7 @@ def load_area_polys(fwa, area_def: dict, bbox=None) -> dict:
         #
         # The bbox is applied AFTER reprojection: it arrives in BC Albers, while the file is
         # lon/lat, and handing a 3005 box to a 4326 read silently returns nothing.
+        # `where` selects among the file's rows, as it does a layer's (T1722: it was read and ignored here).
         g = gpd.read_file(_resolve_area_file(area_def["file"]), **kw)
         if g.crs is not None and g.crs.to_epsg() != 3005:
             g = g.to_crs(3005)

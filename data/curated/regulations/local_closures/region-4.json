@@ -1,0 +1,41 @@
+{
+ "_about": "T1722: waters another authority closes or rules, Region 4. AUTHORED, ACCEPTED ROWS ONLY (owner 2026-12-22, \"we want them in this release\"). Written by pipeline.regs.local_closures.write_region.",
+ "region": "4",
+ "entries": [
+  {
+   "entry_id": "r4:columbia_nwa_local@4-26",
+   "name": "COLUMBIA NATIONAL WILDLIFE AREA",
+   "display_name": "Columbia National Wildlife Area",
+   "region": "4",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "columbia_nwa_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_closed:columbia_national_wildlife_area"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Environment and Climate Change Canada",
+    "short": "Canadian Wildlife Service",
+    "instrument": "Wildlife Area Regulations, C.R.C., c. 1609",
+    "url": "https://gazette.gc.ca/rp-pr/p2/2020/2020-12-09/html/sor-dors256-eng.html",
+    "place": "wildlife_area",
+    "section": "section 3(1)(b)",
+    "quote": "no person shall do any of the following in any wildlife area except in accordance with a permit … hunt, fish or trap"
+   }
+  }
+ ]
+}

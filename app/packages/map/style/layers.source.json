@@ -632,12 +632,18 @@
         }
       },
       "filter": [
-        "==",
+        "in",
         [
           "get",
           "kind"
         ],
-        "provincial"
+        [
+          "literal",
+          [
+            "provincial",
+            "wildlife"
+          ]
+        ]
       ],
       "opacity": {
         "token": "opacity.park"
@@ -724,7 +730,8 @@
           "literal",
           [
             "national",
-            "historic"
+            "historic",
+            "wildlife_closed"
           ]
         ]
       ],

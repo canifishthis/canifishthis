@@ -17,7 +17,7 @@
  */
 import type { SalmonCardVM } from "../salmon";
 import type { CardModel } from "./card";
-import { caveatsOf, partClosedOf } from "./caveats";
+import { caveatsOf, partClosedOf, placeRulesOf } from "./caveats";
 import type { FishManifest } from "./fish.generated";
 import { drawnRows, groupHeadOf, headCtx, originOf, rowTitle, scopeOf } from "./grouphead";
 import type { RegsInputs } from "./inputs";
@@ -174,7 +174,8 @@ export function keepOf(inp: RegsInputs, env: KeepEnv): KeepVM {
   const trout = open ? troutOf(inp, settled.day, env.today) : null;
   const foldFrom = troutFromOf(trout, inp, card);
   const caveats = [...sectionNotesOf(inp), ...(partClosed ? [partClosed] : []),
-                   ...(open ? caveatsOf(inp, settled, (j) => settleAt(inp, env.place, j, settled.day), covered) : [])];
+                   ...(open ? caveatsOf(inp, settled, (j) => settleAt(inp, env.place, j, settled.day), covered) : []),
+                   ...(settled.status && settled.status.status !== "tidal" ? placeRulesOf(inp) : [])];
 
   const groups: GroupVM[] = [], plainRows: PlainRowVM[] = [], rows: KeepRowBlock[] = [];
   const seams = plainRowSeams(inp, env.fish);

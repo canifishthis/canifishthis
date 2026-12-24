@@ -12,6 +12,7 @@ the map only after the next atlas build (`pipeline build --atlas --promote`).
 | `line_owners.json` | authored (T1259: blue lines given to another water, each with its source words) | hand (like `name_variants.json`) | atlas (`graph.names.apply_line_owners`, the name-variant mechanism with validation; `check_line_owners` after the registry) |
 | `area_closures.json` | authored | hand | atlas (cuts streams at area edges); tiles |
 | `added_areas.geojson` | authored | hand-drawn polygons | an `area_closures.json` def with `file` |
+| `wildlife_areas.geojson` | copied (T1722: the federal outlines of the National Wildlife Areas in B.C., Canadian Protected and Conserved Areas Database, OGL-Canada; source and date in its `_about`), `fishing` authored: `none` / `listed` in Schedule I.1 of the Wildlife Area Regulations | hand | the two `area_closures.json` defs with `file` + `where` |
 | `added_lakes.geojson` | authored | hand-drawn polygons | atlas |
 | `added_streams.json` | promoted | the added-streams resolver (never rerun casually: negative `blk` ids are an ABI) | atlas |
 | `added_stream_calls.json` | authored (T679 #13: the resolver's hand fixes — drop by name / src_id, a name typo, a receiver override; each with its `why`) | hand | the added-streams resolver only (`added_streams.clean.calls`), never the atlas |

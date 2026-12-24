@@ -1,0 +1,197 @@
+{
+ "_about": "T1720: waters a local authority closes to fishing, Region 1. AUTHORED, ACCEPTED ROWS ONLY (owner 2026-12-22, \"yes\", \"Make sure proper source is there\"). One area's whole closure, its authority cited. Written by pipeline.regs.local_closures.write_region. T1722 (owner 2026-12-22, \"we want them in this release\"): the National Wildlife Areas here.",
+ "region": "1",
+ "entries": [
+  {
+   "entry_id": "r1:greater_victoria_water_supply_area_local@1-2",
+   "name": "GREATER VICTORIA WATER SUPPLY AREA",
+   "display_name": "Greater Victoria Water Supply Area",
+   "region": "1",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "greater_victoria_water_supply_area_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:restricted_land_access:greater_victoria_water_supply_area_5421076",
+       "outside_items": [
+        "gnis:25725",
+        "gnis:2849",
+        "gnis:6277"
+       ]
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Capital Regional District",
+    "short": "Capital Regional District",
+    "instrument": "Water Supply Area Regulations Bylaw No. 1, 2000 (Bylaw No. 2804)",
+    "section": "section 33",
+    "url": "https://www.crd.ca/media/file/2026-05-20agendapkgrwsc#page=40",
+    "quote": "No person shall fish or take fish or attempt to take fish by any method in the water supply area, except by written permission of the General Manager.",
+    "place": "water_supply"
+   }
+  },
+  {
+   "entry_id": "r1:qualicum_nwa_nanoose_bay_local@1-5",
+   "name": "QUALICUM NATIONAL WILDLIFE AREA (NANOOSE BAY)",
+   "display_name": "Qualicum National Wildlife Area (Nanoose Bay)",
+   "region": "1",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "qualicum_nwa_nanoose_bay_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_closed:qualicum_national_wildlife_area_nanoose_bay"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Environment and Climate Change Canada",
+    "short": "Canadian Wildlife Service",
+    "instrument": "Wildlife Area Regulations, C.R.C., c. 1609",
+    "url": "https://gazette.gc.ca/rp-pr/p2/2020/2020-12-09/html/sor-dors256-eng.html",
+    "place": "wildlife_area",
+    "section": "section 3(1)(b)",
+    "quote": "no person shall do any of the following in any wildlife area except in accordance with a permit … hunt, fish or trap"
+   }
+  },
+  {
+   "entry_id": "r1:qualicum_nwa_marshall_stevenson_local@1-6",
+   "name": "QUALICUM NATIONAL WILDLIFE AREA (MARSHALL-STEVENSON)",
+   "display_name": "Qualicum National Wildlife Area (Marshall-Stevenson)",
+   "region": "1",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "qualicum_nwa_marshall_stevenson_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_closed:qualicum_national_wildlife_area_marshall_stevenson"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Environment and Climate Change Canada",
+    "short": "Canadian Wildlife Service",
+    "instrument": "Wildlife Area Regulations, C.R.C., c. 1609",
+    "url": "https://gazette.gc.ca/rp-pr/p2/2020/2020-12-09/html/sor-dors256-eng.html",
+    "place": "wildlife_area",
+    "section": "section 3(1)(b)",
+    "quote": "no person shall do any of the following in any wildlife area except in accordance with a permit … hunt, fish or trap"
+   }
+  },
+  {
+   "entry_id": "r1:qualicum_nwa_rosewall_creek_local@1-6",
+   "name": "QUALICUM NATIONAL WILDLIFE AREA (ROSEWALL CREEK)",
+   "display_name": "Qualicum National Wildlife Area (Rosewall Creek)",
+   "region": "1",
+   "regs_verbatim": "no person shall do any of the following in any wildlife area except in accordance with a permit … hunt, fish or trap\nSport fishing in designated areas of the Rosewall Creek Unit\nThe activities may be carried out in that wildlife area only from sunrise to sunset\nno person shall … have in their possession, while fishing, any lead sinkers or lead jigs",
+   "rules": [
+    {
+     "rule_id": "qualicum_nwa_rosewall_creek_local.r1",
+     "type": "advisory",
+     "verbatim": "no person shall do any of the following in any wildlife area except in accordance with a permit … hunt, fish or trap",
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_open:qualicum_national_wildlife_area_rosewall_creek"
+      }
+     ],
+     "authority": "superior"
+    },
+    {
+     "rule_id": "qualicum_nwa_rosewall_creek_local.r2",
+     "type": "advisory",
+     "verbatim": "Sport fishing in designated areas of the Rosewall Creek Unit",
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_open:qualicum_national_wildlife_area_rosewall_creek"
+      }
+     ],
+     "authority": "superior"
+    },
+    {
+     "rule_id": "qualicum_nwa_rosewall_creek_local.r3",
+     "type": "retention_limit",
+     "verbatim": "The activities may be carried out in that wildlife area only from sunrise to sunset",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "when": {
+      "hours": {
+       "start": {
+        "solar": "sunset"
+       },
+       "end": {
+        "solar": "sunrise"
+       }
+      }
+     },
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_open:qualicum_national_wildlife_area_rosewall_creek"
+      }
+     ],
+     "authority": "superior"
+    },
+    {
+     "rule_id": "qualicum_nwa_rosewall_creek_local.r4",
+     "type": "advisory",
+     "verbatim": "no person shall … have in their possession, while fishing, any lead sinkers or lead jigs",
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_open:qualicum_national_wildlife_area_rosewall_creek"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Environment and Climate Change Canada",
+    "short": "Canadian Wildlife Service",
+    "instrument": "Wildlife Area Regulations, C.R.C., c. 1609",
+    "url": "https://gazette.gc.ca/rp-pr/p2/2020/2020-12-09/html/sor-dors256-eng.html",
+    "place": "wildlife_area",
+    "section": "sections 3(1) and 3.1(3), and Schedule I.1, Part VIII",
+    "quote": "Sport fishing in designated areas of the Rosewall Creek Unit in accordance with any applicable federal permit and any authorization required by the laws of British Columbia for sport fishing in that province"
+   }
+  }
+ ]
+}

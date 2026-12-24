@@ -591,6 +591,17 @@ export const CREDITS = {
     "shows": "The weather at a saved spot. The last few days of weather.",
     "url": "https://open-meteo.com",
     "wording": "Weather data by Open-Meteo.com"
+  },
+  "wildlife_areas": {
+    "also": [],
+    "files": [],
+    "from": "Environment and Climate Change Canada",
+    "heading": "Environment and Climate Change Canada",
+    "licence": "oglCanada",
+    "name": "National Wildlife Areas",
+    "shows": "The outlines of National Wildlife Areas.",
+    "url": "https://maps-cartes.ec.gc.ca/arcgis/rest/services/CWS_SCF/CPCAD/MapServer/0",
+    "wording": "Contains information licensed under the Open Government Licence – Canada."
   }
 } as const;
 
@@ -610,6 +621,7 @@ export const CREDIT_ORDER = [
   "squamish",
   "terrain",
   "access",
+  "wildlife_areas",
   "obstacles",
   "fishobs",
   "lakesurveys",

@@ -172,7 +172,7 @@ export function CaveatBlock({ caveat, palette, actions, inset = true }: { caveat
   const warn = caveat.kind === "partclosed" || (caveat.kind === "angler" && caveat.hot);
   return (
     <View testID="keep-caveat" style={{ marginTop: 8, marginHorizontal: gutter, paddingTop: 6, paddingBottom: 6, paddingLeft: 10,
-                                        borderLeftWidth: 3, borderLeftColor: toneColour(palette, warnTone(warn, "restricted")) }}>
+                                        borderLeftWidth: 3, borderLeftColor: caveat.land === "park" ? palette.park : toneColour(palette, warnTone(warn, "restricted")) }}>
       <Text testID={`kicker:${caveat.kind}`} accessibilityRole="header"
             style={[warn ? TYPE.regsBodyBold : TYPE.metaBold, { color: toneColour(palette, warnTone(warn, "sub")), marginBottom: 2 }]}>{head}</Text>
       {body}
