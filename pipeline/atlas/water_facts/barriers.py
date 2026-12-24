@@ -50,7 +50,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-from pipeline.atlas.graph.fwa_corrections import corrected_place, corrected_spans
+from pipeline.atlas.graph.fwa_corrections import corrected_place, corrected_spans, live, touched
 from pipeline.atlas.water_facts import schema as S
 from pipeline.atlas.water_facts.barriers_fwa import SNAP_M, Snapper, Stems
 from pipeline.atlas.water_facts.base import Built, Sources
@@ -342,9 +342,14 @@ def read_model(src: Sources, blks: Iterable[int]) -> Dict[int, List[tuple]]:
 def model_on_atlas(segs: Dict[int, List[tuple]]) -> Dict[int, List[tuple]]:
     """`read_model`'s segments on the lines as the atlas has them (T1807, `fwa_corrections`)."""
     out: Dict[int, List[tuple]] = defaultdict(list)
+    entries = live()
+    on = touched(entries)
     for blk, rows_ in segs.items():
+        if str(blk) not in on:
+            out[blk] += rows_
+            continue
         for a, b, *access in rows_:
-            for to, lo, hi, _ in corrected_spans(blk, a, b):
+            for to, lo, hi, _ in corrected_spans(blk, a, b, entries):
                 out[to].append((lo, hi, *access))
     for v in out.values():
         v.sort(key=lambda s: (s[0], s[1]))

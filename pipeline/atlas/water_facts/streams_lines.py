@@ -13,7 +13,7 @@ from typing import Dict, Iterable, List, Optional
 
 import shapely
 
-from pipeline.atlas.graph.fwa_corrections import SAME_M, corrected_spans, drawn
+from pipeline.atlas.graph.fwa_corrections import SAME_M, corrected_spans, drawn, live, touched
 
 #: GeoPackage binary header: 8 bytes, then an envelope whose size the flags' bits 1-3 give
 _ENVELOPE = {0: 0, 1: 32, 2: 48, 3: 48, 4: 64}
@@ -100,9 +100,11 @@ def corrected(lines: Dict[int, List[Line]]) -> Dict[int, List[Line]]:
     same list, untouched."""
     out: Dict[int, List[Line]] = {}
     moved: Dict[int, List[Line]] = {}
+    entries = live()
+    on = touched(entries)
     for blk, segs in lines.items():
-        got = [(s, sp) for s in segs for sp in corrected_spans(blk, s.drm, s.end)]
-        if len(got) == len(segs) and all(sp[3] is None for _, sp in got):
+        got = [(s, sp) for s in segs for sp in corrected_spans(blk, s.drm, s.end, entries)] if str(blk) in on else []
+        if str(blk) not in on or (len(got) == len(segs) and all(sp[3] is None for _, sp in got)):
             out[blk] = segs
             continue
         for s, (to, a, b, piece) in got:
@@ -116,7 +118,7 @@ def corrected(lines: Dict[int, List[Line]]) -> Dict[int, List[Line]]:
                 s, blk=to, drm=a, length=b - a, z0=z0, z1=z1, order=piece.get("order", s.order),
                 magnitude=piece.get("magnitude", s.magnitude), watershed_key=to if s.watershed_key == blk else s.watershed_key))
     for blk, segs in moved.items():
-        for pc in drawn(blk):
+        for pc in drawn(blk, entries):
             a, b = pc["at"]
             segs.append(Line(blk, None, a, b - a, int(pc["edge_type"]), pc["order"], pc["magnitude"], None, blk, None, None))
         out[blk] = sorted(segs, key=lambda s: (s.drm, s.lfid or 0))

@@ -222,12 +222,11 @@ def boundary_words(r: dict, evs: list) -> list[str]:
 
 
 #: OWNER-STATED BOUNDARIES (words in their own right): Nitinat Lake is a tidal lagoon, so it and the river
-#: below are tidal — the cut is where the Nitinat River enters the lake (FWA: the top of the lake's
-#: construction line, WATERBODY_KEY 329504244)
+#: below are tidal; the owner moved the cut up from the lake's head (23,306.5 m) to the first big bend (2026-12-24, T1806)
 OWNER_STATED = {
-    "tidal:354155007": {"measure": 23306.5, "coord": [-124.681897, 48.821445],
-                        "words": "owner 2026-10-28: Nitinat Lake and below are tidal",
-                        "label": "head of Nitinat Lake (tidal boundary)"},
+    "tidal:354155007": {"measure": 23850.0, "coord": [-124.678351, 48.825377],
+                        "words": "owner 2026-10-28: Nitinat Lake and below are tidal; 2026-12-24: \"Move the tide line up to the bend\"",
+                        "label": "first big bend above Nitinat Lake (tidal boundary)"},
 }
 
 

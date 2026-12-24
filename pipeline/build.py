@@ -565,9 +565,9 @@ def curated_parts(stage: str, corpus: str | None = None) -> dict:
         return {"corpus": corpus, "curated": curated_digest(),
                 "chart_matches": hashlib.sha256(m.read_bytes()).hexdigest()[:16] if m.exists() else None}
     if stage == "facts":
-        # (T1332) the facts stage reads the atlas and the fetched sources only, no curated file (the guard,
-        # `test_stage_content_keys.py`, holds it to that: a curated read it adds must become a part here)
-        return {}
+        # (T1332) the facts stage reads the atlas and the fetched sources, and (T1807) one curated file: the corrected
+        # creeks, whose lengths and sizes it measures (`test_stage_content_keys.py`: a curated read it adds is a part here)
+        return {"fwa_corrections": _bytes_digest("waters.fwa_corrections")}
     raise KeyError(f"build: no curated parts for stage {stage!r} (the atlas's are atlas.inputs.ATLAS_INPUTS)")
 
 
