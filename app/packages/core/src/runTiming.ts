@@ -563,6 +563,8 @@ export interface RunRowVM {
   readonly dates: string | null;
   readonly now: boolean;
   readonly nowWords: string;
+  /** (T1688) the years its line comes back in; null or absent: every year */
+  readonly brood?: "odd" | "even" | null;
   /** the year chart: 73 pentads, in the water or not */
   readonly year: readonly boolean[];
   readonly survey: string | null;
@@ -587,6 +589,9 @@ export interface RunSheetVM {
   readonly credit: string;
 }
 
+/** (T1688) The years a brood line comes back in, from its slot's name ("Pink (odd)"); null: every year. */
+const broodOf = (slot: string | undefined): "odd" | "even" | null => (slot?.endsWith("(odd)") ? "odd" : slot?.endsWith("(even)") ? "even" : null);
+
 /**
  * The sheet for a tapped section: the chosen species' runs first, then the others; on the pentad shown, in `year`. (T1682) Pink of
  * the other brood line are NOT in the water that year, as the map paints them (`slotFor`): the table had said "In the water" for
@@ -605,6 +610,7 @@ export function runSheet(f: RunTimingFacts, sid: number, chosen: readonly RunSpe
              population: run.name, relation: f.relationWords[relation] ?? relation,
              kind: relation === "passage" ? "pass" as const : "spawn" as const, dates: runDates(run), now,
              nowWords: now ? RUN_WORDS.inWater(pentad) : RUN_WORDS.notInWater(pentad),
+             brood: broodOf(f.slots[run.slot]),
              year: Array.from(bits, (b) => b === 1),
              survey: run.years ? RUN_WORDS.surveyed(run.years) : null, counts: runCounts(run, year),
              source: f.sources[run.src]?.credit ?? run.src };

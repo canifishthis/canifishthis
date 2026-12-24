@@ -32,7 +32,7 @@ import { platformLine } from "@app/ui-native";
 import * as BackgroundTask from "expo-background-task";
 import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
-import { appUpdateBackgroundNotice, appUpdateChannel, appVersionFileUrl, duringExternalFlow, NOTIFY_WORDS, now, reportFailure, versionHeaders } from "@app/core";
+import { appUpdateBackgroundNotice, appUpdateChannel, appVersionFileUrl, duringExternalFlow, loadOnce, NOTIFY_WORDS, now, reportFailure, versionHeaders } from "@app/core";
 import { createCheckSources, createNotifySettings, createPushRegistrar, runBackgroundCheck, runWake, versionedFetch,
          type Notice, type NotifyData, type UpdateService } from "@app/data";
 import { openHeldCopyStore, openNotifyStore, openPushStore } from "@app/data/spots";
@@ -67,19 +67,17 @@ const FETCH = versionedFetch((u, i) => fetch(u, i),
 // (T741) the last copy of each file the check reads, with its ETag: an unchanged file costs a 304
 const HELD = { obs: openHeldCopyStore("obs"), manifest: openHeldCopyStore("manifest"), version: openHeldCopyStore("version") };
 
-let channels: Promise<void> | null = null;
-function ensureChannels(): Promise<void> {
-  if (Platform.OS !== "android") return Promise.resolve();
-  channels ??= Promise.all([
+const ensureChannels = loadOnce(async (): Promise<void> => {
+  if (Platform.OS !== "android") return;
+  await Promise.all([
     Notifications.setNotificationChannelAsync("gauges", { name: NOTIFY_WORDS.channels.gauges.name,
       description: NOTIFY_WORDS.channels.gauges.description, importance: Notifications.AndroidImportance.HIGH }),
     Notifications.setNotificationChannelAsync("updates", { name: NOTIFY_WORDS.channels.updates.name,
       description: NOTIFY_WORDS.channels.updates.description, importance: Notifications.AndroidImportance.DEFAULT }),
     Notifications.setNotificationChannelAsync("app", { name: NOTIFY_WORDS.channels.app.name,
       description: NOTIFY_WORDS.channels.app.description, importance: Notifications.AndroidImportance.DEFAULT }),
-  ]).then(() => undefined, (e: unknown) => { channels = null; throw e; });
-  return channels;
-}
+  ]);
+});
 
 async function raise(n: Notice): Promise<void> {
   await ensureChannels();

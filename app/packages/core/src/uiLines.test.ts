@@ -167,10 +167,10 @@ describe("the menu, the walkthrough and the gauge", () => {
   it("the flow bar's description", () => {
     expect(flowBarDescribe("discharge", "Normal", 0.5)).toBe(
       "Flow compared with past years on this date: colours from low to high; normal is the middle half of past years. "
-      + "This gauge: about 5 in 10 days higher");
+      + "This gauge: with less water than on about 5 of 10 days");
     expect(flowBarDescribe("level", "Normal", 0.5)).toBe(
       "Water level compared with past years on this date: colours from low to high; normal is the middle half of past years. "
-      + "This gauge: about 5 in 10 days higher");
+      + "This gauge: with less water than on about 5 of 10 days");
   });
   it("a chart's mark", () => {
     expect(chartMarkLine("Today")).toBe("● Today");

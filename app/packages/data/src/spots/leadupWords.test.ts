@@ -106,19 +106,19 @@ describe("the station's daily means", () => {
 
   it("draws each day as a value and its place in the envelope", () => {
     expect(week.map((d) => leadUpGaugeCells(d, "discharge"))).toEqual([
-      { value: "50", place: "6 in 10 days lower" }, { value: "—", place: "" }, { value: "9.14", place: "9+ in 10 days higher" },
-      { value: "120", place: "9+ in 10 days lower" }, { value: "20", place: "8 in 10 days higher" }]);
+      { value: "50", place: "more than 6 of 10 days" }, { value: "—", place: "" }, { value: "9.14", place: "less than 9+ of 10 days" },
+      { value: "120", place: "more than 9+ of 10 days" }, { value: "20", place: "less than 8 of 10 days" }]);
     expect(leadUpGaugeCells(g("2026-08-23", null, null, 1.4231, 0.5), "level"))
-      .toEqual({ value: "1.42", place: "5 in 10 days higher" });
+      .toEqual({ value: "1.42", place: "less than 5 of 10 days" });
   });
 
   it("says each day whole", () => {
     expect(week.map((d) => leadUpGaugeSentence(d, "discharge"))).toEqual([
-      "Sun 23 Aug: 50 m³/s, higher than 6 days in 10 for the day",
+      "Sun 23 Aug: 50 m³/s, more water than on 6 of 10 days at this time of year",
       "Mon 24 Aug: no daily mean recorded",
-      "Tue 25 Aug: 9.14 m³/s, lower than at least 9 days in 10 for the day",
-      "Wed 26 Aug: 120 m³/s, higher than at least 9 days in 10 for the day",
-      "Thu 27 Aug: 20 m³/s, lower than 8 days in 10 for the day",
+      "Tue 25 Aug: 9.14 m³/s, less water than on at least 9 of 10 days at this time of year",
+      "Wed 26 Aug: 120 m³/s, more water than on at least 9 of 10 days at this time of year",
+      "Thu 27 Aug: 20 m³/s, less water than on 8 of 10 days at this time of year",
     ]);
     expect(leadUpGaugeSentence(g("2026-08-23", 3.2, null), "discharge"))
       .toBe("Sun 23 Aug: 3.2 m³/s, no record to compare it with");
@@ -131,9 +131,9 @@ describe("the station's daily means", () => {
                     // (T1685) dry in half the years: the middle of the levels it ties with, not the lowest
                     g("2026-08-25", 0, placeInBand(0, [0, 0, 0, 0.4, 1.7]))];
     expect(onEdge.map((d) => [leadUpGaugeSentence(d, "discharge"), leadUpGaugeCells(d, "discharge").place])).toEqual([
-      ["Sun 23 Aug: 0 m³/s, lower than at least 9 days in 10 for the day", "9+ in 10 days higher"],
-      ["Mon 24 Aug: 1.7 m³/s, higher than at least 9 days in 10 for the day", "9+ in 10 days lower"],
-      ["Tue 25 Aug: 0 m³/s, lower than 7 days in 10 for the day", "7 in 10 days higher"],
+      ["Sun 23 Aug: 0 m³/s, less water than on at least 9 of 10 days at this time of year", "less than 9+ of 10 days"],
+      ["Mon 24 Aug: 1.7 m³/s, more water than on at least 9 of 10 days at this time of year", "more than 9+ of 10 days"],
+      ["Tue 25 Aug: 0 m³/s, less water than on 7 of 10 days at this time of year", "less than 7 of 10 days"],
     ]);
   });
 

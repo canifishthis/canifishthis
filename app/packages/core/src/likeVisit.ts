@@ -162,7 +162,7 @@ export const LIKE_WORDS = {
   labels: LABELS,
 } as const;
 
-/** One value in its unit: "6 in 10 days higher", "14°C", "2.5 mm", "8 km/h", "40%". */
+/** One value in its unit: "less than 6 of 10 days", "14°C", "2.5 mm", "8 km/h", "40%". */
 function said(key: LikeFactorKey, v: number, u: Units): string {
   switch (key) {
     case "flow": return daysShort(v);
