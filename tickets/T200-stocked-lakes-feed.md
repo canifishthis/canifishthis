@@ -1,12 +1,12 @@
 # T200 — stocked lakes: feed the prepared Stocked mode
 
-Status: OPEN — NEXT AFTER CLOSED TESTING (first); in the next version, after a careful review of the stocking matching with the owner (owner 2026-11-27). Was POSTPONED (deferred, owner 2026-11-05).
+Status: OPEN, being built for 1.1.0 (owner 2026-12-24).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T200 | stocked lakes: feed the prepared Stocked mode; NEXT AFTER CLOSED TESTING, first (plan: docs/research/stocking.md; matcher = lake code picks, FISS point + name confirm, frozen reviewed file) | OPEN | — | next version (owner 2026-11-27): the stocking matching reviewed with him first; pick 1 (card look) after the T1189 prototype; Credits and NOTICE name GoFishBC (his permission, 2026-11-26) |
+| T200 | stocked lakes: feed the prepared Stocked mode (plan: T200-files/plan-2026-12-22.md) | OPEN | — | after the match file: Facts part, map colour and squares, alerts, the worker's daily read; Credits and NOTICE name GoFishBC (his permission, 2026-11-26) |
 
-Release: next release
+Release: this release
 Affects: data, both apps
 
 Source: owner 2026-10-25 ("at the end, alongside the stocked and bathy maps"); decisions.md "OWNER 2026-10-21 — lake
@@ -34,8 +34,8 @@ distance cap; code only a late fallback; 550 unnamed rows matched unchecked). He
   review rows on a page. No credits, publishes nothing.
 - **Matcher:** FIDQ `wbody_id` -> WBID -> FWA polygons by `WATERBODY_KEY_GROUP_CODE_50K`; the FISS point must be inside or
   within 100 m; name (and variants) only confirms. Measured: 2,164 of 2,318 auto (93.4 %: A 1,674 named, B 490
-  unnamed), 154 to review. Frozen reviewed file `data/curated/stocking/matches.json` (`stocking-matches/1`, keyed by
-  `fidq:<id>`, value a `wbk:` item or a stream place), one writer (`accept`); the owner ticks proposals.
+  unnamed), 154 to review. Frozen reviewed file `data/curated/stocking/matches.json` (`stocking-matches/1`, planned key
+  `fidq:<id>`, as built the lake code; value a `wbk:` item or a stream place), one writer (`accept`); the owner ticks proposals.
 - **Data shapes:** feed `feeds/stocking/index.json` (`stocking-feed/1`, keyed by item id, no section id); `rel` rows
   `[date, species, stage, count, grams, strain]`; retire the bundle's `release` / `stock_water`. Size: 5 years 35 KB gzip,
   full history 354 KB gzip, last-stocked index 12 KB. Lake tab Stocking card; Stocked colouring reads the feed.
@@ -68,6 +68,8 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `stocking-depth-plan.md`.
 
 ## Owner
 
+- [x] 2026-12-24 — When should depth charts and stocked lakes ship? He had written "Add into 1.1.0 with stocked" on the depth chart plan. →
+  "Both in 1.1.0" (card, 2026-12-24).
 - [x] 2026-12-23 — The four lake questions (findings page q-stocked-2 to 5): 15 group-name records → "Only on its own numbered lake"; 32 codes on
   the wrong lake → "On the proven lake"; Tacheeda → "South lake only"; 20 likely lakes → "Show them now with a note". The note's words are a proposal.
 - [x] 2026-12-23 — Before the 1.2.0 build: who at GoFishBC gave the permission, and does it cover a daily automatic read? Asked in the thread. → "dont worry about it. it is not to concern you" and "only me" (2026-12-23). The owner turns the live read on.
