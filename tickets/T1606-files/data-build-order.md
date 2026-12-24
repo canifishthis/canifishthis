@@ -19,7 +19,7 @@ it waits for no answer from the owner.
 2. **All joined at once, December 24 (a trial, nothing kept): far more files clash than two at a time.** 32 besides the mini release,
    most at #1181, #1233, #1255, #1260 and #1268, some in code (`salmon.ts`, `words.ts`, `KeepTab.tsx`, `area_splits.py`, `cache.py`,
    `gear.py`). So (Claude's proposal) the cloud joins them when the list is closed, runs the tests that need no data, and gives the Mac the
-   finished branch as a git bundle. The Mac then starts at the generators and step 3. The rest of this step is for whoever joins them.
+   finished branch on GitHub ([data-join.md](data-join.md)). The Mac then starts at step 3. The rest of this step is for whoever joins them.
    **One branch, `data/1-1-0`:** origin/main, then merge them (merge commits, no squash) in the order of step 1, #1181 before #1233 (it is built on #1181).
    Expected clashes (tried in the cloud, December 22, with the six that are on GitHub): #1141, #1181, #1224, #1233, #1256 and #1268 each cut the mini release again
    (`app/packages/data/dev/mini-release`). Do not pick a side: cut it once more on this branch after the last merge. In
