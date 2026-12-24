@@ -22,7 +22,6 @@
  * that state is `reads` (`donorCounted`). The rest — not real-time, quiet, reporting but unranked, no forecast that far
  * ahead — fold under one closed disclosure per group.
  */
-import { waterNoun } from "./regs/words";
 import { donorState, type DonorAsk, type DonorReading, type DonorState, type Horizon } from "./conditions";
 
 export type GaugeSide = "own" | "donor";
@@ -179,8 +178,8 @@ export function noGaugeSentence(): string {
  * between, or the map has no way to the gauge. `kind` "lake" is a lake; else the water's own word, from its name.
  */
 export function gaugeElsewhereSentence(w: { name: string | null; kind: string | null }, count: number): string {
-  // the last of the two words: "Bridge River Creek" is a creek
+  // `waterNoun` is not read here: its file would add 14 kB to the script of every shared spot page. The last of the two words: "Bridge River Creek" is a creek
   const named = /\b(creek|river)\b(?!.*\b(?:creek|river)\b)/i.exec(w.name ?? "")?.[1]?.toLowerCase();
-  const noun = w.kind === "lake" ? waterNoun(w.kind, "page") : named ?? "water";
+  const noun = w.kind === "lake" ? w.kind : named ?? "water";
   return `The app cannot show conditions here. This ${noun} has ${count === 1 ? "a gauge, but not one that fits" : `${count} gauges, but none that fits`} this part.`;
 }
