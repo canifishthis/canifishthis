@@ -224,13 +224,14 @@ class Parsed(NamedTuple):
     then: Tuple[tuple, ...]         # tighter: the parts
 
 
-_CM = r"(\d+(?:\.5)?) cm \((\d+) in\)"
-_RANGE = r"(\d+(?:\.5)?)–(\d+(?:\.5)?) cm \((\d+)–(\d+) in\)"
+_CM = r"(\d+(?:\.5)?) cm \((\d+(?:\.\d)?) in\)"
+_RANGE = r"(\d+(?:\.5)?)–(\d+(?:\.5)?) cm \((\d+(?:\.\d)?)–(\d+(?:\.\d)?) in\)"
 
 
 def _cm(v: str, inch: str) -> float:
     x = float(v)
-    if common.inches(x) != int(inch):
+    # the build says tenths; a release cut before T1871 says whole inches, and `answers_diff` reads both
+    if inch not in (common.inch_words(x), str(common.inches(x))):
         raise WordsError(f"trout words: {v} cm is not {inch} in")
     return int(x) if x.is_integer() else x
 

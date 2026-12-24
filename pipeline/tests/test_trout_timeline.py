@@ -208,7 +208,7 @@ def test_a_loosen_only_change_reads_rule_changes_with_no_details():
 
 
 TIGHTER = [("until Oct 31, then only 1", "From Nov 1: only 1."),
-           ("until Oct 31, then 50 cm (20 in) or longer", "From Nov 1: 50 cm (20 in) or longer."),
+           ("until Oct 31, then 50 cm (19.7 in) or longer", "From Nov 1: 50 cm (19.7 in) or longer."),
            ("until Oct 31, then hatchery only", "From Nov 1 every wild one goes back.")]
 
 
@@ -217,7 +217,7 @@ def test_a_tighter_change_says_what_tightens():
 
 
 def test_a_change_tighter_in_one_part_and_looser_in_another_is_tighter():
-    assert case_mixed_counts_as_tighter() == "until Jun 14, then 40 cm (16 in) or longer"
+    assert case_mixed_counts_as_tighter() == "until Jun 14, then 40 cm (15.7 in) or longer"
 
 
 BISH = ("until Apr 30, then closed for steelhead", "reopens Jul 1", None,
@@ -236,7 +236,7 @@ def test_elk_river_release_then_closed():
     assert case_elk_river() == ELK
 
 
-ADAMS = ("rule changes Jul 31", True, "until Jul 31, then 80 cm (31 in) or longer", [(0, "DV"), (2, "DV")])
+ADAMS = ("rule changes Jul 31", True, "until Jul 31, then 80 cm (31.5 in) or longer", [(0, "DV"), (2, "DV")])
 
 
 def test_adams_river_80_cm_rule_changes_jul_31():

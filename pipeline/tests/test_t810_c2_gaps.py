@@ -128,13 +128,13 @@ def test_the_lake_line_leaves_a_lifted_kind_to_its_own_number(monkeypatch):
 
 # --------------------------------------------------------------------------- the possession "measuring" clause (Bennett)
 
-BENNETT = ("in your possession: no more than 2 lake trout, only 1 measuring 90 cm (35 in) or longer "
+BENNETT = ("in your possession: no more than 2 lake trout, only 1 measuring 90 cm (35.4 in) or longer "
            "(fish at home don’t count)")
 
 
 @pytest.mark.parametrize("on", [True, False], ids=["a clause", "mutation: a bare count"])
 def test_a_measuring_possession_clause_is_said(on, monkeypatch):
-    """Bennett Lake's lake trout: "no more than 2 …, only 1 measuring 90 cm (35 in) or longer" beside its own "only 2" is
+    """Bennett Lake's lake trout: "no more than 2 …, only 1 measuring 90 cm (35.4 in) or longer" beside its own "only 2" is
     still said (the clause is law the row's 2 does not say). Off: taken for a bare 2, left unsaid (J's one baseline
     problem)."""
     monkeypatch.setattr(T, "A_POSSESSION_MEASURING_IS_A_CLAUSE", on)

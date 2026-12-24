@@ -39,8 +39,8 @@ def when_problems(rid: str, x: dict, facts: dict) -> List[str]:
     return out
 
 
-_CM_SAID = re.compile(r"(\d+(?:\.\d+)?) cm \(\d+ in\)")
-_LONGER_NONE_OVER = re.compile(r"(\d+(?:\.\d+)?) cm \(\d+ in\) or longer, none over (\d+(?:\.\d+)?) cm")
+_CM_SAID = re.compile(r"(\d+(?:\.\d+)?) cm \([\d.]+ in\)")
+_LONGER_NONE_OVER = re.compile(r"(\d+(?:\.\d+)?) cm \([\d.]+ in\) or longer, none over (\d+(?:\.\d+)?) cm")
 #: (Q63) the must-be style's kept range, "must be 20–30 cm (8–12 in)"
 _MUST_BE_RANGE = re.compile(r"must be (\d+(?:\.\d+)?)–(\d+(?:\.\d+)?) cm")
 

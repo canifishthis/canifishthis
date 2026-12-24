@@ -3,7 +3,7 @@
   A  totals say "per angler" ("4 a day per angler across Region 2, lakes included", the header too); on a water whose
      own rule lifts kinds out of the stream share, the share tier says the lifted fish don't use it ("2 a day from this
      stream (part of the 4) — your hatchery rainbow trout don't use these 2"), from the lift data
-  B  a size tier says which fish: "Only 1 of the fish in this box may be over 50 cm (20 in) — 2 if one is a hatchery
+  B  a size tier says which fish: "Only 1 of the fish in this box may be over 50 cm (19.7 in) — 2 if one is a hatchery
      steelhead" (the page draws a size tier as a box)
   D  a count tier: "1 cutthroat or rainbow trout in all"
   F  a species closure says what "No fishing for" means in the book (p.4 legend): not even to release; release any
