@@ -120,6 +120,8 @@ export function useInSeason(source: InSeasonSource | null | undefined, epoch = 0
 
 export interface InSeasonPage {
   readonly item: string;
+  /** (T1767) the page's water by name (`inSeasonRiver`); absent: not known. An unnamed creek's page (`creek`) needs none */
+  readonly name?: string;
   readonly ord: number;
   /** (T517) the page's parts: every piece of the map entry holding the page's part (a live-joined entry is several),
    *  so its coverage is the entry's; null: the whole water's page */
@@ -135,12 +137,13 @@ export interface InSeasonPage {
  * a documented rule — before the map's group is read (the entry it is before a salmon reading joins any), and for a
  * part no entry holds (a tidal piece: never listed on the map). Null: no named water on the page.
  */
-export function useInSeasonPage(item: { readonly id: string; readonly ord: number } | null, partIx: number | null,
+export function useInSeasonPage(item: { readonly id: string; readonly ord: number; readonly name?: string } | null, partIx: number | null,
                                 entries: { readonly pieces: ReadonlyMap<number, readonly number[]> } | null): InSeasonPage | null {
   const pieces = partIx === null ? null : entries?.pieces.get(partIx) ?? [partIx];
   const key = pieces ? pieces.join(",") : "";
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the page's identity: its water and its pieces
-  return useMemo(() => (item && pieces ? { item: item.id, ord: item.ord, pieces } : null), [item?.id, item?.ord, key]);
+  return useMemo(() => (item && pieces ? { item: item.id, ord: item.ord, pieces, ...(item.name ? { name: item.name } : {}) } : null),
+                 [item?.id, item?.ord, item?.name, key]);
 }
 
 /**
@@ -299,8 +302,8 @@ export function useInSeasonBanners(store: Pick<RegsStore, "navRows" | "statics">
     if (marks.current.item !== (page?.item ?? null)) marks.current = { item: page?.item ?? null, of: new Map() };
     const of = marks.current.of;
     for (const p of covers) if (!of.has(p.change.id)) of.set(p.change.id, inbox?.markOf(p.change.id) ?? null);
-    return covers.map((p) => inSeasonBanner(p.change, p.cover, of.get(p.change.id) ?? null));
-  }, [covers, inbox, page?.item]);
+    return covers.map((p) => inSeasonBanner(p.change, p.cover, of.get(p.change.id) ?? null, page?.creek ? null : page?.name));
+  }, [covers, inbox, page?.item, page?.name, page?.creek]);
   const marked = banners.filter((b) => b.mark).map((b) => b.id).join(",");
   useEffect(() => { if (marked && inbox) inbox.read(marked.split(",")); }, [marked, inbox]);
   return { banners, pending };

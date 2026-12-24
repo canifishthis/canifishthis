@@ -245,6 +245,17 @@ export function inSeasonOnTributaries(c: Pick<InSeasonChange, "text" | "water">)
   return /\bincluding tributaries\b/i.test(c.text) || /[’']s tributaries$/i.test(c.water.trim());
 }
 
+/**
+ * (T1767, owner 2026-12-24: marked a bug) The river a notice on tributaries too is about, on the page of another water (`page`: the
+ * page's own water; null: an unnamed creek): "Salmon River and its tributaries". Null: the river's own page (the feed may add which
+ * stretch in brackets), or a notice whose words do not say "including tributaries".
+ */
+export function inSeasonRiver(c: Pick<InSeasonChange, "text" | "water">, page: string | null): string | null {
+  const own = (s: string) => s.replace(/\s*\([^()]*\)\s*$/, "").trim().toLowerCase();
+  if (!/\bincluding tributaries\b/i.test(c.text) || (page !== null && own(page) === own(c.water))) return null;
+  return INSEASON_WORDS.river(c.water.trim());
+}
+
 const MOUTH = "mouth", SOURCE = "source";
 
 /**
@@ -385,6 +396,8 @@ export const INSEASON_WORDS = {
   hide: "Hide",
   /** (T518) where on the page's water a change covering only part of it applies (`inSeasonWhere`) */
   where: (where: string) => `Where: ${where}`,
+  /** (T1767) above the Province's words on a side creek's page: the river they are about (`inSeasonRiver`) */
+  river: (water: string) => `${water} and its tributaries`,
   informational: "Shown as posted; the answers on this page do not include it yet.",
   noticeClose: "Got it",
   /** (T694) the mark an unread notice carries on its water's page and in the inbox */
@@ -416,6 +429,8 @@ export interface InSeasonBannerVM {
   readonly url: string;
   /** (T518) "Where: From A to B" when the change covers only part of the page; null: all of it */
   readonly where: string | null;
+  /** (T1767) "Salmon River and its tributaries", above the Province's words on a side creek's page; null: this water's own */
+  readonly river: string | null;
   readonly note: string;
   /** (T694) "New" / "Updated": an unread notice on this device; null: none */
   readonly mark: string | null;
@@ -460,17 +475,19 @@ export function inSeasonSummary(banners: readonly InSeasonBannerVM[]): string | 
   return `${banners.length} in-season changes${said ? ` (${said})` : ""}`;
 }
 
-/** (T694) `mark`: the notice is unread on this device, as it arrived (core `inboxMark`) */
+/** (T694) `mark`: the notice is unread on this device, as it arrived (core `inboxMark`). (T1767) `page`: the name of the page's
+ *  water, null for an unnamed creek, absent when not known (then no river is named) */
 export function inSeasonBanner(change: InSeasonChange, cover: Pick<InSeasonCover, "where">,
-                               mark: "new" | "updated" | null = null): InSeasonBannerVM {
+                               mark: "new" | "updated" | null = null, page?: string | null): InSeasonBannerVM {
   const dates = inSeasonDates(change.from, change.to);
   // (T1167) the lead days before a dated notice: "Upcoming in-season change (Jul 30–Sep 15)"
   const head = `${change.phase === "upcoming" ? INSEASON_WORDS.upcoming : INSEASON_WORDS.inForce}${dates ? ` (${dates})` : ""}`;
   const where = cover.where ? INSEASON_WORDS.where(cover.where) : null;
   const m = mark ? INSEASON_WORDS.marks[mark] : null;
+  const river = page === undefined ? null : inSeasonRiver(change, page);
   return { id: change.id, head, text: change.text, source: INSEASON_WORDS.source, url: change.source,
-           line: `${m ? `${m} · ` : ""}${head}: ${change.text}${where ? ` ${where}.` : ""} — ${INSEASON_WORDS.source}`,
-           where, note: INSEASON_WORDS.informational, mark: m, phase: change.phase,
+           line: `${m ? `${m} · ` : ""}${head}: ${river ? `${river}: ` : ""}${change.text}${where ? ` ${where}.` : ""} — ${INSEASON_WORDS.source}`,
+           where, river, note: INSEASON_WORDS.informational, mark: m, phase: change.phase,
            window: change.dated && change.from && change.to ? { from: change.from, to: change.to } : null,
            tone: change.phase === "upcoming" ? "quiet" : "warn", warn: change.phase === "upcoming" ? null : INSEASON_WORDS.warn };
 }
