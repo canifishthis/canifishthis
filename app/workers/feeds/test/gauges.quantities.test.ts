@@ -5,7 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { percentileInBand, type Band } from "../../../packages/core/src/flow";
-import { ageGate, FORECAST_STATE, levelOnRating, parseHourly, percentileOf, runGauges, temperatureEnvelope, waterTemperature } from "../src/gauges/publish";
+import { healthSection } from "../src/email";
+import { refusedNumberEvents } from "../src/index";
+import { ageGate, dailyMeans, FORECAST_STATE, levelOnRating, mergeDaily, parseHourly, percentileOf, runGauges, temperatureEnvelope, waterTemperature } from "../src/gauges/publish";
 import type { Fetch } from "../src/io";
 import { dirStore, fixtureFetch, loadRecording, readStation } from "../parity/gauges/node";
 import CASES from "./fixtures/gauge-quantity-cases.json";
@@ -31,6 +33,25 @@ describe("the cases both publishers answer", () => {
   it("impossible temperatures kept from before count for nothing", () => {
     expect(temperatureEnvelope({ "08KH020": { "1": [...Array(9).fill(-96.7), ...Array(9).fill(4)] } })).toEqual({});
     expect(temperatureEnvelope({ "08KH020": { "1": [...Array(9).fill(-96.7), ...Array(10).fill(4)] } })).toEqual({ "08KH020": { "1": [4, 4, 4, 4, 4] } });
+  });
+});
+
+describe("(T1836) numbers no gauge can send", () => {
+  const head = CASES.parse[0]!.csv.split("\n")[0]!;
+  // MUTATION: average every row -> the day's mean level is 25001.155
+  it("a day's mean leaves them out, and a kept day that holds one is a hole again", () => {
+    const text = [head, ...[1.5, 1.6, 99999, 1.52].map((lv, i) => `08XX001,2026-12-22T0${i}:00:00-08:00,${lv},,,1,,,,1`)].join("\n");
+    expect([...dailyMeans(text)]).toEqual([["2026-12-22", [1.54, null]]]);
+    const kept = [["2026-12-20", 1.5, 3], ["2026-12-21", 1.52, 3.1], ["2026-12-22", 349.1, null], ["2026-12-23", 400, 3.2]];
+    expect(mergeDaily(kept, new Map(), 2026)).toEqual([["2026-12-20", 1.5, 3], ["2026-12-21", 1.52, 3.1], ["2026-12-23", null, 3.2]]);
+  });
+  it("the owner is told once for each gauge and day, with nothing to do", () => {
+    const day = (h: string) => `2026-12-22T${h}:00-08:00`;
+    const [a, ...rest] = refusedNumberEvents("09AA001", [[day("10:30"), "level", 99999], [day("10:35"), "level", 99999]], "2026-12-22T19:00:00Z");
+    expect(rest).toEqual([]);
+    expect(a).toEqual({ key: "gauge-number:09AA001:2026-12-22", kind: "health", need: "fyi", at: "2026-12-22T19:00:00Z", title: "Gauge 09AA001 sent a number that cannot be real",
+      text: "Gauge 09AA001 sent a water level of 99999 m on 2026-12-22 at 10:30, and 1 more like it that day. The app does not use it: the chart has a gap there." });
+    expect(healthSection([a!], null).steps).toEqual([{ text: "Nothing to do." }]);
   });
 });
 

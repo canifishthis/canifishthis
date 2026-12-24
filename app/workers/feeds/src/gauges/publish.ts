@@ -64,6 +64,8 @@ interface Reading {
   levelAt?: string;
   /** (T1685) beside them: [level, flow] of the newest row with both, what the rating is asked about (null: no row has both) */
   pair?: [number, number] | null;
+  /** (T1836) the impossible numbers taken out of this file: [stamp, quantity, number] */
+  refused?: [string, "level" | "discharge", number][];
 }
 
 /** publish.FLOOD_LOOKBACK_DAYS (T1685) */
@@ -170,11 +172,42 @@ export async function hydatListing(fetch: Fetch): Promise<{ latest: string } | {
   return { latest: found[found.length - 1]! };
 }
 
+/** publish.LEVEL_MAX_M, LEVEL_JUMP_M, FLOW_MAX_M3S, FLOW_JUMP (T1836): numbers no gauge in B.C. can send (publish.py says from what). */
+const LEVEL_MAX_M = 2000, LEVEL_JUMP_M = 100, FLOW_MAX_M3S = 50_000, FLOW_JUMP = { times: 100, over: 3000 } as const;
+
+/** publish.impossible (T1836, Dawson 2026-12-24: "We want to protect all gauges for numbers like this"): is `v` a number no water can have,
+ *  beside `mid`, the middle of the same file's numbers? `i`: 1 level, 2 flow. */
+function impossible(v: number, mid: Num, i: 1 | 2): boolean {
+  if (i === 1) return Math.abs(v) > LEVEL_MAX_M || (mid !== null && Math.abs(v - mid) > LEVEL_JUMP_M);
+  return Math.abs(v) > FLOW_MAX_M3S || (mid !== null && Math.abs(v) > FLOW_JUMP.over && Math.abs(v) > FLOW_JUMP.times * Math.abs(mid));
+}
+
+/** publish.without_impossible (T1836): the rows with such numbers taken out (a gap there), and which they were. */
+export function withoutImpossible<T extends readonly unknown[]>(rows: readonly T[]): { rows: T[]; refused: [string, "level" | "discharge", number][] } {
+  const middle = (i: 1 | 2): Num => {
+    const max = i === 1 ? LEVEL_MAX_M : FLOW_MAX_M3S;
+    const xs = rows.map((r) => r[i]).filter((x): x is number => typeof x === "number" && Math.abs(x) <= max).sort((a, b) => a - b);
+    return xs.length ? xs[Math.floor((xs.length - 1) / 2)]! : null;
+  };
+  const mid = [middle(1), middle(2)] as const, refused: [string, "level" | "discharge", number][] = [];
+  const out = rows.map((r) => {
+    let row = r;
+    for (const i of [1, 2] as const) {
+      const v = r[i];
+      if (typeof v !== "number" || !impossible(v, mid[i - 1]!, i)) continue;
+      refused.push([String(r[0]), i === 1 ? "level" : "discharge", v]);
+      row = row.map((x, k) => (k === i ? null : x)) as unknown as T;
+    }
+    return row;
+  });
+  return { rows: out, refused };
+}
+
 /** publish._parse_hourly */
 export function parseHourly(station: string, text: string): Reading | null {
   const rows = dictRows(text).filter((r) => truthy(r.Date));
   if (!rows.length) return null;
-  const series: Row[] = rows.map((r) => [r.Date!, num(r[LEVEL]), num(r[FLOW])]);
+  const { rows: series, refused } = withoutImpossible<Row>(rows.map((r) => [r.Date!, num(r[LEVEL]), num(r[FLOW])]));
   // Python sorts the tuples; a duplicate stamp then compares the readings (and raises on None vs a number — that
   // crashes Python's whole run; here a null sorts first instead, see the parity report)
   series.sort((a, b) => cmpStr(a[0], b[0]) || cmpNum(a[1], b[1]) || cmpNum(a[2], b[2]));
@@ -194,6 +227,7 @@ export function parseHourly(station: string, text: string): Reading | null {
   return {
     station, at: last[0], level, discharge, ...stamps,
     ...(stamps.levelAt || stamps.dischargeAt ? { pair: newestPair(series, last) } : {}),
+    ...(refused.length ? { refused } : {}),
     recent: thinned(series, last),
   };
 }
@@ -498,7 +532,7 @@ function meansOf(rows: Iterable<[string, Num, Num]>): Means {
 
 /** publish.daily_means over an ECCC CSV */
 export function dailyMeans(text: string): Means {
-  return meansOf(dictRows(text).map((r) => [r.Date || "", num(r[LEVEL]), num(r[FLOW])] as [string, Num, Num]));
+  return meansOf(withoutImpossible(dictRows(text).map((r) => [r.Date || "", num(r[LEVEL]), num(r[FLOW])] as [string, Num, Num])).rows);
 }
 
 /** publish.merge_daily */
@@ -506,7 +540,9 @@ export function mergeDaily(previous: unknown[][], fresh: Means, year: number, mo
   const keep = [String(year), ...(month === 1 ? [`${year - 1}-12`] : [])];
   const starts = (s: string) => keep.some((k) => s.startsWith(k));
   const have = new Map<string, unknown[]>();
-  for (const row of previous || []) if (starts(String(row[0]))) have.set(String(row[0]), row);
+  // (T1836) a day whose kept mean holds an impossible number is a hole again: refilled from ECCC's archive while it still has the day
+  for (const row of withoutImpossible(previous || []).rows)
+    if (starts(String(row[0])) && row.slice(1).some((x) => x !== null)) have.set(String(row[0]), row as unknown[]);
   for (const [day, [lv, q]] of fresh) {
     if (!starts(day)) continue;
     have.set(day, [day, lv, q]);
@@ -549,6 +585,8 @@ export interface GaugeSummary {
   withPercentile: number;
   /** (T550) index entries whose reading is older than `READING_MAX_AGE_MS`: written unranked (`ageGate`) */
   oldReadings: number;
+  /** (T1836) impossible numbers taken out of the gauges' files read this run (`withoutImpossible`) */
+  refused?: { station: string; numbers: NonNullable<Reading["refused"]> }[];
   /** `deferred` (T633 item 8): records with a gap whose refill was not asked (before DAILY_NOT_BEFORE_UTC_H) */
   archive: { asked: number; filled: number; deferred?: number };
   runArchive: Record<string, any>;
@@ -1090,6 +1128,10 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
   if (a.aware) log(`  unchanged ${unchanged.size} of ${got.length} station CSVs (304): parse, merge and station-file write skipped`);
   const fresh = got.filter((r) => !unchanged.has(r.station));
 
+  // (T1836) a number no gauge can send is a gap in the feed, said to the owner (index.ts) and here
+  const refused = fresh.filter((r) => r.refused?.length).map((r) => ({ station: r.station, numbers: r.refused! }));
+  for (const x of refused) log(`  REFUSED  ${x.station}: ${x.numbers.length} impossible number(s), ${x.numbers.slice(0, 3).map(([t, q, v]) => `${q} ${v} at ${t}`).join(", ")}`);
+
   const priorList = await pool(fresh, WORKERS, async (r) => {
     const f = await a.stationFile(r.station);
     return { daily: f && f.ok && truthy(f.daily) ? (f.daily as unknown[][]) : [] };
@@ -1364,6 +1406,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     asked: a.ids.length, answered: got.length, release, stale: staleRelease, latest: a.latest, latestError: a.latestError ?? null, maintenance,
     withPercentile: Object.values(index).filter((v) => v.percentile !== null).length,
     oldReadings: Object.values(index).filter((v) => !readingCurrent(v.observedAt, now)).length,
+    ...(refused.length ? { refused } : {}),
     archive: { asked: deferred ? 0 : gappy.length, filled, ...(deferred ? { deferred } : {}) },
     runArchive: archived,
     stationFiles: made.sort(),

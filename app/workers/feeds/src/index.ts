@@ -410,6 +410,8 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       // share of the asked stations the feed is degraded (T513: 162 frozen CSVs counted as successes and nothing said so)
       if (s.oldReadings > GAUGE_DEGRADED_SHARE * s.asked)
         held.push({ where: "readings", why: `${s.oldReadings} of ${s.asked} stations' last reading is older than ${READING_MAX_AGE_HOURS} h: not ranked` });
+      // (T1836) an impossible number is out of the feed; the owner hears of it once for each gauge and day
+      for (const { station, numbers } of s.refused ?? []) events.push(...refusedNumberEvents(station, numbers, at));
       if (s.forecastFailed?.length) held.push({ where: "forecast", why: `${s.forecastFailed.join(", ")} summary unavailable; last good runs carried` });
       if (s.seriesFailed?.length)
         held.push({ where: "forecast series", why: `${s.seriesFailed.length} not read (${s.seriesFailed.slice(0, 5).join(", ")}${s.seriesFailed.length > 5 ? ", ..." : ""}): no forecast there until a later run reads them` });
@@ -651,6 +653,19 @@ export async function dfoRetry(env: Env): Promise<Record<string, unknown>> {
   if (!due) return { ran: false, why: st ? `${st.tries} retries since ${st.since} failed: the regular cron asks next` : "nothing to retry" };
   const r = await run("dfo", env, { regions: due.regions, retry: true });
   return { ran: true, regions: due.regions ?? "all", ok: r.ok, wallMs: r.wallMs, summary: r.summary, ...(r.error ? { error: r.error.split("\n")[0] } : {}) };
+}
+
+/** (T1836, Dawson 2026-12-24) What the owner is told of a gauge's impossible numbers: once for each gauge and day, nothing to do. */
+export function refusedNumberEvents(station: string, numbers: readonly [string, "level" | "discharge", number][], at: string): FeedEvent[] {
+  const byDay = new Map<string, (readonly [string, "level" | "discharge", number])[]>();
+  for (const n of numbers) { const d = n[0].slice(0, 10); (byDay.get(d) ?? byDay.set(d, []).get(d)!).push(n); }
+  return [...byDay].map(([day, ns]): FeedEvent => {
+    const [t, q, v] = ns[0]!;
+    return { key: `gauge-number:${station}:${day}`, kind: "health", need: "fyi", at,
+             title: `Gauge ${station} sent a number that cannot be real`,
+             text: `Gauge ${station} sent a ${q === "level" ? "water level" : "flow"} of ${v} ${q === "level" ? "m" : "m³/s"} on ${day} at ${t.slice(11, 16)}`
+               + `${ns.length > 1 ? `, and ${ns.length - 1} more like it that day` : ""}. The app does not use it: the chart has a gap there.` };
+  });
 }
 
 /** what a DFO run left held: whole regions (page / structure), regions whose fetch failed (T851: every one, stale or

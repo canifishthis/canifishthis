@@ -49,6 +49,11 @@ def test_a_number_no_river_can_have_is_no_temperature(case):
     assert pub.water_temperature(case["c"]) is case["want"]
 
 
+def test_a_kept_day_with_an_impossible_number_is_a_hole_again():
+    kept = [["2026-12-20", 1.5, 3], ["2026-12-21", 1.52, 3.1], ["2026-12-22", 349.1, None], ["2026-12-23", 400, 3.2]]
+    assert pub.merge_daily(kept, {}, 2026) == [["2026-12-20", 1.5, 3], ["2026-12-21", 1.52, 3.1], ["2026-12-23", None, 3.2]]
+
+
 def test_impossible_and_old_temperatures_are_not_published(monkeypatch):
     now = datetime(2026, 12, 22, 20, tzinfo=timezone.utc)
     at = lambda h: (now - timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M:%SZ")  # noqa: E731
