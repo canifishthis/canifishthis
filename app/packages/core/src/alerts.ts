@@ -210,7 +210,7 @@ export function evaluateAlert(rule: Rule, state: AlertRuleState | null, reading:
   // (T1850) one moment of the tide says nothing of the average's side: a state kept from one (the editor's, or a feed from before) starts
   // again on the first average, so that change of measure is never told as a crossing
   const { at: _at, value: _value, mean: _mean, ...anew } = state ?? { past: null };
-  const held: AlertRuleState = state && reading && !!state.mean !== !!reading.mean && !reading.unsure ? { ...anew, past: null } : state ?? { past: null };
+  const held: AlertRuleState = state && reading && !!state.mean !== !!reading.mean && reading.unsure !== "all" ? { ...anew, past: null } : state ?? { past: null };
   // (T554 item 1) a skip is kept with since-when (the first of a run of skips); an evaluation clears it. (T1694) A newer
   // reading moves the time a silence counts from. One that comes a day late is still silence, told once: only a reading
   // that is evaluated, or a day with no line (the gauge reports), lets the next silence be told
@@ -530,6 +530,8 @@ export const NOTIFY_WORDS = {
     normal: (q: AlertQuantity, lo: number, hi: number) => `normal today ${figureIn(lo, q)}–${figureIn(hi, q)} ${unitOf(q)}`,
     normalUnknown: "no range of past years for today",
     loading: "Reading the gauge…",
+    /** (T1850) under the line picked, for the level of a gauge the tide moves */
+    tidal: "The tide moves the water here. So this alert uses the average of the last 25 hours, high and low tides together.",
     /** why the percentile line cannot be picked (the chip is shown disabled, with this under it) */
     noRecord: (q: AlertQuantity) => `You cannot set a level-for-the-day alert here. This gauge has no past data on its ${quantityWord(q)}.`,
     recordLoading: "Reading the gauge's record…",

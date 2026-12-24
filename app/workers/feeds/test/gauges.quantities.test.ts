@@ -158,7 +158,7 @@ describe("a forecast series that was not read", () => {
 describe("a gauge whose flow stopped while its level goes on", () => {
   const FIX = join(__dirname, "fixtures/gauges");
   /** the recording with one station's CSV rewritten, run once */
-  async function runWith(st: string, edit: (rows: string[][], now: number) => void, rating?: number[][], years = 30, extra?: Record<string, unknown>) {
+  async function runWith(st: string, edit: (rows: string[][], now: number) => void, rating?: number[][], years = 30, extra?: Record<string, unknown>, ice = false) {
     const rec = loadRecording(FIX), dir = mkdtempSync(join(tmpdir(), "gauges-t1685-"));
     cpSync(join(FIX, "seed"), dir, { recursive: true });
     const feed = dirStore(join(dir, "feed")), base = fixtureFetch(rec).fetch;
@@ -169,6 +169,8 @@ describe("a gauge whose flow stopped while its level goes on", () => {
         stats: { [st]: { level: { years } } } }));
     }
     const fetch: Fetch = async (url, init) => {
+      // the recording's water is at the freezing point: only the ice test reads it (T1845)
+      if (!ice && url.includes("wateroffice")) return new Response("");
       const r = await base(url, init);
       if (!url.includes(`BC_${st}_hourly`)) return r;
       const [head, ...lines] = (await r.text()).trimEnd().split("\n");
@@ -179,7 +181,7 @@ describe("a gauge whose flow stopped while its level goes on", () => {
     await runGauges({ fetch, feed, priv: dirStore(join(dir, "priv")), now: new Date(rec.now),
                       roster: JSON.parse(readFileSync(join(FIX, "roster.json"), "utf-8")), sleep: async () => {} });
     const index = JSON.parse((await feed.get("index.json"))!) as { stations: Record<string, Record<string, unknown>> };
-    return { entry: index.stations[st]!, now: JSON.parse((await readStation(feed, st))!).now as Record<string, unknown> };
+    return { obs: JSON.parse((await feed.get("obs.json"))!) as { ice: string[] }, entry: index.stations[st]!, now: JSON.parse((await readStation(feed, st))!).now as Record<string, unknown> };
   }
   const LEVEL = 2, FLOW = 6;
   const age = (r: string[], now: number) => (now - Date.parse(r[1]!)) / 3_600_000;
@@ -205,6 +207,16 @@ describe("a gauge whose flow stopped while its level goes on", () => {
     }, rating);
     expect(entry.reports).toEqual(["discharge", "level"]);
     expect(entry.level).toBe(0.95);
+  });
+
+  it("a high level in ice water has no rank in the index, the station file and the rows the alerts read (T1845)", async () => {
+    const high = (rows: string[][]) => { for (const r of rows) r[LEVEL] = String(Number(r[LEVEL]) + 5); };
+    const { entry, now, obs } = await runWith("07EA004", high, undefined, 30, undefined, true);
+    expect(entry).toMatchObject({ percentile: null, ice: true, reports: ["discharge", "level"] });
+    expect(entry).not.toHaveProperty("level");
+    expect(now).toMatchObject({ percentile: null, ice: true });
+    expect(obs.ice).toContain("07EA004");
+    expect((await runWith("07EA004", high)).entry).not.toHaveProperty("ice");
   });
 
   it("ranks nothing by level from the day its zero moved by an unsettled amount", async () => {

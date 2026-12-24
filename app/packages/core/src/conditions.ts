@@ -9,6 +9,7 @@
  * NO DATA TYPES FROM `@app/data` — core sits below it. A donor row is taken structurally
  * (`DonorFacts`), which `DonorRow` satisfies as it stands.
  */
+import { ICE_LINE } from "./ice";
 import { catchmentLabel, confidenceSentence, nearbyGauges, seasonPhrase, standing } from "./flow";
 import { figureIn, inTen, daysNear, daysRange, standingHeadline, standingLong, standingReads } from "./standing";
 import { interval, type Estimate, type NoEstimate } from "./trust";
@@ -202,8 +203,6 @@ export function rankedOnWords(declared: "discharge" | "level"): string {
   return `(compared by ${declared === "level" ? "water level" : "flow"})`;
 }
 
-/** (T1845) The line of a gauge in ice water: the ice lifts the water at the gauge, so its flow and level read too high (the feed's `ice`). */
-export const ICE_LINE = "Ice can make this reading too high.";
 /**
  * (T585 F8, F14) THE GAUGE CARD'S STANDING LINE, whichever reading it holds. The rank the rows, the dots and the map
  * show is the INDEX's, and it belongs to one reading. When the card's figure is that reading, the line is its standing

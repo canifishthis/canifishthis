@@ -57,6 +57,7 @@ export * from "./day";
 export * from "./clock";
 export * from "./sun";
 export * from "./conditions";
+export * from "./ice";
 export * from "./dayLink";
 // (T377) one watershed group's standing per forecast day
 export * from "./basinDays";

@@ -111,6 +111,8 @@ interface IndexFile {
     reports?: Parameter[];
     /** (T1845) The water is at the freezing point and the flow reads high: ice can lift it (the publisher's `iceLifts`). Absent otherwise. */
     ice?: true;
+    /** (T1850) The tide moves this gauge's level (the publisher's `clim.json` list): an alert on it goes by the last tidal day's average. */
+    tidal?: true;
     /**
      * DEGREES, NOT A RANKING — and that asymmetry against every other value in this file
      * is deliberate. There is no historical water-temperature record anywhere to rank
@@ -173,9 +175,9 @@ export function ageIndex(idx: IndexFile | null, nowMs: number): IndexFile | null
     }
     // already stripped (the publisher's own age gate wrote it so): nothing to take away
     if ((s.percentile ?? null) === null && s.discharge === undefined && s.level === undefined && s.reports === undefined
-        && s.temperatureC === undefined && s.temperatureAt === undefined && s.temperatureBand === undefined) continue;
+        && s.ice === undefined && s.temperatureC === undefined && s.temperatureAt === undefined && s.temperatureBand === undefined) continue;
     out ??= { ...idx.stations };
-    const { discharge: _d, level: _l, reports: _r, temperatureC: _t, temperatureAt: _ta, temperatureBand: _tb, dischargeAt: _da, levelAt: _la,
+    const { discharge: _d, level: _l, reports: _r, temperatureC: _t, temperatureAt: _ta, temperatureBand: _tb, dischargeAt: _da, levelAt: _la, ice: _i,
             ...rest } = s;
     out[id] = { ...rest, percentile: null };
   }
@@ -712,6 +714,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           // (T830) the quantities the publisher says this station reports live (the index row's; none without an index)
           ...(row?.reports ? { reports: row.reports } : {}),
           ...(row?.ice ? { ice: true as const } : {}),
+          ...(row?.tidal ? { tidal: true as const } : {}),
         },
       };
     },

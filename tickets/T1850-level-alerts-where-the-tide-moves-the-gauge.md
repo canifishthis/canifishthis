@@ -20,8 +20,11 @@ On the lower Fraser the tide moves the water level by a metre or more, twice a d
 - With less than a day of readings nothing is judged, and the gauge is not called silent.
 - An alert made before this, or whose side was set from the reading in the form, starts again on the first average. That change never rings.
 
+- The alert's form says so under the line: "The tide moves the water here. So this alert uses the average of the last 25 hours, high and low tides
+  together."
+
 A feed from before this has no `tidal`: alerts then work as before.
 
 ## Owner
 - [x] 2026-12-24 — Is it a bug that a level alert rings with the tide? (q-bugs-8) "Yes, fix it".
-- [ ] 2026-12-24 — The notice's new line: is it right? "The average of the last 25 hours, high and low tides together, is 2.10 m."
+- [ ] 2026-12-24 — The new line in the form (above) and the notice's: are they right? "The average of the last 25 hours, high and low tides together, is 2.10 m."

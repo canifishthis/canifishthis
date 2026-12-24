@@ -18,7 +18,7 @@ export const INDEX_KEYS = ["format", "minAppVersion", "fetchedAt", "forecastIssu
 /** One station's entry in the index (`IndexFile.stations`): what colours a dot and when it was read. `temperature` is the
  *  temperature's place in its own envelope, written by the publisher and not read by the app yet. */
 export const INDEX_STATION_KEYS = ["percentile", "parameter", "reports", "discharge", "level", "observedAt", "dischargeAt", "levelAt",
-                                   "stale", "staleSince", "ice",
+                                   "stale", "staleSince", "ice", "iceAt", "tidal",
                                    "forecast", "ahead", "aheadDays", "change", "temperatureC", "temperatureAt",
                                    "temperatureBand", "temperature"] as const;
 /** What the bundle owns (the `gauge` table): never re-shipped by a feed. */
@@ -26,7 +26,7 @@ export const BUNDLE_OWNED = ["name", "at", "areaKm2", "area_km2", "river", "sect
 /** A station file's keys (`StationFile`) and its `now`. */
 export const STATION_KEYS = ["format", "minAppVersion", "fetchedAt", "station", "now", "recent", "daily", "priorYears", "forecasts",
                              "change"] as const;
-export const NOW_KEYS = ["discharge", "level", "at", "dischargeAt", "levelAt", "percentile", "parameter"] as const;
+export const NOW_KEYS = ["discharge", "level", "at", "dischargeAt", "levelAt", "percentile", "parameter", "ice"] as const;
 /** obs.json (`ObsFile`); `offRecord` (T1694) names the stations whose level does not fit their record, read by the alert check; so are
  *  `ice` (T1845: ice can make the reading too high) and `tidal` (T1850: the level's average over the last tidal day, null without a whole one). */
 export const OBS_KEYS = ["format", "minAppVersion", "fetchedAt", "windowHours", "stations", "offRecord", "ice", "tidal"] as const;

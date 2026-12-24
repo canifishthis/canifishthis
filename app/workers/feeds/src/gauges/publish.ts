@@ -114,7 +114,7 @@ function floodSince(rating: number[][], discharge: number, level: number, pad: n
 /** publish.TIDAL_DAY_H, TIDAL_MIN_SPAN_H, TIDAL_MIN_ROWS (T1827) */
 const TIDAL_DAY_H = 24.84;
 const TIDAL_MIN_SPAN_H = 23;
-const TIDAL_MIN_ROWS = 20;
+const TIDAL_MIN_ROWS = 16; // the rows kept are every sixth: about 17 a day where the gauge reports every 15 minutes
 /** publish.TIDAL_MAX_GAP_H: a longer hole hides a quarter of a wave and pulls the mean to one side */
 const TIDAL_MAX_GAP_H = 3;
 
@@ -173,22 +173,28 @@ export function ageGate<T extends Record<string, any>>(entry: T, now: number): T
     entry = rest as unknown as T;
   }
   if (readingCurrent(entry.observedAt, now)) return entry;
-  const { discharge: _d, level: _l, ...rest } = entry;
+  const { discharge: _d, level: _l, ice: _ice, iceAt: _iceAt, ...rest } = entry;
   return { ...rest, percentile: null } as unknown as T;
 }
 
 /** (T1845) water this cold can carry ice, and a flow (or, with no flow, a level) that high in its record is then not trusted */
 const ICE_MAX_C = 0.5;
 const ICE_MIN_RANK = 0.75;
+/** once marked, the mark stays until the water is measured warmer than this, or for this long without a measured temperature: one failed
+ *  request, or 0.1 °C, must not turn the same ice into high water (and ring an alert) */
+const ICE_OUT_C = 1;
+const ICE_KEPT_MS = 24 * HOUR;
 /**
  * (T1845) ICE LIFTS THE WATER AT A GAUGE, and the live flow is then worked out as if there were none: on 2026-12-23, 47 of 425 gauges stood
  * in water at the freezing point and read high. The source file does not mark ice. So where the water is that cold and the reading ranks
  * that high, nothing of it is ranked: `ice` says why, the numbers and their times stay. A forecast put on the reading (`PEAK_MODELS`)
- * carries the same error, so its days and its ranks go too; the others stand on their own.
+ * carries the same error, so its days and its ranks go too; the others stand on their own. `before`: the gauge's entry in the last index.
  */
-export function iceGate<T extends Record<string, any>>(entry: T): T {
-  const rank = entry.discharge ?? (entry.reports?.includes("discharge") ? null : entry.level) ?? null;
-  if (typeof entry.temperatureC !== "number" || entry.temperatureC > ICE_MAX_C || rank === null || rank < ICE_MIN_RANK) return entry;
+export function iceGate<T extends Record<string, any>>(entry: T, before: Record<string, any> | null | undefined, now: number): T {
+  const rank = Math.max(entry.discharge ?? 0, entry.level ?? 0), c = entry.temperatureC;
+  const was = before?.ice === true && typeof before.iceAt === "string" ? before.iceAt as string : null;
+  const cold = typeof c === "number" ? c <= (was ? ICE_OUT_C : ICE_MAX_C) : was !== null && now - (instant(was)?.ms ?? -Infinity) <= ICE_KEPT_MS;
+  if (!cold || rank < ICE_MIN_RANK) return entry;
   const { discharge: _d, level: _l, ahead, aheadDays, change, ...rest } = entry as Record<string, any>;
   const onReading = (model: unknown): boolean => typeof model === "string" && model.split("+").some((m) => PEAK_MODELS.includes(m));
   const days = Object.fromEntries(Object.entries((ahead ?? {}) as Record<string, any>).filter(([, d]) => !onReading(d.model) && !onReading(d.levelModel)));
@@ -197,10 +203,17 @@ export function iceGate<T extends Record<string, any>>(entry: T): T {
                               model: aheadDays.model.map((m: string | null, i: number) => (drop[i] ? null : m)) } : null;
   // the change is a ratio of the forecast to itself; the rank of its last day is worked out from the reading
   const { percentile: _p, ...ratio } = (change ?? {}) as Record<string, any>;
-  return { ...rest, percentile: null, ice: true,
-           ...(Object.keys(days).length ? { ahead: days } : {}),
+  // `iceAt`: when the water was last measured this cold. `ahead` stays, empty too: its absence says "no record to rank against"
+  return { ...rest, percentile: null, ice: true, iceAt: typeof c === "number" ? entry.temperatureAt ?? entry.observedAt : was,
+           ...(ahead ? { ahead: days } : {}),
            ...(ranks && ranks.discharge.some((p: Num) => p !== null) ? { aheadDays: ranks } : {}),
            ...(change ? { change: ratio } : {}) } as unknown as T;
+}
+
+/** (T1845) a station file's change without the ranks of its highest and lowest day */
+function withoutRanks(change: Record<string, any>): Record<string, any> {
+  const bare = (e: Record<string, any> | undefined) => { if (!e) return e; const { percentile: _p, points: _n, ...rest } = e; return rest; };
+  return { ...change, ...(change.peak ? { peak: bare(change.peak) } : {}), ...(change.trough ? { trough: bare(change.trough) } : {}) };
 }
 
 const num = (v: string | null | undefined): Num => (v === null || v === undefined || v === "" ? null : pyFloat(v));
@@ -1229,7 +1242,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       tC0 === null ? [null, null, null, null] : [tC0, t0![0], temperatureBand(tC0), percentileOf(tC0, (tEnv[st] || {})[String(pent)])];
     if (unchanged.has(st)) {
       const c = cache!.st[st]!;
-      index[st] = iceGate(ageGate(composeEntry(c.base, ...tempParts()), now));
+      index[st] = iceGate(ageGate(composeEntry(c.base, ...tempParts()), now), prevStations[st], now);
       nextCache.st[st] = c;
       if (c.beyond) beyondWindow[st] = c.beyond;
       if (c.newest && (!newest || c.newest > newest)) newest = c.newest;
@@ -1297,6 +1310,8 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       parameter: param,
       // (T830) what the reading carries, ranked or not (publish.live_quantities)
       reports: liveQuantities(r.discharge, r.level, offDatum),
+      // (T1850) the tide moves its level: an alert on it goes by the average (`obs.json`'s `tidal`), and its form says so
+      ...(clim?.tidal?.includes(st) ? { tidal: true } : {}),
       ...per,
       observedAt: r.at,
       ...stampsOf(r),
@@ -1308,7 +1323,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     };
     // (T1845) the cache keeps the entry without the ice mark: the next run asks again, with its own water temperature
     const plain = index[st] = ageGate(index[st], now);
-    index[st] = iceGate(plain);
+    index[st] = iceGate(plain, prevStations[st], now);
     const seen: Means = new Map(seenBy.get(st)!);
     for (const [k, v] of backfill.get(st) || []) seen.set(k, v);
     const day = todayOf.get(st)!;
@@ -1322,14 +1337,16 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       const run = runsNow![mdl]!;
       forecasts[mdl] = mdl in changed[0] ? { ...run, change: changed[0][mdl] } : run;
     }
-    const stChange = markFar(reuseF ? (prevFile!.change as Record<string, any> | undefined) : changed[1], far);
+    const stChange0 = markFar(reuseF ? (prevFile!.change as Record<string, any> | undefined) : changed[1], far);
+    // (T1845) its ranks are worked out from the reading, as the index's are
+    const stChange = stChange0 && index[st].ice ? withoutRanks(stChange0) : stChange0;
     const FC = "\u0000forecasts\u0000";
     let text = JSON.stringify({
       format: GAUGE_FEED_FORMAT,
       minAppVersion: FEED_MIN_APP.gaugeFeed,   // (T676 item 2) every gauge file: the background alert check reads obs alone
       fetchedAt,
       station: st,
-      now: { discharge: r.discharge, level: r.level, at: r.at, ...stampsOf(r), percentile: index[st].percentile, parameter: index[st].parameter },
+      now: { discharge: r.discharge, level: r.level, at: r.at, ...stampsOf(r), percentile: index[st].percentile, parameter: index[st].parameter, ...(index[st].ice ? { ice: true } : {}) },
       recent: r.recent,
       daily,
       priorYears: ((clim || {}).recentYears ?? {})[st] ?? null,
@@ -1391,7 +1408,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       const p = prevStations[st];
       if (!p || p.percentile === null || p.percentile === undefined || !readingCurrent(e.observedAt, now)) continue;
       had++;
-      if (e.percentile === null) lost++;
+      if (e.percentile === null && !e.ice) lost++; // (T1845) a cold night takes many ranks at once: that is the ice, not a broken record
     }
   const rankDrop = a.aware && had >= 20 && lost > RANK_DROP_SHARE * had ? { lost, had } : null;
   if (rankDrop) log(`  ⚠️  ${lost} of ${had} stations ranked last run lost their rank with a current reading: index.json kept`);

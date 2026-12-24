@@ -109,6 +109,8 @@ export interface Reading {
   reports?: readonly Parameter[];
   /** (T1845) Ice can make this reading too high (the index's `ice`); absent otherwise. */
   ice?: true;
+  /** (T1850) The tide moves its level (the index's `tidal`); absent otherwise. */
+  tidal?: true;
 }
 
 export interface GaugeLink {

@@ -49,6 +49,8 @@ export interface Conditions {
   offRecord?: readonly Parameter[];
   /** (T1845) Ice can make this reading too high: the card says it (core `ICE_LINE`). */
   ice?: true;
+  /** (T1850) The tide moves its level: a level alert goes by an average. */
+  tidal?: true;
 }
 
 // NO `useConditions` (T105): it read the station `section_gauge` matched to a reach for the sheet's reading, a second
@@ -131,6 +133,7 @@ export async function stationReading(source: Pick<WaterSource, "gaugeNow">, stat
     ...(now.value.rankedAt !== undefined ? { rankedAt: now.value.rankedAt } : {}),
     ...(now.value.reports ? { reports: now.value.reports } : {}),
     ...(now.value.ice ? { ice: true as const } : {}),
+    ...(now.value.tidal ? { tidal: true as const } : {}),
     ...(offRecordOf(now.value) ? { offRecord: offRecordOf(now.value)! } : {}),
     ...(now.kept ? { kept: true as const } : {}),
   };

@@ -23,6 +23,10 @@ describe("a level the tide moves (T1850)", () => {
     const e = evaluateAlert(rule(), held, alertReading(obs(3, { tidal: { S: null } }), "S", "level"), now);
     expect([e.due, e.skipped, e.state.past, e.state.mean]).toEqual([false, "unsure", false, true]);
   });
+  it("ice beside the tide changes nothing of that: the first average never rings", () => {
+    const r = alertReading(obs(3, { tidal: { S: 2.1 }, ice: ["S"] }), "S", "level");
+    expect(evaluateAlert(rule(), { past: false, at, value: 0.4 }, r, now).due).toBe(false);
+  });
   it("its flow, and every other gauge, are read as before", () => {
     expect(alertReading(obs(3, { tidal: { S: 1.8 } }), "S", "discharge")).toEqual({ at: later, value: 50 });
     expect(alertReading(obs(3, { tidal: { T: 1.8 } }), "S", "level")).toEqual({ at: later, value: 3 });
