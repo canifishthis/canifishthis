@@ -803,7 +803,7 @@ export function Shell(p: ShellProps) {
                        // (T927) a boundary place: its water, opened at the part holding the place
                        onOpenPlace={search.openAtPlace}
                        onClose={search.closeToField}
-                       statusIndex={col.statusIndex} source={source} salmon={col.salmonFacts} day={mapDay} total={counts?.waters}
+                       statusIndex={col.statusIndex} source={source} salmon={col.salmonFacts} salmonView={tab === "map" && col.regsLayer === "salmon"} day={mapDay} total={counts?.waters}
                        recents={search.recents.list} onRecent={search.pickRecent} onClearRecents={search.recents.clear}
                        active={search.keys.active}
                        // (T1482) a typed point's "Add a spot here": the add flow at that point

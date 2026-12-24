@@ -279,9 +279,18 @@ describe("(T1702) what an angler types, found", () => {
       w("a7", "Trout Lake", { kind: "lake", regions: ["7a"] }), w("b7", "Liard River", { regions: ["7b"] }), w("r6", "Stikine River", { regions: ["6"] }),
       w("ka", "Kalamalka Lake", { kind: "lake", regions: ["8"] }), w("sh", "Shuswap River", { regions: ["8"] }), w("ca", "Capilano River"),
       w("fr", "Fraser River", { size: 99999 }),
+      w("tk", "Duck Lake", { kind: "lake", regions: ["4"], size: null, areaHa: 2800, near: { ...town("Trout Lake"), lat: 50.65, lon: -117.53 } }),
+      w("tv", "Duck Lake", { kind: "lake", regions: ["2"], size: null, areaHa: 16, near: null }),
+      w("bb", "Beaver River", { regions: ["4"], size: 900, near: { ...town("Golden"), lat: 51.3, lon: -116.97 } }), w("bs", "Beaver River", { regions: ["3"], size: 20, near: null }),
+      w("k1", "Kootenay Lake — Upper West Arm", { kind: "lake", regions: ["4"], size: null, areaHa: 1840, near: { ...town("Harrop"), lat: 49.6, lon: -117.05 } }),
+      w("k2", "Kootenay Lake — Main Body", { kind: "lake", regions: ["4"], size: null, areaHa: 38920, near: { ...town("Kaslo"), lat: 49.91, lon: -116.91 } }),
+      w("ok", "Okanagan Lake", { kind: "lake", regions: ["8"], size: null, areaHa: 34000, near: { ...town("Penticton"), lat: 49.5, lon: -119.6 } }),
+      w("oc", "Okanagan Lake Creek", { regions: ["8"], near: { ...town("Penticton"), lat: 49.5, lon: -119.6 } }),
+      w("e1", "Elk River", { regions: ["1"], size: 796, near: { ...town("Gold River"), lat: 49.78, lon: -126.05 } }), w("e4", "Elk River", { regions: ["4"], size: 7525, near: { ...town("Fernie"), lat: 49.5, lon: -115.06 } }),
     ],
     aliases: [],
-    places: [{ place: "1", name: "Fort St. John", kind: "city", lat: 56.2, lon: -120.8, pop: 21000 }, { place: "2", name: "Nanaimo", kind: "city", lat: 49.16, lon: -123.94, pop: 90000 },
+    places: [{ place: "6", name: "Kelowna", kind: "city", lat: 49.89, lon: -119.5, pop: 140000 }, { place: "7", name: "Elkford", kind: "town", lat: 50.02, lon: -114.92, pop: 2700 },
+             { place: "9", name: "Creston", kind: "town", lat: 49.1, lon: -116.51, pop: 5500 }, { place: "8", name: "Mission", kind: "city", lat: 49.13, lon: -122.3, pop: 40000 }, { place: "1", name: "Fort St. John", kind: "city", lat: 56.2, lon: -120.8, pop: 21000 }, { place: "2", name: "Nanaimo", kind: "city", lat: 49.16, lon: -123.94, pop: 90000 },
              { place: "3", name: "Lantzville", kind: "town", lat: 49.25, lon: -124.07, pop: 3600 }, { place: "4", name: "Victoria", kind: "city", lat: 48.43, lon: -123.37, pop: 90000 },
              { place: "5", name: "Victoria Camp", kind: "locality", lat: 49.4, lon: -121.4, pop: null }],
     cuts: [{ item: "fr", words: "CPR Bridge at Mission", alt: ["Mission railway bridge"], generic: false, blk: 1, m: 100, lat: null, lon: null },
@@ -293,6 +302,16 @@ describe("(T1702) what an angler types, found", () => {
 
   it("a region with a letter, and both halves for its number alone, as the release writes them", () => {
     expect([got("region 7a"), got("region 7B"), got("r7"), got("trout lake region 7"), got("region 6")]).toEqual([["a7"], ["b7"], ["a7", "b7"], ["a7"], ["r6"]]);
+  });
+  // MUTATION: drop the big namesake -> "okanagan lake kelowna" finds nothing
+  it("(T1814) a big water with a town it passes: the big water of that name, the one nearest the town; never for a made-up town, and never a longer name", () => {
+    expect([got("okanagan lake kelowna"), got("okanagan lake near kelowna"), got("okanagan lake kel"), got("elk river elkford"), got("okanagan lake zzz")])
+      .toEqual([["ok"], ["ok"], ["ok"], ["e4"], []]);
+    // too far for one lake to reach; and a stream whose smaller namesake has no town known: none, not the wrong one
+    expect([got("duck lake lantzville"), got("duck lake"), got("beaver river lantzville"), got("beaver river elkford")]).toEqual([[], ["tk", "tv"], [], []]);
+    // (T1834) a lake listed by its parts alone: its big parts, the biggest first; the part that says the town itself, alone
+    expect([got("kootenay lake creston"), got("kootenay lake harrop"), got("kootenay lake lantzville")]).toEqual([["k2", "k1"], ["k1"], []]);
+    expect([got("fraser river mission"), placed("fraser river mission"), got("mission bridge")]).toEqual([["fr"], ["CPR Bridge at Mission"], []]);
   });
   it("a name with a full stop, typed without it or with it", () => {
     for (const q of ["st mary river", "st. mary river", "st mary"]) expect(got(q), q).toEqual(["st"]);
