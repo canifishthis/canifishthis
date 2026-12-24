@@ -35,7 +35,7 @@ afterEach(cleanup);
 
 describe("<WaterScreen> outside B.C. (T42)", () => {
   it("only the Keep tab: no Gear, Methods or Licence section", async () => {
-    const loader = { release: "r-x", manifest: {} } as unknown as ReleaseLoader;
+    const loader = { release: "r-x", manifest: {}, accessTags: async () => null } as unknown as ReleaseLoader;
     render(<WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} loader={loader}
                         day={new Date(2026, 9, 10, 12)} />);
     await waitFor(() => expect(screen.getByTestId("keep-tab")).toBeTruthy());
@@ -48,7 +48,7 @@ describe("<WaterScreen> outside B.C. (T42)", () => {
   it("(T1671) asks no salmon: no card, no bar, no pending face", async () => {
     const asked: string[] = [];
     const loader = { release: "r-x", manifest: { files: { salmon: { url: "salmon.bin.gz" } } },
-                     salmon: async () => { asked.push("salmon"); return null; } } as unknown as ReleaseLoader;
+                     salmon: async () => { asked.push("salmon"); return null; }, accessTags: async () => null } as unknown as ReleaseLoader;
     render(<WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} loader={loader}
                         day={new Date(2026, 9, 10, 12)} glance />);
     await waitFor(() => expect(screen.getByTestId("keep-outside")).toBeTruthy());

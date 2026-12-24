@@ -128,13 +128,12 @@ const WARM = "warming / prefetch: the real ask shows and reports its own failure
 const PROBE = "a test-bed probe or instrumentation";
 const CAP = "a capability the platform may not have (shown as that state)";
 const ENV = "the environment (offline, no fix, a refused permission, a share sheet closed): shown, never reported (owner Q1)";
-const W_STATE = "the worker's own kept state in R2: unreadable → started fresh this run (as the Python publisher does)";
+const W_STATE = "the worker's own kept state in R2: unreadable → started fresh this run";
 const W_TORN = "a torn or unreadable stored object or line is skipped (the next write replaces it)";
 const W_ABSENT = "a station or source that did not answer is absent this run (the run's source health counts it)";
 export const FINE: Record<string, { n: number; why: string }> = {
   "packages/map/src/native/tabProbe.ts": { n: 1, why: "(T733) the test-bed tab probe names a part whole when it is not JSON; on only under __openProbe, never an answer" },
   "apps/mobile/src/App.tsx": { n: 2, why: `the Updates-log tools' cache delete / copy (shown: copyFailed; ${ENV})` },
-  "apps/mobile/src/spotsApp.native.ts": { n: 1, why: `a spots refresh shown by spotsHook.error, reported in ui/spots.ts (moved out of App.tsx, T1423)` },
   "apps/mobile/src/envStore.native.ts": { n: 2, why: PREF },
   "apps/mobile/src/envStore.web.ts": { n: 2, why: PREF },
   "apps/mobile/src/locate.native.ts": { n: 2, why: ENV },
@@ -237,11 +236,11 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/data/src/notify/push.ts": { n: 1, why: "(T739) the sync queue's own link: each sync's failure is its caller's promise (NotifyRoot reports it), the queue only goes on" },
   "packages/ui/src/recentSearches.ts": { n: 2, why: PREF },
   "packages/ui/src/async.ts": { n: 1, why: "(T1342) `useAsyncQuiet`: a read made beside the view that reads the same thing and reports it (\"one fault, one report\"); the failure is still the returned state (`failed`, with its error), and `tools/quiet-reads.test.ts` lets it be named only beside that loud reader" },
-  "packages/ui/src/regs.ts": { n: 11, why: `${WARM} (T737: the opener's geo, warmWaterPage; and an unnamed tap's regs-sid, down, water slice and access, warmUnnamedPage — the loader forgets a failed open and the page's own reads of the same files ask again and say it); ${UNCACHE}; a probe` },
+  "packages/ui/src/regs.ts": { n: 12, why: `${WARM} (T737: the opener's geo, warmWaterPage; T1816: access-tags with the page's own files, useAccessNotices; and an unnamed tap's regs-sid, down, water slice and access, warmUnnamedPage — the loader forgets a failed open and the page's own reads of the same files ask again and say it); ${UNCACHE}; a probe` },
   "packages/ui/src/release.ts": { n: 1, why: UNCACHE },
   "packages/ui/src/replaced.ts": { n: 2, why: "T1016: reloadOnce, T1330: reloadOncePerRelease — session storage that throws (a blocked or private window) means NO automatic reload (it could loop); the reason is returned, and createReplacedState shows it on the notice and reports it (ReplacedRefreshNotMade)" },
   "packages/ui/src/runTiming.ts": { n: 3, why: PREF },
-  "packages/ui/src/spots.ts": { n: 2, why: "T314: one spot's fill kept and asked again next refresh; the retry runner (write() shows and reports)" },
+  "packages/ui/src/spots.ts": { n: 3, why: "T314: one spot's fill kept and asked again next refresh; the retry runner (write() shows and reports); T1732: the Refresh button waits for that same write" },
   "packages/ui/src/sync.ts": { n: 2, why: "stamps: the update service shows these failures (SyncErrorSheet) and reports them (failSource)" },
   // (T431) the feeds worker: a server job, so "handled" is WORKER_HANDLES (logged / answered / recorded); what is left is
   "workers/feeds/src/backup.ts": { n: 5, why: "(T559) a personal record whose date cannot be read: a report is aged by its folder day, an error kind is never copied; (T994 #3) an outbox that does not parse is not copied (skipped, named, the run failed), and an outbox copy that does not parse is deleted by the prune (it may hold a report's words); (T999) a backup manifest that does not parse is collected, and the prune / forget-report THROWS naming it once the copies that had to go are deleted (a throw at the first one would leave a privacy deletion undone)" },

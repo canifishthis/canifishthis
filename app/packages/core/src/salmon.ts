@@ -761,6 +761,9 @@ export const SALMON_WORDS = {
    *  that day, trout included: the page's closed banner, DFO's words after the colon */
   finfishClosed: (dfo: readonly string[]) =>
     `DFO closes this water to all fishing {day} (a finfish closure), trout and other fish included: ${dfo.join("; ")}`,
+  /** (T1658, a proposal for the owner) the book's closure ends while DFO's goes on: why the water opens later than the book's day */
+  finfishThen: (dfo: readonly string[]) =>
+    `DFO also closes this water to all fishing (a finfish closure), trout and other fish included: ${dfo.join("; ")}`,
   /** (T668) a straddler's answer that is both regions' words together */
   bothRegions: (regions: readonly string[]) => `${regions.map((r) => `Region ${r.toUpperCase()}`).join(" and ")} together`,
   /** between two places on one row */
@@ -1045,7 +1048,12 @@ export interface SalmonCardVM extends SalmonBlockVM {
   /** (T796 A6) DFO's words of a "Finfish closure" answering on the page's drawn chains that day (a verdict's `f`): ALL
    *  fishing is closed, trout included (`closeForFinfish` closes the page); [] none */
   readonly finfish: readonly string[];
+  /** (T1658) the same over the 365 days of the book's year, run-length ([] on a day with none), so the page can name the day
+   *  the water really opens; absent: no such closure on any day */
+  readonly finfishYear?: FinfishYear;
 }
+/** (T1658) DFO's words of the finfish closure on each day of the book's year, run-length; [] no closure */
+export type FinfishYear = readonly { readonly words: readonly string[]; readonly days: number }[];
 /** (T1031 item 4) one source of a salmon species' answer today: a DFO place ("Region 6 · Skeena River · B(ii)", or a
  *  region page header) with DFO's rows as printed, or the rule book's closure of the stretch by its rule (`entry::rule`) */
 export type SalmonWhoVM =
@@ -1502,7 +1510,7 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
     // is empty with no color on the calendar bar") the region-wide closure keeps its one statement AND draws its year:
     // every day closed, the full closed bar (T227's and X1's "no bar" overruled)
     year: salmonYear(f, chains, day, on),
-    finfish: finfishToday(f, chains, day),
+    ...finfishOf(f, chains, day),
     // (T759) the feed's issues on this water: every stretch of it (its item), never its chains; a place its chains
     // already list as not drawn is the in-part caveat's
     issues: banners,
@@ -1576,12 +1584,29 @@ function finfishToday(f: SalmonFacts, chains: readonly number[], day: number): s
   })))];
 }
 
+/** (T1658) `finfishToday` over the book's year (`SalmonCardVM.finfishYear`); nothing where no day has one. */
+function finfishYear(f: SalmonFacts, chains: readonly number[]): { finfishYear?: FinfishYear } {
+  const P = f.payload;
+  if (!chains.some((c) => P.chains[c]!.sp.some((runs) => runs.some((v, j) => j % 2 === 1 && !!P.verdicts[v]?.f)))) return {};
+  const out: { words: readonly string[]; days: number }[] = [];
+  for (let i = 0; i < BOOK_YEAR_DAYS; i++) {
+    const words = finfishToday(f, chains, fileDay(i)), l = out[out.length - 1];
+    if (l && l.words.join("\n") === words.join("\n")) l.days++; else out.push({ words, days: 1 });
+  }
+  return { finfishYear: out };
+}
+
+const finfishOf = (f: SalmonFacts, chains: readonly number[], day: number): Pick<SalmonCardVM, "finfish" | "finfishYear"> =>
+  ({ finfish: finfishToday(f, chains, day), ...finfishYear(f, chains) });
+
 /**
- * (T1747) `finfishToday` for a page before its Salmon card is in: the closure needs the salmon files alone, the card also the gear
- * file. The same chains as `salmonCard`'s, so the card never says another thing.
+ * DFO's finfish closure on a page's sections, the card's two fields without the card: what `closeForFinfish` reads. For a page before
+ * its Salmon card is in (T1747: the closure needs the salmon files alone, the card also the gear file) and for a reader that draws no
+ * card (T1780: the website's text for search engines and its region year bar). The same chains as `salmonCard`'s, so the card never
+ * says another thing.
  */
-export function finfishWordsOn(f: SalmonFacts, sids: readonly number[], on: Date): readonly string[] {
-  return finfishToday(f, pageChains(f, sids), salmonDayIndex(on));
+export function finfishOfSections(f: SalmonFacts, sids: readonly number[], on: Date): Pick<SalmonCardVM, "finfish" | "finfishYear"> {
+  return finfishOf(f, pageChains(f, sids), salmonDayIndex(on));
 }
 
 /** The chains of a page's sections; a page with no section in the file reads the unlisted chain. */

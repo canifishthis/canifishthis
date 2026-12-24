@@ -1,5 +1,5 @@
 {
- "_about": "T1685: ONE set of cases for the gauge publisher's per-quantity rules, read by pipeline/tests/test_t1685_gauge_quantities.py (Python) and app/workers/feeds/test/gauges.quantities.test.ts (worker, and core's ranking). Ratings are clim.json's of HYDAT 20261019; flood days are HYDAT daily means.",
+ "_about": "T1685: ONE set of cases for the gauge publisher's per-quantity rules, read by app/workers/feeds/test/gauges.quantities.test.ts (worker, and core's ranking); the Python publisher retired in T1790 answered every one the same. Ratings are clim.json's of HYDAT 20261019; flood days are HYDAT daily means.",
  "rank": [
   {"name": "dry on this date in most years, dry now", "value": 0, "band": [0, 0, 0, 0.001, 0.003], "want": 0.3},
   {"name": "the lowest two tied", "value": 2, "band": [2, 2, 3, 4, 5], "want": 0.175},

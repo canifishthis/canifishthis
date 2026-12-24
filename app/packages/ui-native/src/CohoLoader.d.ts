@@ -3,6 +3,7 @@
  * setup screen and the applying curtain. `CohoLoader.native.tsx` steps its sprite sheet on the platform driver;
  * `CohoLoader.web.tsx` is two CSS `steps()` keyframes and no JavaScript.
  */
+import type { JSX } from "react";
 import type { Palette } from "./theme";
 
 export declare function CohoLoader(props: {

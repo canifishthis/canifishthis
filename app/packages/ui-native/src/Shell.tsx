@@ -128,7 +128,7 @@ export function Shell(p: ShellProps) {
           menuInfo, checkRelease = null, releaseNamed = null, hydat, updates = null } = p;
   const leaveGate = useRef<((fire: () => void) => boolean) | null>(null);
   const nav = useShellNav({ source, loader, systemBack: p.systemBack ?? null, initialRoute: p.initialRoute,
-                           onRoute: p.onRoute, leaveGate });
+                           onRoute: p.onRoute, onPlaceNote: p.onPlaceNote, leaveGate });
   /** (T186) the map's region reports drive the web prefetch; undefined (a phone): the map is not asked. (T182) The
    *  Salmon / Bait & fly files wait for its idle start on the web (`settled`), so first paint fetches paint alone. */
   const [settled, setSettled] = useState(!(p.prefetch && loader));
@@ -756,7 +756,7 @@ export function Shell(p: ShellProps) {
     ? screen(tab, tab, <BrowseHost nav={nav} col={look.col} search={search} rail={rail} palette={palette} theme={theme}
                   themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} onCamera={p.onCamera} insetTop={barBottom} insetBottom={mapBottomInset(tabsRail, footInset, lineH)} creditsBottom={creditsHeld.current}
                   spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError} folderBook={folderBook}
-                  onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} me={me} photos={photos}
+                  onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} refreshNone={p.refreshNone} me={me} photos={photos}
                   loader={loader} syncState={syncState} dfoCheckedAt={dfoCheckedAt} sync={sync} appLine={appVM?.strength === "strong" ? appVM.text : null} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
                   onDay={setMapDay} onOpenDay={() => setDayOpen(true)}
                   onSaveSpot={onSaveSpot} onLayers={() => { setSheetKind("browse"); setLayersOpen(true); }} onRegion={onRegion}
@@ -803,7 +803,7 @@ export function Shell(p: ShellProps) {
                        // (T927) a boundary place: its water, opened at the part holding the place
                        onOpenPlace={search.openAtPlace}
                        onClose={search.closeToField}
-                       statusIndex={col.statusIndex} source={source} salmon={col.salmonFacts} day={mapDay} total={counts?.waters}
+                       statusIndex={col.statusIndex} source={source} salmon={col.salmonFacts} salmonView={tab === "map" && col.regsLayer === "salmon"} day={mapDay} total={counts?.waters}
                        recents={search.recents.list} onRecent={search.pickRecent} onClearRecents={search.recents.clear}
                        active={search.keys.active}
                        // (T1482) a typed point's "Add a spot here": the add flow at that point

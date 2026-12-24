@@ -69,7 +69,6 @@ HELPER_ONLY = ("pipeline/gauges", "pipeline/regs/inseason", "pipeline/regs/revie
 
 #: a raw write the helper does not fit, with why
 RAW_WRITE_ALLOWED = {
-    "pipeline/gauges/feed/skill.py": "appends a month's run lines to the scoring archive (an append, not a whole file)",
     "pipeline/regs/inseason/resolve.py": "un-gzips a release file into its own TemporaryDirectory to open it (scratch)",
 }
 

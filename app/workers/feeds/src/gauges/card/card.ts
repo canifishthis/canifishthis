@@ -18,13 +18,14 @@
 //                  stations; a run without it draws cards without the band and says so (an event).
 import { changeShort, runOffered, type SourceChange } from "../../../../../packages/core/src/change";
 import { CONDITIONS_WORDS } from "../../../../../packages/core/src/conditions";
+import { PERCENTILE_KNOTS } from "../../../../../packages/core/src/gauge-policy.generated";
 import { localDate, localStamp } from "../../../../../packages/core/src/day";
 import { standing } from "../../../../../packages/core/src/flow";
 import { freshness, MAY_BE_OLD, readingCurrent } from "../../../../../packages/core/src/freshness";
 import { figure, figureIn, standingLong } from "../../../../../packages/core/src/standing";
 import { byWeekdays, forecastDueBy, STALE_AFTER } from "../../../../../packages/core/src/staleness";
 import { ATTRIBUTION } from "../forecast";
-import { bandFor, PCTILES } from "../publish";
+import { bandFor } from "../publish";
 import type { FeedEvent } from "../../events";
 import type { Fetch, Store } from "../../io";
 import { pool } from "../py";
@@ -97,7 +98,7 @@ export interface CardModel {
   normal: [number, number, number, number, number, number][] | null;
 }
 
-/** a station's climatology envelope (clim.json `stations[<station>]`): 73 pentads x PCTILES a parameter */
+/** a station's climatology envelope (clim.json `stations[<station>]`): 73 pentads x PERCENTILE_KNOTS a parameter */
 export type Bands = Record<string, Record<string, Array<number | null>> | undefined>;
 
 /** "Wed" within six days, "Nov 14" beyond is gone with the series-reading words: the forecast is worded by core's `changeShort` (T622 G9) */
@@ -108,7 +109,7 @@ export function normalRange(bands: Record<string, Array<number | null>> | undefi
   const out: NonNullable<CardModel["normal"]> = [];
   for (let t = t0; ; t += DAY) {
     const at = Math.min(t, t1), b = bandFor(bands, at);
-    if (b && b.length >= PCTILES.length && b.every((x) => typeof x === "number")) out.push([at, b[0]!, b[1]!, b[2]!, b[3]!, b[4]!]);
+    if (b && b.length >= PERCENTILE_KNOTS.length && b.every((x) => typeof x === "number")) out.push([at, b[0]!, b[1]!, b[2]!, b[3]!, b[4]!]);
     if (at >= t1) break;
   }
   return out.length >= 2 ? out : null;
