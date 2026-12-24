@@ -15,6 +15,7 @@ import { SPACE, type Palette } from "../theme";
 import { TYPE } from "../type";
 import { WindowInsets } from "../WindowInset";
 import { ModalBack } from "../ModalBack";
+import { openLink } from "../openLink";
 import { MIN_HIT } from "./hit";
 import { closePdf, failPdf, getPdfView, usePdfView } from "./pdfView";
 import { dropMarkedCopy } from "./synopsisPdf";
@@ -65,6 +66,8 @@ export function PdfViewer({ palette }: { palette: Palette }) {
                style={{ flex: 1, backgroundColor: palette.page }}
                onLoadComplete={(of) => { setAt({ page: v.page, of }); console.info(`[synopsis] drawn p.${v.page} of ${of} in ${now() - v.at} ms`); }}
                onPageChanged={(page, of) => setAt({ page, of })}
+               // (T1757) the package only REPORTS a tapped web or email link; the page links inside the book it follows itself
+               onPressLink={(url) => { void openLink(url); }}
                onError={(e) => {
                  // said on its face AND reported (owner 2026-11-03: every shown failure reaches us)
                  console.warn("synopsis: the in-app viewer could not draw the PDF", e);
