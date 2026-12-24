@@ -17,7 +17,7 @@
 import type { Region } from "../pack.generated";
 import { openProbe } from "../openProbe";
 import { isFeedTooNew, reportFailure, parseDfoUnplaced, parseSalmonFeed, pickSalmon, SALMON_FEED_FORMAT, type FeedGate, type SalmonFacts,
-         type SalmonFeed } from "@app/core";
+         type SalmonFeed, loadOnceBy } from "@app/core";
 
 export interface SalmonFeedStore { read(): string | null; write(text: string): void }
 export interface SalmonFeedSource {
@@ -153,7 +153,7 @@ export function withLiveSalmon<L extends { salmon(regions?: readonly Region[]): 
   loader: L, feed?: SalmonFeedSource): L & Partial<SalmonOnDevice> {
   if (!feed) return loader;
   // per set of slices asked (a page's region; every one for the map): the feed is fetched once (`latest`) either way
-  const live = new Map<string, Promise<SalmonFacts | null>>();
+  const live = loadOnceBy<string, SalmonFacts | null>();
   let version = 0;
   const out = Object.create(loader) as L & SalmonOnDevice;
   // not kept (`picked`): it stands in only while the feed is slow, and the live answer must stay one object
@@ -164,13 +164,7 @@ export function withLiveSalmon<L extends { salmon(regions?: readonly Region[]): 
     // (T1706) an older version is never asked for again: kept, each held its own copy of the salmon (1.8 MB an update)
     if (at !== version) { live.clear(); version = at; }
     const key = regions ? [...regions].sort().join(",") : "*";
-    let p = live.get(key);
-    if (!p) {
-      p = loader.salmon(regions).then(async (f) => (f ? picked(f, await feed.latest().catch(() => null)) : f));
-      p.catch(() => { if (live.get(key) === p) live.delete(key); });
-      live.set(key, p);
-    }
-    return p;
+    return live.get(key, () => loader.salmon(regions).then(async (f) => (f ? picked(f, await feed.latest().catch(() => null)) : f)));
   };
   return out;
 }

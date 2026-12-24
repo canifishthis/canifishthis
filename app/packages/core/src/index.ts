@@ -180,3 +180,4 @@ export * from "./pausedMap";
 export * from "./estimateRank";
 export * from "./changeChartLook";
 export * from "./mapGuard";
+export * from "./loadOnce";

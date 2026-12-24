@@ -24,7 +24,7 @@
  * T182 holds down / climate / geo's tables in their old files and has no `item_near` / `lake_section`: each read then
  * goes the old way (`fileFor`; the two has-table checks below).
  */
-import { describeBy, nextTurn, now, shownParameter, SLICE_MS, SMALL_WATER_TEXT_KEY, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix } from "@app/core";
+import { describeBy, nextTurn, now, shownParameter, SLICE_MS, SMALL_WATER_TEXT_KEY, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix, loadOnce, loadOnceBy } from "@app/core";
 import { num, str, type Db, type Row } from "../sql/db";
 import * as BQ from "../sql/queries";
 import { boxOfGeoRows, climSeries, pointOfGeoRows, continuedOrds, gaugeWatersOf, link, nearHit, ownStations, parametersOf, placesOf, pointerHits, rankNameHits, routesOf, withNameSources, sid,
@@ -98,10 +98,7 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
   const get = async (q: { file: string; sql: string }, ...p: (string | number | null)[]) =>
     (await db(at(q))).get(q.sql, ...p);
   /** Whether a file holds a table added after the committed fixture releases were cut (T182), asked once. */
-  const has = (q: { file: string; sql: string }): (() => Promise<boolean>) => {
-    let p: Promise<boolean> | null = null;
-    return () => (p ??= get(q).then((r) => !!r, (e) => { p = null; throw e; }));
-  };
+  const has = (q: { file: string; sql: string }): (() => Promise<boolean>) => loadOnce(() => get(q).then((r) => !!r));
   const hasItemNear = has(CROSS.HAS_ITEM_NEAR), hasLakeSection = has(CROSS.HAS_LAKE_SECTION);
   const hasItemAlias = has(CROSS.HAS_ITEM_ALIAS);
   /** (T555) What `item_alias` says an id became (null: no alias, or a core cut before the table). Asked only for an id
@@ -146,20 +143,13 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
    * (T686) down/2: the pointers in blocks of 4096 sids, each block read and decoded once (a walk stays in a few blocks).
    * (T975) the only form read: a release cut before T182 holds the same blocks in conditions (`fileFor`).
    */
-  const downBlocks = new Map<number, Promise<DownBlock | null>>();
-  const downBlock = (block: number): Promise<DownBlock | null> => {
-    let p = downBlocks.get(block);
-    if (!p) {
-      p = get(CROSS.DOWN_BLOCK, block).then((r) => {
-        if (!r) return null;
-        if (!(r.b instanceof Uint8Array)) throw new Error(`down/2: block ${block} is not bytes`);
-        return decodeDownBlock(block, r.b);
-      });
-      downBlocks.set(block, p);
-      p.catch(() => downBlocks.delete(block));          // a failed read is not kept: the next ask reads again
-    }
-    return p;
-  };
+  const downBlocks = loadOnceBy<number, DownBlock | null>();
+  const downBlock = (block: number): Promise<DownBlock | null> => downBlocks.get(block, () =>
+    get(CROSS.DOWN_BLOCK, block).then((r) => {
+      if (!r) return null;
+      if (!(r.b instanceof Uint8Array)) throw new Error(`down/2: block ${block} is not bytes`);
+      return decodeDownBlock(block, r.b);
+    }));
   /** down/2: the block and row of `s`'s pointer; null: `s` has none. */
   const downRow = async (s: SectionId | number): Promise<[DownBlock, number] | null> => {
     const n = Number(s), b = await downBlock(Math.floor(n / 2 ** DOWN_BLOCK_BITS));
@@ -192,12 +182,11 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
    * how many) read every blob once and invert them (`invertNear`). Each answers in the rows and order near/1's SQL gave
    * (T975: near/1 itself is no longer read), so everything after reads them as before.
    */
-  let nearInverted: Promise<NearByOrd> | null = null;
-  const nearByOrd = (): Promise<NearByOrd> => (nearInverted ??= all(CROSS.NEAR_ALL_BLOBS).then((rows) =>
+  const nearByOrd = loadOnce((): Promise<NearByOrd> => all(CROSS.NEAR_ALL_BLOBS).then((rows) =>
     invertNear(rows.map((r) => {
       if (!(r.b instanceof Uint8Array)) throw new Error(`near/2: town ${String(r.place_id)} is not bytes`);
       return { place_id: Number(r.place_id), b: r.b };
-    })), (e) => { nearInverted = null; throw e; }));
+    }))));
   /** The towns of one chunk of ords: rows (ord, place_id, ckm) by (ckm, place_id). */
   const ringsOfOrds = async (ords: readonly number[]): Promise<Row[]> => {
     const ix = await nearByOrd(), out: { ord: number; place_id: number; ckm: number }[] = [];
@@ -290,11 +279,8 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
     return out;
   }
 
-  // (T1682) A failed read is not kept, here and below: the next ask reads again, as the loader's own do. One lost download had left
-  // the flow colours out until a reload.
   /** paint's section order (flow-area's), as prefix sums over its runs. */
-  let index: Promise<(s: number) => number | null> | null = null;
-  const indexOf = () => (index ??= loader.paint().then((p) => {
+  const indexOf = loadOnce(() => loader.paint().then((p) => {
     const { starts, counts } = p.runs;
     const before = new Uint32Array(starts.length);
     for (let i = 1; i < starts.length; i++) before[i] = before[i - 1]! + counts[i - 1]!;
@@ -308,10 +294,9 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
       }
       return null;
     };
-  }).catch((e: unknown) => { index = null; throw e; }));
+  }));
   /** paint's members by panel, in member order. */
-  let byPanel: Promise<Map<number, PanelMember[]>> | null = null;
-  const membersOf = () => (byPanel ??= loader.paint().then((p) => {
+  const membersOf = loadOnce(() => loader.paint().then((p) => {
     const out = new Map<number, PanelMember[]>();
     for (const m of [...p.members].sort((a, b) => a.panel - b.panel || a.ord - b.ord)) {
       const list = out.get(m.panel) ?? [];
@@ -321,10 +306,9 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
       out.set(m.panel, list);
     }
     return out;
-  }).catch((e: unknown) => { byPanel = null; throw e; }));
+  }));
   /** paint's basins, by basin. */
-  let byBasin: Promise<Map<string, BasinMember[]>> | null = null;
-  const basinsOf = () => (byBasin ??= loader.paint().then((p) => {
+  const basinsOf = loadOnce(() => loader.paint().then((p) => {
     const out = new Map<string, BasinMember[]>();
     for (const b of p.basins) {
       const list = out.get(b.basin) ?? [];
@@ -332,14 +316,13 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
       out.set(b.basin, list);
     }
     return out;
-  }).catch((e: unknown) => { byBasin = null; throw e; }));
+  }));
   /**
    * (T376) THE WATERSHED GROUPS BY NAME AND BY PLACE — conditions' `basin`, `basin_frame`, `basin_grid`, decoded once. A
    * release cut before them is REFUSED (thrown, and asked again next time), never answered as "in no group".
    */
   const hasBasinGrid = has(CROSS.HAS_BASIN_GRID);
-  let gridOf: Promise<BasinGrid> | null = null;
-  const basinGrid = (): Promise<BasinGrid> => (gridOf ??= (async () => {
+  const basinGrid = loadOnce(async (): Promise<BasinGrid> => {
     if (!(await hasBasinGrid()))
       throw new Error("basins: this release carries no watershed groups (its conditions file has no basin_grid, cut before T376)");
     const [f, rows, names] = await Promise.all([get(CROSS.BASIN_FRAME), all(CROSS.BASIN_GRID_ROWS), all(CROSS.BASIN_NAMES)]);
@@ -360,7 +343,7 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
         if (r.basin_id == null || r.name == null) throw new Error(`basins: basin ${String(r.ix)} has no id or name`);
         return { ix: n(r.ix, "a basin ix"), id: str(r.basin_id), name: str(r.name) };
       }));
-  })().catch((e: unknown) => { gridOf = null; throw e; }));
+  });
   /**
    * THE LAKE ROAD, whole: every section of a gauged lake, the lowest station over every lake holding it —
    * conditions' `lake_section` as it is (T182), or, cut before it, built from lake_gauge + core's sections.
@@ -380,19 +363,35 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
   }
 
   /** The Conditions map's classes, built once per source (`standingClasses`). */
-  let classes: Promise<StandingClasses> | null = null;
+  const classesOnce = loadOnce(async (): Promise<StandingClasses> => {
+    const [paint, members, area, small, basins, lakes] = await Promise.all([
+      loader.paint(), membersOf(), loader.flowArea(), loader.flowSmall(), basinsOf(), wholeLakeRoad()]);
+    // (T823) the class's speaker carries the sheet's small-water warning too (`panelsFor`): the same speaker, both ways
+    const text = small && small.some((m) => m !== 0) ? await smallSentence() : "";
+    // paint's runs, in its section order — the order flow-area's target areas and flow-small's masks follow
+    const { starts, counts, panels } = paint.runs;
+    function* sections() {
+      let i = 0;
+      for (let r = 0; r < starts.length; r++) {
+        const list = members.get(panels[r]!) ?? [];
+        for (let k = 0; k < counts[r]!; k++, i++)
+          yield { sid: starts[r]! + k, panel: panels[r]!, areaKm2: area[i]!,
+                  small: small ? smallFor(panels[r]!, list, small[i]!, text) : undefined };
+      }
+    }
+    return buildStandingClasses(loader.release, sections(), members, lakes, basins);
+  });
 
   /**
    * (T823) THE SMALL-WATER SENTENCE, the conditions meta's `SMALL_WATER_TEXT_KEY`, read once and only where a section
    * asked about has a flagged member. A release with `flow-small` and no sentence is broken: refused, never shown bare.
    */
-  let smallText: Promise<string> | null = null;
-  const smallSentence = () => (smallText ??= get(CONDITIONS_META, SMALL_WATER_TEXT_KEY).then((r) => {
+  const smallSentence = loadOnce(() => get(CONDITIONS_META, SMALL_WATER_TEXT_KEY).then((r) => {
     const v = r?.v;
     if (typeof v !== "string" || !v)
       throw new Error(`release ${loader.release}: flow-small flags members but conditions meta has no ${SMALL_WATER_TEXT_KEY}`);
     return v;
-  }, (e) => { smallText = null; throw e; }));
+  }));
   /** One `small` per (panel, mask): every section of a pair shares it, as they share their members. */
   const smallOf = new Map<number, NonNullable<Panel["small"]>>();
   /** (T823) A section's `small` from its flow-small `mask` over its panel's members in paint's order (bit k = member ord
@@ -641,24 +640,7 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
     },
 
     standingClasses() {
-      return (classes ??= (async () => {
-        const [paint, members, area, small, basins, lakes] = await Promise.all([
-          loader.paint(), membersOf(), loader.flowArea(), loader.flowSmall(), basinsOf(), wholeLakeRoad()]);
-        // (T823) the class's speaker carries the sheet's small-water warning too (`panelsFor`): the same speaker, both ways
-        const text = small && small.some((m) => m !== 0) ? await smallSentence() : "";
-        // paint's runs, in its section order — the order flow-area's target areas and flow-small's masks follow
-        const { starts, counts, panels } = paint.runs;
-        function* sections() {
-          let i = 0;
-          for (let r = 0; r < starts.length; r++) {
-            const list = members.get(panels[r]!) ?? [];
-            for (let k = 0; k < counts[r]!; k++, i++)
-              yield { sid: starts[r]! + k, panel: panels[r]!, areaKm2: area[i]!,
-                      small: small ? smallFor(panels[r]!, list, small[i]!, text) : undefined };
-          }
-        }
-        return buildStandingClasses(loader.release, sections(), members, lakes, basins);
-      })().catch((e: unknown) => { classes = null; throw e; }));
+      return classesOnce();
     },
 
     async gaugePoints() {

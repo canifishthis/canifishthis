@@ -17,6 +17,7 @@
  * cause; GL reports it on the map's `error` event like any tile failure. Needs wasm bulk-memory (Chrome 75, Firefox 79,
  * Safari 15), which GL 6's own floor already exceeds. Parity with the phones: `modules/tile-server/tools/zstd-check.sh`.
  */
+import { loadOnce } from "@app/core";
 import { PMTiles, type DecompressFunc } from "pmtiles";
 import { openPMTiles } from "../archive-source";
 
@@ -49,20 +50,16 @@ export interface TileZstd {
   decode(src: Uint8Array): Uint8Array;
 }
 
-let compiled: Promise<WebAssembly.Module> | null = null;
 /**
  * The module, compiled once a page; the bytes are fetched from our own origin. A failed load is loud on the tiles that
  * waited for it and is then forgotten (T1680): the next tile asks for the file again.
  */
-function wasmModule(): Promise<WebAssembly.Module> {
-  compiled ??= (async () => {
-    const url = zstdWasmUrl();
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(`the zstd decoder ${url} did not load (HTTP ${r.status}): this map's tiles are zstd and cannot be read`);
-    return WebAssembly.compile(await r.arrayBuffer());
-  })().catch((e: unknown) => { compiled = null; throw e; });
-  return compiled;
-}
+const wasmModule = loadOnce(async (): Promise<WebAssembly.Module> => {
+  const url = zstdWasmUrl();
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`the zstd decoder ${url} did not load (HTTP ${r.status}): this map's tiles are zstd and cannot be read`);
+  return WebAssembly.compile(await r.arrayBuffer());
+});
 
 /** A decoder for one dictionary. `wasm` is the module's bytes or a compiled module (a test hands the file it read). */
 export async function tileZstd(wasm: BufferSource | WebAssembly.Module, dict: Uint8Array): Promise<TileZstd> {
@@ -129,12 +126,10 @@ export async function dictionaryDecoder(meta: Record<string, unknown>, wasm: Pro
  */
 export function archiveDecompress(pm: () => PMTiles, wasm?: Promise<WebAssembly.Module> | BufferSource): DecompressFunc {
   const base = libraryDefault();
-  let decoder: Promise<TileZstd> | null = null;
+  const decoder = loadOnce(() => pm().getMetadata().then((m: unknown) => dictionaryDecoder(m as Record<string, unknown>, wasm)));
   return async (buf, compression) => {
     if (compression !== 4) return base(buf, compression);
-    decoder ??= pm().getMetadata().then((m: unknown) => dictionaryDecoder(m as Record<string, unknown>, wasm))
-      .catch((e: unknown) => { decoder = null; throw e; });
-    const o = (await decoder).decode(new Uint8Array(buf));
+    const o = (await decoder()).decode(new Uint8Array(buf));
     return o.buffer.slice(o.byteOffset, o.byteOffset + o.byteLength) as ArrayBuffer;
   };
 }
