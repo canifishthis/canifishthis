@@ -350,6 +350,10 @@ class DfoSalmon(_Tree):
     #: AUTHORED (T1645): DFO's fishery notices whose rules its region pages leave out, each approved by the owner
     #: (`pipeline.regs.dfo_salmon.notices`); synced to R2 `private/feeds/dfo/notices.json`
     notices: Annotated[FilePath, At("dfo_salmon/notices.json")]
+    #: AUTHORED (T1645): where those notices hold when no place of a page does (`pipeline.regs.dfo_salmon.notice_places`):
+    #: the reach run binds them, the bundle puts them first on their waters. The promote guards read it too, but a cut on an
+    #: unnamed line (`blk:`) is on no registry item, so no guard sees that one move
+    notice_places: Annotated[FilePath, At("dfo_salmon/notice_places.json")]
     #: REVIEWED: the closed areas the owner confirmed, one record per closed area of a DFO row's entry B (a stretch
     #: between two cuts, or a circle), written only by the review apply (`pipeline.regs.review.closed_areas`); the reach
     #: run binds the live ones and the bundle ships them. A plain `Path` ON PURPOSE: the key must be stated, the file

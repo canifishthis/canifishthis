@@ -43,3 +43,16 @@ def test_border_and_lake_edge(monkeypatch):
     assert reuse.cut_label(b("border:356566436:0", "BC boundary")) == "BC–Yukon border · km 102"
     assert reuse.cut_label(b("iskut_river__tatogga_lake", "Tatogga Lake", "lake")) == "lake edge · Tatogga Lake"
     assert reuse.cut_label(b("iskut_river__lake_1", "lake 329305544", "lake")) == "lake edge"
+
+
+def test_a_cut_only_a_fishery_notice_names_is_used(monkeypatch):
+    """T1645: `unused_curated_splits` would offer it to the reviewer as a cut nothing needs."""
+    from pipeline.regs.dfo_salmon import notice_places as NP
+    named = {s for p in NP.load() for e in p.binding.extents for s in e.splits}
+    monkeypatch.setattr(reuse, "_all_entries", lambda: [])
+    monkeypatch.setattr(reuse, "_registry", lambda: {})
+    reuse._used_splits_for.cache_clear()
+    try:
+        assert named and named <= reuse._used_splits()
+    finally:
+        reuse._used_splits_for.cache_clear()

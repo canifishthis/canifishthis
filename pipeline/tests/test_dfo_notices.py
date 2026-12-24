@@ -15,9 +15,9 @@ CASES = json.loads(Path(__file__).parents[2].joinpath(
 GOOD = CASES["notice"]
 
 
-def _file(tmp_path, *notices, fmt=N.FORMAT):
+def _file(tmp_path, *notices, fmt=N.FORMAT, live=CASES["live"]):
     p = tmp_path / "notices.json"
-    p.write_text(json.dumps({"format": fmt, "notices": list(notices)}), encoding="utf-8")
+    p.write_text(json.dumps({"format": fmt, "live": live, "notices": list(notices)}), encoding="utf-8")
     return p
 
 
@@ -48,10 +48,28 @@ def test_a_notice_reads_as_the_worker_reads_it(tmp_path, case):
 
 
 def test_another_format_or_a_notice_twice_is_refused(tmp_path):
-    with pytest.raises(N.NoticeError, match="not a dfo-notices/1 file"):
+    with pytest.raises(N.NoticeError, match="not a dfo-notices/2 file"):
         N.load(_file(tmp_path, GOOD, fmt="dfo-notices/0"))
     with pytest.raises(N.NoticeError, match="listed twice"):
         N.load(_file(tmp_path, GOOD, GOOD))
+
+
+def test_the_notices_of_one_place_close_the_same_fish(tmp_path):
+    c = {"place": "6:x:notice", "species": ["CH"], "rows": GOOD["rows"]}
+    one, two = {**GOOD, "closes": c}, {**GOOD, "fn": "FN0002", "closes": {**c, "species": ["CM"]}}
+    with pytest.raises(N.NoticeError, match="the notices of 6:x:notice close different fish"):
+        N.load(_file(tmp_path, one, two))
+
+
+@pytest.mark.parametrize("case", CASES["live_cases"], ids=lambda c: c["name"])
+def test_the_places_days_read_as_the_worker_reads_them(tmp_path, case):
+    """`live` stands beside the notices, so a renewal never loses its place's day."""
+    n = {**GOOD, "closes": {"place": next(iter(CASES["live"])), "species": ["CH"], "rows": GOOD["rows"]}}
+    if case["ok"]:
+        assert N.load(_file(tmp_path, n, live=case["live"])) == [n]
+    else:
+        with pytest.raises(N.NoticeError, match="`live`"):
+            N.load(_file(tmp_path, n, live=case["live"]))
 
 
 def test_the_curated_file_is_staged_as_it_is(tmp_path):

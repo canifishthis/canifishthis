@@ -31,7 +31,7 @@ FRAMES = {
     "skeena": {"label": "Skeena watershed (DFO Region 6, section B)", "region": "6", "frame": ("6:b(i):section", "6:b(ii):section")},  # T349: B is a container (its dormant row removed)
     "nass": {"label": "Nass watershed (DFO Region 6, section C)", "region": "6", "frame": "6:c:section"},
 }
-TIERS = {3: "named water", 2: "tidal-area default", 1: "section default", 0: "region default"}
+TIERS = {4: "fishery notice", 2.5: "fishery notice, ended", 3: "named water", 2: "tidal-area default", 1: "section default", 0: "region default"}
 
 
 def _reach_file() -> Path:
