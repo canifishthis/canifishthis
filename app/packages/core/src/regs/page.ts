@@ -18,7 +18,8 @@ import { headerOf, type PartNames } from "./header";
 import type { PartPlaces } from "../waterNav";
 import type { RegsInputs } from "./inputs";
 import { keepOf } from "./keep";
-import { buildLicence } from "./licence";
+import { withDocuments } from "./documents";
+import { buildLicence, onlyDocuments } from "./licence";
 import type { SalmonStripVM } from "../salmon";
 import type { Day, RegsPage, Who } from "./model";
 import { dayPhrase, isTodayOf } from "./strip";
@@ -57,7 +58,8 @@ function gearOf(inp: RegsInputs, gctx: ReturnType<typeof gearCtxOf>, anyway: boo
 }
 
 /** The whole page for one tap (T21: header + Keep). */
-export function buildRegsPage(inp: RegsInputs, opts: RegsPageOpts): RegsPage {
+export function buildRegsPage(given: RegsInputs, opts: RegsPageOpts): RegsPage {
+  const only = onlyDocuments(given, opts.who), inp = only ? withDocuments(given, only) : given;
   const place = makePlace(inp), settled = settle(inp, place), card = buildModel(inp, place, settled);
   const env = { place, settled, card, fish: opts.fish ?? FISH, today: opts.today, tot: opts.tot ?? "a" } as const;
   const keep = keepOf(inp, env);
