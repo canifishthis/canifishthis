@@ -214,14 +214,15 @@ export interface FactsMapFrame {
  * `inner x (its height over its width)` tall (that ratio is the box's, Mercator, the same at every zoom). The map is that
  * tall plus the room the chip (top) and the button (bottom) take, held between `FACTS_MAP_HEIGHT.min` and `.max`: a tall
  * lake gets a tall map, a long one a short map. The camera frames the lake in what the room leaves, never closer than
- * `maxZoom` (a pond is not blown up to fill the map).
+ * `maxZoom` (a pond is not blown up to fill the map). In a `low` window (T1817: a phone browser held sideways) it is always the
+ * least height, so the first facts show under it.
  */
 export function factsMapFrame(box: readonly [number, number, number, number],
-                              o: { readonly width: number; readonly edge: number; readonly maxZoom: number }): FactsMapFrame {
+                              o: { readonly width: number; readonly edge: number; readonly maxZoom: number; readonly low?: boolean }): FactsMapFrame {
   const room = { top: o.edge + FACTS_MAP_PIECE, right: o.edge, bottom: o.edge + FACTS_MAP_PIECE, left: o.edge };
   const inner = Math.max(1, o.width - room.left - room.right);
   const wanted = inner * boxAspect(box) + room.top + room.bottom;
-  const height = Math.round(Math.min(FACTS_MAP_HEIGHT.max, Math.max(FACTS_MAP_HEIGHT.min, wanted)));
+  const height = Math.round(Math.min(o.low ? FACTS_MAP_HEIGHT.min : FACTS_MAP_HEIGHT.max, Math.max(FACTS_MAP_HEIGHT.min, wanted)));
   return { height, camera: fitCameraIn(box, o.maxZoom, o.width, height, room), room };
 }
 
