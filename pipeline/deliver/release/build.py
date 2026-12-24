@@ -372,7 +372,18 @@ def cut_generic(words: str) -> bool:
     return not any(c.isupper() for c in _BRACKETS.sub(" ", words))
 
 
-def core_cut_place(con: sqlite3.Connection, ends: Dict[str, List[str]], schema: str = "b") -> List[str]:
+def place_on_water(places: List[Tuple[int, int]], runs: List[Tuple[int, int, int]]) -> Optional[Tuple[int, int]]:
+    """(T1658) Of a cut's `places` (blk, m; its host first), the one the app opens a part of the water at: the nearest to one
+    of its part runs (blk, m0, m1; `part_line`) on its own stream key, the host of equal ones. None: none within
+    CUT_PLACE_NEAR_M — the app's own rule (`@app/ui` place.ts `runAtPlace`)."""
+    def off(p: Tuple[int, int]) -> int:
+        return min((max(lo - p[1], p[1] - hi, 0) for blk, lo, hi in runs if blk == p[0]), default=C.CUT_PLACE_NEAR_M + 1)
+    best = min(places, key=off)              # min keeps the first of equal ones: the host
+    return best if off(best) <= C.CUT_PLACE_NEAR_M else None
+
+
+def core_cut_place(con: sqlite3.Connection, ends: Dict[str, List[str]], part_lines: Iterable[Tuple[int, int, int, int, int]],
+                   schema: str = "b") -> List[str]:
     """(T927, owner 2026-11-19 23:49) `cut_place`: THE BOOK'S BOUNDARY PLACES search finds — every curated cut (the
     bundle's `cut_place`) on each named water it stands on: `ord` the water, `words` what the place is called (the part
     ends' own words, `display.ends`; the `split` name where nothing ends there), `alt` its other
@@ -381,6 +392,9 @@ def core_cut_place(con: sqlite3.Connection, ends: Dict[str, List[str]], schema: 
     at the part holding it, `@app/ui` place.ts), `lon` / `lat` in microdegrees where a map mark stands there (the
     bundle's `part_mark.token`), else NULL. The waters: the split's main-stem positions (`split.at`), else the waters
     whose sections hold the place; a cut on no water is COUNTED AND PRINTED (T927 review: never dropped silently).
+    (T1658) On a water of several parts (`part_lines`: the release's `part_line` rows) the place is the cut's own one on
+    THAT water (`place_on_water`), never its host on a side channel, and a place that opens no part REFUSES the release: the
+    app would show the angler another stretch.
     ADDITIVE, still core/1: a bundle without `cut_place` gives no table, and search finds no places. `schema` holds the
     bundle; `item` / `item_section` are core's own. Returns the split ids on no water."""
     have = {r[0] for r in con.execute(f"SELECT name FROM {schema}.sqlite_master WHERE type='table'")}
@@ -395,11 +409,20 @@ def core_cut_place(con: sqlite3.Connection, ends: Dict[str, List[str]], schema: 
         for tok, lon, lat in con.execute(f"SELECT token, lon, lat FROM {schema}.part_mark WHERE token IS NOT NULL "
                                          "ORDER BY ord, mark_ix"):
             mark.setdefault(tok, (int(round(lon * 1_000_000)), int(round(lat * 1_000_000))))
+    runs_of: Dict[int, List[Tuple[int, int, int]]] = {}
+    for o, _part, rblk, lo, hi in part_lines:
+        runs_of.setdefault(o, []).append((rblk, lo, hi))
+    places_of: Dict[str, List[Tuple[int, int]]] = {}
+    for sid, pblk, pm in con.execute(f"SELECT split_id, blk, m FROM {schema}.cut_place ORDER BY split_id, n"):
+        places_of.setdefault(sid, []).append((pblk, pm))
     rows: set = set()
     unplaced: List[str] = []
-    for sid, blk, m, name, at, same in con.execute(
-            f"SELECT c.split_id, c.blk, c.m, s.name, s.at, s.same_place_as FROM {schema}.cut_place c "
-            f"JOIN {schema}.split s ON s.split_id = c.split_id ORDER BY c.split_id"):
+    lost: List[str] = []
+    for sid, name, at, same in con.execute(
+            f"SELECT c.split_id, s.name, s.at, s.same_place_as FROM {schema}.cut_place c "
+            f"JOIN {schema}.split s ON s.split_id = c.split_id WHERE c.n = 0 ORDER BY c.split_id").fetchall():
+        places = places_of[sid]
+        blk, m = places[0]
         said = [w for w in (ends.get(sid) or []) if not w.startswith("to:")]
         words = cut_words(said[0] if said else name)
         if not words:
@@ -420,9 +443,16 @@ def core_cut_place(con: sqlite3.Connection, ends: Dict[str, List[str]], schema: 
             unplaced.append(sid)
         lon, lat = mark.get(sid) or (mark.get(same) if same else None) or (None, None)
         for o in ords:
+            here = place_on_water(places, runs_of[o]) if o in runs_of else (blk, m)
+            if here is None:
+                lost.append(f"{sid} on item {o} ({places})")
+                continue
             # generic by the cut's own label (`split.name`): the part words capitalise their first letter
             rows.add((o, words, json.dumps(alt, ensure_ascii=False) if alt else None, int(cut_generic(name)),
-                      blk, m, lon, lat))
+                      *here, lon, lat))
+    if lost:
+        raise ReleaseError(f"cut_place: {len(lost)} searchable place(s) open no part of their water (none within "
+                           f"{C.CUT_PLACE_NEAR_M} m of one): " + "; ".join(lost))
     con.executemany("INSERT OR IGNORE INTO cut_place VALUES (?, ?, ?, ?, ?, ?, ?, ?)", sorted(rows, key=lambda r: r[:6]))
     print(f"  cut_place: {len(rows)} row(s); {len(unplaced)} curated cut(s) on no water, not searchable"
           + (f": {', '.join(unplaced)}" if unplaced else ""))
@@ -765,7 +795,7 @@ def build(*, bundle: Path, store: Path, status_index: Path, export_dir: Path, ou
     work = Path(tempfile.mkdtemp(prefix=".release-", dir=out_root if out_root.exists() else None))
     try:
         files: Dict[str, Path] = bundle_files(work, bundle, b, base, status_index.read_bytes(),
-                                              ends=display_ends(st))
+                                              ends=display_ends(st), part_lines=part_lines)
         if lakes is not None:
             p = work / "lakes.bin"
             p.write_bytes(lakes_bytes(lakes.read_bytes(), base["section_handles"]))
@@ -915,11 +945,12 @@ def build(*, bundle: Path, store: Path, status_index: Path, export_dir: Path, ou
 
 
 def bundle_files(work: Path, bundle: Path, b: sqlite3.Connection, base: Dict[str, str],
-                 status_index: bytes, ends: Optional[Dict[str, List[str]]] = None) -> Dict[str, Path]:
+                 status_index: bytes, ends: Optional[Dict[str, List[str]]] = None,
+                 part_lines: Iterable[Tuple[int, int, int, int, int]] = ()) -> Dict[str, Path]:
     """The bundle's half of the release — paint, flow-area, access, core, near, conditions, down, climate, geo —
     written into `work`. `base` is
     every file's meta (section_handles, reach_digest); `ends` the regs store's `display.ends` (T927: core's `cut_place`
-    words; None: no table). The app's committed fixture releases
+    words; None: no table), `part_lines` the water file's `part_line` rows (where each place is held). The app's committed fixture releases
     (`app/packages/data/dev/fixture-release/`) were cut once by this code and are frozen (T61)."""
     files: Dict[str, Path] = {}
     p = work / "paint.bin"
@@ -959,7 +990,7 @@ def bundle_files(work: Path, bundle: Path, b: sqlite3.Connection, base: Dict[str
         if not _has_sn:
             con.execute(SECTION_NOTE_DDL)
         if ends is not None:
-            core_cut_place(con, ends)
+            core_cut_place(con, ends, part_lines)
         # (T1425) the point of every search water whose name another shares (answers/place/facts.py): ADDITIVE
         from pipeline.deliver.answers.place import facts as PLACE
         PLACE.write_item_place(con, "b")

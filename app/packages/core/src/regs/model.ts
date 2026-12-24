@@ -189,6 +189,8 @@ export interface BannerVM {
   readonly merged: { label: string; items: readonly { text: string; level: string | null; rule: RuleKey | null; book: Line }[] } | null;   // page v36 mergedHtml
   /** (T1820) DFO closes the water (a finfish closure): when the app last checked with DFO; the banner's Source line is DFO's page */
   readonly dfo?: { readonly checked: string | null };
+  /** (T1658) the paragraph (one of `paras`) that says DFO's finfish closure keeps the water closed past the book's day */
+  readonly dfoLine?: string;
   /** (T1052) the closure(s) here close the salmon too, by the same rule, all year (`closedWithSalmon`): the banner says it
    *  for both and the Salmon row of the species list is not drawn. (T1126) Also for part of the year: then no `schedule`,
    *  both calendars stay. Absent: the banner speaks for game fish only. */
