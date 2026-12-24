@@ -115,7 +115,7 @@ def _world(tmp_path, *, extra: dict | None = None, areas: dict | None = None,
     for k, v in (extra or {}).items():
         rows += [(k[0], k[1], s, "reach") for s in v]
     write_rule_sections(reach / "rule_section.jsonl.gz", sorted(rows))
-    for t in ("licensing_section", "licensing_carried", "steelhead_presence", "tidal", "outside_bc"):
+    for t in ("licensing_section", "licensing_carried", "licensing_by_law", "steelhead_presence", "tidal", "outside_bc"):
         (reach / f"{t}.jsonl").write_text("", encoding="utf-8")
     with gzip.open(reach / "dfo_salmon.jsonl.gz", "wt", encoding="utf-8") as fh:
         fh.write(json.dumps({"location_id": "4:skeena:whole", "outcome": "bound",

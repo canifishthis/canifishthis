@@ -536,6 +536,25 @@ def cw_through(con: sqlite3.Connection, schema: str = "b", bundle: Optional[Path
     con.executemany("INSERT INTO cw_year VALUES (?, ?)", [(yx, j) for j, yx in years.items()])
 
 
+def by_law(con: sqlite3.Connection, schema: str = "b") -> None:
+    """(T1876, owner 2026-12-24: "We also want to say where the classified came from") The bundle's `designation_by_law`
+    for the app: per section (`section_law`) one note (`law_note`: the unit's name, and the waters whose own row prints no
+    class, `through` JSON [[item_id, name], …] up from the classified water; [] where the designation itself is wider by
+    the law)."""
+    con.execute("CREATE TABLE law_note (lx INTEGER PRIMARY KEY, unit_name TEXT NOT NULL, through TEXT NOT NULL)")
+    con.execute("CREATE TABLE section_law (sid INTEGER PRIMARY KEY, lx INTEGER NOT NULL) WITHOUT ROWID")
+    rows = con.execute(f"SELECT l.sid, d.unit_name, l.through FROM {schema}.designation_by_law l "
+                       f"JOIN {schema}.designation d ON d.entry_id = l.entry_id AND d.designation_id = l.designation_id "
+                       f"ORDER BY l.sid").fetchall()
+    (n,) = con.execute(f"SELECT count(*) FROM {schema}.designation_by_law").fetchone()
+    if len(rows) != n:
+        raise ValueError(f"cw-through: {n - len(rows)} by-law section(s) name a designation the bundle does not hold")
+    notes: Dict[tuple, int] = {}
+    con.executemany("INSERT INTO section_law VALUES (?, ?)",
+                    [(sid, notes.setdefault((unit, through), len(notes))) for sid, unit, through in rows])
+    con.executemany("INSERT INTO law_note VALUES (?, ?, ?)", [(lx, *k) for k, lx in notes.items()])
+
+
 def lake_section(con: sqlite3.Connection, schema: str = "b") -> None:
     """(T182) `lake_section`: THE LAKE ROAD per section — the lowest station over every gauged lake holding it (the
     rule the app's `lakeStationsFor` and the Conditions map's lake classes apply), so Conditions opens without core.
@@ -1018,7 +1037,7 @@ def bundle_files(work: Path, bundle: Path, b: sqlite3.Connection, base: Dict[str
     # the contract: an older app knows no such file and reads nothing new)
     files["cw-through"] = copy_file(work / "cw-through.sqlite", {"b": bundle}, [],
                                     {**base, "format": FORMATS["cw-through"]},
-                                    extra=lambda con: cw_through(con, bundle=bundle))
+                                    extra=lambda con: (cw_through(con, bundle=bundle), by_law(con)))
     files["conditions"] = copy_file(work / "conditions.sqlite", {"b": bundle},
                                     [("b", t, None) for t in COND_TABLES],
                                     {**base, "format": FORMATS["conditions"], META_TEXT_KEY: SMALL_WATER_TEXT,

@@ -113,6 +113,30 @@ def write_carried(db: sqlite3.Connection, reaches: Path, sid: dict[str, int], de
     return len(out)
 
 
+def write_by_law(db: sqlite3.Connection, reaches: Path, sid: dict[str, int], bound: dict[str, set]) -> int:
+    """(T1876) `designation_by_law` from the reach run's `licensing_by_law.jsonl` (`reach.io.BY_LAW_TABLE`): the sections
+    whose class is the law's word, one row each, checked: every section in the handle table, held by the designation it
+    names (`bound`: section -> the designations binding it), `through` a list of `[item_id, name]`. A run without the
+    table RAISES (it predates T1876: re-run the reach builder)."""
+    from pipeline.atlas.reach.io import BY_LAW_TABLE, read_table
+    out, bad = [], []
+    for r in read_table(reaches, BY_LAW_TABLE):
+        s, key, through = r["section_id"], (r["entry_id"], r["record_id"]), r["through"]
+        if s not in sid or key not in bound.get(s, ()) or not all(
+                isinstance(w, list) and len(w) == 2 and all(isinstance(x, str) and x for x in w) for w in through):
+            bad.append(r)
+            continue
+        out.append((sid[s], key[0], key[1], json.dumps(through, separators=(",", ":"), ensure_ascii=False)))
+    if bad:
+        raise SystemExit(f"licensing: {len(bad)} row(s) of {reaches / (BY_LAW_TABLE + '.jsonl')} name a section the "
+                         f"handle table lacks or their designation does not bind (e.g. {bad[:2]}) — the run is stale; "
+                         f"re-run the reach builder")
+    if len({o[0] for o in out}) != len(out):
+        raise SystemExit(f"licensing: {reaches / (BY_LAW_TABLE + '.jsonl')} has two rows for one section")
+    db.executemany("INSERT INTO designation_by_law (sid, entry_id, designation_id, through) VALUES (?,?,?,?)", sorted(out))
+    return len(out)
+
+
 def _jsonl(path: Path):
     with path.open(encoding="utf-8") as fh:
         for line in fh:
@@ -384,6 +408,9 @@ def write(db: sqlite3.Connection, reaches: Path, entries: list, cov,
     carried = write_carried(db, reaches, sid, {k for k, (_, x) in records.items() if isinstance(x, Designation)},
                             {s for s, rs in by_section.items() if any(k == "designation" for k, *_ in rs)})
     cov.filled("designation_carried", carried)
+    # ---- (T1876) the sections whose class is the law's word, not their row's -----------------------------------
+    cov.filled("designation_by_law", write_by_law(
+        db, reaches, sid, {s: {(e, r) for k, e, r, _ in rs if k == "designation"} for s, rs in by_section.items()}))
 
     # ---- the report a person reads ------------------------------------------------------
     by_place = Counter((p["kind"], p["placement"]) for p in placed.values())

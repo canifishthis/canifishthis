@@ -1532,14 +1532,15 @@ def steelhead_rows(raw: dict) -> set[str]:
 
 def test_the_steelhead_rows_are_58_and_no_designation_without_steelhead_words_is_one(raw):
     """58 steelhead rows (Tenas Lake's by its flag alone); the 25 Classified Water rows whose designation prints no steelhead
-    (all in Region 4: "Class II water when open, including tributaries") are none of them."""
+    (all in Region 4: "Class II water when open, including tributaries") are none of them, nor is McKinley Creek, whose
+    class is the law's and not its row's (T1876)."""
     from pipeline.atlas.reach import steelhead as SH
     rows = steelhead_rows(raw)
     assert rows == {k for k, e in raw.items() if SH.steelhead_row(e)} and len(rows) == 58
     plain = {k for k, e in raw.items() if not k.startswith("z")
              and any(x.get("kind") == "designation" for x in e.get("licensing") or [])
              and k not in rows}
-    assert len(plain) == 25 and all(k.startswith("r4:") for k in plain), sorted(plain)
+    assert len(plain) == 26 and {k for k in plain if not k.startswith("r4:")} == {"r5:mckinley_creek@5-2"}, sorted(plain)
 
 
 def steelhead_row_rules(raw: dict) -> set[str]:
