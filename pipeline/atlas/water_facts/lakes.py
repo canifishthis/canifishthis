@@ -23,6 +23,8 @@ way (a survey with no perimeter: the area alone). A survey with no area is kept.
 Per lake, each value comes from the LATEST matched survey holding it (by survey date, then survey id), with that
 survey's year. Sentinels are dropped, counted: max depth > 520 m (deeper than any B.C. lake), mean depth >= 9999 or
 deeper than the same survey's max (or than the lake's max), Secchi >= 99.9 m or > 40 m, shoal share > 100 %.
+A shoal share the same survey's average depth rules out is dropped too (T1648, `share_fits`): many rows hold the part
+DEEPER than 6 m there, so Buntzen Lake, 65 m deep and 30 m on average, was "78 % shallow".
 
 THE PROVINCE'S OWN MISTAKES (T1648) are put right by hand, `CURATED.bathymetry.lake_surveys` (`load_corrections`): a
 survey filed under another lake's number is taken off the one (`drop`) and given to the other (`take`: past the overlap and
@@ -50,6 +52,10 @@ MAX_DEPTH_MAX_M = 520.0          # Quesnel Lake, the deepest in B.C., is ~511 m;
 MEAN_DEPTH_SENTINEL_M = 9999.0
 SECCHI_SENTINEL_M = 99.9         # 999.9 / 99.9 placeholders
 SECCHI_MAX_M = 40.0              # no B.C. lake reads clearer
+#: (T1648) the shallow part of a lake is its water of 0 to 6 m (20 ft on the older charts), and how far off a survey's own
+#: average may be before its share is wrong: 5 % and 0.2 m, for numbers rounded on paper
+SHOAL_M = 6.0
+SHARE_SLACK, SHARE_SLACK_M = 0.05, 0.2
 #: the share of a survey's overlap area one item must hold to win among several overlapping items
 SHARE_MIN = 0.8
 #: (T1340) a survey whose own area is off the lake's by more than this factor, either way, and whose own perimeter
@@ -105,6 +111,16 @@ def survey_date(v) -> Optional[str]:
     return s
 
 
+def share_fits(shoal_pct: float, mean_m: float, max_m: float) -> bool:
+    """Can a lake `max_m` deep with this share of 0 to 6 m water be `mean_m` deep on average? At most when every shallow part is
+    6 m and every deep part is the deepest; at least when the shallow part has no depth and the deep part is just 6 m."""
+    if max_m <= SHOAL_M:
+        return True
+    q = shoal_pct / 100.0
+    most, least = SHOAL_M * q + max_m * (1 - q), SHOAL_M * (1 - q)
+    return least * (1 - SHARE_SLACK) - SHARE_SLACK_M <= mean_m <= most * (1 + SHARE_SLACK) + SHARE_SLACK_M
+
+
 def survey_values(s: dict, drops: Counter) -> Dict[str, float]:
     """One survey's usable values {max_depth, mean_depth, secchi, shoal, report} (metres, %, the ACAT id); a value
     of 0 or none is absent, a sentinel is dropped and counted in `drops`."""
@@ -143,7 +159,11 @@ def survey_values(s: dict, drops: Counter) -> Dict[str, float]:
         if pct > 100.5:
             drops["shoal > 100 %"] += 1
         else:
-            out["shoal"] = min(pct, 100.0)
+            pct = min(pct, 100.0)
+            if "max_depth" in out and "mean_depth" in out and not share_fits(pct, out["mean_depth"], out["max_depth"]):
+                drops["shoal share the survey's mean rules out"] += 1
+            else:
+                out["shoal"] = pct
     u = s.get("ACAT_REPORT_URL")
     if isinstance(u, str) and u:
         m = REPORT_ID.search(u)

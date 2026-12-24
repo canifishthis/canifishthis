@@ -127,9 +127,9 @@ def test_sentinels_dropped_and_counted(vals, gone, reason):
 
 def test_values_at_the_edge_kept():
     out = L.survey_values(_sv(1, "2000-01-01", MAXIMUM_DEPTH=520.0, MEAN_DEPTH=520.0, SECCHI_DEPTH=40.0,
-                              PERCENT_LITTORAL_AREA=100.0, ACAT_REPORT_URL="http://x/viewReport.do?reportId=123"),
-                          Counter())
-    assert out == {"max_depth": 520.0, "mean_depth": 520.0, "secchi": 40.0, "shoal": 100.0, "report": 123}
+                              ACAT_REPORT_URL="http://x/viewReport.do?reportId=123"), Counter())
+    assert out == {"max_depth": 520.0, "mean_depth": 520.0, "secchi": 40.0, "report": 123}
+    assert L.survey_values(_sv(1, None, PERCENT_LITTORAL_AREA=100.0), Counter()) == {"shoal": 100.0}
 
 
 def test_zero_is_absent():
@@ -140,6 +140,18 @@ def test_a_mean_deeper_than_the_lakes_max_from_another_survey_is_dropped():
     drops = Counter()
     p = L.pick_latest([_sv(1, "1970-01-01", MAXIMUM_DEPTH=8.0), _sv(2, "1990-01-01", MEAN_DEPTH=9.0)], drops)
     assert "mean_depth" not in p and drops["mean_depth > the lake's max (another survey)"] == 1
+
+
+@pytest.mark.parametrize("mx,mn,shoal,fits", [
+    (65, 30, 77.7, False), (65, 30, 22.3, True),       # a deep lake said to be mostly shallow, and turned round
+    (9, 1.7, 8.7, False), (9, 1.7, 91.3, True),        # a shallow lake said to be mostly deep, and turned round
+    (30, 10, 50, True), (5, 2, 10, True),              # both ways round are possible; no water of 6 m to judge by
+])
+def test_t1648_a_share_the_average_rules_out_is_not_told(mx, mn, shoal, fits):
+    drops = Counter()
+    got = L.survey_values(_sv(1, "1980-01-01", MAXIMUM_DEPTH=mx, MEAN_DEPTH=mn, PERCENT_LITTORAL_AREA=shoal), drops)
+    assert (got.get("shoal") == shoal) is fits and ("shoal" in got) is fits
+    assert dict(drops) == ({} if fits else {"shoal share the survey's mean rules out": 1})
 
 
 def test_survey_date_forms():

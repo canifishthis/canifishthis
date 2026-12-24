@@ -1,10 +1,10 @@
 # T1648 — Check again: Donnely and Diana depth charts, three wrong deepest figures, no navigation warning
 
-Status: IN PROGRESS — the right numbers of 50 lakes are built, for the one data build; they merge after his yes to the list and the Mac build
+Status: IN PROGRESS — he said yes to the 50 lakes; 114 more lakes with the shallow and the deep part the wrong way round are put right; waits for the one Mac data build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1648 | Check again: Donnely and Diana depth charts, three wrong deepest figures, no navigation warning | IN PROGRESS | — | his yes to the list of 50 lakes, the Mac data build, the map lines of Donnely and Diana (T1686), the warning words |
+| T1648 | Check again: Donnely and Diana depth charts, three wrong deepest figures, no navigation warning | IN PROGRESS | — | the Mac data build, the map lines of Donnely and Diana (T1686), the warning words |
 
 Release: this release
 Affects: data, both apps
@@ -79,14 +79,23 @@ Summit (small differences between two real surveys). Unclear still: Knot, Meziad
 
 **Second reader (2026-12-23, an independent agent, all 50 rows):** every deepest figure holds. Mended after it: the share of shallow water. In Tatlatui, Three
 Kettle, West and Emmett the survey table holds the deep part as the shallow one (81 % for a lake that is 82 m deep; now 19); Rainbow and Alava now tell none.
-Dennis takes its own survey of 1968 whole. About 47 more surveys in the table look the same way round (Buntzen, Sasamat, Nahatlatch, Polley,
-Tchesinkut): not looked at one by one, so not touched.
+Dennis takes its own survey of 1968 whole.
+
+**The shallow share (2026-12-24, his yes on isbug-depth-1).** A chart prints one area under "AREA, 6 M. CONTOUR" (20 ft on older ones). On sheets
+with no more words it is the part DEEPER than 6 m; some say "deeper than", "above" or "0-6 m". Many survey rows hold it as the shallow part.
+- 114 lakes are turned round, each from its own chart: the printed area is the survey's "shallow" area, and only the turned share fits the
+  average depth. All the printed lines were looked at, not only read by machine. Five lakes with a later survey agree with the turned number (Echo
+  25.7 and 25.7 %, Brothers 32.5 and 32.5 %). Before and after: project files `bug-fixes/depths/shallow-share-turned.csv`.
+- A rule in `lakes.py` (`share_fits`) drops a share that the survey's own average rules out, so lakes with no chart tell none.
+- Left: 33 charts with a share near 50 %, where the average can't tell; Shawnigan (its 134 ha has no label); 527 charts no machine could read,
+  where the rule above still drops what cannot be.
+- Crest and Drum Lakes tell no depth (his q-charts-7). Their charts are solved now (7 m, 24 m) and he is asked again: to put them back, take out their rows.
 
 **Not checked:** lakes with no chart, and charts whose printed numbers no machine could read. The numbers were compared with the Province's live
 table, not with a built sidecar: the cloud has none.
 
 ## What the Mac must look at
-- Facts' `report.json`: `match.corrected_by_hand` is 50, or less with `match.corrected_lake_not_here` making up the rest; `match.corrected_drop_not_there`
+- Facts' `report.json`: `match.corrected_by_hand` is 166, or less with `match.corrected_lake_not_here` making up the rest; `match.corrected_drop_not_there`
   names how many of the taken-off surveys were not on their lake (expect 0; tell the cloud the number if not).
 - `lake_physical` before and after, by lake: only lakes in the file differ. Read ten: Rainbow 30.2 m, West 25.3, Tatlayoko 209.7, Tetachuck 61.3, Tranquille
   13, Munro 11.3, Darke 8.2, Tatlatui 82, Kains 23.5, Alava none.
@@ -102,4 +111,7 @@ Depends: —. Not the same as T1352 (colour wedges). Size: S. Owner: yes. Defaul
   obvious true the pretty sure true and the unsure list of bathy maps to polygon matches. then we can fix the depth issues in facts."
 - [x] 2026-12-23 — Is it a bug that 13 lakes show no depth, but the Province measured them? (r20-surveys-2) yes
 - [x] 2026-12-23 — Are Anderson Lake's 24 m and Two Lake's 110 m bugs? (r19-outliers-1, r19-outliers-2) yes
-- [ ] 2026-12-23 — Say yes or no to the chart lists and to the right depths of the 50 lakes, before they merge.
+- [x] 2026-12-24 — May the right depths of the 50 lakes go in? (q-charts-9) yes
+- [x] 2026-12-24 — Is it a bug that about 47 lakes may show the shallow and the deep part the wrong way round? (isbug-depth-1) yes
+- [x] 2026-12-24 — Crest Lake and the Drum Lakes: which depth? (q-charts-7) "Show no depth", with the note: "Can we look better use satellite and also give
+  more info about why you chose this area and other possibilities"
