@@ -21,6 +21,9 @@ fell silent before the rain left a low reading, and the days ahead were worked o
 - The change ("about 5× today's flow") stays: it compares a forecast with itself. The rank of its last day goes, it came from the reading.
 - A station whose file did not change is worked out again once, when its reading passes the limit.
 - A station the source did not answer for loses those days too (`ageGate`).
+- A run that uses stored output again does so only for the same flow, and never a forecast that is past its time, or a file made in ice
+  (T1845). Before, the ranks of the change stayed the morning's. Ice that comes while the gauge's own file is the same is in the station's
+  file one run later.
 
 The apps already installed get this: it is in the feed.
 
