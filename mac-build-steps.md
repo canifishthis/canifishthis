@@ -41,5 +41,5 @@ READY means: code written, second review done, `ci ok` green on its last commit,
     `.venv/bin/python -m pipeline.atlas.inputs --build data/generated/side/next/atlas/full_next` must say it "is current". Then
     `.venv/bin/python -m pipeline.atlas.promote data/generated/side/next/atlas/full_next --dry-run`, read it, then the same without `--dry-run`.
     If the first command says it NEEDS REBUILDING (main moved in between): build the atlas again on main.
-11. Merge main into release/1.1.0 a second and last time (part 2 of the plan; rc.2 went out without the data), then rc.3 (#1247: the feeds worker goes before the data, the day in `live` of dfo_salmon/notices.json and a sync after). Until then nothing
+11. Ask Dawson, then merge main into release/1.1.0 (part 2 of the plan) and make rc.2 with the new data. Main is merged in once more for rc.3, after depth charts and stocked lakes work on staging. (#1247: the feeds worker goes before the data, the day in `live` of dfo_salmon/notices.json and a sync after). Until then nothing
     lands on main that 1.1.0 must not have: code structure fixes 1, 2 and 5, Dependabot, #1209 (that one waits for v1.1.0).
