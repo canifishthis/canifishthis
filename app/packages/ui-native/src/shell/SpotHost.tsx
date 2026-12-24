@@ -113,9 +113,9 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
     return () => { leaveGate.current = null; };
   }, [dirty, leaveGate, setPendingTab]);
   /** Save; true only when it was written (a caller that goes on after it goes on only then) */
-  const saveOr = async (next: Spot): Promise<boolean> => {
+  const saveOr = async (next: Spot, what: "moved" | "visitDeleted"): Promise<boolean> => {
     try { await onSaveSpot!(next); setSpotError(null); return true; }
-    catch (e) { reportFailure(e); setSpotError(spotSaveFailed(e)); return false; }
+    catch (e) { reportFailure(e); setSpotError(spotSaveFailed(e, what)); return false; }
   };
   /**
    * (T1317 review) A VISIT'S DAY CHANGED: its record is read again for the new day (`rereadVisit`). A read that fails or finds nothing
@@ -190,7 +190,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
               onReport={report}
               onDelete={onDeleteSpot && (async () => {
                 try { await onDeleteSpot(viewing.id); close(); }
-                catch (e) { reportFailure(e); setSpotError(spotSaveFailed(e)); }
+                catch (e) { reportFailure(e); setSpotError(spotSaveFailed(e, "deleted")); }
               })}
               error={errorLine}
               edit={edit} folderName={edit ? folderOf({ folder: edit.folder }, folders)?.name ?? null : folderName} dirty={dirty}
@@ -237,7 +237,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
                             onCancel={() => setPickingFolder(null)}
                             onPick={(id) => {
                               if (pickingFolder === "edit" && edit) setEdit({ ...edit, folder: id });
-                              else void saveOr(moveSpot(viewing, folders, id));
+                              else void saveOr(moveSpot(viewing, folders, id), "moved");
                               setPickingFolder(null);
                             }} />
               )} />
@@ -249,7 +249,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
                dayFlow={dayFlow} onRefresh={onRefreshSpots && (() => onRefreshSpots())} refreshing={refreshing}
                // (T1317 E) the last visit too: the spot stays, with no visit (`removeVisit`)
                onRemove={onSaveSpot ? async () => {
-                 if (await saveOr(removeVisit(viewing, openId))) setShownVisit(null);
+                 if (await saveOr(removeVisit(viewing, openId), "visitDeleted")) setShownVisit(null);
                } : undefined}
                onReport={report} error={errorLine}
                onReread={onPatchSpot && visitSources ? () => readAgain(shown.visitId, shown.visitedAt) : undefined} rereading={rereading.has(shown.visitId)}
