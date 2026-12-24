@@ -20,6 +20,8 @@ printed its dates. "Closed today" is right. The dates are not true for this rive
 ## Built
 - `salmon.ts` `opensLater`: a fish is closed today, the closed words say a whole year, and the water opens it later. Then the
   line is "Coho: closed today. Opens Sep 1 (Sep 1–Oct 31)". Another day than today is named: "closed on Mar 20".
+- DFO closes several fish in one sentence on some waters (the Nass, the Kitimat). When one of them opens later, that sentence is not
+  said: each fish says its own, “Sockeye: closed today. Opens Jul 1 (Jul 1–Sep 15)” and “Pink: closed today” (second review).
 - The fish's own page shows the river's row first, then the area's row.
 - DFO's words stay as they are for: a fish that never opens here, a closure by a fishery notice, words that do not say the
   whole year, and an opening that only a one-year notice gave (it is not promised again, as in the bar: T1678).

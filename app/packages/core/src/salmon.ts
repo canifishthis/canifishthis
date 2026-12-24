@@ -701,6 +701,8 @@ export const SALMON_WORDS = {
   allClosed: "Salmon — closed",
   gear: "Gear",
   /** (T1878, owner 2026-12-24: yes to these words on r41-eyes-1) a fish closed on the page's day that this water opens later */
+  /** (T1878) a fish DFO closes in one sentence with a fish that opens later: that sentence is not said, so each says its own */
+  closedNow: (fish: string) => `${cap(fish)}: closed {day}`,
   closedUntilOpen: (fish: string, from: Md, until: Md) => `${cap(fish)}: closed {day}. Opens ${fmtMd(from)} (${rangeTxt(from, until)})`,
   varies: "The salmon rules change along this water. Tap a stretch on the map to see the rules there.",
   /** (T671 D5, owner 2026-11-12) the page reads closed while a DFO place on this water not drawn yet is open today: the
@@ -1203,12 +1205,19 @@ export function salmonBlock(f: SalmonFacts, chains: readonly number[], day: numb
     const t = w ? `${v.t} · ${w}` : v.t;
     return v.n && !v.t.includes(v.n) ? `${t} · ${v.n}` : t;
   }))];
-  // (T1878) the words of the closed species `ks`: one its water opens later says that opening, not its area's whole year
-  const closedNotes = (ks: readonly number[]): string[] => [...new Set(ks.flatMap((k) => chains.flatMap((c) => {
-    const opens = opensLater(P, c, k, day);
-    return opens ? [SALMON_WORDS.closedUntilOpen(SPECIES_NAME[SALMON_SPECIES[k]!], FILE_DAYS[opens.from]!, FILE_DAYS[opens.until]!)]
-      : notesOf([at(P.chains[c]!.sp[k]!, day)]);
-  })))];
+  // (T1878) the words of the closed species `ks`: one its water opens later says that opening, not its area's whole year. DFO's
+  // sentence may close several fish ("No fishing for sockeye, pink or chum salmon"): then it is said for none of them, or it
+  // would close the fish that opens beside the line that opens it
+  const closedNotes = (ks: readonly number[]): string[] => [...new Set(chains.flatMap((c) => {
+    const words = (k: number) => notesOf([at(P.chains[c]!.sp[k]!, day)])[0]!;
+    const later = new Map(SALMON_SPECIES.flatMap((_, k) => { const o = opensLater(P, c, k, day); return o ? [[k, o] as const] : []; }));
+    const dropped = new Set([...later.keys()].map(words));
+    return ks.flatMap((k) => {
+      const o = later.get(k), fish = SPECIES_NAME[SALMON_SPECIES[k]!];
+      return o ? [SALMON_WORDS.closedUntilOpen(fish, FILE_DAYS[o.from]!, FILE_DAYS[o.until]!)]
+        : dropped.has(words(k)) ? [SALMON_WORDS.closedNow(fish)] : [words(k)];
+    });
+  }))];
   // (T502) the notes the rows already say: a closed row's "not opened by DFO" (`d`, the pipeline's NOT_LISTED) and an
   // open row's verdict words whose numbers its quota line reads (`read`: every species' quota a tree, nothing unread),
   // neither carrying a notice; the dates such words end in stay, on the quota line

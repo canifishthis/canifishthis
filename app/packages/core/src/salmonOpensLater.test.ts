@@ -58,6 +58,14 @@ describe("(T1878) a fish closed today that its water opens later", () => {
       ["Chinook", "closed", ["No fishing for chinook (Apr 1–Mar 31)"]], ["Coho", "closed", ["Coho: closed today. Opens Sep 1 (Sep 1–Oct 31)"]],
       ["Sockeye · chum", "closed", ["No fishing for sockeye (Apr 1–Mar 31)"]], ["Pink", "open", ["2 per day (all year)"]]]);
   });
+  it("one DFO sentence for several fish, one of which opens later (Nass River): each fish says its own, the sentence is gone", () => {
+    const f = facts(), P = f.payload as unknown as { chains: { sp: number[][] }[]; verdicts: { s: string; t: string }[] };
+    P.verdicts[1]!.t = "No fishing for coho, sockeye or chum salmon, unless otherwise stated below (Apr 1–Mar 31)";
+    P.chains[1]!.sp[2] = [0, 1];
+    P.chains[1]!.sp[4] = [0, 1];
+    expect(salmonCard(f, { sids: [1], item: null }, MAR20).rows.map((r) => r.notes)).toEqual([["No fishing for chinook (Apr 1–Mar 31)",
+      "Coho: closed today. Opens Sep 1 (Sep 1–Oct 31)", "Sockeye: closed today", "No fishing for sockeye (Apr 1–Mar 31)", "Chum: closed today"]]);
+  });
   it("on the open days nothing changes", () => {
     expect(card(SEP15).rows.find((r) => r.species.includes("CO"))!.notes).toEqual(["4 per day, only 1 over 50 cm (Sep 1–Oct 31)"]);
   });
