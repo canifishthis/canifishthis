@@ -20,7 +20,7 @@ import { accessNeedsWeights, buildRegsPage, imperialDeep, offlineAs, reported, h
          salmonCardLive, tapDay, type AccessNotice, type Day, type RegsInputs,
          type PartPlaces, type RegsPage, type RegsTarget, type SalmonCardLiveVM,
          type Weekday, type Who, bcNow, now as clockNow, pagePlaceChips, placeDrainIds, type PlaceChip,
-         finfishOfSections, mayCloseWithSalmon, START_COMING_MAX_MS, type FinfishYear, type RuleIndex } from "@app/core";
+         finfishOfSections, mayCloseWithSalmon, START_COMING_MAX_MS, type FinfishYear, type RuleIndex, loadOnceBy, type OnceBy } from "@app/core";
 import { downstreamWater, openProbe, type SalmonOnDevice, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 /** a bundle region, as the loader names it */
@@ -51,7 +51,7 @@ export function regsStoreKey(loader: Pick<RegsLoader, "release">, expect: RegsEx
   return `${loader.release}#${expect.tiles === undefined ? "manifest" : expect.tiles ?? "none"}`;
 }
 
-const stores = new WeakMap<RegsLoader, Map<string, Promise<RegsStore>>>();
+const stores = new WeakMap<RegsLoader, OnceBy<string, RegsStore>>();
 
 /**
  * One open + pairing per (loader, expectation), shared by every screen. A refusal is cached too — the same release
@@ -61,16 +61,12 @@ const stores = new WeakMap<RegsLoader, Map<string, Promise<RegsStore>>>();
  */
 export function loadRegsStore(loader: RegsLoader, expect: RegsExpect = {}): Promise<RegsStore> {
   let byKey = stores.get(loader);
-  if (!byKey) stores.set(loader, byKey = new Map());
-  const key = regsStoreKey(loader, expect);
-  let p = byKey.get(key);
-  if (!p) {
-    p = openRegsStore(loader, expect);
-    byKey.set(key, p);
-    p.then((st) => { st.statics().catch(() => {}); st.rules().catch(() => {}); },
-           (e: unknown) => { if (!(e instanceof RegsStoreError)) byKey!.delete(key); });
-  }
-  return p;
+  if (!byKey) stores.set(loader, byKey = loadOnceBy({ keep: (e) => e instanceof RegsStoreError }));
+  return byKey.get(regsStoreKey(loader, expect), () => {
+    const p = openRegsStore(loader, expect);
+    p.then((st) => { st.statics().catch(() => {}); st.rules().catch(() => {}); }, () => {});   // said by the ask itself
+    return p;
+  });
 }
 
 /**
