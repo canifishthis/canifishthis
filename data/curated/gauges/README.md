@@ -6,6 +6,7 @@
 | `match_calls.json` | authored | hand (the owner's calls on matches; an INPUT to matching) | `pipeline.gauges.generate.match` |
 | `tidal_stations.json` | authored | hand | bundle (`gauge.tidal`) |
 | `backwater_stations.json` | authored | hand | bundle (`gauge.backwater`) |
+| `own_level_parts.json` | authored | hand | bundle (`lake_gauge`) |
 | `diversion_stations.json` | authored | hand | bundle (`gauge.diversion`, the intake placement; T696) |
 | `datum_change_stations.json` | proposed / authored | `pipeline.common.curated_write` only (rows enter `proposed`; the owner accepts) | `pipeline.gauges.feed.datum` → climatology (only `accepted` rows move a level record onto today's zero; T1047) |
 

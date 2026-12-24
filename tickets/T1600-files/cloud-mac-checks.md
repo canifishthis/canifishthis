@@ -67,6 +67,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     T1686: a full atlas, facts, gauges and bundle build beside live, then the binding diff by place, then what the ticket's last list
     names ("flows into" of eight lakes, "TIDE:" lines, Sproat 2.6 km, Donnely Lake 33 m). It stops if two waters flow into each other.
     T1848: the same build; its ticket's list says what to run before it and what to read after it.
+    T1648 (branch `fix/T1648-lakes-show-their-own-depth`): the same build's facts stage; its ticket names ten depths to read after it.
 
 - T1832, Frog, Katherine, Redfern and Squirrel lakes (branch `claude/project-thread-55cmkh`): a NEW ATLAS first (a reach run on the old one stops at the new
    lakes). Binding diff, only these: `wbk:329021836` and `wbk:329021863` gain Frog Lake's four rules; Katherine Lake's three move from
@@ -214,6 +215,12 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 26. T1851 to T1862, on a phone at the release pass: tap where a small creek meets a big river: the river opens. Wakeman River, Conditions,
     Change (or any river that rises and then falls that week): "A big rise by ..., then a fall", and blue on the map. A gauge with a water
     temperature: "Water ... °C, measured at ... PT", in °F with Imperial. The Depth map's key has no row for depth lines.
+
+28. The data build, from `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688, T1913). The step `gauges` measures the streams of each area
+    that has a dam's gauge and a free one: note its time. The build prints `km_outside_bc`: about 200 streams; ten or none, stop. After the release:
+    Lower Arrow Lake's area takes its colour from the Salmo River; the Kitsumkalum never shows a Skeena gauge; Facts of the Similkameen say
+    "198 km long in B.C." and "Similkameen Falls" at 193.1; Crest Lake, Drum Lake and Harewood Pond (7.6 m) have a depth. Expect about 713 fewer
+    coloured river pieces: twice that, stop.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

@@ -105,6 +105,18 @@ describe("info tiles (B+A)", () => {
     expect(t.tiles[1]!.label).toBe("Water in August. 17 °C. At the mouth. Estimate.");
   });
 
+  // MUTATION: drop `outsideKm` -> "198 km long" and a km counted from the border, beside a part that starts at km 199.4
+  it("(T1869) a river whose mouth is outside B.C.: its length says in B.C., every km counts from the real mouth", () => {
+    const f = { ...facts({ stream: streamRow({ size_word: "large river", length: 198.2 }), rapids: [{ km: 10.2, name: "Red Rapids" }],
+      reach: { salmon: "lower", salmon_km: 3.1, salmon_dam_below: false, steelhead: "lower", steelhead_km: 5, steelhead_dam_below: false } }), outsideKm: 44.8 };
+    expect(words({ kind: "stream", areaHa: null, facts: f })).toEqual([
+      ["Size", "Large river", "198 km long in B.C.", false],
+      ["Steelhead go up", "Up to 49.8 km", "salmon up to 47.9 km", true],
+    ]);
+    expect(infoTiles({ kind: "stream", areaHa: null, facts: f }, "imperial")!.tiles[0]!.sub).toBe("123 mi long in B.C.");
+    expect(moreAbout({ kind: "stream", areaHa: null, facts: f })!.rows.map((r) => [r.label, r.value, r.sub])).toEqual([["Rapids", "Red Rapids", "55 km from the mouth"]]);
+  });
+
   it("a short creek keeps its decimal; a warmer reach upstream is said; a dam below the limit is said", () => {
     const t = infoTiles({ kind: "stream", areaHa: null, facts: facts({
       stream: streamRow({ size_word: "creek", length: 7.3, aug_temp_mouth: 14.6, aug_temp_warmest: 2.2 }),

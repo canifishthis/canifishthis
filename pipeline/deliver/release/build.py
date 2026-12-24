@@ -59,6 +59,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 from pipeline.deliver import lake_facts as LF
 from pipeline.deliver import water_facts as WF
+from pipeline.deliver.bundle.spans import KM_OUTSIDE_BC
 from pipeline.deliver.release import access_tags as ACCESS_TAGS
 from pipeline.deliver.release import contract as C
 from pipeline.deliver.release import lines as LINES
@@ -1018,7 +1019,9 @@ def bundle_files(work: Path, bundle: Path, b: sqlite3.Connection, base: Dict[str
                                if (t != "name_source" or _has_ns) and (t != "section_note" or _has_sn)],
                               # (T1332) `items_digest`: which items its ords number, so a facts file cut against
                               # another core is refused (water_facts.items_digest)
+                              # (T1869) `km_outside_bc`: ADDITIVE, a river's km below the B.C. border
                               {**base, "format": FORMATS["core"],
+                               KM_OUTSIDE_BC: dict(b.execute("SELECT k, v FROM meta"))[KM_OUTSIDE_BC],
                                "items_digest": WF.items_digest([i for i, _ in WF.bundle_items(b)])}, extra=_core_extra)
     files["near"] = copy_file(work / "near.sqlite", {"b": bundle}, [("b", t, None) for t in NEAR_TABLES],
                               {**base, "format": FORMATS["near"]}, extra=PACKED.pack_near)

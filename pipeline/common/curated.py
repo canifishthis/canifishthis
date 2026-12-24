@@ -461,6 +461,9 @@ class Gauges(_Tree):
     #: and quoting the HYDAT remark that says so, checked against the record by `pipeline.gauges.consume.tidal` into
     #: the bundle's `gauge.backwater`.
     backwater_stations: Annotated[FilePath, At("gauges/backwater_stations.json")]
+    #: AUTHORED — parts of a cut lake whose level is not the lake's (below a narrows), each with its reason and source: they
+    #: read no gauge of the other parts (`pipeline.gauges.consume.lake_parts`, T1858).
+    own_level_parts: Annotated[FilePath, At("gauges/own_level_parts.json")]
     #: AUTHORED — gauges on a DIVERSION canal that speak for the river above its intake instead of the
     #: gauges named (the owner's ruling that a canal gauge also serves its river: `pipeline/docs/RULINGS.md` P54),
     #: checked against HYDAT by `pipeline.gauges.consume.diversion` into the bundle's `gauge.diversion` and the intake
@@ -503,7 +506,7 @@ class InSeason(_Tree):
 class Bathymetry(_Tree):
     """The lake bathymetry charts matched to lakes: the owner's accepted matches, frozen. Written ONLY by
     `python -m pipeline.bathymetry.accept`, one owner decision per row, from the proposals under `GENERATED.bathymetry`;
-    no build reads them yet. The accepted PLACINGS of the vector depth sheets (T1267) are written ONLY by
+    the lake facts step of deliver reads them. The accepted PLACINGS of the vector depth sheets (T1267) are written ONLY by
     `python -m pipeline.bathymetry.placings`; the printed charts' depth units by a person reading them."""
 
     model_config = _STRICT
@@ -517,6 +520,9 @@ class Bathymetry(_Tree):
     #: sheets whose vector file says no units (the words read, where, the page). `placings` holds a sheet out until
     #: its row here names a unit.
     sheet_units: Annotated[FilePath, At("bathymetry/sheet_units.json")]
+    #: AUTHORED (T1648): the lakes whose depth or clarity the Province's survey table files under another lake's number,
+    #: or holds wrong, each row from the lake's own printed chart. Read by the water facts' lakes builder.
+    lake_surveys: Annotated[FilePath, At("bathymetry/lake_surveys.json")]
 
     #: PROMOTED: chart -> lake matches the owner accepted (or refused, with the reason). A plain `Path`: the file MAY BE
     #: ABSENT until the first accept writes it.

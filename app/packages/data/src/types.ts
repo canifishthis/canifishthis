@@ -558,4 +558,7 @@ export interface BasinMember {
   areaKm2: number | null;
   /** Years of record per quantity — how well its own baseline is known in Flow and in Level (`recordYears`, T110). */
   years: RecordYears;
+  /** (T1857) a dam governs its water, and how much of its land lies in this group: `whoSpeaks`. Absent: not known */
+  regulated?: boolean;
+  insideKm2?: number | null;
 }

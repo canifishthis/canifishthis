@@ -205,6 +205,10 @@ def read_thermal(src: Sources, lfids: set) -> Tuple[Dict[int, float], Dict[str, 
                 if t is None or t != t:
                     rep["thermal_no_value"] += 1
                     continue
+                # (T1858) a mean of 0 °C or less over twenty Augusts is no running water: the model's floor, no value
+                if t <= 0:
+                    rep["thermal_not_above_zero"] += 1
+                    continue
                 if f in out and out[f] != float(t):
                     raise ValueError(f"water facts: thermalscapes LINEAR_FEATURE_ID {f} twice with different values")
                 out[f] = float(t)

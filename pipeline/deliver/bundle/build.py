@@ -706,6 +706,12 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     with geom_path.open("rb") as fh:
         geoms = pickle.load(fh)
     _lap("geometries.pkl load")
+    # (T1858) a river that leaves B.C. for good has no mouth here; needs the shapes, and nothing has read the spans yet.
+    # The outline is the atlas's to keep: this step writes nothing into the source tree
+    from pipeline.atlas.splits.bc_boundary import load_outline
+    _outline = load_outline(tree, write_cache=False)
+    _spans.write_border_ends(db, graph, build_dir, geoms, _outline)
+    _km_outside_bc = _spans.km_outside_bc(db, graph, build_dir, geoms, _outline)      # (T1869)
     _place_water(db, build_dir, places, registry_items, geoms, _reaches, cov)
     _lap("place water")
     # (T1530 P2, the owner's one approved pool) THE GAUGE TABLES IN A FORKED CHILD beside access and the rules: they
@@ -973,6 +979,8 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
         ("section_handles", _handles_digest),
         # THE REGISTRY THE TILES MUST ALSO CARRY (P2): names and kinds, not only handles.
         ("registry_digest", _registry_digest),
+        # (T1869) the km of a river below the B.C. border, so a km can be said from its real mouth
+        (_spans.KM_OUTSIDE_BC, json.dumps(_km_outside_bc, separators=(",", ":"))),
         # THE TWO KEYS THE CLIENT ACTUALLY READS, and neither was written.
         #
         # `source.ts` asks for `version` and `valid_until`; this table held `schema`,

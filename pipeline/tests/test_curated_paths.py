@@ -327,7 +327,7 @@ class TestTheWholeFileIsStrict:
                 blob = blob[k]
             return True
         got = {".".join(k): (bool(at), has(stated, k)) for k, at in walk(C.Config) if k[0] in C.TREES}
-        assert len(got) == 139 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
+        assert len(got) == 141 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
         assert {k for k, (a, s) in got.items() if s} == set()      # (T1333 step 5) the file states no path but roots
         assert not [k for k, (a, s) in got.items() if a == s], "a path named in both places, or in neither"
 
@@ -480,7 +480,7 @@ class TestOneRootPerTree:
             for k in keys[1:]:
                 got = getattr(got, k)
             assert got == C.ROOT / roots[keys[0]] / _at(blob, keys), keys
-        assert len(leaves) == 139                    # +1 T1722: waters/wildlife_areas.geojson; +1 T1645: dfo_salmon/notice_places.json; +1 T1801: the closed lake parts; +1 T1645: dfo_salmon/notices.json; +2 T1383: the synopsis extraction and its row boxes; -2 T1333 step 5: the one-file gpkg and fwa_coast.gpkg; +9 T1332: the water facts' source files; +1 T1332: generated/water_facts; +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json; +17 T1333: the per-dataset source files; +1 T1296: bc/lake_depth_slices.gpkg; +20 T1382: the loose source files get Source fields and the curated manual streams
+        assert len(leaves) == 141                    # +1 T1858: gauges/own_level_parts.json; +1 T1648: bathymetry/lake_surveys.json; +1 T1722: waters/wildlife_areas.geojson; +1 T1645: dfo_salmon/notice_places.json; +1 T1801: the closed lake parts; +1 T1645: dfo_salmon/notices.json; +2 T1383: the synopsis extraction and its row boxes; -2 T1333 step 5: the one-file gpkg and fwa_coast.gpkg; +9 T1332: the water facts' source files; +1 T1332: generated/water_facts; +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json; +17 T1333: the per-dataset source files; +1 T1296: bc/lake_depth_slices.gpkg; +20 T1382: the loose source files get Source fields and the curated manual streams
         assert set(roots) == set(C.Roots.model_fields) == {*C.TREES, "release"}
 
     @pytest.mark.parametrize("at", [("curated", "waters", "cuts"), ("curated", "review", "marks"),
@@ -870,6 +870,7 @@ FROZEN_NAMES = {
     "curated.gauges.match_calls": "gauges/match_calls.json",
     "curated.gauges.tidal_stations": "gauges/tidal_stations.json",
     "curated.gauges.backwater_stations": "gauges/backwater_stations.json",
+    "curated.gauges.own_level_parts": "gauges/own_level_parts.json",
     "curated.gauges.diversion_stations": "gauges/diversion_stations.json",
     "curated.gauges.datum_change_stations": "gauges/datum_change_stations.json",
     "curated.runtiming.run_calls": "runtiming/run_calls.json",
@@ -883,6 +884,7 @@ FROZEN_NAMES = {
     "curated.dfo_salmon.notice_places": "dfo_salmon/notice_places.json",
     "curated.bathymetry.placings": "bathymetry/placings.json",
     "curated.bathymetry.sheet_units": "bathymetry/sheet_units.json",
+    "curated.bathymetry.lake_surveys": "bathymetry/lake_surveys.json",
     "curated.bathymetry.matches": "bathymetry/matches.json",
     "curated.bathymetry.contour_matches": "bathymetry/contour_matches.json",
     "curated.stocking.matches": "stocking/matches.json",

@@ -51,6 +51,8 @@ export const INFO_CARD_WORDS = {
     /** (T1401) the Secchi depth said as a band: under 2 m, 2 to 5 m, over 5 m */
     clarity: { cloudy: "cloudy", fairly: "fairly clear", clear: "clear" },
     lengthKm: (km: string, mark = "km") => `${km} ${mark} long`,
+    /** (T1869, Dawson 2026-12-24, r42-along-2) a river whose mouth is outside B.C. */
+    lengthInBc: (km: string, mark = "km") => `${km} ${mark} long in B.C.`,
     atMouth: "at the mouth",
     /** NEW: the warmest reach's modelled August temperature, beside the mouth's */
     warmest: (temp: string) => `warmest ${temp}`,

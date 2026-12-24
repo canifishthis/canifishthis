@@ -274,3 +274,15 @@ def test_thermal_unpack_raises_on_a_full_disk(tmp_path, monkeypatch):
 def test_thermal_zip_with_no_single_geodatabase_is_refused(tmp_path):
     with pytest.raises(ValueError, match="expected one"):
         ST.read_thermal(_Src(_zip(tmp_path, ["a.gdb/x", "b.gdb/y"])), set())
+
+
+def test_an_august_mean_of_zero_or_less_is_no_value(tmp_path, monkeypatch):
+    """(T1858) Gilmour Creek and four more read "Water in August: 0 °C"."""
+    import pandas as pd
+    import pyogrio
+    monkeypatch.setattr(pyogrio, "list_layers", lambda p: pd.DataFrame([["l", "Line"]]).to_numpy())
+    monkeypatch.setattr(pyogrio, "read_dataframe", lambda *a, **k: pd.DataFrame(
+        {"LINEAR_FEATURE_ID": [1, 2, 3, 4], ST.THERMAL_COLUMN: [0.0, -0.4, 0.6, None]}))
+    temps, rep = ST.read_thermal(_Src(_zip(tmp_path, ["a.gdb/a00000001.gdbtable"])), {1, 2, 3, 4})
+    assert temps == {3: 0.6}
+    assert (rep["thermal_not_above_zero"], rep["thermal_no_value"]) == (2, 1)

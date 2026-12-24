@@ -312,7 +312,7 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
     const out = new Map<string, BasinMember[]>();
     for (const b of p.basins) {
       const list = out.get(b.basin) ?? [];
-      list.push({ station: b.station as StationId, areaKm2: b.areaKm2, years: b.years });
+      list.push({ station: b.station as StationId, areaKm2: b.areaKm2, years: b.years, regulated: b.regulated, insideKm2: b.insideKm2 });
       out.set(b.basin, list);
     }
     return out;

@@ -176,6 +176,9 @@ export interface RegsReads {
   /** (T1658) The water `itemOrd` is a part of (a split lake's closure area -> the lake), its ord and name; null: it is a
    *  whole water. The lake a part names and core does not hold: damaged. */
   wholeWater(itemOrd: number): Promise<{ readonly ord: number; readonly name: string } | null>;
+  /** (T1869) The km of the stream `itemOrd` below the B.C. border, when its mouth is outside B.C. (core `meta.km_outside_bc`,
+   *  JSON {item id: km}); null: its mouth is in B.C. A release cut before it names none. ADDITIVE in core/1. */
+  kmOutsideBc(itemOrd: number): Promise<number | null>;
 }
 
 /** `navRows`: what the water map reads of one item beyond its `item` / `part` rows. */
@@ -771,6 +774,15 @@ export function makeReads(base: ReadBase): RegsReads & { clear(): void } {
       const lake = await core.get("SELECT ord, name FROM item WHERE item_id = ?", String(part.part_of));
       if (!lake) throw damaged(`item ${ord} is a part of ${part.part_of}, which core does not hold`);
       return { ord: n(lake.ord), name: String(lake.name) };
+    }),
+
+    kmOutsideBc: (ord) => once("kmOutsideBc", ord, async () => {
+      const core = await base.core();
+      const all = await core.get("SELECT v FROM meta WHERE k = 'km_outside_bc'");
+      if (!all) return null;
+      const it = await core.get("SELECT item_id FROM item WHERE ord = ?", ord);
+      const km = it ? (JSON.parse(String(all.v)) as Readonly<Record<string, number>>)[String(it.item_id)] : undefined;
+      return km ?? null;
     }),
 
     async unnamedName(h) {

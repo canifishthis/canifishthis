@@ -20,7 +20,7 @@ import { INFO_CARD_WORDS } from "./infoWords";
 import { grouped } from "./grouped";
 import { kmText } from "./format";
 import { possiblyPrivateLine } from "./infoAccess";
-import { reachTile, reachWords } from "./infoReach";
+import { kmFromMouth, reachTile, reachWords } from "./infoReach";
 import type { WaterFactsOf } from "./waterFacts";
 import type { SheetKey } from "./regs/sheetKey";
 import type { SheetVM } from "./regs/model";
@@ -52,7 +52,8 @@ export interface InfoTiles {
 export interface InfoWater {
   readonly kind: string | null;
   readonly areaHa: number | null;
-  readonly facts: WaterFactsOf | null;
+  /** `outsideKm` (T1869): the river's km below the B.C. border, when its mouth is outside B.C. */
+  readonly facts: (WaterFactsOf & { readonly outsideKm?: number }) | null;
 }
 
 /** The water's own noun for the card's words: "lake"; a stream's from its size word ("creek", "river"), else "stream". */
@@ -150,12 +151,14 @@ function lakeTiles(l: LakeRow | null, areaHa: number | null, unit: DepthUnit): I
   return out;
 }
 
-function streamTiles(s: StreamRow | null, units: Units): InfoTile[] {
+function streamTiles(s: StreamRow | null, units: Units, outside: boolean): InfoTile[] {
   const T = W.tiles;
   const out: InfoTile[] = [];
   // (T1458) a river's length in km, or in miles under Imperial
-  const len = !s?.length ? null : units === "imperial" ? T.lengthKm(kmFigure(s.length, units), kmMark(units))
-    : T.lengthKm(s.length < 10 ? kmText(s.length) : grouped(Math.round(s.length)));
+  // (T1869) the length is the part in B.C.: a river whose mouth is outside says so
+  const long = outside ? T.lengthInBc : T.lengthKm;
+  const len = !s?.length ? null : units === "imperial" ? long(kmFigure(s.length, units), kmMark(units))
+    : long(s.length < 10 ? kmText(s.length) : grouped(Math.round(s.length)));
   if (s?.size_word) out.push(tile("big", T.big, s.size_word.charAt(0).toUpperCase() + s.size_word.slice(1), len));
   else if (len) out.push(tile("big", T.big, len, null));
   if (s?.aug_temp_mouth !== null && s?.aug_temp_mouth !== undefined) {
@@ -186,9 +189,9 @@ export function infoTiles(w: InfoWater, units: Units = DEFAULT_UNITS): InfoTiles
     tiles = [...lakeTiles(f?.lake ?? null, w.areaHa, unit), ...acc.tiles];
   } else if (w.kind === "stream") {
     const noun = infoNoun(w.kind, f?.stream ?? null);
-    const reach = reachTile(f?.reach ?? null, noun);
-    tiles = [...streamTiles(f?.stream ?? null, units), ...(reach ? [reach] : []), ...acc.tiles];
-    const rw = reach ? reachWords(f?.reach ?? null, noun) : null;
+    const reach = reachTile(f?.reach ?? null, noun, f?.outsideKm);
+    tiles = [...streamTiles(f?.stream ?? null, units, f?.outsideKm !== undefined), ...(reach ? [reach] : []), ...acc.tiles];
+    const rw = reach ? reachWords(f?.reach ?? null, noun, f?.outsideKm) : null;
     if (rw) captions.push(rw.dam ?? rw.note);
   } else {
     return null;
@@ -361,7 +364,7 @@ export function moreAbout(w: InfoWater, units: Units = DEFAULT_UNITS): MoreFold 
       rows.push(row("elevation", M.elevation, M.atMouth(metresFeet(mouth)), source !== null ? M.atSource(metresFeet(source)) : null));
       if (source !== null) sum.push(S.rise(grouped(mouth), grouped(source)));
     }
-    for (const r of f.rapids) rows.push(row(`rapids:${r.km}:${r.name}`, M.rapids, r.name, M.fromMouth(kmText(r.km))));
+    for (const r of f.rapids) rows.push(row(`rapids:${r.km}:${r.name}`, M.rapids, r.name, M.fromMouth(kmText(kmFromMouth(r.km, f.outsideKm)))));
     if (f.rapids.length) sum.push(S.rapids(f.rapids.length));
   } else {
     return null;
