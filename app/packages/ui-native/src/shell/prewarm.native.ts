@@ -29,7 +29,7 @@ export function usePrewarmRegs(loader: ReleaseLoader | null): void {
 const PREWARM_RUNS_MS = 4000;
 
 /**
- * (T1013, staging report 50e342ef056ab300: "When you switch to runs it takes a very long time to load the first time")
+ * (T1013, staging report 50e342ef056ab300: the first switch to Runs was slow)
  * THE RUNS FEED READ AHEAD, on a phone: idle, a few seconds after the map is paired. It is the source's own `latest()`,
  * the one the Runs tab asks (held for the hour, `httpRunTiming`): ONE load path, whichever asks first; the tab's first
  * open then waits for nothing that is already read. Its failures are the source's (reported there; it never rejects).

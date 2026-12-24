@@ -22,7 +22,9 @@ Affects: both apps
   compile them up"
 - [x] 2026-12-23 — the B.C. government's place names, shown the same way: "we should add the names in here into the map
   (https://apps.gov.bc.ca/pub/bcgnws/names/53235.html) like spots?"
-- [ ] 2026-12-23 — that link is "Little Canyon" on the Zymoetz, a name the Province took back in 1991: leave it out, as proposed?
+- [x] 2026-12-23 — that link is "Little Canyon" on the Zymoetz, a name the Province took back in 1991. First "should leave the names in",
+  then, as the final word: "actually if it was dropped then it should be dropped too for it being literally wrong". So names the
+  Province dropped stay out.
 
 ## The look (his pick A)
 A small dark diamond with a paper edge on the river, and the spot's name beside it in the place-name ink. In the test build the mark showed

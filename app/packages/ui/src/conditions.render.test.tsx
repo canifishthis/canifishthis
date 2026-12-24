@@ -325,6 +325,16 @@ describe("useConditionsView", () => {
     expect(gaugeNow).not.toHaveBeenCalled();
   });
 
+  it("(T1685) a flow older than the level: each has its own age, and no stage of another time stands beside the flow", async () => {
+    const at = "2026-09-04T03:00:00Z", old = { ...source, gaugeNow: async (st: Parameters<typeof source.gaugeNow>[0]) => {
+      const r = await source.gaugeNow(st);
+      return r && { ...r, value: { ...r.value, dischargeAt: at } };
+    } } as typeof source;
+    const { result } = renderHook(() => useConditionsView(old, SEC, DAY, 0, { feed, quantity: "discharge" }));
+    await waitFor(() => expect(result.current.reading?.heading).toBeDefined());
+    const age = (iso: string) => readingAgeLine(freshness(Date.now() - 5 * 60_000, Date.now()), iso);
+    expect(result.current.reading).toMatchObject({ figure: 12.5, stage: null, age: age(at), ages: { discharge: age(at), level: age("2026-09-04T06:00:00Z") } });
+  });
   it("a gauged lake reads its own station, as the map colours it (T105)", async () => {
     const lake = { ...source, panelsFor: async () => new Map(), gaugeForSection: async () => null,
                    lakeStationsFor: async () => new Map([[SEC, "LAKE"]]),

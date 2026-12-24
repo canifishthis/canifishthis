@@ -87,6 +87,11 @@ describe("datedBans (prototype dated(st, 16)) and allYearBan (UR4 fix 6)", () =>
       { chip: "Now", when: "May 1–31", says: "bait ban", inForce: true, mark: "· applies {day}" },
     ]);
   });
+  // MUTATION: end a run where another mark changes -> "Jan 1–Feb 28, Mar 1–May 31, Jun 1–Dec 31" (Chris Creek)
+  it("(T1671) one ban is one run, whatever other marks start or end inside it", () => {
+    expect(datedBans(year((i) => (i < 59 ? 16 : i < 151 ? 20 : 16)), 0, LABELS)).toEqual([]);
+    expect(datedBans(year((i) => (i < 59 ? 16 : i < 151 ? 20 : 0)), 0, LABELS).map((c) => c.when)).toEqual(["Jan 1–May 31"]);
+  });
   it("a ban all year is no change; the all-year line says it in the first banned item's words", () => {
     const bits = year(() => 16);
     expect(datedBans(bits, 0, LABELS)).toEqual([]);

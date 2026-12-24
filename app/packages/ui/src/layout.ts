@@ -47,6 +47,13 @@ export function useWindowClass(): LayoutClass {
   return layoutClassFor(windowWidth ?? layoutWidth);
 }
 
+/** (T1687) A window too low for a bar under a map to leave the map room: a phone browser held sideways (360 to 430 px). */
+export const LOW_WINDOW_H = 480;
+/** Is the window that low? A height not measured yet (0) is not. */
+export function lowWindow(height: number): boolean {
+  return height > 0 && height < LOW_WINDOW_H;
+}
+
 /**
  * (T839) WHERE THE FOUR TABS ARE DRAWN: at `desktop` they are a left navigation rail and the bottom bar is not drawn; on
  * a phone or a tablet they are the bottom bar, as ever. Whether they are drawn AT ALL is still `bottomBarShown` (route.ts):

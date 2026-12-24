@@ -136,7 +136,7 @@ describe("(T796 A6, T1091) the web reads the salmon slices for Standard only on 
     const src = { salmonFacts: async () => { asked.push("salmonFacts"); return FACTS; },
                   salmonHead: async () => { asked.push("salmonHead"); return head(fin); } } as unknown as WaterSource;
     const hook = renderHook(() => {
-      const head = useSalmonHead({ source: src, paired: true, statusOk: true, mapTab: enabled });
+      const { head } = useSalmonHead({ source: src, paired: true, statusOk: true, mapTab: enabled });
       const cue = useFinfishCue({ head, day, enabled });
       return { cue, s: useSalmonColour({ source: src, paired: true, statusOk: true, mapTab: true, day, onDemand: true, wanted: cue }) };
     });

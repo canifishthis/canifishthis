@@ -44,6 +44,11 @@ export const MAP_KEY = {
   depth: { digitised: "Depth lines", sheet: "Chart only", none: "No depth lines" },
   /** (T1401) the key row for private land, while the Layers sheet's "Private land" switch has it drawn */
   privateLand: "Private land",
+  /** (T1822) the land areas the map always draws, in the key's own small group: one word or two for each */
+  landTitle: "Land",
+  land: { park: "Park", indigenous: "Indigenous land", closed: "No entry or no fishing", permit: "Permission needed" },
+  /** (T1825) and further out than the map draws it (`PRIVATE_LAND_Z`) */
+  privateLandFar: "Private land: zoom in to see it",
   /** the fish obstacles' marks, by icon kind */
   obstacle: { falls: "Falls", cascade: "Cascade", canyon: "Canyon", velocity: "Fast water", culvert: "Culvert", dam: "Dam", other: "Other" } satisfies Record<ObstacleIconKind, string>,
   /** the Runs map's vertical key: the colour a stream wears, top (most to say) to bottom, and what it says */
@@ -128,6 +133,14 @@ export function depthLineWords(unit: DepthUnit = DEFAULT_DEPTH_UNIT): { readonly
 /** (T1289) What the whole depth-colour strip says aloud. */
 export function depthBandKeyAloud(unit: DepthUnit = DEFAULT_DEPTH_UNIT): string {
   return `Depth colours, pale to dark: ${depthBandKey(DEPTH_BAND_STEPS_M, unit).map((e) => e.said).join("; ")}. Hatched: ${DEPTH_UNCHARTED.toLowerCase()}`;
+}
+
+/** (T1674) The Runs key on the day its slider is on: `MAP_KEY.runs` today; on any other day "now" is that day, never today. */
+export function runsKey(today: boolean): { readonly rows: readonly { readonly state: RunState | "none"; readonly label: string }[]; readonly describe: string } {
+  if (today) return MAP_KEY.runs;
+  const said: Partial<Record<RunState | "none", string>> = { spawn: "In the water on this day", off: "A run here, not on this day" };
+  return { rows: MAP_KEY.runs.rows.map((r) => ({ state: r.state, label: said[r.state] ?? r.label })),
+           describe: "What the colours mean: in the water on this day, passing through, a run here but not on this day, none recorded" };
 }
 
 /** The Closed row: "Closed" for today, "Closed Oct 10" for another day. */

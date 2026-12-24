@@ -22,6 +22,7 @@ describe("useMapModes", () => {
     expect(next.standingHorizon).toBe(3);
     expect(next.modes).toBe(first.modes);
     expect(next.activeGroups).toBe(first.activeGroups);
+    expect(next.waterModes).toBe(first.waterModes);   // (T1745) the water's own map
   });
 
   it("Change (T52) is a horizon like the days: the same `modes` and `activeGroups` objects, so no paint call", () => {

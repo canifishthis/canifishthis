@@ -18,6 +18,7 @@ import { useCrashSetting, useNet, useNetBps, useZoomButtonsSetting, useUnitsSett
 import { labelled, MORE_WHERE, showsOn, CRASH_WORDS, UNITS_WORDS, dataModeLine, MENU_WORDS, MOBILE_DATA_WORDS, NET_WORDS, ZOOM_BUTTONS_WORDS, WATER_STATUS_LINE, WATER_STATUSES, type MobileDataSetting } from "@app/core";
 import { TYPE } from "../type";
 import { SPACE, THEMES, type Palette, type ThemeName, round } from "../theme";
+import { radioKeyProps } from "../radioKeys";
 import { DottedSwatch } from "../Chrome";
 import { hitProps } from "../regs/hit";
 import { MenuPage } from "./MenuPage";
@@ -97,7 +98,7 @@ function MeteredSetting({ palette, metered, first }: { palette: Palette; metered
   return (
     <View testID="data-updates-metered" style={ROW(palette, first)}>
       <Text style={{ ...TYPE.bodyStrong, fontSize: 14, color: palette.ink }}>{C.label}</Text>
-      <View accessibilityRole="radiogroup" accessibilityLabel={C.label}
+      <View accessibilityRole="radiogroup" accessibilityLabel={C.label} {...radioKeyProps()}
             style={{ flexDirection: "row", gap: SPACE.s2, flexWrap: "wrap" }}>
         {(["always", "ask", "wifi"] as const).map((k) => {
           const on = metered.value === k;
@@ -130,7 +131,7 @@ function LowDataRow({ palette, first }: { palette: Palette; first: boolean }) {
     <View testID="data-low" style={ROW(palette, first)}>
       <Text style={{ ...TYPE.bodyStrong, fontSize: 14, color: palette.ink }}>{W.label}</Text>
       <Text style={{ ...TYPE.small, color: palette.sub }}>{W.hint}</Text>
-      <View accessibilityRole="radiogroup" accessibilityLabel={W.label}
+      <View accessibilityRole="radiogroup" accessibilityLabel={W.label} {...radioKeyProps()}
             style={{ flexDirection: "row", gap: SPACE.s2, marginTop: SPACE.s1, flexWrap: "wrap" }}>
         {(["auto", "on", "off"] as const).map((k) => {
           const on = setting === k;
@@ -204,7 +205,7 @@ function DisplayTiles({ palette, theme, onTheme }: { palette: Palette; theme: Th
   const d = MENU_WORDS.display;
   return (
     <View style={{ padding: SPACE.s3, gap: SPACE.s3 }}>
-      <View accessibilityRole="radiogroup" accessibilityLabel={d.palette}
+      <View accessibilityRole="radiogroup" accessibilityLabel={d.palette} {...radioKeyProps()}
             style={{ flexDirection: "row", gap: SPACE.s2 }}>
         {d.options.map((o) => {
           const on = o.k === theme;

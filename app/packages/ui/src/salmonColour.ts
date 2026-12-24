@@ -13,11 +13,15 @@
 import { useMemo, useState } from "react";
 import { bookHalves, finfishDayLabels, salmonIssueItems, type MethodFacts, type SalmonFacts } from "@app/core";
 import type { WaterSource } from "@app/data";
+import { useAskAgain, useRetried } from "./askAgain";
 import { useAsync } from "./async";
 import { useFeedVersion } from "./feedVersion";
 import { sameFacts, sourceKey } from "./conditionsColour";
 import { wallIso } from "@app/core";
 import { useBcToday } from "./today";
+
+/** (T1748) the part of a read's key that a new try changes (`AskAgain.n`); none for the first ask */
+const triesOf = (n: number): string => (n ? `:r${n}` : "");
 
 /** Which regulations the Map tab paints: the provincial day's status (bait ban / fly only marked on it, T213), or DFO's
  *  salmon. (T261) Run timing left this switch for its own tab, Runs. */
@@ -42,7 +46,8 @@ export interface SalmonFeedVM {
  */
 export function useSalmonColour(i: { source: WaterSource; paired: boolean; statusOk: boolean; mapTab: boolean;
                                      day: Date | null; settled?: boolean; onDemand?: boolean; wanted?: boolean }):
-    { feed: SalmonFeedVM | null; facts: SalmonFacts | null; loading: boolean; offered: boolean } {
+    { feed: SalmonFeedVM | null; facts: SalmonFacts | null; loading: boolean; offered: boolean;
+      /** (T1748) a read of the files failed and none has answered since: it is asked again by itself (`useRetried`) */ missing: boolean } {
   const on = i.paired && i.statusOk && i.mapTab && i.settled !== false && (!i.onDemand || i.wanted === true);
   // asked once per source and kept: leaving the Map tab does not forget it (a return is instant too)
   const [asked, setAsked] = useState<string | null>(null);
@@ -52,7 +57,9 @@ export function useSalmonColour(i: { source: WaterSource; paired: boolean; statu
   // the feed's version, `withLiveSalmon`): a refresh, the last colours stay meanwhile
   const dfo = useFeedVersion("dfo");
   // (T287) and an applied update in the same section numbering is a refresh too (`sameFacts`)
-  const facts = useAsync(() => i.source.salmonFacts(), `${key}#${dfo}`, asked === key, sameFacts("salmonfacts", i.source) ?? key);
+  const ask = useAskAgain();
+  const facts = useAsync(() => i.source.salmonFacts(), `${key}#${dfo}${triesOf(ask.n)}`, asked === key, sameFacts("salmonfacts", i.source) ?? key);
+  const missing = useRetried(ask, facts.state) && asked === key;
   const f = facts.state === "ready" ? facts.value : null;
   // (T551) no day picked = B.C.'s today, which rolls over at midnight (`useBcToday`), so the key carries it
   const today = useBcToday();
@@ -64,8 +71,8 @@ export function useSalmonColour(i: { source: WaterSource; paired: boolean; statu
   // (T1426 item 5, owner 2026-12-08: "the ui buttons and menus switch as soon as you click ... the map will follow after") the
   // toggle is drawn from the start on BOTH platforms, while the file is read: a phone's strip no longer pops in after the Key
   // chip. It goes only when a read says the release ships no salmon; a press meanwhile is `loading` (the map follows).
-  const offered = i.paired && facts.state !== "failed" && !(facts.state === "ready" && f === null);
-  return { feed, facts: f, loading, offered };
+  const offered = i.paired && !missing && !(facts.state === "ready" && f === null);
+  return { feed, facts: f, loading, offered, missing };
 }
 
 /**
@@ -100,13 +107,16 @@ export interface MethodFeedVM {
  * release ships none (cut before T213): the marks and their legend rows are then not drawn.
  */
 export function useMethodColour(i: { source: WaterSource; paired: boolean; statusOk: boolean; mapTab: boolean;
-                                     day: Date | null; settled?: boolean }): { feed: MethodFeedVM | null } {
+                                     day: Date | null; settled?: boolean }):
+    { feed: MethodFeedVM | null; /** (T1748) as `useSalmonColour`'s */ missing: boolean } {
   const on = i.paired && i.statusOk && i.mapTab && i.settled !== false && !!i.source.methodFacts;
   const [asked, setAsked] = useState<string | null>(null);
   const key = `methodfacts:${sourceKey(i.source)}`;
   if (on && asked !== key) setAsked(key);
-  const facts = useAsync(() => i.source.methodFacts?.() ?? Promise.resolve(null), key, asked === key,
+  const ask = useAskAgain();
+  const facts = useAsync(() => i.source.methodFacts?.() ?? Promise.resolve(null), `${key}${triesOf(ask.n)}`, asked === key,
                          sameFacts("methodfacts", i.source));
+  const missing = useRetried(ask, facts.state) && asked === key;
   const f = facts.state === "ready" ? facts.value : null;
   // (T551) no day picked = B.C.'s today, which rolls over at midnight (`useBcToday`), so the key carries it
   const today = useBcToday();
@@ -114,7 +124,7 @@ export function useMethodColour(i: { source: WaterSource; paired: boolean; statu
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the day's identity is its date, not the Date object
   const day = useMemo(() => i.day ?? today, [dayKey]);
   const feed = useMemo(() => (f && i.paired ? { facts: f, day } : null), [f, day, i.paired]);
-  return { feed };
+  return { feed, missing };
 }
 
 /**
@@ -144,15 +154,18 @@ export function useIssueColour(i: { source: WaterSource; facts: SalmonFacts | nu
  * source, and composed again when the update service takes a new DFO feed. Null: no salmon, or a source with no head.
  */
 export function useSalmonHead(i: { source: WaterSource; paired: boolean; statusOk: boolean; mapTab: boolean;
-                                   settled?: boolean }): SalmonFacts | null {
+                                   settled?: boolean }):
+    { head: SalmonFacts | null; /** (T1748) as `useSalmonColour`'s */ missing: boolean } {
   const on = i.paired && i.statusOk && i.mapTab && i.settled !== false && !!i.source.salmonHead;
   const [asked, setAsked] = useState<string | null>(null);
   const key = `salmonhead:${sourceKey(i.source)}`;
   if (on && asked !== key) setAsked(key);
   const dfo = useFeedVersion("dfo");
-  const head = useAsync(() => i.source.salmonHead?.() ?? Promise.resolve(null), `${key}#${dfo}`, asked === key,
+  const ask = useAskAgain();
+  const head = useAsync(() => i.source.salmonHead?.() ?? Promise.resolve(null), `${key}#${dfo}${triesOf(ask.n)}`, asked === key,
                         sameFacts("salmonhead", i.source) ?? key);
-  return head.state === "ready" ? head.value : null;
+  const missing = useRetried(ask, head.state) && asked === key;
+  return { head: head.state === "ready" ? head.value : null, missing };
 }
 
 /**

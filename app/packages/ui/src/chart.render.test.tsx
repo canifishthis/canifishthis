@@ -312,3 +312,31 @@ describe("(T1043) a bandless 72 h chart is scaled to its year", () => {
     expect(peekAnswer(banded, YKEY)).toBeNull();           // the year's key was never asked
   });
 });
+
+describe("(T1684) the date bar by keyboard", () => {
+  // a week: five days' averages, then readings each half hour
+  const day = 24 * H, fine = T0 + 5 * day;
+  const at = [...[0, 1, 2, 3, 4].map((d) => T0 + d * day), ...Array.from({ length: 96 }, (_, i) => fine + i * H / 2)];
+  const WEEK: Series = { ...SERIES, at: at.map((t) => new Date(t).toISOString()), values: at.map((_, i) => 4 + i / 100), fineFrom: 5,
+                         now: { index: at.length - 1, value: 5 } };
+  const week = { gaugeSeries: async () => ({ fetchedAt: 0, value: WEEK }) } as unknown as WaterSource;
+
+  it("starts at the newest reading, and every press lands on another value", async () => {
+    const h = renderHook(() => useChartView(week, "WEEK1" as StationId, "week", "discharge", undefined, 358));
+    await waitFor(() => expect(h.result.current.state).toBe("ready"));
+    const v = () => h.result.current.value!;
+    expect([v().readout, v().rest!.said]).toEqual([null, chartReadout({ t: at.at(-1)!, value: 5, unit: "m³/s", quantity: "discharge", kind: "reading",
+                                                                       daily: false, median: 6 })]);
+    act(() => v().step(0));
+    expect(v().readout!.said).toEqual(v().rest!.said);
+    act(() => v().step(1));                       // nothing newer: it stays
+    expect(v().readout!.said).toEqual(v().rest!.said);
+    const seen = new Set<string>([v().readout!.said.when]);
+    let presses = 0;
+    while (v().readout!.x > v().shape.plot.x + 1 && presses < 60) { act(() => v().step(-1)); seen.add(v().readout!.said.when); presses += 1; }
+    expect(seen.size).toBe(presses + 1);          // never the same value twice
+    expect(presses).toBeLessThan(30);             // and not one half hour a press
+    act(() => v().step(1));
+    expect(v().readout!.said.when).toBe(chartReadout({ t: at[1]!, value: 4, unit: "m³/s", quantity: "discharge", kind: "reading", daily: true, median: 6 }).when);
+  });
+});

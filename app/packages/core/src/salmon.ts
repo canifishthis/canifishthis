@@ -1215,8 +1215,7 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
   const dayOf = (d: Date) => ({ month: d.getMonth() + 1, day: d.getDate(), year: d.getFullYear() });
   const when = dayPhrase(dayOf(on), dayOf(today), on.getFullYear());
   const P = f.payload, day = salmonDayIndex(on);
-  const chains = [...new Set(page.sids.map((s) => f.chainOf(s)))].sort((a, b) => a - b);
-  if (!chains.length) chains.push(P.default);
+  const chains = pageChains(f, page.sids);
   // (T668 fix 1) the water's undrawn places that the page's chains name (`u`): the pipeline keeps an undrawn place to
   // its own region's sections, so Prince George no longer lists Mission. (A release before T668 named every region's
   // undrawn places in `u`, so it reads as it did.)
@@ -1577,6 +1576,20 @@ function finfishToday(f: SalmonFacts, chains: readonly number[], day: number): s
   })))];
 }
 
+/**
+ * (T1747) `finfishToday` for a page before its Salmon card is in: the closure needs the salmon files alone, the card also the gear
+ * file. The same chains as `salmonCard`'s, so the card never says another thing.
+ */
+export function finfishWordsOn(f: SalmonFacts, sids: readonly number[], on: Date): readonly string[] {
+  return finfishToday(f, pageChains(f, sids), salmonDayIndex(on));
+}
+
+/** The chains of a page's sections; a page with no section in the file reads the unlisted chain. */
+function pageChains(f: SalmonFacts, sids: readonly number[]): number[] {
+  const chains = [...new Set(sids.map((s) => f.chainOf(s)))].sort((a, b) => a - b);
+  return chains.length ? chains : [f.payload.default];
+}
+
 /** (T796) a chain's `a` value names a rule-book place (not DFO's, nobody, or both regions' words together) */
 const isBookAt = (P: Payload, ch: Chain, v: number): boolean => v >= 0 && isBook(P.p![ch.l[v]!]!);
 
@@ -1810,10 +1823,19 @@ const blockWhat = (b: SalmonBlockVM): string =>
   b.allClosed ? SALMON_WORDS.placeClosed : b.rows.map((r) => `${r.label} ${r.statusLabel.toLowerCase()}`).join(" · ");
 
 /** (T549) an `off` place's day from the live feed's composition of it (`withSalmonFeed` `offFeed`) */
-function offToday(f: SalmonFacts, lid: string, o: SalmonOffPlace, cal: Pick<Chain, "sp" | "g" | "m">, day: number): string {
+function offToday(f: SalmonFacts, lid: string, o: SalmonOffPlace, cal: Pick<Chain, "sp" | "g" | "m">, day: number): string | null {
+  // (T1671) TIDAL WATER HAS NO "CLOSED UNLESS DFO OPENS IT": the ruling is about fresh water, and DFO's tidal pages, which this
+  // feed does not read, open what a row here does not close. So only the species a row speaks for that day are said; none: null
+  const spoken = SALMON_SPECIES.filter((_, i) => !f.payload.verdicts[at(cal.sp[i]!, day)]?.d);
+  if (o.k === "tidal" && !spoken.length) return null;
   const one: SalmonFacts = { handles: f.handles, chains: 1, chainOf: () => 0,
                              payload: { ...f.payload, chains: [{ r: [o.r], w: o.w, l: [lid], ...cal }] } };
-  return blockWhat(salmonBlock(one, [0], day));
+  const b = salmonBlock(one, [0], day);
+  if (o.k !== "tidal" || spoken.length === SALMON_SPECIES.length) return blockWhat(b);
+  const names = (sp: readonly SalmonSpecies[]) => cap(sp.map((s) => SPECIES_NAME[s]).join(" · "));
+  return b.allClosed ? `${names(spoken)} ${SALMON_WORDS.status.closed.toLowerCase()}`
+    : b.rows.map((r) => ({ r, sp: r.species.filter((s) => spoken.includes(s)) })).filter((x) => x.sp.length)
+      .map(({ r, sp }) => `${names(sp)} ${r.statusLabel.toLowerCase()}`).join(" · ");
 }
 
 /**

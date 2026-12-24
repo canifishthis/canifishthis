@@ -3,13 +3,15 @@
  * screen), a water its own — never
  * one for the other; a failure is a failed state (shown), a place in no group is said, a day no gauge reads is said.
  */
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { buildStandingClasses, type Basin, type BasinMember, type ItemId, type StationId,
          type WaterSource } from "@app/data";
 import { viewBasinAsk, useBasinDays, type BasinDaysState } from "./basinDays";
 import { useWaterBasin } from "./basin";
+import { feedMoved } from "./feedVersion";
 import type { PanelFeed } from "./panel";
+import { appBecameActive } from "./today";
 
 afterEach(cleanup);
 
@@ -133,5 +135,23 @@ describe("useBasinDays", () => {
     slow = true;
     h.rerender({ b: CHWK, q: "level" });
     expect(h.result.current.state).toBe("loading");
+  });
+
+  it("(T1689) a page left open: a new gauge file is asked for, and the names of the days follow the day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
+    vi.setSystemTime(Date.parse("2026-12-23T06:50:00Z"));   // 11:50 PM on Tuesday the 22nd
+    try {
+      let idx: unknown = IDX;
+      const h = renderHook(() => useBasinDays({ source, feed: feed(async () => idx), basin: viewBasinAsk(CHWK, null), for: "water",
+                                                quantity: "discharge", horizon: 0, enabled: true }));
+      const read = () => (h.result.current.state === "ready" ? h.result.current.vm.days.slice(0, 2).map((d) => [d.chip, d.word]) : null);
+      await waitFor(() => expect(read()).toEqual([["Now", "Far lower than normal"], ["Wed 23", "Far higher than normal"]]));
+      idx = { stations: { A: { percentile: 0.5, discharge: 0.5, parameter: "discharge", ahead: { 1: { discharge: 0.05 } } } } };
+      act(() => feedMoved("gauges"));
+      await waitFor(() => expect(read()).toEqual([["Now", "Normal"], ["Wed 23", "Far lower than normal"]]));
+      vi.setSystemTime(Date.parse("2026-12-23T07:10:00Z"));
+      act(() => appBecameActive());
+      await waitFor(() => expect(read()).toEqual([["Now", "Normal"], ["Thu 24", "Far lower than normal"]]));
+    } finally { vi.useRealTimers(); }
   });
 });

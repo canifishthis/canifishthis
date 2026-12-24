@@ -16,6 +16,7 @@
  */
 import { useState } from "react";
 import { SPOTS_MENU, SPOT_FOLDER_WORDS, boxAround, type Bbox, type LatLon } from "@app/core";
+import type { RefreshNone } from "./spots";
 import { latestVisitId, needsRefresh, noVisitRowLines, spotLabel, spotRowLines, spotVisits, staleSpotsLine, visitSpot,
          type Folder, type Spot } from "@app/data/spots";
 import { folderRows, looseSpots, moveInChoices, spotsIn, type FolderRow, type MoveInChoice } from "./spotFolders";
@@ -113,6 +114,8 @@ export function spotsMenu(spots: readonly Spot[], o: {
   error?: string | null; canAdd: boolean; canRefresh: boolean;
   /** (T1334) the folders there are ([] with a file and no folder); absent: no folders on this build */
   folders?: readonly Folder[];
+  /** (T1732) the last Refresh got nothing (`usePressedRefresh`) */
+  refreshNone?: RefreshNone | null;
 }): SpotsMenuVM {
   const error = o.error ?? null;
   const loose = o.folders ? looseSpots(spots, o.folders) : spots;
@@ -129,7 +132,8 @@ export function spotsMenu(spots: readonly Spot[], o: {
           newFolder: { label: SPOT_FOLDER_WORDS.newFolder, a11yLabel: SPOT_FOLDER_WORDS.newFolderLabel },
           looseHeading: loose.length > 0 ? SPOT_FOLDER_WORDS.looseHeading(loose.length) : null }
       : null,
-    stale: error === null && o.canRefresh && stale > 0 ? staleSpotsLine(stale) : null,
+    stale: error === null && o.canRefresh && stale > 0
+      ? [staleSpotsLine(stale), ...(o.refreshNone ? [SPOTS_MENU.refreshNone[o.refreshNone]] : [])].join(" ") : null,
     add: o.canAdd ? { label: SPOTS_MENU.add, a11yLabel: SPOTS_MENU.addLabel } : null,
   };
 }

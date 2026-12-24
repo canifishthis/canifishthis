@@ -15,32 +15,32 @@ reading). Two things keep their day: the feeds worker by December 31, and Januar
 - Staging keeps rc.1's site: a push to main does not deploy while 1.1.0 has no final tag (`deploy/staging/ci-commit.sh`).
 
 ## 1. What goes in
-Seen on GitHub December 22, 6 PM. Look again before each step. The order to merge is kept by the cloud thread that runs the queue.
+Seen on GitHub December 23, 5 AM. Look again before each step. The order to merge is kept by the cloud thread that runs the queue.
+The owner answered every card on the findings page by December 23, 1:11 AM. So only small word picks that come out of those answers are
+still open (that night: the short text under "Rising", and where 21 Mile Creek's closure ends; the recommended line is built). None holds 1.1.0.
 
 | Group | What | Waits for |
 |---|---|---|
-| On main | every fix merged since rc.1 was cut, with #1146, #1148, #1150, #1151 | nothing |
-| Fixes with no question open | #1186 #1194 #1195 #1199 #1202 #1206 #1208 #1210 #1211 #1212 #1213 #1214 #1217 (T1718, before rc.2: it saves 191 live water addresses the new data could move), and T1671, T1684, T1685, T1687, T1689, T1707, T1730, T1731, T1738, T1740 (no PR seen yet) | green checks and the queue |
-| The website's date switches (T1739) | #1216 | green checks and the queue; no answer from him (part 4) |
-| Words he picked December 22 | #1189 #1193 #1198, and T1708, T1732, T1737 | the words put in, green checks and the queue. He may still change some |
-| The owner's words | #1163 #1164 #1175 #1177 #1178 #1185 #1197, and T1672, T1674, T1679, T1688, T1734 | his picks on the findings page |
-| Behind one of those | #1204, then #1203 (both hold #1164) | #1164 |
-| The one-part river link | #1147 | main merged in; its old question, "into 1.1.0 or not", is answered by his pick |
-| A Mac test first | #1132 (first, others wait on it) #1167 #1168 | the Mac, part B of `mac-ready.md` |
-| The one data build | #1135 #1141 #1207, T1645 step 2, T1675, T1676, T1686 | the Mac, `mac-data-build.md` |
-| Closures by other laws, same build | #1181 (T1720 drinking water areas and T1722 the five National Wildlife Areas, both built); T981 the city rules | #1181: the Mac. The area-edge gate may stop the build on creeks along a wildlife area's line, and each such stretch is his call. City rules (T1723, #1233 on top of #1181): his yes on q-city-11 to 19 first (up to 13 waters), then a second review. Both need a full new atlas. Dock and beach notes, Sardis Pond's ages, 21 Mile Creek and Chilliwack's nature areas: after 1.1.0 |
-| Ruled, built, in the same build | #1224 (T1653, T1660 to T1664); T1657 comes with T1675 (no PR seen yet) | the same data build. T1662 needs the new atlas first |
+| On main | every fix merged since rc.1 was cut: with #1132 #1167 #1168 (their Mac test is done), #1202, the date switches #1216 and #1231 | nothing |
+| Finished, his words are in | #1164 #1177 #1185 #1204 #1219 #1222 #1226 #1227 #1229 #1234 #1237 #1238 #1239 #1241 #1242 #1243 #1245 #1246 #1249 #1250 #1251 #1252 #1253 | green checks and the queue |
+| Finished, no words | #1147 (one-part river link), #1223 (T1741, T1742: a map line that was missing or cut) | the same |
+| Behind another one | #1203 after #1164; #1178 after #1175 and #1243, then T1672; #1244 (T1747); T1820 after #1244; T1688's looks and T1740 after #1219 and #1226; #1225 (one gauge program) after #1219; T1737 (privacy page) after #1222 | that one |
+| New: his answers of December 23 | #1258 #1262 #1263 #1265 #1266 #1267 #1269 #1270 #1271 #1272 #1273 #1274 #1276 #1277 #1280, and what their threads still build (such as the gauge bugs) | green checks, each one's review, the queue; #1270 first needs the Mac to build both phone apps once from its branch; each goes in if it is merged by the cutoff |
+| The one data build | #1135 #1141 #1207 (143 river ponds), #1224 (below), #1247 (T1645 step 2), #1256 (T1675, T1657, T1751), #1255 (T1676, T1752), #1264 (T1832), #1268 (T1753 to T1755: Hamber Park's tag, two reservoirs as lakes, river names in full), #1275 (T1686 and three more fixes) | the Mac, `mac-data-build.md`. None merges alone |
+| New in it: #1264 (T1832) | Frog Lake (5-6), Redfern Lake (5-15) and both Squirrel Lakes (6-1) get their rules, and Katherine Lake's rule moves to the right lake (5-15). He said yes to each | built and reviewed; green checks. It needs the new atlas |
+| Also in it: #1224 | T1653, T1660 to T1664, and T1800 to T1803: the closure lines he answered. Being added: the Rubble Creek area and note, the thin ice and mercury warnings, twelve rule cards | that work, its review, its push. It needs the new atlas |
+| Also in it: closures by other laws | #1181 (T1720 drinking water areas, T1722 five National Wildlife Areas), then #1233 (T1723: 13 lakes and ponds, 21 Mile Creek, Chilliwack's four nature areas, Lake Maxwell as no public access, dock and beach notes on seven waters; no note for Sardis Pond) | a full new atlas. The area-edge gate may stop on creeks along a wildlife area's line: each such stretch is his call |
 
 **Left out if late** (none holds 1.1.0; a finished fix that lands a little after the cutoff is weighed, not dropped by rule):
-T1665 (its list must be settled first), T1656 (he must see pictures first), the regions tile rebuild of T1688, any word
-pick not answered by then. A fix that waits for words may not go in with words he has not agreed to.
+T1665 (its list must be settled first), T1656 (he must see pictures first), the regions tile rebuild of T1688 (he said yes), T1647
+(federal reserves, #1260), T1832, any new answer not built by then, step 3 of T1645. A fix that waits for words may not go in with words he has not agreed to.
 
 **Kept out on purpose:**
 - #1209 (T1714, T1715): it changes the release and deploy tools. Merge it after `v1.1.0`. Without it, two checks are
   by hand: deploy the staging data worker before the data if `deploy/staging/data-worker.js` changed (it had not on December 22), and
   compare the release the production pages were built on with the live data before that website goes up.
 - Code structure fixes 1, 2 and 5: they merge only after main is in release/1.1.0 for the last time, with the data. 3, 4 and 6 may go in if merged by the cutoff.
-- Dependabot PRs: never during a release (W70). #1136 #1139 #1140 #1205: our own tools, no need to wait for them.
+- Dependabot PRs: never during a release (W70). #1136 #1140 #1257 #1259: our own tools, no need to wait for them.
 - Stocked lakes (T200), and audit findings he has not gone through: 1.2.0.
 
 ## 2. How 1.1.0 is cut again
@@ -66,16 +66,14 @@ Then, before the push:
 1. Write `CHANGELOG.md`'s 1.1.0 entry again: `release_version.changelog_with(text, changelog_section("1.1.0", <day>, decide_at("HEAD")),
    "1.1.0")`, then `changelog_window`. The cut did this by itself; a merge does not.
 2. New What's new bullets in `changelog.ts` for the bigger release. The owner clears the words. `node scripts/check-changelog.mjs`.
-3. The release tools are not rc.1's any more: #1182 (merged) and #1210 make them stricter. Expected once: "NOT COMPARED" for three lists.
+3. The release tools are not rc.1's any more: #1182 and #1210 (merged) make them stricter. Expected once: "NOT COMPARED" for three lists.
    Any other new stop (the card check, a river cut that could not be made, a gauge that moved) is a finding to read, never to skip.
 4. Push. From here nothing merges main in again, but for the data build (once, for rc.3): a late fix lands on main, then `git cherry-pick -x` (release-by-hand.md).
 
 ## 3. Order and dates (a proposal)
 | When (Vancouver) | What | Who |
 |---|---|---|
-| now to Sat Dec 26 | word picks on the findings page | owner |
-| the same days | merge the fixes | cloud |
-| the same days | stop the small 1.1.0; test and arm #1132, #1167, #1168 | Mac |
+| now to Sat Dec 26 | build his newest answers, merge the fixes | cloud |
 | the first free half day, before the data build | the website copy: tests, two builds, rehearsal, then live (`website-copy.md`) | Mac, owner |
 | **Sat Dec 26, 6 PM** | **The planned cutoff. After it, only repairs, and a finished fix that is worth it** | everyone |
 | Sun Dec 27, or later (below) | the one data build, beside the live one (`mac-data-build.md`); read the binding diff | Mac |
@@ -87,13 +85,12 @@ Then, before the push:
 | Fri Jan 1 | look at the pages; if the date switches are not live, build and deploy the website again (part 4) | Mac, owner |
 
 **The day of the data build moves with the closures.** Owner, December 22, on the wildlife areas: "we want them in this release.
-same with municipal ones once we go through them". There is one build, so it starts only when #1181, T1722 and the city rules he
-accepts are all ready. December 27 is now the earliest day, not a likely one: the city rules wait for his answers. Claude's
+same with municipal ones once we go through them". There is one build, so it starts only when #1181 and #1233 are ready. December
+27 is now the earliest day, and both are built; the build now waits for green checks and the other pull requests in it. Claude's
 proposal: the build waits for them, and rc.2 goes to staging on December 28 without the data, so the other fixes are tried
 meanwhile. The data then comes in rc.3, and the final tag, the store builds and the website of 1.1.0 move by the same days.
-January 1 does not wait: the website copy in part 4 covers it. No city rule goes in before he has answered it; if his city answers
-are all that is missing, ask him whether the build waits or goes without them. **Ready means built, reviewed and green, not
-merged:** the build comes first, then all of them merge at once. The exact order: `T1606-files/data-build-order.md`.
+January 1 does not wait: the website copy in part 4 covers it. **Ready means built, reviewed and green, not merged:** the build
+comes first, then all of them merge at once. The exact order: `T1606-files/data-build-order.md`.
 
 **If the data build is not clean by Mon Dec 28 noon:** do not arm its PRs. Make rc.2 from main without them, so the app and website
 fixes go on. The data then comes in rc.3, or he decides to ship without it.
@@ -117,7 +114,7 @@ His "checking for updates" sign is a separate, later pick and holds nothing.
 
 **They go live first, before the data build.** Owner, December 22, on the card "Put a small website update live before the big
 1.1.0?": "Yes, before the data build". It is today's live website plus two things: the switches and #1231 (T1743, closed lakes
-that turn blue after Depth). Branch `fix/T1739-on-v1.0.0`, at 5973f79a2, which also has T1745 (closed waters blue on their own Map
+that turn blue after Depth). Branch `fix/T1739-on-v1.0.0`, at 07e31d021, which also has T1745 (closed waters blue on their own Map
 after Salmon). The website alone, by hand; he runs the last command. Steps: `T1606-files/website-copy.md`. 1.1.0's website goes
 over it later.
 
@@ -136,7 +133,7 @@ before) and at `budget.json` (the 95th-percentile page must stay under 16 KB gzi
 
 **The feeds worker goes to production by December 31 in every case**, also if 1.1.0 is late. Without #1202 (T1699) in it, the monthly
 forecast score on January 1 compares nothing and says all is well. One deploy carries every merged worker change (the list is part F of
-`mac-ready.md`), so #1202 merges before the cutoff. Staging first, with that list's checks: rc.2's workflow deploys the staging worker.
+`mac-ready.md`), with #1202, now on main. Staging first, with that list's checks: rc.2's workflow deploys the staging worker.
 Then the owner runs `CONFIRM_PROD=bc-fishing-feeds deploy/prod/feeds.sh`, from `v1.1.0`, or from a green main if there is no final tag
 by December 31 (then `deploy/staging/feeds.sh` from that same commit first). The phones in the stores are 1.0.0: check they still read its feeds.
 

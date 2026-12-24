@@ -11,13 +11,13 @@ Affects: mobile app
 
 Source: five TestFlight feedback items from one tester on 0.11.0 (51), iOS 26, 2026-12-05 (six with the "min max" one,
 which is T1417). The items, in the tester's order:
-1. "The other days don't get highlighted when I click on them, but their descriptions change." (a day row; the same
+1. A tapped day does not look selected, though its words change. (a day row; the same
    symptom as T1379 on the spot page: find which screen this is)
-2. "Once I click 'pick a day' I'm no longer able to click the other days, like the buttons don't get highlighted." (a bug:
+2. After "Pick a day" the other days can no longer be tapped and do not look selected. (a bug:
    the other day buttons stop answering after Pick a day)
 3. A feature ask: when a condition is tapped, highlight the matching parameter in the table under "that day" and "last
    week".
-4. "When I scroll down, it scrolls forever into the abyss": a screen with no end (a screenshot was sent: read it in
+4. A screen scrolls down with no end (a screenshot was sent: read it in
    TestFlight; find the screen)
 5. On opening the app the game-fish and salmon icons take a moment to show, only the "key" tab is there at first; the
    tester also thinks the earlier arrangement was better (the second sentence is cut off in the report list: read it in

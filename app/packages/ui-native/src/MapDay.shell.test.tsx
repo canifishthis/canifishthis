@@ -168,7 +168,7 @@ describe("(T1652) the ended rules' bar, through the Shell", () => {
     return Object.assign(Object.create(Object.getPrototypeOf(live)), live, {
       manifest: { ...live.manifest, regulations: { ...live.manifest.regulations, valid_until: validUntil } } }) as typeof live;
   };
-  const mount = async (validUntil: string) => {
+  const mount = async (validUntil: string, more: { initialDay?: Date; onDayOutside?: () => void } = {}, shows = "Wed Oct 21 2026") => {
     const st = await openRegsStore(openRegsFixture());
     TAP.sid = (await st.navRows((await st.itemOrd("gnis:8634"))!)).sections[0]!.sid;
     const fx = makeFixtureSource();
@@ -177,9 +177,9 @@ describe("(T1652) the ended rules' bar, through the Shell", () => {
       <GestureHandlerRootView>
         <Shell source={source} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
                tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME} systemBack={android}
-               status={STATUS} pairing={PAIRING} loader={ending(validUntil)} />
+               status={STATUS} pairing={PAIRING} loader={ending(validUntil)} {...more} />
       </GestureHandlerRootView>);
-    await waitFor(() => expect(screen.getByTestId("map-status").textContent).toBe("Wed Oct 21 2026"));
+    await waitFor(() => expect(screen.getByTestId("map-status").textContent).toBe(shows));
   };
   const bars = () => screen.queryAllByTestId("rules-lapsed").map((b) => b.getAttribute("aria-label"));
   const SAID = "Out of date: these rules were valid to Oct 20, 2026. Check the Province's rules.";
@@ -201,6 +201,16 @@ describe("(T1652) the ended rules' bar, through the Shell", () => {
     expect(bars()).toEqual([]);   // the page has its own sentence (`regs-lapsed`)
     await tab("Map");
     await waitFor(() => expect(bars()).toEqual([SAID]), { timeout: 20_000 });
+  }, 40_000);
+
+  // MUTATION: keep the link's day -> the page answers "Open" for a day no regulations cover
+  it("(T1674) a link's day after the last day opens as today and says so; the last day itself opens", async () => {
+    const said = vi.fn();
+    await mount("2027-03-31", { initialDay: new Date(2027, 3, 1, 12), onDayOutside: said });
+    expect(said.mock.calls.length).toBe(1);
+    cleanup();
+    await mount("2027-03-31", { initialDay: new Date(2027, 2, 31, 12), onDayOutside: said }, "Wed Mar 31 2027");
+    expect(said.mock.calls.length).toBe(1);
   }, 40_000);
 
   it("on the last day itself: no bar", async () => {

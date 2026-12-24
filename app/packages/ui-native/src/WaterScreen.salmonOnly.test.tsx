@@ -141,6 +141,10 @@ describe("a day only salmon may be fished, through WaterScreen (#63 re-review)",
     // the day the review found pages lost: game fish closed, yet Gear is drawn (the salmon day's gear)
     expect(screen.getByTestId("keep-strip").textContent).toMatch(/Game fish.{0,6}✕Closed/);
     await waitFor(() => expect(screen.getByTestId("regs-gear")).toBeTruthy(), LOADED);
+    // (T1673) the Licence section is drawn, so its tab is offered
+    expect(screen.getByTestId("regs-licence")).toBeTruthy();
+    expect([...screen.getByTestId("regs-tabs").querySelectorAll("[role=tab]")].map((t) => t.getAttribute("aria-label")))
+      .toEqual(["Keep", "Gear", "Methods", "Licence"]);
     const p = probe();
     expect(p.listed).toEqual(p.expected);
     expect(p.listed).toEqual([8, 9, 21, 22]);
