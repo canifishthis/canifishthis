@@ -49,7 +49,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Dict, Iterable, List, Literal, Optional, Tuple
+from typing import Dict, Iterable, List, Literal, Mapping, Optional, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
@@ -122,6 +122,23 @@ class Effective(BaseModel):
             raise ValueError(f"effective to {self.to} is before from {self.from_}")
 
 
+class InBook(BaseModel):
+    """(T1872) A person read that the book already holds this notice: the synopsis row (`entry`), the words of the change
+    as the row prints them (`words`) and, for a rule the notice took away, words the row no longer prints (`gone`).
+    `in_book_stands` reads the row again: a new book that says otherwise puts the notice back on the page."""
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    entry: str
+    words: List[str] = Field(default_factory=list)
+    gone: List[str] = Field(default_factory=list)
+    by: str
+    at: str
+
+    def model_post_init(self, _ctx) -> None:
+        if not (self.words or self.gone) or not all(w.strip() for w in [*self.words, *self.gone]):
+            raise ValueError("in_book names the words the row prints, or the words it no longer prints")
+
+
 class Water(BaseModel):
     """(T520) one water of a resolved match: the whole of it, or FWA ranges + their ends in words."""
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -154,6 +171,8 @@ class Match(BaseModel):
     water: str = ""
     extents: List[InSeasonExtent]
     effective: Optional[Effective] = None
+    #: (T1872) the book already holds the change, so the app's answers do: its pages do not show the notice
+    in_book: Optional[InBook] = None
     note: str = ""
     by: str = ""
     at: str = ""
@@ -496,6 +515,36 @@ def dumps_resolved(doc: Matches) -> str:
            "words": full["words"],
            "matches": {rid: {k: m[k] for k in DERIVED_MATCH if k in m} for rid, m in full["matches"].items()}}
     return _one_line(json.dumps(out, indent=2, ensure_ascii=False) + "\n")
+
+
+def _plain(text: str) -> str:
+    """The row's words without its bold marks, on one line."""
+    return " ".join(text.replace("**", " ").split())
+
+
+def book_rows() -> Dict[str, str]:
+    """(T1872) {entry_id: the row as the synopsis the app's rules come from prints it}."""
+    from pipeline.common.curated import CURATED
+    return {e["entry_id"]: _plain(str(e.get("regs_verbatim") or ""))
+            for p in sorted(Path(CURATED.regulations.synopsis).glob("region-*.json"))
+            for e in json.loads(p.read_text(encoding="utf-8"))["entries"]}
+
+
+def in_book_problem(m: Match, rows: Mapping[str, str]) -> Optional[str]:
+    """(T1872) Why the book does NOT hold a notice marked `in_book`, or None when it does (or is not marked)."""
+    b = m.in_book
+    if b is None:
+        return None
+    row = rows.get(b.entry)
+    if row is None:
+        return f"the book has no row {b.entry}"
+    for w in b.words:
+        if _plain(w) not in row:
+            return f"{b.entry} does not say {w!r}"
+    for w in b.gone:
+        if _plain(w) in row:
+            return f"{b.entry} still says {w!r}"
+    return None
 
 
 def set_match(doc: Matches, rid: str, match: Match, *, at: str, by: str = "", note: str = "") -> Matches:
