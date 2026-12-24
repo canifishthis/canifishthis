@@ -4,6 +4,7 @@
 import type { Store } from "../io";
 import { AHEAD_DAYS, dayMeans, gaugeScale, stale } from "./change";
 import type { Run, Summary } from "./forecast";
+import { onBcClock } from "./forecast";
 import { dumpsSorted, pyRound, splitlines } from "./py";
 import { addDays, centreWall, dayOf, wallIso } from "./time";
 
@@ -87,7 +88,7 @@ export async function appendRuns(priv: DeletableStore, forecast: Summary | null,
         }
       }
   }
-  const seen = (r: Record<string, any>) => (state!.last[`${r.station}\u0000${r.model}`] ?? []).includes(String(r.issuedAt));
+  const seen = (r: Record<string, any>) => (state!.last[`${r.station}\u0000${r.model}`] ?? []).map(onBcClock).includes(onBcClock(String(r.issuedAt))); // (T1854) from before the zone too
   const lines: string[] = [];
   for (const st of Object.keys(forecast || {}).sort()) {
     const runs = forecast![st] || {};

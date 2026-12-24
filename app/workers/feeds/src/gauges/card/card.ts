@@ -25,7 +25,7 @@ import { freshness, MAY_BE_OLD, readingCurrent } from "../../../../../packages/c
 import { figure, figureIn, standingLong } from "../../../../../packages/core/src/standing";
 import { ICE_LINE } from "../../../../../packages/core/src/ice";
 import { byWeekdays, forecastDueBy, STALE_AFTER } from "../../../../../packages/core/src/staleness";
-import { ATTRIBUTION } from "../forecast";
+import { ATTRIBUTION, onBcClock } from "../forecast";
 import { bandFor } from "../publish";
 import type { FeedEvent } from "../../events";
 import type { Fetch, Store } from "../../io";
@@ -151,8 +151,8 @@ export function cardModel(station: string, name: string, f: CardStation | null, 
       // (T1039, owner 2026-11-23) THE PAGE'S RUNS ARE THE ONES THE APP OFFERS (core `runOffered`): in the card's quantity, old
       // or not (a run past its working-day line is offered and said "likely out of date" by its `dueBy`, as the app says it)
       if (!run || !s?.at || !runOffered(s, parameter)) continue;
-      // the Centre's stamps are its own clock, a fixed UTC−8 (core staleness.ts CENTRE_OFFSET_MS)
-      const issued = run.issuedAt ? Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(run.issuedAt) ? run.issuedAt : `${run.issuedAt}-08:00`) : NaN;
+      // (T1854) B.C.'s own clock: the feed writes the zone, a file from before that has none
+      const issued = run.issuedAt ? Date.parse(onBcClock(run.issuedAt)!) : NaN;
       if (!Number.isFinite(issued)) continue;
       const mid = parameter === "level" ? s.level_mid : s.mid;
       // the whole run from the last measured point on (T1039: never cut at 10 days; ELF runs 30 to 60)
