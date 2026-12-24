@@ -202,7 +202,8 @@ def drop_river_spill(seeds: Set[int], a: Atlas, spawnable: Mapping[str, int]) ->
         few = n < tot and n < SPILL_KEEP and (n < SPILL_MIN or n / tot < SPILL_SHARE)
         if few and n < RIVER_SHARE * spawnable.get(c, 0):
             spill.add(c)
-    return {s for s in seeds if not spill & {a.wsc.get(s, ""), *W.ancestors(a.wsc.get(s, ""))}}
+    kept = {s for s in seeds if not spill & {a.wsc.get(s, ""), *W.ancestors(a.wsc.get(s, ""))}}
+    return kept or seeds                            # a small CU with nothing but such rivers keeps them: a run is never lost here
 
 
 def main_lines(a: Atlas) -> Dict[str, Tuple[str, float]]:
@@ -266,7 +267,7 @@ def observed(dfo: Sequence[Tuple[int, TimedRun]], by_wsc: Mapping[str, Sequence[
     """{sid: {(slot, label, run code): run index}} — each DFO record on its stream's sections, the nearest site winning.
 
     TWO RUNS OF ONE SITE THAT DFO TELLS APART BY NUMBER ONLY ARE BOTH KEPT (T1868: the Orford's November chum was dropped
-    for its September one): the code is in the key only for a site with several unlabelled runs of the fish.
+    for its September one): the nearest site wins, with every run it has of that fish and label.
 
     A SITE BINDS THE SECTIONS OF ITS CODE THAT CARRY ITS NAME (every name the atlas gives the section — the Vedder's
     pieces carry "Chilliwack River" too). NuSEDS gives a slough or a side creek the FWA has no line for the code of the
@@ -279,9 +280,7 @@ def observed(dfo: Sequence[Tuple[int, TimedRun]], by_wsc: Mapping[str, Sequence[
     for c in by_wsc:
         if "-" in c:
             children[c.rsplit("-", 1)[0]].append(c)
-    site_code = lambda r: tuple(r.key.rsplit(":", 1))                                # noqa: E731  (site and fish, run code)
-    numbered = Counter((site_code(r)[0], r.label) for _, r in dfo)
-    best: Dict[int, Dict[tuple, Tuple[tuple, int]]] = defaultdict(dict)
+    here: Dict[int, Dict[tuple, List[Tuple[tuple, int, str, str]]]] = defaultdict(lambda: defaultdict(list))
     for ix, r in dfo:
         secs = list(by_wsc.get(r.wsc or "", ()))
         if any(a.names.get(s) for s in secs):
@@ -297,10 +296,12 @@ def observed(dfo: Sequence[Tuple[int, TimedRun]], by_wsc: Mapping[str, Sequence[
             if long_water and site and d > NEAR_SITE_KM:
                 continue
             rank = (d, -(r.last_year or 0), -(r.years or 0), r.key)
-            k = (r.slot, r.label, site_code(r)[1] if numbered[(site_code(r)[0], r.label)] > 1 else None)
-            if k not in best[s] or rank < best[s][k][0]:
-                best[s][k] = (rank, ix)
-    return {s: {k: v[1] for k, v in m.items()} for s, m in best.items()}
+            here[s][(r.slot, r.label)].append((rank, ix, *r.key.rsplit(":", 1)))        # ..., its site and fish, its run code
+    out: Dict[int, Dict[tuple, int]] = {}
+    for s, m in here.items():
+        nearest = {k: min(found)[2] for k, found in m.items()}
+        out[s] = {(*k, code): ix for k, found in m.items() for _, ix, at, code in found if at == nearest[k]}
+    return out
 
 
 #: the bands `age_bands` counts DFO records' last dated survey year in (T552 item 3: visible in every report)

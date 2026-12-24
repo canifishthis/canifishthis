@@ -474,7 +474,7 @@ export const RUN_WORDS = {
   inWater: (p: number) => `In the water ${pentadLabel(p)}`,
   /** (T1868, owner 2026-12-24, r41-runs-1) DFO saw them on this day in some of the years, outside the dates of most years */
   inWaterSome: "In the water some years",
-  mostYears: (from: string, to: string) => `Most years ${from} – ${to}`,
+  mostYears: (from: string, to: string) => `Most years ${from === to ? from : `${from} – ${to}`}`,
   someYears: (from: string | null, to: string | null) => `some years ${[from && `from ${from}`, to && `to ${to}`].filter(Boolean).join(" ")}`,
   notInWater: (p: number) => `Not in the water ${pentadLabel(p)}`,
   /** (T1861, owner 2026-12-24, r22-fish-2) the Foundation's dates are the days fish leave the sea, so on them no page says "in the water" */

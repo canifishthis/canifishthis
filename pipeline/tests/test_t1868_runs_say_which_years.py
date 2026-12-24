@@ -27,6 +27,14 @@ def test_one_surveyed_year_marks_no_day():
     assert days_in(run(curve=[24, 28] + [0] * (PENTADS - 2), years=25)) == [1]
 
 
+def test_a_day_inside_the_runs_own_dates_keeps_its_mark():
+    """The Sustut's coho, three surveys that hardly meet: "Most years Sep 15 – Oct 15" and no mark on October 1."""
+    curve = [0] * 51 + [33, 67, 33, 33, 33, 33, 33, 33] + [0] * (PENTADS - 59)
+    assert days_in(run(curve=curve, years=3, window=("Sep 15", "Oct 15"))) == list(range(51, 58))
+    # over New Year
+    assert days_in(run(curve=[33] * PENTADS, years=3, window=("Dec 20", "Jan 8"))) == [0, 1, 70, 71, 72]
+
+
 def test_a_run_dfo_counts_at_zero_year_after_year_is_not_in_the_water():
     zeros = lambda a, b: tuple((y, 0) for y in range(a, b))                              # noqa: E731
     assert days_in(run(counts=zeros(2013, 2021))) == []
@@ -49,7 +57,18 @@ def test_two_numbered_runs_of_one_site_are_both_kept():
     first, second = run(key="dfo:816:Chum:1", **site), run(key="dfo:816:Chum:2", **site)
     per, _ = B.bind(a, [], [first, second], {})
     assert per == {1: {(0, B.OBSERVED), (1, B.OBSERVED)}}
-    # two sites on one stream: the nearest speaks, whatever its number
-    far = run(key="dfo:817:Chum:2", **{**site, "lon": 0.01})
-    per, _ = B.bind(a, [], [far, first], {})
-    assert per == {1: {(1, B.OBSERVED)}}
+    # two sites on one stream: the nearest speaks, with both its runs, whatever the other's number
+    for number in ("2", "-"):
+        far = run(key=f"dfo:817:Chum:{number}", **{**site, "lon": 0.01})
+        per, _ = B.bind(a, [], [far, first, second], {})
+        assert per == {1: {(1, B.OBSERVED), (2, B.OBSERVED)}}
+
+
+def test_a_small_run_on_two_rivers_is_never_lost_whole():
+    """Eight sections, four on each of two long rivers: each looks like the edge of an area, but they are all it has."""
+    rows = {1: ("100", "B", 0, 200_000, 9, []), 2: ("100", "B", 200_000, 1_000_000, 9, [1])}
+    for i in range(300):
+        rows[10 + i] = ("100-200000", "N", i * 100, i * 100 + 100, 5, [9 + i] if i else [1])
+        rows[1000 + i] = ("100-600000", "E", i * 100, i * 100 + 100, 5, [999 + i] if i else [2])
+    a, inside = atlas(rows), {306, 307, 308, 309, 1296, 1297, 1298, 1299}
+    assert B.drop_river_spill(inside, a, B.spawnable_by_code(a)) == inside

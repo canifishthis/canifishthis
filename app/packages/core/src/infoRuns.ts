@@ -72,10 +72,12 @@ export interface RunLane {
   readonly now: boolean;
   /** how its runs are here: spawning or surveyed here, passing through (the map's words) */
   readonly how: readonly string[];
-  /** the runs' dates in words, each once ("Enters fresh water Aug 4 – Sep 7, peak Aug 21") */
+  /** the dates at the sea in words, each once ("Enters fresh water Aug 4 – Sep 7, peak Aug 21") */
   readonly dates: readonly string[];
   /** (T1861) under dates that say when fish leave the sea: how far that is, and that they get here later; null: no such dates */
   readonly later: string | null;
+  /** (T1868) after that line, for they are the days in this stream: DFO's dates ("Most years Oct 1 – Nov 30") */
+  readonly seen: readonly string[];
   readonly runs: readonly LaneRun[];
 }
 
@@ -131,6 +133,9 @@ function monthRanges(on: readonly boolean[]): string {
   return out.join(", ");
 }
 
+const datesOf = (rows: RunSheetVM["rows"], entry: boolean): string[] =>
+  [...new Set(rows.filter((r) => r.entry === entry).map((r) => r.dates).filter((d): d is string => d !== null))];
+
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
@@ -174,7 +179,7 @@ export function runsTable(vm: RunSheetVM): RunsTable | null {
       return {
         season: s, name: s === "other" ? (seasons.length === 1 ? RW.run : RW.other) : cap(s), token: SEASON_TOKEN[s],
         pentads, spans, now: rows.some((r) => r.now), how,
-        dates: [...new Set(rows.map((r) => r.dates).filter((d): d is string => d !== null))],
+        dates: datesOf(rows, true), seen: datesOf(rows, false),
         later: rows.some((r) => r.entry && r.dates !== null) ? vm.km : null,
         runs: rows.map((r) => ({ key: r.key, population: r.population, relation: r.relation, dates: r.dates, survey: r.survey,
                                  counts: r.counts })),
@@ -196,7 +201,8 @@ export function runsTable(vm: RunSheetVM): RunsTable | null {
     const says = does.find((r) => !r.entry && !r.someYears) ?? does.find((r) => r.entry) ?? does[0]!;
     const nowWords = runNowWords(says, p);
     const name = g.code && g.code in FISH_SEEN_NAMES ? FISH_SEEN_NAMES[g.code as keyof typeof FISH_SEEN_NAMES] : sp;
-    const laneWords = lanes.map((l) => RW.lane(l.name,
+    // (T1868) a run DFO no longer finds is in the water in no month: no line for it
+    const laneWords = lanes.filter((l) => l.pentads.some(Boolean)).map((l) => RW.lane(l.name,
       monthRanges(months.map((c) => c.seasons.includes(l.season)))));
     return { code: g.code, name, now, nowWords, years, months, lanes, label: RW.label(name, years ? `${years}. ${nowWords}` : nowWords, laneWords) };
   });

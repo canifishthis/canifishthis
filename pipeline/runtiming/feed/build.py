@@ -9,7 +9,7 @@ sha256 is not the index's — refused here, never in the app.
 
 IN THE WATER, per month and per pentad: a PSF curve at `PRESENT["psf"]` % of its own peak or more (its tails below that
 are a trickle the 5th–95th percentile window already brackets); a DFO curve where at least `PRESENT["dfo"]` % of the
-surveyed years, and at least `PRESENT_YEARS` of them, saw fish in the stream. A DFO run of which the last `GONE_COUNTS`
+surveyed years saw fish in the stream, and, outside the run's own dates, at least `PRESENT_YEARS` of them. A DFO run of which the last `GONE_COUNTS`
 counts or more, all made after its last dated survey, are 0 is in the water at no time (T1868).
 
 ADDED IN T261 (optional keys; every format stays /1 and a reader that ignores them reads the files as before):
@@ -39,6 +39,7 @@ from pipeline.common import calendar_spec as SPEC
 from pipeline.common.feed_formats import FEED_FORMATS, FEED_MIN_APP
 from pipeline.runtiming.feed import base as BASE
 from pipeline.runtiming.feed.bind import PASSAGE, RELATIONS, SIMPLIFY, atlas_of, bind, km_to_sea
+from pipeline.runtiming.parse import common_day
 from pipeline.runtiming.timing import CREDIT, PENTADS, SLOTS, TimedRun, read_timing
 
 # (T556) the three the app reads are typed once, in pipeline/common/feed_formats.py
@@ -50,7 +51,8 @@ WATERS_FORMAT = "runtiming-waters/1"
 #: Q144 (owner 2026-10-28): the species the mode opens on
 DEFAULT_SLOT = "Steelhead"
 PRESENT = {"psf": 10, "dfo": 25}
-#: (T1868, owner 2026-12-24) one year is not enough: of 3 or 4 surveyed years it is 25 % or more by itself
+#: (T1868, owner 2026-12-24) one year is not enough: of 3 or 4 surveyed years it is 25 % or more by itself. Inside the run's own
+#: dates a day keeps its mark: the page would say "Most years Sep 15 – Oct 15" and "Not in the water" on October 1
 PRESENT_YEARS = 2
 #: (T1868, owner 2026-12-24) so many counts of 0 on end, and the run is not in the water any more. Not fewer: sockeye come
 #: back strong only one year in four
@@ -90,12 +92,26 @@ def gone(r: TimedRun) -> bool:
     return zeros >= GONE_COUNTS
 
 
+def _pentad(day: str) -> int:
+    """The pentad of a run's own date ("Apr 15")."""
+    m, n = day.split(" ")
+    return min(PENTADS - 1, common_day(SPEC.MONTHS.index(m) + 1, int(n)) // 5)
+
+
+def _in_dates(r: TimedRun) -> List[bool]:
+    """Per pentad: does it touch the run's own dates (a run over New Year too)?"""
+    if not r.window:
+        return [False] * PENTADS
+    a, b = (_pentad(d) for d in r.window)
+    return [a <= p <= b if a <= b else p >= a or p <= b for p in range(PENTADS)]
+
+
 def present(r: TimedRun) -> List[bool]:
     if r.source == "dfo" and gone(r):
         return [False] * PENTADS
     t = PRESENT[r.source]
     if r.source == "dfo":                           # the curve is whole percents of `years`
-        return [v >= t and round(v * r.years / 100) >= PRESENT_YEARS for v in r.curve]
+        return [v >= t and (own or round(v * r.years / 100) >= PRESENT_YEARS) for v, own in zip(r.curve, _in_dates(r))]
     return [v >= t for v in r.curve]
 
 

@@ -15,8 +15,9 @@ Source: the bug hunt (r41-runs-1 to r41-runs-4), confirmed by the owner on the f
 - **"In the water" outside every date on the page** (r41-runs-1). The Birkenhead's chinook were "In the water" on August 25 beside "Apr 15 – Jun 15". The
   dates are the middle first and last day of the surveyed years; the mark needs fish in a quarter of the years. Now the dates say both: "Most years
   Apr 15 – Jun 15, some years to Sep 17", and the mark on such a day is "In the water some years". Where the Foundation's dates say that the fish come in
-  from the sea that day, the row says that: it speaks of most years. A day needs fish in at least two surveyed years (`PRESENT_YEARS`): of three or four
-  years one was enough.
+  from the sea that day, the row says that: it speaks of most years. A day outside the dates needs fish in at least two surveyed years (`PRESENT_YEARS`): of three
+  or four years one was enough. A day inside them keeps its mark (52 runs of three or four surveys would else say "Most years" and "Not in the water").
+  DFO's dates stand after "Fish get here later": they are days in this stream.
 - **"DFO surveys: 25 years, 1967–1998" over counts of 2024** (r41-runs-2). The newer counts stand first, then "These dates come from 25 survey years,
   1967–1998."
 - **The second of two numbered runs was dropped** (r41-runs-3): the Orford's November chum, the Rainbow's December coho. `observed` keeps both runs

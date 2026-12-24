@@ -114,6 +114,11 @@ describe("the runs table (F5)", () => {
       .toEqual([[true, "In the water some years"], [true, "In the water some years"], [true, "Coming in from the sea"], [true, "In the water Sep 13–17"]]);
   });
 
+  it("(T1868) a run DFO no longer finds: no mark, and no line without months for a screen reader", () => {
+    const f = runsTable(sheet([["Sockeye — late", "SK", "spawn", "Most years Sep 10 – Oct 1", "0".repeat(73), "Railroad Creek"]]))!.fish[0]!;
+    expect([f.label, f.lanes.map((l) => l.spans)]).toEqual(["Sockeye salmon. Not in the water Sep 13–17.", [[]]]);
+  });
+
   it("the month cells say which seasons are in the water each month", () => {
     const st = runsTable(sheet(ENGLISHMAN))!.fish[0]!;
     expect(st.months.map((c) => `${c.letter}${c.seasons.length ? c.seasons.join("+") : "-"}`).join(" "))
@@ -125,9 +130,9 @@ describe("the runs table (F5)", () => {
     const co = t.fish[2]!.lanes[0]!;
     expect([co.season, co.token, co.spans, co.now]).toEqual(["fall", "color.ui.run-season.fall", [[0, 1], [43, 73]], true]);
     expect(co.how).toEqual(["Coming in from the sea, or counted here", "Passing through"]);
-    expect(co.dates).toEqual(["Enters fresh water Aug 14 – Nov 19, peak Nov 17", "Most years Sep 30 – Jan 1, some years from Sep 8. Peak Nov 15"]);
+    expect([...co.dates, "/", ...co.seen]).toEqual(["Enters fresh water Aug 14 – Nov 19, peak Nov 17", "/", "Most years Sep 30 – Jan 1, some years from Sep 8. Peak Nov 15"]);
     const pk = t.fish[4]!.lanes[0]!;
-    expect(pk.dates).toEqual(["Enters fresh water Sep 6 – Oct 22, peak Sep 29", "Most years Sep 13 – Oct 15, some years from Aug 29 to Oct 27. Peak Sep 28",
+    expect([...pk.dates, "/", ...pk.seen]).toEqual(["Enters fresh water Sep 6 – Oct 22, peak Sep 29", "/", "Most years Sep 13 – Oct 15, some years from Aug 29 to Oct 27. Peak Sep 28",
                               "Most years Sep 1 – Oct 15, some years to Oct 27. Peak Sep 26"]);
     const ch = t.fish[1]!.lanes[0]!;
     expect(ch.runs.map((r) => [r.population, r.survey, r.counts?.series[0]?.latest ?? null])).toEqual([
