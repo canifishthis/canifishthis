@@ -101,7 +101,7 @@ export const CALLED = {
   "packages/core/src/regs/trout.ts::troutOf": { count: 1, why: RETHROW },
   "packages/core/src/regs/withSalmon.ts::closedWithSalmon": { count: 2, why: RELEASE },
   "packages/core/src/regs/withSalmon.ts::partYear": { count: 1, why: RELEASE },
-  "packages/core/src/salmon.ts::finfishDayLabels": { count: 1, why: RELEASE },
+  "packages/core/src/salmon.ts::finfishWords": { count: 1, why: RELEASE },
   "packages/core/src/salmon.ts::salmonBankLabels": { count: 1, why: RELEASE },
   "packages/core/src/salmon.ts::salmonChainStatus": { count: 1, why: RELEASE },
   "packages/core/src/salmon.ts::salmonDayStatus": { count: 1, why: RELEASE },
