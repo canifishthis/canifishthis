@@ -40,6 +40,7 @@ EXPORTERS = {
     "indigenous_land": E.export_admin, "no_access": E.export_admin,
     "watershed": E.export_admin, "mu": E.export_admin, "region": E.export_admin,
     "sign_zone": E.export_admin,
+    "hazard_area": E.export_admin,
     "parcel": E.export_admin,
     "place": E.export_places, "depth_contour": E.export_contours,
     "outside": E.export_outside,

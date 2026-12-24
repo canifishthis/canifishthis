@@ -11024,10 +11024,11 @@
       {
        "op": "downstream_of",
        "splits": [
-        "sooke_river__sooke_river_falls"
+        "sooke_river__lower_potholes_falls"
        ]
       }
-     ]
+     ],
+     "extent_text": "downstream of Sooke River Falls"
     },
     {
      "rule_id": "sooke_river.r2",

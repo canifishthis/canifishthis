@@ -193,6 +193,9 @@ export const LAYERS: readonly LayerEntry[] = [
     draws: { groups: ["access"], layers: ["indigenous_land"] }, label: "Indigenous land (reserves)" },
   { id: "always.noaccess", kind: "always", views: ["map", "water", "conditions"], default: true,
     draws: { groups: ["access"], layers: ["no_access", "no_access_permit"] }, label: "no-access and permit-only land" },
+  // (T1802) the area the book warns about: a warning, so it is never switched off
+  { id: "always.hazard", kind: "always", views: ["map", "water", "conditions"], default: true,
+    draws: { groups: ["access"], layers: ["hazard_area"] }, label: "slide danger area" },
   { id: "always.admin", kind: "always", views: ["map", "water"], default: true,
     draws: { groups: ["admin"], layers: ["region", "mu"] }, label: "region and management-unit lines" },
 ];

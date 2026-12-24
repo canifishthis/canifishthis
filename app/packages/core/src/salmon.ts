@@ -29,7 +29,7 @@
  * (ordered, the first that holds wins). The file is validated on decode (`checkPayload`): a bad index is an error, never
  * a quiet "closed".
  */
-import { DAYS_BEFORE_MONTH, MONTHS } from "./calendar.generated";
+import { CALENDAR_DAYS, DAYS_BEFORE_MONTH, MONTHS } from "./calendar.generated";
 import { RULE_BOOK } from "./sourceNames";
 import { METHOD_WORDS, type MethodClass } from "./method";
 import type { CaveatItemVM, CaveatVM, GearVM, MethodsVM } from "./regs/model";
@@ -41,6 +41,7 @@ import { kindWords, tierWords } from "./regs/tree";
 import { text, type Line } from "./regs/line";
 import type { TreeKind, TreeTier } from "./answers.generated";
 import { runNow, runSliced, YIELD_EVERY, type Steps } from "./sliced";
+import { readingDayOf } from "./statusIndex";
 import { salmonIssueBanners, type SalmonIssues, type SalmonIssueVM } from "./salmonIssues";
 import { hex2 } from "./format";
 
@@ -239,6 +240,15 @@ interface Payload {
    *  non-closure side rule). The Standard map draws that half closed (`bookHalves`). Absent: no section has one, or a
    *  release before it. */
   readonly bs?: Readonly<Record<string, 1 | -1>>;
+  /** (T1801, owner 2026-12-23, answer A) THE CLOSED PART OF A LAKE, by its shape's id (`pipeline/deliver/closed_parts.py`): a
+   *  rule book closure that goes on into a lake, coloured on the Game fish map on its own days (`closedPartsOn`). Drawing
+   *  only: the lake stays open and keeps its note. Absent: no lake has one, or a release before it. */
+  readonly lp?: Readonly<Record<string, ClosedLakePart>>;
+}
+/** (T1801) one closed part: `g` its ring [lon, lat], closed, as the pipeline drew it; `d` the runs of reading days
+ *  (`readingDayOf`, 1..366) its rule closes it, first and last included; `i` the lake's item. */
+export interface ClosedLakePart {
+  readonly g: readonly (readonly [number, number])[]; readonly d: readonly (readonly [number, number])[]; readonly i: string;
 }
 /** (T812, owner 2026-11-16: "we want the circles to just be circles on the map not separate sections of the lake") ONE
  *  CLOSED AREA DRAWN AS A CIRCLE: `c` its centre [lon, lat], `radius` metres, `g` its ring at true ground radius as the
@@ -370,6 +380,20 @@ function checkPayload(P: Payload): Payload {
     for (const [sid, v] of Object.entries(bs as Record<string, unknown>))
       if (!/^(0|[1-9]\d*)$/.test(sid) || (v !== 1 && v !== -1)) bad(`bs section ${sid} side ${JSON.stringify(v)}`);
   }
+  // (T1801) a closed lake part: a closed ring of [lon, lat] pairs, its days as rising runs inside the year, its lake
+  if (P.lp !== undefined) {
+    const lp: unknown = P.lp;
+    if (lp === null || typeof lp !== "object" || Array.isArray(lp) || !Object.keys(lp).length) bad(`lp ${JSON.stringify(lp)}`);
+    const pair = (q: unknown): q is [number, number] => Array.isArray(q) && q.length === 2 && q.every((x) => typeof x === "number" && Number.isFinite(x));
+    for (const [id, a] of Object.entries(lp as Record<string, Partial<ClosedLakePart> | null>)) {
+      const g = a?.g, d = a?.d, end = g?.[g.length - 1];
+      if (!Array.isArray(g) || g.length < 4 || !g.every(pair) || g[0]![0] !== end![0] || g[0]![1] !== end![1]
+          || !Array.isArray(d) || !d.length || typeof a?.i !== "string"
+          || !d.every((r, k) => pair(r) && Number.isInteger(r[0]) && Number.isInteger(r[1]) && r[0] >= 1 && r[1] <= CALENDAR_DAYS
+                                && r[0] <= r[1] && (k === 0 || r[0] > d[k - 1]![1])))
+        bad(`lp ${id}: not {g (a closed ring), d (rising day runs), i}`);
+    }
+  }
   // (T870) a place's printed rows are strings, never an empty list
   for (const [lid, rows] of Object.entries(P.pr ?? {}))
     if (!Array.isArray(rows) || !rows.length || rows.some((r) => typeof r !== "string" || !r)) bad(`pr ${lid}: not a list of rows`);
@@ -424,6 +448,14 @@ export function bookHalves(f: SalmonFacts): ReadonlyMap<number, "L" | "R"> {
   const out = new Map<number, "L" | "R">(Object.entries(P.bs ?? {}).map(([sid, v]) => [Number(sid), v === 1 ? "R" : "L"]));
   BOOK_HALVES.set(P, out);
   return out;
+}
+
+/** (T1801, owner 2026-12-23: "solid red, only on closed days") THE CLOSED LAKE PARTS OF A DAY: each part whose closure holds on
+ *  `on`, read by the rule book's reading day; none on any other day, and none in a release before it. */
+export function closedPartsOn(parts: Payload["lp"], on: Date): { readonly id: string; readonly ring: ClosedLakePart["g"] }[] {
+  const day = readingDayOf(on);
+  return Object.entries(parts ?? {}).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))
+    .filter(([, a]) => a.d.some(([from, to]) => day >= from && day <= to)).map(([id, a]) => ({ id, ring: a.g }));
 }
 
 /** (T356) the region header note `id` of one of the chain's regions (its closure's words) */

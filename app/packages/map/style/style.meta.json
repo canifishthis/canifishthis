@@ -37,6 +37,9 @@
     "sign_zone": [
       "lt"
     ],
+    "hazard_area": [
+      "lt"
+    ],
     "wma": [
       "lt"
     ],
@@ -62,6 +65,9 @@
       "lt"
     ],
     "tidal_water_label": [
+      "lt"
+    ],
+    "hazard_area_label": [
       "lt"
     ],
     "obstacle": [
@@ -152,6 +158,7 @@
         "not_fishing_water": "plain",
         "watershed": "plain",
         "sign_zone": "plain",
+        "hazard_area": "plain",
         "obstacle": "plain",
         "tidal_water": "plain",
         "parcel_private__edge": "plain",
@@ -165,6 +172,7 @@
         "park_closed__edge": "plain",
         "tidal_water__edge": "plain",
         "basin__edge": "standing",
+        "hazard_area__edge": "plain",
         "lake__edge": "standing",
         "not_fishing_water__edge": "plain",
         "lake_uncharted__edge": "plain",
@@ -178,6 +186,7 @@
         "park__label": "plain",
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
+        "hazard_area__label": "plain",
         "lake__label": "plain",
         "contour__label": "plain",
         "contour_index__label": "plain",
@@ -228,6 +237,7 @@
         "not_fishing_water": "plain",
         "watershed": "plain",
         "sign_zone": "plain",
+        "hazard_area": "plain",
         "obstacle": "plain",
         "tidal_water": "plain",
         "parcel_private__edge": "plain",
@@ -241,6 +251,7 @@
         "park_closed__edge": "plain",
         "tidal_water__edge": "plain",
         "basin__edge": "plain",
+        "hazard_area__edge": "plain",
         "lake__edge": "plain",
         "not_fishing_water__edge": "plain",
         "lake_uncharted__edge": "plain",
@@ -254,6 +265,7 @@
         "park__label": "plain",
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
+        "hazard_area__label": "plain",
         "lake__label": "plain",
         "contour__label": "plain",
         "contour_index__label": "plain",
@@ -292,6 +304,7 @@
         "not_fishing_water": "plain",
         "watershed": "plain",
         "sign_zone": "plain",
+        "hazard_area": "plain",
         "obstacle": "plain",
         "tidal_water": "plain",
         "parcel_private__edge": "plain",
@@ -305,6 +318,7 @@
         "park_closed__edge": "plain",
         "tidal_water__edge": "plain",
         "basin__edge": "plain",
+        "hazard_area__edge": "plain",
         "lake__edge": "stocked",
         "not_fishing_water__edge": "plain",
         "lake_uncharted__edge": "plain",
@@ -318,6 +332,7 @@
         "park__label": "plain",
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
+        "hazard_area__label": "plain",
         "lake__label": "plain",
         "contour__label": "plain",
         "contour_index__label": "plain",
@@ -356,6 +371,7 @@
         "not_fishing_water": "plain",
         "watershed": "plain",
         "sign_zone": "plain",
+        "hazard_area": "plain",
         "obstacle": "plain",
         "tidal_water": "plain",
         "parcel_private__edge": "plain",
@@ -369,6 +385,7 @@
         "park_closed__edge": "plain",
         "tidal_water__edge": "plain",
         "basin__edge": "plain",
+        "hazard_area__edge": "plain",
         "lake__edge": "plain",
         "not_fishing_water__edge": "plain",
         "lake_uncharted__edge": "plain",
@@ -382,6 +399,7 @@
         "park__label": "plain",
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
+        "hazard_area__label": "plain",
         "lake__label": "plain",
         "contour__label": "plain",
         "contour_index__label": "plain",
@@ -464,6 +482,7 @@
     "park_closed": "protected",
     "tidal_water": "water",
     "basin": "water",
+    "hazard_area": "access",
     "wetland": "water",
     "wetland_flowing": "water",
     "lake": "water",
@@ -491,6 +510,7 @@
     "park_closed__edge": "protected",
     "tidal_water__edge": "water",
     "basin__edge": "water",
+    "hazard_area__edge": "access",
     "lake__edge": "water",
     "not_fishing_water__edge": "water",
     "lake_uncharted__edge": "depth",
@@ -504,6 +524,7 @@
     "park__label": "protected",
     "park_closed__label": "protected",
     "tidal_water__label": "water",
+    "hazard_area__label": "access",
     "lake__label": "water",
     "contour__label": "depth",
     "contour_index__label": "depth",
@@ -759,6 +780,15 @@
           "field": "state"
         },
         "$comment": "(T261, owner 2026-10-29: \"when zoomed out, colour areas/watersheds by run presence\") THE RUNS TAB'S FIELD: below the handover each watershed group wears the state of the runs bound to its sections for the chosen species and pentad (the run-timing feed's `paint.basins`, @app/core `RunTimingFacts.basins`), set by the basin's id in feature-state `rt` as the standing field's values are — spawn over pass over off. A polygon cannot carry a dash, so passage is its own fill here (`color.run.pass`); the streams take over at the handover with the dash. No run of these species in the group: `missing`, the quiet none colour — never 'no fish'."
+      }
+    },
+    "hazard_area": {
+      "plain": {
+        "label": "Slide danger",
+        "scale": "static",
+        "color": {
+          "token": "color.ui.warning"
+        }
       }
     },
     "wetland": {
@@ -2082,6 +2112,15 @@
         "$comment": "(T261, owner 2026-10-29: \"when zoomed out, colour areas/watersheds by run presence\") THE RUNS TAB'S FIELD: below the handover each watershed group wears the state of the runs bound to its sections for the chosen species and pentad (the run-timing feed's `paint.basins`, @app/core `RunTimingFacts.basins`), set by the basin's id in feature-state `rt` as the standing field's values are — spawn over pass over off. A polygon cannot carry a dash, so passage is its own fill here (`color.run.pass`); the streams take over at the handover with the dash. No run of these species in the group: `missing`, the quiet none colour — never 'no fish'."
       }
     },
+    "hazard_area__edge": {
+      "plain": {
+        "label": "hazard_area outline",
+        "scale": "static",
+        "color": {
+          "token": "color.ui.warning"
+        }
+      }
+    },
     "lake__edge": {
       "plain": {
         "label": "lake outline",
@@ -2487,6 +2526,15 @@
         }
       }
     },
+    "hazard_area__label": {
+      "plain": {
+        "label": "hazard_area label",
+        "scale": "static",
+        "color": {
+          "token": "color.label.place"
+        }
+      }
+    },
     "lake__label": {
       "plain": {
         "label": "lake label",
@@ -2744,6 +2792,7 @@
     "park_closed": "area_id",
     "tidal_water": "area_id",
     "basin": "basin_id",
+    "hazard_area": "area_id",
     "wetland": "section_id",
     "wetland_flowing": "section_id",
     "lake": "section_id",
@@ -3036,6 +3085,24 @@
         ],
         [
           8,
+          2.4
+        ]
+      ]
+    },
+    "hazard_area__edge": {
+      "token": "width.closure.edge",
+      "mode": "zoom",
+      "ramp": [
+        [
+          8,
+          1
+        ],
+        [
+          13,
+          1.8
+        ],
+        [
+          16,
           2.4
         ]
       ]
@@ -3335,6 +3402,24 @@
         16,
         0.8
       ]
+    ],
+    "hazard_area": [
+      [
+        6,
+        0.45
+      ],
+      [
+        9,
+        0.7
+      ],
+      [
+        12,
+        1
+      ],
+      [
+        16,
+        0.8
+      ]
     ]
   },
   "opacities": {
@@ -3348,6 +3433,7 @@
     "park_closed": "opacity.closure",
     "tidal_water": "opacity.tidal",
     "basin": "opacity.basin",
+    "hazard_area": "opacity.closure",
     "wetland": "opacity.wetland",
     "wetland_flowing": "opacity.wetland",
     "lake": "opacity.lake",
@@ -3466,6 +3552,7 @@
     "eco_reserve__edge": "opacity.closure.edge",
     "park__edge": "opacity.park.edge",
     "park_closed__edge": "opacity.closure.edge",
+    "hazard_area__edge": "opacity.closure.edge",
     "region__edge": "opacity.region.edge",
     "mu__edge": "opacity.mu.edge",
     "sign_zone__edge": "opacity.closure.edge"
@@ -3565,6 +3652,10 @@
       "color": "color.outside",
       "width": 1.4
     },
+    "hazard_area__label": {
+      "color": "color.outside",
+      "width": 1.4
+    },
     "lake__label": {
       "color": "color.outside",
       "width": 1.4
@@ -3625,6 +3716,15 @@
       "darken": 0,
       "spacing": 8,
       "weight": 1,
+      "cross": false
+    },
+    "hazard_area": {
+      "token": "color.ui.warning",
+      "ground": 0,
+      "stripe": 0.6,
+      "darken": 0,
+      "spacing": 8,
+      "weight": 1.2,
       "cross": false
     },
     "wetland": {

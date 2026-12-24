@@ -81,6 +81,7 @@ The feeds Worker (`app/workers/feeds/`) reads R2 and the live pages and writes t
 |---|---|---|
 | `synopsis/region-*.json` | the parser (human only, spends credits, AGENTS A1); write-through (entry and rule marks); hand (back up first, A2) | reach, deliver, review app |
 | `book_name_links.json`, `under_closure_calls.json`, `word_reads.json` | hand | matcher, reach, review app |
+| `closed_lake_parts.geojson` | hand | bundle |
 | `reference/*.md` | hand transcription of the printed book | answers glossary |
 
 Steelhead list: `python -m pipeline.regs.steelhead.known_waters` writes `data/generated/steelhead/steelhead_waters.json`;

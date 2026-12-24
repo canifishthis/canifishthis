@@ -5739,11 +5739,6 @@
    "matched": [
     "gnis:14918"
    ],
-   "extents": [
-    {
-     "op": "whole"
-    }
-   ],
    "includes_tributaries": true,
    "rules": [
     {
@@ -5935,6 +5930,24 @@
        "op": "whole"
       }
      ]
+    },
+    {
+     "rule_id": "morice_river.r8",
+     "type": "retention_limit",
+     "verbatim": "No Fishing from fishing boundary signs near outlet of Morice Lake (UTM: 602539.02E, 5997165.96N) to the fishing boundary signs\napproximately 2 km downstream (the \"Dunes\", UTM: 603741.00E, 5998628.00N)",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:329385412"
+      }
+     ],
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the closure goes on into the lake, where no line is drawn (T1800). OWNER 2026-12-23 (findings page, q-closures-7): \"yes\"; \"can we do something like babine where we add note and in the map add color?\" FOR: the book prints the upper sign at UTM 602539.02E, 5997165.96N, which is in the lake, 121 m from where the river starts on the Province's map. AGAINST: the book gives one point, not a line across the lake. WHY A NOTE: a lake is never cut. ALTERNATIVES: a coloured part on the map (asked, q-words-40).",
+     "undrawn_part": "from fishing boundary signs near outlet of Morice Lake"
     }
    ],
    "licensing": [
@@ -6690,6 +6703,38 @@
        ]
       }
      ]
+    },
+    {
+     "rule_id": "nass_river.r2b",
+     "type": "retention_limit",
+     "verbatim": "No Fishing from white triangular fishing boundary signs located downstream of the Meziadin River confluence, and upstream to the Hwy\n37 bridge, Aug 8-Sept 15",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "when": {
+      "dates": [
+       {
+        "from_month": 8,
+        "from_day": 8,
+        "to_month": 9,
+        "to_day": 15
+       }
+      ]
+     },
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "between",
+       "splits": [
+        "nass_river__kitsault_bridge",
+        "nass_river__meziadin_river_into_nass_river"
+       ],
+       "item_id": "gnis:3206"
+      }
+     ],
+     "review_reason": "Held as an undrawn part (a note, never coloured by it): the closure goes on below the Meziadin, to signs nobody has placed (T1800). OWNER 2026-12-23 (findings page, r6-nass): \"yes\", \"Yes, say it on the page\", \"The page says that the closure goes on down to the white triangle signs below the Meziadin.\" EVIDENCE: BOOK (Region 6, printed p.53): \"from white triangular fishing boundary signs located downstream of the Meziadin River confluence\". FOR: the book puts the signs below the confluence, and r2 is drawn from the confluence up. AGAINST: no source says how far down they stand. WHY THIS STRETCH: from the Meziadin down to the next cut, the Kitsault Bridge, is the piece of river the signs stand on; the river below the bridge does not carry the note. ALTERNATIVES: a guessed cut below the confluence: no source gives a distance.",
+     "undrawn_part": "from white triangular fishing boundary signs located downstream of the Meziadin River confluence"
     }
    ]
   },
@@ -7280,7 +7325,9 @@
       {
        "op": "whole"
       }
-     ]
+     ],
+     "undrawn_part": "south of the Hwy 16 bridge",
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the row is for the arm \"south of the Hwy 16 bridge\" only, and a lake is never cut. OWNER 2026-12-23 (T1800, findings page, q-closures-prudhomme): \"yes\", \"The lake opens, with a note that the small arm south of the bridge is closed.\"; \"also we want to colour that section like babine lake\". FOR: the highway bridge crosses the lake (B.C. Digital Road Atlas line 500189, \"Diana Creek Bridge 16 Bridge\"; OpenStreetMap has it there too) and leaves 1.5 ha to the south, where the stream from Diana Lake comes in; 200 ha lie north of it. AGAINST: nothing found. HOW SURE: high. BEFORE: on the whole lake."
     },
     {
      "rule_id": "prudhomme_lake.r2",
@@ -7303,7 +7350,9 @@
       {
        "op": "whole"
       }
-     ]
+     ],
+     "undrawn_part": "south of the Hwy 16 bridge",
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the row is for the arm \"south of the Hwy 16 bridge\" only, and a lake is never cut. OWNER 2026-12-23 (T1800, findings page, q-closures-prudhomme): \"yes\", \"The lake opens, with a note that the small arm south of the bridge is closed.\"; \"also we want to colour that section like babine lake\". FOR: the highway bridge crosses the lake (B.C. Digital Road Atlas line 500189, \"Diana Creek Bridge 16 Bridge\"; OpenStreetMap has it there too) and leaves 1.5 ha to the south, where the stream from Diana Lake comes in; 200 ha lie north of it. AGAINST: nothing found. HOW SURE: high. BEFORE: on the whole lake."
     },
     {
      "rule_id": "prudhomme_lake.r3",
@@ -7321,7 +7370,9 @@
       {
        "op": "whole"
       }
-     ]
+     ],
+     "undrawn_part": "south of the Hwy 16 bridge",
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the row is for the arm \"south of the Hwy 16 bridge\" only, and a lake is never cut. OWNER 2026-12-23 (T1800, findings page, q-closures-prudhomme): \"yes\", \"The lake opens, with a note that the small arm south of the bridge is closed.\"; \"also we want to colour that section like babine lake\". FOR: the highway bridge crosses the lake (B.C. Digital Road Atlas line 500189, \"Diana Creek Bridge 16 Bridge\"; OpenStreetMap has it there too) and leaves 1.5 ha to the south, where the stream from Diana Lake comes in; 200 ha lie north of it. AGAINST: nothing found. HOW SURE: high. BEFORE: on the whole lake."
     },
     {
      "rule_id": "prudhomme_lake.r4",
@@ -7343,7 +7394,9 @@
       {
        "op": "whole"
       }
-     ]
+     ],
+     "undrawn_part": "south of the Hwy 16 bridge",
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the row is for the arm \"south of the Hwy 16 bridge\" only, and a lake is never cut. OWNER 2026-12-23 (T1800, findings page, q-closures-prudhomme): \"yes\", \"The lake opens, with a note that the small arm south of the bridge is closed.\"; \"also we want to colour that section like babine lake\". FOR: the highway bridge crosses the lake (B.C. Digital Road Atlas line 500189, \"Diana Creek Bridge 16 Bridge\"; OpenStreetMap has it there too) and leaves 1.5 ha to the south, where the stream from Diana Lake comes in; 200 ha lie north of it. AGAINST: nothing found. HOW SURE: high. BEFORE: on the whole lake."
     }
    ]
   },
@@ -7368,12 +7421,18 @@
       "GR"
      ],
      "take": 3,
-     "tributaries_only": true,
      "extents": [
       {
-       "op": "whole"
+       "op": "within",
+       "area_id": "area:basin:200-692231-770914-",
+       "within_area": "area:region:6",
+       "feature_types": [
+        "stream"
+       ],
+       "item_id": "area:basin:200-"
       }
-     ]
+     ],
+     "review_reason": "T1800/T1279, owner 2026-12-23 (findings page, r6-rancheria): \"yes\", with the note \"there is a big issue here. RANCHERIA river is not represented properly so not all its tributaries are here it was only matched to little RANCHERIA river.... this needs fixing and this is one of the items that needs this fix too. \" The Rancheria River itself runs in Yukon and has no line in B.C., so its tributaries are every B.C. stream of its basin (Freshwater Atlas code 200-692231-770914), as the row's licence line already reads it. EVIDENCE: BOOK (Region 6, printed p.53): \"RANCHERIA RIVER'S TRIBUTARIES\"; \"including tributary streams but not lakes\". FOR: read on the Freshwater Atlas 2026-12-23, five rivers under that code leave B.C.: the Little Rancheria (177748, with Toozaza, Alec Chief and Iverson creeks, and Big Creek, which joins it in Yukon), the Tootsee (504300), Freer (602648), Alan (608847) and Carlick (726538) creeks. AGAINST: the row prints M.U. 6-25 alone and names no creek. HOW SURE: high. WHY THE BASIN: a walk from the Little Rancheria leaves out that river itself, Big Creek and the four others. BEFORE: the side creeks of the Little Rancheria only."
     },
     {
      "rule_id": "rancheria_river_tributaries.r2",
@@ -7389,10 +7448,15 @@
        "min_cm": 35
       }
      ],
-     "tributaries_only": true,
      "extents": [
       {
-       "op": "whole"
+       "op": "within",
+       "area_id": "area:basin:200-692231-770914-",
+       "within_area": "area:region:6",
+       "feature_types": [
+        "stream"
+       ],
+       "item_id": "area:basin:200-"
       }
      ]
     },
@@ -7404,10 +7468,15 @@
       "WHITEFISH"
      ],
      "take": 5,
-     "tributaries_only": true,
      "extents": [
       {
-       "op": "whole"
+       "op": "within",
+       "area_id": "area:basin:200-692231-770914-",
+       "within_area": "area:region:6",
+       "feature_types": [
+        "stream"
+       ],
+       "item_id": "area:basin:200-"
       }
      ]
     },
@@ -7415,10 +7484,15 @@
      "rule_id": "rancheria_river_tributaries.r4",
      "type": "advisory",
      "verbatim": "only one daily quota may be retained regardless of which side of the border the fish were angled, and anglers must follow tackle restrictions and other regulations for the jurisdiction where angling",
-     "includes_tributaries": true,
      "extents": [
       {
-       "op": "whole"
+       "op": "within",
+       "area_id": "area:basin:200-692231-770914-",
+       "within_area": "area:region:6",
+       "feature_types": [
+        "stream"
+       ],
+       "item_id": "area:basin:200-"
       }
      ]
     }
@@ -7526,6 +7600,14 @@
    ],
    "matched": [
     "wsc:400-426207-245962"
+   ],
+   "extents": [
+    {
+     "op": "downstream_of",
+     "splits": [
+      "seeley_creek__seeley_lake"
+     ]
+    }
    ],
    "rules": [
     {
@@ -10238,7 +10320,8 @@
         "zymoetz__mcdonell_lake_3000_m_downstream"
        ]
       }
-     ]
+     ],
+     "extent_text": "from McDonell Lake downstream approximately 3 km to fishing boundary signs"
     },
     {
      "rule_id": "zymoetz_river.r2",
@@ -10250,6 +10333,13 @@
      "take": 0,
      "may_target": false,
      "extents": [
+      {
+       "op": "between",
+       "splits": [
+        "zymoetz__transmission_line_crossing_6_km",
+        "zymoetz__top_of_lower_gorge"
+       ]
+      },
       {
        "op": "between",
        "splits": [
@@ -10283,7 +10373,7 @@
       {
        "op": "upstream_of",
        "splits": [
-        "zymoetz__zymoetz_canyon_lower_entrance_transmission_line_sign"
+        "zymoetz__transmission_line_crossing_6_km"
        ]
       }
      ],

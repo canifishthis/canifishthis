@@ -251,7 +251,8 @@
         "adams_river__signs_200_m_downstream_of_salmon_viewing_platforms"
        ]
       }
-     ]
+     ],
+     "extent_text": "between fishing boundary signs in the vicinity of the public salmon viewing platforms in Tsutswecew Provincial Park"
     },
     {
      "rule_id": "adams_river_downstream.r2",
@@ -6556,7 +6557,7 @@
     "Stocked"
    ],
    "matched": [
-    "wbk:329176402"
+    "wbk:328991062"
    ],
    "extents": [
     {
@@ -8680,11 +8681,6 @@
     "gnis:6291",
     "wbk:328988335"
    ],
-   "extents": [
-    {
-     "op": "whole"
-    }
-   ],
    "rules": [
     {
      "rule_id": "seton_river.r1",
@@ -8763,6 +8759,34 @@
        "item_id": "wbk:328988335"
       }
      ]
+    },
+    {
+     "rule_id": "seton_river.r4",
+     "type": "retention_limit",
+     "verbatim": "No Fishing Apr 1-May 31",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "when": {
+      "dates": [
+       {
+        "from_month": 4,
+        "from_day": 1,
+        "to_month": 5,
+        "to_day": 31
+       }
+      ]
+     },
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:329505191"
+      }
+     ],
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the closure goes on into the lake, where no line is drawn (T1800). OWNER 2026-12-23 (findings page, q-closures-seton): \"yes\"; \"can we add note + closure color in map? like babine lake in salmon?\" FOR: the row's own name takes in the canal \"upstream of the dam up to signs located on Seton Lake\"; the 780 m from the lake to the dam is part of the lake on the Province's map, so the river's closure stopped at the dam. AGAINST: nobody has seen the signs, so where the closed part starts on the lake is not known. WHY A NOTE: a lake is never cut. ALTERNATIVES: a coloured part on the map (asked, q-words-40).",
+     "undrawn_part": "BC Hydro Power Canal upstream of the dam up to signs located on Seton Lake"
     }
    ]
   },

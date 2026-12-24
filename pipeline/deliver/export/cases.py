@@ -597,11 +597,11 @@ def _find_steelhead_water(K, R, RD, rid, add):
 
 # steelhead: known | possible streams, a lake with none, an own-row steelhead lake
 def _find_steelhead(K, rid, add):
-    def steelhead_case(mech, part_test, check, fish="ST"):
+    def steelhead_case(mech, part_test, check, fish="ST", because=None):
         for it, p in K.parts:
             w = K.d["waters"][it]
             if p["ruleset"] and part_test(w, p, set(rid(k) for k in K.members[p["ruleset"]])):
-                why = sorted(rid(k) for k in K.members[p["ruleset"]] if is_steelhead_rule(
+                why = because(w, p) if because else sorted(rid(k) for k in K.members[p["ruleset"]] if is_steelhead_rule(
                     K.d["rules"][rid(k)])) or sorted(w["entries"])
                 case = K.first(mech, [(it, p, (9, 1), fish, why)], check, licensing=True)
                 if case:
@@ -627,12 +627,14 @@ def _find_steelhead(K, rid, add):
     steelhead_case("own_row_steelhead_lake", lambda w, p, m: w["kind"] == "lake"
                    and p.get("steelhead") == "known" and own_row(w), has_province)
     _srows = steelhead_rows(K.d)
+    #: the other water's lines that bind the lake: the lake may have no row and no steelhead rule of its own to name
+    other_lines = lambda w, p: sorted(i for i in map(rid, K.members[p["ruleset"]])  # noqa: E731
+                                      if K.d["rules"][i]["entry_id"] in _srows
+                                      and K.d["rules"][i]["entry_id"] not in w["entries"])
     steelhead_case("lake_bound_by_a_steelhead_rows_other_line", lambda w, p, m: w["kind"] == "lake"
-                   and not p.get("steelhead") and any(
-                       K.d["rules"][i]["entry_id"] in _srows
-                       and K.d["rules"][i]["entry_id"] not in w["entries"] for i in m),
+                   and not p.get("steelhead") and bool(other_lines(w, p)),
                    lambda a: not any(is_steelhead_rule(K.d["rules"][i]) for i in _ids(a)
-                                     if i in K.d["rules"]))
+                                     if i in K.d["rules"]), because=other_lines)
     steelhead_case("steelhead_known_beyond_the_regions", lambda w, p, m: w["kind"] == "stream"
                    and p.get("steelhead") == "known" and p.get("anadromous_rainbow")
                    and "regulations" in (w.get("steelhead_source") or ())

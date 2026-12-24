@@ -23,7 +23,7 @@ describe("the registry", () => {
       "water:water.regulations", "water:water.stocked",
       "overlay:overlay.spots", "overlay:overlay.private", "overlay:overlay.obstacles",
       "overlay:overlay.gauges", "overlay:overlay.arrows",
-      "always:always.protected", "always:always.indigenous", "always:always.noaccess", "always:always.admin",
+      "always:always.protected", "always:always.indigenous", "always:always.noaccess", "always:always.hazard", "always:always.admin",
     ]);
     expect(LAYERS.filter((e) => e.kind === "ground" && e.default).map((e) => e.id)).toEqual(["ground.map"]);
     expect(LAYERS.filter((e) => e.kind === "water" && e.default).map((e) => e.id)).toEqual(["water.regulations"]);
@@ -46,8 +46,8 @@ describe("the registry", () => {
     const of = (v: "map" | "conditions" | "info") => LAYERS.filter((e) => e.views.includes(v)).map((e) => e.id);
     const shared = ["ground.map", "ground.satellite", "ground.corridors", "overlay.spots", "overlay.private", "overlay.obstacles"];
     expect([of("conditions"), of("map"), of("info")]).toEqual([
-      [...shared, "overlay.gauges", "overlay.arrows", "always.protected", "always.indigenous", "always.noaccess"],
-      [...shared, "always.protected", "always.indigenous", "always.noaccess", "always.admin"],
+      [...shared, "overlay.gauges", "overlay.arrows", "always.protected", "always.indigenous", "always.noaccess", "always.hazard"],
+      [...shared, "always.protected", "always.indigenous", "always.noaccess", "always.hazard", "always.admin"],
       shared,
     ]);
     expect(LAYERS.filter((e) => e.views.length === 0).map((e) => e.id))

@@ -50,7 +50,7 @@ def _bundle(tmp_path):
     db = sqlite3.connect(":memory:")
     db.executescript("CREATE TABLE item (ord INTEGER, item_id TEXT, name TEXT, kind TEXT); CREATE TABLE item_section (ord INTEGER, sid INTEGER);"
                      "CREATE TABLE entry (entry_id TEXT, extents TEXT, pages TEXT);"
-                     "CREATE TABLE rule (entry_id TEXT, rule_id TEXT, closure_grade TEXT, conditions TEXT);"
+                     "CREATE TABLE rule (entry_id TEXT, rule_id TEXT, type TEXT, verbatim TEXT, closure_grade TEXT, conditions TEXT);"
                      "CREATE TABLE section_note (sid INTEGER PRIMARY KEY, note TEXT NOT NULL);")
     db.executemany("INSERT INTO item VALUES (?, ?, ?, ?)", [(1, "wbk:329529449", "Cold Fish Lake", "lake"),
                                                          (2, "gnis:20010", "Cormier Creek", "stream")])
@@ -60,11 +60,11 @@ def _bundle(tmp_path):
                             {"op": "within", "area_kind": "ecological_reserves"}]),))
     db.execute("INSERT INTO entry VALUES ('r6:somewhere', ?, '[55]')",
                (json.dumps([{"op": "within", "area_kind": "ecological_reserves"}]),))
-    db.execute("INSERT INTO rule VALUES ('zp:superior_closures', 'superior_closures.r3', 'full', NULL)")
-    db.execute("INSERT INTO rule VALUES ('r6:somewhere', 'somewhere.r1', NULL, NULL)")   # no closure: not its page
+    db.execute("INSERT INTO rule VALUES ('zp:superior_closures', 'superior_closures.r3', 'retention_limit', 'No Fishing', 'full', NULL)")
+    db.execute("INSERT INTO rule VALUES ('r6:somewhere', 'somewhere.r1', 'bait_restriction', 'Bait ban', NULL, NULL)")   # no closure: not its page
     # a closure whose extent is on the RULE (the Chilkoot row's): its page counts
     db.execute("INSERT INTO entry VALUES ('r6:dease', '[]', '[50]')")
-    db.execute("INSERT INTO rule VALUES ('r6:dease', 'dease.r1', 'full', ?)", (json.dumps({"extents": [
+    db.execute("INSERT INTO rule VALUES ('r6:dease', 'dease.r1', 'retention_limit', 'No Fishing', 'full', ?)", (json.dumps({"extents": [
         {"op": "within", "area_id": "area:ecological_reserves:blue_dease_rivers_ecological_reserve"}]}),))
     layers = tmp_path / "layers"
     layers.mkdir()

@@ -199,12 +199,12 @@ def test_a_lost_glyph_is_named():
 
 def test_a_pointer_row_is_classified_through_the_row_it_names():
     c = _corpus()
-    via = _by_name(c, "WIGWAM RIVER (downstream of the access road adjacent to km 42 on the Bighorn (Ram) Forest "
-                      "Service Road)")
+    via = _by_name(c, "WIGWAM RIVER (upstream of the Forest Service recreation site adjacent to km 42 on the Bighorn "
+                      "(Ram) Forest Service Road)")
     del via["includes_tributaries"]
     via["licensing"][0]["includes_tributaries"] = False
     ps = CW.corpus_problems(c)                 # the Wigwam row itself, and the pointer that leans on it
-    assert len(ps) == 2 and "p.40 WIGWAM RIVER (downstream" in ps[1]          # in book order
+    assert len(ps) == 2 and "p.40 WIGWAM RIVER (upstream" in ps[1]          # in book order
     assert ps[0].startswith("p.35 BIGHORN (Ram) CREEK (Region 4) is classified through WIGWAM RIVER") \
         and ps[0].endswith("neither holds the same water nor reaches its tributaries")
     # the same water is enough, tributaries or not (an old name's pointer: Kwinamass -> Ksi X'anmas)

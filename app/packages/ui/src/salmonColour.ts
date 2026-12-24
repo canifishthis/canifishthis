@@ -182,6 +182,14 @@ export function useBookHalves(i: { head: SalmonFacts | null; paired: boolean; ma
   return useMemo(() => (i.mapTab && i.paired && halves && halves.size ? { halves } : null), [i.mapTab, i.paired, halves]);
 }
 
+/** (T1801) THE CLOSED PARTS OF LAKES for the Standard map, from the same head as the book's halves (`useBookHalves`): fixed for
+ *  the release, so the map is handed the same shapes until a new one. Null: none in the release, or no head. */
+export interface ClosedPartsVM { readonly parts: SalmonFacts["payload"]["lp"] }
+export function useClosedParts(i: { head: SalmonFacts | null; paired: boolean; mapTab: boolean }): ClosedPartsVM | null {
+  const parts = i.head?.payload.lp;
+  return useMemo(() => (i.mapTab && i.paired && parts ? { parts } : null), [i.mapTab, i.paired, parts]);
+}
+
 /** The toggle's choice, kept for the session (Standard by default). */
 export function useRegsLayer(): readonly [RegsLayer, (p: RegsLayer) => void] {
   const [p, setP] = useState<RegsLayer>("standard");

@@ -413,6 +413,9 @@ class Regulations(_Tree):
     #: by the synopsis (`region-*.json`, each entry a water's closure with its `authority` cited). A second ENTRY SOURCE
     #: beside `synopsis` (`parsing.io.entry_sources`); read and checked by `pipeline.regs.local_closures`.
     local_closures: Annotated[DirectoryPath, At("regulations/local_closures")]
+    #: AUTHORED (T1801): the closed part of a lake as a shape, for a closure held on the lake as an undrawn part. A place,
+    #: never a rule: the days are the rule's (`pipeline.deliver.closed_parts`). Drawn on the Game fish map only.
+    closed_lake_parts: Annotated[FilePath, At("regulations/closed_lake_parts.geojson")]
     #: MACHINE-MADE, ADOPTED (T1383): THE synopsis extraction the parsed entries were read from (`pdfplumber` over the
     #: synopsis PDF, `pipeline.regs.extraction.extract_synopsis`; no LLM). In git beside `synopsis`, not a bucket pin: a
     #: new book's extraction is adopted by copying it here (docs/runbooks/annual-synopsis.md step 9). A plain `Path`:
@@ -901,7 +904,7 @@ class Source(BaseModel):
     basemap: Annotated[Path, At("protomaps/basemap.pmtiles")]
     #: OpenStreetMap places (the gazetteer search and the place tile layer read).
     osm_places: Annotated[Path, At("osm/places.json")]
-    #: Hand-picked OpenStreetMap stream lines (the added-streams generator reads: Northrop Channel).
+    #: Hand-picked OpenStreetMap stream lines (the added-streams generator reads: Northrop Channel, Ruskin Channel).
     osm_streams: Annotated[Path, At("osm/streams.geojson")]
     #: The four cities' stream exports (the added-streams generator reads; one folder per city and licence).
     abbotsford_streams: Annotated[Path, At("abbotsford/streams.geojson")]

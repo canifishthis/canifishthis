@@ -35,6 +35,7 @@ BASIN_NAMES = {
     "100-": "Fraser River watershed",
     "100-342455-": "Chilcotin River watershed",
     "100-382626-": "Williams Lake River watershed",
+    "200-692231-770914-": "Rancheria River watershed",      # no BASIN_RIVERS row: the river has no line in B.C. (T1800)
     "200-948755-": "Peace River watershed",
     "400-": "Skeena River watershed",
     "500-": "Nass River watershed",

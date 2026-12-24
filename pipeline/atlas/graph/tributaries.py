@@ -732,14 +732,14 @@ def dead_end_outlets(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
 
 #: T1240 (owner 2026-11-27, Snehumption Creek: "The whole creek is a Similkameen tributary", built as a rule; RULINGS
 #: T22): A STREAM JOINING ITS RIVER PAST THE BORDER IS ITS TRIBUTARY. FWA draws a stream that leaves B.C. only to the
-#: border: its lowest piece lies outside B.C., starts above measure 0 (its mouth is not drawn) and flows nowhere, so
+#: border: its lowest piece starts above measure 0 (its mouth is not drawn) and flows nowhere, so
 #: the walk, which climbs flow edges, never meets it, though its watershed code says it joins the river its code
 #: names (Snehumption joins the Similkameen in Washington; the Moyie joins the Kootenay in Idaho). Such a stream
 #: flows, for the walk, into its parent's piece at the measure its code gives (`border_mouths`; below the parent's
 #: drawn line: its lowest piece), and is entered as any inflow is (`may_enter`). ONLY FOR THE LISTED RIVERS (owner
 #: 2026-11-28, "b but then have ticket for next release to check all other examples"): the parent must lie at or below a
-#: river of `data/curated/waters/border_tributary_calls.json` (`reach.border_rivers.load`; today the Similkameen; T1279
-#: checks the others: the Taku, Stikine, Flathead, Skagit, Rancheria, Swift, Pend d'Oreille, Chilliwack feeders).
+#: river of `data/curated/waters/border_tributary_calls.json` (`reach.border_rivers.load`; today the Similkameen and
+#: the Flathead; T1279 checks the others: the Taku, Stikine, Skagit, Swift, Pend d'Oreille, Chilliwack feeders).
 #: False = the mutation pin.
 A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY = True
 
@@ -768,10 +768,13 @@ def _parent_line_length(graph: StreamGraph, pieces: list[str], parent: str) -> f
 
 def border_mouths(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
     """{parent piece: (the lowest pieces of streams that leave B.C. and join that parent past the border)}
-    (`A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY`). A border mouth is a stream piece outside B.C.,
-    the lowest of its blue line, starting above `_DRAWN_MOUTH_M`, with no flow out; its parent is the water its code
-    names one level up, when the graph holds a piece of that parent inside B.C. and the parent lies at or below a river of
-    the curated list (`reach.border_rivers.load`). The parent's piece is the one on its
+    (`A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY`). A border mouth is the lowest stream
+    piece of its blue line, starting above `_DRAWN_MOUTH_M`, with no flow out. Not asked: is it `out_of_bc`? FWA ends a line up to
+    some 30 m on either side of the province's outline (T1800: North Kintla Creek ends inside it). Measured on FWA 2026-12-23: 65
+    of the 66 such lines of the two listed basins end on the 49th parallel; the other, 356367096, is a side channel of Snehumption
+    Creek, which is in anyway. Its parent is the nearest water its
+    code names that the graph holds a piece of inside B.C. (one level up, or above a water that runs wholly outside), when that
+    parent lies at or below a river of the curated list (`reach.border_rivers.load`). The parent's piece is the one on its
     main line (most length) holding the code's position, or the nearest (its lowest when the mouth lies below it)."""
     from pipeline.atlas.reach.border_rivers import load as _listed
     listed = _listed()                  # cached by the file's path and mtime (`border_rivers.load`)
@@ -791,16 +794,21 @@ def border_mouths(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
     for blk in sorted(lowest):
         nid = lowest[blk]
         n = graph.nodes[nid]
-        if not n.out_of_bc or n.down_m <= _DRAWN_MOUTH_M or graph.down_adj.get(nid) or not n.wsc:
+        if n.down_m <= _DRAWN_MOUTH_M or graph.down_adj.get(nid) or not n.wsc:
             continue
         code = wsc.trim_wsc(n.wsc)
         parent = wsc.parent(code)
+        # A PARENT WITH NO LINE IN B.C. IS CLIMBED PAST (T1800): North Kintla Creek joins Kintla Creek, which runs in Montana
+        # alone and joins the Flathead there, so it is the Flathead's at Kintla Creek's place on it. Never past a listed river.
+        while (not any(not graph.nodes[x].out_of_bc for x in by_code.get(parent, ()))
+               and any(wsc.is_strictly_below(parent, r) for r in listed)):
+            parent = wsc.parent(parent)
         grp = wsc.group_after(code, parent)
         pieces = by_code.get(parent, [])
         if parent == code or not grp or not grp.isdigit() or not any(not graph.nodes[x].out_of_bc for x in pieces):
             continue
         if not any(wsc.is_at_or_below(parent, r) for r in listed):
-            continue                    # (owner 2026-11-28) only a river on the curated list, today the Similkameen
+            continue                    # (owner 2026-11-28) only a river on the curated list
         total: dict[str, float] = {}
         for x in pieces:
             total[graph.nodes[x].blk] = total.get(graph.nodes[x].blk, 0.0) + graph.nodes[x].length_m

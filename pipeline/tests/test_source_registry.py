@@ -377,8 +377,8 @@ def test_dropping_a_datasets_phrase_changes_its_row():
                                                                                       "obstacles layer).")
     gone = {k: d for k, d in R.DATASETS.items() if k != "access_points"}
     assert R.compose_shows("osm", gone) == (
-        "Roads, towns and land on the basemap. Town names in search. One side channel (Northrop Channel). Five lake "
-        "and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. Offered "
+        "Roads, towns and land on the basemap. Town names in search. Two side channels (Northrop Channel, Ruskin "
+        "Channel). Five lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. Offered "
         "under the ODbL in the app's public repository.")
 
 

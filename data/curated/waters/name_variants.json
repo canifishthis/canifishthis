@@ -27,7 +27,7 @@
   },
   "names": [
    {
-    "name": "Jeperson Side Channel",
+    "name": "Jesperson's Side Channel",
     "source": "regulation",
     "note": "Unnamed side channel of Fraser River near Mission, Region 2.",
     "display": true
@@ -86,7 +86,7 @@
    {
     "name": "Ruskin Spawning Channel",
     "source": "regulation",
-    "note": "T222: unnamed FWA side channels on the east bank of Stave River below Ruskin Dam (OSM 'Ruskin Channel' at the head; the east-side channel built 1978). Region 2 Stave River r1.",
+    "note": "T222: unnamed FWA side channels on the east bank of Stave River below Ruskin Dam (OSM 'Ruskin Channel' at the head; the east-side channel built 1978). Region 2 Stave River r1. T1800 (owner 2026-12-23): the real channel is now drawn on from the top of blk 355993381 (added stream osm-3, OSM way 1485091713), so this name covers it and the four lines beside it. EVIDENCE: owner 2026-12-23 (findings page, q-closures-15), \"The real channel is drawn and closed. Your four lines stay.\" BOOK (Region 2, printed p.26): \"No Fishing in the Ruskin spawning channel, from the inlet near the dam downstream to the boat ramp crossing\". FOR: OSM way 1485091713 is tagged Ruskin Channel, alt_name Ruskin Spawning Channel, from just below Ruskin Dam to the gravel boat ramp crossing. AGAINST: the Province's map does not have it, and the four FWA lines beside it are other water, kept closed on his word. WHY THIS LINE: it is the only mapped line that carries the channel's name, and it runs between the two places the book prints, the dam and the boat ramp crossing. ALTERNATIVES: (a) the four FWA lines alone: closed since 2026-10-28, but they do not follow the real channel. (b) the real channel alone: the owner keeps the four lines closed too.",
     "display": true
    }
   ]
@@ -103,6 +103,21 @@
     "source": "regulation",
     "note": "T222: the synopsis' name (Region 2 Stave River r2) for the added stream OpenStreetMap calls Northrop Channel (osm_streams.geojson).",
     "display": false
+   }
+  ]
+ },
+ {
+  "target": {
+   "blks": [
+    "356193720"
+   ]
+  },
+  "names": [
+   {
+    "name": "Thompson Creek",
+    "source": "regulation",
+    "note": "T1800 (owner 2026-12-23): unnamed in FWA; the creek with the fishway beside the Northrop Spawning Channel (Region 2 Stave River r2, \"including its tributaries containg the fishway\"). Name and fish ladder: Fraser Valley Watersheds Coalition's 2020 report, https://a100.gov.bc.ca/pub/acat/documents/r58991/COA_F20_F_3110_1606250216129_6248649102.pdf",
+    "display": true
    }
   ]
  },
@@ -1039,7 +1054,7 @@
     "note": "Unnamed lake at the head of San Juan River. BC Lakes Database survey_id 1155: 'A RECONNAISSANCE SURVEY OF PETE'S POND'. Regulation MU 1-3.; REGION 1 - Vancouver Island; MU 1-3"
    },
    {
-    "name": "PETE'S POND *",
+    "name": "PETE'S POND",
     "source": "bathymetry",
     "note": ""
    }
@@ -2347,11 +2362,6 @@
   },
   "names": [
    {
-    "name": "MORGAN LAKE",
-    "source": "regulation",
-    "note": "GNIS name: Morgan Lake. Remove quotes.; REGION 3 - Thompson-Nicola; MU 3-19"
-   },
-   {
     "name": "Morgan",
     "source": "marker",
     "note": ""
@@ -2369,6 +2379,25 @@
   ],
   "_gnis": [
    "14911"
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "328991062"
+   ]
+  },
+  "names": [
+   {
+    "name": "MORGAN LAKE",
+    "source": "regulation",
+    "note": "The unnamed 7.6 ha lake 1.4 km from Pat (\"Six Mile\") Lake, as the row says; also called \"Highway\" Lake. Not the gazetted Morgan Lake (GNIS 14911, wbk 329176402), 57.7 km south (owner 2026-12-22, T1662: \"Yes, move them\").; REGION 3 - Thompson-Nicola; MU 3-19"
+   },
+   {
+    "name": "HIGHWAY LAKE",
+    "source": "regulation",
+    "note": "The unnamed 7.6 ha lake 1.4 km from Pat (\"Six Mile\") Lake, as the row says; also called \"Highway\" Lake. Not the gazetted Morgan Lake (GNIS 14911, wbk 329176402), 57.7 km south (owner 2026-12-22, T1662: \"Yes, move them\").; REGION 3 - Thompson-Nicola; MU 3-19"
+   }
   ]
  },
  {
@@ -3094,6 +3123,21 @@
     "name": "UPPER MITTEN LAKE",
     "source": "lake_survey",
     "note": "FDIS Database: rchsrvy_id 155482"
+   },
+   {
+    "name": "Little Mitten",
+    "source": "marker",
+    "note": "T1662: the label names the 8.2 ha lake, the one its surveys call Little Mitten (EcoCat 436, 2712)."
+   },
+   {
+    "name": "LITTLE MITTEN",
+    "source": "stocking",
+    "note": "T1662: moved with its record. Stocking record 194871 (Little Mitten) lists the releases that the surveys of the 8.2 ha lake list (EcoCat 436, 2712)."
+   },
+   {
+    "name": "LITTLE MITTEN LAKE",
+    "source": "regulation",
+    "note": "The 8.2 ha lake above Mitten Lake: the Province's report on Little Mitten Lake (EcoCat 2712, lake code 00753KHOR) prints this row's rule, and the 1997 survey (EcoCat 436) calls it \"known locally\" as Little Mitten. Not the 5.2 ha unnamed lake below it, wbk 329220512 (owner 2026-12-22, T1662: \"Yes, move them\"). FWA has no GNIS ID.; REGION 4 - Kootenay; MU 4-34"
    }
   ]
  },
@@ -4412,7 +4456,7 @@
    {
     "name": "Rancheria River",
     "source": "regulation",
-    "note": "Tributaries of Little Rancheria River - links to parent waterbody. FWA has MU 6-24, regulation has MU 6-25 (boundary issue).; REGION 6 - Skeena; MU 6-25"
+    "note": "The Rancheria River runs in Yukon and has no line in B.C.; the row's rules bind every B.C. stream of its basin by its Freshwater Atlas code, 200-692231-770914 (T1800, owner 2026-12-23). This link names its largest B.C. tributary, the Little Rancheria. FWA has MU 6-24, regulation has MU 6-25 (boundary issue).; REGION 6 - Skeena; MU 6-25"
    }
   ]
  },
@@ -10005,7 +10049,7 @@
   },
   "names": [
    {
-    "name": "SHOAL LAKES (#2*)",
+    "name": "SHOAL LAKES (#2)",
     "source": "bathymetry",
     "note": ""
    }
@@ -11260,7 +11304,7 @@
   },
   "names": [
    {
-    "name": "LITTLE CALAIS LAKE*",
+    "name": "LITTLE CALAIS LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -11809,7 +11853,7 @@
   },
   "names": [
    {
-    "name": "LE MORAY LAKES (#1*)",
+    "name": "LE MORAY LAKES (#1)",
     "source": "bathymetry",
     "note": ""
    }
@@ -12743,7 +12787,7 @@
   },
   "names": [
    {
-    "name": "RAMSAY ARM LAKE *",
+    "name": "RAMSAY ARM LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -28420,7 +28464,7 @@
     "note": ""
    },
    {
-    "name": "LOWER FROG LAKE*",
+    "name": "LOWER FROG LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -28439,7 +28483,7 @@
     "note": ""
    },
    {
-    "name": "UPPER FROG LAKE *",
+    "name": "UPPER FROG LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -28453,7 +28497,7 @@
   },
   "names": [
    {
-    "name": "SOUTH GATAGA LAKE NO. 2 *",
+    "name": "SOUTH GATAGA LAKE NO. 2",
     "source": "bathymetry",
     "note": ""
    },
@@ -33475,30 +33519,6 @@
  {
   "target": {
    "wbks": [
-    "329220512"
-   ]
-  },
-  "names": [
-   {
-    "name": "Little Mitten",
-    "source": "marker",
-    "note": ""
-   },
-   {
-    "name": "LITTLE MITTEN",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "LITTLE MITTEN LAKE",
-    "source": "regulation",
-    "note": "Unnamed lake approximately 400m west of Mitten Lake in MU 4-34; found via BC Lakes Database ('Kootenay Fisheries Field Report Little Mitten Lake 00753KHOR', located approx. 13 km SW of Parsons). FWA has no GNIS ID.; REGION 4 - Kootenay; MU 4-34"
-   }
-  ]
- },
- {
-  "target": {
-   "wbks": [
     "329220518"
    ]
   },
@@ -37228,7 +37248,7 @@
   },
   "names": [
    {
-    "name": "BOY LAKE *",
+    "name": "BOY LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -38225,7 +38245,7 @@
   },
   "names": [
    {
-    "name": "FOWL CREEK LAKE NO. 3 *",
+    "name": "FOWL CREEK LAKE NO. 3",
     "source": "bathymetry",
     "note": ""
    },
@@ -38263,7 +38283,7 @@
   },
   "names": [
    {
-    "name": "CHAIN LAKE NO. 2 *",
+    "name": "CHAIN LAKE NO. 2",
     "source": "bathymetry",
     "note": ""
    }
@@ -38310,7 +38330,7 @@
   },
   "names": [
    {
-    "name": "FOWL CREEK LAKE NO. 2*",
+    "name": "FOWL CREEK LAKE NO. 2",
     "source": "bathymetry",
     "note": ""
    },
@@ -38606,7 +38626,7 @@
   },
   "names": [
    {
-    "name": "FOWL CREEK LAKE NO. 1*",
+    "name": "FOWL CREEK LAKE NO. 1",
     "source": "bathymetry",
     "note": ""
    }
@@ -44277,7 +44297,7 @@
     "note": ""
    },
    {
-    "name": "LOWER TUCHODI LAKE*",
+    "name": "LOWER TUCHODI LAKE",
     "source": "stocking",
     "note": ""
    },
@@ -44571,7 +44591,7 @@
   },
   "names": [
    {
-    "name": "WEST EVERETT LAKE *",
+    "name": "WEST EVERETT LAKE",
     "source": "bathymetry",
     "note": ""
    },
@@ -46908,7 +46928,7 @@
   },
   "names": [
    {
-    "name": "WENTWORTH LAKE*",
+    "name": "WENTWORTH LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -48915,7 +48935,7 @@
   },
   "names": [
    {
-    "name": "HOWIE BOWLETT LAKE*",
+    "name": "HOWIE BOWLETT LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -51484,7 +51504,7 @@
   },
   "names": [
    {
-    "name": "DINA LAKE (#6*)",
+    "name": "DINA LAKE (#6)",
     "source": "bathymetry",
     "note": ""
    },
@@ -51589,7 +51609,7 @@
     "note": ""
    },
    {
-    "name": "DINA LAKES (#7*)",
+    "name": "DINA LAKES (#7)",
     "source": "bathymetry",
     "note": ""
    }
@@ -52644,7 +52664,7 @@
   },
   "names": [
    {
-    "name": "LITTLE CARBON LAKE*",
+    "name": "LITTLE CARBON LAKE",
     "source": "bathymetry",
     "note": ""
    },
@@ -52701,7 +52721,7 @@
     "note": ""
    },
    {
-    "name": "SNOW LAKE *",
+    "name": "SNOW LAKE",
     "source": "bathymetry",
     "note": ""
    },
@@ -52738,7 +52758,7 @@
   },
   "names": [
    {
-    "name": "GRIZZLY LAKE *",
+    "name": "GRIZZLY LAKE",
     "source": "bathymetry",
     "note": ""
    },
@@ -52876,7 +52896,7 @@
   },
   "names": [
    {
-    "name": "WOLF LAKE *",
+    "name": "WOLF LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -55326,7 +55346,7 @@
   },
   "names": [
    {
-    "name": "BURNT OUT LAKE*",
+    "name": "BURNT OUT LAKE",
     "source": "bathymetry",
     "note": ""
    },
@@ -62392,7 +62412,7 @@
   },
   "names": [
    {
-    "name": "JANE LAKE*",
+    "name": "JANE LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -65711,7 +65731,7 @@
   },
   "names": [
    {
-    "name": "ESTERO #1 LAKE *",
+    "name": "ESTERO #1 LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -65725,7 +65745,7 @@
   },
   "names": [
    {
-    "name": "FREDERICK ARM LAKE *",
+    "name": "FREDERICK ARM LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -66935,7 +66955,7 @@
   },
   "names": [
    {
-    "name": "DUHU LAKE*",
+    "name": "DUHU LAKE",
     "source": "bathymetry",
     "note": ""
    },
@@ -66983,7 +67003,7 @@
   },
   "names": [
    {
-    "name": "FIT LAKE*",
+    "name": "FIT LAKE",
     "source": "bathymetry",
     "note": ""
    },
@@ -71697,7 +71717,7 @@
     "note": ""
    },
    {
-    "name": "UPPER FROG LAKE *",
+    "name": "UPPER FROG LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -71853,7 +71873,7 @@
   },
   "names": [
    {
-    "name": "SOUTH GATAGA LAKE NO. #3 *",
+    "name": "SOUTH GATAGA LAKE NO. #3",
     "source": "bathymetry",
     "note": ""
    },

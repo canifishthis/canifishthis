@@ -11,9 +11,9 @@
   },
   "layers": {
     "streams": {
-      "date": "2026-10-28",
-      "basis": "Overpass, by hand (T222), saved by hand: not dated; the day the file came into git (T1333 back-fill)",
-      "rows": 2
+      "date": "2026-12-23",
+      "basis": "by hand, not dated by the source: rows osm-1 and osm-2 from Overpass (T222; in git 2026-10-28), row osm-3 from the OpenStreetMap API, way 1485091713 version 1 (T1800, 2026-12-23)",
+      "rows": 3
     }
   }
 }
