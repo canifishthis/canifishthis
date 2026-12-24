@@ -752,12 +752,15 @@ export function streamWidths(mode: string, tokens: Tokens, given: ChannelValues 
 /**
  * (T848) `paint` (the stream's, as `paintFor` and the focus make it) split between the two layers that draw it: `stream`
  * at the base width, hidden where `heavy`; `STREAM_HEAVY` at the drawn width, shown only there. The same colour on both.
+ * (T1825) `dash` is the opacity the no-baseline dash is drawn at (`nobaselineOpacity`, as the focus makes it): both layers are
+ * hidden where it shows, so the gaps of the dash are gaps. The dash is the line's own grey, so over the line it was not seen.
  */
-export function splitStream(paint: Record<string, unknown>, sw: StreamWidths):
+export function splitStream(paint: Record<string, unknown>, sw: StreamWidths, dash: unknown = 0):
     { stream: Record<string, unknown>; heavy: Record<string, unknown> } {
-  const op = paint["line-opacity"] ?? 1;
+  const solid = paint["line-opacity"] ?? 1;
+  const op = dash === 0 ? solid : withinZoomCurve(solid, (v) => ["case", ["!=", dash, 0], 0, v]);
   if (sw.heavy === null)
-    return { stream: { ...paint, "line-width": sw.base }, heavy: { ...paint, "line-width": sw.base, "line-opacity": 0 } };
+    return { stream: { ...paint, "line-width": sw.base, ...(dash === 0 ? {} : { "line-opacity": op }) }, heavy: { ...paint, "line-width": sw.base, "line-opacity": 0 } };
   return {
     stream: { ...paint, "line-width": sw.base, "line-opacity": withinZoomCurve(op, (v) => ["case", sw.heavy, 0, v]) },
     heavy: { ...paint, "line-width": sw.heavyWidth, "line-opacity": withinZoomCurve(op, (v) => ["case", sw.heavy, v, 0]) },

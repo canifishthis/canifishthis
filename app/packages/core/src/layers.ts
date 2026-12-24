@@ -176,7 +176,7 @@ export const LAYERS: readonly LayerEntry[] = [
   { id: "overlay.spots", kind: "overlay", views: ["map", "water", "conditions", "info"], default: true,
     sets: { pins: ["spots"] }, label: "Spots", note: "Your saved spots" },
   { id: "overlay.private", kind: "overlay", views: ["map", "water", "conditions", "info"], default: false,
-    sets: { groups: ["ownership"] }, label: "Private land", note: "Who owns the land, not who may enter. Off at first." },
+    sets: { groups: ["ownership"] }, label: "Private land", note: "Who owns the land, not who may enter. Off at first. Zoom in to see it." },
   // (T173) FISH OBSTACLES: falls, cascades, canyons, velocity barriers, culverts and dams (FISS + WRIS), off by default;
   // a tap on a mark names it (`obstacleSheet`)
   { id: "overlay.obstacles", kind: "overlay", views: ["map", "water", "conditions", "info"], default: false,
@@ -378,10 +378,21 @@ export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): L
   };
 }
 
-/** (T1378) The sheet's view model with only the ground rows: no switches (overlays, this tab's). The spot location picker's
- *  sheet: that map draws no overlays, so a switch there would do nothing. */
+/** (T1378) The sheet's view model with only the ground rows: no switches (overlays, this tab's). The spot location picker's and (T1825) a water's own maps'
+ *  sheet: those maps draw no overlays, so a switch there would do nothing. */
 export const groundOnly = (vm: LayersVM): LayersVM =>
   ({ ...vm, overlays: { ...vm.overlays, rows: [] }, tab: { ...vm.tab, rows: [] } });
+
+/** (T1825) The groups a water's own map is handed: none that a switch turns on (private land, fish obstacles), since that map's
+ *  Layers sheet has no switches (`groundOnly`). What is on for the big map stays on there. */
+export function groundGroups(groups: Readonly<Record<string, boolean>>): Record<string, boolean> {
+  const out = { ...groups };
+  for (const e of LAYERS) if (e.kind === "overlay") for (const g of e.sets?.groups ?? []) out[g] = false;
+  return out;
+}
+
+/** (T1825) The map draws private land from this zoom in (the style's `parcel_private` minzoom); further out the key says so. */
+export const PRIVATE_LAND_Z = 11;
 
 
 /** A tap on a tile or a switch: the new choice (an unavailable entry is never chosen). */

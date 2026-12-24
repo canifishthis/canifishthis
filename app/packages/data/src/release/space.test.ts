@@ -58,6 +58,18 @@ describe("checkRoom (T722 F9)", () => {
     await expect(checkRoom(M, null, space(182 * MB + CLAIMS(2), { "release/tiles/v1/atlas.pmtiles": 999 * MB }))).resolves.toBeUndefined();
   });
 
+  it("(T1763) a data file an update stopped part way finished is not asked for again; one that is short is", async () => {
+    const held = { release: "r-0", tiles: "v1", basemap: "b1", assets: null, files: { core: "old", paint: "b" }, shared: true as const };
+    const core = "release/data/a", paint = "release/data/b";
+    await expect(checkRoom(M, held, space(0, { [core]: 1.5 * MB }))).resolves.toBeUndefined();          // MUTATION PIN: 1.5 MB missing
+    // the held set's own unchanged file was never counted, so it takes nothing off
+    await expect(checkRoom(M, held, space(1 * MB, { [paint]: 0.5 * MB }))).rejects.toBeInstanceOf(SpaceError);
+    await expect(checkRoom(M, held, space(1 * MB, { [core]: 1 * MB }))).rejects.toBeInstanceOf(SpaceError);
+    // over an older app's set: the copy made before the stop counts too
+    const legacy = { ...held, shared: undefined };
+    await expect(checkRoom(M, legacy, space(0, { [core]: 1.5 * MB, [paint]: 0.5 * MB }))).resolves.toBeUndefined();
+  });
+
   it("an update asks only for what it changes: (T1590) unchanged data files are shared, nothing copied", async () => {
     const held = { release: "r-0", tiles: "v1", basemap: "b1", assets: null, files: { core: "old", paint: "b" }, shared: true as const };
     const e = await checkRoom(M, held, space(1 * MB)).catch((x: unknown) => x);

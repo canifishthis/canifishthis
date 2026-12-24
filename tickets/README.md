@@ -65,6 +65,9 @@ use that as the sole source of future work."
   its `ids/` claim and its `Tnnn-shots` / `-files` folders (`KEPT_ASSETS` in `ledger.mjs` lists any a test reads). Commit
   that with explicit paths. `pipeline reports` and the commit check read `closed.tsv`, so a Tnnn in a subject or a report
   id a closed ticket cited still resolves. Reopening: put the file back from the tar, delete its line, run `--claim`.
+- **Never quote a user's report** (T1830). The repo is public and the privacy page says reports are not published. Cite the
+  report by its id and say it in a short summary of our own; the same for a tester's message, email or TestFlight note. No
+  names or addresses. The owner's own words are quoted as ever. `check-tickets.mjs` catches only the most common form.
 - **Owner calls never block work:** every open call carries a recommended default; build with it and record it
   (owner call 11). The owner's open asks are lines of the ticket's own `## Owner` block (see "Owner blocks" below).
 - T84 adds a guard to `pnpm check` that keeps this ledger whole (T1041: it reads each file's row).

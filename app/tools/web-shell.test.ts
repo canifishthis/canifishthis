@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { JSDOM } from "jsdom";
 // @ts-expect-error a plain .mjs tool (no types)
-import { afterPaint as shellAfterPaint, bootCoho, cohoFacts, HOME_CANONICAL_TAG, HOME_DESCRIPTION, HOME_DESCRIPTION_TAG, MARKED, paintFirst, shellExport, withBootCoho,
+import { afterPaint as shellAfterPaint, bootCoho, cohoFacts, HOME_CANONICAL_TAG, HOME_DESCRIPTION, HOME_DESCRIPTION_TAG, HOME_TITLE_TAG, MARKED, paintFirst, shellExport, withBootCoho,
          withHomeHead } from "./web-shell.mjs";
 import { ICON_LINKS } from "./web-icons.mjs";
 import { COHO } from "../packages/ui-native/src/coho.generated";
@@ -176,6 +176,13 @@ describe("the web's opening is the coho (T844)", () => {
     expect(appDocument(withHomeHead(paintFirst(withBootCoho(EXPORT_APP, SHELL))), d)).toBe(appDocument(EXPORT_APP, d));
   });
 
+  it("(T1812) the home page's title says what the site is, once; a water page never has it", () => {
+    const t = withHomeHead(EXPORT_APP);
+    expect(HOME_TITLE_TAG).toBe("<title>BC Fishing Regulations Map — Can I Fish This?</title>");
+    expect(t.match(/<title>[^<]*<\/title>/g)).toEqual([HOME_TITLE_TAG]);
+    const w = appDocument(t, { head: "<title>Vedder River fishing regulations, B.C. — Can I Fish This?</title>", critical: "", cssHref: "/c.css", preload: [], item: "gnis:1", region: "2", pane: "" });
+    expect(w.match(/<title>[^<]*<\/title>/g)).toEqual(["<title>Vedder River fishing regulations, B.C. — Can I Fish This?</title>"]);
+  });
   it("(T910) the home page has a description (the owner's store words, the site's 155-character limit), once", () => {
     const t = withHomeHead(EXPORT_APP);
     expect(t).toContain(`</title>${HOME_DESCRIPTION_TAG}`);

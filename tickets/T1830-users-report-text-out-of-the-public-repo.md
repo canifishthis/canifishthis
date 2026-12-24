@@ -1,10 +1,10 @@
 # T1830 — Take the text of users' reports out of the public repo
 
-Status: OPEN
+Status: DONE — a5e851a29
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1830 | Take the text of users' reports out of the public repo | OPEN | — | list every place, replace the text with a short summary, add a check |
+| T1830 | Take the text of users' reports out of the public repo | DONE | a5e851a29 | — |
 
 Release: this release
 Affects: repo only
@@ -32,7 +32,15 @@ wrote in a report. The review's private notes say where. This ticket does not, o
 - `check-tickets.mjs` passes, and every report id that was found before is still found.
 - A second reader has compared the archive before and after.
 
-Not covered: old commits still hold the text. Rewriting the history gives every later commit a new id and cannot be undone,
-so that is a question for the owner once the list is made. For T1831 he chose to leave the history.
+## Done (2026-12-23)
+- Every quote of a user's report, tester's message or TestFlight note that was found is now a short summary, in the tickets,
+  the archive, `closed.tsv` and code comments. Report ids stay. Reports the owner sent himself keep his words.
+- In the archive every entry without a quote is the same byte for byte, and no report id was lost.
+- `tickets/README.md` holds the rule. `check-tickets.mjs` (`quotedReports`) refuses the most common form of a quote, a report id
+  followed by the words. It misses other forms (a TestFlight note, a quote with no id), so the rule matters more than the check.
+- The search was by report id, by common words, and by the words of each quote found. A second reader looked too. Neither can
+  prove that nothing is left; a quote found later is changed the same way.
 
-Size: M. Owner: yes (the history question, after step 1). Default: the history stays.
+Not covered: the history, which stays as it is (the owner's choice for T1831).
+
+Size: M. Owner: no. Default: the history stays.

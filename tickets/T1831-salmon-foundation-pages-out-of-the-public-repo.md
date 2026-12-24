@@ -1,10 +1,10 @@
 # T1831 — Take the saved Salmon Foundation pages out of the public repo
 
-Status: IN PROGRESS — the pull request that removes the pages
+Status: DONE — d2523979b, 962d398b5 (#1254)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1831 | Take the saved Salmon Foundation pages out of the public repo | IN PROGRESS | — | the pull request merges; the Mac copies its pages out before it pulls |
+| T1831 | Take the saved Salmon Foundation pages out of the public repo | DONE | d2523979b, 962d398b5 | — |
 
 Release: this release
 Affects: repo only

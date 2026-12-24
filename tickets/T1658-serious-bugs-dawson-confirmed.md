@@ -55,8 +55,9 @@ the adult's permit in 1178, a missing test in 1176, and the honesty of RULINGS P
   "yes but add disclaimer to bottom" (2026-12-22): the line above, and the same words in the small print under the facts.
 - [x] 2026-12-22 — Wilkie Creek, closed all year: "Should the page still explain the exemption?" (1175, q-words-8) → "A: No, say nothing
   about it" (2026-12-22, RULINGS T15)
+- [x] 2026-12-22 — A visiting child near Creston: "What should the second line say?" (1178, q-words-7) → "A: “Nothing else, if you fish
+  with a licensed adult (16 or older)”" (2026-12-22)
 - [x] 2026-12-22 — The box for in-season changes that did not load (1163, q-words-4)? → A, “In-season changes did not load. This page may miss
   a change or a closure. The app will try again soon.”, with the note "when is the threshold for this showing up? like if they were just in
   service then left that seems unreasonable but if they havent got a check in how long when will it show up ?" (2026-12-22). It shows only
   where no copy was ever saved. A time limit for old copies is r2-net-2's.
-- [ ] 2026-12-22 — The child near Creston (1178, q-words-7), with pictures on his findings page. 1178 does not merge before his answer.

@@ -66,7 +66,7 @@ from pipeline.gauges.consume import small_water as _small
 from pipeline.gauges.feed import change as _change
 from pipeline.gauges.feed import skill as _skill
 from pipeline.gauges.feed.climatology import PCTILES
-from pipeline.gauges.feed.publish import HORIZONS, READING_MAX_AGE_HOURS, _TEMP_BANDS
+from pipeline.gauges.feed.publish import HORIZONS, READING_MAX_AGE_HOURS, TEMP_MAX_C, TEMP_MIN_C, _TEMP_BANDS
 from pipeline.gauges.feed.record import LEVEL_DECIMALS, MIN_RECORD_YEARS, NO_RECORD_LINE, QUANTITIES
 from pipeline.common.curated import REPO_ROOT
 
@@ -166,6 +166,9 @@ export type TempBand = {temp_names};
 export const TEMP_BANDS: readonly (readonly [TempBand, number | null])[] = [
 {temp_rows}
 ];
+
+/** What water in a river or lake can be, in °C (`TEMP_MIN_C`, `TEMP_MAX_C`, T1685): a reading outside is a sensor not in water. */
+export const TEMP_LIMITS_C: readonly [number, number] = [{TEMP_MIN_C:g}, {TEMP_MAX_C:g}];
 
 // The expected-change policy (T52), from pipeline/gauges/feed/change.py. The publisher measures each forecast run's
 // largest move over `days` against these thresholds and carries the ratio coded as Φ(log2(ratio) / scale), kept inside

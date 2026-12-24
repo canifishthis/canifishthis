@@ -57,7 +57,7 @@ describe("(T688) a wholly tidal water's Map view", () => {
     await waitFor(() => expect(screen.queryByTestId("water-map-tidal")).not.toBeNull(), { timeout: 20_000 });
     const s = shown();
     expect([s.status, s.tidal, s.name]).toEqual([null, "Tidal water", "Coquitlam River"]);
-    expect(s.fit?.key).toBe("gnis:19986:tidal");
+    expect(s.fit?.key).toBe("gnis:19986:tidal:0");
     expect(s.fit?.box).toHaveLength(4);
     expect(screen.getByTestId("water-map-tidal-body").textContent).toMatch(/^Tidal water: a different regulation system\./);
     fireEvent.click(screen.getByRole("button", { name: "Show regulations for this water" }));
@@ -72,6 +72,22 @@ describe("(T688) a wholly tidal water's Map view", () => {
     mount(2);
     await waitFor(() => expect(screen.queryByTestId("water-map-tidal")).not.toBeNull(), { timeout: 20_000 });
     expect(shown()).toEqual(whole);
+  }, 30_000);
+
+  it("(T1687) a link to the one tidal part of a river that has others frames that part and says it is tidal", async () => {
+    held.store = { ...real, parts: async (ord: number) => {
+      const ps = await real.parts(ord);
+      return (await real.item(ord)).id === COQ ? ps.map((p) => (p.partIx === 0 ? { ...p, tidal: true } : p)) : ps;
+    } } as RegsStore;
+    mount(0);
+    await waitFor(() => expect(screen.queryByTestId("water-map-tidal")).not.toBeNull(), { timeout: 20_000 });
+    const s = shown();
+    expect([s.status, s.tidal, s.name, s.fit?.key]).toEqual([null, "Tidal water", "Coquitlam River", "gnis:19986:tidal:0"]);
+    // the river's other parts keep their steps
+    cleanup();
+    mount(1);
+    await waitFor(() => expect(screen.queryByTestId("water-map-steps")).not.toBeNull(), { timeout: 20_000 });
+    expect(screen.queryByTestId("water-map-tidal")).toBeNull();
   }, 30_000);
 
   it("a water that is not wholly tidal keeps its parts (the Coquitlam as released)", async () => {

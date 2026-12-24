@@ -133,9 +133,10 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
     latest(ask) {
       // (T552 item 5) the device took another release (its tiles' handles moved): the hour's hold is for the old atlas
       const handles = ask?.handles !== undefined ? ask.handles : opts.handles?.() ?? null;
-      if (!held || ask?.fresh || now() - held.at > ttl || held.handles !== handles) {
+      const t = now();   // (T1762) `held.at > t`: read while the phone's clock was ahead, which is put right
+      if (!held || ask?.fresh || t - held.at > ttl || held.at > t || held.handles !== handles) {
         const p = get(handles);
-        const h = { at: now(), p, handles };
+        const h = { at: t, p, handles };
         held = h;
         // (T552 item 5) a null answer is never held: the next ask tries again
         void p.then((v) => { if (v === null && held === h) held = null; });

@@ -66,7 +66,7 @@ export function Map(props: MapProps) {
 
 function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge,
                      chrome,
-                      onError, onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker,
+                      onError, onWhole, onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker,
                       style,
                       gauges, onVisible, onDepthFine, pins, bare, creditsChip, cornerButton, fit, basemap, trace, info, onImageryError, lockTo,
                       zoomControls, zoomButtons = true, status, standing, lakes, salmon, method, issue, halves, closedParts, runs, marks, onPressMark, me, insetTop = 0, cornerHeight, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, veil, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
@@ -95,7 +95,7 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   // the map is made in an effect, and the hooks below read it from `refs`: one render once it exists (state, never a ref) lets
   // them attach. (Spot marks used to cause it by accident; the web draws none now, T1424.)
   const [, setMade] = useState(0);
-  useMapInstance(refs, { at, theme, modes, gauges, initial, bare, zoomControls, onError, onImageryError, lockTo }, setUnavailable,
+  useMapInstance(refs, { at, theme, modes, gauges, initial, bare, zoomControls, onError, onWhole, onImageryError, lockTo }, setUnavailable,
                  () => setMade((n) => n + 1));
   /** (T1214 review) the level last asked for: MapLibre's getZoom is half-way mid-ease, so a quick second press steps from this */
   const asked = useRef(pendingZoom());

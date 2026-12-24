@@ -83,7 +83,7 @@ describe("(T168) the donor rows, grouped", () => {
   });
 });
 
-describe("(T920, a tester via the owner 2026-11-19: \"this can be made into a drop-down box\") the gauge legend is one fold", () => {
+describe("(T920, a tester via the owner 2026-11-19: fold it away) the gauge legend is one fold", () => {
   it("closed by default, its words the count of gauges; opened, the count line, the groups and their rows; before the day strip and Sources and notes", () => {
     const count = "No gauge on this water reporting · 2 on o, used for the estimatether waters · 3 not reporting";
     render(<DonorPanel palette={LIGHT} value={VALUE} day={new Date(2026, 9, 23, 12)} sides={SIDES} count={count}

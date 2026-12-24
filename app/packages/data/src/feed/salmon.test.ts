@@ -26,6 +26,17 @@ describe("httpSalmonFeed", () => {
     expect(JSON.parse(store.t!).at).toBe(FEED.at);
   });
 
+  it("(T1762) read while the phone's clock was ahead, then put right: asked again at once", async () => {
+    const seen: string[] = [];
+    let t = 1_000;
+    const f = httpSalmonFeed("http://x/feeds/dfo/", mem(), ok(FEED, seen), { ttlMs: 10, now: () => t });
+    await f.latest();
+    t = 500;
+    await f.latest();
+    await f.latest();
+    expect(seen).toHaveLength(2);
+  });
+
   it("offline: the last capture answers; never captured: null", async () => {
     expect((await httpSalmonFeed("http://x", mem(JSON.stringify(FEED)), offline).latest())?.at).toBe(FEED.at);
     expect(await httpSalmonFeed("http://x", mem(), offline).latest()).toBeNull();
@@ -82,6 +93,12 @@ describe("withLiveSalmon", () => {
     const [a, b] = [await live.salmon(), await live.salmon()];
     expect([a, asked, live.other(), salmonFeedOf(a)?.at]).toEqual([b, 1, "own", FEED.at]);
     expect(withLiveSalmon(loader)).toBe(loader);
+  });
+  it("(T1747) on the device: the release's files under the last capture, with the live feed still on its way", async () => {
+    const never = (() => new Promise(() => {})) as unknown as typeof fetch;
+    const at = async (store: ReturnType<typeof mem>) =>
+      salmonFeedOf(await withLiveSalmon({ salmon: async () => rel() }, httpSalmonFeed("http://x", store, never)).salmonOnDevice!())?.at ?? null;
+    expect([await at(mem(JSON.stringify(FEED))), await at(mem())]).toEqual([FEED.at, null]);
   });
 
   it("(T1651) the loader's `shippedSalmon` stays the release's own: a feed that never answers does not hold it", async () => {
