@@ -124,12 +124,23 @@ def test_areas_whole_by_the_cut_or_share_part_only_where_the_rule_binds():
 
 
 def test_a_closure_of_some_hours_is_a_rule_of_the_area_and_never_closes_it():
-    """(T1722) "Closed: <area>" stood over a creek open by day. MUTATION: drop the hours test in `_set_binds` -> "closes"."""
+    """(T1722) "Closed: <area>" stood over a creek open by day. MUTATION: drop the `when` test in `_set_binds` -> "closes"."""
     con, night = _world(), json.dumps({"hours": [{"from": "sunset", "to": "sunrise"}]})
     con.execute("UPDATE b.rule SET closure_grade = 'full', when_ = ? WHERE entry_id = 'r4:x_wma'", (night,))
     assert _facts(con)[0][(1, 0)]["areas"] == [{"a": WMA[0], "in": "whole", "binds": "rules"}]
     con.execute("UPDATE b.rule SET when_ = NULL WHERE entry_id = 'r4:x_wma'")
     assert _facts(con)[0][(1, 0)]["areas"] == [{"a": WMA[0], "in": "whole", "binds": "closes"}]
+
+
+def test_a_closure_with_dates_gives_the_area_rules_it_does_not_close_it():
+    """(T1753) Wood River in Hamber Park: "No Fishing within Hamber Provincial Park, Sept 1-Nov 30". The tag said "Closed:
+    Hamber Park" on July 18, over "Open". With dates the area has rules; with none it closes."""
+    con = _world()
+    con.execute("UPDATE b.rule SET closure_grade = 'full' WHERE entry_id = 'r4:x_wma'")
+    assert _facts(con)[0][(1, 0)]["areas"] == [{"a": WMA[0], "in": "whole", "binds": "closes"}]
+    con.execute("UPDATE b.rule SET when_ = ? WHERE entry_id = 'r4:x_wma'", (json.dumps(
+        {"dates": [{"from_month": 9, "from_day": 1, "to_month": 11, "to_day": 30}]}),))
+    assert _facts(con)[0][(1, 0)]["areas"] == [{"a": WMA[0], "in": "whole", "binds": "rules"}]
 
 
 def test_why_side_parts_say_their_reason_and_stem_parts_only_inside_from_a_boundary():

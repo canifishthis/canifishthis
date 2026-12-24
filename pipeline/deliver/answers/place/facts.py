@@ -16,7 +16,8 @@ the water file's own `part` / `str`.
                    never cut), kept ONLY where the area's rule binds the part
             binds  a rule of the part's set whose extent (its own or its row's) is `within` the area (`area_id`) or its
                    family (`area_kind`, the Province's eco reserve / national park closures): `closes` when one such
-                   rule is a full closure (`rule.closure_grade`), else `rules`; null when none
+                   rule is a full closure (`rule.closure_grade`) of the whole year (T1753: no `when_`), else `rules`; null
+                   when none
   why     side: why it is not folded into its host, in this order — `area` (an area it lies wholly in whose rule binds
           it, or no-access land), `drains` (`w`: the water named by a row that reaches it by the tributary walk and
           reaches none of its water's stem parts: Theodosia's channel, Powell Lake's row), `access` (the bundle's
@@ -122,7 +123,7 @@ def _components(sids: Sequence[int], touch: Dict[int, set]) -> int:
 
 
 def _set_binds(con, b: str) -> Dict[int, List[Tuple[frozenset, frozenset, bool, str, Optional[list]]]]:
-    """{set_id: [(area ids, area kinds, full closure?, via, the row's matched items)]} for every rule of a set with a
+    """{set_id: [(area ids, area kinds, a full closure of the whole year?, via, the row's matched items)]} for every rule of a set with a
     `within` extent of its own or its row's. (T1722) A closure of some HOURS of the day only (a wildlife area's nights) is no
     full closure here: the area has rules, and its chip never says "Closed: <area>" over a water open by day."""
     rules = {}
@@ -139,8 +140,9 @@ def _set_binds(con, b: str) -> Dict[int, List[Tuple[frozenset, frozenset, bool, 
                 ids.add(a if a.startswith("area:") else f"area:{a}")
             if x.get("area_kind"):
                 kinds.add(str(x["area_kind"]))
-        rules[(e, r)] = (frozenset(ids), frozenset(kinds),
-                         grade == "full" and not (json.loads(when or "{}") or {}).get("hours"))
+        # (T1753) only a closure with no dates, weekdays or hours closes the AREA: Hamber Park's "Sept 1-Nov 30" is a rule
+        # of the park, and its tag stood red ("Closed: Hamber Park") over "Open" in July
+        rules[(e, r)] = (frozenset(ids), frozenset(kinds), grade == "full" and not json.loads(when or "null"))
     out: Dict[int, list] = defaultdict(list)
     for sid, e, r, via in con.execute(f"SELECT set_id, entry_id, rule_id, via FROM {b}.ruleset"):
         if (e, r) in rules:

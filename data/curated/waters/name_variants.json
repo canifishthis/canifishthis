@@ -3707,23 +3707,6 @@
  {
   "target": {
    "wbks": [
-    "329098146"
-   ]
-  },
-  "names": [
-   {
-    "name": "KATHERINE LAKE",
-    "source": "regulation",
-    "note": "FWA has MU 5-2, regulation has MU 5-15 (boundary issue - lake is close to border); REGION 5 - Cariboo; MU 5-15"
-   }
-  ],
-  "_gnis": [
-   "11358"
-  ]
- },
- {
-  "target": {
-   "wbks": [
     "329677094"
    ]
   },
@@ -71534,25 +71517,6 @@
  },
  {
   "target": {
-   "blks": [
-    "356570104"
-   ]
-  },
-  "reach": {
-   "from_m": 10128.194712797942,
-   "to_m": 20554.087482204424
-  },
-  "names": [
-   {
-    "name": "Seven Mile Reservoir",
-    "source": "override",
-    "note": "Dammed reach of Pend-d'Oreille River (gnis:4927). Display name only for users; the reg rows still reference the river and remain skip-ignored. Reach measures from split-cut section bounds, 2026-08-17. [Seven Mile Dam -> reservoir head]",
-    "display": true
-   }
-  ]
- },
- {
-  "target": {
    "wbks": [
     "329262640"
    ]
@@ -73547,6 +73511,21 @@
     "name": "SQUIRREL LAKE",
     "source": "regulation",
     "note": "Two unnamed lakes on Chipmunk Lake's creek, 0.65 km apart (77.1 and 29.6 ha), provincial lake codes 00898EUCL and 00911EUCL: the Province's fish database (FIDQ, Single Waterbody Query) gives them the alias names \"LAKE #24, SQUIRREL LAKE\" and \"SQUIRREL LAKE\". Which one the book means is not known, so both take the rule (owner 2026-12-23, T1832: \"Both lakes\", on the card in the thread). Not the gazetted Squirrel Lake (the Paddy Lake row) in MU 5-1. FWA has no GNIS ID.; REGION 6 - Skeena; MU 6-1"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "-28"
+   ]
+  },
+  "names": [
+   {
+    "name": "Seven Mile Reservoir",
+    "source": "override",
+    "display": true,
+    "note": "The added lake 26 (added_lakes.geojson) behind Seven Mile Dam on the Pend-d'Oreille River. The book's own name (Region 4, p.39). Owner 2026-12-23: a lake, as Waneta Reservoir. (T1754) It replaces the display reach of 2026-08-17 (blk 356570104, 10,128 to 20,554 m), the same water."
    }
   ]
  }
