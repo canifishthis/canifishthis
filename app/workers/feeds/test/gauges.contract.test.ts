@@ -26,7 +26,7 @@ describe("the gauge feed contract on the worker's own output", () => {
     for (const st of stations) files[`${st}.json`] = JSON.parse((await readStation(feed, st))!);
     expect(stations.length).toBeGreaterThan(10);
     expect(gaugeFeedContract(files)).toEqual([]);
-    // (T676 item 2) the index names the oldest app that reads it (one table with publish.py)
+    // (T676 item 2) the index names the oldest app that reads it (pipeline/common/feed_formats.py)
     expect((files["index.json"] as { minAppVersion?: string }).minAppVersion).toBe(FEED_MIN_APP.gaugeFeed);
     // and obs.json and every station file (the background check reads obs.json alone; the gate reads each file's own)
     const stamps = Object.entries(files).filter(([n]) => n !== "index.json")

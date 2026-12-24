@@ -1,11 +1,11 @@
-// T225 port of pipeline/gauges/feed/change.py (the spec): the expected change (T52/T144), the one combination of a
+// The expected change (T52/T144), the one combination of a
 // forecast day (T177) and every ranked forecast day (T171). Clocks: `now` is epoch ms; a Centre wall clock is ms "as
 // if UTC" (time.ts); a day is "YYYY-MM-DD".
 import { erf, pyRound, pySum } from "./py";
 import { addDays, centreWall, DAY_MS, dayMs, dayOf, HOUR, hours, instant } from "./time";
 import type { Run, Runs } from "./forecast";
 
-// (T557 item 2) The policy constants are change.py's, generated (pipeline.tools.emit.gauge_policy), never typed here.
+// (T557 item 2) The policy constants are pipeline/gauges/feed/policy.py's, generated (pipeline.tools.emit.gauge_policy), never typed here.
 import {
   AHEAD_DAYS, BIG_POINTS, CHANGE_DAYS, CHANGE_SCALE, CODE_FLOOR, DAY_COVER, FALL_RATIO, FLOOD_MODELS, FLOOD_WEIGHTS, LOW_WATER_MODEL, PEAK_MODELS, RISE_RATIO, SPIKE_BACK, STALE_GRACE_HOURS,
 } from "./policy.generated";

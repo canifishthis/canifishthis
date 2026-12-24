@@ -1,5 +1,5 @@
-// T225: the few Python semantics the gauge feed's numbers depend on, so the port computes the SAME doubles as
-// `pipeline/gauges/feed/*.py` (the spec). Each is small and pinned by the parity test against the Python run.
+// T225: the few Python semantics the gauge feed's numbers depend on, so this program computes the SAME doubles
+// as the Python one it replaced. Each is small and pinned by gauges.py.test.ts against the repo Python's own answers.
 //   pyRound    round(x, n): correctly rounded on the double's exact value, ties to even (Math.round is neither)
 //   pyRoundInt round(x): ties to even
 //   pySum      sum(floats) on Python >= 3.12: Neumaier-compensated (a plain reduce differs in the last bits)

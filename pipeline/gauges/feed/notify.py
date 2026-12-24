@@ -1,8 +1,9 @@
 """Tell the OWNER, once, that an upstream update is due (owner 2026-10-22 late).
 
-    FEED_NOTIFY_URL=https://ntfy.sh/<your-topic> python -m pipeline.gauges.feed.publish --out ... --clim ...
+    FEED_NOTIFY_URL=https://ntfy.sh/<your-topic> python -m pipeline.regs.dfo_salmon.live ...
 
-The feed writes its due owner tasks into index.json as `maintenance` notices (`publish.maintenance_notices`). This
+A Python feed (the DFO one) hands its due owner tasks here; the gauge feed's go through the worker's twin of this
+(app/workers/feeds/src/notify.ts, the cases shared: test/fixtures/state-reads.json). This
 sends each one to the owner the FIRST time it appears and never again: a notice is keyed `kind:latest`, and the keys
 already sent live in `<feed dir>.notified.json` BESIDE the feed directory — never inside it, since the feed directory
 is what gets synced to the public origin. Nothing here ever reaches an end user.
