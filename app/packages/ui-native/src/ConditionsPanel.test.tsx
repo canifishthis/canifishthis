@@ -80,9 +80,9 @@ describe("the conditions panel", () => {
     expect(screen.getByText("m³/s")).toBeTruthy();
     expect(screen.getByText(`· ${stageLine(1.2)}`)).toBeTruthy();   // (T367) beside the figure, after a dot
     expect(screen.getByText(standingLong(0.15, "below"))).toBeTruthy();
-    expect(screen.getByText("Lower than normal · lower than 9 days in 10 for this date")).toBeTruthy();
+    expect(screen.getByText("Lower than normal · less water than on 9 of 10 days at this time of year")).toBeTruthy();
     // The donor panel above it is drawn for the CHOSEN day.
-    expect(screen.getByText("Lower than 8 in 10 days")).toBeTruthy();
+    expect(screen.getByText("Less water than on 8 of 10 days")).toBeTruthy();
   });
 
   it("(T585 F8, F14) a figure the index did not rank says both times, a kept one says it is the phone's copy — never 'no record'", async () => {
@@ -233,7 +233,7 @@ describe("the conditions panel", () => {
     await waitFor(() => expect(screen.getByTestId("reading-scope")).toBeTruthy());
     expect([screen.getByTestId("reading-scope").textContent, screen.getByTestId("reading-figure").textContent,
             screen.getByTestId("reading-forecast").textContent])
-      .toEqual(["Today's reading", "12.5", "Mon 7 Sep, forecast: Reads normal · lower than 6 days in 10."]);
+      .toEqual(["Today's reading", "12.5", "Mon 7 Sep, forecast: Reads normal · less water than on 6 of 10 days."]);
   });
 
   /*

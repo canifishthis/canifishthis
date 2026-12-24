@@ -29,7 +29,7 @@ describe("stationReading → the card's two lines", () => {
     const c = await stationReading(source({ fetchedAt, value: reading({}) }), ST);
     expect("rankedAt" in c || "kept" in c).toBe(false);
     expect(await lines({ fetchedAt, value: reading({}) })).toEqual({
-      standing: "Normal · lower than 5 days in 10 for this date",
+      standing: "Normal · less water than on 5 of 10 days at this time of year",
       age: "This gauge's own reading · observed 2026-09-01 at 04:30 PDT · checked 10 min ago" });
   });
 
@@ -41,7 +41,7 @@ describe("stationReading → the card's two lines", () => {
 
   it("F14: offline, the kept ranked reading keeps its standing and says it is the phone's copy", async () => {
     expect(await lines({ fetchedAt: Date.parse("2026-09-01T06:00:00Z"), kept: true, value: reading({}) })).toEqual({
-      standing: "Normal · lower than 5 days in 10 for this date",
+      standing: "Normal · less water than on 5 of 10 days at this time of year",
       age: "Reading saved on this device · observed 2026-09-01 at 04:30 PDT · last checked 6h ago, may be out of date" });
   });
 

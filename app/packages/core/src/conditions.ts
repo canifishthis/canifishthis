@@ -792,7 +792,7 @@ export function estimateHeadline(e: Estimate, horizon: Horizon = 0): string {
 }
 
 /**
- * "Lower than 8 days in 10 at this time of year. We are fairly sure of the estimate. The estimate comes from 2 nearby
+ * "Less water than on 8 of 10 days at this time of year. We are fairly sure of the estimate. The estimate comes from 2 nearby
  * gauges."
  */
 export function estimateSentence(e: Estimate, horizon: Horizon, changeEnds?: { from: number; to: number }, far = false): string {
@@ -808,7 +808,7 @@ export function estimateSentence(e: Estimate, horizon: Horizon, changeEnds?: { f
 const DAY_MS = 86_400_000;
 
 /**
- * "Lower than 7 to 9 days in 10 for early September". (T1843) No land area: the model's number for a spot is not one to print.
+ * "Less water than on 7 to 9 of 10 days in early September". (T1843) No land area: the model's number for a spot is not one to print.
  *
  * `day` is the CHOSEN day — today on a live sheet, the visit on a saved spot — never the
  * clock read here; the horizon moves it forward to the day the forecast is for.
@@ -816,7 +816,7 @@ const DAY_MS = 86_400_000;
 export function estimateRange(e: Estimate, day: Date, horizon: Horizon): string {
   const [lo, hi] = interval(e);
   return horizon === "change" ? changeRange(lo / 100, hi / 100)
-    : `${daysRange(lo, hi)} for ` + seasonPhrase(new Date(day.getTime() + aheadDays(horizon) * DAY_MS));
+    : `${daysRange(lo, hi)} in ` + seasonPhrase(new Date(day.getTime() + aheadDays(horizon) * DAY_MS));
 }
 
 /** Some donors had no route to draw. Null when every one was placed. */

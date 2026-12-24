@@ -10,7 +10,7 @@
  * Stations with no reading today are DROPPED rather than drawn bare. A dot with no number
  * invites the reader to assume the map failed rather than that the station is quiet.
  */
-import { changeDotLabel, changeRatio, daysShort, figureIn, readingIn, shownParameter,
+import { changeDotLabel, changeRatio, daysInTen, figureIn, readingIn, shownParameter,
          zoomForMagnitude } from "@app/core";
 import { otherOnly, reading, reportsLevel, type GaugeFeed, type Horizon, type Parameter } from "@app/data";
 import { toRamp } from "./routeColour";
@@ -53,7 +53,7 @@ export function gaugeLabel(now: { discharge: number | null; level: number | null
   }
   // THE SAME LABEL THE SHEET USES. This rounded while the chip kept a decimal below 1%,
   // so a dot could read "p1st" beside a sheet saying "p0.4th" about that very station.
-  if (percentile !== null) parts.push(daysShort(percentile));
+  if (percentile !== null) parts.push(daysInTen(percentile));
   return parts.length ? parts.join(" · ") : null;
 }
 

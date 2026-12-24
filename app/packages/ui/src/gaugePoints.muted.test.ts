@@ -29,7 +29,7 @@ describe("the browse map's dot for a station silent in the asked quantity", () =
     expect(p.map((x) => x.station)).toEqual(["08KA004", "08MH024"]);
     expect(p[1]).toEqual({ station: "08MH024", name: "Fraser R at Mission", ramp: null, muted: true, only: "level", level: true, minz: expect.any(Number) });
     expect(p[1]).not.toHaveProperty("label");
-    expect(p[0]).toMatchObject({ station: "08KA004", label: "7 in 10 days higher", ramp: 27 });
+    expect(p[0]).toMatchObject({ station: "08KA004", label: "less water than on 7 of 10 days", ramp: 27 });
     expect(p[0]).not.toHaveProperty("muted");
   });
 

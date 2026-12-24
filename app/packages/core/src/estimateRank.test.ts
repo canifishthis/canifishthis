@@ -7,7 +7,7 @@ const est = (percentile: number, plusMinus: number, donors: number): Estimate =>
 describe("(T1517) the estimate's three short rows, whole strings", () => {
   it("a higher-than-usual day from four gauges", () => {
     expect(estimateRank(est(0.8, 16, 4))).toEqual([
-      { label: "Rank", value: "Higher than 8 in 10 days" }, { label: "Sure", value: "A little" }, { label: "From", value: "4 gauges nearby" }]);
+      { label: "Rank", value: "More water than on 8 of 10 days" }, { label: "Sure", value: "A little" }, { label: "From", value: "4 gauges nearby" }]);
   });
   it("a close estimate", () => {
     expect(estimateRank(est(0.8, 10, 3))[1]).toEqual({ label: "Sure", value: "Fairly" });
@@ -17,6 +17,6 @@ describe("(T1517) the estimate's three short rows, whole strings", () => {
   });
   it("a rough, single-gauge estimate", () => {
     expect(estimateRank(est(0.2, 25, 1))).toEqual([
-      { label: "Rank", value: "Lower than 8 in 10 days" }, { label: "Sure", value: "Not much" }, { label: "From", value: "1 gauge nearby" }]);
+      { label: "Rank", value: "Less water than on 8 of 10 days" }, { label: "Sure", value: "Not much" }, { label: "From", value: "1 gauge nearby" }]);
   });
 });

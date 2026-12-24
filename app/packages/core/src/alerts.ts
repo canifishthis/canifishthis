@@ -31,7 +31,7 @@
  * Every word the notifications and their settings draw is here (AGENTS 33: tests pin the finished strings).
  */
 import { CONDITIONS_WORDS } from "./conditions";
-import { figure, figureIn, levelChip, levelName, levelSpan } from "./standing";
+import { daysOn, figure, figureIn, levelChip, levelName, levelSpan } from "./standing";
 import { bcClockTime } from "./clock";
 import { calendarDayOfYear, localStamp } from "./day";
 import { monthAbbr, valueAtPercentile, type Band } from "./flow";
@@ -463,7 +463,7 @@ export const NOTIFY_WORDS = {
       `${where}: ${quantityWord(q)} ${d === "above" && pct > 50 ? "is high for the day" : d === "below" && pct < 50 ? "is low for the day" : "alert"}`,
     now: (reading: string, unit: string, time: string) => `Now ${reading} ${unit} (${time}).`,
     againstValue: (d: AlertDirection, line: string, unit: string) => `That is ${d} your line of ${line} ${unit}.`,
-    againstDays: (d: AlertDirection, n: number, day: string) => `That is ${d === "above" ? "higher" : "lower"} than on ${n} of 10 days for ${day}.`,
+    againstDays: (d: AlertDirection, n: number, day: string) => `That is ${daysOn(d === "above", n, day)}.`,
     gauge: (name: string) => `Gauge: ${name}.`,
   },
   /** "Add an alert" on More → Notifications: step 1, the gauge */
@@ -556,13 +556,13 @@ export const NOTIFY_WORDS = {
   },
 } as const;
 
-/** The line in words: "30 m³/s" / "the level higher than 8 days in 10 for the day". */
+/** The line in words: "30 m³/s" / "the level that 8 of 10 days are under at this time of year". */
 function thresholdWords(r: Pick<GaugeAlertRule, "quantity" | "threshold">): string {
   return r.threshold.kind === "value" ? `${figureIn(r.threshold.value, r.quantity)} ${unitOf(r.quantity)}`
-    : `${levelName(r.threshold.pct)} for the day`;
+    : levelName(r.threshold.pct);
 }
 
-/** An alert in words: "Flow crosses above 30 m³/s" / "Level crosses below the middle level for the day". */
+/** An alert in words: "Flow crosses above 30 m³/s" / "Level crosses below the middle level for this time of year". */
 export function alertLine(r: Pick<GaugeAlertRule, "quantity" | "direction" | "threshold">): string {
   return `${CONDITIONS_WORDS.quantity[r.quantity]} crosses ${r.direction} ${thresholdWords(r)}`;
 }
