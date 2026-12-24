@@ -276,6 +276,45 @@ export function gaugeScale(model: string, run: Run, now: number, observed: numbe
   return observed / base;
 }
 
+/** The flood model whose file can hold a flow of exactly 0 for a river that runs (T1864). */
+const ZERO_MODEL = "CLEVER";
+/** A day that ends under this share of its own highest hour, with a day of zeros next, is the fall into those zeros. */
+const FALL_INTO_ZERO = 0.1;
+
+/**
+ * (T1864, owner 2026-12-24 "Yes, fix it now") THE DAYS OF A RUN THAT CANNOT BE TRUE: on a river that runs, a Centre day in which CLEVER
+ * has an hour of exactly 0, the day that falls into it (`FALL_INTO_ZERO`), and a day alone between two such days. The model holds a flow at 0 when its sum goes under
+ * it. On 2026-12-24 it gave the San Juan, in flood at 367 m3/s, 0 for the next day, and joined with COFFEE's 297 (a product, so the
+ * small number wins) the app said "Far lower than normal" for that Saturday. Those days are left out of every joined day and of the change;
+ * the other model speaks alone, or nobody does. The run itself is published as it came.
+ *
+ * `flow` is the gauge's flow now, null where it is not known: then the run's own flow now says whether the river runs.
+ */
+export function zeroDays(model: string, run: Run | null | undefined, now: number, flow: number | null | undefined): ReadonlySet<string> {
+  const out = new Set<string>();
+  const series = run?.series;
+  if (model !== ZERO_MODEL || !series) return out;
+  const running = flow ?? baseOf(series, centreWall(now));
+  if (running === null || running <= 0) return out;
+  const hour = Math.floor(centreWall(now) / HOUR) * HOUR;   // the hours before this one are no forecast
+  const days = new Map<string, { top: number; end: number }>();
+  for (const [at, v] of zip<unknown, number | null>(series.at, series.mid)) {
+    const t = local(at);
+    const step = stepDay(series, at);
+    if (v === null || v === undefined || t === null || (step === null && t < hour)) continue;
+    const d = step ?? dayOf(t);
+    days.set(d, { top: Math.max(days.get(d)?.top ?? v, v), end: v });
+    if (v === 0) out.add(d);
+  }
+  for (const d of [...out]) {
+    const before = days.get(addDays(d, -1));
+    if (before && before.end < FALL_INTO_ZERO * before.top) out.add(addDays(d, -1));
+  }
+  const left = new Set(out);
+  for (const d of days.keys()) if (left.has(addDays(d, -1)) && left.has(addDays(d, 1))) out.add(d);
+  return out;
+}
+
 /** change.day_means: `{Centre day: mean}`; insertion order as Python's (hourly days first-seen, then daily steps). */
 export function dayMeans(series: Record<string, any>, key = "mid"): Map<string, number> {
   const acc = new Map<string, number[]>();
@@ -309,6 +348,8 @@ export function dayMeans(series: Record<string, any>, key = "mid"): Map<string, 
   return out;
 }
 
+const without = (means: Map<string, number>, left: ReadonlySet<string>): Map<string, number> => new Map([...means].filter(([d]) => !left.has(d)));
+
 /**
  * change.day_picks (T1278): THE ONE PLACE A FORECAST DAY IS MADE. Day N is the Centre day N after today (the Centre's
  * PST wall clock); its value is every fresh run's DAILY MEAN for that day (`dayMeans`) on the gauge's scale
@@ -320,11 +361,12 @@ export function dayPicks(runs: Runs | null | undefined, now: number, observed: n
   const first = addDays(dayOf(centreWall(now)), 1);
   const key = quantity === "level" ? "level_mid" : "mid";
   const means = new Map<string, [Map<string, number>, number | null]>();
+  const flow = quantity === "level" ? null : observed;
   for (const model of Object.keys(runs || {}).sort()) {
     const run = (runs || {})[model];
     const series = (run || {}).series;
     if (!series || !Object.keys(series).length || stale(run, now)) continue;
-    means.set(model, [dayMeans(series, key), gaugeScale(model, run!, now, observed, quantity)]);
+    means.set(model, [without(dayMeans(series, key), zeroDays(model, run, now, flow)), gaugeScale(model, run!, now, observed, quantity)]);
   }
   const picks: Array<[string[], number, boolean] | null> = [];
   for (let k = 0; k < AHEAD_DAYS; k++) {
@@ -349,7 +391,7 @@ export function dayMoves(runs: Runs | null | undefined, now: number, observed: n
     const run = (runs || {})[model];
     const series = (run || {}).series;
     if (!series || !Object.keys(series).length || stale(run, now) || gaugeScale(model, run!, now, observed) === null) continue;
-    byModel.set(model, dayMeans(series));
+    byModel.set(model, without(dayMeans(series), zeroDays(model, run, now, observed)));
   }
   const moves: Array<number | null> = [];
   for (let k = 0; k < AHEAD_DAYS; k++) {
@@ -400,8 +442,10 @@ export function stationChange(runs: Runs | null | undefined, now: number, observ
   const p0 = todayRank(now, observed, rank);
   for (const model of Object.keys(runs || {}).sort()) {
     const run = runs![model]!;
-    const got = runDays(run, now);
-    if (got !== null) {
+    const all = runDays(run, now);
+    const zero = zeroDays(model, run, now, observed);
+    const got: typeof all = all && [all[0], all[1].filter(([d]) => !zero.has(d))];
+    if (got !== null && got[1].length) {
       raw.set(model, got);
       per[model] = ofRun({ ...run, model: run.model || model }, got, observed, rank, p0);
     }
