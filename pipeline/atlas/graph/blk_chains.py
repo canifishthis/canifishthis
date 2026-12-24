@@ -93,7 +93,7 @@ def load_stream_fids(source, bbox: Optional[tuple] = None,
             rows.append(FidRow(
                 fid=r.LINEAR_FEATURE_ID, blk=r.BLUE_LINE_KEY, wsc=trim_wsc(wsc_raw),
                 edge_type=r.EDGE_TYPE or "", wbk=r.WATERBODY_KEY or "",
-                gnis_id=r.GNIS_ID or "", gnis_name=r.GNIS_NAME or "",
+                gnis_id=r.GNIS_ID or "", gnis_name=" ".join((r.GNIS_NAME or "").split()),
                 stream_order=r.STREAM_ORDER, stream_magnitude=r.STREAM_MAGNITUDE,
                 down_m=down_m, up_m=up_m, geometry=r.geometry,
                 down_node=down_node, up_node=up_node,

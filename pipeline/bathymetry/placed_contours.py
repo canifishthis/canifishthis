@@ -53,8 +53,12 @@ from pipeline.common.safe_write import atomic_write
 #: B): every drawn digitised lake has its `lake_facts.json` row (`digitised_facts_row`) and every row says its `source`;
 #: a band whose lake has no row fails the producer. 12 (review of the fix lane, finding 3): nor a row counting no drawn
 #: line, a chart's as a digitised lake's; `_about` says what a digitised row and `source` are
-VERSION = 12
+#: 13 (T1686): a sheet filed on another scale than its chart is read at the printed levels (`placings.SHEET_LEVELS`), and no
+#: depth passes `DEEPEST_LAKE_M`
+VERSION = 13
 FEET = 0.3048
+#: B.C.'s deepest lake (Quesnel Lake) is 511 m; a deeper line is a fault in the file (Donnely Lake read 641 m)
+DEEPEST_LAKE_M = 520.0
 #: (named minimum) a contour line shorter than this (placed, metres on the ground, after its arcs are joined) is dropped
 MIN_PIECE_M = 15.0
 #: D7 REVERSED (T1289, owner 2026-11-28): no clip. List every lake whose lines lie outside every FWA outline of its row
@@ -100,7 +104,7 @@ def policy() -> dict:
             "ATTRIBUTION": ATTRIBUTION,
             "MAX_VERTICES": MAX_VERTICES, "THIN_TOLERANCE_M": THIN_TOLERANCE_M, "ROUND": ROUND,
             "DEPTH_DECIMALS": DEPTH_DECIMALS, "DIGITISED_NEST_TRIM_MAX_M2": _nest_trim(), "RECODE": {k: dict(v) for k, v in sorted(_recode().items())},
-            "RECODE_GAP_MAX": _recode_gap(), "LEVEL_RULINGS": _level_rulings(), "LAKE_LAYERS": list(LAKE_LAYERS), "NICE_STEPS": list(ladder.NICE_STEPS),
+            "SHEET_LEVELS": _sheet_levels(), "DEEPEST_LAKE_M": DEEPEST_LAKE_M, "RECODE_GAP_MAX": _recode_gap(), "LEVEL_RULINGS": _level_rulings(), "LAKE_LAYERS": list(LAKE_LAYERS), "NICE_STEPS": list(ladder.NICE_STEPS),
             "INDEX_LINES_MIN": ladder.INDEX_LINES_MIN, "INDEX_LINES_MAX": ladder.INDEX_LINES_MAX,
             "MIDDLE_LINES_FACTOR": ladder.MIDDLE_LINES_FACTOR, "DEPTH_ON_TOLERANCE": ladder.DEPTH_ON_TOLERANCE,
             "DEPTH_INDEX_ZOOM": ladder.DEPTH_INDEX_ZOOM, "DEPTH_MIDDLE_ZOOM": ladder.DEPTH_MIDDLE_ZOOM,
@@ -289,11 +293,13 @@ def _merged(g) -> List:
 def depth_m(native: float, units: str) -> float:
     """The line's depth in metres, kept exact (`DEPTH_DECIMALS`): the ONE feet -> metres conversion of the depth lines
     (a feet value reads back as printed: round(depth_m / FEET) == the chart's number)."""
-    if units == "metres":
-        return round(native, DEPTH_DECIMALS)
-    if units == "feet":
-        return round(native * FEET, DEPTH_DECIMALS)
-    raise ValueError(f"units {units!r}: only feet or metres are placed")
+    if units not in ("metres", "feet"):
+        raise ValueError(f"units {units!r}: only feet or metres are placed")
+    m = round(native if units == "metres" else native * FEET, DEPTH_DECIMALS)
+    if m > DEEPEST_LAKE_M:
+        raise ValueError(f"a depth of {m:g} m: no lake in B.C. is over {DEEPEST_LAKE_M:g} m deep, so the file is on another "
+                         f"scale than its printed chart (`placings.SHEET_LEVELS`)")
+    return m
 
 
 
@@ -328,6 +334,12 @@ def _level_rulings() -> dict:
     from pipeline.bathymetry.placings import LEVEL_RULINGS, LINE_AT_TOL, LINE_JOIN_TOL
     return {"rulings": {k: [dict(r, at=[list(p) for p in r["at"]]) for r in v] for k, v in sorted(LEVEL_RULINGS.items())},
             "LINE_JOIN_TOL": LINE_JOIN_TOL, "LINE_AT_TOL": LINE_AT_TOL}
+
+
+def _sheet_levels() -> dict:
+    """(T1686) the per-sheet scale rulings, JSON-plain (the policy digest)"""
+    from pipeline.bathymetry.placings import SHEET_LEVELS
+    return {k: {f"{c:g}": to for c, to in sorted(v.items())} for k, v in sorted(SHEET_LEVELS.items())}
 
 
 def _recode_gap() -> float:

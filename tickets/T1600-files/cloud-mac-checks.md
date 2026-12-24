@@ -47,6 +47,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    (`water_facts/lakes.py` refuses two lakes on one waterbody key). Expected with it: the 45 get an area, lake facts and an
    info card, the word "lake" for "wetland", and `water: "lake"` in the tiles' wetland layer. Open one marsh's card, and look
    at it on the map: drawn as before.
+    T1686: a full atlas, facts, gauges and bundle build beside live, then the binding diff by place, then what the ticket's last list
+    names ("flows into" of eight lakes, "TIDE:" lines, Sproat 2.6 km, Donnely Lake 33 m). It stops if two waters flow into each other.
+    T1848: the same build; its ticket's list says what to run before it and what to read after it.
+
 - T1455 (gauges and tidal tools, branch `claude/project-thread-t5bjbz`): no answer may move.
    1. `scripts/heavy.sh t1455-tests 40 -- bash scripts/pytest-chunked.sh --only 'gauge|tidal|datum|diversion|t1455|stage_content|build_command|source_content|mini_deliver|match_trust|build_key_holes|stepcache|curated_writer' -- --with-data`
    2. `scripts/heavy.sh t1455-atlas 50 -- .venv/bin/python -m pipeline.atlas.build --full --out data/generated/side/t1455/atlas/full_next`

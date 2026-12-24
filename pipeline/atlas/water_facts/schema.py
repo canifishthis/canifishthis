@@ -201,11 +201,11 @@ TABLES: Tuple[Table, ...] = (
     Table("stream", "water-facts", OGL, False, (
         C("size_word", "enum", enum="size_word"),
         C("order", "uint", "FWA stream order at the mouth"),
-        C("length", "uint", "0.1 km", doc="main stem in B.C. (the blue line with the largest drainage)"),
+        C("length", "uint", "0.1 km", doc="main stem in B.C. (the blue line with the largest drainage), without the lake it starts from"),
         C("drainage", "uint", "2 significant figures: code = 90 * (e + 2) + (m - 10), area ~= m * 10**e / 10 km2",
           doc="FWA named watershed AREA_HA at the mouth (rank 4); None where the item starts part-way up its line"),
         C("mouth_elev", "int", "1 m", doc="FWA line Z at the mouth"),
-        C("source_rise", "int", "1 m", doc="source elevation minus mouth_elev (negative on some sloughs)"),
+        C("source_rise", "int", "1 m", doc="source elevation minus mouth_elev, never negative: both are left out where the source reads lower"),
         C("aug_temp_mouth", "uint", "0.1 degC", doc="MODELLED mean August water temperature 2001-2020 at the mouth"),
         C("aug_temp_warmest", "uint", "0.1 degC", doc="the warmest reach's, minus aug_temp_mouth (>= 0)"),
     ), ("streams", "named_watersheds", "thermalscapes"), "streams", kinds=("stream",),

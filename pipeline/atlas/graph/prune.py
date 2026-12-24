@@ -51,7 +51,7 @@ from dataclasses import replace
 from shapely.geometry import Point
 from shapely.ops import nearest_points
 
-from pipeline.common.models import NameSource, NameTuple, NodeKind, StreamGraph
+from pipeline.common.models import NameSource, NameTuple, NodeKind, StreamGraph, StreamNode
 
 
 def _has_own_name(node, river_name: str) -> bool:
@@ -273,21 +273,34 @@ def _measure_on(geoms, graph: StreamGraph, from_node: str, exit_node: str, old: 
     return min(max(m, node.down_m), node.up_m if node.up_m is not None else m)
 
 
+def _same_river(graph: StreamGraph, source: str, a: str, b: str) -> bool:
+    """Are pieces `a` and `b` one river to the water `source` that joins it? One blue line, or (T1686, a tributary only) one
+    watershed code: FWA gives a river's side channels the river's code. For a piece of that river itself each channel
+    stays its own way: dropping one would leave a kept channel with nothing above it."""
+    x, y, s = graph.nodes.get(a), graph.nodes.get(b), graph.nodes.get(source)
+    if x is None or y is None or x.kind != NodeKind.stream or y.kind != NodeKind.stream:
+        return a == b
+    if x.blk and x.blk == y.blk:
+        return True
+    return bool(x.wsc) and x.wsc == y.wsc and s is not None and s.wsc != x.wsc and not _two_names(x, y)
+
+
+def _two_names(x: StreamNode, y: StreamNode) -> bool:
+    """Two waters with a name each (the Fraser and Nicomen Slough, one watershed code): a creek that joins both keeps both junctions,
+    because a rule on one water's tributaries must still find it."""
+    return bool(x.display_name and y.display_name) and x.display_name.casefold() != y.display_name.casefold()
+
+
 def _joins_already(graph: StreamGraph, source: str, exit_node: str, drop: set[str], skip: int) -> bool:
     """Does `source` already flow, by an edge other than `skip`, into a surviving piece of `exit_node`'s water — the
-    exit itself, or another piece of its blue line?"""
-    ex = graph.nodes.get(exit_node)
+    exit itself, or another piece of the same river (`_same_river`)?"""
     for j in graph.down_adj.get(source, ()):
         if j == skip:
             continue
         t = graph.edges[j].to_node
         if t in drop:
             continue
-        if t == exit_node:
-            return True
-        n = graph.nodes.get(t)
-        if ex is not None and n is not None and ex.kind == NodeKind.stream and n.kind == NodeKind.stream \
-                and ex.blk and n.blk == ex.blk:
+        if t == exit_node or _same_river(graph, source, t, exit_node):
             return True
     return False
 
@@ -304,7 +317,7 @@ def _moved_point(geoms, graph: StreamGraph, edge, exit_node: str, measure: float
     return float(pt.x), float(pt.y)
 
 
-def _nearest_exit(geoms, graph: StreamGraph, live: list, old_target: str) -> str:
+def _nearest_exit(geoms, graph: StreamGraph, live: list, old_target: str, at: tuple[float, float] = (0.0, 0.0)) -> str:
     """The exit to re-home onto: whichever surviving one lies closest to the confluence being moved.
 
     A component can leave the network at more than one place, and the choice is the whole of the
@@ -312,10 +325,15 @@ def _nearest_exit(geoms, graph: StreamGraph, live: list, old_target: str) -> str
     route measure is relative to the exit's OWN blue line, so comparing two exits on two lines
     compares nothing, and a mouth once moved 126 km. Distance to the mouth's current position is the
     quantity actually being minimised, so minimise it directly; without geometry, fall back to a
-    stable deterministic pick."""
+    stable deterministic pick.
+
+    (T1686) The distance is from the JUNCTION itself (`at`, the edge's own point), not from the removed channel's whole
+    line: a channel touches every river it leaves or meets, so that read 0 m for several exits and the lowest id won
+    (an unnamed creek by the Stikine went to a Katete River channel 2,855 m off, a Stikine channel 1,943 m away). An edge
+    with no point of its own (0, 0) is still read from the channel's line."""
     if len(live) == 1:
         return live[0]
-    here = geoms.get(old_target) if geoms else None
+    here = Point(at) if geoms and tuple(at) != (0.0, 0.0) else geoms.get(old_target) if geoms else None
     if here is None or here.is_empty:
         return min(live, key=lambda n: (graph.nodes[n].kind != NodeKind.stream,
                                         getattr(graph.nodes[n], "down_m", 0.0) or 0.0, n))
@@ -524,7 +542,7 @@ def prune_mainstem_loops(graph: StreamGraph, geoms: dict | None = None,
                 continue                        # loop back onto the source: drop the edge with it
             drop.discard(e.to_node)             # nothing survives to carry it: keep the channel
             continue
-        exit_node = _nearest_exit(geoms, graph, live, e.to_node)
+        exit_node = _nearest_exit(geoms, graph, live, e.to_node, (e.x, e.y))
         # ONE JUNCTION PER WATER AND RIVER (2026-11-13, the mis-measured junctions): a source that already flows into
         # this river at its OWN mouth keeps that junction; re-homing its second way out (through the removed channel)
         # would add another junction where the channel left — Ash River into the Stamp at 14,264 m as well as at its
@@ -544,10 +562,18 @@ def prune_mainstem_loops(graph: StreamGraph, geoms: dict | None = None,
     # ...and among the re-homes themselves: a source whose water left by two removed channels gets ONE junction on
     # the river, the one nearest its own mouth (the rest go with their channels)
     best: dict[tuple[str, str], tuple[float, float, int]] = {}
+    named: dict[tuple[str, str], set[str]] = {}         # (source, river's code) -> the names of the waters it would join there
+    for i, (exit_node, _m) in rehomed.items():
+        ex = graph.nodes.get(exit_node)
+        if ex is not None and ex.kind == NodeKind.stream and ex.wsc and ex.display_name:
+            named.setdefault((graph.edges[i].from_node, ex.wsc), set()).add(ex.display_name.casefold())
     for i, (exit_node, m) in sorted(rehomed.items()):
         e = graph.edges[i]
-        ex = graph.nodes.get(exit_node)
+        ex, src = graph.nodes.get(exit_node), graph.nodes.get(e.from_node)
         water = ex.blk if ex is not None and ex.kind == NodeKind.stream and ex.blk else exit_node
+        if (ex is not None and ex.kind == NodeKind.stream and ex.wsc and src is not None and src.wsc != ex.wsc
+                and len(named.get((e.from_node, ex.wsc), ())) < 2):         # two named waters stay two (`_two_names`)
+            water = ex.wsc                      # a tributary: the river with its side channels (`_same_river`)
         key = (e.from_node, water)
         cand = (_gap(geoms, graph, e.from_node, exit_node, m), m, i)
         if key not in best or cand < best[key]:

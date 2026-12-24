@@ -126,27 +126,37 @@ def test_the_named_stations_are_flagged_and_an_unaffected_one_is_not(tmp_path):
     Fraser at Hope and the Chilliwack at Vedder Crossing are not — against the REAL authored list and the record's own
     remark strings."""
     got = tidal_stations(_hydat(tmp_path, [MISSION, PORT_MANN, *NOT_TIDAL]), under_test.curated().gauges.tidal_stations)
-    # WHOLE VALUE (review): the named four, the estuary three from the list, and nothing else — so an ice, beaver,
+    # WHOLE VALUE (review): the named four, the estuary three and the Campbell's mouth (T1686) from the list, and nothing else — so an ice, beaver,
     # slide or lake station, or Hope / Vedder, cannot slip in unseen.
-    assert sorted(got) == ["08MH024", "08MH028", "08MH032", "08MH035", "08MH044", "08MH053", "08MH126"]
+    assert sorted(got) == ["08HD024", "08MH024", "08MH028", "08MH032", "08MH035", "08MH044", "08MH053", "08MH126"]
     assert got["08MH024"] == "HYDAT: " + MISSION[1] and got["08MH126"] == "HYDAT: " + PORT_MANN[1]
     assert not (set(UNAFFECTED) | {s for s, _ in NOT_TIDAL if s != "08MH044"}) & set(got)
 
 
-def test_the_real_authored_list_is_exactly_the_lower_fraser():
-    assert sorted(load_curated(under_test.curated().gauges.tidal_stations)) == ["08MH028", "08MH032", "08MH035", "08MH044", "08MH053"]
+def test_the_real_authored_list_is_exactly_the_lower_fraser_and_the_campbells_mouth():
+    assert sorted(load_curated(under_test.curated().gauges.tidal_stations)) == ["08HD024", "08MH028", "08MH032", "08MH035", "08MH044", "08MH053"]
 
 
 @pytest.mark.needs_source
 def test_the_live_record_flags_mission_and_port_mann_and_not_hope(request):
-    """WHOLE VALUE against the live HYDAT (review 2026-10-22): the 7 lower-Fraser roster stations plus the 4 the
+    """WHOLE VALUE against the live HYDAT (review 2026-10-22): the 7 lower-Fraser roster stations and the Campbell's mouth plus the 4 the
     record calls tidal outside the roster (08MH025 a DFO tide station; 10LC002, 10LC021, 10MC011 Mackenzie delta).
     A HYDAT refresh that adds a tidal remark fails here, so the new flag is looked at before it ships."""
     hydat = need(request, "source", SOURCE.hydat, "python data/fetch_data.py --layers hydat")
     got = tidal_stations(hydat)            # the bundle's own call: the authored list by default
-    assert sorted(got) == ["08MH024", "08MH025", "08MH028", "08MH032", "08MH035", "08MH044", "08MH053", "08MH126",
+    assert sorted(got) == ["08HD024", "08MH024", "08MH025", "08MH028", "08MH032", "08MH035", "08MH044", "08MH053", "08MH126",
                            "10LC002", "10LC021", "10MC011"]
     assert not set(UNAFFECTED) & set(got)
+
+
+def test_the_build_names_a_gauge_on_tidal_water_with_no_flag():
+    db = sqlite3.connect(":memory:")
+    db.executescript("""CREATE TABLE gauge (station TEXT, name TEXT, sid INTEGER, tidal INTEGER, backwater INTEGER);
+        CREATE TABLE tidal (sid INTEGER PRIMARY KEY, entry_id TEXT);
+        INSERT INTO tidal VALUES (5, 'e'), (6, 'e');
+        INSERT INTO gauge VALUES ('08ZZ001', 'At the wharf', 5, 0, 0), ('08ZZ002', 'At the bridge', 6, 1, 0),
+                                 ('08ZZ003', 'Up the hill', 9, 0, 0), ('08ZZ004', 'Unplaced', NULL, 0, 0);""")
+    assert T.unflagged_on_tidal_water(db) == [("08ZZ001", "At the wharf")]
 
 
 # ------------------------------------------------------------------ mutation pins

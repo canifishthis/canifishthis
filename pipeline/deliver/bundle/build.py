@@ -304,6 +304,13 @@ def _water_places(build_dir: Path, graph, registry_items: list[dict]) -> dict:
     return out
 
 
+def area_ha(ha: float) -> float | int:
+    """A lake's size as `item.area_ha` holds it: whole from 10 ha, one decimal below, two under 0.1 ha and never 0."""
+    if ha >= 9.95:
+        return int(round(ha))
+    return round(ha, 1) if ha >= 0.1 else max(round(ha, 2), 0.01)
+
+
 def _lake_areas(db: sqlite3.Connection, build_dir: Path, registry_items: list[dict],
                 cov: Coverage) -> None:
     """`item.area_ha`: how big each LAKE is, for ranking — the lake's size signal, as stream
@@ -313,8 +320,8 @@ def _lake_areas(db: sqlite3.Connection, build_dir: Path, registry_items: list[di
     loaded, and a lake has no magnitude: the app stood a constant in for every lake (Williston
     ranked like a pond). The area is the SAME polygon the tile draws (`waterbody_polys.pkl`, the
     tile's `area_m2`), read from the same build, so the two cannot be of different vintages.
-    Whole hectares: ranking is log-scaled, and a pond under half a hectare reads 0, which is what
-    it is next to a lake. One value per lake item (a lake part's is its own polygon's); NULL for
+    Whole hectares from 10 up. (T1686) Below that the Facts tab shows it to a reader, so one decimal, and
+    under 0.1 ha two, never 0: 346 lakes had no Size and 0.6 and 1.4 ha read the same. One value per lake item (a lake part's is its own polygon's); NULL for
     every other kind. Measured: 7,742 lakes, Williston 172,669 ha, median 17 ha."""
     poly_path = build_dir / "waterbody_polys.pkl"
     if not poly_path.exists():                  # P2: no missing-file fallbacks
@@ -329,7 +336,7 @@ def _lake_areas(db: sqlite3.Connection, build_dir: Path, registry_items: list[di
             continue
         got = [polys[s] for s in i.get("section_ids", []) if s in polys]
         if got:
-            rows.append((int(round(sum(g.area for g in got) / 1e4)), i["id"]))
+            rows.append((area_ha(sum(g.area for g in got) / 1e4), i["id"]))
     db.executemany("UPDATE item SET area_ha = ? WHERE item_id = ?", rows)
     cov.filled("item.area_ha", len(rows))
 
@@ -843,6 +850,9 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
         _continuation.write(db, _continues, cov, built_with=_settled)
         _gauges.join(db, cov)                   # (T1530 P2) the gauge tables, before `section_down` is read below
         _lap("gauges + clim (joined)")
+        from pipeline.gauges.consume.tidal import unflagged_on_tidal_water as _unflagged
+        for _st, _nm in _unflagged(db):             # (T1686) a person reads each and adds it to the list with a reason
+            print(f"  TIDE: gauge {_st} ({_nm}) stands on tidal water and is not in gauges/tidal_stations.json")
         # (T1140) a part with no main stem: its channels' joins the flow does not say, and the area it lies inside —
         # measured on the shapes, before the marks and names are read from the spans
         _side_channels.write(db, named_geo, build_dir, cov, added=_added_names, marks=_stem_marks, held=_area_held,

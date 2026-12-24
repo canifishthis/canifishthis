@@ -36,6 +36,14 @@ def test_each_value_from_the_latest_survey_holding_it():
     assert not drops
 
 
+def test_t1686_nobody_sees_deeper_than_the_bottom():
+    """Honeymoon Lake: 8.1 m deep, "see down to 20 m". Left out and counted, also from another survey; clear to the bottom stays."""
+    drops = Counter()
+    p = L.pick_latest([_sv(1, "1975-07-01Z", MAXIMUM_DEPTH=8.1), _sv(2, "1992-08-15Z", SECCHI_DEPTH=20.0)], drops)
+    assert (p, dict(drops)) == ({"max_depth": (8.1, 1975)}, {"secchi > the lake's max": 1})
+    assert L.pick_latest([_sv(1, "1975-07-01Z", MAXIMUM_DEPTH=3.0, SECCHI_DEPTH=3.0)], Counter())["secchi"] == (3.0, 1975)
+
+
 def test_the_clarity_is_the_middle_reading_of_its_latest_day():
     """T1846: Quesnel Lake, four readings of one day, the odd one last by its number."""
     day = [_sv(i, "1973-07-09Z", SECCHI_DEPTH=v) for i, v in enumerate((8.5, 6.7, 5.5, 1.2), 2726)]

@@ -87,6 +87,14 @@ def tidal_stations(hydat: Path, curated: Path | None = None) -> dict[str, str]:
     return dict(sorted({**remark_evidence(hydat), **load_curated(curated)}.items()))
 
 
+def unflagged_on_tidal_water(db: sqlite3.Connection) -> list[tuple[str, str]]:
+    """T1686: (station, name) of every gauge of the built bundle that stands on a section the book calls tidal (the `tidal`
+    table) and carries neither flag. Printed by the build for a person to read and add with a reason; never flagged by
+    itself: a gauge just below a tidal boundary may stand above the tide."""
+    return db.execute("SELECT g.station, g.name FROM gauge g JOIN tidal t ON t.sid = g.sid "
+                      "WHERE g.tidal = 0 AND g.backwater = 0 ORDER BY g.station").fetchall()
+
+
 # ------------------------------------------------------------------ a lake's standing backwater (T160)
 
 #: The authored list of level gauges a LAKE below them backs up (T160; Q49 decided 2026-10-23 under the owner's T78

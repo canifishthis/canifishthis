@@ -186,3 +186,11 @@ def test_dfos_babine_creek_names_resolve_on_their_blue_lines_searchable_sourced_
         t = next((t for t in node.name_tuples if t.name == dfo), None)
         assert t is not None, f"blue line {blk} does not answer to {dfo!r}"
         assert t.source == NameSource.dfo and not t.official and t.label and t.ref.startswith("https://"), (blk, t)
+
+
+def test_a_curated_name_loses_its_data_entry_marks_on_the_graph():
+    """T1686: eight waters read "Moose;Lake #230"."""
+    g = _graph()
+    apply_name_variants(g, [{"target": {"blks": ["X"]}, "names": [{"name": "MOOSE;LAKE #230", "source": "stocking", "display": True}]}])
+    assert g.nodes["X:0"].display_name == "Moose Lake #230"
+    assert "MOOSE LAKE #230" in {t.name for t in g.nodes["X:0"].name_tuples}

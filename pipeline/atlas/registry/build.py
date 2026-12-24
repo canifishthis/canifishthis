@@ -16,6 +16,7 @@ import re
 from collections import Counter, defaultdict
 from dataclasses import replace
 
+from pipeline.atlas.graph.names import plain_name
 from pipeline.common.models import (WATERBODY_KINDS, NameRecord, NameSource, NodeKind, RegistryBoundary, RegistryItem,
                                    StreamGraph, StreamNode)
 from pipeline.common.name_sources import is_official, label_of
@@ -700,10 +701,10 @@ def add_curated_wbk_items(registry: dict[str, RegistryItem], name_variants: list
     for e in name_variants:
         t = e.get("target", {})
         wbks = list(t.get("wbks", [])) + ([t["wbk"]] if t.get("wbk") else [])
-        names = [n["name"] for n in e.get("names", []) if n.get("name")]
+        names = [plain_name(n["name"]) for n in e.get("names", []) if n.get("name")]
         if not wbks or not names:
             continue
-        disp = next((n["name"] for n in e["names"] if n.get("name") and n.get("display")), names[0])
+        disp = next((plain_name(n["name"]) for n in e["names"] if n.get("name") and n.get("display")), names[0])
         for w in wbks:
             iid = f"wbk:{w}"
             if iid in registry:                          # a graph node / FWA-named item already owns it
@@ -717,7 +718,7 @@ def add_curated_wbk_items(registry: dict[str, RegistryItem], name_variants: list
                     src = NameSource(n.get("source", "regulation"))
                 except ValueError:
                     src = NameSource.alias
-                tuples.append(NameTuple(n["name"], src, label=n.get("source_label") or "", ref=n.get("source_ref") or ""))
+                tuples.append(NameTuple(plain_name(n["name"]), src, label=n.get("source_label") or "", ref=n.get("source_ref") or ""))
             registry[iid] = RegistryItem(
                 id=iid, name=disp, kind="lake",
                 variants=tuple(sorted(set(names))),
@@ -774,7 +775,7 @@ def attach_wbk_variants(registry: dict[str, RegistryItem], name_variants: list[d
                 except ValueError:
                     raise ValueError(f"name_variants: {n['name']!r} on wbk:{w} has source {n.get('source')!r}, which "
                                      f"is no NameSource ({', '.join(s.value for s in NameSource)})") from None
-                add[iid].append(NameTuple(n["name"], src, n.get("note", ""), label=n.get("source_label") or "",
+                add[iid].append(NameTuple(plain_name(n["name"]), src, n.get("note", ""), label=n.get("source_label") or "",
                                           ref=n.get("source_ref") or ""))
     # the matcher's name index as it stands (`build_name_index`): key -> the waters it names
     names_of: dict[str, set[str]] = defaultdict(set)

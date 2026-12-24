@@ -10,7 +10,7 @@ what it COVERS, and the app reads a slice only for keys it covers (`app/packages
             (`cover_sid`, core only). A covered sid's water — or that it has none (an unnamed stream) — is the slice's.
   waters    (ords) every water holding a covered sid, + the waters those flow into or go on as (`water_exit`,
             `water_continue` both ways: the water map names them), + the parts of a covered water (`item.part_of`: a
-            lake cut into closure areas finds its parts). A covered water has EVERY row of its own in every table:
+            lake cut into closure areas finds its parts) and the other parts of a covered part (T1686). A covered water has EVERY row of its own in every table:
             core item / item_section / item_near / item_area / name_source; water item / part (+ its xpart) /
             part_section / part_line (T388) / part_mark / water_exit / water_continue (either end) / picker.
   ids       water `str`: every string a kept row names (no blob names a str: every str id is a column's, checked
@@ -94,8 +94,12 @@ def covered_ords(core: sqlite3.Connection, water: sqlite3.Connection, sids: Set[
             cov.add(nxt)
         if nxt in own:
             cov.add(o)
+    # (T1686) a part's own siblings: Williston Lake's Zone B lies in 7B alone, its three other zones in 7A alone
+    parts = core.execute("SELECT ord, part_of FROM item WHERE part_of IS NOT NULL").fetchall()
+    of = {p for o, p in parts if o in cov}
+    cov |= {o for o, p in parts if p in of}
     ids = {i for o, i in core.execute("SELECT ord, item_id FROM item") if o in cov}
-    cov |= {o for o, p in core.execute("SELECT ord, part_of FROM item WHERE part_of IS NOT NULL") if p in ids}
+    cov |= {o for o, p in parts if p in ids}
     return cov
 
 
