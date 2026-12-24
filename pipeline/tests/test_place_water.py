@@ -1,0 +1,73 @@
+"""(T1839) What a town's list of waters is measured to: fresh water only, and every named water, a lake no line runs
+through included. Two answers of the owner, 2026-12-24 (the ticket quotes them)."""
+from __future__ import annotations
+
+import pickle
+import sqlite3
+
+import pytest
+from pyproj import Transformer
+from shapely.geometry import LineString, box
+
+from pipeline.deliver.bundle.build import _place_water
+
+TOWN = {"name": "Tidetown", "lat": 49.1, "lon": -123.1}
+
+
+class _Cov:
+    def filled(self, table, n):
+        self.table, self.n = table, n
+
+
+def _run(tmp_path, items, geoms, polys, tidal=()):
+    """{water name: km} of the town's list; shapes are given in metres from the town."""
+    from shapely.affinity import translate
+    x, y = Transformer.from_crs(4326, 3005, always_xy=True).transform(TOWN["lon"], TOWN["lat"])
+    at = lambda shapes: {k: translate(g, x, y) for k, g in shapes.items()}
+    (tmp_path / "waterbody_polys.pkl").write_bytes(pickle.dumps(at(polys)))
+    db = sqlite3.connect(":memory:")
+    db.executescript("CREATE TABLE item (ord INTEGER PRIMARY KEY, item_id TEXT, name TEXT);"
+                     "CREATE TABLE place_water (place_id INTEGER, ckm INTEGER, ord INTEGER)")
+    db.executemany("INSERT INTO item VALUES (?,?,?)", [(n, i["id"], i["name"]) for n, i in enumerate(items)])
+    cov = _Cov()
+    _place_water(db, tmp_path, [TOWN], items, at(geoms), frozenset(tidal), cov)
+    got = {name: ckm / 100 for name, ckm in db.execute("SELECT name, ckm FROM place_water JOIN item USING (ord)")}
+    assert (cov.table, cov.n) == ("place_water", len(got))
+    return got
+
+
+def _water(name, *sections, kind="stream"):
+    return {"id": f"w:{name}", "name": name, "kind": kind, "section_ids": list(sections)}
+
+
+def _across(metres):
+    return LineString([(metres, -500), (metres, 500)])
+
+
+def test_a_river_is_as_far_as_its_fresh_water_and_an_all_tidal_water_is_in_no_list(tmp_path):
+    items = [_water("Long River", "tide", "fresh"), _water("Salt Slough", "slough"), _water("Far River", "low", "high")]
+    geoms = {"tide": _across(1000), "fresh": _across(9000), "slough": _across(2000), "low": _across(3000),
+             "high": _across(40_000)}
+    assert _run(tmp_path, items, geoms, {}) == {"Long River": 1.0, "Salt Slough": 2.0, "Far River": 3.0}
+    # Far River's fresh water is past the 25 km a town's list reaches: it leaves the list with its tidal part
+    assert _run(tmp_path, items, geoms, {}, tidal=("tide", "slough", "low")) == {"Long River": 9.0}
+
+
+def test_a_lake_no_line_runs_through_is_measured_to_its_outline(tmp_path):
+    items = [_water("Line Lake", "lake:1", kind="lake"), _water("Round Lake", "lake:2", kind="lake")]
+    got = _run(tmp_path, items, {"lake:1": _across(2000)},
+               {"lake:1": box(1500, -500, 2500, 500), "lake:2": box(4000, -500, 5000, 500)})
+    assert got == {"Line Lake": 2.0, "Round Lake": 4.0}
+
+
+def test_a_town_beside_or_on_an_outline_lake_is_at_no_distance(tmp_path):
+    assert _run(tmp_path, [_water("Park Pond", "lake:3", kind="lake")], {}, {"lake:3": box(-50, -50, 50, 50)}) == {"Park Pond": 0}
+
+
+def test_a_named_water_with_no_shape_stops_the_build_and_a_piece_without_one_does_not(tmp_path):
+    river = _water("Long River", "a", "b")
+    assert _run(tmp_path, [river], {"a": _across(1000)}, {}) == {"Long River": 1.0}
+    with pytest.raises(SystemExit) as stop:
+        _run(tmp_path, [river, _water("Lost Lake", "lake:4", kind="lake")], {"a": _across(1000)}, {})
+    assert str(stop.value) == (f"place_water: 1 named water(s) have no line and no outline in {tmp_path}, so no town could "
+                               "list them: Lost Lake (w:Lost Lake)")
