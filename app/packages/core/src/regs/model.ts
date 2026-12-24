@@ -377,7 +377,8 @@ export interface OtherFishKeyVM { readonly status: "release" | "closed"; readonl
 export interface OtherFishRowVM{ readonly thumb: string | null; readonly name: string; readonly value: string;
   readonly tone: "keep" | "release" | "closed" | "nolimit";   // decided in core, never the component
   readonly week: string | null; readonly sizeHint: string | null; readonly open: SheetKey;   // open = `other:o${i}`
-  /** (T797 E5) the row's stored size limits, each a whole sentence drawn under its name ("Only 1 over 90 cm."); absent: none */
+  /** (T797 E5) the row's stored sizes, each a line under its name ("Only 1 over 90 cm."); (T1873) the lengths that must
+   *  go back come first ("30 cm or longer. Only 1 over 45 cm."); absent: none */
   readonly sizes?: readonly string[];
   /** (T1031) what the row's picture opens: its species sheet on Identification (`other:o${i}|id`); absent: no picture */
   readonly id?: SheetKey;
