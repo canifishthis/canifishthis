@@ -11,9 +11,9 @@ from __future__ import annotations
 from pipeline.tests import answers28_fixture as F
 
 OCT10 = (10, 10)
-OVER_50 = ("Kept trout or char over 50 cm (20 in) elsewhere today?",
-           "It counts here too: at most 1 over 50 cm (20 in) a day in all.")
-OVER_40 = tuple(x.replace("50 cm (20 in)", "40 cm (16 in)") for x in OVER_50)
+OVER_50 = ("Kept trout or char over 50 cm (19.7 in) elsewhere today?",
+           "It counts here too: at most 1 over 50 cm (19.7 in) a day in all.")
+OVER_40 = tuple(x.replace("50 cm (19.7 in)", "40 cm (15.7 in)") for x in OVER_50)
 
 
 def _row(water, fish):

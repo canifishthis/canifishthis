@@ -70,12 +70,12 @@ def _here(row):
 def test_the_kitimats_hatchery_rainbow_trout_stop_at_the_steelhead_size(monkeypatch):
     t = _table(KITIMAT, DEC24, monkeypatch)
     rb = _row(t, "RB", "Hatchery only")
-    assert rb["lines"][0] == "50 cm (20 in) or less"
-    assert _here(rb)[0] == "Size: 50 cm (20 in) or less."
+    assert rb["lines"][0] == "50 cm (19.7 in) or less"
+    assert _here(rb)[0] == "Size: 50 cm (19.7 in) or less."
 
 
 def test_the_kitimats_released_steelhead_say_what_they_are(monkeypatch):
-    assert _row(_table(KITIMAT, DEC24, monkeypatch), "ST")["sub"] == "a rainbow over 50 cm (20 in)"
+    assert _row(_table(KITIMAT, DEC24, monkeypatch), "ST")["sub"] == "a rainbow over 50 cm (19.7 in)"
     monkeypatch.setattr(T, "A_RELEASED_STEELHEAD_SAYS_WHAT_IT_IS", False)
     assert _row(_table(KITIMAT, DEC24, monkeypatch), "ST")["sub"] is None
 

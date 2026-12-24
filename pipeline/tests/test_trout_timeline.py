@@ -229,7 +229,7 @@ def tightens(y):
 
 
 def test_a_whole_day_dropping_to_one_number_names_no_size():
-    """r5-mutate-1: "only 1 measuring 25–50 cm (10–20 in)" on the day the whole limit becomes 1 reads as one small fish
+    """r5-mutate-1: "only 1 measuring 25–50 cm (9.8–19.7 in)" on the day the whole limit becomes 1 reads as one small fish
     beside a big one, or as no big fish at all. Every size still kept has the one new number: "only 1"."""
     y = bella_coola(keep(1, ("rel", 0, 25, None)))
     assert said(y, 0, "EB") == "until May 31, then only 1"
@@ -239,7 +239,7 @@ def test_a_whole_day_dropping_to_one_number_names_no_size():
 def test_sizes_left_with_different_numbers_are_still_named():
     y = year([1, D(6, 1)], [fr(EB=keep(3, ("rel", 0, 25, None))),
                             fr(EB=keep(3, ("rel", 0, 25, None), ("cap", 25, 50, 1)))])
-    assert said(y, 0, "EB") == "until May 31, then only 1 measuring 25–50 cm (10–20 in)"
+    assert said(y, 0, "EB") == "until May 31, then only 1 measuring 25–50 cm (9.8–19.7 in)"
     assert tightens(y) == ("tighter", frozenset({("band", 1, 25.0, 50.0)}))
 
 

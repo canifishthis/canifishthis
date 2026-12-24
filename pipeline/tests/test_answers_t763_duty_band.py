@@ -106,7 +106,7 @@ def test_a_yearly_limit_two_fish_share_names_both(monkeypatch):
     both sheets said "5 a year", which reads as 5 of each."""
     both = _yearly(["LT", "DV"], [{"min_cm": 60}])
     assert C.licence_duty(both, 60, C.INF) == "5 a year, lake trout and Dolly Varden/bull trout together"
-    assert C.licence_duty(both, 0, C.INF) == "5 over 60 cm (24 in) a year, lake trout and Dolly Varden/bull trout together"
+    assert C.licence_duty(both, 0, C.INF) == "5 over 60 cm (23.6 in) a year, lake trout and Dolly Varden/bull trout together"
     assert C.licence_duty(_yearly(["RB"]), 0, C.INF) == "5 a year"
     said = "5 a year, lake trout and Dolly Varden/bull trout together"
     assert W.parse_licence_part(said) == ("annual", 5, None, ("LT", "DV"))

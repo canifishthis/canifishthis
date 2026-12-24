@@ -101,16 +101,16 @@ def test_the_other_shapes_keep_their_words():
 
 
 def test_a_top_size_with_no_other_range_is_said():
-    assert D.plain(TOP) == "Keep up to 4 rainbow trout a day, 50 cm (20 in) or less, hatchery only."
-    assert D.title(TOP) == "Keep up to 4 hatchery rainbow trout a day (50 cm (20 in) or less)"
+    assert D.plain(TOP) == "Keep up to 4 rainbow trout a day, 50 cm (19.7 in) or less, hatchery only."
+    assert D.title(TOP) == "Keep up to 4 hatchery rainbow trout a day (50 cm (19.7 in) or less)"
 
 
 def test_a_top_the_book_releases_too_is_not_said_as_over():
-    assert D.plain(CEIL_AT) == "Keep up to 2 cutthroat trout a day, none 40 cm (16 in) or longer, wild only."
-    assert D.title(CEIL_AT) == "Keep up to 2 wild cutthroat trout a day (none 40 cm (16 in) or longer)"
+    assert D.plain(CEIL_AT) == "Keep up to 2 cutthroat trout a day, none 40 cm (15.7 in) or longer, wild only."
+    assert D.title(CEIL_AT) == "Keep up to 2 wild cutthroat trout a day (none 40 cm (15.7 in) or longer)"
     alone = _rule("trout.r7", ["CT"], [{"min_cm": 40, "take": 0, "closed": True}])
-    assert D.title(alone) == "No cutthroat trout 40 cm (16 in) or longer"
-    assert D.title(CEIL) == "Keep up to 2 cutthroat trout a day (none over 50 cm (20 in))"
+    assert D.title(alone) == "No cutthroat trout 40 cm (15.7 in) or longer"
+    assert D.title(CEIL) == "Keep up to 2 cutthroat trout a day (none over 50 cm (19.7 in))"
 
 
 def test_a_possession_limit_says_its_size():
@@ -119,10 +119,10 @@ def test_a_possession_limit_says_its_size():
     def held(lengths, take=1):
         return _rule("x.r1", ["LT"], lengths, take=take, period="possession")
     assert D.title(held(None, 2)) == "Up to 2 lake trout in possession"
-    assert D.title(held([{"min_cm": 90}])) == "At most 1 lake trout over 90 cm (35 in) in possession"
-    assert D.title(held([{"max_cm": 30, "take": 0}])) == "Up to 1 lake trout in possession (none under 30 cm (12 in))"
+    assert D.title(held([{"min_cm": 90}])) == "At most 1 lake trout over 90 cm (35.4 in) in possession"
+    assert D.title(held([{"max_cm": 30, "take": 0}])) == "Up to 1 lake trout in possession (none under 30 cm (11.8 in))"
     assert D.title(held([{"max_cm": 50}, {"min_cm": 50, "take": 0}], 2)) == \
-        "Up to 2 lake trout in possession (none over 50 cm (20 in))"
+        "Up to 2 lake trout in possession (none over 50 cm (19.7 in))"
 
 
 def test_a_release_says_the_fish_it_leaves_out():
