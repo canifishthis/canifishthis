@@ -10,6 +10,7 @@
  *                                [--slug-map app/seo/slug-map.json --update-slugs] [--previous <snapshot.json>] [--date YYYY-MM-DD]
  *   node app/tools/build-seo.mjs --fixture [--app <web export>]
  *   node app/tools/build-seo.mjs --release-dir <folder> --snapshot-only   (no pages: only what the NEXT release is diffed against)
+ *   node app/tools/build-seo.mjs --release-dir <folder> --slugs-only   (T1714: no pages: new waters' addresses into app/seo/slug-map.json)
  *   node app/tools/build-seo.mjs --release-dir <folder> --snapshot-only --keep-pages   (T490: upgrade a kept snapshot in place)
  *
  *   node app/tools/build-seo.mjs --print-day   (T1643: the B.C. day a build started now is for)
@@ -351,6 +352,7 @@ export async function main(args: readonly string[]): Promise<void> {
   // (T1643) the day a build started now is for: what the staging deploy keys a finished build by, then passes as `--date`
   if (args.includes("--print-day")) return console.log(buildDayOf(bcNow()).iso);
   if (dir && args.includes("--snapshot-only")) return snapshotOnly(dir, args);
+  if (dir && args.includes("--slugs-only")) return slugsOnly(dir, args);
   if (dir && args.includes("--check-changes")) return void (await checkChanges(dir, opt(args, "--previous")));
   if ((!dir && !fixture) || (dir && !appDir)) throw new Error("usage: build-seo.mjs --release-dir <folder> --app <web export> | --fixture [--app <web export>]  [--out DIR] [--slug-map FILE --update-slugs] [--production | --previous snapshot.json] [--date YYYY-MM-DD]");
   const loader = fixture ? openRegsFixture() : openReleaseDir(resolve(dir!));
@@ -435,6 +437,20 @@ async function checkChanges(dir: string, prevArg: string | null): Promise<void> 
       `ask the owner how /changes should summarise, never trim it. First changed: ${sample}`);
   }
   console.log(`seo: --check-changes: ${said} — ok`);
+}
+
+/**
+ * (T1714) `--slugs-only`: give this release's new waters their addresses in the committed map, building no page (minutes, no
+ * app export). A release step: an address the map does not hold can move when a later release adds a water of the same name.
+ */
+async function slugsOnly(dir: string, args: readonly string[]): Promise<void> {
+  const slugFile = resolve(opt(args, "--slug-map") ?? SLUG_MAP_FILE);
+  const was: SlugMap = existsSync(slugFile) ? (JSON.parse(readFileSync(slugFile, "utf8")) as SlugMap) : EMPTY_SLUG_MAP;
+  const built = await buildAll({ loader: openReleaseDir(resolve(dir)), on: buildDayOf(bcNow()), bare: true, slugMap: was });
+  const text = built.files.get("slug-map.json")!, now = JSON.parse(text) as SlugMap;
+  const added = Object.keys(now.waters).filter((id) => !was.waters[id]).length;
+  if (added) writeFileSync(slugFile, text);
+  console.log(`seo: ${added} new address(es) of ${built.build.snapshot.release}${added ? ` saved: commit ${slugFile}` : ": every one is in the committed map already"}`);
 }
 
 /** `--snapshot-only`: the snapshot of a release no page was built for (rules hashes; no page lastmods), kept for the next diff. */

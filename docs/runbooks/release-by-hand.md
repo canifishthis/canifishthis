@@ -228,7 +228,7 @@ deploy/staging/feeds.sh
 It runs the worker's tests, deploys, then runs every feed job once. When the release adds closed areas it goes
 **before** the data: the release's `pieces` check stops until the staging worker serves them.
 
-**Data worker, only when `deploy/staging/data-worker.js` changed:**
+**Data worker:**
 `npx --prefix app wrangler deploy -c deploy/staging/data.wrangler.toml`. `make rc` does it itself (its `dataworker`
 step, before the release).
 
@@ -387,8 +387,8 @@ that time").
      `data/sourcemaps/<key>/web/` for `sourcemaps.mjs symbolicate`, and leaves them in the export, so the site carries
      them under `/_expo/static/` with the bundle's cache rule.
 
-   - **[you]** deploy it: `CONFIRM_PROD=canifishthis.ca deploy/prod/site.sh`. It refuses uncommitted changes under
-     `app/`.
+   - **[you]** deploy it: `CONFIRM_PROD=canifishthis.ca deploy/prod/site.sh`. It refuses uncommitted `app/` changes
+     and pages of another release than production's data (website first, item 3: add `SITE_BEFORE_DATA=<r-id>`).
 7. **The feeds worker** **[you]**, after the data and the matching website, when its code changed (skip if item 3 did
    it): `CONFIRM_PROD=bc-fishing-feeds deploy/prod/feeds.sh`.
 8. **The data worker** **[you]**, only when `deploy/staging/data-worker.js` changed:
@@ -485,7 +485,7 @@ Every stop, what it protects and when an accept is safe: `docs/runbooks/release-
   `app/workers/feeds/wrangler.prod.toml`, `deploy/prod/data.wrangler.toml` and `deploy/prod/site.wrangler.toml`.
 - **The app:** Play Console → the release → Halt rollout, then ship a fixed build with a higher number.
 
-Staging has no rollback. The next release replaces it.
+**Staging:** `make rollback-data` says what it would do, `make rollback-data GO=1` puts staging's data back one release.
 
 ## Checklist
 

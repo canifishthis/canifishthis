@@ -65,6 +65,7 @@ def world(tmp_path: Path, monkeypatch):
             "slow-tier" if any("pytest-chunked" in c for c in cmd) and cmd[cmd.index("-m") + 1] == "slow" else \
             "data-tier" if any("pytest-chunked" in c for c in cmd) else \
             "recut" if any("regs-recut/sync.mjs" in c for c in cmd) else \
+            "slugs" if "--slugs-only" in cmd else \
             "taps" if any("regs-recut/taps.py" in c for c in cmd) else \
             "follow-py" if "pytest" in cmd else "follow-worker" if "workers/feeds" in cmd else \
             "follow-app" if "vitest" in cmd else "app-gate" if cmd[:4] == ["pnpm", "-C", "app", "run"] else \
@@ -311,6 +312,16 @@ def world(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(R, "is_macos", lambda: True)
     monkeypatch.setattr(R, "pmset_batt", lambda: w["pmset"])
     monkeypatch.setattr(R, "start_caffeinate", lambda pid: w["caffeinated"].append(pid))
+    # (T1714) the website's address map: its changed path and its commit
+    w["slugs_changed"], w["slugs_committed"] = [], []
+    monkeypatch.setattr(R, "slugs_changed", lambda: list(w["slugs_changed"]))
+
+    def commit_slugs(rid):
+        w["slugs_committed"].append(rid)
+        w["slugs_changed"], w["pushed"] = [], False
+        w["unpushed"].append("s1ug" + "0" * 36)
+        return "s1ug" + "0" * 36
+    monkeypatch.setattr(R, "commit_slugs", commit_slugs)
     # (T1462 review 2) the published-tiles record: its changed path, its commit and the data tags' records. The real
     # ones ran git on this checkout and committed the record for real (the suite made a commit); none reach git here.
     w["published_changed"], w["published_committed"], w["published_tagged"] = [], [], {}
@@ -368,7 +379,7 @@ def _latest(w) -> str:
     return (w["root"] / "LATEST").read_text().strip()
 
 
-ALL = ["build", "inseason", "recut", "follow-py", "follow-app", "follow-worker", "app-gate", "site-seo", "data-tier",
+ALL = ["build", "inseason", "recut", "slugs", "follow-py", "follow-app", "follow-worker", "app-gate", "site-seo", "data-tier",
        "slow-tier", "published-tiles", "upload", "smoke"]
 
 
@@ -1416,10 +1427,15 @@ def test_a_missing_stage_7_input_stops_preflight_before_the_build(world, capsys)
     out, err = capsys.readouterr()
     assert "STOP: 1 input(s) the staging upload reads are not ready:" in out and "hydat_daily is missing" in out
     assert "[1/7] preflight FAILED" in err and _names(world) == [] and _latest(world) == LIVE
-    world["inputs"] = []
-    assert _staging() == 0 and "upload" in _names(world)
+    world["inputs"], world["fail"] = [], {"smoke"}
+    assert _staging() == 1 and "upload" in _names(world)
     world["inputs"] = ["`gh auth status` failed (rc=1)"]          # (review) a rerun after the upload asks none of them
+    world["fail"] = set()
     assert _staging() == 0 and "not asked, the release is uploaded already" in capsys.readouterr().out
+    # (T1714, ops-4) that release is done: LATEST names it, uploaded, and the NEXT release asks its inputs again
+    world["calls"].clear()
+    assert _staging() == 1 and "STOP: 1 input(s) the staging upload reads are not ready:" in capsys.readouterr().out
+    assert _names(world) == []
 
 
 def test_the_follows_tests_are_keyed_on_the_candidate_not_the_release_id(world, capsys):
@@ -1715,7 +1731,7 @@ def test_the_inseason_resolve_makes_no_commit_and_the_run_stops_once_for_the_pus
     assert world["recuts_committed"] == [(NEW, "renumber only")]
     assert "STOPPED at follows" in io.err and "1 commit(s) are not on origin/release/0.9.0: 1 the release made" in io.err
     assert "next: git push origin HEAD:release/0.9.0, then rerun" in io.err and "--push" in io.err
-    assert _latest(world) == LIVE and _names(world) == ALL[:11]
+    assert _latest(world) == LIVE and _names(world) == ALL[:12]
     world["pushed"], world["unpushed"] = True, []                                    # the human pushed
     assert _staging() == 0                                     # resolved, re-cut and tested for NEW: none run again
     names = _names(world)
@@ -1939,7 +1955,7 @@ def test_the_old_default_would_have_stopped_at_the_app_gate(world, capsys, monke
     """The mutation of the test above: `default_min_app` as it was (the live stamp only) stops the checks."""
     from pipeline.deliver.release import app_gate as AG
     monkeypatch.setattr(AG, "table", lambda: APPS_060)
-    monkeypatch.setattr(R, "default_min_app", R.live_stamp)
+    monkeypatch.setattr(R, "default_min_app", lambda live, led=None: R.live_stamp(live))
     world["code_files"] = {"salmon": {"format": "salmon/5"}}
     world["extra"] = {"salmon": {"url": "x", "format": "salmon/5"}}
     assert _staging() == 1 and "salmon/5 needs app >= 0.6.0" in capsys.readouterr().err

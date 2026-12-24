@@ -213,7 +213,7 @@ def _site_all(tmp_path, *args, opened=0, chrome=0, **env):
     log = root / "log"
     log.write_text("")
     stub = '#!/bin/bash\necho "$(basename "$0") $*" >> "$LOG"\n'
-    for p, more in {"bin/node": f'[[ $* != *--chrome* ]] || exit {chrome}\n', "bin/pnpm": "", "bin/python3": f"exit {opened}\n", "bin/git": "",
+    for p, more in {"bin/node": f'[[ $* != *--chrome* ]] || exit {chrome}\n', "bin/pnpm": "mkdir -p app/dist/web-staging && echo app > app/dist/web-staging/index.html\n", "bin/python3": f"exit {opened}\n", "bin/git": "",
                     ".venv/bin/python": "", "deploy/staging/site.sh": ""}.items():
         (root / p).write_text(stub + more)
         (root / p).chmod(0o755)

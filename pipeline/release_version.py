@@ -285,12 +285,39 @@ def commits_since(rev: str, not_: list[str]) -> list[Commit]:
     return commits
 
 
+PICKED = re.compile(r"\(cherry picked from commit ([0-9a-f]{40})\)")
+REVERTED = re.compile(r"^This reverts commit ([0-9a-f]{40})", re.M)
+
+
+def picked_into(tag: str, not_: list[str], since: list[Commit]) -> set[str]:
+    """(T1714, r2-release-3) those of `since` that release `tag` holds as a copy: every one its history names in a "(cherry picked
+    from commit ...)" line (`git cherry-pick -x`), and for a picked merge the commits it brought. Main's originals are not
+    in the tag's history, so without this each fix picked into a release counted again for the next one. A pick that
+    release took back itself (`git revert`) is not in it: its original counts."""
+    copies: dict[str, set[str]] = {}
+    gone: set[str] = set()
+    for one in _git("log", "--format=%x1e%H%x1f%B", tag, "--not", *not_).split("\x1e"):
+        if one.strip():
+            sha, body = one.split("\x1f", 1)
+            copies[sha] = set(PICKED.findall(body))
+            gone |= set(REVERTED.findall(body))
+    named = set().union(*(of for sha, of in copies.items() if sha not in gone))
+    out = {c.sha for c in since if c.sha in named}
+    for c in since:
+        if c.sha in named and len(c.parents) > 1:
+            out |= set(_git("rev-list", f"{c.parents[0]}..{c.sha}").split())
+    return out
+
+
 def decide_at(rev: str = "HEAD") -> Decision:
-    """The decision at `rev`: since the newest v* tag, or since the cutover (versioning.json)."""
+    """The decision at `rev`: since the newest v* tag (what that release picked from `rev`'s history is in it already,
+    `picked_into`), or since the cutover (versioning.json)."""
     exempt = [VERSIONING["cutover"], *VERSIONING.get("exempt", {})]
     tag = last_tag()
     if tag:
-        return decide(tag[1], tag[0], commits_since(rev, [tag[0], *exempt]))
+        since = commits_since(rev, [tag[0], *exempt])
+        have = picked_into(tag[0], exempt, since)
+        return decide(tag[1], tag[0], [c for c in since if c.sha not in have])
     return decide(VERSIONING["base"], f"the cutover {VERSIONING['cutover'][:9]}", commits_since(rev, exempt))
 
 

@@ -78,6 +78,7 @@ const BYTES = "the phone's own byte counts disagree (parts over the total): a me
 const HOLIDAYS = "a forecast run past the generated holiday years (to 2035): an error, never a guessed working day";
 
 export const CALLED = {
+  "packages/core/src/appUpdate.ts::appUpdateChannel": { count: 2, why: BUILT },
   "packages/core/src/appVersion.ts::compareSemver": { count: 1, why: SEMVER },
   "packages/core/src/basinDays.ts::forecastRowVM": { count: 1, why: RELEASE },
   "packages/core/src/conditions.ts::unreachable": { count: 1, why: NEVER },
@@ -299,11 +300,20 @@ export function calledThrows(roots = ROOTS) {
   return calledThrowsIn(roots.flatMap((r) => sources(join(APP, r))), APP);
 }
 
-/** `calledThrows` over a list of render-path files (absolute), following calls into any file under `base`. */
+/** (T1715) How each build picks a platform file: `./x` is `x.web.ts` on the web and `x.ios.ts` or `x.native.ts` on a phone. */
+const PLATFORMS = [[".web", ""], [".ios", ".native", ""], [".android", ".native", ""]];
+
+/** `calledThrows` over a list of render-path files (absolute), following calls into any file under `base`: once for each
+ *  platform's own files, a throw found on several said once. */
 export function calledThrowsIn(files, base) {
+  const found = new Map(PLATFORMS.flatMap((suffixes) => calledThrowsOn(files, base, suffixes)).map((f) => [`${f.at}:${f.line}`, f]));
+  return [...found.values()].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.line - b.line));
+}
+
+function calledThrowsOn(files, base, moduleSuffixes) {
   const program = ts.createProgram(files, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler, jsx: ts.JsxEmit.ReactJSX, noEmit: true, skipLibCheck: true,
-    resolveJsonModule: true, allowJs: false });
+    resolveJsonModule: true, allowJs: false, moduleSuffixes });
   const checker = program.getTypeChecker();
   const mine = (sf) => !sf.isDeclarationFile && !sf.fileName.includes("/node_modules/") && sf.fileName.startsWith(base)
     && !SKIP.test(sf.fileName);
@@ -328,7 +338,7 @@ export function calledThrowsIn(files, base) {
     const sf = fn.getSourceFile();
     for (const t of runsOf(fn).throws) found.push({ at, line: sf.getLineAndCharacterOfPosition(t.getStart()).line + 1 });
   }
-  return found.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.line - b.line));
+  return found;
 }
 
 function sources(dir, out = []) {

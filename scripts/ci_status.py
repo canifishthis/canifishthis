@@ -25,6 +25,8 @@ Per workflow:
   - a run for the sha, finished and green: ok
   - a run for the sha, finished red (failure, timed out, startup failure): STOP, naming the run
   - a run for the sha still running, or cancelled (a newer push cancels it): WARN, does not block
+  - a green pull request or merge queue run whose suites were ALL skipped (nothing in its area changed) says nothing
+    about the suites (T1714: it hid a red run before it): passed over, as if there were no run
   - no run for the sha (the workflow's path filter, or not pushed): WARN; then the NEWEST FINISHED run on the branch
     decides: red = STOP (the branch is red and this sha did not run to say otherwise), green = ok
 `gh` failing (offline, not logged in) is a STOP that says so — never a pass. `--skip REASON` (CI_CHECK_SKIP=REASON)
@@ -105,6 +107,33 @@ def gh_runs(workflow: str, branch: str | None = None, commit: str | None = None,
         raise CannotTell(f"{what}: unreadable output ({e})") from e
 
 
+#: the jobs of a workflow that run whatever changed: their green says nothing about its suites
+NOT_SUITES = {"changes", "ci-fast", *CP.REQUIRED.values()}
+JOBS_JQ = "[.jobs[] | {name, conclusion}]"
+
+
+def gh_jobs(run_id) -> list[dict]:
+    """The jobs of one run, each {"name", "conclusion"}. With `gh_runs`, the only places `gh` is called."""
+    what = f"gh api actions/runs/{run_id}/jobs"
+    text = _gh(["api", "-X", "GET", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}/jobs", "-f", "per_page=100",
+                "--jq", JOBS_JQ], what)
+    try:
+        got = json.loads(text)
+        return [{"name": j["name"], "conclusion": j["conclusion"]} for j in got]
+    except (ValueError, KeyError, TypeError) as e:
+        raise CannotTell(f"{what}: unreadable output ({e})") from e
+
+
+def suites_skipped(run: dict, jobs_of=gh_jobs) -> bool:
+    """(T1714, ops-1) Is this green run one that ran NONE of its suites? A pull request or merge queue run is made for every
+    change and skips the suites its paths do not touch; GitHub calls it a success. A push run is made only for its area."""
+    if run.get("event") not in ("pull_request", "merge_group") or run.get("status") != "completed" \
+            or run.get("conclusion") != "success":
+        return False
+    suites = [j for j in jobs_of(run.get("databaseId")) if j["name"] not in NOT_SUITES]
+    return all(j["conclusion"] == "skipped" for j in suites)
+
+
 def queue_green(mine: list[dict]) -> dict | None:
     """(T1493 step 7, G5) the merge queue's run at the sha, when it finished green: main's push run of that very commit
     may be running, cancelled or trimmed (its long suites skipped on a proved tree), the queue's run is the full one."""
@@ -137,6 +166,19 @@ def judge(workflow: str, runs: list[dict], sha: str) -> tuple[str, str]:
                     f"({last.get('headSha', '')[:12]}) is green")
 
 
+def told(runs: list[dict], sha: str, jobs_of=gh_jobs) -> list[dict]:
+    """`runs` (newest first) without the green ones that ran no suite, as far as `judge` reads: those at `sha`, else down to
+    the first finished one that says something (each run asked costs one call to GitHub)."""
+    out = []
+    for i, r in enumerate(runs):
+        if suites_skipped(r, jobs_of):
+            continue
+        out.append(r)
+        if r.get("headSha") != sha and r.get("status") == "completed" and r.get("conclusion") in RED | {"success"}:
+            return out + [x for x in runs[i + 1:] if x.get("headSha") == sha and not suites_skipped(x, jobs_of)]
+    return out
+
+
 def current_branch() -> str:
     """(T995) the branch HEAD is on — a release branch, a lane's PR branch (its pull_request runs list under it) or the
     trunk; the trunk when HEAD is detached."""
@@ -160,13 +202,35 @@ def git_changed(a: str, b: str) -> list[str]:
     return [x for x in got.stdout.splitlines() if x]
 
 
+def git_last_change(area, sha: str) -> str | None:
+    """(T1714) the newest commit on `sha`'s first-parent line that changed a path of `area`, or None."""
+    log = subprocess.Popen(["git", "log", "--first-parent", "--diff-merges=first-parent", "--no-renames", "--name-only",
+                            "--format=%x1e%H", sha], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    commit = None
+    try:
+        for line in log.stdout:
+            line = line.rstrip("\n")
+            if line.startswith("\x1e"):
+                commit = line[1:]
+            elif line and CP.matches(line, area):
+                return commit
+        if log.wait():
+            raise CannotTell(f"git log {sha[:12]} failed: {log.stderr.read().strip()[-200:]}")
+        return None
+    finally:
+        log.kill()
+        log.communicate()
+
+
 AREA_OF = {wf: area for area, wf in CP.WORKFLOWS.items()}
 
 
-def strict_judge(workflow: str, sha: str, runs_of, is_ancestor=git_is_ancestor, changed=git_changed) -> tuple[str, str]:
+def strict_judge(workflow: str, sha: str, runs_of, is_ancestor=git_is_ancestor, changed=git_changed,
+                 jobs_of=gh_jobs, last_change=git_last_change) -> tuple[str, str]:
     """(T995 review) production's rule: a green finished run at the sha, or at its nearest ancestor with a finished run
-    when nothing in the workflow's area changed since; anything else is red."""
-    mine = runs_of(workflow, commit=sha)
+    when nothing in the workflow's area changed since; anything else is red. (T1714) Runs that skipped every suite are
+    passed over; the commit that last changed the area is asked first, because its run is the one that ran them."""
+    mine = [r for r in runs_of(workflow, commit=sha) if not suites_skipped(r, jobs_of)]
     if mine:
         r = mine[0]
         if r.get("status") == "completed" and r.get("conclusion") == "success":
@@ -175,7 +239,18 @@ def strict_judge(workflow: str, sha: str, runs_of, is_ancestor=git_is_ancestor, 
             return "ok", f"{workflow}: the merge queue's run {q.get('databaseId')} was green on {sha[:12]}: {q.get('url')}"
         return "red", (f"{workflow}: {r.get('status')}/{r.get('conclusion') or '-'} on {sha[:12]} — production builds "
                        f"only on a finished green run (--strict): {r.get('url')}")
-    r, read = newest_finished_ancestor_run(workflow, sha, runs_of, is_ancestor)
+    r, read = None, 0
+    last = last_change(CP.AREAS[AREA_OF[workflow]], sha)
+    if last and last != sha:
+        at = [x for x in runs_of(workflow, commit=last) if x.get("status") == "completed"
+              and x.get("conclusion") in RED | {"success"} and not suites_skipped(x, jobs_of)]
+        r = next((x for x in at if x["conclusion"] in RED), at[0] if at else None)
+    if r is None:
+        # a run made for a change that does not touch the area, after the last one that did, skipped the suites: no call
+        r, read = newest_finished_ancestor_run(
+            workflow, sha, runs_of, is_ancestor,
+            lambda x: (x.get("event") in ("pull_request", "merge_group") and last is not None and x["headSha"] != last
+                       and is_ancestor(last, x["headSha"])) or suites_skipped(x, jobs_of))
     if r is None:
         return "red", (f"{workflow}: no finished run on {sha[:12]} or any commit before it, among all {read} runs of the "
                        f"workflow (--strict)")
@@ -189,12 +264,14 @@ def strict_judge(workflow: str, sha: str, runs_of, is_ancestor=git_is_ancestor, 
     return "red", f"{workflow}: RED on {anc[:12]} ({r.get('conclusion')}), unchanged since: {r.get('url')}"
 
 
-def newest_finished_ancestor_run(workflow: str, sha: str, runs_of, is_ancestor) -> tuple[dict | None, int]:
+def newest_finished_ancestor_run(workflow: str, sha: str, runs_of, is_ancestor,
+                                 says_nothing=suites_skipped) -> tuple[dict | None, int]:
     """(T1059) (the newest finished run, red or green, at an ancestor of the sha, or None when there is none; how many
     runs were read). Pages through ALL the workflow's runs (every branch, newest first) until one is found or the runs
     end, so the answer does not hang on how many other branches ran since. "None" only when every run the workflow
     had (page 1's total) was read; the runs ending short of it, or MAX_PAGES full pages and still none: CannotTell,
-    said — never "no run". Only a FINISHED run decides (red or green): a running or cancelled one is passed over."""
+    said — never "no run". Only a FINISHED run decides (red or green): a running or cancelled one is passed over,
+    and one that `says_nothing` (it skipped every suite)."""
     seen: set = set()
     ancestor: dict[str, bool] = {}
     total = None
@@ -210,7 +287,7 @@ def newest_finished_ancestor_run(workflow: str, sha: str, runs_of, is_ancestor) 
                 continue
             if anc not in ancestor:
                 ancestor[anc] = is_ancestor(anc, sha)
-            if ancestor[anc]:
+            if ancestor[anc] and not (r.get("conclusion") == "success" and says_nothing(r)):
                 return r, len(seen)
         if len(got) < PER_PAGE:                 # a short page is the last one
             if len(seen) < total:
@@ -222,16 +299,17 @@ def newest_finished_ancestor_run(workflow: str, sha: str, runs_of, is_ancestor) 
                      f"or --skip REASON)")
 
 
-def check(sha: str, branch: str = TRUNK, runs_of=gh_runs, strict: bool = False, **git) -> tuple[int, list[str]]:
+def check(sha: str, branch: str = TRUNK, runs_of=gh_runs, strict: bool = False, jobs_of=gh_jobs, **git) -> tuple[int, list[str]]:
     """(exit code, lines) over every workflow. Runs at the sha (any branch) first, then the branch's (T995 review);
     `strict`: production's rule (`strict_judge`)."""
     lines, worst = [], 0
     for wf in WORKFLOWS:
         try:
             if strict:
-                verdict, said = strict_judge(wf, sha, runs_of, **git)
+                verdict, said = strict_judge(wf, sha, runs_of, jobs_of=jobs_of, **git)
             else:
-                verdict, said = judge(wf, runs_of(wf, commit=sha) or runs_of(wf, branch=branch), sha)
+                verdict, said = judge(wf, told(runs_of(wf, commit=sha), sha, jobs_of)
+                                      or told(runs_of(wf, branch=branch), sha, jobs_of), sha)
         except CannotTell as e:
             verdict, said = "cannot", f"{wf}: CANNOT TELL — {e}"
         lines.append(("ok    " if verdict == "ok" else "WARN  " if verdict == "warn" else "STOP  ") + said)

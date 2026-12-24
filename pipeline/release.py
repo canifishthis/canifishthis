@@ -111,7 +111,8 @@ already done for this release):
                whatever the one before did, and the stop lists EVERY failing test by name, together (r-483b295de57c:
                two tests pinned on the old fixtures failed in CI one round at a time, after the push)
                (`--no-follow-tests REASON` skips them, printed; `--dry-run --rehearse-follows` rehearses the re-cut and
-               all of them on a built candidate and puts the fixtures back). (c2) (T1462) THE PUBLISHED-TILES RECORD, after
+               all of them on a built candidate and puts the fixtures back). (b2, before the tests) (T1714) THE WEB ADDRESSES
+               of the waters the release adds are saved in `app/seo/slug-map.json` and committed alone (row `slugs`). (c2) (T1462) THE PUBLISHED-TILES RECORD, after
                the tests and last before the push gate: the candidate's tile build and what it hides are added to
                `pipeline/deliver/release/published_tiles.json` and committed alone with the release id (row
                `published-tiles`; a write or commit that fails stops, an uncommitted edit of it stops). Preflight's
@@ -732,6 +733,14 @@ def beyond_build_numbers(a: str, b: str) -> list[str]:
     return out
 
 
+def beyond_the_rc(rc: str, head: str) -> list[str]:
+    """(T1714, r2-release-2) what `head` holds beyond the release candidate `rc` that a store build could carry: not the build
+    numbers, nor the feedback log, which `make rc` itself has committed on top of the rc. One reading for `make rc` and
+    the store builds' own check."""
+    from pipeline.feedback_fixed_in import LOG
+    return [p for p in beyond_build_numbers(rc, head) if p != LOG]
+
+
 def merge_back_cmd(branch: str) -> str:
     """(T995) the PR that brings a release branch's commits (fixtures, matches, cherry-picks) back into main."""
     return (f"gh pr create --base {TRUNK} --head {branch} --title \"chore(release): merge {branch} back into {TRUNK}\" "
@@ -922,6 +931,17 @@ def commit_published_tiles(rid: str) -> str:
     """(T1462) commit the published-tiles record ALONE with the release id; the new HEAD."""
     return RF.commit(RF.PUBLISHED_TILES, rid, "the tile build it publishes",
                      subject=f"chore(T1462): the tile build {rid} publishes, recorded")
+
+
+def slugs_changed() -> list[str]:
+    """(T1714) the website's address map when it differs from HEAD (the table's row `slugs`)."""
+    return RF.changed(RF.SLUGS)
+
+
+def commit_slugs(rid: str) -> str:
+    """(T1714) commit the address map ALONE with the release id; the new HEAD."""
+    return RF.commit(RF.SLUGS, rid, "the new waters' web addresses",
+                     subject=f"chore(T1714): the web addresses of the waters {rid} adds, saved")
 
 
 def published_tiles_tagged() -> dict:
@@ -1670,18 +1690,27 @@ def inputs_problems() -> list[str]:
 
 def check_inputs(ctx: Ctx) -> Finding:
     """(T1493 step 6) stage 7's local inputs and tools, at stage 1 (`inputs_problems`): found in the first seconds, not
-    after the build and the follows. (review) Not asked when the candidate is uploaded already and `--reupload` is not
-    given: a rerun then runs only the smoke or the tags, which read none of them."""
-    r = ((ctx.led.get("releases") or {}).get(read_pointer("CANDIDATE") or ctx.live or "") or {})
+    after the build and the follows. (review) Not asked when the release THIS RUN IS ABOUT is uploaded already and
+    `--reupload` is not given: a rerun then runs only the smoke or the tags, which read none of them. (T1714, ops-4) A new
+    release has no candidate yet, and LATEST is the one before it: its row says nothing about this upload."""
+    r = ((ctx.led.get("releases") or {}).get(in_flight(ctx) or "") or {})
     if (r.get("uploaded_at") or r.get("staged_at")) and not ctx.reupload:
         return Finding(True, f"the staging upload's inputs: not asked, the release is uploaded already "
                        f"({r.get('uploaded_at') or r.get('staged_at')}); --reupload asks them")
     bad = inputs_problems()
     if bad:
         return Finding(False, f"{len(bad)} input(s) the staging upload reads are not ready:"
-                       + "".join(f"\n  - {x}" for x in bad), "make each one with the command named after it, then rerun")
+                       + "".join(f"\n  - {x}" for x in bad), "make each one with the command named after it, then rerun (asked although a new rc on the same "
+                       "data would send nothing: whether the data is new is known only after the build)")
     return Finding(True, f"the staging upload's {len(STAGE7_INPUTS)} local inputs, the basemap file and its tools "
                    "(gh, rclone r2:) are ready")
+
+
+def in_flight(ctx: Ctx) -> str | None:
+    """(T1714) the release this run is about, as far as it is known: the CANDIDATE, or LATEST when an earlier run of this
+    same release promoted it (ledger `run.promoted`); None before the build of a new one."""
+    promoted = (ctx.led.get("run") or {}).get("promoted")
+    return read_pointer("CANDIDATE") or (ctx.live if promoted and promoted == ctx.live else None)
 
 
 def built_candidate(ctx: Ctx) -> str | None:
@@ -1693,7 +1722,7 @@ def built_candidate(ctx: Ctx) -> str | None:
 def planned_min_app(ctx: Ctx) -> str | None:
     """The min app this run goes up with: the flag (given or remembered), else `resume_min_app` (a rerun after the
     promote keeps what its checks passed with; a first run: the live stamp raised to the code's formats)."""
-    return ctx.min_app or resume_min_app(ctx.led, read_pointer("CANDIDATE") or ctx.live, ctx.live)
+    return ctx.min_app or resume_min_app(ctx.led, in_flight(ctx), ctx.live)
 
 
 def check_min_app(ctx: Ctx) -> Finding:
@@ -1716,7 +1745,7 @@ def check_min_app(ctx: Ctx) -> Finding:
                        "a new format ships after the app that reads it is recorded: bump the app version and run "
                        "`python -m pipeline.tools.emit.app_reads` (or keep the old format until then)")
     need = derived_min_app()
-    stamp = live_stamp(ctx.live)
+    stamp = said_min_app(ctx.led, ctx.live)
     if ctx.min_app and need and ver(ctx.min_app) < ver(need):
         top = sorted((f for f, v in need_by.items() if v == need))
         return Finding(False, f"--min-app-version {ctx.min_app} is older than the code's formats need: {need} "
@@ -1887,8 +1916,13 @@ def check_fast_fail(ctx: Ctx) -> Finding:
     done = ctx.led.get("fast_fail") or {}
     later = follows_run_them(ctx)
     scope = "follows-next" if later else "all"
+    # (T1714, ops-8) a pass that left the no-data tests to the fresh copy covers only a run that has the fresh copy, or
+    # whose fresh copy passed on this commit's tree. A pass that does not say it ran them did not
+    tests_ran = not done.get("fresh_copy_next", True) or ctx.no_fresh_copy is None \
+        or (ctx.led.get("fresh_copy") or {}).get("tree") == head_tree()
     # a pass that left the app gates and the worker suite to the follows stage covers only a run that does the same
-    if done.get("key") == key and done.get("release_dir") == under and done.get("scope", "all") in ("all", scope):
+    if done.get("key") == key and done.get("release_dir") == under and done.get("scope", "all") in ("all", scope) \
+            and tests_ran:
         return Finding(True, f"fast-fail passed for this tree's content ({key}, at {done.get('head', '')[:12]}, "
                        f"{done.get('at')}): not rerun")
     if later:
@@ -1911,7 +1945,7 @@ def check_fast_fail(ctx: Ctx) -> Finding:
                        "read each failed step's output above and fix it (one alone: FAST_FAIL_ONLY='<part of its "
                        "name>' scripts/fast-fail.sh); --no-fast-fail REASON skips it and prints the reason")
     ctx.led["fast_fail"] = {"head": head, "key": key, "at": now(), "dirty": dirty_paths(), "release_dir": under,
-                            "scope": scope}
+                            "scope": scope, "fresh_copy_next": ctx.no_fresh_copy is None}
     save_ledger(ctx.led)
     return Finding(True, "fast-fail passed")
 
@@ -2024,8 +2058,8 @@ def stage_baseline(ctx: Ctx) -> str:
     kept, msg = keep_baseline(ctx.live)
     if not kept:
         raise Stop("baseline", msg,
-                   f"name a reach run whose report.json digest is {live_digest} with --baseline DIR "
-                   f"(e.g. data/generated/reaches/full_prev), or rebuild LATEST's run")
+                   f"name a folder with a reach run whose report.json digest is {live_digest} with --baseline DIR, or "
+                   "rebuild LATEST's run (python -m pipeline build at the commit its data tag names)")
     return msg
 
 
@@ -2044,7 +2078,17 @@ def built_by_this_release(ctx: Ctx) -> tuple[str, str] | None:
     return cand, f"built {r['built_at']} at {c[:12]}"
 
 
-def failed_stage_tail(n: int = 12, runs_before: int | None = None) -> str:
+def last_build_run() -> str | None:
+    """When the newest build run on record started: the mark `failed_stage_tail` tells a new run by."""
+    from pipeline import build as B
+    runs = B.load_manifest().get("runs") or []
+    return runs[-1].get("started") if runs else None
+
+
+NOT_ASKED = object()
+
+
+def failed_stage_tail(n: int = 12, before=NOT_ASKED) -> str:
     """(T1241 review) THE FAILED STAGE'S OWN LAST LINES, for the Stop: the build runs its stages with logs of their own
     (`build-logs/<run>/<stage>.log`, `--jobs` > 1), so a refusal's command (the calm side channels' `REBUILD_TILES`)
     would otherwise sit in a log the operator is only pointed at.
@@ -2052,13 +2096,14 @@ def failed_stage_tail(n: int = 12, runs_before: int | None = None) -> str:
     (T1276 nits) The stage is the one the build's LAST RUN names as failed (`build-manifest.json`, "failed at
     <stage>"), and its log is read from that run's folder only: never the newest log (with `--jobs` > 1 a stage still
     running when another failed is newer), never an older run's (with `--jobs 1` the stages write no log of their own;
-    their lines are in the build output above). `runs_before` (the run count before this build started): a build
-    refused before it recorded a run (a refusal up front) leaves the last run an older one, never quoted (review)."""
+    their lines are in the build output above). `before` (`last_build_run` before this build started): a build
+    refused before it recorded a run (a refusal up front) leaves the last run an older one, never quoted (review). Not
+    the number of runs: the manifest keeps the newest 20, so on the 21st it stood still (T1714, ops-7)."""
     from pipeline import build as B
     runs = B.load_manifest().get("runs") or []
     if not runs:
         return f"; no stage log to quote (no build run recorded in {B.MANIFEST})"
-    if runs_before is not None and len(runs) <= runs_before:
+    if runs[-1].get("started") == before:
         return "; the build recorded no run of its own (refused before its stages ran): its lines are in the build output above"
     last = runs[-1]
     status = last.get("status") or ""
@@ -2079,11 +2124,10 @@ def stage_build(ctx: Ctx) -> str:
         ctx.rid = done[0]
         return (f"release {ctx.rid} ({done[1]}): nothing a build reads was committed since — not rebuilt (T788 #10; "
                 "`python -m pipeline build --hold-latest` rebuilds by hand)")
-    from pipeline import build as B
-    before = len(B.load_manifest().get("runs") or [])
+    before = last_build_run()
     rc = run_cmd(build_cmd(jobs=ctx.jobs))
     if rc:
-        raise Stop("build", f"`pipeline build` failed (rc={rc})" + failed_stage_tail(runs_before=before),
+        raise Stop("build", f"`pipeline build` failed (rc={rc})" + failed_stage_tail(before=before),
                    "read the build output above (`python -m pipeline build --status` lists each stage and its log), "
                    "do what its last lines say (a refusal names its command), commit, rerun: finished stages are "
                    "skipped")
@@ -2253,6 +2297,36 @@ def stage_inseason(ctx: Ctx, rid: str, r: dict) -> str:
 def made_commit(r: dict, head: str) -> None:
     """Record a commit THE RELEASE made (ledger `follows.commits`): what `--push` may push."""
     r.setdefault("follows", {}).setdefault("commits", []).append(head)
+
+
+def stage_slugs(ctx: Ctx, rid: str, r: dict) -> str:
+    """(T1714, website-4) SAVE THE ADDRESS OF EVERY WATER THIS RELEASE ADDS (the table's row `slugs`), committed alone with
+    the release id before the tests and the tag: production's website refuses an address the map does not hold, and a commit
+    after the tag would ask for another rc. Done once per release; a step that cannot write or commit it stops."""
+    f = r.setdefault("follows", {})
+    if (f.get("slugs") or {}).get("release") == rid:
+        return f"web addresses saved for {rid} ({f['slugs'].get('at')})"
+    dirty = slugs_changed()
+    if dirty:
+        raise Stop("follows", f"the web address map has an uncommitted edit ({', '.join(dirty)}) from before {rid}'s step; "
+                   "it is never committed under the release id. LATEST was not moved",
+                   f"read `git diff -- {', '.join(dirty)}`: commit it if it is meant, else `git checkout -- <path>`; rerun "
+                   "(a stopped run's own write is made again)")
+    rc = run_cmd(RF.refresh_cmd(RF.SLUGS, release_root() / rid))
+    if rc:
+        raise Stop("follows", f"the web addresses of {rid}'s new waters could not be saved (rc={rc}); LATEST was not moved, "
+                   "nothing was committed", "read the lines above, fix the cause, rerun")
+    changed = slugs_changed()
+    if changed:
+        try:
+            made_commit(r, commit_slugs(rid))
+        except subprocess.CalledProcessError as e:
+            raise Stop("follows", f"the web address map for {rid} could not be committed ({e}); LATEST was not moved",
+                       f"read git's message above (a hook, a lock), fix it, `git checkout -- {' '.join(changed)}`, rerun: "
+                       "the step writes it again") from None
+    f["slugs"] = {"release": rid, "at": now(), "changed": bool(changed)}
+    save_ledger(ctx.led)
+    return f"web addresses: {rid}'s new waters " + ("saved and committed" if changed else "none, or saved already")
 
 
 def stage_published_tiles(ctx: Ctx, rid: str, r: dict) -> str:
@@ -2542,7 +2616,7 @@ def stage_follows(ctx: Ctx) -> str:
     every step is recorded per release id and skipped when done."""
     rid, r = ctx.rid, rec(ctx, ctx.rid)
     said = []
-    for step in (stage_inseason, stage_recut, stage_follow_tests, stage_published_tiles):
+    for step in (stage_inseason, stage_recut, stage_slugs, stage_follow_tests, stage_published_tiles):
         said.append(step(ctx, rid, r))
         print(f"    {said[-1]}", flush=True)      # each as it finishes: a later stop must not hide what was done
     said.append(push_gate(ctx, r))
@@ -2568,9 +2642,11 @@ def stage_promote(ctx: Ctx) -> str:
         for k in ("baseline", "accept_diff", "accept_fixtures"):
             run.get("flags", {}).pop(k, None)
     save_ledger(ctx.led)
-    # the old release's baseline is spent; the next release diffs against this one
+    # the next release diffs against this one, or (T1714, r2-release-1) after a rollback against the one before it, whose
+    # release folder is kept too; the older ones are spent
+    keep = {rid, ctx.live, rec(ctx, rid).get("live_before")}
     for d in (HOME / "baseline").glob("*") if (HOME / "baseline").is_dir() else ():
-        if d.name != rid:
+        if d.name not in keep:
             shutil.rmtree(d, ignore_errors=True)
     return f"LATEST = {rid}" + (f" (was {ctx.live})" if ctx.live != rid else "")
 
@@ -2666,7 +2742,9 @@ def tag_release(ctx: Ctx, rid: str, r: dict) -> str:
                        + "), then rerun: only the tags are left")
     tags.update(want)
     r["tags"] = tags
-    r["ship_commit"], r["app_version"] = ship, version
+    # (T1714, ops-3) the same data sent again from a newer commit ships from where its tag is: a data tag never moves, and
+    # production asks for the two to agree. That the code is right is the newest rc's check (`tag_problems`)
+    r["ship_commit"], r["app_version"] = tags[data_tag], version
     # (T1641) the rc tag THIS run pushed, if any: only a pushed v*-rc.* starts staging-deploy.yml
     r["rc_pushed"] = next((t for t in send if t != data_tag), None) or r.get("rc_pushed")   # a rerun keeps it
     if data_only:
@@ -2678,6 +2756,20 @@ def tag_release(ctx: Ctx, rid: str, r: dict) -> str:
 
 def stage_staging(ctx: Ctx) -> str:
     rid, r = ctx.rid, rec(ctx, ctx.rid)
+    if (r.get("staged_at") or r.get("uploaded_at")) and not ctx.reupload:
+        # (T1714, ops-2) uploaded once is not "on staging": another release may have taken its place since, or a rollback
+        try:
+            serves = staging_release()
+        except Exception as e:  # noqa: BLE001 — not known is a stop, never "already on staging"
+            raise Stop("staging", f"{rid} was uploaded {r.get('uploaded_at') or r.get('staged_at')}, but staging could not "
+                       f"be asked what it serves now ({type(e).__name__}: {e})",
+                       "check the network and rerun, or --reupload to send it again") from e
+        if serves != rid:
+            print(f"    {rid} was uploaded {r.get('uploaded_at') or r.get('staged_at')}, and staging serves "
+                  f"{serves or 'no release'} now: it is sent again", flush=True)
+            for k in ("staged_at", "uploaded_at"):
+                r.pop(k, None)
+            save_ledger(ctx.led)
     if r.get("staged_at") and not ctx.reupload:
         return f"already on staging ({r['staged_at']}); --reupload to send it again; " + tag_release(ctx, rid, r)
     if r.get("fingerprint") != fingerprint(rid):
@@ -2695,6 +2787,11 @@ def stage_staging(ctx: Ctx) -> str:
         print(f"    NOTE: this replaces {old} on staging, staged {ctx.led['releases'][old]['staged_at']} and never "
               f"published — the production command handed for it (release --prod {old}) will refuse once {rid} is "
               "up", flush=True)
+    # (T1714, r6-new-2) an earlier upload's: not this one's. `staged_at` too: a --reupload whose upload or smoke failed is
+    # not on staging until that step has passed, and a rerun without the flag goes on from it
+    for k in ("staged_at", "uploaded_at", "smoked_at", "smoke_deferred", "rc_pushed"):
+        r.pop(k, None)
+    save_ledger(ctx.led)
     env = {**({"MIN_APP_VERSION": ctx.min_app} if ctx.min_app else {}),
            **({"CI_CHECK_SKIP": f"release --no-ci-check: {ctx.no_ci_check}"} if ctx.no_ci_check is not None else {}),
            **({"SITE_CHECK_SKIP": f"release --site-after-tag: {ctx.site_after_tag}"}
@@ -2721,6 +2818,7 @@ def stage_staging(ctx: Ctx) -> str:
                    "read its output above (rclone remote `r2:`, the run-timing feed); fix it and rerun "
                    "— the build, checks and promote are done and are skipped")
     r["uploaded_at"] = now()                 # the upload stamped the manifest; the fingerprint ignores the stamps
+    r.pop("replaced_by", None)               # it is what staging serves again
     r["uploaded_commit"] = git_head()        # (T995 review) what the upload shipped: the tags name this commit
     for old in handed_for_prod(ctx.led, rid):
         ctx.led["releases"][old]["replaced_by"] = rid
@@ -2840,13 +2938,30 @@ def live_stamp(live: str | None) -> str | None:
     return manifest_of(live).get("minAppVersion") if live else None
 
 
-def default_min_app(live: str | None) -> str | None:
+def said_min_app(led: dict, rid: str | None) -> str | None:
+    """(T1714, r2-release-4) the minimum app `rid` goes by: its manifest's stamp; for a release promoted here and never
+    uploaded (nothing stamped it), the one its checks passed with, else that of the release before it."""
+    seen: set = set()
+    while rid and rid not in seen:
+        seen.add(rid)
+        r = (led.get("releases") or {}).get(rid) or {}
+        got = live_stamp(rid)
+        if got or not r.get("promoted_at") or r.get("uploaded_at") or r.get("staged_at"):
+            return got
+        got = (r.get("checks") or {}).get("min_app_version")
+        if got:
+            return got
+        rid = r.get("live_before")
+    return None
+
+
+def default_min_app(live: str | None, led: dict | None = None) -> str | None:
     """(T993 item 2) THE MINIMUM APP IS DERIVED, never a flag to remember (0.8.5 stop 3: `--min-app-version 0.8.4` was
     not passed though T686 always needed it): the live release's stamp, raised to what the code's formats need
     (`derived_min_app`). It never goes down by itself; `--min-app-version` still sets it (the preflight refuses one
     below what the formats need). `check_min_app` says when it rises and which recorded apps that leaves behind."""
     from pipeline.deliver.release.app_gate import ver
-    got = [v for v in (live_stamp(live), derived_min_app()) if v]
+    got = [v for v in (said_min_app(led or {}, live), derived_min_app()) if v]
     return max(got, key=ver) if got else None
 
 
@@ -2870,7 +2985,7 @@ def resume_min_app(led: dict, rid: str | None, live: str | None) -> str | None:
     got = (r.get("checks") or {}).get("min_app_version")
     if got:
         return got
-    return default_min_app(r.get("live_before") or live)
+    return default_min_app(r.get("live_before") or live, led)
 
 
 def _flag(k: str) -> str:
@@ -3678,7 +3793,7 @@ def rc_check() -> int:
         return 1
     name, c = rc
     try:
-        off = beyond_build_numbers(c, "HEAD")
+        off = beyond_the_rc(c, "HEAD")
     except (RuntimeError, subprocess.CalledProcessError) as e:
         print(f"release candidate: cannot compare HEAD with {name} ({e})")
         return 1

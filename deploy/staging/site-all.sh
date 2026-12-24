@@ -42,6 +42,9 @@ done
 [[ $STORED == 0 || ( $PAGES == 1 && -n ${SITE_DAY:-} ) ]] || { echo "site-all: --stored needs --pages and SITE_DAY" >&2; exit 2; }
 if [[ -z $D ]]; then R=$(tr -d '[:space:]' < data/release/LATEST); D=data/release/$R; else R=$(basename "$D"); fi
 W=app/dist/web-staging; S=app/dist/seo
+# (T1714, ops-5) the export the pages in $S name: relink needs ITS asset names. Not the last deployed export's: the pages a
+# release's --build-only left name an export that was never deployed. Beside $S, not in it: $S goes to the site.
+PAGES_APP=app/dist/seo-app-index.html
 # (T1493 step 9) a GitHub runner is one isolated VM: heavy.sh guards the Mac's memory and lanes (memory_pressure), so there
 # the two builds run directly (said once); on the Mac nothing changes.
 heavy() { if [[ ${GITHUB_ACTIONS:-} == true ]]; then shift 3; "$@"; else scripts/heavy.sh "$@"; fi; }
@@ -77,12 +80,12 @@ if [[ $RELINK == 1 ]]; then
   [[ -f $S/snapshot.json ]] || { echo "site-all: --relink needs the SEO pages in $S (run without --relink)" >&2; exit 1; }
   built=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).release)' "$S/snapshot.json")
   [[ $built == "$R" ]] || { echo "site-all: --relink: $S was built on $built, LATEST is $R: run without --relink" >&2; exit 1; }
-  OLD=$(mktemp -d); cp app/dist/staging-site/index.html "$OLD/index.html"   # the last deployed export's asset names
+  [[ -f $PAGES_APP ]] || { echo "site-all: --relink: no record of the app export $S was built against ($PAGES_APP): run without --relink" >&2; exit 1; }
 fi
 
 if [[ $STORED == 1 ]]; then
   rc=0; python3 deploy/staging/site-store.py open || rc=$?
-  case $rc in 0) exit 0 ;; 3) ;; *) exit "$rc" ;; esac   # 3: not used, the reason said; the full build follows
+  case $rc in 0) rm -f "$PAGES_APP"; exit 0 ;; 3) ;; *) exit "$rc" ;; esac   # 3: not used, the reason said; the full build follows
 fi
 
 # 2. export -------------------------------------------------------------------------------------------------------------
@@ -90,10 +93,12 @@ heavy site-export 50 -- pnpm -C app/apps/mobile export:web:staging
 
 # 3. SEO pages ----------------------------------------------------------------------------------------------------------
 if [[ $RELINK == 1 ]]; then
-  node deploy/staging/relink-seo.mjs "$S" "$OLD/index.html" "$W/index.html"
+  node deploy/staging/relink-seo.mjs "$S" "$PAGES_APP" "$W/index.html"
 else
+  rm -f "$PAGES_APP"                       # a build that stops half way leaves no pages to relink
   heavy site-seo 50 -- node app/tools/build-seo.mjs --release-dir "$D" --app "$W" --threads auto ${SITE_DAY:+--date "$SITE_DAY"}
 fi
+cp "$W/index.html" "$PAGES_APP"
 
 if [[ $BUILD_ONLY == 1 ]]; then
   echo "site-all: --build-only: the SEO pages of $R passed every refusal; nothing deployed (after the release: site-all.sh --relink)"

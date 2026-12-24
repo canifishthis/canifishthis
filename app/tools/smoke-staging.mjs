@@ -8,6 +8,7 @@
 //
 //   node app/tools/smoke-staging.mjs [--url https://staging.canifishthis.ca] [--shots <dir>] [--slug vedder-river]
 //                                    [--only http,noindex,browser,desktop,firsttap]   (firsttap is OPT-IN: slow networks, ~40 s)
+//                                    [--commit <sha>]   (T1714) the site just deployed was built from this commit: wait for it
 //   node app/tools/smoke-staging.mjs --chrome        (T1643: only that Chrome starts here; exit 1 when not)
 //   → prints one PASS/WARN/FAIL line per check; exit 1 on any FAIL, with the failing step's screenshot path.
 //   Screenshots of every browser step land in --shots (default: a fresh temp dir; the path is printed).
@@ -32,7 +33,11 @@ const DATA = opt('--data', PROD ? 'https://data.canifishthis.ca' : 'https://data
 const FEEDS = opt('--feeds', PROD ? 'https://feeds.canifishthis.ca'
                                   : 'https://bc-fishing-feeds-staging.horvath-dawson.workers.dev').replace(/\/$/, '');
 const SLUG = opt('--slug', 'vedder-river');
-const ONLY = opt('--only', 'http,noindex,browser,desktop').split(',');
+const PARTS = ['http', 'noindex', 'browser', 'desktop', 'firsttap'];
+const ONLY = opt('--only', 'http,noindex,browser,desktop')?.split(',') ?? [''];
+const unknown = ONLY.filter((x) => !PARTS.includes(x));
+if (unknown.length) { console.error(`smoke-staging: --only has no part "${unknown.join('", "')}": use ${PARTS.join(', ')}`); process.exit(2); }
+const COMMIT = opt('--commit', null);
 const SHOTS = opt('--shots', null) ?? fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-staging-'));
 fs.mkdirSync(SHOTS, { recursive: true });
 const PROD_HOST = /^https:\/\/(canifishthis\.ca|data\.canifishthis\.ca|feeds\.canifishthis\.ca|bc-fishing-feeds\.horvath-dawson\.workers\.dev)$/;   // T404: the prod feeds custom domain (its default)
@@ -103,17 +108,21 @@ async function http() {
   });
   // (T544) the site names the release it was built on (deploy/staging/site.sh writes /site-release.json). A different
   // release is a warning while the min app version is the same, a failure when it moved (the site's app could refuse
-  // the data). Both ids are printed. Production's site has no stamp (deploy/prod/site.sh): there the check is skipped.
-  if (!PROD) await check('site release matches the manifest release', async () => {
+  // the data). Both ids are printed. (T1714, website-8) Production too: its stamp names no min app, so another release there
+  // is always the warning (right after the data step it is expected: the website is the next one).
+  await check('site release matches the manifest release', async () => {
     // right after a deploy the edge still answers with the old site for a few seconds (2026-12-22: 3 s after it): asked again for a
-    // minute while it names another release, then judged as it stands
+    // minute while it names another release or (T1714) another commit than the one just deployed, then judged as it stands
     let st = await json(`${SITE}/site-release.json`);
-    for (let i = 0; i < 12 && st.release !== manifest.data_release; i++) { await sleep(5000); st = await json(`${SITE}/site-release.json`); }
+    const old = () => st.release !== manifest.data_release || (COMMIT && st.commit !== COMMIT);
+    for (let i = 0; !PROD && i < 12 && old(); i++) { await sleep(5000); st = await json(`${SITE}/site-release.json`); }
+    must(!COMMIT || st.commit === COMMIT, `the site still answers with commit ${st.commit ?? 'none'}, not ${COMMIT}, the one just deployed: ask again in a few minutes`);
     must(st.release, `${SITE}/site-release.json names no release`);
     // (2026-11-14) and the commit it was built from (site-all.sh refuses a dirty app/ unless SITE_DIRTY_OK): dirty warns
     const built = st.commit ? `built from ${st.commit.slice(0, 9)}${st.dirty ? ' + UNCOMMITTED app/ edits' : st.dirty === false ? ' (clean)' : ''}` : 'no commit stamp';
     const said = `site ${st.release} (min app ${st.minAppVersion ?? 'none'}), manifest ${manifest.data_release} (min app ${manifest.minAppVersion ?? 'none'}); ${built}`;
     if (st.release === manifest.data_release) return st.dirty ? { warn: `the site was built from uncommitted code: ${said}` } : said;
+    if (PROD) return { warn: `the production website is on another release than its data: deploy the website (docs/runbooks/release-by-hand.md Step 7 item 6): ${said}` };
     must((st.minAppVersion ?? null) === (manifest.minAppVersion ?? null), `the site is on another release and the min app version moved: ${said}`);
     return { warn: `the site is on another release, same min app version: ${said}` };
   });
@@ -481,6 +490,7 @@ if (ONLY.includes('noindex')) await noindex();
 if (ONLY.includes('browser')) await browser().catch((e) => say('FAIL', 'phone session', e.message));
 if (ONLY.includes('desktop')) await desktop().catch((e) => say('FAIL', 'desktop session', e.message));
 if (ONLY.includes('firsttap')) await firstTap().catch((e) => say('FAIL', 'first-tap session', e.message));
+if (!results.length) say('FAIL', 'the smoke test', 'no check ran');
 const fails = results.filter((r) => r.level === 'FAIL');
 console.log(`\n${fails.length ? 'SMOKE FAILED' : 'smoke ok'}: ${results.filter((r) => r.level === 'PASS').length} pass, ` +
   `${results.filter((r) => r.level === 'WARN').length} warn, ${fails.length} fail in ${((Date.now() - t0) / 1000).toFixed(0)} s; shots ${SHOTS}`);

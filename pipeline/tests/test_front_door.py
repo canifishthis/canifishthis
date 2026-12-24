@@ -163,3 +163,25 @@ def test_doctor_prints_each_line_and_the_next_command(tmp_path):
     for head in ("disk:", "$TMPDIR:", "worktrees: 0 (cap 20)"):
         assert head in out.stdout
     assert out.stdout.rstrip().splitlines()[-1].startswith("next: ")
+
+
+def test_pr_opens_a_new_one_when_the_branchs_old_one_is_merged_or_closed(tmp_path):
+    """(T1715) `gh pr view` names the branch's last pull request when none is open: `make pr` said it exists, pushed, and
+    stopped at "PR #5 is MERGED, not OPEN", the same way each time."""
+    main = _repo(tmp_path)
+    env = _fake_gh(tmp_path)
+    (main / "scripts" / "before_pr.sh").write_text("exit 0\n")
+    _git(main, "checkout", "-q", "-b", "feat/x")
+    _git(main, "add", "-A")
+    _git(main, "commit", "-qm", "fix(T1): x")
+    log = tmp_path / "gh.log"
+    for state, creates, base in (("OPEN", False, "main"), ("MERGED", True, "main"), ("CLOSED", True, "release/1.1"),
+                                 ("", True, "main")):       # the old one's base is kept
+        view = f'echo "5 {base} {state}"' if state else "exit 1"
+        (tmp_path / "bin" / "gh").write_text(f'#!/bin/sh\necho "$*" >> "{log}"\ncase "$*" in "pr view"*) {view} ;; esac\n')
+        log.write_text("")
+        r = _run(main, env, "pr")
+        assert r.returncode == 0, r.stderr
+        assert (f"pr create --base {base} --head feat/x" in log.read_text()) is creates, state
+        assert ("pr: PR #5 exists (base main)" in r.stdout) is (state == "OPEN")
+        assert (f"pr: PR #5 is {state} already: a new one is opened" in r.stdout) is (state in ("MERGED", "CLOSED"))

@@ -208,6 +208,11 @@ HUB = '<a class="app" href="https://canifishthis.ca/">'
 REGION_CFG = ('<form data-names="/assets/region-4.abc.json" data-cfg="{&quot;crash&quot;:&quot;https://feeds.canifishthis.ca/crash&quot;,'
               '&quot;env&quot;:&quot;production&quot;,&quot;release&quot;:&quot;r-1&quot;}" hidden></form>')
 
+#: (T1714, website-5) the find-a-gauge page's search form: the feed, the crash endpoint and the env, escaped the same way
+GAUGES_CFG = ('<form data-cfg="{&quot;live&quot;:&quot;https://data.canifishthis.ca/feeds/live/index.json&quot;,'
+              '&quot;crash&quot;:&quot;https://feeds.canifishthis.ca/crash&quot;,&quot;env&quot;:&quot;production&quot;}">')
+SLUGS = '{"version": 1, "waters": {"gnis:1": {"slug": "vedder-river", "region": 2}}}'
+
 
 @pytest.fixture
 def site_tree(tmp_path):
@@ -217,6 +222,8 @@ def site_tree(tmp_path):
     _copy(t, "deploy/staging/site.sh", "deploy/prod/site.sh", "deploy/lib/site-stamp.sh", "deploy/lib/precompress-js.sh")
     (t / "app").mkdir()
     (t / "app/x.txt").write_text("app\n")
+    (t / "app/seo").mkdir()
+    (t / "app/seo/slug-map.json").write_text(SLUGS)
     (t / ".gitignore").write_text("app/dist/\nbin/\nnpx.log\n")
     _git(t, "init", "-q")
     _git(t, "add", "-A")
@@ -242,12 +249,17 @@ def site_tree(tmp_path):
         (S / "share/gauge.png").write_bytes(b"png")
         (S / "_worker.js").write_text("worker")
         (S / "host-worker.js").write_text("host")
+        (S / "gauges").mkdir()
+        (S / "gauges/index.html").write_text(GAUGES_CFG)
+        (S / "slug-map.json").write_text(SLUGS)
         (S / "snapshot.json").write_text('{\n "forPublic": true,\n "release": "r-1"\n}\n' if prod else '{"release": "r-1"}')
         (S / "_headers").write_text("/*\n  X-Frame-Options: DENY\n")
         (S / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: https://canifishthis.ca/sitemap.xml\n")
     (t / "data/release/r-1").mkdir(parents=True)
     (t / "data/release/LATEST").write_text("r-1\n")
     (t / "data/release/r-1/manifest.json").write_text('{"minAppVersion": "0.8.0"}')
+    # production's live manifest (site.sh asks which release its data is on)
+    _exe(t / "bin/curl", "#!/usr/bin/env bash\nprintf '{\"data_release\": \"%s\"}' \"${LIVE_DATA:-r-1}\"\n")
     _exe(t / "bin/npx", f'#!/usr/bin/env bash\necho "$*" >> "{t}/npx.log"\n')
     (t / "docs.md").write_text("docs\n")
     _git(t, "add", "docs.md")
@@ -255,8 +267,8 @@ def site_tree(tmp_path):
     return t, a, _git(t, "rev-parse", "HEAD")
 
 
-def _site(t: Path, which: str, **env: str) -> subprocess.CompletedProcess:
-    args = ["--dry-run"] if which == "prod" else []
+def _site(t: Path, which: str, dry: bool = True, **env: str) -> subprocess.CompletedProcess:
+    args = ["--dry-run"] if which == "prod" and dry else []
     return subprocess.run(["bash", str(t / f"deploy/{which}/site.sh"), *args], env=_env(t, SMOKE="0", **env),
                           capture_output=True, text=True)
 
@@ -277,6 +289,73 @@ def test_the_site_stamps_the_exports_commit_not_head(site_tree, which, out):
     r = _site(t, which)
     assert r.returncode == 0 and "app/ DIFFERS between them" in r.stdout
     assert json.loads((t / f"app/dist/{out}/site-release.json").read_text())["commit"] == a
+
+
+def test_relink_points_the_pages_at_the_new_export_from_the_one_they_name(tmp_path):
+    """(T1714, ops-5) `site-all.sh --relink` took the old names from the last DEPLOYED export; the pages a release leaves
+    (--build-only) name an export that was never deployed, so nothing changed and site.sh refused them."""
+    old, new = ("_expo/static/js/web/index-%s.js" % (c * 32) for c in "bd")
+    seo = tmp_path / "seo"
+    (seo / "water/vedder").mkdir(parents=True)
+    page = seo / "water/vedder/index.html.gz"
+    page.write_bytes(gzip.compress(f'<script src="/{old}"></script>'.encode()))
+    (tmp_path / "was.html").write_text(f'<script src="/{old}"></script>')
+    (tmp_path / "now.html").write_text(f'<script src="/{new}"></script>')
+    r = subprocess.run(["node", str(ROOT / "deploy/staging/relink-seo.mjs"), str(seo), str(tmp_path / "was.html"),
+                        str(tmp_path / "now.html")], capture_output=True, text=True)
+    assert r.returncode == 0 and "changed 1" in r.stdout, r.stderr
+    assert gzip.decompress(page.read_bytes()).decode() == f'<script src="/{new}"></script>'
+    # the script passes the export recorded when the pages were built, and records again after either way of making them
+    text = (ROOT / "deploy/staging/site-all.sh").read_text()
+    assert 'node deploy/staging/relink-seo.mjs "$S" "$PAGES_APP" "$W/index.html"\n' in text
+    assert text.index('  rm -f "$PAGES_APP"') < text.index("heavy site-seo 50") < text.index('\ncp "$W/index.html" "$PAGES_APP"\n')
+    assert "staging-site/index.html" not in text
+
+
+def test_the_find_a_gauge_page_on_staging_names_no_production_host(site_tree):
+    """(T1714, website-5) staging's /gauges sent its search errors to production's worker as production's, and read
+    production's feed: the rewrite and its check named only /gauge and /region."""
+    t, *_ = site_tree
+    r = _site(t, "staging")
+    assert r.returncode == 0, r.stderr
+    assert (t / "app/dist/staging-site/gauges/index.html").read_text() == (
+        '<form data-cfg="{&quot;live&quot;:&quot;https://data-staging.canifishthis.ca/feeds/live/index.json&quot;,'
+        '&quot;crash&quot;:&quot;https://bc-fishing-feeds-staging.horvath-dawson.workers.dev/crash&quot;,'
+        '&quot;env&quot;:&quot;staging&quot;}">')
+    (t / "app/dist/seo/gauges/index.html").write_text("live: https://data.canifishthis.ca/feeds/x")    # not rewritten
+    r = _site(t, "staging")
+    assert r.returncode == 1 and "still names production's crash endpoint, env or feed" in r.stderr
+
+
+def test_production_refuses_pages_of_another_release_than_its_data(site_tree):
+    """(T1714, website-8) the snapshot's release was stamped and compared with nothing: leftovers of an older release
+    would have said its rules. A rehearsal says it and goes on (the data may not be up yet)."""
+    t, *_ = site_tree
+    ok = dict(dry=False, CONFIRM_PROD="canifishthis.ca")
+    r = _site(t, "prod", **ok)
+    assert r.returncode == 0, r.stderr
+    before = len(_log(t, "npx.log"))
+    r = _site(t, "prod", LIVE_DATA="r-2", **ok)
+    assert r.returncode == 1 and "was built on r-1, and production's data is on r-2" in r.stderr
+    assert "SITE_BEFORE_DATA=r-1" in r.stderr and len(_log(t, "npx.log")) == before
+    assert _site(t, "prod", LIVE_DATA="r-2", SITE_BEFORE_DATA="r-3", **ok).returncode == 1
+    assert _site(t, "prod", LIVE_DATA="r-2", SITE_BEFORE_DATA="r-1", **ok).returncode == 0
+    r = _site(t, "prod", LIVE_DATA="r-2")
+    assert r.returncode == 0 and "production's data is on r-2" in r.stderr
+    _exe(t / "bin/curl", "#!/usr/bin/env bash\nexit 22\n")
+    r = _site(t, "prod", **ok)
+    assert r.returncode == 1 and "production's data is on a release that could not be read" in r.stderr
+
+
+def test_production_refuses_a_water_address_the_committed_map_does_not_hold(site_tree):
+    """(T1714, website-4) 191 of the live /water/ addresses were in no committed map: a later release could move them."""
+    t, *_ = site_tree
+    two = json.loads(SLUGS)
+    two["waters"]["gnis:2"] = {"slug": "moose-pond", "region": 3}
+    (t / "app/dist/seo-prod/slug-map.json").write_text(json.dumps(two))
+    r = _site(t, "prod")
+    assert r.returncode == 1 and "1 water address(es) are not in app/seo/slug-map.json (moose-pond)" in r.stderr
+    assert "--slugs-only" in r.stderr
 
 
 def test_production_refuses_a_site_whose_changes_page_was_compared_with_any_kept_release(site_tree):

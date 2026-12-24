@@ -94,7 +94,7 @@ describe("T1164 no throw in a render path", () => {
     expect(problems).toEqual([]);
     const total = (list: object) => (Object.values(list) as { count: number }[]).reduce((n, v) => n + v.count, 0);
     expect([found.length, Object.keys(ALLOWED).length, total(ALLOWED)]).toEqual([7, 6, 7]);
-    expect([called.length, Object.keys(CALLED).length, total(CALLED)]).toEqual([90, 70, 90]);
+    expect([called.length, Object.keys(CALLED).length, total(CALLED)]).toEqual([92, 71, 92]);
   }, 60_000);
 
   /** a throw in another file a render path calls (T1164 follow-up): `core.ts` holds the helpers, `page.tsx` the component */
@@ -114,6 +114,23 @@ describe("T1164 no throw in a render path", () => {
       `import { Reader } from "./core";\nexport function Page() { return new Reader().read(); }`)).toEqual(["core.ts::Reader.read"]);
     expect(across(`export function each(xs: number[]): number[] { return xs.map((x) => { if (x) throw 1; return x; }); }`,
       `import { each } from "./core";\nexport function Page() { return each([1]); }`)).toEqual(["core.ts::each"]);
+  }, 60_000);
+
+  it("(T1715) a call into a platform file is followed on every platform, and one found on several is said once", () => {
+    const dir = mkdtempSync(join(tmpdir(), "render-throw-"));
+    const put = (name: string, text: string) => writeFileSync(join(dir, name), text);
+    const boom = (n: string) => `export function mark(): number { return ${n}(); }\nfunction ${n}(): number { throw new Error("x"); }`;
+    put("both.ts", `export function shared(): number { throw new Error("x"); }`);
+    put("mark.ts", `export function mark(): number { return 0; }`);
+    put("mark.web.ts", boom("onTheWeb"));
+    put("mark.native.ts", boom("onAPhone"));
+    put("only.ts", `export function only(): number { return 0; }`);
+    put("only.android.ts", `export function only(): number { throw new Error("x"); }`);
+    put("page.tsx", `import { mark } from "./mark";\nimport { only } from "./only";\nimport { shared } from "./both";
+export function Page() { return mark() + only() + shared(); }`);
+    // (a function named onX is a handler only in its own file's pass; reached by a call it is followed)
+    expect((calledThrowsIn([join(dir, "page.tsx")], dir) as { at: string }[]).map((f) => f.at)).toEqual(
+      ["both.ts::shared", "mark.native.ts::onAPhone", "mark.web.ts::onTheWeb", "only.android.ts::only"]);
   }, 60_000);
 
   it("across files, a caught throw, a handler's call, an async function and a returned closure are not caught", () => {

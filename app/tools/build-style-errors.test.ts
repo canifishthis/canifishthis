@@ -59,3 +59,11 @@ describe("outline.drawAfter refusals", () => {
     expect(r.out).toContain("must come later in the source than the fill it outlines");
   }, 60_000);
 });
+
+describe("a tile marker in a layer's own filter (T1438)", () => {
+  it("is refused: runtimeStyle adds the markers to every atlas layer", () => {
+    const r = run((ls) => { (ls[0] as Layer & { filter?: unknown }).filter = ["has", "lt"]; });
+    expect(r.code).toBe(1);
+    expect(r.out).toContain("its filter spells a tile marker (lt/le); runtimeStyle adds those to every atlas layer (markers.ts)");
+  }, 60_000);
+});

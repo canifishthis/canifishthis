@@ -40,7 +40,7 @@ def test_upload_clears_after_the_pointer_and_spares_the_release():
     cmd = " ".join(run[clear[0]:clear[0] + 3])
     for spared in ('"release/manifest.json"', '"release/tiles/$TILES/**"', '"release/$REL/**"', '"release/$BM"',
                    '"release/$SYN"', '"feeds/**"', '"private/**"', '"runtiming/**"', '"test/**"', '"app/android/**"',
-                   '"app/ios/**"'):   # (T894 review) the iPhone's version files survive a staging release
+                   '"app/ios/**"', '"pr-shots/**"'):   # (T894 review) the iPhone's version files survive a staging release
         assert f"--exclude {spared}" in cmd, spared
 
 

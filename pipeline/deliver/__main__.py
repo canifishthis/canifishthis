@@ -330,11 +330,13 @@ def _all(a) -> int:
             target = dest / n if dest else homes[n]
             target.parent.mkdir(parents=True, exist_ok=True)
             os.replace(d / n, target)
+        from pipeline.deliver.release.stamp import carry_stamps
         for r in releases:
             rel_root.mkdir(parents=True, exist_ok=True)
             # the same content id: identical data files and list; the manifest may differ only in the count it states
             # (T1030: `changed_waters`, kept from the folder it replaces when that IS this release) — replaced whole
             if (rel_root / r.name).exists():
+                carry_stamps(rel_root / r.name, r / "manifest.json")          # (T1714) and its publish day
                 shutil.rmtree(rel_root / r.name)
             os.replace(r, rel_root / r.name)
         if releases:

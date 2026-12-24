@@ -8,8 +8,8 @@ file only orders them:
 
   feeds    deploy/staging/feeds.sh, only when app/workers/feeds moved since the last v* tag (before the data: the
            release's `pieces` check wants the worker first, docs/runbooks/release-by-hand.md Step 4)
-  dataworker  `wrangler deploy -c deploy/staging/data.wrangler.toml`, only when the staging data worker's code or config
-           moved since the last v* tag (DATA_WORKER). It was a hand step: rc.3 smoked with the old worker (T1478)
+  dataworker  `wrangler deploy -c deploy/staging/data.wrangler.toml`, on every rc: nothing else deploys it, and an rc tag made
+           by `release --staging` alone left it old while the tag said it was out (T1714). A hand step before (T1478)
   release  python -m pipeline release --staging --push (stages 1-7; tags data/<r-id> and v<x.y.z>-rc.N at HEAD); its
            smoke leaves out the `noindex` checks, which need the site this rc has not deployed yet
   site     deploy/staging/site-all.sh; site.sh runs the whole smoke after its deploy, the `noindex` checks too (T1477
@@ -56,8 +56,6 @@ DATA_TAG_WORDS = "data/r-* tag"  # path-label: a git tag name (data/<r-id>), not
 #: build-apk.sh --play's versionCode commit changes only this file (the rc commit stays HEAD~1)
 APP_JSON = "app/apps/mobile/app.json"
 PKG = "ca.canifishthis.app"
-#: (T1478 rc.3) what the staging data worker deploys from: data-worker.js, its config, and the one file it imports
-DATA_WORKER = ("deploy/staging/data-worker.js", "deploy/staging/data.wrangler.toml", "app/packages/core/src/gaugeShards.ts")
 #: the commit types a tester can notice (W48: the ones that bump the app)
 TESTED = re.compile(r"^(feat|fix|perf)(?:\(([^)]*)\))?!?: (.+)$")
 
@@ -88,16 +86,24 @@ def data_tag_behind(rev: str) -> str | None:
 
 
 def rc_commit() -> tuple[str, str | None, str | None]:
-    """(the commit the release tagged, its rc, its r-id): HEAD, or HEAD~1 when HEAD is build-apk.sh's one versionCode
-    commit on top (it changes only app.json); (HEAD, None, None) when neither carries an rc tag. The commit is its sha:
-    HEAD moves under make rc (that versionCode commit), the rc commit does not. The r-id is the data tag on that commit,
-    or else (an app-only rc: the release rerun on the same data) the newest data tag behind it."""
-    moved = subprocess.run(["git", "diff", "--name-only", "HEAD~1", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True)
-    for rev in ("HEAD", "HEAD~1") if moved.returncode == 0 and moved.stdout.split() == [APP_JSON] else ("HEAD",):
-        tag, rid = tags_at(rev)
-        if tag:
-            return git("rev-parse", rev).strip(), tag, rid or data_tag_behind(rev)
-    return git("rev-parse", "HEAD").strip(), None, None
+    """(the commit the release tagged, its rc, its r-id): HEAD, or the commit of this version's newest rc when HEAD is it
+    apart from what is committed on top of every rc (T1714, r2-release-2): the store build numbers, one commit per store
+    build (`release.beyond_the_rc`, the store builds' own check), and the feedback log. (HEAD, None, None) when there
+    is none. The commit is its sha: HEAD moves under make rc (a versionCode commit), the rc commit does not. The r-id is
+    the data tag on that commit, or else (an app-only rc: the release rerun on the same data) the newest data tag behind
+    it."""
+    tag, rid = tags_at("HEAD")
+    head = git("rev-parse", "HEAD").strip()
+    if tag:
+        return head, tag, rid or data_tag_behind("HEAD")
+    of_this = [t for t in git("tag", "--list", f"v{app_version()}-rc.*", "--merged", "HEAD").split() if RC_TAG.match(t)]
+    if of_this:
+        tag = max(of_this, key=lambda t: int(t.rsplit(".", 1)[1]))
+        at = git("rev-parse", f"{tag}^{{commit}}").strip()
+        from pipeline import release
+        if not release.beyond_the_rc(at, head):
+            return at, tag, tags_at(at)[1] or data_tag_behind(at)
+    return head, None, None
 
 
 def play_highest(py: str) -> int:
@@ -235,7 +241,7 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
                 print(f"make rc: {tagged[1]} at {tagged[0][:12]}, data {tagged[2] or 'none'}")
             if not dry and (tagged[1] is None or tagged[2] is None):
                 missing = [n for n, v in (("v*-rc.* tag", tagged[1]), (DATA_TAG_WORDS, tagged[2])) if v is None]
-                raise Stop("HEAD (nor HEAD~1 under one versionCode commit) carries no " + " and no ".join(missing)
+                raise Stop("HEAD (nor this version's newest rc under build-number commits only) carries no " + " and no ".join(missing)
                            + ": the release's stage 7 tags both (a data-only release has no app rc); make rc again")
         if step == "feeds":
             if not feeds_moved(since):
@@ -245,9 +251,7 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
             elif (code := runner(cmds["feeds"])) != 0:
                 raise Stop(_stopped("feeds", code, None))
         elif step == "dataworker":
-            if not paths_changed(since, *DATA_WORKER):
-                print(f"make rc: dataworker: the staging data worker unchanged since {since}: skipped")
-            elif dry:
+            if dry:
                 print(f"make rc: dataworker: [dry-run] would run {' '.join(cmds['dataworker'])}")
             elif (code := runner(cmds["dataworker"])) != 0:
                 raise Stop(_stopped("dataworker", code, None))
