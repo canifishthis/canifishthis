@@ -589,6 +589,8 @@ export const LIC = Object.freeze({
   YOUTH_NOTHING_ELSE: "Nothing else, if you fish with a licensed adult (16 or older)",
   YOUTH_COUNTS: "What you keep counts toward their limit", YOUTH_HOLD: "They must hold what this fishing needs",
   YOUTH_OWN: "Or, for your own limit: what a 16+ angler buys",
+  /** (T1672, proposal) over the documents only the own limit needs, each with its own "Only if you …" */
+  YOUTH_ALSO: "For your own limit you also need:",
   // the needs list (prototype render: the "Also, only if…" split; the kokanee words)
   YOU_NEED: "You need", ONLY_IF_HEAD: "Also, only if…",
   PRICE_NOTE: `Prices as printed in the ${RULE_BOOK}, before tax. Today’s prices: gov.bc.ca/fish-licence`,
