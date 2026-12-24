@@ -1,10 +1,10 @@
 # T1672 — A child's licence answer: no stamps for a B.C. child, the whole list for a visiting child's own limit
 
-Status: IN PROGRESS — built; its two new lines wait for Dawson's pick
+Status: IN PROGRESS — built, words picked; in review as a pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1672 | A child's licence answer: stamps and own limit | IN PROGRESS | — | merge after PR 1178 |
+| T1672 | A child's licence answer: stamps and own limit | IN PROGRESS | — | merge the pull request |
 
 Release: this release
 Affects: both apps
@@ -24,12 +24,12 @@ child for a stamp or licence; every visiting child page with a stored own limit 
 that own limit comes with T1658's data (PR 1178, the next build). The header still names the water's class ("Class I water ·
 Classified Waters Licence"): it describes the water. All 30,705 adult page-days checked by the second reviewer are unchanged.
 
-New words, proposals until he answers: "For your own limit you also need:" (`LIC.YOUTH_ALSO`), and the stored sentence "No
+New words, picked by Dawson on 2026-12-22: "For your own limit you also need:" (`LIC.YOUTH_ALSO`), and the stored sentence "No
 licence or stamp needed, and you don't have to fish with a licence holder. You keep your own limit." drawn for the first time.
 
 ## Owner
-- [ ] 2026-12-22 — A B.C. child holds no licence, yet the trout sheet says "record each on your licence right away" (the yearly
-  limit stays). Is that wrong for a child, and what should it say? Found in review, not a confirmed bug: not changed here.
+- [x] 2026-12-22 — A B.C. child holds no licence, yet the trout sheet says "record each on your licence right away" (the yearly
+  limit stays). What should it say? → "Don't wanna over complicate" (`isbug-fix-rules-1`): not changed.
 - [x] 2026-12-22 — Are these two bugs? → yes to each on the findings page (2026-12-22)
 - [x] 2026-12-22 — The two new lines: A as built, B only words the app has, C today's? → "Yes, as in the pictures" (option a, picked on
   the findings page, 2026-12-22, `q-words-17`)

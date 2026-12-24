@@ -283,3 +283,14 @@ def test_the_worker_header_fixture_is_current():
     assert T356_FIXTURE.read_text(encoding="utf-8") == want, \
         "regenerate: python -c 'from pipeline.tests.test_dfo_header import *; import json; " \
         "T356_FIXTURE.write_text(json.dumps(t356_header(), indent=1, sort_keys=True, ensure_ascii=False) + \"\\n\")'"
+
+
+def test_a_region_that_cannot_be_fetched_is_named_in_the_log(tmp_path, monkeypatch, caplog):
+    """(T1699) the region is text ("2", "5a"): `%d` lost the line to a formatting error."""
+    from pipeline.regs.dfo_salmon import fetch as FE
+
+    def refuse(region, **_):
+        raise FE.FetchError("HTTP 503")
+    monkeypatch.setattr(FE, "fetch_region", refuse)
+    assert FE.fetch_all(["2"], cache_dir=tmp_path) == []
+    assert [r.getMessage() for r in caplog.records if r.levelname == "ERROR"] == ["region 2 FAILED: HTTP 503"]

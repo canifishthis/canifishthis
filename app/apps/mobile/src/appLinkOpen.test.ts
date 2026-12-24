@@ -1,7 +1,7 @@
 import type { StationId } from "@app/data";
 import { describe, expect, it, vi } from "vitest";
 import { START_NOTICE_WORDS } from "@app/ui";
-import { applyAppLink, nextAsk, shownNotice, type OpenRequest } from "./appLinkOpen";
+import { applyAppLink, nextAsk, shownNotice, tapRequest, type OpenRequest } from "./appLinkOpen";
 
 const D0 = { day: null, past: false, horizon: null };
 const P0 = { regs: { tab: "keep" as const, sheet: null, scroll: 0 }, who: null, whole: false };
@@ -29,6 +29,12 @@ describe("(T1034, T1035) a tapped link in the app", () => {
     expect(run({ item: "gnis:3062" as never, view: "regs", part: null, theme: null, plain: true, ...D0, ...P0 }).req)
       .toEqual({ item: "gnis:3062", view: "regs", part: null, day: null, horizon: 0, regs: P0.regs, plain: true, n: 1 });
     expect(run({ item: "gnis:3062" as never, view: "regs", part: null, theme: null, ...D0, ...P0 }).req).not.toHaveProperty("plain");
+  });
+  it("(T1698) a place says the part: it reaches the open request, on a water or an unnamed reach; the app's own note says it is one", () => {
+    const place = { blk: 356363114, m: 2000 };
+    expect(run({ item: null, place, view: "regs", part: null, theme: null, ...D0, ...P0 }).req)
+      .toEqual({ item: null, place, view: "regs", part: null, day: null, horizon: 0, regs: P0.regs, n: 1 });
+    expect(run({ item: "gnis:3062" as never, place, resumed: true, view: "map", part: null, theme: null, ...D0, ...P0 }).req).toMatchObject({ place, resumed: true });
   });
   it("no theme in the link: the theme is left alone; a box link carries no theme or part", () => {
     expect(run({ item: "gnis:3062" as never, view: "regs", part: null, theme: null, ...D0, ...P0 }).setTheme).not.toHaveBeenCalled();
@@ -58,10 +64,20 @@ describe("(T1038) a tapped link hands the Shell what the web's start link hands 
   });
 });
 
+describe("(T1698) a tapped flow alert asks for the gauge that rang", () => {
+  const TAP = { kind: "gauge", rule: "r1", station: "08MF005" } as const;
+  it("on a river: that water with its gauge chosen; made from the gauge list (no water): the gauge's own page", () => {
+    expect([tapRequest({ ...TAP, item: "gnis:8" }, 3), tapRequest({ ...TAP, item: null }, 4)])
+      .toEqual([{ item: "gnis:8", rang: "08MF005", n: 3 }, { item: null, gauge: "08MF005", n: 4 }]);
+  });
+});
+
 describe("(T1038) the notice line", () => {
   it("the start's notice first, else the link's; none once shut", () => {
     expect([shownNotice("a", "b", false), shownNotice(null, "b", false), shownNotice(null, null, false), shownNotice("a", "b", true)])
       .toEqual(["a", "b", null, null]);
+    expect([shownNotice(null, null, false, "d"), shownNotice("a", null, false, "d"), shownNotice(null, "b", false, "d"), shownNotice("a", null, true, "d")])
+      .toEqual(["d", "a d", "b d", null]);
   });
 });
 

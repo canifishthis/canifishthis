@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  ATLAS_MAX_ZOOM, BASEMAP_MAX_ZOOM, CAMERA_MAX_ZOOM, FIT_MAX_ZOOM, LADDER_LAST_ZOOM, MAGNITUDE_LADDER, MIN_ZOOM, fitAtMost,
+  ATLAS_MAX_ZOOM, BASEMAP_MAX_ZOOM, CAMERA_MAX_ZOOM, FIT_MAX_ZOOM, LADDER_LAST_ZOOM, MAGNITUDE_LADDER, MIN_ZOOM, coverRoom, fitAtMost, fitCameraIn, uncovered,
   zoomForMagnitude,
 } from "./ladder";
 import * as core from "./index";
@@ -116,5 +116,29 @@ describe("(T443) a water's part in its country; a step does not lunge", () => {
       .toEqual([12.6, 14, 12, 14]);
     const b: [number, number, number, number] = [-122, 49, -121.9, 49.05];
     expect(Math.abs(core.fitZoomOf(b, 400, 800, 8) - fitZoom(b, 400, 800, 8))).toBeLessThan(1e-9);
+  });
+});
+
+describe("(T1735) a subject framed on a map that search stands over", () => {
+  const cover = { top: 80, sheet: 0.55 }, W = 390, H = 780, PAD = 47;
+  const toY = (lat: number) => { const p = (lat * Math.PI) / 180; return (1 - Math.log(Math.tan(p) + 1 / Math.cos(p)) / Math.PI) / 2; };
+  const toLat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+
+  // MUTATION: leave the list out of the room -> Parksville's pin lands at the middle of the map, on the list's edge
+  it("its box lies under the field and above the list, and what is measured next is that part of the map", () => {
+    const box = [-124.36, 49.27, -124.27, 49.36] as const, room = coverRoom(cover, H, PAD);
+    expect(room).toEqual({ top: 127, right: 47, bottom: 432, left: 47 });
+    const cam = fitCameraIn(box, 14, W, H, room), px = 512 * 2 ** cam.zoom;
+    const at = (lat: number) => H / 2 + (toY(lat) - toY(cam.lat)) * px;
+    expect([at(box[3]) >= room.top - 1e-6, at(box[1]) <= H - room.bottom + 1e-6]).toEqual([true, true]);
+    const edge = (y: number) => toLat(toY(cam.lat) + (y - H / 2) / px);
+    const seen = uncovered([-125, edge(H), -124, edge(0)], cover, H);
+    expect([at(seen[3]), at(seen[1])].map((y) => Math.round(y))).toEqual([80, H - 385]);
+  });
+
+  it("nothing over the map: the padding alone, and the whole of its bounds", () => {
+    expect(coverRoom(null, H, PAD)).toEqual({ top: 47, right: 47, bottom: 47, left: 47 });
+    const all = uncovered([-125, 49, -124, 50], null, H);
+    expect(all.map((v) => Math.round(v * 1e6) / 1e6)).toEqual([-125, 49, -124, 50]);
   });
 });

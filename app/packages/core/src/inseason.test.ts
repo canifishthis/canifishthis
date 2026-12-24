@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   INSEASON_FAILURES, INSEASON_LINKS_FORMAT, inSeasonAbsentWaters, inSeasonBanner, inSeasonCover, inSeasonDates,
-  inSeasonLineTone, inSeasonSummary, inSeasonWhere, joinInSeason, parseInSeasonFeed, parseInSeasonLinks, type InSeasonChange, type InSeasonFeed, type InSeasonRow,
+  inSeasonLineTone, inSeasonOnTributaries, inSeasonSummary, inSeasonUnplaced, inSeasonWhere, joinInSeason, parseInSeasonFeed, parseInSeasonLinks, type InSeasonChange, type InSeasonFeed, type InSeasonRow,
   type InSeasonRun, type InSeasonSection,
 } from "./inseason";
 // imported, never read from disk: core has no platform (AGENTS rule 22, the boundaries gate)
@@ -12,7 +12,7 @@ const PARITY = parity as unknown as {
   water: InSeasonSection[]; cases: { name: string; runs: number[][]; lakes: boolean; expect: number[] }[] };
 import spanCases from "./inseason-span.parity.json" with { type: "json" };
 const SPAN = spanCases as unknown as { cases: { name: string; row: Partial<InSeasonRow> & { id: string };
-  effective?: { from?: string; to?: string }; dating: "dated" | "undated" | "unreadable"; dated: boolean; seven?: true;
+  effective?: { from?: string; to?: string; printed?: string }; dating: "dated" | "undated" | "unreadable"; dated: boolean; seven?: true;
   expect: [string | null, string | null]; on: Record<string, "upcoming" | "in force" | null> }[] };
 
 const SRC = "https://www2.gov.bc.ca/fishing-regulations";
@@ -154,6 +154,17 @@ describe("(T1167) louder: the banner's words in each state, the status line's po
   });
 });
 
+describe("(T1782) a notice on tributaries too, in the Province's own words", () => {
+  it.each([
+    ["Similkameen River", "No fishing July 30 to September 15, including tributaries.", true],
+    ["Granby River’s Tributaries", "No fishing July 30-Sept 15 from 12:00 pm to midnight.", true],
+    ["Fraser River", "Rescind the “No Fishing for trout in the Fraser mainstem, excluding tributaries, sloughs” closure", false],
+    ["Duncan River", "Rescinding “No Fishing on Duncan River tributaries downstream of Duncan Dam”", false],
+    ["Stave River", "No Fishing in the Northrop Spawning Channel, including its tributaries containing the fishway.", false],
+    ["Heber Creek", "Bait ban", false],
+  ])("%s: %s", (water, text, yes) => expect(inSeasonOnTributaries({ water, text })).toBe(yes));
+});
+
 describe("in-season: when a row is in effect", () => {
   it("joins: removed rows never, a future or past row not, matched vs unmatched by the links", () => {
     const f = feed([row({ id: "is-a", from: "2026-01-01" }), row({ id: "is-b", from: "2026-11-01" }),
@@ -241,6 +252,8 @@ describe("in-season: the words, whole", () => {
     expect(inSeasonDates("2026-10-15", "2026-11-30")).toBe("Oct 15–Nov 30");
     expect(inSeasonDates("2025-09-16", "2026-01-31")).toBe("Sep 16, 2025–Jan 31, 2026");
     expect(inSeasonDates("2026-04-01", null)).toBe("since Apr 1, 2026");
+    // (T1673) a change of one day names the day once
+    expect(inSeasonDates("2026-10-15", "2026-10-15")).toBe("Oct 15");
     expect(inSeasonDates(null, null)).toBeNull();
   });
   it("the banner line, as the owner wrote it", () => {
@@ -323,3 +336,12 @@ describe("in-season: waters this release does not hold (T693)", () => {
   });
 });
 
+
+describe("inSeasonUnplaced (T1658)", () => {
+  const feed = (rows: number) => ({ format: "inseason-feed/1" as const, fetchedAt: "x", source: "s", removed: [],
+                                    rows: Array.from({ length: rows }, (_, i) => ({ id: `is-${i}` })) as never });
+  it("changes with no links; not when the links came, when there is no change, or before the first answer", () => {
+    expect([inSeasonUnplaced({ feed: feed(1), links: null }), inSeasonUnplaced({ feed: feed(1), links: { format: INSEASON_LINKS_FORMAT, notices: {} } }),
+            inSeasonUnplaced({ feed: feed(0), links: null }), inSeasonUnplaced(null)]).toEqual([true, false, false, false]);
+  });
+});

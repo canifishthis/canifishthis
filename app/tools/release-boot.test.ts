@@ -774,6 +774,27 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect(fs.files.has(POINTER)).toBe(false);                       // nothing swapped: no set points at it
     });
 
+  it("(T1763) the start after an update stopped part way keeps its finished file and downloads only the rest; what no release names goes", async () => {
+    const r1 = fixtureRelease("plain"), r2 = fixtureRelease("lakeGauged");
+    const fs = memFs(), whole = memFs(), log: string[] = [];
+    const disk = (d: ReturnType<typeof memFs>): ReleaseFs => ({ ...d, list: async (p) =>
+      [...new Set([...d.files.keys()].filter((k) => k.startsWith(`${p}/`)).map((k) => k.slice(p.length + 1).split("/")[0]!))] });
+    const boot = (d: ReturnType<typeof memFs>, f: typeof fetch) => bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "",
+                                                                                 platform: phone(d, disk(d)), fetch: f, manifestTimeoutMs: 1000 });
+    const { manifest: m2 } = await boot(whole, releaseFetch(BASE, r2.dir, []));
+    await boot(fs, releaseFetch(BASE, r1.dir, []));
+    // the update was closed with `core` in and `conditions` still to come; an older one left a file nobody names
+    const core = `release/data/${m2.files.core!.sha256}`, orphan = `release/data/${"0".repeat(64)}`;
+    fs.files.set(core, whole.files.get(core)!);
+    fs.files.set(orphan, new Uint8Array(4));
+    await boot(fs, offline);
+    expect([fs.files.has(core), fs.files.has(orphan)]).toEqual([true, true]);        // no signal: nothing is deleted
+    const again = await boot(fs, releaseFetch(BASE, r2.dir, log));
+    expect(fs.files.has(orphan)).toBe(false);
+    expect((await again.update)!.release).toBe(m2.data_release);
+    expect(log).toEqual([`${BASE}manifest.json`, `${BASE}${m2.files.conditions!.url}`]);
+  });
+
   it("(T919 c) a pack an install killed after its swap left behind is removed at the next boot", async () => {
     const fx = JSON.parse(readFileSync(join(__dirname, "../packages/data/dev/assets-pack-parity.json"), "utf8")) as
       { folder: Record<string, string>; pack: string };
@@ -984,6 +1005,98 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect(fs.files.has("release/refused")).toBe(true);
       expect(holds(fs, m2.data_release)).toBe(false);
     });
+
+  /** (T1658) r1 installed and opened, nothing to roll back to: what a phone holds on an ordinary day. */
+  async function settled() {
+    const r1 = fixtureRelease("plain"), fs = memFs();
+    const boot = (f: typeof fetch) => bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "",
+                                                    platform: phone(fs), fetch: f, manifestTimeoutMs: 1000 });
+    const first = await boot(releaseFetch(BASE, r1.dir, []));
+    await first.update;
+    return { r1, fs, boot, first };
+  }
+  const reported = async <T,>(run: () => Promise<T>): Promise<{ got: T; said: string[] }> => {
+    const said: string[] = [], undo = setFailureSink((e) => said.push(String(e)));
+    try { return { got: await run(), said }; } finally { undo(); }
+  };
+
+  it("(T1658) a DAMAGED POINTER: the set opened last is used, offline too, the pointer written again and the damage reported", async () => {
+    for (const cut of ["", '{"release":"r-', "{}"]) {
+      const { fs, boot, first } = await settled();
+      const whole = fs.files.get(POINTER)!;
+      fs.files.set(POINTER, new TextEncoder().encode(cut));
+      const { got, said } = await reported(() => boot(offline));
+      expect(got.held).toEqual(first.held);
+      expect(got.rolledBack).toBeNull();
+      expect(said).toHaveLength(1);
+      expect(fs.files.get(POINTER)).toEqual(whole);
+    }
+  });
+
+  it("(T1658) a damaged pointer with no other record: a first install that downloads nothing already in place", async () => {
+    const { r1, fs, boot, first } = await settled();
+    fs.files.set(POINTER, new Uint8Array(0));
+    fs.files.delete("release/opened");
+    const log: string[] = [];
+    const { got } = await reported(() => boot(releaseFetch(BASE, r1.dir, log)));
+    expect(got.held).toEqual(first.held);
+    expect(log).toEqual([`${BASE}manifest.json`]);
+  });
+
+  it("(T1658) a DAMAGED SET with nothing to roll back to is repaired from the network: only the damaged file downloads; offline it says why and stays", async () => {
+    const { r1, fs, boot, first } = await settled();
+    const core = first.manifest.files.core!, at = heldPath(first.held, core);
+    for (const damage of [() => fs.files.set(at, new Uint8Array(0)), () => { fs.files.delete(at); }]) {
+      damage();
+      await expect(boot(offline)).rejects.toThrow();
+      const log: string[] = [];
+      const { got, said } = await reported(() => boot(releaseFetch(BASE, r1.dir, log)));
+      expect(got.held).toEqual(first.held);
+      expect([got.rolledBack, got.applied]).toEqual([null, null]);
+      expect(said).toHaveLength(1);
+      expect(log).toEqual([`${BASE}manifest.json`, `${BASE}${core.url}`]);
+      expect(sha256Hex(fs.files.get(at)!)).toBe(core.sha256);
+      // the next launch is an ordinary one, offline
+      expect((await reported(() => boot(offline))).said).toEqual([]);
+    }
+  });
+
+  it("(T1658) a damaged or missing kept MANIFEST is repaired with no data file downloaded", async () => {
+    for (const damage of ["empty", "gone"]) {
+      const { r1, fs, boot, first } = await settled();
+      if (damage === "empty") fs.files.set(first.held.manifest!, new Uint8Array(0)); else fs.files.delete(first.held.manifest!);
+      const log: string[] = [];
+      const { got } = await reported(() => boot(releaseFetch(BASE, r1.dir, log)));
+      expect(got.held).toEqual(first.held);
+      expect(log).toEqual([`${BASE}manifest.json`]);
+    }
+  });
+
+  it("(T1658) damaged while a NEWER release is out: that one is installed beside the sound files, and the damaged set pruned", async () => {
+    const { fs, boot, first } = await settled();
+    const r2 = fixtureRelease("lakeGauged");
+    const m2 = JSON.parse(readFileSync(join(r2.dir, "manifest.json"), "utf8")) as Manifest;
+    fs.files.set(heldPath(first.held, first.manifest.files.core!), new Uint8Array(0));
+    const log: string[] = [];
+    const { got } = await reported(() => boot(releaseFetch(BASE, r2.dir, log)));
+    expect(got.held.release).toBe(m2.data_release);
+    expect(got.rolledBack).toBeNull();
+    const kept = Object.entries(m2.files).filter(([k, v]) => k !== "core" && first.manifest.files[k as "core"]?.sha256 === v.sha256);
+    expect(kept.length).toBeGreaterThan(0);
+    for (const [, v] of kept) expect(log).not.toContain(`${BASE}${v.url}`);
+    expect(holds(fs, first.held.release!)).toBe(false);
+    expect(fs.files.has("release/previous")).toBe(false);
+  });
+
+  it("(T1658) an open failure that proves no damage installs nothing: it is thrown, and the next launch tries the set again", async () => {
+    const { r1, fs, first } = await settled();
+    const log: string[] = [];
+    await expect(bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", manifestTimeoutMs: 1000,
+                               platform: phone(fs, fs, { error: new Error("database is locked"), times: 1 }),
+                               fetch: releaseFetch(BASE, r1.dir, log) })).rejects.toThrow("database is locked");
+    expect(log).toEqual([`${BASE}manifest.json`]);
+    expect(pointerOf(fs).release).toBe(first.held.release);
+  });
 
   it("a launch killed right after the swap still prunes the set it replaced (PREVIOUS is written before the swap)",
     async () => {

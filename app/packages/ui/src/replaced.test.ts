@@ -17,7 +17,7 @@ import { failuresSent, REFRESH_NOT_MADE, REPLACED_NAMES, REPLACED_WORDS, reportF
 import { createNet, sha256Hex, type Manifest } from "@app/data";
 import { createReplacedProbe } from "@app/data/release";
 import { releaseCache, releaseSource } from "@app/data/release/platform";
-import { createReplacedState, LOOK_MS, RELOADED_FOR_RELEASE_KEY, RELOADED_FROM_KEY, RELOADS_PER_SESSION, reloadOnce, reloadOncePerRelease, replacedTriage, siteProbe, type ReplacedRaised,
+import { createReplacedState, LOOK_MS, RELOADED_FOR_RELEASE_KEY, RELOADED_FROM_KEY, RELOADS_PER_SESSION, reloadOnce, reloadOncePerRelease, replacedTriage, siteProbe, siteServesNewer, type ReplacedRaised,
          type ReplacedState, type SessionStore } from "./replaced";
 
 const ORIGIN = "https://data.test";
@@ -386,6 +386,18 @@ describe("a chunk that is gone after a site deploy (AsyncRequireError)", () => {
     return new Response("", { status: 404 });
   }) as typeof fetch, ENTRY, SITE);
 
+  it("(T1698) newer code on the site: another entry of ours named; this page's own, a page that is not ours or a dev page is not; no page is thrown", async () => {
+    const asked: unknown[] = [];
+    const at = (page: string, entry: string | null = ENTRY, status = 200) => siteServesNewer((async (u: string, i?: RequestInit) => {
+      asked.push([u, i?.cache]);
+      return new Response(page, { status });
+    }) as typeof fetch, entry, SITE);
+    const names = (e: string) => `<script src="${e}" defer></script>`;
+    expect(await Promise.all([at(names("/_expo/static/js/web/index-5555cccc6666.js")), at(names(ENTRY)), at("<h1>Sign in to the Wi-Fi</h1>"), at(names(ENTRY), null)]))
+      .toEqual([true, false, false, false]);
+    expect(asked).toEqual([[SITE, "no-store"], [SITE, "no-store"], [SITE, "no-store"]]);
+    await expect(at("", ENTRY, 503)).rejects.toThrow(`the site's page could not be read to offer a reload: ${SITE}: HTTP 503`);
+  });
   it("the site's page names another entry now: the notice (reload) is raised, the report is SiteReplaced", async () => {
     install(site({ chunk: 404, page: `<script src="/_expo/static/js/web/index-5555cccc6666.js" defer></script>` }));
     const e = chunkError();

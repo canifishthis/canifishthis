@@ -30,6 +30,9 @@ export const INFO_CARD_WORDS = {
   /** the water-facts file is there and could not be read: said in place of the tiles, never an empty page (W46) */
   factsFailed: "The app cannot show the facts for this water. The app could not read the facts file. This is an error in the app. The facts are not missing.",
 
+  /** (T1658, owner 2026-12-22, picked) over a lake part's facts, and in the small print under them: they are the whole lake's, and the size is the part's own */
+  wholeLake: (lake: string) => `These facts are for all of ${lake}. The size is for this part only.`,
+
   tiles: {
     /** (T1401, owner 2026-12-04 "A: plain names, tight boxes") a tile's name is a plain label, never a question */
     deep: "Deepest",
@@ -162,8 +165,10 @@ export const INFO_CARD_WORDS = {
     marina: "Public marina",
     yes: "Yes",
     drainage: "Drainage area",
-    atMouth: (m: string) => `${m} m at the mouth`,
-    atSource: (m: string) => `${m} m at the source`,
+    /** NEW (T1687) */
+    sqMiles: "sq mi",
+    atMouth: (h: string) => `${h} at the mouth`,
+    atSource: (h: string) => `${h} at the source`,
     /** NEW */
     rapids: "Rapids",
     fromMouth: (km: string) => `${km} km from the mouth`,
@@ -175,7 +180,7 @@ export const INFO_CARD_WORDS = {
       report: "survey report",
       dock: "public dock",
       marina: "public marina",
-      drains: (area: string) => `Drains ${area} km²`,
+      drains: (area: string) => `Drains ${area}`,
       rise: (mouth: string, source: string) => `${mouth} m to ${source} m`,
       rapids: (n: number) => `${n} named rapids`,
     },

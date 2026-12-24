@@ -1,5 +1,9 @@
 # Stocked lakes: what is built, what the research found
 
+**Corrected 2026-12-22:** the FISS release points are made from the lake code, so they do not check it, and the code itself is on the wrong
+lake for 32 proven records. GoFishBC's report may be used (owner, 2026-11-26). The plan that replaces "Matching" and "Shapes and the
+next step" below is `tickets/T200-files/plan-2026-12-22.md`.
+
 Stocking is not in the app (open tickets T200, T634). The matching code is a prototype kept on purpose and fed to no
 build stage (`pipeline/stocking/README.md`). The old app scraped the Province's FIDQ stocking pages and matched a
 lake by name nearest to a point with no distance limit; the owner's rule now is that the lake code picks the lake and

@@ -12,6 +12,8 @@
  *   node app/tools/build-seo.mjs --release-dir <folder> --snapshot-only   (no pages: only what the NEXT release is diffed against)
  *   node app/tools/build-seo.mjs --release-dir <folder> --snapshot-only --keep-pages   (T490: upgrade a kept snapshot in place)
  *
+ *   node app/tools/build-seo.mjs --print-day   (T1643: the B.C. day a build started now is for)
+ *
  * The snapshot (each water's rules hash + each page's lastmod) is kept between releases in app/dist/seo-snapshots/
  * <release>.json; a build without `--previous` diffs against the newest kept snapshot of ANOTHER release (the /changes page
  * and sitemap lastmod need it). (T1695) `--production` diffs against the release the PUBLIC site is on instead (`publicPrevious`):
@@ -37,6 +39,7 @@ import { PanePool } from "./panePool";
 import { bcNoon } from "./buildClock";
 import type { WaterModel } from "./model";
 import { appDocument } from "./prerender";
+import { FISH_FILE } from "./stillSign";
 
 /** (T1425 pick B) the composer's shared-name lines over the release's own search read and its item_place points. */
 async function sameNamesOf(source: WaterSource): Promise<{ readonly lines: ReadonlyMap<string, string> }> {
@@ -138,7 +141,7 @@ export const BARE_APP = `<!DOCTYPE html><html lang="en"><head><meta charset="utf
   `<body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>`;
 const sha = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 12);
 /** bumped when the pane stylesheet's makeup changes without its inputs changing */
-const PANE_CSS_VERSION = 2;   // 2 (T409): the faces as WOFF2
+const PANE_CSS_VERSION = 4;   // 2 (T409): the faces as WOFF2; 3 (T1739): the later days' classes, the ink; 4 (T1739): the checking sign
 /** (T279) the water pages as stored: raw, gzip and brotli totals (the upload is the two compressed sets) */
 function compressedTotals(b: SiteBuild): { pages: number; rawBytes: number; gzipBytes: number; brBytes: number } {
   let pages = 0, rawBytes = 0, gzipBytes = 0, brBytes = 0;
@@ -222,11 +225,12 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   const gaugeSearch = a.gaugeSearch !== undefined ? a.gaugeSearch : a.gauges === undefined && gaugeRows ? await makeReleaseSource(a.loader).searchIndex() : null;
   // (T1425 pick B) the composer's shared-name lines, from the release's own search read and item_place points
   const sameNames = a.sameNames !== undefined ? a.sameNames : await sameNamesOf(makeReleaseSource(a.loader));
+  const access = await a.loader.accessTags();
   try {
     try {
       build = await buildSite({
-        store, site: config, release: { id: store.meta.release, validUntil: a.loader.manifest.regulations.valid_until },
-        on: a.on, slugMap: a.slugMap ?? EMPTY_SLUG_MAP, previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}),
+        store, access, site: config, release: { id: store.meta.release, validUntil: a.loader.manifest.regulations.valid_until },
+        on: a.on, salmon: await a.loader.salmon(), slugMap: a.slugMap ?? EMPTY_SLUG_MAP, previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}),
         waterPage, ...(pool ? { drawAhead: (id: string) => pool!.draw(id), early } : {}), ...(a.only ? { only: a.only } : {}), gauges: gaugeRows, gaugeClim, gaugeSearch, gaugeFonts: fonts.css || null, sameNames,
       });
       parts = await cssParts();
@@ -249,6 +253,7 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   files.set("_headers", headersFile());
   files.set(".well-known/assetlinks.json", assetLinksFile());
   if (a.iosTeamId) files.set(".well-known/apple-app-site-association", appSiteAssociationFile(a.iosTeamId));
+  binary.set(FISH_FILE.path, FISH_FILE.bytes);
   withFavicon(files, binary);
   // (T1633) the stores' badges, the files the app draws, for the website's Get the app links (core's STORE_BADGES)
   for (const b of Object.values(STORE_BADGES)) binary.set(b.path.slice(1), readFileSync(join(APP, "packages/ui-native/src/store", b.file)));
@@ -272,6 +277,8 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   const share = { files: cards.length, bytes: cards.reduce((x, y) => x + y, 0), largest: Math.max(0, ...cards) };
   if (share.largest > BUDGET.sharePngBytes) problems.push(`a share card is ${share.largest} B, over ${BUDGET.sharePngBytes}`);
   problems.push(...siteProblems(files, build.gauges.length));
+  // (T1811) only the regs fixture ships neither gauges nor access tags: a whole release without them would say "Open" of closed land
+  if (a.gauges === undefined && gaugeRows && !access) problems.push("the release has no access-tags file, so the text for search engines cannot say who may not go there");
   if (unmerged.length) problems.push(`${unmerged.length} pane(s) whose light and dark renders differ beyond colour, shipped twice: ${unmerged.slice(0, 5).join(", ")}`);
   // the page count, the sitemap's count and the bundle's waters with rules are one number
   const listed = [...files.get("sitemap-1.xml")!.matchAll(/<loc>/g)].length - 1;   // minus the app's own "/"
@@ -341,6 +348,8 @@ export function readIosTeamId(env: NodeJS.ProcessEnv = process.env, file = `${ho
  */
 export async function main(args: readonly string[]): Promise<void> {
   const dir = opt(args, "--release-dir"), fixture = args.includes("--fixture"), appDir = opt(args, "--app");
+  // (T1643) the day a build started now is for: what the staging deploy keys a finished build by, then passes as `--date`
+  if (args.includes("--print-day")) return console.log(buildDayOf(bcNow()).iso);
   if (dir && args.includes("--snapshot-only")) return snapshotOnly(dir, args);
   if (dir && args.includes("--check-changes")) return void (await checkChanges(dir, opt(args, "--previous")));
   if ((!dir && !fixture) || (dir && !appDir)) throw new Error("usage: build-seo.mjs --release-dir <folder> --app <web export> | --fixture [--app <web export>]  [--out DIR] [--slug-map FILE --update-slugs] [--production | --previous snapshot.json] [--date YYYY-MM-DD]");

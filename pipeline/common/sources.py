@@ -387,7 +387,7 @@ NOTICE_SECTIONS: Tuple[NoticeSection, ...] = (
 What: names, places, waters, access land and cut points taken from OpenStreetMap.
 Where: the files and entries listed in data/LICENSE-ODbL.md (each carries a "_licence" record, in the file or
        in its <stem>.source.json), e.g. data/source/osm/places.json, data/source/osm/,
-       data/curated/waters/found_names.json, added_lakes.geojson, added_streams.json, splits.json,
+       data/curated/waters/found_names.json, added_lakes.geojson, added_streams.json, cuts.json,
        data/source/osm/streams.geojson.
 Licence: Open Database License 1.0, {ODBL_URL} ; see data/LICENSE-ODbL.md.
 Attribution: {_OSM}, {OSM_COPYRIGHT} .
@@ -437,7 +437,8 @@ Where: data/source/abbotsford/, burnaby/, port_moody/ and squamish/ (one .geojso
   {_words("OGL-Squamish")}""", ("OGL-Abbotsford", "OGL-Burnaby", "OGL-PortMoody", "OGL-Squamish")),
     NoticeSection("psf", "Pacific Salmon Foundation -- run-timing data (permission, no open licence)", """\
 What: Salmon Explorer run-timing pages and the curves derived from them.
-Where: data/source/psf/run_timing/ (three saved pages and fetched.json), data/curated/runtiming/.
+Where: data/source/psf/run_timing/ (timing.json, the parsed curves, and fetched.json; the saved pages
+       are not in git), data/curated/runtiming/.
 Terms: (c) Pacific Salmon Foundation, all rights reserved by default; no reuse grant is published. Used with
        PSF's written permission (recorded in fetched.json; the reply itself is not stored). See T162.
 Attribution: as PSF asked and as recorded in fetched.json and shown in the app.
@@ -514,7 +515,8 @@ Terms: {LICENCES["Terrain-Tiles"].url}
 Attribution: "{LICENCES["Terrain-Tiles"].attribution}\"""", ("Terrain-Tiles",)),
     NoticeSection("dfo_terms", "Fisheries and Oceans Canada -- salmon regulation pages (terms and conditions)", f"""\
 What: DFO's freshwater salmon sport fishing regulation pages, read by the feeds worker (www.pac.dfo-mpo.gc.ca) and
-      shown as the salmon limits, closures and the Salmon map colours; nothing is committed.
+      shown as the salmon limits, closures and the Salmon map colours; and the fishery notices the owner approved, quoted in
+      data/curated/dfo_salmon/notices.json (notices.dfo-mpo.gc.ca). No page is committed.
 Terms: {LICENCES["Canada-Terms"].name}, {LICENCES["Canada-Terms"].url}
 Attribution: "{CREDITS["dfo"].wording}\"""", ("Canada-Terms",)),
 )
@@ -765,8 +767,8 @@ _D = (
             "BC-Copyright", "rfc", ("forecast",), "bc_copyright", shows=("when each forecast was made",)),
     # ---- run timing ----
     Dataset("runtiming", FILE, _at("run_timing"), "Permission", "psf", ("runs",), "psf",
-            page="https://www.salmonexplorer.ca", covers="the saved Salmon Explorer pages and the curves parsed from "
-            "them", shows=("the Run timing map and lines",)),
+            page="https://www.salmonexplorer.ca", covers="the run-timing curves parsed from the Salmon Explorer "
+            "(its saved pages are not in git)", shows=("the Run timing map and lines",)),
     Dataset("nuseds", LIVE, "https://open.canada.ca/data/api/action/package_show?id=c48669a3-045b-400d-b730-"
             "48aafe8c5ee6", "OGL-Canada-2.0", "dfo", ("runs",), "canada",
             shows=("DFO stream counts, to check the lines",)),

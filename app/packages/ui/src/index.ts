@@ -16,6 +16,7 @@ export * from "./frontTimer";
 export * from "./answers";
 export * from "./chartPrefs";
 export * from "./zoomButtons";
+export * from "./drafts";
 export * from "./units";
 export * from "./heldHeight";
 export * from "./heldLook";
@@ -55,6 +56,7 @@ export * from "./basin";
 // (T377) one watershed group's standing per forecast day
 export * from "./basinDays";
 export * from "./forecastRow";
+export * from "./askAgain";
 export * from "./lakeColour";
 // (T1332) one water's facts (the Info tab's data; no UI yet)
 export * from "./useWaterFacts";
@@ -91,6 +93,7 @@ export * from "./gestures";
 export * from "./leave";
 export * from "./menu";
 export * from "./report";
+export { useReportDrafts, reportDrafts, type ReportDrafts } from "./reportDrafts";
 export * from "./errorLog";
 export * from "./crashReport";
 export { createFirstStart, type FirstStart, type FirstStartStore } from "./firstStart";

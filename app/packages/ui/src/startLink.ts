@@ -82,7 +82,9 @@ const VIEWS: readonly View[] = WATER_VIEWS;   // (T1189) one list: the keys are 
  * `view=regs`. Returns the new query string ("" or "?…").
  */
 export function routeSearch(r: Route, current = "", place: StreamPlace | null = null,
-                            extra: AddressState | null = null, now: Date = bcNow(), several = false): string {
+                            extra: AddressState | null = null, now: Date = bcNow(), several = false,
+                            /** (T1703) the part's own number, for a part with no line to name a place on */
+                            part: number | null = null): string {
   const q = new URLSearchParams(current);
   // (T369) the day and horizon are the address's only when the Shell says them (`extra`); else as they were
   for (const k of ROUTE_KEYS) if (extra || (k !== "date" && k !== "horizon")) q.delete(k);
@@ -100,7 +102,11 @@ export function routeSearch(r: Route, current = "", place: StreamPlace | null = 
     if (place && !atGauge) { q.set("blk", String(place.blk)); q.set("m", String(place.m)); }
     // (T369 D5) a TAPPED frame says so, and where on the water the tap landed ("you are here")
     // (an unnamed reach is always a tap: only its point is said)
-    if (f.tapSid !== null && !atGauge) { if (f.at) q.set("here", pt(f.at)); else if (f.item !== null) q.set("tap", "1"); }
+    // (T1703) a part named by its number opens as that part, with no tapped point; at a gauge (T1683) the gauge says where
+    if (!atGauge) {
+      if (part !== null && f.item !== null && !place) q.set("part", String(part));
+      else if (f.tapSid !== null) { if (f.at) q.set("here", pt(f.at)); else if (f.item !== null) q.set("tap", "1"); }
+    }
     // (T1140 review) the Regulations of a water of SEVERAL parts with no place says its view: a plain `?regs=` lands such a
     // water on its Map, so a reload or a share of this page would not come back to it
     if (f.view !== "regs" || (several && f.part === null && f.tapSid === null && !place)) q.set("view", f.view);
@@ -291,24 +297,27 @@ export const startNeedsRelease = (l: StartLink | null): boolean => !!l && (l.pla
 
 /** (T369) A link's place and the view it asked for (a place-only link's route is the map until resolved). */
 export interface LinkPlace extends StreamPlace { readonly view: View }
-export type StartNotice = "place-gone" | "place-unread" | "day-past";
+export type StartNotice = "place-gone" | "place-unread" | "day-past" | "day-outside";
 export const START_NOTICE_WORDS: Readonly<Record<StartNotice, string>> = {
   "place-gone": "The place this link names is not on this version of the map, so the whole water is shown.",
   // (T369 D9) the place could not be READ (offline, a failed fetch): not the same claim as "not on this map"
   // (T620 G12) a kept or shared day that has gone by: the web address keeps the day, the phone never did; a past day opens as today
   "day-past": "The day this link names has passed, so today is shown.",
+  // (T1674) a day after the regulations end: they do not answer for it, so it is never shown as if they did
+  "day-outside": "The regulations here do not cover the day this link names, so today is shown.",
   "place-unread": "The place this link names could not be loaded (no connection?), so the whole water is shown. Reload to try again.",
 };
 /** (T369) The same, for a link to an unnamed reach (no water to show whole). */
 export const START_NOTICE_REACH_GONE = "The place this link names is not on this version of the map.";
 export const START_NOTICE_UNREAD_REACH = "The place this link names could not be loaded (no connection?). Reload to try again.";
+/** What a link whose place did not open says: `named`, its water is shown whole; else an unnamed reach, nothing to show. */
+export const placeMissLine = (notice: "place-gone" | "place-unread", named: boolean): string =>
+  named ? START_NOTICE_WORDS[notice] : notice === "place-gone" ? START_NOTICE_REACH_GONE : START_NOTICE_UNREAD_REACH;
 /** (T369) The line a start says, or null. */
 export function startNoticeLine(l: Pick<StartLink, "notice" | "route"> | null): string | null {
   if (!l?.notice) return null;
-  if (l.notice === "day-past") return START_NOTICE_WORDS["day-past"];
-  if (waterFrame(l.route) === null)
-    return l.notice === "place-gone" ? START_NOTICE_REACH_GONE : START_NOTICE_UNREAD_REACH;
-  return START_NOTICE_WORDS[l.notice];
+  if (l.notice === "day-past" || l.notice === "day-outside") return START_NOTICE_WORDS[l.notice];
+  return placeMissLine(l.notice, waterFrame(l.route) !== null);
 }
 
 const TABS: readonly Tab[] = ["keep", "gear", "methods", "licence"];

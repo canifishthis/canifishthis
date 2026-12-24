@@ -50,15 +50,17 @@ export function creditsCeiling(areaH: number, topControlsFoot: number): number |
 /**
  * (T1532) THE OPEN KEY CARD'S TALLEST: the foot (the card over the rest: the mode's card, the bar) may reach the ceiling and no higher, so
  * the credits row stands right over the card and under the ceiling. `overH` is what `KeyOver` adds to the foot (the card and its gap),
- * so the rest of the foot is `footH - overH` whatever the card's height. Never under one press target's height; `undefined`: no cap.
+ * so the rest of the foot is `footH - overH` whatever the card's height. (T1687) `null`: no card is open. A desktop's card beside nothing
+ * adds nothing, or less than its gap (0 or under): it was read as "no card", and the Depth key grew over the map's buttons. Never under
+ * one press target's height; `undefined`: no cap.
  */
-export function keyCardMax(ceiling: number | undefined, footH: number, overH: number): number | undefined {
-  if (ceiling === undefined || footH <= 0 || overH <= 0) return undefined;
+export function keyCardMax(ceiling: number | undefined, footH: number, overH: number | null): number | undefined {
+  if (ceiling === undefined || footH <= 0 || overH === null) return undefined;
   return Math.max(MIN_HIT, Math.floor(ceiling - (footH - overH) - FOOT_ROW_GAP));
 }
 
 /** (T1532) the foot's room for the open key, from the shell: the card's tallest (`keyCardMax`), and where `KeyOver` says its height */
-export interface KeyRoom { readonly max?: number; readonly onOver?: (h: number) => void }
+export interface KeyRoom { readonly max?: number; readonly onOver?: (h: number | null) => void }
 export const KeyRoomContext = createContext<KeyRoom>({});
 /**
  * (T1532) the browse map's top controls say where they end, to the shell, for the ceiling: the corner its measured height (`MapScreen`;
@@ -66,8 +68,8 @@ export const KeyRoomContext = createContext<KeyRoom>({});
  */
 export type MapTopPart = "corner" | "rail";
 export const MapTopContext = createContext<((part: MapTopPart, px: number) => void) | undefined>(undefined);
-/** (T1532) the foot of the map's top controls: the scale's (under the corner) or the rail's, whichever is lower */
-export function topControlsFoot(scale: number, railFoot: number): number { return Math.max(scale, railFoot); }
+/** (T1532) the foot of the map's top controls: the scale's (under the corner), the rail's, or (T1687) the notices' strip while one is up, whichever is lowest */
+export function topControlsFoot(scale: number, railFoot: number, noticesFoot = 0): number { return Math.max(scale, railFoot, noticesFoot); }
 /** the open key card's tallest in this foot (`undefined`: as tall as its rows) */
 export function useKeyMax(): number | undefined { return useContext(KeyRoomContext).max; }
 
@@ -122,8 +124,8 @@ export function KeyOver({ card, children, besideWidth }: {
   const besideRoom = besideWidth === undefined ? DESK_KEY_WIDTH : deskKeyBeside(w, besideWidth);
   const beside = desktop && w > 0 && besideRoom >= DESK_KEY_LEAST;
   // (T1532) the card closed or gone, the foot has nothing over the rest; beside, the card stands on the credits row: the rest is the bar
-  useEffect(() => { if (!card) said.current?.(0); else if (beside) said.current?.(Math.max(0, h - creditsRowHeight() - FOOT_ROW_GAP)); }, [card, beside, h]);
-  useEffect(() => () => said.current?.(0), []);
+  useEffect(() => { if (!card) said.current?.(null); else if (beside) said.current?.(h - creditsRowHeight() - FOOT_ROW_GAP); }, [card, beside, h]);
+  useEffect(() => () => said.current?.(null), []);
   return (
     <View pointerEvents="box-none" style={desktop && (card || children) ? { paddingBottom: creditsRowHeight() } : undefined}
           onLayout={(e) => { setW(Math.round(e.nativeEvent.layout.width)); setH(Math.round(e.nativeEvent.layout.height)); }}>

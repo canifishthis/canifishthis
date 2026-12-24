@@ -22,11 +22,12 @@ import { withDocuments } from "./documents";
 import { buildLicence, onlyDocuments } from "./licence";
 import type { SalmonStripVM } from "../salmon";
 import type { Day, RegsPage, Who } from "./model";
-import { isTodayOf } from "./strip";
+import { dayPhrase, isTodayOf } from "./strip";
 import { makePlace } from "./place";
 import { settle } from "./settle";
 import { sheetOf } from "./sheets";
 import type { SheetKey } from "./sheetKey";
+import { sayPageDay } from "../dayWords";
 import { imperialDeep, type Units } from "../units";
 
 export interface RegsPageOpts {
@@ -84,8 +85,10 @@ export function buildRegsPage(given: RegsInputs, opts: RegsPageOpts): RegsPage {
   };
   // T36: lazy and pure over the same inputs (a sheet is built when it is opened)
   const units = opts.units ?? "metric";
-  return { ...imperialDeep(page, units),
-           sheet: (key: SheetKey) => imperialDeep(sheetOf({ inp, page, today: opts.today, env }, key), units) };
+  // (T1670) the words say the page's day once, here: "today", or the day the reader picked
+  const when = dayPhrase(inp.day, opts.today, inp.calendarYear);
+  const said = <T>(v: T): T => imperialDeep(sayPageDay(v, when), units);
+  return { ...said(page), sheet: (key: SheetKey) => said(sheetOf({ inp, page, today: opts.today, env }, key)) };
 }
 
 /**
@@ -97,15 +100,16 @@ export function gearIfFished(inp: RegsInputs, today: Day): { readonly gear: Regs
   const edge = edgeKind(inp);
   if (edge === "outside" || edge === "tidal" || !gearAnswer(inp)) return null;
   const gctx = gearCtxOf(inp, { today, banner: null });
-  return { gear: gearOf(inp, gctx, true), methods: buildMethods(inp, gctx, true) };
+  return sayPageDay({ gear: gearOf(inp, gctx, true), methods: buildMethods(inp, gctx, true) }, dayPhrase(inp.day, today, inp.calendarYear));
 }
 
 /**
  * (T670 G5, owner 2026-11-12) THE LICENCE TAB ON A DAY THE GAME-FISH RULES CLOSE BUT SALMON IS OPEN: you need the licence
  * to fish salmon, so the tab is the open day's. Null outside B.C. (no key). `licenceTabFor` decides whether it is shown.
  */
-export function licenceIfFished(inp: RegsInputs, who: Who): RegsPage["licence"] {
-  return buildLicence(inp, who, { closed: false, glossary: new Set(inp.statics.glossary.terms.map((t) => t.id)) });
+export function licenceIfFished(inp: RegsInputs, who: Who, today: Day): RegsPage["licence"] {
+  return sayPageDay(buildLicence(inp, who, { closed: false, glossary: new Set(inp.statics.glossary.terms.map((t) => t.id)) }),
+    dayPhrase(inp.day, today, inp.calendarYear));
 }
 
 /**

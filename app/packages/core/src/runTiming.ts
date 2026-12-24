@@ -528,15 +528,17 @@ const median = (xs: readonly number[]) => {
 
 /**
  * THE RUN'S SIZE, from DFO's counts only (never a PSF number, never guessed): every counted year as a bar, the latest,
- * and with six counted years or more a trend — the median of the last three against the median of up to six before.
+ * and with six counted years or more a trend — the median of the last three against the median of up to six before. (T1846) Only where those
+ * three are of the last `RECENT_YEARS` years before `year`: the Nanaimo's "Recent counts are lower" spoke of 1992 to 1994.
  */
-export function runCounts(r: Pick<RunRecord, "n"> & { readonly na?: RunRecord["na"] }): RunCountsVM | null {
+const RECENT_YEARS = 10;
+export function runCounts(r: Pick<RunRecord, "n"> & { readonly na?: RunRecord["na"] }, year: number): RunCountsVM | null {
   const one = (n: RunRecord["n"], label: string): CountSeriesVM | null => {
     if (!n || n.length === 0) return null;
     const bars = n.map(([year, c]) => ({ year, n: c, h: countHeight(c), label: `${year}: ${countWords(c)}` }));
     const [ly, lc] = n[n.length - 1]!;
     let trend: string | null = null;
-    if (n.length >= 6) {
+    if (n.length >= 6 && n[n.length - 3]![0] >= year - RECENT_YEARS) {
       const recent = median(n.slice(-3).map((x) => x[1]));
       const before = median(n.slice(-9, -3).map((x) => x[1]));
       trend = before === 0 ? (recent === 0 ? RUN_WORDS.trend.flat : RUN_WORDS.trend.up)
@@ -585,21 +587,26 @@ export interface RunSheetVM {
   readonly credit: string;
 }
 
-/** The sheet for a tapped section: the chosen species' runs first, then the others; on the pentad shown. */
-export function runSheet(f: RunTimingFacts, sid: number, chosen: readonly RunSpecies[], pentad: number): RunSheetVM {
+/**
+ * The sheet for a tapped section: the chosen species' runs first, then the others; on the pentad shown, in `year`. (T1682) Pink of
+ * the other brood line are NOT in the water that year, as the map paints them (`slotFor`): the table had said "In the water" for
+ * the odd-year fish in an even year. Their dates and months are still listed.
+ */
+export function runSheet(f: RunTimingFacts, sid: number, chosen: readonly RunSpecies[], pentad: number, year: number): RunSheetVM {
+  const thisYear = new Set(slotsFor(f, runSpecies(f), year));
   const here = f.runsAt(sid);
   const names = chosen.map((s) => s.name);
   const mine = (r: RunRecord) => names.includes(r.sp);
   const ordered = [...here.filter((h) => mine(h.run)), ...here.filter((h) => !mine(h.run))];
   const rows = ordered.map(({ run, index, relation }) => {
     const bits = f.inWater(index);
-    const now = bits[pentad] === 1;
+    const now = bits[pentad] === 1 && thisYear.has(run.slot);
     return { key: `${run.id}:${relation}`, title: runTitle(run), code: RUN_SPECIES_CODE[run.sp] ?? null,
              population: run.name, relation: f.relationWords[relation] ?? relation,
              kind: relation === "passage" ? "pass" as const : "spawn" as const, dates: runDates(run), now,
              nowWords: now ? RUN_WORDS.inWater(pentad) : RUN_WORDS.notInWater(pentad),
              year: Array.from(bits, (b) => b === 1),
-             survey: run.years ? RUN_WORDS.surveyed(run.years) : null, counts: runCounts(run),
+             survey: run.years ? RUN_WORDS.surveyed(run.years) : null, counts: runCounts(run, year),
              source: f.sources[run.src]?.credit ?? run.src };
   });
   const psf = here.some((h) => h.run.src === "psf");

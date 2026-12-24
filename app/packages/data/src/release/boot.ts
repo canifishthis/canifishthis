@@ -20,6 +20,10 @@
  *            to 0.5.0) is never opened: the manifest's set is installed over it before the map, like a first run, and
  *            with no manifest the start fails and says so. No set this app cannot read is installed, opened or rolled
  *            back to.
+ *            (T1658) DAMAGE ON THE DEVICE never stops every launch. A pointer that will not read: the set this device
+ *            opened last is used (`release/opened`), else the one an update replaced, else a first install, which keeps
+ *            every file already in place. A held set with a verified defect and nothing to roll back to: the manifest's
+ *            set is installed beside what is still sound of it, so only the damaged files are downloaded, and opened.
  */
 import { LAUNCH_SLICE_MS, PaintError, releaseAllowed, reportFailure, spaceLine, StatusIndexError, UPDATE_WORDS, type AppVersion, type Paint,
          now as clockNow } from "@app/core";
@@ -30,7 +34,7 @@ import { sha256Hex } from "../sha256";
 import { tilesPaired, TILE_KEYS_FILE, type TileKeysMap } from "../tileKeys";
 import type { WaterSource } from "../index";
 import type { SourceOptions } from "./source";
-import { bigFiles, dataFiles, dropSpentPack, heldFrom, heldManifest, heldPath, install, installBytes, pointerFor, POINTER as POINTER_PATH, PREVIOUS, prune, readHeld, REFUSED, roomBytes, sameSet, sweepMaps, sweepStore,
+import { bigFiles, dataFiles, dropSpentPack, heldFrom, heldManifest, heldManifestPath, heldPath, install, installBytes, pointerFor, POINTER as POINTER_PATH, PREVIOUS, prune, readHeld, REFUSED, roomBytes, sameSet, soundPart, sweepMaps, sweepStore,
          synopsisPath, writeHeld, type LookBytes, type Progress, type ReleaseFs } from "./install";
 import { rawFetch } from "./assets";
 import type { Rebuild } from "./patch";
@@ -248,7 +252,8 @@ export class UnreadableError extends BootError {}
  * installing `m` beside `held` holds at its peak (`roomBytes`: the downloads, T919 c the folder an assets pack unpacks
  * into, T1590 an older app's data files copied once, a tiles patch beside its rebuild, a chunk per claim) less what of
  * its big files is on disk
- * already (a `.part` or the finished file at its path, or on Android the bytes its system download holds), against the
+ * already (a `.part` or the finished file at its path, or on Android the bytes its system download holds) and the data
+ * files an update stopped part way finished (T1763: the start's sweep keeps them, so they are not asked for twice), against the
  * phone's free bytes. Too little: a `SpaceError` naming both, before anything is queued or downloaded (shown by the boot
  * screen or as the update's error, reported by both). A phone that will not say its free space is reported, and the
  * download goes on (a full disk then fails the write).
@@ -262,6 +267,9 @@ export async function checkRoom(m: Manifest, held: Held | null, space: DeviceSpa
     const on = Math.max(await space.size(b.path), await space.size(`${b.path}.part`), job?.bytes ?? 0);
     have += Math.min(b.e.bytes, Math.max(0, on));
   }
+  // an older app's set (no `shared`) also has its unchanged files copied into the store: all of the release's files count
+  for (const [path, bytes] of new Map(dataFiles(m, held?.shared ? held : null).map((d) => [d.path, d.e.bytes])))
+    if (await space.size(path) === bytes) have += bytes;
   const need = roomBytes(m, held) - have;     // (T919 c) with the folder a pack unpacks into
   const free = await space.free();
   if (typeof free !== "number" || !Number.isFinite(free) || free < 0) {
@@ -321,6 +329,7 @@ export async function provenDefect(e: unknown, fs: ReleaseFs, h: Held): Promise<
   if (e instanceof VerifyError || e instanceof ManifestError || e instanceof ReleaseError || e instanceof PaintError
       || e instanceof StatusIndexError) return true;
   try {
+    if (!(await fs.exists(heldManifestPath(h)))) return true;
     const m = await heldManifest(fs, h).catch((err: unknown) => {
       if (err instanceof SyntaxError || err instanceof ManifestError) throw new VerifyError("manifest unreadable");
       throw err;
@@ -398,7 +407,16 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   }
 
   // THE PHONE: the held set first; the network only to install it once and to look for a newer one
-  let held = await heldFrom(dev.fs);
+  let held = await heldFrom(dev.fs).catch(async (e: unknown): Promise<Held | null> => {
+    // (T1658) THE POINTER WILL NOT READ (a write cut short by a dead battery): the set opened last is whole on disk (one is
+    // pruned only after another opened), and so is one an update replaced; the pointer is written again to name it
+    reportFailure(e);
+    for (const path of [OPENED, PREVIOUS]) {
+      const h = await readHeld(dev.fs, path).catch((err: unknown) => { reportFailure(err); return null; });
+      if (h) { await writeHeld(dev.fs, POINTER_PATH, h); return h; }
+    }
+    return null;
+  });
   /**
    * (T912) THE ONE WAY A PHONE'S INSTALL STARTS ITS DOWNLOADS — the first install, an older app's set installed over, an
    * update: every file it downloads (`queueItems`) handed to the system's downloader first. (T1310) A queue that fails
@@ -425,6 +443,19 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     const hm = await heldManifest(dev.fs, h).catch(() => null);
     return hm ? readsRelease(hm, "phone") : { ok: true as const };
   };
+  /** Install `m` beside `old` before the map opens: the room, the reader's mobile-data choice, the hand-over, the install. */
+  const installOver = async (m: Manifest, old: Held, beforeSwap?: () => Promise<void>): Promise<Held> => {
+    await checkRoom(m, old, dev.space, await jobsOf(o.background));
+    let metered = true;
+    if (o.mobileData && await o.mobileData.decide(installBytes(m, old)) === "wifi") {
+      o.onStage?.("wifi");
+      metered = await o.mobileData.untilAllowed() === "now";   // Wi-Fi came: the jobs keep to Wi-Fi, as the reader chose
+    }
+    await handOver(m, old, metered);
+    o.onStage?.("install");
+    return install(m, dev.fs, dev.download, o.releaseBase, old, (p) => o.onProgress?.(p), dev.toDisk, beforeSwap,
+                   rawFetch(f), dev.look, dev.rebuild);
+  };
   const stale = held ? await heldReads(held) : null;
   if (held && stale && !stale.ok) {
     // (T403) THE HELD SET IS AN OLDER APP'S: installed over before anything opens it (it is kept until the new one has
@@ -435,16 +466,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     const fresh = readsRelease(latest, "phone");
     if (!fresh.ok) throw new UnreadableError(`${stale.reason}; and the manifest's ${fresh.reason}`);
     const old = held;
-    await checkRoom(latest, old, dev.space, await jobsOf(o.background));
-    let metered = true;
-    if (o.mobileData && await o.mobileData.decide(installBytes(latest, old)) === "wifi") {
-      o.onStage?.("wifi");
-      metered = await o.mobileData.untilAllowed() === "now";   // Wi-Fi came: the jobs keep to Wi-Fi, as the reader chose
-    }
-    await handOver(latest, old, metered);
-    o.onStage?.("install");
-    held = await install(latest, dev.fs, dev.download, o.releaseBase, old, (p) => o.onProgress?.(p), dev.toDisk,
-                         () => writeHeld(dev.fs, PREVIOUS, old), rawFetch(f), dev.look, dev.rebuild);
+    held = await installOver(latest, old, () => writeHeld(dev.fs, PREVIOUS, old));
   }
   if (!held) {
     if (!latest) throw new BootError(`first run: the manifest could not be read (${unread ?? "no answer"})`, true);
@@ -530,29 +552,41 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   /** A set rolled back for this launch only (not proven defective): kept, and tried again at the next launch. */
   let retrying: { h: Held; m: Manifest | null } | null = null;
   // (T994 finding 22) a helper pointer that cannot be read is reported and treated as absent: the main pointer is fine
-  const previous = await readHeld(dev.fs, PREVIOUS).catch((e: unknown) => { reportFailure(e); return null; });
+  let previous = await readHeld(dev.fs, PREVIOUS).catch((e: unknown) => { reportFailure(e); return null; });
   try {
     set = await openSet(held);
   } catch (e) {
     // ROLLBACK: the set this one replaced is still on disk (nothing is pruned before success); open it instead
     // (T403) never back to a set this app cannot read (an older app's, just installed over): the failure stands
-    if (!previous || sameSet(previous, held) || !(await heldReads(previous)).ok) throw e;
-    reportFailure(e);   // (T368) shown (`rolledBackLine`) and reported
     const bad = held, badM = await heldManifest(dev.fs, bad).catch(() => null);
     const defect = await provenDefect(e, dev.fs, bad);
-    if (defect) {
-      await writeHeld(dev.fs, REFUSED, bad);
-      await writeHeld(dev.fs, POINTER_PATH, previous);
-    }
-    held = previous;
-    set = await openSet(held);
-    rolledBack = { refused: bad.release ?? null, using: held.release ?? null,
-                   reason: e instanceof Error ? e.message : String(e), retry: !defect };
-    if (defect) {
-      await prune(dev.fs, bad, badM, held, set.m);
-      await dev.fs.remove(PREVIOUS);
+    if (!previous || sameSet(previous, bad) || !(await heldReads(previous)).ok) {
+      // (T1658) NOTHING TO GO BACK TO and the set is damaged on disk: the manifest's set is installed beside its sound part
+      // (only what is damaged or new is downloaded) and opened. With no manifest this app may open, the failure stands: the
+      // next launch with a network repairs it
+      if (!defect || !latest || !gate(latest).ok || !readsRelease(latest, "phone").ok) throw e;
+      reportFailure(e);
+      console.warn(`[boot] ${bad.release}: damaged on the device (${e instanceof Error ? e.message : String(e)}); installing the manifest's set over it`);
+      const other = !sameSet(pointerFor(latest), bad);
+      held = await installOver(latest, await soundPart(dev.fs, bad, badM), other ? () => writeHeld(dev.fs, PREVIOUS, bad) : undefined);
+      if (other) previous = bad;       // another set than the damaged one: that is pruned once the new one has opened
+      set = await openSet(held);
     } else {
-      retrying = { h: bad, m: badM };
+      reportFailure(e);   // (T368) shown (`rolledBackLine`) and reported
+      if (defect) {
+        await writeHeld(dev.fs, REFUSED, bad);
+        await writeHeld(dev.fs, POINTER_PATH, previous);
+      }
+      held = previous;
+      set = await openSet(held);
+      rolledBack = { refused: bad.release ?? null, using: held.release ?? null,
+                     reason: e instanceof Error ? e.message : String(e), retry: !defect };
+      if (defect) {
+        await prune(dev.fs, bad, badM, held, set.m);
+        await dev.fs.remove(PREVIOUS);
+      } else {
+        retrying = { h: bad, m: badM };
+      }
     }
   }
 
@@ -564,9 +598,9 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     await dev.fs.remove(PREVIOUS);
   }
 
-  // (T1590) what a stage stopped part way left in the store, that no record names: deleted before any stage starts (a
+  // (T1590) what a stage stopped part way left in the store, that no record and not the newest release names: deleted before any stage starts (a
   // record that cannot be read deletes nothing, said); a failure is reported and the boot goes on
-  await sweepStore(dev.fs).catch((e: unknown) => { reportFailure(e); });
+  await sweepStore(dev.fs, latest).catch((e: unknown) => { reportFailure(e); });
   // (T1697) and the map files of an update a newer release overtook
   await sweepMaps(dev.fs, latest).catch((e: unknown) => { reportFailure(e); });
 

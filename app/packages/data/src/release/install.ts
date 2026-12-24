@@ -779,16 +779,17 @@ async function pruneData(fs: ReleaseFs, old: Held, oldM: Manifest | null, keepSe
 
 /**
  * (T1590) THE STORE'S SWEEP, at each boot before any stage starts (`bootRelease`): every entry of `release/data/` that no
- * record names is deleted — what a stage stopped part way and never resumed left (its verified files, a `.part`, a
+ * record names, and (T1763) that `latest` does not name, is deleted — what a stage stopped part way and never resumed left (its verified files, a `.part`, a
  * `<sha>.dl` a kill left behind). A claim under way (`*.claim`, `*.claim.src`) is kept: the native claim resumes it. The records are `release/current`, `release/previous` and `release/refused`;
- * a stage in progress has none, and none can be in progress here (the boot starts its stage after this, and this runs in
+ * an update stopped part way that is still the newest goes on from its finished files, so without `latest` (no signal)
+ * nothing is swept, as `sweepMaps` has it; a stage in progress has no record, and none can be in progress here (the boot starts its stage after this, and this runs in
  * the install queue). A record that cannot be read: reported, and NOTHING deleted (what it names is not known). An entry
  * name that is not one plain segment is refused and reported. Without `fs.list`: no sweep.
  */
-export function sweepStore(fs: ReleaseFs): Promise<void> {
+export function sweepStore(fs: ReleaseFs, latest: Manifest | null): Promise<void> {
   return exclusively(async () => {
-    if (!fs.list) return;
-    const named = new Set<string>();
+    if (!fs.list || !latest) return;
+    const named = new Set(Object.values(withoutSlices(latest).files).map((e) => e.sha256));
     for (const path of [POINTER, PREVIOUS, REFUSED]) {
       try {
         const h = await readHeld(fs, path);
@@ -874,7 +875,24 @@ export function sweepMaps(fs: ReleaseFs, latest: Manifest | null): Promise<void>
 
 /** The manifest the held set was installed from (written by `install`), so a launch with no network can open it. */
 export async function heldManifest(fs: ReleaseFs, h: Held): Promise<Manifest> {
-  return parseManifestText(utf8(await fs.read(h.manifest ?? `${dirOf(h.release!)}/manifest.json`)));
+  return parseManifestText(utf8(await fs.read(heldManifestPath(h))));
+}
+export const heldManifestPath = (h: Held): string => h.manifest ?? `${dirOf(h.release!)}/manifest.json`;
+
+/**
+ * (T1658) `h` as the disk really holds it: its record without the data files that are gone or no longer their sha, so an
+ * install beside it downloads (and counts) those and keeps the rest. `m`: its manifest, null when that will not read — an
+ * older app's set (no `shared`) then keeps no file, since only its manifest says where they are.
+ */
+export async function soundPart(fs: ReleaseFs, h: Held, m: Manifest | null): Promise<Held> {
+  const files: Record<string, string> = {};
+  for (const [name, sha] of Object.entries(h.files)) {
+    const spec = h.shared ? { url: "", sha256: sha } : m?.files[name];
+    if (!spec) continue;
+    const path = heldPath(h, spec);
+    if (await fs.exists(path) && await sha256HexAsync(await fs.read(path)) === sha) files[name] = sha;
+  }
+  return { ...h, files };
 }
 
 /** The on-disk path of a held file (`spec`: its entry in the held set's manifest): (T1590) the store for a `shared` set,

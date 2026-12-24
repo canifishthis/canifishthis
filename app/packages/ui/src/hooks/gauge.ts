@@ -27,6 +27,9 @@ export interface Conditions {
   fetchedAt: number | null;
   /** The reading's own observation time (ISO), or null when the feed does not say (P02). */
   observedAt: string | null;
+  /** (T1685) A quantity's own time, where it is older than `observedAt`: read through `readingAt`. */
+  dischargeAt?: string;
+  levelAt?: string;
   /** The reaches between here and the station that measures it. */
   trace: readonly SectionId[];
   /**
@@ -96,6 +99,10 @@ function offRecordOf(r: { reports?: readonly Parameter[]; discharge: number | nu
   return out.length ? out : null;
 }
 
+/** (T1685) WHEN the shown quantity was read: its own time where it has one, else the reading's. */
+export const readingAt = (c: Pick<Conditions, "observedAt" | "dischargeAt" | "levelAt">, quantity: Parameter): string | null =>
+  (quantity === "discharge" ? c.dischargeAt : c.levelAt) ?? c.observedAt;
+
 export async function stationReading(source: Pick<WaterSource, "gaugeNow">, station: StationId | null): Promise<Conditions> {
   const empty: Conditions = {
     station: null, stationName: null, discharge: null, level: null, parameter: null, percentile: null,
@@ -117,6 +124,8 @@ export async function stationReading(source: Pick<WaterSource, "gaugeNow">, stat
     discharge: now.value.discharge, level: now.value.level, parameter: now.value.parameter,
     percentile: now.value.percentile, standing: now.value.standing,
     fetchedAt: now.fetchedAt, observedAt: now.value.at || null,
+    ...(now.value.dischargeAt !== undefined ? { dischargeAt: now.value.dischargeAt } : {}),
+    ...(now.value.levelAt !== undefined ? { levelAt: now.value.levelAt } : {}),
     ...(now.value.rankedAt !== undefined ? { rankedAt: now.value.rankedAt } : {}),
     ...(now.value.reports ? { reports: now.value.reports } : {}),
     ...(offRecordOf(now.value) ? { offRecord: offRecordOf(now.value)! } : {}),
@@ -235,13 +244,15 @@ export function useSeries(
 /** Which quantities this station can be charted in — an empty list means no envelope. */
 export function useGaugeParameters(
   source: Pick<WaterSource, "gaugeParameters">, station: StationId | null,
+  /** "Try again" pressed this many times: a failed read is asked again */
+  attempt = 0,
 ): Async<readonly Parameter[]> {
   // Through the answer store, so a prefetched donor's quantities are known the instant it is picked — otherwise the
   // chart would ask for the station's "auto" series first and its picked quantity a frame later (two loads).
   const key = `params:${station}`;
   return useAsync(
     () => (station ? askOnce(source, key, () => source.gaugeParameters(station)) : Promise.resolve([])),
-    key,
+    attempt ? `${key}#${attempt}` : key,
     station !== null,
     undefined,
     () => peekAnswer<readonly Parameter[]>(source, key),

@@ -17,6 +17,7 @@ then holds every claim of the card against those maxima:
                              of the lifted kind here (RULINGS Q23b);
   no two card lines state the same cap;
   each fish the card says nobody may keep here (`not_kept`, ROUND13 S): none may be kept;
+  every inherited line (T1783, `inherited_check`): the fish and days it names are ones the page's fish list allows;
   a row with no group (T1716: kokanee, perch, burbot, crayfish, a closed or released fish) = the most of its fish
                              together, here; each fish of a kept row may be kept; each size band's number = the
                              most of that size (`check_alone`).
@@ -948,6 +949,12 @@ def check_shipped(bundle: str, export_dir, answers=None, dates=DATES, keys=None,
     if "trout" in model.sections:
         from pipeline.deliver.answers.trout import check as J
         got["trout"] = J.check_model(model, bundle, data, keys=keys, log=log)
+    # T1783: every inherited line ("… may be kept Nov 1–Mar 31: …") against the same page's fish list, every key and day
+    from pipeline.deliver.answers import inherited_check as IC
+    lines = IC.check_model(model, keys=keys)
+    got["inherited_lines"] = lines["lines"]
+    got["problems"] = got["problems"] + lines["problems"]
+    log(f"card_check: {lines['lines']} inherited lines, {len(lines['problems'])} problems")
     got["keys_checked"] = len(model.keys) if keys is None else len(set(keys))
     got["parts_checked"] = sum(len(v) for v in model.parts.values()) if keys is None else None
     got["answers_sha256"] = hashlib.sha256(raw).hexdigest()
@@ -1074,7 +1081,8 @@ def stamp_of(got: dict, dates=DATES) -> dict:
     (ticket J): the tables proved, the non-NULL trout cells, the problems — the floor `stamp_problems` holds."""
     st = {"card_check": {"problems": len(got["problems"]), "parts_checked": got["parts_checked"],
                          "keys_checked": got["keys_checked"], "cards_checked": got["checked"],
-                         "groups_checked": got["groups"], "alone_checked": got["alone"], "dates": [list(d) for d in dates],
+                         "groups_checked": got["groups"], "alone_checked": got["alone"],
+                         "inherited_checked": got["inherited_lines"], "dates": [list(d) for d in dates],
                          "code_sha": code_sha(), "answers_sha256": got["answers_sha256"]},
           "problems": got["problems"]}
     if "trout" in got:
@@ -1113,7 +1121,15 @@ def stamp_problems(answers, raw: bytes) -> List[str]:
     # T810 ticket J: answers holding the trout section are packaged only behind a trout proof that checked at least
     # every non-NULL trout cell of these bytes, with no problem. Ticket L: every answers file holds it (required since
     # the cutover), so answers without it are a build from before the switch and are not packaged
-    want = trout_cells(json.loads(raw))
+    wire = json.loads(raw)
+    # T1783: the inherited lines read are at least those of these bytes
+    from pipeline.deliver.answers.inherited_check import lines_of
+    lines, read = lines_of(wire), st.get("inherited_checked")
+    if lines is None:
+        out.append(f"{Path(answers).name} holds no display section")
+    elif not isinstance(read, int) or read < lines:
+        out.append(f"{p}: the gate read {read} inherited lines; the answers hold {lines} (the floor)")
+    want = trout_cells(wire)
     tc = st.get("trout_check")
     if want is None:
         out.append(f"{Path(answers).name} holds no trout section (required since the trout cutover, T810 L): built by "

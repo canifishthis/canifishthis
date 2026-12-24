@@ -23,14 +23,15 @@
  * would be a second, poorer copy of the Conditions view one swipe away (AGENTS rule 23).
  */
 import { ErrorState } from "./ErrorState";
+import { LoadFailed } from "./LoadFailed";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView } from "react-native";
-import { NET_WORDS, asOfLine, closeForFinfish, closedWithSalmon, dayRange, gearIfFished, gearTabsFor, licenceIfFished, licenceTabFor, regsLapsedNote, drawnRegsOf, regsSourcesOf, withDrawnSources, salmonBookSourcesOf, salmonShowsDfo, salmonWithPdf, troutSourcesOf, waterPagesOf, salmonGlance, salmonStampsFor, salmonStripOf, WATER_BACK, WATER_SCREEN_WORDS, WORDS, type RegsTarget, bcNow, now as clockNow, NO_ACCESS_DRAW } from "@app/core";
+import { NET_WORDS, inSeasonUnplaced, asOfLine, closeForFinfish, closedWithSalmon, dayRange, gearIfFished, gearTabsFor, licenceIfFished, licenceTabFor, regsLapsedNote, drawnRegsOf, regsSourcesOf, withDrawnSources, salmonBookHours, salmonBookSourcesOf, salmonShowsDfo, salmonWithPdf, troutSourcesOf, waterPagesOf, salmonGlance, salmonStampsFor, salmonStripOf, WATER_BACK, WATER_SCREEN_WORDS, WORDS, type RegsTarget, bcNow, now as clockNow, NO_ACCESS_DRAW } from "@app/core";
 import { openProbe, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { InSeasonContext, regsDay, useAccessNotices, usePlaceChips, useInSeasonBanners, useReleaseLines, useAnglerProfile, useDownstreamWater, useLayoutClass, useRegsPage, useRegsStore,
-         useSalmonCard, useSalmonHold, useNet, usePageSubject,
-         useDaylight, useFrameView, useInSeasonPage, useMapEntries, useRegsTarget, useRegulations, useSunLine, useWater, type LatLon, type RegsStart } from "@app/ui";
+         useFinfishClosure, useFinfishHold, useSalmonAhead, useSalmonCard, useSalmonHold, useNet, usePageSubject,
+         useDaylight, useFrameView, useCreekInSeasonPage, useInSeasonPage, useMapEntries, useRegsTarget, useRegulations, useSunLine, useWater, type LatLon, type RegsStart } from "@app/ui";
 import { LoadingState, useDelayedShow } from "./LoadingState";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
 import type { FishImages } from "./regs/types";
@@ -122,10 +123,6 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
                            entries?.places ?? null);
   const waterPages = useMemo(() => (inputs.value ? waterPagesOf(inputs.value) : []), [inputs.value]);   // (T474, T991: in the Source row)
   const regsError = store.error ?? found.error ?? inputs.error;
-  // (T254) a refusal (a release that cannot answer) is not a dead line: no Try again for it
-  const regsRetry = !!regsError && regsError.name !== "RegsStoreError" && !!onRetry;
-  const regsErrorNow = useRef(false);
-  regsErrorNow.current = !!regsError || sheet.state === "failed";
   // (T257) the waits, on the one timing: no spinner for a quick load, and one shown stays up its short hold
   const sheetWait = useDelayedShow(item !== null && sheet.state === "loading");
   // (T54, T147, T367) the access notices: the no-access banner and the gentle note; (T387) THE PART'S — asked by the
@@ -138,10 +135,11 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   // (T211) the Salmon card: DFO's salmon for (T387) the page's part, on THE day — the same card for every tap on it
   // (T692, owner 2026-11-12 "tidal card only") a TIDAL page asks no salmon: DFO's tidal rules are not in this feed, so the
   // card and bar read "Closed" over the tidal card for a water DFO does not list
-  const tidalPage = regs?.status === "tidal";
-  const salmonPage = useMemo(() => (subject && !tidalPage ? { subject, akey: inputs.value?.key?.akey ?? null } : null),
+  // (T1671) nor does a part outside B.C.: "closed unless DFO opens it" speaks of B.C. water only
+  const noSalmonPage = regs?.status === "tidal" || regs?.status === "outside";
+  const salmonPage = useMemo(() => (subject && !noSalmonPage ? { subject, akey: inputs.value?.key?.akey ?? null } : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the page's identity
-    [subject, inputs.value?.key?.akey, tidalPage]);
+    [subject, inputs.value?.key?.akey, noSalmonPage]);
   // (T254) a failed Salmon card is asked again on Try again, and when the line comes back
   const { mode: netMode } = useNet();
   const [salmonTry, setSalmonTry] = useState(0);
@@ -156,30 +154,39 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
     wasOffline.current = netMode.offline;
     if (!back) return;
     if (salmon.state === "failed") setSalmonTry((x) => x + 1);
-    if (regsErrorNow.current) onRetry?.();
   }, [netMode.offline]);   // eslint-disable-line react-hooks/exhaustive-deps -- only the line coming back
   // (T254) a release that ships salmon draws a card on every page: until it is in, its place says why
-  const salmonExpected = !!loader?.manifest?.files?.salmon && !tidalPage;
+  const salmonExpected = !!loader?.manifest?.files?.salmon && !noSalmonPage;
   // (T1049 cold start) the card is expected and still on its way (its feed): the pane waits for it, and so does a start link
   const salmonComing = salmonExpected && salmon.state === "loading";
   // (T1413 / T1052 leftover, owner 2026-12-11 "Hold the wait") a page the card may still make one block keeps its loading wait
   // until the card is in (bounded, ui `useSalmonHold`): a step to another part or day never says the closure twice, then merges
   const salmonHold = useSalmonHold(regs ?? null, inputs.value?.rules ?? null, salmonComing);
-  const regsWait = useDelayedShow(!!loader && !regsError && (!regs || !mapRead.settled || salmonHold));
+  // (T1747) DFO's closure of all fishing, from the salmon files alone; a page open by the book waits for it (bounded)
+  // of the day the page in hand is about: for one frame after a step to another day that is still the last day's page
+  const of = inputs.value;
+  const closure = useFinfishClosure(salmonExpected ? loader : null, store.value ?? null, salmonPage,
+                                    of ? new Date(of.calendarYear, of.day.month - 1, of.day.day, 12) : day);
+  useSalmonAhead(salmonExpected ? loader : null, store.value ?? null, target);
+  const finfishHold = useFinfishHold(regs ?? null, closure);
+  const regsWait = useDelayedShow(!!loader && !regsError && (!regs || !mapRead.settled || salmonHold || finfishHold));
   // (T230) the provincial in-season changes matched to this water / part, in effect on THE day (informational)
   // (T517) the page covers the map entry holding its part (`inSeasonPageOf`)
-  const inSeasonPage = useInSeasonPage(pageItem, inputs.value?.partIx ?? null, entries);
+  // (T1782) an unnamed creek's page: the named water it runs into, for the notices that are on tributaries too
+  const creekPage = useCreekInSeasonPage(store.value ?? null, source, subject?.kind === "section" ? subject.sid : null, inputs.value?.key?.kind ?? null);
+  const waterPage = useInSeasonPage(pageItem, inputs.value?.partIx ?? null, entries);
+  const inSeasonPage = waterPage ?? creekPage;
   // (T520) where each lands: core's `inSeasonCover` over the water's section lines (read only for a part-covering change)
   const inSeasonLines = useReleaseLines(loader ?? null);
   const { banners: inSeason, pending: inSeasonComing } = useInSeasonBanners(store.value ?? null, inSeasonLines, inSeasonPage, day);
   // (T236) the page's foot: how current the regulations, the salmon feed and the in-season changes are
-  const inSeasonAt = useContext(InSeasonContext).data?.feed.fetchedAt ?? null;
+  const inSeasonData = useContext(InSeasonContext).data, inSeasonAt = inSeasonData?.feed.fetchedAt ?? null;
   // (T227) the day's book gear as if open, for a day only salmon may be fished (core `gearIfFished`)
   const gearAnyway = useMemo(() => (inputs.value ? gearIfFished(inputs.value, d.today) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the inputs and the day
     [inputs.value, d.today.month, d.today.day]);
   // (T670 G5) the open day's Licence tab, for a day game fish are closed and salmon is not (core `licenceTabFor`)
-  const licenceAnyway = useMemo(() => (inputs.value ? licenceIfFished(inputs.value, who) : null),
+  const licenceAnyway = useMemo(() => (inputs.value ? licenceIfFished(inputs.value, who, d.today) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the inputs, the day and the angler
     [inputs.value, d.today.month, d.today.day, who]);
   // THE SHOWN PAGE: (T796 A6) a DFO "Finfish closure" on the page's stretch that day closes the whole page, trout included
@@ -190,7 +197,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   const shown = useMemo(() => {
     if (!regs || !inputs.value) return null;
     // (T1052) a water one closure shuts to all fishing, salmon too, all year: the closed banner says it once, for both
-    const page = closedWithSalmon(salmon.value ? closeForFinfish(regs, salmon.value.finfish) : regs, salmonShown, inputs.value.rules);
+    const page = closedWithSalmon(closeForFinfish(regs, closure.words ?? salmon.value?.finfish ?? []), salmonShown, inputs.value.rules);
     const salmonStrip = salmon.value ? salmonStripOf(salmon.value, page.keep.strip) : null;
     const tabs = gearTabsFor(page, gearAnyway, salmonStrip, salmon.value ?? null);
     const licence = licenceTabFor(page, licenceAnyway, salmonStrip);
@@ -204,7 +211,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
       { waterPages, inSeason: inSeason.length > 0, dfo: salmonShowsDfo(salmonStrip, glance && !!salmon.value), rules: inputs.value.rules });
     // (T1036) the every-source sheet ("All sources ›") lists the rules those same drawn tabs cite (core `withDrawnSources`)
     return { page: { ...page, sheet: withDrawnSources(page, drawn, inputs.value.rules, salmonBook, salmonShown) }, salmonStrip, tabs, licence, sources, trout };
-  }, [regs, inputs.value, salmon.value, salmonShown, gearAnyway, licenceAnyway, waterPages, inSeason.length, glance]);
+  }, [regs, inputs.value, salmon.value, closure.words, salmonShown, gearAnyway, licenceAnyway, waterPages, inSeason.length, glance]);
   // (T45) how much room the window gives (the app shell's width; never read here): the page arranges itself for it
   const layout = useLayoutClass();
   // the sideways swipe between the water's views, anywhere on this one (see WaterViews: inside the ScrollView)
@@ -268,9 +275,9 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
     return frame(<WaterTitle name={null} palette={palette} />, (
       <WaterInset style={{ paddingTop: SPACE.s4 }}>
         {/* (T254) a dead line: ask again (and by itself when the device comes back online) */}
-        <ErrorState palette={palette} size="body"
-                    message={sheet.state === "failed" ? String(sheet.error) : WATER_SCREEN_WORDS.noSuchWater}
-                    onRetry={sheet.state === "failed" ? onRetry : undefined} retryLabel={NET_WORDS.part.retry} retryTestID="regs-retry" />
+        {sheet.state === "failed"
+          ? <LoadFailed error={sheet.error} what={NET_WORDS.part.water} palette={palette} onRetry={onRetry} retryTestID="regs-retry" />
+          : <ErrorState palette={palette} size="body" message={WATER_SCREEN_WORDS.noSuchWater} />}
       </WaterInset>
     ));
   }
@@ -295,10 +302,10 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
                   // (T54, T367) the access notices: pinned strips under the header
                   access={access.value ?? NO_ACCESS_DRAW}
                   placeChips={placeChips.value ?? undefined}
-                  inSeason={inSeason}
+                  inSeason={inSeason} inSeasonMissing={inSeasonData && inSeasonUnplaced(inSeasonData) ? inSeasonData.feed.source : null}
                   asOf={asOfLine({ release: loader.manifest ?? null, inSeasonAt, now: clockNow(),
                                    salmonAt: salmon.value ? salmon.value.feedAt ?? null : undefined })}
-                  salmon={salmonShown ? ({ actions, images }) => <SalmonCard card={salmonShown} palette={palette} actions={actions} images={images} stamps={salmonStampsFor(salmonShown, page.keep.salmonStamps)} />
+                  salmon={salmonShown ? ({ actions, images }) => <SalmonCard card={salmonShown} bookHours={inputs.value ? salmonBookHours(page, salmonShown, inputs.value) : []} palette={palette} actions={actions} images={images} stamps={salmonStampsFor(salmonShown, page.keep.salmonStamps)} />
                     // (T254) the card is still coming (it waits behind the regulations on a slow line) or could not come:
                     // said in its place, never a silent gap
                     // (T387 review) a release that ships salmon draws the card or its face: a card that came back
@@ -337,9 +344,9 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
       {!loader || regsError
         ? <>
             {/* (T254) a dead line, not a refusal: ask again (and by itself when the device comes back online) */}
-            <ErrorState palette={palette} size="body"
-                        message={WORDS.REGS_UNAVAILABLE(regsError?.message ?? WATER_SCREEN_WORDS.noRelease)}
-                        onRetry={regsRetry ? onRetry : undefined} retryLabel={NET_WORDS.part.retry} retryTestID="regs-retry" />
+            {regsError && regsError.name !== "RegsStoreError"
+              ? <LoadFailed error={regsError} what={NET_WORDS.part.regs} palette={palette} onRetry={onRetry} retryTestID="regs-retry" />
+              : <ErrorState palette={palette} size="body" message={WORDS.REGS_UNAVAILABLE(regsError?.message ?? WATER_SCREEN_WORDS.noRelease)} />}
           </>
         : <>
             <LoadingState palette={palette} size={96} label={WORDS.REGS_LOADING} shown={regsWait.shown} />

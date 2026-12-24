@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { localStamp, MENU_WORDS, NOTIFY_WORDS, setFailureSink, type Band, type DataInput, type GaugeAlertRule } from "@app/core";
 import { createNotifySettings, createPushRegistrar, NOTIFY_DEFAULT, type NotifyState, type PushStatus, type WaterSource } from "@app/data";
-import { LayoutWidthContext, NotifyRoot, pushWanted, useNotifications, type NotifyControls, type NotifyPermission } from "@app/ui";
+import { LayoutWidthContext, notifyPermissionOf, NotifyRoot, permissionShown, pushWanted, useNotifications, type NotifyControls, type NotifyPermission } from "@app/ui";
 import { LIGHT } from "../theme";
 import { MoreScreen } from "./MoreScreen";
 import { drawPhoneScreensOnWeb } from "../storeShots";
@@ -119,6 +119,26 @@ describe("More → Notifications (T234, T527)", () => {
     expect(platform.schedule.mock.calls).toEqual([[false]]);
   });
 
+  it("(T1764) a new Android 13+ phone (\"denied\", and it can ask) is told that the phone will ask, not that it blocks; blocked once something is on", async () => {
+    // what expo-notifications answers there, a phone that refused for good, and an iPhone's two
+    const says = (status: string, canAskAgain: boolean) => notifyPermissionOf({ status, canAskAgain });
+    expect([says("denied", true), says("denied", false), says("undetermined", true), says("granted", true), notifyPermissionOf({ status: "denied" })])
+      .toEqual(["asks", "denied", "undetermined", "granted", "denied"]);
+    expect([permissionShown("asks", false), permissionShown("asks", true), permissionShown("denied", false), permissionShown(null, true)])
+      .toEqual(["undetermined", "denied", "denied", null]);
+    expect(pushWanted({ ...NOTIFY_DEFAULT, on: true, updateReady: true }, "asks")).toBe(false);
+    const { c, platform } = controls({}, "asks", "asks");                 // and the reader refuses when asked
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    expect(screen.getByTestId("notify-permission").textContent).toBe("The phone will ask you to allow notifications when you turn one on.");
+    expect(screen.queryByTestId("notify-open-settings")).toBeNull();      // MUTATION PIN: "blocked", and the settings button
+    fireEvent.click(screen.getByRole("switch", { name: NOTIFY_WORDS.updateReady.label }));
+    await flush();
+    expect(platform.ask).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("notify-permission").textContent).toBe(NOTIFY_WORDS.permission.denied);
+    expect(screen.getByTestId("notify-open-settings")).toBeTruthy();
+  });
+
   it("turning 'new data' on asks the permission once, turns notifications on and schedules the check", async () => {
     const { c, platform, settings } = controls();
     render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
@@ -225,6 +245,139 @@ describe("More → Notifications (T234, T527)", () => {
     await flush();
     expect(screen.getByTestId("notify-add-no-quantity").textContent).toBe(NOTIFY_WORDS.add.noQuantity);
     expect(screen.queryByTestId("alert-form")).toBeNull();
+  });
+
+  it("(T1760) an alert that its gauge can no longer ring says so under its line", async () => {
+    const p50 = { kind: "percentile" as const, pct: 50, byDay: Array.from({ length: 366 }, () => 2) };
+    const { c } = controls({ on: true, rules: [{ ...RULE, quantity: "level", threshold: p50 }, { ...RULE, id: "r2" }],
+                             ruleState: { r1: { past: null, skipped: "off-record", skippedSince: NOW } } }, "granted", "granted");
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    expect(screen.getByText("This alert cannot ring. This gauge has no past data on its level.")
+      .closest('[data-testid^="notify-alert-on-"]')!.getAttribute("data-testid")).toBe("notify-alert-on-r1");
+  });
+
+  const on = (id: string) => screen.getByTestId(id).getAttribute("aria-checked") === "true";
+  const press = async (id: string) => { await act(async () => { fireEvent.click(screen.getByTestId(id)); }); await flush(); };
+  const ALL = { on: true, updateReady: true, rules: [RULE, { ...RULE, id: "r2" }, { ...RULE, id: "r3", on: false }] };
+
+  it("(T1761) the top switch asks before it turns everything off; Cancel leaves every switch as it was", async () => {
+    const { c, settings, platform } = controls(ALL, "granted", "granted");
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    await press("notify-master");
+    expect(screen.getByText("Turn off all notifications?")).toBeTruthy();
+    expect(screen.getByTestId("notify-ask-off").textContent).toBe("This turns off every gauge alert and every other notification. "
+      + "Your alerts stay in the list. You can turn each one on again.CancelTurn off all");
+    await press("notify-ask-no");
+    expect(settings.read()).toMatchObject(ALL);
+    await press("notify-master");
+    await press("notify-ask-yes");
+    expect(["notify-master", "notify-alert-on-r1", "notify-alert-on-r2", "notify-alert-on-r3", "notify-update-ready"].map(on))
+      .toEqual([false, false, false, false, false]);
+    expect(settings.read()).toMatchObject({ on: false, updateReady: false, rules: [{ id: "r1", on: false }, { id: "r2", on: false }, { id: "r3", on: false }] });
+    // turned on again: nothing comes back by itself
+    await press("notify-master");
+    expect(["notify-master", "notify-alert-on-r1", "notify-update-ready"].map(on)).toEqual([true, false, false]);
+    expect(platform.ask).not.toHaveBeenCalled();
+  });
+
+  it("(T1761) one alert turned on while all are off: asked first, then notifications and only that alert are on", async () => {
+    const off = { on: false, rules: ALL.rules.map((r) => ({ ...r, on: false })) };
+    const { c, settings } = controls(off, "granted", "granted");
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    await press("notify-alert-on-r2");
+    expect(screen.getByText("Turn notifications on?")).toBeTruthy();
+    expect(screen.getByTestId("notify-ask-on").textContent)
+      .toBe("All notifications are off. This turns on notifications, but only the one that you picked.CancelTurn on");
+    await press("notify-ask-no");
+    expect(settings.read()).toMatchObject(off);
+    await press("notify-alert-on-r2");
+    await press("notify-ask-yes");
+    expect(["notify-master", "notify-alert-on-r1", "notify-alert-on-r2", "notify-alert-on-r3"].map(on)).toEqual([true, false, true, false]);
+    // with notifications on, the next one is turned on at once
+    await press("notify-alert-on-r1");
+    expect([screen.queryByTestId("notify-ask-on"), on("notify-alert-on-r1")]).toEqual([null, true]);
+  });
+
+  it("(T1761) each notice turned on while all are off is asked first too; a press on a question already answered does nothing", async () => {
+    const { c, settings } = controls({}, "granted", "granted");
+    render(<NotifyRoot controls={{ ...c, appVersion: true }}><Page /></NotifyRoot>);
+    await flush();
+    const now = () => { const s = settings.read(); return [s.on, s.updateReady, s.appVersion]; };
+    for (const [id, want] of [["notify-update-ready", [true, true, false]], ["notify-app-version", [true, false, true]]] as const) {
+      await press(id);
+      expect([screen.queryByTestId("notify-ask-on") !== null, now()]).toEqual([true, [false, false, false]]);
+      const yes = screen.getByTestId("notify-ask-yes");
+      await act(async () => { fireEvent.click(screen.getByTestId("notify-ask-no")); fireEvent.click(yes); });
+      await flush();
+      expect(now()).toEqual([false, false, false]);
+      await press(id);
+      await press("notify-ask-yes");
+      expect(now()).toEqual(want);
+      await press("notify-master");
+      await press("notify-ask-yes");
+    }
+  });
+
+  it.each(["undetermined", "denied", "asks"] as const)("(T1761) a phone that says %s shows its own dialog, never two questions in a row", async (now) => {
+    const { c, settings, platform } = controls({ on: false, rules: [{ ...RULE, on: false }] }, "granted", now);
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    await press("notify-alert-on-r1");
+    expect([screen.queryByTestId("notify-ask-on"), platform.ask.mock.calls.length, settings.read().on, settings.read().rules[0]!.on])
+      .toEqual([null, 1, true, true]);
+  });
+
+  it("(T1761) a file from before, with alerts on under a top switch that is off, shows them off", async () => {
+    const { c } = controls({ ...ALL, on: false }, "granted", "granted");
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    expect(["notify-master", "notify-alert-on-r1", "notify-alert-on-r2", "notify-update-ready"].map(on)).toEqual([false, false, false, false]);
+  });
+
+  it("(T1698) a gauge that cannot be read: a plain sentence, Try again and Cancel, never the error's own words; Cancel while it loads", async () => {
+    const { c } = controls();
+    const { source } = fakeSource();
+    let answer: (v: readonly string[]) => void = () => {};
+    const read = vi.fn<() => Promise<readonly string[]>>().mockRejectedValueOnce(new Error("no such table: series_index"))
+      .mockImplementationOnce(() => new Promise((ok) => { answer = ok; }));
+    (source as unknown as { gaugeParameters: typeof read }).gaugeParameters = read;
+    setFailureSink(() => {});
+    render(<NotifyRoot controls={c}><Page source={source} /></NotifyRoot>);
+    await flush();
+    fireEvent.click(screen.getByTestId("notify-add-open"));
+    fireEvent.change(screen.getByTestId("notify-add-search"), { target: { value: "08MH" } });
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "CHILLIWACK RIVER AT VEDDER CROSSING (08MH001)" }));
+    await flush();
+    expect([screen.getByTestId("notify-add-failed").textContent, screen.getByTestId("notify-add-retry").textContent,
+            screen.getByTestId("notify-add-cancel").textContent]).toEqual(["The app could not load this gauge", "Try again", "Cancel"]);
+    fireEvent.click(screen.getByTestId("notify-add-retry"));
+    await flush();
+    expect([screen.queryByTestId("notify-add-failed"), screen.getByTestId("notify-add-cancel").textContent]).toEqual([null, "Cancel"]);
+    await act(async () => { answer(["discharge"]); });
+    await flush();
+    expect(screen.getByTestId("alert-form")).toBeTruthy();
+    setFailureSink(null);
+  });
+
+  it("(T1698) the list of gauges that cannot be read: the same plain sentence, and Try again reads it", async () => {
+    const { c } = controls();
+    const { source } = fakeSource();
+    (source.gaugePoints as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("no such table: gauges"));
+    setFailureSink(() => {});
+    render(<NotifyRoot controls={c}><Page source={source} /></NotifyRoot>);
+    await flush();
+    fireEvent.click(screen.getByTestId("notify-add-open"));
+    fireEvent.change(screen.getByTestId("notify-add-search"), { target: { value: "08MH" } });
+    await flush();
+    expect(screen.getByTestId("notify-add-failed").textContent).toBe("The app could not load the gauges");
+    fireEvent.click(screen.getByTestId("notify-add-retry"));
+    await flush();
+    expect([screen.queryByTestId("notify-add-failed"), !!screen.getByTestId("notify-add-hit-08MH001")]).toEqual([null, true]);
+    setFailureSink(null);
   });
 
   it("saved alerts that could not be kept are said, with their words, until dismissed", async () => {

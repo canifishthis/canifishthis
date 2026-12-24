@@ -38,7 +38,7 @@ import { READING_MAX_AGE_HOURS } from "../../../packages/core/src/gauge-policy.g
 import { checkMapGuard, handleMapStart, purgeMapGuard, runMapGuard } from "./mapguard";
 import { checkToken, dispatchOnce, OVERDUE_MS, unfinished, type Dispatch, type DispatchEnv } from "./dispatch";
 import { checkRunTiming, checkSourceRefresh } from "./runtiming";
-import { checkSynopsis } from "./synopsis";
+import { checkSynopsis, weekOf } from "./synopsis";
 import { dfoAnswersChanged, handlePush, newRelease, purgePushTokens, PUSH_TOKEN_MAX_AGE_DAYS, pushMissing, PUSH_CARRY_KEY, PUSH_STATUS_KEY, sendWake, wakePhones, wakeReason, writePushFailure, type PushEnv } from "./push";
 import { capEvents, CORS as REPORT_CORS, handleReport, listReportsCounted, purgeLimits, purgeReports, purgeTestReports, reportEvents, RETENTION_DAYS, RETENTION_STATUS_KEY, type ReportEnv } from "./reports";
 
@@ -150,6 +150,8 @@ export function gaugeEvents(maintenance: any[], at: string): FeedEvent[] {
  * the event becomes "did not finish", keyed by the day, so the owner is told once a day while it lasts.
  */
 export function hydatUnfinished(e: FeedEvent, dis: Dispatch, at: string): void {
+  // (T1699) a start GitHub refused: told again each week it lasts, never once and then silence
+  if (!unfinished(dis) && dis.state === "failed") e.key = `${e.key}:refused:${weekOf(new Date(at))}`;
   if (!unfinished(dis) || dis.state === "no-token") return;
   const d = e.data as Record<string, unknown>;
   const n = dis.starts ?? 1;
@@ -181,6 +183,7 @@ export function dfoEvents(notices: { key: string; text: string; urgent?: boolean
       // (T321) a new wording is not a place to review: its own text says what to do; (T366) nor is a row change; (T549
       // item 4) nor a place that left the page. (T549 item 9) the command reads DFO's page on the Mac first, then queues
       text: n.key.startsWith("dfo-wording:") || n.key.startsWith("dfo-rows") || n.key.startsWith("dfo-gone:") ||
+        n.key.startsWith("dfo-notice-") || // (T1645) its text says what to do
         n.key.startsWith("dfo-unread:") || // (T1691) its text says what to do
         n.key.startsWith("dfo-site:") ? n.text : // (T1518) a site notice: nothing to review
         `${n.text}\n\n` +
@@ -228,6 +231,10 @@ export function sourceDownEvents(job: Job, names: string[], st: Awaited<ReturnTy
         `Last 24 h: ${w.last24h.ok} ok / ${w.last24h.fail} failed (${fmtErrors(w.last24h.errors)}); last ok ${w.lastOk ?? "never"}.\n` +
         `Last error: ${w.lastError ? `${w.lastError.cls} — ${w.lastError.detail}` : "?"}\n\nStatus: /status on the feeds worker.`,
       at,
+      // (T1699) the feed's name and its first failed run, so an outage that is over says for how long, and that it ended
+      data: { job, from: "working", to: `source ${n} down`, detail: `${n} answered nothing usable on 3 runs in a row (${w.lastError?.cls ?? "error"}); the rest of the feed still updates and its last good data is kept (marked stale). ` +
+        `Last 24 h: ${w.last24h.ok} ok, ${w.last24h.fail} failed (${fmtErrors(w.last24h.errors)}); last ok ${w.lastOk ?? "never"}.` + (w.lastError ? ` Last error: ${w.lastError.detail}` : ""),
+              ...(w.failingSince ? { since: w.failingSince } : {}) },
     };
   });
 }
@@ -404,7 +411,9 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       if (s.oldReadings > GAUGE_DEGRADED_SHARE * s.asked)
         held.push({ where: "readings", why: `${s.oldReadings} of ${s.asked} stations' last reading is older than ${READING_MAX_AGE_HOURS} h: not ranked` });
       if (s.forecastFailed?.length) held.push({ where: "forecast", why: `${s.forecastFailed.join(", ")} summary unavailable; last good runs carried` });
-      if (s.listShrunk) held.push({ where: "station list", why: `ECCC listed ${s.listShrunk.now} BC stations, the last index ${s.listShrunk.was}: not believed, the roster's realtime stations asked` });
+      if (s.seriesFailed?.length)
+        held.push({ where: "forecast series", why: `${s.seriesFailed.length} not read (${s.seriesFailed.slice(0, 5).join(", ")}${s.seriesFailed.length > 5 ? ", ..." : ""}): no forecast there until a later run reads them` });
+      if (s.listShrunk) held.push({ where: "station list", why: `ECCC listed ${s.listShrunk.now} BC stations, the last good list ${s.listShrunk.was}: not believed, the roster's realtime stations asked. If the list stays this short it is believed from ${s.listShrunk.until.slice(0, 16)}Z, and the gauges it leaves out go from the app` });
       if (s.answered === 0 && !turn) throw new Error(`no station answered (asked ${s.asked}); index.json ${s.indexKept ? "kept (last good)" : "rewritten"}`);
       if (s.rankDrop) throw new Error(`${s.rankDrop.lost} of ${s.rankDrop.had} stations ranked last run lost their rank with a current reading (clim.json broken or for another roster); index.json kept (last good)`);
     } else if (job === "dfo") {
@@ -476,6 +485,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       counts = {
         rows: s.rows, sections: s.sections, pageChanged: s.changed ? 1 : 0,
         unmatched: s.feed?.unmatched ?? 0, new: s.feed?.new ?? 0, changed: s.feed?.changed ?? 0, removed: s.feed?.removed ?? 0,
+        moved: s.feed?.moved ? 1 : 0, linked: s.feed?.linked ? 1 : 0,
       };
       summary = { ...counts, first: s.first, diff: s.diff };
       events.push(...s.events);

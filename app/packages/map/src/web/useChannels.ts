@@ -32,7 +32,8 @@ export function useChannels(refs: WebMapRefs, { wasLit, wasWater, wasCue, wasNea
     loaded: () => {
       const held = forcePublic() ? null : sourceTiles(m, "atlas");
       const read = held?.map((t) => tileIds(t, LABEL_SOURCE_LAYERS));
-      return read && read.every((x) => x !== null) ? read as TileSections[] : [publicSections(m)];
+      // (T1742) and the open water's own sections: read from the file, some are in no tile this map has loaded
+      return [...(read && read.every((x) => x !== null) ? read as TileSections[] : [publicSections(m)]), copy.current.tile()];
     },
     restore: () => {
       adapter.current.highlight(r.states(() => []), [...wasLit.current], [...wasWater.current], wasCue.current, [...wasNear.current],
@@ -87,8 +88,8 @@ export function useChannels(refs: WebMapRefs, { wasLit, wasWater, wasCue, wasNea
             [lakes?.facts, lakes?.day, at.atlas]);
   // (T211) the Salmon colouring: chain labels once per release, the day in the style — the toggle never reaches here
   const salmonDay = salmon ? salmonDayIndex(salmon.day) : -1;
-  useEffect(() => toChannel("salmon", salmon ? salmonInput(salmon) : null, `salmon:${salmonDay}`),
-            [salmon?.facts, salmonDay, salmon?.only, at.atlas]);
+  useEffect(() => toChannel("salmon", salmon ? salmonInput(salmon, status) : null, `salmon:${salmonDay}`),
+            [salmon?.facts, salmonDay, salmon?.only, status?.index, at.atlas]);
   // (T1029) the one-bank cue: the salmon feed's bank places, one label per section for the facts (the day is the salmon's)
   useEffect(() => toChannel("bank", salmon ? bankInput(salmon) : null, "bank"), [salmon?.facts, at.atlas]);
   // (T1029 Q6) the rule book's one-half closures: from the salmon head alone (`halves`), their own label (`bb`), drawn
