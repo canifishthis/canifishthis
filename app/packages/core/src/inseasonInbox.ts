@@ -386,7 +386,8 @@ export const INBOX_WORDS = {
   emptySub: "In-season changes posted by BC Fish and Wildlife appear here.",
   back: "‹ All notifications",
   backLabel: "Back to all notifications",
-  badge: (n: number) => `${n} unread in-season ${n === 1 ? "notice" : "notices"}`,
+  /** (T1766) the bell aloud: it counts every kind in the list (a data update too), so it names none */
+  badge: (n: number) => `${n} unread ${n === 1 ? "notification" : "notifications"}`,
   notOnMapNote: "I have not put this change on the map yet. Read the notice before you fish.",
   endedNote: (day: string) => `This change ended ${day}.`,
   manyWaters: (n: number) => `Shown on the Regulations page of each of the ${n} waters it applies to.`,
