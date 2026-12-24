@@ -3048,7 +3048,7 @@
           {
             "op": "downstream_of",
             "splits": [
-              "meziadin_river__meziadin_river_into_nass_river"
+              "nass_river__signs_below_the_meziadin_river"
             ],
             "item_id": "gnis:3206"
           }
@@ -9891,7 +9891,7 @@
           {
             "op": "downstream_of",
             "splits": [
-              "meziadin_river__meziadin_river_into_nass_river"
+              "nass_river__signs_below_the_meziadin_river"
             ],
             "item_id": "gnis:3206"
           }
@@ -10280,7 +10280,7 @@
               "op": "between",
               "splits": [
                 "skeena_river__cnr_railway_bridge_terrace",
-                "gauge__08EB005"
+                "skeena_river__babine_river_into_skeena_river"
               ]
             },
             "siblings": [
@@ -10548,7 +10548,7 @@
         "tributary_excludes": [],
         "sections_cached": null,
         "notes": [
-          "The Classified Waters boundary at the top of Hell's Gate IS 1.5 km upstream of the Kitsumkalum: the Class II definition reads 'from Exchamsiks River to 1.5 km upstream of Kitsumkalum River (known as \"Skeena River 2\")'. The Kitsumkalum is named in the locator as a LOCALITY, 'near the Kitsumkalum River mouth' — it is the boundary that is the end."
+          "The Classified Waters boundary at the top of Hell's Gate is the point the 2019-2021 book prints, 3.0 km up the river from the Kitsumkalum (T1806, owner 2026-12-24: both lines move there); the Class II definition reads 'from Exchamsiks River to 1.5 km upstream of Kitsumkalum River (known as \"Skeena River 2\")'. The Kitsumkalum is named in the locator as a LOCALITY, 'near the Kitsumkalum River mouth' — it is the boundary that is the end."
         ],
         "spatial_caveat": false
       }
@@ -10607,7 +10607,7 @@
           {
             "op": "between",
             "splits": [
-              "meziadin_river__meziadin_river_into_nass_river",
+              "nass_river__signs_below_the_meziadin_river",
               "nass_river__hwy_37_bridge"
             ],
             "item_id": "gnis:3206"
@@ -11979,7 +11979,7 @@
               "op": "between",
               "splits": [
                 "skeena_river__cnr_railway_bridge_terrace",
-                "gauge__08EB005"
+                "skeena_river__babine_river_into_skeena_river"
               ]
             },
             "siblings": [
@@ -11995,7 +11995,7 @@
         "tributary_excludes": [],
         "sections_cached": null,
         "notes": [
-          "'a point above the confluence with the Babine River' is bound to gauge 08EB005, 'Skeena River Above Babine River' — the only named point there. 'excluding the areas below' is a RESIDUAL: the carve-outs are the sibling locators and precedence resolves the overlap."
+          "'a point above the confluence with the Babine River' is bound to the Babine's confluence: DFO's notices of 2010 say 'immediately above' for the same limit (T1806, owner 2026-12-24). 'excluding the areas below' is a RESIDUAL: the carve-outs are the sibling locators and precedence resolves the overlap."
         ],
         "spatial_caveat": false
       }
@@ -12057,7 +12057,7 @@
             "op": "between",
             "splits": [
               "skeena_river__cnr_railway_bridge_terrace",
-              "gauge__08EB005"
+              "skeena_river__babine_river_into_skeena_river"
             ]
           }
         ],
@@ -12066,7 +12066,7 @@
         "tributary_excludes": [],
         "sections_cached": null,
         "notes": [
-          "'a point above the confluence with the Babine River' is bound to gauge 08EB005."
+          "'a point above the confluence with the Babine River' is bound to the Babine's confluence (T1806, owner 2026-12-24)."
         ],
         "spatial_caveat": false
       }

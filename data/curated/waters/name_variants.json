@@ -72997,7 +72997,6 @@
     "300-432687-518583",
     "300-432687-521786",
     "300-432687-555555",
-    "300-432687-558447",
     "300-432687-560023",
     "300-432687-564690",
     "300-432687-565796",
@@ -73012,11 +73011,17 @@
    {
     "name": "Okanagan River Oxbows",
     "source": "regulation",
-    "note": "T637 (owner 2026-11-11, option A): the owner's hand-matched side channels of the Okanagan River in MU 8-1 (the OKANAGAN RIVER OXBOWS override in book_name_links.json, first matched 2026-02-08). FWA leaves these lines unnamed, so without this name the registry made no item and the override's watershed codes named no water. Exact-wsc scope (child codes only where listed). kind=stream so the name cannot land on the lakes and wetlands these channels thread. Park Rill (300-432687-516449) is not one. Three lines are named only up to their accepted hillside cut, by the blk + reach entries that follow (500162, 466472, 461418-565942, 461418, 459615).",
+    "note": "T637 (owner 2026-11-11, option A): the owner's hand-matched side channels of the Okanagan River in MU 8-1 (the OKANAGAN RIVER OXBOWS override in book_name_links.json, first matched 2026-02-08). FWA leaves these lines unnamed, so without this name the registry made no item and the override's watershed codes named no water. Exact-wsc scope (child codes only where listed). kind=stream so the name cannot land on the lakes and wetlands these channels thread. Park Rill (300-432687-516449) is not one. Six lines are named only between their accepted cuts, by the blk + reach entries that follow (500162, 466472, 461418-565942, 461418, 459615, 558447).",
     "display": true,
     "one_water": true,
     "one_water_note": "T664 (owner 2026-11-11: \"the oxbows should be combined as one item\"): every STREAM item named Okanagan River Oxbows is ONE registry item (registry.one_water); lake/wetland oxbow items stay apart unless listed in one_water_takes.",
     "one_water_takes": [
+     "wbk:-30",
+     "wbk:-31",
+     "wbk:-32",
+     "wbk:-33",
+     "wbk:-34",
+     "wbk:-35",
      "wbk:328944522",
      "wbk:328948249",
      "wbk:328957729",
@@ -73024,9 +73029,12 @@
      "wbk:329459157",
      "wbk:329459219",
      "wbk:329459234",
-     "wbk:329460279"
+     "wbk:329460279",
+     "wbk:329461334",
+     "wbk:329461401",
+     "wbk:329461526"
     ],
-    "one_water_takes_note": "Owner 2026-11-11: the eight oxbow polygons FWA classes lake (328985789, 329460279) or wetland (the other six) are NOT lakes: \"They should have been converted to stream polygons like Nicomen Slough so it all becomes one. They aren't lakes, they are considered streams.\" Each joins the one Oxbows water as a stream polygon: lake rules come off, stream zone rules go on. lake:329461947 is not listed (FWA does not name it an oxbow; the river-widening step binds it)."
+    "one_water_takes_note": "Owner 2026-11-11: the eight oxbow polygons FWA classes lake (328985789, 329460279) or wetland (the other six) are NOT lakes: \"They should have been converted to stream polygons like Nicomen Slough so it all becomes one. They aren't lakes, they are considered streams.\" Each joins the one Oxbows water as a stream polygon: lake rules come off, stream zone rules go on. lake:329461947 is not listed (FWA does not name it an oxbow; the river-widening step binds it). T1806 (owner 2026-12-24, findings page, q-closures-oxbows-more: \"Do all of it\"): nine more old loops, three FWA lakes (329461526 Lions Park, 329461334 Ford, 329461401 Oxbow 25) and the added ponds -30 to -35."
    }
   ]
  },
@@ -73040,13 +73048,13 @@
    {
     "name": "Okanagan River Oxbows",
     "source": "regulation",
-    "note": "T637 (owner 2026-11-11): channel 300-432687-500162 (blk 356502967) of the Okanagan River Oxbows, named from its mouth to the accepted hillside cut at 685 m (cuts.json, foot of the east slope); the line above climbs the east slope and is not oxbow water. Map T637-shots/fix-cut-500162.png.",
+    "note": "T637 (owner 2026-11-11): channel 300-432687-500162 (blk 356502967) of the Okanagan River Oxbows, named from its mouth to the accepted hillside cut at 252 m (moved from 685 m, owner 2026-12-24, T1805) (cuts.json, foot of the east slope); the line above climbs the east slope and is not oxbow water. Map T637-shots/fix-cut-500162.png.",
     "display": true
    }
   ],
   "reach": {
    "from_m": 0,
-   "to_m": 685
+   "to_m": 252
   }
  },
  {
@@ -73059,13 +73067,13 @@
    {
     "name": "Okanagan River Oxbows",
     "source": "regulation",
-    "note": "T637 (owner 2026-11-11): channel 300-432687-466472 (blk 356559193) of the Okanagan River Oxbows, named from its mouth to the accepted hillside cut at 1542 m (cuts.json, foot of the east slope); the line above climbs the east slope and is not oxbow water. Map T637-shots/fix-cut-466472.png.",
+    "note": "T637 (owner 2026-11-11): channel 300-432687-466472 (blk 356559193) of the Okanagan River Oxbows, named from its mouth to the accepted hillside cut at 1378 m (moved from 1542 m, owner 2026-12-24, T1805) (cuts.json, foot of the east slope); the line above climbs the east slope and is not oxbow water. Map T637-shots/fix-cut-466472.png.",
     "display": true
    }
   ],
   "reach": {
    "from_m": 0,
-   "to_m": 1542
+   "to_m": 1378
   }
  },
  {
@@ -73097,14 +73105,65 @@
    {
     "name": "Okanagan River Oxbows",
     "source": "regulation",
-    "note": "T637 (owner 2026-11-11): channel 300-432687-461418 (blk 356528832) of the Okanagan River Oxbows, named from its mouth (the Osoyoos Lake end, kept whole) to the accepted hillside cut at 3232 m (cuts.json, foot of the west slope); the line above climbs the west slope and is not oxbow water. Map T637-shots/fix-cut-461418.png.",
+    "note": "T637 (owner 2026-11-11): channel 300-432687-461418 (blk 356528832) of the Okanagan River Oxbows, named from the upper end of the ditch at 2359 m to the accepted hillside cut at 3232 m (cuts.json). T1806 (owner 2026-12-24, \"Do all of it\"): the ditch below 2359 m is no oxbow; before, the name began at the lake. The line above climbs the west slope and is not oxbow water.",
     "display": true
    }
   ],
   "reach": {
-   "from_m": 0,
+   "from_m": 2359,
    "to_m": 3232
   }
+ },
+ {
+  "target": {
+   "blks": [
+    "356557229"
+   ]
+  },
+  "names": [
+   {
+    "name": "Okanagan River Oxbows",
+    "source": "regulation",
+    "display": true,
+    "note": "T1806 (owner 2026-12-24, \"Do all of it\"): channel 300-432687-558447 (blk 356557229) of the Okanagan River Oxbows, named from its mouth to the hillside cut at 2431 m (cuts.json, foot of the west slope); above it the line climbs a gully."
+   }
+  ],
+  "reach": {
+   "from_m": 0,
+   "to_m": 2431
+  }
+ },
+ {
+  "target": {
+   "blks": [
+    "356370231"
+   ]
+  },
+  "names": [
+   {
+    "name": "Okanagan River Oxbows",
+    "source": "regulation",
+    "display": true,
+    "note": "The second line of channel 300-432687-558447, all in the marsh beside it. It had its name from the whole code before T1806."
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329461526",
+    "329461334",
+    "329461401"
+   ]
+  },
+  "names": [
+   {
+    "name": "Okanagan River Oxbows",
+    "source": "regulation",
+    "display": true,
+    "note": "T1806 (owner 2026-12-24, \"Do all of it\"): three old loops at Oliver that FWA draws as lakes with no name: Lions Park Oxbow and Ford Oxbow (plate 10 of B.C. report 2534, PDF p.88) and Oxbow 25 (plate 8, PDF p.84); open water on the air photo."
+   }
+  ]
  },
  {
   "target": {
@@ -73393,6 +73452,36 @@
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00153801.pdf",
     "reviewed_by": "owner",
     "reviewed_at": "2026-11-30"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329461445"
+   ]
+  },
+  "names": [
+   {
+    "name": "Nemes Oxbow",
+    "source": "alias",
+    "display": true,
+    "note": "T1806 (owner 2026-12-24, q-closures-oliver: \"Yes, use the rules of the river\"): Nemes Oxbow, a loop of the Okanagan River at Oliver, joined to the river again in 2009 (B.C. report 21289, PDF p.3). FWA draws it as a lake with no name. It has the river's rules (`okanagan_river` r1, r2, r3, r5, r6) and not the oxbow row. The name is from the air photo plates of 1999 (B.C. report 2534)."
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329461320"
+   ]
+  },
+  "names": [
+   {
+    "name": "Lougheed Oxbow",
+    "source": "alias",
+    "display": true,
+    "note": "T1806 (owner 2026-12-24, q-closures-oliver: \"Yes, use the rules of the river\"): Lougheed Oxbow, a loop of the Okanagan River at Oliver, joined to the river again in 2009 (B.C. report 21289, PDF p.3). FWA draws it as a lake with no name. It has the river's rules (`okanagan_river` r1, r2, r3, r5, r6) and not the oxbow row. The name is from the air photo plates of 1999 (B.C. report 2534)."
    }
   ]
  }

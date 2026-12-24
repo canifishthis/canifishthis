@@ -1137,7 +1137,7 @@
 {"blk": "360885824", "name": "Kitimat River", "limit": "mouth", "decided": "2026-10-28", "mark": "4a87979251fa", "why": "the mouth"},
 {"blk": "360885825", "name": "Jack Creek", "limit": "mouth", "decided": "2026-10-28", "mark": "ce71887f09d3", "why": "the mouth"},
 {"blk": "360885895", "name": "Unuk River", "limit": "mouth", "decided": "2026-10-28", "mark": "5ee7862a62d7", "why": "the atlas line's own lower end (it starts 44485.0 m above the FWA mouth): a cut there would break both halves"},
-{"blk": "360885942", "name": "Nass River", "limit": "split", "split": "nass_river__tidal_boundary_dfo_subarea_3_12", "decided": "2026-10-29", "mark": "a75c0c35ef18", "why": "words: the cut already there"},
+{"blk": "360885942", "name": "Nass River", "limit": "split", "split": "nass_river__tidal_boundary_dfo_subarea_3_12", "decided": "2026-10-29", "mark": "a75c0c35ef18", "why": "DFO's general rule for a mouth: the line from Fort Point across the river (owner 2026-12-24, findings page: \"Yes, move it\"; T1806)"},
 {"blk": "360885951", "name": "Kitlope River", "limit": "mouth", "decided": "2026-10-28", "mark": "84a17310450e", "why": "the mouth"},
 {"blk": "360886223", "name": "Wahkash Creek", "limit": "mouth", "decided": "2026-10-28", "mark": "e912b43a07ef", "why": "the mouth"},
 {"blk": "360886304", "name": "Tasu Creek", "limit": "mouth", "decided": "2026-10-28", "mark": "184518551453", "why": "the mouth"},

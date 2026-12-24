@@ -388,11 +388,11 @@
    "split": "nass_river__tidal_boundary_dfo_subarea_3_12",
    "dfo_written": false,
    "authority": "owner",
-   "quote": "SOR/2007-77 Subarea 3-12: \"Those waters of Portland Inlet and adjacent waters inside a line that begins at 55°05.595′N 129°59.477′W ...\" (a subarea line in tidal water: tidal water reaches it; no words name the Nass's tidal boundary)",
-   "url": "https://laws-lois.justice.gc.ca/eng/regulations/SOR-2007-77/FullText.html",
-   "cached": "data/source/dfo/tidal_area_pages/2026-10-28 and 2026-11-11: laws-lois/SOR-2007-77-FullText.html",
-   "agrees": "the line crosses at 1805.3 m; the split is at 1805.2 m",
-   "owner": "owner 2026-11-12, verbatim: \"Keep all as my decisions\" (the ten splits not traced to DFO: Qualicum, Toquaht, Sooke, Chemainus, Campbell River Area 13, Nitinat, Yorkson, Chambers, Noons, Nass). The owner's boundary: it governs its water like a DFO-written one (T678).",
+   "quote": "DFO, recreational fishing definitions: \"Unless otherwise specified, the tidal boundary is a straight line drawn between the two most seaward points of land located on either side of the mouth of a river or stream.\" (DFO names no place for the Nass)",
+   "url": "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/definitions-eng.html",
+   "cached": "not kept in the repo: read 2026-12-24, the page is dated 2026-10-01",
+   "agrees": "the line from Fort Point to the land across the river crosses at 4,732 m; the split is there (T1806)",
+   "owner": "owner 2026-11-12, verbatim: \"Keep all as my decisions\" (the ten splits not traced to DFO: Qualicum, Toquaht, Sooke, Chemainus, Campbell River Area 13, Nitinat, Yorkson, Chambers, Noons, Nass). The owner's boundary: it governs its water like a DFO-written one (T678). Moved by the owner 2026-12-24 (findings page, q-closures-nass-tide, \"Move the line up to Fort Point?\"): \"Yes, move it\".",
    "decided": "2026-11-12"
   },
   {

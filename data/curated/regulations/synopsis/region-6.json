@@ -6698,43 +6698,19 @@
       {
        "op": "between",
        "splits": [
+        "nass_river__signs_below_the_meziadin_river",
+        "nass_river__meziadin_river_into_nass_river"
+       ]
+      },
+      {
+       "op": "between",
+       "splits": [
         "nass_river__meziadin_river_into_nass_river",
         "nass_river__hwy_37_bridge"
        ]
       }
-     ]
-    },
-    {
-     "rule_id": "nass_river.r2b",
-     "type": "retention_limit",
-     "verbatim": "No Fishing from white triangular fishing boundary signs located downstream of the Meziadin River confluence, and upstream to the Hwy\n37 bridge, Aug 8-Sept 15",
-     "species": [
-      "ALL_GAME_FISH"
      ],
-     "when": {
-      "dates": [
-       {
-        "from_month": 8,
-        "from_day": 8,
-        "to_month": 9,
-        "to_day": 15
-       }
-      ]
-     },
-     "take": 0,
-     "may_target": false,
-     "extents": [
-      {
-       "op": "between",
-       "splits": [
-        "nass_river__kitsault_bridge",
-        "nass_river__meziadin_river_into_nass_river"
-       ],
-       "item_id": "gnis:3206"
-      }
-     ],
-     "review_reason": "Held as an undrawn part (a note, never coloured by it): the closure goes on below the Meziadin, to signs nobody has placed (T1800). OWNER 2026-12-23 (findings page, r6-nass): \"yes\", \"Yes, say it on the page\", \"The page says that the closure goes on down to the white triangle signs below the Meziadin.\" EVIDENCE: BOOK (Region 6, printed p.53): \"from white triangular fishing boundary signs located downstream of the Meziadin River confluence\". FOR: the book puts the signs below the confluence, and r2 is drawn from the confluence up. AGAINST: no source says how far down they stand. WHY THIS STRETCH: from the Meziadin down to the next cut, the Kitsault Bridge, is the piece of river the signs stand on; the river below the bridge does not carry the note. ALTERNATIVES: a guessed cut below the confluence: no source gives a distance.",
-     "undrawn_part": "from white triangular fishing boundary signs located downstream of the Meziadin River confluence"
+     "extent_text": "from white triangular fishing boundary signs located downstream of the Meziadin River confluence, and upstream to the Hwy 37 bridge"
     }
    ]
   },

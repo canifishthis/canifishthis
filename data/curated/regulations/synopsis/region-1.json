@@ -13526,8 +13526,16 @@
         "wahpeeto_creek__falls_4_5_km_above_wakeman",
         "wahpeeto_creek__100_m_below_falls_4_5_km_above_wakeman"
        ]
+      },
+      {
+       "op": "between",
+       "splits": [
+        "wahpeeto_creek__falls_at_the_foot_of_the_gorge",
+        "wahpeeto_creek__100_m_below_falls_at_the_foot_of_the_gorge"
+       ]
       }
-     ]
+     ],
+     "extent_text": "within 100 m downstream of the falls situated approximately 4.5 km upstream of Wakeman River"
     }
    ]
   },

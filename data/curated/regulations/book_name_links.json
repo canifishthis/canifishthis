@@ -4329,7 +4329,7 @@
     "8-1"
    ]
   },
-  "note": "Okanagan River Oxbows in MU 8-1. Multiple oxbow waterbodies and stream segments along the Okanagan River. Includes 31 watershed codes, 40 waterbody keys, and 0 linear feature IDs.",
+  "note": "Okanagan River Oxbows in MU 8-1. Multiple oxbow waterbodies and stream segments along the Okanagan River. Includes 31 watershed codes, 47 waterbody keys, and 0 linear feature IDs. T1806 (owner 2026-12-24: \"Yes, use the rules of the river\"): 329461445 (Nemes) and 329461320 (Lougheed) are off this list; they were joined to the river in 2009. The nine good loops of the audit are on it (owner 2026-12-24: \"Do all of it\").",
   "waterbody_keys": [
    "328948249",
    "328947490",
@@ -4347,8 +4347,6 @@
    "329462406",
    "329460316",
    "329462179",
-   "329461320",
-   "329461445",
    "329462452",
    "329461584",
    "329462319",
@@ -4370,7 +4368,16 @@
    "329461983",
    "329462424",
    "329462306",
-   "329462043"
+   "329462043",
+   "329461526",
+   "329461334",
+   "329461401",
+   "-30",
+   "-31",
+   "-32",
+   "-33",
+   "-34",
+   "-35"
   ],
   "fwa_watershed_codes": [
    "300-432687-461418-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",

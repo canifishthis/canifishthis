@@ -46,7 +46,6 @@
    "qualicum_river__hwy_19a_bridge",
    "qualicum_river__upper_hatchery_weir_125_m_downstream",
    "quinsam_river__falls_d_s_of_middle_quinsam_lake",
-   "quinsam_river__fishing_boundary_signs_300_m_downstream_of_quinsam_hatchery_weir",
    "quinsam_river__signs_at_power_line_crossing",
    "salmon_river__232_street",
    "salmon_river__hwy_97_bridge_at_falkland",
@@ -1998,23 +1997,21 @@
     },
     {
      "id": "quinsam_river__fishing_boundary_signs_300_m_downstream_of_quinsam_hatchery_weir",
-     "label": "fishing boundary signs 300 m downstream of Quinsam Hatchery weir",
+     "label": "fishing boundary signs near the Cold Creek Bridge",
      "kind": "point",
      "anchor": {
       "type": "point",
       "coord": [
-       -125.30343,
-       50.0152
+       -125.30162,
+       50.01949
       ],
-      "is_lonlat": true,
-      "offset_m": 300,
-      "offset_dir": "downstream"
+      "is_lonlat": true
      },
      "note": "",
-     "_note": "[auto-proposal L] Power-line crossing ~25 m above Quinsam Hatchery weir on Quinsam River (at hatchery). Candidate coord [-125.2941, 50.0379]. OSM: https://www.openstreetmap.org/?mlat=50.03790&mlon=-125.29410#map=15/50.03790/-125.29410. Verify: Locate the Quinsam Hatchery weir and the power-line crossing ~25 m upstream; candidate is the FWA mouth reference.. Closure from signs at a power-line crossing (~25 m above the Quinsam Hatchery weir) to further fishing signs. Hatchery/weir not in FWA; candidate = FWA Quinsam River mouth [-125.294,50.038] - the hatchery is a short way up. Verify on map. [structural-split 2026-08-05 from \"from the fishing boundary signs at power line crossing (appr\"] boundary=fishing [curated 2026-08-08 manual-review batch=quinsam-1-6] [base=weir OSM way 1111661998; +300m d/s = [-125.30174, 50.01713]]",
+     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-quinsam): \"yes\", \"Yes, move it\". BOOK (Region 1, PDF p.20): \"No Fishing from the fishing boundary signs at power line crossing (approximately 25 m upstream of Quinsam Hatchery weir) to fishing boundary signs approximately 300 m downstream of weir\". FOR: the book of 2006 names the lower end: \"Cold Creek Bridge (about 300 m below weir)\" (B.C. report 21628, PDF p.28, https://a100.gov.bc.ca/pub/acat/documents/r21628/BC-Fresh-Fish-2006_1298920883169_673a4795d2d24aea408b23121c0aedce9dcc01d8427f42841ac8eec995797085.pdf); the books from 1977 on say Cold Creek or its bridge with the same 300 m; the book of 2000 has a boundary sign \"near the Cold Creek bridge\"; a study of 1993 says \"there is an angling closure at the Cold Creek bridge\" (report 14767, PDF p.32). AGAINST: since 2008 the book says signs and not the bridge, so a sign may have moved; the bridge is 574 m below the weir, not 300; nobody has seen the sign. MEASURED: 3,035 m up FWA line 354155091, abreast of the bridge, read off the map of 2020 (B.C. report 58710, Map 2, PDF p.18) to about 10 m; the weir is at 3,609 m. WHY THIS POINT: a named place beats a rounded distance: the 25 m in the same sentence is 166 m on the ground; and it is the stricter side. ALTERNATIVES: (a) 300 m below the weir, 3,308 m, the point before. (b) 300 m below the small second weir, 2,847 m: that weir is not over the river. (c) the mouth of Cold Creek today, 2,459 m: the mouth was moved in the 1980s. HOW SURE: medium. OLD PLACE: 3,308 m (-125.30174, 50.01713), 300 m counted down from the weir on OpenStreetMap. BEFORE: [auto-proposal L] Power-line crossing ~25 m above Quinsam Hatchery weir on Quinsam River (at hatchery). Candidate coord [-125.2941, 50.0379]. OSM: https://www.openstreetmap.org/?mlat=50.03790&mlon=-125.29410#map=15/50.03790/-125.29410. Verify: Locate the Quinsam Hatchery weir and the power-line crossing ~25 m upstream; candidate is the FWA mouth reference.. Closure from signs at a power-line crossing (~25 m above the Quinsam Hatchery weir) to further fishing signs. Hatchery/weir not in FWA; candidate = FWA Quinsam River mouth [-125.294,50.038] - the hatchery is a short way up. Verify on map. [structural-split 2026-08-05 from \"from the fishing boundary signs at power line crossing (appr\"] boundary=fishing [curated 2026-08-08 manual-review batch=quinsam-1-6] [base=weir OSM way 1111661998; +300m d/s = [-125.30174, 50.01713]]",
      "_coord": [
-      -125.30343,
-      50.0152
+      -125.30162,
+      50.01949
      ],
      "_offset_m": 300
     },
@@ -2642,7 +2639,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[split-name audit 2026-10-26] the falls themselves (FISS 29119, the same coordinate the 100 m-below cut is offset from), so \"within 100 m downstream of the falls\" binds as a reach between two cuts.",
+     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-wahpeeto): \"both\", \"Close below both falls\". BOOK (Region 1, PDF p.21): \"No Fishing within 100 m downstream of the falls situated approximately 4.5 km upstream of Wakeman River\". FOR: the B.C. fish obstacle record has a falls here (4,137 m); the report of 1990 says \"There is an impassable barrier 4 km upstream from the Wakeman confluence\" (https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=2699, PDF p.58). AGAINST: the falls at the foot of the gorge, 3,575 m, fits the words on the flat creek and the pool better. MEASURED: 4,137 m up FWA line 360861422, and 4,036 m for the end 100 m below. WHY THIS POINT: it stays, and the falls at the gorge is closed too. ALTERNATIVES: (a) the falls at the foot of the gorge, 3,575 m, closed as well. (b) the lower falls on record, 3,149 m. HOW SURE: low, about 4 in 10. OLD PLACE: this cut did not move. BEFORE: [split-name audit 2026-10-26] the falls themselves (FISS 29119, the same coordinate the 100 m-below cut is offset from), so \"within 100 m downstream of the falls\" binds as a reach between two cuts.",
      "_coord": [
       -126.46897,
       51.16963
@@ -2663,12 +2660,50 @@
       "offset_dir": "downstream"
      },
      "note": "",
-     "_note": "[curated 2026-08-09 bridge+confl batch] [falls=FISS 29119 51.16963,-126.46897; boundary 100m d/s] [FIX 2026-08-09: stored as falls + 100m d/s OFFSET; falls=FISS 29119] [split-name audit 2026-10-26] renamed from `wahpeeto_creek__within_100_m_downstream` / \"within (100 m downstream)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
+     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-wahpeeto): \"both\", \"Close below both falls\". BOOK (Region 1, PDF p.21): \"No Fishing within 100 m downstream of the falls situated approximately 4.5 km upstream of Wakeman River\". FOR: the B.C. fish obstacle record has a falls here (4,137 m); the report of 1990 says \"There is an impassable barrier 4 km upstream from the Wakeman confluence\" (https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=2699, PDF p.58). AGAINST: the falls at the foot of the gorge, 3,575 m, fits the words on the flat creek and the pool better. MEASURED: 4,137 m up FWA line 360861422, and 4,036 m for the end 100 m below. WHY THIS POINT: it stays, and the falls at the gorge is closed too. ALTERNATIVES: (a) the falls at the foot of the gorge, 3,575 m, closed as well. (b) the lower falls on record, 3,149 m. HOW SURE: low, about 4 in 10. OLD PLACE: this cut did not move. BEFORE: [curated 2026-08-09 bridge+confl batch] [falls=FISS 29119 51.16963,-126.46897; boundary 100m d/s] [FIX 2026-08-09: stored as falls + 100m d/s OFFSET; falls=FISS 29119] [split-name audit 2026-10-26] renamed from `wahpeeto_creek__within_100_m_downstream` / \"within (100 m downstream)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
      "_coord": [
       -126.46897,
       51.16963
      ],
      "_offset_m": 100
+    },
+    {
+     "id": "wahpeeto_creek__falls_at_the_foot_of_the_gorge",
+     "label": "the falls at the foot of the gorge",
+     "kind": "point",
+     "anchor": {
+      "type": "point",
+      "coord": [
+       -126.47546,
+       51.1715
+      ],
+      "is_lonlat": true
+     },
+     "note": "",
+     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-wahpeeto): \"both\", \"Close below both falls\". BOOK (Region 1, PDF p.21): \"No Fishing within 100 m downstream of the falls situated approximately 4.5 km upstream of Wakeman River\". FOR: an air photo shows a falls and a wide pool at the foot of the gorge, where the flat gravel creek ends, which is how the report of 1990 describes the barrier that stops the steelhead (https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=2699, PDF p.58 and p.59); in 1998 staff put the falls at 3 km, in 1990 at 4 km, and this one is at 3.6 km. AGAINST: no map and no record names a falls here, and it is 3.6 km up, not 4.5. MEASURED: at 3,575 m up FWA line 360861422, read off the air photo. WHY THIS POINT: nobody can prove which falls the book means, so 100 m below each reads closed: two short closures are the careful side. ALTERNATIVES: (a) the falls at 4,137 m (B.C. fish obstacle record), which stays closed too. (b) the lower falls on record, 3,149 m (id 32565): only 3.15 km up. (c) 4.5 km measured, 4,500 m: no falls on record. HOW SURE: low, about 6 in 10 for this falls. OLD PLACE: none, a new cut.",
+     "_coord": [
+      -126.47546,
+      51.1715
+     ]
+    },
+    {
+     "id": "wahpeeto_creek__100_m_below_falls_at_the_foot_of_the_gorge",
+     "label": "100 m below the falls at the foot of the gorge",
+     "kind": "point",
+     "anchor": {
+      "type": "point",
+      "coord": [
+       -126.47678,
+       51.17183
+      ],
+      "is_lonlat": true
+     },
+     "note": "",
+     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-wahpeeto): \"both\", \"Close below both falls\". BOOK (Region 1, PDF p.21): \"No Fishing within 100 m downstream of the falls situated approximately 4.5 km upstream of Wakeman River\". FOR: an air photo shows a falls and a wide pool at the foot of the gorge, where the flat gravel creek ends, which is how the report of 1990 describes the barrier that stops the steelhead (https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=2699, PDF p.58 and p.59); in 1998 staff put the falls at 3 km, in 1990 at 4 km, and this one is at 3.6 km. AGAINST: no map and no record names a falls here, and it is 3.6 km up, not 4.5. MEASURED: 3,475 m, 100 m down the creek from the falls, which is at 3,575 m up FWA line 360861422, read off the air photo. WHY THIS POINT: nobody can prove which falls the book means, so 100 m below each reads closed: two short closures are the careful side. ALTERNATIVES: (a) the falls at 4,137 m (B.C. fish obstacle record), which stays closed too. (b) the lower falls on record, 3,149 m (id 32565): only 3.15 km up. (c) 4.5 km measured, 4,500 m: no falls on record. HOW SURE: low, about 6 in 10 for this falls. OLD PLACE: none, a new cut.",
+     "_coord": [
+      -126.47678,
+      51.17183
+     ]
     }
    ]
   },
@@ -2756,16 +2791,16 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -132.27866,
-       53.43396
+       -132.2754,
+       53.43524
       ],
       "is_lonlat": true
      },
-     "note": "point at the surveyed sign position from the Yakoun Guardian Program 2021-22 report (53.43396,-132.27866); no offset — the coordinate IS the landmark.",
-     "_note": "[lake-class: lake_split] Yakoun Lake outlet + offset downstream. — [lake-bound-auto] OFFSET: Yakoun Lake outlet is auto; the downstream offset point needs authoring. [coord=temp reference; split via FWA target lake WBK] datum=wbk (lake edge); offset {m,dir} authoritative; anchor coord is a cache — resolver derives datum from wbk, dir-aware for multi-poly [2026-08-12 ground-truth: Yakoun Guardian Program 2021-22 https://a100.gov.bc.ca/pub/acat/documents/r59755/Yakoun_River_Guardian_Program_2021_to_2022_1658515143855_91B155D8B6.pdf places the boundary signs at 53.43396,-132.27866 = 14.53 km d/s of the lake outlet (snapped). Reg says \"~13 km\" but real is 14.5 km; the round-number 13 km offset landed 1.26 km short — m corrected 13000->14533.] [split-name audit 2026-10-26] renamed from `yakoun_river__yakoun_lake_14533_m_downstream` / \"fishing boundary signs (Yakoun Guardian Program survey)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
+     "note": "",
+     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-yakoun): \"yes\", \"Yes, move it\". BOOK (Region 1, PDF p.21): \"No Fishing from Yakoun Lake downstream approximately 13 km to fishing boundary signs, Oct 1-Apr 30\". FOR: three different pictures in the Yakoun River Guardian reports draw the \"fishing boundary (triangle)\" at 45,704 to 45,808 m, where the main line road meets the river (B.C. report 59060, PDF p.14; 59127, PDF p.10; 59755, PDF p.10, https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=59127); the same reports put the first survey spot \"0.5 km downstream of the fishing boundary\", which fits this place along the road. AGAINST: the triangle is drawn 600 m wide, and the pictures may all copy one mark; the bridge \"approximately 8 river kms\" above the boundary fits the old point a little better; no report prints coordinates of the signs. MEASURED: 45,765 m up FWA line 360881586, read off the pictures, good to about 150 m; the lake is at 61,002 m. WHY THIS POINT: it is where the people who patrolled this boundary drew it, and it is the stricter side. ALTERNATIVES: (a) the mouth of Ghost Creek, 46,268 m, where the closed 13 km began in the reports of 1982 and 1983: they speak of no signs. (b) 13 km measured from the lake, 48,002 m: every map has the boundary lower. HOW SURE: low, about 6 in 10. OLD PLACE: 46,045 m (-132.27866, 53.43396). The words after BEFORE that this was the surveyed place in the report are wrong: the report prints no coordinates. BEFORE: [lake-class: lake_split] Yakoun Lake outlet + offset downstream. — [lake-bound-auto] OFFSET: Yakoun Lake outlet is auto; the downstream offset point needs authoring. [coord=temp reference; split via FWA target lake WBK] datum=wbk (lake edge); offset {m,dir} authoritative; anchor coord is a cache — resolver derives datum from wbk, dir-aware for multi-poly [2026-08-12 ground-truth: Yakoun Guardian Program 2021-22 https://a100.gov.bc.ca/pub/acat/documents/r59755/Yakoun_River_Guardian_Program_2021_to_2022_1658515143855_91B155D8B6.pdf places the boundary signs at 53.43396,-132.27866 = 14.53 km d/s of the lake outlet (snapped). Reg says \"~13 km\" but real is 14.5 km; the round-number 13 km offset landed 1.26 km short — m corrected 13000->14533.] [split-name audit 2026-10-26] renamed from `yakoun_river__yakoun_lake_14533_m_downstream` / \"fishing boundary signs (Yakoun Guardian Program survey)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
      "_coord": [
-      -132.25451,
-      53.34094
+      -132.2754,
+      53.43524
      ],
      "_offset_m": 14533
     },
@@ -3057,20 +3092,17 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -122.7794,
-       49.01609
+       -122.7682,
+       49.01462
       ],
-      "is_lonlat": true,
-      "offset_m": 200,
-      "offset_dir": "upstream"
+      "is_lonlat": true
      },
      "note": "",
-     "_note": "T1803. OWNER 2026-12-23 (findings page, r2-campbell, asked \"Should we keep the spot for now but stop telling anglers the signs are 200 m up?\"): \"yes\". BOOK (Region 2, printed p.22): \"No Fishing between two white triangular fishing boundary signs downstream to pedestrian bridge at the foot of Stayte Road, Aug 15-Sept 30\". Only the label changed; it said \"(200 m upstream)\", our own number. FOR: DFO has the signs above the bridge, \"downstream of a line between 2 fishing boundary signs on either side of the Little Campbell River to the pedestrian bridge at the foot of Stayte Road\" (https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/region2-eng.html). AGAINST: no source gives a distance; DFO's 2011 notice says the closed water holds \"meadow hole and the orchard run\", which may need more than 200 m (https://www-ops2.pac.dfo-mpo.gc.ca/fns-sap/index-eng.cfm?pg=view_notice&lang=en&DOC_ID=135738&ID=recreational). MEASURED: 957 m up FWA line 356331018; the footbridge is at 755 m. WHY THIS POINT: a placeholder until someone reads the signs. ALTERNATIVES: none found. HOW SURE: low. BEFORE: [auto-proposal L] pedestrian bridge at foot of Stayte Road (+ boundary signs) on Campbell River. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Locate the pedestrian bridge at the foot of Stayte Road, Campbell River city; map.. In-town landmark reach (two white triangular signs down to the Stayte Road pedestrian bridge). Map-only; not in FWA. [structural-split 2026-08-05 from “between two white triangular fishing boundary signs downstream to pedestrian bridge at the foot of Stayte Road”] boundary=between two white triangular fishing boundary signs [hint-fix 2026-08-06 bridge_road_km->boundary_signs] [curated 2026-08-08 manual-review batch=campbell-2-4] [LOW CONFIDENCE: white triangular signs location unknown; placeholder = bridge +200m u/s; fix later]",
+     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-littlecampbell): \"yes\", \"Yes, move it\". BOOK (Region 2, PDF p.24): \"No Fishing between two white triangular fishing boundary signs downstream to pedestrian bridge at the foot of Stayte Road, Aug 15-Sept 30\"; DFO uses the same two ends for salmon. FOR: DFO wrote where the sign stands, for the same closure: \"downstream from a white triangular fishing boundary sign approximately in line with 164th Street to the pedestrian bridge at the foot of Stayte Road\" (notice FN0590, 13 July 2012, https://notices.dfo-mpo.gc.ca/fns-sap/index-eng.cfm?pg=view_notice&DOC_ID=144466&ID=all). AGAINST: the notice is old, says \"approximately\" and names one sign; a notice of 26 July 2012 (FN0641) names two signs and no street. MEASURED: 1,647 m up FWA line 356331018, where the line of 164th Street crosses; the footbridge is at 755 m; good to about 100 m. WHY THIS POINT: the street is the only place in print. ALTERNATIVES: none found. HOW SURE: medium. OLD PLACE: 957 m (-122.777, 49.01576), a placeholder 200 m above the footbridge. BEFORE: T1803. OWNER 2026-12-23 (findings page, r2-campbell, asked \"Should we keep the spot for now but stop telling anglers the signs are 200 m up?\"): \"yes\". BOOK (Region 2, printed p.22): \"No Fishing between two white triangular fishing boundary signs downstream to pedestrian bridge at the foot of Stayte Road, Aug 15-Sept 30\". Only the label changed; it said \"(200 m upstream)\", our own number. FOR: DFO has the signs above the bridge, \"downstream of a line between 2 fishing boundary signs on either side of the Little Campbell River to the pedestrian bridge at the foot of Stayte Road\" (https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/region2-eng.html). AGAINST: no source gives a distance; DFO's 2011 notice says the closed water holds \"meadow hole and the orchard run\", which may need more than 200 m (https://www-ops2.pac.dfo-mpo.gc.ca/fns-sap/index-eng.cfm?pg=view_notice&lang=en&DOC_ID=135738&ID=recreational). MEASURED: 957 m up FWA line 356331018; the footbridge is at 755 m. WHY THIS POINT: a placeholder until someone reads the signs. ALTERNATIVES: none found. HOW SURE: low. BEFORE: [auto-proposal L] pedestrian bridge at foot of Stayte Road (+ boundary signs) on Campbell River. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Locate the pedestrian bridge at the foot of Stayte Road, Campbell River city; map.. In-town landmark reach (two white triangular signs down to the Stayte Road pedestrian bridge). Map-only; not in FWA. [structural-split 2026-08-05 from “between two white triangular fishing boundary signs downstream to pedestrian bridge at the foot of Stayte Road”] boundary=between two white triangular fishing boundary signs [hint-fix 2026-08-06 bridge_road_km->boundary_signs] [curated 2026-08-08 manual-review batch=campbell-2-4] [LOW CONFIDENCE: white triangular signs location unknown; placeholder = bridge +200m u/s; fix later]",
      "_coord": [
-      -122.7794,
-      49.01609
-     ],
-     "_offset_m": 200
+      -122.7682,
+      49.01462
+     ]
     },
     {
      "id": "campbell_river__pedestrian_bridge_at_the_foot_of_stayte_road",
@@ -8378,6 +8410,28 @@
    },
    "splits": [
     {
+     "id": "nass_river__signs_below_the_meziadin_river",
+     "label": "white triangular fishing boundary signs below the Meziadin River",
+     "kind": "point",
+     "anchor": {
+      "type": "point",
+      "coord": [
+       -129.14253,
+       56.02376
+      ],
+      "is_lonlat": true
+     },
+     "note": "",
+     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-nass-signs): \"yes\", \"Yes, move it\". BOOK (Region 6, PDF p.59): \"No Fishing from white triangular fishing boundary signs located downstream of the Meziadin River confluence, and upstream to the Hwy 37 bridge, Aug 8-Sept 15\"; DFO closes salmon above the same signs, Apr 1-Sept 15. FOR: the book of 2019 to 2021 prints the place of these signs, \"(UTM 9V 491116 6208733)\" (B.C. report 21628, PDF p.57, https://a100.gov.bc.ca/pub/acat/documents/r21628/2019-2021fishingsynopsis_1705522992093_1C1E81EE93.pdf); the bridge in the same row, \"UTM 9V 490404 6209853\", is right to about 35 m. AGAINST: later books left the numbers out, so a sign may have moved; nobody has seen them. MEASURED: 188,725 m up the Nass (FWA line 360885942), 513 m below the mouth of the Meziadin at 189,239 m; the printed point is on the bank, 60 m from the line (NAD83). WHY THIS POINT: the Province itself printed it. ALTERNATIVES: (a) the mouth of the Meziadin, where the line was: the only landmark in the words. (b) a rock point 148 m below the mouth: our own guess. HOW SURE: medium. OLD PLACE: the mouth of the Meziadin, 189,239 m; that cut stays, for the Meziadin River itself, which the closure takes only up to Meziadin Lake (RU-14).",
+     "_coord": [
+      -129.14253,
+      56.02376
+     ],
+     "applies_to": {
+      "wsc": "500"
+     }
+    },
+    {
      "id": "nass_river__meziadin_river_into_nass_river",
      "label": "Meziadin River → Nass River",
      "kind": "confluence",
@@ -8432,22 +8486,22 @@
     },
     {
      "id": "nass_river__tidal_boundary_dfo_subarea_3_12",
-     "label": "tidal boundary (DFO Subarea 3-12)",
+     "label": "tidal boundary (line from Fort Point across the river)",
      "kind": "point",
      "anchor": {
       "type": "point",
       "coord": [
-       -129.951193,
-       54.979542
+       -129.90641,
+       54.98142
       ],
       "is_lonlat": true
      },
      "note": "",
      "confidence": "medium",
-     "_note": "T1805. OWNER 2026-12-24 (findings page, q-closures-nass): \"Leave it as it is\", and his note \"Could you look into this more tidal only counts where the realt tidal boundary is defined by dfo. The 44km is not it. When do doesn't define an end we use the dfo general definition of furthest land points for mouth.\" The point stays. FOR a move: federal staff saw the tide as far up as Mile 32, about 45,600 m (report PAC/T-77-10, 1977, PDF p.30). AGAINST: a tide that can be seen is no boundary that DFO defines; this point, 1,805 m, is on the edge of Subarea 3-12. HOW SURE: medium. BEFORE: [T185 proposal 2026-10-29] proposed in review marks on tidal:360885942",
+     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-nass-tide): \"yes\", \"Yes, move it\", to \"Move the line up to Fort Point?\", after his note on q-closures-nass: \"When do doesn't define an end we use the dfo general definition of furthest land points for mouth.\". BOOK has no words on where the tide ends. FOR: DFO names no place for the Nass, so its general rule counts: \"Unless otherwise specified, the tidal boundary is a straight line drawn between the two most seaward points of land located on either side of the mouth of a river or stream.\" (https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/definitions-eng.html); the official mouth (BC Geographical Names, Nass River) lies about 30 m from this line. AGAINST: which two points count is our reading: the south end is a rounded shoulder of land with no name; if all of Nass Bay is the mouth, the line is farther out and all of the drawn river is fresh. MEASURED: 4,732 m up FWA line 360885942, where the line from Fort Point to the land across the river crosses it, good to about 150 m. WHY THIS POINT: Fort Point and the land across it are the outermost land where the river comes into Nass Bay. ALTERNATIVES: (a) Fort Point to Leading Point, 5,606 m: Leading Point is not the most seaward land. (b) Fort Point to Double Islet Point, 3,381 m: it leaves part of Nass Bay in the river. (c) the outer line at Gingolx, 0 m. (d) Mile 32, about 45,600 m, where staff saw the tide: he ruled it out. HOW SURE: medium. OLD PLACE: 1,805 m (-129.951193, 54.979542), the edge of DFO Subarea 3-12, which RULINGS E21 says never makes a cut. BEFORE: FIRST ANSWER, T1805, 2026-12-24 (findings page, q-closures-nass): \"Leave it as it is\", and his note \"Could you look into this more tidal only counts where the realt tidal boundary is defined by dfo. The 44km is not it. When do doesn't define an end we use the dfo general definition of furthest land points for mouth.\" The point stayed then. FOR a move: federal staff saw the tide as far up as Mile 32, about 45,600 m (report PAC/T-77-10, 1977, PDF p.30). AGAINST: a tide that can be seen is no boundary that DFO defines; this point, 1,805 m, is on the edge of Subarea 3-12. HOW SURE: medium. BEFORE: [T185 proposal 2026-10-29] proposed in review marks on tidal:360885942",
      "_coord": [
-      -129.951193,
-      54.979542
+      -129.90641,
+      54.98142
      ]
     },
     {
@@ -8572,22 +8626,22 @@
     },
     {
      "id": "skeena_river__kitsumkalum_river_into_skeena_river_u1500m",
-     "label": "top of Hell's Gate (1.5 km above the Kitsumkalum)",
-     "kind": "confluence",
+     "label": "top of Hell's Gate",
+     "kind": "point",
      "anchor": {
-      "type": "confluence",
-      "tributary_wsc": "400-195432-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
-      "offset_m": 1500,
-      "offset_dir": "upstream",
-      "_name": "Kitsumkalum River"
+      "type": "point",
+      "coord": [
+       -128.63985,
+       54.49975
+      ],
+      "is_lonlat": true
      },
      "note": "",
-     "_note": "1500 m upstream of the Kitsumkalum River confluence. Author as confluence anchor tributary_wsc=400-195432-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000 + offset_m 1500, offset_dir upstream. OSM: https://www.openstreetmap.org/?mlat=54.51296&mlon=-128.64193#map=15/54.51296/-128.64193 [owner 2026-11-15, round 5: 2 of 'Four small ones'] label renamed (was 'Kitsumkalum River → Skeena River (1500 m upstream)'): the Classified Waters boundary at the top of Hell's Gate. Id unchanged.",
+     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-skeena-gate): \"both\", \"Move both lines\". BOOK (Region 6, PDF p.59): \"from Exchamsiks River to 1.5 km upstream of Kitsumkalum River (known as \"Skeena River 2\"), July 1-Sept 30\"; DFO closes salmon from the Zymagotitz \"upstream to the Classified Waters boundary at the top of Hell’s Gate\". FOR: the book of 2019 to 2021 prints the place, \"upstream to the upper boundary of the Skeena 2 classified waters at the top of Hell’s Gate (UTM 9U 523147\" (B.C. report 21628, PDF p.58, https://a100.gov.bc.ca/pub/acat/documents/r21628/2019-2021fishingsynopsis_1705522992093_1C1E81EE93.pdf); two other points in that row are right to 16 m and 31 m. AGAINST: the law (B.C. Reg. 125/90, item 32) and the book of today print only 1.5 km for the licence, and the old place was that distance; federal guides of 1999 to 2007 say signs stood at 1.5 km. He was told this and chose both lines. MEASURED: 125,470 m up the Skeena (FWA line 360887278), abreast of the printed point, which is 192 m away at the head of the south channel. WHY THIS POINT: DFO and the Province name one boundary, and this is its printed place. ALTERNATIVES: (a) 1.5 km above the Kitsumkalum by the atlas, 123,961 m. (b) 1.5 km above DFO's upper mouth sign, 124,044 m. HOW SURE: medium. OLD PLACE: 123,961 m (-128.64193, 54.51295), a count of 1,500 m from the Kitsumkalum. BEFORE: 1500 m upstream of the Kitsumkalum River confluence. Author as confluence anchor tributary_wsc=400-195432-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000 + offset_m 1500, offset_dir upstream. OSM: https://www.openstreetmap.org/?mlat=54.51296&mlon=-128.64193#map=15/54.51296/-128.64193 [owner 2026-11-15, round 5: 2 of 'Four small ones'] label renamed (was 'Kitsumkalum River → Skeena River (1500 m upstream)'): the Classified Waters boundary at the top of Hell's Gate. Id unchanged.",
      "_coord": [
-      -128.65979,
-      54.51768
+      -128.63985,
+      54.49975
      ],
-     "_offset_m": 1500,
      "applies_to": {
       "wsc": "400"
      }
@@ -8737,21 +8791,6 @@
      "_note": "[derived 2026-09-21] gnis:36435, wsc 400-362851 — a DIRECT child of the Skeena's 400. The registry holds FOUR waters named Mill Creek and the other three sit on 300-, 920-, 900- and 200-, so a name match picks the wrong one; the child test is what names the right one."
     },
     {
-     "id": "skeena_river__above_babine_river",
-     "label": "above Babine River (WSC gauge 08EB005)",
-     "kind": "point",
-     "anchor": {
-      "type": "point",
-      "coord": [
-       -127.68722,
-       55.71717
-      ],
-      "is_lonlat": true
-     },
-     "note": "The upstream end of 'upstream of the CNR bridge at Terrace ... to a point above the confluence with the Babine River'. The regulation names no landmark, so the WSC gauge stands in for the point — it sits 2.34 km above the Babine confluence (gauge 337,743 m, confluence 335,328 m on blk 360887278).",
-     "_note": "[authored 2026-09-21] A NAME for a position that already existed. The point is coincident with the minted `gauge__08EB005` boundary, so the pickup relabels it and carries `split:gauge__08EB005` forward as an alias — both ids resolve. Authored precisely because `gauge__08EB005` is not a name anybody can read off the page. The Elk (gauge__08NK031 / elk_river__elko_dam) is the same arrangement, already live. If a curator later pins the actual signs or landmark, MOVE this coord; do not add a second split beside it."
-    },
-    {
      "id": "skeena_river__tidal_boundary",
      "label": "tidal boundary",
      "kind": "point",
@@ -8799,7 +8838,7 @@
       "_name": "Babine River"
      },
      "note": "",
-     "_note": "[confluence sweep 2026-11-15] DFO r6 'from the confluence with the Babine River downstream to the CNR Railway Bridge at Terrace'. owner 2026-11-15 (round 2): \"Make them (Recommended)\". Mouth of the Babine (blk 360886970) on the Skeena main line (blk 360887278, m ~335,400, 0 m off). Not the gauge 08EB005 / skeena_river__above_babine_river (m 337,743, 2.3 km above): that is the other wording's 'a point above the confluence'. Anchor written exactly as the owner's own mark proposes it (marks.jsonl:2751/2752, saved 2026-11-15 evening), so `proposals build` reuses this cut instead of proposing a second one.",
+     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-skeena-babine): \"yes\", \"Yes, move it\". BOOK (DFO, Region 6 salmon table, https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/region6-eng.html): the sockeye opening goes \"to a point above the confluence with the Babine River\". FOR: in June 2010 DFO wrote \"downstream of a point above the confluence with the Babine River\" (notice FN0417, https://notices.dfo-mpo.gc.ca/fns-sap/index-eng.cfm?pg=view_notice&DOC_ID=125081&ID=all) and five weeks later \"immediately above\" for the same limit; its notices of 2014, 2015 and 2017 to 2019 stop at the confluence. AGAINST: since August 2020 DFO writes \"a point above\" again (FN0919, August 2026, https://notices.dfo-mpo.gc.ca/fns-sap/index-eng.cfm?pg=view_notice&DOC_ID=365178&ID=all); taken alone, that allows a point farther up, and the gauge 2.3 km up is named \"above Babine River\". No notice names the gauge. MEASURED: the Babine joins the Skeena (FWA line 360887278) at 335,400 m. WHY THIS POINT: it is the only place that DFO names; how many metres above it is printed nowhere. ALTERNATIVES: (a) the water gauge 08EB005, 337,741 m: only our stand-in. HOW SURE: high. OLD PLACE: the gauge, 337,741 m (-127.68722, 55.71717), through the cut \"skeena_river__above_babine_river\", which is gone. This cut did not move. BEFORE: [confluence sweep 2026-11-15] DFO r6 'from the confluence with the Babine River downstream to the CNR Railway Bridge at Terrace'. owner 2026-11-15 (round 2): \"Make them (Recommended)\". Mouth of the Babine (blk 360886970) on the Skeena main line (blk 360887278, m ~335,400, 0 m off). Not the gauge 08EB005 / skeena_river__above_babine_river (m 337,743, 2.3 km above): that is the other wording's 'a point above the confluence'. Anchor written exactly as the owner's own mark proposes it (marks.jsonl:2751/2752, saved 2026-11-15 evening), so `proposals build` reuses this cut instead of proposing a second one.",
      "_coord": [
       -127.694583,
       55.698129
@@ -11361,11 +11400,57 @@
    ]
   },
   {
+   "name": "OKANAGAN RIVER OXBOWS (channel 300-432687-558447)",
+   "applies_to": {
+    "blk": "356557229"
+   },
+   "splits": [
+    {
+     "id": "okanagan_river_oxbows__558447_foot_of_west_slope",
+     "label": "foot of the west slope (Okanagan River Oxbows channel)",
+     "kind": "point",
+     "anchor": {
+      "type": "point",
+      "coord": [
+       -119.56759,
+       49.32227
+      ],
+      "is_lonlat": true
+     },
+     "note": "",
+     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-oxbows-more): \"all\", \"Do all of it: The three streams and the ditch close from April 1 to June 30. The 9 good loops go in, with the rules of the oxbows.\". BOOK (Region 8, PDF p.76): \"These isolated oxbows adjacent to Okanagan River downstream of the McIntyre Dam and upstream of Vaseux Lake are EXEMPT from the spring closure\"; it names no end point. FOR: above this point the line leaves the valley floor and climbs a rocky gully from 336 m to 798 m; the Freshwater Atlas starts a new piece here. AGAINST: none found; the same mistake as the lines 356559193 and 356502967 (T1805). MEASURED: 2,431 m up FWA line 356557229. WHY THIS POINT: a stream on a hill is not an oxbow, and it is the stricter side. ALTERNATIVES: none found. HOW SURE: high. OLD PLACE: none, a new cut: the line read as an oxbow to its top at 3,197 m.",
+     "_coord": [
+      -119.56759,
+      49.32227
+     ]
+    }
+   ]
+  },
+  {
    "name": "OKANAGAN RIVER OXBOWS (channel 300-432687-461418)",
    "applies_to": {
     "blk": "356528832"
    },
    "splits": [
+    {
+     "id": "okanagan_river_oxbows__461418_upper_end_of_the_ditch",
+     "label": "upper end of the ditch (Okanagan River Oxbows channel)",
+     "kind": "point",
+     "anchor": {
+      "type": "point",
+      "coord": [
+       -119.53898,
+       49.08537
+      ],
+      "is_lonlat": true
+     },
+     "note": "",
+     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-oxbows-more): \"all\", \"Do all of it: The three streams and the ditch close from April 1 to June 30. The 9 good loops go in, with the rules of the oxbows.\". BOOK (Region 8, PDF p.76): \"These isolated oxbows adjacent to Okanagan River downstream of the McIntyre Dam and upstream of Vaseux Lake are EXEMPT from the spring closure\"; it names no end point. FOR: the Freshwater Atlas codes 955 to 2,359 m of this line as a ditch (GA08800110), mostly straight with sharp corners, and an air photo shows no channel at 517 to 955 m; the book says oxbows, not ditches. AGAINST: the ditch does join oxbow water at both ends. MEASURED: 2,359 m up FWA line 356528832, where the atlas' ditch code ends; Osoyoos Lake is below 517 m. WHY THIS POINT: above it the line is oxbow water again, up to the cut at 3,232 m. ALTERNATIVES: none found. HOW SURE: medium. OLD PLACE: none, a new cut: the whole line from the lake to 3,232 m read as an oxbow.",
+     "_coord": [
+      -119.53898,
+      49.08537
+     ]
+    },
     {
      "id": "okanagan_river_oxbows__461418_foot_of_west_slope",
      "label": "foot of the west slope (Okanagan River Oxbows channel)",
@@ -11861,22 +11946,22 @@
     },
     {
      "id": "kasiks_river__signs_below_the_kasiks_upper_pool_foot_of_the_canyon_falls",
-     "label": "signs below the Kasiks Upper Pool (foot of the canyon falls)",
+     "label": "signs below the Kasiks Upper Pool",
      "kind": "point",
      "anchor": {
       "type": "point",
       "coord": [
-       -129.536291,
-       54.353432
+       -129.53263,
+       54.35007
       ],
       "is_lonlat": true
      },
      "note": "",
      "confidence": "medium",
-     "_note": "[T185 proposal 2026-11-15] proposed in review marks on 6:kasiks-river:downstream-of-fishing-boundary-sig, 6:kasiks-river:upstream-of-fishing-boundary-signs",
+     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-kasiks): \"yes\", \"Yes, move it\". BOOK (DFO, Region 6 salmon table): coho \"downstream of fishing boundary signs located below the Upper Pool\". FOR: the notice that made this closure puts \"boundary markers located approximately 500 metres downstream of the canyon\" (DFO notice FN0629, August 26, 2008, https://notices.dfo-mpo.gc.ca/fns-sap/index-eng.cfm?pg=view_notice&DOC_ID=111938&ID=all); DFO's guide that began the next spring calls the same place \"below the Upper Pool\" (https://waves-vagues.dfo-mpo.gc.ca/library-bibliotheque/350344_supp.pdf, PDF p.25). AGAINST: \"approximately\", and nobody has seen the signs; counted from the last big drop and not from the foot of the rough water, the signs stand up to 190 m higher. MEASURED: the rough water ends near 17,650 m up FWA line 360879632; 500 m below that is 17,150 m, and the wide pool at the bend ends at 17,200 m, good to about 200 m. WHY THIS POINT: it is the lower end of the only big pool between the canyon and the bend. ALTERNATIVES: (a) the pool under the lowest drop, 17,860 m: in the canyon's mouth, so too high. (b) the lower end of the deep pool below the bend, 16,850 m: 800 m below the canyon. HOW SURE: medium. OLD PLACE: 17,653 m (-129.53629, 54.35343), the foot of the canyon, proposed on 2026-11-15 when no source was known. BEFORE: [T185 proposal 2026-11-15] proposed in review marks on 6:kasiks-river:downstream-of-fishing-boundary-sig, 6:kasiks-river:upstream-of-fishing-boundary-signs",
      "_coord": [
-      -129.536291,
-      54.353432
+      -129.53263,
+      54.35007
      ]
     }
    ]

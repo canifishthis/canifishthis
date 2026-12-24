@@ -26,9 +26,9 @@ beside it): `spdx`, `attribution`, `applies_to` (which entries or fields), `url`
 | `data/source/osm/places.json` | the whole list under `places` (name, alternative names, place kind, population, position). `rank` is this repo's own ordering. | Overpass, `data/fetch_data.py` `fetch_osm_places` |
 | `data/source/osm/streams.geojson` | every feature (Northrop Channel, Ruskin Channel) | Overpass, by hand (T222); the OpenStreetMap API, by hand (T1800) |
 | `data/curated/waters/added_streams.json` | entries in `streams[]` and `name_variants[]` with `source: "osm"` (Northrop Channel, blk -2300000000; Ruskin Channel, blk 355993381). The other entries come from city layers. | built from `streams.geojson` |
-| `data/curated/waters/added_lakes.geojson` | features with `properties.source: "osm"`: ids 2 Marsh Pond, 3 Children's Fishing Pond, 4 Cheam Lake, 5 Minnekhada Marsh, 6 Cahilty Lake (their polygons) | Overpass, reviewed by hand 2026-09-03 |
+| `data/curated/waters/added_lakes.geojson` | features with `properties.source: "osm"`: ids 2 Marsh Pond, 3 Children's Fishing Pond, 4 Cheam Lake, 5 Minnekhada Marsh, 6 Cahilty Lake, 30 to 35 Okanagan River Oxbows (their polygons) | Overpass, reviewed by hand 2026-09-03; 30 to 35 the OpenStreetMap API, by hand (T1806) |
 | `data/curated/waters/found_names.json` | each `entries[].names[]` record with `source: "osm"` (182 names). The `municipal` and `gauge` records are not OSM data. | mined from the Protomaps basemap, which is OSM (T224) |
-| `data/curated/waters/cuts.json` | the anchor `coord` of the 56 splits listed in `_licence.ids`. Each was placed on an OSM bridge, dam, weir, falls, rail line or road crossing. | OSM way/node named in the split's `_note`, or an `[osm-candidate]` road × river intersection |
+| `data/curated/waters/cuts.json` | the anchor `coord` of the 55 splits listed in `_licence.ids`. Each was placed on an OSM bridge, dam, weir, falls, rail line or road crossing. | OSM way/node named in the split's `_note`, or an `[osm-candidate]` road × river intersection |
 | `data/generated/review/tidal/tidal-osm-landmarks.json` | every way in `ways` (curation working file, not shipped) | Overpass, `pipeline/tools/audit/tidal_words.py osm` |
 
 ## Built from OpenStreetMap but not committed
