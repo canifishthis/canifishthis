@@ -21,7 +21,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
-import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
+import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, FACTS_SHORT_WINDOW, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { LayoutWidthContext, useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -34,6 +34,7 @@ import { AccessNoticeBlock } from "./regs/AccessNoticeBlock";
 import { PartsOthers, Place } from "./regs/RegsHeader";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
 import { DEPTH_MAP_HEIGHT, DepthMap, InfoLink, InfoRow, InfoSection } from "./InfoPanels";
+import { FACTS_WINDOW_ON } from "./shell/factsWindowOn";
 import { InfoTileGrid, type TileCell } from "./info/InfoTiles";
 import { FishSeenSection } from "./info/FishSeen";
 import { MoreAboutFold } from "./info/MoreAbout";
@@ -290,9 +291,12 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   // `factsMapFrame`: 160-320 px, with the name chip's and the expand button's room kept clear); in the wide split it is the pane
   const win = useWindowDimensions();
   const pane = splitPane(win);
+  // (T1707) a short window (the website on a phone held sideways, 200 % zoom): a map that stays left 0 px for the facts, so it takes its least height
+  // and scrolls with them. The phone apps stand upright and their map is a window onto the browse map, which cannot scroll
+  const short = !FACTS_WINDOW_ON && !split && win.height > 0 && win.height < FACTS_SHORT_WINDOW;   // 0: not measured yet
   // (T1687) the width it is laid out in: a desktop's card is a 520 px column, and a frame for the window cut a long lake's ends off
   const phoneWidth = Math.min(useContext(LayoutWidthContext) ?? win.width, WATER_FRAME.maxWidth);
-  const frame = useMemo(() => (box && !split ? factsMapFrame(box, { width: phoneWidth, edge: MAP_EDGE, maxZoom: PIN_FIT.maxZoom }) : null), [box, split, phoneWidth]);
+  const frame = useMemo(() => (box && !split ? factsMapFrame(box, { width: phoneWidth, edge: MAP_EDGE, maxZoom: PIN_FIT.maxZoom, least: short }) : null), [box, split, phoneWidth, short]);
   const mapCamera = useMemo(() => (box ? frame?.camera ?? fitCamera(box, PIN_FIT.maxZoom, pane.width, pane.height, PIN_FIT.pad) : null), [box, frame, pane.width, pane.height]);
   // (owner 2026-11-30) the pinned map is held to the lake, framed as above: a pan or a zoom out stops around it
   const mapLock = useMemo(() => (box ? infoMapLock(box, frame
@@ -376,7 +380,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   );
   const streamPinMap = streamPinned && (
     <StreamPinnedMap model={streamMap.value!} tiles={tiles!} theme={theme ?? "light"} palette={palette} basemap={basemap}
-                     width={splitMap ? pane.width : phoneWidth} name={chipped ? name ?? "" : null} fill={!!splitMap} paneHeight={pane.height} />
+                     width={splitMap ? pane.width : phoneWidth} name={chipped ? name ?? "" : null} fill={!!splitMap} least={short} paneHeight={pane.height} />
   );
   // (T1629) any lake that gets the pinned map (charted, or uncharted with access marks), not the charted alone: an uncharted lake's Facts page drew without
   // its map's room, then the map came in above the tiles and pushed the page down.
@@ -422,6 +426,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   }, [pinnedNow]);
   const factsPane = (
       <PageScroll testID="water-info" style={splitMap ? { flex: 1 } : windowed ? { backgroundColor: palette.card } : undefined} contentContainerStyle={{ flexGrow: 1 }}>
+        {short && pinMap}
         {/* the frame's own gutter (`WaterInset`): a view never sets one (tools/water-frame.test.ts) */}
         <Inset style={{ paddingTop: 12, paddingBottom: 32, gap: 12 }}>
           {pageBody}
@@ -490,8 +495,9 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
     <WaterSplit palette={palette} testID="water-info-split" text={factsPane} map={pinMap} />
   ) : (
     <View style={{ flex: 1 }} pointerEvents={windowed ? "box-none" : undefined}>
-      {/* (T1297, owner 2026-11-29: "pinned to top for lakes ... only needed for lakes with charts") the map stays; the facts scroll under it */}
-      {pinMap}
+      {/* (T1297, owner 2026-11-29: "pinned to top for lakes ... only needed for lakes with charts") the map stays; the facts scroll under it.
+          (T1707) but in a short window it is in their scroll */}
+      {!short && pinMap}
       {/* (T1506) the slot is a window onto the browse map: the swipe between views is the facts' own, not over the window (the map pans there) */}
       {windowed && bodySwipe ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{factsPane}</ViewSwipe> : factsPane}
     </View>

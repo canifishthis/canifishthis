@@ -196,6 +196,9 @@ export function infoMapLockAt(cam: { readonly lon: number; readonly lat: number;
 
 /** The Facts map's least and greatest height on a phone, px (owner 2026-12-04: "160-320 px"). */
 export const FACTS_MAP_HEIGHT = { min: 160, max: 320 } as const;
+/** (T1707) A window lower than this (a browser on a phone held sideways, a small laptop at 200 % zoom) has no room for a map that
+ *  stays: the map takes its least height and scrolls away with the facts. */
+export const FACTS_SHORT_WINDOW = 520;
 /** What the two corner pieces take: the name chip's and the expand button's own height (a 44 px press). */
 export const FACTS_MAP_PIECE = 44;
 
@@ -217,11 +220,12 @@ export interface FactsMapFrame {
  * `maxZoom` (a pond is not blown up to fill the map).
  */
 export function factsMapFrame(box: readonly [number, number, number, number],
-                              o: { readonly width: number; readonly edge: number; readonly maxZoom: number }): FactsMapFrame {
+                              o: { readonly width: number; readonly edge: number; readonly maxZoom: number;
+                                    /** (T1707) in a short window: the least height, whatever the shape */ readonly least?: boolean }): FactsMapFrame {
   const room = { top: o.edge + FACTS_MAP_PIECE, right: o.edge, bottom: o.edge + FACTS_MAP_PIECE, left: o.edge };
   const inner = Math.max(1, o.width - room.left - room.right);
   const wanted = inner * boxAspect(box) + room.top + room.bottom;
-  const height = Math.round(Math.min(FACTS_MAP_HEIGHT.max, Math.max(FACTS_MAP_HEIGHT.min, wanted)));
+  const height = Math.round(o.least ? FACTS_MAP_HEIGHT.min : Math.min(FACTS_MAP_HEIGHT.max, Math.max(FACTS_MAP_HEIGHT.min, wanted)));
   return { height, camera: fitCameraIn(box, o.maxZoom, o.width, height, room), room };
 }
 

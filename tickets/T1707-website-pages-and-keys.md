@@ -1,10 +1,10 @@
 # T1707 — Website bugs: the report form, the arrow keys, screens held sideways
 
-Status: IN PROGRESS — built, in its pull request
+Status: IN PROGRESS — merged, but for r11-look-1, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1707 | Website bugs: the report form, the arrow keys, screens held sideways | IN PROGRESS | — | the pull request |
+| T1707 | Website bugs: the report form, the arrow keys, screens held sideways | IN PROGRESS | — | the pull request of r11-look-1 |
 
 Release: this release
 Affects: both apps
@@ -20,6 +20,7 @@ Source: the bug hunt of 2026-12-22. Dawson confirmed each one on the All finding
 | r2-web-14 | "This is what will be sent" left out the kind of problem and the email | both are shown; Share and email carry the kind of problem |
 | r6-sheets-2 | with a phone sideways the calendar's month arrows and Done were above the screen | the calendar scrolls under its title when the window is too low |
 | r6-sheets-4 | with a phone sideways the glossary's letters went below the screen and a press jumped to another letter | every second or third letter is drawn, and a press reads against those |
+| r11-look-1 | with a phone sideways (or a laptop at 200 % zoom) the Facts tab was all map: the facts under it were 0 px tall | in a window under 520 px tall the map takes its least height and scrolls away with the facts |
 
 - No new words: the preview uses the form's own labels.
 - A draft is held in memory only, one for each place a report is asked from. It is never written to the device.
