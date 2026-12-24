@@ -18,7 +18,7 @@ import { downLine } from "./flow";
 import type { Settled } from "./settle";
 import type { FishManifest } from "./fish.generated";
 import { parentRow, rowTitle } from "./grouphead";
-import { bookIndex, closedOnBookDay, fmtDay, runOf } from "./strip";
+import { BOOK_DAYS, bookIndex, closedOnBookDay, fmtDay, runOf } from "./strip";
 import { stampLine } from "./tree";
 import type { RegsInputs } from "./inputs";
 import type { Day, OtherFishKeyVM, OtherFishRowVM } from "./model";
@@ -87,16 +87,15 @@ export function shortValue(kind: CardStatus, daily: number | null): string {
 /**
  * (T1877, owner 2026-12-24: "a kokanee or burbot limit that ends soon says so") THE LAST DAY OF A LIMIT, in the trout
  * lines' words: "until Jul 2, then release". Read from the row's stored year strip on day `d`. Null on a day the fish may
- * not be kept, for a limit that runs all year, for a strip that only repeats the water's own closed days (the page's bar
- * says that day; the same draw-or-not as plainrow.ts `yearWindowOf`), and for a weekday row, whose own line tells it.
+ * not be kept, for a limit that runs all year, for a limit that ends because the whole water closes (the page's bar says
+ * that day, and one fish that said it would make the others look open longer), and for a weekday row, whose own line tells it.
  */
 export function untilOf(row: HydRow, inp: RegsInputs, d: Day): string | null {
   if (row.raw.week || (row.kind !== "keep" && row.kind !== "nolimit")) return null;
   const run = runOf(row.year, d);
   if (run.now !== "keep" || run.all) return null;
-  const days = row.year.flatMap(([st, n]) => Array<string>(n).fill(st));
-  if (days.every((st, i) => st === (closedOnBookDay(inp, i) ? "closed" : "keep"))) return null;
-  const then = run.then!, next = bookIndex(run.until!) < bookIndex(d) ? WORDS.NEXT_YEAR : "";
+  const then = run.then!, last = bookIndex(run.until!), next = last < bookIndex(d) ? WORDS.NEXT_YEAR : "";
+  if (then === "closed" && closedOnBookDay(inp, (last + 1) % BOOK_DAYS.length)) return null;
   return WORDS.UNTIL_THEN(fmtDay(run.until!) + next, then === "release" ? WORDS.RELEASE_LC : RUN_THEN[then]!);
 }
 

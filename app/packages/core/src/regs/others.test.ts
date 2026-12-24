@@ -223,6 +223,8 @@ describe("(T1877) the last day of a limit that ends while the water stays open",
     const inp = { ...INP(), year: { displayByDay } } as unknown as RegsInputs;
     const row = rowOf({ ...WEST_ARM, year: [["keep", 243], ["closed", 122]] });
     expect([until(row, D(7, 1), inp), until(row, D(7, 1))]).toEqual([null, "until Aug 31, then closed"]);
+    // Denetiah Creek's walleye: its own days differ from the water's, and it still ends with the water
+    expect(until(rowOf({ ...WEST_ARM, year: [["release", 100], ["keep", 143], ["closed", 122]] }), D(7, 1), inp)).toBeNull();
     // the fish's own change comes first: said, also on a water that closes later
     expect(until(rowOf({ ...WEST_ARM, year: [["keep", 200], ["release", 43], ["closed", 122]] }), D(7, 1), inp)).toBe("until Jul 19, then release");
   });
@@ -236,7 +238,7 @@ describe("(T1875) a row whose group has a fish with a row of its own names only 
   const LEFT = rowOf({ kind: "no_limit", pool: 3, members: ["LMB"], all_members: ["LMB"] });
   const SMALL = rowOf({ kind: "keep", pool: 4, daily: 4, members: ["SMB"], all_members: ["SMB"], parent: 1 });
   const POOLED: RegsInputs = { ...INP(), rules: { ...INP().rules, get: (r: number) => ({ ...INP().rules.get(r), ...(r === 3 ? { f: { species: ["BASS"] } } : {}) }) } } as RegsInputs;
-  const names = (rows: readonly Row[]) => {
+  const names = (rows: Row[]) => {
     const card = cardOf(rows);
     return card.rows.map((r) => rowTitle({ ...r, pool: r.raw.pool == null ? null : POOLED.rules.get(r.raw.pool) }, POOLED));
   };
