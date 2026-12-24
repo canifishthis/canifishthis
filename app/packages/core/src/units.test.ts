@@ -43,6 +43,7 @@ describe("(T1458) legal numbers: the printed number first, never rounded, the im
   it("size limits, ranges, hook gaps, weights, speeds, distances", () => {
     expect(withImperial("none over 50 cm", "imperial")).toBe("none over 50 cm (19.7 in)");
     expect(withImperial("30–50 cm", "imperial")).toBe("30–50 cm (11.8–19.7 in)");
+    expect(withImperial("None from 36 to 44 cm.", "imperial")).toBe("None from 36 to 44 cm (14.2–17.3 in).");
     expect(withImperial("under 50 cm", "imperial")).toBe("under 50 cm (19.7 in)");
     expect(withImperial("hook gap over 19 mm", "imperial")).toBe("hook gap over 19 mm (0.75 in)");
     expect(withImperial("carry up to 4 kg", "imperial")).toBe("carry up to 4 kg (8.8 lb)");

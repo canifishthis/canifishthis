@@ -158,6 +158,8 @@ export function sectionsOf(page: Omit<RegsPage, "sheet">): Section[] {
     // (T670 K2 / T672) a row's fish its number does not hold for ("Release every mountain whitefish.") go under the row,
     // as the app draws them: without the line the row reads "Whitefish · 15 a day" for a fish that must go back
     put("Other fish", [...k.otherFish.flatMap((o) => [item(`${[o.name, o.value, o.week].filter(Boolean).join(" · ")}${o.sizeHint ? ` ${o.sizeHint}` : ""}`),
+                                                      // (T1873) its sizes under it, as the app draws them
+                                                      ...(o.sizes ?? []).map((s) => item(s)),
                                                       ...o.back.map((b) => item(b.says)), ...o.stamps.map((s) => item(s))]),
                        ...k.otherFishKey.map((x) => item(x.says))]);
   }
@@ -188,12 +190,14 @@ export function sectionsOf(page: Omit<RegsPage, "sheet">): Section[] {
   if (lic) {
     put("Licence", lic.blocks.flatMap((b): (Item | null)[] => {
       switch (b.cls) {
-        case "classbox": case "classbox youth": return [item(b.head), item(b.body)];
+        // (T1837) why a carried class may not apply here, which the app shows behind a fold (T973)
+        case "classbox": return [item(b.head), item(b.body), item(b.why)];
+        case "classbox youth": return [item(b.head), item(b.body)];
         case "flag": case "muted": return [item(b.text)];
         case "scopenote": return [item(b.text)];
         case "paper": return [item(`${b.lead} ${b.strong} ${b.tail}`)];
         // (T670 G7, RULINGS Li13, T672) a classified water's p.7 licence terms, in the book's words, under what you need
-        case "needs": return [...b.items, ...(b.onlyIf?.items ?? [])].flatMap((i) => i.book.map((t) => item(t)));
+        case "needs": return [...b.items, ...(b.onlyIf?.items ?? [])].flatMap((i) => [item(i.why), ...i.book.map((t) => item(t))]);
         default: return [];
       }
     }));

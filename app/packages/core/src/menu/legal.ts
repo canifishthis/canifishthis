@@ -15,8 +15,12 @@ export const LEGAL_WORDS = {
   /** the first-run notice: shown once per device until accepted (`FIRST_RUN_VERSION` re-asks after a wording change) */
   firstRun: {
     title: "Before you fish",
-    /** (T257) one line under the title, then three short points: what the app is, who decides, what changes */
-    lead: "A quick word before you start.",
+    /**
+     * (T257) one short text under the title, then three short points: what the app is, who decides, what changes. (T1152) The
+     * text says what the app does: on the website this sheet is the first thing a new visitor reads, and all Google can read.
+     */
+    lead: "Can I Fish This? shows the B.C. fishing regulations on a map. Tap a river or lake to see if it is open today, "
+      + "what you can keep, and how the water is running.",
     points: [
       { title: "Not the official regulations",
         body: "This app reads the B.C. Freshwater Fishing Regulations Synopsis, the Province's in-season changes and DFO's "

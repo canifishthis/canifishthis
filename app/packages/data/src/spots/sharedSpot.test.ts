@@ -1,5 +1,6 @@
 /** (T1572) A spot from a share link: what it keeps, what it leaves null for the refresh to fill, and the duplicate check. */
 import { describe, expect, it } from "vitest";
+import { mintSpotLink, parseSpotLink } from "@app/core";
 import { needsRefresh } from "./refresh";
 import { hasSameSpot, spotFromSharedLink } from "./sharedSpot";
 
@@ -34,6 +35,13 @@ describe("hasSameSpot", () => {
   const saved = [{ title: "bar ", lat: 49.0962, lon: -121.9651 }];
   it("a spot with the same name at the same place (about 30 m) is a twin", () => {
     expect(hasSameSpot(saved, { name: "Bar", lat: 49.0963, lon: -121.9652 })).toBe(true);
+  });
+  // MUTATION: compare the names as typed -> false: Add makes a second copy of the sender's own spot
+  it("(T1838) your own link knows your spot: a joined emoji, a Persian half-space, a name longer than a link carries", () => {
+    for (const title of ["👨‍👩‍👧 family beach", "رودخانه‌ی چیلیواک", "Long name ".repeat(12)]) {
+      const r = parseSpotLink(mintSpotLink("https://canifishthis.ca", { ...S, name: title }));
+      expect(r.ok && hasSameSpot([{ title, lat: S.lat, lon: S.lon }], r.spot), title).toBe(true);
+    }
   });
   it("another name, or another place, is not", () => {
     expect(hasSameSpot(saved, { name: "Bar 2", lat: 49.0962, lon: -121.9651 })).toBe(false);

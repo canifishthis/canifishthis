@@ -248,7 +248,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "workers/feeds/src/dispatch.ts": { n: 2, why: "GitHub's reply shown as its text when it is not JSON (T558: the dispatch record's read throws); (T994 #30) the token check answers {ok: false, says} when GitHub is not reached" },
   "workers/feeds/src/gauges/forecast.ts": { n: 1, why: W_ABSENT },
   "workers/feeds/src/gauges/publish.ts": { n: 7, why: `${W_ABSENT}; ${W_STATE} (its caches only: (T994 #5) the temperature history and a station file that do not read now throw)` },
-  "workers/feeds/src/gauges/score.ts": { n: 4, why: `${W_STATE}; ${W_TORN}` },
+  "workers/feeds/src/gauges/score.ts": { n: 3, why: `${W_STATE}; ${W_TORN}` },
   "workers/feeds/src/gauges/skill.ts": { n: 2, why: `${W_STATE}; ${W_TORN}` },
   "workers/feeds/src/guard.ts": { n: 1, why: "the edge rate limiter failing opens (T249): the R2 per-IP gate still holds" },
   "workers/feeds/src/health.ts": { n: 3, why: "a URL that will not parse gets the unknown source's policy (the fetch itself then throws and is counted); freeing a retried connection" },

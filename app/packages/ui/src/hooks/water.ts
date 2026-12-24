@@ -4,7 +4,7 @@
  */
 import { useMemo } from "react";
 import type { ItemId, NameHit, PlaceHit, PointerHit, WaterSource, SectionId, Water } from "@app/data";
-import { queryIndex, runSliced, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type SearchIndex, loadOnceFor } from "@app/core";
+import { queryIndex, rankNear, runSliced, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type SearchIndex, type TownLists, loadOnceFor } from "@app/core";
 import type { StreamPlace } from "@app/data/regs/place";
 import { useAsync, useDebounced, type Async } from "../async";
 import { askOnce, peekAnswer } from "../answers";
@@ -121,9 +121,10 @@ export function warmSearchIndex(source: WaterSource): void {
 }
 
 /** One index answer as the rows draw it: `NameHit`s (the alias it was found by, where each name came from, the area). */
-function indexHits(ix: WaterIndex, q: string, limit: number, placeLimit: number): Omit<SearchResults, "pointers"> {
-  const a = queryIndex(ix, q, limit, placeLimit);
+function indexHits(ix: WaterIndex, q: string, limit: number, placeLimit: number, lists: TownLists | null = null): Omit<SearchResults, "pointers" | "query"> & { askTowns: readonly PlaceHit[] } {
+  const a = queryIndex(ix, q, limit, placeLimit, lists);
   return {
+    askTowns: a.askTowns,
     waters: a.waters.map((w): NameHit => ({
       item: w.item as ItemId, name: w.name, kind: w.kind, matchedAs: w.matchedAs, matchedSource: w.matchedSource,
       nameSource: w.nameSource ?? null, pieces: w.pieces, size: w.size, areaHa: w.areaHa, near: w.near,
@@ -133,6 +134,20 @@ function indexHits(ix: WaterIndex, q: string, limit: number, placeLimit: number)
       item: c.item as ItemId, water: c.water.name, words: c.words, matchedAs: c.matchedAs, at: { blk: c.blk, m: c.m },
       point: c.lat !== null && c.lon !== null ? { lat: c.lat, lon: c.lon } : null })),
   };
+}
+
+/**
+ * (T1835) THE INDEX'S ANSWER, with the towns' stored lists read where it asks for them ("roche lake kamloops": the index holds one
+ * town for each water, the list every water near the town; "near kelowna": that list itself, in the order its own row shows). A list that cannot be read fails the search, as the index does.
+ */
+export async function searchWaters(source: WaterSource, q: string, limit: number, placeLimit: number): Promise<Omit<SearchResults, "pointers" | "query">> {
+  const ix = await searchIndexOf(source);
+  const { askTowns, ...first } = indexHits(ix, q, limit, placeLimit);
+  if (!askTowns.length) return first;
+  const lists = new Map(await Promise.all(askTowns.map(async (p) =>
+    [p.place as string, rankNear(await source.watersNear(p.place)).map((n) => n.item as string)] as const)));
+  const { askTowns: _read, ...full } = indexHits(ix, q, limit, placeLimit, lists);
+  return full;
 }
 
 /** How many group names that only point a search shows: a few, above the waters (`resultGroups`). */
@@ -165,7 +180,7 @@ export function useSearch(
       if (q.length < 2) return { waters: [], places: [], pointers: [], query: q };
       // (T368, owner Q3) ONE search: an index that cannot be read FAILS the search (said, reported) — never a silent
       // fall back to a weaker exact/substring search that answers differently
-      const indexed = indexHits(await searchIndexOf(source), q, limit, 6);
+      const indexed = await searchWaters(source, q, limit, 6);
       return { ...indexed, pointers: await source.searchPointers(q, POINTER_LIMIT), query: q };
     },
     `search:${q}:${limit}`,
