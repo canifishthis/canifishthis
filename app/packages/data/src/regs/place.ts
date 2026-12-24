@@ -11,6 +11,7 @@ import type { ReleaseLoader } from "../release/loader";
 import { RegsStoreError } from "./errors";
 import { decodeLineBlock, slotAt, type LineBlock, type SectionLine } from "./line";
 import { BLOCK_BITS } from "./reads";
+export { CUT_PLACE_NEAR_M } from "../pack.generated";
 
 export * from "./line";
 
