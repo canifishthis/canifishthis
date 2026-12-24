@@ -1,15 +1,15 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-24 19:00Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-24 23:25Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. STOP: do not start before Dawson says so in the Mac chat.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 READY means: code written, second review done, `ci ok` green on its last commit, main merged in by its own thread, no answer from Dawson open.
 
 1. All ready? In this order: #1135, #1141, #1224 (holds #1220), #1207, #1247 (T1645 step 2), #1275 (T1686 and T1848), #1256 (T1675, T1657, T1751), #1255 (T1676, T1752), #1181 (T1720 and T1722),
    #1233 (built on #1181, so after it; only the city rows Dawson accepted), #1264 (T1832, Frog, Katherine, Redfern and Squirrel Lakes; if ready), and last #1268 (T1753 to T1755; if ready;
-   at ac41f1e62 or newer: older ones reuse #1233's lake numbers), then T1759 (with T1870) and T1871 (only after Dawson's look), once they have a pull request. Must be in: #1135, #1181, #1233.
+   at ac41f1e62 or newer: older ones reuse #1233's lake numbers), then T1759 (with T1870) and T1871. T1874 and T1876 are joined too. Must be in: #1135, #1181, #1233.
    Rides only if ready: #1260 (T1647, all 1,602 reserves from the federal map; atlas and tiles), after #1255 and before #1181. Its source file is job 9 in part B.
    A late one of the others is left out. Already in main before the build, and so in the joined branch: #1299 (T1839). Check it: `gh pr view 1299 --json state` says MERGED.
 2. DO NOT JOIN THE BRANCHES YOURSELF. The cloud joins them, settles every clash and makes the generated files again (they clash in 32 files). WAIT until this line names the
-   finished branch on GitHub and its commit. NOT READY YET: #1299 and fix/T1874-stored-answers (five fixes Dawson said yes to on 12-24) still go in.
+   finished branch on GitHub and its commit. NOT READY YET: T1648, T1913, T1880, T1857, T1688 (new tiles), T1901 and T1869 still go in.
    When it is named: `git fetch origin`, switch to `data/1-1-0` made from that commit, and check that it holds what step 1 names.
 3. Only what the cloud cannot do, because it needs the Mac's data (`P=.venv/bin/python`):
    - `$P -m pipeline.tools.mini_release --check` passes.
@@ -31,7 +31,8 @@ READY means: code written, second review done, `ci ok` green on its last commit,
    `.venv/bin/python -m pipeline.regs.local_closures --outside <bundle.sqlite>`, and the salmon size gate passes.
    #1260: read the reserve count the access tags check prints, write it into SHEET in pipeline/deliver/answers/access/check.py, commit; look at Kamloops 1,
    Skeetchestn and Skidegate 1 on the map. About 1,130 waters carry the reserve tag (860 before); the 32 that lose it are named in its ticket.
-   T1871, if it is in: `scripts/heavy.sh trout-refresh 50 -- scripts/trout-refresh.sh --release <the side release of step 5>` (no LLM parser in it), and commit the trout fixture it writes.
+   T1876: `.venv/bin/python -m pipeline.regs.classified_waters --write-pins <bundle.sqlite>`, read the pins, `to_cut` becomes empty, commit.
+   T1871: `scripts/heavy.sh trout-refresh 50 -- scripts/trout-refresh.sh --release <the side release of step 5>` (no LLM parser in it), and commit the trout fixture it writes.
 8. Something is wrong with one of them: it is fixed on its OWN branch, that is merged into data/1-1-0, and you build again. Or make the
    branch again without it, and build again.
 9. Clean: push `data/1-1-0` and open it as the ONE pull request that merges, then `scripts/before_pr.sh --enqueue` on it. Do not arm the others: the
