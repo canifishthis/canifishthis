@@ -1,10 +1,10 @@
 # T1659 — River ponds answer as their river: six on closed rivers, and the 42 he marked
 
-Status: IN PROGRESS — 143 ponds are written, in a pull request that waits for the data build
+Status: IN PROGRESS — 144 waters are written, in a pull request that waits for the data build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1659 | River ponds answer as their river: six on closed rivers, and the 42 he marked | IN PROGRESS | — | the full atlas and release build on the Mac, the binding diff (143 ponds), the merge; the Seton Canal piece |
+| T1659 | River ponds answer as their river: six on closed rivers, and the 42 he marked | IN PROGRESS | — | the full atlas and release build on the Mac, the binding diff (144 waters, the Kootenay Canal shown to him first), the merge; the Seton Canal piece |
 
 Release: this release
 Affects: data
@@ -42,13 +42,15 @@ None of the six is on a river in the 42, so neither list covers the other.
 
 ## The change
 `waters/pond_calls.json` takes a `river` call that names the river (`item`). `registry.flowing.fold_river_calls` joins each such pond to its
-river after the widening fold, whose own test is unchanged. 143 rows, each with his words: the Terzaghi pool (`329506314`), the 42,
+river after the widening fold, whose own test is unchanged. 144 rows, each with his words: the Terzaghi pool (`329506314`), the 42,
 and from the night of 2026-12-22 the other five of the six, the 14 small ponds of q-bugs-5 and "Ewen" (`329291987`, on the line of Ewen Slough),
 5 of the 17 big ponds (South Nanaimo, Treaty, Nordic, both on Clode Creek) and the 75 on side channels.
 - Ewen Slough is tidal in whole (his ruling, T678), so "Ewen" turns tidal too.
 - 8 of the 14 are on creeks known only by a found name (Bevan, Outrigger, Round, Skullhead, Teacher's). Such a creek is an item only after
   `add_mined_names`, so its ponds (`item` `blk:…`) join there, in a second call.
 - The 99 new ones were found on the government map (FWA) from their coordinates. Each touches the item named, and one part of it only.
+- The Kootenay Canal (`329246329`, 49.9 ha, not a pond: a power canal from Kootenay Lake to the river) is the 144th. On the staging release its outlet
+  line lies in the Kootenay River's stretch from Brilliant Dam to Corra Linn Dam, and in no other stretch. Its top end is on Kootenay Lake.
 - South Nanaimo and Nordic may be held: a gauge cut may stand on the edge, and joining would drop that cut. The build prints it. Then it needs a fix.
 - The 42 came by rule: of his 135 "stream" marks, 47 still read as lakes on the staging release. Left out then: Ewen (joined
   now) and Seton Canal `329506580`: a stream by q-answers-18, but it touches no stream line, so a `river` call cannot join it. Also `329292125` (part of Hatzic Lake), and Cheewhat `329504783` and Nicola `329316355` (not in the 42 he was asked about).
@@ -69,8 +71,12 @@ and from the night of 2026-12-22 the other five of the six, the 14 small ponds o
   Wedeene, Round, Nordschow, Cathedral, Lu and Neff (2026-12-22)
 - [x] 2026-12-22 — the 75 side channel ponds → "Yes, all 72"; the three bigger ones (two Horsefly, one Chowade): "It is the river" (2026-12-22)
 - [x] 2026-12-22 — Nordic Creek, 2.4 ha, asked again with an air photo ("a real lake" before it) → "It is the river" (2026-12-22)
+- [x] 2026-12-24 — the Kootenay Canal, which rules it follows (q-words-72) → "The rules of the Kootenay River" (2026-12-24). The card
+  promised that he sees the change before the build is used.
 
 ## Mac
-- [ ] In the next data build: `river_call_report.json` says 143 ponds, with none held but perhaps South Nanaimo (`328966554`) and Nordic (`328965778`). The binding diff
+- [ ] In the next data build: `river_call_report.json` says 144 ponds, with none held but perhaps South Nanaimo (`328966554`) and Nordic (`328965778`). The binding diff
   lists those ponds and no other. "Ewen" turns tidal.
 - [ ] The pool below Terzaghi Dam (50.7875, -122.2191) says closed all year, and Carpenter Lake above it does not change.
+- [ ] The Kootenay Canal (49.4553, -117.4890): show Dawson its lines of the binding diff BEFORE the build is used. List there too
+  whether the rules of Rover Creek and Bird Creek change, because both flow into it.
