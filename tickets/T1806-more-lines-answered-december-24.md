@@ -20,6 +20,8 @@ Affects: data
   the rules of the oxbows."
 - [x] 2026-12-24 — q-closures-tide-five: "b", "Only the Nass and Chambers Creek", with "The other four stay where you put them." His note: "You should hunt
   harder for the tide line you might have them wrong". So Campbell, San Juan, Sooke, Toquaht and the seven small creeks did not move.
+- [x] 2026-12-24 — fourth round: q-closures-parkrill "yes", "Yes, take the creek off". q-closures-ox31 "yes", "Yes, take it off". q-closures-ox22-32 "yes",
+  "Yes, take both off". q-closures-southlagoon "yes": the lagoon has had Vaseux Lake's rules on this branch since T1800.
 
 ## Built
 Pages are the PDF's. Each cut's `_note` holds the evidence, why this point and the alternatives.
@@ -38,6 +40,9 @@ Pages are the PDF's. Each cut's `_note` holds the evidence, why this point and t
 | Nass, tidal boundary (DFO's general rule) | 1,805 to 4,732 | 2.9 km is tidal water | medium |
 | Oxbow line 356557229 above 2,431 m, a hill stream (p.76) | new cut | 766 m closes Apr 1-June 30 | high |
 | Oxbow line 356528832 from the lake to 2,359 m, a ditch (p.76) | new cut | 1.8 km closes Apr 1-June 30 | medium |
+| Park Rill at Oliver, its last 482 m (p.76) | off the oxbows | closes Apr 1-June 30, like the creek above it | high |
+| The line at Oliver 356548176, no oxbow (p.76) | off the oxbows | closes Apr 1-June 30 | medium |
+| The sewage pond and the low field, Okanagan Falls (p.76) | off the oxbows | no longer shown as a place to fish | high, medium |
 | Nine old loops join the oxbows (p.76) | whole | the oxbows' rules: stream limits, no spring closure | high to medium |
 
 - **The nine loops:** three are atlas lakes with no name (329461526, 329461334, 329461401). Six are not in the atlas: their shapes come from
@@ -46,11 +51,10 @@ Pages are the PDF's. Each cut's `_note` holds the evidence, why this point and t
 - **Nass:** the rule has two stretches that meet at the Meziadin. One stretch from the signs would have closed every creek above Meziadin Lake too, against
   RU-14. The note "signs nobody has placed" (`nass_river.r2b`, T1800) is gone.
 - **The loops** get the names of the 1999 air photo plates, "Nemes Oxbow" and "Lougheed Oxbow": proposals until he agrees.
-- RULINGS E75 to E83.
+- RULINGS E75 to E84.
 
 ## Not covered
-Weaver Creek waits for his new answer (q-closures-weaver2). The eleven fair loops and the four dry ones stay out. The evidence thread checks the oxbows of
-the app once more; what it finds is a new question.
+Weaver Creek is T1807. The eleven fair loops and the four dry ones stay out, and the ones the last audit is not sure of stay as they are.
 
 ## Done when
 - `test_t1806_second_answers.py` passes.

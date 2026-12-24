@@ -167,7 +167,28 @@ def test_the_nine_good_loops_are_one_water_with_the_oxbows():
     rep: dict = {}
     out = merge_one_waters(reg, one_water_names(_names()), rep, takes)
     assert set(out) == {line} and out[line].kind == "stream" and loops <= set(out[line].aliases)
-    assert rep[OXBOW_NAME]["kept_apart"] == [] and len(rep[OXBOW_NAME]["took_still_water"]) == 17
+    assert rep[OXBOW_NAME]["kept_apart"] == [] and len(rep[OXBOW_NAME]["took_still_water"]) == 15
+
+
+def test_four_waters_that_are_no_oxbow_are_off_the_list():
+    """RULINGS E84: Park Rill's last 482 m (the pond on it), the sewage pond, and two lines with no old bend. Off the row, the
+    name and the joined ponds, all three, or one of them would keep the spring closure off."""
+    links = json.loads(under_test.curated().regulations.book_name_links.read_text(encoding="utf-8"))
+    row = next(x for x in links if (x.get("criteria") or {}).get("name_verbatim") == "OKANAGAN RIVER OXBOWS")
+    one = next(e for e in _names() if any(n.get("one_water") for n in e["names"]))
+    lines, ponds = ("505976", "564690", "565796", "516449"), ("329460316", "329459219", "329459234")
+    assert not [c for c in (*row["fwa_watershed_codes"], *one["target"]["wscs"]) if c.split("-")[1:3][-1] in lines]
+    assert not {*ponds} & set(row["waterbody_keys"])
+    assert not {f"wbk:{w}" for w in ponds} & set(one["names"][0]["one_water_takes"])
+    calls = json.loads(under_test.curated().waters.slough_calls.read_text(encoding="utf-8"))
+    assert '"call": "stream"' in json.dumps(next(c for c in _rows(calls) if c.get("wbk") == "329460316"))    # so it is Park Rill, no lake
+
+
+def _rows(o):
+    if isinstance(o, dict):
+        yield o
+    for v in (o.values() if isinstance(o, dict) else o if isinstance(o, list) else ()):
+        yield from _rows(v)
 
 
 def test_wahpeeto_closes_below_both_falls():

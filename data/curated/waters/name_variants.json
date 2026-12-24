@@ -72992,14 +72992,11 @@
     "300-432687-494632",
     "300-432687-499499",
     "300-432687-503666",
-    "300-432687-505976",
     "300-432687-517221",
     "300-432687-518583",
     "300-432687-521786",
     "300-432687-555555",
     "300-432687-560023",
-    "300-432687-564690",
-    "300-432687-565796",
     "300-432687-461418-400917",
     "300-432687-463105-427876",
     "300-432687-466472-328926",
@@ -73027,14 +73024,12 @@
      "wbk:328957729",
      "wbk:328985789",
      "wbk:329459157",
-     "wbk:329459219",
-     "wbk:329459234",
      "wbk:329460279",
      "wbk:329461334",
      "wbk:329461401",
      "wbk:329461526"
     ],
-    "one_water_takes_note": "Owner 2026-11-11: the eight oxbow polygons FWA classes lake (328985789, 329460279) or wetland (the other six) are NOT lakes: \"They should have been converted to stream polygons like Nicomen Slough so it all becomes one. They aren't lakes, they are considered streams.\" Each joins the one Oxbows water as a stream polygon: lake rules come off, stream zone rules go on. lake:329461947 is not listed (FWA does not name it an oxbow; the river-widening step binds it). T1806 (owner 2026-12-24, findings page, q-closures-oxbows-more: \"Do all of it\"): nine more old loops, three FWA lakes (329461526 Lions Park, 329461334 Ford, 329461401 Oxbow 25) and the added ponds -30 to -35."
+    "one_water_takes_note": "Owner 2026-11-11: the eight oxbow polygons FWA classes lake (328985789, 329460279) or wetland (the other six) are NOT lakes: \"They should have been converted to stream polygons like Nicomen Slough so it all becomes one. They aren't lakes, they are considered streams.\" Each joins the one Oxbows water as a stream polygon: lake rules come off, stream zone rules go on. lake:329461947 is not listed (FWA does not name it an oxbow; the river-widening step binds it). T1806 (owner 2026-12-24, findings page, q-closures-oxbows-more: \"Do all of it\"): nine more old loops, three FWA lakes (329461526 Lions Park, 329461334 Ford, 329461401 Oxbow 25) and the added ponds -30 to -35. The same day he took two of the eight of 2026-11-11 off again, 329459219 (a pond that cleans sewage water, q-closures-ox31) and 329459234 (a low field, q-closures-ox22-32), and their lines 564690 and 565796, and the line 505976 at Oliver (evidence: the OKANAGAN RIVER OXBOWS note in book_name_links.json)."
    }
   ]
  },
