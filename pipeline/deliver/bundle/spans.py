@@ -792,6 +792,42 @@ def write_border_ends(db: sqlite3.Connection, graph, build_dir: Path, geoms: dic
     return sids
 
 
+#: The bundle's and core's `meta` key of `km_outside_bc`: JSON {item_id: km}
+KM_OUTSIDE_BC = "km_outside_bc"
+
+
+def km_outside_bc(db: sqlite3.Connection, graph, build_dir: Path, geoms: dict, outline) -> dict[str, float]:
+    """(T1869) {item_id: km of the stream below the B.C. border}, for each stream whose main stem's lowest piece begins
+    where the water leaves B.C. (at the outline, or drawn on past it) with no water below it in the graph: that piece's own
+    measure, which the FWA counts from the river's real mouth. The water facts count their km from that lowest piece
+    (`water_facts/barriers_fwa.Stems`), so the app adds these km to say a km from the mouth, the count a part's name
+    ("km 199.4") is in. Unlike `ends_at_the_border` it asks nothing of the end's token: the Peace's lowest piece ends at a
+    reserve on the Alberta line."""
+    from shapely.geometry import Point
+
+    from pipeline.common.section_handles import read as _read_handles
+
+    _, handles = _read_handles(build_dir)
+    node_of = {s: n for n, s in handles.items()}
+    flows_on = {e.from_node for e in graph.edges}
+    lowest: dict[str, tuple[int, int]] = {}
+    for item_id, sid, lo_m in db.execute(
+            "SELECT i.item_id, s.sid, s.lo_m FROM section_span s JOIN item_section x ON x.sid = s.sid JOIN item i "
+            "ON i.ord = x.ord WHERE i.kind = 'stream' AND s.off_stem = 0 AND s.lo_m IS NOT NULL ORDER BY s.sid"):
+        if item_id not in lowest or lo_m < lowest[item_id][0]:
+            lowest[item_id] = (lo_m, sid)
+    out = {}
+    for item_id, (lo_m, sid) in sorted(lowest.items()):
+        line = geoms.get(node_of[sid])
+        if lo_m <= 0 or node_of[sid] in flows_on or line is None or line.is_empty:
+            continue
+        ends = [Point(p.coords[0]) for p in getattr(line, "geoms", [line]) if hasattr(p, "coords")]
+        if any(outline.boundary.distance(e) <= BORDER_END_M or not outline.contains(e) for e in ends):
+            out[item_id] = round(lo_m / 1000, 1)
+    print(f"     {KM_OUTSIDE_BC}: {len(out)} stream(s) have their mouth outside B.C.")
+    return {i: km for i, km in out.items() if km > 0}
+
+
 # --------------------------------------------------------------------------------------------
 # A line standing on an unnamed lake's edge (T697)
 # --------------------------------------------------------------------------------------------

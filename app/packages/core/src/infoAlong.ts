@@ -11,7 +11,7 @@
 import { infoNoun } from "./infoCard";
 import { kmText } from "./format";
 import { INFO_CARD_WORDS } from "./infoWords";
-import { stemPoint, type Stem, type StemPoint } from "./infoReach";
+import { kmFromMouth, stemPoint, type Stem, type StemPoint } from "./infoReach";
 import type { WaterFactsOf } from "./waterFacts";
 
 const A = INFO_CARD_WORDS.along;
@@ -53,7 +53,7 @@ export interface AlongRiver {
  * The rows of a stream's main stem. `lakeName` names a lake it runs through (core's name for that ord; null: none known,
  * "Runs through a lake"); `stem` (null: not measured) places each number. Null: nothing listed.
  */
-export function alongTheRiver(f: WaterFactsOf | null, o: { lakeName: (ord: number) => string | null; stem: Stem | null }):
+export function alongTheRiver(f: WaterFactsOf | null, o: { lakeName: (ord: number) => string | null; stem: Stem | null; outsideKm?: number }):
     AlongRiver | null {
   if (!f) return null;
   type Raw = Omit<AlongRow, "n" | "at" | "label" | "kmText">;
@@ -87,8 +87,9 @@ export function alongTheRiver(f: WaterFactsOf | null, o: { lakeName: (ord: numbe
   if (!raw.length) return null;
   raw.sort((a, b) => a.km - b.km || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.words.localeCompare(b.words));
   const rows = raw.map((r, i): AlongRow => {
-    return { ...r, n: i + 1, kmText: kmText(r.km), at: o.stem ? stemPoint(o.stem, r.km) : null,
-             label: A.label(i + 1, kmText(r.km), r.words.replace(` ${INFO_CARD_WORDS.osmMark}`, ""), r.sub) };
+    const km = kmText(kmFromMouth(r.km, o.outsideKm));   // (T1869)
+    return { ...r, n: i + 1, kmText: km, at: o.stem ? stemPoint(o.stem, r.km) : null,
+             label: A.label(i + 1, km, r.words.replace(` ${INFO_CARD_WORDS.osmMark}`, ""), r.sub) };
   });
   const count = (k: AlongKind) => rows.filter((r) => r.kind === k).length;
   const S = A.summary;

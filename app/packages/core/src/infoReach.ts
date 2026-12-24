@@ -29,6 +29,14 @@ const R = INFO_CARD_WORDS.reach;
 type Fish = "salmon" | "steelhead";
 interface Answer { readonly fish: Fish; readonly kind: "none" | "whole" | "lower"; readonly km: number | null }
 
+/**
+ * (T1869, Dawson 2026-12-24: "Or both from real mouth?") THE KM A PERSON READS. The water facts count from the lowest piece
+ * the app holds; a river that leaves B.C. has `outsideKm` more below it, and its parts are named from the real mouth
+ * ("Region 2 boundary (km 199.4)"). So every km said on Facts adds them. Places on the stem (`stemPoint`, `reachDraw`) stay
+ * in the facts' own km.
+ */
+export const kmFromMouth = (km: number, outsideKm = 0): number => km + outsideKm;
+
 /** The model's answers, salmon first; an unanswered fish is not in the list. */
 function answers(r: ReachRow | null): Answer[] {
   if (!r) return [];
@@ -46,17 +54,17 @@ const same = (a: Answer, b: Answer) => a.kind === b.kind && a.km === b.km;
  * THE TILE "Salmon go up" / "Steelhead go up" (the fish whose reach the answer is): the farther answer ("Up to 33.6 km", "Whole river", "Cannot swim up"), the nearer
  * fish's under it ("salmon up to 16.1 km"), MODELLED. Null: the model answered neither fish.
  */
-export function reachTile(r: ReachRow | null, noun: string): InfoTile | null {
+export function reachTile(r: ReachRow | null, noun: string, outsideKm = 0): InfoTile | null {
   const as = answers(r);
   if (!as.length) return null;
   const [near, far] = as.length === 2 && reachOf(as[0]!) > reachOf(as[1]!) ? [as[1]!, as[0]!] : [as[0]!, as[as.length - 1]!];
   const answer = far.kind === "whole" ? R.whole(noun) : far.kind === "none" ? R.cannot
-    : far.km !== null ? R.lower(km1(far.km)) : R.lowerPart;
+    : far.km !== null ? R.lower(km1(kmFromMouth(far.km, outsideKm))) : R.lowerPart;
   const other: Fish = far.fish === "salmon" ? "steelhead" : "salmon";
   const sub = as.length === 1 ? R.onlyModelled(R[far.fish], R[other])
     : same(near, far) ? R.both
     : near.kind === "none" ? R.cannotSub(R[near.fish])
-    : near.km !== null ? R.to(R[near.fish], km1(near.km)) : R.toPart(R[near.fish]);
+    : near.km !== null ? R.to(R[near.fish], km1(kmFromMouth(near.km, outsideKm))) : R.toPart(R[near.fish]);
   // the label names the fish whose reach the answer is: steelhead when they go farther or are the only fish modelled
   const steelheadAnswer = far.fish === "steelhead" && (as.length === 1 || !same(near, far));
   const question = steelheadAnswer ? INFO_CARD_WORDS.tiles.seaRunSteelhead : INFO_CARD_WORDS.tiles.seaRun;
@@ -76,13 +84,13 @@ export interface ReachWords {
 }
 
 /** The reach in sentences (the map card, a screen reader); null: neither fish answered. */
-export function reachWords(r: ReachRow | null, noun: string): ReachWords | null {
+export function reachWords(r: ReachRow | null, noun: string, outsideKm = 0): ReachWords | null {
   const as = answers(r);
   if (!as.length) return null;
   const T = R.table;
   const rows = as.map((a) => ({
     fish: a.fish === "salmon" ? "Salmon" : "Steelhead",
-    value: a.kind === "whole" ? T.whole(noun) : a.kind === "none" ? T.none : a.km !== null ? T.upTo(km1(a.km)) : T.lowerPart,
+    value: a.kind === "whole" ? T.whole(noun) : a.kind === "none" ? T.none : a.km !== null ? T.upTo(km1(kmFromMouth(a.km, outsideKm))) : T.lowerPart,
   }));
   return { title: T.title, rows, dam: r!.salmon_dam_below || r!.steelhead_dam_below ? R.dam(noun) : null, note: R.note };
 }

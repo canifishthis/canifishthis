@@ -66,3 +66,19 @@ def test_only_a_river_that_goes_on_outside_bc_ends_at_the_border(world, tmp_path
 def test_no_outline_stops_the_build(world, tmp_path):
     with pytest.raises(SystemExit, match="no B.C. outline"):
         SP.write_border_ends(world, _Graph(), tmp_path, {}, None)
+
+
+def test_the_km_a_river_has_below_the_border(world, tmp_path):
+    """(T1869) From each stream's LOWEST piece, whatever its end is called: the Peace's ends at a reserve on the Alberta
+    line. A stream that begins above 0 at a lake, or whose water goes on in B.C., has its mouth here."""
+    geoms = {v[0]: v[4] for v in SECTIONS.values()}
+    geoms["cut"] = LineString([(4_000, -900), (4_000, 900)])          # drawn far past the outline
+    assert SP.km_outside_bc(world, _Graph(("flows", "kettle")), tmp_path, geoms, BC) == {
+        f"gnis:{KETTLE}": 53.5, f"gnis:{CREEK}": 0.7, f"gnis:{CUT}": 0.8}
+
+
+def test_a_rivers_higher_pieces_do_not_count(world, tmp_path):
+    """The Kettle's own lower piece starts at its mouth: the piece that touches the border higher up says nothing."""
+    world.execute("INSERT INTO item_section VALUES (?, ?)", (KETTLE, ZERO))
+    geoms = {v[0]: v[4] for v in SECTIONS.values()}
+    assert f"gnis:{KETTLE}" not in SP.km_outside_bc(world, _Graph(), tmp_path, geoms, BC)

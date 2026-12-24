@@ -24,6 +24,15 @@ const COWICHAN = facts({
 const STEM = mainStem([{ sid: 1, blk: 5, from: 0, to: 30000, length: 30000 }, { sid: 2, blk: 5, from: 30000, to: 49900, length: 19900 }]);
 
 describe("along the river", () => {
+  // the Similkameen (r42-along-2): its falls stood at km 148.3 and its upper part began at km 199.4
+  it("(T1869) a river whose mouth is outside B.C.: the km said count from the real mouth, the numbers stand where they stood", () => {
+    const f = facts({ falls: [{ km: 148.3, name: "Similkameen Falls", height_m: null }] });
+    const stem = mainStem([{ sid: 7, blk: 5, from: 44_800, to: 243_000, length: 198_200 }]);
+    const [here, out] = [undefined, 44.8].map((km) => alongTheRiver(f, { lakeName: () => null, stem, ...(km ? { outsideKm: km } : {}) })!.rows[0]!);
+    expect([here!.kmText, out!.kmText, out!.label]).toEqual(["148.3", "193.1", "1. 193.1 km from the mouth: Similkameen Falls."]);
+    expect(out!.at).toEqual(here!.at);
+  });
+
   it("mouth first, numbered: the name, what it is and how high in plain words (a name that says it is not told again), the km on the right; the caption with the OSM credit", () => {
     const a = alongTheRiver(COWICHAN, { lakeName: (o) => (o === LAKE_ORD ? "Cowichan Lake" : null), stem: STEM })!;
     expect(a.title).toBe("Along the river");

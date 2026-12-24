@@ -15,6 +15,7 @@ import type { RegsStore } from "@app/data/regs";
 import { LINE_OPEN, type LineReads } from "@app/data/regs/place";
 import { useMemo } from "react";
 import { useAsync, type Async } from "./async";
+import type { ItemFacts } from "./useWaterFacts";
 
 /** A store's identity within this session (a new release opens a new store): part of the read's key. */
 const ids = new WeakMap<object, number>();
@@ -64,7 +65,7 @@ export function useStreamMap(o: {
   store: Pick<RegsStore, "navRows" | "partLengths"> | null;
   lines: Pick<LineReads, "hasLines" | "sectionLine"> | null;
   ord: number | null;
-  facts: WaterFactsOf | null;
+  facts: ItemFacts | null;
   lakeName: (ord: number) => string | null;
   /** (T1682) a new number asks again (`useAskAgain`) */
   retry?: number;
@@ -77,7 +78,7 @@ export function useStreamMap(o: {
   const got = read.state === "ready" ? read.value : null;
   const model = useMemo((): StreamMapModel | null => {
     if (!got || ord === null) return null;
-    const view = streamMapView(facts, { stem: got.stem, lakeName });
+    const view = streamMapView(facts, { stem: got.stem, lakeName, ...(facts?.outsideKm !== undefined ? { outsideKm: facts.outsideKm } : {}) });
     // the key names the release's store too: a new release while the card is up re-reads the marks
     return view ? { view, stem: got.stem, box: got.box, key: `${store ? idOf(store) : "-"}:${ord}:${got.stem?.blk ?? "-"}` } : null;
   }, [got, facts, lakeName, ord, store]);
@@ -111,7 +112,7 @@ export function useWaterStreamMap(o: {
   store: Pick<RegsStore, "navRows" | "partLengths" | "itemOrd" | "item"> | null;
   lines: Pick<LineReads, "hasLines" | "sectionLine"> | null;
   item: string | null;
-  facts: WaterFactsOf | null;
+  facts: ItemFacts | null;
   retry?: number;
 }): Async<StreamMapModel | null> {
   const { store, lines, item, facts } = o;
