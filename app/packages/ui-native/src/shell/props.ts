@@ -80,6 +80,8 @@ export interface ShellProps {
   /** (T261) where the Runs tab's species are kept between visits (`openRunSpeciesStore`). Absent: kept for this run. */
   runSpeciesStore?: import("@app/ui").RunSpeciesStore | null;
   refreshing?: boolean;
+  /** (T1732) why the last refresh of the spots got nothing (null: it did, or none was made) */
+  refreshNone?: import("@app/ui").RefreshNone | null;
   attribution?: readonly string[];
   /** The fish pictures by species code, registered by the app (T20). Absent -> silhouettes. */
   fishImages?: FishImages;
@@ -133,6 +135,8 @@ export interface ShellProps {
   /** (T50) every route the Shell moves to, for an app that must put the reader back after Android recreates the
    *  activity (a font-size or display change) — the JS outlives the React tree, so the app holds the last one. */
   onRoute?: (r: Route) => void;
+  /** (T1658) the line to say over the app while a water is open that a searched place could not be found on; null: none */
+  onPlaceNote?: (line: string | null) => void;
   /** (T41) the day it opens on (the web start link); today when absent. Read once, on mount. */
   initialDay?: Date | null;
   /** (T1674) told when a link's day was after the last day the regulations answer for, and today opened instead */

@@ -407,6 +407,9 @@ export default function App() {
   const [noticeShut, setNoticeShut] = useState(false);
   const [linkNotice, setLinkNotice] = useState<string | null>(null);
   const [dayNotice, setDayNotice] = useState<string | null>(null);   // (T1674) the link's day was past the regulations' last one
+  // (T1658) a dam or bridge picked in search that could not be found on its water: said in the same line
+  const [placeNote, setPlaceNote] = useState<string | null>(null);
+  const showPlaceNote = useCallback((l: string | null) => { setPlaceNote(l); if (l) setNoticeShut(false); }, []);
   useEffect(() => onAppLink((o) => applyAppLink(o, { setTheme, setOpenRequest, setWho: setAnglerProfile,
                                                      setNotice: (l) => { setLinkNotice(l); setDayNotice(null); setNoticeShut(false); } }),
                              { resumed: RESUME !== null }), []);
@@ -648,7 +651,7 @@ export default function App() {
   // (T360) Android asking for memory back: the maps drop what they do not draw (native), the databases their page caches
   useEffect(() => (data ? trimOnPressure(data.loader, reportFailure) : undefined), [data]);
   // (T1038) a phone link's notice (the web's start notice, same words) is said in the same line
-  const startNotice = shownNotice(startNoticeLine(start ?? null), linkNotice, noticeShut, dayNotice);
+  const startNotice = shownNotice(placeNote ?? startNoticeLine(start ?? null), linkNotice, noticeShut, dayNotice);
 
   const dataSource = data?.source ?? null;
   // (T1423) the spots (phone only; the web's is empty): store, photos, writes, refresh, follow, the day's flow
@@ -813,7 +816,7 @@ export default function App() {
                spots={spotsApp.spots}
                fishImages={FISH_IMAGES}
                systemBack={systemBack}
-               initialRoute={place.route ?? start?.route} onRoute={holdPlace} openRequest={openRequest} onLinkNotice={(l) => { setLinkNotice(l); setNoticeShut(false); }} openUpdate={openUpdate}
+               initialRoute={place.route ?? start?.route} onRoute={holdPlace} onPlaceNote={showPlaceNote} openRequest={openRequest} onLinkNotice={(l) => { setLinkNotice(l); setNoticeShut(false); }} openUpdate={openUpdate}
                initialDay={place.address ? place.address.day : start?.day ?? null}
                // (T1674) a link's day after the regulations' last one opened as today: said in the start notice's line
                onDayOutside={() => { setDayNotice(START_NOTICE_WORDS["day-outside"]); setNoticeShut(false); }}
@@ -828,7 +831,7 @@ export default function App() {
                feed={feed}
                inSeason={inSeason} inSeasonSeen={inSeasonSeen} inSeasonInbox={inSeasonInbox} salmonFeed={salmonFeed} firstRun={firstRun} walkthrough={walkthrough} recentSearches={recentSearches}
                runTiming={runTiming} runSpeciesStore={runSpeciesStore}
-               refreshing={spotsApp.refreshing}
+               refreshing={spotsApp.refreshing} refreshNone={spotsApp.refreshNone}
                onDeleteSpot={spotsApp.onDeleteSpot}
                onRefreshSpots={spotsApp.onRefreshSpots}
                hydat={hydat}

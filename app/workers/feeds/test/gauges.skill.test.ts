@@ -1,17 +1,16 @@
-// T178: the monthly model score. PARITY: the PYTHON scorer (pipeline/gauges/feed/skill.py via
-// parity/gauges/skill_harness.py) and the TS port (src/gauges/score.ts `runSkill`) on one generated fixture in the
-// worker's archive layout (a month file, day files, parts listed in runs/state.json, a torn line, other months that
-// must not be read). Same table and verdict, numbers to 1e-12 (libm). Skipped where the repo venv is absent.
-import { execFileSync } from "node:child_process";
+// T178: the monthly model score. `runSkill` (src/gauges/score.ts) on two generated months in the worker's archive layout
+// (a month file, day files, parts listed in runs/state.json, a torn line, other months that must not be read), against
+// the answers the retired Python scorer gave for the same months (T1790, fixtures/gauges-score-saved.json). Same table
+// and verdict, numbers to 1e-12 (libm).
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { dirStore, firstDiff, needPython, PY, REPO, FEEDS } from "../parity/gauges/node";
+import { afterAll, describe, expect, it } from "vitest";
+import { dirStore, firstDiff } from "../parity/gauges/node";
 import { GAUGE_SHARDS, shardKey, shardKeyOfStation } from "../../../packages/core/src/gaugeShards";
 import { band, prevMonth, runSkill, skillText, verdict } from "../src/gauges/score";
 
-const HARNESS = join(FEEDS, "parity/gauges/skill_harness.py");
+const SAVED = JSON.parse(readFileSync(new URL("./fixtures/gauges-score-saved.json", import.meta.url), "utf-8")).months as Record<string, any>;
 const MONTH = "2026-10";
 const NOW = new Date("2026-11-01T10:55:00Z"); // the cron: 02:55 on the 1st, Centre time
 const W = { CLEVER: 1.0, COFFEE: 1.0 };
@@ -105,7 +104,7 @@ function fixture(dir: string, n: number, issueDays: number) {
       state.parts.push(k);
     }
   }
-  // other months: never read (Python's harness concatenates only MONTH too)
+  // other months: never read
   put("runs/2026-09.jsonl", lines.slice(0, 50).map(([, l]) => l + "\n").join(""));
   put("runs/2026-11/2026-11-01/080500.jsonl", lines.slice(0, 50).map(([, l]) => l + "\n").join(""));
   state.parts.push("runs/2026-11/2026-11-01/080500.jsonl");
@@ -125,10 +124,6 @@ function shard(dir: string) {
   for (const [k, v] of Object.entries(shards)) writeFileSync(join(feed, k), JSON.stringify(v));
 }
 
-function python(dir: string): any {
-  return JSON.parse(execFileSync(PY, [HARNESS, "--dir", dir, "--month", MONTH, "--before", "2026-11-01"], { cwd: REPO, encoding: "utf-8", stdio: ["ignore", "pipe", "inherit"] }));
-}
-
 const dirs: string[] = [];
 afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
 const tmp = () => {
@@ -137,29 +132,28 @@ const tmp = () => {
   return d;
 };
 
-describe("model score parity (python vs ts)", () => {
-  beforeAll(() => void needPython());   // (T556) no venv is a failure, never a skip
+describe("the model score gives the saved answers (T1790)", () => {
   it.each([
     ["a month with enough cases (verdicts move)", 14, 22],
     ["a thin month (too few)", 4, 3],
-  ])("%s", async (_name, n, issueDays) => {
+  ])("%s", async (name, n, issueDays) => {
     const dir = tmp();
     fixture(dir, n, issueDays);
-    const py = python(dir);
+    const saved = SAVED[name];
     shard(dir);
     const ts = await runSkill({ feed: dirStore(join(dir, "feed")), priv: dirStore(join(dir, "priv")), now: NOW, weights: W });
     expect(ts.month).toBe(MONTH);
     expect(ts.before).toBe("2026-11-01");
     const got = { runs: ts.runs, cases: ts.cases, table: ts.table, verdict: ts.verdict };
-    expect(firstDiff(py, got)).toBeNull();
-    expect(py.cases).toBeGreaterThan(0);
+    expect(firstDiff(saved, got)).toBeNull();
+    expect(saved.cases).toBeGreaterThan(0);
     if (issueDays >= 20) {
       // the fixture's COFFEE is tighter: at least one lead says so, and the report says nothing is applied
-      expect(Object.values<any>(py.verdict).some((v) => /^COFFEE better/.test(v.why))).toBe(true);
+      expect(Object.values<any>(saved.verdict).some((v) => /^COFFEE better/.test(v.why))).toBe(true);
       expect(ts.differs).toBe(true);
       expect(skillText(ts)).toContain("Nothing changes by itself");
     } else {
-      expect(Object.values<any>(py.verdict).every((v) => /^too few/.test(v.why))).toBe(true);
+      expect(Object.values<any>(saved.verdict).every((v) => /^too few/.test(v.why))).toBe(true);
       expect(ts.differs).toBe(false);
     }
   });

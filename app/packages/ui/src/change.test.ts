@@ -1,7 +1,7 @@
 /**
  * T52 — the Change view through the ONE colouring pathway and the panel's VM, whole.
  *
- * Runs are the feed's of 2026-10-22T22:28:51Z (`pipeline/tests/fixtures/gauge_feed/forecast_change/`); today is Thu
+ * Runs are the feed's of 2026-10-22T22:28:51Z; today is Thu
  * 22 Oct 2026.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

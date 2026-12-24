@@ -42,6 +42,14 @@ describe("spotsMenu", () => {
     });
   });
 
+  it("(T1732) a Refresh that got nothing is answered after the line that offers it", () => {
+    const line = (refreshNone: "offline" | "failed" | null) => spotsMenu([spot()], { canAdd: true, canRefresh: true, refreshNone }).stale;
+    const base = "1 spot is missing the weather or the flow from the day it was pinned, or the week before it.";
+    expect([line(null), line("offline"), line("failed")]).toEqual([base,
+      `${base} You have no connection now. The app gets it when you are back online.`,
+      `${base} The app could not get it now. Try again later.`]);
+  });
+
   it("(T1317 E) a spot with no visit: its water and \"No visit yet\", no day, no flow, no picture; not stale", () => {
     const bare = (over: Partial<VisitSpot>): Spot => ({ ...spot(over), visits: [] });
     const vm = spotsMenu([bare({ waterName: "Vedder River" }), bare({ id: "s2", title: "", waterName: "Vedder River" })],
