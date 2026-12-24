@@ -125,8 +125,8 @@ describe("(T1767) the river a notice on tributaries too is about", () => {
   });
   it("the stretch the feed adds in brackets is said, and does not make it another water", () => {
     const lodgepole = "Lodgepole Creek (upstream of falls)";
-    expect([river(lodgepole, all, "Lodgepole Creek"), river(lodgepole, all, null)])
-      .toEqual([null, "Lodgepole Creek (upstream of falls) and its tributaries"]);
+    expect([river(lodgepole, all, "Lodgepole Creek"), river("LODGEPOLE CREEK ", all, "Lodgepole Creek"), river(lodgepole, all, null)])
+      .toEqual([null, null, "Lodgepole Creek (upstream of falls) and its tributaries"]);
   });
   it("a notice that does not say 'including tributaries' names none", () => {
     expect([river("Granby River’s Tributaries", "No fishing July 30-Sept 15 from 12:00 pm to midnight.", "Burrell Creek"),

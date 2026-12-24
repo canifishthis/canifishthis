@@ -251,7 +251,7 @@ export function inSeasonOnTributaries(c: Pick<InSeasonChange, "text" | "water">)
  * stretch in brackets), or a notice whose words do not say "including tributaries".
  */
 export function inSeasonRiver(c: Pick<InSeasonChange, "text" | "water">, page: string | null): string | null {
-  const own = (s: string) => s.replace(/\s*\([^()]*\)\s*$/, "").trim().toLowerCase();
+  const own = (s: string) => s.trim().replace(/\([^()]*\)$/, "").trim().toLowerCase();
   if (!/\bincluding tributaries\b/i.test(c.text) || (page !== null && own(page) === own(c.water))) return null;
   return INSEASON_WORDS.river(c.water.trim());
 }
