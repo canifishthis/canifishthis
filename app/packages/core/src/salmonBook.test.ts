@@ -14,8 +14,10 @@
  * page's drawn chains that day; `closeForFinfish` closes the provincial page from the card's `finfish`.
  */
 import { describe, expect, it } from "vitest";
-import { closeForFinfish, withFinfishYear, type RegsPage } from "./regs";
-import { decodeSalmonHead, finfishDaysOn, gearTabsFor, salmonCard, salmonChainStatus, salmonDayIndex, salmonDayProfiles, salmonStripOf, salmonTable, SalmonError,
+import { bookIndex, closeForFinfish, type RegsPage, type SheetKey, type SheetVM } from "./regs";
+import { factsFishKey } from "./infoCard";
+import { withSalmonSheets } from "./salmonSheets";
+import { decodeSalmonHead, gearTabsFor, salmonCard, salmonChainStatus, salmonDayIndex, salmonDayProfiles, salmonStripOf, salmonTable, SalmonError,
          type SalmonFacts } from "./salmon";
 import { salmonGlance } from "./glance";
 import { composeChain, feedTables, parseSalmonFeed, withSalmonFeed, type SalmonFeed } from "./salmonFeed";
@@ -146,21 +148,19 @@ describe("(T1820) the game-fish year bar shows DFO's closure of all fishing", ()
   const drawn = (p: RegsPage) => [p.keep.strip!.runs, p.keep.strip!.legend.map((l) => l.label)];
 
   it("Aug 25 to Oct 15 is closed on it, the other days are the book's, and the key names both", () => {
-    const days = finfishDaysOn(finFacts(), [1]);
-    expect([days.length, days.indexOf(true), days.lastIndexOf(true), days.filter(Boolean).length]).toEqual([365, 236, 287, 52]);
+    const card = salmonCard(finFacts(), { sids: [1], item: null }, OCT_10), year = card.finfishYear!;
     // the salmon bar over it draws the same days
-    const salmon = salmonCard(finFacts(), { sids: [1], item: null }, OCT_10).year.bars[0]!.runs.flatMap((r) => Array.from({ length: r.days }, () => r.status === "closed"));
-    expect(days).toEqual(salmon);
-    expect(drawn(withFinfishYear(bar([{ bits: 0, days: 100 }, { bits: 16, days: 265 }]), days))).toEqual([
+    const salmon = card.year.bars[0]!.runs.flatMap((r) => Array.from({ length: r.days }, () => r.status === "closed"));
+    expect(year.flatMap((r) => Array.from({ length: r.days }, () => r.words.length > 0))).toEqual(salmon);
+    expect(drawn(closeForFinfish(bar([{ bits: 0, days: 100 }, { bits: 16, days: 265 }]), card.finfish, year))).toEqual([
       [{ bits: 0, days: 100 }, { bits: 16, days: 136 }, { bits: 1, days: 52 }, { bits: 16, days: 77 }], ["open", "closed", "bait ban"]]);
   });
   it("closed all year: one closed bar, and the key names nothing the bar does not draw", () => {
-    expect(drawn(withFinfishYear(bar([{ bits: 16, days: 365 }]), Array<boolean>(365).fill(true)))).toEqual([[{ bits: 1, days: 365 }], ["closed"]]);
+    expect(drawn(closeForFinfish(bar([{ bits: 16, days: 365 }]), [FINFISH], [{ words: [FINFISH], days: 365 }]))).toEqual([[{ bits: 1, days: 365 }], ["closed"]]);
   });
-  it("no closed day, or DFO's days not known: the page as it was; a bar of another length is an error", () => {
+  it("no closed day, or DFO's days not known: the page as it was", () => {
     const p = bar([{ bits: 0, days: 365 }]);
-    expect([withFinfishYear(p, Array<boolean>(365).fill(false)), withFinfishYear(p, null)]).toEqual([p, p]);
-    expect(() => withFinfishYear(p, [true])).toThrow("withFinfishYear: the bar has 365 days, DFO's closures 1");
+    expect([closeForFinfish(p, [], [{ words: [], days: 365 }]), closeForFinfish(p, [])]).toEqual([p, p]);
   });
 });
 
@@ -183,6 +183,68 @@ describe("(T796 A6) a DFO \"Finfish closure\" closes the whole page, trout inclu
       expect([nov.finfish, closeForFinfish(OPEN_PAGE, nov.finfish)]).toEqual([[], OPEN_PAGE]);
     });
   }
+  it("(T1781) on the closed day a fish opens what it looks like, never the open day's answer; a word's or a rule's sheet stays", () => {
+    const tabs = [{ label: "Identification", open: "tf:RB|id" as const, on: true }, { label: "Sources", open: "tf:RB" as const, on: false }];
+    const sheet = (key: SheetKey): SheetVM => ({ key, title: key, sub: null, blocks: [], ...(key.startsWith("sp:") ? { tabs, sub: "Hatchery only" } : {}) });
+    const open = { ...OPEN_PAGE, keep: { ...OPEN_PAGE.keep, trout: { kind: "table" } }, sheet } as unknown as RegsPage;
+    const card = salmonCard(finFacts(), { sids: [1], item: null }, OCT_10), shut = closeForFinfish(open, card.finfish, card.finfishYear);
+    expect(shut.keep.trout).toBeNull();
+    expect((["tf:RB", "tf:RB|id", "other:o0", "other:o0|id", "sp:BB|src"] as SheetKey[]).map(shut.sheet)).toEqual([null, null, null, null, null]);
+    expect([shut.sheet("sp:RB"), factsFishKey(shut.sheet, "RB")]).toEqual([{ key: "sp:RB", title: "sp:RB", sub: null, blocks: [] }, "sp:RB"]);
+    expect(shut.sheet("gl:quota" as SheetKey)).toEqual(sheet("gl:quota" as SheetKey));
+    // DFO's day over (and a closure for salmon alone, `finfish` empty): the page's own sheets
+    expect(factsFishKey(closeForFinfish(open, [], card.finfishYear).sheet, "RB")).toBe("tf:RB|id");
+  });
+  it("(T1781) a salmon keeps its Sources tab that day: DFO's own answer", () => {
+    const card = salmonCard(finFacts(), { sids: [1], item: null }, OCT_10);
+    const open = { ...OPEN_PAGE, sheet: (key: SheetKey): SheetVM => ({ key, title: "Chinook", sub: null, blocks: [] }) } as unknown as RegsPage;
+    const sheet = withSalmonSheets(closeForFinfish(open, card.finfish, card.finfishYear).sheet, card);
+    expect(sheet("sp:CH")!.tabs!.map((t) => [t.label, t.open])).toEqual([["Identification", "sp:CH"], ["Sources", "sp:CH|src"]]);
+    expect(sheet("sp:CH|src")!.blocks.slice(0, 2)).toEqual([{ k: "head", text: "Here, today" }, { k: "value", text: [{ t: "text", s: "Closed" }] }]);
+  });
+  /** (T1658) the page's year bar with the book closed on [from, to] (book days, wrapping), seen from `today` */
+  const yearPage = (today: number, shut: [number, number] | null, banner: unknown = null): RegsPage => {
+    const bits = Array.from({ length: 365 }, (_, i) => (shut && (shut[0] <= shut[1] ? i >= shut[0] && i <= shut[1] : i >= shut[0] || i <= shut[1]) ? 1 : 0));
+    const runs = bits.reduce<{ bits: number; days: number }[]>((o, b) => { const l = o[o.length - 1]; if (l && l.bits === b) l.days++; else o.push({ bits: b, days: 1 }); return o; }, []);
+    const closed = bits[today] === 1;
+    return { ...OPEN_PAGE, status: closed ? "closed" : "open", keep: { ...OPEN_PAGE.keep, banner,
+      strip: { status: closed ? "closed" : "open", runs, todayAt: today / 365, months: [], legend: [{ bit: 0, mark: "✓", label: "open" }],
+               line: [{ kind: "status", text: closed ? "Closed" : "Open" }, { kind: "when", text: "today" }, ...(closed ? [{ kind: "soonOpen", text: "Opens Jul 1" }] : [])] } } } as unknown as RegsPage;
+  };
+  const line = (p: RegsPage) => p.keep.strip!.line.map((l) => l.text);
+  const day = (m: number, d: number) => bookIndex({ month: m, day: d });
+  it("(T1658) the card carries the closure's days over the year; none without one", () => {
+    const card = salmonCard(finFacts(), { sids: [1], item: null }, OCT_10);
+    expect(card.finfishYear).toEqual([{ words: [], days: 236 }, { words: [FINFISH], days: 52 }, { words: [], days: 77 }]);
+    expect(salmonCard({ ...facts(PAYLOAD), chains: 2, chainOf: () => 1 }, { sids: [1], item: null }, OCT_10).finfishYear).toBeUndefined();
+  });
+  const JUN_AUG = [{ words: [], days: day(6, 1) }, { words: ["Finfish closure (Jun 1–Aug 31)"], days: 92 }, { words: [], days: 365 - day(6, 1) - 92 }];
+  it("(T1658) the book opens Jul 1 and DFO closes all fishing Jun 1–Aug 31 (the Tahltan): Sep 1 is the day the page names, and the bar is closed to it", () => {
+    const banner = { kind: "closed", big: ["opens again Jul 1"], paras: ["No fishing for any game fish Jan 1–Jun 30."], chain: [], merged: null,
+                     reopen: { text: "Opens again Jul 1.", day: { month: 7, day: 1 } } };
+    const page = closeForFinfish(yearPage(day(3, 1), [0, day(6, 30)], banner), [], JUN_AUG);
+    expect(line(page)).toEqual(["Closed", "today", "Opens Sep 1"]);
+    expect(page.keep.strip!.runs).toEqual([{ bits: 1, days: day(9, 1) }, { bits: 0, days: 365 - day(9, 1) }]);
+    expect(page.keep.strip!.legend).toEqual([{ bit: 0, mark: "✓", label: "open" }, { bit: 1, mark: "✕", label: "closed" }]);
+    expect(page.keep.banner).toMatchObject({ big: ["opens again Sep 1"], reopen: { text: "Opens again Sep 1.", day: { month: 9, day: 1 } },
+      paras: ["No fishing for any game fish Jan 1–Jun 30.",
+              "DFO also closes this water to all fishing (a finfish closure), trout and other fish included: Finfish closure (Jun 1–Aug 31)"] });
+  });
+  it("(T1658) an open day says the DFO closure that comes in the next weeks, as it says the book's; a closed one the day it opens", () => {
+    expect(line(closeForFinfish(yearPage(day(5, 20), null), [], JUN_AUG))).toEqual(["Open", "today", "Closed Jun 1–Aug 31"]);
+    expect(line(closeForFinfish(yearPage(day(3, 1), null), [], JUN_AUG))).toEqual(["Open", "today"]);
+    expect(line(closeForFinfish(yearPage(day(7, 1), null), JUN_AUG[1]!.words, JUN_AUG))).toEqual(["Closed", "today", "Opens Sep 1"]);
+  });
+  it("(T1658) DFO's closure ends before the book's: the book's day stands, and nothing is added", () => {
+    const banner = { kind: "closed", big: [], paras: [], chain: [], merged: null, reopen: { text: "", day: { month: 10, day: 1 } } };
+    const page = closeForFinfish(yearPage(day(3, 1), [0, day(9, 30)], banner), [], JUN_AUG);
+    expect([line(page), page.keep.banner]).toEqual([["Closed", "today", "Opens Oct 1"], banner]);
+  });
+  it("(T1658) closed every day by the two together: no day is named", () => {
+    const banner = { kind: "closed", big: ["opens again Jun 1"], paras: [], chain: [], merged: null, reopen: { text: "Opens again Jun 1.", day: { month: 6, day: 1 } } };
+    const page = closeForFinfish(yearPage(day(3, 1), [day(9, 1), day(5, 31)], banner), [], JUN_AUG);
+    expect([line(page), page.keep.banner!.big, page.keep.banner!.reopen]).toEqual([["Closed", "today"], ["Closed all year"], null]);
+  });
   it("(T1670) a picked day is named on the card, and the banner (T1820: no day in its words) never calls it today", () => {
     const dec22 = new Date(2026, 11, 22), card = salmonCard(finFacts(), { sids: [1], item: null }, OCT_10, dec22);
     expect([card.when, card.headline]).toEqual(["on Oct 10", "Closed on Oct 10"]);

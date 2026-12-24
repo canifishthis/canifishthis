@@ -43,6 +43,14 @@ function dayWords(iso: string, today: string, before: "on" | "by"): string {
   return n === 0 || n === 1 ? (before === "by" ? `by ${day}` : day) : `${before} ${day}`;
 }
 
+/**
+ * (T1862) The headline where a big rise comes before a big fall: "A big rise by Sunday, then a fall". The rise is said first because it comes
+ * first; "A big fall expected" alone hid the flood before it.
+ */
+export function riseThenFall(day: string, today: string): string {
+  return `A big rise ${dayWords(day, today, day === today ? "on" : "by")}, then a fall`;
+}
+
 const cap = (t: string) => `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
 
 /** The ends a run is said by, in the order they come: its highest, its lowest, or both. */

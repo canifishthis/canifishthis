@@ -83,13 +83,8 @@ export function shortValue(kind: CardStatus, daily: number | null): string {
   return kind === "keep" ? `${daily}${WORDS.A_DAY}` : kind === "nolimit" ? WORDS.NO_LIMIT : kind === "closed" ? WORDS.CLOSED_LC : WORDS.RELEASE_LC;
 }
 
+/** a stored tree or kind list that holds a size in its words */
 const SIZE_IN_GROUP = /"size_rule":"[^"]|"detail":"[^"]*\d+ cm/;
-
-/** (T670 K4/K5) a row with no stored group says its size limit through its stored items: a band that does not run from 0
- *  with no upper end, or a stored size condition. */
-const sizeInItems = (r: HydRow): boolean =>
-  (r.items ?? []).some((it) => (it.bands ?? []).some(([from, to]) => from > 0 || to != null))
-  || (r.conds ?? []).some((c) => c.c === "size");
 
 /**
  * (T670 K2) THE FISH OF A ROW THAT MUST GO BACK: a row's stored conditions of kind "back" — members the row's number does
@@ -105,32 +100,74 @@ export function backOf(r: HydRow): OtherFishRowVM["back"] {
   });
 }
 
+/** What a row says of its sizes: the sentences drawn under its name, and whether a stored size is left that none says. */
+export interface SizeSay { readonly lines: readonly string[]; readonly unsaid: boolean }
+/** One size sentence; `who`: the fish it holds, null when they are exactly the row's. */
+interface SizeSentence { readonly who: string | null; readonly says: string }
+
 /**
- * (T797 E5, owner 2026-12-07 "A: line under name") A ROW'S STORED SIZE LIMITS, one sentence each, said under its name:
- * the size groups the pipeline stored on the row's group (`buckets[].sizes`, `card.py` "a size cap is a BOXED GROUP")
- * that hold any of the row's fish. Zone B's "Northern pike: only 1 over 90 cm" reads "Only 1 over 90 cm." on the pike
- * row. The number, size, fish, nested limits and the fish not counted are the store's; this only words them, every
- * stored part. A limit whose fish are not exactly the row's names them. [] when the row's group stores none (then the
- * `· size limit` hint still reads its tree).
+ * (T1873) AN ITEM'S STORED BANDS IN SENTENCES (`items[].bands`, [from, to, take]): first every length that no band
+ * keeps, which must go back ("30 cm or longer." / "None from 36 to 44 cm." / "None over 30 cm."), then a smaller number
+ * for the big fish ("Only 1 over 90 cm.") where the row's group stores no limit from that size (`said`). A smaller
+ * number that has no sentence here (fish that may share it with others, or a band that ends) is `unsaid`, never dropped.
+ * `alone`: the item is the row's one fish, so nothing shares the number.
  */
-export function sizeLines(r: HydRow, inp: RegsInputs): readonly string[] {
+function bandSays(bands: readonly (readonly [number, number | null, number | null])[], daily: number | null, alone: boolean,
+  said: ReadonlySet<number>): { back: string[]; caps: string[]; unsaid: boolean } {
+  const kept = bands.filter(([, , take]) => take !== 0).map(([from, to, take]) => ({ from, to: to ?? Infinity, take })).sort((a, b) => a.from - b.from);
+  const back: string[] = [], caps: string[] = [];
+  if (!kept.length) return { back, caps, unsaid: bands.length > 0 };
+  let at = 0, unsaid = false;
+  for (const b of kept) {
+    if (b.from > at) back.push(at === 0 ? WORDS.SIZE_FROM(b.from) : WORDS.SIZE_GAP(at, b.from));
+    at = Math.max(at, b.to);
+    if (b.take === null || daily === null || b.take >= daily) continue;
+    if (b.to !== Infinity) unsaid = true;
+    else if (b.from > 0 && !said.has(b.from)) { if (alone) caps.push(WORDS.SIZE_ONLY(b.take, b.from)); else unsaid = true; }
+  }
+  if (at !== Infinity && !said.has(at)) back.push(WORDS.SIZE_NONE(at));
+  return { back, caps, unsaid };
+}
+
+/**
+ * (T797 E5, owner 2026-12-07 "A: line under name"; T1873, owner 2026-12-24: "The list shows every size rule of the fish")
+ * A ROW'S STORED SIZES, said under its name. Two stored places, both read: the size groups on the row's group
+ * (`buckets[].sizes`, `card.py` "a size cap is a BOXED GROUP") that hold any of the row's fish, and the row's own bands
+ * (`bandSays`), which alone hold the lengths that must go back. Region 7B's Arctic grayling reads "30 cm or longer. Only
+ * 1 over 45 cm.". The numbers, sizes, fish, nested limits and the fish not counted are the store's; this only words
+ * them, every stored part. A sentence whose fish are not exactly the row's names them, on its own line; the others stand
+ * together on the first. `unsaid`: the row stores a size no sentence says, and the `· size limit` hint stays.
+ */
+export function sizeLines(r: HydRow, inp: RegsInputs): SizeSay {
   const g = r.raw.group;
-  if (!g) return [];
   const sp = inp.statics.exportSpecies, mine = new Set(r.members);
   const same = (a: readonly string[], b: ReadonlySet<string>) => a.length === b.size && a.every((x) => b.has(x));
+  const whoOf = (codes: readonly string[]) => (same(codes, mine) ? null : Names(sp, codes, WORDS.AND));
   const one = (n: number, cm: number) => (n === 0 ? WORDS.SIZE_NONE(cm) : WORDS.SIZE_ONLY(n, cm));
-  return g.buckets.flatMap((b) => b.sizes ?? []).filter((s) => s.species.some((x) => mine.has(x))).map((s) => {
+  const groups = (g?.buckets ?? []).flatMap((b) => b.sizes ?? []).filter((s) => s.species.some((x) => mine.has(x)));
+  const grouped = groups.map((s): SizeSentence => {
     const its = new Set(s.species);
     // (review of #695) every stored part is said: a nested limit on only some of the group's fish names them, and the
     // fish the limit does not count are named after it
     const then = s.then.map((t) => WORDS.SIZE_AND + (same(t.species, its) ? one(t.n, t.over_cm)
       : t.n === 0 ? WORDS.SIZE_NONE_OF(lcNames(sp, t.species, WORDS.OR), t.over_cm)
         : WORDS.SIZE_ONLY_OF(t.n, lcNames(sp, t.species, WORDS.OR), t.over_cm)));
-    const says = one(s.n, s.over_cm) + (s.species.length > 1 ? WORDS.SIZE_BETWEEN : "") + then.join("")
-      + (s.not_counting.length ? WORDS.SIZE_NOT_COUNTING + lcNames(sp, s.not_counting, WORDS.AND) : "") + WORDS.SIZE_END;
-    // the limit's own fish are named unless they are exactly the row's
-    return same(s.species, mine) ? cap(says) : Names(sp, s.species, WORDS.AND) + WORDS.COLON_SP + says;
+    return { who: whoOf(s.species), says: one(s.n, s.over_cm) + (s.species.length > 1 ? WORDS.SIZE_BETWEEN : "") + then.join("")
+      + (s.not_counting.length ? WORDS.SIZE_NOT_COUNTING + lcNames(sp, s.not_counting, WORDS.AND) : "") };
   });
+  // a fish of the row that must go back whole is said by `backOf`, and one with a row of its own by that row
+  const own = (r.items ?? []).filter((it) => it.bands && !it.back && !it.xref).map((it) => {
+    const said = new Set(groups.filter((s) => it.members.every((m) => s.species.includes(m)))
+      .flatMap((s) => [s.over_cm, ...s.then.filter((t) => it.members.every((m) => t.species.includes(m))).map((t) => t.over_cm)]));
+    return { who: whoOf(it.members), ...bandSays(it.bands!, r.daily, r.members.length === 1, said) };
+  });
+  const all: readonly SizeSentence[] = [...own.flatMap((x) => x.back.map((says) => ({ who: x.who, says }))), ...grouped,
+    ...own.flatMap((x) => x.caps.map((says) => ({ who: x.who, says })))];
+  const whole = all.filter((s) => s.who === null).map((s) => cap(s.says) + WORDS.SIZE_END).join(" ");
+  const lines = [...(whole ? [whole] : []), ...all.flatMap((s) => (s.who === null ? [] : [s.who + WORDS.COLON_SP + s.says + WORDS.SIZE_END]))];
+  // a size held only by the row's tree or by a condition, with nothing here to say it, keeps the hint
+  const stored = g ? SIZE_IN_GROUP.test(JSON.stringify(g.tree ?? g.kinds ?? [])) : (r.conds ?? []).some((c) => c.c === "size");
+  return { lines, unsaid: own.some((x) => x.unsaid) || (stored && !lines.length) };
 }
 
 /** prototype Other fish: one compact row per list row (`listRows`), opening its full row as a sheet; null when there is no list.
@@ -141,18 +178,17 @@ export function otherFishOf(card: CardModel, inp: RegsInputs, fish: FishManifest
   const list = listRows(card, covers);
   if (!list) return null;
   return list.map((ix, i): OtherFishRowVM => {
-    const r = card.rows[ix]!, g = r.raw.group;
-    const hasSize = g ? SIZE_IN_GROUP.test(JSON.stringify(g.tree ?? g.kinds ?? [])) : sizeInItems(r);
+    const r = card.rows[ix]!;
     const from = downLine(rowDown(r, { card, settled, inp, seams }));
     const thumb = r.members.find((c) => (fish[c]?.length ?? 0) > 0) ?? null;
-    const sizes = r.kind === "keep" ? sizeLines(r, inp) : [];
+    const sizes = r.kind === "keep" ? sizeLines(r, inp) : null;
     return {
       thumb,
       name: rowTitle(r, inp), value: shortValue(r.kind, r.daily), tone: r.kind,
       week: r.raw.week?.status ?? null,
-      // (T797 E5) a stored size limit is said whole under the name; the hint stays only where none is stored
-      sizeHint: hasSize && r.kind === "keep" && !sizes.length ? WORDS.SIZE_HINT : null,
-      ...(sizes.length ? { sizes } : {}),
+      // (T797 E5, T1873) every stored size is said whole under the name; the hint stays while one is left unsaid
+      sizeHint: sizes?.unsaid ? WORDS.SIZE_HINT : null,
+      ...(sizes?.lines.length ? { sizes: sizes.lines } : {}),
       open: `other:o${i}`,
       // (T1031) its picture opens the row's species sheet on Identification (the row, on Sources)
       ...(thumb !== null ? { id: `other:o${i}|id` as const } : {}),

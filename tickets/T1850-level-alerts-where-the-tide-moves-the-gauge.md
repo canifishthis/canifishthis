@@ -27,4 +27,5 @@ A feed from before this has no `tidal`: alerts then work as before.
 
 ## Owner
 - [x] 2026-12-24 — Is it a bug that a level alert rings with the tide? (q-bugs-8) "Yes, fix it".
-- [ ] 2026-12-24 — The new line in the form (above) and the notice's: are they right? "The average of the last 25 hours, high and low tides together, is 2.10 m."
+- [x] 2026-12-24 — The new line in the form (above) and the notice's: are they right? "The average of the last 25 hours, high and low tides together, is 2.10 m." Yes to both lines, on the findings page (q-words-76): "This is good but make sure it is clean like using a Boolean or
+  something". It is one: the release marks the gauge `tidal`, true or false (`gauge.tidal`), and the alert notice carries `tidal: true`.

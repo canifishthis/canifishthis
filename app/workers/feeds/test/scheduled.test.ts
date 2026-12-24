@@ -40,7 +40,7 @@ describe("scheduled(): which job each cron starts", () => {
       "45 */6 * 6-10 *": "inseason",
       "45 14 * 1-5,11-12 *": "inseason",
       "25 9 * * *": "backup",
-      "55 10 1 * *": "skill",
+      "55 10 12 * *": "skill",
       "50 * * * *": "dfo-retry",
       "20 * * * *": "mapguard",
       "10 11 * * *": "synopsis",

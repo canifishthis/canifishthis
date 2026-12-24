@@ -294,6 +294,17 @@ describe("the donor panel under Change", () => {
     expect(now.ok && now.lowWater).toBeNull();
   });
 
+  it("(T1862) says the rise first where a big rise comes before a big fall, for gauges that make half of the answer or more", () => {
+    const idx = (s: Record<string, readonly [number, string?]>) => ({ stations: Object.fromEntries(Object.entries(s).map(([k, [r, day]]) =>
+      [k, { percentile: 0.5, discharge: 0.5, parameter: "discharge", change: { discharge: codedChange(r), ...(day ? { day, thenFalls: true } : {}) } }])) }) as never;
+    const said = (i: never) => { const vm = view(i); if (!vm.ok) throw new Error("expected an answer"); return vm.headline; };
+    const [near, late] = ["2026-10-24", "2026-10-25"];
+    expect(said(idx({ A: [7, near], B: [7, late] }))).toBe("A big rise by Sunday, then a fall");   // by then both have risen
+    expect(said(idx({ A: [7, near], B: [7] }))).toBe("A big rise by Saturday, then a fall");      // A carries more than half
+    expect(said(idx({ A: [7], B: [7, late] }))).toBe("A big rise expected");
+    expect(said(idx({ A: [2, near], B: [0.2] }))).not.toContain("then a fall");                   // no big rise of the spot itself
+  });
+
   it("(T1841) the spot is not sure of a forecast that rests, for half or more, on gauges whose forecast starts far from their reading", () => {
     const far = (s: Record<string, true>) => ({ stations: Object.fromEntries((["A", "B"] as const).map((k) => [k, { percentile: 0.5, discharge: 0.5, parameter: "discharge",
       ahead: { 3: { discharge: 0.5, level: 0.5, model: "CLEVER", ...(s[k] ? { far: true } : {}) } }, change: { discharge: codedChange(1.05), ...(s[k] ? { far: true } : {}) } }])) }) as never;

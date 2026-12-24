@@ -108,10 +108,10 @@ describe("in-season", () => {
     let opened = 0;
     const bar = (count: number) => (
       <TopBar palette={LIGHT} placeholder="p" sync={null} open={false} query="" onQuery={() => {}} onOpen={() => {}}
-              onClose={() => {}} notices={{ count, label: `${count} unread in-season notices`, onPress: () => { opened++; } }} />);
+              onClose={() => {}} notices={{ count, label: `${count} unread notifications`, onPress: () => { opened++; } }} />);
     const { rerender } = render(bar(3));
     expect(screen.getByTestId("inseason-count").textContent).toBe("3");
-    fireEvent.click(screen.getByLabelText("3 unread in-season notices"));
+    fireEvent.click(screen.getByLabelText("3 unread notifications"));
     expect(opened).toBe(1);
     rerender(bar(0));
     expect(screen.getByTestId("inseason-bell")).toBeTruthy();

@@ -1,10 +1,10 @@
 # T1782 — A creek without a name shows its river's "including tributaries" notice
 
-Status: IN PROGRESS — the pull request below
+Status: IN PROGRESS — the first step is merged (df4b9ac32, PR 1206); the creeks it misses are left
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1782 | A creek without a name shows its river's "including tributaries" notice | IN PROGRESS | — | the pull request; then the creeks this first step misses (below) |
+| T1782 | A creek without a name shows its river's "including tributaries" notice | IN PROGRESS | df4b9ac32 | the creeks this first step misses (below) |
 
 Release: next release
 Affects: both apps

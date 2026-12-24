@@ -30,6 +30,11 @@ for (const it of items) {
   if (mu) regionOf.set(it.id, /^\d+/.exec(mu)?.[0] ?? null);
 }
 
+// (T1837) old addresses whose first page is named by hand: a slough or side channel shares its river's code, and a lake the rules cut into
+// named parts holds its key on none of them (the largest part stands for it)
+const FIRST = { "100-190442": "gnis:39492", "900-105574": "gnis:25671", "100-025956": "gnis:7551", "100-046202": "gnis:14589",   // Thompson, Squamish, Pitt, Stave
+  328974235: "wbk:-20", 328961697: "wbk:-18", 329459193: "wbk:-23", 329026676: "wbk:-24" };                                    // Kootenay, Williston, Shannon, Babine
+
 const out = {}, stat = { exact: 0, parent: 0, region: 0, none: 0 };
 for (const o of old.sort()) {
   // (T1812) three digits are a whole river's watershed group (100 the Fraser, 300 the Columbia), never a lake's key
@@ -38,6 +43,7 @@ for (const o of old.sort()) {
   if (!hit && key.startsWith("wsc:")) {
     for (let p = o; !hit && p.includes("-"); ) { p = p.slice(0, p.lastIndexOf("-")); hit = held.get(`wsc:${p}`); how = "parent"; }
   }
+  if (FIRST[o]) hit = [FIRST[o], ...(hit ?? []).filter((id) => id !== FIRST[o])];
   if (hit) {
     const rg = hit.map((id) => regionOf.get(id)).find(Boolean);   // the region to fall back to when no candidate has a page
     out[o] = rg ? [...hit, `r${rg}`] : hit; stat[how]++; continue;
