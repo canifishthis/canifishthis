@@ -98,9 +98,9 @@ const BRACKET: readonly (readonly [string, (v: number) => string])[] = [
   ["m", (v) => `${round(v / M_PER_FT, 0)} ft`],
 ];
 const NUM = String.raw`\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?`;
-// a number, or a range of two ("30–50"), a space (or the no-break space `nbsp()` puts there), the unit; not a longer word
+// a number, or a range of two ("30–50", "36 to 44"), a space (or the no-break space `nbsp()` puts there), the unit; not a longer word
 // ("min", "metres"), not m² / m³ / m/s, and not where the brackets are already written
-const LEGAL = new RegExp(String.raw`(${NUM})(?:\s?[–-]\s?(${NUM}))?[  ](${BRACKET.map(([u]) => u.replace("/", "\\/")).join("|")})(?![\p{L}\p{N}²³/])(?! ?\(\d)`, "gu");
+const LEGAL = new RegExp(String.raw`(${NUM})(?:(?:\s?[–-]\s?| to )(${NUM}))?[  ](${BRACKET.map(([u]) => u.replace("/", "\\/")).join("|")})(?![\p{L}\p{N}²³/])(?! ?\(\d)`, "gu");
 const numOf = (s: string): number => Number(s.replace(/,/g, ""));
 
 /** Every legal number in a sentence with its imperial figure after it: "over 50 cm" → "over 50 cm (19.7 in)". Metric: as is. */

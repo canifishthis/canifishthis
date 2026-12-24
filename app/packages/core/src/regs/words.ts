@@ -243,6 +243,9 @@ export const WORDS = Object.freeze({
   /** a nested limit on only some of the group's fish names them: ", and only 1 brown trout over 50 cm" */
   SIZE_ONLY_OF: (n: number, who: string, cm: number) => `only ${n} ${who} over ${cm} cm`,
   SIZE_NONE_OF: (who: string, cm: number) => `no ${who} over ${cm} cm`,
+  /** (T1873, owner 2026-12-24 "yes") the lengths that must go back, said before the limit on big ones:
+   *  "30 cm or longer. Only 1 over 45 cm." / "None from 36 to 44 cm. Only 1 over 44 cm." */
+  SIZE_FROM: (cm: number) => `${cm} cm or longer`, SIZE_GAP: (from: number, to: number) => `none from ${from} to ${to} cm`,
   CLOSED_MARK: "✕",
   /** (T829) the release group's shape mark (trout-table contract 2.4: the app draws the marks ↩ and ✕, never a rule) */
   RELEASE_MARK: "↩",
