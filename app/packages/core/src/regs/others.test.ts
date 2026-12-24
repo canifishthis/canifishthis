@@ -102,7 +102,7 @@ describe("(T797 E5, owner 2026-12-07 'A: line under name') a row's stored size l
       ["Smallmouth bass", "3 a day", ["Bass: only 1 over 40 cm between them."], null],
       ["Bass", "3 a day", ["Only 2 over 30 cm between them, and only 1 smallmouth bass over 50 cm, and no largemouth bass over 60 cm, not counting kokanee."], null]]);
   });
-  // the bands and limits below are the store's own rows of release r-82fc4a03690c (Region 7B, Tagish Lake, Vernon Creek)
+  // the grayling rows are the store's own in release r-82fc4a03690c (Region 7B, Tagish Lake, Region 6); the others are made up
   type Bands = [number, number | null, number | null][];
   const banded = (code: string, daily: number, bands: Bands, sizes: unknown[] | null) => rowOf({ kind: "keep", pool: 3, daily, members: [code], all_members: [code],
     group: sizes && GROUP({ buckets: [{ sizes } as never] }), items: [{ members: [code], bands, back: false, xref: false, sub: null, conds: [] }] });
@@ -129,6 +129,10 @@ describe("(T797 E5, owner 2026-12-07 'A: line under name') a row's stored size l
       items: [{ members: ["LMB"], bands: [[0, null, 3]], back: false, xref: false, sub: null, conds: [] },
         { members: ["SMB"], bands: [[20, null, 3]], back: false, xref: false, sub: null, conds: [] }] });
     expect(of([one]).map(([, , l, h]) => [l, h])).toEqual([[["Smallmouth bass: 20 cm or longer."], null]]);
+    // (review) one limit both fish share, stored on each fish's own item, is never said twice as if each had its own
+    const both = rowOf({ kind: "keep", pool: 3, daily: 4, members: ["LMB", "SMB"], all_members: ["LMB", "SMB"],
+      items: ["LMB", "SMB"].map((m) => ({ members: [m], bands: [[0, 40, 4], [40, null, 1]] as Bands, back: false, xref: false, sub: null, conds: [] })) });
+    expect(of([both]).map(([, , l, h]) => [l, h])).toEqual([[null, "· size limit"]]);
   });
   it("only a keep row says it (a release or closed row keeps no fish to size)", () => {
     expect(of([sized(["KO"], [size(5, 30, ["KO"])], "release"), BASS])).toEqual([["Kokanee", "release", null, null], ["Bass", "no limit", null, null]]);

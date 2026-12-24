@@ -109,9 +109,10 @@ interface SizeSentence { readonly who: string | null; readonly says: string }
  * (T1873) AN ITEM'S STORED BANDS IN SENTENCES (`items[].bands`, [from, to, take]): first every length that no band
  * keeps, which must go back ("30 cm or longer." / "None from 36 to 44 cm." / "None over 30 cm."), then a smaller number
  * for the big fish ("Only 1 over 90 cm.") where the row's group stores no limit from that size (`said`). A smaller
- * number that has no sentence here (several fish that may share it, or a band that ends) is `unsaid`, never dropped.
+ * number that has no sentence here (fish that may share it with others, or a band that ends) is `unsaid`, never dropped.
+ * `alone`: the item is the row's one fish, so nothing shares the number.
  */
-function bandSays(bands: readonly (readonly [number, number | null, number | null])[], daily: number | null, fish: number,
+function bandSays(bands: readonly (readonly [number, number | null, number | null])[], daily: number | null, alone: boolean,
   said: ReadonlySet<number>): { back: string[]; caps: string[]; unsaid: boolean } {
   const kept = bands.filter(([, , take]) => take !== 0).map(([from, to, take]) => ({ from, to: to ?? Infinity, take })).sort((a, b) => a.from - b.from);
   const back: string[] = [], caps: string[] = [];
@@ -122,7 +123,7 @@ function bandSays(bands: readonly (readonly [number, number | null, number | nul
     at = Math.max(at, b.to);
     if (b.take === null || daily === null || b.take >= daily) continue;
     if (b.to !== Infinity) unsaid = true;
-    else if (b.from > 0 && !said.has(b.from)) { if (fish === 1) caps.push(WORDS.SIZE_ONLY(b.take, b.from)); else unsaid = true; }
+    else if (b.from > 0 && !said.has(b.from)) { if (alone) caps.push(WORDS.SIZE_ONLY(b.take, b.from)); else unsaid = true; }
   }
   if (at !== Infinity && !said.has(at)) back.push(WORDS.SIZE_NONE(at));
   return { back, caps, unsaid };
@@ -158,7 +159,7 @@ export function sizeLines(r: HydRow, inp: RegsInputs): SizeSay {
   const own = (r.items ?? []).filter((it) => it.bands && !it.back && !it.xref).map((it) => {
     const said = new Set(groups.filter((s) => it.members.every((m) => s.species.includes(m)))
       .flatMap((s) => [s.over_cm, ...s.then.filter((t) => it.members.every((m) => t.species.includes(m))).map((t) => t.over_cm)]));
-    return { who: whoOf(it.members), ...bandSays(it.bands!, r.daily, it.members.length, said) };
+    return { who: whoOf(it.members), ...bandSays(it.bands!, r.daily, r.members.length === 1, said) };
   });
   const all: readonly SizeSentence[] = [...own.flatMap((x) => x.back.map((says) => ({ who: x.who, says }))), ...grouped,
     ...own.flatMap((x) => x.caps.map((says) => ({ who: x.who, says })))];
