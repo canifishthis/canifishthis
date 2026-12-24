@@ -320,14 +320,15 @@ function pushHtml(p: { missing: Record<string, string[]>; last: any }, now: Date
 /** (T178) the last monthly model score (private/feeds/skill.json): per lead day, the verdict and its reason */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function skillHtml(sk: any, now: Date): string {
-  if (!sk) return "<h2>Forecast model scores</h2><p><small>not run yet: monthly, the 1st at 10:55 UTC (T178)</small></p>";
+  if (!sk) return "<h2>Forecast model scores</h2><p><small>not run yet: monthly, the 12th at 10:55 UTC (T178)</small></p>";
   if (!sk.ok) return `<h2>Forecast model scores</h2><p class="failing">failed ${esc(sk.at)} (${ago(sk.at, now)}): <small>${esc(String(sk.error ?? "").slice(0, 300))}</small></p>`;
-  const rows = Object.entries<any>(sk.verdict ?? {}).map(([lead, v]) => {
-    const d = sk.table?.[lead]?.paired?.difference;
-    return `<tr><td>${esc(lead)}</td><td>${esc(v.weights?.CLEVER)} / ${esc(v.weights?.COFFEE)}</td><td>${d ? `${esc(d.n)} · ${esc(d.mean)} ± ${esc(d.se)}` : "–"}</td><td><small>${esc(v.why)}</small></td></tr>`;
+  if (!sk.pooled) return `<h2>Forecast model scores</h2><p><small>the last score (${esc(sk.month)}, ${ago(sk.at, now)}) was made the old way, one month alone: the next one, on the 12th, is shown here</small></p>`;
+  const rows = Object.entries<any>(sk.pooled).map(([lead, p]) => {
+    const v = sk.verdict?.[lead], d = p.models?.paired?.difference, f = p.same;
+    return `<tr><td>${esc(lead)}</td><td>${f ? `${esc(f.forecast)} / ${esc(f.noChange)} · <small>${esc(f.why)}, ${esc(f.issueDays)} days</small>` : "–"}</td><td>${v ? `${esc(v.weights?.CLEVER)} / ${esc(v.weights?.COFFEE)}` : "–"}</td><td>${d ? `${esc(d.n)} · ${esc(d.mean)} ± ${esc(d.se)}` : "–"}</td><td><small>${v ? esc(v.why) : "no day both forecast"}</small></td></tr>`;
   });
-  return `<h2>Forecast model scores (${esc(sk.month)})</h2><p><small>${esc(sk.at)} (${ago(sk.at, now)}) · ${esc(sk.runs)} runs, ${esc(sk.cases)} cases, ${esc(sk.stations)} stations · shipped CLEVER ${esc(sk.current?.CLEVER)} / COFFEE ${esc(sk.current?.COFFEE)}${sk.differs ? ' · <b class="degraded">a verdict differs: a reviewed change applies it (T178)</b>' : ""}</small></p>
-<div class="wrap"><table><tr><th>lead (days)</th><th>verdict CLEVER / COFFEE</th><th>paired n · difference ± se</th><th>why</th></tr>${rows.join("") || '<tr><td colspan="4"><small>no scored cases</small></td></tr>'}</table></div>`;
+  return `<h2>Forecast model scores (${esc(sk.months.join(", "))})</h2><p><small>${esc(sk.at)} (${ago(sk.at, now)}) · ${esc(sk.month)}: ${esc(sk.runs)} runs, ${esc(sk.cases)} cases, ${esc(sk.stations)} stations · shipped CLEVER ${esc(sk.current?.CLEVER)} / COFFEE ${esc(sk.current?.COFFEE)}${sk.differs ? ' · <b class="degraded">a verdict differs: a reviewed change applies it (T178)</b>' : ""}</small></p>
+<div class="wrap"><table><tr><th>lead (days)</th><th>error: forecast / no change</th><th>verdict CLEVER / COFFEE</th><th>paired n · difference ± se</th><th>why</th></tr>${rows.join("") || '<tr><td colspan="5"><small>no scored cases</small></td></tr>'}</table></div>`;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

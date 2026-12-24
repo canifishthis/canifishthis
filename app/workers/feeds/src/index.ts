@@ -802,7 +802,7 @@ async function mapGuard(env: Env, now = new Date()) {
 /** (T178) where the last monthly model score is kept (GET /status shows it) */
 export const SKILL_STATUS_KEY = "private/feeds/skill.json";
 
-/** (T178) the monthly model score: CLEVER vs COFFEE on the archive month that just closed (src/gauges/score.ts). It
+/** (T178) the monthly model score, on the 12th: last month's runs against the river, added to the months before (src/gauges/score.ts). It
  *  REPORTS — status + one digest line; applying new weights stays a reviewed change (owner 2026-11-04). */
 async function skill(env: Env, now = new Date(), month?: string): Promise<{ ok: boolean; error?: string; report?: SkillReport }> {
   const m = newMeter();
@@ -823,7 +823,7 @@ async function skill(env: Env, now = new Date(), month?: string): Promise<{ ok: 
       { httpMetadata: { contentType: "application/json", cacheControl: "no-store" } });
   } catch (e) { console.error(JSON.stringify({ job: "skill", statusError: String(e) })); }
   const ev: FeedEvent = report
-    ? { key: `skill:${report.month}`, kind: "skill", at, title: `Forecast model scores for ${report.month}: ${report.differs ? "a verdict differs from the shipped weights" : "no change"}`, text: skillText(report), ...(report.differs ? {} : { need: "fyi" as const }) }
+    ? { key: `skill-added:${report.month}`, kind: "skill", at, title: `Forecast model scores for ${report.month}: ${report.differs ? "a verdict differs from the shipped weights" : "nothing to do"}`, text: skillText(report), ...(report.differs ? {} : { need: "fyi" as const }) }
     : { key: `skill-failed:${at.slice(0, 7)}`, kind: "skill", at, title: "The monthly forecast model score failed", text: `${error}\n\nRetry: POST /run/skill on the feeds worker (Bearer RUN_TOKEN).` };
   const told = await tell("skill", env, now, [ev]);
   console.log(JSON.stringify({ job: "skill", ok: !!report, month: report?.month, runs: report?.runs, cases: report?.cases, meter: m, told }));
