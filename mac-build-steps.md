@@ -1,15 +1,15 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-24 16:45Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-24 17:45Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. STOP: do not start before Dawson says so in the Mac chat.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 READY means: code written, second review done, `ci ok` green on its last commit, main merged in by its own thread, no answer from Dawson open.
 
 1. All ready? In this order: #1135, #1141, #1224 (holds #1220), #1207, #1247 (T1645 step 2), #1275 (T1686 and T1848), #1256 (T1675, T1657, T1751), #1255 (T1676, T1752), #1181 (T1720 and T1722),
    #1233 (built on #1181, so after it; only the city rows Dawson accepted), #1264 (T1832, Frog, Katherine, Redfern and Squirrel Lakes; if ready), and last #1268 (T1753 to T1755; if ready;
-   at ac41f1e62 or newer: older ones reuse #1233's lake numbers). Must be in: #1135, #1181, #1233.
+   at ac41f1e62 or newer: older ones reuse #1233's lake numbers), then T1759 (with T1870) and T1871 (only after Dawson's look), once they have a pull request. Must be in: #1135, #1181, #1233.
    Rides only if ready: #1260 (T1647, all 1,602 reserves from the federal map; atlas and tiles), after #1255 and before #1181. Its source file is job 9 in part B.
    A late one of the others is left out.
 2. The branch: `git fetch origin && git switch -c data/1-1-0 origin/main`, then `git merge --no-ff origin/<branch>` for each, in the order of 1. No squash.
-   - Expected clashes: `app/packages/data/dev/mini-release` (#1141, #1181 and #1233 each cut it again): pick no side, it is cut again in step 3.
+   - Expected clashes: `app/packages/data/dev/mini-release` (#1141, #1181, #1233, #1255, #1256, #1268, T1759 and T1871 each touch it): pick no side, it is cut again in step 3.
      `tickets/T1600-files/cloud-mac-checks.md`: keep the lines of both; `data/source/pins.json` (#1260): keep both sides' files; both sides also in `RULINGS.md` (#1255 and #1256; #1268 with #1141: rows K12 and K13).
      `data/curated/waters/name_variants.json` (#1264 with #1233): both add entries at the end, keep all, each lake its own entry. `pipeline/docs/BOOK-QUESTIONS.md`
      (#1264 with #1224): keep #1224's lines, but drop the Frog Lake and Redfern Lake questions, they are answered.
@@ -39,6 +39,7 @@ READY means: code written, second review done, `ci ok` green on its last commit,
    `.venv/bin/python -m pipeline.regs.local_closures --outside <bundle.sqlite>`, and the salmon size gate passes.
    #1260: read the reserve count the access tags check prints, write it into SHEET in pipeline/deliver/answers/access/check.py, commit; look at Kamloops 1,
    Skeetchestn and Skidegate 1 on the map. About 1,130 waters carry the reserve tag (860 before); the 32 that lose it are named in its ticket.
+   T1871, if it is in: `scripts/heavy.sh trout-refresh 50 -- scripts/trout-refresh.sh --release <the side release of step 5>` (no LLM parser in it), and commit the trout fixture it writes.
 8. Something is wrong with one of them: it is fixed on its OWN branch, that is merged into data/1-1-0, and you build again. Or make the
    branch again without it, and build again.
 9. Clean: push `data/1-1-0` and open it as the ONE pull request that merges, then `scripts/before_pr.sh --enqueue` on it. Do not arm the others: the
