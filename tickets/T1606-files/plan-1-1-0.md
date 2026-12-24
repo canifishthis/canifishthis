@@ -4,7 +4,7 @@ Owner, December 22, 2026 (evening, Vancouver): "I think we might make 1.1.0 a mu
 even stocking?" Then his pick on the card "How big should 1.1.0 be?": "All fixes, stocking next" ("1.1.0 gets every finished fix,
 the December book and the Mac data build. Stocking follows as 1.2.0.").
 
-**Changed on December 24, 3:12 PM.** He wrote "Add into 1.1.0 with stocked" on the depth chart plan, and then picked "Both in 1.1.0" on the
+**Changed on December 24, 4:12 PM.** He wrote "Add into 1.1.0 with stocked" on the depth chart plan, and then picked "Both in 1.1.0" on the
 card "When should depth charts and stocked lakes ship?". The card told him that the Saturday cutoff moves and that his bug fixes reach
 anglers later. So depth charts (T1910 to T1912) and stocked lakes (T200) are in 1.1.0. The cutoff has no day: see part 3.
 
@@ -19,7 +19,7 @@ reading). Two things keep their day: the feeds worker by December 31, and Januar
 - Staging keeps rc.1's site: a push to main does not deploy while 1.1.0 has no final tag (`deploy/staging/ci-commit.sh`).
 
 ## 1. What goes in
-Seen on GitHub December 24, 3 PM. Look again before each step. The cloud thread that runs the queue keeps the order to merge.
+Seen on GitHub December 24, 4 PM. Look again before each step. The cloud thread that runs the queue keeps the order to merge.
 
 | Group | What | Waits for |
 |---|---|---|
