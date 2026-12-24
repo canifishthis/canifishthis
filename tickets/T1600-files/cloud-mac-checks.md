@@ -153,6 +153,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     number shows, then "Ice can make this reading too high.", with no "high" or "low". `obs.json` lists the lower Fraser gauges under `tidal`
     (only after the new `clim.json`).
 
+26. T1851 to T1862, on a phone at the release pass: tap where a small creek meets a big river: the river opens. Wakeman River, Conditions,
+    Change (or any river that rises and then falls that week): "A big rise by ..., then a fall", and blue on the map. A gauge with a water
+    temperature: "Water ... °C, measured at ... PT", in °F with Imperial. The Depth map's key has no row for depth lines.
+
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
 The tests for deliberate breaks (T1041, new test files only): their logic ran in the cloud.

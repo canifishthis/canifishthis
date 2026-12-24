@@ -30,7 +30,7 @@ import type {
   LadderFrameWire, LicenceValue, Moment, OptionalSectionName, PartFacts, Picker, RowsValue, RuleFacts, RuleWhen, Statics, TroutFrameWire,
   TroutTableWire, TroutValue, VerdictWire,
 } from "@app/core";
-import { CELL_COLUMNS, CELL_NULLABLE, CELL_SECTIONS, isConfidence } from "@app/core";
+import { CELL_COLUMNS, CELL_NULLABLE, CELL_SECTIONS, isConfidence, loadOnceBy, type OnceBy } from "@app/core";
 import { PACK_OPTIONAL_SECTION_TABLES } from "../pack.generated";
 import type { Cell, Db, Row } from "../sql/db";
 import { CROSS } from "../release/queries";
@@ -283,18 +283,12 @@ const mouthAt = (ord: number, r: Row): { at?: readonly [number, number] } => {
 };
 
 export function makeReads(base: ReadBase): RegsReads & { clear(): void } {
-  const caches = new Map<string, Map<string | number, Promise<unknown>>>();
+  const caches = new Map<string, OnceBy<string | number, unknown>>();
   /** The promise for `key` in cache `name`, made once; a failure is not cached (the next ask tries again). */
   const once = <T>(name: string, key: string | number, make: () => Promise<T>): Promise<T> => {
     let c = caches.get(name);
-    if (!c) caches.set(name, c = new Map());
-    let p = c.get(key) as Promise<T> | undefined;
-    if (!p) {
-      p = make();
-      c.set(key, p);
-      p.catch(() => c!.delete(key));
-    }
-    return p;
+    if (!c) caches.set(name, c = loadOnceBy());
+    return c.get(key, make);
   };
   const row = async (d: Promise<Db>, sql: string, key: number | string, what: string): Promise<Row> => {
     const r = await (await d).get(sql, key);
