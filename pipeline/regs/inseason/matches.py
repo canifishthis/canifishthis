@@ -125,7 +125,9 @@ class Effective(BaseModel):
 class InBook(BaseModel):
     """(T1872) A person read that the book already holds this notice: the synopsis row (`entry`), the words of the change
     as the row prints them (`words`) and, for a rule the notice took away, words the row no longer prints (`gone`).
-    `in_book_stands` reads the row again: a new book that says otherwise puts the notice back on the page."""
+    `in_book_problem` reads the row again: a new book that says otherwise puts the notice back on the page.
+    SET IT ONLY WHEN A RELEASE WITH THAT BOOK IS LIVE: the one links file serves every phone, and a release names no
+    printing of its book, so a phone with the older rules would lose the notice and not have the change."""
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     entry: str

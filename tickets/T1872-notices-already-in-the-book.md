@@ -25,7 +25,8 @@ this page do not include it yet", next to an answer that did.
 
 **The 19:** Fraser River (4), Stave (Northrop channel), Duncan, Kaslo, Keen, Lardeau, Peace; licence notes for Alexander (upper), Cadorna, Fording,
 Hellroaring, Lodgepole (2), Morrissey, Perry, Quinn. All 19 also fit the December 2026 book (PR 1135).
-**Still shown:** Heber Creek (2), until the December book is in; then mark them. Alexander Creek below the bridge (the notice says 1 a day, the book
+**Still shown:** Heber Creek (2): they are in the December book. Mark them only when a release with that book is LIVE, not when the
+book is in the repo: one file serves every phone, and a phone with the November rules would lose the notice and not have the change. Alexander Creek below the bridge (the notice says 1 a day, the book
 says release), Forsyth Creek's licence name, and the end of the reward tags.
 
 **The places (`r23-sources-2`).** Duncan: the tributaries below the dam, not the river. Lardeau and Kaslo: the whole river. Written with
