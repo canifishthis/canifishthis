@@ -19,6 +19,16 @@ describe("httpInSeason", () => {
     const off = await httpInSeason("http://x", store, (async () => { throw new Error("offline"); }) as unknown as typeof fetch).latest();
     expect(off?.links?.notices["is-a"]).toBeTruthy();
   });
+  it("(T1762) read while the phone's clock was ahead, then put right: asked again at once", async () => {
+    const seen: string[] = [], files = serve({ "index.json": FEED, "matches.json": LINKS });
+    let t = 1_000;
+    const f = httpInSeason("http://x", mem(), ((u: string) => { seen.push(u.split("/").pop()!); return files(u); }) as typeof fetch, { ttlMs: 10, now: () => t });
+    await f.latest();
+    t = 500;
+    await f.latest();
+    await f.latest();
+    expect(seen.filter((x) => x === "index.json")).toHaveLength(2);
+  });
   it("a feed fetched without its links keeps the captured links, never none", async () => {
     const store = mem();
     await httpInSeason("http://x", store, serve({ "index.json": FEED, "matches.json": LINKS })).latest();

@@ -495,9 +495,11 @@ describe("T810 P: the trout fish sheet over every vector", () => {
         expect(vm.blocks.some((x) => x.k === "image"), at).toBe(false);
         expect(section(id, WORDS.SHEET_LOOK_FOR).flatMap((x) => (x.k === "list" ? x.items.map((i) => lineOf({ k: "para", text: i.line })) : [])), at).toEqual(FISH_TIPS[r.fish]);
         expect([linksOf(id).includes("hatch"), linksOf(vm).includes("hatch")], at).toEqual([r.origin !== null || r.label !== null || r.split || b.label !== null, false]);
-        // the fish's own picture key opens the same sheet on Identification (the first row of that fish)
-        const first = f.boxes.flatMap((x) => x.rows).find((x) => x.fish === r.fish)!.key;
-        expect(page.sheet(`sp:${r.fish}`)?.tabs?.map((x) => x.open), at).toEqual([`tf:${first}|id`, `tf:${first}`]);
+        // the fish's own picture key opens the same sheet on Identification; (T1679) a fish of a hatchery and a wild row, the
+        // sheet of both (`tf:EB`), never the first row's alone
+        const own = f.boxes.flatMap((x) => x.rows).filter((x) => x.fish === r.fish);
+        const opens = own.filter((x) => x.origin !== null).length > 1 ? r.fish : own[0]!.key;
+        expect(page.sheet(`sp:${r.fish}`)?.tabs?.map((x) => x.open), at).toEqual([`tf:${opens}|id`, `tf:${opens}`]);
         // (T883) How this was decided where the fish's stored roles cover the row's whole list: every rule of `row.src` once
         // (a step, an other rule or a folded one), the answer the sheet's own head; else Sources: `FishSheet.src` exactly.
         // Then "All sources ›" (the table's every rule)
@@ -527,8 +529,11 @@ describe("T810 P: the trout fish sheet over every vector", () => {
       // (T810 cutover) its sub line names the water and the day, as a row's sources sheet did (SheetHost.test draws it)
       expect(all?.sub?.startsWith(`${page.header.name} · `), `${c.name}: ${all?.sub}`).toBe(true);
       if (!ascending(f.src)) unsortedTable++;
-      // a key the table does not hold opens nothing; a cell with no table opens no trout sheet
-      const held = new Set(f.boxes.flatMap((b) => b.rows.map((r) => r.key)));
+      // a key the table does not hold opens nothing ((T1679) a fish of a hatchery and a wild row: its bare code opens both);
+      // a cell with no table opens no trout sheet
+      const keys = f.boxes.flatMap((b) => b.rows.map((r) => r.key)), both = keys.filter((k) => keys.includes(`${k.slice(0, 2)}/wild`) && keys.includes(`${k.slice(0, 2)}/hatchery`)).map((k) => k.slice(0, 2));
+      for (const x of both) expect(page.sheet(`tf:${x}`)?.key, c.name).toBe(`tf:${x}`);
+      const held = new Set([...keys, ...both]);
       const absent = ["CT", "DV", "EB", "GB", "LT", "RB", "ST"].flatMap((x) => [x, `${x}/wild`, `${x}/hatchery`]).find((k) => !held.has(k))!;
       expect(page.sheet(`tf:${absent}`), c.name).toBeNull();
       const off = pageOf(noTable(inp));

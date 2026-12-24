@@ -69,6 +69,22 @@ export function reachTile(r: ReachRow | null, noun: string): InfoTile | null {
            label: INFO_CARD_WORDS.tileLabel(question, answer, sub, true) };
 }
 
+/** Runs the fish map speaks against (T1849). `brief` stands under the shut fold's title, `why` above the opened runs. */
+export interface RunsDoubt { readonly brief: string; readonly why: string }
+
+/**
+ * (T1849, owner 2026-12-23: "yes fix it but we can make it collapsible when unsure instead? usually this means old data surveys before dams etc..")
+ * THE RUNS AND THE REACH DISAGREE: the model says that a fish cannot swim up this water, and a run of that fish is listed on it (the runs are
+ * a whole watershed's, or a stream count from any year). Neither is dropped: the runs start folded, with the doubt said. Null: they agree.
+ */
+export function runsDoubt(reach: ReachRow | null, fish: readonly { readonly code: string | null }[], noun: string): RunsDoubt | null {
+  const kept = answers(reach).filter((a) => a.kind === "none"
+    && fish.some((f) => f.code !== null && (f.code === "ST") === (a.fish === "steelhead"))).map((a) => R[a.fish]);
+  if (!kept.length) return null;
+  const who = kept.join(" and "), W = INFO_CARD_WORDS.runs;
+  return { brief: W.doubt(who, noun), why: W.doubtWhy(who, noun) };
+}
+
 export interface ReachWords {
   /** the small table's heading ("How far fish can swim up") */
   readonly title: string;

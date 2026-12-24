@@ -60,10 +60,11 @@ export const INFO_CARD_WORDS = {
     marinaToo: "marina too",
     road2wd: "2WD",
     road4wd: "4WD",
-    /** NEW: Rec Sites' "trail or boat access only" */
+    /** (T1846) Rec Sites' "trail or boat access only" is about ONE recreation site, never the water: Roberts Lake lies beside Highway 19 */
+    recSiteWay: "Recreation site",
     roadTrail: "Trail or boat",
     /** (T1401) what each road class means, plain and short, under the answer */
-    roadSub: { "2wd": "a normal car is fine", "4wd": "you need a 4WD truck", trail_or_boat: "no road for cars" },
+    roadSub: { "2wd": "a normal car is fine", "4wd": "you need a 4WD truck", trail_or_boat: "a road may reach the water in other places" },
     sites: (n: number) => counted(n, "site", "sites"),
     recSite: "rec site",
     /** (T1354, owner 2026-12-01) a BC Parks park with camping holds the water or comes within 50 m of it (the feed has
@@ -189,6 +190,11 @@ export const INFO_CARD_WORDS = {
   runs: {
     title: "Fish runs here",
     caption: "Tap a fish to see its runs. A run shows dates, spawning or passing, and DFO counts.",
+    /** (T1849) the fish map says that these fish cannot get into this water, and a run of them is listed all the same */
+    doubt: (fish: string, noun: string) => `Not sure: ${fish} may not get up this ${noun}.`,
+    /** ... said whole, above the runs once they are opened */
+    doubtWhy: (fish: string, noun: string) =>
+      `The app's fish map says that ${fish} cannot swim up this ${noun}. The runs below can be for a bigger area, or from old counts.`,
     /** the season key's names (the colours are named, never a swatch alone) */
     season: { "early": "early", "spring": "spring", "early summer": "early summer", "summer": "summer", "fall": "fall",
               "late": "late", "winter": "winter", "other": "no season given" },

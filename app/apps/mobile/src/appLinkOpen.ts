@@ -79,6 +79,8 @@ export function applyAppLink(o: AppLinkOpen, d: AppLinkDeps): void {
                                           ...(o.whole ? { whole: true } : {}), ...(o.plain ? { plain: true } : {}), n }));
 }
 
-/** (T1038) The line over the app: the start's notice (the web's), else a phone link's; none once the reader shut it. */
-export const shownNotice = (start: string | null, link: string | null, shut: boolean): string | null =>
-  shut ? null : start ?? link;
+/** (T1038) The line over the app: the start's notice (the web's), else a phone link's; none once the reader shut it.
+ *  (T1674) `day`: the link's day was outside the regulations, said after whichever of them is said (a link can name both a lost place and
+ *  a late day). */
+export const shownNotice = (start: string | null, link: string | null, shut: boolean, day: string | null = null): string | null =>
+  shut ? null : [start ?? link, day].filter(Boolean).join(" ") || null;

@@ -90,6 +90,19 @@ describe("httpFeed", () => {
     expect(seen).toEqual(["http://x/feeds/gauge/index.json", "http://x/feeds/gauge/index.json"]);
   });
 
+  it("(T1762) an index read while the phone's clock was ahead is asked for again once the clock is put right", async () => {
+    const seen: string[] = [];
+    const f = httpFeed("http://x/feeds/gauge", server({ "index.json": INDEX }, (u) => seen.push(u)));
+    const right = Date.now(), clock = vi.spyOn(Date, "now").mockReturnValue(right + 26 * 3_600_000);
+    try {
+      await f.index();
+      clock.mockReturnValue(right);
+      await f.index();
+      await f.index();               // and then held as usual
+      expect(seen).toHaveLength(2);
+    } finally { clock.mockRestore(); }
+  });
+
   it("does not ask for a station the index does not list", async () => {
     /*
      * The bundle and the feed are built separately, so the bundle can name a station the

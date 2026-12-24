@@ -36,7 +36,7 @@ async function rowsOf(store: GroupStore, ord: number): Promise<{ rows: ItemNavRo
     // marks that reach it (`tidal`)
     // (T517, owner 2026-11-09) a part is named from its two end tokens (`spanName`); with none — a lake, a whole water,
     // and AN UNKEYED PART (outside B.C.: no key, no facts, no rules) — as its water ("Blanchard River"): navReads.test.ts
-    parts: parts.filter((p) => !p.tidal).map((p) => ({ partIx: p.partIx, grp: p.grp, run: p.run,
+    parts: parts.filter((p) => !p.tidal).map((p) => ({ partIx: p.partIx, grp: p.grp, run: p.run, akey: p.akey,
                                                        ...(p.facts ? { label: p.facts.label, lo: p.facts.lo, hi: p.facts.hi,
                                                                        // (T1140) no ends: the release's own words for it
                                                                        ...(p.facts.lo === null && p.facts.hi === null && p.facts.runs
