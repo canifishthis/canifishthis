@@ -590,6 +590,48 @@ def no_crayfish_by(active: Sequence[Rule], kind: str):
     return e["r"].key if e else None
 
 
+#: (T1874, owner 2026-12-24 "yes": "On days when burbot must be released, say “Not for burbot here”. Where crayfish are
+#: closed, leave out the crayfish traps.") False = the pin: Nicola Lake's "Burbot allowed" under Spear or bow, on a page
+#: whose Keep list says "Burbot: release"
+A_METHOD_FITS_THE_KEEP_LIST = True
+
+
+def fit_the_keep_list(frames: Sequence[dict], rows_frames: Sequence[dict]) -> List[dict]:
+    """THE METHODS OF A DAY AGREE WITH ITS KEEP LIST (RULINGS G13): one key's gear answers beside its rows frames, segment
+    by segment. A way the province allows FOR a fish ("Spear or bow: burbot allowed") that is released or closed in every
+    row here moves that fish from `for` to `not_here`, and cites the rule that holds the fish; where crayfish are closed the
+    crayfish traps are left out. A day with every row closed is the whole water closed: its page draws no method, so the
+    answer stays as it is (a tidal answer, which has no ways, too)."""
+    if not A_METHOD_FITS_THE_KEEP_LIST:
+        return list(frames)
+    return [_fit_one(g, f) for g, f in zip(frames, rows_frames, strict=True)]
+
+
+def _fit_one(answer: dict, frame: dict) -> dict:
+    rows = (frame or {}).get("rows") or []
+    if "ways" not in answer or not any(r["kind"] != "closed" for r in rows):
+        return answer
+    held: Dict[str, List[dict]] = {}
+    for r in rows:
+        for S in r["members"] or r["all_members"]:
+            held.setdefault(S, []).append(r)
+
+    def all_are(S: str, kinds: Tuple[str, ...]) -> bool:
+        return S in held and all(r["kind"] in kinds for r in held[S])
+    ways = []
+    for w in answer["ways"]:
+        if w["allowed"] and w["method"] == "crayfish_trapping" and all_are("CRA", ("closed",)):
+            continue
+        no = [S for S in w.get("for") or () if w["allowed"] and all_are(S, ("release", "closed"))]
+        if no:
+            yes = [S for S in w["for"] if S not in no]
+            why = [r["win"] for S in no for r in held[S] if r.get("win") is not None]
+            w = {k: v for k, v in w.items() if k != "for"}
+            w.update(**({"for": yes} if yes else {}), not_here=no, cites=list(dict.fromkeys([*w["cites"], *why])))
+        ways.append(w)
+    return answer if ways == answer["ways"] else {**answer, "ways": ways}
+
+
 def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
             timed: Sequence[Rule] = (), in_part: Sequence[Rule] = (),
             side: Sequence[Rule] = (), overruled: Sequence = (),

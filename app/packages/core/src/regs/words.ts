@@ -427,6 +427,8 @@ export const METHODS = Object.freeze({
   RULES_EVERYWHERE: (n: number) => `${n} rules that apply everywhere`,
   NOT_GAME: ". Not for trout or other game fish.",
   NOT_FOR: (t: string) => `not for ${t}`, FOR: (t: string) => `${t} allowed`,
+  /** (T1874, owner 2026-12-24 "yes") a fish the way is allowed for elsewhere, released or closed here today */
+  NOT_HERE: (t: string) => `not for ${t} here`,
   MUST_BE: (xs: string) => `must be ${xs}`, WITH_DEVICE: (d: string, xs: string) => `with a ${d}: ${xs}`,
   SLOT_COUNT: (slot: string, n: string) => `${slot}: ${n}`,
   CRAYFISH_ONLY: "release anything in the trap that isn’t a crayfish",

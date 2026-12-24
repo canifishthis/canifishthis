@@ -8,6 +8,7 @@ import re
 from typing import Dict, List, Optional, Sequence
 from pipeline.common import entry_id as EID
 from pipeline.deliver.answers import common
+from pipeline.deliver.answers.common import AnswersError
 from pipeline.deliver.answers.rows.rule import INF, R, _bands, _covers, _js, _keep_range, _keepish
 from pipeline.deliver.answers.rows.evaluate import counts_toward, main_res
 from pipeline.deliver.answers.rows.card_model import _icu_key
@@ -355,6 +356,9 @@ A_ONE_WATER_POOL_SAYS_ITS_WATER = True
 #: (the C2 proof bundle) the share's lake line counts a fish kept at a lake against the smaller cap every kind here sits
 #: under. False = the pin ("Keep 2 more here" where the engine keeps 1)
 A_LAKE_LINE_UNDER_ITS_CAP = True
+#: (T1874) the share's lake line says the share's own number, and the bigger one only with the fish it holds for. False =
+#: the pin (the Kitimat's bare "Keep 4 more here", where 4 cutthroat trout are 3 too many)
+A_LAKE_LINE_NAMES_THE_LIFTED_FISH = True
 
 
 def scope_words(s: str) -> str:
@@ -533,9 +537,27 @@ def elsewhere_of(P: "Part", model: dict, row: dict, sc: dict, T: R,
         else:
             capped = None
 
+        # T1874 (owner 2026-12-24 "yes", r36-rest-1): the number left is the share's own; more only of a kind this water
+        # lifts past it, named ("Keep 1 more here, or 4 if they’re hatchery rainbow trout", never a bare "Keep 4 more").
+        # The lifting rule's own number counts the fish of the lake too (RULINGS T17), so it is one less, unless the
+        # rule is for this kind of water alone: the Peace River's lake trout 3 is 2 more after one kept at a lake, which
+        # is the share's number, and the line says that alone
+        lift, shares = "", A_LAKE_LINE_NAMES_THE_LIFTED_FISH and here2 is not None and bool(lifted_own)
+        if shares:
+            alone = [(min(tot - 1, own - (P.by_key[L["by"]].f.get("water") != wk), INF if up is None else up), L)
+                     for own, L in zip(lifted_own, (mine or {}).get("lifted", []))]
+            past = max(k for k, _L in alone)
+            best = [L for k, L in alone if k == past > n]
+            if len({P.by_key[L["by"]].f.get("origin") for L in best}) > 1:
+                # one origin before two kinds would read as both kinds'
+                raise AnswersError(f"rows: no lake line for two lifts of different origins: {[L['by'] for L in best]}")
+            if best:
+                fish = [S for L in best for S in L["members"]]
+                lift = f", or {_js(past)} if they’re {_lift_words(P, best[0]['by'], fish, sized=False)}"
+
         def lake_words(k):
             # (T1675, tests-3) P24 here too: "None more here. Fish from lakes count …", never "Keep 0 more here"
-            return (f"{_more_words(k)}. Fish from {other}s count toward the {_js(tot)} a day, not "
+            return (f"{_more_words(n if shares else k)}{lift}. Fish from {other}s count toward the {_js(tot)} a day, not "
                     f"toward the {_js(n)} from {wk}s.")
         if capped is not None and capped[1] < capped[0]:
             # (the re-review of 3f273c172) the line names the fish: one of the capped kinds kept at a lake leaves the cap

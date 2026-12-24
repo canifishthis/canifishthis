@@ -20,6 +20,8 @@ so it is made here, once, with THE PAGE'S RULE — the prototype's established p
   * THE BOOK'S DAYS. Jan 1 .. Dec 31 of a year without Feb 29 (the leap calendar's day 60 is skipped): a
     Feb 29 reads Feb 28's (P06), so its slot is Feb 28's run.
 
+A closed row whose fish do not share one year is divided first, one row per year (`_same_year`).
+
 Rows with the same members in the same key carry the same strip on every segment's frame (the strip is the
 key's year, not the frame's day). The page computed this for the 2026 calendar's weekdays; no key's hours
 window is limited to some weekdays (every hours moment is the whole week), so no day's colour depends on the
@@ -27,6 +29,7 @@ year, and none is asked for here.
 """
 from __future__ import annotations
 
+import json
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from pipeline.deliver import calendar as K
@@ -128,10 +131,44 @@ def stamp_years(frames: Sequence[dict], starts: Sequence[int],
 
     out = []
     for f in frames:
-        rows = []
+        rows: List[dict] = []
+        moved: List[int] = []
+        # a frame with every row closed is the whole water closed: the page draws no row of it, so none is divided
+        drawn = any(r.get("kind") != "closed" for r in f.get("rows") or [])
         for r in f.get("rows") or []:
             if "year" in r:
                 raise AnswersError("answers: a rows row already carries its year strip")
-            rows.append({**r, "year": strip(tuple(r.get("members") or ()))})
+            moved.append(len(rows))
+            for part in _same_year(r, strip) if drawn else [r]:
+                rows.append({**part, "year": strip(tuple(part.get("members") or ()))})
+        if len(rows) != len(moved):
+            rows = [r if r.get("parent") is None else {**r, "parent": moved[r["parent"]]} for r in rows]
         out.append({**f, "rows": rows})
     return out
+
+
+#: (T1874, owner 2026-12-24 "yes": "Put closed fish in one line only when they have the same rules all year.") False = the
+#: pin: the Little River's "Burbot, … and white sturgeon: closed … You can keep them from Jul 1", said of a sturgeon too
+A_CLOSED_ROW_HOLDS_ONE_YEAR = True
+
+
+def _same_year(row: dict, strip) -> List[dict]:
+    """A CLOSED ROW'S FISH, ONE ROW PER YEAR. The closed fish of a day stand in one row, and the row's strip is its most
+    permissive fish's: a fish that opens on Jul 1 lent its date to one that never may be kept. So a closed row is divided
+    into one row for each different year, in the order of its fish. Its trout and char stay together in the first row that
+    holds one: the trout table says those, each with its own dates. Any other row, a closed row of one year,
+    and one with weekday words (they name its fish together) is itself."""
+    from pipeline.deliver.answers.trout.table import _only
+    fish = row.get("members") or []
+    if not A_CLOSED_ROW_HOLDS_ONE_YEAR or row.get("kind") != "closed" or row.get("group") is not None \
+            or row.get("week") is not None or len(fish) < 2:
+        return [row]
+    tc = common.trout_char()
+    parts: Dict[object, List[str]] = {}
+    for S in fish:
+        parts.setdefault("trout and char" if S in tc else json.dumps(strip((S,))), []).append(S)
+    if len(parts) < 2:
+        return [row]
+    first, *rest = parts.values()
+    held = {S for p in rest for S in p}
+    return [_only(row, lambda S: S not in held), *(_only(row, lambda S, p=p: S in p) for p in rest)]

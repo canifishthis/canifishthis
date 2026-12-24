@@ -174,7 +174,8 @@ YOUR_DAY = "that’s your trout and char for the day, everywhere."
 KEEP2_RB_SAYS = ("they don’t use up your 2 from streams here, but on other streams they count as them: none from other "
                  "streams today — up to 2 more of any kind, from here or from lakes.")
 KEPT1_LAKE_Q = "Kept 1 at a lake?"
-VEDDER_LAKE_KEEP3 = "Keep 3 more here. Fish from lakes count toward the 4 a day, not toward the 2 from streams."
+VEDDER_LAKE_KEEP2 = ("Keep 2 more here, or 3 if they’re hatchery rainbow trout. Fish from lakes count toward the 4 a day, not toward "
+                     "the 2 from streams.")
 KEPT2_STREAM_Q, NONE_MORE_HERE = "Kept 2 on another stream?", "None more here"
 LAKE_KEEP2 = "Keep 2 more here. Fish from lakes count toward the 4 a day, not toward the 2 from streams."
 OVER50_ELSEWHERE_Q = "Kept trout or char over 50 cm (20 in) elsewhere today?"
@@ -332,11 +333,11 @@ CARDS = {
         "worked: kept, q, a": [
             {"kept": 4, "q": KEEP4_RB, "a": YOUR_DAY},
             {"kept": 2, "q": KEEP2_RB, "a": KEEP2_RB_SAYS},
-            {"kept": 1, "q": KEPT1_LAKE_Q, "a": VEDDER_LAKE_KEEP3},
+            {"kept": 1, "q": KEPT1_LAKE_Q, "a": VEDDER_LAKE_KEEP2},
             {"kept": 1, "q": OVER50_ELSEWHERE_Q, "a": OVER50_ELSEWHERE_A}],
         "worked here: q, a": [(KEEP4_RB, YOUR_DAY), (KEEP2_RB, KEEP2_RB_SAYS)],
         "worked here with a share, kept 2 and 4: q, a": {2: (KEEP2_RB, KEEP2_RB_SAYS), 4: (KEEP4_RB, YOUR_DAY)},
-        "worked at lake: a": VEDDER_LAKE_KEEP3,                      # r13 P (was its startswith)
+        "worked at lake: a": VEDDER_LAKE_KEEP2,                      # r13 P (was its startswith)
         "the trout row: elsewhere says": STREAM_ELSEWHERE_R2,
         "the root tier: tier, n, says": ("total", 4, R2_TOTAL_SAYS),
         "the root's first of 2 children: says": SHARE_OF_4,
