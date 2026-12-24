@@ -82,6 +82,8 @@ export function dayRange(now: Date, validUntil: string | null): DayRange {
 
 const isoOf = (d: Date) => wallIso(d);
 export const inRange = (r: DayRange, d: Date): boolean => { const i = isoOf(d); return i >= r.first && i <= r.last; };
+/** (T1674) A day after the last one the picker offers: only a link can name it, and the regulations here do not answer for it. */
+export const afterRange = (r: DayRange, d: Date): boolean => isoOf(d) > r.last;
 /** The same local date, year included. */
 const sameDate = (a: Date, b: Date) => isoOf(a) === isoOf(b);
 

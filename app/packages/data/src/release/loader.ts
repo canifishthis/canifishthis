@@ -38,7 +38,9 @@ export interface ReleaseSource {
    * The RAW (decoded, verified) bytes of a release file. (T254) `ahead`: fetched ahead of need (a prefetch), so on a poor
    * line it waits behind what the reader asked for (`@app/data` net `PRIORITY`); a source with no order ignores it.
    */
-  bytes(name: FileName, o?: { ahead?: boolean }): Promise<Uint8Array>;
+  /** `extra`: (T1747) an answer file asked for by something that is no answer (the map's salmon colours): it takes an extra's turn,
+   *  until something asks for it as an answer. */
+  bytes(name: FileName, o?: { ahead?: boolean; extra?: boolean }): Promise<Uint8Array>;
   /** Whether the file can be read with no download (the web's release cache, or its memory when the browser refused to keep
    *  it); absent: the source keeps nothing it can be asked about (a phone's installed set, a test). */
   stored?(name: FileName): Promise<boolean>;
@@ -200,7 +202,7 @@ export function releaseLoader(m: Manifest, source: ReleaseSource, open: Opener,
   const refused = new Map<FileName, unknown>();
   const isRefusal = (e: unknown) => e instanceof NetError && e.kind === "http" && e.status !== null && e.status >= 400 && e.status < 500
     && e.status !== 408 && e.status !== 425 && e.status !== 429;
-  const fetchBytes = (name: FileName, o?: { ahead?: boolean }): Promise<Uint8Array> => {
+  const fetchBytes = (name: FileName, o?: { ahead?: boolean; extra?: boolean }): Promise<Uint8Array> => {
     if (refused.has(name)) return Promise.reject(refused.get(name));
     return source.bytes(name, o).catch((e: unknown) => {
       if (!isRefusal(e)) throw e;
@@ -211,6 +213,15 @@ export function releaseLoader(m: Manifest, source: ReleaseSource, open: Opener,
       }
       throw refused.get(name);
     });
+  };
+  /** (T1747) the salmon files on their way as the map's extras: a page that asks for one raises it to an answer (`raise`) */
+  const extras = new Set<FileName>();
+  const coming = (name: FileName, o: { extra: boolean }): Promise<Uint8Array> => {
+    if (o.extra) extras.add(name);
+    return fetchBytes(name, o).finally(() => { extras.delete(name); });
+  };
+  const raise = (name: FileName, extra: boolean): void => {
+    if (!extra && extras.delete(name)) void source.bytes(name);   // the same download, its first asker is told of a failure
   };
   const touch = (n: FileName) => { if (!order.includes(n)) order.push(n); };
   /** (T1706) the file did not open: it is not one this session has opened (`opened`, `prefetched`), and may be fetched ahead */
@@ -410,9 +421,12 @@ const WATER_SHARED: DbName = "water-shared";
     },
     async salmon(want) {
       if (!m.files.salmon) return null;
-      if (!salmonHead) {
+      // (T1747) a page's own regions are part of its answer; the head alone or every slice is the map's, and waits behind a tap's files
+      const turn = { extra: !want?.length };
+      if (salmonHead) raise("salmon", turn.extra);
+      else {
         touch("salmon");
-        salmonHead = fetchBytes("salmon").then((b) => openProbe.work("decode salmon", () => decodeSalmonHead(b, handles)));
+        salmonHead = coming("salmon", turn).then((b) => openProbe.work("decode salmon", () => decodeSalmonHead(b, handles)));
         salmonHead.catch(() => { salmonHead = null; untouch("salmon"); });
       }
       const headP = salmonHead;
@@ -422,9 +436,10 @@ const WATER_SHARED: DbName = "water-shared";
       const read = await Promise.all(asked.map((r) => {
         const name = `salmon-${r}` as SalmonSlice;
         let p = slices.get(r);
-        if (!p) {
+        if (p) raise(name, turn.extra);
+        else {
           touch(name);
-          p = fetchBytes(name).then((b) => decoded(`decode ${name}`, () => decodeSalmonShard(b, handles), () => decodeSalmonShardAsync(b, handles)));
+          p = coming(name, turn).then((b) => decoded(`decode ${name}`, () => decodeSalmonShard(b, handles), () => decodeSalmonShardAsync(b, handles)));
           p.catch(() => { slices.delete(r); untouch(name); });
           slices.set(r, p);
         }

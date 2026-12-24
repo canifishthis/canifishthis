@@ -18,6 +18,7 @@ import { useFonts } from "expo-font";
 // (T741, T910) the faces per platform: the phone's TTF, each from its own weight's folder (`fonts.native.ts`); the web's
 // WOFF2 from our own /assets/fonts/ (`fonts.web.ts`). `tools/font-imports.test.ts` holds both to the faces drawn.
 import { FONT_SOURCES } from "./fonts";
+import "./highContrast";
 import { applyLine, DOWNLOAD_NOTE_WORDS, downloadFraction, failedStartLine, restartsByItself, INSTALL_WORDS, WEB_RELOAD_WORDS, stillLine, MAP_CREDITS, MOBILE_DATA_WORDS, mobileDataDecision, installLine, SETUP_WORDS, setupFraction, setupLine, netBanner, progressWords, rolledBackLine, splashLineFor, startStage, updatedToast, UPDATE_LOG_WORDS, UPDATE_WORDS, versionHeaders,
          versionLine, duringExternalFlow, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
 import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpSalmonFeed, manifestDate, noteHeld, openRunTimingStore,
@@ -28,7 +29,7 @@ import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGa
 import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, FirstDownload, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, setNetworkCost, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
-         loadRegsStore, reportFailure, resumeNoteOf, resumeNoteText, startNeedsRelease, startNoticeLine, takeResumeNote,
+         loadRegsStore, reportFailure, resumeNoteOf, resumeNoteText, START_NOTICE_WORDS, startNeedsRelease, startNoticeLine, takeResumeNote,
          type AddressState, type PairingInput, type Route, type StartLink, type StatusSource,
          draftOpen, feedMoved, useAppUpdate } from "@app/ui";
 import { onAppLink } from "./appLink";
@@ -53,6 +54,7 @@ import { backgroundDownloads, excludeFromBackup, networkCost } from "./bgDownloa
 import { corridorService } from "./corridorService";
 import { clearMapCacheOnce } from "./mapCache";
 import { releaseSplash } from "./splash";
+import { addPrintStyle } from "./printStyle";
 // (T234) the phone's local notifications (gauge alerts, new data ready) and their background check; none on the web
 import { notifications, onTap, setWakeUpdates } from "./notify";
 
@@ -68,6 +70,7 @@ import { APP_ENV, APP_VERSION, MAP_GUARD_URL, ENDPOINTS, IMAGERY_TILES, MENU_INF
 teeConsoleErrors(console);
 import { FISH_IMAGES } from "./fishImages.generated";
 
+addPrintStyle();   // (T1674) the web only: a printed water prints whole
 // (T319) a store-shots web build (never deployed) draws the phone's Spots and Help lines
 if (STORE_SHOTS) drawPhoneScreensOnWeb(true);   // only the web reads it: the phone draws its own screens anyway
 
@@ -404,15 +407,16 @@ export default function App() {
   // (T1038) its day, horizon, page start, angler and `whole` as the web's start link hands them; a past day is said
   const [noticeShut, setNoticeShut] = useState(false);
   const [linkNotice, setLinkNotice] = useState<string | null>(null);
+  const [dayNotice, setDayNotice] = useState<string | null>(null);   // (T1674) the link's day was past the regulations' last one
   useEffect(() => onAppLink((o) => applyAppLink(o, { setTheme, setOpenRequest, setWho: setAnglerProfile,
-                                                     setNotice: (l) => { setLinkNotice(l); setNoticeShut(false); } }),
+                                                     setNotice: (l) => { setLinkNotice(l); setDayNotice(null); setNoticeShut(false); } }),
                              { resumed: RESUME !== null }), []);
   // (T1330) the place the restart left from (the resume note): opened once, through the same link path
   useEffect(() => {
     const o = resumeOpen;
     resumeOpen = null;
     if (o) applyAppLink(o, { setTheme, setOpenRequest, setWho: setAnglerProfile,
-                             setNotice: (l) => { setLinkNotice(l); setNoticeShut(false); } });
+                             setNotice: (l) => { setLinkNotice(l); setDayNotice(null); setNoticeShut(false); } });
   }, []);
 
   /*
@@ -645,7 +649,7 @@ export default function App() {
   // (T360) Android asking for memory back: the maps drop what they do not draw (native), the databases their page caches
   useEffect(() => (data ? trimOnPressure(data.loader, reportFailure) : undefined), [data]);
   // (T1038) a phone link's notice (the web's start notice, same words) is said in the same line
-  const startNotice = shownNotice(startNoticeLine(start ?? null), linkNotice, noticeShut);
+  const startNotice = shownNotice(startNoticeLine(start ?? null), linkNotice, noticeShut, dayNotice);
 
   const dataSource = data?.source ?? null;
   // (T1423) the spots (phone only; the web's is empty): store, photos, writes, refresh, follow, the day's flow
@@ -812,6 +816,8 @@ export default function App() {
                systemBack={systemBack}
                initialRoute={place.route ?? start?.route} onRoute={holdPlace} openRequest={openRequest} onLinkNotice={(l) => { setLinkNotice(l); setNoticeShut(false); }} openUpdate={openUpdate}
                initialDay={place.address ? place.address.day : start?.day ?? null}
+               // (T1674) a link's day after the regulations' last one opened as today: said in the start notice's line
+               onDayOutside={() => { setDayNotice(START_NOTICE_WORDS["day-outside"]); setNoticeShut(false); }}
                initialHorizon={place.address ? place.address.horizon : start?.horizon ?? null} onAddress={holdAddress}
                cameraHold={place.cameras} onCamera={routeCamera} regsStart={start?.regs ?? null} arriveAt={start?.arrive ?? null} fitAt={start?.fit ?? null}
                locate={locate} locationAsk={locationAsk} share={share}

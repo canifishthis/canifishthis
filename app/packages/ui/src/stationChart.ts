@@ -79,6 +79,8 @@ export interface StationChartVM {
   readonly chart: Async<ChartView | null>;
   readonly series: Async<Series | null>;
   readonly runs: readonly Forecast[];
+  /** (T1684) the runs the chart offers as switches: none on Year, which draws no forecast (owner, T1206: "the first 2 will show forecast") */
+  readonly switches: readonly Forecast[];
   readonly run: Forecast | null;
   readonly drawsForecast: boolean;
   /** (T1206) the week's daily-mean days, said under the chart ("Before 15 Dec …"); null on every other chart */
@@ -137,13 +139,14 @@ export function useStationChart(source: ChartSource, station: StationId | null, 
                                                                         parameter: picked ?? undefined } : null), [feed, picked]);
   const allRuns = anyRun.state === "ready" ? anyRun.value?.forecasts ?? [] : null;
   const drawsForecast = forecastDrawn(pickState.on, allRuns);
-  const chart = useChartView(source, station, span, param, drawn, i.width, charts, draft, drawsForecast, pickState.also,
+  const ahead = drawsForecast && span !== "year";
+  const chart = useChartView(source, station, span, param, drawn, i.width, charts, draft, ahead, pickState.also,
                              i.days ?? NO_DAYS, !!i.offRecord?.includes(shown));
   const series = useSeries(source, station, span, param, drawn, charts);
   const runs = series.state === "ready" ? series.value?.forecasts ?? [] : [];
   // (T398) switched off, no run is drawn: nothing below speaks for one (the ELF note, About this forecast)
-  const run = (drawsForecast && series.state === "ready" ? series.value?.forecast : null) ?? null;
+  const run = (ahead && series.state === "ready" ? series.value?.forecast : null) ?? null;
   const coarseNote = coarseNoteOf(series.state === "ready" ? series.value : null);
   return { banded, available, picked, pick, shown, silent, options, known, charts, span, setSpan, pickState, setPick,
-           chart, series, runs, run, drawsForecast, coarseNote };
+           chart, series, runs, switches: span === "year" ? [] : runs, run, drawsForecast, coarseNote };
 }

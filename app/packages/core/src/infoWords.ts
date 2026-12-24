@@ -165,8 +165,10 @@ export const INFO_CARD_WORDS = {
     marina: "Public marina",
     yes: "Yes",
     drainage: "Drainage area",
-    atMouth: (m: string) => `${m} m at the mouth`,
-    atSource: (m: string) => `${m} m at the source`,
+    /** NEW (T1687) */
+    sqMiles: "sq mi",
+    atMouth: (h: string) => `${h} at the mouth`,
+    atSource: (h: string) => `${h} at the source`,
     /** NEW */
     rapids: "Rapids",
     fromMouth: (km: string) => `${km} km from the mouth`,
@@ -178,7 +180,7 @@ export const INFO_CARD_WORDS = {
       report: "survey report",
       dock: "public dock",
       marina: "public marina",
-      drains: (area: string) => `Drains ${area} km²`,
+      drains: (area: string) => `Drains ${area}`,
       rise: (mouth: string, source: string) => `${mouth} m to ${source} m`,
       rapids: (n: number) => `${n} named rapids`,
     },

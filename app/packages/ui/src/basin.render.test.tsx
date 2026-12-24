@@ -50,6 +50,16 @@ describe("waterBasin: the water's own place, never the map's centre", () => {
     await expect(waterBasin({} as WaterSource, { item: null, tapSid: 7 as SectionId, at: { lon: 0, lat: 0 } }))
       .rejects.toThrow("carries no watershed groups");
   });
+  it("(T1689) useWaterBasin: a failed look-up is asked again when the reader asks", async () => {
+    let down = true;
+    const flaky = { ...source(), basinAt: async (...a: Parameters<NonNullable<WaterSource["basinAt"]>>) => { if (down) throw new Error("503"); return source().basinAt!(...a); } } as WaterSource;
+    const w = { item: null, tapSid: null, at: { lon: 0.5, lat: 0.5 } };
+    const h = renderHook(({ n }) => useWaterBasin(flaky, w, true, n), { initialProps: { n: 0 } });
+    await waitFor(() => expect(h.result.current.state).toBe("failed"));
+    down = false;
+    h.rerender({ n: 1 });
+    await waitFor(() => expect(h.result.current.state).toBe("ready"));
+  });
   it("useWaterBasin: ready with the group, failed with the reason", async () => {
     const ok = renderHook(() => useWaterBasin(source(), { item: "gnis:1" as ItemId, tapSid: null, at: null }));
     await waitFor(() => expect(ok.result.current).toEqual({ state: "ready", value: LFRA, error: null }));

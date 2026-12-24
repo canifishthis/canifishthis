@@ -196,10 +196,10 @@ export function shellFonts(root) {
 /**
  * (T1252) THE WEB MAP'S GL WORKER, checked in the export: maplibre-gl 6 starts its worker from a file of its own, which
  * Metro copies into `public/maplibre-gl-<version>/` (apps/mobile/gl-worker.js) and the export carries at the site's root.
- * Refused: an export without it, or with files not the installed GL's byte for byte. Without them the map draws no tile.
+ * Refused: an export without it, or with files that are not the installed GL's as gl-worker.js writes them, byte for byte. Without them the map draws no tile.
  */
 export function shellGlWorker(root) {
-  const { glWorkerDir, glWorkerFiles } = createRequire(import.meta.url)("../apps/mobile/gl-worker.js");
+  const { forOldBrowsers, glWorkerDir, glWorkerFiles } = createRequire(import.meta.url)("../apps/mobile/gl-worker.js");
   // the GL the web map's package resolves (`packages/map` declares maplibre-gl)
   const pkg = createRequire(here("../packages/map/package.json")).resolve("maplibre-gl/package.json");
   const { version } = JSON.parse(readFileSync(pkg, "utf8"));
@@ -208,7 +208,7 @@ export function shellGlWorker(root) {
   for (const f of glWorkerFiles(dist)) {
     const got = join(root, dir, f);
     if (!existsSync(got)) throw new Error(`web-shell: the export has no ${dir}/${f}: the web map would draw no tile (apps/mobile/gl-worker.js runs when Metro starts)`);
-    if (!readFileSync(got).equals(readFileSync(join(dist, f)))) throw new Error(`web-shell: ${dir}/${f} is not maplibre-gl ${version}'s own: export again`);
+    if (readFileSync(got, "utf8") !== forOldBrowsers(f, readFileSync(join(dist, f), "utf8"))) throw new Error(`web-shell: ${dir}/${f} is not maplibre-gl ${version}'s own, as gl-worker.js writes it: export again`);
   }
   return `/${dir}/maplibre-gl-worker.mjs`;
 }
@@ -235,8 +235,8 @@ export function shellZstdWasm(root) {
  * 92). The owner's store words (app/store-listing/listing.json, `websiteHomeDescription`: the one source of the store words, T1072), under 155 characters as the site's pages are.
  * The water pages take it out: their own description is the page's (tools/seo `appDocument`).
  */
-export const HOME_DESCRIPTION = JSON.parse(
-  readFileSync(fileURLToPath(new URL("../store-listing/listing.json", import.meta.url)), "utf8")).websiteHomeDescription;
+const LISTING = JSON.parse(readFileSync(fileURLToPath(new URL("../store-listing/listing.json", import.meta.url)), "utf8"));
+export const HOME_DESCRIPTION = LISTING.websiteHomeDescription;
 export const HOME_DESCRIPTION_TAG = `<meta name="description" content="${HOME_DESCRIPTION}">`;
 
 /**
@@ -247,11 +247,15 @@ export const HOME_DESCRIPTION_TAG = `<meta name="description" content="${HOME_DE
  */
 export const HOME_CANONICAL_TAG = `<link rel="canonical" href="https://canifishthis.ca/">`;
 
-/** The export's index.html with the home description and canonical after its title (a second run: the same page). */
+/** (T1812, owner 2026-12-23) THE HOME PAGE'S TITLE, from the same file: what the site is, then the app's name. The export's own
+ *  title is the app's name alone, and that name stays everywhere else. A water page has its own title, which starts with the water's name. */
+export const HOME_TITLE_TAG = `<title>${LISTING.websiteHomeTitle}</title>`;
+
+/** The export's index.html with the home title, and the description and canonical after it (a second run: the same page). */
 export function withHomeHead(html) {
-  if (!/<\/title>/.test(html)) throw new Error("web-shell: the export's index.html has no <title>");
+  if (!/<title>[^<]*<\/title>/.test(html)) throw new Error("web-shell: the export's index.html has no <title>");
   return html.replace(HOME_DESCRIPTION_TAG, "").replace(HOME_CANONICAL_TAG, "")
-    .replace(/<\/title>/, `</title>${HOME_DESCRIPTION_TAG}${HOME_CANONICAL_TAG}`);
+    .replace(/<title>[^<]*<\/title>/, `${HOME_TITLE_TAG}${HOME_DESCRIPTION_TAG}${HOME_CANONICAL_TAG}`);
 }
 
 /** Put the shell into a web export in place: frame 0 inlined, the paint first, the faces, GL's worker checked. (T1011's home link row was dropped, T1045: Google's hidden-links policy.) */

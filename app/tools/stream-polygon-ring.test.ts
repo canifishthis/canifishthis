@@ -1,5 +1,5 @@
 /**
- * (T1024, staging report 3444007425e9d3bd: "Weird highlighting on the lake here", Gravel Slough) A STREAM'S POLYGON — a
+ * (T1024, staging report 3444007425e9d3bd: odd highlighting on a lake, Gravel Slough) A STREAM'S POLYGON — a
  * slough, a river's wide reach (`lake_flowing` / `wetland_flowing`, tile `water` = "stream") — is ringed by the selection
  * ONLY where its route line is not drawn. Its line is in the `stream` layer under the same section id from zoom `lz` (a
  * tile property; none when it never gets one, pipeline tiles/stream_polygon_lines.py), and from there the line's casing

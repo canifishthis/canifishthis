@@ -94,6 +94,12 @@ describe("withLiveSalmon", () => {
     expect([a, asked, live.other(), salmonFeedOf(a)?.at]).toEqual([b, 1, "own", FEED.at]);
     expect(withLiveSalmon(loader)).toBe(loader);
   });
+  it("(T1747) on the device: the release's files under the last capture, with the live feed still on its way", async () => {
+    const never = (() => new Promise(() => {})) as unknown as typeof fetch;
+    const at = async (store: ReturnType<typeof mem>) =>
+      salmonFeedOf(await withLiveSalmon({ salmon: async () => rel() }, httpSalmonFeed("http://x", store, never)).salmonOnDevice!())?.at ?? null;
+    expect([await at(mem(JSON.stringify(FEED))), await at(mem())]).toEqual([FEED.at, null]);
+  });
 
   it("(T1651) the loader's `shippedSalmon` stays the release's own: a feed that never answers does not hold it", async () => {
     const live = withLiveSalmon(openMiniRelease(), { latest: () => new Promise(() => undefined) });

@@ -16,7 +16,10 @@ interface Failing { tiles: Map<string, TileId>; tries: number; last: number; tim
 /** What a source of ours answers: `tiles` is there once its description came (vector_tile_source.ts `load`). */
 interface VectorSource { url?: string; tiles?: string[]; setUrl?(url: string): unknown }
 
-/** One map's repairs: `failed` is told of each error that names a source; `stop` ends them with the map. */
+/**
+ * One map's repairs: `failed` is told of each error that names a source; `whole` says whether everything that failed has come since
+ * (asked when the map is idle: a source or a tile asked for again is then in, or has failed again); `stop` ends them with the map.
+ */
 export function followFailures(m: Pick<maplibregl.Map, "getSource" | "refreshTiles">, clock: () => number = () => performance.now()) {
   const failing = new Map<string, Failing>();
   const run = (id: string, f: Failing) => {
@@ -43,6 +46,14 @@ export function followFailures(m: Pick<maplibregl.Map, "getSource" | "refreshTil
       f.tries++;
       const mine = f;
       f.timer = setTimeout(() => { mine.timer = null; run(id, mine); }, wait);
+    },
+    whole(): boolean {
+      for (const [id, f] of failing) {
+        if (f.timer !== null || f.tiles.size > 0) return false;
+        const s = m.getSource(id) as unknown as VectorSource | undefined;
+        if (s && !s.tiles) return false;
+      }
+      return true;
     },
     stop(): void {
       window.removeEventListener("online", online);

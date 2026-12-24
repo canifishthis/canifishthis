@@ -101,6 +101,11 @@ describe("where a water is described from", () => {
       .toBe("Stump Flat");
   });
 
+  it("never a boat launch or a plateau as big as a region: the next place, and nothing with no other (T1815)", () => {
+    expect([describeBy([p("Boat Launch", "locality", 0), p("Atlin", "village", 17)])?.name, describeBy([p("Interior Plateau", "locality", 2)]),
+            describeBy([p("Forbidden Plateau", "locality", 2)])?.name]).toEqual(["Atlin", null, "Forbidden Plateau"]);
+  });
+
   it("says so in one composed phrase", () => {
     expect(wherePhrase({ name: "Fernie", km: 0.44 })).toBe("near Fernie · under 1 km");
     expect(wherePhrase({ name: "Gold River", km: 12.06 })).toBe("near Gold River · 12 km");
