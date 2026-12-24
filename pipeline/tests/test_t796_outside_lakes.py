@@ -99,7 +99,7 @@ def test_a_water_outside_an_area_another_authority_rules_names_that_authority(tm
         {"area_id": "Shut Marsh", "name": "Shut Marsh", "kind": "wildlife_closed"})))
     for slug, when, fam in (("open_marsh", '{"hours": 1}', "wa_open"), ("shut_marsh", None, "wa_shut")):
         db.execute("INSERT INTO entry VALUES (?, '[]', '[]', ?)", (slug, json.dumps({"instrument": "Wildlife Rules"})))
-        db.execute("INSERT INTO rule VALUES (?, 'r1', NULL, ?, ?, 0, 0)", (slug, json.dumps(
+        db.execute("INSERT INTO rule VALUES (?, 'r1', NULL, NULL, NULL, ?, ?, 0, 0)", (slug, json.dumps(
             {"extents": [{"op": "within", "area_id": f"area:{fam}:{slug}"}]}), when))
     defs = [{"id": "wa_open", "tile_layer": "park", "tile_kind": "wildlife", "outside_items": {"open_marsh": ["wbk:329529449"]}},
             {"id": "wa_shut", "tile_layer": "park", "tile_kind": "wildlife_closed",

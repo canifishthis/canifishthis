@@ -76,6 +76,7 @@ def test_the_atlas_build_reads_marshes_as_lakes(monkeypatch):
     from pipeline.atlas import build as B
     from pipeline.atlas.splits import pfma_drainage
     monkeypatch.setattr(pfma_drainage, "basin_areas", lambda *a, **k: {})      # needs the source layers; not this pass
+    monkeypatch.setattr("pipeline.atlas.registry.flowing.load_river_calls", dict)      # his ponds are not in this one-marsh atlas (T1659)
     g = StreamGraph()
     g.nodes = {"lake:1": _node("1", NodeKind.wetland, "Dels Marsh")}
     b = SimpleNamespace(splits=[], lake_names={}, wetland_names={"1": (("Dels Marsh", "5"),)}, _nv_all=[], wb_polys={},
