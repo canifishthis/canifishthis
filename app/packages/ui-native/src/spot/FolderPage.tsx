@@ -12,7 +12,7 @@ import { useBackLayer, type FolderPageVM } from "@app/ui";
 import { Icon } from "../icons";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
-import { PageFrame } from "./PageFrame";
+import { FrameRows, PageFrame } from "./PageFrame";
 import { SpotMenu, type MenuRow } from "./SpotMenu";
 import { FolderConfirm, FolderNameForm, MoveInPick } from "./FolderParts";
 import { SpotRow } from "../SpotRow";
@@ -73,12 +73,12 @@ export function FolderPage({ palette, page, said, onBack, onOpen, onShow, onMove
             <Text style={{ ...TYPE.small, color: palette.sub }}>{page.empty.hint}</Text>
           </View>
         )}
-        <View style={{ marginHorizontal: -18, marginTop: -8 }}>
+        <FrameRows>
           {page.rows.map((r) => (
             <SpotRow key={r.id} row={r} palette={palette} photoStore={photoStore}
                      onOpen={() => onOpen(r.id)} onShow={() => onShow(r.id)} onMove={() => onMoveSpot(r.id)} />
           ))}
-        </View>
+        </FrameRows>
       </PageFrame>
     </View>
   );

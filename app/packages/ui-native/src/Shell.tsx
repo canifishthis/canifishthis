@@ -329,7 +329,7 @@ export function Shell(p: ShellProps) {
   const spotsShown = col.layers.effective.pins.spots;
   const spotPoints = useMemo(() => spotPins(spots, spotsShown), [spots, spotsShown]);
   const spotLayer: MapSpots | undefined = spotPoints.length === 0 ? undefined : {
-    points: spotPoints, selected: rail.selected, onOpen: rail.openPin, onList: () => rail.listSpots(),
+    points: spotPoints, selected: rail.selected, onOpen: rail.openPin, onList: rail.listSpots,
     // (T316) the marks are map layers, drawn in the spot tokens
     colours: palette.spot,
   };
