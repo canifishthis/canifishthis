@@ -495,7 +495,7 @@ _MATCH_PATH = "named by `gauges.matches.match_path` (imported through `pipeline.
 _ATLAS_ONLY = "read by the atlas build only ({}; in `ATLAS_INPUTS`): this stage reads the atlas, never the file"
 NOT_CONTENT_KEYED: dict[str, dict[str, str]] = {
     "clim": {"gauges.matches": _MATCH_PATH + " (the roster is the source `bc_hydrometric_stations.json`)"},
-    "reach": {"waters.pond_calls": _ATLAS_ONLY.format("`registry.flowing.load_pond_calls`"),
+    "reach": {"waters.pond_calls": _ATLAS_ONLY.format("`registry.flowing.load_pond_calls`, `load_river_calls`"),
               "waters.tidal_split_authority": _ATLAS_ONLY.format("`splits.coast.load_authority`"),
               "dfo_salmon.scope_places": "read only by the curation commands of `regs.dfo_salmon.entries` (`main`): the "
                                          "run reads the places they write (`dfo_salmon.places`, the `dfo` part)",

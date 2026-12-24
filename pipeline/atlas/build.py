@@ -1973,6 +1973,14 @@ def water_registry(b: _Build, graph, *, areas: bool = True) -> tuple[dict, dict]
     _wrep: dict = {}
     registry = _flowing.fold_widening_ponds(registry, graph, _wrep, kept_lakes=_flowing.load_pond_calls())
     info["widening_report"] = _wrep
+    # T1659: the ponds the owner himself called the river, which that test never takes (`flowing.fold_river_calls`)
+    # A creek known only by a found name is an item after `add_mined_names`: its ponds join it there
+    _rrep: dict = {}
+    _river_calls = _flowing.load_river_calls()
+    _found_calls = {p: i for p, i in _river_calls.items() if i.startswith("blk:")}
+    registry = _flowing.fold_river_calls(registry, graph, {p: i for p, i in _river_calls.items() if p not in _found_calls},
+                                         _rrep, subset=b.bbox is not None)
+    info["river_call_report"] = _rrep
     # T753 (owner 2026-11-15): a nameless line that leaves a lake and comes back into the same lake is the lake's, not
     # its river's (`registry.lake_loops`). After every fold, so the lake's holder is final (a river's own polygon or
     # widening keeps its loop as a braid). A loop that would divide its lake by a cut area stays with its river
@@ -1986,6 +1994,10 @@ def water_registry(b: _Build, graph, *, areas: bool = True) -> tuple[dict, dict]
     _mined_rep: dict = {}
     registry = add_mined_names(registry, graph, getattr(b, "_mined", []) or [], _mined_rep)
     info["mined_report"] = _mined_rep
+    _frep: dict = {}
+    registry = _flowing.fold_river_calls(registry, graph, _found_calls, _frep, subset=b.bbox is not None)
+    info["river_call_report"] = {k: ({c: n + _frep[k][c] for c, n in v.items()} if k == "counts" else v + _frep[k])
+                                 for k, v in _rrep.items()}
     # Which curated lake PART belongs to which lake (`item.part_of` in the bundle): written here,
     # once, from the polygons the ingest read; refused when they and this build disagree. A lake
     # with parts owns no section of its own (`add_lake_parts`).
@@ -2051,6 +2063,11 @@ def build_registry(b: _Build) -> None:
     _wrep = _info["widening_report"]
     print(f"  widening ponds (T679 #5): {_wrep['counts']} (held: two streams / a cut on its edge)")
     (out / "widening_fold_report.json").write_text(json.dumps(_wrep, indent=1) + "\n", encoding="utf-8")
+    _rrep = _info["river_call_report"]
+    print(f"  ponds the owner called the river (T1659): {_rrep['counts']}")
+    for _h in _rrep["held"]:
+        print(f"    NOT joined, a cut stands on its edge: {_h['pond']} ({_h['items'][0]}): {', '.join(_h['aliases'])}")
+    (out / "river_call_report.json").write_text(json.dumps(_rrep, indent=1) + "\n", encoding="utf-8")
     _lrep = _info["lake_loop_report"]
     print(f"  lake loops (T753): {_lrep['counts']} -> lake_loop_report.json")
     (out / "lake_loop_report.json").write_text(json.dumps(_lrep, indent=1) + "\n", encoding="utf-8")

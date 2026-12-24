@@ -1,5 +1,5 @@
 {
- "_about": "The owner's calls on single UNNAMED polygons the registry's widening fold (T679 #5, owner D1: an unnamed pond a river's main flow runs through IS the river) would otherwise take into their river: each row here stays a LAKE of its own. Hand-written from a recorded owner answer only. Read by the atlas registry (`registry.flowing.load_pond_calls` -> `fold_widening_ponds(kept_lakes=)`); an atlas input (`atlas.inputs.ATLAS_INPUTS`).",
+ "_about": "The owner's calls on single UNNAMED polygons the registry's widening fold (T679 #5, owner D1: an unnamed pond a river's main flow runs through IS the river) would otherwise take into their river: a row with `call: \"lake\"` stays a LAKE of its own. (T1659) A row with `call: \"river\"` is the opposite: an unnamed pond that fold does not take, which the owner called the river; it joins the stream `item` it names (`registry.flowing.fold_river_calls`). Hand-written from a recorded owner answer only. Read by the atlas registry (`registry.flowing.load_pond_calls` -> `fold_widening_ponds(kept_lakes=)`); an atlas input (`atlas.inputs.ATLAS_INPUTS`).",
  "format": "pond_calls/1",
  "ponds": [
   {
@@ -9,6 +9,1302 @@
    "owner": "Mouth is still Williston (2026-11-13, answering that FWA has the unnamed lake as its own lake, not Williston); earlier: \"Let's just assume the mouth is the signs and add it as a variant name\", \"Where it enters Williston so it captures the whole stream\"",
    "date": "2026-11-13",
    "ticket": "T697"
+  },
+  {
+   "wbk": "329506314",
+   "call": "river",
+   "item": "gnis:4945",
+   "water": "Bridge River, 0.49 ha pond at 50.7875, -122.2191",
+   "owner": "marked as the river, 2026-10-29 (Q154): \"accept the rest of the caught→river group after checking each\"; \"Okay to your decisions on the 2 things I was unsure of\" (2026-12-22, r9-unnamed-2)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329591533",
+   "call": "river",
+   "item": "gnis:11623",
+   "water": "Bell-Irving River, 0.96 ha pond at 56.7236, -129.8268",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329059967",
+   "call": "river",
+   "item": "gnis:9100",
+   "water": "Bowron River, 0.48 ha pond at 54.0435, -122.0046",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329066828",
+   "call": "river",
+   "item": "gnis:2195",
+   "water": "Bulkley River, 0.71 ha pond at 54.4340, -126.7910",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329178108",
+   "call": "river",
+   "item": "gnis:13001",
+   "water": "Cheam Slough, 1.09 ha pond at 49.2135, -121.7691",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329626340",
+   "call": "river",
+   "item": "gnis:4944",
+   "water": "Chowade River, 0.24 ha pond at 56.7099, -122.7829",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329463503",
+   "call": "river",
+   "item": "gnis:31700",
+   "water": "Chuckwalla River, 1.26 ha pond at 51.7611, -127.2527",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329220753",
+   "call": "river",
+   "item": "gnis:37414",
+   "water": "Columbia River, 2.09 ha pond at 50.9654, -116.4334",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329221617",
+   "call": "river",
+   "item": "gnis:37414",
+   "water": "Columbia River, 0.33 ha pond at 50.9671, -116.4393",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329221874",
+   "call": "river",
+   "item": "gnis:37414",
+   "water": "Columbia River, 0.20 ha pond at 50.9651, -116.4258",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329124013",
+   "call": "river",
+   "item": "gnis:16880",
+   "water": "Elk River, 0.53 ha pond at 49.4165, -115.0329",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329576082",
+   "call": "river",
+   "item": "gnis:31112",
+   "water": "Eve River, 0.16 ha pond at 50.3174, -126.2274",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329136819",
+   "call": "river",
+   "item": "gnis:8018",
+   "water": "Finlay River, 1.66 ha pond at 57.2361, -126.7058",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329137385",
+   "call": "river",
+   "item": "gnis:8018",
+   "water": "Finlay River, 0.79 ha pond at 57.2322, -126.7152",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329385045",
+   "call": "river",
+   "item": "gnis:39325",
+   "water": "Fraser River, 0.12 ha pond at 54.1927, -122.0755",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329626088",
+   "call": "river",
+   "item": "gnis:36111",
+   "water": "Halfway River, 0.89 ha pond at 56.9841, -123.3086",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329626473",
+   "call": "river",
+   "item": "gnis:36111",
+   "water": "Halfway River, 0.15 ha pond at 56.5201, -122.2820",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329626496",
+   "call": "river",
+   "item": "gnis:36111",
+   "water": "Halfway River, 0.14 ha pond at 56.5328, -122.3390",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329626592",
+   "call": "river",
+   "item": "gnis:36111",
+   "water": "Halfway River, 0.09 ha pond at 56.5496, -122.3662",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329183728",
+   "call": "river",
+   "item": "gnis:8498",
+   "water": "Heakamie River, 0.31 ha pond at 51.0344, -124.9424",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329242278",
+   "call": "river",
+   "item": "gnis:3942",
+   "water": "Kitsumkalum River, 1.68 ha pond at 54.5708, -128.6723",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329362931",
+   "call": "river",
+   "item": "gnis:25530",
+   "water": "McGregor River, 0.68 ha pond at 53.9486, -120.9094",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329363076",
+   "call": "river",
+   "item": "gnis:25530",
+   "water": "McGregor River, 0.55 ha pond at 54.2474, -121.8302",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329461544",
+   "call": "river",
+   "item": "gnis:29941",
+   "water": "Mission Slough, 0.23 ha pond at 49.8661, -119.4557",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329187283",
+   "call": "river",
+   "item": "gnis:14045",
+   "water": "Moffat Creek, 0.10 ha pond at 52.1655, -121.3899",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329411266",
+   "call": "river",
+   "item": "gnis:16492",
+   "water": "Nakina River, 0.61 ha pond at 58.9969, -133.1607",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "328995407",
+   "call": "river",
+   "item": "gnis:24048",
+   "water": "North Thompson River, 0.51 ha pond at 52.2998, -119.1754",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329322529",
+   "call": "river",
+   "item": "gnis:24048",
+   "water": "North Thompson River, 0.84 ha pond at 51.4849, -120.1756",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329322978",
+   "call": "river",
+   "item": "gnis:24048",
+   "water": "North Thompson River, 0.59 ha pond at 51.5503, -120.1590",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329329420",
+   "call": "river",
+   "item": "gnis:14619",
+   "water": "Peace River, 0.77 ha pond at 56.1112, -120.5176",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329329975",
+   "call": "river",
+   "item": "gnis:14619",
+   "water": "Peace River, 0.40 ha pond at 56.1130, -120.5146",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329652477",
+   "call": "river",
+   "item": "gnis:28666",
+   "water": "Raft River, 0.22 ha pond at 51.8205, -119.6290",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329292019",
+   "call": "river",
+   "item": "gnis:24978",
+   "water": "Serpentine River, 4.24 ha pond at 49.1204, -122.7724",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329665194",
+   "call": "river",
+   "item": "gnis:25478",
+   "water": "Shuswap River, 0.29 ha pond at 50.3319, -118.8064",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329522585",
+   "call": "river",
+   "item": "gnis:26324",
+   "water": "Similkameen River, 0.12 ha pond at 49.4361, -120.2922",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329522639",
+   "call": "river",
+   "item": "gnis:26324",
+   "water": "Similkameen River, 0.10 ha pond at 49.0799, -119.7194",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329350379",
+   "call": "river",
+   "item": "gnis:2936",
+   "water": "Skeena River, 7.00 ha pond at 54.3984, -128.8770",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329350986",
+   "call": "river",
+   "item": "gnis:2936",
+   "water": "Skeena River, 0.63 ha pond at 54.3816, -129.0900",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329351058",
+   "call": "river",
+   "item": "gnis:2936",
+   "water": "Skeena River, 0.51 ha pond at 54.3848, -129.0842",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329292651",
+   "call": "river",
+   "item": "gnis:16259",
+   "water": "Sturgeon Slough, 0.35 ha pond at 49.2736, -122.6309",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329567618",
+   "call": "river",
+   "item": "gnis:2767",
+   "water": "Tahumming River, 0.65 ha pond at 50.5831, -124.4717",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329218090",
+   "call": "river",
+   "item": "gnis:6358",
+   "water": "West Kettle River, 0.59 ha pond at 49.2742, -119.0255",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329683931",
+   "call": "river",
+   "item": "gnis:3137",
+   "water": "Zymoetz River, 0.18 ha pond at 54.5305, -128.4266",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329501431",
+   "call": "river",
+   "item": "gnis:5316",
+   "water": "Mohun Creek, 0.21 ha pond at 50.1218, -125.4689",
+   "owner": "\"Yes, they follow the river\" (2026-12-22, q-closures-18)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329293625",
+   "call": "river",
+   "item": "gnis:19019",
+   "water": "Fergus Creek, 0.04 ha pond at 49.0148, -122.7552",
+   "owner": "\"Yes, they follow the river\" (2026-12-22, q-closures-18)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329293226",
+   "call": "river",
+   "item": "gnis:19019",
+   "water": "Fergus Creek, 0.10 ha pond at 49.0158, -122.7531",
+   "owner": "\"Yes, they follow the river\" (2026-12-22, q-closures-18)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329176269",
+   "call": "river",
+   "item": "gnis:35507",
+   "water": "Watch Creek, 0.04 ha pond at 51.4779, -121.0141",
+   "owner": "\"Yes, they follow the river\" (2026-12-22, q-closures-18)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329175601",
+   "call": "river",
+   "item": "gnis:35507",
+   "water": "Watch Creek, 0.13 ha pond at 51.4780, -121.0135",
+   "owner": "\"Yes, they follow the river\" (2026-12-22, q-closures-18)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329067990",
+   "call": "river",
+   "item": "gnis:30360",
+   "water": "Bessemer Creek, 0.28 ha pond at 54.1900, -126.2791",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329096883",
+   "call": "river",
+   "item": "blk:354149669",
+   "water": "Bevan Creek, 0.12 ha pond at 49.6742, -125.0593",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329097249",
+   "call": "river",
+   "item": "blk:354149669",
+   "water": "Bevan Creek, 0.06 ha pond at 49.6766, -125.0577",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329097412",
+   "call": "river",
+   "item": "blk:354149669",
+   "water": "Bevan Creek, 0.04 ha pond at 49.6744, -125.0587",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329218322",
+   "call": "river",
+   "item": "gnis:13084",
+   "water": "Birched Creek, 0.50 ha pond at 49.4992, -118.8230",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "328967846",
+   "call": "river",
+   "item": "gnis:39245",
+   "water": "Brownie Creek, 0.10 ha pond at 50.1759, -114.8447",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329533811",
+   "call": "river",
+   "item": "blk:360838112",
+   "water": "Outrigger Creek, 0.10 ha pond at 50.2137, -123.6972",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329533268",
+   "call": "river",
+   "item": "blk:360798415",
+   "water": "Round Creek, 0.31 ha pond at 50.1876, -123.4853",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329533794",
+   "call": "river",
+   "item": "blk:360768090",
+   "water": "Skullhead Creek, 0.10 ha pond at 49.7580, -122.9333",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329533996",
+   "call": "river",
+   "item": "blk:360768090",
+   "water": "Skullhead Creek, 0.06 ha pond at 49.7582, -122.9307",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329123898",
+   "call": "river",
+   "item": "gnis:8308",
+   "water": "Smith Creek, 0.80 ha pond at 50.1673, -114.8872",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329246815",
+   "call": "river",
+   "item": "gnis:25643",
+   "water": "Sproule Creek, 0.89 ha pond at 49.4921, -117.3877",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329097130",
+   "call": "river",
+   "item": "blk:354142015",
+   "water": "Teacher's Creek, 0.07 ha pond at 49.7539, -125.0911",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329264319",
+   "call": "river",
+   "item": "gnis:32132",
+   "water": "Todd Creek, 0.31 ha pond at 56.2156, -129.7661",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329291987",
+   "call": "river",
+   "item": "gnis:18526",
+   "water": "Ewen Slough, 5.18 ha pond at 49.0999, -123.1773",
+   "owner": "\"stream\" (his mark, 2026-10-23, noting \"this polygon is fuller slough\"); \"Yes, both are streams\" (2026-12-22, q-answers-18)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "328966554",
+   "call": "river",
+   "item": "gnis:26496",
+   "water": "South Nanaimo River, 17.65 ha pond at 49.0546, -124.1331",
+   "owner": "\"It is the river\" (2026-12-22, q-ponds-1)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329263777",
+   "call": "river",
+   "item": "gnis:2956",
+   "water": "Treaty Creek, 5.01 ha pond at 56.6126, -130.0903",
+   "owner": "\"It is the river\" (2026-12-22, q-ponds-2)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "328965778",
+   "call": "river",
+   "item": "wsc:300-879410-094041-115073-812821",
+   "water": "Nordic Creek, 2.45 ha pond at 51.4445, -117.6990",
+   "owner": "\"It is the river\" (2026-12-22, q-ponds-24, after the air photo)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329123497",
+   "call": "river",
+   "item": "gnis:17114",
+   "water": "Clode Creek, 5.49 ha pond at 50.2097, -114.8664",
+   "owner": "\"Yes, both follow the creek\" (2026-12-22, q-ponds-19)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329123637",
+   "call": "river",
+   "item": "gnis:17114",
+   "water": "Clode Creek, 2.06 ha pond at 50.2122, -114.8754",
+   "owner": "\"Yes, both follow the creek\" (2026-12-22, q-ponds-19)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329681144",
+   "call": "river",
+   "item": "gnis:3696",
+   "water": "Kloiya River, 0.21 ha pond at 54.1960, -130.0831",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329681336",
+   "call": "river",
+   "item": "gnis:3696",
+   "water": "Kloiya River, 0.19 ha pond at 54.1970, -130.0858",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329065263",
+   "call": "river",
+   "item": "gnis:2195",
+   "water": "Bulkley River, 2.98 ha pond at 54.4441, -126.5817",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329067166",
+   "call": "river",
+   "item": "gnis:2195",
+   "water": "Bulkley River, 0.54 ha pond at 54.4683, -126.5157",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329067362",
+   "call": "river",
+   "item": "gnis:2195",
+   "water": "Bulkley River, 0.46 ha pond at 54.4641, -126.5217",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329279013",
+   "call": "river",
+   "item": "gnis:13744",
+   "water": "Chilcotin River, 0.75 ha pond at 52.0457, -123.2277",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329279510",
+   "call": "river",
+   "item": "gnis:13744",
+   "water": "Chilcotin River, 0.58 ha pond at 52.1648, -123.7473",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329280825",
+   "call": "river",
+   "item": "gnis:13744",
+   "water": "Chilcotin River, 0.31 ha pond at 52.1708, -123.7643",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329281386",
+   "call": "river",
+   "item": "gnis:13744",
+   "water": "Chilcotin River, 0.24 ha pond at 52.1642, -123.7503",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329626009",
+   "call": "river",
+   "item": "gnis:4944",
+   "water": "Chowade River, 1.58 ha pond at 56.6870, -122.8816",
+   "owner": "\"It is the river\" (2026-12-22, q-ponds-22)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329626063",
+   "call": "river",
+   "item": "gnis:4944",
+   "water": "Chowade River, 1.07 ha pond at 56.6977, -123.0407",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329626129",
+   "call": "river",
+   "item": "gnis:4944",
+   "water": "Chowade River, 0.68 ha pond at 56.6875, -122.8782",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329626366",
+   "call": "river",
+   "item": "gnis:4944",
+   "water": "Chowade River, 0.23 ha pond at 56.6879, -122.9786",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329626497",
+   "call": "river",
+   "item": "gnis:4944",
+   "water": "Chowade River, 0.14 ha pond at 56.6921, -122.8981",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329626548",
+   "call": "river",
+   "item": "gnis:4944",
+   "water": "Chowade River, 0.11 ha pond at 56.6876, -122.8748",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329626549",
+   "call": "river",
+   "item": "gnis:4944",
+   "water": "Chowade River, 0.11 ha pond at 56.6899, -122.9869",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329626552",
+   "call": "river",
+   "item": "gnis:4944",
+   "water": "Chowade River, 0.11 ha pond at 56.6872, -122.8768",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329626585",
+   "call": "river",
+   "item": "gnis:4944",
+   "water": "Chowade River, 0.09 ha pond at 56.6878, -122.8740",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329626703",
+   "call": "river",
+   "item": "gnis:4944",
+   "water": "Chowade River, 0.06 ha pond at 56.6900, -122.9892",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329101968",
+   "call": "river",
+   "item": "gnis:12227",
+   "water": "Cowichan River, 0.40 ha pond at 48.7545, -123.6414",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329105272",
+   "call": "river",
+   "item": "gnis:36188",
+   "water": "Crooked River, 0.13 ha pond at 54.8181, -122.8608",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329458605",
+   "call": "river",
+   "item": "gnis:6655",
+   "water": "Davie River, 0.17 ha pond at 50.1770, -126.3838",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329133238",
+   "call": "river",
+   "item": "gnis:7862",
+   "water": "Davis River, 0.79 ha pond at 56.7102, -124.4198",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329633206",
+   "call": "river",
+   "item": "gnis:39298",
+   "water": "Denetiah Creek, 2.21 ha pond at 58.6667, -127.0921",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329633450",
+   "call": "river",
+   "item": "gnis:39298",
+   "water": "Denetiah Creek, 0.93 ha pond at 58.6693, -127.0918",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329123676",
+   "call": "river",
+   "item": "gnis:19955",
+   "water": "Fording River, 1.68 ha pond at 50.1293, -114.8431",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329386779",
+   "call": "river",
+   "item": "gnis:18182",
+   "water": "Gosnell Creek, 0.82 ha pond at 54.2206, -127.4903",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329387582",
+   "call": "river",
+   "item": "gnis:18182",
+   "water": "Gosnell Creek, 0.42 ha pond at 54.2222, -127.4899",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329388121",
+   "call": "river",
+   "item": "gnis:18182",
+   "water": "Gosnell Creek, 0.27 ha pond at 54.0862, -127.7546",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329184783",
+   "call": "river",
+   "item": "gnis:24531",
+   "water": "Horsefly River, 3.71 ha pond at 52.4623, -121.3866",
+   "owner": "\"It is the river\" (2026-12-22, q-ponds-21)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329185550",
+   "call": "river",
+   "item": "gnis:24531",
+   "water": "Horsefly River, 0.97 ha pond at 52.3370, -121.4037",
+   "owner": "\"It is the river\" (2026-12-22, q-ponds-23)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329305919",
+   "call": "river",
+   "item": "gnis:10765",
+   "water": "Iskut River, 0.27 ha pond at 56.7138, -131.1758",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329306006",
+   "call": "river",
+   "item": "gnis:10765",
+   "water": "Iskut River, 0.19 ha pond at 56.7344, -131.5827",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329660251",
+   "call": "river",
+   "item": "gnis:2896",
+   "water": "Johnson Creek, 0.19 ha pond at 55.9104, -122.1757",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329463927",
+   "call": "river",
+   "item": "gnis:2271",
+   "water": "Kilbella River, 0.47 ha pond at 51.7692, -127.3223",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329464372",
+   "call": "river",
+   "item": "gnis:2271",
+   "water": "Kilbella River, 0.18 ha pond at 51.7697, -127.3257",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329234519",
+   "call": "river",
+   "item": "gnis:3225",
+   "water": "Kitimat River, 0.23 ha pond at 54.2159, -128.2147",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329239947",
+   "call": "river",
+   "item": "gnis:3273",
+   "water": "Klinaklini River, 0.34 ha pond at 51.2254, -125.6547",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329314902",
+   "call": "river",
+   "item": "gnis:4069",
+   "water": "Ksi Hlginx, 0.20 ha pond at 54.9211, -129.5780",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "328977749",
+   "call": "river",
+   "item": "gnis:3828",
+   "water": "Ksi Sii Aks, 0.41 ha pond at 55.1426, -128.9922",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329313703",
+   "call": "river",
+   "item": "gnis:3828",
+   "water": "Ksi Sii Aks, 1.00 ha pond at 55.1735, -129.0314",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329313855",
+   "call": "river",
+   "item": "gnis:3828",
+   "water": "Ksi Sii Aks, 0.78 ha pond at 55.1570, -129.0081",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329314299",
+   "call": "river",
+   "item": "gnis:3828",
+   "water": "Ksi Sii Aks, 0.41 ha pond at 55.1608, -129.0104",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329314317",
+   "call": "river",
+   "item": "gnis:3828",
+   "water": "Ksi Sii Aks, 0.41 ha pond at 55.1620, -129.0115",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329314478",
+   "call": "river",
+   "item": "gnis:3828",
+   "water": "Ksi Sii Aks, 0.33 ha pond at 55.1775, -129.0344",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329314944",
+   "call": "river",
+   "item": "gnis:3828",
+   "water": "Ksi Sii Aks, 0.19 ha pond at 55.1743, -129.0350",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329314992",
+   "call": "river",
+   "item": "gnis:3828",
+   "water": "Ksi Sii Aks, 0.18 ha pond at 55.1638, -129.0123",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329315370",
+   "call": "river",
+   "item": "gnis:3828",
+   "water": "Ksi Sii Aks, 0.12 ha pond at 55.1627, -129.0117",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329315566",
+   "call": "river",
+   "item": "gnis:3828",
+   "water": "Ksi Sii Aks, 0.09 ha pond at 55.1621, -129.0094",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329315632",
+   "call": "river",
+   "item": "gnis:3828",
+   "water": "Ksi Sii Aks, 0.08 ha pond at 55.1739, -129.0302",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329350920",
+   "call": "river",
+   "item": "gnis:36404",
+   "water": "Magar Creek, 0.76 ha pond at 54.1975, -129.1615",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329351620",
+   "call": "river",
+   "item": "gnis:36404",
+   "water": "Magar Creek, 0.13 ha pond at 54.1679, -129.0840",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329386921",
+   "call": "river",
+   "item": "gnis:14918",
+   "water": "Morice River, 0.74 ha pond at 54.1871, -127.2053",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329387312",
+   "call": "river",
+   "item": "gnis:14918",
+   "water": "Morice River, 0.54 ha pond at 54.1936, -127.2745",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329388811",
+   "call": "river",
+   "item": "gnis:14918",
+   "water": "Morice River, 0.13 ha pond at 54.1938, -127.2720",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329389590",
+   "call": "river",
+   "item": "gnis:14918",
+   "water": "Morice River, 0.03 ha pond at 54.1920, -127.2683",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329389620",
+   "call": "river",
+   "item": "gnis:14918",
+   "water": "Morice River, 0.03 ha pond at 54.1915, -127.2696",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329410306",
+   "call": "river",
+   "item": "gnis:16492",
+   "water": "Nakina River, 3.47 ha pond at 58.9958, -133.1595",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329411117",
+   "call": "river",
+   "item": "gnis:16492",
+   "water": "Nakina River, 0.77 ha pond at 59.1705, -132.3120",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329411409",
+   "call": "river",
+   "item": "gnis:16492",
+   "water": "Nakina River, 0.49 ha pond at 59.2379, -132.2947",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329411439",
+   "call": "river",
+   "item": "gnis:16492",
+   "water": "Nakina River, 0.46 ha pond at 59.1765, -132.3050",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329411550",
+   "call": "river",
+   "item": "gnis:16492",
+   "water": "Nakina River, 0.39 ha pond at 59.1738, -132.3075",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329411641",
+   "call": "river",
+   "item": "gnis:16492",
+   "water": "Nakina River, 0.34 ha pond at 58.9394, -133.1886",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329411952",
+   "call": "river",
+   "item": "gnis:16492",
+   "water": "Nakina River, 0.22 ha pond at 59.1051, -132.4220",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329412322",
+   "call": "river",
+   "item": "gnis:16492",
+   "water": "Nakina River, 0.14 ha pond at 58.9393, -133.1920",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329412505",
+   "call": "river",
+   "item": "gnis:16492",
+   "water": "Nakina River, 0.11 ha pond at 58.9410, -133.1908",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329317717",
+   "call": "river",
+   "item": "gnis:39400",
+   "water": "Nicola River, 0.18 ha pond at 50.1306, -120.8576",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329263176",
+   "call": "river",
+   "item": "gnis:23396",
+   "water": "Norns Creek, 0.44 ha pond at 49.3365, -117.6633",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329263204",
+   "call": "river",
+   "item": "gnis:23396",
+   "water": "Norns Creek, 0.40 ha pond at 49.3377, -117.6633",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329263414",
+   "call": "river",
+   "item": "gnis:23396",
+   "water": "Norns Creek, 0.18 ha pond at 49.3357, -117.6637",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329155461",
+   "call": "river",
+   "item": "gnis:26290",
+   "water": "Silverhope Creek, 0.29 ha pond at 49.1467, -121.3167",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329155679",
+   "call": "river",
+   "item": "gnis:26290",
+   "water": "Silverhope Creek, 0.15 ha pond at 49.1496, -121.3179",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329523033",
+   "call": "river",
+   "item": "gnis:27159",
+   "water": "Skagit River, 0.20 ha pond at 49.0106, -121.0634",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329523010",
+   "call": "river",
+   "item": "gnis:2481",
+   "water": "Sumallo River, 0.43 ha pond at 49.2710, -121.2353",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329683538",
+   "call": "river",
+   "item": "gnis:3137",
+   "water": "Zymoetz River, 0.38 ha pond at 54.7848, -127.5533",
+   "owner": "\"Yes, all 72\" (2026-12-22, q-ponds-20)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329246329",
+   "call": "river",
+   "item": "gnis:14097",
+   "water": "Kootenay River, the 49.9 ha Kootenay Canal at 49.4553, -117.4890",
+   "owner": "\"The rules of the Kootenay River\" (2026-12-24, q-words-72)",
+   "date": "2026-12-24",
+   "ticket": "T1659"
   }
  ]
 }
