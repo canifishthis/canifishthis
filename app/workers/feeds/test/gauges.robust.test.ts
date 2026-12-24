@@ -3,12 +3,12 @@
 //   (d) the runs archive is append-only (per-run parts, day + month compaction), never a whole-month rewrite
 //   (e) temp_history.json is private state (a legacy public copy is migrated, then removed)
 //   change-aware: a station whose CSV answers 304 keeps its last answers (no parse / merge / station-file write)
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { contentHash, newMeter, type Fetch } from "../src/io";
-import { newestForecastIssue, OBS_FILE, OBS_WINDOW_MS, runGauges } from "../src/gauges/publish";
+import { FORECAST_STATE, newestForecastIssue, OBS_FILE, OBS_WINDOW_MS, runGauges, STATION_CACHE } from "../src/gauges/publish";
 import { appendRuns, RUNS_STATE } from "../src/gauges/skill";
 import { dirStore, fixtureFetch, loadRecording, memStore, readStation } from "../parity/gauges/node";
 
@@ -343,6 +343,96 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     };
     expect(await run(1, 4)).toEqual(alone.map(() => [true, true, true]));
     expect(await run(2, 1)).toEqual(alone.map(() => [true, null, null]));   // and back
+  });
+
+  /** the layers, where a CSV nobody wrote a row into answers 304; `warm`: no water temperature is served, so nothing is ice.
+   *  (The recording holds one answer of the temperature service, under the address of its own hour.) */
+  const with304 = (layers: Fetch, warm: () => boolean = () => false): Fetch => {
+    const asked = new Map<string, string>();
+    return async (url, init) => {
+      const key = url.replace(/(start|end)_date=[^&]*/g, "");
+      if (!asked.has(key)) asked.set(key, url);
+      if (url.includes("wateroffice") && warm()) return new Response("");
+      const r = await layers(url.includes("wateroffice") ? asked.get(key)! : url, init);
+      if (!url.includes("_hourly_hydrometric.csv") || !r.ok) return r;
+      const body = await r.text(), etag = `"${contentHash(body)}"`;
+      return new Headers(init?.headers).get("If-None-Match") === etag ? new Response(null, { status: 304, headers: { ETag: etag } }) : new Response(body, { headers: { ETag: etag } });
+    };
+  };
+  /** every station of a run: its index entry, and the change and place its own file says */
+  const told = async (feed: Awaited<ReturnType<typeof runOn>>["feed"]) => {
+    const { stations } = JSON.parse((await feed.get("index.json"))!) as { stations: Record<string, any> };
+    return Object.fromEntries(await Promise.all(Object.keys(stations).map(async (st) => {
+      const f = JSON.parse((await readStation(feed, st))!);
+      return [st, { entry: stations[st], percentile: f.now.percentile, ice: f.now.ice, change: f.change, forecasts: f.forecasts }] as const;
+    })));
+  };
+
+  /** the change's ranks: which of its days have one, and whether the index's has */
+  const ranks = (s: Record<string, any>) => [s.entry.change, s.change?.peak, s.change?.trough].map((e) => e && "percentile" in e);
+  it.each([["six times the flow", 1, 6], ["eight hours silent", 8, 1]])(
+    "(T1853) a run that reuses says what a run with no memory says: %s", async (_name, hours, times) => {
+      const dir = seeded(), fetch = with304(withLayers({ v: 1 }), () => true);
+      await runOn(dir, fetch);
+      const none = mkdtempSync(join(tmpdir(), "gauges-fresh-"));
+      cpSync(dir, none, { recursive: true });
+      for (const f of [STATION_CACHE, FORECAST_STATE]) rmSync(join(none, "priv", f));
+      const next = times === 1 ? fetch : risenBy(fetch, times), now = later(hours);
+      const reused = await runOn(dir, next, { now }), fresh = await runOn(none, next, { now });
+      expect([reused.s.forecastReused, fresh.s.forecastReused]).toEqual([true, false]);
+      const got = await told(reused.feed), want = await told(fresh.feed);
+      expect(Object.keys(want).length).toBeGreaterThan(5);
+      // hours later the forecast's own start has moved a little too, so there the ranks that are said are compared, not each number
+      for (const st of Object.keys(want)) expect(hours === 1 ? got[st] : ranks(got[st]!), st).toEqual(hours === 1 ? want[st] : ranks(want[st]!));
+    });
+
+  it("(T1853) a silent gauge whose one forecast is put on its reading has no days, and is not said to have no past years", async () => {
+    const layers = withLayers({ v: 1 });
+    const alone: Fetch = async (url, init) => (/(CLM_MapHub_forecast|MapHub_ELF_Forecast)\/.*query/.test(url) ? new Response(JSON.stringify({ features: [] })) : layers(url, init));
+    const dir = seeded(), fetch = with304(alone, () => true);
+    const before = await told((await runOn(dir, fetch)).feed);
+    const only = Object.keys(before).filter((st) => { const d = Object.values<any>(before[st]!.entry.ahead ?? {}); return d.length > 0 && d.every((x) => x.model === "COFFEE"); });
+    expect(only.length).toBeGreaterThan(0);
+    const after = await told((await runOn(dir, fetch, { now: later(8) })).feed);
+    for (const st of only) expect(after[st]!.entry.ahead, st).toEqual({});
+  });
+
+  it("(T1845) ice that comes or goes while the CSV is the same is in the station's file one run later", async () => {
+    let warm = true;
+    const dir = seeded(), fetch = with304(risenBy(withLayers({ v: 1 }), 20), () => warm);
+    const at = async (minutes: number) => told((await runOn(dir, fetch, { now: later(minutes / 60) })).feed);
+    const first = await at(0);
+    await at(5);                                                        // the first run that reuses: from here on a CSV that is the same is a 304
+    warm = false;
+    const marked = Object.entries(await at(10)).filter(([, s]) => s.entry.ice).map(([st]) => st);
+    expect(marked.length).toBeGreaterThan(0);
+    const kept = await told(dirStore(join(dir, "feed")) as never);
+    expect(marked.filter((st) => kept[st]!.ice)).toEqual([]);           // the index says it at once, the file does not yet
+    const iced = await at(20);
+    for (const st of marked) expect([first[st]!.ice, iced[st]!.entry.percentile, iced[st]!.percentile, iced[st]!.ice], st).toEqual([undefined, null, null, true]);
+    const ends = marked.flatMap((st) => [iced[st]!.change?.peak, iced[st]!.change?.trough]).filter(Boolean);
+    expect(ends.filter((e) => "percentile" in e)).toEqual([]);
+    warm = true;                                                        // no temperature for a day and a half: the mark ends
+    const index = JSON.parse(readFileSync(join(dir, "feed/index.json"), "utf-8"));
+    for (const st of marked) index.stations[st].iceAt = "2026-10-01T00:00:00Z";
+    writeFileSync(join(dir, "feed/index.json"), JSON.stringify(index));
+    await at(30);
+    const thawed = await at(40);
+    for (const st of marked) expect([thawed[st]!.entry.ice, thawed[st]!.percentile, ranks(thawed[st]!)], st).toEqual([undefined, first[st]!.percentile, ranks(first[st]!)]);
+  });
+
+  it("(T1850) the tide's average stays in obs.json, for the alerts, through a run whose CSVs are the same", async () => {
+    const dir = seeded(), clim = join(dir, "feed/clim.json");
+    writeFileSync(clim, JSON.stringify({ ...JSON.parse(readFileSync(clim, "utf-8")), tidal: ["07EA004"] }));
+    const fetch = with304(withLayers({ v: 1 }), () => true);
+    const tidal = async (h: number) => {
+      const { feed, s } = await runOn(dir, fetch, { now: later(h) });
+      return [JSON.parse((await feed.get(OBS_FILE))!).tidal, s.stationFiles.includes("07EA004")];
+    };
+    const [first, made] = await tidal(0);
+    expect([Object.keys(first), typeof first["07EA004"], made]).toEqual([["07EA004"], "number", true]);
+    await tidal(0.1);
+    expect(await tidal(0.2)).toEqual([first, false]);
   });
 
   it("a moved layer edit date recomputes", async () => {
