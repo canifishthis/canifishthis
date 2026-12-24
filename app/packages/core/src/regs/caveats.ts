@@ -173,7 +173,8 @@ export function partClosedOf(s: Settled, inp: RegsInputs, today: Day): CaveatVM 
   return {
     kind: "partclosed", hot: now.length > 0,
     title: now.length ? WORDS.PART_CLOSED_NOW(noun, when) : WORDS.PART_CLOSED_LATER(noun),
-    calm: WORDS.PART_CLOSED_CALM(noun),
+    // (T1801) red only when the map colours EVERY one of them: one it cannot show keeps the older words
+    calm: shut.every((x) => x.rule.export.not_yet_mapped?.drawn) ? WORDS.PART_CLOSED_RED(noun) : WORDS.PART_CLOSED_CALM(noun),
     items: (now.length ? now : later).map((x) => inPartItem(x.rule, inp)),
     later: now.length && later.length ? later.map((x) => inPartItem(x.rule, inp)) : null,
   };

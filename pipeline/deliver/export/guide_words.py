@@ -755,7 +755,9 @@ RECORD_TEXT = {
                       "PRINTED page, cite: 'map A on p.28'} (T100: Shuswap's maps A/B/C, Mahood, "
                       "Canim, François), says: the sentence to show — the AREA CAVEAT, citing the "
                       "map when there is one (the answers' `rules[].applies` carries it, and "
-                      "`rules[].book` the map's page)}. Show it AT THE TOP of the water, marked "
+                      "`rules[].book` the map's page), drawn?: true ONLY where our own map "
+                      "colours the part red on its closed days (T1801: Seton, Morice and "
+                      "Prudhomme lakes)}. Show it AT THE TOP of the water, marked "
                       "as a place not yet mapped — never as the water's rule. It never decides "
                       "open or closed, never displaces or lifts anything — see "
                       "`placement.not_yet_mapped`",

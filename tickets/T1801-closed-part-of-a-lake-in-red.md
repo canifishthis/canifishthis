@@ -15,7 +15,7 @@ Affects: data, both apps
 - [x] 2026-12-22 — findings page q-words-40, 10:05 PM Vancouver, three pictures from the app: "a", which is "A, solid red, only on
   closed days".
 - [x] 2026-12-23 — findings page q-words-59: "a", which is "The red part of the map is closed at those times. This page shows the rest of the
-  lake.", for "The map cannot show that part yet." NOT built yet: it goes in with the red on the lake's own map, after PR 1241.
+  lake.", for "The map cannot show that part yet." Built 2026-12-24.
 
 ## Built
 - `data/curated/regulations/closed_lake_parts.geojson`: three shapes, Prudhomme Lake south of the bridge (1.5 ha, owner 2026-12-23: "also we want to colour that section like babine lake"), Seton Lake's arm above the dam (4.7 ha) and the outlet of Morice Lake
@@ -27,6 +27,10 @@ Affects: data, both apps
   fish map, on the web and on phones. An older app ignores the key.
 - The map draws them with the layers of Babine's circles (T812), on the Game fish map only, in its closed colour, on closed days. A
   legend tap on another class hides them. A tap opens the lake's card. No new words.
+
+- The lake's own Map (T1746's way) colours them too: `WaterModeHost` hands the same shapes over.
+- The page's words (q-words-59) stand only where the map colours every closed part of that lake: the build marks those three rules
+  (`not_yet_mapped.drawn`, from the same file as the shapes). Shuswap, Quesnel and the others keep "The map cannot show that part yet."
 
 ## Not covered
 Weaver Lake and Kootenay Lake have the same kind of note (T1661) and no colour: he asked for Seton, Morice and Prudhomme only.

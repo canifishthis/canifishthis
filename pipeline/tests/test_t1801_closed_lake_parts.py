@@ -11,6 +11,7 @@ from shapely.geometry import Point, Polygon
 
 from pipeline.common.calendar_spec import reading_day
 from pipeline.deliver import closed_parts as CP
+from pipeline.deliver.export import read as RD
 from pipeline.tests import curated_reader as CR
 
 SETON, MORICE = "seton_lake_above_the_dam", "morice_lake_outlet"
@@ -85,3 +86,14 @@ def test_a_closure_with_more_than_dates_is_refused(extra):
     assert CP.day_runs(json.dumps(when)) == [[reading_day(4, 1), reading_day(5, 31)]]
     with pytest.raises(ValueError, match="more than dates, which the map cannot draw"):
         CP.day_runs(json.dumps({**when, **extra}))
+
+
+def test_the_page_is_told_which_closed_parts_the_map_colours(tmp_path):
+    """`not_yet_mapped.drawn` on the three closures with a shape, on no other undrawn part of their rows or of the Shuswap's."""
+    parts = CP.load()
+    rows = [*(p["entry_id"] for p in parts), "r3:shuswap_lake_see_maps_on_page_28_includes_little_shuswap_lak@3-26"]
+    db = sqlite3.connect(CR.bundle(tmp_path, *rows))
+    records = [RD._rule_record(r, "") for r in RD._rows(db, "SELECT * FROM rule")]
+    held = [r for r in records if "not_yet_mapped" in r]
+    assert {r["id"] for r in held if r["not_yet_mapped"].get("drawn")} == {f"{p['entry_id']}::{p['rule_id']}" for p in parts}
+    assert any("shuswap" in r["entry_id"] for r in held)

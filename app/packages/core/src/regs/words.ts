@@ -131,6 +131,8 @@ export const WORDS = Object.freeze({
   PART_CLOSED_NOW: (noun: string, when: string) => `Part of this ${noun} is closed ${when}`,
   PART_CLOSED_LATER: (noun: string) => `Part of this ${noun} closes at times`,
   PART_CLOSED_CALM: (noun: string) => `The map cannot show that part yet. This page shows the rest of the ${noun}.`,
+  // (T1801, owner 2026-12-23 q-words-59 "a") every closed part of this water is coloured on the map
+  PART_CLOSED_RED: (noun: string) => `The red part of the map is closed at those times. This page shows the rest of the ${noun}.`,
   WHERE_SIGNS: "In some spots. Buoys and signs mark these spots. Look for the signs.",
   // (T208) a rule held on an area of the water the book maps: "Outlet area only (see map 1): …", the map's link after it
   // the map named ("see map 1"), the book's map unnamed ("see the map"), or no map at all (an outlet the book only words): none
