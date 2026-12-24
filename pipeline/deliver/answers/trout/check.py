@@ -1162,8 +1162,15 @@ def _licence_problems(c: Cell, r: Row, parts, docs, where) -> List[str]:
             if p[1] not in names:
                 probs.append(f"{where}: the stamp {p[1]!r}, which the licence answer does not list for {r.fish}")
         elif p[0] == "annual":
-            if not any(x["t"] == "annual" and c.rule(x["r"]).get("take") == p[1] for x in lines):
+            held = [c.rule(x["r"]) for x in lines if x["t"] == "annual"]
+            held = [x for x in held if x.get("take") == p[1]]
+            if not held:
                 probs.append(f"{where}: '{p[1]} a year', which no yearly limit of the fish's answer says")
+            elif not any(set(p[3]) == (s if len(s) > 1 else set())
+                         for s in (set(common.expand(x.get("species") or [])) for x in held)):
+                # (T1675) a limit two fish share says so on both sheets, or 5 of the two reads as 5 of each
+                probs.append(f"{where}: '{p[1]} a year' of {sorted(p[3]) or 'this fish alone'}, which is not who the "
+                             "yearly limit counts together")
         elif p[0] == "record":
             if not any(x["t"] == "record" or (x["t"] == "duty" and c.rule(x["r"]).get("record_retention"))
                        for x in lines):
@@ -1214,6 +1221,32 @@ A_ELSEWHERE_EVERY_FISH = True
 #: it covers (unnamed: every trout and char). False = the pin (an unnamed same-water line held to the box's kinds, some
 #: one of them: Abies Creek's "Keep 3 more here" after 2 lake trout passed)
 A_ELSEWHERE_EVERY_LINE = True
+
+
+#: (T1675) a size limit the table states for a fish counted by its water's own rule is also in the kept-elsewhere list: a
+#: big fish kept on another water used it up. False = the check is off (the mutation pin)
+A_ELSEWHERE_SIZE_PROOF = True
+
+
+def elsewhere_size_problems(c: Cell, T: Table) -> List[str]:
+    """Byers Lake's own "2 a day" counted 105 waters' fish kept elsewhere and left out Zone A's "1 over 50 cm", which the
+    table states: each "Only N over X cm" on the sheet of a fish of a covered water's-own row needs a kept-elsewhere line
+    over X (or over a smaller size, which holds it too). A piece in two regions says no worked line (`two_tables`)."""
+    if not A_ELSEWHERE_SIZE_PROOF:
+        return []
+    rows = c.today.get("rows") or []
+    own = {S for i in c.cell["covers"] if i < len(rows) and rows[i].get("kind") == "keep"
+           for sc in [rows[i].get("scope") or {}] if sc.get("of") == "water" and not sc.get("both")
+           for S in rows[i].get("members") or ()}
+    said = [q[2] for _t, (q, _a) in T.elsewhere if q[0] == "over"]
+    probs = []
+    for r in T.rows:
+        for h in r.r["sheet"]["here"] if r.fish in own else ():
+            m = W.re.match(rf"Only {W._NUM} over {W._CM}", h["t"])
+            if m and not any(x <= W._cm(m[2], m[3]) for x in said):
+                probs.append(f"{r.fish}: the sheet says {h['t']!r} and the kept-elsewhere list says nothing of a fish that "
+                             "size kept elsewhere")
+    return probs
 
 
 def elsewhere_said_problems(c: Cell, T: Table) -> List[str]:
@@ -1510,7 +1543,8 @@ def change(a, b) -> Tuple[str, frozenset]:
         ns = {n for _x, _y, n in drops}
         if len(ns) == 1:
             n = ns.pop()
-            parts.add(("count", n) if len(drops) == len(inside) else ("band", n, drops[0][0], drops[-1][1]))
+            left = {count_at(lb, (x + y) / 2 if y != INF else x + 0.25) for x, y in inside} - {0}
+            parts.add(("count", n) if left == {n} else ("band", n, drops[0][0], drops[-1][1]))
     if a[2] != b[2] and b[2] is not None and (a[2] is None or b[2] < a[2]):
         parts.add(("possession", b[2]))
     return "tighter", frozenset(parts)
@@ -1747,7 +1781,7 @@ def check_key(cells, frames, displays, licences, starts, moments, rule: Callable
             got.append(f"covers {list(cell['covers'])}; the rows frame's trout rows are {covers_of(frames[j])}")
         try:
             for f in (law_problems, top_problems, possession_problems, origin_problems, sheet_problems,
-                      elsewhere_problems, elsewhere_said_problems, src_problems, down_problems):
+                      elsewhere_problems, elsewhere_said_problems, elsewhere_size_problems, src_problems, down_problems):
                 got += f(c, T)
             got += joint_problems(c, T, f"{seed}:{j}")
             got += stated_cap_problems(c, T)

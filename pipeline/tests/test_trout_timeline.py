@@ -12,6 +12,7 @@ from __future__ import annotations
 import pytest
 
 from pipeline.common.calendar_spec import day_index
+from pipeline.deliver.answers.trout import check as K
 from pipeline.deliver.answers.trout import timeline as T
 from pipeline.deliver.answers.trout import words as W
 
@@ -214,6 +215,32 @@ TIGHTER = [("until Oct 31, then only 1", "From Nov 1: only 1."),
 
 def test_a_tighter_change_says_what_tightens():
     assert case_tighter() == TIGHTER
+
+
+def bella_coola(after):
+    """Bella Coola River main stem, May 31 -> Jun 1: today 2 a day, 1 over 50 cm, none under 25 cm."""
+    return year([1, D(6, 1)], [fr(EB=keep(2, ("rel", 0, 25, None), ("cap", 50, None, 1))), fr(EB=after)])
+
+
+def tightens(y):
+    """What `trout/check.py` works out for the same change, apart from the date line's own code."""
+    answers = [K.answer(f, {}, "EB", lambda ref: {}, None) for f in y.frames]
+    return K.change(*answers)
+
+
+def test_a_whole_day_dropping_to_one_number_names_no_size():
+    """r5-mutate-1: "only 1 measuring 25–50 cm (10–20 in)" on the day the whole limit becomes 1 reads as one small fish
+    beside a big one, or as no big fish at all. Every size still kept has the one new number: "only 1"."""
+    y = bella_coola(keep(1, ("rel", 0, 25, None)))
+    assert said(y, 0, "EB") == "until May 31, then only 1"
+    assert tightens(y) == ("tighter", frozenset({("count", 1)}))
+
+
+def test_sizes_left_with_different_numbers_are_still_named():
+    y = year([1, D(6, 1)], [fr(EB=keep(3, ("rel", 0, 25, None))),
+                            fr(EB=keep(3, ("rel", 0, 25, None), ("cap", 25, 50, 1)))])
+    assert said(y, 0, "EB") == "until May 31, then only 1 measuring 25–50 cm (10–20 in)"
+    assert tightens(y) == ("tighter", frozenset({("band", 1, 25.0, 50.0)}))
 
 
 def test_a_change_tighter_in_one_part_and_looser_in_another_is_tighter():

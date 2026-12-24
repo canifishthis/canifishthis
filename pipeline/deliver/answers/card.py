@@ -370,6 +370,17 @@ def _duty_band(r, lo: float, hi: float) -> str:
     return common.band_words(a, b, *edges(sides, a, b))
 
 
+#: (T1675, r3-gear-5) a yearly limit over several fish names them. False = the mutation pin: "5 a year" on each sheet
+A_YEARLY_LIMIT_NAMES_ITS_FISH = True
+
+
+def _yearly_fish(r) -> str:
+    """The fish a yearly limit counts together, where it holds more than one: ", lake trout and Dolly
+    Varden/bull trout together" (Shuswap and Mara lakes, p.28: "5 a year" on each sheet read as 5 of each)."""
+    fish = common.expand(r.x.get("species") or [])
+    return f", {common.lc_names(fish)} together" if len(fish) > 1 and A_YEARLY_LIMIT_NAMES_ITS_FISH else ""
+
+
 def licence_duty(l: dict, lo: float, hi: float) -> Optional[str]:
     """A decided line's yearly limit or record duty in the card's words ("10 a year", "record each on your licence right
     away", a banded one naming its band); None for any other line. `_duties` and the trout table's fish sheet (T810 H)
@@ -377,7 +388,7 @@ def licence_duty(l: dict, lo: float, hi: float) -> Optional[str]:
     r = l["r"]
     if l["t"] == "annual" and isinstance(r.f.get("take"), (int, float)):
         band = _duty_band(r, lo, hi)
-        return f"{_js(r.f['take'])} {band} a year" if band else f"{_js(r.f['take'])} a year"
+        return f"{_js(r.f['take'])} {band + ' ' if band else ''}a year{_yearly_fish(r)}"
     if l["t"] == "record" or (l["t"] == "duty" and r.f.get("record_retention")):
         band = _duty_band(r, lo, hi)
         # UR1 G; ROUND20g 2 (owner: fewer words); T763: a banded duty names its band

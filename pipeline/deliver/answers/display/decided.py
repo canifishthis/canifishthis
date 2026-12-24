@@ -199,6 +199,18 @@ def inherited_line(lifter: str, lifted: Sequence[str], doc: dict,
 TRIB_KEY_PAGE = 4
 
 
+#: a row named after a water's tributaries ("Lake Revelstoke's Tributaries", "Chilko Lake's tributary streams"): the
+#: water itself is what such a row leaves out
+_TRIB_ROW = re.compile(r"^(.+?)(?:['’]s|['’])\s+tributar(?:ies|y streams)$", re.I)
+
+
+def _flows_into(owner: str, part: bool) -> str:
+    """The words for `_TRIB_ROW`: "Covers the streams that flow into Lake Revelstoke, not the lake itself"."""
+    kind = next((k for k in ("lake", "river", "creek") if re.search(rf"\b{k}\b", owner, re.I)), None)
+    return f"Covers the streams that flow into {'the part it names of ' if part else ''}{owner}, not " \
+           f"{f'the {kind}' if kind else owner} itself"
+
+
 def covers_tributaries(x: dict, E: dict, water: Optional[str]) -> Optional[str]:
     """(T1053) "Covers Eagle Creek and its tributary streams (✱, p.4)." — the rule's tributary scope in words, or None
     for a rule that does not reach tributaries. Three shapes: the whole water and its tributaries; a stretch of it (any
@@ -213,6 +225,9 @@ def covers_tributaries(x: dict, E: dict, water: Optional[str]) -> Optional[str]:
     cite = f" (✱, p.{TRIB_KEY_PAGE})" if "Incl. Tribs" in (E.get("symbols") or []) else ""
     ops = {e.get("op") for e in f.get("extents") or []}
     w = water or "its water"
+    row = _TRIB_ROW.match(w)
+    if only and row:
+        return f"{_flows_into(row.group(1), not ops <= {'whole'})}{cite}."
     if only:
         return f"Covers only the tributary streams{'' if ops <= {'whole'} else ' of the part it names'}, not {w} " \
                f"itself{cite}."

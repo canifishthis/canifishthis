@@ -119,6 +119,9 @@ def test_rule_kind_bands_and_plain_match_the_page(page):
                 (got["plain"], want["plain"])
             q63 += 1
             want = dict(want, plain=got["plain"])
+        if x.get("period") == "annual" and x.get("origin") and want["plain"]:
+            # T1675 (answers-3): the page's sentence left out "hatchery", which the book prints for the yearly 10
+            want = dict(want, plain=want["plain"].replace(" steelhead", f" {x['origin']} steelhead"))
         if got != want:
             bad.append((k, got, want))
     assert not bad, bad[:3]

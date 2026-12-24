@@ -534,7 +534,8 @@ def elsewhere_of(P: "Part", model: dict, row: dict, sc: dict, T: R,
             capped = None
 
         def lake_words(k):
-            return (f"Keep {_js(k)} more here. Fish from {other}s count toward the {_js(tot)} a day, not "
+            # (T1675, tests-3) P24 here too: "None more here. Fish from lakes count …", never "Keep 0 more here"
+            return (f"{_more_words(k)}. Fish from {other}s count toward the {_js(tot)} a day, not "
                     f"toward the {_js(n)} from {wk}s.")
         if capped is not None and capped[1] < capped[0]:
             # (the re-review of 3f273c172) the line names the fish: one of the capped kinds kept at a lake leaves the cap
@@ -563,6 +564,10 @@ def elsewhere_of(P: "Part", model: dict, row: dict, sc: dict, T: R,
         # keeps them on another water of that kind ("Kept 2 on another stream?"), never "elsewhere" (a lake's do not
         # count). False = the mutation pin (the sentence said "every water" and the line "elsewhere")
         wk = pool.f.get("water") if A_ONE_WATER_POOL_SAYS_ITS_WATER else None
+        if wk is None and both is not None and sc["share"] and nw is not None:
+            # on the line of two regions each prints its own "from streams" limit, for its own fish: the number shown is
+            # still a stream limit (r3-gear-6)
+            wk = nw.f["water"]
         if wk:
             says = f"Your own limit, counted across {every_of(s, wk, bool(both and s == both))} you fish today."
         else:
@@ -601,7 +606,8 @@ def elsewhere_of(P: "Part", model: dict, row: dict, sc: dict, T: R,
             that = "that 1" if n == 1 else f"those {_js(n)}"
             says = (f"{whose}: {_js(n)} a day here. {common.cap(fish)} you kept anywhere else today count "
                     f"toward {that}.")
-        if sc["apart"]:
+        if sc["apart"] and T is pool:
+            # (RULINGS T17: a fish over the region's number still counts toward the total: never both sentences)
             says += " These fish are counted apart from the region’s total: they don’t use it up."
         if T is not pool and both is not None:
             # T623 F14: the total of two regions' tables (the stricter of each), said across both
@@ -652,6 +658,27 @@ def tables_words(grp: Optional[dict]) -> Optional[str]:
     return EID.region_words(_table_regions(grp)) if two_tables(grp) else None
 
 
+def _wide_sizes(P: "Part", model: dict, row: dict, said: Sequence[dict]) -> List[dict]:
+    """The size clauses of a WIDER total that hold the row's fish here though the row's group is another total (T1675):
+    Byers Lake's own "Trout/char daily quota = 2" is its group, and Zone A's "1 over 50 cm" still holds every fish of it
+    — the table says "only 1 over 50 cm", so the kept-elsewhere list says it too. `said`: the group's own clauses. In a
+    group's sub-cap form; a clause that one already there makes say nothing (the same fish, no
+    larger number, over the same or a smaller size: Wahleach Lake's own "one over 40 cm") is left out."""
+    out: List[dict] = []
+    for c in getattr(P, "cands", None) or ():
+        if c.k != "sizecap" or c.rank < 2 or c.f.get("water"):
+            continue
+        a, b, take = next(((a, b, t) for a, b, t in _bands(c) if t), (None, None, None))
+        of = [S for S in row["members"] if ((_kept(model, S) or {}).get("roles", {}).get(c.key) or {}).get("role") == "limit"]
+        if not a or b != INF or not of:
+            continue
+        if any(o["over_cm"] <= a and set(of) <= set(o["of"]) and o["take"] <= take for o in [*said, *out]):
+            continue
+        out.append({"r": c.key, "take": _num(take), "water": None, "over_cm": _num(a), "under_cm": None, "of": of,
+                    "lifted": []})
+    return out
+
+
 def over_elsewhere(P: "Part", model: dict, row: dict, grp: Optional[dict]) -> List[dict]:
     """RULINGS Q16 across waters (answers 2.8, A2): a size clause of the total holding the row's kinds
     counts fish kept anywhere today — said in the kept-elsewhere sheet, never on the card: "Kept a fish
@@ -659,10 +686,10 @@ def over_elsewhere(P: "Part", model: dict, row: dict, grp: Optional[dict]) -> Li
     them may be anything other than a hatchery steelhead." The line's basket: one of the kinds the
     smaller clause holds (not a steelhead) kept over the size on another water of this kind; at most
     the larger clause's number less one more over the size here."""
-    if grp is None:
-        return []
+    grp = grp or {"subcaps": []}
     sizes = [x for x in grp["subcaps"] if x["over_cm"] is not None and not x["water"]
              and set(x["of"]) & set(row["members"])]
+    sizes += _wide_sizes(P, model, row, sizes)
     if not sizes:
         return []
     by_band: Dict[tuple, List[dict]] = {}

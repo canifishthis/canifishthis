@@ -108,8 +108,9 @@ def size_shape(lengths: Optional[Sequence[dict]]) -> dict:
       floor  a range keeping none, below a size ("none under 30 cm" / "30 cm or longer")  {max_cm, take 0}
       ceil   a range keeping none, above a size ("none over 50 cm")                      {min_cm, take 0}
       slot   a range keeping none between two sizes ("release any between 60 cm and 90 cm") {min_cm, max_cm, take 0}
+      keep   a keeping range with a top and no range beside it that says so ("of any length 50 cm or less") {max_cm}
 
-    {min, floor, ceil: the bound in cm or None, slot: (from, to) or None, floor_closed: the floor's band holds
+    {min, floor, ceil: the bound in cm or None, slot, keep: (from, to) or None, floor_closed: the floor's band holds
     its own bound (the book's "catch and release (X cm or less)"), ceil_closed: the ceiling's band holds its own
     bound (the book's "No cutthroat trout 40 cm or more")}. The first range of each shape counts.
     `_title` and `_plain` both render from it and keep no size logic of their own (`test_one_size_shape.py`)."""
@@ -120,10 +121,18 @@ def size_shape(lengths: Optional[Sequence[dict]]) -> dict:
     floor = next((r for r in ln if hi(r) is not None and lo(r) is None and _is(r.get("take"), 0)), None)
     ceil = next((r for r in ln if lo(r) is not None and hi(r) is None and _is(r.get("take"), 0)), None)
     slot = next((r for r in ln if lo(r) is not None and hi(r) is not None and _is(r.get("take"), 0)), None)
+    keep = None if floor or ceil else next((r for r in ln if hi(r) is not None and r.get("take") is None), None)
     return {"min": None if mn is None else lo(mn), "floor": None if floor is None else hi(floor),
             "ceil": None if ceil is None else lo(ceil), "slot": None if slot is None else (lo(slot), hi(slot)),
+            "keep": None if keep is None else (lo(keep) or 0, hi(keep)),
             "floor_closed": bool(floor is not None and floor.get("closed")),
             "ceil_closed": bool(ceil is not None and ceil.get("closed"))}
+
+
+def none_over(z: dict) -> str:
+    """A ceiling (`size_shape`) as "none …": "none over 50 cm (20 in)", and "none 40 cm (16 in) or longer" where the
+    book releases the bound itself ("none 40 cm or more", RULINGS P37)."""
+    return f"none {band_words(z['ceil'], None, z['ceil_closed'])}"
 
 
 def bands(x: dict) -> List[list]:
@@ -300,7 +309,7 @@ def _plain(x: dict, names: Optional[str] = None) -> Optional[str]:
     if _js(x.get("caught")):
         return caught_sentence(x)
     if closure_grade(x) is not None:                # the page's `may_target === false`
-        return wrap("No fishing" if re.search(r"game fish|^fish", sp) else f"No fishing for {sp}")
+        return wrap(("No fishing" if re.search(r"game fish|^fish", sp) else f"No fishing for {sp}") + ex_txt)
     if _js(x.get("per_daily")):
         # THE POSSESSION QUOTA (RULINGS Q15, P43: plain words): "2 days’ quota", and fish at home don't count
         # (`plain` adds that sentence)
@@ -314,13 +323,13 @@ def _plain(x: dict, names: Optional[str] = None) -> Optional[str]:
     if _js(x.get("unlimited")):
         return wrap(f"No daily limit for {sp}")
     if _is(take, 0):
-        return wrap(f"Release every {org}{sp}")
+        return wrap(f"Release every {org}{sp}{ex_txt}")
     if take is None and z["floor"] is not None and z["floor_closed"] and len(ln) == 1:
         # the book's "catch and release (X cm or less)" (Q13: X itself released) — never "keep
         # only X cm or longer" (answers 2.5: Vedder r6, now the decided winner, rows F13)
-        return wrap(f"Release every {org}{sp} {cm_in(z['floor'])} or less")
+        return wrap(f"Release every {org}{sp}{ex_txt} {cm_in(z['floor'])} or less")
     if x.get("period") == "annual":
-        return wrap(f"Keep up to {_num(take)} {sp}{over} a licence year"
+        return wrap(f"Keep up to {_num(take)} {org}{sp}{over} a licence year"
                     f"{', all kinds together' if len(species) > 1 else ''}")
     # a possession limit with a number holds what you have with you, not a day's catch (rows F6)
     per = " in possession" if kind_of(x) == "possession_cap" else " a day"
@@ -360,7 +369,9 @@ def _plain(x: dict, names: Optional[str] = None) -> Optional[str]:
         bits.append(f"over {cm_in(50)}" if species == ["ST"] and _is(z["floor"], 50)
                     else f"{cm_in(z['floor'])} or longer")
     if z["ceil"] is not None:
-        bits.append(f"none over {cm_in(z['ceil'])}")
+        bits.append(none_over(z))
+    if z["keep"] is not None:
+        bits.append(band_words(*z["keep"]))
     if _js(x.get("origin")):
         bits.append(f"{x['origin']} only")
     return wrap(", ".join(bits) + (f"; {slot}" if slot else ""))
@@ -368,6 +379,25 @@ def _plain(x: dict, names: Optional[str] = None) -> Optional[str]:
 
 _DASHED = re.compile(r"\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d+)-"
                      r"((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d+|\d+)\b")
+
+
+#: a label's closing dates, "…, Apr 1–Sep 30": the part a cut may not take (`_cut_label`)
+_LAST_DATES = re.compile(r"[,:]? ((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d+"
+                         r"–(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? )?\d+)$")
+
+
+#: … and the ends of what stands before them that would lose their meaning in the cut: "open …, except Apr 1–Jun 30" cut to
+#: "open …, Apr 1–Jun 30" is the opposite, "Apr 1–30 and Sep 1–30" would lose a season. Such a label takes the plain cut
+_JOINS_DATES = re.compile(r"(?:\b(?:except|and|or|to|from|until|not|but|open|closed)|\d)[,:]?$", re.I)
+
+
+def _cut_label(t: str, n: int) -> str:
+    """`cut_words`, but the dates a label ends with stay: "Closed to … an authorized angler…, Apr 1–Sep 30"."""
+    m = _LAST_DATES.search(t)
+    if len(t) <= n or m is None or _JOINS_DATES.search(t[:m.start()].rstrip()):
+        return cut_words(t, n)
+    end = f", {m.group(1)}"
+    return cut_words(t[:m.start()], n - len(end)) + end
 
 
 def title(x: dict) -> str:
@@ -380,7 +410,7 @@ def title(x: dict) -> str:
     got = _title(x)
     if got is None:
         got = _DASHED.sub(lambda m: f"{m.group(1)}–{m.group(2)}", clean(x.get("label") or x.get("verbatim") or ""))
-        got = cut_words(got, 110)
+        got = _cut_label(got, 110)
     return cap(got) if got else "Rule"
 
 
@@ -431,7 +461,9 @@ def _title(x: dict) -> Optional[str]:
     if z["floor"] is not None:
         sizes.append(f"none under {cm_in(z['floor'])}")
     if z["ceil"] is not None:
-        sizes.append(f"none over {cm_in(z['ceil'])}")
+        sizes.append(none_over(z))
+    if z["keep"]:
+        sizes.append(band_words(*z["keep"]))
     if z["slot"]:
         # RULINGS P34, P37: in cm (inches), and a slot keeps its bounds (the boundary standard, RULINGS P37)
         sizes.append(f"none {band_words(z['slot'][0], z['slot'][1], False, False)}")
@@ -441,7 +473,11 @@ def _title(x: dict) -> Optional[str]:
         over = f" over {cm_in(z['min'])}" if z["min"] is not None else ""
         return f"Up to {_num(take)} {org}{fish(' and ')}{over} a licence year{tail}"
     if k == "possession_cap" and _gt0(take):
-        return f"Up to {_num(take)} {org}{fish(' and ')} in possession{tail}"
+        # its size too: "Up to 2 lake trout in possession" beside "Up to 1 lake trout in possession" is one fish of 2
+        # over a size, and reads as two limits that disagree
+        if z["min"] is not None and z["floor"] is None:
+            return f"At most {_num(take)} {org}{fish(' or ')} over {cm_in(z['min'])} in possession{tail}"
+        return f"Up to {_num(take)} {org}{fish(' and ')} in possession{sz}{tail}"
     if _gt0(take) and z["min"] is not None and z["floor"] is None:
         return f"At most {_num(take)} {org}{fish(' or ')} over {cm_in(z['min'])} a day{frm}{tail}"
     if _gt0(take):

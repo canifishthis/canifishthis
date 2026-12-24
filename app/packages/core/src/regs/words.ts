@@ -164,6 +164,8 @@ export const WORDS = Object.freeze({
   MISSING_CLOSER: (when: string) => "Missing from the answers file: the closure that closes it " + when,
   // T19b plainrow.ts: page v36 rowHtml / valueHtml (the pill), summaryHtml (!pool), runTxt, closedRuns, weekHtml, namedIn
   PILL_RELEASE: "↩ Release", PILL_CLOSED: "⊘ Closed", PILL_NOLIMIT: "No limit",
+  /** (T1751, owner 2026-12-23, q-words-53) the crayfish sheet where a "fly fishing only" rule is what closes them */
+  SUM_NO_TRAPS: "Crayfish traps are not allowed on fly-fishing-only water.",
   SUM_CLOSED: (until: string) => "Don’t fish for them" + until + ". If one bites, carefully release it.",
   SUM_RELEASE: (until: string) => "You can fish for them, but release every one" + until + ".",
   NEVER_KEEP: "You cannot keep these fish at any time of year. ",
