@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { READING_MAX_AGE_MS } from "../../../packages/core/src/freshness";
 import { GAUGE_FEED_FORMAT, gaugeFeedRefusal } from "../../../packages/core/src/gaugeFeed";
 import { cardModel } from "../src/gauges/card/card";
-import { ageGate, levelOnRating, runGauges } from "../src/gauges/publish";
+import { ageGate, levelOnRating, offRecordStations, runGauges } from "../src/gauges/publish";
 import { STATION_LIST } from "../src/gauges/liveness";
 import { dirStore, fixtureFetch, loadRecording, readStation } from "../parity/gauges/node";
 
@@ -82,8 +82,8 @@ describe("the share card", () => {
   });
 });
 
-// T550 item 2: a live level off the record's rating (another datum) is not ranked; the Python twin is
-// pipeline/tests/test_level_datum.py (same rating, same pairs).
+// T550 item 2: a live level off the record's rating (another datum) is not ranked.
+// How the rating is cut from HYDAT: pipeline/tests/test_level_datum.py.
 describe("levelOnRating", () => {
   const rating = [[2.36, 6.296, 6.409], [6.16, 6.388, 6.561], [14.7, 6.533, 6.686], [23.1, 6.631, 6.783],
     [32.04, 6.729, 6.896], [42.4, 6.816, 7.0], [54.46, 6.933, 7.143], [72.92, 7.053, 7.292],
@@ -213,6 +213,17 @@ describe("obs.json on an unchanged run", () => {
     expect(moved.off).toContain(one[0]);
     expect(moved.off.filter((st) => moved.idx.stations[st].reports.includes("level"))).toEqual([]);
     expect((await run(async (u, i) => (u.includes("/hourly/") ? new Response(null, { status: 304 }) : base(u, i)))).off).toEqual(moved.off);
+  });
+
+  it("(T1766) a level off its record is named also when the newest row has a flow only; an old level, or an older worker's entry, is not", () => {
+    const now = Date.parse("2026-12-23T12:00:00Z"), ago = (h: number) => new Date(now - h * HOUR).toISOString();
+    const flowOnly = (h: number) => [[ago(h), 2.3, 100], [ago(0), null, 101]];
+    const obs = { newest: [[ago(0), 2.3, 100]], behind: flowOnly(1), old: flowOnly(READING_MAX_AGE_MS / HOUR + 1), older: flowOnly(1),
+                  good: flowOnly(1), flow: [[ago(0), null, 100]] };
+    const off = { reports: ["discharge"], observedAt: ago(0) };
+    const index = { newest: off, behind: { ...off, levelAt: ago(1) }, old: off, older: off,
+                    good: { ...off, reports: ["discharge", "level"], levelAt: ago(1) }, flow: off };
+    expect(offRecordStations(obs, index, now)).toEqual(["behind", "newest"]);
   });
 
   it("keeps the last obs.json's rows of the stations not rewritten, inside the window", async () => {

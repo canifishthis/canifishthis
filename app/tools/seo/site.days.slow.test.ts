@@ -17,7 +17,7 @@ describe("(T1042) a description over the year", () => {
     for (let d = 0; d < 365; d += 3) {
       const on = buildDayOf(new Date(2026, 0, 1 + d, 12));
       for (const ord of ords) {
-        const m = await waterModel(store, ord, on);
+        const m = await waterModel(store, null, ord, on);
         if (!m) continue;
         (seen.get(ord) ?? seen.set(ord, new Set()).get(ord)!).add(descriptionOf(m));
         for (const p of m.parts) for (const sct of p.sections) for (const i of sct.items) if (/·\s*·/.test(i.text)) sizes.push(i.text);

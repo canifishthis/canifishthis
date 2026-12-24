@@ -128,7 +128,7 @@ export function Shell(p: ShellProps) {
           menuInfo, checkRelease = null, releaseNamed = null, hydat, updates = null } = p;
   const leaveGate = useRef<((fire: () => void) => boolean) | null>(null);
   const nav = useShellNav({ source, loader, systemBack: p.systemBack ?? null, initialRoute: p.initialRoute,
-                           onRoute: p.onRoute, leaveGate });
+                           onRoute: p.onRoute, onPlaceNote: p.onPlaceNote, leaveGate });
   /** (T186) the map's region reports drive the web prefetch; undefined (a phone): the map is not asked. (T182) The
    *  Salmon / Bait & fly files wait for its idle start on the web (`settled`), so first paint fetches paint alone. */
   const [settled, setSettled] = useState(!(p.prefetch && loader));
@@ -329,7 +329,7 @@ export function Shell(p: ShellProps) {
   const spotsShown = col.layers.effective.pins.spots;
   const spotPoints = useMemo(() => spotPins(spots, spotsShown), [spots, spotsShown]);
   const spotLayer: MapSpots | undefined = spotPoints.length === 0 ? undefined : {
-    points: spotPoints, selected: rail.selected, onOpen: rail.openPin, onList: () => rail.listSpots(),
+    points: spotPoints, selected: rail.selected, onOpen: rail.openPin, onList: rail.listSpots,
     // (T316) the marks are map layers, drawn in the spot tokens
     colours: palette.spot,
   };
@@ -803,7 +803,7 @@ export function Shell(p: ShellProps) {
                        // (T927) a boundary place: its water, opened at the part holding the place
                        onOpenPlace={search.openAtPlace}
                        onClose={search.closeToField}
-                       statusIndex={col.statusIndex} source={source} salmon={col.salmonFacts} day={mapDay} total={counts?.waters}
+                       statusIndex={col.statusIndex} source={source} salmon={col.salmonFacts} salmonView={tab === "map" && col.regsLayer === "salmon"} day={mapDay} total={counts?.waters}
                        recents={search.recents.list} onRecent={search.pickRecent} onClearRecents={search.recents.clear}
                        active={search.keys.active}
                        // (T1482) a typed point's "Add a spot here": the add flow at that point

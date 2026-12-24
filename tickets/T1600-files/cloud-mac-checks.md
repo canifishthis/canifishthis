@@ -141,6 +141,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Bugaboo Creek's headline (#1164); Facts of Kootenay Lake Main Body (#1185); search "Revelstoke Dam" (#1177).
 24. T1821, on a phone at the release pass: zoomed out over Whistler, tap the middle of Green Lake: Green Lake opens, not
     Fitzsimmons Creek. Zoomed in, a tap right on a creek's line still opens the creek.
+25. T1152, on both phones at the release pass, fresh install at the largest text size: the "Before you fish" notice starts with what
+    the app does, and "I understand" is reached by scrolling.
 
 ## 4. Full test tier (every cloud PR)
 18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on

@@ -34,7 +34,7 @@ export const GAUGE_RELS: readonly GaugeRel[] = ["on", "down", "up", "down_trunk"
 /** `section_gauge.dist_b`: 0 under 500 m, 1 under 1 km, b >= 2 about 1 km x DIST_STEP^(b-2). */
 export const DIST_STEP = 1.5;
 
-// The water-temperature classes, from `_TEMP_BANDS` in pipeline/gauges/feed/publish.py -- the publisher writes one
+// The water-temperature classes, from `TEMP_BANDS` in pipeline/gauges/feed/policy.py -- the publisher writes one
 // onto every temperature reading (`temperatureBand`), and the Conditions legend words them (`TEMP_LEGEND` in core).
 // POLICY awaiting curation, not physics, and never a citation of a closure order.
 
@@ -51,7 +51,7 @@ export const TEMP_BANDS: readonly (readonly [TempBand, number | null])[] = [
 /** What water in a river or lake can be, in °C (`TEMP_MIN_C`, `TEMP_MAX_C`, T1685): a reading outside is a sensor not in water. */
 export const TEMP_LIMITS_C: readonly [number, number] = [-0.5, 35];
 
-// The expected-change policy (T52), from pipeline/gauges/feed/change.py. The publisher measures each forecast run's
+// The expected-change policy (T52), from pipeline/gauges/feed/policy.py. The publisher measures each forecast run's
 // largest move over `days` against these thresholds and carries the ratio coded as Φ(log2(ratio) / scale), kept inside
 // (codeFloor, 1 − codeFloor), so it rides the donor panels; the app decodes, words and colours it by the same numbers.
 export const CHANGE_POLICY = {
@@ -85,7 +85,7 @@ export const LEVEL_DECIMALS = 2;
 // The envelope and the panel (T125 item 6). PCTILES in pipeline/gauges/feed/climatology.py, as fractions: every envelope
 // is built at these knots, a reading is ranked between them (`percentileInBand`), the standing words break at them
 // (`standing`) and the map's percentile ramp stops at them. MIN_TOTAL_WEIGHT in pipeline/gauges/consume/panel.py: below it
-// a panel is too uncertain to answer. HORIZONS in pipeline/gauges/feed/publish.py: the days ahead a forecast is ranked.
+// a panel is too uncertain to answer. HORIZONS in pipeline/gauges/feed/policy.py: the days ahead a forecast is ranked.
 
 /** The percentile knots of a `Band`, ascending. */
 export const PERCENTILE_KNOTS = [0.1, 0.25, 0.5, 0.75, 0.9] as const;
@@ -97,10 +97,10 @@ export const MIN_TOTAL_WEIGHT = 0.05;
 export const FORECAST_DAYS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 /** (T550) A gauge reading older than this many hours when its feed is written is not today's and is never ranked
- *  (READING_MAX_AGE_HOURS in pipeline/gauges/feed/publish.py; core `readingCurrent`, the worker's `ageGate`). */
+ *  (READING_MAX_AGE_HOURS in pipeline/gauges/feed/policy.py; core `readingCurrent`, the worker's `ageGate`). */
 export const READING_MAX_AGE_HOURS = 6;
 
-// (T347) The Forecast Centre issues on working days only. `bc_holidays` in pipeline/gauges/feed/change.py, for
+// (T347) The Forecast Centre issues on working days only. `bc_holidays` in pipeline/gauges/feed/policy.py, for
 // HOLIDAY_YEARS: a run is current until the next working day's issue plus `CHANGE_POLICY.staleGraceHours`.
 
 /** The BC public service's days off, ISO days ascending, 2025–2035. */

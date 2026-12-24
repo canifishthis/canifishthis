@@ -252,6 +252,34 @@ in gotcha and left alone for now". **Built:** the app says nothing about any of 
 - **Holland Lake, Ladysmith:** only a water report of 2017 says that posted signs prohibit fishing.
 - **Lower Pitt River:** the port's rules (SOR/2000-55) allow fishing only "in a designated area", and no list of those areas was found.
 
+## 22 signs and falls that no record places (all kept where they are)
+
+Found by the evidence search of 2026-12-22 (every cut, B.C. reports, maps, photos). The owner, 2026-12-24, picked "Write them in the gotchas,
+and leave the app as it is" and added: "We want to hunt harder for them." **Built:** nothing changes. Each line says what is wrong if the other
+reading is the right one. Before you move one, look for newer evidence in the cut's `_note`.
+
+- **Adams River,** signs near the viewing platforms, lower end: if the sign is farther down, closed water reads open Sep 1 to Oct 31.
+- **Atnarko River,** signs near the park campsite: 300 m to 2.7 km may read closed that is open, or a piece below the campground reads open.
+- **Brem River,** 1st falls: the closed 100 m sits at marks 1,686 to 1,786 m. For the lower falls it is about 1,495 to 1,595 m.
+- **Halfway River (Peace),** signs 5 km up: counted from the new bridge and not the old mouth, 1.3 to 2.1 km more is closed Mar 1 to Jun 30.
+- **Nass River,** the signs below the Meziadin (two cuts, the B.C. row and DFO's rows): we use the mouth itself, so the water from the signs up to it reads open.
+- **Wahpeeto Creek,** falls 4.5 km up: we close below the upper falls. The lower falls or the foot of the gorge fits too.
+- **White River,** signs at the viewing pool: we close marks 741 to 941 m. If the signs are wider apart, closed water reads open.
+- **Weston Creek,** signs near the mouth: nearer the lake, up to 400 m reads open Apr 1 to Jun 30 that is closed.
+- **Yakoun River,** signs 13 km below the lake: about 325 m below our point may read open Oct 1 to Apr 30. If Ghost Creek is meant, 220 m reads closed that is open.
+- **Little Campbell River,** signs above Stayte Road: we count 200 m. Higher signs mean more closed water Aug 15 to Sep 30.
+- **Campbell River,** sign at the cement block: farther down, the river below our point needs the closure too, Aug 1 to Oct 31.
+- **Kuskanax Creek,** falls 1 km above Gardiner Creek: 200 to 250 m too much closed, or 587 m too little (the printed 1 km).
+- **Coal Creek,** Old M.F. & M. Railway bridge: for the upper crossing, 2.2 km more takes the row's youth and disabled rule.
+- **Skeena River** above the Babine (DFO, sockeye): a point just above the mouth would close up to 2.3 km more, Jul 10 to Aug 27.
+- **Kasiks River,** signs below the Upper Pool: see the next entry. At the bend pool, 415 m more is closed to coho Sep 1 to Oct 31.
+- **Gagnon Creek,** signs near its mouth: at a bridge, 1.5 to 1.9 km reads closed Apr 1 to Jun 30 that is open. At the lake, 200 m reads open that is closed.
+- **McRae Creek,** falls 4 km up: we close 2.05 km. The upper falls adds 147 m, the printed 4 km adds 1.95 km, and a 1973 survey puts them up to 0.9 km lower.
+- **Cranberry River,** lower end of the canyon: a lower sign means closed water reads open. The foot of the narrow channel frees about 180 m.
+- **Coffee Creek,** falls 10 km up: at the lower falls, 3.4 km reads closed that is not.
+- **Heber River,** top of the lower canyon: the printed 1.3 km gives our point, the canyon itself ends 170 m lower. Nothing closed reads open.
+- **Little Qualicum River,** falls in the park: we take the longest closure. For the lower falls, 680 m reads closed Dec 1 to May 31 that is open.
+
 ## The Kasiks "Upper Pool" is a place we inferred
 
 DFO splits the Kasiks for coho at "fishing boundary signs located below the Upper Pool"; no source names or places the

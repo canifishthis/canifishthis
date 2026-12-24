@@ -202,7 +202,6 @@ LABELS = {
     ("pipeline/deliver/release/published_tiles.py", "data/r-cb33c6f1a341"),
     ("pipeline/deliver/release/published_tiles.py", "data/r-cdf4f2afe5fe"),
     ("pipeline/deliver/release/regs_fixture.py", "data/release/r-*"),
-    ("pipeline/gauges/feed/publish.py", "data/source/eccc/hydrometric_stations.json"),
     ("pipeline/regs/review/split_suggest.py", "data/curated/waters/cuts.json anchor: "),
     ("pipeline/regs/review/tidal.py", "data/source/dfo/tidal_area_pages/2026-10-28/fm-gp/rec/definitions-eng.html"),
     ("pipeline/regs/steelhead/known_waters.py", "data/generated/steelhead/steelhead_waters.json"),
@@ -225,7 +224,7 @@ def test_the_labels_let_through_are_the_pinned_list():
         bad, let, stale = cdp.check(rel, (REPO / rel).read_text(encoding="utf-8"))
         assert not bad and not stale, (bad, stale)
         got += [(rel, eval(x.split(": ", 1)[1].rsplit("  (", 1)[0])) for x in let]   # noqa: S307 (its own repr)
-    assert set(got) == LABELS and len(got) == 28
+    assert set(got) == LABELS and len(got) == 27
 
 
 def test_the_live_tree_passes_the_gate():

@@ -282,7 +282,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   const back = useCallback(() => {
     if (skipping) setSkipping(false);
     else if (asking) stay();
-    else if (view.kind !== "steps") setView({ kind: "steps" });
+    else if (view.kind !== "steps") cancelPick();   // (T1813, owner 2026-12-23) "The same as Cancel, the old place comes back"
     else { const b = addBack(nav); if (b) setNav(b); else leave(); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asking, skipping, view, nav, held]);

@@ -214,8 +214,7 @@ def test_the_releases_dated_sources_are_the_registrys():
 
 
 def test_the_forecast_words_are_typed_once_in_python():
-    from pipeline.gauges.feed.forecast import ATTRIBUTION
-    assert ATTRIBUTION == R.CREDITS["forecast"].wording == R.FORECAST_WORDS
+    assert R.CREDITS["forecast"].wording == R.FORECAST_WORDS
 
 
 def test_notice_and_the_odbl_page_are_generated():
@@ -379,7 +378,7 @@ def test_dropping_a_datasets_phrase_changes_its_row():
     gone = {k: d for k, d in R.DATASETS.items() if k != "access_points"}
     assert R.compose_shows("osm", gone) == (
         "Roads, towns and land on the basemap. Town names in search. Two side channels (Northrop Channel, Ruskin "
-        "Channel). Five lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. Offered "
+        "Channel). Eleven lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. Offered "
         "under the ODbL in the app's public repository.")
 
 

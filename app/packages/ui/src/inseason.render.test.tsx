@@ -43,7 +43,7 @@ describe("useInSeasonInbox (T700)", () => {
     const store = mem(), out: { s?: InSeasonInboxState } = {}, opened: string[] = [];
     const first = render(<Inbox now={nowOf([A, B], { "is-a": ["gnis:1"] })} store={store} out={out} opened={opened} />);
     await waitFor(() => expect(out.s!.open).toBe(true));
-    expect([out.s!.count, out.s!.label]).toEqual([1, "1 unread in-season notice"]);
+    expect([out.s!.count, out.s!.label]).toEqual([1, "1 unread notification"]);
     act(() => out.s!.close());
     expect(out.s!.open).toBe(false);
     first.unmount();
