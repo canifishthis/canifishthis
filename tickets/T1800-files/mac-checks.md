@@ -62,15 +62,15 @@ no other water.
    46,179 m); 355995303 joins the Thompson at 45,989 m. No other water changes. The next fixture has the label "bridge below McDonell Lake": then
    `waterGroup.fixture.test.ts` and `WaterMapView.test.tsx` follow it. A search for "Sooke River Falls" still finds the river.
 - T1806. The registry gains `nass_river__signs_below_the_meziadin_river` at 188,725 m, `wbk:329461445` "Nemes Oxbow" and `wbk:329461320` "Lougheed Oxbow", both of
-   kind stream, and loses `skeena_river__above_babine_river`; the Skeena 2 cut is at 125,470 m, the Little Campbell signs at 1,647 m, each within 20 m. Binding diff,
-   only these: `nass_river.r2` gains 188,725 to 189,239 m and the creek 360856734, never a creek above Meziadin Lake (Hanna, Tintina, Strohn), and DFO's three
-   Nass places meet at the signs; DFO's three Skeena sockeye places end at 335,400 m, not at the gauge (337,741); the Skeena 2 licence, its stamp waiver and DFO's Kitsumkalum
-   place go up from 123,961 to 125,470 m, the river only, with the pieces of its side channels 360235002, 360237772, 360238936 and 360220099 that E17 cuts;
-   `campbell_river.r3` and DFO's place gain 957 to 1,647 m; the two Oliver loops leave `okanagan_river_oxbows.r1` and gain `okanagan_river.r1`, `.r2`, `.r3`, `.r5`, `.r6`,
+   kind stream, and loses `skeena_river__above_babine_river`; the Skeena 2 cut is at 125,460 m on the river itself (line 360887278, not the side channel 360220099, whose mouth is at 125,471), the Little Campbell signs at 1,647 m, each within 20 m. Binding diff,
+   only these: `nass_river.r2` gains 188,725 to 189,239 m and the creek 360856734, never a creek above Meziadin Lake (Hanna, Tintina, Strohn), and DFO's two
+   active Nass places meet at the signs (its dormant one names the confluence and stays there; the side channel 360233024 straddles the signs); DFO's three Skeena sockeye places end at 335,400 m, not at the gauge (337,741); the Skeena 2 licence, its stamp waiver and DFO's Kitsumkalum
+   place go up from 123,961 to 125,460 m, the river only, with the side channels there (360235002, 360237772, 360238936, 360238609, 360241422; E17 cuts the ones that straddle an end);
+   `campbell_river.r3` and DFO's place gain 957 to 1,647 m with the creek 356136026; the two Oliver loops leave `okanagan_river_oxbows.r1` and gain `okanagan_river.r1`, `.r2`, `.r3`, `.r5`, `.r6`,
    and read closed Apr 1-June 30 and Oct 1-Nov 15. If a loop is not a stream, stop: it would read open. T1805's two oxbow names end at 1,378 and 252 m. `test_one_water_kind.py` counts 47 polygons (38 and the nine below).
 - T1806, third round. New cuts: `wahpeeto_creek__falls_at_the_foot_of_the_gorge` (3,575 m), `wahpeeto_creek__100_m_below_falls_at_the_foot_of_the_gorge` (3,475 m),
    `okanagan_river_oxbows__461418_upper_end_of_the_ditch` (2,359 m), `okanagan_river_oxbows__558447_foot_of_west_slope` (2,431 m); moved: Kasiks 17,200, Quinsam 3,035,
-   Yakoun 45,765, Nass tidal 4,732 m, each within 20 m. Binding diff, only these: DFO's two Kasiks places meet at 17,200 m, with the creek 360872425;
+   Yakoun 45,765, Nass tidal 4,732 m, each within 20 m. Binding diff, only these: DFO's two Kasiks places meet at 17,200 m, with the creek 360872425 and the side channel 360232397, which straddles the line;
    the Quinsam's closure gains 3,035 to 3,308 m; `yakoun_river.r1` gains 45,765 to 46,045 m with the creeks 360472150, 360616375 and 360460135;
    `wahpeeto_creek.r1` gains 3,475 to 3,575 m; the Nass is tidal up to 4,732 m, so the rules leave 1,805 to 4,732 m, and the 21 small creeks that join there now meet
    tidal water (E21: fresh to their own mouth; no creek above 4,732 m changes); `okanagan_river_oxbows.r1` leaves 517 to 2,359 m of line 356528832 and 2,431 m to the top of

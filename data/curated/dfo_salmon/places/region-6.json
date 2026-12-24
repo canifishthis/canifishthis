@@ -3048,7 +3048,7 @@
           {
             "op": "downstream_of",
             "splits": [
-              "nass_river__signs_below_the_meziadin_river"
+              "meziadin_river__meziadin_river_into_nass_river"
             ],
             "item_id": "gnis:3206"
           }

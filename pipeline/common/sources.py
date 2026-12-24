@@ -201,15 +201,16 @@ ODBL_COMMITTED: Tuple[OdbFile, ...] = (
     OdbFile("added_lakes",
             "data/curated/waters/added_lakes.geojson",  # path-label: a repo path printed in LICENSE-ODbL.md
             "features with `properties.source: \"osm\"`: ids 2 Marsh Pond, 3 Children's Fishing Pond, 4 Cheam Lake, "
-            "5 Minnekhada Marsh, 6 Cahilty Lake (their polygons)", "Overpass, reviewed by hand 2026-09-03", "osm",
-            "five lake and pond outlines"),
+            "5 Minnekhada Marsh, 6 Cahilty Lake, 30 to 35 Okanagan River Oxbows (their polygons)", "Overpass, reviewed by hand "
+            "2026-09-03; 30 to 35 the OpenStreetMap API, by hand (T1806)", "osm",
+            "eleven lake and pond outlines"),
     OdbFile("found_names",
             "data/curated/waters/found_names.json",  # path-label: a repo path printed in LICENSE-ODbL.md
             "each `entries[].names[]` record with `source: \"osm\"` (182 names). The `municipal` and `gauge` records "
             "are not OSM data.", "mined from the Protomaps basemap, which is OSM (T224)", "osm", "some local water names"),
     OdbFile("cuts",
             "data/curated/waters/cuts.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
-            "the anchor `coord` of the 56 splits listed in `_licence.ids`. Each was placed on an OSM bridge, dam, weir, "
+            "the anchor `coord` of the 55 splits listed in `_licence.ids`. Each was placed on an OSM bridge, dam, weir, "
             "falls, rail line or road crossing.", "OSM way/node named in the split's `_note`, or an `[osm-candidate]` "
             "road × river intersection", "osm",
             "some bridges, dams and falls where a rule starts or ends"),

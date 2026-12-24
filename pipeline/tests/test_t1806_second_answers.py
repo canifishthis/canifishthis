@@ -32,7 +32,7 @@ LOOPS = {"wbk:329461445", "wbk:329461320"}
 
 @pytest.mark.parametrize("cut,at,label", [
     (SIGNS, [-129.14253, 56.02376], "white triangular fishing boundary signs below the Meziadin River"),
-    (GATE, [-128.63985, 54.49975], "top of Hell's Gate"),
+    (GATE, [-128.63986, 54.49986], "top of Hell's Gate"),
     (WHITE_SIGNS, [-122.7682, 49.01462], "two white triangular fishing boundary signs"),
     ("kasiks_river__signs_below_the_kasiks_upper_pool_foot_of_the_canyon_falls", [-129.53263, 54.35007], "signs below the Kasiks Upper Pool"),
     (QUINSAM, [-125.30162, 50.01949], "fishing boundary signs near the Cold Creek Bridge"),
@@ -57,12 +57,17 @@ def _dfo(cut: str) -> set:
 
 def test_dfos_places_use_the_same_ends():
     """RULINGS E75 to E77: DFO's Nass places end at the signs, its Skeena sockeye places at the Babine, never at the gauge above it."""
-    assert _dfo(SIGNS) == {"6:nass-river:mainstem-waters-downstream-of-the", "6:nass-river:mainstem-waters-downstream-of-the~2",
-                           "6:nass-river:mainstem-waters-near-the-meziadin"}
+    assert _dfo(SIGNS) == {"6:nass-river:mainstem-waters-downstream-of-the~2", "6:nass-river:mainstem-waters-near-the-meziadin"}
     assert _dfo(BABINE) >= {"6:skeena-river:upstream-of-cnr-bridge-at-terrace", "6:skeena-river:upstream-of-cnr-bridge-at-terrace~2",
                             "6:skeena-river:mainstem-waters-only-upstream-of-c~2"}
     assert _dfo("gauge__08EB005") == set() and "skeena_river__above_babine_river" not in _cuts()
     assert _dfo(GATE) == {"6:skeena-river:mainstem-waters-near-the-kitsumkal"}
+
+
+def test_the_skeena_2_line_cuts_the_river_and_not_the_side_channel_beside_it():
+    """The mouth of a side channel with the river's own code is 11 m above: a line looked for by code would cut the channel, and the
+    licence and the closure would have no upper end on the river."""
+    assert _cuts()[GATE]["applies_to"] == {"blk": "360887278"}
 
 
 def test_the_nass_closes_from_the_signs_up_and_says_no_undrawn_part():

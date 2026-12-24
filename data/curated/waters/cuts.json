@@ -2012,8 +2012,7 @@
      "_coord": [
       -125.30162,
       50.01949
-     ],
-     "_offset_m": 300
+     ]
     },
     {
      "id": "quinsam_river__falls_d_s_of_middle_quinsam_lake",
@@ -2801,8 +2800,7 @@
      "_coord": [
       -132.2754,
       53.43524
-     ],
-     "_offset_m": 14533
+     ]
     },
     {
      "id": "yakoun_river__6_mile_bridge",
@@ -8631,19 +8629,19 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -128.63985,
-       54.49975
+       -128.63986,
+       54.49986
       ],
       "is_lonlat": true
      },
      "note": "",
-     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-skeena-gate): \"both\", \"Move both lines\". BOOK (Region 6, PDF p.59): \"from Exchamsiks River to 1.5 km upstream of Kitsumkalum River (known as \"Skeena River 2\"), July 1-Sept 30\"; DFO closes salmon from the Zymagotitz \"upstream to the Classified Waters boundary at the top of Hell’s Gate\". FOR: the book of 2019 to 2021 prints the place, \"upstream to the upper boundary of the Skeena 2 classified waters at the top of Hell’s Gate (UTM 9U 523147\" (B.C. report 21628, PDF p.58, https://a100.gov.bc.ca/pub/acat/documents/r21628/2019-2021fishingsynopsis_1705522992093_1C1E81EE93.pdf); two other points in that row are right to 16 m and 31 m. AGAINST: the law (B.C. Reg. 125/90, item 32) and the book of today print only 1.5 km for the licence, and the old place was that distance; federal guides of 1999 to 2007 say signs stood at 1.5 km. He was told this and chose both lines. MEASURED: 125,470 m up the Skeena (FWA line 360887278), abreast of the printed point, which is 192 m away at the head of the south channel. WHY THIS POINT: DFO and the Province name one boundary, and this is its printed place. ALTERNATIVES: (a) 1.5 km above the Kitsumkalum by the atlas, 123,961 m. (b) 1.5 km above DFO's upper mouth sign, 124,044 m. HOW SURE: medium. OLD PLACE: 123,961 m (-128.64193, 54.51295), a count of 1,500 m from the Kitsumkalum. BEFORE: 1500 m upstream of the Kitsumkalum River confluence. Author as confluence anchor tributary_wsc=400-195432-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000 + offset_m 1500, offset_dir upstream. OSM: https://www.openstreetmap.org/?mlat=54.51296&mlon=-128.64193#map=15/54.51296/-128.64193 [owner 2026-11-15, round 5: 2 of 'Four small ones'] label renamed (was 'Kitsumkalum River → Skeena River (1500 m upstream)'): the Classified Waters boundary at the top of Hell's Gate. Id unchanged.",
+     "_note": "T1806. OWNER 2026-12-24 (findings page, q-closures-skeena-gate): \"both\", \"Move both lines\". BOOK (Region 6, PDF p.59): \"from Exchamsiks River to 1.5 km upstream of Kitsumkalum River (known as \"Skeena River 2\"), July 1-Sept 30\"; DFO closes salmon from the Zymagotitz \"upstream to the Classified Waters boundary at the top of Hell’s Gate\". FOR: the book of 2019 to 2021 prints the place, \"upstream to the upper boundary of the Skeena 2 classified waters at the top of Hell’s Gate (UTM 9U 523147\" (B.C. report 21628, PDF p.58, https://a100.gov.bc.ca/pub/acat/documents/r21628/2019-2021fishingsynopsis_1705522992093_1C1E81EE93.pdf); two other points in that row are right to 16 m and 31 m. AGAINST: the law (B.C. Reg. 125/90, item 32) and the book of today print only 1.5 km for the licence, and the old place was that distance; federal guides of 1999 to 2007 say signs stood at 1.5 km. He was told this and chose both lines. MEASURED: 125,460 m up the Skeena (FWA line 360887278), abreast of the printed point and 11 m below the mouth of the side channel 360220099, so that the line stands on the river and not on the channel; the printed point is there, which is 192 m away at the head of the south channel. WHY THIS POINT: DFO and the Province name one boundary, and this is its printed place. ALTERNATIVES: (a) 1.5 km above the Kitsumkalum by the atlas, 123,961 m. (b) 1.5 km above DFO's upper mouth sign, 124,044 m. HOW SURE: medium. OLD PLACE: 123,961 m (-128.64193, 54.51295), a count of 1,500 m from the Kitsumkalum. BEFORE: 1500 m upstream of the Kitsumkalum River confluence. Author as confluence anchor tributary_wsc=400-195432-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000 + offset_m 1500, offset_dir upstream. OSM: https://www.openstreetmap.org/?mlat=54.51296&mlon=-128.64193#map=15/54.51296/-128.64193 [owner 2026-11-15, round 5: 2 of 'Four small ones'] label renamed (was 'Kitsumkalum River → Skeena River (1500 m upstream)'): the Classified Waters boundary at the top of Hell's Gate. Id unchanged.",
      "_coord": [
-      -128.63985,
-      54.49975
+      -128.63986,
+      54.49986
      ],
      "applies_to": {
-      "wsc": "400"
+      "blk": "360887278"
      }
     },
     {

@@ -28,7 +28,7 @@ Pages are the PDF's. Each cut's `_note` holds the evidence, why this point and t
 |---|---|---|---|
 | Nass, signs below the Meziadin (p.59) | 189,239 to 188,725 | 513 m closes Aug 8-Sept 15, and for salmon Apr 1-Sept 15 | medium |
 | Skeena at the Babine (DFO) | the gauge, 337,741, to 335,400 | 2.3 km is closed for sockeye all year | high |
-| Skeena, top of Hell's Gate (p.59, DFO) | 123,961 to 125,470 | 1.5 km closes for salmon July 1-Aug 31 and needs the licence July 1-Sept 30 | medium |
+| Skeena, top of Hell's Gate (p.59, DFO) | 123,961 to 125,460 | 1.5 km closes for salmon July 1-Aug 31 and needs the licence July 1-Sept 30 | medium |
 | Little Campbell, two white signs (p.24) | 957 to 1,647 | 690 m closes Aug 15-Sept 30, for salmon too | medium |
 | Nemes and Lougheed loops, Oliver (p.76) | whole | the river's rules: closed Apr 1-June 30 and Oct 1-Nov 15, release rainbow trout, no powered boats | high |
 | Kasiks, signs below the Upper Pool (DFO) | 17,653 to 17,200 | 450 m closes for coho Sept 1-Oct 31 | medium |
