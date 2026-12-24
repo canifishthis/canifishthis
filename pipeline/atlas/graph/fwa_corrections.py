@@ -21,7 +21,8 @@ or went stops the build, naming it: the correction must be read again, never app
 
 THE GOVERNMENT'S NUMBERING. A route measure is the distance from the mouth, so a corrected line's measures move where its
 length changed below. The water facts read the Province's rows by the Province's own measures; `AtlasIndex` turns its
-sections into those with `government_spans`. A drawn stretch has no government rows, so no span.
+sections into those with `government_spans`, and `corrected_spans` goes the other way, for a fact that is measured along
+the corrected creek (its length, a distance from its mouth). A drawn stretch has no government rows, so no span.
 """
 from __future__ import annotations
 
@@ -161,6 +162,45 @@ def government_spans(blk, a: float, b: Optional[float], entries: Optional[Iterab
     return [(blk, a, b)]
 
 
+def corrected_spans(blk, a: float, b: float, entries: Optional[Iterable[dict]] = None) -> list[tuple]:
+    """[(corrected line, from, to, the piece or None)] of the government's stretch [a, b] of blue line `blk`, from `a` up;
+    a stretch that was taken off is left out. A line no entry touches is answered as it is, with no piece."""
+    for e in (live() if entries is None else entries):
+        if str(blk) not in e["lines"]:
+            continue
+        out = []
+        for to, pieces in e["lines"].items():
+            for pc in pieces:
+                src = _source(to, pc)
+                if src is None or src[0] != str(blk):
+                    continue
+                hit = _ends(a, b, *src[1:])
+                if hit is not None:
+                    off = pc["at"][0] - src[1]
+                    out.append((hit[0], (type(blk)(to), hit[0] + off, hit[1] + off, pc)))
+        return [s for _, s in sorted(out, key=lambda t: t[0])]
+    return [(blk, a, b, None)]
+
+
+def corrected_place(blk, m: float, entries: Optional[Iterable[dict]] = None) -> tuple:
+    """(corrected line, measure) of the place at the government's measure `m` of blue line `blk`; a place where two pieces
+    meet is the upper one's. Raises on a stretch that was taken off: no water is there to measure along."""
+    for e in (live() if entries is None else entries):
+        if str(blk) not in e["lines"]:
+            continue
+        hits = [(src[1], type(blk)(to), pc["at"][0] + m - src[1]) for to, pieces in e["lines"].items() for pc in pieces
+                for src in [_source(to, pc)] if src and src[0] == str(blk) and src[1] <= m and (src[2] is None or m <= src[2])]
+        if not hits:
+            raise ValueError(f"FWA correction {e['id']}: {m:.1f} m on blue line {blk} is on a stretch that was taken off")
+        return max(hits, key=lambda h: h[0])[1:]
+    return (blk, m)
+
+
+def drawn(blk, entries: Optional[Iterable[dict]] = None) -> list[dict]:
+    """The `draw` pieces of the corrected line `blk`: water with no government row."""
+    return [pc for e in (live() if entries is None else entries) for pc in e["lines"].get(str(blk), ()) if "draw" in pc]
+
+
 # ------------------------------------------------------------------------------------------------------ on the rows
 
 def _check_rows(e: dict, by_blk: dict[str, list]) -> None:
@@ -290,4 +330,4 @@ def _check_joins(e: dict, old_by_blk: dict, rest: list, new: list) -> None:
                              f"{on[0].wsc}): its code must go under that water's (`codes`)")
 
 
-__all__ = ["apply", "government_spans", "live", "load", "touched"]
+__all__ = ["apply", "corrected_place", "corrected_spans", "drawn", "government_spans", "live", "load", "touched"]

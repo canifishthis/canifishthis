@@ -73,24 +73,30 @@ class AtlasIndex:
             v.sort()
         return out
 
+    def _own_sections(self, w: Water) -> List[Tuple[int, float, Optional[float]]]:
+        """[(blue line, from_m, to_m or None = the line's end)] of a water's stream sections, in the atlas's numbering."""
+        out = []
+        for sid in w.section_ids:
+            s = split_section_id(sid)
+            if s is None:
+                continue
+            blk, m = int(s[0]), float(s[1])
+            st = self._line_starts.get(blk)
+            if not st:
+                raise ValueError(f"water facts: section {sid} of {w.item_id} is not in {FILENAME}")
+            j = bisect.bisect_right(st, m)
+            out.append((blk, m, st[j] if j < len(st) else None))
+        return out
+
     @cached_property
     def _spans(self) -> Dict[int, List[Tuple[float, Optional[float], str]]]:
         """blk -> [(from_m, to_m or None = the line's end, item_id)] of the stream sections WATERS own, by from_m.
         IN THE GOVERNMENT'S NUMBERING (T1807): the water facts read the Province's own rows and measures, so a section
         on a corrected line (`fwa_corrections`) is said as the government stretches it is made of."""
         out: Dict[int, List[Tuple[float, Optional[float], str]]] = {}
-        starts = self._line_starts
         for w in self.waters.values():
-            for sid in w.section_ids:
-                s = split_section_id(sid)
-                if s is None:
-                    continue
-                blk, m = int(s[0]), float(s[1])
-                st = starts.get(blk)
-                if not st:
-                    raise ValueError(f"water facts: section {sid} of {w.item_id} is not in {FILENAME}")
-                j = bisect.bisect_right(st, m)
-                for g, a, b in government_spans(blk, m, st[j] if j < len(st) else None):
+            for blk, m, end in self._own_sections(w):
+                for g, a, b in government_spans(blk, m, end):
                     out.setdefault(g, []).append((a, b, w.item_id))
         for v in out.values():
             v.sort()
@@ -112,6 +118,20 @@ class AtlasIndex:
         for blk, spans in self._spans.items():
             for a, b, iid in spans:
                 out.setdefault(iid, {}).setdefault(blk, []).append((a, b))
+        return out
+
+    @cached_property
+    def corrected_spans_by_item(self) -> Dict[str, Dict[int, List[Tuple[float, Optional[float]]]]]:
+        """`stream_spans_by_item` in THE ATLAS'S OWN numbering (T1807): what is measured along the water (its main stem, its
+        length, a distance from its mouth) is read here, on `streams_lines.corrected` lines. The two differ only on the
+        lines of `fwa_corrections`."""
+        out: Dict[str, Dict[int, List[Tuple[float, Optional[float]]]]] = {}
+        for w in self.waters.values():
+            for blk, a, b in self._own_sections(w):
+                out.setdefault(w.item_id, {}).setdefault(blk, []).append((a, b))
+        for by in out.values():
+            for v in by.values():
+                v.sort()
         return out
 
     def item_at(self, blk: int, m: float) -> Optional[str]:

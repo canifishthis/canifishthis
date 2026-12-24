@@ -13,13 +13,13 @@
    "id": "weaver-creek",
    "water": "Weaver Creek (gnis 25951), Sakwi Creek (gnis 20502) and the creek with no name from the lakes in the east (blue line 356328559), at the Weaver Creek spawning channel",
    "words": "Owner 2026-12-24, on the question if the closure's end moves to the real meeting place and the missing creek is drawn (findings page, q-closures-weaver2: \"Yes, move the point and draw the creek\"): \"Okay you convinced me. But we need to correct the creek the proper way so the graph builds nice for tributaries and the format works properly with the fwa. Can you plan this out? \"",
-   "why": "The Freshwater Atlas lets Weaver Creek meet Sakwi Creek beside the settling pond (mark 2,659 m). The real creek goes on east of the road, under bridge No. 3, joins the small creek from the east, runs through the dam pond and meets Sakwi Creek 449 m lower, beside bridge No. 2. So: Weaver Creek gets its real last stretch, the 446 m of river below the wrong meeting place are the end of Sakwi Creek, and the small creek joins Weaver Creek above the dam pond.",
+   "why": "The Freshwater Atlas lets Weaver Creek meet Sakwi Creek beside the settling pond (mark 2,659 m). The real creek goes on east of the road, under bridge No. 3, joins the small creek from the east, runs through the dam pond and meets Sakwi Creek 446 m lower, beside bridge No. 2. So: Weaver Creek gets its real last stretch, the 446 m of river below the wrong meeting place are the end of Sakwi Creek, and the small creek joins Weaver Creek above the dam pond.",
    "sources": [
     "OpenStreetMap way 102443571 (Weaver Creek; moved to the eastern way on 2025-07-07, change set 168584764, \"correct creek pathing\", from \"local knowledge;aerial imagery;gps;Strava Heatmap;Lidar\"): the drawn stretch",
     "B.C. water licence map, line 93382102 \"Weaver Creek\" (WLS_NON_TRIM_HYDRGRPH_LINE_SVW, OGL-BC): the same course, up to 76 m from the OpenStreetMap line; not drawn, because it misses bridge No. 3 by 38 m",
     "Cooper 1977, salmon commission Progress Report 36, PDF pages 33 and 34: its map draws Weaver Creek into the small stream from the lakes and only then into Sakwi Creek; \"Water for the channel is diverted from Weaver Creek just above its confluence with Sakwi Creek.\"",
-    "Salmon commission report for 1977, PDF page 39: gravel \"between the Sakwi confluence and Morris Lake, a distance of 1.3 miles\" (2,090 m; the lower place is 2,067 m from the lake, the old one 2,516 m)",
-    "The Freshwater Atlas's own count of creeks: 39 on Weaver and 14 on the small creek make 53, Sakwi's 52 and one side creek make 53, together the 106 it gives below the lower place; gauge 08MG010 (upper Weaver) stands on the real course"
+    "Salmon commission report for 1977, PDF page 39: gravel \"between the Sakwi confluence and Morris Lake, a distance of 1.3 miles\" (2,090 m; the lower place is 2,070 m from the lake, the old one 2,516 m)",
+    "The Freshwater Atlas's own count of creeks: 39 on Weaver and 14 on the small creek make 53, Sakwi's 52 and one side creek make 53, together the 106 it gives below the lower place"
    ],
    "against": "The ditch from the settling pond brings some Sakwi water into Weaver Creek near bridge No. 3. A federal habitat report gives round lengths that fit the old place better. A fish crew of 2015 called a site between the two places Weaver Creek (Sakwi Creek in 2018 and 2024). Nobody has walked it for us.",
    "sure": "About 95 in 100 on the meeting place. The drawn line is good to some tens of metres: gravel moves in floods.",
@@ -229,7 +229,7 @@
      "blk": "356303490",
      "from": 2658.99,
      "to": 2970.9,
-     "words": "PROPOSED: asked on the findings page 2026-12-24 (take off the stretch where there is no creek, or leave it drawn). Every other government line stays (owner 2026-10-29)."
+     "words": "Owner 2026-12-24, findings page, q-closures-weaverplan: \"a\", \"Yes, take it off, for this creek only\". Every other government line stays (owner 2026-10-29)."
     }
    ],
    "codes": {

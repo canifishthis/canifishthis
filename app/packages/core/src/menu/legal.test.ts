@@ -121,6 +121,7 @@ describe("Sources and licences (T235)", () => {
       "added_streams.json data/curated/waters/added_streams.json",
       "added_lakes.geojson data/curated/waters/added_lakes.geojson",
       "found_names.json data/curated/waters/found_names.json", "cuts.json data/curated/waters/cuts.json",
+      "fwa_corrections.json data/curated/waters/fwa_corrections.json",
       "fetch_data.py (how the layers are built) data/fetch_data.py"]);
     // (T667) WHICH repo files the list links is checked in tools/legal-files.test.ts (core reads no repo file)
     // (T995) on the trunk: the whole link, not a prefix (AGENTS 33)

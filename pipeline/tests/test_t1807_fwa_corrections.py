@@ -17,6 +17,9 @@ from pipeline.atlas.graph.blk_chains import FidRow, build_blk_chains
 from pipeline.atlas.graph.graph import ancestors, build_section_geometries, build_stream_graph
 from pipeline.atlas.splits.anchors import resolve_split_defs
 from pipeline.atlas.splits.splits import load_split_defs
+from pipeline.atlas.water_facts.barriers import model_on_atlas
+from pipeline.atlas.water_facts.streams import main_stem
+from pipeline.atlas.water_facts.streams_lines import Line, corrected
 from pipeline.common.utils.wsc import trim_wsc
 from pipeline.tests import under_test
 
@@ -113,6 +116,42 @@ def test_the_governments_numbering_is_kept_for_what_reads_its_rows():
     assert spans(int(SAKWI), 0, 1000) == [(int(WEAVER), 2213, 2659), (int(SAKWI), 0, 554)]
     assert spans(int(EAST), 0, None) == [(int(EAST), 188, None)]
     assert spans(1, 5, 9) == [(1, 5, 9)]                          # any other line as it is
+
+
+def _segments() -> dict:
+    out: dict = {}
+    for r in json.loads(ROWS.read_text(encoding="utf-8"))["rows"]:
+        b = int(r["BLUE_LINE_KEY"])
+        out.setdefault(b, []).append(Line(b, int(r["LINEAR_FEATURE_ID"]), r["DOWNSTREAM_ROUTE_MEASURE"], r["LENGTH_METRE"],
+                                          int(r["EDGE_TYPE"]), r["STREAM_ORDER"], r["STREAM_MAGNITUDE"], None,
+                                          int(r["WATERSHED_KEY"]) if r.get("WATERSHED_KEY") else b, r["xyz"][0][2], r["xyz"][-1][2]))
+    return {b: sorted(v, key=lambda s: s.drm) for b, v in out.items()}
+
+
+def test_the_water_facts_measure_along_the_corrected_creek():
+    """Sakwi Creek read 0.4 km long and a "small river": its lower end still had Weaver Creek's line and count of creeks."""
+    got = corrected(_segments())
+    sakwi, weaver = got[int(SAKWI)], got[int(WEAVER)]
+    assert [(round(s.drm), s.order, s.magnitude) for s in sakwi[:2]] == [(0, 4, 53), (47, 4, 53)]
+    assert round(sakwi[-1].end) == 10096 and round(weaver[-1].end) == 7137
+    for segs in (sakwi, weaver, got[int(EAST)]):                  # no gap, no overlap, each on its own primary flow
+        assert all(abs(a.end - b.drm) <= 0.6 for a, b in zip(segs, segs[1:])) and round(segs[0].drm) == 0
+        assert {s.watershed_key == s.blk for s in segs} == {True}
+    assert [round(s.length) for s in weaver if s.lfid is None] == [654]
+    assert main_stem({int(SAKWI): [(0.0, None)]}, got) == int(SAKWI)
+    zs = [z for s in sakwi for z in (s.z0, s.z1)]
+    assert zs == sorted(zs)                                       # a cut row's heights are shared out along it
+
+
+def test_a_place_on_the_governments_line_is_measured_on_the_corrected_one():
+    es = _entries()
+    at = lambda blk, m: (lambda b, x: (b, round(x)))(*F.corrected_place(int(blk), m, es))
+    assert [at(WEAVER, 100), at(WEAVER, 2300), at(WEAVER, 3000), at(EAST, 100), at(EAST, 300), at(SAKWI, 0)] == [
+        (int(WEAVER), 100), (int(SAKWI), 87), (int(WEAVER), 3084), (int(WEAVER), 2313), (int(EAST), 112), (int(SAKWI), 446)]
+    assert F.corrected_place(1, 5.0, es) == (1, 5.0)
+    with pytest.raises(ValueError, match="2800.0 m on blue line 356303490 is on a stretch that was taken off"):
+        F.corrected_place(int(WEAVER), 2800.0, es)
+    assert model_on_atlas({int(SAKWI): [(0.0, 100.0, "OBSERVED", None)]}) == {int(SAKWI): [(446.46, 546.46, "OBSERVED", None)]}
 
 
 def test_the_rows_must_be_the_ones_it_was_written_against():
