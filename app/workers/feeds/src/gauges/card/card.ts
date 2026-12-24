@@ -18,13 +18,15 @@
 //                  stations; a run without it draws cards without the band and says so (an event).
 import { changeShort, runOffered, type SourceChange } from "../../../../../packages/core/src/change";
 import { CONDITIONS_WORDS } from "../../../../../packages/core/src/conditions";
+import { PERCENTILE_KNOTS } from "../../../../../packages/core/src/gauge-policy.generated";
 import { localDate, localStamp } from "../../../../../packages/core/src/day";
 import { standing } from "../../../../../packages/core/src/flow";
 import { freshness, MAY_BE_OLD, readingCurrent } from "../../../../../packages/core/src/freshness";
 import { figure, figureIn, standingLong } from "../../../../../packages/core/src/standing";
+import { ICE_LINE } from "../../../../../packages/core/src/ice";
 import { byWeekdays, forecastDueBy, STALE_AFTER } from "../../../../../packages/core/src/staleness";
-import { ATTRIBUTION } from "../forecast";
-import { bandFor, PCTILES } from "../publish";
+import { ATTRIBUTION, onBcClock } from "../forecast";
+import { bandFor } from "../publish";
 import type { FeedEvent } from "../../events";
 import type { Fetch, Store } from "../../io";
 import { pool } from "../py";
@@ -53,7 +55,7 @@ export interface CardStation {
   station: string;
   /** when the feed wrote this file: the age of OUR copy, which is what the app judges a reading's staleness by (T622 G7) */
   fetchedAt?: string | null;
-  now?: { discharge: number | null; level: number | null; at: string | null; percentile: number | null; parameter?: "discharge" | "level" } | null;
+  now?: { discharge: number | null; level: number | null; at: string | null; percentile: number | null; parameter?: "discharge" | "level"; ice?: true } | null;
   recent?: Row[];
   daily?: Row[];
   forecasts?: Record<string, { model?: string; issuedAt?: string; horizonDays?: number; series?: Series | null }> | null;
@@ -97,7 +99,7 @@ export interface CardModel {
   normal: [number, number, number, number, number, number][] | null;
 }
 
-/** a station's climatology envelope (clim.json `stations[<station>]`): 73 pentads x PCTILES a parameter */
+/** a station's climatology envelope (clim.json `stations[<station>]`): 73 pentads x PERCENTILE_KNOTS a parameter */
 export type Bands = Record<string, Record<string, Array<number | null>> | undefined>;
 
 /** "Wed" within six days, "Nov 14" beyond is gone with the series-reading words: the forecast is worded by core's `changeShort` (T622 G9) */
@@ -108,7 +110,7 @@ export function normalRange(bands: Record<string, Array<number | null>> | undefi
   const out: NonNullable<CardModel["normal"]> = [];
   for (let t = t0; ; t += DAY) {
     const at = Math.min(t, t1), b = bandFor(bands, at);
-    if (b && b.length >= PCTILES.length && b.every((x) => typeof x === "number")) out.push([at, b[0]!, b[1]!, b[2]!, b[3]!, b[4]!]);
+    if (b && b.length >= PERCENTILE_KNOTS.length && b.every((x) => typeof x === "number")) out.push([at, b[0]!, b[1]!, b[2]!, b[3]!, b[4]!]);
     if (at >= t1) break;
   }
   return out.length >= 2 ? out : null;
@@ -149,8 +151,8 @@ export function cardModel(station: string, name: string, f: CardStation | null, 
       // (T1039, owner 2026-11-23) THE PAGE'S RUNS ARE THE ONES THE APP OFFERS (core `runOffered`): in the card's quantity, old
       // or not (a run past its working-day line is offered and said "likely out of date" by its `dueBy`, as the app says it)
       if (!run || !s?.at || !runOffered(s, parameter)) continue;
-      // the Centre's stamps are its own clock, a fixed UTC−8 (core staleness.ts CENTRE_OFFSET_MS)
-      const issued = run.issuedAt ? Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(run.issuedAt) ? run.issuedAt : `${run.issuedAt}-08:00`) : NaN;
+      // (T1854) B.C.'s own clock: the feed writes the zone, a file from before that has none
+      const issued = run.issuedAt ? Date.parse(onBcClock(run.issuedAt)!) : NaN;
       if (!Number.isFinite(issued)) continue;
       const mid = parameter === "level" ? s.level_mid : s.mid;
       // the whole run from the last measured point on (T1039: never cut at 10 days; ELF runs 30 to 60)
@@ -178,7 +180,7 @@ export function cardModel(station: string, name: string, f: CardStation | null, 
     value: v === null ? null : `${figureIn(v, parameter ?? "discharge")} ${parameter === "level" ? "m" : "m³/s"}`,
     // the app's own line for a reading's standing (G28: the same words for "no record" too)
     // (T550) a reading past core's age line (`readingCurrent`) is not today's: no standing, the card's age line says when
-    standing: v === null || !readingCurrent(nowRow?.at, now) ? null : standingLong(nowRow?.percentile ?? null, nowRow?.percentile == null ? null : standing(nowRow.percentile)),
+    standing: v === null || !readingCurrent(nowRow?.at, now) ? null : nowRow?.ice ? ICE_LINE : standingLong(nowRow?.percentile ?? null, nowRow?.percentile == null ? null : standing(nowRow.percentile)),
     atMs: Number.isFinite(t) ? t : null,
     at: Number.isFinite(t) ? pacific(t) : null,
     fetchedAt: copyAt === null ? null : new Date(copyAt).toISOString(),

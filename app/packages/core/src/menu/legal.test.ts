@@ -47,6 +47,8 @@ describe("the regulations' as-of line (T236)", () => {
     expect(MENU_WORDS.about.notOfficial).toContain("Nothing in this app is legal advice.");
   });
   it("(T1163 G15) the first-run notice says the whole of it, with the non-affiliation sentence in the first point", () => {
+    // (T1152) what the app does, first: the words a new visitor and Google read on the home page
+    expect(LEGAL_WORDS.firstRun.lead).toBe("Can I Fish This? shows the B.C. fishing regulations on a map. Tap a river or lake to see if it is open today, what you can keep, and how the water is running.");
     expect(LEGAL_WORDS.firstRun.points.map((x) => `${x.title}: ${x.body}`)).toEqual([
       "Not the official regulations: This app reads the B.C. Freshwater Fishing Regulations Synopsis, the Province's "
         + "in-season changes and DFO's salmon notices onto a map. It is not legal advice. This app is not affiliated "

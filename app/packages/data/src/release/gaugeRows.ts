@@ -1,7 +1,7 @@
 /**
- * (T530, on T487) THE RELEASE'S GAUGE-SERVES ROWS: each station and the waters it serves (its own water, a lake it gauges,
- * a section it is the gauge of), from the conditions + core files. The one reader for the SEO build (every station) and the
- * app's Share on a gauge (one station): the rule that turns them into "has a page" is core's `gaugePageStations`.
+ * (T530, on T487) THE RELEASE'S GAUGE-SERVES ROWS: each station and the waters it serves (its own water, a lake it gauges, a section whose
+ * estimate reads it), from the conditions and core files and paint. The one reader for the SEO build (every station) and the app's Share on
+ * a gauge (one station): the rule that turns them into "has a page" is core's `gaugePageStations`.
  */
 import { bestServes, TRUST_RANK, type GaugeRow, type GaugeRows, type ServeRow, type ServesTrust } from "@app/core";
 import type { StationClim } from "../feed/stationSource";
@@ -23,6 +23,17 @@ export async function readGaugeRows(loader: ReleaseLoader, station?: string): Pr
   for (const g of gauges) if (g.item) serves.push({ station: g.station, item: g.item, trust: "own" });
   for (const r of await cond.all(`SELECT item_id, station FROM lake_gauge${one}`, ...arg)) serves.push({ station: String(r.station), item: String(r.item_id), trust: "lake" });
   const sections = await cond.all(`SELECT sid, station, trust FROM section_gauge${one}`, ...arg);
+  /**
+   * (T1828) A MATCH IS NOT A SPEAKER (T105, `speakerFor`): `section_gauge` is the reach-to-station match record, and 2,799 of its 6,233
+   * gauge-and-water rows named a water that reads no gauge or only others. So a section counts only where its panel reads this station: the
+   * list can't say "uses this gauge" of a creek whose own page says "This water has no gauge."
+   */
+  const paint = sections.length ? await loader.paint() : null;
+  const reads = new Set((paint?.members ?? []).map((m) => `${m.panel} ${m.station}`));
+  const spokenBy = (sid: number, st: string): boolean => {
+    const panel = paint!.panelOf(sid);
+    return panel !== null && reads.has(`${panel} ${st}`);
+  };
   const itemOfSid = new Map<number, string[]>();
   if (sections.length) {
     const wanted = station === undefined ? null : new Set(sections.map((r) => Number(r.sid)));
@@ -36,6 +47,7 @@ export async function readGaugeRows(loader: ReleaseLoader, station?: string): Pr
   for (const r of sections) {
     const t = String(r.trust) as ServesTrust;
     if (t !== "good" && t !== "fair" && t !== "weak") throw new Error(`gauge rows: section_gauge trust "${String(r.trust)}" is not good/fair/weak`);
+    if (!spokenBy(Number(r.sid), String(r.station))) continue;
     for (const item of itemOfSid.get(Number(r.sid)) ?? []) serves.push({ station: String(r.station), item, trust: t });
   }
   return { gauges, serves };

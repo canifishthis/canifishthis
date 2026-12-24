@@ -103,7 +103,7 @@ function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readon
     osm ||= usesOsm;
   }
   if (a?.road) {
-    tiles.push(tile("road", T.road, a.road === "2wd" ? T.road2wd : a.road === "4wd" ? T.road4wd : T.roadTrail, T.roadSub[a.road]));
+    tiles.push(tile("road", a.road === "trail_or_boat" ? T.recSiteWay : T.road, a.road === "2wd" ? T.road2wd : a.road === "4wd" ? T.road4wd : T.roadTrail, T.roadSub[a.road]));
     subjects.push(T.accessSubjects.road);
     rec = true;
   }
@@ -221,8 +221,8 @@ export interface FishSeenRow {
   readonly lastYear: number | null;
   readonly label: string;
   /**
-   * (T1557, owner 2026-12-13: "same component and code") the key of THE species sheet the Rules table opens for this fish
-   * (`factsFishKey`), or null: the page holds no sheet for it, so the row is not pressable and draws no chevron.
+   * (T1557, T1784) the key of the sheet this fish opens on Facts: what it looks like (`factsFishKey` of core `factsPage`),
+   * or null: the page holds no sheet for it, so the row is not pressable and draws no chevron.
    */
   readonly open: SheetKey | null;
 }
@@ -239,10 +239,9 @@ export interface FishSeen {
 }
 
 /**
- * (T1557) THE KEY A FACTS FISH ROW OPENS: the fish's own picture key `sp:<code>` asked of the page's `sheet` (the one the Rules
- * tab's SheetHost draws from), and the Identification tab's key that sheet names for itself (`tabs[0].open`: a trout row's
- * `tf:<row>|id`, an Other fish row's `other:oN|id`, a card fish's `sp:<code>`), so the Facts row and the Rules row open the
- * SAME key. A sheet with no tabs is opened by the picture key. Null: the page cannot open that fish (no row is pressable).
+ * (T1557) THE KEY A FISH ROW OPENS: the fish's own picture key `sp:<code>` asked of a page's `sheet`, and the Identification tab's
+ * key where that sheet has tabs (`tabs[0].open`). On Facts (T1784, `factsPage`) no sheet has tabs, so it is the picture key.
+ * Null: the page cannot open that fish (no row is pressable).
  */
 export function factsFishKey(sheet: (k: SheetKey) => SheetVM | null, code: string): SheetKey | null {
   const pic: SheetKey = `sp:${code}`, vm = sheet(pic);

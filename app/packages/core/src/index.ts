@@ -35,6 +35,7 @@ export * from "./infoMap";
 export * from "./dayWords";
 export * from "./salmon";
 export * from "./salmonFeed";
+export * from "./dfoClosures";
 export * from "./salmonIssues";
 export * from "./runTiming";
 export * from "./inseason";
@@ -56,11 +57,13 @@ export * from "./day";
 export * from "./clock";
 export * from "./sun";
 export * from "./conditions";
+export * from "./ice";
 export * from "./dayLink";
 // (T377) one watershed group's standing per forecast day
 export * from "./basinDays";
 export * from "./gaugeSide";
 export * from "./change";
+export * from "./changeWords";
 export * from "./chartZoom";
 export * from "./photoZoom";
 export * from "./photoViewer";
@@ -80,6 +83,7 @@ export * from "./iconSet";
 export * from "./more";
 // (T238) More → Offline maps: each region's size, kept or not, save / remove, storage used
 export * from "./offline";
+export * from "./regionPages";
 // (T248) the first-run walkthrough and the Help page, generated from the legend tokens
 export * from "./help";
 // (T231) the data updates in words: the sources' lines, the sync icon's failure sheet, the toast
@@ -176,3 +180,4 @@ export * from "./pausedMap";
 export * from "./estimateRank";
 export * from "./changeChartLook";
 export * from "./mapGuard";
+export * from "./loadOnce";

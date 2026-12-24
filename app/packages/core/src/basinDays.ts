@@ -13,6 +13,7 @@ import { DAY_HORIZONS, HORIZON_LABELS, horizonChipLabel, horizonDateChip, horizo
 import { FORECAST_SURE_COVER, type GroupForecastDay } from "./trust";
 import { weekdayAbbr } from "./flow";
 import { TEMP_LEGEND, type TempLegendRow } from "./temperature";
+import type { Units } from "./units";
 
 export const BASIN_DAYS_WORDS = {
   /** the card's title: the group's name as sourced, and the word around it */
@@ -177,7 +178,7 @@ export const mapHorizon = (h: Horizon): Horizon => (MAP_HORIZONS.includes(h) ? h
 /**
  * (T1299, owner 2026-11-29: "The arrows in conditions forecast will actually mean rising or falling and 1 arrow for a bit and
  * 2 for a lot"; owner 2026-12-01: "make the decisions without asking questions", so these are Claude's, measured)
- * WHERE "A BIT" AND "A LOT" BEGIN: a day's flow over the day before (the feed's `move`, change.py `day_moves`), the same size
+ * WHERE "A BIT" AND "A LOT" BEGIN: a day's flow over the day before (the feed's `move`, the worker's `dayMoves`), the same size
  * up and down (x1.1 is matched by /1.1, x1.5 by /1.5, so a fall of a third is "a lot" as a rise of a half is).
  *   between /1.1 and x1.1 (about +-10%)   about the same   a flat line
  *   x1.1 to x1.5 (+10% to +50%)          up a little      one arrow up     (and /1.1 to /1.5, -9% to -33%: one arrow down)
@@ -193,7 +194,7 @@ export const MOVE_A_LOT = 1.5;
 /** (T1299) a day's flow move from the day before, as the tile draws it. */
 export type Move = "upLot" | "up" | "same" | "down" | "downLot";
 
-/** the feed writes a move to 4 decimals (publish.py `round(move, 4)`): the down bounds are read at that spelling, so a fall of
+/** the feed writes a move to 4 decimals (the worker's `pyRound(move, 4)`): the down bounds are read at that spelling, so a fall of
  *  exactly a third (written 0.6667, above 1/1.5) is still "a lot" (T1299 review) */
 const asWritten = (x: number): number => Math.round(x * 1e4) / 1e4;
 
@@ -403,6 +404,6 @@ export function forecastSentence(name: string, tiles: readonly ForecastTile[]): 
 }
 
 /** Temperature's foot: its three bands in words (the legend's), and that there is no forecast. No group sentence: the feed has none. */
-export function temperatureFootVM(): { readonly title: string; readonly note: string; readonly key: readonly TempLegendRow[] } {
-  return { title: FORECAST_ROW_WORDS.tempTitle, note: FORECAST_ROW_WORDS.noForecastFor.temperature, key: TEMP_LEGEND };
+export function temperatureFootVM(units: Units = "metric"): { readonly title: string; readonly note: string; readonly key: readonly TempLegendRow[] } {
+  return { title: FORECAST_ROW_WORDS.tempTitle, note: FORECAST_ROW_WORDS.noForecastFor.temperature, key: TEMP_LEGEND[units] };
 }

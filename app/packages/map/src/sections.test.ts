@@ -101,6 +101,18 @@ describe("(T621, G4) the nearest water under a press wins, on both maps", () => 
     const got = await pickSection(async (b, g) => g.as === "stream" && half(b) === 12 ? [{ id: 9 }, { id: 8 }] : [], 0, 0);
     expect(got).toEqual({ layer: "stream", id: 9 });
   });
+  it("(T1860) a creek ends on a river under the finger: the river, in whatever order the engine lists them", async () => {
+    const creek = { id: 11, properties: { ord: 1 } }, river = { id: 99, properties: { ord: 7 } };
+    const tap = (...on: { id: number; properties?: unknown }[]) => pickSection(async (_b, g) => (g.as === "stream" ? on : []), 100, 100);
+    const RIVER = { layer: "stream", id: 99 };
+    expect(await Promise.all([tap(creek, river), tap(river, creek)])).toEqual([RIVER, RIVER]);
+    // the nearer line still wins: the river only in a wider ring leaves the creek under the finger
+    expect(await pickSection(async (b, g) => (g.as !== "stream" ? [] : half(b) <= 2 ? [creek] : [river, creek]), 100, 100))
+      .toEqual({ layer: "stream", id: 11 });
+    // a lake a river runs through is a shape with no order: listed first, it keeps the tap; equal orders keep the engine's
+    expect([await tap({ id: 5 }, river), await tap(creek, { id: 12, properties: { ord: 1 } })])
+      .toEqual([{ layer: "stream", id: 5 }, { layer: "stream", id: 11 }]);
+  });
   /** What each group's rings hold: the radius from which the stream / the lake is in the box. */
   const at = (stream: number, lake: number) =>
     pickSection(async (b, g) => (half(b) >= (g.as === "stream" ? stream : lake) ? [{ id: g.as === "stream" ? 6 : 5 }] : []), 100, 100);

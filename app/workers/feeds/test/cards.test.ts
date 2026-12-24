@@ -75,15 +75,15 @@ describe("the card's letters and colours are the app's", () => {
     const t = (meta as { themes: Record<string, Record<string, string>> }).themes.light!;
     expect([CARD_GROUND, CARD_INK]).toEqual([t["color.ui.accent"], t["color.ui.on-accent"]]);
   });
-  it("figures are core's figure; standing words are core's, whole: the app's own line, in days in 10 (T583, T622)", () => {
+  it("figures are core's figure; standing words are core's, whole: the app's own line, in days out of 10 (T583, T622)", () => {
     expect(figure).toBe(coreFigure);
     for (const v of [0, 0.123, 4.567, 22.24, 99.95, 100.4, 1060.4, -3.2]) expect(figure(v)).toBe(coreFigure(v));
     const st = cardModel("08MH001", "X", station(), NOW).standing;
     expect(st).toBe(standingLong(0.05, standing(0.05)));
-    expect(st).toBe("Far lower than normal · lower than almost every day on record for this date");
+    expect(st).toBe("Far lower than normal · less water than on almost every day on record for this time of year");
     expect(cardModel("08MH001", "X", station({ now: { discharge: 22.2, level: null, at: iso(NOW - H), percentile: 0.2, parameter: "discharge" } }), NOW).standing)
       .toBe(standingLong(0.2, standing(0.2)));
-    expect(standingLong(0.2, standing(0.2))).toBe("Lower than normal · lower than 8 days in 10 for this date");
+    expect(standingLong(0.2, standing(0.2))).toBe("Lower than normal · less water than on 8 of 10 days at this time of year");
     expect(st).not.toMatch(/percentile/i);
     // G28: no record to rank by is the app's sentence, not a second wording
     expect(cardModel("08MH001", "X", station({ now: { discharge: 22.2, level: null, at: iso(NOW - H), percentile: null, parameter: "discharge" } }), NOW).standing)
@@ -184,7 +184,7 @@ describe("the forecast in words: core's, from the publisher's change (T622 G9)",
     const m = cardModel("08MH001", "X", station(), NOW);
     expect(m.change).toBe("rises to 1.8× (Tue)");
     expect(m.change).toBe(changeShort(RISE, "2026-11-08"));
-    const steady = { ...RISE, dir: "steady" as const };
+    const steady = { ...RISE, dir: "steady" as const, peak: { ...RISE.peak, ratio: 1.1 } };
     expect(cardModel("08MH001", "X", station({ change: steady }), NOW).change).toBe("little change");
     const fall = { ...RISE, dir: "fall" as const, trough: { day: "2026-11-11", ratio: 0.6, value: 13, back: null } };
     expect(cardModel("08MH001", "X", station({ change: fall }), NOW).change).toBe("falls to 0.6× (Wed)");

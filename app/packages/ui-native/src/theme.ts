@@ -132,8 +132,6 @@ export interface Palette {
   donor: readonly [string, string, string, string];
   /** Bathymetry: traced contours, and a scanned sheet. From the map theme. */
   survey: readonly [string, string];
-  /** (T1269) the depth line's own colour (`color.contour.line`), for the map key's "Depth line" entry */
-  contour: string;
   /** (T1401) private land's fill and edge (`color.parcel.private`), for the map key's "Private land" entry */
   parcelPrivate: string;
   /** (T1489) the map's Indigenous land fill (`color.indigenous.fill`): the land tags wear the map's own colour for each kind */
@@ -396,7 +394,6 @@ export function paletteFor(theme: string): Palette {
     donor: [c("color.ui.donor.1"), c("color.ui.donor.2"), c("color.ui.donor.3"),
             c("color.ui.donor.4")],
     survey: [c("color.survey.digitised"), c("color.survey.sheet")],
-    contour: c("color.contour.line"),
     parcelPrivate: c("color.parcel.private"),
     indigenous: c("color.indigenous.fill"),
     park: c("color.park.edge"),
@@ -505,6 +502,11 @@ export const FORECAST_PALE_ALPHA = 0.3;
 /** (T377) the colour the map gives water no gauge speaks for (`color.water.ungauged`, the standing mode's `missing`). */
 export function ungaugedColour(theme: string): string {
   return colour(theme, "color.water.ungauged");
+}
+
+/** (T1688) The Depth map's Key bars: a pale, a middle and a deep step of its own depth colours. */
+export function depthLead(theme: string): readonly string[] {
+  return ["color.depth.1", "color.depth.6", "color.depth.12"].map((t) => colour(theme, t));
 }
 
 /** (T1307) the colour the Depth colouring gives a lake with no chart (`color.survey.none`): the key's "No depth lines" swatch is what the map draws. */

@@ -15,13 +15,15 @@ import { ErrorState } from "../ErrorState";
 import { Button } from "../Button";
 import { KeyboardBar } from "../KeyboardBar";
 import { WIDE_PANEL } from "../DonorPanel";
-import type { Palette } from "../theme";
+import { SPACE, type Palette } from "../theme";
 import { SPOT_WORDS as W } from "@app/core";
 import { Link } from "./parts";
 import { Icon } from "../icons";
 import { Pressable } from "../Pressable";
 import { hitProps } from "../regs/hit";
 
+/** the scroll's own padding; `FrameRows` goes back over it */
+const PAGE_PAD = 18;
 const MEASURE = { width: "100%", maxWidth: 760, alignSelf: "center" } as const;
 
 export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel, onMore, moreLabel, error, ask, children, onSave, saving = false,
@@ -75,7 +77,7 @@ export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel,
         {/* (T723) the focused field kept above the keyboard (iOS; Android resizes its window), a tap on a button with the keyboard
             up acts at once, a drag of the page puts the keyboard away. NOT "interactive" (L6 2026-11-20: a hang on the iPhone) */}
         <PageScroll automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-                    contentContainerStyle={{ padding: 18, paddingTop: 6, gap: 22, paddingBottom: 40, ...measure }}>
+                    contentContainerStyle={{ padding: PAGE_PAD, paddingTop: 6, gap: 22, paddingBottom: 40, ...measure }}>
           {children}
         </PageScroll>
         {editing && onSave && (
@@ -92,4 +94,9 @@ export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel,
       </KeyboardAvoidingView>
     </Selectable>
   );
+}
+
+/** A page's list of spot rows, edge to edge: out of the scroll's own padding, closer to the title over them. */
+export function FrameRows({ children }: { children: ReactNode }) {
+  return <View style={{ marginHorizontal: -PAGE_PAD, marginTop: -SPACE.s2 }}>{children}</View>;
 }

@@ -52,11 +52,11 @@ export function useSpotsApp({ dataSource, weather, feed, hydat, online }: SpotsA
   // the source reads the station's daily means for a spot's week before (S1); the feed's index tells a
   // station it does not carry (settled) from a feed not reached (asked again)
   // (T170) and HYDAT for the visit day's own flow where the reading is not the day's
-  const { refresh: refreshSpots, refreshing, none: refreshNone } = usePressedRefresh(
+  const { refresh: refreshSpots, fill: fillSpots, refreshing, none: refreshNone } = usePressedRefresh(
     dataSource ? () => spotsHook.refresh((s) => refreshSpot(s, weather, dataSource, feed, { hydat })) : null, online);
   // (T255) back online (or opened online) with a spot made offline: its weather and gauge context fill in by themselves
   useRefreshOnReconnect(dataSource ? { online, subscribe: (on: (o: boolean) => void) => connectivity.subscribe(on) } : null,
-                        spots.some((s) => spotWantsRefresh(s)), refreshSpots);
+                        spots.some((s) => spotWantsRefresh(s)), fillSpots);
   // (T555 item 5) ONCE PER RELEASE OPENED (a cold start and an applied update, the one path): a spot's or an alert's
   // water id that this release absorbed into another water is rewritten to the id in use (`core.item_alias`)
   const spotsRef = useRef(spotsHook);

@@ -614,8 +614,12 @@ describe("(mini, T150) the parts of this water, listed under the map — the hea
     const open = run(g, waterMapStart(1), { type: "list" });
     expect([open, view(g, open).list!.toggle, view(g, open).list!.open]).toEqual([
       { ...waterMapStart(1), list: true }, "Hide the list of parts", true]);
-    // a pick is the part step: the map moves there and the list closes; toggling again closes it
-    expect(run(g, open, { type: "part", ix: 2 })).toEqual(waterMapStart(2));
+    // (T1833) every move to another part leaves the list open: a pick, ▲ / ▼, a tap on the map; only the toggle closes it
+    expect(run(g, open, { type: "part", ix: 2 })).toEqual({ ...waterMapStart(2), list: true });
+    expect(run(g, open, { type: "up" })).toEqual({ ...waterMapStart(2), list: true });
+    expect(run(g, open, { type: "down" })).toEqual({ ...waterMapStart(0), list: true });
+    expect(run(g, open, { type: "section", sid: g.parts[2]!.sids[0]! })).toEqual({ ...waterMapStart(2), list: true });
+    expect(run(g, open, { type: "part", ix: 2 }, { type: "list" })).toEqual(waterMapStart(2));
     expect(run(g, open, { type: "list" })).toEqual(waterMapStart(1));
     // opening the list closes an open mark (one card over the map at a time)
     expect(run(g, waterMapStart(1), { type: "mark", ix: 1 }, { type: "list" })).toEqual({ ...waterMapStart(1), list: true });

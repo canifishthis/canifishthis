@@ -2946,6 +2946,9 @@ export const NEAR_HANDICAP_UNKNOWN_KM = 6;
 /** (T1815) The places a water is never "near" ("Boat Launch"), held equal to `@app/core` search.ts's own the same way. */
 export const NEAR_NEVER: readonly string[] = ["Boat Launch", "Cat Lake Dog Beach", "Cayoosh Resort Protest Camp", "Dease Plateau", "Fraser Plateau", "Interior Plateau", "Liard Plain", "Liard Plateau", "Mid Valley Fisheries Enhancement", "Nechako Plateau", "Nisutlin Plateau", "Squamish Riverside Day Use Area", "Stikine Plateau", "Teslin Plateau", "Thompson Plateau"];
 
+/** (T1658) How far (m) past the end of a part's stream a boundary place in search may stand and still open that part. */
+export const CUT_PLACE_NEAR_M = 1500;
+
 /** Units of the columns the release transforms (the decoders read these). */
 export const PACK_UNITS: Record<string, string> = {
   "access": "access/1: 'BCAX', u8 1, 8 bytes section_handles, then an access half (pipeline/deliver/release/paint.py)",

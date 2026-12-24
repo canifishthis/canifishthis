@@ -1,16 +1,18 @@
-// (T1685) Each quantity of a gauge by its own rules, on the cases the Python publisher reads too
-// (pipeline/tests/test_t1685_gauge_quantities.py), and a forecast that failed once is asked for again.
+// (T1685) Each quantity of a gauge by its own rules, on the cases the retired Python publisher
+// answered the same way, and a forecast that failed once is asked for again.
 import { cpSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { percentileInBand, type Band } from "../../../packages/core/src/flow";
-import { ageGate, FORECAST_STATE, levelOnRating, parseHourly, percentileOf, runGauges, temperatureEnvelope, waterTemperature } from "../src/gauges/publish";
+import { healthSection } from "../src/email";
+import { refusedNumberEvents } from "../src/index";
+import { ageGate, dailyMeans, fetchTemperatures, FORECAST_STATE, levelOnRating, levelUnsettled, mergeDaily, parseHourly, percentileOf, runGauges, temperatureEnvelope, tidalMean, waterTemperature } from "../src/gauges/publish";
 import type { Fetch } from "../src/io";
 import { dirStore, fixtureFetch, loadRecording, readStation } from "../parity/gauges/node";
 import CASES from "./fixtures/gauge-quantity-cases.json";
 
-describe("the cases both publishers answer", () => {
+describe("the cases of each quantity's rules", () => {
   it.each(CASES.rank)("ranks a value many years share in the middle of them: $name", (c) => {
     expect(percentileOf(c.value, c.band)).toBeCloseTo(c.want, 12);
     expect(percentileInBand(c.value, c.band as unknown as Band)).toBeCloseTo(c.want, 12);   // and the app the same
@@ -28,9 +30,53 @@ describe("the cases both publishers answer", () => {
   it.each(CASES.temperature)("a number no river can have is no temperature: $c", (c) => {
     expect(waterTemperature(c.c)).toBe(c.want);
   });
+  it("impossible and old temperatures are not published", async () => {
+    const now = Date.parse("2026-12-22T20:00:00Z"), at = (h: number) => new Date(now - h * 3_600_000).toISOString().replace(".000", "");
+    const rows: [string, string, number][] = [["08AA001", at(1), -8.2], ["08AA002", at(1), 3.4], ["08AA003", at(7), 5], ["08AA004", at(2), 6],
+                                              ["08AA004", at(1), 99999]];
+    const fetch: Fetch = async () => new Response(rows.map(([s, t, v]) => `${s},${t},5,${v},,,Provisional,,\n`).join(""));
+    expect([...await fetchTemperatures(fetch, [...new Set(rows.map((r) => r[0]))], now, async () => {})])
+      .toEqual([["08AA002", [at(1), 3.4]], ["08AA004", [at(2), 6]]]);
+  });
+  it.each(CASES.tidal)("where the tide moves the level, the tidal day's average is ranked: $name", (c) => {
+    const end = Date.parse("2026-12-20T20:00:00Z"), n = (c.hours * 60) / c.stepMin;
+    const recent = Array.from({ length: n + 1 }, (_, i) => {
+      const back = ((n - i) * c.stepMin) / 60;
+      return [new Date(end - back * 3_600_000).toISOString(), c.mean + c.amp * Math.sin((2 * Math.PI * (c.phase - back)) / 12.42), null] as const;
+    }).filter((_, i) => { const back = ((n - i) * c.stepMin) / 60; return !c.hole || back < c.hole[0]! || back > c.hole[1]!; });
+    const got = tidalMean(recent);
+    if (c.want === null) expect(got).toBeNull();
+    else expect(Math.abs(got! - c.want)).toBeLessThan(0.1);
+  });
+  it("a gauge whose zero moved on a day nobody has settled is not ranked from that day on", () => {
+    const clim = { unsettledLevels: { "08KH019": "2026-07-07" } };
+    expect(["2026-07-06", "2026-07-07", "2026-12-22"].map((d) => levelUnsettled(clim, "08KH019", d))).toEqual([false, true, true]);
+    expect([levelUnsettled(clim, "08GA022", "2026-12-22"), levelUnsettled({}, "08KH019", "2026-12-22")]).toEqual([false, false]);
+  });
   it("impossible temperatures kept from before count for nothing", () => {
     expect(temperatureEnvelope({ "08KH020": { "1": [...Array(9).fill(-96.7), ...Array(9).fill(4)] } })).toEqual({});
     expect(temperatureEnvelope({ "08KH020": { "1": [...Array(9).fill(-96.7), ...Array(10).fill(4)] } })).toEqual({ "08KH020": { "1": [4, 4, 4, 4, 4] } });
+  });
+});
+
+describe("(T1836) numbers no gauge can send", () => {
+  const head = CASES.parse[0]!.csv.split("\n")[0]!;
+  // MUTATION: average every row -> the day's mean level is 25001.155
+  it("a day's mean leaves them out, and each day is judged beside itself", () => {
+    const rows = (day: string, levels: number[]) => levels.map((lv, i) => `08XX001,2026-12-${day}T0${i}:00:00-08:00,${lv},,,1,,,,1`);
+    const text = [head, ...rows("21", [340.1, 340.3]), ...rows("22", [1.5, 1.6, 99999, 1.52])].join("\n");
+    expect([...dailyMeans(text)]).toEqual([["2026-12-21", [340.2, null]], ["2026-12-22", [1.54, null]]]);
+  });
+  it.each(CASES.kept)("the kept record: $name", ({ daily, want }) => {
+    expect(mergeDaily(daily, new Map(), 2026)).toEqual(want);
+  });
+  it("the owner is told once for each gauge and day, with nothing to do", () => {
+    const day = (h: string) => `2026-12-22T${h}:00-08:00`;
+    const [a, ...rest] = refusedNumberEvents("09AA001", [[day("10:30"), "level", 99999], [day("10:35"), "level", 99999]], "2026-12-22T19:00:00Z");
+    expect(rest).toEqual([]);
+    expect(a).toEqual({ key: "gauge-number:09AA001:2026-12-22", kind: "health", need: "fyi", at: "2026-12-22T19:00:00Z", title: "Gauge 09AA001 sent a number that cannot be real",
+      text: "Gauge 09AA001 sent a water level of 99999 m on 2026-12-22 at 10:30, and 1 more like it that day. The app does not use it: the chart has a gap there." });
+    expect(healthSection([a!], null).steps).toEqual([{ text: "Nothing to do." }]);
   });
 });
 
@@ -93,6 +139,20 @@ describe("a forecast series that was not read", () => {
     expect((await run(0.75)).asked).toEqual([]);         // and never again
   });
 
+  // (T1836) MUTATION: leave `refused` out of the run's summary -> undefined
+  it("a run says which gauge sent an impossible number, and publishes the number before it", async () => {
+    const good = await bed()(0);
+    const st = good.s.stationFiles!.find((x) => [...rec.urls.keys()].some((u) => u.includes(`BC_${x}_hourly`)) && typeof (good.index[x] as { level?: number }).level === "number")!;
+    const url = [...rec.urls.keys()].find((u) => u.includes(`BC_${st}_hourly`))!;
+    const text = (await (await fixtureFetch(rec).fetch(url)).text()).trimEnd();
+    const last = text.split("\n").at(-1)!.split(",");
+    const at = last[1]!.replace(/T\d\d:\d\d/, "T23:59");
+    const broken = `${text}\n${[st, at, "99999", ...last.slice(3).map(() => "")].join(",")}\n`;
+    const r = await bed()(0, (u) => (u === url ? new Response(broken) : null));
+    expect(r.s.refused).toEqual([{ station: st, numbers: [[at, "level", 99999]] }]);
+    expect((r.index[st] as { level?: number }).level).toBe((good.index[st] as { level?: number }).level);
+  });
+
   it("read for a station whose own file the run could not make is asked for with the next one", async () => {
     const { st, url } = await lone();
     const run = bed();
@@ -135,15 +195,19 @@ describe("a forecast series that was not read", () => {
 describe("a gauge whose flow stopped while its level goes on", () => {
   const FIX = join(__dirname, "fixtures/gauges");
   /** the recording with one station's CSV rewritten, run once */
-  async function runWith(st: string, edit: (rows: string[][], now: number) => void, rating?: number[][]) {
+  async function runWith(st: string, edit: (rows: string[][], now: number) => void, rating?: number[][], years = 30, extra?: Record<string, unknown>, ice = false) {
     const rec = loadRecording(FIX), dir = mkdtempSync(join(tmpdir(), "gauges-t1685-"));
     cpSync(join(FIX, "seed"), dir, { recursive: true });
     const feed = dirStore(join(dir, "feed")), base = fixtureFetch(rec).fetch;
+    if (extra) await feed.put("clim.json", JSON.stringify({ ...JSON.parse((await feed.get("clim.json"))!) as Record<string, unknown>, ...extra }));
     if (rating) {
       const clim = JSON.parse((await feed.get("clim.json"))!) as Record<string, unknown>;
-      await feed.put("clim.json", JSON.stringify({ ...clim, ratings: { [st]: rating }, ratingPadM: 0.5 }));
+      await feed.put("clim.json", JSON.stringify({ ...clim, ratings: { [st]: rating }, ratingPadM: 0.5,
+        stats: { [st]: { level: { years } } } }));
     }
     const fetch: Fetch = async (url, init) => {
+      // the recording's water is at the freezing point: only the ice test reads it (T1845)
+      if (!ice && url.includes("wateroffice")) return new Response("");
       const r = await base(url, init);
       if (!url.includes(`BC_${st}_hourly`)) return r;
       const [head, ...lines] = (await r.text()).trimEnd().split("\n");
@@ -154,7 +218,7 @@ describe("a gauge whose flow stopped while its level goes on", () => {
     await runGauges({ fetch, feed, priv: dirStore(join(dir, "priv")), now: new Date(rec.now),
                       roster: JSON.parse(readFileSync(join(FIX, "roster.json"), "utf-8")), sleep: async () => {} });
     const index = JSON.parse((await feed.get("index.json"))!) as { stations: Record<string, Record<string, unknown>> };
-    return { entry: index.stations[st]!, now: JSON.parse((await readStation(feed, st))!).now as Record<string, unknown> };
+    return { obs: JSON.parse((await feed.get("obs.json"))!) as { ice: string[] }, entry: index.stations[st]!, now: JSON.parse((await readStation(feed, st))!).now as Record<string, unknown> };
   }
   const LEVEL = 2, FLOW = 6;
   const age = (r: string[], now: number) => (now - Date.parse(r[1]!)) / 3_600_000;
@@ -180,5 +244,46 @@ describe("a gauge whose flow stopped while its level goes on", () => {
     }, rating);
     expect(entry.reports).toEqual(["discharge", "level"]);
     expect(entry.level).toBe(0.95);
+  });
+
+  it("a high level in ice water has no rank in the index, the station file and the rows the alerts read (T1845)", async () => {
+    const high = (rows: string[][]) => { for (const r of rows) r[LEVEL] = String(Number(r[LEVEL]) + 5); };
+    const { entry, now, obs } = await runWith("07EA004", high, undefined, 30, undefined, true);
+    expect(entry).toMatchObject({ percentile: null, ice: true, reports: ["discharge", "level"] });
+    expect(entry).not.toHaveProperty("level");
+    expect(now).toMatchObject({ percentile: null, ice: true });
+    expect(obs.ice).toContain("07EA004");
+    expect((await runWith("07EA004", high)).entry).not.toHaveProperty("ice");
+  });
+
+  it("ranks nothing by level from the day its zero moved by an unsettled amount", async () => {
+    const ranked = async (day: string) => (await runWith("07EA004", () => {}, undefined, 30, { unsettledLevels: { "07EA004": day } })).entry;
+    expect((await ranked("2999-01-01")).reports).toEqual(["discharge", "level"]);
+    const moved = await ranked("2000-01-01");
+    expect(moved.reports).toEqual(["discharge"]);
+    expect(moved).not.toHaveProperty("level");
+  });
+
+  it("ranks a tidal gauge by its last tidal day, and not at all once its level has stopped", async () => {
+    const tidal = { tidal: ["07EA004"] };
+    const high = (rows: string[][], t: number) => { for (const r of rows) if (age(r, t) < 4) r[LEVEL] = String(Number(r[LEVEL]) + 1.5); };
+    const plain = (await runWith("07EA004", () => {})).entry.level as number, still = (await runWith("07EA004", high)).entry.level as number;
+    const got = (await runWith("07EA004", high, undefined, 30, tidal)).entry;
+    expect(still).toBeGreaterThan(plain);
+    expect(Math.abs((got.level as number) - plain)).toBeLessThan(still - plain);
+    const dead = (await runWith("07EA004", (rows, t) => { for (const r of rows) if (age(r, t) < 10) r[LEVEL] = ""; }, undefined, 30, tidal)).entry;
+    expect(dead.reports).toEqual(["discharge"]);
+    expect(dead).not.toHaveProperty("level");
+  });
+
+  it("ranks a flood's level only where the record has years enough to have shown a moved zero", async () => {
+    const plain = (await runWith("07EA004", () => {})).now as { discharge: number; level: number };
+    const { discharge: q, level: l } = plain;
+    const rating = [[q * 0.1, l - 2, l], [q * 0.9, l - 0.2, l + 0.2], [q * 3, l - 0.2, l + 0.2]];
+    const flood = (rows: string[][], t: number) => {
+      for (const r of rows) { const up = age(r, t) < 6; r[FLOW] = String(up ? q * 2.7 : q); r[LEVEL] = String(up ? l + 1.2 : l); }
+    };
+    expect((await runWith("07EA004", flood, rating, 5)).entry.reports).toEqual(["discharge", "level"]);
+    expect((await runWith("07EA004", flood, rating, 4)).entry.reports).toEqual(["discharge"]);
   });
 });

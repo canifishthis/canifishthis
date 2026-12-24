@@ -349,6 +349,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
         </View>
         <SpaceCard vm={space} fit={fit} palette={palette} />
         {vm.refused && <Text style={{ ...TYPE.small, color: palette.closed }} testID="corridor-save-refused">{vm.refused}</Text>}
+        {vm.held && <Text style={{ ...TYPE.small, color: palette.ink }} testID="corridor-save-held">{vm.held}</Text>}
         <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.note}</Text>
       </ScrollView>
       {/* Download stays in sight under what scrolls: the window is never scrolled to find it */}

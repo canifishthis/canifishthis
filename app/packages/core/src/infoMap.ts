@@ -199,6 +199,15 @@ export const FACTS_MAP_HEIGHT = { min: 160, max: 320 } as const;
 /** What the two corner pieces take: the name chip's and the expand button's own height (a 44 px press). */
 export const FACTS_MAP_PIECE = 44;
 
+type Box = readonly [number, number, number, number];
+/**
+ * (T1829) THE LAKE AND ITS MARKS IN ONE BOX: a launch or a campground can stand outside the lake's own box, and the key then named a mark the
+ * opened map did not show (45 of 870 lakes). The map opens on, and is held to, this box; the whole lake is always in it.
+ */
+export function boxWithMarks(box: Box, points: readonly Pick<AccessPoint, "lon" | "lat">[] | null): Box {
+  return (points ?? []).reduce<Box>((b, p) => [Math.min(b[0], p.lon), Math.min(b[1], p.lat), Math.max(b[2], p.lon), Math.max(b[3], p.lat)], box);
+}
+
 export interface FactsMapFrame {
   /** the map's height, px */
   readonly height: number;
@@ -214,14 +223,15 @@ export interface FactsMapFrame {
  * `inner x (its height over its width)` tall (that ratio is the box's, Mercator, the same at every zoom). The map is that
  * tall plus the room the chip (top) and the button (bottom) take, held between `FACTS_MAP_HEIGHT.min` and `.max`: a tall
  * lake gets a tall map, a long one a short map. The camera frames the lake in what the room leaves, never closer than
- * `maxZoom` (a pond is not blown up to fill the map).
+ * `maxZoom` (a pond is not blown up to fill the map). In a `low` window (T1817: a phone browser held sideways) it is always the
+ * least height, so the first facts show under it.
  */
 export function factsMapFrame(box: readonly [number, number, number, number],
-                              o: { readonly width: number; readonly edge: number; readonly maxZoom: number }): FactsMapFrame {
+                              o: { readonly width: number; readonly edge: number; readonly maxZoom: number; readonly low?: boolean }): FactsMapFrame {
   const room = { top: o.edge + FACTS_MAP_PIECE, right: o.edge, bottom: o.edge + FACTS_MAP_PIECE, left: o.edge };
   const inner = Math.max(1, o.width - room.left - room.right);
   const wanted = inner * boxAspect(box) + room.top + room.bottom;
-  const height = Math.round(Math.min(FACTS_MAP_HEIGHT.max, Math.max(FACTS_MAP_HEIGHT.min, wanted)));
+  const height = Math.round(Math.min(o.low ? FACTS_MAP_HEIGHT.min : FACTS_MAP_HEIGHT.max, Math.max(FACTS_MAP_HEIGHT.min, wanted)));
   return { height, camera: fitCameraIn(box, o.maxZoom, o.width, height, room), room };
 }
 

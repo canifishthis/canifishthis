@@ -28,6 +28,10 @@ export interface ObsFile {
   fetchedAt: string; stations: Record<string, readonly ObsRow[]>;
   /** (T1694) the stations whose level is on another zero than their record (T550); absent: a feed from before */
   offRecord?: readonly string[];
+  /** (T1845) the stations whose reading ice can make too high: not compared with past years; absent: a feed from before */
+  ice?: readonly string[];
+  /** (T1850) a gauge whose level the tide moves: that level averaged over the last tidal day (null: not a whole day of readings); absent as above */
+  tidal?: Readonly<Record<string, number | null>>;
 }
 
 /**

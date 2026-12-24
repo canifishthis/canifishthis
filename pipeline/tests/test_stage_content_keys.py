@@ -151,8 +151,8 @@ def _remarks_only_hydat(tmp: Path) -> Path:
     from pipeline.gauges.feed import datum
     p = tmp / "hydat.sqlite3"
     with sqlite3.connect(p) as con:
-        con.execute("CREATE TABLE STN_REMARKS (STATION_NUMBER TEXT, REMARK_EN TEXT)")
-        con.executemany("INSERT INTO STN_REMARKS VALUES (?, ?)",
+        con.execute("CREATE TABLE STN_REMARKS (STATION_NUMBER TEXT, REMARK_EN TEXT, YEAR INT, REMARK_TYPE_CODE INT)")
+        con.executemany("INSERT INTO STN_REMARKS (STATION_NUMBER, REMARK_EN) VALUES (?, ?)",
                         [(r["station"], r["remark"]) for r in datum.load() if r.get("remark")])
     con.close()
     return p
@@ -288,9 +288,9 @@ def test_net2_every_curated_leaf_a_stage_s_modules_name_is_content_keyed(runs, c
                                       " — name the leaf, or declare the site in DYNAMIC with what keys it")
 
 
-def test_the_clim_stage_records_the_datum_file_it_opens(runs):
-    """(T1455) What the clim run records is what it OPENS, not what a module named at import."""
-    assert set().union(*(_leaves(t) for t in runs["clim"])) == {"gauges.datum_change_stations"}
+def test_the_clim_stage_records_the_files_it_opens(runs):
+    """(T1455; T1827: the authored tidal gauges too) What the clim run records is what it OPENS, not what a module named at import."""
+    assert set().union(*(_leaves(t) for t in runs["clim"])) == {"gauges.datum_change_stations", "gauges.tidal_stations"}
 
 
 def test_every_declared_site_and_exemption_is_live(runs, covered):

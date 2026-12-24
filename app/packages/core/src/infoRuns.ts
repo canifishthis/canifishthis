@@ -87,6 +87,8 @@ export interface RunFish {
   readonly now: boolean;
   /** "In the water Sep 13–17" / "Not in the water Sep 13–17" */
   readonly nowWords: string;
+  /** (T1688) "Odd years only": pink of one line only; null: every year, or both lines */
+  readonly years: string | null;
   readonly months: readonly MonthCell[];
   readonly lanes: readonly RunLane[];
   /** the screen reader's line for the row */
@@ -182,11 +184,15 @@ export function runsTable(vm: RunSheetVM): RunsTable | null {
                seasons: lanes.filter((l) => l.pentads.slice(lo, hi).some(Boolean)).map((l) => l.season) };
     });
     const now = lanes.some((l) => l.now);
+    // (T1688) pink of one line only: which years, under its name (its bar is drawn in every year)
+    const broods = new Set(g.rows.map((r) => r.row.brood ?? null));
+    const brood = broods.size === 1 ? [...broods][0]! : null;
+    const years = brood ? RW.brood[brood] : null;
     const nowWords = now ? RUN_WORDS.inWater(p) : RUN_WORDS.notInWater(p);
     const name = g.code && g.code in FISH_SEEN_NAMES ? FISH_SEEN_NAMES[g.code as keyof typeof FISH_SEEN_NAMES] : sp;
     const laneWords = lanes.map((l) => RW.lane(l.name,
       monthRanges(months.map((c) => c.seasons.includes(l.season)))));
-    return { code: g.code, name, now, nowWords, months, lanes, label: RW.label(name, nowWords, laneWords) };
+    return { code: g.code, name, now, nowWords, years, months, lanes, label: RW.label(name, years ? `${years}. ${nowWords}` : nowWords, laneWords) };
   });
   const month = pentadMonth(p);
   return {

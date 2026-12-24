@@ -3,7 +3,7 @@
  * (Englishman River: salmon up to 16.1 km, steelhead up to 33.6 km, its falls numbered on the stem). Whole strings (AGENTS 33).
  */
 import { describe, expect, it } from "vitest";
-import { factsMapFrame, INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterImage, accessKey, accessKeyLabel, accessMarkImage, accessPrivateIcons, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, lakeAccessMapLabel, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
+import { boxWithMarks, factsMapFrame, INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterImage, accessKey, accessKeyLabel, accessMarkImage, accessPrivateIcons, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, lakeAccessMapLabel, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
 import { fitCamera } from "./ladder";
 import { mainStem } from "./infoReach";
 import type { AccessPoint } from "./infoAccess";
@@ -192,6 +192,17 @@ describe("(T1332, owner) an Info card's map is held to its water", () => {
 });
 
 // ---- (T1362) the lake's Facts map: height and frame from the lake's shape --------------------------------------------------
+describe("boxWithMarks (T1829)", () => {
+  const LAKE = [-120, 49, -119.9, 49.05] as const;
+  it("holds the whole lake and each mark of its key, on any side", () => {
+    expect(boxWithMarks(LAKE, [{ lon: -119.95, lat: 49.02 }])).toEqual(LAKE);
+    expect(boxWithMarks(LAKE, [{ lon: -120.01, lat: 49.06 }, { lon: -119.89, lat: 48.99 }])).toEqual([-120.01, 48.99, -119.89, 49.06]);
+  });
+  it("is the lake's own box where the release has no marks", () => {
+    expect([boxWithMarks(LAKE, null), boxWithMarks(LAKE, [])]).toEqual([LAKE, LAKE]);
+  });
+});
+
 describe("factsMapFrame (T1362)", () => {
   // a box `dlon` wide and `dlat` tall at about 49 N: Mercator stretches it by 1 / cos(lat), so a square-looking lake is dlat = dlon * cos(49 N)
   const at = (dlon: number, dlat: number) => [-122, 49, -122 + dlon, 49 + dlat] as const;
@@ -213,6 +224,9 @@ describe("factsMapFrame (T1362)", () => {
   it("a round lake on a wide phone is held at 320, a thread of a lake at 160", () => {
     expect(factsMapFrame(at(0.02, 0.02 * SQUARE), o).height).toBe(320);
     expect(factsMapFrame(at(0.2, 0.0005), o).height).toBe(160);
+  });
+  it("(T1817) in a low window every lake's map is the least, 160", () => {
+    expect([at(0.02, 0.04), at(0.1, 0.01), at(0.2, 0.0005)].map((b) => factsMapFrame(b, { ...o, low: true }).height)).toEqual([160, 160, 160]);
   });
   it("a point or a line (no shape) is taken as round, never NaN", () => {
     expect(factsMapFrame([-122, 49, -122, 49], o).height).toBe(320);

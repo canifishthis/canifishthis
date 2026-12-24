@@ -2,8 +2,8 @@
  * The live gauge feed, over HTTP.
  *
  * ONE IMPLEMENTATION, TWO ORIGINS. In dev the base URL is the local tile server serving
- * files that `python -m pipeline.gauges.feed.publish` wrote; in production it is the R2 bucket the
- * cron syncs that same directory to. The bytes are identical, so a bug cannot hide on one
+ * files that the feeds worker's own run wrote there (`scripts/dev-build.sh`); in production it is the R2 bucket
+ * that worker publishes to. One program makes both, so a bug cannot hide on one
  * side — and nothing in the app ever talks to ECCC directly, which is what stops a browser
  * full of users hammering the source we scrape.
  *
@@ -53,7 +53,7 @@ interface IndexFile {
   /** Which HYDAT release every percentile in this file was measured against. */
   hydat?: { release: string | null; latest: string | null; stale: boolean };
   /**
-   * The OWNER's due upstream tasks (publish.py `maintenance_notices`, owner 2026-10-22 late): `hydat` when a newer HYDAT
+   * The OWNER's due upstream tasks (publish.ts `maintenanceNotices`, owner 2026-10-22 late): `hydat` when a newer HYDAT
    * is listed, `roster` when ECCC's real-time list drifts from the roster. `since` is the first run that saw it;
    * `action` the owner's command. Empty: nothing due. Absent: an index from before notices. The app reads the hydat
    * notice for the Data sources page (`hydatNotice`, core staleness.ts) and nothing else.
@@ -61,12 +61,12 @@ interface IndexFile {
   maintenance?: { kind: string; since: string; current: string; latest: string; action: string }[];
   /**
    * (T68) The newest BC River Forecast Centre run's `issuedAt` across every station, as the station files carry it
-   * (publish.py `newest_forecast_issue`): the More tab's Forecasts line. null: the run held no forecast (out of
+   * (publish.ts `newestForecastIssue`): the More tab's Forecasts line. null: the run held no forecast (out of
    * season); absent: an index from before the field.
    */
   forecastIssuedAt?: string | null;
   /**
-   * The station ids ECCC listed as real-time on the publishing run (`publish.py`). A panel member absent from it is
+   * The station ids ECCC listed as real-time on the publishing run (`publish.ts`). A panel member absent from it is
    * "not a real-time gauge" rather than "not reporting". Absent on an older feed: every station reads as listed.
    */
   listed?: string[];
@@ -74,7 +74,7 @@ interface IndexFile {
     percentile: number | null;
     observedAt: string | null;
     /**
-     * (T1685) A quantity's own time, only where its newest number is older than `observedAt` (publish.py `own_stamps`): the
+     * (T1685) A quantity's own time, only where its newest number is older than `observedAt` (the feeds worker, `ownStamps`): the
      * newest row of 40 stations has the level and not yet the flow. Each is judged by its own.
      */
     dischargeAt?: string;
@@ -87,7 +87,7 @@ interface IndexFile {
     stale?: boolean;
     staleSince?: string;
     /**
-     * WHETHER any forecast run is held for the station (publish.py: `any(run.get("series") …)`), the series itself
+     * WHETHER any forecast run is held for the station (publish.ts), the series itself
      * being in the station's own file. A boolean — this was typed as an array the publisher has never written; nothing
      * read it until T157 (`aheadWhy` in ../panel: a fresh run with no day ranked is a station with no record).
      */
@@ -105,10 +105,14 @@ interface IndexFile {
     /** Which quantity `percentile` above is about — the station's own default. */
     parameter?: Parameter;
     /**
-     * (T830) WHAT THE READING CARRIES, ranked or not (publish.py `live_quantities`): a level with no band (Capilano at
+     * (T830) WHAT THE READING CARRIES, ranked or not (publish.ts `liveQuantities`): a level with no band (Capilano at
      * Canyon) is listed, a level on another datum (T550) is not. Absent on a feed from before it: nothing is known.
      */
     reports?: Parameter[];
+    /** (T1845) The water is at the freezing point and the flow reads high: ice can lift it (the publisher's `iceLifts`). Absent otherwise. */
+    ice?: true;
+    /** (T1850) The tide moves this gauge's level (the publisher's `clim.json` list): an alert on it goes by the last tidal day's average. */
+    tidal?: true;
     /**
      * DEGREES, NOT A RANKING — and that asymmetry against every other value in this file
      * is deliberate. There is no historical water-temperature record anywhere to rank
@@ -118,17 +122,17 @@ interface IndexFile {
      * and it is the second that closes rivers in this province.
      *
      * `temperatureBand` is a policy reading of the number, not a measurement — see
-     * `_TEMP_BANDS` in the publisher, which says plainly that it is a placeholder until
+     * `TEMP_BANDS` in pipeline/gauges/feed/policy.py, which says plainly that it is a placeholder until
      * the real per-river thresholds are curated beside the regulations.
      */
     temperatureC?: number | null;
     temperatureAt?: string | null;
     temperatureBand?: "cool" | "warm" | "critical" | null;
     /**
-     * Forecast percentiles keyed by days ahead (publish.py `forecast_percentiles`); read by `reading` in ../panel. `move`
-     * (T1299, change.py `day_moves`): the day's flow over the day before, flow only; absent on an older feed.
+     * Forecast percentiles keyed by days ahead (the feeds worker's `forecastPercentiles`); read by `reading` in ../panel. `move`
+     * (T1299, `dayMoves`): the day's flow over the day before, flow only; absent on an older feed.
      */
-    ahead?: Record<string, { discharge?: number; level?: number; model?: string; levelModel?: string; move?: number }>;
+    ahead?: Record<string, { discharge?: number; level?: number; model?: string; levelModel?: string; move?: number; far?: true }>;
     /** The expected change over the next ten days (T52), flow only: `discharge` is the coded ratio, `ratio` the ratio. */
     change?: StationChange;
     /** Every forecast day's discharge percentile (T171, publish `change.forecast_days`); read by spots' `flowAhead`. */
@@ -171,9 +175,9 @@ export function ageIndex(idx: IndexFile | null, nowMs: number): IndexFile | null
     }
     // already stripped (the publisher's own age gate wrote it so): nothing to take away
     if ((s.percentile ?? null) === null && s.discharge === undefined && s.level === undefined && s.reports === undefined
-        && s.temperatureC === undefined && s.temperatureAt === undefined && s.temperatureBand === undefined) continue;
+        && s.ice === undefined && s.temperatureC === undefined && s.temperatureAt === undefined && s.temperatureBand === undefined) continue;
     out ??= { ...idx.stations };
-    const { discharge: _d, level: _l, reports: _r, temperatureC: _t, temperatureAt: _ta, temperatureBand: _tb, dischargeAt: _da, levelAt: _la,
+    const { discharge: _d, level: _l, reports: _r, temperatureC: _t, temperatureAt: _ta, temperatureBand: _tb, dischargeAt: _da, levelAt: _la, ice: _i,
             ...rest } = s;
     out[id] = { ...rest, percentile: null };
   }
@@ -204,7 +208,7 @@ function daysFrom(s: IndexFile["stations"][string], today: number, published: nu
   }
   return { ...s, ahead };
 }
-/** (T1685) one station's entry less the parts whose own time is past: the same rule as the publisher's `age_gate` */
+/** (T1685) one station's entry less the parts whose own time is past: the same rule as the feeds worker's `ageGate` */
 function without(s: IndexFile["stations"][string], old: { discharge: boolean; level: boolean; temperature: boolean }): IndexFile["stations"][string] {
   const r = { ...s };
   for (const q of ["discharge", "level"] as const) {
@@ -241,9 +245,8 @@ export interface StationFile {
   /** The station's expected change (T144): which models make it is the publisher's decision (`change_source`). */
   change?: SourceChange | null;
   /**
-   * `[day, level, discharge]` daily means for the current year, grown by the feed. Days older than ECCC's 30-day
-   * archive, filled by `pipeline.gauges.feed.year_backfill`, carry a fourth element, "final" (HYDAT / approved) or
-   * "provisional"; nothing reads it yet, and a missing day is absent (the chart breaks its line there).
+   * `[day, level, discharge]` daily means for the current year, grown by the feed. A missing
+   * day is absent (the chart breaks its line there); one older than ECCC's 30-day archive stays missing.
    */
   daily?: [string, number | null, number | null][];
   /** `{parameter: {year: [366 daily values]}}` from the same HYDAT release as the envelope. */
@@ -706,9 +709,12 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           standing: standing(percentile),
           // (T1685) the quantity the index shows for this very reading: the file's own may have gone old since it was written
           parameter: (row && same ? row.parameter : undefined) ?? f.now.parameter ?? null,
-          ...(same ? {} : { rankedAt: row!.observedAt ?? null }),
+          // (T1688) no index to rank by and none in the file: not compared yet, never "no past years"
+          ...(!same ? { rankedAt: row!.observedAt ?? null } : !idx && percentile === null ? { rankedAt: null } : {}),
           // (T830) the quantities the publisher says this station reports live (the index row's; none without an index)
           ...(row?.reports ? { reports: row.reports } : {}),
+          ...(row?.ice ? { ice: true as const } : {}),
+          ...(row?.tidal ? { tidal: true as const } : {}),
         },
       };
     },

@@ -1,9 +1,9 @@
 """T1066: hidden failures in the feeds code, each now reported with its cause.
 
-  * the HYDAT release check: a failed listing is `(None, cause)`, never the same answer as "no newer HYDAT"; the run
-    carries on, prints the cause, a `hydat-check` notice tells the owner once, `index.json` `hydat.checkError` holds it.
-    The rule runs in two languages, so ONE committed fixture pins both (AGENTS 40): `hydat-check-cases.json`, read here
-    and by app/workers/feeds/test/gauges.hydat-check.test.ts.
+  * the HYDAT listing read: a failed listing raises with its cause, never the same answer as "no newer HYDAT". It is read
+    in two languages (data/fetch_data.py and the feeds worker), so ONE committed fixture pins both (AGENTS 40):
+    `hydat-check-cases.json`, read here and by app/workers/feeds/test/gauges.hydat-check.test.ts, which also holds what
+    the feed's run does with a failed check.
   * the DFO page-cache readers refuse a folder that is not there, naming the path and the command that makes it.
 
 Anchor (a)/(b): every tree here is built in `tmp_path` or is the frozen fixture above; nothing reads the live cache and
@@ -13,15 +13,12 @@ from __future__ import annotations
 
 import io
 import json
-import sys
 import urllib.error
-from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
 
 from pipeline.gauges.feed import notify as N
-from pipeline.gauges.feed import publish as pub
 from pipeline.regs.dfo_salmon import entries as EN
 from pipeline.regs.dfo_salmon import fetch as F
 from pipeline.regs.dfo_salmon import splitwork as SW
@@ -31,7 +28,6 @@ from pipeline.regs.review import dfo as RD
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES = json.loads((ROOT / "app/workers/feeds/test/fixtures/hydat-check-cases.json").read_text(encoding="utf-8"))
-NOW = datetime(2026, 12, 7, 18, 0, tzinfo=timezone.utc)
 
 
 @pytest.fixture
@@ -53,10 +49,6 @@ def _serve(monkeypatch, fetch_data, case):
     monkeypatch.setattr(fetch_data.urllib.request, "urlopen", urlopen)
 
 
-def _boom():
-    raise RuntimeError("could not read the HYDAT listing: URLError: down")
-
-
 @pytest.mark.parametrize("case", CASES["listing"], ids=lambda c: c["name"])
 def test_the_listing_read_answers_the_shared_cases(fetch_data, monkeypatch, case):
     _serve(monkeypatch, fetch_data, case)
@@ -71,74 +63,10 @@ def test_the_listing_read_answers_the_shared_cases(fetch_data, monkeypatch, case
     assert fetch_data.hydat_latest_release() is None              # the None wrapper stays for the callers that say so
 
 
-@pytest.mark.parametrize("case", CASES["notices"], ids=lambda c: c["name"])
-def test_the_notices_are_the_shared_cases(case):
-    i = case["input"]
-    got = pub.maintenance_notices(release=i["release"], latest=i["latest"], drift=None, previous=i["previous"],
-                                  at=i["at"], check_error=i["checkError"])
-    assert got == case["want"]
-
-
-def test_check_hydat_release_through_the_real_import_path(fetch_data, monkeypatch):
-    """`lister=None`: the function imports fetch_data itself; the network is stubbed, the cause comes out as its words."""
-    _serve(monkeypatch, fetch_data, CASES["listing"][1])
-    latest, err = pub.check_hydat_release()
-    assert latest is None and err.startswith("could not read the HYDAT listing ") and "HTTP 500" in err
-    _serve(monkeypatch, fetch_data, CASES["listing"][0])
-    assert pub.check_hydat_release() == ("20251020", None)
-
-
-def test_main_prints_the_failed_check_on_stderr(fetch_data, monkeypatch, tmp_path, capsys):
-    _serve(monkeypatch, fetch_data, CASES["listing"][1])
-    monkeypatch.setattr(pub, "_get", lambda url: None)
-    monkeypatch.setattr(pub, "_sleep", lambda s: None)
-    roster = tmp_path / "roster.json"
-    roster.write_text("[]", encoding="utf-8")
-    seen = {}
-
-    class Stop(Exception):
-        pass
-
-    def fake_publish(*a, **k):
-        seen.update(k)
-        raise Stop
-
-    monkeypatch.setattr(pub, "publish", fake_publish)
-    monkeypatch.setattr(sys, "argv", ["publish", "--out", str(tmp_path / "o"), "--stations", str(roster), "--no-forecast"])
-    with pytest.raises(Stop):
-        pub.main()
-    err = capsys.readouterr().err
-    assert "HYDAT release check FAILED: could not read the HYDAT listing" in err and "HTTP 500" in err
-    assert seen["latest_error"].startswith("could not read the HYDAT listing") and seen["latest_release"] is None
-
-
 def test_the_notice_is_worded_for_the_owner():
     n = CASES["notices"][0]["want"][0]
     assert "release check failed" in N.message(n) and "HTTP 500" in N.message(n) and n["action"] in N.message(n)
     assert N.key(n) == "hydat-check:failed 2026-12-07"
-
-
-def test_a_failed_release_check_reports_its_cause():
-    latest, err = pub.check_hydat_release(_boom)
-    assert latest is None and err == "could not read the HYDAT listing: URLError: down"
-    latest, err = pub.check_hydat_release(lambda: (_ for _ in ()).throw(OSError("disk")))
-    assert latest is None and err == "OSError: disk"
-
-
-def test_no_newer_hydat_is_not_a_failed_check():
-    assert pub.check_hydat_release(lambda: "20261020") == ("20261020", None)
-
-
-def test_the_cause_reaches_the_index_and_the_summary(tmp_path, monkeypatch):
-    monkeypatch.setattr(pub, "_get", lambda url: None)
-    monkeypatch.setattr(pub, "_sleep", lambda s: None)
-    _, err = pub.check_hydat_release(_boom)
-    summary = pub.publish(tmp_path, [], now=NOW, latest_error=err)
-    hydat = json.loads((tmp_path / "index.json").read_text())["hydat"]
-    assert "URLError: down" in hydat["checkError"] and summary["latestError"] == err
-    assert [n["kind"] for n in json.loads((tmp_path / "index.json").read_text())["maintenance"]] == ["hydat-check"]
-    pub.publish(tmp_path, [], now=NOW)
-    assert "checkError" not in json.loads((tmp_path / "index.json").read_text())["hydat"]
 
 
 # --- the DFO cache readers --------------------------------------------------------------------------------------------

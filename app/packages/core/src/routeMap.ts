@@ -7,7 +7,7 @@
  * are `donorShare` — the panel's own words for the same number — so the map and the rows
  * under it cannot disagree about what a gauge contributed.
  */
-import { CONDITIONS_WORDS, DIVERSION_WORDS, donorShare, donorState, OTHER_QUANTITY_WORDS, type DonorAsk, type DonorFacts, type DonorReading }
+import { CONDITIONS_WORDS, DIVERSION_WORDS, donorShare, donorState, lateHours, OTHER_QUANTITY_WORDS, type DonorAsk, type DonorFacts, type DonorReading }
   from "./conditions";
 import { bandWord } from "./standing";
 import { standing as bandOf } from "./flow";
@@ -20,6 +20,10 @@ export const ROUTE_MAP_WORDS = {
   quiet: "not reporting",
   /** Beside a gauge that reports but whose reading cannot be ranked — the row says the same ("Reporting, but …"). */
   unranked: "reporting, no past years to compare",
+  /** (T1845) Beside a gauge in ice water, not ranked today. */
+  ice: "ice, not used",
+  /** (T1688) beside a gauge whose last reading is past the age a rank is given for: the row says "The last reading is 7 hours old." */
+  late: (hours: number) => `last reading ${hours} hours old`,
   /** Beside a gauge ECCC does not list as real-time (the feed index's `listed`) — it never reports live. */
   notRealtime: "no live readings",
   /**
@@ -51,7 +55,8 @@ export function donorMapLabel(r: MapFacts, o: DonorAsk = {}): string {
     case "forecast-unranked": return ROUTE_MAP_WORDS.noRecord;
     case "no-forecast": return ROUTE_MAP_WORDS.noForecast;
     case "other-quantity": return OTHER_QUANTITY_WORDS[s.has].map;
-    case "unranked": return ROUTE_MAP_WORDS.unranked;
+    case "ice": return ROUTE_MAP_WORDS.ice;
+    case "unranked": { const h = lateHours(r.observedAt, o); return h === null ? ROUTE_MAP_WORDS.unranked : ROUTE_MAP_WORDS.late(h); }
     case "quiet": return ROUTE_MAP_WORDS.quiet;
     default: { const never: never = s; return never; }
   }
@@ -147,7 +152,7 @@ export interface DonorRelationFacts {
 /**
  * ONE PLAIN LINE per gauge estimating from another water (owner 2026-10-28): how it relates to the water being read,
  * and that its reading is scaled by drainage. Three cases, said as they are: it joins this water below here; it is on
- * this water's own line; or no path joins them and it stands in for this water by similar country.
+ * this water's own line; or the release holds no path, and only the direction is known.
  *
  * (T252) A DRAWN PATH SAYS ITS DISTANCE ALONG THE RIVER, and where the waters meet ("at the mouth of the Alouette
  * River"); the straight line is said only where no path joins them, or on a release with no reach lengths.
@@ -176,8 +181,9 @@ export function donorRelation(r: DonorRelationFacts): string {
     const far = along !== null ? `, ${aboutKm(along)} ${way}` : r.km === null ? "" : `, ${aboutKm(r.km)} away`;
     return `${where}. The gauge is on this water${far}. ${scaled}`;
   }
-  return `${where}${r.km === null ? "" : `, ${aboutKm(r.km)} away`}. No mapped river joins this gauge to this water. `
-    + `The app uses this gauge because its land is similar. ${scaled}`;
+  // (T1851, owner 2026-12-24) no path is stored for most small creeks, or it is a loop: the build found the gauge along the river
+  // all the same, so only what is known is said, never "no mapped river joins"
+  return `${where}, ${way} of here${r.km === null ? "" : `, ${aboutKm(r.km)} away`}. ${scaled}`;
 }
 
 /**
