@@ -31,6 +31,7 @@ import json
 import os
 import re
 import sqlite3
+from calendar import month_name
 from collections import defaultdict
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -621,7 +622,7 @@ def range_txt(a: int, b: int) -> str:
 #: T104: the styles `when_words` says a `when` in — a rule's title ("Aug 1–Dec 31, Sat–Sun"), its plain sentence
 #: ("Aug 1–Dec 31, on Saturdays and Sundays"), the catalogue's label ("Aug 1-Dec 31, on Saturdays and Sundays"), and
 #: a weekday window's status ("Weekends") and day-part ("Saturday and Sunday") — the last two say weekdays only
-WHEN_STYLES = ("title", "plain", "label", "status", "days")
+WHEN_STYLES = ("title", "plain", "label", "long", "status", "days")
 
 
 def _clock_words(c: dict) -> str:
@@ -679,6 +680,7 @@ def when_words(when: Optional[dict], style: str) -> str:
       title   "Aug 1–Dec 31, Sat–Sun, 21:00 to 05:00"                        (`display._title`)
       plain   "Aug 1–Dec 31, on Saturdays and Sundays, 21:00 to 05:00"       (`display._plain`)
       label   "Aug 1-Dec 31, on Saturdays and Sundays, 21:00 to 05:00"       (`labels._when_words`, the catalogue)
+      long    "May 1 to October 1"   (T1723, the owner's words: a dated place under "Where you can't fish"; dates alone)
       status  "Weekends" / "Weekdays" / "Mon, Wed"                            (`rows.weekdays_label`)
       days    "Saturday and Sunday" / "Monday to Friday"                      (`rows.weekdays_when`)
 
@@ -693,6 +695,10 @@ def when_words(when: Optional[dict], style: str) -> str:
         if dates or hours or unread or not days:
             raise AnswersError(f"when_words: the {style!r} style says weekdays alone, not {w!r}")
         return _weekday_words(days, style)
+    if style == "long":
+        if days or hours or unread or not dates or w.get("open_ended"):
+            raise AnswersError(f"when_words: the {style!r} style says dates alone, not {w!r}")
+        return " and ".join(f"{month_name[d['from_month']]} {d['from_day']} to {month_name[d['to_month']]} {d['to_day']}" for d in dates)
     bits = []
     if dates:
         if style == "label":

@@ -113,6 +113,82 @@
     "section": "section 3",
     "quote": "No person shall fish in the wildlife area."
    }
+  },
+  {
+   "entry_id": "r2:sample_lake_places_local@2-1",
+   "name": "SAMPLE LAKE: WHARF AND BEACHES",
+   "display_name": "Sample Lake",
+   "region": "2",
+   "regs_verbatim": "No person shall fish from the wharf.\nNo person shall fish from a bathing beach between May 1st and October 1st.",
+   "matched": [
+    "wbk:800000002"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "sample_lake_places_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No person shall fish from the wharf.",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:800000002"
+      }
+     ],
+     "standing": true,
+     "extent_text": "from Sample Wharf",
+     "review_reason": "STANDING: a place on the shore that no dataset draws, so it closes no water.",
+     "authority": "superior"
+    },
+    {
+     "rule_id": "sample_lake_places_local.r2",
+     "type": "retention_limit",
+     "verbatim": "No person shall fish from a bathing beach between May 1st and October 1st.",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:800000002"
+      }
+     ],
+     "standing": true,
+     "extent_text": "at swimming beaches",
+     "review_reason": "STANDING: a place on the shore that no dataset draws, so it closes no water.",
+     "authority": "superior",
+     "when": {
+      "dates": [
+       {
+        "from_month": 5,
+        "from_day": 1,
+        "to_month": 10,
+        "to_day": 1
+       }
+      ]
+     }
+    }
+   ],
+   "authority": {
+    "body": "Village of Mini East",
+    "short": "Village of Mini East",
+    "instrument": "Parks Bylaw No. 3",
+    "section": "section 5",
+    "url": "https://example.org/mini-east/village-bylaw",
+    "quote": "No person shall fish from the wharf.\nNo person shall fish from a bathing beach between May 1st and October 1st.",
+    "place": "shore_place"
+   }
   }
  ]
 }

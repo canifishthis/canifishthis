@@ -145,7 +145,7 @@ def test_every_notice_section_names_and_prints_its_licences():
 #: THE CREDITS PAGE'S ORDER: today's LICENCE_ROWS (licences.ts), plus the Terrain Tiles row (owner 2026-11-30), and (T1428) the map switch's painted fish. The pin
 #: until step 3b emits the TypeScript from the registry
 ROW_ORDER = ("synopsis", "inseason", "dfo", "fwa", "gnis", "osm", "osmland", "protomaps", "abbotsford", "burnaby",
-             "portmoody", "squamish", "terrain", "access", "wildlife_areas", "obstacles", "fishobs", "lakesurveys", "recsites", "bcparks",
+             "portmoody", "squamish", "chilliwack", "terrain", "access", "wildlife_areas", "obstacles", "fishobs", "lakesurveys", "recsites", "bcparks",
              "fwaobstructions", "habitataccess", "thermalscapes", "cabd", "stocking", "depth", "hydat", "forecast",
              "runs", "weather", "imagery", "imagery_mapbox", "icons", "access_icons", "switch_fish")
 
@@ -378,7 +378,7 @@ def test_dropping_a_datasets_phrase_changes_its_row():
     gone = {k: d for k, d in R.DATASETS.items() if k != "access_points"}
     assert R.compose_shows("osm", gone) == (
         "Roads, towns and land on the basemap. Town names in search. Two side channels (Northrop Channel, Ruskin "
-        "Channel). Five lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. Offered "
+        "Channel). Seven lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. Offered "
         "under the ODbL in the app's public repository.")
 
 

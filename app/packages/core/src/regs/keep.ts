@@ -192,7 +192,7 @@ export function keepOf(inp: RegsInputs, env: KeepEnv): KeepVM {
   }
   const otherFish = open ? otherFishOf(card, inp, env.fish, covers, settled, seams) : null;
   const possession = open ? possessionOf(inp, settled) : null;
-  const whereNot = whereNotOf(settled);
+  const whereNot = whereNotOf(settled, inp);
   const order = keepOrder({ strip: !!strip, inherited: !!inherited, banner: !!banner, caveats, rows,
     otherFish: !!otherFish, possession: !!possession, whereNot: !!whereNot, ...(trout ? { trout: true } : {}) });
   // (T1563) the Salmon head's stamp lines: the licence answer's own sentence for the group, from the stored display frame

@@ -519,7 +519,8 @@ def cant_fish_words(x: dict) -> Optional[str]:
     if not w:
         return None
     w = re.sub(r"\b(\d+(?:\.\d+)?) ?m\b(?! \()", lambda m: m_ft(m.group(1)), w)
-    return f"No fishing {lc(w)}."
+    when = x.get("when") or {}          # (T1723) a dated place says its dates: the line stands all year
+    return f"No fishing {lc(w)}{', ' + when_words(when, 'long') if when.get('dates') else ''}."
 
 
 def rule_facts(x: dict, rules: Optional[dict] = None) -> dict:

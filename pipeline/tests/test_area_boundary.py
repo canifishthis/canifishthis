@@ -340,9 +340,23 @@ class TestSmallAreasAndScopedCuts:
         """A ring with no `cuts` would silently fall back to blanket — which is exactly the bug
         it would be reintroducing."""
         import json
-        for f in json.loads(under_test.curated().waters.added_areas.read_text())["features"]:
-            assert f["properties"].get("cuts") or f["properties"]["kind"] == "hazard_area", (
-                f"{f['properties']['id']} declares no `cuts`")
+        rows = [f["properties"] for f in json.loads(under_test.curated().waters.added_areas.read_text())["features"]]
+        zones = [p for p in rows if p["kind"] == "sign_zone"]
+        assert len(zones) == 2
+        for p in zones:
+            assert p.get("cuts"), f"{p['id']} declares no `cuts`"
+
+    def test_every_hand_drawn_area_is_taken_by_exactly_one_def(self):
+        """(T1723) The file holds more than one family, each def selecting its own by `kind`: a row no def takes is drawn
+        nowhere, and one two defs take is two areas. A family that is no sign zone cuts no named water."""
+        import json
+        import re
+        w = under_test.curated().waters
+        rows = [f["properties"] for f in json.loads(w.added_areas.read_text())["features"]]
+        defs = [a for a in json.loads(w.area_closures.read_text())["areas"] if a.get("file") == "added_areas"]
+        kinds = [re.fullmatch(r"kind = '(\w+)'", a["where"]).group(1) for a in defs]
+        assert len(kinds) == len(set(kinds)) and {p["kind"] for p in rows} == set(kinds)
+        assert not [p["id"] for p in rows if p["kind"] != "sign_zone" and p.get("cuts")]
 
 
 class TestOfferedIsNotApplied:

@@ -100,6 +100,13 @@ export const LICENCES = {
     "short": "OGL-Canada",
     "url": "https://open.canada.ca/en/open-government-licence-canada"
   },
+  "oglChilliwack": {
+    "attribution": "Contains information licensed under the Open Government Licence – City of Chilliwack.",
+    "label": "Open Government Licence – City of Chilliwack",
+    "link": null,
+    "short": null,
+    "url": "https://opendata.chilliwack.com/Chilliwack_Open_Data_License/Open_Data_License-City_of_Chilliwack.pdf"
+  },
   "oglPortMoody": {
     "attribution": "Contains information licensed under the Open Government Licence – Port Moody.",
     "label": "Open Government Licence – Port Moody (Open Data Terms of Use)",
@@ -141,6 +148,7 @@ export const LICENCES = {
 export const PUBLISHERS = {
   "abbotsford": "City of Abbotsford",
   "burnaby": "City of Burnaby",
+  "chilliwack": "City of Chilliwack",
   "cwf": "Canadian Wildlife Federation",
   "dfo": "Fisheries and Oceans Canada",
   "eccc": "Environment and Climate Change Canada",
@@ -231,6 +239,17 @@ export const CREDITS = {
     "shows": "Fishways on a stream (the list is not complete).",
     "url": "https://aquaticbarriers.ca",
     "wording": "Canadian Aquatic Barriers Database, Canadian Wildlife Federation (CC BY-NC-SA 4.0)"
+  },
+  "chilliwack": {
+    "also": [],
+    "files": [],
+    "from": "City of Chilliwack",
+    "heading": "City of Chilliwack",
+    "licence": "oglChilliwack",
+    "name": "City of Chilliwack nature areas",
+    "shows": "The outlines of four nature areas (Chilliwack).",
+    "url": "https://www.chilliwack.com/opendata",
+    "wording": "Contains information licensed under the Open Government Licence – City of Chilliwack."
   },
   "depth": {
     "also": [],
@@ -442,7 +461,7 @@ export const CREDITS = {
     "heading": "OpenStreetMap contributors",
     "licence": "odbl",
     "name": "OpenStreetMap",
-    "shows": "Roads, towns and land on the basemap. Town names in search. Two side channels (Northrop Channel, Ruskin Channel). Boat launches, marinas and docks. Five lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. Offered under the ODbL in the app's public repository.",
+    "shows": "Roads, towns and land on the basemap. Town names in search. Two side channels (Northrop Channel, Ruskin Channel). Boat launches, marinas and docks. Seven lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. Offered under the ODbL in the app's public repository.",
     "url": "https://www.openstreetmap.org/copyright",
     "wording": "© OpenStreetMap contributors"
   },
@@ -619,6 +638,7 @@ export const CREDIT_ORDER = [
   "burnaby",
   "portmoody",
   "squamish",
+  "chilliwack",
   "terrain",
   "access",
   "wildlife_areas",

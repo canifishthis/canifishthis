@@ -27,7 +27,7 @@ from pipeline.common import entry_id as EID
 # --------------------------------------------------------------------------------------- #
 
 #: (T1720) the kinds of place a local authority closes; the app holds each one's words (core `LOCAL_WORDS.PLACE`)
-ClosedPlace = Literal["city_park", "water_supply", "wildlife_area"]
+ClosedPlace = Literal["city_park", "water_supply", "wildlife_area", "nature_sanctuary", "shore_place"]
 
 
 class LocalAuthority(BaseModel):

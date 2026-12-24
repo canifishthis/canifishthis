@@ -44,6 +44,15 @@ describe("T1512: a local authority's closure is told as itself", () => {
     expect([levelOf(r), localClosureLine(r)]).toEqual(["Drinking water area",
       "The Greater Vancouver Water District closes the Capilano Water Supply Area: “A person must not fish in the water supply areas.”"]);
   });
+  it("(T1723) one drinking-water lake is named without \"the\", and a nature sanctuary says its own words", () => {
+    const at = (body: string, name: string, quote: string, place: "water_supply" | "nature_sanctuary"): RuleView =>
+      ({ ...lagoon({ link: "example.org", url: "https://example.org/x", body, quote, place }), export: { prov: { entry_name: name } } } as unknown as RuleView);
+    const lake = at("Test Village", "Test Lake", "Fishing is prohibited in Village reservoirs.", "water_supply");
+    expect([levelOf(lake), localClosureLine(lake)]).toEqual(["Drinking water area",
+      "The Test Village closes Test Lake: “Fishing is prohibited in Village reservoirs.”"]);
+    const marsh = at("Test Nature Sanctuary", "Test Lake", "NO FISHING", "nature_sanctuary");
+    expect([levelOf(marsh), localClosureLine(marsh)]).toEqual(["Nature sanctuary", "The Test Nature Sanctuary closes Test Lake: “NO FISHING”"]);
+  });
   it("(T1722) a National Wildlife Area says its own words and names who runs it", () => {
     const r = { ...lagoon({ link: "gazette.gc.ca", url: "https://gazette.gc.ca/x", body: "Canadian Wildlife Service",
                             quote: "no person shall … fish", place: "wildlife_area" }),

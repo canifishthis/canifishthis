@@ -1087,7 +1087,7 @@ ENTRY_TEXT = {
            "[{verbatim, unresolved}] — see `entries.pointers`",
     "authority": "(T981) on a water a LOCAL AUTHORITY closes, not the synopsis: {body, short, instrument, "
                  "section?, url, quote, place}: who closed it, the page that says so, and the kind of place "
-                 "(city_park, water_supply, wildlife_area); such an entry prints on no page (`pages` empty)",
+                 "(city_park, water_supply, wildlife_area, nature_sanctuary, shore_place); such an entry prints on no page (`pages` empty)",
     "includes_tributaries": "(T1053) true when the ROW covers its tributaries (the printed ✱, or a row named for "
                             "them); a rule whose own `fields.includes_tributaries` is absent inherits it. Absent: no",
 }

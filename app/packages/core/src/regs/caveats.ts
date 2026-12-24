@@ -207,13 +207,13 @@ export function anglerOf(s: Settled): CaveatVM | null {
  * motor, no lead weights): every rule of this part's stored rule set that cites such an authority (`facts.cited`), one block per
  * area, its words and one link to the page that says them. No other block lists them together, and a sentence that is no gear
  * or limit (the lead weights) had no line at all. A closure is not here: the banner says one of the day, the timed line one of
- * some hours. Drawn on a closed day too (`keep.ts`): salmon may be open there while the book closes game fish.
+ * some hours. Nor is a place of the water (T1723, `facts.where`): "Where you can't fish" holds it. Drawn on a closed day too (`keep.ts`): salmon may be open there while the book closes game fish.
  */
 export function placeRulesOf(inp: RegsInputs): readonly CaveatVM[] {
   const byEntry = new Map<string, RuleView[]>();
   for (const ix of inp.ruleset?.reach ?? []) {
     const r = inp.rules.get(ix);
-    if (!r.facts?.cited || r.facts.closure || !r.export.prov.entry_name) continue;
+    if (!r.facts?.cited || r.facts.closure || r.facts.where || !r.export.prov.entry_name) continue;
     const had = byEntry.get(r.export.entry_id);
     if (had) had.push(r); else byEntry.set(r.export.entry_id, [r]);
   }

@@ -73395,5 +73395,101 @@
     "reviewed_at": "2026-11-30"
    }
   ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329292854"
+   ]
+  },
+  "names": [
+   {
+    "name": "Godwin Lake",
+    "source": "municipal",
+    "display": true,
+    "note": "T1723: the Freshwater Atlas leaves this 0.21 ha lake unnamed, so it had no registry item. OpenStreetMap way/134289333 names it on the same spot, inside the preserve the bylaw closes.",
+    "source_ref": "https://www.surrey.ca/sites/default/files/bylaws/BYL_LRP_18896.pdf"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329292313"
+   ]
+  },
+  "names": [
+   {
+    "name": "Diefenbaker Park Pond",
+    "source": "municipal",
+    "display": true,
+    "note": "T1723: the Freshwater Atlas leaves this pond in Diefenbaker Park, Tsawwassen, unnamed (OpenStreetMap way/128367303 is the same pond). Named for the park: the bylaw names only the park.",
+    "source_ref": "https://delta.civicweb.net/document/246615"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329292142"
+   ]
+  },
+  "names": [
+   {
+    "name": "Sunstone Park Pond",
+    "source": "municipal",
+    "display": true,
+    "note": "T1723: unnamed in the Freshwater Atlas. Its shape (2.06 ha, a manmade water) is older than the park: OpenStreetMap way/142095159 draws the pond at 0.26 ha, 71% of it inside this shape. Named for the park: the bylaw names only the park.",
+    "source_ref": "https://delta.civicweb.net/document/246615"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "328966294"
+   ]
+  },
+  "names": [
+   {
+    "name": "Stevens Lake",
+    "source": "municipal",
+    "display": true,
+    "note": "T1723: unnamed in the Freshwater Atlas. The village names it as one of its reservoirs, and the dam of that name in the provincial dam register (WRIS_DAMS_PUBLIC_SVW) stands at its outlet (STEVENS LAKE DAM).",
+    "source_ref": "https://cumberland.ca/trail-based-events/"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329096660"
+   ]
+  },
+  "names": [
+   {
+    "name": "Henderson Lake",
+    "source": "municipal",
+    "display": true,
+    "note": "T1723: unnamed in the Freshwater Atlas. The village names it as one of its reservoirs, and the dam of that name in the provincial dam register (WRIS_DAMS_PUBLIC_SVW) stands at its outlet (HENDERSON LAKE DAM).",
+    "source_ref": "https://cumberland.ca/trail-based-events/"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329095856"
+   ]
+  },
+  "names": [
+   {
+    "name": "No. 2 Reservoir",
+    "source": "municipal",
+    "display": true,
+    "note": "T1723: unnamed in the Freshwater Atlas. The village names it as one of its reservoirs, and the dam of that name in the provincial dam register (WRIS_DAMS_PUBLIC_SVW) stands at its outlet (CUMBERLAND CREEK 2 DAM).",
+    "source_ref": "https://cumberland.ca/trail-based-events/"
+   }
+  ]
  }
 ]
