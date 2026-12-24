@@ -1,7 +1,8 @@
 # T1606: how the 1.1.0 data branch was joined (cloud, 2026-12-24)
 
 One branch holds every data-build pull request, so the Mac only builds. One merge commit each, in this order: #1135, #1141, #1224,
-#1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, `fix/T1759-river-parts-in-order` (T1759, T1870), then main.
+#1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, `fix/T1759-river-parts-in-order` (T1759, T1870), then main, then
+`fix/T1874-stored-answers` (T1874, five sentences; no clash, built on this branch with its own second review).
 Not in it: #1260 (needs its source file pinned on the Mac), T1871 and T1648 (each waits for Dawson's yes).
 
 ## How each clash was settled
