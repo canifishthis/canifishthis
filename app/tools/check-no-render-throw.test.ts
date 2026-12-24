@@ -94,7 +94,7 @@ describe("T1164 no throw in a render path", () => {
     expect(problems).toEqual([]);
     const total = (list: object) => (Object.values(list) as { count: number }[]).reduce((n, v) => n + v.count, 0);
     expect([found.length, Object.keys(ALLOWED).length, total(ALLOWED)]).toEqual([7, 6, 7]);
-    expect([called.length, Object.keys(CALLED).length, total(CALLED)]).toEqual([90, 70, 90]);
+    expect([called.length, Object.keys(CALLED).length, total(CALLED)]).toEqual([89, 69, 89]);
   }, 60_000);
 
   /** a throw in another file a render path calls (T1164 follow-up): `core.ts` holds the helpers, `page.tsx` the component */
