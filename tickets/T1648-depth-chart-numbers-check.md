@@ -1,6 +1,6 @@
 # T1648 — Check again: Donnely and Diana depth charts, three wrong deepest figures, no navigation warning
 
-Status: IN PROGRESS — every depth and shallow share he said yes to is in (263 lakes); waits for the one Mac data build
+Status: IN PROGRESS — every depth and shallow share he said yes to is in (265 lakes); waits for the one Mac data build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -91,13 +91,14 @@ with no more words it is the part DEEPER than 6 m; some say "deeper than", "abov
   where the rule above still drops what cannot be.
 - The same rule answers r38-tabs-4 (38 lakes such as Tchesinkut, "Shallow shoal 89%" and 62 m deep on average): they tell no share.
 - Crest Lake (7 m) and the Drum Lakes (24 m) tell the depth of their 1985 surveys again: their charts are solved (q-charts-12), their rows are out.
-- Colliery #2 in Nanaimo (7.6 m, chart "Harewood Pond") and Darling Lake (8.8 m, chart "Rock Lake (near Jaffray)") are new rows (q-charts-17).
+- Colliery #2 in Nanaimo (7.6 m, chart "Harewood Pond") and Darling Lake (8.8 m, chart "Rock Lake (near Jaffray)") are new rows (q-charts-17), and so are Kingswood Pond and Shaw Lake (5 m each; T1913
+  names them, q-charts-14).
 
 **Not checked:** lakes with no chart, and charts whose printed numbers no machine could read. The numbers were compared with the Province's live
 table, not with a built sidecar: the cloud has none.
 
 ## What the Mac must look at
-- Facts' `report.json`: `match.corrected_by_hand` is 263, or less with `match.corrected_lake_not_here` making up the rest; `match.corrected_drop_not_there`
+- Facts' `report.json`: `match.corrected_by_hand` is 265, or less with `match.corrected_lake_not_here` making up the rest; `match.corrected_drop_not_there`
   names how many of the taken-off surveys were not on their lake (expect 0; tell the cloud the number if not).
 - `lake_physical` before and after, by lake: only lakes in the file differ. Read these: Rainbow 30.2 m, West 25.3, Tatlayoko 209.7, Tetachuck 61.3, Tranquille
   13, Munro 11.3, Darke 8.2, Tatlatui 82, Kains 23.5, Alava none, Crest 7, Drum Lakes 24, Colliery #2 7.6, Darling 8.8. Tchesinkut, Arden and Buntzen tell no share of

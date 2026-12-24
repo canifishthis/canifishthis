@@ -1093,6 +1093,8 @@ CREATE TABLE basin_member (basin_id TEXT NOT NULL,
                            -- column held whichever gauge_stats row came last (level).
                            discharge_years INTEGER NOT NULL,
                            level_years INTEGER NOT NULL,
+                           regulated INTEGER NOT NULL,   -- a dam governs it (HYDAT), as panel_member's
+                           inside_km2 REAL NOT NULL,     -- its land that lies in this group (T1857, `land_inside`)
                            PRIMARY KEY (basin_id, station)) WITHOUT ROWID;
 
 -- (T376) THE WATERSHED GROUPS BY NAME AND BY PLACE (pipeline/deliver/bundle/basin_grid.py): every group's

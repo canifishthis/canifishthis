@@ -264,6 +264,8 @@
   {"water": "wbk:329070014", "name": "Thelwood Lake", "say": {"max_depth": [25.2, 1983]}, "chart": "00334603", "why": "Survey 7270 is of the two Thelwood Lakes together (34.25 ha), so the size check threw it out. The deepest place (25.2 m) is in this west lake."},
   {"water": "wbk:329070004", "name": "Thelwood Lake", "say": {"max_depth": [21.2, 1983]}, "chart": "00334601", "why": "The east one of the two. Water level 750.0 m, lowest sounding 728.8 m: 21.2 m."},
   {"water": "wbk:329467733", "name": "Colliery #2", "say": {"max_depth": [7.6, 1960]}, "chart": "00072101", "why": "The chart says Harewood Pond (survey 5455: Harewood Pond #2, 1960). The outline fits this lake 91 %, not Harewood Lake. No greatest depth is printed; the deepest spot numbers are 25 feet."},
-  {"water": "wbk:329069418", "name": "Darling Lake", "say": {"max_depth": [8.8, 1955]}, "chart": "00143101", "why": "The chart says Rock Lake (near Jaffray) and prints a greatest depth of 29 feet, November 1955. The outline fits 87 %, and Rock Lake Road and Rock Lake Camp Road lead to this lake."}
+  {"water": "wbk:329069418", "name": "Darling Lake", "say": {"max_depth": [8.8, 1955]}, "chart": "00143101", "why": "The chart says Rock Lake (near Jaffray) and prints a greatest depth of 29 feet, November 1955. The outline fits 87 %, and Rock Lake Road and Rock Lake Camp Road lead to this lake."},
+  {"water": "wbk:329676763", "name": "Kingswood Pond", "say": {"max_depth": [5.0, 1979], "mean_depth": [2.2, 1979]}, "chart": "00091101", "why": "No survey of this pond is in the table. Its own chart prints the greatest depth: 5 m, mean 2.2 m. T1913 names the pond."},
+  {"water": "wbk:329676604", "name": "Shaw Lake", "say": {"max_depth": [5.0, 1984], "mean_depth": [3.2, 1984]}, "chart": "00265001", "why": "No survey of this lake is in the table under its number. Its own chart prints the greatest depth: 5 m, mean 3.2 m. T1913 names the lake."}
  ]
 }

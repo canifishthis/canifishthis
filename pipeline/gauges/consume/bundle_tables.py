@@ -468,7 +468,9 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
     # the weather, and doing it on every pan would be a point-in-polygon sweep of 11,000
     # shapes. The tile carries a bare `basin_id`; this is what turns it into a reading.
     try:
-        from pipeline.gauges.consume.basins import gauged_groups, roster
+        from pipeline.gauges.consume.basins import gauged_groups, roster, sections_in_groups
+        from pipeline.gauges.consume.basins import groups_to_measure, land_inside
+        from pipeline.gauges.consume.diversion import above
         from pipeline.deliver.tiles.basins import LAYER as _GROUPS, groups as _groups
 
         _frame = _groups(str(SOURCE.under(data_dir).require(_GROUPS)[0]))
@@ -485,9 +487,20 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
             "WHERE g.lon IS NOT NULL AND g.lat IS NOT NULL "
             "  AND EXISTS (SELECT 1 FROM gauge_clim c WHERE c.station = g.station)")
             if r[0] not in asleep]      # a dormant station speaks for no catchment either (T226)
-        _basins = roster(gauged_groups(_pts, _frame), rec_stats)
+        _gauged = gauged_groups(_pts, _frame)
+        # A DAM'S GAUGE STEPS BACK where others measure a fifth of the land inside the group (T1857): the land is told
+        # from the streams, and only for the groups that hold both kinds of gauge
+        _ask = groups_to_measure(_gauged, regulated)
+        _in_group, _len_m = sections_in_groups(graph, geoms, _frame[_frame["basin_id"].isin(_ask)])
+        # (whole lengths, also outside those groups: a gauge's water starts anywhere)
+        _inside = land_inside({b: _gauged[b] for b in _ask},
+                              dict(zip(_frame["basin_id"], _frame.geometry.area / 1e6)), _in_group,
+                              {st: above(graph, matched[st]) for b in _ask for st, _a in _gauged[b] if st in matched}, _len_m)
+        _basins = roster(_gauged, rec_stats, regulated, _inside)
+        print(f"     basins: {len(_ask)} groups hold a dam's gauge and another; the land inside is told for "
+              f"{len(_inside)} of their {sum(len(_gauged[b]) for b in _ask)} gauges")
         if _basins:
-            db.executemany("INSERT INTO basin_member VALUES (?,?,?,?,?)",
+            db.executemany("INSERT INTO basin_member VALUES (?,?,?,?,?,?,?)",
                            ((b, *row) for b, rows in sorted(_basins.items()) for row in rows))
             cov.filled("basin_member",
                        sum(len(rows) for rows in _basins.values()))
