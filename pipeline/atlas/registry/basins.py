@@ -76,7 +76,7 @@ def basin_members(nodes, code: str) -> list[str]:
     return [n.node_id for n in nodes if in_basin(node_basin_code(n), code)]
 
 
-def derive_basin_wsc(graph, polys: dict, watersheds) -> dict[str, int]:
+def derive_basin_wsc(graph, polys: dict, watersheds, held: dict | None = None) -> dict[str, int]:
     """Give every LAKE node with no FWA code the code of the smallest FWA named-watershed polygon
     containing it. Mutates `graph.nodes`; returns counts.
 
@@ -96,13 +96,18 @@ def derive_basin_wsc(graph, polys: dict, watersheds) -> dict[str, int]:
 
     `polys` is {wbk: polygon}; `watersheds` an iterable of (trimmed code, area, polygon). Kept in
     `basin_wsc`, never `wsc`: the graph's hydrology is not touched, only membership.
+
+    `held` gets {node id: code} for each NAMED WETLAND node, placed the same way and NOT stamped: whether it is a
+    marsh (a lake, RULINGS K12) or a slough (a stream) is the registry's to decide, which has not run yet
+    (`give_marshes_their_basin`).
     """
     import shapely
     from pipeline.common.models import NodeKind
 
     ws = [(c, a, g) for c, a, g in watersheds if c and g is not None and not g.is_empty]
     todo = [nid for nid, n in graph.nodes.items()
-            if n.kind == NodeKind.lake and not (n.wsc or "") and n.wbk in polys
+            if (n.kind == NodeKind.lake or (held is not None and n.kind == NodeKind.wetland and n.display_name))
+            and not (n.wsc or "") and n.wbk in polys
             and polys[n.wbk] is not None and not polys[n.wbk].is_empty]
     counts = {"codeless_lakes": sum(1 for n in graph.nodes.values()
                                     if n.kind == NodeKind.lake and not (n.wsc or "")),
@@ -122,9 +127,33 @@ def derive_basin_wsc(graph, polys: dict, watersheds) -> dict[str, int]:
     from dataclasses import replace
     for p, (_area, code) in sorted(best.items()):
         nid = todo[p]
+        if graph.nodes[nid].kind == NodeKind.wetland:
+            held[nid] = code
+            continue
         graph.nodes[nid] = replace(graph.nodes[nid], basin_wsc=code)
         counts["given"] += 1
     return counts
+
+
+def give_marshes_their_basin(registry: dict, graph, marshes, held: dict[str, str]) -> dict:
+    """`registry` with each section of the items `marshes` (`still_water.marshes_are_lakes`' report: wetlands the
+    registry decided are lakes) in its watershed, as a code-less lake is: `basin_wsc` on the graph node, from `held`
+    (`derive_basin_wsc`), and the section in its major basin's area item. A new dict; mutates `graph.nodes`."""
+    from dataclasses import replace
+
+    from pipeline.common.models import RegistryItem
+    out = dict(registry)
+    for sid in sorted(s for i in marshes for s in registry[i].section_ids if s in held):
+        code = held[sid]
+        graph.nodes[sid] = replace(graph.nodes[sid], basin_wsc=code)
+        head = _wsc.root(code)
+        if not head or _wsc.in_nine_hundreds(code):
+            continue
+        aid = f"area:basin:{head}-"
+        it = out.get(aid) or RegistryItem(id=aid, name=aid, kind="area", variants=(), section_ids=(), boundaries=())
+        if sid not in it.section_ids:
+            out[aid] = replace(it, section_ids=(*it.section_ids, sid))
+    return out
 
 
 def basin_name(area_id: str) -> str | None:
