@@ -40,7 +40,7 @@ const NONE: readonly SectionKey[] = [];
 const NONE_PINS: readonly never[] = [];
 
 export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, onCamera, insetTop, insetBottom, creditsBottom,
-                             spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
+                             spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, refreshNone = null, me = null,
                              photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, appLine = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
                              onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
                              lookKey, look, railOver = false, cue, gaugeLit, tap, factsWin = null, onRestoreDrawn }: {
@@ -50,7 +50,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   /** (T1532) the foot's height under its floating line: the map's credits row stands above it */
   creditsBottom: number;
   spots: readonly Spot[]; spotsShown: boolean; spotLayer: MapSpots | undefined;
-  spotsError?: string | null; onRefreshSpots?: () => void | Promise<void>; refreshing?: boolean;
+  spotsError?: string | null; onRefreshSpots?: () => void | Promise<void>; refreshing?: boolean; refreshNone?: import("@app/ui").RefreshNone | null;
   /** (T303) my location on the map (the rail's button and the dot) */
   me?: MyLocation | null;
   photos?: SpotPhotos; loader: ReleaseLoader | null; syncState: SyncState;
@@ -215,7 +215,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     // (T48) THE SPOTS TAB: the list, open one, Show it on the map, add one — the long press on the maps stays
     ? <SpotsScreen palette={palette} contact={menuInfo?.contact ?? null}
                    onReport={(ask) => menu.report({ ...routeWhere(route, mapDay ? dayLabel(mapDay) : null), ask })}
-                   vm={spotsMenu(spots, { error: spotsError, canAdd: !!onSaveSpot, canRefresh: !!onRefreshSpots,
+                   vm={spotsMenu(spots, { error: spotsError, canAdd: !!onSaveSpot, canRefresh: !!onRefreshSpots, refreshNone,
                                           ...(folderBook && !folderBook.error ? { folders: folderBook.folders } : {}) })}
                    // (T1334) folders above the spots, and an open folder's page
                    book={folderBook}
