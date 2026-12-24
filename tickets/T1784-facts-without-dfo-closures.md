@@ -1,10 +1,10 @@
 # T1784 — A fish on the Facts tab shows what it looks like, and no rule
 
-Status: IN PROGRESS — the pull request below, after PR 1204
+Status: DONE — fd6151ce1 (PR 1250)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1784 | A fish on the Facts tab shows what it looks like, and no rule | IN PROGRESS | — | the pull request |
+| T1784 | A fish on the Facts tab shows what it looks like, and no rule | DONE | fd6151ce1 | — |
 
 Release: this release
 Affects: both apps
