@@ -214,6 +214,9 @@ describe("factsMapFrame (T1362)", () => {
     expect(factsMapFrame(at(0.02, 0.02 * SQUARE), o).height).toBe(320);
     expect(factsMapFrame(at(0.2, 0.0005), o).height).toBe(160);
   });
+  it("(T1817) in a low window every lake's map is the least, 160", () => {
+    expect([at(0.02, 0.04), at(0.1, 0.01), at(0.2, 0.0005)].map((b) => factsMapFrame(b, { ...o, low: true }).height)).toEqual([160, 160, 160]);
+  });
   it("a point or a line (no shape) is taken as round, never NaN", () => {
     expect(factsMapFrame([-122, 49, -122, 49], o).height).toBe(320);
   });

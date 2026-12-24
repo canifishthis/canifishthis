@@ -35,7 +35,7 @@ function monthOf(wall: number): string {
   return dayOf(wall).slice(0, 7);
 }
 
-function shiftMonth(month: string, n: number): string {
+export function shiftMonth(month: string, n: number): string {
   let y = Number(month.slice(0, 4));
   let m = Number(month.slice(5, 7)) - 1 + n;
   y += Math.floor(m / 12);
