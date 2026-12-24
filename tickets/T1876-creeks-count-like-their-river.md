@@ -34,7 +34,8 @@ West Road and the Skeena's three items.
 - The classified waters check holds the three rows where the corpus follows the law past the book (`LAW`).
 
 The 18 creeks: Endako, Thautil, Gosnell, Bear, Magar, Nichyeskwa, East White, Line, Wahpeeto, Lean-to, Whiteswan Lake
-outlet, Glacier, Grave, Sandown, Deep, Hevenor, Station, Two Mile. Before: a note, "may need".
+outlet, Glacier, Grave, Sandown, Deep, Hevenor, Station, Two Mile. Before: a note, "may need". A 19th is expected: the
+Nithi River flows into François Lake, and the Stellako's licence climbs that lake since T1752 (not in the old notes).
 
 ## What the build must show
 
@@ -51,6 +52,8 @@ outlet, Glacier, Grave, Sandown, Deep, Hevenor, Station, Two Mile. Before: a not
   has no class. B.C.'s law counts creeks that flow into a classified river." and “The book does not say it for these creeks.
   B.C.’s law does.”
 - Deena Creek (Haida Gwaii) is the Thompson's case: no word on tributaries in the book, no * in the law. Not asked yet.
+- Crag Creek joins the Dean at the very top of its Class I stretch, and a creek with a row of its own is kept out at a
+  cut (`_joiners_at`). By the law it counts. It is closed all year, so only the small streams above it miss the licence.
 - The law as a data source of its own: a proposal, not built.
 
 ## Owner

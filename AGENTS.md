@@ -353,8 +353,8 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     (`test_dataflow_gates.py` refuses a reader call anywhere else).
 57. **The competition rulings, as built.** Each is a RULINGS row; the reader is `read.effective_rules`.
     - Classified Waters: one unit per section, the first classified water it flows into
-      (`reach.licensing.first_classified_downstream`). A tributary whose own row prints no designation is not
-      classified, nor is anything above it; it carries the unit below only as a "may need" (`licensing.CarriedUnit`).
+      (`reach.licensing.first_classified_downstream`). A tributary whose own row prints no class counts
+      like the river below it, and so does all above it (T1876, RULINGS Li5b); a row that SAYS "not a Classified Water" does not.
       Only a designation that reaches its tributaries claims a walked section above it.
     - A joining water with its own row that signs pull into a cut goes with it only to its first lake
       (`reach.build._stem_to_first_lake`). A water the book puts outside a CUT area (park, reserve) its polygon touches

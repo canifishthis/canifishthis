@@ -206,6 +206,39 @@ def test_a_rowed_tributary_printing_no_designation_is_not_classified(world, li2)
                and d.payload["removed"] == 2 for d in diags if d.entry_id == MORICE)
 
 
+def _side_channel(world):
+    """Gosnell Creek gets a side channel G2 of its own: each joins the other, and the braid edge comes first in the edge
+    order, as on Glacier (Redslide) Creek above the Nanika."""
+    g, reg = world
+    g.nodes["G2"] = _node("G2", "G2", 0, 50, "Gosnell Creek")
+    reg["gnis:g"] = replace(reg["gnis:g"], section_ids=("G", "G_up", "G2"))
+    g.edges = [FlowEdge(from_node="G", to_node="G2", kind="confluence", at_measure=10),
+               FlowEdge(from_node="G2", to_node="G", kind="confluence", at_measure=20), *g.edges]
+    g.up_adj.clear()
+    g.down_adj.clear()
+    for i, e in enumerate(g.edges):
+        g.up_adj.setdefault(e.to_node, []).append(i)
+        g.down_adj.setdefault(e.from_node, []).append(i)
+    return g, reg
+
+
+def _walked(p, more):
+    return replace(p, sections=p.sections + more, via_tributary=p.via_tributary + more)
+
+
+def test_a_silent_creek_with_a_side_channel_takes_the_river_it_flows_into(world):
+    """The walk past a silent creek follows every way down: along first edges alone, the creek and its side channel led
+    to each other, and the creek stayed the Bulkley's (whose walk reaches it) beside or instead of the Morice's."""
+    world = _side_channel(world)
+    bulkley, morice, suskwa = _placements()
+    creek = {"G", "G_up", "G2"}
+    both = [_walked(bulkley, ("G2",)), _walked(morice, ("G2",)), suskwa]
+    only_the_bulkley = [both[0], replace(morice, sections=("M",), via_tributary=()), suskwa]
+    for placements in (both, only_the_bulkley):
+        got, _ = _run(world, placements)
+        assert creek & got[BULKLEY] == set() and creek <= got[MORICE]
+
+
 def test_a_rowed_lake_on_the_way_is_no_stop(world):
     """"Tributaries" are streams: the Nanika flows through Morice Lake, which has a row of its
     own here, and is still the Morice's."""
@@ -430,7 +463,7 @@ def _with_dead_ends(world):
     g, reg = world
     for nid, blk, code in (("SH", "SH", "g-1"), ("SH_dead", "SHD", "g-1"), ("T", "T", "m-1"),
                            ("T_dead", "TD", "m-1")):
-        g.nodes[nid] = dataclasses.replace(_node(nid, blk, 0, 100), wsc=code)
+        g.nodes[nid] = replace(_node(nid, blk, 0, 100), wsc=code)
     for a, b in (("SH", "G_up"), ("SH", "SH_dead"), ("T", "M"), ("T", "T_dead")):
         g.edges.append(FlowEdge(from_node=a, to_node=b, kind="confluence", at_measure=50))
         i = len(g.edges) - 1
@@ -464,7 +497,7 @@ def test_a_rivers_mouth_keeps_nothing_below(world):
     from pipeline.atlas.graph import tributaries as T
     w, _pl = _with_dead_ends(world)
     for nid in ("B", "B_hi"):                  # the Bulkley's own code: its mouth B is a sink, the code never leaves
-        w[0].nodes[nid] = dataclasses.replace(w[0].nodes[nid], wsc="400")
+        w[0].nodes[nid] = replace(w[0].nodes[nid], wsc="400")
     out = T.dead_end_outlets(w[0])
     assert out == {"SH_dead": ("G_up",), "T_dead": ("M",)}
 
@@ -476,7 +509,7 @@ def _mouth_with_a_distributary():
     g = StreamGraph()
     for nid, code, et in (("R_hi", "r", ("1000",)), ("R_mouth", "r", ("1000",)), ("R_side", "r", ("1100",)),
                           ("D", "d", ("1100",))):
-        g.nodes[nid] = dataclasses.replace(_node(nid, nid, 0, 100), wsc=code, edge_types=et)
+        g.nodes[nid] = replace(_node(nid, nid, 0, 100), wsc=code, edge_types=et)
     g.edges = [FlowEdge(from_node=a, to_node=b, kind="confluence", at_measure=0)
                for a, b in (("R_hi", "R_mouth"), ("R_hi", "D"), ("R_hi", "R_side"))]
     for i, e in enumerate(g.edges):

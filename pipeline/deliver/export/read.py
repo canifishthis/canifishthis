@@ -345,12 +345,14 @@ _PRINTS_DATES = re.compile(r"\b(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|
 
 def designation_period(rid: str, fields: dict, verbatim: str, parts: dict) -> dict:
     """`{kind: when_open | all_year | dates, dates?, says}` for one designation, from its own
-    verbatim and `when`. Exactly one reading must hold: dates in `when` and printed in the verbatim
+    verbatim and `when`. A water the B.C. law names and the book gives no class (T1876,
+    `law.adds: water`: McKinley Creek) prints its dates in the law's words, so those are read. Exactly one reading must hold: dates in `when` and printed in the verbatim
     (and no 'when open' / 'all year'), or no `when` and the verbatim printing exactly one of 'when
     open' ('when/where open') and 'all year'. Anything else is refused."""
     cls = fields.get("classified")
     when = fields.get("when")
-    v = str(verbatim or "")
+    law = fields.get("law") or {}
+    v = str((law["verbatim"] if law.get("adds") == "water" else verbatim) or "")
     is_open, all_year, dated = bool(_WHEN_OPEN.search(v)), bool(_ALL_YEAR.search(v)), \
         bool(_PRINTS_DATES.search(v))
     if when:

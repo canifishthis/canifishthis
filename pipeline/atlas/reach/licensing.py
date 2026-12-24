@@ -276,8 +276,8 @@ def why_not_yield(own, inherited) -> str | None:
 
 
 #: POLICY (user rulings 2026-10-03), named so a test can switch it off and watch it go red: a
-#: section takes the Classified Waters designation of the FIRST classified water it flows into,
-#: and a tributary with a row of its own that prints no designation is not classified at all.
+#: section takes the Classified Waters designation of the FIRST classified water it flows into.
+#: (What a tributary row that prints no class does: `A_ROW_SILENT_ON_CLASS_COUNTS_LIKE_ITS_RIVER`.)
 FIRST_CLASSIFIED_WATER_DOWNSTREAM = True
 
 #: POLICY (owner 2026-11-16, T798 item 1, RULINGS Li5a): a water a designation EXCEPTS BY PART and walks past
@@ -652,39 +652,50 @@ def first_classified_downstream(placements: list[LicensingPlacement], records: d
             (T1876)."""
             if t0 in memo:
                 return memo[t0]
-            met: list[tuple[str, str]] = []           # nearest the section first
-            over = False                              # passed a unit that stops at its own water
-            to: tuple[str, str] | None = None
-            t: str | None = t0
-            seen: set[str] = set()
-            while t is not None and t not in seen:    # a braid turning back: stop
-                seen.add(t)
+            # EVERY WAY DOWN, the main flow first, no section twice: a creek's own side channel turns back into the
+            # creek (Glacier Creek above the Nanika), and a walk along first edges alone ended there as the walker's.
+            end = None                                # where the first way down ends with nothing that decides
+            asked: set[str] = set()
+            # (section, the waters passed so far, nearest the section first, whether a unit that stops at its own was)
+            stack: list[tuple[str, tuple[tuple[str, str], ...], bool]] = [(t0, (), False)]
+            while stack:
+                t, way, over = stack.pop()
+                if t in asked:
+                    continue
+                asked.add(t)
+                met = list(way)
+                to: tuple[str, str] | None = None
                 if t in mine:
                     to = me
-                    break
-                if silence and t in said_not:
+                elif silence and t in said_not:
                     memo[t0] = got = (None, tuple(reversed(met)), over)
-                    return got
-                others = own_of.get(t, set()) - {me}
-                if others:
+                    break
+                elif others := own_of.get(t, set()) - {me}:
                     claim = claimers(others)
                     if claim:
                         to = min(claim)
-                        break
-                    over = True
-                    note_waters(t, met, None, others)      # a unit that stops at its own water: passed
-                elif t not in past:
+                    else:
+                        over = True
+                        note_waters(t, met, None, others)      # a unit that stops at its own water: passed
+                elif is_stop(t) and t not in past:
                     rows = own_rows(registry, owned, {t}, p.entry_id)
                     if rows:
                         with_desig = sorted(d for r in rows for d in desig_rows.get(r, ()))
                         claim = sorted(claimers(with_desig))
                         if claim:
                             to = claim[0]
-                            break
-                        over = over or bool(with_desig)
-                        note_waters(t, met, None if with_desig else p.entry_id, with_desig)
-                t = stop_at_or_below(next_down(t))
-            memo[t0] = got = (to or me, tuple(reversed(met)), over)
+                        else:
+                            over = over or bool(with_desig)
+                            note_waters(t, met, None if with_desig else p.entry_id, with_desig)
+                if to is not None:
+                    memo[t0] = got = (to, tuple(reversed(met)), over)
+                    break
+                on = [(n, tuple(met), over) for n in reversed(options(t)) if n not in asked]
+                if not on and end is None:
+                    end = (me, tuple(reversed(met)), over)
+                stack.extend(on)
+            else:
+                memo[t0] = got = end                  # nothing decides before the sea: it stays the walker's
             return got
 
         def note_waters(t, met, walker, desigs):

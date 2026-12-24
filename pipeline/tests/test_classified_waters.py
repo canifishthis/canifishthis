@@ -247,7 +247,7 @@ def test_a_pointer_row_is_classified_through_the_row_it_names():
     _by_name(c, "OLD A RIVER")["matched"] = ["gnis:1"]
     assert CW.corpus_problems(c, book=book, not_classified=(), law=()) == []
     _by_name(c, "OLD A RIVER")["matched"] = ["gnis:2"]
-    assert CW.corpus_problems(c, book=book, not_classified=()) == [
+    assert CW.corpus_problems(c, book=book, not_classified=(), law=()) == [
         "p.52 OLD A RIVER (Region 6) is classified through A RIVER (), but that row neither holds the same water nor "
         "reaches its tributaries"]
 
@@ -355,12 +355,14 @@ def test_the_named_cases_silent_rows_and_the_nanika():
                for g, n, i in (("4", "LINE CREEK", "gnis:10373"), ("4", "GRAVE CREEK", "gnis:19452"),
                                ("6", "GOSNELL CREEK", "gnis:18182"), ("6", "ENDAKO RIVER", "gnis:17338"),
                                ("5", "MOFFAT CREEK", "gnis:14045"), ("5", "LITTLE HORSEFLY RIVER", "gnis:10857"),
+                               ("6", "GLACIER (Redslide) CREEK (unnamed tributary to Nanika River)", "wsc:400-431358"),
                                ("3", "DEADMAN RIVER", "gnis:30592"))}
     cases = [c for c in CW.NAMED if c.row != CW._COAL]
     secs = [(10, "gnis:10373", 9), (11, "gnis:19452", 9), (12, "gnis:18182", 9), (13, "gnis:17338", 9),
-            (14, "gnis:16517", 9), (15, "gnis:14045", 9), (16, "gnis:10857", 9), (17, "gnis:30592", 9)]
+            (14, "gnis:16517", 9), (15, "gnis:14045", 9), (16, "gnis:10857", 9), (17, "gnis:30592", 9),
+            (18, "wsc:400-431358", 9)]
     units = {10: "elk_river", 11: "elk_river", 12: "morice_river", 13: "stellako_river", 14: "morice_river",
-             17: "thompson_river"}
+             17: "thompson_river", 18: "morice_river"}
 
     def bound(**change):
         got = {**units, **{int(k[1:]): v for k, v in change.items()}}

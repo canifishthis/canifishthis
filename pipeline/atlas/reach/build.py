@@ -263,8 +263,8 @@ def build_reaches(entries, registry, graph, *, build: str = "", handles: str = "
     twins = frozenset((b.entry_id, b.rule_id) for b in got_rules)
 
     # ONE UNIT PER SECTION, ONE PASS (T679 #10): a walked section takes the designation of the first classified
-    # water it flows into, a water's own designation included; a rowed tributary printing no designation is not
-    # classified (user rulings 2026-10-03, `licensing.first_classified_downstream`).
+    # water it flows into, a water's own designation included; a rowed tributary printing no designation counts
+    # like the river below it (T1876, `licensing.first_classified_downstream`).
     carried: list[CarriedUnit] = []         # (T973) the units LI-2's drops keep as a "may need", beside the placements
     silent: list[ByLaw] = []                # (T1876) the sections a row silent on class leaves to the law
     licensing, homed = first_classified_downstream(
@@ -912,8 +912,8 @@ def confluence_excludes(entry: dict, rule: dict, registry, graph, covered,
          water to another row at that creek) it GOES WITH THE CUT, on both sides
          (`tributaries.CONFLUENCE_WATER_WITHOUT_A_ROW_GOES_WITH_THE_CUT`): its subtree is added to
          the walk of a rule on either side (`_expander`).
-    For a licensing record: a joining water with no row inherits the designation, one whose own row
-    prints none does not.
+    For a licensing record: a joining water with no row inherits the designation. One with a row of its own is
+    kept out here, also when that row prints no class (T1876 "Left": Crag Creek at the top of the Dean's Class I).
 
     THE CUTS ARE THE ONES THE EXTENTS USED (T111): each resolved extent's `cuts`
     (`extent.resolve_extent`, after `cut_pick` and the ambiguous-cut rule) — `resolved` is the

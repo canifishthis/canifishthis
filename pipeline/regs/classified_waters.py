@@ -900,8 +900,8 @@ class Case:
 
 
 _COAL = ("4", "COAL CREEK (downstream of Old MF&M Railway bridge 7 km upstream of Elk River)")
-#: THE RULINGS' OWN WATERS (RULINGS Li5, Li5a; owner 2026-11-17 on T841: "Keep: not classified"): a tributary whose
-#: own row prints no class is not classified; a part the designation excepts and walks past stops nothing above it;
+#: THE RULINGS' OWN WATERS (RULINGS Li5, Li5a to Li5c; T1876, owner 2026-12-24): a tributary whose own row prints no
+#: class counts like its river, unless the law's * keeps it out; a part the designation excepts and walks past stops nothing above it;
 #: a joining water with no row takes the first classified water it flows into.
 NAMED: tuple[Case, ...] = (
     Case("Li5a", "Coal Creek above the old MF&M Railway bridge is the Elk River's Class II", row=_COAL, part="rest",
@@ -915,6 +915,8 @@ NAMED: tuple[Case, ...] = (
          unit="morice_river"),
     Case("Li5b", "the Endako River (its row prints no class) is the Stellako River's Class II",
          row=("6", "ENDAKO RIVER"), unit="stellako_river"),
+    Case("Li5b", "Glacier (Redslide) Creek (its row prints no class) flows by the Nanika into the Morice: its Class II",
+         row=("6", "GLACIER (Redslide) CREEK (unnamed tributary to Nanika River)"), unit="morice_river"),
     Case("Li5b", "Moffat Creek is not classified (the law's * at the Horsefly)", row=("5", "MOFFAT CREEK")),
     Case("Li5b", "the Little Horsefly River is not classified (the law's * at the Horsefly)",
          row=("5", "LITTLE HORSEFLY RIVER")),
