@@ -11906,6 +11906,54 @@
      ]
     }
    ]
+  },
+  {
+   "name": "SILVER SALMON RIVER",
+   "applies_to": {
+    "gnis_id": "26305"
+   },
+   "splits": [
+    {
+     "id": "silver_salmon_river__kuthai_lake_outlet_creek_into_silver_salmon_river",
+     "label": "Kuthai Lake outlet creek → Silver Salmon River",
+     "kind": "confluence",
+     "anchor": {
+      "type": "confluence",
+      "tributary_wsc": "700-999247-253248-448988",
+      "_name": "Kuthai Lake outlet creek (unnamed in the Freshwater Atlas)"
+     },
+     "note": "",
+     "_note": "[T1645, owner 2026-12-22: \"No use the actual location dfo said\"] DFO fishery notice FN0780 closes the Silver Salmon River \"to and including Kuthai lake\". The upper end of the closure on the river: the mouth of the unnamed creek that drains Kuthai Lake (blk 360835470), 25.1 km up the river's 44.0 km (Freshwater Atlas).",
+     "_coord": [
+      -133.22905,
+      59.22838
+     ]
+    }
+   ]
+  },
+  {
+   "name": "KUTHAI LAKE OUTLET CREEK",
+   "applies_to": {
+    "wsc": "700-999247-253248-448988"
+   },
+   "splits": [
+    {
+     "id": "kuthai_lake_outlet_creek__kuthai_lake_outlet",
+     "label": "Kuthai Lake outlet",
+     "kind": "lake",
+     "anchor": {
+      "type": "lake",
+      "wbk": "329409949",
+      "edge": "outlet"
+     },
+     "note": "",
+     "_note": "[T1645, owner 2026-12-22: \"No use the actual location dfo said\"] DFO fishery notice FN0780 closes the Silver Salmon River \"to and including Kuthai lake\". The atlas draws one line for the creek below the lake (382 m) and the creek that runs into its far end; the notice reaches only the first.",
+     "_coord": [
+      -133.23288,
+      59.23026
+     ]
+    }
+   ]
   }
  ]
 }

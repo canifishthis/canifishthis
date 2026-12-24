@@ -21,6 +21,11 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    wait for (or start) one DFO run. In the Salmon view, Kuthai Lake and Atlin Lake show the card "A DFO
    rule to check on this water" with the notice's number and dates. Their answers and the feed's `locations` are unchanged.
 
+3b. T1645 step 2 (closed answers): FULL atlas build beside live (AGENTS 17) for two new cuts, on the Silver Salmon River at
+   Kuthai Lake's creek and at the lake's outlet; both must be placed. The river above that creek keeps the Taku rules. The reach run places
+   `6:yukon-river-drainage:notice` (about 305 waters, none outside Region 6) and `6:silver-salmon-river:notice`. In the salmon
+   diff chinook goes to closed on the first; every salmon goes to closed May 15 to March 31 on the second; nothing else changes. Atlin Lake reads chinook closed with "DFO fishery notice FN0495, 2026"; its other fish are unchanged.
+
 4. #1087 (T1164, crash/3): deploy the staging and production feeds worker before any app build that sends crash/3
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).
 - T1179 (December 2026 book, branch `claude/project-thread-h8h7d7`): build beside live (AGENTS 17) and read the binding diff. Only these
