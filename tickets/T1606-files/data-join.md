@@ -1,0 +1,39 @@
+# T1606: how the 1.1.0 data branch was joined (cloud, 2026-12-24)
+
+One branch holds every data-build pull request, so the Mac only builds. One merge commit each, in this order: #1135, #1141, #1224,
+#1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, `fix/T1759-river-parts-in-order` (T1759, T1870), then main, then
+`fix/T1874-stored-answers` (T1874, five sentences; no clash, built on this branch with its own second review), then
+`fix/T1871-inches` (T1871, Dawson's yes of December 24 on the list of inches).
+Not in it: #1260 (needs its source file pinned on the Mac) and T1648 (waits for Dawson's yes).
+
+## How each clash was settled
+| file | settled |
+|---|---|
+| `RULINGS.md` | rows of both sides. New ids used twice got a free number: #1207's E52 is E75, #1247's E47 is E76, #1255's T26 is T28 |
+| `cuts.json` | both sides' cuts. Where both changed one cut, the owner's newer answer: #1224's Somass (Collins Farm), Skookumchuck, Whiteswan and Zymoetz words, #1141's Campbell River point |
+| `name_variants.json`, `added_lakes.geojson`, `added_areas.geojson`, `area_closures.json` | every entry of both sides; added lakes 26 to 29 are four different lakes. Katherine Lake's old entry (`329098146`) goes, as #1264 says |
+| `reach/cache.py` | policy notes 60 and 61, version 61 |
+| `bundle/outside_note.py` | warnings first (#1224), then the notes that name another authority (#1181) |
+| `answers/place/facts.py` | #1268's test (only a closure with no `when` closes an area); it covers #1181's hours. Both tests kept |
+| `answers/gear.py` | a bait is left out for the water's own ban, and for a fish that is closed here (T1870) |
+| `audit/check_curated.py` | each added area has exactly one areas def (#1224), wildlife areas checked too (#1181) |
+| `KeepTab.tsx`, `salmon.ts`, `words.ts` | the red adults warning (T1750) and an area's own rules (T1722) both stand under the bar |
+| `check-no-render-throw.mjs` | the same throw, now in `ownScope` (T1759 moved it) |
+| `BOOK-QUESTIONS.md` | #1224's lines; the Frog Lake question is answered and gone |
+| tests that count | 139 curated paths; corpus severities 133 / 358 / 1025, measured again |
+| `places.test.ts` | gives `appPage` the DFO argument main's #1250 added |
+| `trout_g2_keys.json.gz` | T1871's inches on every line, and #1256's one new sentence for Canuck Lake |
+| five test files | their sizes say one digit more (T1871) |
+| generated files | made again: mini release, style files, licence and source lists |
+
+## What was run
+- Second reader (W69), 2026-12-24: nothing lost, two notes corrected (Seven Mile Reservoir is added lake 28; the T1686 and T1848 checks have
+  their own bullet). It did not read every file that merged by itself.
+- Python, no-data tier: 12,136 passed. Failures from the join were fixed. Four tests fail here and on main alike, because of the cloud
+  machine: three in `test_makefile.py`, one in `test_depth_tiles_z8.py` (an older tippecanoe). Not counted as passed.
+- App: logic and render tests 12,509 passed, one failure fixed; `check:fast` passes. After main was taken in: the website, core and data tests.
+- Not run: the `slow` project, the phone builds, every test that needs built data. The Mac runs them (steps 4 and 7 of its page).
+
+## For the Mac
+After the build: `scripts/trout-refresh.sh --release <the side release>` (T1871).
+Read the binding diff against the expected changes of ALL joined pull requests together: each list was written for its branch alone.

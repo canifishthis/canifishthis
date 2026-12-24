@@ -6,7 +6,7 @@
  * over the whole map).
  */
 import { useEffect, useState } from "react";
-import { now as clockNow } from "@app/core";
+import { now as clockNow, loadOnceBy } from "@app/core";
 import type { CorridorDraw } from "@app/core/corridors";
 import type { TileEndpoints } from "../endpoints";
 import { atlasTrace } from "../trace-geometry";
@@ -15,9 +15,8 @@ import { serverArchive } from "./serverTiles";
 const testbed = () => !!(globalThis as { __panProbe?: boolean }).__panProbe;
 import { corridorGround, type CorridorGround } from "./corridorGround";
 
-const kept = new Map<string, Promise<CorridorGround>>();
-/** The most sets kept (a set is a few hundred KB of shapes): the oldest goes first. */
-const KEEP = 4;
+/** The newest four sets (a set is a few hundred KB of shapes): the oldest goes first. */
+const kept = loadOnceBy<string, CorridorGround>({ newest: 4 });
 
 /** What a set of outlines is keyed by: the basemap read and each corridor's id and box. */
 export function groundKey(basemap: string, draw: CorridorDraw | null | undefined): string | null {
@@ -32,17 +31,14 @@ export function useCorridorGround(at: TileEndpoints, draw: CorridorDraw | null |
   useEffect(() => {
     if (!key || !draw || got?.key === key) return;
     let on = true;
-    let p = kept.get(key);
-    if (!p) {
+    const p = kept.get(key, () => {
       const t0 = clockNow();
-      p = corridorGround(atlasTrace(at.basemap, serverArchive).src, draw.drawn).then((g) => {
+      return corridorGround(atlasTrace(at.basemap, serverArchive).src, draw.drawn).then((g) => {
         // the test bed's line: what was read, how much, how long (a phone's own measure of the cost)
         if (testbed()) console.log(`[corridor] ${JSON.stringify({ ground: { z: g.z, areas: g.areas.length, features: g.features.length, ms: clockNow() - t0 } })}`);
         return g;
       });
-      kept.set(key, p);
-      if (kept.size > KEEP) kept.delete(kept.keys().next().value!);
-    }
+    });
     // a failed read is reported and forgotten (the next change of the list reads again)
     p.then((ground) => {
       if (!on) return;
@@ -50,7 +46,7 @@ export function useCorridorGround(at: TileEndpoints, draw: CorridorDraw | null |
       // said once per set of corridors (this effect runs once per key): what is drawn with the paper alone
       const said = groundProblems(ground);
       if (said) report(new Error(said));
-    }, (e) => { kept.delete(key); if (on) report(e); });
+    }, (e) => { if (on) report(e); });
     return () => { on = false; };
   }, [key]);  // eslint-disable-line react-hooks/exhaustive-deps
   return key && got?.key === key ? got.ground : null;

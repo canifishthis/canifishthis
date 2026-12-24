@@ -358,7 +358,7 @@ UNITS = {
               "place that answers), unmapped, scopes, x, shards; T549 off: every curated place no chain names, id -> "
               "{why, k, r, w, items}, shown as a text row on its water's page; p: each chain place's {r, water, sec}, "
               "what a row is named by; T796 a B.C. Synopsis closure is a place book:<entry_id>::<rule_id>[~n], first in "
-              "the chains it closes, its p {r?, water?, static 1, book {rule, pages}}; static: each such place's year "
+              "the chains it closes, its p {r?, water?, static 1, book {rule, pages, cited? {body, link, url}}}; static: each such place's year "
               "{sp: 5 runs of verdict indexes (-1 nothing), g}, kept by the app under a live feed) "
               "(pipeline/deliver/salmon.py, salmon_who.py)",
     **{SALMON.shard_name(r): "salmon-shard/1: 'BCSR', u8 1, 8 bytes section_handles, u8 region length + region, LEB128 "
@@ -386,6 +386,11 @@ NEAR_NEVER = (
     "Mid Valley Fisheries Enhancement", "Nechako Plateau", "Nisutlin Plateau",
     "Squamish Riverside Day Use Area", "Stikine Plateau", "Teslin Plateau", "Thompson Plateau",
 )
+
+#: (T1658) how far past the end of a part's stream a boundary place in search (`cut_place`) may stand and still open that
+#: part: the dam or bridge a stretch ends at, and the short piece between them (Duncan Dam 122 m; the farthest today 1,447 m).
+#: Farther, the place opens no part: the release is refused (`build.core_cut_place`), and an app that meets one says so.
+CUT_PLACE_NEAR_M = 1500
 
 #: (T129) THE WEB REQUEST BUDGET. The release total (`build.OFFLINE_GATE`) is what a PHONE holds; a web visitor fetches
 #: lazily (MINIMAL-PACKAGING §2, the app's `release/loader.ts`), and nothing gated those paths. Per moment of a first

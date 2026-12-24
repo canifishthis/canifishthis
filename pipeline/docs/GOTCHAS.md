@@ -11,7 +11,8 @@ The RULINGS T4, T14, T18 amendments (T1053; all-year part proposed) and T19 (T11
    the Duncan's tributaries keep the Duncan's bull trout 2, not Kootenay Lake's tributaries' release
    (`read.ladder.OWN_ROW_BEATS_INHERITED`, `NEARER_ROW_BEATS_FARTHER`, `OWN_ROW_REPLACES_INHERITED`).
 2. **A DATED closure inherited from further down still closes**, even a stream with its own row, unless that stream
-   is exempt by a printed lift: the Granby is closed Jul 25-Sep 15 by the Kettle's tributaries' closure.
+   is exempt by a printed lift: Christina Creek is closed Jul 25-Sep 15 by the Kettle's tributaries' closure. The Granby is not:
+   the book prints it its own closure, in hours, and the owner took the printed one (RULINGS T26).
 3. **An ALL-YEAR inherited "No Fishing" yields** to the stream's own water-table row (`r<region>:`, never a zone line)
    or a nearer ✱ row, per fish that row speaks for: Dove Creek reopens for the fish Anderson Lake's ✱ release names
    and stays closed for the rest; Dick Creek, with no row, still closes under Eagle Creek's ✱ "No Fishing"
@@ -81,17 +82,20 @@ designations, and some labels sit on the wrong FWA line. Do not drop or rename t
 The book prints MACKENZIE CREEK ("No Fishing", p.38) under MU 4-21; the only Mackenzie Creek is in MU 4-31
 (`gnis:12042`). The fix is an override in `data/curated/regulations/book_name_links.json` keyed on the row as printed;
 the entry id keeps the printed MU (`r4:mackenzie_creek@4-21`). Do not "correct" the id or the MU in the corpus. Known
-errata: **Mackenzie Creek MU 4-21 -> 4-31.** Not found and not errata (`not_found` overrides): Frog Lake (MU 5-6),
-Redfern Lake (MU 5-15), Squirrel Lake (MU 6-1).
+errata: **Mackenzie Creek MU 4-21 -> 4-31.** A lake the Atlas leaves unnamed can carry the book's name while the gazetted lake of that name is
+elsewhere: Katherine Lake (MU 5-15) is `wbk:329184498`, not GNIS 11358, 111 km away (T1832). Local names of Cariboo lakes: the Land
+Use Plan's "Lakes Database" (openmaps `RMP_PLAN_NON_LEGAL_POLY_SVW`), which also placed Frog Lake (MU 5-6). Local names
+of all B.C.: the fish database FIDQ (`a100.gov.bc.ca/pub/fidq`, Single Waterbody Query): its name search reads "Alias Names", which no openmaps
+layer carries. It placed Redfern Lake (MU 5-15, `wbk:329355288`) and Squirrel Lake (MU 6-1, two lakes: `wbk:329126717`, `wbk:329126778`).
 
-## Two rows the province's newer book lost (Little Qualicum River, Lizard Lake): dropped, T1168, T1179
+## Two rows the province's August book lost and its December book brought back (Little Qualicum River, Lizard Lake), T1179
 
-Our copy (2025-11-18) prints LITTLE QUALICUM RIVER (1-6) and LIZARD LAKE (1-3); the gov.bc.ca copy edited 2026-08-25
-does not (rendered pp. 18-20; no notice says why) and prints PUNTLEDGE RIVER twice (pp. 19, 20). Owner, 2026-11-26: adopt
-the new book by hand, "drop the dropped rows by adding a drop boolean to the entries witrh a note why". So the two
-entries stay in the corpus with `drop: true` and a note (when the row was last printed, which book lost it); nothing
-deletes them and a re-read must not mint a second Puntledge. Until T1179 lands they are still live. The Province is
-asked in `BOOK-ERRORS-FOR-THE-PROVINCE.md` (entry 17).
+Our copy (2025-11-18) prints LITTLE QUALICUM RIVER (1-6) and LIZARD LAKE (1-3); the gov.bc.ca copy edited 2026-08-25 did
+not (rendered pp. 18-20), with no notice. The copy edited 2026-12-02 prints both again, in the same words. The owner's
+`drop` (2026-11-26) was for the August copy; shown the December one, he answered 2026-12-22 "we should update data so next
+build has changes?", read as: adopt the December copy, whose rows both stay live. No `drop` flag was ever written. Both
+newer copies print PUNTLEDGE RIVER twice (pp. 19, 20): a re-read must not mint a second Puntledge. The
+December copy is THE BOOK since T1179.
 
 ## Book errors we found, for the Province
 
@@ -252,6 +256,44 @@ in gotcha and left alone for now". **Built:** the app says nothing about any of 
 - **Holland Lake, Ladysmith:** only a water report of 2017 says that posted signs prohibit fishing.
 - **Lower Pitt River:** the port's rules (SOR/2000-55) allow fishing only "in a designated area", and no list of those areas was found.
 
+## 22 signs and falls that no record places (all kept where they are)
+
+Found by the evidence search of 2026-12-22 (every cut, B.C. reports, maps, photos). The owner, 2026-12-24, picked "Write them in the gotchas,
+and leave the app as it is" and added: "We want to hunt harder for them." **Built:** nothing changes. Each line says what is wrong if the other
+reading is the right one. Before you move one, look for newer evidence in the cut's `_note`.
+
+- **Adams River,** signs near the viewing platforms, lower end: if the sign is farther down, closed water reads open Sep 1 to Oct 31.
+- **Atnarko River,** signs near the park campsite: 300 m to 2.7 km may read closed that is open, or a piece below the campground reads open.
+- **Brem River,** 1st falls: the closed 100 m sits at marks 1,686 to 1,786 m. For the lower falls it is about 1,495 to 1,595 m.
+- **Halfway River (Peace),** signs 5 km up: counted from the new bridge and not the old mouth, 1.3 to 2.1 km more is closed Mar 1 to Jun 30.
+- **Nass River,** the signs below the Meziadin (two cuts, the B.C. row and DFO's rows): we use the mouth itself, so the water from the signs up to it reads open.
+- **Wahpeeto Creek,** falls 4.5 km up: we close below the upper falls. The lower falls or the foot of the gorge fits too.
+- **White River,** signs at the viewing pool: we close marks 741 to 941 m. If the signs are wider apart, closed water reads open.
+- **Weston Creek,** signs near the mouth: nearer the lake, up to 400 m reads open Apr 1 to Jun 30 that is closed.
+- **Yakoun River,** signs 13 km below the lake: about 325 m below our point may read open Oct 1 to Apr 30. If Ghost Creek is meant, 220 m reads closed that is open.
+- **Little Campbell River,** signs above Stayte Road: we count 200 m. Higher signs mean more closed water Aug 15 to Sep 30.
+- **Campbell River,** sign at the cement block: farther down, the river below our point needs the closure too, Aug 1 to Oct 31.
+- **Kuskanax Creek,** falls 1 km above Gardiner Creek: 200 to 250 m too much closed, or 587 m too little (the printed 1 km).
+- **Coal Creek,** Old M.F. & M. Railway bridge: for the upper crossing, 2.2 km more takes the row's youth and disabled rule.
+- **Skeena River** above the Babine (DFO, sockeye): a point just above the mouth would close up to 2.3 km more, Jul 10 to Aug 27.
+- **Kasiks River,** signs below the Upper Pool: see the next entry. At the bend pool, 415 m more is closed to coho Sep 1 to Oct 31.
+- **Gagnon Creek,** signs near its mouth: at a bridge, 1.5 to 1.9 km reads closed Apr 1 to Jun 30 that is open. At the lake, 200 m reads open that is closed.
+- **McRae Creek,** falls 4 km up: we close 2.05 km. The upper falls adds 147 m, the printed 4 km adds 1.95 km, and a 1973 survey puts them up to 0.9 km lower.
+- **Cranberry River,** lower end of the canyon: a lower sign means closed water reads open. The foot of the narrow channel frees about 180 m.
+- **Coffee Creek,** falls 10 km up: at the lower falls, 3.4 km reads closed that is not.
+- **Heber River,** top of the lower canyon: the printed 1.3 km gives our point, the canyon itself ends 170 m lower. Nothing closed reads open.
+- **Little Qualicum River,** falls in the park: we take the longest closure. For the lower falls, 680 m reads closed Dec 1 to May 31 that is open.
+
+## Brunette River reads open for 264 m below Cariboo Dam: ask the Region 2 office
+
+The book (PDF page 24): "No Fishing upstream of Burnaby Lake or from Cariboo Dam to Salamander Creek". Salamander Creek joins 498 m **above** the
+dam, so the 264 m from the dam down to the Cariboo Road bridge are open. **The other reading:** they are still closed. The books of 1959 to 2017
+closed exactly that piece ("No Fishing from Cariboo Dam to Cariboo Rd"), and the 2019 book called the change a "Lengthened segment of the Brunette
+River No Fishing area", not a moved one.
+
+The owner, 2026-12-24: "Leave it but add a gotcha for this so I know to ask region office". **Built:** nothing changes, the 264 m read open.
+**To ask the Region 2 fisheries office:** is the Brunette River still closed between Cariboo Dam and Cariboo Road?
+
 ## The Kasiks "Upper Pool" is a place we inferred
 
 DFO splits the Kasiks for coho at "fishing boundary signs located below the Upper Pool"; no source names or places the
@@ -271,8 +313,8 @@ and his word.
 - **Lower Shuswap closed stretch, "one km"** (8): the printed points are 1,738 m apart in a line and 2,075 m along the
   river; the printed points stand.
 - **Stamp Falls** (1): "500 m below the fishway" and "225 m below Deer Creek" disagree; the fishway measure is kept.
-- **Somass, "Paper Mill Dam upstream approximately 0.5 km to Collins Farm"** (1): the named ends, about 1.3 km apart,
-  win over the distance.
+- **Somass, "Paper Mill Dam upstream approximately 0.5 km to Collins Farm"** (1): DFO's distance and corner win over the
+  book's "approximately 1.0 km" (owner 2026-12-24, RULINGS E74).
 - **Thompson closed area at Juniper Beach, upper end** (3): "approximately 4 km" above the lower signs is used, not the
   point 1.5 km below Juniper Beach Park (it errs toward closed).
 - **Bulkley, two "all tributaries" rows** (6): one leaves out only the Suskwa, the other the Morice, the Suskwa and Two

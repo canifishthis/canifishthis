@@ -252,9 +252,11 @@
     "wbk:329520563",
     "wbk:329520659",
     "wbk:329520676",
+    "wbk:329520687",
     "wbk:329520774",
     "wbk:329521064",
     "wbk:329521324",
+    "wbk:329522178",
     "wbk:329522486",
     "wbk:329522575"
    ],
@@ -1466,7 +1468,7 @@
    "name": "GRANBY RIVER",
    "display_name": "Granby River",
    "region": "8",
-   "regs_verbatim": "Upstream of Burrell Creek: exempt from spring closure; bait ban Apr 1-Oct 31; trout/char daily quota = 1\nDownstream of Burrell Creek: bait ban July 1-Oct 31; rainbow trout catch and release",
+   "regs_verbatim": "**No Fishing** July 30-Sept 15 from 12 pm to midnight\nUpstream of Burrell Creek: exempt from spring closure; bait ban Apr 1-Oct 31; trout/char daily quota = 1\nDownstream of Burrell Creek: bait ban July 1-Oct 31; rainbow trout catch and release",
    "source_pages": [
     69
    ],
@@ -1596,6 +1598,39 @@
        ]
       }
      ]
+    },
+    {
+     "rule_id": "granby_river.r6",
+     "type": "retention_limit",
+     "verbatim": "No Fishing July 30-Sept 15 from 12 pm to midnight",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "when": {
+      "dates": [
+       {
+        "from_month": 7,
+        "from_day": 30,
+        "to_month": 9,
+        "to_day": 15
+       }
+      ],
+      "hours": {
+       "start": {
+        "at": "12:00"
+       },
+       "end": {
+        "at": "00:00"
+       }
+      }
+     },
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ]
     }
    ]
   },
@@ -1604,7 +1639,7 @@
    "name": "GRANBY RIVER'S TRIBUTARIES",
    "display_name": "Granby River",
    "region": "8",
-   "regs_verbatim": "Bait ban",
+   "regs_verbatim": "**No Fishing** July 30-Sept 15 from 12 pm to midnight\nBait ban",
    "source_pages": [
     69
    ],
@@ -1630,6 +1665,40 @@
        ]
       }
      ],
+     "tributaries_only": true,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ]
+    },
+    {
+     "rule_id": "granby_river_s_tributaries.r2",
+     "type": "retention_limit",
+     "verbatim": "No Fishing July 30-Sept 15 from 12 pm to midnight",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "when": {
+      "dates": [
+       {
+        "from_month": 7,
+        "from_day": 30,
+        "to_month": 9,
+        "to_day": 15
+       }
+      ],
+      "hours": {
+       "start": {
+        "at": "12:00"
+       },
+       "end": {
+        "at": "00:00"
+       }
+      }
+     },
+     "take": 0,
+     "may_target": false,
      "tributaries_only": true,
      "extents": [
       {
@@ -2095,7 +2164,7 @@
    "region": "8",
    "regs_verbatim": "**No Fishing** from Jewel Lake downstream approximately 1.5 km to fishing boundary signs",
    "source_pages": [
-    69
+    70
    ],
    "matched": [
     "gnis:17440"
@@ -2497,7 +2566,14 @@
       {
        "op": "whole"
       }
-     ]
+     ],
+     "tributary_excludes": [
+      {
+       "op": "whole",
+       "item_id": "gnis:18775"
+      }
+     ],
+     "review_reason": "Owner 2026-12-22 (T1179), asked whether the Granby stays closed all day Jul 25-Sept 15 under this row now that the book prints Granby's own \"No Fishing July 30-Sept 15 from 12 pm to midnight\", verbatim: \"should use new rule\". So this closure leaves out the Granby River and everything above it (tributary_excludes, no walk_past); the Granby rows' own closure speaks there. Only this closure: r2 and r3 still walk to the Granby."
     },
     {
      "rule_id": "kettle_river_s_tributaries.r2",
@@ -3723,7 +3799,7 @@
    "name": "OKANAGAN RIVER",
    "display_name": "Okanagan River",
    "region": "8",
-   "regs_verbatim": "**No Fishing** Oct 1-Nov 15; bass daily quota = 8, yellow perch daily quota = 20\nExempt from spring closure from Okanagan Lake Dam downstream to McIntyre Dam and downstream of Drop Structure No. 1 (located\nabout 1 km upstream of Osoyoos Lake)\nRainbow trout catch and release; no powered boats",
+   "regs_verbatim": "**No Fishing **July 30-Sept 15\n**No Fishing** Oct 1-Nov 15; bass daily quota = 8, yellow perch daily quota = 20\nExempt from spring closure from Okanagan Lake Dam downstream to McIntyre Dam and downstream of Drop Structure No. 1 (located\nabout 1 km upstream of Osoyoos Lake)\nRainbow trout catch and release; no powered boats",
    "source_pages": [
     70
    ],
@@ -3843,6 +3919,31 @@
        "op": "whole"
       }
      ]
+    },
+    {
+     "rule_id": "okanagan_river.r7",
+     "type": "retention_limit",
+     "verbatim": "No Fishing July 30-Sept 15",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "when": {
+      "dates": [
+       {
+        "from_month": 7,
+        "from_day": 30,
+        "to_month": 9,
+        "to_day": 15
+       }
+      ]
+     },
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ]
     }
    ]
   },
@@ -3851,7 +3952,7 @@
    "name": "OKANAGAN RIVER OXBOWS",
    "display_name": "Okanagan River Oxbows",
    "region": "8",
-   "regs_verbatim": "These isolated oxbows adjacent to Okanagan River downstream of the McIntyre Dam and upstream of Vaseux Lake are EXEMPT from the\nspring closure",
+   "regs_verbatim": "**No Fishing **July 30-Sept 15\nThese isolated oxbows adjacent to Okanagan River downstream of the McIntyre Dam and upstream of Vaseux Lake are EXEMPT from the\nspring closure",
    "source_pages": [
     70
    ],
@@ -3879,6 +3980,31 @@
      "exempts": [
       {
        "default_id": "spring_stream_closure"
+      }
+     ]
+    },
+    {
+     "rule_id": "okanagan_river_oxbows.r2",
+     "type": "retention_limit",
+     "verbatim": "No Fishing July 30-Sept 15",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "when": {
+      "dates": [
+       {
+        "from_month": 7,
+        "from_day": 30,
+        "to_month": 9,
+        "to_day": 15
+       }
+      ]
+     },
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
       }
      ]
     }
@@ -4361,7 +4487,7 @@
    "region": "8",
    "regs_verbatim": "Electric motor only - max 7.5 kW",
    "source_pages": [
-    70
+    71
    ],
    "matched": [
     "wbk:329520046"
@@ -4798,7 +4924,7 @@
    "name": "SIMILKAMEEN RIVER",
    "display_name": "Similkameen River",
    "region": "8",
-   "regs_verbatim": "Rainbow and cutthroat trout catch and release\nBait ban, Apr 1-Oct 31; exempt from spring closure",
+   "regs_verbatim": "**No Fishing **July 30-Sept 15\nRainbow and cutthroat trout catch and release\nBait ban, Apr 1-Oct 31; exempt from spring closure",
    "source_pages": [
     71
    ],
@@ -4874,6 +5000,31 @@
      "exempts": [
       {
        "default_id": "spring_stream_closure"
+      }
+     ]
+    },
+    {
+     "rule_id": "similkameen_river.r4",
+     "type": "retention_limit",
+     "verbatim": "No Fishing July 30-Sept 15",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "when": {
+      "dates": [
+       {
+        "from_month": 7,
+        "from_day": 30,
+        "to_month": 9,
+        "to_day": 15
+       }
+      ]
+     },
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
       }
      ]
     }
@@ -5879,7 +6030,8 @@
     71
    ],
    "matched": [
-    "wbk:329459123"
+    "wbk:329459123",
+    "wbk:329459458"
    ],
    "extents": [
     {
@@ -6909,6 +7061,55 @@
       {
        "op": "within",
        "area_id": "area:region:8"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "entry_id": "r8:bessette_creek@8-22",
+   "name": "BESSETTE CREEK",
+   "display_name": "Bessette Creek",
+   "region": "8",
+   "regs_verbatim": "**No Fishing** July 30-Sept 15",
+   "source_pages": [
+    69
+   ],
+   "symbols": [
+    "Incl. Tribs"
+   ],
+   "matched": [
+    "gnis:12386"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "includes_tributaries": true,
+   "rules": [
+    {
+     "rule_id": "bessette_creek.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing July 30-Sept 15",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "when": {
+      "dates": [
+       {
+        "from_month": 7,
+        "from_day": 30,
+        "to_month": 9,
+        "to_day": 15
+       }
+      ]
+     },
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
       }
      ]
     }

@@ -7,7 +7,7 @@ import { useCallback, useContext, useMemo, useRef, type MutableRefObject } from 
 import { Platform, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { folderPage, mapPointTap, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
+import { folderPage, mapPointTap, placedSpots, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
          mapError, openGauge, gaugeTapOn, LatestTap, GAUGE_LIT_MS, useGaugeLit, litGaugeJSON, type GaugeLitStore, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
 import type { Spot } from "@app/data/spots";
 import { searchCover } from "../SearchSheet";
@@ -98,7 +98,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   onRestoreDrawn?: () => void;
 }) {
   const { route, go, tab, back } = nav;
-  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar,
+  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, closedPartsFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar,
           vintage } = col;
   const { searching, session, arrive, wideSearch, closeSearch } = search;
   /**
@@ -219,6 +219,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                                           ...(folderBook && !folderBook.error ? { folders: folderBook.folders } : {}) })}
                    // (T1334) folders above the spots, and an open folder's page
                    book={folderBook}
+                   // (T1838) the spots at one place, tapped on the map: over the folders, so the page last open never hides them
+                   placed={spotsError ? null : placedSpots(spots, rail.placed)} onLeavePlaced={rail.leavePlaced}
                    page={folderBook?.open ? folderPage(spots, folderBook.folders, folderBook.open) : null}
                    onOpen={(id) => go({ type: "openSpot", id })}
                    onShow={(id) => { const s = spots.find((x) => x.id === id); if (s) rail.show(s); }}
@@ -283,6 +285,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      method={methodFeed}
                      issue={issueFeed}
                      halves={halvesFeed}
+                     closedParts={closedPartsFeed}
                      runs={col.runsFeed}
                      status={mapStatus}
                      // The dots belong to the Conditions tab — AND to the temperature

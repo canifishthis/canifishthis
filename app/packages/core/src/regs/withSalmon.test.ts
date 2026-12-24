@@ -5,7 +5,7 @@
  * screen over the fixture release and the salmon card core builds: `WaterScreen.oneClosure.test.tsx`.
  */
 import { describe, expect, it } from "vitest";
-import type { SalmonCardVM } from "../salmon";
+import type { SalmonBarStatus, SalmonCardVM } from "../salmon";
 import type { RuleIndex, RuleView } from "./inputs";
 import type { BannerVM, RegsPage } from "./model";
 import { closedWithSalmon, mayCloseWithSalmon, OneClosureError, salmonBookHours } from "./withSalmon";
@@ -146,8 +146,11 @@ describe("(T1126) closedWithSalmon: a part-year closure of every fish says it in
     reopen, ...over,
   });
   // Buckley's card as the release builds it: salmon by the book today, DFO's later in the year, not one closed statement
+  /** the card's salmon year: closed by the book to Apr 30 and from Nov 1, `then` between (book days 120 and 304) */
+  const yearOf = (then: SalmonBarStatus): SalmonCardVM["year"] => ({ by: "both", bars: [{ label: null, unmapped: false, today: "closed", todayWord: "closed",
+    runs: [{ status: "closed", days: 120 }, { status: then, days: 184 }, { status: "closed", days: 61 }] }] });
   const bcard = (over: Partial<SalmonCardVM> = {}) => card({
-    year: { by: "both", bars: [] }, closedOnly: false, bookAllYear: [],
+    year: yearOf("open"), closedOnly: false, bookAllYear: [],
     book: [{ rule: BUCKLEY, from: "B.C. Synopsis p.50 · Buckley Creek", words: "Closed to all fishing by the B.C. Synopsis (p.50): No Fishing Nov 1-Apr 30",
              water: "Buckley Creek", pages: [{ printed: 50, pdf: null }] }], ...over,
   });
@@ -169,6 +172,30 @@ describe("(T1126) closedWithSalmon: a part-year closure of every fish says it in
     expect(out.keep.banner!.big).toEqual(["Closed to all fishing until Jun 1, salmon included"]);
   });
 
+  // MUTATION: name the day for the salmon whatever their year says -> Bugaboo Creek sounds as if salmon opens on May 1
+  it("(T1658) salmon still closed on the day the game fish open (Bugaboo Creek): the line says so, the rest as before", () => {
+    const out = closedWithSalmon(page(bk()), bcard({ year: yearOf("closed") }), BR);
+    expect(said(out)).toEqual({
+      big: ["Closed to all fishing until May 1. Salmon stays closed."], paras: [],
+      chain: [["Nov 1–Apr 30.", "This water", BUCKLEY, null]], salmon: true,
+    });
+  });
+  it("(T1658) salmon release only from that day: they may be fished for, so \"salmon included\" stands", () => {
+    expect(closedWithSalmon(page(bk()), bcard({ year: yearOf("release") }), BR).keep.banner!.big).toEqual(["Closed to all fishing until May 1, salmon included"]);
+  });
+  it("(T1658) the salmon are read ON the day named: the last closed day before it does not count", () => {
+    const y = yearOf("closed").bars[0]!;
+    const from = (days: number) => bcard({ year: { by: "both", bars: [{ ...y, runs: [{ status: "closed", days }, { status: "open", days: 365 - days }] }] } });
+    expect([120, 121].map((d) => closedWithSalmon(page(bk()), from(d), BR).keep.banner!.big[0]))
+      .toEqual(["Closed to all fishing until May 1, salmon included", "Closed to all fishing until May 1. Salmon stays closed."]);
+  });
+
+  it("(T1658) a DFO finfish closure that holds the water shut past the book's day keeps its line under the headline (the Tahltan)", () => {
+    const dfoLine = "DFO also closes this water to all fishing (a finfish closure), trout and other fish included: Finfish closure (Apr 1–Aug 31)";
+    const out = closedWithSalmon(page(bk({ paras: ["No fishing for any game fish Nov 1–Apr 30.", dfoLine], dfoLine, reopen: { text: "Opens again Sep 1.", day: { month: 9, day: 1 } } })), bcard(), BR);
+    expect([out.keep.banner!.big, out.keep.banner!.paras]).toEqual([["Closed to all fishing until Sep 1, salmon included"], [dfoLine]]);
+  });
+
   it("the page waits for the salmon card on a part-year closure too (T1413 hold)", () => {
     expect(mayCloseWithSalmon(page(bk()), BR)).toBe(true);
     expect(mayCloseWithSalmon(page(bk({ merged: { label: "x", items: [] } })), BR)).toBe(false);
@@ -182,6 +209,9 @@ describe("(T1126) closedWithSalmon: a part-year closure of every fish says it in
     ["salmon by ANOTHER book rule", bcard({ book: [{ ...bcard().book[0]!, rule: "r6:x@6-21::x.r1" }] }), index(rule(BUCKLEY), rule("r6:x@6-21::x.r1"))],
     ["salmon on two closures, the banner cites one", bcard({ book: [bcard().book[0]!, { ...bcard().book[0]!, rule: "r6:x@6-21::x.r1" }] }), index(rule(BUCKLEY), rule("r6:x@6-21::x.r1"))],
     ["the banner cites two closures, the salmon one", bcard(), index(rule(BUCKLEY), rule("r6:x@6-21::x.r1")), page(bk({ chain: [...bk().chain, { ...bk().chain[0]!, rule: "r6:x@6-21::x.r1" }] }))],
+    ["(T1658) that day's salmon is DFO's to check", bcard({ year: yearOf("check") })],
+    ["(T1658) that day's salmon differ along the part", bcard({ year: yearOf("varies") })],
+    ["(T1658) a card with no year bar", bcard({ year: { by: "both", bars: [] } })],
     ["a live DFO notice", bcard({ issues: [{}] as unknown as SalmonCardVM["issues"] })],
     ["a DFO finfish closure", bcard({ finfish: ["Finfish closure"] })],
     ["an undrawn DFO place", bcard({ caveat: {} as SalmonCardVM["caveat"] })],

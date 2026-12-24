@@ -42,14 +42,14 @@ def test_the_sheet_words_whole():
     assert W.sheet_keep("counts toward the 5", 20) == "Keep · counts toward the 5 and the 20"
     assert W.sheet_shared("only 2 wild in all", "brown trout") == "Only 2 wild in all: this fish and brown trout."
     assert W.sheet_keep("1 total from these 4", 5) == "Keep · 1 total from these 4 · counts toward the 5"
-    assert W.sheet_size("30 cm (12 in) or longer") == "Size: 30 cm (12 in) or longer."
+    assert W.sheet_size("30 cm (11.8 in) or longer") == "Size: 30 cm (11.8 in) or longer."
     assert W.sheet_size("any size") == "Any size."
-    assert W.sheet_sub("a rainbow over 50 cm (20 in)") == "Here a steelhead is a rainbow over 50 cm (20 in)."
+    assert W.sheet_sub("a rainbow over 50 cm (19.7 in)") == "Here a steelhead is a rainbow over 50 cm (19.7 in)."
     assert W.sheet_box(5, "brook trout and lake trout") == "Counts toward the 5 in all, together with brook trout and lake trout."
     assert W.sheet_own(3) == "This fish: only 3."
     assert W.sheet_shared("counts toward the 5 · 1 total from these 4", "brown trout and rainbow trout") == \
         "1 total from these 4: this fish and brown trout and rainbow trout."
-    assert W.sheet_uses(50) == "A kept one is always over 50 cm (20 in), so it is that one."
+    assert W.sheet_uses(50) == "A kept one is always over 50 cm (19.7 in), so it is that one."
     assert W.sheet_stop(1, "river", "steelhead") == ("Once you have kept 1 steelhead here, stop fishing this river for the "
                                                      "rest of the day: the whole river, not only this stretch.")
     assert W.sheet_licence(["10 a year", W.licence_stamp("Steelhead Conservation Surcharge Stamp",
@@ -58,7 +58,7 @@ def test_the_sheet_words_whole():
          "them.")
     assert W.sentence("only 1, counting any lake trout you keep") == "Only 1, counting any lake trout you keep."
     assert W.parse_duty_stop("stop fishing this creek after 2 a day") == ("creek", 2)
-    assert W.parse_uses("uses the 1 over 50 cm (20 in)") == (1, 50)
+    assert W.parse_uses("uses the 1 over 50 cm (19.7 in)") == (1, 50)
 
 
 def test_the_sheet_words_refuse():
@@ -109,7 +109,7 @@ EXPECTED = {
     # skeena-sedan-mill-jul15 table): no inner "1 total from these 4" inside the 5 any longer
     ('skeena-sedan-mill-jul15', 'ST'): (
         'Keep · counts toward the 1\n'
-        'Here a steelhead is a rainbow over 50 cm (20 in).\n'
+        'Here a steelhead is a rainbow over 50 cm (19.7 in).\n'
         'Hatchery only: wild ones go back.\n'
         'Counts toward the 1 in all, together with brook trout, brown trout, cutthroat trout, lake trout and rainbow trout.\n'
         'Steelhead are known to be in this water.\n'
@@ -121,39 +121,39 @@ EXPECTED = {
     ),
     ('adams-jul15', 'DV'): (
         'Keep · only 1 between them · counts toward the 4\n'
-        'Size: 80 cm (31 in) or longer.\n'
+        'Size: 80 cm (31.5 in) or longer.\n'
         'Counts toward the 4 in all, together with rainbow trout, brook trout, brown trout, cutthroat trout and lake trout.\n'
         'Only 1 between them: this fish and lake trout.\n'
-        'Only 1 over 50 cm (20 in).'
+        'Only 1 over 50 cm (19.7 in).'
     ),
     ('adams-jul31', 'DV'): (
         'Keep · only 1 between them · counts toward the 4\n'
-        'Size: 80 cm (31 in) or longer.\n'
+        'Size: 80 cm (31.5 in) or longer.\n'
         'Counts toward the 4 in all, together with rainbow trout, brook trout, brown trout, cutthroat trout and lake trout.\n'
         'Only 1 between them: this fish and lake trout.\n'
-        'Only 1 over 50 cm (20 in).\n'
-        'On Jul 31 only: 60 cm (24 in) or longer.'
+        'Only 1 over 50 cm (19.7 in).\n'
+        'On Jul 31 only: 60 cm (23.6 in) or longer.'
     ),
     ('bowron-jul15', 'DV'): (
         'Keep · only 1 · counts toward the 2\n'
         'Any size.\n'
         'Counts toward the 2 in all, together with brook trout, brown trout, cutthroat trout, lake trout and rainbow trout.\n'
         'This fish: only 1.\n'
-        'Only 1 over 50 cm (20 in).\n'
+        'Only 1 over 50 cm (19.7 in).\n'
         'In your possession: no more than 2 trout and char in all (fish at home don’t count).'
     ),
     ('bowron-jul15', 'LT'): (
         'Keep · counts toward the 2\n'
         'Any size.\n'
         'Counts toward the 2 in all, together with brook trout, brown trout, cutthroat trout, rainbow trout and Dolly Varden/bull trout.\n'
-        'Only 1 over 50 cm (20 in).\n'
+        'Only 1 over 50 cm (19.7 in).\n'
         'In your possession: no more than 2 trout and char in all (fish at home don’t count).'
     ),
     ('lois-jul15', 'RB'): (
         'Keep · counts toward the 6\n'
-        'Size: under 40 cm (16 in) if wild.\n'
+        'Size: under 40 cm (15.7 in) if wild.\n'
         'Counts toward the 6 in all, together with brook trout, brown trout, cutthroat trout, Dolly Varden/bull trout, lake trout and steelhead.\n'
-        'Only 2 wild, each under 40 cm (16 in).'
+        'Only 2 wild, each under 40 cm (15.7 in).'
     ),
     ('lois-jul15', 'ST'): (
         'Keep · counts toward the 6\n'
@@ -165,11 +165,11 @@ EXPECTED = {
     ),
     ('lois-jul15', 'LT'): (
         'Keep · only 1 between them · counts toward the 4\n'
-        'Size: 60 cm (24 in) or longer.\n'
+        'Size: 60 cm (23.6 in) or longer.\n'
         'Hatchery only: wild ones go back.\n'
         'Counts toward the 6 in all, together with brook trout, brown trout, cutthroat trout, Dolly Varden/bull trout, rainbow trout and steelhead.\n'
         'Only 1 between them: this fish and Dolly Varden/bull trout.\n'
-        'Only 1 over 50 cm (20 in), not counting rainbow trout or steelhead.'
+        'Only 1 over 50 cm (19.7 in), not counting rainbow trout or steelhead.'
     ),
 }
 
@@ -188,14 +188,14 @@ def test_the_skeena_elsewhere_lines_whole(live):
         "Your own limit, counted across every Region 6 stream you fish.",
         "Kept 1 on another stream? None more here.",
         "Kept 1 at a lake? Keep 1 more here. Fish from lakes count toward the 5 a day, not toward the 1 from streams.",
-        "Kept trout or char over 50 cm (20 in) elsewhere? It counts here too: at most 1 over 50 cm (20 in) a day in all.")
+        "Kept trout or char over 50 cm (19.7 in) elsewhere? It counts here too: at most 1 over 50 cm (19.7 in) a day in all.")
 
 
 @pytest.mark.needs_bundle
 def test_the_adams_one_day_line_is_the_sheets_last(live):
     """Spec 3.3 rule 6: the 80 cm stays on the row and in the sheet's size; the one looser day is the sheet's last line,
     on Jul 31 only, and the Jul 15 sheet never says it."""
-    assert sheet_text(live.frame("adams-jul31"), "DV").endswith("\nOn Jul 31 only: 60 cm (24 in) or longer.")
+    assert sheet_text(live.frame("adams-jul31"), "DV").endswith("\nOn Jul 31 only: 60 cm (23.6 in) or longer.")
     assert "only:" not in sheet_text(live.frame("adams-jul15"), "DV")
 
 

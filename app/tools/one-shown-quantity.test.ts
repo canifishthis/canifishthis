@@ -2,7 +2,7 @@
  * ONE SHOWN QUANTITY (T106; owner 2026-10-22, "unify checks that decide the same thing").
  *
  * "Which quantity does a station's reading show, discharge or level?" is decided by the feed publisher
- * (`pipeline/gauges/feed/publish.py`, `parameter`) and read in the app by ONE function, core's `shownParameter`, with
+ * (the feeds worker's `shownParameter`, the index's `parameter`) and read in the app by ONE function, core's `shownParameter`, with
  * the value in it from `readingIn`. Four places used to infer it from which value was present
  * (`c.discharge != null ? "discharge" : "level"`), and 08ME030 — both quantities, declared level — printed its
  * 5.46 m³/s beside its LEVEL percentile.

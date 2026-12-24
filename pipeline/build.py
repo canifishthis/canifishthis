@@ -498,10 +498,12 @@ _MATCH_PATH = "named by `gauges.matches.match_path` (imported through `pipeline.
 _ATLAS_ONLY = "read by the atlas build only ({}; in `ATLAS_INPUTS`): this stage reads the atlas, never the file"
 NOT_CONTENT_KEYED: dict[str, dict[str, str]] = {
     "clim": {"gauges.matches": _MATCH_PATH + " (the roster is the source `bc_hydrometric_stations.json`)"},
-    "reach": {"waters.pond_calls": _ATLAS_ONLY.format("`registry.flowing.load_pond_calls`"),
+    "reach": {"waters.pond_calls": _ATLAS_ONLY.format("`registry.flowing.load_pond_calls`, `load_river_calls`"),
               "waters.tidal_split_authority": _ATLAS_ONLY.format("`splits.coast.load_authority`"),
               "dfo_salmon.scope_places": "read only by the curation commands of `regs.dfo_salmon.entries` (`main`): the "
                                          "run reads the places they write (`dfo_salmon.places`, the `dfo` part)",
+              "dfo_salmon.notices": "(T1645) read only by `notices.load`, the bundle's (what a fishery notice closes, and "
+                                    "when): the run binds its place from `notice_places` (the `dfo` part)",
               "review.proposal_overrides": "loaded by `review.proposals.Sources.live` beside the cuts; `landed_cut` never "
                                            "reads it (confidence calls only)",
               "review.marks": "named only by `review.proposals.main` (the `--marks` default), never run by the stage"},
@@ -517,6 +519,8 @@ NOT_CONTENT_KEYED: dict[str, dict[str, str]] = {
                                             "uses are held to the reach run's `entry_digests`",
               "dfo_salmon.tidal_calls": "(T1241) named by `atlas.reach.dfo_salmon` (`load_tidal_calls`, the reach run's): "
                                         "the tiles call only its `read` of the run's placements",
+              "dfo_salmon.notice_places": "(T1645) named by `atlas.reach.dfo_salmon` (`entries_digest`, the reach run's "
+                                          "key): the tiles call only its `read` of the run's placements",
               "bathymetry.sheet_units": "(T1268) named by `bathymetry.placings.load_units`, which only `--freeze` "
                                         "calls: the tiles read the frozen rows (`depth_placings`), whose units it fixed"},
     "facts": {},

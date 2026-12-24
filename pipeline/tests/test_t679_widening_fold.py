@@ -9,6 +9,7 @@ MUTATION PINS:
   * fold a named lake                              -> test_a_named_lake_is_never_folded
   * `NOT_FISHING_WATER_IS_NEVER_A_WIDENING = False` -> test_not_fishing_water_is_never_folded_nor_widened
   * ignore `kept_lakes`                             -> test_a_pond_the_owner_kept_as_a_lake_is_left_and_listed
+  * `fold_river_calls` does nothing (T1659)       -> test_a_pond_the_owner_called_the_river_joins_it
 No data: a few nodes, so this runs in the no-data CI tier.
 """
 from __future__ import annotations
@@ -121,3 +122,116 @@ def test_a_pond_the_owner_kept_as_a_lake_is_left_and_listed(tmp_path):
         F.load_pond_calls(p)
     with pytest.raises(FileNotFoundError):
         F.load_pond_calls(tmp_path / "absent.json")
+
+
+# --------------------------------------------------------------------------- T1659: the ponds the owner called the river
+def _side(pond):
+    """The river's main line goes past the pond; only a side channel runs through it (the fold's own test never takes it)."""
+    side = lambda nid, lo, hi: StreamNode(node_id=nid, kind=S, blk="C", wsc="100", down_m=lo, up_m=hi, length_m=hi - lo,   # noqa: E731
+                                          edge_types=("1100",), display_name="River")
+    return _graph([_s("M:0", "M", 0, 1000), _s("M:1000", "M", 1000, 2000), side("C:0", 0, 50), pond, side("C:90", 90, 200)],
+                  [("M:1000", "M:0", "main", 1000), ("M:1000", "C:90", "side", 0), ("C:90", pond.node_id, "lake_in", 90),
+                   (pond.node_id, "C:0", "lake_out", 50), ("C:0", "M:0", "side", 500)])
+
+
+SIDE = ("M:0", "M:1000", "C:0", "C:90")
+POOL = StreamNode(node_id="lake:7", kind=L, wbk="7", wsc="100")
+
+
+def test_a_pond_the_owner_called_the_river_joins_it():
+    """MUTATION: `fold_river_calls` returning the registry as it was (the closed river's pool stays an open lake)."""
+    g = _side(POOL)
+    edge = RegistryBoundary(id="river__lake_7", label="lake 7", kind="lake", ref="lake:7", wbk="7")
+    reg = {"gnis:1": _item("gnis:1", SIDE, [edge])}
+    assert F.fold_widening_ponds(reg, g, {}, kept_lakes=NONE)["gnis:1"].section_ids == SIDE   # the fold's own test leaves it
+    rep: dict = {}
+    out = F.fold_river_calls(reg, g, {"lake:7": "gnis:1"}, rep)
+    assert out["gnis:1"].section_ids == (*SIDE, "lake:7") and "wbk:7" in out["gnis:1"].ref_ids and not out["gnis:1"].boundaries
+    assert kind_of(g, out, "lake:7") == "stream" and kind_of(g, reg, "lake:7") == "lake"
+    assert rep["counts"] == {"ponds": 1, "already": 0, "held": 0, "outside": 0}
+    # done twice, it is already there
+    assert F.fold_river_calls(out, g, {"lake:7": "gnis:1"}, rep) == out and rep["already"] == ["lake:7"]
+
+
+def test_a_rule_on_the_stretch_beside_the_pond_takes_it_and_one_on_another_stretch_does_not():
+    """The Bridge River's closure runs "from Terzaghi Dam to Yalakom River": the pool is beside that stretch alone."""
+    g = _side(POOL)
+    # the river in three pieces; the side channel leaves and rejoins the middle one
+    g = _graph([_s("M:0", "M", 0, 1000), _s("M:1000", "M", 1000, 3000), _s("M:3000", "M", 3000, 4000),
+                g.nodes["C:0"], g.nodes["C:90"], POOL],
+               [("M:3000", "M:1000", "main", 3000), ("M:1000", "M:0", "main", 1000), ("M:1000", "C:90", "side", 0),
+                ("C:90", "lake:7", "lake_in", 90), ("lake:7", "C:0", "lake_out", 50), ("C:0", "M:1000", "side", 1500)])
+    reg = {"gnis:1": _item("gnis:1", ("M:0", "M:1000", "M:3000", "C:0", "C:90"))}
+    river = set(F.fold_river_calls(reg, g, {"lake:7": "gnis:1"}, {})["gnis:1"].section_ids)
+    assert X._by_measure(g, river, "M", 1000, 3000) == ({"M:1000", "C:0", "C:90", "lake:7"}, set())
+    assert X._by_measure(g, river, "M", 0, 1000) == ({"M:0"}, set())
+    assert X._by_measure(g, river, "M", 3000, 4000) == ({"M:3000"}, set())
+
+
+def test_a_small_build_skips_the_calls_outside_its_box():
+    """(T1253) `--bbox` / `--gnis` holds a few waters: the others' calls are listed, not a stop. MUTATION: drop `subset`."""
+    g, rep = _side(POOL), {}
+    reg = {"gnis:1": _item("gnis:1", SIDE)}
+    out = F.fold_river_calls(reg, g, {"lake:7": "gnis:1", "lake:8": "gnis:1", "lake:9": "gnis:9"}, rep, subset=True)
+    assert "lake:7" in out["gnis:1"].section_ids and rep["outside"] == ["lake:8", "lake:9"]
+
+
+def test_a_river_call_that_cannot_be_done_stops_the_build_naming_each():
+    import pytest
+    from dataclasses import replace
+    g = _side(POOL)
+    reg = {"gnis:1": _item("gnis:1", SIDE), "gnis:2": _item("gnis:2", ()), "gnis:3": replace(_item("gnis:3", ()), kind="lake")}
+
+    def why(calls, graph=g, registry=reg):
+        with pytest.raises(ValueError) as e:
+            F.fold_river_calls(registry, graph, calls, {})
+        return str(e.value).split("(waters/pond_calls.json): ")[1]
+    assert why({"lake:7": "gnis:9", "lake:8": "gnis:1"}) == \
+        "lake:7: gnis:9 is not a stream in this build; lake:8: no such pond in this build"
+    assert why({"lake:7": "gnis:3"}) == "lake:7: gnis:3 is not a stream in this build"
+    assert why({"lake:7": "gnis:2"}) == "lake:7: it does not touch gnis:2 (River)"
+    assert why({"lake:7": "gnis:1"}, registry={**reg, "wbk:7": replace(_item("wbk:7", ("lake:7",)), kind="lake")}) == \
+        "lake:7: wbk:7 holds it"
+    named = _side(StreamNode(node_id="lake:7", kind=L, wbk="7", wsc="100", gnis_id="5", display_name="Bar Lake"))
+    assert why({"lake:7": "gnis:1"}, graph=named) == "lake:7: it has a name of its own"
+    dump = _side(StreamNode(node_id="lake:7", kind=L, wbk="7", wsc="100", not_fishing="EA26700110"))
+    assert why({"lake:7": "gnis:1"}, graph=dump) == "lake:7: not fishing water (T152)"
+
+
+def test_a_river_call_never_drops_a_cut_on_the_ponds_edge():
+    g = _side(POOL)
+    edge = RegistryBoundary(id="river__lake_7", label="lake 7", kind="lake", ref="lake:7", wbk="7", aliases=("split:dam",))
+    reg, rep = {"gnis:1": _item("gnis:1", SIDE, [edge])}, {}
+    assert F.fold_river_calls(reg, g, {"lake:7": "gnis:1"}, rep) == reg
+    assert rep["held"] == [{"pond": "lake:7", "why": "cut on its edge", "items": ["gnis:1"], "aliases": ["split:dam"]}]
+
+
+def test_the_pond_calls_file_says_lake_or_river_with_its_river(tmp_path):
+    import json
+    import pytest
+    p = tmp_path / "pond_calls.json"
+    put = lambda *rows: p.write_text(json.dumps({"format": F.POND_CALLS_FORMAT, "ponds": list(rows)}))   # noqa: E731
+    lake, river = {"wbk": "1", "call": "lake", "owner": "w"}, {"wbk": "2", "call": "river", "item": "gnis:1", "owner": "w"}
+    put(lake, river)
+    assert (F.load_pond_calls(p), F.load_river_calls(p)) == (frozenset({"lake:1"}), {"lake:2": "gnis:1"})
+    for bad, says in (({**river, "item": None}, "names the `item`"), ({**lake, "item": "gnis:1"}, "names the `item`"),
+                      ({**river, "owner": ""}, "owner's words"), ({**lake, "call": "pond"}, "owner's words")):
+        put(bad)
+        with pytest.raises(ValueError, match=says):
+            F.load_river_calls(p)
+    put(lake, {**river, "wbk": "1"})
+    with pytest.raises(ValueError, match="called twice"):
+        F.load_pond_calls(p)
+
+
+def test_the_owners_river_calls_are_the_ones_he_answered():
+    """The file itself: the pool below Terzaghi Dam, the 42 he said to build, the five like the pool, 19 ponds on creeks, "Ewen", the
+    75 on side channels and the Kootenay Canal, each with his words; no lake among them. A `blk:` creek is one the found names know, by one line of its own."""
+    import json
+    from pipeline.tests.under_test import curated
+    calls = F.load_river_calls()
+    assert len(calls) == 144 and not F.load_pond_calls() & set(calls)
+    entries = json.loads(curated().waters.found_names.read_text(encoding="utf-8"))["entries"]
+    found = {str(b) for e in entries if len(e["target"].get("blks") or []) == 1 for b in e["target"]["blks"]}
+    by_found_name = [i for i in calls.values() if i.startswith("blk:")]
+    assert len(by_found_name) == 8 and {i.removeprefix("blk:") for i in by_found_name} <= found

@@ -122,8 +122,9 @@ export interface RuleIndex { get(rix: number): RuleView; has(rix: number): boole
    *  naming a rule the store lacks opens nothing). Optional so hand-built test indexes need not carry it. */
   byKey?(key: RuleKey): RuleView | null }
 
-/** (T100) a rule held on an undrawn part: its part, whether the part names a place, the map the book prints for it (printed page). */
-export interface NotYetMapped { part: string; identified?: boolean; map?: { name: string | null; page: number; cite: string } | null; says?: string }
+/** (T100) a rule held on an undrawn part: its part, whether the part names a place, the map the book prints for it (printed page).
+ *  (T1801) `drawn`: the app's map colours the closed part red on its days (the release's closed lake parts, `lp`). */
+export interface NotYetMapped { part: string; identified?: boolean; map?: { name: string | null; page: number; cite: string } | null; says?: string; drawn?: boolean }
 export interface ExportRule { entry_id: string; rule_id: string; type: string; family: string; label: string; verbatim: string; fields: Record<string, unknown>; parts?: Record<string, string>; not_yet_mapped?: NotYetMapped | null; prov: { rank: number; entry_name?: string; region?: string | null; who?: string; uncertain?: boolean; why?: string | null }; dimension?: string; binds?: string }
 
 export interface Statics {

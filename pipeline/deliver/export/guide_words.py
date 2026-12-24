@@ -142,9 +142,8 @@ STEELHEAD_TEXT = (
     "or closure, 'Steelhead Stamp mandatory', 'Steelhead Stamp not required', 'not required "
     "unless fishing for steelhead' — or one flagged `anadromous_rainbow`; a Classified Water "
     "designation printing no steelhead is not one), by any line of that row — a STREAM; a LAKE only "
-    "as the row's own water, its own row printing steelhead (Khartoum, Lois; NOT Tenas Lake, which "
-    "the Atnarko/Bella Coola spring closure binds but whose own row prints no steelhead — user "
-    "ruling 2026-10-06). Such a water carries the WHOLE PROVINCIAL STEELHEAD "
+    "as the row's own water (Khartoum and Lois, whose rows print steelhead; Tenas Lake, whose row is "
+    "flagged — user ruling 2026-12-23), never because another row's closure binds it. Such a water carries the WHOLE PROVINCIAL STEELHEAD "
     "SET wherever it lies, lake or stream, and a lake also its region's wild-steelhead release. "
     "\"curated list\": the water is on the curated known-steelhead list "
     "(`data/curated/regulations/steelhead_waters.json`, built from fish observations). THE LIST "
@@ -756,7 +755,9 @@ RECORD_TEXT = {
                       "PRINTED page, cite: 'map A on p.28'} (T100: Shuswap's maps A/B/C, Mahood, "
                       "Canim, François), says: the sentence to show — the AREA CAVEAT, citing the "
                       "map when there is one (the answers' `rules[].applies` carries it, and "
-                      "`rules[].book` the map's page)}. Show it AT THE TOP of the water, marked "
+                      "`rules[].book` the map's page), drawn?: true ONLY where our own map "
+                      "colours the part red on its closed days (T1801: Seton, Morice and "
+                      "Prudhomme lakes)}. Show it AT THE TOP of the water, marked "
                       "as a place not yet mapped — never as the water's rule. It never decides "
                       "open or closed, never displaces or lifts anything — see "
                       "`placement.not_yet_mapped`",
@@ -1084,8 +1085,9 @@ ENTRY_TEXT = {
     "rules": "its rule ids", "licensing": "its licensing record ids",
     "see": "its pointers, when it prints any: [{verbatim, entry_ids, relation}] or "
            "[{verbatim, unresolved}] — see `entries.pointers`",
-    "authority": "(T981) on a water a LOCAL AUTHORITY closes, not the synopsis: {body, instrument, section?, url, "
-                 "quote}: who closed it and the page that says so; such an entry prints on no page (`pages` empty)",
+    "authority": "(T981) on a water a LOCAL AUTHORITY closes, not the synopsis: {body, short, instrument, "
+                 "section?, url, quote, place}: who closed it, the page that says so, and the kind of place "
+                 "(city_park, water_supply, wildlife_area, nature_sanctuary, shore_place); such an entry prints on no page (`pages` empty)",
     "includes_tributaries": "(T1053) true when the ROW covers its tributaries (the printed ✱, or a row named for "
                             "them); a rule whose own `fields.includes_tributaries` is absent inherits it. Absent: no",
 }

@@ -358,8 +358,20 @@ def check_waters(waters=None, registry: Path | None = None) -> tuple[list[str], 
             if a.get("file") and getattr(w, a["file"], None) is None and not Path(a["file"]).is_file():
                 err.append(f"{where}: `file` {a['file']!r} is no declared curated file (CURATED.waters) and no path")
 
-    # added_areas / added_lakes: GeoJSON polygons with unique ids, inside BC
-    for name in ("added_areas", "added_lakes"):
+    # (T1802) every added area belongs to exactly one areas def (`where` picks its kind): one of no def is never cut,
+    # stamped or drawn, and nothing else would say so
+    added, defs = load("added_areas"), load("area_closures")
+    if isinstance(added, dict) and isinstance(defs, dict):
+        picks = [a.get("where") for a in defs.get("areas") or [] if a.get("file") == "added_areas"]
+        for f in added.get("features") or []:
+            props = f.get("properties") or {}
+            want = f"kind = '{props.get('kind')}'"
+            if picks.count(want) != 1 or None in picks:
+                err.append(f"added_areas[{props.get('id')}]: kind {props.get('kind')!r} is picked by "
+                           f"{picks.count(want)} areas defs, not one")
+
+    # added_areas / wildlife_areas / added_lakes: GeoJSON polygons with unique ids, inside BC
+    for name in ("added_areas", "wildlife_areas", "added_lakes"):
         g = load(name)
         if g is None:
             continue
@@ -470,6 +482,10 @@ def check_waters(waters=None, registry: Path | None = None) -> tuple[list[str], 
                     err.append(f"cuts[{(sp or {}).get('id')}]: the label carries the review words {hit.group(0)!r} "
                                "(an angler reads it in the part's name): keep the place's name; how sure the cut is "
                                "goes in `confidence`, a review note in `note` / `_note`")
+                bad = unfinished_label(str((sp or {}).get("label") or ""))
+                if bad:
+                    err.append(f"cuts[{(sp or {}).get('id')}]: the label {sp['label']!r} {bad} (an angler reads it in the "
+                               "part's name): write the place's name whole")
     # the tidal limits' cut labels are the same kind of name (owner 2026-11-20 reworded the last one, Sheldens Creek)
     td = load("tidal_limits")
     if td is not None:
@@ -480,6 +496,22 @@ def check_waters(waters=None, registry: Path | None = None) -> tuple[list[str], 
                            f"{hit.group(0)!r} (an angler reads it in a part's name): keep the place's name; how sure "
                            "the limit is goes in `why`")
     return err, warn, notes
+
+
+#: the length an old tool cut labels at: "… along the Thompson River locat"
+LABEL_CUT_AT = 80
+
+
+def unfinished_label(label: str) -> str | None:
+    """(T1676, r3-words-1) Why a cut's label is not a place's name yet, or None: the start of a book sentence ("EXCEPT the
+    outlet stream", which named the outlet stream's own two parts), a working note's " = ", or a text cut off at 80."""
+    if re.match(r"except\b", label, re.I):
+        return "starts with the book's \"EXCEPT\""
+    if " = " in label:
+        return "holds a working note's \" = \""
+    if len(label) == LABEL_CUT_AT:
+        return f"is {LABEL_CUT_AT} characters long, where an old tool cut labels off"
+    return None
 
 
 #: (T780) the review words a cut's label must not carry: the T207 sentence ("approximate location"), a confidence said
@@ -501,8 +533,8 @@ def waters_main(registry: Path | None) -> int:
     for x in err:
         print(f" ERROR  {x}")
     print(f"waters check: {len(err)} error(s), {len(warn)} warning(s) in {time.time() - t:.1f}s "
-          "(name_variants, area_closures, added_areas, added_lakes, added_streams, continuations, unmapped_waters, "
-          "cut labels)")
+          "(name_variants, area_closures, added_areas, wildlife_areas, added_lakes, added_streams, continuations, "
+          "unmapped_waters, cut labels)")
     return 1 if err else 0
 
 

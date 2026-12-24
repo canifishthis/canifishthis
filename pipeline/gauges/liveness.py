@@ -12,33 +12,32 @@ the roster's `realtime` flag, ECCC's real-time station list — and each reader 
   speaks_now(station, feed) IS IT TRANSMITTING NOW? Membership of ECCC's real-time station list (`STATION_LIST`) — the
                             list as fetched THIS RUN (`feed`, from `listed_stations`) when there is one, else the
                             roster's `realtime` flag, which is that same list as `data/fetch_data.py` read it on the
-                            day the roster was fetched (a snapshot: `roster_drift` says how far it has moved;
+                            day the roster was fetched (a snapshot: the feeds worker's `rosterDrift` says how far it has moved;
                             only a listed station the roster holds no row for at all is an owner task, T847).
 
 They are independent facts. On the roster of 2026-10-23 every transmitting station is active (428 of 466), and 38
 active stations are silent (seasonal, or dropped from the list); ECCC's list that day held 4 stations the roster has
 never seen (07FA008, 08DA013, 08DB015, 08FB012) — the feed asks them, the bundle cannot place them. Those (`unknown`
-in `roster_drift`) are the ONLY roster notice the owner gets, once per station (T847); a known station joining or leaving
+in the worker's `rosterDrift`) are the ONLY roster notice the owner gets, once per station (T847); a known station joining or leaving
 the list is followed by the feed with no refresh.
 
 DORMANT = neither (`dormant`): matched, kept, attached to nothing (the bundle's gauge tables, T226).
 WHO ASKS WHICH. May speak: the bundle's shed filter, and the atlas's gauge cuts (`consume.cuts.split_defs`; owner
 2026-11-12, T691: "silent doesn't mean retired"). Speaks now: the shed's tie-break between two stations of equal
-ratio (the roster snapshot), the feed's list of stations to ask (`stations_to_ask`, today's list), and the transmitting counts the
-bundle build and `generate.promote` print. Nothing else in `pipeline/` or `data/fetch_data.py` reads `active`,
+ratio (the roster snapshot), and the transmitting counts the bundle build and `generate.promote` print. Nothing else in `pipeline/` or `data/fetch_data.py` reads `active`,
 `realtime` or the ECCC list (`test_liveness.py`, the grep pin).
 
-No I/O: the feed fetches `STATION_LIST` and hands the text to `listed_stations`, so this module is importable from
+No I/O: `data/fetch_data.py` fetches `STATION_LIST` and hands the text to `listed_stations`, so this module is importable from
 `feed/`, `consume/`, `generate/` and the bundle alike.
 """
 from __future__ import annotations
 
 import csv
 import io
-from typing import Iterable, Mapping, Optional
+from typing import Mapping, Optional
 
 #: ECCC's list of stations publishing real-time data today. `data/fetch_data.py` reads it once to set the roster's
-#: `realtime` flag; the feed reads it every run.
+#: `realtime` flag; the feeds worker reads it every run (its own copy, src/gauges/liveness.ts).
 STATION_LIST = "https://dd.weather.gc.ca/today/hydrometric/doc/hydrometric_StationList.csv"
 
 
@@ -75,33 +74,3 @@ def listed_stations(text: Optional[str]) -> Optional[set[str]]:
            if (r.get("Prov/Terr") or "").strip() == "BC"}
     out.discard("")
     return out or None
-
-
-def stations_to_ask(roster: Iterable[Mapping], listed: Optional[set[str]]) -> tuple[list[str], str]:
-    """`(ids, source)`: the stations that speak now — ECCC's list when there is one (`"eccc"`), else the roster's
-    snapshot (`"roster"`).
-
-    The list wins outright, including over a station the roster never heard of — the feed is addressed by station id
-    and knows nothing else. A station the roster calls live and ECCC no longer lists is not asked: its answer would be
-    a 404."""
-    if listed is not None:
-        return sorted(listed), "eccc"
-    return sorted(s["station"] for s in roster if speaks_now(s)), "roster"
-
-
-def roster_drift(roster: Iterable[Mapping], listed: Optional[set[str]]) -> Optional[dict]:
-    """How far the roster's snapshot is from ECCC's list today. None without the list.
-
-    `joined`: listed now, not live in the roster. `left`: live in the roster, no longer listed. `unknown`: listed now
-    and in the roster NOWHERE (no row at all, live or not) — a station the bundle has never seen and cannot place.
-
-    ONLY `unknown` IS AN OWNER TASK (T847, owner 2026-11-18: "shouldnt it automatically pick up the changes … unless it
-    was a never before seen gauge?"). A known station joining or leaving the list needs nothing: the feed asks today's
-    list (`stations_to_ask`) and a gauge is attached to a water by `may_speak` (`active`), never by `realtime`.
-    `joined`/`left` are kept for the console line; the `roster` notice names `unknown` alone (`maintenance_notices`)."""
-    if listed is None:
-        return None
-    rows = list(roster)
-    was = {s["station"] for s in rows if speaks_now(s)}
-    held = {s["station"] for s in rows}
-    return {"joined": sorted(listed - was), "left": sorted(was - listed), "unknown": sorted(listed - held)}

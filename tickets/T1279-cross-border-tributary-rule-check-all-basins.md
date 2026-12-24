@@ -9,6 +9,10 @@ Status: OPEN — next release, not 0.10.0; owner: see ## Owner
 Release: future
 Affects: data
 
+**Two basins have their yes and are built in T1800 (2026-12-23), for the next data build: the Flathead and the Rancheria.** The rest wait.
+The Flathead is on the walk's list (`waters/border_tributary_calls.json`), so the build finds its creeks by their Freshwater Atlas codes. The
+Rancheria has no line in B.C. for the walk to start from, so its row binds its basin's streams by code (RULINGS T22, E54).
+
 Source: finish-up chat (T1240 lane), 2026-11-28. Numbers are from `night-notes-2026-11-28-finish-up/T1240/REPORT.md`,
 section "Build B", unchanged. Related: T1240, T1199. Evidence in the same notes folder `T1240/`: `B-bc-map.png`,
 `B-similkameen-apr1.png`, `B-flathead-sep1.png`, `B-taku-coho-nov1.png`, `B-answers_diff/`, `B-binding_diff.txt`. The rule
@@ -51,10 +55,10 @@ sections, "about 209 km".
 
 ## Work, in this order
 
-1. **Flathead first.** 740.9 km of tributaries (Sage, Kishinena, Starvation, Elder, Calder) read too loose today: no
+1. **Flathead first: DONE (T1800).** 740.9 km of tributaries (Sage, Kishinena, Starvation, Elder, Calder) read too loose today: no
    fishing Sep 1-Oct 31, trout 1, bull trout release, bait ban. VERIFIED, so the mark is not the blocker; the owner's yes
    is.
-2. **Taku** (Wilms Creek), 3. **Stikine** (Whipple Creek), 4. **Rancheria**, 5. **Swift** (Plate Creek), 6. **Pend
+2. **Taku** (Wilms Creek), 3. **Stikine** (Whipple Creek), 4. **Rancheria** (DONE, T1800), 5. **Swift** (Plate Creek), 6. **Pend
    d'Oreille** (Lomond Creek), 7. **Chilliwack** (the two streams above Chilliwack Lake): each PLAUSIBLE one needs a map
    check first (where the line is drawn, where the stream really joins).
 8. **Skagit / Ross Lake** last: the Skagit row's own words end the river at the Ross Lake signs, so Lightning Creek and the
@@ -85,6 +89,11 @@ Depends: T1240. Size: L. Owner: yes (per basin). Default: ship nothing beyond th
 
 ## Owner
 
-- [ ] 2026-11-28 — When this ticket is picked up: a yes or no per basin (Flathead first, then Taku, Stikine, Rancheria,
+- [x] 2026-12-23 — The Rancheria (findings page, r6-rancheria): **yes**. "there is a big issue here. RANCHERIA river is not represented properly so not
+  all its tributaries are here it was only matched to little RANCHERIA river.... this needs fixing and this is one of the items that needs
+  this fix too. "
+- [x] 2026-12-23 — The Flathead (findings page, q-closures-flathead): **yes**. "make sure these are handled using proper tributary methods. make sure
+  this is robust using the fwa directly in build (gets built into graph and then we create the reaches properly "
+- [ ] 2026-11-28 — When this ticket is picked up: a yes or no per basin (Taku, Stikine,
   Swift, Pend d'Oreille, Chilliwack, Skagit), each with its before -> after, after its map check. Default we build with:
   none (the Similkameen list only).

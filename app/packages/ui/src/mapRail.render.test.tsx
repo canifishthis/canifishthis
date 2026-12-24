@@ -201,10 +201,28 @@ describe("useMapRail", () => {
      "water to it", () => {
     const water = reduce(HOME, { type: "openWater", item: "gnis:3062" as never, view: "map" });
     const onMap = rig(null, HOME), onWater = rig(null, water);
-    act(() => onMap.out.r!.listSpots());
-    act(() => onWater.out.r!.listSpots());
+    act(() => onMap.out.r!.listSpots(["s1", "s2"]));
+    act(() => onWater.out.r!.listSpots(["s1", "s2"]));
     expect([onMap.acts, onWater.acts, onWater.acts.reduce(reduce, water as Route)]).toEqual([
       [{ type: "tab", tab: "spots" }], [{ type: "close" }, { type: "tab", tab: "spots" }], SPOTS]);
+  });
+
+  it("(T1838) the spots that group names stay for the Spots tab: back from one of them they are still there; Back, or another tab, " +
+     "leaves them; a deleted one leaves the page, and one spot left is no place page", () => {
+    const { acts, out, at } = rig(null, HOME);
+    act(() => out.r!.listSpots(["s1", "s2"]));
+    at(acts.reduce(reduce, HOME as Route));
+    const listed = out.r!.placed;
+    const spot = reduce(SPOTS, { type: "openSpot", id: "s1" });
+    at(spot);
+    at(reduce(spot, { type: "back" }));
+    const back = out.r!.placed;
+    at(HOME);
+    at(SPOTS);
+    const away = out.r!.placed;
+    act(() => out.r!.listSpots(["s1", "s2"]));
+    act(() => out.r!.leavePlaced());
+    expect([listed, back, away, out.r!.placed]).toEqual([["s1", "s2"], ["s1", "s2"], null, null]);
   });
 
   it("(T145) THE MAP TAPPED OFF A SPOT clears the selected pin — the one opened from its pin, and the one Show " +

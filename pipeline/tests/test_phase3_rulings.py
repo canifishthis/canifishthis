@@ -72,8 +72,8 @@ def test_no_section_carries_two_classified_waters_units(db, units):
     assert not two, (len(two), sorted(two.items())[:5])
     lim = _sids_of(db, "Limonite Creek")
     assert lim and all(len(per[s]) == 1 for s in lim), {s: per.get(s) for s in lim}
-    assert {u for s in lim for u in per[s]} <= {units[("r6:zymoetz_copper_river@6-9", d)]
-                                                for d in ("zymoetz_river_a", "zymoetz_river_b")}
+    # T1676: the creek's mouth is the cut, and its water runs into the stretch below it, unit B (p.54, Li5)
+    assert {u for s in lim for u in per[s]} == {units[("r6:zymoetz_copper_river@6-9", "zymoetz_river_b")]}
 
 
 @pytest.mark.needs_bundle

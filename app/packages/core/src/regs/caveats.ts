@@ -173,7 +173,9 @@ export function partClosedOf(s: Settled, inp: RegsInputs, today: Day): CaveatVM 
   return {
     kind: "partclosed", hot: now.length > 0,
     title: now.length ? WORDS.PART_CLOSED_NOW(noun, when) : WORDS.PART_CLOSED_LATER(noun),
-    calm: WORDS.PART_CLOSED_CALM(noun),
+    // (T1801) one part the map can never show keeps the older words; the red is named only on a day there is some
+    calm: !shut.every((x) => x.rule.export.not_yet_mapped?.drawn) ? WORDS.PART_CLOSED_CALM(noun)
+      : now.length ? WORDS.PART_CLOSED_RED(noun) : WORDS.PART_CLOSED_REST(noun),
     items: (now.length ? now : later).map((x) => inPartItem(x.rule, inp)),
     later: now.length && later.length ? later.map((x) => inPartItem(x.rule, inp)) : null,
   };
@@ -198,6 +200,30 @@ export function anglerOf(s: Settled): CaveatVM | null {
   if (!s.anglerclosed.length) return null;
   return { kind: "angler", hot: s.anglerclosed.some(closedToAge), title: WORDS.ANGLER_TITLE, calm: null, later: null,
     items: s.anglerclosed.map((r) => item([text(r.export.label)], null, r)) };
+}
+
+/**
+ * (T1722) THE RULES OF AN AREA ANOTHER AUTHORITY RUNS where it allows fishing (a National Wildlife Area: from a boat with no
+ * motor, no lead weights): every rule of this part's stored rule set that cites such an authority (`facts.cited`), one block per
+ * area, its words and one link to the page that says them. No other block lists them together, and a sentence that is no gear
+ * or limit (the lead weights) had no line at all. A closure is not here: the banner says one of the day, the timed line one of
+ * some hours. Nor is a place of the water (T1723, `facts.where`): "Where you can't fish" holds it. Drawn on a closed day too (`keep.ts`): salmon may be open there while the book closes game fish.
+ */
+export function placeRulesOf(inp: RegsInputs): readonly CaveatVM[] {
+  const byEntry = new Map<string, RuleView[]>();
+  for (const ix of inp.ruleset?.reach ?? []) {
+    const r = inp.rules.get(ix);
+    if (!r.facts?.cited || r.facts.closure || r.facts.where || !r.export.prov.entry_name) continue;
+    const had = byEntry.get(r.export.entry_id);
+    if (had) had.push(r); else byEntry.set(r.export.entry_id, [r]);
+  }
+  return [...byEntry.values()].map((own) => ({
+    kind: "place", hot: false, title: WORDS.PLACE_TITLE(own[0]!.export.prov.entry_name!), calm: null, later: null,
+    ...(own[0]!.facts!.cited!.place === "wildlife_area" ? { land: "park" as const } : {}),
+    items: own.map((r, i) => {
+      const x = item([text(clean(parts(r).what || r.facts!.title))], null, r);
+      return i === own.length - 1 ? x : { ...x, book: [] };       // one source link under the last: an area's rules cite one page
+    }) }));
 }
 
 const describeShort = (r: RuleView, inp: RegsInputs) => cap(describe(r, sp(inp)).replace(/ \(.*\)$/, ""));

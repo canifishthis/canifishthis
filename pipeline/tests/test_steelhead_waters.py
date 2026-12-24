@@ -416,7 +416,7 @@ def _tenas_own():
 
 
 def test_a_lake_another_line_of_a_steelhead_row_binds_is_not_steelhead_water(monkeypatch):
-    """FIX D13 (user ruling 2026-10-06): Tenas Lake is bound by the Atnarko row's spring closure,
+    """FIX D13 (user ruling 2026-10-06; the toy row carries no flag, as the real one did before S16): Tenas Lake is bound by the Atnarko row's spring closure,
     not by its steelhead line, and its own row prints no steelhead — so it is NOT steelhead water:
     no twin, no stamp twin, no zone release twin, no presence code. The river keeps the base rules
     and is known. MUTATION: `LAKES_ONLY_BY_OWN_ROW` off, the lake is known and carries the set (the

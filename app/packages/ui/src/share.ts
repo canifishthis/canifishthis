@@ -11,8 +11,8 @@
  * where the browser has one, else the link copied ("Link copied"). A dismissed sheet is the reader's choice, not a
  * failure: nothing said, nothing reported (T368). Any other failure is said under the control and reported.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
-import { GAUGE_SHARE_WORDS, bcNow, SHARE_WORDS, WEEKDAYS, gaugePageStations, gaugeUrl, isEnvironment, reportFailure, servedItems, shareUrl, shareWaterUrl } from "@app/core";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GAUGE_SHARE_WORDS, bcNow, SHARE_WORDS, WEEKDAYS, gaugePageStations, gaugeUrl, isEnvironment, reportFailure, servedItems, shareUrl, shareWaterUrl, loadOnceBy } from "@app/core";
 import { readGaugeRows, type ReleaseLoader } from "@app/data/release";
 import { waterHasPage, type PageDay } from "@app/data/regs";
 import { waterPageAddress } from "./startLink";
@@ -116,23 +116,15 @@ export type GaugePageCheck = (station: string) => Promise<boolean>;
  * (`waterHasPage`), through core's `gaugePageStations`. Asked once per station; null while the app has no release.
  */
 export function useGaugePageCheck(loader: ReleaseLoader | null): GaugePageCheck | null {
-  const cache = useRef(new Map<string, Promise<boolean>>());
-  useEffect(() => { cache.current = new Map(); }, [loader]);
-  return useCallback<GaugePageCheck>((station) => {
-    let p = cache.current.get(station);
-    if (!p) {
-      p = (async () => {
-        const rows = await readGaugeRows(loader!, station);
-        if (!rows) return false;
-        const store = await loadRegsStore(loader!), on = pageDay();
-        const pages = new Set<string>();
-        for (const item of servedItems(rows, station)) if (await waterHasPage(store, item, on)) { pages.add(item); break; }   // one is enough
-        return gaugePageStations(rows, (i) => pages.has(i)).has(station);
-      })().catch((e: unknown) => { cache.current.delete(station); throw e; });   // a failure is not remembered; the caller reports it
-      cache.current.set(station, p);
-    }
-    return p;
-  }, [loader]);
+  const cache = useMemo(() => loadOnceBy<string, boolean>(), [loader]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return useCallback<GaugePageCheck>((station) => cache.get(station, async () => {
+    const rows = await readGaugeRows(loader!, station);
+    if (!rows) return false;
+    const store = await loadRegsStore(loader!), on = pageDay();
+    const pages = new Set<string>();
+    for (const item of servedItems(rows, station)) if (await waterHasPage(store, item, on)) { pages.add(item); break; }   // one is enough
+    return gaugePageStations(rows, (i) => pages.has(i)).has(station);
+  }), [loader, cache]);
 }
 
 const pageDay = (): PageDay => {

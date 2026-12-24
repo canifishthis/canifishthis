@@ -322,6 +322,8 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/spot/PageFrame.tsx#PageFrame: takes onCancel",
       "packages/ui-native/src/spot/ParkingPick.tsx#ParkingPick: takes onCancel",
     "packages/ui-native/src/spot/PhotoViewer.tsx#PhotoViewer: a Modal",
+      // (T1838) the spots at one place, over the Spots list: registered (back returns to the list)
+      "packages/ui-native/src/spot/PlacedPage.tsx#PlacedPage: takes onBack",
       "packages/ui-native/src/spot/SpotLinkSheet.tsx#SpotLinkSheet: takes onClose",
       "packages/ui-native/src/spot/SpotLinkSheet.tsx#LinkMap: a Modal",
       "packages/ui-native/src/spot/SpotMenu.tsx#SpotMenu: takes onClose",

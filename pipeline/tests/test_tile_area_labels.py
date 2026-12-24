@@ -58,9 +58,12 @@ def test_export_writes_one_point_per_feature_with_the_label_layers_attributes(tm
     (tmp_path / "tidal_water.geojsonl").write_bytes(
         _line("tidal_water", box(-123.3, 49.0, -123.1, 49.2), {"area_id": "tidal", "name": "Tidal water"}, 9)
         + _line("tidal_water", box(-123.1, 49.1, -123.0, 49.101), {"area_id": "tidal", "name": "Tidal water"}, 9))
+    (tmp_path / "hazard_area.geojsonl").write_bytes(
+        _line("hazard_area", box(-123.17, 49.94, -123.08, 50.03), {"area_id": "slide", "name": "Slide Area"}, 8))
     counts = E.export_area_labels(tmp_path)
     firsts = lambda layer: [f for f in _read(tmp_path / f"{layer}.geojsonl") if not f["properties"].get(LATE_ATTR) or f["properties"]["name"] == "Tiny Lake"]  # noqa: E731
-    assert (len(firsts("lake_label")), len(firsts("park_label")), len(firsts("tidal_water_label"))) == (2, 1, 1)
+    assert (len(firsts("lake_label")), len(firsts("park_label")), len(firsts("tidal_water_label")),
+            len(firsts("hazard_area_label"))) == (2, 1, 1, 1)
     assert all(counts[k] >= 1 for k in counts)
     lakes = {f["properties"]["name"]: f for f in firsts("lake_label")}
     assert set(lakes) == {"Stave Lake", "Tiny Lake"}                  # no stream polygon, no nameless lake
@@ -83,7 +86,8 @@ def test_the_label_layers_are_decorative_points_built_alone():
         assert s.geometry == "point" and s.decorative and s.alone and not s.mvt_id, name
     contract = json.loads((E.Path(E.__file__).parent / "tile-contract.json").read_text())["layers"]
     assert {n: contract[n]["attrs"] for n in E.AREA_LABELS} == {
-        "lake_label": ["name", "area_m2", "lt"], "park_label": ["name", "kind", "lt"], "tidal_water_label": ["name", "lt"]}
+        "lake_label": ["name", "area_m2", "lt"], "park_label": ["name", "kind", "lt"], "tidal_water_label": ["name", "lt"],
+        "hazard_area_label": ["name", "lt"]}
 
 
 def test_a_big_lake_is_also_named_in_each_z12_tile_it_fills_from_z13_never_in_a_tile_that_has_a_point():

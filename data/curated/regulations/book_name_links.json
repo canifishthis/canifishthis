@@ -1525,9 +1525,9 @@
     "3-19"
    ]
   },
-  "note": "GNIS name: Morgan Lake. Remove quotes.",
-  "gnis_ids": [
-   "14911"
+  "note": "The unnamed 7.6 ha lake 1.4 km from Pat (\"Six Mile\") Lake, as the row says; also called \"Highway\" Lake. Not the gazetted Morgan Lake (GNIS 14911, wbk 329176402), 57.7 km south (owner 2026-12-22, T1662: \"Yes, move them\").",
+  "waterbody_keys": [
+   "328991062"
   ]
  },
  {
@@ -2125,9 +2125,9 @@
     "4-34"
    ]
   },
-  "note": "Unnamed lake approximately 400m west of Mitten Lake in MU 4-34; found via BC Lakes Database ('Kootenay Fisheries Field Report Little Mitten Lake 00753KHOR', located approx. 13 km SW of Parsons). FWA has no GNIS ID.",
+  "note": "The 8.2 ha lake above Mitten Lake: the Province's report on Little Mitten Lake (EcoCat 2712, lake code 00753KHOR) prints this row's rule, and the 1997 survey (EcoCat 436) calls it \"known locally\" as Little Mitten. Not the 5.2 ha unnamed lake below it, wbk 329220512 (owner 2026-12-22, T1662: \"Yes, move them\"). FWA has no GNIS ID.",
   "waterbody_keys": [
-   "329220512"
+   "329220422"
   ]
  },
  {
@@ -2267,12 +2267,13 @@
     "4-8"
    ]
   },
-  "note": "GNIS name: Pend-D'Oreille River. Hyphenation differs in gazetteer. The row includes 'the reservoirs behind Waneta Dam and Seven Mile Dam': Waneta Reservoir is registry lake wbk:329262640; the Seven Mile reservoir polygons are unnamed and the river line runs through them. [reservoir added T4 2026-09-24]",
+  "note": "GNIS name: Pend-D'Oreille River. Hyphenation differs in gazetteer. The row includes 'the reservoirs behind Waneta Dam and Seven Mile Dam': Waneta Reservoir is registry lake wbk:329262640; the Seven Mile reservoir polygons are unnamed and the river line runs through them. [reservoir added T4 2026-09-24] [T1754 2026-12-23: Seven Mile Reservoir is the added lake wbk:-28]",
   "gnis_ids": [
    "4927"
   ],
   "waterbody_keys": [
-   "329262640"
+   "329262640",
+   "-28"
   ]
  },
  {
@@ -2359,11 +2360,15 @@
     "4-8"
    ]
   },
-  "note": "GNIS name: Pend-D'Oreille River. Tributary entry - links to parent waterbody (hyphenated form).",
+  "note": "GNIS name: Pend-D'Oreille River. Tributary entry - links to parent waterbody (hyphenated form). [T1754 2026-12-23: the row prints \"INCLUDES tributaries of the reservoirs behind Waneta Dam and Seven Mile Dam\", so it names both lakes: a creek that ends in a lake is walked from the lake.]",
   "gnis_ids": [
    "4927"
   ],
-  "canonical_name": "Pend D'Oreille River"
+  "canonical_name": "Pend D'Oreille River",
+  "waterbody_keys": [
+   "329262640",
+   "-28"
+  ]
  },
  {
   "type": "override",
@@ -2647,9 +2652,9 @@
     "5-15"
    ]
   },
-  "note": "FWA has MU 5-2, regulation has MU 5-15 (boundary issue - lake is close to border)",
-  "gnis_ids": [
-   "11358"
+  "note": "The unnamed 45.1 ha lake between Gotchen and McNeil lakes, lake code 01631HORS: the 1998 survey (EcoCat 32529) calls it Katherine and prints this row's rule, and the Land Use Plan's lakes database names it \"Katherine Lake\". Not the gazetted 3.2 ha Katherine Lake (GNIS 11358, wbk 329098146) in MU 5-2, 111 km away (owner 2026-12-23, T1832: \"Yes\", on the findings page).",
+  "waterbody_keys": [
+   "329184498"
   ]
  },
  {
@@ -3214,7 +3219,7 @@
     "6-25"
    ]
   },
-  "note": "Tributaries of Little Rancheria River - links to parent waterbody. FWA has MU 6-24, regulation has MU 6-25 (boundary issue).",
+  "note": "The Rancheria River runs in Yukon and has no line in B.C.; the row's rules bind every B.C. stream of its basin by its Freshwater Atlas code, 200-692231-770914 (T1800, owner 2026-12-23). This link names its largest B.C. tributary, the Little Rancheria. FWA has MU 6-24, regulation has MU 6-25 (boundary issue).",
   "fwa_watershed_codes": [
    "200-692231-770914-177748-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000"
   ],
@@ -4459,16 +4464,18 @@
     "8-6"
    ]
   },
-  "note": "Bluey Lake Potholes in Region 8 MU 8-6. 10 specific waterbody polygons. [poly_ids re-resolved to WATERBODY_KEYs and dropped, 2026-08-17]",
+  "note": "Bluey Lake Potholes in Region 8 MU 8-6: every unnamed FWA lake within 2 km of Bluey Lake (wbk 329520009), shore to shore, 12 in all (measured on FWA_LAKES_POLY 2026-12-23: the farthest is 1,906 m, the next unnamed lake 2,236 m). 329520687 (1,763 m) and 329522178 (1,865 m) added on the owner's \"yes\" of 2026-12-23 (T1800). FWA wetlands are not counted. EVIDENCE: owner 2026-12-23 (findings page, q-closures-bluey), \"Yes, close them\", \"Both lakes read closed all year.\" BOOK (Region 8, printed p.69): \"Includes all unnamed lakes within 2 km of Bluey Lake (except Bluey Lake itself and Kentucky Lake)\". FOR: both lakes are unnamed in the Freshwater Atlas and inside 2 km. AGAINST: the book does not say how the 2 km is measured; from the middle of Bluey Lake instead of its shore they would be farther. HOW SURE: high. WHY THESE LAKES: shore to shore is the stricter way to measure \"within 2 km\". ALTERNATIVES: (a) measured from the middle of Bluey Lake: fewer lakes. (b) the ten FWA marshes inside 2 km: the book says lakes, so they stay open; not asked.",
   "waterbody_keys": [
    "328985532",
    "329520282",
    "329520563",
    "329520659",
    "329520676",
+   "329520687",
    "329520774",
    "329521064",
    "329521324",
+   "329522178",
    "329522486",
    "329522575"
   ]
@@ -4570,8 +4577,10 @@
     "4-8"
    ]
   },
-  "note": "Dammed portion of Pend d'Oreille River - uses same regulations as Pend d'Oreille River. This may change in future. Polygons are in unnamed manmade lakes.  No correct registry item for this name in this MU yet — placeholder. [was skip:ignored]",
-  "not_found": true
+  "note": "The added lake 28 (added_lakes.geojson) behind Seven Mile Dam: the book's row points at the Pend d'Oreille River row. Owner 2026-12-23: a lake, as Waneta Reservoir. [was not_found; T1754]",
+  "waterbody_keys": [
+   "-28"
+  ]
  },
  {
   "type": "override",
@@ -4634,7 +4643,7 @@
     "6-1"
    ]
   },
-  "note": "Cross-listed entry - already covered in Region 6 (MU 6-1)  No correct registry item for this name in this MU yet — placeholder. [was skip:ignored]",
+  "note": "Duplicate: the book prints this MU 6-1 lake in both Region 5 and Region 6. The Region 6 row binds it (wbk:329126717 and wbk:329126778); this copy is ignored so its rules are not listed twice on the same water. not_found here means 'do not bind this row' (T1832).",
   "not_found": true
  },
  {
@@ -4694,8 +4703,10 @@
     "5-15"
    ]
   },
-  "note": "Searched but only found in Region 7 (MU 7-42, GNIS 38145, waterbody_key 329423854), not Region 5 (regulation MU 5-15). May be typo in regulations or require duplicate feature creation. Reference: BC Freshwater Fishing Regulations Synopsis 2024-2026, Region 5, MU 5-15.  No correct registry item for this name in this MU yet — placeholder. [was skip:not_found]",
-  "not_found": true
+  "note": "The unnamed 2.6 ha lake on a small stream into Ruth Redfern Creek, 1.5 km south of Deception Lake, provincial lake code 00193MAHD: the Province's fish database (FIDQ, Single Waterbody Query) gives it the alias names \"6357, REDFERN LAKE\". Not the gazetted Redfern Lake in MU 7-42 (owner 2026-12-23, T1832: \"Yes, use this lake\", on the card in the thread). FWA has no GNIS ID.",
+  "waterbody_keys": [
+   "329355288"
+  ]
  },
  {
   "type": "override",
@@ -4706,8 +4717,11 @@
     "5-6"
    ]
   },
-  "note": "Searched but only found in Region 3 (MU 3-29, GNIS 12556, waterbody_key 330954838), Region 1 (MU 1-10, GNIS 12554, waterbody_key 329173098), and Region 7 (MU 7-30, GNIS 56145, waterbody_key 329383393), not Region 5 (regulation MU 5-6). May be typo in regulations or require duplicate feature creation. Reference: BC Freshwater Fishing Regulations Synopsis 2024-2026, Region 5, MU 5-6.  No correct registry item for this name in this MU yet — placeholder. [was skip:not_found]",
-  "not_found": true
+  "note": "The unnamed lake south of Charlotte Lake, provincial lake code 01504ATNA, drawn as two parts (22.1 and 14.1 ha). The Cariboo Chilcotin Land Use Plan's lakes database (feature CAR_27_23041) names it \"Frog Lake\" with that code, and Crown land file 5406307 licenses a camp about 680 m away \"IN THE VICINITY OF FROG LAKE\" (owner 2026-12-23, T1832: \"Yes\", on the findings page). FWA has no GNIS ID.",
+  "waterbody_keys": [
+   "329021836",
+   "329021863"
+  ]
  },
  {
   "type": "override",
@@ -4730,8 +4744,11 @@
     "6-1"
    ]
   },
-  "note": "Searched but only found in Region 5 (MU 5-1, GNIS 38786, waterbody_key 329642030). Should be close to border with Region 5 MUs 5-10, 5-12, or 5-13 (neighboring MU 6-1). Lake likely exists near regional boundary but not found in FWA data for Region 6. May need duplicate feature or MU boundary correction. Reference: BC Freshwater Fishing Regulations Synopsis 2024-2026, Region 6, MU 6-1.  No correct registry item for this name in this MU yet — placeholder. [was skip:not_found]",
-  "not_found": true
+  "note": "Two unnamed lakes on Chipmunk Lake's creek, 0.65 km apart (77.1 and 29.6 ha), provincial lake codes 00898EUCL and 00911EUCL: the Province's fish database (FIDQ, Single Waterbody Query) gives them the alias names \"LAKE #24, SQUIRREL LAKE\" and \"SQUIRREL LAKE\". Which one the book means is not known, so both take the rule (owner 2026-12-23, T1832: \"Both lakes\", on the card in the thread). Not the gazetted Squirrel Lake (the Paddy Lake row) in MU 5-1. FWA has no GNIS ID.",
+  "waterbody_keys": [
+   "329126717",
+   "329126778"
+  ]
  },
  {
   "type": "override",
@@ -6946,9 +6963,12 @@
     "8-1"
    ]
   },
-  "note": "Matched via base name: VASEUX LAKE",
+  "note": "The lake, and the two lagoons the row names. The north lagoon is part of the lake's own shape (wbk 329459123); the south one is a lake of its own, wbk 329459458 (3.06 ha, no name, 49.2679 N 119.5329 W), added on the owner's \"yes\" of 2026-12-23 (T1800, findings page, r8-vaseux-lagoons): \"The second lagoon gets the lake's rules: 8 bass, 20 yellow perch, and no powered boats.\" EVIDENCE: BOOK (Region 8, printed p.71): \"VASEUX LAKE (including two lagoons on the west side of Okanagan River upstream of McIntyre Dam)\". FOR: on the Freshwater Atlas, the federal Toporama map and the air photo (Esri World Imagery, seen 2026-12-23) there are exactly two bays or ponds on the west side between the lake and McIntyre Dam: the one joined to the lake's south end and this one, 105 m south of it, with a 56 m outlet to the river about 1.2 km above the dam. AGAINST: neither has a name on any map, and nothing outside the book names them as the lagoons. HOW SURE: high. WHY THIS POND: it is the only other standing water on that side above the dam. ALTERNATIVES: the next unnamed lake (wbk 329459650) is 1.5 km away in the hills, not on the river.",
   "gnis_ids": [
    "29655"
+  ],
+  "waterbody_keys": [
+   "329459458"
   ]
  },
  {

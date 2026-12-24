@@ -94,6 +94,92 @@
      ]
     ]
    }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "osm-3",
+    "name": "Ruskin Channel",
+    "note": "Owner 2026-12-23 (findings page, q-closures-15, \"Yes, draw it and close it\"): the real Ruskin Spawning Channel, against the east bank of the Stave River from just below Ruskin Dam to the gravel boat ramp crossing; the synopsis' and DFO's Ruskin Spawning Channel (Region 2 Stave River r1). Absent from FWA: the four FWA side channel lines beside it are other water, and stay closed.",
+    "osm": "OpenStreetMap way 1485091713, version 1 of 2026-03-03 (tags name=Ruskin Channel, alt_name=Ruskin Spawning Channel, waterway=stream), read from the OpenStreetMap API on 2026-12-23"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -122.408807,
+      49.19446
+     ],
+     [
+      -122.408868,
+      49.194375
+     ],
+     [
+      -122.409005,
+      49.194266
+     ],
+     [
+      -122.409062,
+      49.194134
+     ],
+     [
+      -122.409057,
+      49.194035
+     ],
+     [
+      -122.409038,
+      49.193824
+     ],
+     [
+      -122.409003,
+      49.193709
+     ],
+     [
+      -122.408894,
+      49.193495
+     ],
+     [
+      -122.408878,
+      49.193268
+     ],
+     [
+      -122.408814,
+      49.193107
+     ],
+     [
+      -122.408704,
+      49.19298
+     ],
+     [
+      -122.40843,
+      49.192808
+     ],
+     [
+      -122.408173,
+      49.192714
+     ],
+     [
+      -122.407726,
+      49.192659
+     ],
+     [
+      -122.407269,
+      49.192488
+     ],
+     [
+      -122.407125,
+      49.19242
+     ],
+     [
+      -122.407059,
+      49.192334
+     ],
+     [
+      -122.406982,
+      49.192141
+     ]
+    ]
+   }
   }
  ]
 }

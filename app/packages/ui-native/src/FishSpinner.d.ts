@@ -5,6 +5,7 @@
  * `FishSpinner.web.tsx` is two CSS keyframes and no JavaScript. Bundlers pick by platform
  * extension; TypeScript does not, so both are checked against this one signature.
  */
+import type { JSX } from "react";
 import type { Palette } from "./theme";
 
 export declare function FishSpinner(props: {

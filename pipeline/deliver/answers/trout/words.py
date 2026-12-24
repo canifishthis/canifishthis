@@ -224,13 +224,14 @@ class Parsed(NamedTuple):
     then: Tuple[tuple, ...]         # tighter: the parts
 
 
-_CM = r"(\d+(?:\.5)?) cm \((\d+) in\)"
-_RANGE = r"(\d+(?:\.5)?)–(\d+(?:\.5)?) cm \((\d+)–(\d+) in\)"
+_CM = r"(\d+(?:\.5)?) cm \((\d+(?:\.\d)?) in\)"
+_RANGE = r"(\d+(?:\.5)?)–(\d+(?:\.5)?) cm \((\d+(?:\.\d)?)–(\d+(?:\.\d)?) in\)"
 
 
 def _cm(v: str, inch: str) -> float:
     x = float(v)
-    if common.inches(x) != int(inch):
+    # the build says tenths; a release cut before T1871 says whole inches, and `answers_diff` reads both
+    if inch not in (common.inch_words(x), str(common.inches(x))):
         raise WordsError(f"trout words: {v} cm is not {inch} in")
     return int(x) if x.is_integer() else x
 
@@ -891,6 +892,9 @@ def parse_elsewhere_says(text: str) -> tuple:
     m = _SAYS_RULE.fullmatch(text)
     if m:
         n = None if m[3] is None else _num(m[3])
+        if m[6] and m[7]:
+            raise WordsError(f"trout words: a kept-elsewhere sentence says its fish do not use up a total and that they "
+                             f"count toward it: {text!r}")
         if n is not None and (_num(m[5]) if m[5] else 1) != n:
             raise WordsError(f"trout words: a kept-elsewhere sentence counts toward another number: {text!r}")
         return ("rule", m[1], n, m[4], m[6] is not None, m[7])
@@ -1005,6 +1009,14 @@ def sheet_sub(sub: str) -> str:
 def sheet_box(n, others: str) -> str:
     """The box's number the row counts toward, with the box's other fish ("" alone)."""
     return _sheet(f"Counts toward the {_n(n)} in all" + (f", together with {others}." if others else "."))
+
+
+def sheet_box_except(n, others: str, fish: str, most) -> str:
+    """(T1874, owner 2026-12-24 "yes") a fish held by the smaller limit of a two-limit box, both numbers, the small one
+    first: "Counts toward the 5, together with brown, lake, cutthroat and rainbow trout. Only brook trout may go past 5,
+    up to 20 in all."."""
+    return _sheet(f"Counts toward the {_n(n)}" + (f", together with {others}." if others else ".")
+                  + f" Only {fish} may go past {_n(n)}, up to {_n(most)} in all.")
 
 
 def sheet_own(k) -> str:
@@ -1529,6 +1541,12 @@ _SAY_ANSWER = (
      lambda m: ("more_but", _num(m[1]), _num(m[2]), m[3], m[4], m[5])),
     (rf"Keep {_NUM} more here\. Fish from (stream|lake)s count toward the {_NUM} a day, not toward the {_NUM} from "
      rf"(stream|lake)s\.", lambda m: ("more_tally", _num(m[1]), m[2], _num(m[3]), _num(m[4]), m[5])),
+    # (T1874) ("more_or", the number left, the bigger one, its fish, its origin | None)
+    (rf"Keep {_NUM} more here, or {_NUM} if they’re (?:(hatchery|wild) )?([^.]+)\. Fish from (?:stream|lake)s count toward "
+     rf"the {_NUM} a day, not toward the {_NUM} from (?:stream|lake)s\.",
+     lambda m: ("more_or", _num(m[1]), _num(m[2]), parse_fish(m[4]), m[3])),
+    (rf"None more here\. Fish from (stream|lake)s count toward the {_NUM} a day, not toward the {_NUM} from "
+     rf"(stream|lake)s\.", lambda m: ("more_tally", 0, m[1], _num(m[2]), _num(m[3]), m[4])),
     (rf"It counts here too: at most {_NUM} over {_CM} a day in all(?: — only {_NUM} of them may be anything other than "
      rf"a (hatchery )?steelhead)?\.", lambda m: ("over", _num(m[1]), _cm(m[2], m[3]), _num(m[4]) if m[4] else None,
                                                  bool(m[5]))),
@@ -1591,13 +1609,13 @@ def _decap(t: str) -> str:
 
 
 def parse_licence_part(text: str) -> tuple:
-    """A part of the sheet's licence line: ("annual", n, band words | None), ("record", band words | None),
+    """A part of the sheet's licence line: ("annual", n, band words | None, the fish of a shared one | ()), ("record", band words | None),
     ("stamp", name, when) — the name the licence table gives its document (J holds it to the post-pass licence answer)."""
     if text != text.strip() or "  " in text:
         raise WordsError(f"trout words: cannot read the licence part {text!r}")
-    m = re.fullmatch(rf"{_NUM} (?:(.+) )?a year", text)
+    m = re.fullmatch(rf"{_NUM} (?:(.+) )?a year(?:, (.+) together)?", text)
     if m:
-        return ("annual", _num(m[1]), m[2])
+        return ("annual", _num(m[1]), m[2], parse_fish(m[3]) if m[3] else ())
     m = re.fullmatch(r"record each(?: one (.+))? on your licence right away", text)
     if m:
         return ("record", m[1])
@@ -1610,7 +1628,8 @@ def parse_licence_part(text: str) -> tuple:
 def parse_sheet_line(text: str) -> tuple:
     """One "Here" line of a fish sheet -> what it says:
       ("size", ranges) "Size: …." / "Any size." · ("sub", cm) "Here a steelhead is a rainbow over 50 cm (20 in)." ·
-      ("hatchery",) · ("box", n, others | ()) · ("own", k) · ("shared", band text, others) · ("size_band", the band's size half
+      ("hatchery",) · ("box", n, others | ()) ·
+      ("box_except", n, others | (), the fish that may go past it, their n) · ("own", k) · ("shared", band text, others) · ("size_band", the band's size half
       "only 1 over 50 cm (20 in) between them", others) · ("uses", cm) ·
       ("possession", …) the duty whole, with its home exception · ("stop", n, fish, noun) · ("licence", parts) ·
       ("one_day", day, the day's lines read as row lines) · ("line", what) any other row, strip, together or quiet
@@ -1632,6 +1651,12 @@ def parse_sheet_line(text: str) -> tuple:
     m = re.fullmatch(rf"Counts toward the {_NUM} in all(?:, together with (.+))?\.", text)
     if m:
         return ("box", _num(m[1]), _parse_named(m[2]) if m[2] else ())
+    m = re.fullmatch(rf"Counts toward the {_NUM}(?:, together with ([^.]+))?\. Only ([^.]+) may go past {_NUM}, up to "
+                     rf"{_NUM} in all\.", text)
+    if m:
+        if m[1] != m[4]:
+            raise WordsError(f"trout words: two different limits in {text!r}")
+        return ("box_except", _num(m[1]), parse_fish(m[2]) if m[2] else (), parse_fish(m[3]), _num(m[5]))
     m = re.fullmatch(rf"This fish: only {_NUM}\.", text)
     if m:
         return ("own", _num(m[1]))

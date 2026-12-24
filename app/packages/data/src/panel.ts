@@ -129,7 +129,7 @@ export type Quantity = "discharge" | "level";
 type Ahead = Record<string, { discharge?: number; level?: number; model?: string; levelModel?: string; move?: number }>;
 
 /**
- * A station's EXPECTED CHANGE over the next ten days (T52, the feed's `change`, `pipeline/gauges/feed/change.py`): the
+ * A station's EXPECTED CHANGE over the next ten days (T52, the feed's `change`, the feeds worker's `stationChange`): the
  * largest move its forecast expects, read day by day (T144: the flood models combined, else ELF). FLOW ONLY. `discharge` is the ratio to today's flow
  * CODED for the donor pathway (core `changeRatio` decodes it); the rest is what the run said, for the words.
  */
@@ -217,8 +217,8 @@ export function reading(row: NonNullable<Index>["stations"][string] | null | und
 }
 
 /**
- * (T1299) One station's flow on forecast day `day` over the day before (the feed's `ahead[day].move`, change.py
- * `day_moves`), or null: Now, Level (a ratio of stages is not a ratio of water), or a feed or day without one.
+ * (T1299) One station's flow on forecast day `day` over the day before (the feed's `ahead[day].move`, the worker's
+ * `dayMoves`), or null: Now, Level (a ratio of stages is not a ratio of water), or a feed or day without one.
  */
 export function dayMove(row: NonNullable<Index>["stations"][string] | null | undefined, quantity: Quantity,
                         day: number): number | null {

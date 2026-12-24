@@ -520,12 +520,17 @@ describe("(mini) what each part lights", () => {
 
   it("parts that meet at a boundary share no section, and the boundary sits between them", async () => {
     const g = await loadWaterGroup(mini, MOCK);
-    const [below, above] = await miniSec.streams([[900000002, 0], [900000002, 5999]]);
+    // (T1722) the mini wildlife area lies over the falls (km 4.5 to 7), so its two edges are boundaries as well as the falls
+    const [a, b, c, d] = await miniSec.streams([[900000002, 0], [900000002, 4500], [900000002, 5999], [900000002, 7000]]);
     expect(g.parts.map((_, i) => { const v = view(g, waterMapStart(i)); return [v.current.name, v.selected, v.water]; })).toEqual([
-      ["Mouth → Mock Creek Falls", [below], [above]], ["Mock Creek Falls → Source", [above], [below]]]);
-    expect(g.marks.map((m) => [markLabel(g, m), m.down, m.up])).toEqual([["Mock Creek Falls", 0, [1]]]);
+      ["Mouth → Mini Heron National Wildlife Area boundary", [a], [b, c, d]],
+      ["Inside Mini Heron National Wildlife Area (km 4.5–6)", [b], [a, c, d]],
+      ["Inside Mini Heron National Wildlife Area (km 6–7)", [c], [a, b, d]],
+      ["Mini Heron National Wildlife Area boundary → Source", [d], [a, b, c]]]);
+    expect(g.marks.map((m) => [markLabel(g, m), m.down, m.up])).toEqual([["Mini Heron National Wildlife Area boundary", 0, [1]],
+      ["Mock Creek Falls", 1, [2]], ["Mini Heron National Wildlife Area boundary", 2, [3]]]);
     // the list's pick lights the same part a step does
-    expect(view(g, run(g, { ...waterMapStart(1), list: true }, { type: "part", ix: 0 })).selected).toEqual([below]);
+    expect(view(g, run(g, { ...waterMapStart(1), list: true }, { type: "part", ix: 0 })).selected).toEqual([a]);
   });
 
   it("selected is exactly the part's part_section rows; the rest of the water is `water`", async () => {
@@ -614,8 +619,12 @@ describe("(mini, T150) the parts of this water, listed under the map — the hea
     const open = run(g, waterMapStart(1), { type: "list" });
     expect([open, view(g, open).list!.toggle, view(g, open).list!.open]).toEqual([
       { ...waterMapStart(1), list: true }, "Hide the list of parts", true]);
-    // a pick is the part step: the map moves there and the list closes; toggling again closes it
-    expect(run(g, open, { type: "part", ix: 2 })).toEqual(waterMapStart(2));
+    // (T1833) every move to another part leaves the list open: a pick, ▲ / ▼, a tap on the map; only the toggle closes it
+    expect(run(g, open, { type: "part", ix: 2 })).toEqual({ ...waterMapStart(2), list: true });
+    expect(run(g, open, { type: "up" })).toEqual({ ...waterMapStart(2), list: true });
+    expect(run(g, open, { type: "down" })).toEqual({ ...waterMapStart(0), list: true });
+    expect(run(g, open, { type: "section", sid: g.parts[2]!.sids[0]! })).toEqual({ ...waterMapStart(2), list: true });
+    expect(run(g, open, { type: "part", ix: 2 }, { type: "list" })).toEqual(waterMapStart(2));
     expect(run(g, open, { type: "list" })).toEqual(waterMapStart(1));
     // opening the list closes an open mark (one card over the map at a time)
     expect(run(g, waterMapStart(1), { type: "mark", ix: 1 }, { type: "list" })).toEqual({ ...waterMapStart(1), list: true });
@@ -629,12 +638,12 @@ describe("(mini, T150) the parts of this water, listed under the map — the hea
   });
 
   it("a water of one part has no list, and the toggle action is a no-op there", async () => {
-    const g = await loadWaterGroup(mini, STUB), one = await loadWaterGroup(mini, "gnis:990006");   // Northward Creek
+    const g = await loadWaterGroup(mini, STUB), one = await loadWaterGroup(mini, "wbk:800000002");   // Sample Lake (every creek of the mini world crosses an area)
     expect([view(one, waterMapStart(0)).list, run(one, waterMapStart(0), { type: "list" })]).toEqual([null, waterMapStart(0)]);
     // (T875) the list's place is held by a quiet line, so the bar is as tall as a water of many parts; never on one of many
-    expect([view(one, waterMapStart(0)).onePart, view(g, waterMapStart(0)).onePart]).toEqual(["This river is one part", null]);
+    expect([view(one, waterMapStart(0)).onePart, view(g, waterMapStart(0)).onePart]).toEqual(["This lake is one part", null]);
     // (T1411 PR 2) the save window names the water itself, never the bar's "Whole water" line
-    expect([view(one, waterMapStart(0)).where, view(one, waterMapStart(0)).waterName]).toEqual(["Whole water", "Northward Creek"]);
+    expect([view(one, waterMapStart(0)).where, view(one, waterMapStart(0)).waterName]).toEqual(["Whole water", "Sample Lake"]);
   });
 });
 

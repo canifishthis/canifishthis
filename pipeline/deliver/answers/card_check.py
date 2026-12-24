@@ -313,7 +313,7 @@ def possession_problems(P, x: dict, where: str, lead) -> List[str]:
                 for a, b, t in _bands(c):
                     t = c.f.get("take") if t is None else t
                     if t and a:
-                        want += [float(t), float(a), float(common.inches(a))]
+                        want += [float(t), float(a), float(common.inch_words(a))]
     elif per and {float(r.f["per_daily"]) for r in per} != page_k:
         k = float(per[0].f["per_daily"])
         want = [k] + ([float(lead.f["per_daily"])] if lead is not None and float(lead.f["per_daily"]) != k else [])
@@ -372,7 +372,7 @@ def check_tree(P, g: dict) -> List[str]:
         out = set()
         for v in cms:
             if v is not None:
-                out |= {float(v), float(common.inches(v))}
+                out |= {float(v), float(common.inch_words(v))}
         return out
 
     def words_ok(text: str, allowed: set, what: str, also: Sequence[str] = ()) -> None:

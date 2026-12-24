@@ -66,7 +66,7 @@ The feeds Worker (`app/workers/feeds/`) reads R2 and the live pages and writes t
 | file | written by | read by |
 |---|---|---|
 | `cuts.json` | hand; write-through (split, entry, DFO marks) | atlas sectionizer, review app |
-| `name_variants.json`, `area_closures.json`, `added_areas.geojson`, `added_lakes.geojson` | hand | atlas |
+| `name_variants.json`, `area_closures.json`, `added_areas.geojson`, `wildlife_areas.geojson`, `added_lakes.geojson` | hand | atlas |
 | `added_streams.json` | the added-streams resolver, promoted (never rerun: negative ids are an ABI) | atlas |
 | `found_names.json`, `found_name_calls.json` | `tools.mined_names`; write-through (Names marks); hand | atlas registry |
 | `continuations.json` | hand (reviewed or refused) | bundle (`water_continue`) |
@@ -81,6 +81,7 @@ The feeds Worker (`app/workers/feeds/`) reads R2 and the live pages and writes t
 |---|---|---|
 | `synopsis/region-*.json` | the parser (human only, spends credits, AGENTS A1); write-through (entry and rule marks); hand (back up first, A2) | reach, deliver, review app |
 | `book_name_links.json`, `under_closure_calls.json`, `word_reads.json` | hand | matcher, reach, review app |
+| `closed_lake_parts.geojson` | hand | bundle |
 | `reference/*.md` | hand transcription of the printed book | answers glossary |
 
 Steelhead list: `python -m pipeline.regs.steelhead.known_waters` writes `data/generated/steelhead/steelhead_waters.json`;

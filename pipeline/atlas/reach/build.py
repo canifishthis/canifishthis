@@ -136,7 +136,7 @@ def build_reaches(entries, registry, graph, *, build: str = "", handles: str = "
     # other row applies along its water's whole length (`outside.region_limit`).
     shared = shared_waters(ents)
     # The waters the tables print a row of their own for: a confluence cut's joining water with
-    # none goes with the cut, one with its own row stays out (`confluence_excludes`).
+    # one stays out; one with none is only the end of a fishing rule and goes with a class boundary (`confluence_excludes`).
     owned = rowed_waters(ents)
     # Every lake tributaries row's printed exception, which holds for every walk through that lake (T1177,
     # `A_LAKES_PRINTED_EXCEPTION_STOPS_EVERY_WALK_THROUGH_IT`).
@@ -461,12 +461,12 @@ def build_reach(entry: dict, rule: dict, registry, graph, *, covered=None,
     compute it) takes nothing out.
 
     `owned` is the corpus's `outside.rowed_waters` — which waters the tables print a row of their
-    own for, which decides whether a confluence cut's joining water stays out of the walk or goes
-    with the cut (`confluence_excludes`). `None` (a caller that did not compute it) knows of no
-    row, so every joining water goes with the cut — the review app passes the same map.
+    own for, which decides whether a confluence cut's joining water stays out of a licensing record's walk
+    or goes with its cut (`confluence_excludes`; a fishing rule leaves both out, T1752). `None` (a caller that did not
+    compute it) knows of no row — the review app passes the same map.
 
-    `head_lakes=False` keeps a whole-water walk below its water's head lake (`climbs_head_lakes`): LICENSING passes it
-    (`build_reaches`), whose walk DOWN from each section already reaches the water below the lake (Li5).
+    `head_lakes=False` keeps a whole-water walk below its water's head lake (`climbs_head_lakes`): LICENSING passes
+    `LICENSING_CLIMBS_HEAD_LAKES` (`build_reaches`).
     """
     if clip is not None and not clip:
         # T546 item 2: the row's scope did not resolve (`entry_scope`) — no rule of it binds
@@ -559,6 +559,8 @@ def build_reach(entry: dict, rule: dict, registry, graph, *, covered=None,
             "split": row["split"], "water": row["water"], "included": row["included"],
             "in_reach": bool(row.get("in_reach")), "kept_out": len(row["sections"]),
             "own_row": list(row.get("own_row") or ()), "with_cut": bool(row.get("with_cut")),
+            # T1752 (P5): the creek only marks the rule's end, and is kept out with everything above it
+            "only_the_end": bool(row.get("only_the_end")) and not row.get("in_reach"),
             "joined": row.get("joined", 0),
             # T804: how the joining water was found when it was not at the cut itself
             **({"found": row["found"]} if row.get("found") not in (None, "at the cut") else {}),
@@ -896,11 +898,14 @@ def confluence_excludes(entry: dict, rule: dict, registry, graph, covered,
       2. signs the words put below (or above) the confluence put it inside the reach (the Nass);
       3. a joining water with a ROW OF ITS OWN (`owned`, the corpus's `outside.rowed_waters`,
          any table row but this one) is kept out, it and everything above it;
-      4. one with none GOES WITH THE CUT, on both sides
+      4. one with none, at a curated `confluence` cut, is only the rule's END and is kept out too
+         (`tributaries.A_CREEK_NAMED_ONLY_AS_A_RULES_END_STAYS_OUT`, T1752, P5);
+      5. where 4 does not speak (a licensing record, a cut at signs, a row that hands the rest of its
+         water to another row at that creek) it GOES WITH THE CUT, on both sides
          (`tributaries.CONFLUENCE_WATER_WITHOUT_A_ROW_GOES_WITH_THE_CUT`): its subtree is added to
          the walk of a rule on either side (`_expander`).
-    Licensing records take the same test: a joining water with no row inherits the designation,
-    one whose own row prints none does not.
+    For a licensing record: a joining water with no row inherits the designation, one whose own row
+    prints none does not.
 
     THE CUTS ARE THE ONES THE EXTENTS USED (T111): each resolved extent's `cuts`
     (`extent.resolve_extent`, after `cut_pick` and the ambiguous-cut rule) — `resolved` is the
@@ -908,7 +913,7 @@ def confluence_excludes(entry: dict, rule: dict, registry, graph, covered,
     here. No geometry of its own: an ambiguous cut is tested at the one candidate the reach used.
 
     Returns one row per joining water: ``{"split", "water", "mouths", "sections", "included",
-    "own_row", "with_cut", "negated"}``; `sections` is what is KEPT OUT (empty unless it is).
+    "own_row", "with_cut", "negated", "only_the_end"}``; `sections` is what is KEPT OUT (empty unless it is).
     Public, like `resolve_carve_outs`, so the review app shows what the builder kept out."""
     if not _tribs.CONFLUENCE_CUT_EXCLUDES_THE_JOINING_WATER:
         return []
@@ -933,14 +938,32 @@ def confluence_excludes(entry: dict, rule: dict, registry, graph, covered,
             for i, (blk, m) in enumerate(cut_places(cut)):
                 rows += _joiners_at(graph, registry, owned, entry, words, sid, kind, label, blk, m,
                                     done, principal=(i == 0),
-                                    stays_out=bool(rule.get(JOINING_WATER_STAYS_OUT_KEY)))
+                                    stays_out=bool(rule.get(JOINING_WATER_STAYS_OUT_KEY)),
+                                    licensing=is_licensing(rule))
     return rows
+
+
+def is_licensing(rule: dict) -> bool:
+    """Is this a LICENSING record (`licensing.PLACED_KINDS`: a class of water, a stamp), not a fishing rule?"""
+    # `licensing.as_rule` hands the record's kind over as `type`; a raw record carries it as `kind`
+    return rule.get("kind") in PLACED_KINDS or rule.get("type") in PLACED_KINDS
+
+
+def _hands_the_rest_over_at(entry: dict, water: str) -> bool:
+    """Does the row's own pointer send the rest of its water to another row at `water` ("Downstream of Sitkatapa
+    Creek: see Atnarko/Bella Coola Rivers")? Matched on the water's first word, as `_rule_includes`."""
+    import re
+    first = (water or "").split(" ")[0]
+    return bool(first) and any(
+        re.search(r"\b(?:up|down)stream\s+of\s+(?:the\s+)?" + re.escape(first) + r"\b", str(s.get("verbatim") or ""),
+                  re.IGNORECASE)
+        for s in entry.get("see") or [] if isinstance(s, dict))
 
 
 #: POLICY (T679 D5, owner 2026-11-12): AT A DFO PLACE'S CONFLUENCE CUT THE JOINING WATER STAYS OUT unless DFO's words
 #: add it ("same as provincial, the joining water stays out unless DFO's words add tributaries"). A DFO place has no
-#: table of rows to say which joining water is a water of its own (`owned`), so rule 4 of `confluence_excludes` (a water
-#: with no row goes with the cut) would take EVERY joining water in; a DFO place's rule carries
+#: table of rows to say which joining water is a water of its own (`owned`), so before T1752 `confluence_excludes` (a water
+#: with no row went with the cut) would have taken EVERY joining water in; a DFO place's rule carries
 #: `JOINING_WATER_STAYS_OUT_KEY` (`reach.dfo_salmon`), and only its words (rule 1, "including …") or its signs (rule 2)
 #: take the joining water in. False = every joining water goes with the cut, as before (the mutation pin).
 DFO_JOINING_WATER_STAYS_OUT = True
@@ -989,7 +1012,7 @@ ONE_TRIBUTARY_LOGIC_FOR_DFO_PLACES = True
 
 
 def _joiners_at(graph, registry, owned, entry, words, sid, kind, label, blk, m, done, *,
-                principal: bool = True, stays_out: bool = False) -> list[dict]:
+                principal: bool = True, stays_out: bool = False, licensing: bool = False) -> list[dict]:
     """`confluence_excludes`' rows for the water joining at ONE place `(blk, m)` of cut `sid`. On a
     side channel (`principal=False`) only a joiner the label NAMES is taken: the unnamed fallback of
     a curated confluence cut is its principal line's alone."""
@@ -1018,14 +1041,19 @@ def _joiners_at(graph, registry, owned, entry, words, sid, kind, label, blk, m, 
         included = _rule_includes(words, water)
         negated = not included and _rule_excludes(words, water)
         own = own_rows(registry, owned, mouths, entry.get("entry_id"))
+        only_the_end = bool(
+            _tribs.A_CREEK_NAMED_ONLY_AS_A_RULES_END_STAYS_OUT and kind == "confluence"
+            and not included and not negated and not own and not licensing
+            and not _hands_the_rest_over_at(entry, water))
         with_cut = bool(
-            not included and not negated and not own
+            not included and not negated and not own and not only_the_end
             and not (stays_out and DFO_JOINING_WATER_STAYS_OUT)
             and _tribs.CONFLUENCE_WATER_WITHOUT_A_ROW_GOES_WITH_THE_CUT)
         subtree = sorted(_tribs.subtree(graph, mouths))
         rows.append({"split": sid, "water": water or "(unnamed)",
                      "mouths": sorted(mouths), "included": included,
                      "negated": negated, "own_row": own, "with_cut": with_cut,
+                     "only_the_end": only_the_end,
                      "signs_below": _signs_below(words, water),
                      "signs_above": _signs_above(words, water),
                      "found": found,
@@ -1318,7 +1346,7 @@ def _expander(graph, registry, covered, rule, entry, *, cuts=None, region=None, 
             expand.heads = [{**v, "name": graph.nodes[v["lake"]].display_name or "(unnamed)"}
                             for v in _tribs.head_lake_verdicts(graph, frozenset(reach) | stems, climb_from=climb,
                                                                blocked=blocked, own=own_water - set(reach) - stems)]
-        # A JOINING WATER THAT GOES WITH THE CUT AND HAS NO ROW OF ITS OWN: its subtree joins the
+        # A JOINING WATER THE RULE'S OWN WORDS TAKE IN, OR ONE THAT GOES WITH THE CUT AND HAS NO ROW OF ITS OWN: its subtree joins the
         # walk on whichever side the rule is — the walk alone would find it on one side only, the
         # piece FWA hung its mouth on. Streams only, like every walk (`tributaries.expand`); a
         # carve-out's water stays out.
@@ -1327,7 +1355,7 @@ def _expander(graph, registry, covered, rule, entry, *, cuts=None, region=None, 
             if row.get("with_cut") and set(row["mouths"]) & own_water and not row.get("in_reach"):
                 row["joined"] = 0              # the entry's own water past the cut: the extent's
                 continue
-            if row.get("with_cut") and not row.get("own_row"):
+            if (row["included"] and not row.get("in_reach")) or (row.get("with_cut") and not row.get("own_row")):
                 add = {s for s in row["subtree"]
                        if s not in blocked and s not in walk_passed and s not in own_water
                        and (not _tribs.STREAMS_ONLY
@@ -1361,10 +1389,16 @@ def _expander(graph, registry, covered, rule, entry, *, cuts=None, region=None, 
     return expand
 
 
-#: POLICY (T1053, proposal): A LICENSING RECORD'S WALK DOES NOT CLIMB A HEAD LAKE — its walk DOWN from each section
-#: (Li5, `licensing.first_classified_downstream`) already reaches the water below the lake. True = designations climb
-#: too (the mutation pin, `test_reach_builder.test_policy_version_is_bumped_when_classify_changes`).
-LICENSING_CLIMBS_HEAD_LAKES = False
+#: POLICY (T1752, P2, owner 2026-11-26: "this should follow the same rules as other tributary climbs. if a cw doesnt say
+#: includes tribs it is only for itself ... otherwise the license climbs the same as what we just said and gets overridden
+#: by upstream cw titles the same way too"; shown the size, 2026-12-22: "Only the licence"): A DESIGNATION ON ITS WHOLE
+#: WATER, TRIBUTARIES INCLUDED, CLIMBS THROUGH ITS HEAD LAKE as a fishing rule does (`climbs_head_lakes`, RULINGS T18):
+#: the Stellako's Class II reaches the streams above François Lake, the Lakelse's, the Yakoun's and the Elk's those above
+#: their lakes. The law says the same: B.C. Reg. 125/90 Schedule A lists each water as "includes unspecified tributaries
+#: unless indicated by an *". What a stream above then carries is `licensing.first_classified_downstream`'s, as before:
+#: the first classified water it flows into. The lake itself is walked, never covered. False = the mutation pin (T1053's
+#: proposal: no climb).
+LICENSING_CLIMBS_HEAD_LAKES = True
 
 #: (T1053) the diagnostic a whole-water walk writes for its head lakes (`build_reach`): `{lakes: [{lake, name, below,
 #: climbed, reason}]}`, `reason` the walk's typed refusal of a lake it did not climb

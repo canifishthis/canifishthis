@@ -9,13 +9,18 @@ it waits for no answer from the owner.
 
 1. **Ready, in this order:** #1135, #1141, #1224 (it holds #1220), #1207, #1247 (T1645 step 2), #1275 (T1686 and three more
    fixes; run the query in its ticket on today's bundle before the build), #1256 (T1675, T1657, T1751), #1255 (T1676, T1752), #1181 (T1720 and T1722), #1233 (the city rows he
-   accepted), #1264 (T1832, Frog, Katherine, Redfern and two Squirrel Lakes), and #1268 (T1753, T1754, T1755). What must be in: #1135,
-   #1181 and #1233. The others go without if they are late. Seen December 23, 4 AM: #1275 joins each of the others cleanly
-   but for `cloud-mac-checks.md`; #1224 still grows (T1800 to T1803).
+   accepted), #1264 (T1832, Frog, Katherine, Redfern and two Squirrel Lakes), #1268 (T1753, T1754, T1755), then two branches
+   with no pull request yet: `fix/T1759-river-parts-in-order` (T1759, T1870) and, on top of it, `fix/T1871-inches` (T1871, only after the
+   owner's look at its list). What must be in: #1135, #1181 and #1233. The others go without if they are late. T1648 (lake depths, on top
+   of #1275) stays out until he says yes; then it goes last.
    Rides only if ready: T1647, all 1,602 reserves from the federal map (his pick "federal", December 23), after #1255: #1260,
    reviewed. First, as a job of its own, the Mac fetches and pins its source file and commits the pin on that branch; `ci ok` is red until
    then. It needs a new atlas and tiles. The access tag check expects about 1,200 parts (an estimate); write the measured count into SHEET.
-2. **One branch, `data/1-1-0`:** origin/main, then merge them (merge commits, no squash) in the order of step 1, #1181 before #1233 (it is built on #1181).
+2. **All joined at once, December 24 (a trial, nothing kept): far more files clash than two at a time.** 32 besides the mini release,
+   most at #1181, #1233, #1255, #1260 and #1268, some in code (`salmon.ts`, `words.ts`, `KeepTab.tsx`, `area_splits.py`, `cache.py`,
+   `gear.py`). So (Claude's proposal) the cloud joins them when the list is closed, runs the tests that need no data, and gives the Mac the
+   finished branch on GitHub ([data-join.md](data-join.md)). The Mac then starts at step 3. The rest of this step is for whoever joins them.
+   **One branch, `data/1-1-0`:** origin/main, then merge them (merge commits, no squash) in the order of step 1, #1181 before #1233 (it is built on #1181).
    Expected clashes (tried in the cloud, December 22, with the six that are on GitHub): #1141, #1181, #1224, #1233, #1256 and #1268 each cut the mini release again
    (`app/packages/data/dev/mini-release`). Do not pick a side: cut it once more on this branch after the last merge. In
    `tickets/T1600-files/cloud-mac-checks.md` keep the lines of both, and in `RULINGS.md` both sides. POLICY_VERSION is #1255's 61, over #1141's 60. A clash in a generated file is never settled by hand.
@@ -32,6 +37,8 @@ it waits for no answer from the owner.
    `python -m pipeline.tools.emit.pack`, `emit.notice` and `emit.sources`; in `app/`: `pnpm style:build`, then
    `STYLE_GOLDEN=write pnpm exec vitest run tools/style-golden.test.ts`. Then the full suites: each was only tested alone.
 3. **Build it beside the live one**, atlas and tiles too, and run the checks: binding diff, answers diff, `--with-data` and slow tests.
+   #1207 moves 144 ponds: the owner sees the Kootenay Canal's lines of the binding diff before the build is used. With T1871, run
+   `scripts/trout-refresh.sh --release <the side release>` after the build.
    Every water that moved must be in one of the pull requests' lines. The area-edge gate may stop on creeks along a wildlife area's line:
    each such stretch is the owner's call.
 4. **Something is wrong with one of them:** fix it on its own branch, merge that into `data/1-1-0`, build again. Or leave it out: make the

@@ -576,8 +576,8 @@ def runs_label(doc: dict, part: dict, w_km: Tuple[Optional[float], Optional[floa
 #: RULINGS P40: no label cuts a name mid-way ("Sikanni Chief River…" was scary) —
 #: an end is said whole however long, and a part with no run shows its full label.
 _SIGN_WORDS = re.compile(r"^(?:the )?(?:fishing )?(?:boundary )?signs? (?:at |near )?", re.I)
-#: what is left after the sign words must name a place: nothing, a bare note "(200 m …)" or "its mouth" does not
-_NO_PLACE = re.compile(r"^(?:$|\(|(?:its|their) )", re.I)
+#: what is left after the sign words must name a place: nothing, a bare note "(200 m …)", "its mouth" or "the mouth" alone does not
+_NO_PLACE = re.compile(r"^(?:$|\(|(?:its|their) |the mouth(?: \(|$))", re.I)
 
 
 def _sign_less(t: str) -> str:

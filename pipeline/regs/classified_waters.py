@@ -199,8 +199,8 @@ BOOK: tuple[Row, ...] = (
             U("II", "", place="upstream_of alexander_creek__easternmost_hwy_3"),
         )),
     Row("4", 35, "BIGHORN (Ram) CREEK",
-        via=("4", "WIGWAM RIVER (downstream of the access road adjacent to km 42 on the Bighorn (Ram) Forest Service "
-                  "Road)"),
+        via=("4", "WIGWAM RIVER (upstream of the Forest Service recreation site adjacent to km 42 on the Bighorn "
+                  "(Ram) Forest Service Road)"),
         why="prints only \"A tributary of Wigwam River; see Wigwam River\": the Wigwam's tributaries are Class II"),
     Row("4", 35, "BULL RIVER",
         tributaries=True, units=(

@@ -65,9 +65,10 @@ ATLAS_INPUTS: dict[str, str] = {
     "curated:waters.added_streams": "load_fwa (`waters.added_streams.build_dataset.to_graph_inputs`)",
     "curated:waters.areas": "cut_areas (`splits.area_splits.load_area_split_defs`) + outside_items",
     "curated:waters.added_areas": "cut_areas (the polygons an `areas.json` def names by `file`)",
+    "curated:waters.wildlife_areas": "cut_areas (T1722: the National Wildlife Areas, named by a def's `file` + `where`)",
     "curated:waters.slough_calls": "build_registry (`registry.flowing.fold_confirmed_sloughs`)",
     # owner 2026-11-13 (Gagnon Creek): ponds the owner keeps as lakes, left out of the widening fold
-    "curated:waters.pond_calls": "build_registry (`registry.flowing.fold_widening_ponds` kept_lakes)",
+    "curated:waters.pond_calls": "build_registry (`registry.flowing.fold_widening_ponds` kept_lakes, `fold_river_calls`)",
     # (T1333) one key per fetched source file the build reads (`SOURCE_KEYS`; `--source` moves them all)
     "source:fwa": "every FWA layer: streams, lakes, wetlands, manmade_waterbodies, named_watersheds (`--source`)",
     "source:wildlife_management_units": "the units: `mus`, the B.C. outline, the regions (`border`, `bc_boundary`)",

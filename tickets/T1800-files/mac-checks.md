@@ -1,0 +1,63 @@
+# T1800 and T1801: what the data build must show
+
+Part of the one 1.1.0 data build (list: `tickets/T1600-files/cloud-mac-checks.md`). The binding diff and the answers diff show these lines and
+no other water.
+
+- T1800, the closures answered on the findings page (the same branch and the same new atlas). The registry holds `wsc:100-046202-028692` (Thompson Creek), `wbk:329520687`,
+   `wbk:329522178`, `zymoetz__transmission_line_crossing_6_km`, `zymoetz__top_of_lower_gorge` and `thompson_creek__northrop_spawning_channel`;
+   line 355993381 runs to about 1,884 m. Binding diff, only these: the Zymoetz and its creeks gain `zymoetz_river.r3` from 6.1 to 18.3 km and
+   `.r2` from 6.1 to 8.4 km; Thompson Creek above 84 m and its branch 356315359 gain `stave_river.r2`; the two lakes gain the Bluey row; Seton Lake and
+   Morice Lake gain one note each, no creek does; Skookumchuck Creek
+   gains `skookumchuck_creek.r1` from 28,427 to 29,579 m, the mainstem only; the Halfway River
+   `halfway_river.r1` from 12,421 to 13,338 m; the Illecillewaet River `illecillewaet_river.r1` from 38,481 to 39,674 m; the Campbell River
+   `campbell_river.r2` is on 36,026 to 35,926 m, the dam's cut IS the end of Upper Campbell Lake (no piece above it), and 35,881 to 36,026 m
+   gains the two rules that start at the dam; the Puntledge `puntledge_river.r2` goes down to 6,801 m (was 7,009 m).
+   The Wigwam's line is at 22,684 m: the river to 26,352 m, its creeks there and Bighorn Creek (`gnis:12449`) with its side creeks gain
+   `wigwam_river_upstream_km42.r1` to `.r3`; the river there leaves `wigwam_river_downstream_km42.*`, and the creeks that join it between
+   22,684 and 26,352 m leave `elk_river_s_tributaries.r1` to `.r4`; the classified-water pins of the two rows move by
+   the same metres (read the diff, then write them). The Somass is tidal up to 5,712 m (was 5,521 m): `somass_river.r1` and DFO's three
+   places start there, and the pool below reads tidal. Gauge 08HB017 is about 120 m from the new end: see on which side it falls.
+   The later answers, only these: `atnarko_bella_coola_rivers.r9b` on the South Atnarko, and its creeks go from `.r9` to `.r9b`; `wbk:329459458` gains the Vaseux row; the
+   Rancheria row gains the Little Rancheria, Big (about 685 km with its creeks), Tootsee, Freer, Alan and Carlick creeks; the Flathead's
+   tributaries row gains the 451 sections of T1279 (Sage, Kishinena, Starvation, Elder, Calder) and a few more (North Kintla, 14 km before short lines are dropped); the
+   Similkameen gains up to nine creeks (47 km before that, maybe two after), and no other river gains any (list `border_mouths`: each line must end at the 49th parallel); Hays Creek is
+   tidal up to 135 m; the Nass gains `nass_river.r2b` between two cuts, no creek does; the Ash cut is at 5,384 m; the Kitimat hatchery cut at 6,265 m, for our row and DFO's;
+   the Sooke is closed at 7,285-7,385 m only, with creek 354135835; the Serpentine cut is at 24,270 m, the Kokish one at 2,980 m, the Mission one at 21,184 m, the Woodbury one at 1,331 m;
+   the 22 creeks that join the Serpentine between 17,098 and 24,270 m (Latimer Creek, 356313767, and 21 without a name; their side creeks too) go from
+   `serpentine_river.r1` to `.r2` and `.r3`; the main stems only on the Kokish (2,078-2,980 m opens), Mission (21,184-23,483 m opens) and Woodbury (1,331-1,774 m opens);
+   Prudhomme Lake's four rules are notes; the Anzac creek 359459130 is closed Aug 15-Mar 31; Tenas Lake releases steelhead and asks for the stamp.
+   Run `test_northrop_side_channel.py`: the Stave feeds the Ruskin channel's head and is never its tributary.
+   `app/conformance/src/regs/waterGroup.fixture.test.ts` ("seven parts", the old Zymoetz label) follows its rebuilt fixture.
+- T1801 (same branch): the bundle prints "3 closed lake parts drawn" and the salmon file holds `lp` with all three. On the Game fish map Morice
+   Lake's outlet is red on any day; Seton Lake's arm above the dam is red on Apr 1 and May 31, not on Mar 31 or Jun 1; Prudhomme Lake south of the
+   bridge on Aug 1 and Oct 31, not on Jul 31. None shows on the
+   Salmon map. Look on web, iPhone and Android, light and dark. A tap on the red opens the lake.
+   Each of the three is red on its own Map too, and its page says "The red part of the map is closed at those times. This page shows the rest of the lake." on a closed day;
+   on an open day only "This page shows the rest of the lake."
+- T1802: the registry holds `area:hazard_area:rubble_creek_landslide_hazard_area`; the binding diff shows nothing for it. The tiles hold the layer
+   `hazard_area`. `section_note` gains the slide warning on every section of the Cheakamus River, Daisy, Shadow, Lucille and Deadmans lakes and the creeks
+   there. Look on web, iPhone and Android: the shape with its name on the map, the warning at the top of the Cheakamus River and Daisy Lake pages,
+   the river with "Only part of this water is in the area." The name stands once on the map at z11 to z13. The website's page of Daisy Lake says it too.
+   The shape has amber stripes and a solid edge. Bleeker Lake's page opens with "⚠ WARNING! Dangerous thin ice due to aeration! (B.C. Synopsis p.29)",
+   Pinchi Lake's with "⚠ NOTE: see mercury warning on page 75 (B.C. Synopsis p.60)"; the mercury advice opens the pages of Jack of Clubs and Williston lakes too; 23 waters have such a note. The creeks into them do not.
+- `answers_diff` does not compare `lp`: read the three shapes and their days in the salmon file.
+- The guide's cases: `lake_bound_by_a_steelhead_rows_other_line` names Morice Lake, because of `morice_river.r8`.
+- T1803: the registry holds `columbia_river__mud_lake` at 1,926,922 m. Binding diff, only these: `columbia_river.r11` starts there (was the Fairmont cut,
+   1,933,351 m) and ends at Columbia Lake as before; `columbia_river.r12` is on Columbia Lake to Donald only (T1805 below); the three side channels 355994562,
+   355992187 and 355991777 gain `fraser_river_upstream_of_mission.r1` and `.r6`. No fish answer changes but bait for sturgeon in those channels. The two "Jeperson" channels read "Jesperson's". Twelve lakes
+   lose the star in their name; eight cuts have new words, and no saved cut moves. The search for "Ten Mile Pool" still finds the Chuckwalla.
+- T1803, Chapman Creek: `chapman_creek.r2` and DFO's place `2:chapman-creek:upstream-of-tidal-water-fishing-bo` meet at 3,962 m (was 3,905 m), and
+   the closure ends at 4,062 m (was 4,004 m), each within 20 m. No other water changes.
+- T1805, eleven lines. The registry loses `sooke_river__sooke_river_falls`. The cuts sit, each within 20 m, at: Zymoetz bridge 109,028; Shuswap 63,678 and
+   63,778; Thompson 45,942; Chambers Creek 8,165; Lodgepole 7,120; Sooke 7,385 (unmoved); Donald 1,741,687; Toquart 7,463; Somass 6,212; Stamp 4,131;
+   oxbow 356559193 at 1,378 and 356502967 at 252. Binding diff, only these: `zymoetz_river.r1` gains 109,028 to 110,096 m and the creeks 360784795,
+   360861943, 360788309, 360241575; `shuswap_river.r2` and DFO's row move 49 m up; `thompson_river_downstream_of_kamloops_lake.r5` gains 45,942 to
+   46,320 m; Chambers Creek is tidal up to 8,165 m; the Lodgepole from 7,120 to 23,081 m, with the 47 creeks that join it there (North Lodgepole, Pioneer, Sportsman,
+   Rockcleft, Campsite, Pylon, Pineclad, Turret, Abode and 38 without a name) and their side creeks, goes from the lower row's three rules to the upper
+   row's, for whichever of the two rows walks creeks, and its Class II pins and notice places move by the same metres; `sooke_river.r1` leaves 7,385 to 8,648 m, Mary Vine
+   Creek and 354144711; `columbia_river.r12`, `.r13`, `.r14` leave 1,740,165 to 1,741,687 m, no creek changes; `toquart_river.r2` leaves 7,306 to 7,463 m;
+   `somass_river.r1` and DFO's four places end at 6,212 m; on the Stamp 4,018 to 4,131 m goes from `.r3` to `.r4` and `.r4x`, DFO's bait place too; the two oxbow
+   lines lose the exemption above the new ends. No creek joins the moved metres of the Toquart, Somass or Stamp. Two side channels
+   may be cut too, where a cut now stands between their two ends: the Columbia's 356369273 (1,741,614 to 1,742,253 m) and the Thompson's 355995299 (44,822 to
+   46,179 m); 355995303 joins the Thompson at 45,989 m. No other water changes. The next fixture has the label "bridge below McDonell Lake": then
+   `waterGroup.fixture.test.ts` and `WaterMapView.test.tsx` follow it. A search for "Sooke River Falls" still finds the river.

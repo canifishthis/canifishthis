@@ -78,7 +78,7 @@ REGION_WIDE_AREA_KINDS = ("region", "mu_group", "basin")
 #: banner). Every other area (parks, reserves, WMAs, regions, MU groups, watersheds) reaches the answer only through the
 #: rules it binds, already in the signature: measured on the 2026-11-25 atlas, holding every area kept 1,890 runs
 #: (2,602 pieces) the bundle answers exactly like their river.
-ANSWER_AREA_KINDS = ("national_parks", "restricted_land_access", "permit_land_access")
+ANSWER_AREA_KINDS = ("national_parks", "restricted_land_access", "no_access_waters", "permit_land_access")
 
 
 def runs(graph, side: set[str]) -> list[list[str]]:
@@ -316,9 +316,9 @@ def region_wide(rule: dict) -> bool:
 def is_own_closure(rule: dict) -> bool:
     """A FULL closure (`bundle.rules.closure_grade`, the one closure predicate: take 0, may not fish for it, no
     condition; any fish, any dates) narrower than a region-wide rule (`region_wide`): a water row's, a park's, a
-    reserve's, a stretch's."""
+    reserve's, a stretch's. (T1723) A standing one is a place on the shore, and closes no water."""
     from pipeline.deliver.bundle.rules.predicates import closure_grade
-    return closure_grade(rule) == "full" and not region_wide(rule)
+    return not rule.get("standing") and closure_grade(rule) == "full" and not region_wide(rule)
 
 
 def own_closures(reach_dir: Path, wanted: set[str], corpus: dict | None = None,

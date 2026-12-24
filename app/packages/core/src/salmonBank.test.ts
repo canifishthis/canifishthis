@@ -6,7 +6,7 @@
  * Hand-built payload in `build`'s shape (the Kitimat's west bank between the hatchery outfall signs).
  */
 import { describe, expect, it } from "vitest";
-import { bookHalves, decodeSalmonHead, salmonBankLabels, salmonCard, SalmonError, type SalmonFacts } from "./salmon";
+import { bookHalves, closedPartsOn, decodeSalmonHead, salmonBankLabels, salmonCard, SalmonError, type SalmonFacts } from "./salmon";
 import { WORDS } from "./regs/words";
 import { parseSalmonFeed, pickSalmon, salmonFeedOf } from "./salmonFeed";
 
@@ -178,5 +178,35 @@ describe("the rule book's one-half closures (T1029 Q6)", () => {
     expect(decodeSalmonHead(head({ ...payload({}), bs: { "1234098": -1 } }), HANDLES).bs).toEqual({ "1234098": -1 });
     for (const bs of [{ "10": 2 }, { "10": 0 }, { "10": "-1" }, { "x": 1 }, { "-3": 1 }, { "01": 1 }, {}, [1], null, 1])
       expect(() => decodeSalmonHead(head({ ...payload({}), bs }), HANDLES), JSON.stringify(bs)).toThrow(SalmonError);
+  });
+});
+
+/**
+ * (T1801, owner 2026-12-23, answer A: "solid red, only on closed days") THE CLOSED PART OF A LAKE (`lp`, top level): the shape the
+ * pipeline drew, on the reading days its closure holds.
+ */
+describe("the closed parts of lakes (T1801)", () => {
+  const RING = [[-121.98, 50.66], [-121.97, 50.66], [-121.97, 50.67], [-121.98, 50.66]];
+  const SPRING = { g: RING, d: [[92, 152]], i: "wbk:1" }, WINTER = { g: RING, d: [[1, 60], [306, 366]], i: "wbk:2" };
+  const lp = { winter: WINTER, spring: SPRING };
+  const ids = (on: Date) => closedPartsOn(decodeSalmonHead(head({ ...payload({}), lp }), HANDLES).lp, on).map((p) => p.id);
+
+  it("holds a part on its closed days, the first and the last included, and on no other day", () => {
+    const days: [number, number, string[]][] = [[2, 31, []], [3, 1, ["spring"]], [4, 31, ["spring"]], [5, 1, []],
+      [9, 31, []], [10, 1, []], [10, 2, ["winter"]], [11, 31, ["winter"]], [0, 1, ["winter"]]];
+    expect(days.map(([m, d]) => ids(new Date(2026, m, d)))).toEqual([[], ["spring"], ["spring"], [], [], ["winter"], ["winter"], ["winter"], ["winter"]]);
+    expect(closedPartsOn(lp as never, new Date(2026, 3, 10))).toEqual([{ id: "spring", ring: RING }]);
+  });
+
+  it("none in a release without `lp`", () => {
+    expect(closedPartsOn(decodeSalmonHead(head(payload({})), HANDLES).lp, new Date(2026, 3, 10))).toEqual([]);
+  });
+
+  it("the file is checked on decode: a closed ring, rising day runs inside the year, the lake's item", () => {
+    const wrong = [{ ...SPRING, g: RING.slice(0, 3) }, { ...SPRING, g: [[0, 0], [1, 1], [2, 2], [3, 3]] }, { ...SPRING, d: [] },
+      { ...SPRING, d: [[92, 367]] }, { ...SPRING, d: [[0, 5]] }, { ...SPRING, d: [[152, 92]] }, { ...SPRING, d: [[1, 60], [60, 70]] },
+      { g: RING, d: [[1, 2]] }, null].map((a) => ({ x: a }));
+    for (const x of [...wrong, {}, [1], null, 1])
+      expect(() => decodeSalmonHead(head({ ...payload({}), lp: x }), HANDLES), JSON.stringify(x)).toThrow(SalmonError);
   });
 });

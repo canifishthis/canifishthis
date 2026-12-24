@@ -94,6 +94,9 @@ A_KIND_SIZE_CAP_IS_SHARED = True
 #: a rainbow over the steelhead size is a steelhead where the definition holds (its decided answer carries the `steel`
 #: line): a rainbow row never passes a size cap above it, and "uses the 1" is said only of a fish kept only over the cap
 A_RAINBOW_STOPS_AT_THE_STEELHEAD_SIZE = True
+#: (T1874, owner 2026-12-24 "yes") a released or closed steelhead row says "a rainbow over 50 cm (20 in)" where the table
+#: keeps hatchery rainbow trout alone, up to that size. False = the bare row
+A_RELEASED_STEELHEAD_SAYS_WHAT_IT_IS = True
 #: a wild quota is read off every keep row of the frame holding the box's fish (a fish's own row: Kitimat's rainbow),
 #: and stands in the strip only when it holds every row of the box that may keep wild fish
 A_WILD_QUOTA_FROM_EVERY_ROW = True
@@ -518,13 +521,25 @@ def _sides(rules: Rules, refs: Iterable) -> Dict[float, str]:
     return sides
 
 
+def _steelhead_from(dec: Optional[dict]) -> Optional[int]:
+    """The size over which a rainbow is a steelhead, on an answer that says so (its `steel` line), else None."""
+    if not any(ln["t"] == "steel" for ln in (dec or {}).get("lines") or ()):
+        return None
+    from pipeline.deliver.bundle import read as RD
+    return RD._steelhead_min_cm()
+
+
 def law_size(dec: dict, rules: Rules) -> str:
     """One origin's keep range in the boundary standard's words, its edges as the deciding rules draw them ("under
-    40 cm (16 in)", "40 cm (16 in) or less"): the size line of a twin row."""
+    40 cm (16 in)", "40 cm (16 in) or less"): the size line of a twin row. (T1874) A rainbow's stops at the size over which
+    it is a steelhead, whatever its own rule prints above it: the Kitimat's "<50 cm" quota read "any size"."""
     from pipeline.deliver.answers.caps import edges
     law = TL.law_of(dec)
     a, b = _keep_range(law)
     sides = _sides(rules, [ln["r"] for ln in dec.get("lines") or () if ln["t"] in ("rel", "cap", "outersize")])
+    st = _steelhead_from(dec)
+    if A_RAINBOW_STOPS_AT_THE_STEELHEAD_SIZE and st is not None and a < st < b:
+        b = st
     return common.band_words(a, None if b == INF else b, *edges(sides, a, b))
 
 
@@ -1579,11 +1594,8 @@ class Body:
         if r.sizes:
             return r.sizes
         got = [(x, y) for x, y, n in TL.pieces([self._law(r)], self._law(r)) if n > 0]
-        if A_RAINBOW_STOPS_AT_THE_STEELHEAD_SIZE and r.fish == "RB" and any(
-                ln["t"] == "steel" for d in (self.fish["RB"].get("hatchery"), self.fish["RB"].get("wild")) if d
-                for ln in d.get("lines") or ()):
-            from pipeline.deliver.bundle import read as RD
-            st = RD._steelhead_min_cm()
+        st = next((x for o in ("hatchery", "wild") if (x := _steelhead_from(self.fish[r.fish].get(o))) is not None), None)
+        if A_RAINBOW_STOPS_AT_THE_STEELHEAD_SIZE and r.fish == "RB" and st is not None:
             got = [(x, min(y, st)) for x, y in got if x < st]
         return got
 
@@ -1663,6 +1675,8 @@ class Body:
                     continue
                 r = _Row(S, S)
                 r.state = kind
+                if S == "ST":
+                    r.sub = self._steelhead_is()
                 self._week_and_steel(r)
                 r.src = _row_src(self.fish[S], S)
                 rows.append(r)
@@ -1678,6 +1692,18 @@ class Body:
             self.boxes.append({"kind": kind, "head": head, "label": None, "strip": None, "possession": None, "tag": None,
                                "rows": rows, "bands": [], "n": None, "home": None, "group": None, "parts": [],
                                "passes": None, "first": None})
+
+    def _steelhead_is(self) -> Optional[str]:
+        """What a steelhead that goes back is, "a rainbow over 50 cm (20 in)", where the table keeps hatchery rainbow
+        trout alone and up to that size (T1874, the Kitimat in winter): a bigger clipped rainbow looks like a fish to
+        keep, and it is a steelhead. None on every other table."""
+        fa = self.fish.get("RB")
+        if not A_RELEASED_STEELHEAD_SAYS_WHAT_IT_IS or self.states.get("RB") != "keep" or origin_case(fa) != "hatchery_only":
+            return None
+        st = _steelhead_from(fa.get("hatchery"))
+        if st is None or _keep_range(TL.law_of(fa["hatchery"]))[1] < st:
+            return None
+        return W.steelhead_sub(f"rainbow trout over {common.cm_in(st)}")
 
     def _raised(self, g: dict) -> bool:
         """T834: the group's total or its stream share was RAISED by a water's own quota (`rows.pools`): its total is

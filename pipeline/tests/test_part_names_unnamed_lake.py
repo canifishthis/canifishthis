@@ -201,6 +201,11 @@ def test_signs_that_are_the_place_read_as_the_signs():
     end = "Fishing boundary signs near its mouth (200 m upstream of the lake on the creek)"
     assert _said(W) == [f"Mouth → {end}", f"{end} → Source"]
     assert end_words(W.doc, "g__old", "to") == "Fishing boundary signs near its mouth"
+    # (T1803, Weston Creek) "the mouth" alone names no place: "Mouth → The mouth" told nobody where the rule changes
+    sp["g__the"] = {"name": "fishing boundary signs near the mouth", "km": 3.9, "water_id": "gnis:1"}
+    sp["g__of"] = {"name": "fishing boundary signs near the mouth of Lion Creek", "km": 3.9, "water_id": "gnis:1"}
+    assert [end_words(W.doc, e, "to") for e in ("g__the", "g__of")] == [
+        "Fishing boundary signs near the mouth", "The mouth of Lion Creek"]
     # a bare placement note keeps the sign words too
     sp["g__note"] = {"name": "fishing boundary signs (200 m upstream)", "km": 3.9, "water_id": "gnis:1"}
     assert end_words(W.doc, "g__note", "to") == "Fishing boundary signs (200 m upstream)"

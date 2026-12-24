@@ -9,14 +9,14 @@ import type { MapChrome } from "../map-props";
 import type { MapProps } from "../map-props";
 import type { MarkLabelAnchor } from "../marks";
 import { marksData, marksLayers, pinDotLayer, pinsData } from "../point-marks";
-import { salmonCircleLayers, salmonCirclesData } from "../salmon-circles";
+import { closedAreasData, salmonCircleLayers } from "../salmon-circles";
 import { spotsKey } from "../spots";
 import { panProbe } from "./panProbe";
 import { spotsData, spotsLayers } from "./spot-marks";
 
 const EMPTY_FC_OBJ = { type: "FeatureCollection" as const, features: [] as unknown[] };
 
-export function useMapMarks(p: Pick<MapProps, "spots" | "marks" | "marker" | "pins" | "salmon" | "modes" | "theme"> & {
+export function useMapMarks(p: Pick<MapProps, "spots" | "marks" | "marker" | "pins" | "salmon" | "closedParts" | "status" | "modes" | "theme"> & {
   spotsAt: MutableRefObject<{ marks: readonly SpotMarker[]; zoom: number }>;
   scaleAt: { lat: number; zoom: number };
   seenAt: { lon: number; lat: number; zoom: number; width: number; height: number };
@@ -27,7 +27,7 @@ export function useMapMarks(p: Pick<MapProps, "spots" | "marks" | "marker" | "pi
   sent: { gaugeData: unknown; tracePinJson: unknown; traceLines: unknown; copyData: unknown; meJson: unknown; images: unknown;
           shown: unknown };
 }) {
-  const { spots, marks, marker, pins, salmon, modes, theme, spotsAt, scaleAt, seenAt, labelAt, furniture, markBoxName } = p;
+  const { spots, marks, marker, pins, salmon, closedParts, status, modes, theme, spotsAt, scaleAt, seenAt, labelAt, furniture, markBoxName } = p;
   const { gaugeData, tracePinJson, traceLines, copyData, meJson, images, shown } = p.sent;
   const spotColours = spots?.colours;
   const spotColourKey = spotColours ? `${spotColours.mark}|${spotColours.ground}` : "";
@@ -55,9 +55,10 @@ export function useMapMarks(p: Pick<MapProps, "spots" | "marks" | "marker" | "pi
   useEffect(() => { panProbe.src("me"); }, [meJson]);
   useEffect(() => { panProbe.src("pins"); }, [pinJson]);
   useEffect(() => { panProbe.src("spots"); }, [spotJson]);
-  // (T812) the closed-area circles: the day's, Salmon view only (`salmon-circles.ts`); under the streams and the labels
-  const circleJson = useMemo(() => salmonCirclesData(salmon, modes?.stream),
-    [salmon?.facts, salmon?.day?.getTime(), salmon?.only, modes?.stream]);  // eslint-disable-line react-hooks/exhaustive-deps
+  // (T812) the closed-area circles, Salmon view only; (T1801) the closed parts of lakes, Standard map only: the day's
+  // (`salmon-circles.ts`), under the streams and the labels
+  const circleJson = useMemo(() => closedAreasData({ salmon, parts: closedParts, status }, modes?.stream),
+    [salmon?.facts, salmon?.day?.getTime(), salmon?.only, closedParts?.parts, status?.day?.getTime(), status?.only, modes?.stream]);  // eslint-disable-line react-hooks/exhaustive-deps
   const circleLook = useMemo(() => salmonCircleLayers(theme), [theme]);
   useEffect(() => { panProbe.src("salmon-circles"); }, [circleJson]);
   useEffect(() => { panProbe.src("marks"); }, [markJson]);

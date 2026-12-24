@@ -4027,13 +4027,6 @@
               "op": "whole"
             }
           ],
-          "exempts": [
-            {
-              "target": "trout_char_quota.r2",
-              "entry_id": "z7b:daily_quotas",
-              "note": "the lake's own lake trout sizes replace '1 over 50 cm': it keeps more than one lake trout over 50 cm"
-            }
-          ],
           "review_reason": "The sentence is a WINDOW, not a band: 'none under X or over Y' prohibits the two ends, so what may be kept is the middle. Flagged `band` it meant the opposite — keep nothing between X and Y — which permits exactly the fish the rule protects."
         },
         {
@@ -7053,13 +7046,6 @@
             {
               "op": "whole"
             }
-          ],
-          "exempts": [
-            {
-              "target": "trout_char_quota.r2",
-              "entry_id": "z7b:daily_quotas",
-              "note": "the lake's own lake trout sizes replace '1 over 50 cm': it keeps more than one lake trout over 50 cm"
-            }
           ]
         },
         {
@@ -8709,11 +8695,22 @@
             "DV"
           ],
           "take": 1,
+          "when": {
+            "dates": [
+              {
+                "from_month": 10,
+                "from_day": 16,
+                "to_month": 8,
+                "to_day": 14
+              }
+            ]
+          },
           "extents": [
             {
               "op": "whole"
             }
-          ]
+          ],
+          "review_reason": "THE DATES ARE THE ZONE'S, not this row's words. Zone B's note (p.64) lets bull trout be kept \"only ... from Oct 16-Aug 14\", \"from the Liard River watershed (or other specified waters)\"; Robb Lake is such a water. Owner 2026-11-26 (O8): \"Keep the zone dates (Recommended)\". Aug 15-Oct 15 the zone's release speaks (RULINGS Z18)."
         }
       ]
     },

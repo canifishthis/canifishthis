@@ -73,6 +73,8 @@ def _stage(tmp_path, monkeypatch, extra, limits, held=None):
     g, geoms, idx, fids = _cut_x(extra)
     from pipeline.tests.test_coast_cut import patch_stage
     patch_stage(monkeypatch, SEA, held)           # T678: the stage is the coast cut; its coast is the polygon here
+    # (T1659) the owner's river ponds are real waters; this toy river has none of them
+    monkeypatch.setattr("pipeline.atlas.registry.flowing.load_river_calls", dict)
     b = SimpleNamespace(args=SimpleNamespace(out=str(tmp_path)), fwa=SimpleNamespace(tree="unused source tree"), graph=g, geoms=geoms,
                         fid_index=idx, applied_splits=[], missed_splits=[], fids=fids, chains=build_blk_chains(fids, {}), bbox=None,
                         tidal_limits=limits, tidal_ids={}, tick=lambda label: None, splits=[], lake_names={},
@@ -118,6 +120,32 @@ def test_the_registry_before_the_cuts_asks_for_no_area_item(tmp_path, monkeypatc
     assert "X:0" in b.shore_tidal
     with pytest.raises(SystemExit, match="is not an area of this build"):
         B.water_registry(b, b.graph)                              # the full pass, as `build_registry` runs it
+
+
+def test_a_pond_on_a_creek_known_by_a_found_name_joins_it_once_the_creek_is_an_item(tmp_path, monkeypatch):
+    """(T1659) A found name makes its creek an item after every other fold, so its ponds are joined there; the rest before the lake
+    loops. Mutations: one call for all -> the found creek is not an item yet, and a real build stops; either call's registry thrown
+    away -> its mark is missing; `subset` left out -> a small build stops on a pond outside its box."""
+    from dataclasses import replace
+    from pipeline.atlas import build as B
+    from pipeline.atlas.registry import flowing as F
+    b = _stage(tmp_path, monkeypatch, (), [Limit(blk="X", limit="split", split="x_tidal")])
+    blk = next(n.blk for n in b.graph.nodes.values() if not n.gnis_id and not n.display_name)
+    b._mined = [{"target": {"blks": [blk]}, "names": [{"name": "Found Creek", "source": "osm"}]}]
+    seen = []
+
+    def fold(registry, graph, calls, rep, *, subset=False):
+        seen.append((dict(calls), f"blk:{blk}" in registry, subset))
+        rep.update(folded=[{"id": i} for i in calls.values()], already=[], held=[], outside=[], counts={"ponds": len(calls)})
+        return {**registry, **{p: replace(registry["gnis:8"], id=p) for p in calls}}
+    b.bbox = (0, 0, 1, 1)
+    monkeypatch.setattr(F, "load_river_calls", lambda: {"lake:1": "gnis:8", "lake:2": f"blk:{blk}"})
+    monkeypatch.setattr(F, "fold_river_calls", fold)
+    reg, info = B.water_registry(b, b.graph, areas=False)
+    assert seen == [({"lake:1": "gnis:8"}, False, True), ({"lake:2": f"blk:{blk}"}, True, True)]
+    assert {"lake:1", "lake:2"} <= set(reg)
+    assert info["river_call_report"] == {"folded": [{"id": "gnis:8"}, {"id": f"blk:{blk}"}], "already": [], "held": [],
+                                         "outside": [], "counts": {"ponds": 2}}
 
 
 def test_a_side_channel_of_a_whole_tidal_river_is_tidal_water_not_a_creek_to_cut(tmp_path, monkeypatch):

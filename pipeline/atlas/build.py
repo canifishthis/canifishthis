@@ -486,6 +486,7 @@ class _Build:
         self.braid_sweep = None         # the braid sweep judged before the curated cuts (cut_curated)
         self.braid_swept: list = []     # the points it judged; cut_braids re-homes and reports against them
         self.area_defs: list = []
+        self.wetland_basins: dict[str, str] = {}   # {named wetland node: watershed code}, given once the registry says marsh
         self.catalog_polys: dict[str, dict] = {}   # {area_def id: {name: polygon}} for the lazy catalog
         self.clean_inside: dict[str, dict] = {}
         self.straddles: dict[str, dict] = {}     # T1474: {unit area id: {blk: [(a, b)]}} (`_cut_straddles`)
@@ -823,7 +824,7 @@ def add_waters(b: _Build) -> None:
         _ws = fwa.get_layer("named_watersheds", columns=["FWA_WATERSHED_CODE", "AREA_HA"], bbox=bbox)
         _bc = derive_basin_wsc(graph, wb_polys, (
             (_trim(str(c or "")) if not _wsc.is_unknown(str(c or "")) else "", a, g)
-            for c, a, g in zip(_ws["FWA_WATERSHED_CODE"], _ws["AREA_HA"], _ws.geometry)))
+            for c, a, g in zip(_ws["FWA_WATERSHED_CODE"], _ws["AREA_HA"], _ws.geometry)), held=b.wetland_basins)
         print(f"  basin_wsc: {_bc['given']:,} of {_bc['codeless_lakes']:,} lakes with no FWA code "
               f"lie in a named watershed")
     # NOT FISHING WATER (T152): sewage settling basins, mine tailing ponds and dumps are minted
@@ -1957,6 +1958,14 @@ def water_registry(b: _Build, graph, *, areas: bool = True) -> tuple[dict, dict]
     _wrep: dict = {}
     registry = _flowing.fold_widening_ponds(registry, graph, _wrep, kept_lakes=_flowing.load_pond_calls())
     info["widening_report"] = _wrep
+    # T1659: the ponds the owner himself called the river, which that test never takes (`flowing.fold_river_calls`)
+    # A creek known only by a found name is an item after `add_mined_names`: its ponds join it there
+    _rrep: dict = {}
+    _river_calls = _flowing.load_river_calls()
+    _found_calls = {p: i for p, i in _river_calls.items() if i.startswith("blk:")}
+    registry = _flowing.fold_river_calls(registry, graph, {p: i for p, i in _river_calls.items() if p not in _found_calls},
+                                         _rrep, subset=b.bbox is not None)
+    info["river_call_report"] = _rrep
     # T753 (owner 2026-11-15): a nameless line that leaves a lake and comes back into the same lake is the lake's, not
     # its river's (`registry.lake_loops`). After every fold, so the lake's holder is final (a river's own polygon or
     # widening keeps its loop as a braid). A loop that would divide its lake by a cut area stays with its river
@@ -1965,11 +1974,20 @@ def water_registry(b: _Build, graph, *, areas: bool = True) -> tuple[dict, dict]
     _lrep: dict = {}
     registry = move_lake_loops(registry, graph, _lrep, area_defs=b.area_defs if areas else None)
     info["lake_loop_report"] = _lrep
+    # P9 (owner 2026-11-26, "Treat marshes as lakes"): what is still a wetland after the folds is a lake
+    from pipeline.atlas.registry.still_water import marshes_are_lakes
+    _marsh: dict = {}
+    registry = marshes_are_lakes(registry, _marsh)
+    info["marsh_report"] = _marsh
     # T224 mined names: labels on the item that already owns the feature, after every grouping pass
     from pipeline.atlas.registry.mined import add_mined_names
     _mined_rep: dict = {}
     registry = add_mined_names(registry, graph, getattr(b, "_mined", []) or [], _mined_rep)
     info["mined_report"] = _mined_rep
+    _frep: dict = {}
+    registry = _flowing.fold_river_calls(registry, graph, _found_calls, _frep, subset=b.bbox is not None)
+    info["river_call_report"] = {k: ({c: n + _frep[k][c] for c, n in v.items()} if k == "counts" else v + _frep[k])
+                                 for k, v in _rrep.items()}
     # Which curated lake PART belongs to which lake (`item.part_of` in the bundle): written here,
     # once, from the polygons the ingest read; refused when they and this build disagree. A lake
     # with parts owns no section of its own (`add_lake_parts`).
@@ -1998,6 +2016,9 @@ def build_registry(b: _Build) -> None:
     # hand, so an FWA-unnamed water a regulation names still becomes an item. See
     # `pipeline.atlas.registry.build.pinned_by_override`.
     registry, _info = water_registry(b, graph)
+    # (RULINGS K12) a marsh the registry made a lake is in its watershed, as a lake FWA gives no code is
+    from pipeline.atlas.registry.basins import give_marshes_their_basin
+    registry = give_marshes_their_basin(registry, graph, _info["marsh_report"]["items"], b.wetland_basins)
     # (T1259) the assigned lines bring their geometry, not their old water's ids (`scrub_line_owner_refs`); every line
     # the line owners assign landed in its water's item (none pruned, none left behind), no id answers to two waters.
     # (review L1) The scrub runs AFTER `water_registry`'s inner passes (flowing folds, lake parts, MU sets): none of
@@ -2035,9 +2056,15 @@ def build_registry(b: _Build) -> None:
     _wrep = _info["widening_report"]
     print(f"  widening ponds (T679 #5): {_wrep['counts']} (held: two streams / a cut on its edge)")
     (out / "widening_fold_report.json").write_text(json.dumps(_wrep, indent=1) + "\n", encoding="utf-8")
+    _rrep = _info["river_call_report"]
+    print(f"  ponds the owner called the river (T1659): {_rrep['counts']}")
+    for _h in _rrep["held"]:
+        print(f"    NOT joined, a cut stands on its edge: {_h['pond']} ({_h['items'][0]}): {', '.join(_h['aliases'])}")
+    (out / "river_call_report.json").write_text(json.dumps(_rrep, indent=1) + "\n", encoding="utf-8")
     _lrep = _info["lake_loop_report"]
     print(f"  lake loops (T753): {_lrep['counts']} -> lake_loop_report.json")
     (out / "lake_loop_report.json").write_text(json.dumps(_lrep, indent=1) + "\n", encoding="utf-8")
+    print(f"  marshes read as lakes (P9): {len(_info['marsh_report']['items'])}")
     _mined_rep = _info["mined_report"]
     print(f"  mined names: {_mined_rep['labelled']} on an existing item, {_mined_rep['own_items']} item(s) of "
           f"their own, {_mined_rep['absent']} on a feature not in the atlas (pruned or absent) -> mined_names_report.json")
