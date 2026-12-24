@@ -1,10 +1,10 @@
 # T1793 — One function gives a water's answers, salmon and game fish apart
 
-Status: IN REVIEW — on its pull request
+Status: IN PROGRESS — on its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1793 | One function gives a water's answers, salmon and game fish apart | IN REVIEW | — | merge |
+| T1793 | One function gives a water's answers, salmon and game fish apart | IN PROGRESS | — | merge |
 
 Release: this release
 Affects: both apps
