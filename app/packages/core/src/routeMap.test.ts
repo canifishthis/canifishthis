@@ -63,6 +63,7 @@ describe("the route map's words", () => {
       up: "gauge upstream: its water flows down to you",
       quiet: "not reporting",
       unranked: "reporting, no past years to compare",
+      ice: "ice, not used",
       late: expect.any(Function),
       notRealtime: "no live readings",
       noForecast: "no forecast",
