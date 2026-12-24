@@ -6,9 +6,9 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  ALERT_STALE_MS, alertContextLine, alertLine, alertListLine, alertNotification, alertSummary, evaluateAlert,
+  ALERT_STALE_MS, alertCannotRing, alertContextLine, alertLine, alertListLine, alertNotification, alertSummary, evaluateAlert,
   evaluateAlerts, findGauges, hasRecord, migrateAlertRule, newestReading, normalRangeOf, parseAlertValue,
-  percentileByDay, percentileOk, rearmMargin, refreshAlertLines, readingDay, runLine, thresholdAt, NOTIFY_WORDS, UPDATE_DOWNLOAD_NOTE, UPDATE_READY_NOTE,
+  percentileByDay, percentileOk, rearmMargin, refreshAlertLines, readingDay, runLine, silentGauge, thresholdAt, NOTIFY_WORDS, UPDATE_DOWNLOAD_NOTE, UPDATE_READY_NOTE,
   type AlertReading, type AlertRuleState, type AlertThreshold, type GaugeAlertRule,
 } from "./alerts";
 import { levelName } from "./standing";
@@ -204,6 +204,19 @@ describe("a percentile for the day: the line moves with the date (T527)", () => 
     const e = evaluateAlert(r, st, { at: "2026-11-09T12:00:00-08:00", value: 99 }, Date.parse("2026-11-09T12:10:00-08:00"));
     expect(e).toEqual({ state: { ...st, seenAt: "2026-11-09T12:00:00-08:00", skipped: "no-record", skippedSince: Date.parse("2026-11-09T12:10:00-08:00") },
                         due: false, line: null, skipped: "no-record" });
+  });
+
+  it("(T1760) an alert its gauge can no longer ring says so, only while it is on and while that stands", () => {
+    const r = rule({ quantity: "level", threshold: { kind: "percentile", pct: 50, byDay: percentileByDay(yearOf(() => BAND), 50) } });
+    const at = "2026-11-09T12:00:00-08:00", now = Date.parse("2026-11-09T12:10:00-08:00");
+    const off = evaluateAlert(r, null, { at, value: 99 }, now, true);
+    expect([off.due, off.skipped, alertCannotRing(r, off.state)])
+      .toEqual([false, "off-record", "This alert cannot ring. This gauge has no past data on its level."]);
+    expect(silentGauge(off.state)).toBe(false);
+    expect(alertCannotRing({ on: false }, off.state)).toBeNull();
+    // the gauge compares again: the line goes. One day with no line is not "cannot ring"
+    expect(alertCannotRing(r, evaluateAlert(r, off.state, { at, value: 99 }, now).state)).toBeNull();
+    expect(alertCannotRing(r, { past: null, skipped: "no-record", skippedSince: now })).toBeNull();
   });
 
   it("presets and custom: whole numbers 10..90 only", () => {

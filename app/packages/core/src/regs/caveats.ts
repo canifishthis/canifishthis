@@ -117,7 +117,9 @@ function inPartItem(r: RuleView, inp: RegsInputs): CaveatItemVM {
   const where = /various|do not identify|buoys and signs/i.test(p) ? WORDS.WHERE_SIGNS : WORDS.WHERE(p);
   // (T797 item 4) the rule's stored conditions follow its words, as its label joins them: the Pitt Lake head's "Trout and
   // char — release all, wild only" (p.25, "Wild trout/char catch and release"); `what` alone dropped which fish
-  const pr = parts(r), what = pr.what ? [pr.what, pr.conditions].filter(Boolean).join(WORDS.COND_SEP) : r.export.label;
+  // (T1671) and its size, joined as the label joins it (`labels.compose`): a class attaches, a bound goes in brackets
+  const pr = parts(r), size = pr.size ? (/^(?:over|under) /.test(pr.size) ? ` ${pr.size}` : ` (${pr.size})`) : "";
+  const what = pr.what ? [pr.what + size, pr.conditions].filter(Boolean).join(WORDS.COND_SEP) : r.export.label;
   const words: Line = [text(clean(what).replace(/ — in part:.*$/, "")),
     ...(r.wins.length ? [text(" · " + winTxt(r.wins).slice(2))] : [])];
   const area = areaOf(r, inp);

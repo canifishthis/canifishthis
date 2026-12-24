@@ -113,8 +113,10 @@ export function httpInSeason(base: string, store?: InSeasonStore, fetchImpl: typ
   };
   return {
     latest() {
-      if (!held || now() - held.at > held.ttl) {
-        const mine: { at: number; ttl: number; p: Promise<InSeasonData | null> } = { at: now(), ttl, p: get().then((d) => {
+      const t = now();
+      // (T1762) read at a time still to come: the phone's clock was ahead then, and is put right
+      if (!held || t - held.at > held.ttl || held.at > t) {
+        const mine: { at: number; ttl: number; p: Promise<InSeasonData | null> } = { at: t, ttl, p: get().then((d) => {
           lostRuns = !d?.links && fileLost ? lostRuns + 1 : 0;
           if (lostRuns) mine.ttl = Math.min(ttl, INSEASON_RETRY_MAX_MS, INSEASON_RETRY_MS * 2 ** (lostRuns - 1));
           return d;

@@ -32,7 +32,8 @@ for (const it of items) {
 
 const out = {}, stat = { exact: 0, parent: 0, region: 0, none: 0 };
 for (const o of old.sort()) {
-  const key = /^\d+$/.test(o) ? `wbk:${o}` : `wsc:${o}`;
+  // (T1812) three digits are a whole river's watershed group (100 the Fraser, 300 the Columbia), never a lake's key
+  const key = /^\d{4,}$/.test(o) ? `wbk:${o}` : `wsc:${o}`;
   let hit = held.get(key), how = "exact";
   if (!hit && key.startsWith("wsc:")) {
     for (let p = o; !hit && p.includes("-"); ) { p = p.slice(0, p.lastIndexOf("-")); hit = held.get(`wsc:${p}`); how = "parent"; }

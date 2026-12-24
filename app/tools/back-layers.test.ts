@@ -293,6 +293,7 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/menu/MoreScreen.tsx#Head: takes onBack",
       "packages/ui-native/src/menu/NotificationsPage.tsx#PickedGauge: takes onCancel",
       "packages/ui-native/src/menu/NotificationsPage.tsx#AddAlert: takes onCancel",
+      "packages/ui-native/src/menu/NotificationsPage.tsx#AskSheet: draws AskSheet",
       "packages/ui-native/src/menu/NotificationsPage.tsx#NotificationsPage: draws NotificationsPage",
       "packages/ui-native/src/menu/OfflinePage.tsx#OfflinePage: draws OfflinePage",
       "packages/ui-native/src/menu/ReportPage.tsx#ReportPage: draws ReportPage",

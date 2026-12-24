@@ -131,12 +131,16 @@ function termsOf(inp: RegsInputs, P: ProfileAnswer, doc: string): LicWords[] {
  *    `fee_cad`: the $1.14 for disabled B.C. residents), never the one-annual-licence term. The app does not ask whether the
  *    angler is disabled, so a B.C. resident adult is shown the sentence the stored answer of the DISABLED resident adult
  *    holds (`feeP`); the sentence states its own condition ("If you are a resident of B.C. and disabled: ...").
+ *    (T1674, kinds-3) After it the price for people of 65 and over (p.5, $5.71 a year), read the same way from the stored
+ *    answer of the resident adult of 65 and over (`oldP`), where it is not this angler's own price.
  */
-function bookTerms(inp: RegsInputs, P: ProfileAnswer, doc: string, feeP: ProfileAnswer | null): readonly string[] {
+function bookTerms(inp: RegsInputs, P: ProfileAnswer, doc: string, feeP: ProfileAnswer | null, oldP: ProfileAnswer | null): readonly string[] {
   const out: string[] = [];
   const add = (v: string) => { if (!out.includes(v)) out.push(v); };
   if (doc === CLASSIFIED_DOC) for (const l of termsOf(inp, P, doc)) add(l.verbatim);
   if (doc === BASIC_DOC && feeP) for (const l of [...termsOf(inp, P, doc), ...termsOf(inp, feeP, doc)]) if (l.fields.fee_cad != null) add(l.verbatim);
+  const yearly = (a: ProfileAnswer | null) => a?.documents.find((b) => b.doc === doc)?.prices?.year ?? null, old = yearly(oldP);
+  if (doc === BASIC_DOC && old !== null && old !== yearly(P)) add(LIC.SENIOR_FEE(old.toFixed(2)));
   return out;
 }
 
@@ -165,8 +169,11 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
   const sp = inp.statics.exportSpecies, H = F.holds, DOC = (d: string) => docName(inp, d);
   const gi = (id: string): string[] => gloss.has(id) ? [id] : [];
   // the B.C. resident adult's reduced-fee sentence lives on the DISABLED resident adult's answer (the app does not ask)
-  const feeAt = who.age === "adult" && who.residency === "resident" ? F.profiles[profileIndex(who, inp.statics.profileDims, inp.statics.profiles, { status: "disabled" })] : undefined;
-  const feeP = isAnswer(feeAt) ? feeAt : null;
+  const statusAnswer = (status: string): ProfileAnswer | null => {
+    const at = who.age === "adult" && who.residency === "resident" ? F.profiles[profileIndex(who, inp.statics.profileDims, inp.statics.profiles, { status })] : undefined;
+    return isAnswer(at) ? at : null;
+  };
+  const feeP = statusAnswer("disabled"), oldP = statusAnswer("aged_65_plus");
   const out: LicenceBlockVM[] = [];
   const des = (H.designations ?? []).map((d) => lx(inp, d));
   const datesOf = (w: unknown) => whenDates(w as RuleWhen).map(([a, b]) => rangeTxt(a, b)).join(LIC.SEP);
@@ -218,28 +225,31 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     const alts = altsOf(b);
     return { name: cap([DOC(b.doc), ...alts].join(` ${LIC.OR} `)), docs: [b.doc], terms: docGi(b.doc),
       when: [whenTxt(b.when), ...(b.also_when ?? []).map(alsoTxt)].join(LIC.ALSO_SEP) + (alts.length ? LIC.EITHER : ""),
-      price: priceTxt(b.prices ?? {}) || null, book: bookTerms(inp, P, b.doc, feeP),
+      price: priceTxt(b.prices ?? {}) || null, book: bookTerms(inp, P, b.doc, feeP, oldP),
       ...(whyOnRow && b.doc === CLASSIFIED_DOC ? { why: carried!.why } : {}) };
   });
 
   // under 16: the stored under_16 entry for this residency (pipeline licence.under_16_summary: with_adult, buy, own_limit).
-  // The box is drawn where the youth's own answer lists no document and the entry lets them fish with a licensed adult
-  // (x9p3: a youth who buys their own permit gets the plain list, as the golden). `own_limit` without `none_needed` is
+  // The box is drawn wherever the entry lets them fish with a licensed adult (RULINGS Li3: both ways show). (T1658) Also
+  // where the youth needs a document of their own either way (the Creston Valley permit): it stays first in the list, and
+  // the two ways name what is needed beside it. `own_limit` without `none_needed` is
   // "keeps their own limit by buying" — the "Or buy … yourself" clause and the "Or, for your own limit" item.
   const U = who.age === "u16" ? (F.under_16 ?? []).find((u) => u.residency === who.residency) : undefined;
   let inlinePrices = false;
-  if (U?.with_adult && !P.documents.length) {
+  if (U?.with_adult) {
+    const own = new Set(P.documents.map((b) => b.doc)), toBuy = U.buy.filter((b) => !own.has(b.doc));
     // a document with its stored alternatives (licence 7 `or`), named as the 16+ list names its own ("… or …")
     const buyName = (b: (typeof U.buy)[number]): string => cap([b.name, ...(b.or ?? []).map((o) => o.names.join(LIC.PLUS))].join(` ${LIC.OR} `));
-    const W = U.with_adult, names = U.buy.map(buyName), byBuying = U.own_limit && !U.none_needed;
+    // the adult holds ALL the fishing needs, the child's own permit too (the Creston Valley's is for every angler)
+    const W = U.with_adult, adults = U.buy.map(buyName), names = toBuy.map(buyName), byBuying = U.own_limit && !U.none_needed;
     out.push({ cls: "classbox youth", head: LIC.YOUTH_HEAD, terms: gi(LIC.YOUTH_TERM),
-      body: (LIC.YOUTH_WITH(W.who) + (names.length ? LIC.YOUTH_DOCS(names.join(LIC.SEP)) : "") + LIC.STOP + (W.counts ? LIC.YOUTH_COUNTS_S : "")
+      body: (LIC.YOUTH_WITH(W.who) + (adults.length ? LIC.YOUTH_DOCS(adults.join(LIC.SEP)) : "") + LIC.STOP + (W.counts ? LIC.YOUTH_COUNTS_S : "")
         + (byBuying ? LIC.YOUTH_BUY(names.length ? LIC.YOUTH_THE(names.join(LIC.PLUS)) : LIC.YOUTH_ADULT_NEEDS) : "")).trim() });
-    buy.push({ name: LIC.YOUTH_NOTHING, docs: [], terms: [], when: W.counts ? LIC.YOUTH_COUNTS : LIC.YOUTH_HOLD, price: null, book: [] });
+    buy.push({ name: own.size ? LIC.YOUTH_NOTHING_ELSE : LIC.YOUTH_NOTHING, docs: [], terms: [], when: W.counts ? LIC.YOUTH_COUNTS : LIC.YOUTH_HOLD, price: null, book: [] });
     // (T789 G10, owner 2026-11-17 "Yes, each its own price.") one document: its price on the price line; several: each
     // document carries its own price beside its name ("Basic angling licence ($62.87 a year · …) + Steelhead stamp
     // ($68.57 a year)"), never the first one's price under all of them
-    const prices = U.buy.map((b) => priceTxt(b.prices));
+    const prices = toBuy.map((b) => priceTxt(b.prices));
     if (byBuying && names.length === 1) buy.push({ name: names[0]!, docs: [], terms: [], when: LIC.YOUTH_OWN, price: prices[0] || null, book: [] });
     else if (byBuying && names.length) {
       buy.push({ name: names.map((n, i) => prices[i] ? LIC.WITH_PRICE(n, prices[i]!) : n).join(LIC.PLUS), docs: [], terms: [],

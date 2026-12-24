@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 
 import pytest
 
@@ -10,6 +11,9 @@ from pipeline.gauges.feed.publish import (
     TEMP_SAMPLES_PER_PENTAD, accumulate_temperatures, temperature_band,
     temperature_envelope,
 )
+
+
+NOON = datetime(2026, 10, 21, 19, tzinfo=timezone.utc)
 
 
 # ---------------------------------------------------------------- the band
@@ -102,7 +106,7 @@ def test_a_temperature_batch_that_fails_is_retried(monkeypatch):
     slept: list[float] = []
     monkeypatch.setattr(pub, "_get", lambda url: next(answers))
     monkeypatch.setattr(pub, "_sleep", slept.append)
-    assert pub.fetch_temperatures(["08MH001"]) == {"08MH001": ("2026-10-21T16:00:00Z", 9.5)}
+    assert pub.fetch_temperatures(["08MH001"], now=NOON) == {"08MH001": ("2026-10-21T16:00:00Z", 9.5)}
     assert slept == [5.0, 10.0]
 
 

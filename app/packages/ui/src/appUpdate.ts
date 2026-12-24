@@ -19,7 +19,7 @@
  * waits for the store's answer on a store channel; Not now before an offer never hides the popup that comes with one.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { appUpdateVM, isEnvironment, isNoPlayService, isNeededKey, now, readAppUpdateSaved,
+import { appUpdateVM, isEnvironment, isNoPlayService, isNeededKey, isPlayRefusal, now, readAppUpdateSaved,
          reportFailure, shouldCheckAppUpdate, updatePopupVM, wallIso, type AppUpdateChannel, type AppUpdateCheck, type AppUpdateSaved, type AppUpdateStart,
          type AppUpdateVM, type UpdatePopupVM } from "@app/core";
 
@@ -119,8 +119,8 @@ export function useAppUpdate(port: AppUpdatePort | null, store: AppUpdateStore |
       const noPlay = isNoPlayService(e);
       const offline = isEnvironment(e);
       // shown, and reported unless it is the connection's (asked again on the next return or when back online) or a
-      // phone with no Play service (T595: a known state, said as one)
-      if (!offline && !noPlay) reportFailure(e);
+      // phone with no Play service (T595: a known state, said as one) or one Play offers no install to (T1763)
+      if (!offline && !noPlay && !isPlayRefusal(e)) reportFailure(e);
       setCheck({ state: "failed", offline, ...(noPlay ? { noPlay } : {}) });
     }).finally(() => { asking.current = false; });
   }, [port, store, channel, today, o.offline, o.ask, o.resume]);
@@ -140,7 +140,7 @@ export function useAppUpdate(port: AppUpdatePort | null, store: AppUpdateStore |
     if (!port) return;
     setStart("working");
     port.start({ immediate: o.tooOld }).then((r) => { setStart(r); if (answered !== null) answer(answered); }, (e: unknown) => {
-      reportFailure(e);   // the environment's is not sent (failure.ts)
+      if (!isPlayRefusal(e)) reportFailure(e);   // the environment's is not sent (failure.ts)
       setStart(isEnvironment(e) ? "offline" : "failed");
     });
   }, [port, o.tooOld, answer]);

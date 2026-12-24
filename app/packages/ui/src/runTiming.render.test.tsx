@@ -20,6 +20,20 @@ describe("Runs' day", () => {
   });
 });
 
+describe("(T1673) Runs left open past midnight", () => {
+  it("a day nobody scrubbed follows today; a scrubbed day stays", () => {
+    const later = new Date(NOW.getTime() + 6 * 86400000);
+    expect(pentadOf(later)).not.toBe(pentadOf(NOW));
+    const at = (now: Date) => ({ source: null, wanted: true, paired: true, tiles: null, now });
+    const left = renderHook((p: { now: Date }) => useRunTiming(at(p.now)), { initialProps: { now: NOW } });
+    left.rerender({ now: later });
+    expect(left.result.current.pentad).toBe(pentadOf(later));
+    act(() => left.result.current.setPentad(10));
+    left.rerender({ now: new Date(later.getTime() + 6 * 86400000) });
+    expect(left.result.current.pentad).toBe(10);
+  });
+});
+
 describe("(T552 item 5) Runs asks again for a new release", () => {
   it("the tiles changing (a release applied in the running app) or a sync epoch asks the source once more", async () => {
     let asks = 0;

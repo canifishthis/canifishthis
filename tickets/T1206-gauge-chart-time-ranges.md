@@ -42,7 +42,8 @@ Checks for the build: the week's daily-mean step against the 30-minute line must
   `Series.fineFrom` says where the readings start. The feed's `recent` holds about 2.5-3 days (08MH103: 116 half-hours).
 - A daily mean sits at 20:00 UTC on its day (about midday in B.C.); the read-out says only its day (`chartReadout` daily).
 - Under the chart on the week: "Before 16 Dec the line shows one average a day." (`weekDaily`, `coarseNoteOf`).
-- The forecast is drawn whole on 72 h and on 1 week (owner 2026-12-18, B below); the year draws the run as before.
+- The forecast is drawn whole on 72 h and on 1 week (owner 2026-12-18, B below); the year draws none (T1684: it drew one from
+  December 31, which showed as a false jump).
 - A gauge with no normal range scales the week to its year, as 72 h (T1043).
 - Chips (owner 2026-12-18, A): "72 h" | "1 week" | "Year"; spoken "… and the forecast" while one is drawn. "72 h + forecast | 1 week + forecast | Year"
   ran off a 320 px phone at 1.3x text (T1203 sweep, gauge page). Prefetch asks all three spans.

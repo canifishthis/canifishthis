@@ -52,7 +52,7 @@ describe("store listing limits", () => {
     expect(src.creativeAssetLine.length).toBeLessThanOrEqual(60);
     expect(src.creativeAssetLine).toContain("by the water");
   });
-  it("the website description is safe in a meta attribute", () => expect(src.websiteHomeDescription).not.toMatch(/["<>&]/));
+  it("the website title and description are safe in the page's head", () => expect(src.websiteHomeTitle + src.websiteHomeDescription).not.toMatch(/["<>&]/));
   it("the URLs are https and the contact is an address", () => {
     for (const u of Object.values<string>(src.urls)) expect(u).toMatch(/^https:\/\/\S+$/);
     expect(src.contactEmail).toMatch(/^[^@\s]+@[^@\s]+$/);

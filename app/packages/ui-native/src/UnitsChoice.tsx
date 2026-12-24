@@ -9,6 +9,7 @@ import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { LABEL_PROPS, TYPE } from "./type";
 import { SPACE, type Palette } from "./theme";
+import { radioKeyProps } from "./radioKeys";
 import { hitProps } from "./regs/hit";
 
 export function UnitsChoice({ palette, units, idPrefix }: {
@@ -16,7 +17,7 @@ export function UnitsChoice({ palette, units, idPrefix }: {
 }) {
   const W = UNITS_WORDS;
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={W.label}
+    <View accessibilityRole="radiogroup" accessibilityLabel={W.label} {...radioKeyProps()}
           style={{ flexDirection: "row", gap: SPACE.s2, marginTop: SPACE.s1, flexWrap: "wrap" }}>
       {(["metric", "imperial"] as const).map((k) => {
         const on = units.units === k;

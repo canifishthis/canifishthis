@@ -1,13 +1,17 @@
 /**
  * (T1584) THE VIEWER DROPS THE MARKED COPY: on close (Close, as back does), and at mount for one an earlier run left,
  * unless a book is open then; a drop that fails is logged and reported.
+ * (T1757) A web link pressed in the book opens.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LIGHT } from "../theme";
 
-const h = vi.hoisted(() => ({ drops: 0, fail: null as Error | null, reported: [] as unknown[] }));
-vi.mock("react-native-pdf", () => ({ default: () => null }));
+const h = vi.hoisted(() => ({ drops: 0, fail: null as Error | null, reported: [] as unknown[],
+  link: null as ((url: string) => void) | null, opened: [] as string[] }));
+// react-native-pdf 7 opens no web link itself: Android and iPhone only call `onPressLink`, an empty function by default
+vi.mock("react-native-pdf", () => ({ default: (p: { onPressLink?: (url: string) => void }) => { h.link = p.onPressLink ?? (() => {}); return null; } }));
+vi.mock("../openLink", () => ({ openLink: (url: string) => { h.opened.push(url); return Promise.resolve(); } }));
 vi.mock("./synopsisPdf", () => ({
   dropMarkedCopy: () => { h.drops++; return h.fail ? Promise.reject(h.fail) : Promise.resolve(); },
 }));
@@ -45,5 +49,13 @@ describe("PdfViewer (native, T1584)", () => {
     await flush();
     expect(h.reported).toEqual([h.fail]);
     expect(console.warn).toHaveBeenCalled();
+  });
+
+  it("(T1757) opens a web link pressed in the book", async () => {
+    showPdf("cache/synopsis-open.pdf", 12);
+    render(<PdfViewer palette={LIGHT} />);
+    await flush();
+    h.link!("https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/salmon-saumon-eng.html");
+    expect(h.opened).toEqual(["https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/salmon-saumon-eng.html"]);
   });
 });

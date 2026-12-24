@@ -240,11 +240,11 @@ describe("(T867) since install, read on open, short, with the app's own updates"
     const vm = inboxVM(s, "2026-11-26");
     expect(vm.groups.map((g) => [g.title, g.rows.length])).toEqual([["Earlier", EARLIER_ROWS]]);
     expect(vm.groups[0]!.rows[0]!.id).toBe("is-24");
-    // an old one (arrived 31 days ago) is not listed
+    // an old one (listed on Oct 2, 31 days ago) is not listed
     const old = inboxReadAll(read(read(null, feed([]), LO, "2026-09-30"), feed([row({ id: "is-o", firstSeen: "2026-10-01T12:00:00Z" })]), LO, "2026-10-02"));
     expect(EARLIER_DAYS).toBe(30);
-    expect(inboxVM(old, "2026-10-31").groups.map((g) => g.rows.length)).toEqual([1]);
-    expect(inboxVM(old, "2026-11-01").groups).toEqual([]);
+    expect(inboxVM(old, "2026-11-01").groups.map((g) => g.rows.length)).toEqual([1]);
+    expect(inboxVM(old, "2026-11-02").groups).toEqual([]);
     // unread rows are listed whatever their age
     const unread = read(read(null, feed([]), links({}), "2026-09-30"), feed([row({ id: "is-o", firstSeen: "2026-10-01T12:00:00Z" })]), links({}), "2026-10-02");
     expect(inboxVM(unread, "2026-12-30").groups.map((g) => g.title)).toEqual(["New"]);
@@ -446,6 +446,31 @@ describe("(T1693) the bell tells what changed since this phone last read, and dr
     expect([rows.length, rows.at(-1)!.id, rows.at(-1)!.note]).toEqual([EARLIER_ROWS + 1, "is-a", "Not on the map yet"]);
     const s2 = read(s1, feed(many, [{ id: "is-a", removedAt: "2026-12-20T18:00:00Z" }]), LM, "2026-12-20");
     expect(inboxVM(s2, "2026-12-20").groups[0]!.rows.map((r) => r.id)).not.toContain("is-a");
+  });
+
+  it("(T1762) a closure posted long before it starts stays in the bell 30 days from the day this phone listed it, under its own day", () => {
+    const early = row({ id: "is-h", water: "Heber Creek", effective: "November 25 to December 15, 2026", from: "2026-11-25", to: "2026-12-15",
+      firstSeen: "2026-10-01T18:00:00Z" });
+    const s = inboxReadAll(read(read(null, feed([]), DATED, "2026-09-20"), feed([early]), DATED, "2026-11-11"));
+    expect([s.items[0]!.at, s.items[0]!.listed]).toEqual(["2026-10-01", "2026-11-11"]);
+    const kept = read(parseInbox(inboxText(s)), feed([early]), DATED, "2026-11-12");
+    const ids = (day: string) => inboxVM(kept, day).groups.flatMap((g) => g.rows.map((r) => r.id));
+    expect([ids("2026-11-12"), ids("2026-12-11"), ids("2026-12-12")]).toEqual([["is-h"], ["is-h"], []]);   // MUTATION PIN: gone on Nov 12
+    // 20 newer rows do not push it out while it is the last one listed
+    const many = Array.from({ length: 22 }, (_, n) => row({ id: `is-m${String(n).padStart(2, "0")}`, water: `Creek ${n}`, firstSeen: "2026-10-20T18:00:00Z" }));
+    const LM = links({ "is-h": ["gnis:3"], ...Object.fromEntries(many.map((r, n) => [r.id, [`gnis:${n + 10}`]])) });
+    const busy = read(read(read(null, feed([]), LM, "2026-09-20"), feed(many), LM, "2026-10-20"), feed([...many, early]), LM, "2026-11-11");
+    const rows = inboxVM(inboxReadAll(busy), "2026-11-12").groups[0]!.rows;
+    expect([rows.length, rows.at(-1)!.id]).toEqual([EARLIER_ROWS, "is-h"]);
+    expect(() => parseInbox(JSON.stringify({ ...s, items: [{ ...s.items[0]!, listed: "soon" }] }))).toThrow("in-season inbox: item 0 cannot be read");
+  });
+
+  it("(T1762) an amendment starts the count again from the day it is listed", () => {
+    const s0 = inboxReadAll(read(read(null, feed([]), L, "2026-09-20"), feed([row({ id: "is-a", firstSeen: "2026-10-01T18:00:00Z" })]), L, "2026-11-11"));
+    const Ad = row({ id: "is-a", effective: "Nov 5, 2026", status: "changed", previous: { change: "No fishing", effective: "Nov 1, 2026" },
+      changedAt: "2026-11-20T18:00:00Z" });
+    const s1 = read(s0, feed([Ad]), L, "2026-11-20");
+    expect([s1.items[0]!.arrived, s1.items[0]!.at, s1.items[0]!.listed]).toEqual(["updated", "2026-11-20", undefined]);
   });
 
   it("a saved last read that cannot be read throws, naming it", () => {

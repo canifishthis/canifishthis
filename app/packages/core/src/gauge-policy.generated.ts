@@ -48,6 +48,9 @@ export const TEMP_BANDS: readonly (readonly [TempBand, number | null])[] = [
   ["critical", null],
 ];
 
+/** What water in a river or lake can be, in °C (`TEMP_MIN_C`, `TEMP_MAX_C`, T1685): a reading outside is a sensor not in water. */
+export const TEMP_LIMITS_C: readonly [number, number] = [-0.5, 35];
+
 // The expected-change policy (T52), from pipeline/gauges/feed/change.py. The publisher measures each forecast run's
 // largest move over `days` against these thresholds and carries the ratio coded as Φ(log2(ratio) / scale), kept inside
 // (codeFloor, 1 − codeFloor), so it rides the donor panels; the app decodes, words and colours it by the same numbers.

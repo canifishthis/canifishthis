@@ -298,6 +298,10 @@ export const surveyReportUrl = (id: number): string =>
 
 const row = (key: string, label: string, value: string | null, sub: string | null = null, url: string | null = null,
              osm = false): MoreRow => ({ key, label, value, sub, url, osm });
+const SQ_MILE_KM2 = 2.589988;
+/** A drainage area to two figures, in the units chosen. */
+const areaFigure = (km2: number, units: Units): string => units === "imperial"
+  ? `${grouped(Number((km2 / SQ_MILE_KM2).toPrecision(2)))} ${W.more.sqMiles}` : `${grouped(Number(km2.toPrecision(2)))} km²`;
 const metresFeet = (m: number): string => `${grouped(Math.round(m))} m · ${feetText(m)}`;
 
 /**
@@ -347,15 +351,16 @@ export function moreAbout(w: InfoWater, units: Units = DEFAULT_UNITS): MoreFold 
   } else if (w.kind === "stream") {
     const s = f.stream;
     if (s?.drainage) {
-      const area = grouped(Number(s.drainage.toPrecision(2)));
-      rows.push(row("drainage", M.drainage, `${area} km²`));
+      const area = areaFigure(s.drainage, units);   // (T1687) square miles with Imperial chosen
+      rows.push(row("drainage", M.drainage, area));
       sum.push(S.drains(area));
     }
     if (s?.mouth_elev !== null && s?.mouth_elev !== undefined) {
-      const mouth = grouped(s.mouth_elev);
-      const source = s.source_rise !== null ? grouped(s.mouth_elev + s.source_rise) : null;
-      rows.push(row("elevation", M.elevation, M.atMouth(mouth), source !== null ? M.atSource(source) : null));
-      if (source !== null) sum.push(S.rise(mouth, source));
+      const mouth = s.mouth_elev;
+      const source = s.source_rise !== null ? s.mouth_elev + s.source_rise : null;
+      // (T1687) both units, as a lake's height
+      rows.push(row("elevation", M.elevation, M.atMouth(metresFeet(mouth)), source !== null ? M.atSource(metresFeet(source)) : null));
+      if (source !== null) sum.push(S.rise(grouped(mouth), grouped(source)));
     }
     for (const r of f.rapids) rows.push(row(`rapids:${r.km}:${r.name}`, M.rapids, r.name, M.fromMouth(kmText(r.km))));
     if (f.rapids.length) sum.push(S.rapids(f.rapids.length));

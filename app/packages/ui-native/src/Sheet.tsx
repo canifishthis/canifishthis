@@ -22,6 +22,7 @@ import { SHEET_WORDS } from "@app/core";
 import { LABEL_SCALE, TYPE } from "./type";
 import { useCappedScale } from "./textScale";
 import { GUTTER, SHEET_DIALOG, SHEET_PANEL, SPACE, type Palette } from "./theme";
+import { radioKeyProps } from "./radioKeys";
 import { NATIVE_DRIVER, SHEET_MOTION, useReducedMotion } from "./motion";
 import { hitProps } from "./regs/hit";
 import { BottomInset } from "./WindowInset";
@@ -57,6 +58,8 @@ export const SHEET_TITLE = { ...TYPE.screen, fontSize: 19, lineHeight: 23 } as c
  * (howtell-current-water: the header stays visible above the scrim), and the app's window also holds the water frame.
  */
 export const SHEET_BODY_CAP = 0.68;
+/** (T1687) a bottom sheet's title taller than this share of the window scrolls with the body: four lines on a 568 px phone */
+export const TITLE_SHARE = 0.2;
 
 export function Sheet({ open, onClose, title, palette, children, scroll = false, sub, scrollRef, layout, dialog = false, footer, icon, overlay, head, centred = false }: {
   open: boolean; onClose: () => void; title: string;
@@ -147,9 +150,17 @@ export function Sheet({ open, onClose, title, palette, children, scroll = false,
   const grown = useCappedScale() > 1;
   const titleText = <Text nativeID={titleId} accessibilityRole="header"
                           style={{ ...SHEET_TITLE, color: palette.ink, flexShrink: 1, ...(grown ? { minWidth: 0, ...BREAK_ANYWHERE } : null) } as never}>{shown.title}</Text>;
-  const titleEl = shown.icon
+  const titleWhole = shown.icon
     ? <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 }}>{shown.icon}{titleText}</View>
     : grown ? <View style={{ flexShrink: 1 }}>{titleText}</View> : titleText;
+  // (T1687) A TITLE TALLER THAN `TITLE_SHARE` OF THE WINDOW goes into the scrolling body, first, and the fixed row keeps Done: a
+  // protected species' rule title pushed itself and Done off the top of a small phone
+  const [tallFor, setTallFor] = useState<string | null>(null);
+  const titleKey = `${shown.title}:${windowHeight}`;
+  const tall = scroll && !wide && tallFor === titleKey;
+  const titleEl = tall ? <View /> : scroll && !wide
+    ? <View style={{ flexShrink: 1 }} onLayout={(e) => { if (windowHeight > 0 && e.nativeEvent.layout.height > windowHeight * TITLE_SHARE) setTallFor(titleKey); }}>{titleWhole}</View>
+    : titleWhole;
   const doneStyle = grown ? { flexShrink: 0, marginLeft: 12 } as const : undefined;
   useEffect(() => {
     /*
@@ -261,6 +272,7 @@ export function Sheet({ open, onClose, title, palette, children, scroll = false,
         <Animated.View testID="sheet-panel" onLayout={(e) => { height.current = e.nativeEvent.layout.height; }} accessibilityViewIsModal={!overlay}
                        style={{ backgroundColor: palette.card,
                                 borderTopWidth: 1.5, borderColor: palette.ink,
+                                ...(scroll && windowHeight > 0 ? { maxHeight: windowHeight } : null),   // (T1687) the scrolling body gives way, never the title row
                                 opacity: reduced ? dim : 1, transform: [{ translateY: Animated.add(y, slide) }] }}>
           <GestureDetector gesture={pull} touchAction="none">
             <View testID="sheet-handle" style={{ paddingTop: 10 }}>
@@ -284,6 +296,7 @@ export function Sheet({ open, onClose, title, palette, children, scroll = false,
             // SHEET_BODY_CAP (0.68), not the ticket's 0.82: with the title row and a sub line on top, 0.82 covered the water's
             // header on a 390 × 844 phone (howtell-current-water: the header stays visible above the scrim)
             ? <PullScroll open={open} drag={drag} y={y} height={height} scrollRef={scrollRef} maxHeight={windowHeight * SHEET_BODY_CAP}>
+                {tall && <View testID="sheet-tall-title" style={{ paddingTop: 12 }}>{titleWhole}</View>}
                 {shown.children}
               </PullScroll>
             : <Selectable>{shown.children}</Selectable>}
@@ -344,7 +357,7 @@ function PullScroll({ open, drag, y, height, scrollRef, maxHeight, children }: {
         (emulator 2026-11-06: detector › GH ScrollView missing; detector › View › GH ScrollView, GH ScrollView alone and
         detector › RN ScrollView all present). `collapsable={false}`: a style-less View is flattened away otherwise.
       */}
-      <View testID="sheet-scroll-frame" collapsable={false}>
+      <View testID="sheet-scroll-frame" collapsable={false} style={{ flexShrink: 1, minHeight: 0 }}>
         <GHScrollView ref={ref} simultaneousWith={bodyPull} testID="sheet-scroll" style={{ maxHeight }}
                       keyboardShouldPersistTaps="handled" bounces={false} scrollEventThrottle={16}
                       onScroll={(e) => { scrollTop.current = e.nativeEvent.contentOffset.y; coach.track(scrollTop.current); }}
@@ -391,7 +404,7 @@ export function Choice<T extends string>({ palette, options, value, onChange, la
   const stacked = useCappedScale() > LABEL_SCALE;
   if (variant === "segmented")
     return (
-      <View accessibilityRole="radiogroup" accessibilityLabel={label}
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} {...radioKeyProps()}
             style={{ flexDirection: stacked ? "column" : "row", borderWidth: 1.5, borderColor: palette.ink, borderRadius: palette.r.box, marginBottom: 8 }}>
         {options.map((o, i) => {
           const on = o.k === value;
@@ -409,7 +422,7 @@ export function Choice<T extends string>({ palette, options, value, onChange, la
     );
   // (T1418, owner 2026-12-06 "Let them grow") the pills follow the text to the 2x cap; the row wraps them onto new rows
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label}
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} {...radioKeyProps()}
           style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: flush ? 0 : 18 }}>
       {options.map((o) => {
         const on = o.k === value;

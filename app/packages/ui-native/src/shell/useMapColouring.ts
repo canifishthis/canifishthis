@@ -2,7 +2,7 @@
  * WHAT EVERY MAP IS COLOURED BY: the layers choice, the tiles/data pair, the day's status, the lake values, the
  * Conditions colouring and its horizon — decided in `@app/ui` hooks and only gathered here for the Shell (T62 3.4).
  */
-import { chooseLayer, chooseShow, groundOnly, IMAGERY, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
+import { chooseLayer, chooseShow, groundOnly, IMAGERY, PRIVATE_LAND_Z, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
          type SectionKey, type WaterStatus } from "@app/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { tilesHandles, type GaugeFeed, type RunTimingSource, type WaterSource, type SectionId } from "@app/data";
@@ -32,6 +32,9 @@ export const HOME: Camera = { lon: -121.85, lat: 49.15, zoom: 10 };
  * reach sheet for a shape the size of a valley, answering a question nobody asked. Above it
  * the rivers are back and they are what you tap.
  */
+/** What this surface's Layers sheets leave out, by file: the web has no spots (T1607 item 3) and keeps no map offline (T1707). */
+const SURFACE = { ...(SPOTS_HERE ? {} : { spots: false as const }), ...(HAS_CORRIDORS ? {} : { offline: false as const }) };
+
 export const HANDOVER_Z = FIELD_HANDOVER_Z;
 
 export function useMapColouring({ source, feed, status, pairing, tiles, layerStore, attribution, mapTab, mapDay,
@@ -98,6 +101,8 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const hz = useHorizon(initialHorizon);
   // Which side of the handover zoom the camera is on — the one bit of the camera that is render state (see onMoved).
   const [zoomedOut, setZoomedOut] = useState(HOME.zoom < HANDOVER_Z);
+  // (T1825) and whether it is further out than private land is drawn from: the key says to zoom in
+  const [landFar, setLandFar] = useState(HOME.zoom < PRIVATE_LAND_Z);
   /*
    * THE LAYERS CHOICE (owner 2026-10-21 late, layers menu B): one ground, ONE water colouring for every feature, the
    * Conditions map's ONE quantity (Show: Flow · Level · Temperature — owner 2026-10-22, never two on one ramp) and the
@@ -179,23 +184,23 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T1411) a phone's Corridors row says how many it keeps; the web lists none
   const saved = useCorridorsSaved();
   const corridorsKept = HAS_CORRIDORS ? saved : false;
-  // (T1607 item 3) the shipped web lists no Spots switch (it has no spots: `spotParts.web`)
-  const spotsKept = SPOTS_HERE ? undefined : false;
   const layersView = mapTab === "conditions" ? "conditions" : "map";
-  const layers = useMemo(() => layersVM(layersView, layerChoice, { carries: carried, lakeFile, online: imagery.up, refused: imagery.refused, corridors: corridorsKept, ...(spotsKept === false ? { spots: false as const } : {}) }),
+  const layers = useMemo(() => layersVM(layersView, layerChoice, { carries: carried, lakeFile, online: imagery.up, refused: imagery.refused, corridors: corridorsKept, ...SURFACE }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its two facts are the deps
-    [layersView, layerChoice, carried.stocked, lakeFile, imagery.up, imagery.refused, corridorsKept, spotsKept]);
+    [layersView, layerChoice, carried.stocked, lakeFile, imagery.up, imagery.refused, corridorsKept]);
   /** What the Conditions view shows — ONE quantity, the registry's Show (`effective.show`): map, gauges and chart. */
   // (T1372 item 10) the Info map's Layers sheet: the ground alone (Runs and Depth draw their own colours); the draw above stays the Map's
-  const infoLayers = useMemo(() => layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, refused: imagery.refused, corridors: corridorsKept, ...(spotsKept === false ? { spots: false as const } : {}) }),
+  const infoLayers = useMemo(() => layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, refused: imagery.refused, corridors: corridorsKept, ...SURFACE }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its facts are the deps
-    [layerChoice, carried.stocked, lakeFile, imagery.up, imagery.refused, corridorsKept, spotsKept]);
+    [layerChoice, carried.stocked, lakeFile, imagery.up, imagery.refused, corridorsKept]);
   const sheetLayers = mapTab === "runs" ? infoLayers : layers;
   // (T1378) the ground alone, no Corridors row and no switches: the sheet of the spot location picker (it draws no overlays, and has no
   // menu to open)
-  const groundLayers = useMemo(() => groundOnly(layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, refused: imagery.refused, corridors: false, ...(spotsKept === false ? { spots: false as const } : {}) })),
+  const groundLayers = useMemo(() => groundOnly(layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, refused: imagery.refused, corridors: false, ...SURFACE })),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its facts are the deps
-    [layerChoice, carried.stocked, lakeFile, imagery.up, imagery.refused, spotsKept]);
+    [layerChoice, carried.stocked, lakeFile, imagery.up, imagery.refused]);
+  // (T1825) a water's own maps (Facts' small one and its Map): the ground alone, with a phone's Corridors row; they draw no overlay
+  const waterLayers = useMemo(() => groundOnly(infoLayers), [infoLayers]);
   const flowParam: FlowParam = layers.effective.show;
   // THE HORIZON THIS QUANTITY CAN ANSWER (T1189): Level and Temperature have no forecast, so they answer as Now while the held day is
   // kept; going back to Flow returns to it
@@ -207,9 +212,9 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // EVERY horizon control picks through this: the foot's tiles and the panel header's chips, ONE state
   const pickDay = hz.pick;
   const onChooseLayer = useCallback((id: string) =>
-    setLayerChoice((c) => chooseLayer(c, id, { carries: carried, lakeFile, online: imagery.up, refused: imagery.refused, corridors: corridorsKept, ...(spotsKept === false ? { spots: false as const } : {}) })),
+    setLayerChoice((c) => chooseLayer(c, id, { carries: carried, lakeFile, online: imagery.up, refused: imagery.refused, corridors: corridorsKept, ...SURFACE })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [carried.stocked, lakeFile, imagery.up, imagery.refused, corridorsKept, spotsKept]);
+    [carried.stocked, lakeFile, imagery.up, imagery.refused, corridorsKept]);
   /*
    * (T211) STANDARD / SALMON: the Map tab's regulations, painted from the province's day or from DFO's salmon. The
    * release's salmon is read and handed to the map whatever the toggle says (`useSalmonColour`), so the toggle is a mode
@@ -224,7 +229,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   // (T1029 Q6, T1091) the salmon head, read once for both: the book's halves and this cue
   const salmonTab = mapTab === "map" || searching;
-  const salmonHead = useSalmonHead({ source, paired, statusOk, mapTab: salmonTab, settled });
+  const { head: salmonHead, missing: headMissing } = useSalmonHead({ source, paired, statusOk, mapTab: salmonTab, settled });
   const finfishCue = useFinfishCue({ head: salmonHead, day: mapDay,
                                      enabled: salmonOnDemand && (searching || (mapTab === "map" && layers.effective.water === "regulations")) });
   const salmon = useSalmonColour({ source, paired, statusOk, mapTab: salmonTab, day: mapDay, settled,
@@ -329,9 +334,11 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T1029 Q6) the rule book's one-half closures: the salmon head alone, so a cold Standard map draws them (no slice read)
   const halvesFeed = useBookHalves({ head: salmonHead, paired, mapTab: mapTab === "map" });
   // (T1038) `setHorizon`: the horizon set as a start sets it (`initialHorizon`), not a chip's pick (which may move the quantity)
-  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, infoDepth, chooseInfo: setInfoPick, imagery, layers, sheetLayers, infoLayers, groundLayers,
+  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, landFar, setLandFar, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, infoDepth, chooseInfo: setInfoPick, imagery, layers, sheetLayers, waterLayers, groundLayers,
            flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, gearMarked,
+           // (T1748) what the Map tab asked for and did not get, while it is asked again: DFO's closures, the gear marks
+           dfoMissing: headMissing || salmon.missing, gearMissing: method.missing,
            regsLayer: keyLayer,
            setRegsLayer, salmonFacts: salmon.facts,
            // (T377) the regulations class the key shows alone (null: all), and the key's tap
