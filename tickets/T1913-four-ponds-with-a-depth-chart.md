@@ -14,6 +14,7 @@ Source: matching every depth chart to its lake (T1648). Four charts had no lake 
 ## Owner
 
 - [x] 2026-12-24 — q-charts-14, "Add the four ponds that have a depth chart but no shape in our map?" → **yes, "Makes sure they are added like other lakes"** (2026-12-24, on his findings page).
+- [x] 2026-12-24 — "Kingswood Pond is on private land in North Saanich. I kept it in because you said yes to all four. Tell me if you want it left out." → **"That sounds good"** (2026-12-24, in the thread).
 
 ## What was found: the map already has all four shapes
 The card said that our map has no shape for them. The Province's Freshwater Atlas, which our map is built from, does: the OpenStreetMap shapes of Shaw,
