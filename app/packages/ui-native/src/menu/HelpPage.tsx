@@ -48,6 +48,7 @@ export function HelpSwatchView({ swatch, palette, theme }: { swatch: HelpSwatch;
       return cased ? <View style={{ width: W, height: 6, backgroundColor: salmonStatusColour(theme, swatch.status), borderWidth: 1, borderColor: cased }} />
         : line(salmonStatusColour(theme, swatch.status));
     }
+    case "band": return line(palette.band[swatch.band]);
     case "run": {
       const c = runStateColour(theme, swatch.state);
       return swatch.dotted ? <DottedSwatch colour={c} width={W} /> : line(c);
