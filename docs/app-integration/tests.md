@@ -70,6 +70,7 @@ names:
 |---|---|---|
 | boundaries | `node tools/check-boundaries.mjs` | core imports nothing; parity tests live in conformance; asset `require()` only in `apps/mobile` |
 | pair types | `node tools/check-pair-types.mjs` | a `.native` / `.web` pair fits the types of its shared `.d.ts` (T1791) |
+| load once | `node tools/check-load-once.mjs` | what is read once is kept by `loadOnce`, never a promise kept by hand (T1792) |
 | platform | `node tools/check-platform.mjs` | no `document.`, `window.localStorage`, `Alert.alert` or `accessibilityState` in shared packages; a `.native` / `.web` pair is complete (AGENTS 34, 34a) |
 | style | `pnpm style` | a token change is `pnpm style:build` plus the regenerated `packages/map/style/*` |
 | colours | `node tools/check-colours.mjs` | no colour literal outside `packages/map/style/{tokens,themes/*}.json` |

@@ -5,6 +5,7 @@
  *
  * Opened lazily: the file is fetched the first time a place is made or resolved, never on a page's way in.
  */
+import { loadOnceBy } from "@app/core";
 import type { Db, Row } from "../sql/db";
 import type { ReleaseLoader } from "../release/loader";
 import { RegsStoreError } from "./errors";
@@ -31,12 +32,7 @@ export interface LineReads {
 /** The line reads over `open` (the `lines` file; null: the release has none). Each read is made once; a failure is not
  *  kept (the next ask tries again). */
 export function makeLineReads(open: () => Promise<Db | null>): LineReads {
-  const cache = new Map<string, Promise<unknown>>();
-  const once = <T>(key: string, make: () => Promise<T>): Promise<T> => {
-    let p = cache.get(key) as Promise<T> | undefined;
-    if (!p) { p = make(); cache.set(key, p); p.catch(() => cache.delete(key)); }
-    return p;
-  };
+  const once = loadOnceBy<string, unknown>().get;
   const db = () => once("db", open);
   const block = (ix: number): Promise<LineBlock | null> => once(`b${ix}`, async () => {
     const r: Row | undefined = await (await db())!.get("SELECT block, n, b FROM section_line WHERE block = ?", ix);
