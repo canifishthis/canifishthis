@@ -5,7 +5,7 @@
 
 Into a folder OUTSIDE git (default `~/data-offgit/bc-depth-charts/`), laid out as it is served (`charts/` on the data origin):
 
-    index.json                  `depth-charts/1`: per chart its year, unit, region and its place on each lake; per region its pack
+    index.json                  `depth-charts/1`: per chart its year, unit, regions and its place on each lake; per region its pack
     pdf/<sheet>.pdf             the whole chart, 1-bit, its long side PDF_PX dots (`compress.compress_one`): what "Open the chart" shows
     map/<sheet>.webp            the page as the map lays it down: black ink with a thin white edge, the paper see-through
     far/<sheet>.webp            the same page small and bold, for a map that shows the whole sheet: thin ink averaged down is grey or gone
@@ -293,7 +293,8 @@ def index(doc: dict, out: Path) -> dict:
     """The packs written and the index they are named in."""
     by: Dict[str, List[str]] = {}
     for sheet, r in doc["charts"].items():
-        by.setdefault(r["region"], []).append(sheet)
+        for region in r["regions"]:             # a sheet of lakes in two regions is in both packs
+            by.setdefault(region, []).append(sheet)
     regions = {}
     for r in sorted(by):
         names = [f for s in by[r] for f in files_of(s, doc["charts"][s])]
@@ -305,7 +306,7 @@ def index(doc: dict, out: Path) -> dict:
 
 def charts_of(doc: dict) -> dict:
     """The index's rows."""
-    return {s: {"year": r["year"], "unit": r["unit"], "region": r["region"],
+    return {s: {"year": r["year"], "unit": r["unit"], "regions": r["regions"],
                 "lakes": {w: q and [[round(v, 5) for v in p] for p in q] for w, q in r["lakes"].items()}}     # 5: about 1 m
             for s, r in doc["charts"].items()}
 

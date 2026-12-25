@@ -99,6 +99,10 @@ export function openInSeasonStore(): { read(): string | null; write(text: string
 export function openStockingStore(): { read(): string | null; write(text: string): void } {
   return fileStore("stocking-feed.json");
 }
+/** (T1910) the last index of the depth charts */
+export function openDepthChartStore(): { read(): string | null; write(text: string): void } | null {
+  return fileStore("depth-charts.json");
+}
 export function openInSeasonSeenStore(): { read(): string | null; write(text: string): void } {
   return fileStore("inseason-seen.json");
 }

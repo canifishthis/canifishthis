@@ -25,6 +25,7 @@ export { baseAdapter, type MapHandle } from "./contract";
 export { STYLE_META, FIELD_HANDOVER_Z, resolveTheme, shadeHex, waterStatusColour, tidalColours, notFishingColours } from "./style";
 /** The one palette, read: a token's colour, its alpha, and MapLibre's controls from it. */
 export { colour } from "./chrome";
+export type { MapScan } from "./scan";
 /** The route overlay (owner 2026-10-21): routes copied out of the tiles, pins, and their words' slots. */
 export { type TraceProp } from "./trace-overlay";
 export { pressSpot } from "./spots";

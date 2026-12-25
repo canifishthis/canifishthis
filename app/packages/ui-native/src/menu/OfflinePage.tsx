@@ -11,7 +11,7 @@ import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import type { OfflineControls } from "@app/ui";
-import type { OfflineRowVM, OfflineVM } from "@app/core";
+import type { ChartRowVM, OfflineRowVM, OfflineVM } from "@app/core";
 import { Icon } from "../icons";
 import { Button } from "../Button";
 import { CorridorRoomLine } from "../corridors/CorridorRoomLine";
@@ -39,10 +39,14 @@ function ShareBar({ share, palette }: { share: number; palette: Palette }) {
   );
 }
 
-function Row({ r, palette, first, strong, onAct }: {
-  r: OfflineRowVM; palette: Palette; first: boolean; strong?: boolean;
+function Row({ r, palette, first, strong, calm, onAct, onAlso }: {
+  r: OfflineRowVM | ChartRowVM; palette: Palette; first: boolean; strong?: boolean;
   /** (T1411) the row's one action pressed (a row with `act`) */
   onAct?: () => void;
+  /** (T1911) a list of like rows: every button one width, and Remove as quiet as the rest (what it deletes can be had again) */
+  calm?: boolean;
+  /** (T1911) its second action pressed (`also`) */
+  onAlso?: () => void;
 }) {
   const words = (
     <View testID={`offline-row-${r.k}`} accessible accessibilityLabel={r.aloud} style={{ flex: 1, gap: 2 }}>
@@ -64,8 +68,13 @@ function Row({ r, palette, first, strong, onAct }: {
       {words}
       {/* (T1411) Remove is the danger kind (it deletes what is kept); Stop the way out of a download */}
       {r.act && onAct && (
+        <View style={{ alignItems: "center", gap: SPACE.s1 }}>
         <Button palette={palette} label={r.act.label} a11yLabel={r.act.aloud} onPress={onAct} grow={false}
-                kind={r.act.action === "remove" ? "danger" : "ghost"} testID={`offline-act-${r.k}`} />
+                kind={r.act.action === "remove" && !calm ? "danger" : "ghost"} {...(calm ? { style: { minWidth: 104 } } : {})} testID={`offline-act-${r.k}`} />
+        {"also" in r && r.also && onAlso && (
+          <Button palette={palette} kind="link" size="meta" label={r.also.label} a11yLabel={r.also.aloud} onPress={onAlso} testID={`offline-also-${r.k}`} />
+        )}
+        </View>
       )}
     </View>
   );
@@ -133,12 +142,24 @@ export function OfflinePage({ c, palette }: { c: OfflineControls; palette: Palet
       )}
       {!v.breakdown && v.book && <Row r={v.book} palette={palette} first />}
       {!v.breakdown && <Row r={v.map} palette={palette} first />}
-      <View style={{ gap: SPACE.s1 }}>
+      {/* (T1911) the depth charts a reader may save, region by region */}
+      {v.charts && (
+        <View testID="offline-charts" style={{ gap: SPACE.s1 }}>
+          <Kicker palette={palette}>{v.charts.head}</Kicker>
+          <Text style={{ ...TYPE.small, color: palette.sub }}>{v.charts.intro}</Text>
+          <View>
+            {v.charts.rows.map((r, i) => <Row key={r.k} r={r} palette={palette} first={i === 0} calm
+                                                    onAct={() => c.charts(r.act.id, r.act.action)} onAlso={r.also && (() => c.charts(r.also!.id, r.also!.action))} />)}
+          </View>
+        </View>
+      )}
+      {/* (T1911) the same regions again would say only that the one map is on this phone: left out where the charts' rows are */}
+      {!v.charts && <View style={{ gap: SPACE.s1 }}>
         <Kicker palette={palette}>{v.regionsHead}</Kicker>
         <View>
           {v.regions.map((r, i) => <Row key={r.k} r={r} palette={palette} first={i === 0} />)}
         </View>
-      </View>
+      </View>}
       {/* (T1154, T1411) the satellite kept by area: a phone's saved corridors, only when one is held */}
       {v.imagery && (
         <View testID="offline-imagery" style={{ gap: SPACE.s1 }}>

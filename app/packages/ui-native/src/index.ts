@@ -56,6 +56,7 @@ export { ReportLink, WaterReportLink } from "./menu/ReportLink";
 export * from "./theme";
 export { preloadParts } from "./part";
 export { openLinkShown, setLinkFailedSink } from "./openLink";
+export { setChartHasher } from "./info/chartHasher";
 export { setCorridorService } from "./corridors/corridorService";
 export type { DownloadService, ServiceNotice } from "./corridors/corridorService";
 export { platformLine } from "./platformLine";
