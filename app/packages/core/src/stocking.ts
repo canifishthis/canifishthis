@@ -12,7 +12,7 @@ import { bcFields } from "./day";
 import { MONTHS, monthAbbr } from "./flow";
 import { FEED_FORMATS } from "./feedFormats.generated";
 import { grouped } from "./grouped";
-import { dayNumber, stockRecency, type StockRecency } from "./lakeFacts";
+import { dayNumber, STOCK_RECENCY, stockRecency, type StockRecency } from "./lakeFacts";
 
 export const STOCKING_FEED_FORMAT = FEED_FORMATS.stockingFeed;
 
@@ -49,7 +49,7 @@ export interface StockingFeed {
 }
 
 const DAY = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
-const isDay = (x: unknown): x is string => typeof x === "string" && DAY.test(x) && dateOf(x).getDate() === +x.slice(8);   // Feb 31 is no day
+const isDay = (x: unknown): x is string => typeof x === "string" && DAY.test(x) && stockDate(x).getDate() === +x.slice(8);   // Feb 31 is no day
 const isRow = (r: unknown): r is StockRow => Array.isArray(r) && r.length >= 6 && isDay(r[0]) && Object.hasOwn(STOCK_SPECIES, String(r[1]))
   && Object.hasOwn(STOCK_STAGES, String(r[2])) && Number.isInteger(r[3]) && (r[3] as number) > 0
   && Number.isFinite(r[4]) && (r[4] as number) > 0 && isDay(r[5]);
@@ -92,6 +92,17 @@ export const FISH_AT: Readonly<Record<FishSize, readonly (readonly [x: number, y
   big: [[0.5, 6.2, 0.96]], small: [[6, 9, 0.5]], tiny: [[2.6, 4.4, 0.36], [12.4, 9.8, 0.36], [3.6, 15, 0.36]],
 };
 
+/** one stocked lake for the map: the badge of its last stocking (`day`: days since 1900-01-01, `dayNumber`) */
+export interface StockedLake {
+  readonly item: string; readonly day: number; readonly band: StockRecency; readonly size: FishSize;
+  /** most likely the lake GoFishBC means, not confirmed: the map must not draw it as the rest */
+  readonly likely: boolean;
+  /** in the numbers far out (`STOCKED_NEAR_Z`): fish of catchable size in the last 12 months, and not a lake that is only likely */
+  readonly counted: boolean;
+}
+/** (owner 2026-12-25, "C: Numbers far out") before this zoom the map draws how many lakes, from it every lake's own badge */
+export const STOCKED_NEAR_Z = 8;
+
 /** (PROPOSAL, T200: every word waits for the owner's yes) */
 export const STOCKING_WORDS = {
   title: "Stocked fish",
@@ -104,18 +115,29 @@ export const STOCKING_WORDS = {
   biggest: "The fish shows the biggest size stocked.",
   all: "Show dates and numbers",
   likely: (called: string) => `This is most likely the lake GoFishBC calls ${called}. It is not confirmed.`,
+  /** the Facts map's key */
+  mapKey: "Last stocked:",
+  mapLikely: "Most likely this lake, not confirmed",
+  mapCount: "Number of lakes stocked with fish of catchable size in the last 12 months. Tap to zoom in.",
+  mapFar: "Zoom in to see all stocked lakes.",
   source: (newest: string) => `Source: GoFishBC (Freshwater Fisheries Society of BC). Records to ${newest}. The fish may be gone now.`,
   oldCheck: (day: string) => `Last checked on ${day}.`,
 } as const;
 
+/** the calendar's columns */
 export const STOCK_MONTHS: readonly string[] = MONTHS.map((_, i) => monthAbbr(i));
 const words = (y: number, month: number, d: number) => `${STOCK_MONTHS[month - 1]} ${d}, ${y}`;
 const said = (d: string) => words(+d.slice(0, 4), +d.slice(5, 7), +d.slice(8));
 /** the B.C. day of a moment */
 const saidAt = (ms: number) => { const f = bcFields(ms); return words(f.year, f.month, f.day); };
-const dateOf = (d: string) => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8));
+export const stockDate = (d: string) => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8));
 const sizeOf = (r: StockRow): FishSize => STOCK_STAGES[r[2]];
 const biggest = (rs: readonly StockRow[]): FishSize => FISH_SIZES.find((z) => rs.some((r) => sizeOf(r) === z))!;
+
+/** a day to come is no stocking yet */
+const past = (rows: readonly StockRow[], today: number) => rows.filter((r) => dayNumber(stockDate(r[0])) <= today);
+/** "the last 12 months", as the badge's second colour ends */
+const YEAR_DAYS = STOCK_RECENCY.find((b) => b.band === "year")!.days;
 
 /** the calendar's rows: this year and the six before it, and back to the lake's oldest row. The feed starts in 2020 */
 const YEARS = 7, FIRST_YEAR = 2020;
@@ -139,7 +161,7 @@ export interface Stocking {
 }
 
 /** one line per kind and size of fish: several trucks of one day are one stocking */
-function lines(rows: readonly StockRow[]): StockLine[] {
+export function stockLines(rows: readonly StockRow[]): StockLine[] {
   const by = new Map<string, StockRow[]>();
   for (const r of rows) {
     const k = `${r[0]}|${r[1]}|${sizeOf(r)}`, at = by.get(k);
@@ -157,10 +179,10 @@ function lines(rows: readonly StockRow[]): StockLine[] {
 export function stockingOf(feed: StockingFeed | null, item: string | null, on: Date): Stocking | null {
   const water = item === null || !feed || !Object.hasOwn(feed.lakes, item) ? null : feed.lakes[item]!;
   if (!feed || !water?.rows.length) return null;
-  const today = dayNumber(on), rows = water.rows.filter((r) => dayNumber(dateOf(r[0])) <= today);   // a day to come is no stocking yet
+  const today = dayNumber(on), rows = past(water.rows, today);
   if (!rows.length) return null;
   const mark = (rs: readonly StockRow[], when: string): StockMark | null => rs.length === 0 ? null
-    : { band: stockRecency(dayNumber(dateOf(rs[0]![0])), today)!, size: biggest(rs), said: `${when}: ${lines(rs).map((l) => l.short).join("; ")}` };
+    : { band: stockRecency(dayNumber(stockDate(rs[0]![0])), today)!, size: biggest(rs), said: `${when}: ${stockLines(rs).map((l) => l.short).join("; ")}` };
   const newest = rows[0]![0], onLast = rows.filter((r) => r[0] === newest);
   const top = on.getFullYear(), oldest = +rows[rows.length - 1]![0].slice(0, 4);
   const years = Array.from({ length: Math.max(YEARS, top - oldest + 1) }, (_, i) => top - i).filter((y) => y >= FIRST_YEAR).map(String).map((year) => ({
@@ -168,9 +190,21 @@ export function stockingOf(feed: StockingFeed | null, item: string | null, on: D
   const worn = new Set(years.flatMap((y) => y.marks.flatMap((k) => (k ? [k.band] : []))));
   const checked = new Date(feed.checkedAt), stale = (on.getTime() - checked.getTime()) / 86_400_000 > OLD_CHECK_DAYS;
   return {
-    last: STOCKING_WORDS.last(said(newest)), badge: mark(onLast, said(newest))!, lastLines: lines(onLast), years,
-    bands: (Object.keys(STOCKING_WORDS.band) as StockRecency[]).filter((b) => worn.has(b)), all: lines(rows),
+    last: STOCKING_WORDS.last(said(newest)), badge: mark(onLast, said(newest))!, lastLines: stockLines(onLast), years,
+    bands: (Object.keys(STOCKING_WORDS.band) as StockRecency[]).filter((b) => worn.has(b)), all: stockLines(rows),
     note: water.called ? STOCKING_WORDS.likely(water.called) : null,
     source: [STOCKING_WORDS.source(said(feed.newest)), ...(stale ? [STOCKING_WORDS.oldCheck(saidAt(checked.getTime()))] : [])].join(" "),
   };
+}
+
+/** (T200) Every lake of the feed by its last stocking, the newest first: what the Facts map marks. */
+export function stockedLakes(feed: StockingFeed, on: Date): readonly StockedLake[] {
+  const today = dayNumber(on);
+  return Object.entries(feed.lakes).flatMap(([item, w]) => {
+    const rows = past(w.rows, today);
+    if (!rows.length) return [];
+    const newest = rows[0]![0], day = dayNumber(stockDate(newest)), likely = w.called !== undefined, big = rows.find((r) => sizeOf(r) === "big");
+    return [{ item, day, band: stockRecency(day, today)!, size: biggest(rows.filter((r) => r[0] === newest)), likely,
+              counted: !likely && big !== undefined && today - dayNumber(stockDate(big[0])) <= YEAR_DAYS }];
+  }).sort((a, b) => b.day - a.day || (a.item < b.item ? -1 : 1));
 }

@@ -141,9 +141,9 @@ describe("(T1154, T1411) the satellite kept by area", () => {
 describe("(T1582, owner 2026-12-14 \"D: every part named\") the phone's whole figure and the list that adds up to it", () => {
   const MB = 1_000_000;
   const STORAGE: PhoneStorage = { total: 610 * MB, regs: 50.2 * MB, tiles: 144.5 * MB, basemap: 118.5 * MB, pictures: 17.4 * MB,
-                                  book: 11.7 * MB, runTiming: 5.8 * MB, gauges: 3.6 * MB, mapCache: 40 * MB, satellite: 205 * MB };
+                                  book: 11.7 * MB, runTiming: 5.8 * MB, gauges: 3.6 * MB, mapCache: 40 * MB, satellite: 205 * MB, charts: 0 };
   const page = (storage: PhoneStorage | "failed" | null) => render(
-    <OfflinePage palette={LIGHT} c={{ resume() {}, setWifiOnly() {}, imagery() {},
+    <OfflinePage palette={LIGHT} c={{ resume() {}, setWifiOnly() {}, imagery() {}, charts() {},
       vm: offlineVM({ platform: "phone", regions: ["2"], regs: { bytes: 50.2 * MB, held: null },
                       map: { tiles: 144.5 * MB, basemap: 118.5 * MB }, book: 11.7 * MB, storage,
                       imagery: [{ id: "a", name: "Mamquam River", bytes: 188.8 * MB, state: "kept" }] }) }} />);
@@ -166,5 +166,25 @@ describe("(T1582, owner 2026-12-14 \"D: every part named\") the phone's whole fi
     page("failed");
     expect(text("offline-unread")).toBe("Storage used could not be read on this phone.");
     expect(screen.queryByTestId("offline-total")).toBeNull();
+  });
+});
+
+describe("(T1911) a phone's depth charts by region", () => {
+  const pack = { lakes: 348, bytes: 50_000_000, sha256: "a".repeat(64), table: "b".repeat(64) };
+  it("a row per region with its one action, each press named and 44 px; the web has none", async () => {
+    const L = await webLoader(), did: string[] = [];
+    const charts = { packs: new Map([["1", pack], ["2", pack]]), act: (r: string, a: string) => { did.push(`${r} ${a}`); },
+                     saves: new Map([["2", { state: "downloading" as const, had: null, want: pack, bytes: 25_000_000 }]]) };
+    const { rerender } = render(<Harness loader={L} open platform="phone" charts={charts} />);
+    expect([text("offline-row-charts-1"), text("offline-row-charts-2")]).toEqual([
+      "Region 1 · Vancouver Island348 lakes · 50.0 MB", "Region 2 · Lower MainlandDownloading · 50% of 50.0 MB"]);
+    expect(screen.queryByTestId("offline-row-2")).toBeNull();                            // the regions once, not twice
+    for (const r of ["1", "2"]) fireEvent.click(screen.getByTestId(`offline-act-charts-${r}`));
+    expect(did).toEqual(["1 save", "2 stop"]);
+    expect(screen.getByRole("button", { name: "Save: depth charts, Region 1 · Vancouver Island" })).toBeTruthy();
+    expect(pressAudit(screen.getByTestId("offline-page")).bad).toEqual([]);
+    rerender(<Harness loader={L} open platform="phone" charts={null} />);
+    expect(screen.queryByTestId("offline-charts")).toBeNull();
+    expect(screen.getByTestId("offline-row-2")).toBeTruthy();
   });
 });

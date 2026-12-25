@@ -7,6 +7,7 @@ import { View } from "react-native";
 import Svg, { G, Path } from "react-native-svg";
 import { FISH_AT, FISH_PATH, FISH_SIZES, STOCK_MONTHS, STOCK_RECENCY, STOCKING_WORDS as W, type FishSize, type Stocking, type StockLine,
          type StockRecency } from "@app/core";
+import { StockAlertSwitch, type StockAlertLake } from "./StockAlert";
 import { Text } from "../Text";
 import { Button } from "../Button";
 import { Divider } from "../Divider";
@@ -21,7 +22,9 @@ const GAP = 3;
 const YEAR_W = 40;
 
 /** THE BADGE: a square in the map's colour, with a fish as big as the biggest fish stocked. No band: a key's plain square; no size: colour alone. */
-export function StockBadge({ band, size, w, palette }: { band: StockRecency | null; size: FishSize | null; w: number | "100%"; palette: Palette }) {
+export function StockBadge({ band, size, w, palette, likely = false }: {
+  band: StockRecency | null; size: FishSize | null; w: number | "100%"; palette: Palette; /** the map's "?" of a lake not confirmed */ likely?: boolean;
+}) {
   const fill = band ? palette.stock[BANDS.indexOf(band)]! : palette.card;
   return (
     <View style={{ width: w, aspectRatio: 1, backgroundColor: fill, borderWidth: 1, borderColor: palette.ink }}>
@@ -30,6 +33,17 @@ export function StockBadge({ band, size, w, palette }: { band: StockRecency | nu
           {FISH_AT[size].map(([x, y, s]) => <G key={x} transform={`translate(${x} ${y}) scale(${s})`}><Path d={FISH_PATH} fill={inkOn(fill, palette)} /></G>)}
         </Svg>
       )}
+      {likely && <Text maxFontSizeMultiplier={1} style={{ ...TYPE.bodyStrong, color: palette.ink, textAlign: "center" }}>?</Text>}
+    </View>
+  );
+}
+
+/** The map's badge of several lakes, for its key: the number is an example. */
+export function StockGroupBadge({ palette }: { palette: Palette }) {
+  return (
+    <View style={{ width: 26, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink }}>
+      <Svg width={12} height={6} viewBox="0 0 24 12"><Path d={FISH_PATH} fill={palette.ink} /></Svg>
+      <Text maxFontSizeMultiplier={1} style={{ ...TYPE.small, color: palette.ink }}>3</Text>
     </View>
   );
 }
@@ -52,7 +66,7 @@ function Line({ line, palette }: { line: StockLine; palette: Palette }) {
   );
 }
 
-export function StockedFish({ stocking: s, palette }: { stocking: Stocking; palette: Palette }) {
+export function StockedFish({ stocking: s, alert, palette }: { stocking: Stocking; /** the lake to tell of; null: it has no name to tell */ alert: StockAlertLake | null; palette: Palette }) {
   const [all, setAll] = useState(false);
   const small = (words: string, testID?: string) => <Text testID={testID} style={{ ...TYPE.small, color: palette.sub }}>{words}</Text>;
   return (
@@ -65,6 +79,7 @@ export function StockedFish({ stocking: s, palette }: { stocking: Stocking; pale
           {s.lastLines.map((l) => <Text key={l.key} style={{ ...TYPE.small, color: palette.sub }}>{l.short}</Text>)}
         </View>
       </View>
+      {alert && <StockAlertSwitch lake={alert} palette={palette} />}
       <View testID="info-stocked-grid" style={{ gap: GAP }}>
         <View style={{ flexDirection: "row", gap: GAP }} aria-hidden>
           <View style={{ width: YEAR_W }} />

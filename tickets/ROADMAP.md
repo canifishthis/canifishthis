@@ -46,7 +46,9 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
   drinking water areas (#1181), the five National Wildlife Areas (T1722), T981 the city rules he accepts.
 - Also: T1073 update notice, T1413 small leftovers, T1642, T1643, T1651, T1652 the map says when its rules
   have ended (owner 2026-12-22: "All 3 items sounds good").
-- Added 2026-12-24 (owner: "Both in 1.1.0"): T200 stocked lakes, with the depth charts in the app. Stocking needs no data build.
+- Added 2026-12-24 (owner: "Both in 1.1.0"): T200 stocked lakes, with the depth charts in the app
+  (T1910 on the Facts map, T1911 saved by region, T1912 where each lies). Neither needs a data build.
+- Added 2026-12-24 (owner: "No we want it in 1.1.0"): T1923 "Also called Jones Lake", a water's other names. It rides the data build.
 - Added 2026-12-23, from his answers on the findings page: T1830 users' report text out of the public repo, T1831 the saved
   Salmon Foundation pages out of the public repo. Repo only; neither holds the release.
 

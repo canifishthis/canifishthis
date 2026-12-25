@@ -6,9 +6,9 @@ import type { MutableRefObject } from "react";
 import { GAUGE_PAGE_WORDS, PLACE_MISSED_WORDS, waterExit } from "@app/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
-import type { ItemId, WaterSource } from "@app/data";
+import type { ItemId, SectionId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { carryRoute, frameViews, gaugeHomeOf, loadRegsStore, regsGroupOf, regsPartOf, reportFailure, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
+import { carryRoute, frameViews, gaugeHomeOf, loadRegsStore, outsideTap, regsGroupOf, regsPartOf, reportFailure, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
          useRoute, waterFrame, type BrowseTab, type Route, type WaterAsk } from "@app/ui";
 import { backDepth, edgeBackDepth, useBack, useEdgeBack, useViewSwipe, type SystemBack } from "@app/ui";
 import { landWater, placePartOf, placeReads } from "@app/ui/place";
@@ -92,6 +92,9 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   const partOf = useMemo(() => (loader ? warmedFirst(warm, regsPartOf(loader)) : undefined), [loader, warm]);
   // (T737) an unnamed reach's tap: what its page waits on (regs-sid, down, its region's water slice, access), together
   const unnamed = useMemo(() => (loader ? warmUnnamedPage(loader) : undefined), [loader]);
+  // (T1922) water outside B.C.: a tap opens nothing (an old link opens the nearest part in B.C.: `landWater`)
+  const outside = useMemo(() => (loader ? async (item: ItemId | null, sid: SectionId) => outsideTap(await loadRegsStore(loader), item, sid)
+                                              : undefined), [loader]);
   // (T1658) a searched place that opened no part: said for as long as its water is the one open, or until the next search
   const [missed, setMissed] = useState<{ item: ItemId; why: keyof typeof PLACE_MISSED_WORDS } | null>(null);
   // (T927) a boundary place picked in search opens its water on the part it stands on
@@ -117,7 +120,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   const tellNote = useRef(onPlaceNote);
   tellNote.current = onPlaceNote;
   useEffect(() => { tellNote.current?.(placeNote); }, [placeNote]);
-  const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, warm, placePart, placeMissed, land, searchPart, gaugeHome });
+  const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, gaugeHome });
   /*
    * (T369 D8, owner 2026-11-04) A NEW RELEASE WITH A WATER OPEN is applied at once, and the open stack is CARRIED to the
    * same place on the water in it (`carryRoute`: by item and point, never by the old part index). Until it is, the water

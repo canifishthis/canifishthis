@@ -18,6 +18,8 @@ export interface Device {
   download: Download;
   /** A file too big to hold, streamed to disk by ranges and verified off it. */
   toDisk: DownloadTo;
+  /** (T1911) `toDisk` for a file the reader chose to save, by the app itself: it can be stopped, and goes on from what came. */
+  stoppable(signal: AbortSignal): DownloadTo;
   /** The file:// uri of a folder under the install root (the opener opens files in place there). */
   dirUri(path: string): string;
   /** The file:// uri of a file under the install root (the map reads the installed tiles and mask from it). */

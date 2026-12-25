@@ -19,7 +19,7 @@ import { FORECAST_DAYS } from "./gauge-policy.generated";
 import { byWeekdays } from "./staleness";
 import { aboutWord } from "./trace";
 import { READING_MAX_AGE_MS, readingCurrentNow } from "./freshness";
-import { CHANGE_EXPLAINER, CHANGE_MARK, CHANGE_POLICY, changeHeadline, changeRange, changeRatio, changeReads,
+import { CHANGE_EXPLAINER, CHANGE_EXPLAINER_SHORT, CHANGE_MARK, CHANGE_POLICY, changeHeadline, changeRange, changeRatio, changeReads,
          changeSentence } from "./change";
 import { now as clockNow } from "./clock";
 
@@ -87,18 +87,8 @@ export function horizonChipLabel(d: Horizon, on: boolean): string {
   return HORIZON_LABELS[d].accessible + (on ? ", showing" : "");
 }
 
-/**
- * (T367, owner 2026-11-04: "a drop down … with now and change outside the dropdown") THE DAY PICKER'S WORDS: the strip
- * is Now · <the forecast day> ▾ · Change, and the middle opens every forecast day.
- */
-export const HORIZON_PICK = {
-  /** the middle segment before a forecast day is chosen */
-  forecast: "Forecast",
-  /** its screen-reader name with no day chosen (a day chosen: that day's own name; `aria-expanded` says it opens) */
-  open: "Choose a forecast day",
-  /** the list's name */
-  list: "Forecast days",
-} as const;
+/** (T1938) THE DAY PICKER'S NAME, for a screen reader: Now and the seven days stand in one row on the card. */
+export const HORIZON_PICK = { list: "Forecast days" } as const;
 
 /** (T1189) The local date `d` days after `now` (noon, so a clock change never moves the day): the one date maths of the chips. */
 export const horizonDay = (now: Date, d: number): Date => new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12);
@@ -277,6 +267,8 @@ export const CONDITIONS_WORDS = {
   /** after a forecast run past `STALE_AFTER.forecast` — the Data block's "Likely out of date", in a line */
   runOld: "likely out of date",
   noEstimate: "NO ESTIMATE",
+  /** (T1937, Dawson 2026-12-25, q-words-104) under Level, a coming day: only flow is forecast; the button shows the same day under Flow */
+  noLevelForecast: { headline: "No level forecast", line: "The forecast here is for flow, not water level.", flow: "See the flow forecast" },
   donorList: "Gauges used for this estimate",
   /**
    * (T920, a tester via the owner 2026-11-19: most people do not need it, so fold it away) the gauge legend's fold, closed by default: how many gauges stand behind the estimate
@@ -352,9 +344,12 @@ export const CONDITIONS_WORDS = {
   /** The marked day under a model's line: its peak, or its lowest day when the run falls. */
   changeMark: CHANGE_MARK,
   /** Under Change, when no run for the charted gauge can say (T52). */
+  /** (T1903) the heading where the forecasts stop before the ten days `HORIZON_LABELS` names */
+  changeShort: "EXPECTED CHANGE",
   changeNone: "There is no forecast for this gauge now.",
   /** Under Change (T52): what the figure is, and that the gauges behind it may peak on different days. */
   changeExplainer: CHANGE_EXPLAINER,
+  changeExplainerShort: CHANGE_EXPLAINER_SHORT,
   explainer: "This estimate comes from nearby gauges. A gauge counts more if its "
     + "river is about the size of this one. A gauge also counts more if it is upstream, or if it has many years of "
     + "data. The % beside each gauge shows how much of the estimate comes from that gauge.",

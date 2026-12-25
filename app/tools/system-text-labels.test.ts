@@ -46,8 +46,11 @@ const { FootLine } = await import("../packages/ui-native/src/shell/FootLine");
 const { TABS } = await import("../packages/ui-native/src/TabBar");
 const { MapKeyChip } = await import("../packages/ui-native/src/shell/MapKey");
 const { MapLegend } = await import("../packages/ui-native/src/shell/MapLegend");
-const { MAP_KEY, runsKey, SALMON_WORDS, CONDITIONS_PICKER } = await import("@app/core");
+const { MAP_KEY, runsKey, SALMON_WORDS, CONDITIONS_PICKER, CONDITIONS_WORDS } = await import("@app/core");
 const { CornerStrip, MAP_CELL } = await import("../packages/ui-native/src/CornerStrip");
+const { CardPicker } = await import("../packages/ui-native/src/CardPicker");
+const { ChartControls } = await import("../packages/ui-native/src/ChartControls");
+const { horizonChips } = await import("@app/ui");
 const { MapCredits } = await import("../packages/map/src/MapCredits");
 const { mapChrome, footRow } = await import("../packages/map/src/index");
 const { printedCreditWeb } = await import("../packages/map/src/credits");
@@ -81,10 +84,11 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 writeFileSync(join(dir, "measure.js"), MEASURE);
 
 type Label = { t: string; lines: number; cut: boolean; w: number; cellW: number; size: number };
+const CARD_SPANS = [["72h", CONDITIONS_WORDS.spanShort["72h"]], ["week", CONDITIONS_WORDS.spanShort.week], ["year", CONDITIONS_WORDS.spanShort.year]] as const;
 const SCALES = [1, 1.15, 1.3] as const;
 const WIDTHS = [320, 360, 412] as const;
 
-function laidOut(which: "tabs" | "switch" | "rail" | "key" | "conditions"): Record<string, Label[]> {
+function laidOut(which: "tabs" | "switch" | "rail" | "key" | "conditions" | "card"): Record<string, Label[]> {
   const jobs: { page: string; size: [number, number]; measure: string; shot?: string }[] = [];
   const keys: string[] = [];
   for (const scale of SCALES) for (const w of WIDTHS) {
@@ -98,6 +102,11 @@ function laidOut(which: "tabs" | "switch" | "rail" | "key" | "conditions"): Reco
       ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { palette: LIGHT }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} }),
           h(CornerStrip, { palette: LIGHT, testID: "conditions-show", label: CONDITIONS_PICKER.label, radio: true, cellHeight: MAP_CELL, tight: true,
                            segments: CONDITIONS_PICKER.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: o.key === "change", onPress() {} })) })))
+      : which === "card"
+      // (T1938) the water card's picker at its tile's top, in the body's 16 px gutter, and the chart's span under it
+      ? h(View, { style: { paddingHorizontal: 16, gap: 8 } },
+          h(CardPicker, { palette: LIGHT, chips: horizonChips(1, "discharge", new Date(2026, 10, 28, 12)), horizon: 1, quantity: "discharge", onQuantity() {}, onPick() {} }),
+          h(ChartControls, { palette: LIGHT, look: "cells", testID: "chart-span", label: CONDITIONS_WORDS.controls.span, value: "week", onPick() {}, options: CARD_SPANS }))
       : which === "tabs"
       ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(TabBar, { active: "map", onChange() {}, palette: LIGHT }))
       : which === "rail"
@@ -161,6 +170,11 @@ describe("T1401 the Conditions picker's four labels (Flow | Level | Temp | Chang
   it("are one line and whole at 320, 360 and 412 wide, text 1, 1.15 and 1.3 (labelMinWidth: the strip grows before a word is cut)", () => {
     const m = laidOut("conditions");
     expect(faults(m, CONDITIONS_PICKER.options.map((o) => o.chip))).toEqual([]);
+  }, 120_000);
+
+  it("(T1938) the water card's tabs, its days and the chart's times are one line and whole, at every width and text size", () => {
+    const m = laidOut("card");
+    expect(faults(m, ["Flow", "Level", "Change", "Now", "Sun", "29", "Wed", "Sat", "5", ...CARD_SPANS.map((s) => s[1])])).toEqual([]);
   }, 120_000);
 });
 

@@ -99,6 +99,10 @@ export function openInSeasonStore(): { read(): string | null; write(text: string
 export function openStockingStore(): { read(): string | null; write(text: string): void } {
   return fileStore("stocking-feed.json");
 }
+/** (T1910) the last index of the depth charts */
+export function openDepthChartStore(): { read(): string | null; write(text: string): void } | null {
+  return fileStore("depth-charts.json");
+}
 export function openInSeasonSeenStore(): { read(): string | null; write(text: string): void } {
   return fileStore("inseason-seen.json");
 }
@@ -248,7 +252,7 @@ export function openDataModeStore(): { read(): string | null; write(text: string
  * not with the spots — a copy the origin can always send again, so not backed up, and the OS emptying it costs one whole
  * read. Atomic like `fileStore`; a failed read is reported and answers null (a whole read follows).
  */
-export function openHeldCopyStore(what: "obs" | "manifest" | "version"): { read(): string | null; write(text: string): void; drop(): void } {
+export function openHeldCopyStore(what: "obs" | "manifest" | "version" | "stocking"): { read(): string | null; write(text: string): void; drop(): void } {
   const name = `${what}-held.json`;
   const file = () => new File(Paths.cache, name);
   return {

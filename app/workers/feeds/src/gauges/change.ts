@@ -373,6 +373,34 @@ export function dayMeans(series: Record<string, any>, key = "mid"): Map<string, 
 
 const without = (means: Map<string, number>, left: ReadonlySet<string>): Map<string, number> => new Map([...means].filter(([d]) => !left.has(d)));
 
+/** Claude's number (T1932): a flood model whose newest run is older than this is out of season, not late; the low-water model then speaks again. */
+const FLOOD_GONE_DAYS = 14;
+
+/** (T1932) A flood model forecasts this gauge: it has a run here, also one that is overdue, holds no days, or can't be scaled. */
+export function floodHere(runs: Runs | null | undefined, now: number): boolean {
+  return FLOOD_MODELS.some((m) => floodRunOf((runs || {})[m], now));
+}
+/** One flood model's row at a gauge, not older than `FLOOD_GONE_DAYS`; without an issue time it counts while it has a series. */
+export function floodRunOf(run: Run | null | undefined, now: number): boolean {
+  if (!run) return false;
+  const at = run.issuedAt ? instant(run.issuedAt) : null;
+  return at === null ? hasDays(run) : now - at.ms <= FLOOD_GONE_DAYS * 24 * HOUR;
+}
+const hasDays = (run: Run | null | undefined): boolean => !!run?.series && Object.keys(run.series).length > 0;
+
+/**
+ * (T1932, Dawson 2026-12-25, r47-map-1: "Yes, say 'no estimate' for those days"; q-words-105, a flood forecast that is late or missing: "Yes, say 'no
+ * estimate'") THE LOW-WATER MODEL NEVER ANSWERS FOR A GAUGE THAT HAS A FLOOD FORECAST: it knows no rain. A creek read "far higher than normal" on
+ * Monday, COFFEE's last day, and "normal" on Tuesday. Asked of the gauge, not of an earlier day in this list: on the run's own last
+ * day the list, which starts tomorrow, holds none of its days (r48-deploy-1).
+ * The last day of the ten stays while a flood run is current: no flood model reaches it, by design (T177). With none current, no day has an answer.
+ */
+export function afterFlood(picks: ReadonlyArray<[string[], number, boolean] | null>, runs: Runs | null | undefined, now: number): Array<[string[], number, boolean] | null> {
+  if (!floodHere(runs, now)) return [...picks];
+  const current = FLOOD_MODELS.some((m) => hasDays((runs || {})[m]) && !stale((runs || {})[m], now));
+  return picks.map((p, k) => (p && p[2] && !(current && k === AHEAD_DAYS - 1) ? null : p));
+}
+
 /**
  * change.day_picks (T1278): THE ONE PLACE A FORECAST DAY IS MADE. Day N is the Centre day N after today (the Centre's
  * PST wall clock); its value is every fresh run's DAILY MEAN for that day (`dayMeans`) on the gauge's scale
@@ -382,7 +410,8 @@ const without = (means: Map<string, number>, left: ReadonlySet<string>): Map<str
  */
 export function dayPicks(runs: Runs | null | undefined, now: number, observed: number | null | undefined, quantity = "discharge"): [string, Array<[string[], number, boolean] | null>] {
   const [first, values] = dayValues(runs, now, observed, quantity);
-  return [first, values.map(combineDay)];
+  const picks = values.map(combineDay);
+  return [first, quantity === "level" ? picks : afterFlood(picks, runs, now)];
 }
 
 /** Each forecast day's value of every fresh run, on the gauge's scale: what `dayPicks` joins, and `daysApart` compares. */
@@ -540,7 +569,8 @@ export function stationChange(runs: Runs | null | undefined, now: number, observ
     }
   }
   const chosen = changeSource(raw);
-  if (chosen === null) return [per, null, null];
+  // (T1932) nor does it tell the change of a gauge that has a flood forecast
+  if (chosen === null || (chosen.lowWater && floodHere(runs, now))) return [per, null, null];
   const lastDay = chosen.days[chosen.days.length - 1]![0];
   const stops = [...new Set(Object.values(chosen.reach).filter((d) => d < lastDay))].sort();
   const src: Record<string, any> = {
@@ -572,5 +602,6 @@ function summaryOf(src: Record<string, any>): Record<string, any> {
     ...(e.back ? { back: e.back } : {}),
     ...(src.lowWater ? { lowWater: true } : {}),
     ...(riseFirst ? { thenFalls: true } : {}),
+    ends: srcDays[srcDays.length - 1]![0],   // (T1903) the page says "By Monday", never "In the next 10 days", of a forecast that stops on Monday
   };
 }

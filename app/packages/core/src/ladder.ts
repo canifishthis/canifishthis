@@ -161,11 +161,12 @@ export function zoomForMagnitude(magnitude: number | null | undefined): number {
 
 /** Web Mercator, normalised to [0, 1] — the space tiles are cut in (and `panelCamera`'s in trace.ts). */
 const LAT_LIMIT = 85.05112878;
-const mercY = (lat: number) => {
+/** World (0..1, southward) from latitude, and back. */
+export const mercY = (lat: number) => {
   const p = (Math.min(LAT_LIMIT, Math.max(-LAT_LIMIT, lat)) * Math.PI) / 180;
   return (1 - Math.log(Math.tan(p) + 1 / Math.cos(p)) / Math.PI) / 2;
 };
-const mercLat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+export const mercLat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
 
 /**
  * `b` widened about its centre, in Mercator, just enough that fitting it into a `width` x `height` map with `padding`

@@ -126,8 +126,8 @@ function indexHits(ix: WaterIndex, q: string, limit: number, placeLimit: number,
   return {
     askTowns: a.askTowns,
     waters: a.waters.map((w): NameHit => ({
-      item: w.item as ItemId, name: w.name, kind: w.kind, matchedAs: w.matchedAs, matchedSource: w.matchedSource,
-      nameSource: w.nameSource ?? null, pieces: w.pieces, size: w.size, areaHa: w.areaHa, near: w.near,
+      item: w.item as ItemId, name: w.name, kind: w.kind, matchedAs: w.matchedAs,
+      pieces: w.pieces, size: w.size, areaHa: w.areaHa, near: w.near,
       regions: w.regions, mus: w.mus })),
     places: a.places, area: a.area, fuzzy: a.fuzzy,
     cuts: a.cuts.map((c): CutHit => ({

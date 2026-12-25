@@ -14,3 +14,12 @@ export const SALMON_TIPS: Readonly<Record<string, readonly string[]>> = {
   PK: ["White mouth, black gums", "Large oval spots on the back and on both lobes of the tail", "Tiny scales, the smallest salmon (3 to 5 lb)", "Spawning males grow a humped back and a hooked jaw"],
   CM: ["No spots, or only a few faint ones", "Spawning: purple-red bars along the sides, long dog-like teeth", "White tips on the fins under the belly"],
 };
+
+/**
+ * (T1902, owner 2026-12-24, q-words-86) THE MARK THAT TELLS THE TWO WHITEFISH APART, first on each one's page: page v36 gives
+ * both the same three lines. No rule depends on it, the book has one limit for all whitefish.
+ */
+export const WHITEFISH_NOSE: Readonly<Record<string, string>> = {
+  LW: "Two small flaps of skin between the nose holes",
+  MW: "One small flap of skin between the nose holes",
+};

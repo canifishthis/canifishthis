@@ -8,7 +8,7 @@
  */
 import { useState } from "react";
 import { View } from "react-native";
-import { CHANGE_LOW_WATER, chartLabel, CONDITIONS_WORDS, forecastChartLabel, forecastModelOption, forecastRunLine, noChartSentence,
+import { CHANGE_LOW_WATER, lowWaterCaveatOf, chartLabel, CONDITIONS_WORDS, forecastChartLabel, forecastModelOption, forecastRunLine, noChartSentence,
          type ChartSpan } from "@app/core";
 import type { Parameter } from "@app/data";
 import { pickModel, realtimeOnly, type StationChartVM } from "@app/ui";
@@ -44,14 +44,14 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
   const saidWeek = drawsForecast ? W.spanWeekForecast.spoken : W.span.week;
   return (
     <>
-      {/* (T920, owner 2026-11-19: "level/flow selector is messy") THE CHART'S TWO TOGGLES, the old segmented look, together
-          on ONE row directly over the chart they change (Flow | Level only where both are offered). Drawn whether or not a
+      {/* (T920, owner 2026-11-19: "level/flow selector is messy"; T1938) THE CHART'S TWO CONTROLS, together directly over the
+          chart they change: the quantity's tabs over the time's cells (Flow | Level only where both are offered). Drawn whether or not a
           chart is: a gauge silent in the quantity asked keeps the other one tap away (T817) */}
-      <View testID="chart-toggles" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE.s2 }}>
-        {!oneControl && <ChartControls<Parameter> palette={palette} value={shown} testID="chart-quantity" coach="cond:quantity"
+      <View testID="chart-toggles" style={{ gap: SPACE.s1 }}>
+        {!oneControl && <ChartControls<Parameter> look="tabs" palette={palette} value={shown} testID="chart-quantity" coach="cond:quantity"
                                   label={W.controls.quantity} onPick={vm.pick}
                                   options={options.map((p) => [p, W.quantity[p]] as const)} />}
-        <ChartControls<ChartSpan> palette={palette} value={span} label={W.controls.span} testID="chart-span" coach="cond:span"
+        <ChartControls<ChartSpan> look="cells" palette={palette} value={span} label={W.controls.span} testID="chart-span" coach="cond:span"
                                   onPick={vm.setSpan}
                                   options={[["72h", W.spanShort["72h"], said72],
                                             ["week", W.spanShort.week, saidWeek],
@@ -101,7 +101,7 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
           <Text style={{ ...TYPE.meta, color: palette.sub }}>
             {forecastRunLine({ model: run.model, issuedAt: run.issuedAt, horizonDays: run.horizonDays })}
           </Text>
-          {run.model === "ELF" && <Text style={{ ...TYPE.meta, color: palette.sub }}>{CHANGE_LOW_WATER}</Text>}
+          {run.model === "ELF" && <Text style={{ ...TYPE.meta, color: palette.sub }}>{run.change ? lowWaterCaveatOf(run.change) : CHANGE_LOW_WATER}</Text>}
         </About>
       )}
     </>
