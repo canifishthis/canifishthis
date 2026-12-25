@@ -35,7 +35,6 @@
  * Safe areas are the app's (`apps/mobile` App.tsx wraps everything in a SafeAreaView); the frame adds none of its own.
  */
 import { createContext, useContext, useRef } from "react";
-import { WATER_TITLE_WORDS } from "@app/core";
 import { tabsAsRail, useLayoutClass, useWindowClass } from "@app/ui";
 import { Animated, View, type StyleProp, type ViewStyle } from "react-native";
 import { Selectable, Text } from "./Text";
@@ -118,16 +117,8 @@ export function WaterFrame({ palette, face, onBack, backLabel, title, bleed = fa
  * face (two lines at most — more at the OS's larger text, T40), and beside it whatever the view puts there (the regs header's date pill).
  * `name` null: the row is held empty (the name is still loading) so nothing under it moves when it arrives.
  */
-/** (T224) the line under a name that is not the official one: where it came from */
-const WATER_NAME_SOURCE = WATER_TITLE_WORDS.nameSource;
-
-export function WaterTitle({ name, palette, source = null, children }: {
+export function WaterTitle({ name, palette, children }: {
   name: string | null; palette: Palette;
-  /**
-   * (T224) Where the name came from when it is not the official (gazetted) one ("City of Abbotsford stream layer"),
-   * said under it. Null: an official name, nothing said.
-   */
-  source?: string | null;
   /** Beside the name, right-aligned. */
   children?: React.ReactNode;
 }) {
@@ -147,7 +138,7 @@ export function WaterTitle({ name, palette, source = null, children }: {
           style={{ minHeight: place === null ? WATER_FRAME.titleHeight
                      : Math.max(WATER_FRAME.titleHeight, (TYPE.headerName.lineHeight + 2 * TYPE.metaSemi.lineHeight) * scale), paddingLeft: WATER_FRAME.gutter, paddingRight: 8, gap: 8,
                    flexDirection: "row", alignItems: "center" }}>
-      {(source || where || place !== null) && name ? (
+      {(where || place !== null) && name ? (
         <View style={{ flex: 1 }}>
           <Text selectable accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
                 style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
@@ -158,10 +149,6 @@ export function WaterTitle({ name, palette, source = null, children }: {
           {where && (
             <Text testID="water-same-name" maxFontSizeMultiplier={CAPPED_SCALE}
                   style={[TYPE.metaSemi, { color: palette.sub }]}>{where}</Text>
-          )}
-          {source && (
-            <Text testID="water-name-source" maxFontSizeMultiplier={CAPPED_SCALE}
-                  style={[TYPE.meta, { color: palette.sub }]}>{WATER_NAME_SOURCE(source)}</Text>
           )}
         </View>
       ) : (
