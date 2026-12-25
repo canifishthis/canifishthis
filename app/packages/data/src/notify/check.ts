@@ -12,6 +12,8 @@
  *   release   only when "new data ready" is on: the manifest's data release against the one in use (noted by the app
  *             on every open); a release this app is too old to apply is not announced (the app-update prompt says
  *             that, T390). Once per release (`toldRelease`).
+ *   stocking  (T200) only when a stocked lake alert is on: the stocking list (one small file, a 304 when unchanged) against what
+ *             each alert already knew (core `checkStockAlerts`); one notice for all a check finds. No file: nothing is said.
  *   app       (v1.1) only when "new app version" is on: the version file our server publishes for this build's channel
  *             (`latest.json` beside the staging APK page, `play.json` for a Play build — deploy/staging/build-apk.sh),
  *             newer than this install → once per version (`appVersionToTell`). Play's own in-app update check needs
@@ -28,8 +30,8 @@
  * remembers it.
  */
 import {
-  alertNotification, alertSilentNotification, APP_VERSION_NOTE, appVersionToTell, evaluateAlerts, isEnvironment, isFeedTooNew, alertReading,
-  NOTIFY_WORDS, releaseAllowed, reportFailure, UPDATE_DOWNLOAD_NOTE, UPDATE_READY_NOTE, type AppVersion,
+  alertNotification, alertSilentNotification, APP_VERSION_NOTE, appVersionToTell, checkStockAlerts, evaluateAlerts, isEnvironment, isFeedTooNew, alertReading,
+  NOTIFY_WORDS, releaseAllowed, reportFailure, stockNotice, UPDATE_DOWNLOAD_NOTE, UPDATE_READY_NOTE, type AppVersion, type StockAlert, type StockingFeed,
 } from "@app/core";
 import type { Manifest } from "../manifest";
 import type { ObsFile } from "../feed/history";
@@ -40,15 +42,19 @@ import type { AlertRuleState } from "@app/core";
 export type NotifyData =
   | { kind: "gauge"; rule: string; station: string; item: string | null }
   | { kind: "update"; release: string }
-  | { kind: "app"; version: string };
+  | { kind: "app"; version: string }
+  /** the lake; null: several at once */
+  | { kind: "stocking"; item: string | null };
 
-export interface Notice { channel: "gauges" | "updates" | "app"; title: string; body: string; data: NotifyData }
+export interface Notice { channel: "gauges" | "updates" | "app" | "stocking"; title: string; body: string; data: NotifyData }
 
 export interface CheckDeps {
   settings: NotifySettings;
   /** the feed-wide newest rows (`fetchObs` over the app's feed base, with the feed gate); throws offline, and (T676
    *  item 2) the gate's `FeedNeedsNewerApp` when the feed asks for a newer app */
   obs(): Promise<ObsFile>;
+  /** (T200) the stocking list, held to the feed gate as `obs`; null: no file. Throws offline */
+  stocking(): Promise<StockingFeed | null>;
   /** the release manifest (the update service's url); throws offline */
   manifest(): Promise<Manifest>;
   /** (v1.1) the version file our server publishes for this build (`latest.json` / `play.json`); absent: no channel */
@@ -177,6 +183,40 @@ async function check(d: CheckDeps): Promise<BgResult> {
     }
   }
 
+  // (T200) not while the phone blocks notifications: nothing is marked as told, so it is told once they are allowed again
+  const lakes = s0.on ? s0.stocking.filter((a) => a.on) : [];
+  let stockingTooOld = false;
+  if (allowed && lakes.length) {
+    try {
+      const feed = await d.stocking();
+      const was = d.settings.read(), wanted = was.on ? was.stocking.filter((a) => a.on) : [];   // as the switches are NOW
+      if (feed && wanted.length) {
+        const r = checkStockAlerts(wanted, feed, d.now());
+        // SAVED BEFORE IT IS TOLD: one that cannot be kept would be told again every 15 minutes. Not raised: put back
+        const save = (from: readonly StockAlert[], to: readonly StockAlert[]) => d.settings.update((s) => ({ ...s, stocking: s.stocking.map((a) => {
+          const i = from.findIndex((x) => x.item === a.item && x.since === a.since && x.on === a.on);
+          return i < 0 ? a : to[i]!;
+        }) }));
+        if (JSON.stringify(r.alerts) !== JSON.stringify(wanted)) try { save(wanted, r.alerts); } catch (err) {
+          if (!d.makeRoom) throw err;
+          reportFailure(err);
+          d.makeRoom();
+          save(wanted, r.alerts);
+        }
+        if (r.news.length) try {
+          await d.notify({ channel: "stocking", ...stockNotice(r.news), data: { kind: "stocking", item: r.news.length === 1 ? r.news[0]!.item : null } });
+          fired++;
+        } catch (err) {
+          save(r.alerts, wanted);
+          throw err;
+        }
+      }
+    } catch (e) {
+      if (isFeedTooNew(e)) stockingTooOld = true;
+      else { reportFailure(e); fail(e); }
+    }
+  }
+
   if (allowed && s0.on && s0.updateReady && s0.held !== null) {
     try {
       const m = await d.manifest();
@@ -215,11 +255,12 @@ async function check(d: CheckDeps): Promise<BgResult> {
   const W = NOTIFY_WORDS.run;
   if (d.woke) parts.push(W.woke);
   if (d.woke?.downloading) parts.push(W.downloading);
-  if (!s0.on || (!live.length && !s0.updateReady && !s0.appVersion)) parts.push(W.noRules);
+  if (!s0.on || (!live.length && !lakes.length && !s0.updateReady && !s0.appVersion)) parts.push(W.noRules);
   if (!allowed) parts.push(NOTIFY_WORDS.permission.denied);
   if (fired) parts.push(W.fired(fired));
   if (silent) parts.push(W.silent(silent));
   if (tooOld) parts.push(W.appTooOld);
+  if (stockingTooOld) parts.push(W.stockingTooOld);
   if (told) parts.push(W.updateReady);
   if (toldApp) parts.push(W.appVersion);
   if (offline) parts.push(W.offline);

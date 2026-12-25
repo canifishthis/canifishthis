@@ -456,7 +456,7 @@ describe("(T722 F3) the notifications intro per platform", () => {
   });
   it("(T739) with push wake-ups: what the server sends and keeps, and what iOS may still hold back, whole", () => {
     expect(NOTIFY_WORDS.introPushIos).toBe("The phone makes the notifications. The server can send this phone a silent "
-      + "signal to check now. The server sends the signal when the gauge, salmon or in-season data changes. The server also "
+      + "signal to check now. The server sends the signal when the gauge, salmon, in-season or stocking data changes. The server also "
       + "sends one when new regulations data is ready. The app then checks the gauges and the data by itself. The server "
       + "keeps only a push token for this phone. The server never knows your alerts, your waters or where you are. iOS may still delay a check, often in Low Power Mode. iOS does not wake an "
       + "app you swiped away until you open it again.");
