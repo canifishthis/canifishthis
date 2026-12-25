@@ -21,10 +21,10 @@ describe("<SpotDays>", () => {
     expect([screen.getByTestId("spot-day-pane").textContent!.includes("rated visit"), screen.queryByTestId("spot-day-based-on")]).toEqual([false, null]);
   });
   it("(T1989) what the score leaves out is said at the top, before what it rests on", () => {
-    const NOTE = "No flow forecast for this day. The score uses weather only.";
-    show(day("5.0★", { rests: 1, far: false, note: NOTE, factors: ["Cloud: More cloud than on your visit"], closest: { stars: "5★", date: "Sun 6 Dec", pct: 97 } }));
+    const NOTE = "No flow forecast for this day. The score uses weather only, so it gives 4 stars at most.";
+    show(day("4.0★", { rests: 1, far: false, note: NOTE, factors: ["Cloud: More cloud than on your visit"], closest: { stars: "5★", date: "Sun 6 Dec", pct: 97 } }));
     expect(screen.getByTestId("spot-day-pane").textContent).toBe(
-      `Mon, 1 Jul5.0★${NOTE}Based on1 rated visitClosest visit: 5★ on Sun 6 Dec97% similarCompared with your 5★ visit on Sun 6 DecCloudMore cloud than on your visit`);
+      `Mon, 1 Jul4.0★${NOTE}Based on1 rated visitClosest visit: 5★ on Sun 6 Dec97% similarCompared with your 5★ visit on Sun 6 DecCloudMore cloud than on your visit`);
   });
 });
 

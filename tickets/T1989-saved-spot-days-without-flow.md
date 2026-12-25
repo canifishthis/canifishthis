@@ -1,10 +1,10 @@
 # T1989 — A saved spot's next days: no flow it does not know, plain words, buttons that fit
 
-Status: IN PROGRESS — built, in its pull request; the cap on the stars waits for the owner's pick
+Status: IN PROGRESS — built, in its pull request; one question on words is open
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1989 | A saved spot's next days: no flow it does not know, plain words, buttons that fit | IN PROGRESS | — | the pull request; the cap |
+| T1989 | A saved spot's next days: no flow it does not know, plain words, buttons that fit | IN PROGRESS | — | the pull request; words for “More water” |
 
 Release: this release
 Affects: mobile app
@@ -25,14 +25,16 @@ again), T1476 (the day pane), T1840 (plain words), T1932 (the flood forecast: mo
   your visit”, “Less cloud than on your visit”
 - [x] 2026-12-25 — "yes" on isbug-r86-ruled-3: "With very big text, the buttons stand in rows, one under the other." His note: "Could limit size
   too"
-- [ ] 2026-12-25 — The cap: how many stars a day with no flow forecast may get at most (pictures on the findings page)
+- [x] 2026-12-25 — q-words-132, "How many stars may such a day get at most?" → "4 stars at most", with the line “No flow forecast for this
+  day. The score uses weather only, so it gives 4 stars at most.”
 - [ ] 2026-12-25 — "More water than on your visit" compares how high the river is FOR THAT DATE, on both days. In a dry season a day can say
   "More water" with less water in the river. Other words, or keep them? (found in the second review)
 
 ## What it does now
 - A day that no river forecast reaches has no flow in its score: the stars, and the per cent of a spot without stars, come from the weather
   only. The flow of today is never used again for another day.
-- The day's card says it at the top: "No flow forecast for this day. The score uses weather only." The words are not new. The low-water model's
+- The day's card says it at the top: "No flow forecast for this day. The score uses weather only, so it gives 4 stars at most." Such a day never gets
+  more than 4 stars (`NO_FLOW_MAX`), so a spot on a water with no forecast at all never does. The low-water model's
   caveat, which this card had lost too, stands in the same place.
 - Flow and cloud say which way they differ in the words above. The arrow and "96% similar" stay.
 - Map, Parking and Share stand one under the other when they do not fit side by side.

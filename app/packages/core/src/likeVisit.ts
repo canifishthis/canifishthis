@@ -103,6 +103,8 @@ export interface LikeDay {
   read: LikeRead | null;
   /** "weather" when flow could not be compared and the score is the weather's alone. */
   basis: "all" | "weather" | null;
+  /** (T1989) this day has a flow to compare with: false on a day no river forecast reaches. */
+  flowAhead: boolean;
   /** Why flow is not in it, when it is not ("No flow then to compare."), else null. */
   note: string | null;
   /** The low-water caveat when the day's flow is ELF's forecast (T171; `CHANGE_LOW_WATER`), else null. */
@@ -231,12 +233,12 @@ export function likeDay(then: LikeConditions, that: LikeConditions & { date: str
                + `${pct(share)} of the score.` };
   });
   if (!known.length)
-    return { date: that.date, score: null, read: null, basis: null, note: LIKE_WORDS.noScore, caveat: null, factors };
+    return { date: that.date, score: null, read: null, basis: null, flowAhead: that.flow !== null, note: LIKE_WORDS.noScore, caveat: null, factors };
   const s01 = factors.reduce((s, f) => s + (f.likeness ?? 0) * f.share, 0);
   const flowIn = known.includes("flow");
   return {
     date: that.date, score: Math.round(s01 * 100), read: likeRead(s01),
-    basis: flowIn ? "all" : "weather",
+    basis: flowIn ? "all" : "weather", flowAhead: that.flow !== null,
     note: flowIn ? null : then.flow === null ? LIKE_WORDS.noFlowThen : LIKE_WORDS.noFlowAhead,
     caveat: flowIn && !o.today && that.flowLowWater ? CHANGE_LOW_WATER : null,
     factors,

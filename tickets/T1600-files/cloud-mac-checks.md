@@ -212,7 +212,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 37. T1983, at the release pass, on an iPhone with VoiceOver and an Android phone with TalkBack: Spots, a new folder with a name that is already there:
     the red line is said once. Add a visit: the chosen day is said as selected or checked.
 38. T1989, at the release pass, on a phone: a saved spot with a rated visit on a river. A day with no flow forecast says "No flow forecast for this
-    day. The score uses weather only." at the top of its card. With the largest text of the phone, Map, Parking and Share stand one under the other,
+    day. The score uses weather only, so it gives 4 stars at most." at the top of its card. With the largest text of the phone, Map, Parking and Share stand one under the other,
     and each word is whole.
 
 ## Nothing to test

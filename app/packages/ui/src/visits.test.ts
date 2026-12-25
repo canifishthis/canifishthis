@@ -66,17 +66,19 @@ describe("likeVisitView — predicted from 3 rated visits", () => {
     expect(v.days!.filter((x) => x.best)).toHaveLength(1);
   });
 
-  it("(T1989) a day with no flow forecast says at its top that the score is the weather's alone; a day with one says nothing", () => {
+  it("(T1989) a day with no flow forecast says at its top that the score is the weather's alone, with its cap; a day with one says nothing", () => {
     const some: LikeFetched = { ...FETCHED, flow: { "2026-10-22": 0.42, "2026-10-23": 0.17, "2026-10-25": 0.17 },
       flowModels: { "2026-10-23": { model: "CLEVER" }, "2026-10-25": { model: "ELF", lowWater: true } } };
     const notes = (spot: typeof SPOT, f: LikeFetched) => likeVisitView(spot, f, false, NOW).days!.map((d) => d.spotDay!.note);
-    const WEATHER = "No flow forecast for this day. The score uses weather only.";
+    const WEATHER = "No flow forecast for this day. The score uses weather only, so it gives 4 stars at most.";
     const ELF = "ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's recent fall. ELF does not use rain or snow melt.";
     expect(notes(SPOT, some)).toEqual([null, null, WEATHER, ELF, WEATHER]);
     expect(likeVisitView(SPOT, some, false, NOW).days![2]!.spotDay!.factors.some((x) => x.startsWith("Flow"))).toBe(false);
     // no gauge: neither the visit nor the day has a flow
     const dry = { ...FIRST, visits: FIRST.visits.map((v) => ({ ...v, reading: null })) };
-    expect(notes(dry, { ...FETCHED, flow: null, flowNow: null })).toEqual(Array(5).fill("No flow to compare. The score uses weather only."));
+    expect(notes(dry, { ...FETCHED, flow: null, flowNow: null })).toEqual(Array(5).fill(WEATHER));
+    // the day has a flow, the visits do not: no cap
+    expect(notes(dry, some)[0]).toBe("No flow to compare. The score uses weather only.");
   });
 
   it("one rated visit: its rating, resting on 1; nothing rated: compared with the shown visit, and how to rate said", () => {
