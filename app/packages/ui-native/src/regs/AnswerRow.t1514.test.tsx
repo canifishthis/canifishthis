@@ -32,6 +32,25 @@ const block = (strip: StripVM, ctx: AnswerCol) => (
   </StripWidthHint.Provider>
 );
 
+describe("(T1944) No ice fishing, under the game fish's answer", () => {
+  for (const beside of [true, false]) {
+    it(beside ? "beside the bar: in the answer's column, and the bar stays level with its answer" : "above the bar: between the answer and the bar", () => {
+      render(block({ ...MIXED, ice: "No ice fishing" }, col(beside)));
+      const words = screen.getByTestId("keep-ice"), answer = screen.getByTestId("st:open"), bar = screen.getByTestId("strip-bar");
+      expect(words.textContent).toBe("✕No ice fishing");
+      // a screen reader hears the words, never the mark
+      expect([...words.querySelectorAll("[aria-hidden=true]")].map((e) => e.textContent)).toEqual(["✕"]);
+      expect(!!(answer.compareDocumentPosition(words) & Node.DOCUMENT_POSITION_FOLLOWING)
+        && !!(words.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+      expect(words.parentElement!.style.position === "absolute").toBe(beside);
+    });
+  }
+  it("a strip without it draws no line", () => {
+    render(block(MIXED, col(true)));
+    expect(screen.queryByTestId("keep-ice")).toBeNull();
+  });
+});
+
 describe("(T1514) the season block's head", () => {
   it("A: the name and its tag, then the answer beside the bar in the column; no date, no 'today' line; the months under the bar", () => {
     render(block(CLOSED, col(true)));
