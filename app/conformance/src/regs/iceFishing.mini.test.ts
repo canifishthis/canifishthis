@@ -11,8 +11,8 @@ import { openMiniRelease } from "@app/data/release/node";
 type Ways = Exclude<RegsInputs["frames"], null>["gear"] extends infer G ? (G extends { ways: infer W } ? W : never) : never;
 const BANNED = [{ method: "ice_fishing", allowed: false, by: [0, 0] }] as unknown as Ways;
 
-/** each month's first and last day, for the first part of the invented release that is open on every one of them */
-const DAYS = [[1, 1], [4, 30], [5, 1], [10, 31], [11, 1], [12, 31]].map(([month, day]) => ({ month: month!, day: day! }));
+/** a day of every winter month, and the days on each side of the two edges, for the first part of the invented release that is open on every one of them */
+const DAYS = [[1, 1], [2, 15], [3, 15], [4, 30], [5, 1], [10, 31], [11, 1], [12, 31]].map(([month, day]) => ({ month: month!, day: day! }));
 async function openAllYear(): Promise<RegsInputs[]> {
   const store = await openRegsStore(openMiniRelease()), water = await store.water();
   const parts = await water.all("SELECT s.text item, p.part_ix ix FROM part p JOIN item i USING (item_ord) JOIN str s ON s.id = i.item_id WHERE p.akey IS NOT NULL ORDER BY 1, 2");
@@ -21,7 +21,7 @@ async function openAllYear(): Promise<RegsInputs[]> {
     for (const d of DAYS) days.push(await loadRegsInputs(store, { kind: "part", item: String(p.item), partIx: Number(p.ix) }, d, "Friday", 2027));
     if (days.every((inp) => settle(inp, makePlace(inp)).status?.status === "own" && inp.frames && "ways" in inp.frames.gear)) return days;
   }
-  throw new Error("the invented release has no part open on all six days");
+  throw new Error("the invented release has no part open on all these days");
 }
 
 const keepWith = (inp: RegsInputs, ways: Ways, closed = false) => {
@@ -35,7 +35,7 @@ describe("a lake where the book bans ice fishing", () => {
   it("says so by the game fish's answer from November 1 to April 30, and the lake stays open", async () => {
     const days = await openAllYear();
     expect(days.map((inp) => { const s = keepWith(inp, BANNED).strip!; return [s.status, s.ice ?? null]; })).toEqual([
-      ["open", "No ice fishing"], ["open", "No ice fishing"], ["open", null], ["open", null], ["open", "No ice fishing"], ["open", "No ice fishing"]]);
+      ["open", "No ice fishing"], ["open", "No ice fishing"], ["open", "No ice fishing"], ["open", "No ice fishing"], ["open", null], ["open", null], ["open", "No ice fishing"], ["open", "No ice fishing"]]);
   });
 
   it("is silent where ice fishing is allowed, where no rule says it, where another rule's words do, and on a closed day", async () => {
