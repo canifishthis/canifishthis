@@ -10,6 +10,7 @@ from pipeline.tools.emit import feed_formats as E
 
 
 def test_every_python_writer_reads_the_table():
+    from pipeline.bathymetry import chart_files
     from pipeline.deliver import salmon_pairs
     from pipeline.regs.dfo_salmon import live as dfo
     from pipeline.regs.dfo_salmon import notices
@@ -20,6 +21,7 @@ def test_every_python_writer_reads_the_table():
         "dfo_feed": dfo.FORMAT, "inseason_links": inseason.FORMAT,
         "runtiming_index": runtiming.INDEX_FORMAT, "runtiming_runs": runtiming.RUNS_FORMAT,
         "runtiming_paint": runtiming.PAINT_FORMAT, "dfo_pairs": salmon_pairs.FORMAT, "dfo_notices": notices.FORMAT,
+        "depth_charts": chart_files.FORMAT,
         "dfo_state": dfo.STATE_FORMAT,          # (T905) the publisher's private bookkeeping, beside its feed
         # written and read in TypeScript only (the feeds worker writes, the app reads): one table all the same
         "stocking_lakes": stocking.WORKER_FORMAT, "stocking_feed": FF.FEED_FORMATS["stocking_feed"],
@@ -57,6 +59,7 @@ PINNED_MIN_APP = {
     "inseason_feed": ("inseason-feed/1", "0.0.0"),
     "gauge_feed": ("gauge-feed/1", "0.0.0"),
     "stocking_feed": ("stocking-feed/1", "0.0.0"),
+    "depth_charts": ("depth-charts/1", "0.0.0"),
     "runtiming_index": ("runtiming-index/1", "0.0.0"),
 }
 

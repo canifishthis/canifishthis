@@ -12,7 +12,7 @@ import { buildAll, type Built } from "./build";
 import { TODAY } from "./fixture";
 import { checkJsonLd } from "./jsonld";
 import { pngSize } from "./share";
-import { browserSafe, chartInputsOf, FORECAST_WORDS, appHref, gaugeBody, gaugeDescription, gaugeHeading, gaugeModels, gaugePath, gaugeTitle, gaugeWordsProblems, LIVE, moreSummary, WEATHER_DAYS, type GaugeModel, type GaugeRows } from "./gauges";
+import { browserSafe, chartInputsOf, appHref, gaugeBody, gaugeDescription, gaugeHeading, gaugeModels, gaugePath, gaugeTitle, gaugeWordsProblems, LIVE, moreSummary, WEATHER_DAYS, type GaugeModel, type GaugeRows } from "./gauges";
 import { readConfig } from "./build";
 import { STORE_CONTACT } from "@app/core";
 
@@ -198,9 +198,16 @@ describe("(T1045) gauge pages for the searcher's words", () => {
       expect(gp.title + text(gp.html.match(/<h1>[^<]*<\/h1>/)![0]), gp.path).not.toMatch(/forecast|\b(\w{3,}) \1\b/i);
     }
   });
-  it("the flow forecast is only ever 'where the BC River Forecast Centre runs one', with no day count; the weather has its own horizon (the one constant)", () => {
-    const m = model("Alouette River Near Haney", ["discharge"]);
-    expect(gaugeDescription(m)).toContain(FORECAST_WORDS);
+  // MUTATION: begin every text with the same long words -> the name and the end are never read in a search result
+  it("(T1920) the text for search engines begins with the gauge's name and is whole, also for the longest name", () => {
+    expect(gaugeDescription(model("Coquihalla River Below Needle Creek", ["level", "discharge"]))).toBe(
+      "Coquihalla River Below Needle Creek (08MH005): flow and level now, the last 7 days, and the weather, with the fishing rules nearby. Free.");
+    expect(gaugeDescription(model("Quinsam River Near Campbell River (Auxiliary Station)", ["level"]))).toBe("Quinsam River Near Campbell River (Auxiliary Station) (08MH005): level now, the last 7 days, and the weather, with the fishing rules nearby. Free.");
+    const name = "x".repeat(58);
+    expect(gaugeDescription(model(name, ["level", "discharge"]))).toBe(
+      `${name} (08MH005): flow and level now, the last 7 days, and the weather, with the fishing rules nearby.`);
+  });
+  it("the weather has its own horizon (the one constant)", () => {
     const p = gaugePages()[0]!;
     expect(p.html).toContain(`forecast_days=${WEATHER_DAYS}`);
   });
@@ -211,7 +218,8 @@ describe("(T1045) gauge pages for the searcher's words", () => {
     expect(gaugeWordsProblems(lvl, "Alouette River Near Haney conditions (08MH005)", gaugeDescription(lvl), body(lvl))).toEqual([expect.stringMatching(/lacks "level"/)]);
     expect(gaugeWordsProblems(lvl, "Alouette River River level (08MH005)", gaugeDescription(lvl), body(lvl))).toEqual([expect.stringMatching(/"River River" twice/)]);
     expect(gaugeWordsProblems(lvl, "Alouette River Near Haney level forecast (08MH005)", gaugeDescription(lvl), body(lvl)).join()).toMatch(/says forecast/);
-    expect(gaugeWordsProblems(lvl, gaugeTitle(lvl), "Live level and the flow forecast.", body(lvl)).join()).toMatch(/description says forecast without/);
+    expect(gaugeWordsProblems(lvl, gaugeTitle(lvl), "Live level and the flow forecast.", body(lvl)).join()).toMatch(/description says forecast, which not every gauge has/);
+    expect(gaugeWordsProblems(lvl, gaugeTitle(lvl), "Live level at the…", body(lvl))).toEqual(['description is cut off: "Live level at the…"']);
     expect(gaugeWordsProblems(lvl, gaugeTitle(lvl), gaugeDescription(lvl), body(lvl).replace(/<h1>[^<]*<\/h1>/, "<h1>Alouette</h1>"))).toEqual([expect.stringMatching(/heading "Alouette" lacks "level"/)]);
   });
   it("a gauge page's JSON-LD names its place by name, station and coordinates, and the gate holds each to the page", () => {

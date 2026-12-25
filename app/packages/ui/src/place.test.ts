@@ -345,6 +345,22 @@ describe("(T1703) links that opened the wrong part, or nothing", () => {
   });
 });
 
+// (T1922) MUTATION: open the piece outside B.C. again
+describe("(T1922) an old link to a piece outside B.C. opens the nearest part in B.C.", () => {
+  const base = release(A, { 0: 10, 1: 11, 2: 12 });
+  const reads: PlaceReads = { ...base, parts: async () => [0, 1, 2].map((p) => ({ partIx: p, tidal: false, akey: p === 0 ? null : p }) as unknown as PartRow) };
+  it("by its part number, by its place, from search's border place, and in the address of a saved one", async () => {
+    const at = async (q: string, r: PlaceReads) => { const f = waterFrame((await resolveStartLink(parseStartLink(q)!, r, itemFor(A))).route)!; return [f.item, f.part]; };
+    const m = A.find((s) => s.part === 0)!.from;
+    for (const q of [`?regs=${RIVER}&part=0&view=map`, `?regs=${RIVER}&blk=${BLK}&m=${m}&view=map`]) {
+      expect(await at(q, base)).toEqual([RIVER, 0]);
+      expect(await at(q, reads)).toEqual([RIVER, 1]);
+    }
+    expect(await placePartOf(async () => reads)(RIVER, { blk: BLK, m })).toEqual({ part: 1, missed: false });
+    expect((await resolvePlace(reads, itemFor(A), { blk: BLK, m }))!.part).toBe(1);
+  });
+});
+
 describe("(T1609) `?regs=X&part=N` opens the same frame on the web as the phone's app link", () => {
   const relA = release(A, { 0: 10, 1: 11, 2: 12 });
   const open = (q: string) => resolveStartLink(parseStartLink(q)!, relA, itemFor(A));

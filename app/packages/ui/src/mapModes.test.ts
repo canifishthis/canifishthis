@@ -142,6 +142,16 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
     expect([m({}).fieldOn, m({}).modes.basin]).toEqual([true, "runs"]);
   });
 
+  it("(T200) Info with the Stocked segment: lakes wear how long ago they were stocked, the rest plain, no runs and no depth lines; no other tab carries it", () => {
+    const m = (over: Partial<MapModeInput>) => at({ tab: "runs", runs: true, runsField: true, zoomedOut: true, infoStocked: true, ...over });
+    expect([m({}).modes, m({}).fieldOn, m({}).activeGroups.depth]).toEqual([
+      { stream: "plain", lake: "stocked", lake_flowing: "plain", wetland_flowing: "plain", gauges: "standing", basin: "plain" }, false, false]);
+    expect([m({ paired: false }).modes.lake, m({ tab: "map" }).modes.lake, m({ tab: "conditions" }).modes.lake, m({ infoStocked: false }).modes.lake])
+      .toEqual(["plain", at({ tab: "map" }).modes.lake, at({ tab: "conditions" }).modes.lake, "runs"]);
+    // far out the map draws numbers and its key has no colours: no lake wears one, and the runs keep theirs
+    expect([m({ stockedFar: true }).modes.lake, m({ stockedFar: true }).modes.stream, m({ stockedFar: true, infoStocked: false }).modes.lake]).toEqual(["plain", "plain", "runs"]);
+  });
+
   it("(T1288, owner: \"Depth will only be on the info map\") the Info Depth pick tints NOTHING on the Rules or Conditions map, and its lines do not draw there", () => {
     const rules = at({ tab: "map", infoDepth: true }), plain = at({ tab: "map" });
     const cond = at({ tab: "conditions", infoDepth: true }), condPlain = at({ tab: "conditions" });
