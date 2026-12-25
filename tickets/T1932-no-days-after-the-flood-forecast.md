@@ -18,6 +18,7 @@ in a storm was "far higher than normal" on Monday and "normal" on Tuesday. Nobod
   The card said: it goes into the same feed worker deploy as his two other yeses, and about 49 waters lose their answer from Tuesday on.
 - [x] 2026-12-25 — q-words-105, "The River Forecast Centre’s file can be late, or its list of rivers can be empty. [...] Say “no estimate” then
   too?" → **"Yes, say “no estimate”"** (the findings page).
+- [x] 2026-12-25 — isbug-r57-eve-1, under Change the page said "NO ESTIMATE" and then ELF's rise → **"Yes, fix it"** (the findings page): PR 1349.
 
 ## What changed
 - `afterFlood` in the feeds worker (`change.ts`): where COFFEE or CLEVER has a current run at a gauge, ELF gives no day there. The app then says

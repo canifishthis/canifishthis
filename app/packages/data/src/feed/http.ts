@@ -19,7 +19,7 @@
 // `standing` comes from core rather than being restated here. A second copy of the
 // thresholds is a second answer to "is this river low", and the feed and the sheet
 // would eventually disagree about the same reading (AGENTS rule 23).
-import { FeedNeedsNewerApp, readingCurrentNow, readingCurrentUntil, localDate, nextBcMidnight, gaugeFeedRefusal, runOffered, isFeedTooNew, parseSemver, reportFailure, reportOnce, shownParameter, standing,
+import { FeedNeedsNewerApp, freshness, isEnvironment, readingCurrent, readingCurrentNow, readingCurrentUntil, localDate, nextBcMidnight, gaugeFeedRefusal, runOffered, isFeedTooNew, parseSemver, reportFailure, reportOnce, shownParameter, standing,
          type FeedGate, type GaugeFeedFile, type SourceChange, now as clockNow, trimTrailingSlashes } from "@app/core";
 import type { Aged, Forecast, Parameter, Reading, StationId } from "../index";
 import type { AheadDays, StationChange } from "../panel";
@@ -111,6 +111,8 @@ interface IndexFile {
     reports?: Parameter[];
     /** (T1845) The water is at the freezing point and the flow reads high: ice can lift it (the publisher's `iceLifts`). Absent otherwise. */
     ice?: true;
+    /** (T1950) NEVER IN A PUBLISHED FILE: `ageIndex` writes it, with no signal, on a station whose reading grew too old since (this index's `fetchedAt`). */
+    noSignal?: string;
     /** (T1850) The tide moves this gauge's level (the publisher's `clim.json` list): an alert on it goes by the last tidal day's average. */
     tidal?: true;
     /**
@@ -150,11 +152,15 @@ interface IndexFile {
  * (T1689) AND ITS FORECAST DAYS COUNT FROM TODAY. `ahead` is keyed by days after the publisher's day; read after B.C. midnight (a kept
  * index, or the hour before the first run of the day) key "1" is today, shown as tomorrow. It is keyed again here, once for every
  * reader: a day that has passed is dropped, and one the index does not reach is absent.
+ *
+ * (T1950) `noSignal`: the phone cannot ask. A reading that was current when the index was written and is not by the clock says nothing of the
+ * gauge, so the station is marked `noSignal` and no reader calls it quiet. One that was already old in the index is quiet as before.
  */
-export function ageIndex(idx: IndexFile | null, nowMs: number): IndexFile | null {
+export function ageIndex(idx: IndexFile | null, nowMs: number, noSignal = false): IndexFile | null {
   if (!idx) return idx;
   const kept = aged.get(idx);
-  if (kept && nowMs >= kept.from && nowMs <= kept.until) return kept.out;   // nothing has crossed the line since
+  const written = Date.parse(idx.fetchedAt);
+  if (kept && kept.noSignal === noSignal && nowMs >= kept.from && nowMs <= kept.until) return kept.out;   // nothing has crossed the line since
   let out: IndexFile["stations"] | null = null;
   let until = nextBcMidnight(nowMs) - 1;   // the days ahead count from another day then
   const today = dayNumber(localDate(nowMs)), published = centreDay(idx.fetchedAt);
@@ -173,6 +179,11 @@ export function ageIndex(idx: IndexFile | null, nowMs: number): IndexFile | null
       if (parts.discharge || parts.level || parts.temperature) (out ??= { ...idx.stations })[id] = without(s, parts);
       continue;
     }
+    if (noSignal && Number.isFinite(written) && readingCurrent(s.observedAt, written)) {
+      const { discharge: _d, level: _l, reports: _r, temperatureC: _t, temperatureAt: _ta, temperatureBand: _tb, ice: _i, ...rest } = s;
+      (out ??= { ...idx.stations })[id] = { ...rest, percentile: null, noSignal: idx.fetchedAt };
+      continue;
+    }
     // already stripped (the publisher's own age gate wrote it so): nothing to take away
     if ((s.percentile ?? null) === null && s.discharge === undefined && s.level === undefined && s.reports === undefined
         && s.ice === undefined && s.temperatureC === undefined && s.temperatureAt === undefined && s.temperatureBand === undefined) continue;
@@ -182,7 +193,7 @@ export function ageIndex(idx: IndexFile | null, nowMs: number): IndexFile | null
     out[id] = { ...rest, percentile: null };
   }
   const res = out ? { ...idx, stations: out } : idx;
-  aged.set(idx, { out: res, from: nowMs, until });   // the same answer while no station crosses the line (the clock only runs forward)
+  aged.set(idx, { out: res, from: nowMs, until, noSignal });   // the same answer while no station crosses the line (the clock only runs forward)
   return res;
 }
 /** A calendar day ("YYYY-MM-DD") as a count of days. */
@@ -231,7 +242,7 @@ function without(s: IndexFile["stations"][string], old: { discharge: boolean; le
   return r;
 }
 /** per raw index: its aged copy and the span of instants it holds for (so a poll gets the same object, and a later tick re-judges) */
-const aged = new WeakMap<object, { out: IndexFile; from: number; until: number }>();
+const aged = new WeakMap<object, { out: IndexFile; from: number; until: number; noSignal: boolean }>();
 
 export interface StationFile {
   /** (T557) `gauge-feed/1` (core GAUGE_FEED_FORMAT); a read refuses any other or none. A kept copy from before may lack it. */
@@ -496,6 +507,23 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
   /** (T676 L2) the foreground's own kept obs.json and its validator (and a refusal's): the session's conditional GETs */
   const obsHeld = memoryObsHeld();
 
+  /** (T1950) the last request died on the line (no answer at all): a phone can call itself online with no signal that carries anything */
+  let lineDead = false;
+  /**
+   * (T1950) NO SIGNAL since the index this holds: the device says it is offline, or the line is dead. Not where the index was already
+   * stale when this session took it: then the feed had stopped, and its readings grew old with the signal there.
+   */
+  const noSignal = (idx: IndexFile | null): boolean => {
+    if (!idx || !((opts.online && !opts.online()) || lineDead)) return false;
+    const hit = cache.get(`${trimmed}/index.json`);
+    return !hit || hit.value !== idx || freshness(Date.parse(idx.fetchedAt), hit.at).state !== "stale";
+  };
+  /** the index as every reader takes it: as of the clock (T1205), and with no signal said as that (T1950) */
+  const indexNow = async (): Promise<IndexFile | null> => {
+    const idx = await load<IndexFile>("index.json");
+    return ageIndex(idx, clockNow(), noSignal(idx));
+  };
+
   /** (T557) which gauge feed file a path is, for its format check */
   const kindOf = (path: string): GaugeFeedFile => (path === "index.json" ? "index" : path === "obs.json" ? "obs" : "station");
   /** (T315) a station file's name → its station; the index and obs files are not one */
@@ -551,6 +579,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           const got = await fetchJsonResilient<T>(url, { fetchImpl, attempts: 2, limits: opts.limits ?? FEED_LIMITS,
                                                           ...(held(url) ? { cache: "no-store" as const } : {}),
                                                           ...(rem?.etag ? { headers: { "If-None-Match": rem.etag.replace(/^W\//, "") } } : {}) });
+          lineDead = false;
           if (!got.ok && got.status === 304 && rem) {
             // (T676 L2) the same file this app is too old for: still refused, its need held again; nothing downloaded
             rem.at = clockNow();
@@ -595,6 +624,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           } catch { /* a cache */ }
           return got.value;
         } catch (e) {
+          if (isEnvironment(e)) lineDead = true;
           reportFailure(e);   // (T368) the line down is not reported; anything else is (the copy below still answers, aged)
           // (T254) offline or a dead line — an answer, not an exception: the last good copy if this session has one
           // (its own fetchedAt says how old it is, P02), else nothing
@@ -616,7 +646,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
   };
 
   return {
-    index: async () => ageIndex(await load<IndexFile>("index.json"), clockNow()),
+    index: indexNow,
 
     // in-flight requests are left to finish: the next ask after them is a fresh fetch
     refresh() {
@@ -645,6 +675,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
       opts.gate?.check(i, "gauges");                 // (T676 item 2) throws for a newer app: the service says so
       const why = gaugeFeedRefusal(i, "index");      // (T557) the same check a read makes
       if (why) throw new Error(why);
+      lineDead = false;
       cache.clear();
       cache.set(`${trimmed}/index.json`, { at: clockNow(), value: i });
       try { opts.history?.noteIndex(i); } catch { /* a cache */ }
@@ -683,7 +714,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
 
     async now(station) {
       // `published`'s test, on the one index read the rank below takes too
-      const idx = ageIndex(await load<IndexFile>("index.json"), clockNow());   // (T1205) as of the clock, like `index()`
+      const idx = await indexNow();   // (T1205) as of the clock, like `index()`
       if (idx && !(station in idx.stations)) return null;
       const f = await load<StationFile>(`${station}.json`);
       if (!f?.now || (f.now.discharge === null && f.now.level === null)) return null;

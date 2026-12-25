@@ -146,7 +146,8 @@ export const stateAt = (r: DonorReading, ask: DonorAsk = {}): DonorState["kind"]
  */
 export function gaugeCountLine(gs: readonly CountedGauge[], horizon: Horizon = 0,
                                o: { answered?: boolean; unused?: readonly DonorState[] } = {}): string | null {
-  if (!gs.length) return null;
+  // (T1950) with no signal nobody knows which gauges report: no count of them is true
+  if (!gs.length || gs.some((g) => g.state === "no-signal")) return null;
   const reads = (side: GaugeSide) => gs.filter((g) => g.side === side && g.state === "reads").length;
   const ownAll = gs.filter((g) => g.side === "own").length;
   const own = reads("own"), donor = reads("donor");
