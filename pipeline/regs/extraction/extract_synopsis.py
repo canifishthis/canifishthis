@@ -478,7 +478,8 @@ class FishingSynopsisParser:
         if not match:
             return region_name  # Return as-is if doesn't match expected pattern
 
-        region_number = match.group(1).upper()  # Always uppercase "REGION X"
+        # Always uppercase "REGION X"; any space between them (the December 2026 copy prints U+2008) is a plain one
+        region_number = " ".join(match.group(1).upper().split())
         region_name_part = match.group(2).strip()
 
         # Title case the region name, preserving hyphens

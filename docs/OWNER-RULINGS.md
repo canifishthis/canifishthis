@@ -149,6 +149,10 @@ until the rebinds land).
 make sure it parsed it right. drop the dropped rows by adding a drop boolean to the entries witrh a note why. also can
 we add gotchas for them being dropped with info." Build (T1179): no parser run; a sub-agent applies the changes by
 hand, the planning chat audits; Little Qualicum River and Lizard Lake are dropped with `drop` plus a note; GOTCHAS entry.
+**2026-12-22**, shown the changes and the newer December 2 copy, which prints both rows again: "we should update data so
+next build has changes? 2. become yearly. 3. should use new rule". Read as: (1) adopt the December copy, nothing dropped, and
+edit the data now; (2) the July 30-Sept 15 closures the book now prints are yearly rules, not banners; (3) the Granby uses its
+own new noon-to-midnight closure, not the Kettle's tributaries' all-day one (RULINGS T26). Built in T1179.
 
 ### DFO tributaries at head lakes
 See the principle above (one tributary logic). Build: T1177.

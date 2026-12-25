@@ -800,8 +800,8 @@ class Source(BaseModel):
 
     model_config = _STRICT
 
-    #: The repo copy of the synopsis PDF, tracked in git: the edition the entries were read from (gov.bc.ca's file is
-    #: the same edition, but its bytes move day to day). The page numbers, the synopsis period and the extractor read it.
+    #: The repo copy of the synopsis PDF, tracked in git: the edition the entries were read from (gov.bc.ca's
+    #: revision of 2026-12-02, T1179). The page numbers, the synopsis period and the extractor read it.
     synopsis_pdf: Annotated[Path, At("bc_copyright/fishing_synopsis.pdf")]
     #: The Province's 2026-08 revision of the book, kept beside it for the extraction checks (T1190); nothing builds from it.
     synopsis_pdf_2026_08: Annotated[Path, At("bc_copyright/fishing_synopsis.2026-08.pdf")]

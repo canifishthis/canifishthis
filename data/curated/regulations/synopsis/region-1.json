@@ -2390,7 +2390,7 @@
    "name": "COWICHAN RIVER (see map below)",
    "display_name": "Cowichan River",
    "region": "1",
-   "regs_verbatim": "**No Fishing July 4-July 14\nNo Fishing** July 15-Aug 31[Includes Tributaries], **No Fishing** from weir (dam) at Cowichan Lake's outlet to Greendale Trestle, Nov 15-Apr 15\n**No Fishing** in tributaries upstream of and including Holt Creek\nFly fishing only upstream of CNR Trestle (Mile 66) Sept 1-Nov 15\n**No Fishing** downstream of the CNR Mile 66 Trestle between Sept 1-Nov 15\nFly fishing only from signs at Greendale Trestle to CNR Bridge (mile 70.2)\nSpeed restriction (8 km/h) and engine power restriction - 7.5 kW (10 hp) on parts",
+   "regs_verbatim": "**No Fishing** July 15-Aug 31[Includes Tributaries], **No Fishing** from weir (dam) at Cowichan Lake's outlet to Greendale Trestle, Nov 15-Apr 15\n**No Fishing** in tributaries upstream of and including Holt Creek\nFly fishing only upstream of CNR Trestle (Mile 66) Sept 1-Nov 15\n**No Fishing** downstream of the CNR Mile 66 Trestle between Sept 1-Nov 15\nFly fishing only from signs at Greendale Trestle to CNR Bridge (mile 70.2)\nSpeed restriction (8 km/h) and engine power restriction - 7.5 kW (10 hp) on parts",
    "source_pages": [
     15
    ],
@@ -2406,31 +2406,6 @@
     }
    ],
    "rules": [
-    {
-     "rule_id": "cowichan_river.r1",
-     "type": "retention_limit",
-     "verbatim": "No Fishing July 4-July 14",
-     "species": [
-      "ALL_GAME_FISH"
-     ],
-     "when": {
-      "dates": [
-       {
-        "from_month": 7,
-        "from_day": 4,
-        "to_month": 7,
-        "to_day": 14
-       }
-      ]
-     },
-     "take": 0,
-     "may_target": false,
-     "extents": [
-      {
-       "op": "whole"
-      }
-     ]
-    },
     {
      "rule_id": "cowichan_river.r2",
      "type": "retention_limit",
@@ -3040,8 +3015,7 @@
     15
    ],
    "symbols": [
-    "Classified",
-    "Stocked"
+    "Classified"
    ],
    "matched": [
     "gnis:6912"
@@ -4149,7 +4123,7 @@
    "region": "1",
    "regs_verbatim": "No trout over 50 cm; bait ban, single barbless hook",
    "source_pages": [
-    16
+    15
    ],
    "matched": [
     "wbk:329095519"
@@ -5371,7 +5345,7 @@
    "name": "HEBER RIVER",
    "display_name": "Heber River",
    "region": "1",
-   "regs_verbatim": "**No Fishing** upstream of top of lower canyon, located 1.3km upstream of the Gold River confluence Nov 1-Sept 14\n**No Fishing **downstream of top of lower canyon, located 1.3km upstream of the Gold River confluence\nFly fishing only downstream of Saunders Creek to the top of the lower canyon, located 1.3km upstream of the Gold River confluence when open",
+   "regs_verbatim": "**No Fishing **upstream of top lower canyon, located 1.3km upstream of the Gold River confluence Nov 1-Aug 31\n**No Fishing **downstream of top lower canyon, located 1.3km upstream of the Gold River confluence Jan 1-Dec 31\nFly fishing only downstream of Saunders Creek to the top of the lower canyon, located 1.3km upstream of the Gold River confluence when\nopen",
    "source_pages": [
     16
    ],
@@ -5391,7 +5365,7 @@
     {
      "rule_id": "heber_river.r1",
      "type": "retention_limit",
-     "verbatim": "No Fishing upstream of top of lower canyon, located 1.3km upstream of the Gold River confluence Nov 1-Sept 14",
+     "verbatim": "No Fishing upstream of top lower canyon, located 1.3km upstream of the Gold River confluence Nov 1-Aug 31",
      "species": [
       "ALL_GAME_FISH"
      ],
@@ -5400,8 +5374,8 @@
        {
         "from_month": 11,
         "from_day": 1,
-        "to_month": 9,
-        "to_day": 14
+        "to_month": 8,
+        "to_day": 31
        }
       ]
      },
@@ -5415,12 +5389,12 @@
        ]
       }
      ],
-     "extent_text": "upstream of top of lower canyon, located 1.3km upstream of the Gold River confluence"
+     "extent_text": "upstream of top lower canyon, located 1.3km upstream of the Gold River confluence"
     },
     {
      "rule_id": "heber_river.r2",
      "type": "retention_limit",
-     "verbatim": "No Fishing downstream of top of lower canyon, located 1.3km upstream of the Gold River confluence",
+     "verbatim": "No Fishing downstream of top lower canyon, located 1.3km upstream of the Gold River confluence Jan 1-Dec 31",
      "species": [
       "ALL_GAME_FISH"
      ],
@@ -5434,7 +5408,17 @@
        ]
       }
      ],
-     "extent_text": "downstream of top of lower canyon, located 1.3km upstream of the Gold River confluence"
+     "extent_text": "downstream of top lower canyon, located 1.3km upstream of the Gold River confluence",
+     "when": {
+      "dates": [
+       {
+        "from_month": 1,
+        "from_day": 1,
+        "to_month": 12,
+        "to_day": 31
+       }
+      ]
+     }
     },
     {
      "rule_id": "heber_river.r3",
@@ -6840,7 +6824,7 @@
    "region": "1",
    "regs_verbatim": "**No Fishing** July 15-Aug 31[Includes Tributaries], **No Fishing** - All tributaries\n**No Fishing** from the falls in Little Qualicum Falls Provincial Park downstream to the hatchery fence, Dec 1-May 31\nThe standard 100 m closure around a fish rearing facility has been reduced to a no fishing area from the hatchery fence to signs\napproximately 35 m downstream\nFly fishing only, Sept 1-Nov 30 (where open)",
    "source_pages": [
-    17
+    16
    ],
    "matched": [
     "gnis:10886"

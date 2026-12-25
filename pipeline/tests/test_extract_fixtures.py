@@ -57,18 +57,18 @@ def test_one_row_per_region_at_least():
 
 
 def test_heber_reads_its_last_line_as_its_own(tmp_path):
-    assert ROWS["page_018_row_021.png"]["expected"]["raw_regs"].endswith("confluence when\nopen")
+    assert ROWS["page_018_row_020.png"]["expected"]["raw_regs"].endswith("confluence when\nopen")
 
 
 def test_the_fast_tier_catches_the_t415_regression(tmp_path, monkeypatch):
     """Mutation: without T415's stacked-glyph rule, Heber garbles again and its fixture fails."""
     monkeypatch.setattr(X, "_stacked_under", lambda char, line: False)
-    got = _replay(ROWS["page_018_row_021.png"], tmp_path)
-    assert got != ROWS["page_018_row_021.png"]["expected"]
+    got = _replay(ROWS["page_018_row_020.png"], tmp_path)
+    assert got != ROWS["page_018_row_020.png"]["expected"]
     assert "Folpye" in got["raw_regs"]
     # the other rows do not depend on it
     for image, r in ROWS.items():
-        if image != "page_018_row_021.png":
+        if image != "page_018_row_020.png":
             assert _replay(r, tmp_path) == r["expected"], image
 
 

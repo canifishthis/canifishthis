@@ -236,10 +236,11 @@ EXAMPLES: tuple[Example, ...] = (
       "RB", ("r8:granby_river@8-15::granby_river.r3",),
       ("r8:kettle_river_s_tributaries@8-14::kettle_river_s_tributaries.r2",),
       says="user ruling 2026-10-07 (Q5): the water's own row beats what the tributary walk brings"),
-    E("granby_inherited_closure_still_closes", ("ladder.who_speaks",), "gnis:18775", "08-01",
-      "RB", ("r8:kettle_river_s_tributaries@8-14::kettle_river_s_tributaries.r1",),
-      ("r8:granby_river@8-15::granby_river.r3",),
-      part=("r8:granby_river@8-15::granby_river.r3",)),
+    # owner 2026-12-22 (RULINGS T26): the Kettle's closure no longer reaches the Granby; Christina Creek shows T4 instead
+    E("christina_creek_inherited_closure_still_closes", ("ladder.who_speaks",), "gnis:13822", "08-01",
+      "SMB", ("r8:kettle_river_s_tributaries@8-14::kettle_river_s_tributaries.r1",),
+      ("r8:christina_creek@8-15::christina_creek.r1",),
+      part=("r8:christina_creek@8-15::christina_creek.r1",)),
     E("duck_lake_row_beats_cvwma", ("ladder.who_speaks",), "wbk:329246292", "07-01", "SMB",
       ("r4:duck_lake_permit_required_see_note_on_page_34@4-6::duck_lake.r1",),
       ("r4:creston_valley_wildlife_management_area_cvwma_waters@4-6::creston_valley_wma_waters.r1",)),
@@ -274,7 +275,8 @@ NAMED_NOT_CLAIMED: dict[tuple[str, str], str] = {
     ("ladder.who_speaks", "Burrell Creek"): "a place on the Granby ('above Burrell Creek'); the "
                                             "claim is granby_own_row_beats_inherited_release",
     ("ladder.who_speaks", "Kettle River"): "names the row 'Kettle River's tributaries'; the claim is "
-                                           "the Granby examples",
+                                           "granby_own_row_beats_inherited_release and "
+                                           "christina_creek_inherited_closure_still_closes",
     ("gotchas.excepted_rivers_creeks_stay_closed", "Powerhouse Channel"):
         "quotes the Squamish row's exception list (a binding, pinned in test_rules_round.py)",
 }

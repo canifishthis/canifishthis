@@ -456,7 +456,7 @@ What: data/source/bc_copyright/fishing_synopsis.pdf, a copy of the Province's pu
       2026-11-27 (its revision of 2026-08-25; fetch record beside it).
 Terms: Crown copyright, Province of British Columbia ({BC_COPYRIGHT}).
        No licence was found for the PDF itself. UNRESOLVED: it is NOT known to be under the OGL-BC; do not assume
-       it is. The copy is not byte-identical to the gov.bc.ca file.""", ("BC-Copyright",)),
+       it is. The copy is the gov.bc.ca file as served 2026-12-22 (its revision of 2026-12-02).""", ("BC-Copyright",)),
     NoticeSection("lucide", "Lucide icons -- ISC licence", f"""\
 What: 18 icon paths copied into app/packages/ui-native/src/icons.tsx.
 Where: app/LICENSES/lucide.txt (lucide-static v0.460.0).
