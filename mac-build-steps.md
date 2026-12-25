@@ -1,4 +1,4 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-25 03:50Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-25 04:15Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. STOP: do not start before Dawson says so in the Mac chat.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 READY means: code written, second review done, `ci ok` green on its last commit, main merged in by its own thread, no answer from Dawson open.
@@ -9,8 +9,8 @@ READY means: code written, second review done, `ci ok` green on its last commit,
    Rides only if ready: #1260 (T1647, all 1,602 reserves from the federal map; atlas and tiles), after #1255 and before #1181. Its source file is job 9 in part B.
    A late one of the others is left out. Already in main before the build, and so in the joined branch: #1299 (T1839). Check it: `gh pr view 1299 --json state` says MERGED.
 2. DO NOT JOIN THE BRANCHES YOURSELF. The cloud joins them, settles every clash and makes the generated files again (they clash in 32 files). WAIT until this line names the
-   finished branch on GitHub and its commit. NOT READY YET, one thing still goes in: T1940 (with T1941, T1942: where a creek's class comes from, Deena Creek; branch fix/T1940-where-the-class-comes-from).
-   In already, besides step 1's list: T1648, T1688, T1857, T1858, T1869, T1880, T1881, T1883 to T1885, T1887, T1888, T1901, T1913, T1921, T1930 (the shallow part of lakes), new lake names (T200).
+   finished branch on GitHub and its commit. NOT READY YET, one thing still goes in: T1923, the "Also called ..." names (Dawson, 12-24: "No we want it in 1.1.0").
+   In already, besides step 1's list: T1648, T1688, T1857, T1858, T1869, T1880, T1881, T1883 to T1885, T1887, T1888, T1901, T1913, T1921, T1930 (the shallow part of lakes), T1931 (lake names for stocked lakes), T1940 to T1942 (where a creek's class comes from).
    When it is named: `git fetch origin`, switch to `data/1-1-0` made from that commit, and check that it holds what step 1 names.
 3. Only what the cloud cannot do, because it needs the Mac's data (`P=.venv/bin/python`):
    - `$P -m pipeline.tools.mini_release --check` passes.
@@ -30,7 +30,7 @@ READY means: code written, second review done, `ci ok` green on its last commit,
    Okanagan oxbows. T1645: both new cuts on the Silver Salmon River are placed. #1181: the area-edge gate may stop on creeks along a
    wildlife area's line: each such stretch is Dawson's call. Anything else moves: push nothing, ask Dawson.
    #1207: show Dawson the Kootenay Canal's lines of the diff, and whether Rover and Bird Creeks change, and WAIT for his word before step 9.
-7. The looks on `git show origin/notes:mac-build-looks.md`. Then, on that build: `--with-data` and `-m slow` tests; the answers diff (Robb Lake releases bull trout Aug 15 to Oct 15); one marsh's
+7. The looks on `git show origin/notes:mac-build-looks.md` and at the end of `git show origin/notes:mac-after-build.md` (T1940). Then, on that build: `--with-data` and `-m slow` tests; the answers diff (Robb Lake releases bull trout Aug 15 to Oct 15); one marsh's
    card and map. #1135: `extract_synopsis --check-against pipeline/regs/extraction/baseline/2025-27.json`. #1181:
    `.venv/bin/python -m pipeline.regs.local_closures --outside <bundle.sqlite>`, and the salmon size gate passes.
    #1260: read the reserve count the access tags check prints, write it into SHEET in pipeline/deliver/answers/access/check.py, commit; look at Kamloops 1,
