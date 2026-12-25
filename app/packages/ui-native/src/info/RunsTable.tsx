@@ -146,11 +146,13 @@ function Lane({ lane, table, palette }: { lane: RunLane; table: RunsTable; palet
       {lane.dates.map((d) => <Text key={d} style={{ ...TYPE.small, color: palette.ink }}>{d}</Text>)}
       {/* (T1861) those dates are when fish leave the sea: said beside them, not in the fold */}
       {lane.later && <Text testID="runs-later" style={{ ...TYPE.small, color: palette.ink }}>{lane.later}</Text>}
+      {lane.seen.map((d) => <Text key={d} style={{ ...TYPE.small, color: palette.ink }}>{d}</Text>)}
       {lane.runs.map((r) => (
         <View key={r.key} testID="runs-run" style={{ gap: 2 }}>
           <Text style={{ ...TYPE.small, color: palette.sub }}>{r.population} · {r.relation}</Text>
-          {r.survey && <Text style={{ ...TYPE.small, color: palette.sub }}>{r.survey}</Text>}
+          {/* (T1868, owner: "show the more up to date date first") the counts are newer than the years of the dates */}
           <Counts c={r.counts} palette={palette} />
+          {r.survey && <Text testID="runs-survey" style={{ ...TYPE.small, color: palette.sub }}>{r.survey}</Text>}
         </View>
       ))}
     </View>

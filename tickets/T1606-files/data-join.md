@@ -12,8 +12,8 @@ Then the lake names for stocked lakes (T200: 17 lakes, chart links; no clash; ow
 Then `fix/T1930-shallow-part-from-the-lines` (T1930, T1931; no clash; own second review), then main with #1318 and #1320, then four
 more lake names, one taken off a pond, and the OpenStreetMap record of the names (T200, q-words-101; own second review).
 T1921 (park names, #1322) came with main after that.
-Still to come: the list of classified waters as a checked source with the Deena Creek licence (q-words-97, 99, 100).
-#1260 needs its source file pinned on the Mac first.
+Then the last part, `fix/T1940-where-the-class-comes-from` (T1940, T1941, T1942; no clash; own second review), then main (#1321, #1326, #1329).
+The list is closed. #1260 needs its source file pinned on the Mac first.
 
 ## How each clash was settled
 | file | settled |
@@ -38,6 +38,8 @@ Still to come: the list of classified waters as a checked source with the Deena 
 | four guard tests after T1857's stack | `basins.py` asks the drawn shape (a line), not the node's kind; the lake surveys file is listed as read by the facts stage, not by the atlas; the region id is written as a named key; the mini test expects each region once (T1688) |
 | `trust.ts`, `forecastGroup` | main's rule (each day from every gauge with a number for it, T1863) over the gauges T1857 lets speak, as the map does |
 | `caveats.ts`, `anglerOf` (#1318) | both kept: `sideCreekLabel(r)`, and after it `closedToVisitors(r) ? LIC.IN_FORCE : ""` |
+| eight map files (#1329) | the stocked lakes (T200) and the closed lake parts (T1801) both go through to the map |
+| `types.ts` | `nameSource` goes (T1889); the lake size words stay T1870's |
 | generated files | made again: mini release, style files, licence and source lists |
 
 ## What was run
@@ -51,12 +53,14 @@ Still to come: the list of classified waters as a checked source with the Deena 
 - Not run: the `slow` project, the phone builds, every test that needs built data. The Mac runs them (steps 4 and 7 of its page).
 
 ## For the Mac
+**One stop is expected (T1941):** the bundle check stops on the walks above Deena Creek and the Thompson. `python -m
+pipeline.regs.classified_waters --write-pins BUNDLE`, read the diff, commit: `/mnt/project-files/bug-fixes/T1940-mac-check.md`.
 T1930 needs the depth tiles before the lake facts. The side build does that by itself; a `deliver` step run alone needs `--tiles`. Its ticket has three numbers where the Mac must stop.
 Lake names (T200): new shown names for Colliery Dam Upper and Lower, Rohr, Pushki, Carol, Lake Ida Ann, Wilderness, Allen Meadows, Logger's, Powerline,
 Engstrom's Pond, Tory, Lintz, Lower and Upper Aosta, Float and North Kernaghan; search finds "Ripple Lake" and "Flat Lake"; old names still work.
 Also Two Mile, Cameron, Allan and Grizzly Lake (329272369). Pond 329482842 loses "Sardine": no search result, `/sardine` leads to its region page.
 T1880 to T1888: `/mnt/project-files/bug-fixes/T1881-mac-check.md`. T1793: `app/tools/both-answers.test.ts` with `RELEASE_DIR` on the new release.
-T1857, T1869, T1648, T1688, T1913: item 28 of `tickets/T1600-files/cloud-mac-checks.md`, with its two "stop" numbers. T1858: its ticket.
+T1857, T1869, T1648, T1688, T1913: item 30 of `tickets/T1600-files/cloud-mac-checks.md`, with its two "stop" numbers. T1858: its ticket.
 T1913: `wbk` 329676604 is "Shaw Lake", 329676763 "Kingswood Pond" (both 1-1), 329533184 "Marie Lake" (2-6): found by search, with their region's
 general rules. 329676629 stays "Sherwood Pond", 329101341 stays "Shaw Lake"; the other three Marie lakes keep names and rules.
 After the build: `scripts/trout-refresh.sh --release <the side release>` (T1871).

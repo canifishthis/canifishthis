@@ -25,7 +25,7 @@ import type { Palette } from "./theme";
 
 export function MapScreen({ at, palette, theme, view, modes, groups, hide, show, camera,
                             onLayers, onLongPress, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onMoved, onMapPoint,
-                            highlight, inSeason, marker, pins, status, standing, lakes, salmon, method, issue, halves, closedParts, runs, gauges, onVisible, onDepthFine, onError,
+                            highlight, inSeason, marker, pins, status, standing, lakes, stocked, salmon, method, issue, halves, closedParts, runs, gauges, onVisible, onDepthFine, onError,
                             fit, basemap, onImageryError, corridors, stretch, litLine, info, lockTo, creditsWindow, water, waterLine, selection, focus, near, marks, onPressMark, spots,
                             insetTop = 0, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, corner, cornerButton, railBelow, me = null, developer, onDrawn, lookKey, onLookDrawn, compact = false }: {
   at: TileEndpoints; palette: Palette; theme: string; view: string;
@@ -72,6 +72,8 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   standing?: MapProps["standing"];
   /** The lake modes' values (Stocked, Depth), labelled per tile, on a proven pair only — see MapProps.lakes. */
   lakes?: MapProps["lakes"];
+  /** (T200) the stocked lakes' badges, see MapProps.stocked */
+  stocked?: MapProps["stocked"];
   /** (T211) The Salmon colouring's chains and day, labelled per tile, on a proven pair only — see MapProps.salmon. */
   salmon?: MapProps["salmon"];
   /** (T199) The run timing's facts, species slot and month, while the Run timing mode is drawn — see MapProps.runs. */
@@ -161,7 +163,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
            initial={camera}
            onPressFeature={onPressFeature} onPressStart={onPressStart} onPressObstacle={onPressObstacle} onPressNotFishing={onPressNotFishing} onPressGauge={onPressGauge} onMoved={onMoved} onMapPoint={onMapPoint} onLongPress={onLongPress}
            highlight={highlight} inSeason={inSeason} pins={pins} spots={spots} insetTop={insetTop} cornerHeight={cornerHeight} cornerButton={cornerButton} insetBottom={insetBottom} creditsBottom={creditsBottom} insetLeft={insetLeft}
-           zoomButtons={zoomButtons} onOpenLink={openLink} useBackLayer={useBackLayer} modalBack={ModalBack} water={water} waterLine={waterLine} selection={selection} focus={focus} near={near} marks={marks} onPressMark={onPressMark} marker={marker} status={status} standing={standing} lakes={lakes} salmon={salmon} method={method} issue={issue} halves={halves} closedParts={closedParts} runs={runs}
+           zoomButtons={zoomButtons} onOpenLink={openLink} useBackLayer={useBackLayer} modalBack={ModalBack} water={water} waterLine={waterLine} selection={selection} focus={focus} near={near} marks={marks} onPressMark={onPressMark} marker={marker} status={status} standing={standing} lakes={lakes} stocked={stocked} salmon={salmon} method={method} issue={issue} halves={halves} closedParts={closedParts} runs={runs}
            gauges={gauges}
            onVisible={onVisible} onDepthFine={onDepthFine} onError={onError ?? mapError} fit={fit} basemap={basemap} onImageryError={onImageryError} corridors={corridors} stretch={stretch} litLine={litLine}
            info={info} lockTo={lockTo} creditsWindow={creditsWindow} onRegion={onRegion} onDrawn={onDrawn} lookKey={lookKey} onLookDrawn={onLookDrawn} onOpenLab={LAB_ON && developer ? () => setDevOpen(true) : undefined} />}

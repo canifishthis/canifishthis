@@ -53,6 +53,10 @@ export interface MapModeInput {
    * the Layers choice (`water` / `groups`), so the Rules and Conditions maps never carry it and nothing of it is kept.
    */
   infoDepth?: boolean;
+  /** (T200) the Info map's Stocked segment, its own choice in the same way: the lakes wear how long ago they were stocked, the rest is plain */
+  infoStocked?: boolean;
+  /** (T200) and the map stands so far out that it draws numbers of lakes (`STOCKED_NEAR_Z`): the few lakes big enough to see stay plain, as the key says */
+  stockedFar?: boolean;
   /** The Layers sheet's ground: the READER'S CHOICE, kept whatever the connection does. */
   basemap: Basemap;
   /**
@@ -176,7 +180,8 @@ export function mapModes(i: MapModeInput): MapModesVM {
    * not. A Stocked choice kept from the Rules map is no Info segment, and Info stays on the runs.
    */
   const infoDepth = onRuns && i.infoDepth === true;
-  const runsOn = onRuns && !infoDepth && !!i.runs && i.paired;
+  const infoStocked = onRuns && !infoDepth && i.infoStocked === true;
+  const runsOn = onRuns && !infoDepth && !infoStocked && !!i.runs && i.paired;
   const unread = i.waiting ? "waiting" : "plain";
   const regsMode = salmonOn ? salmonMode : i.statusOk ? statusMode : unread;
   const river = !i.paired ? unread
@@ -190,6 +195,7 @@ export function mapModes(i: MapModeInput): MapModesVM {
     // under a lake measure the lakes wear it and the rivers go neutral
     lake: !i.paired ? unread
       : infoDepth ? "surveyed"
+      : infoStocked ? (i.stockedFar ? "plain" : "stocked")
       : onRuns ? river
       : onConditions ? (temperature ? "plain" : "standing")
       : lakeMeasure ?? regsMode,
@@ -233,11 +239,11 @@ export function mapModes(i: MapModeInput): MapModesVM {
  */
 export function useMapModes(i: MapModeInput): MapModesVM {
   const { tab, flowParam, horizon, zoomedOut, paired, statusOk, waiting, water, groups, basemap, imageryUp, salmon, runs,
-          runsField, infoDepth, heldHere, corridorsDrawn, satelliteOff } = i;
+          runsField, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff } = i;
   const vm = useMemo(
     () => mapModes({ tab, flowParam, horizon, zoomedOut, paired, statusOk, waiting, water, groups, basemap, imageryUp,
-                     salmon, runs, runsField, infoDepth, heldHere, corridorsDrawn, satelliteOff }),
-    [tab, flowParam, horizon, zoomedOut, paired, statusOk, waiting, water, groups, basemap, imageryUp, salmon, runs, runsField, infoDepth, heldHere, corridorsDrawn, satelliteOff]);
+                     salmon, runs, runsField, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff }),
+    [tab, flowParam, horizon, zoomedOut, paired, statusOk, waiting, water, groups, basemap, imageryUp, salmon, runs, runsField, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff]);
   const modes = useSameContent(vm.modes);
   const waterModes = useSameContent(vm.waterModes);
   const activeGroups = useSameContent(vm.activeGroups);
