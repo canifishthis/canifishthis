@@ -1,10 +1,10 @@
 # T2000 — The bullseye shows that the phone is looking for you
 
-Status: IN PROGRESS — on `fix/T2000-finding-you`
+Status: IN PROGRESS — built, waits for its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2000 | The bullseye shows that the phone is looking for you | IN PROGRESS | — | the owner's pick; merge |
+| T2000 | The bullseye shows that the phone is looking for you | IN PROGRESS | — | merge |
 
 Release: this release
 Affects: both apps
