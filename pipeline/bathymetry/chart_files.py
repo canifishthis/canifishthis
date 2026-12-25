@@ -23,6 +23,7 @@ import argparse
 import hashlib
 import io
 import json
+import math
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
 
@@ -39,6 +40,12 @@ INK, SPECK = 165, 5
 #: the white edge round the ink, dots, and how solid it is (0..255): the ink reads on the lake's darkest blue
 EDGE, EDGE_ALPHA = 2, 215
 THUMB = (264, 176)
+#: the folders that are uploaded (`deploy/lib/charts.sh`)
+FOLDERS = ("pdf", "map", "thumb", "lake", "region")
+#: how far a placed page's proportions may be from the page's own
+SAME_PAGE = 0.005
+#: the FWA layers a chart's lake is in (six charted lakes are filed as wetlands: `placed_contours.LAKE_LAYERS` has two)
+LAKE_LAYERS = ("lakes", "manmade_waterbodies", "wetlands")
 
 
 def default_out() -> Path:
@@ -196,6 +203,9 @@ def make_chart(sheet: str, row: dict, src: Path, out: Path, lakes: Dict[int, Lis
         compress_one(src, out / pdf, dpi=PDF_PX / side * 72.0)
         todo.remove(pdf)
     grey = page_grey(src, MAP_PX)
+    for w, q in row["lakes"].items():
+        if q:
+            check_place(sheet, w, q, grey.shape)
     for f in todo:
         if f.startswith("map/"):
             atomic_write(out / f, map_picture(grey))
@@ -203,6 +213,17 @@ def make_chart(sheet: str, row: dict, src: Path, out: Path, lakes: Dict[int, Lis
             wbk = f[:-len(".webp")].split("-")[1]
             q = row["lakes"][wbk]
             atomic_write(out / f, thumb_picture(grey, page_rings(q, grey.shape, lakes[int(wbk)]) if q else None))
+
+
+def check_place(sheet: str, wbk: str, corners, shape: Tuple[int, int]) -> None:
+    """The page laid on the map has the page's own proportions: a place measured on another cut of the page (its MediaBox) has not."""
+    from pyproj import Transformer
+    to = Transformer.from_crs(4326, 3005, always_xy=True)
+    (ax, ay), (bx, by), _, (dx, dy) = (to.transform(*p) for p in corners)
+    placed = math.hypot(bx - ax, by - ay) / math.hypot(dx - ax, dy - ay)
+    page = shape[1] / shape[0]
+    if abs(placed / page - 1) > SAME_PAGE:
+        raise RuntimeError(f"its place on lake {wbk} is {placed:.3f} wide for 1 high, the page is {page:.3f}")
 
 
 def _job(a) -> Optional[str]:
@@ -286,7 +307,8 @@ def run(doc: dict, src_dir: Path, out: Path, lakes: Dict[int, List], workers: in
 
 
 def problems(doc: dict, out: Path) -> List[str]:
-    """What keeps the set in `out` from being uploaded: no index, another chart list's index, a file missing or a cut pack."""
+    """What keeps the set in `out` from being uploaded: no index, another chart list's index, a file missing, a file
+    too many, or a cut pack."""
     if not (out / "index.json").exists():
         return [f"{out}: no index.json (the set was never finished)"]
     ix = json.loads((out / "index.json").read_text(encoding="utf-8"))
@@ -295,6 +317,11 @@ def problems(doc: dict, out: Path) -> List[str]:
     bad = [f"{f}: missing" for s, r in doc["charts"].items() for f in files_of(s, r) if not (out / f).exists()]
     bad += [f"lake/{w}.webp: missing" for w in sorted({w for r in doc["charts"].values() for w in r["lakes"]}, key=int)
             if not (out / f"lake/{w}.webp").exists()]
+    mine = {f for s, r in doc["charts"].items() for f in files_of(s, r)} | {
+        f"lake/{w}.webp" for r in doc["charts"].values() for w in r["lakes"]} | {
+        f"region/{r}.{x}" for r in ix["regions"] for x in ("pack", "json")}
+    bad += [f"{f}: not of this set (delete it)" for f in sorted(
+        str(p.relative_to(out)) for d in FOLDERS for p in (out / d).rglob("*") if p.is_file()) if f not in mine]
     for r, x in ix["regions"].items():
         for name, sha in ((f"region/{r}.pack", x["sha256"]), (f"region/{r}.json", x["table"])):
             p = out / name
@@ -331,13 +358,13 @@ def main(argv=None) -> int:
         if gone:
             raise SystemExit(f"--only: {gone} not in the chart list")
         doc = {**doc, "charts": {s: doc["charts"][s] for s in sorted(a.only)}}
-    outlines = lake_outlines(SOURCE, {int(w) for r in doc["charts"].values() for w in r["lakes"]})
+    outlines = lake_outlines(SOURCE, {int(w) for r in doc["charts"].values() for w in r["lakes"]}, LAKE_LAYERS)
     bad = run(doc, Path(SOURCE.bathymetry_pdfs), out, {w: rings_of(g) for w, g in outlines.items()}, a.workers, a.fresh)
     if bad:
         print("\n".join(bad))
         print(f"{len(bad)} failed: NO index.json was written, so there is nothing to upload")
         return 1
-    size = {d: sum(p.stat().st_size for p in (out / d).iterdir()) for d in ("pdf", "map", "thumb", "lake", "region")}
+    size = {d: sum(p.stat().st_size for p in (out / d).iterdir()) for d in FOLDERS}
     print(f"wrote {out}: {len(doc['charts'])} charts; " + ", ".join(f"{d} {n / 1e6:.0f} MB" for d, n in size.items()))
     return 0
 

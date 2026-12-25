@@ -46,7 +46,8 @@ def test_a_row_out_of_shape_is_refused_and_named():
                        ({"lakes": {"11": PAGE[:3]}}, "four [lon, lat] corners"),
                        ({"lakes": {"11": mirrored}}, "laid mirrored"),
                        ({"lakes": {"11": [[-12.0, 50.01], *PAGE[1:]]}}, "outside British Columbia"),
-                       ({"lakes": {"11": [PAGE[0], PAGE[1], [-119.99, 50.0], PAGE[3]]}}, "not a page")):
+                       ({"lakes": {"11": [PAGE[0], PAGE[1], [-119.99, 50.0], PAGE[3]]}}, "not a page"),
+                       ({"lakes": {"11": [PAGE[0], PAGE[1], [-119.97, 50.0], [-119.99, 50.0]]}}, "not square")):
         with pytest.raises(L.ChartListError, match=re.escape(words)) as e:
             L.check(_doc(s00000001=row))
         assert "00000001" in str(e.value)
@@ -157,6 +158,29 @@ def test_a_set_of_another_list_or_with_a_file_gone_is_not_uploaded(made):
     assert F.problems(doc, out) == ["map/00000001.webp: missing", "region/3.pack: missing, or not the one the index names"]
 
 
+def test_a_file_of_no_chart_is_not_uploaded(made):
+    doc, src, out, lakes = made
+    assert F.run(doc, src, out, lakes, 1) == []
+    (out / "pdf/00000009.pdf").write_bytes(b"a chart since left out")
+    assert F.problems(doc, out) == ["pdf/00000009.pdf: not of this set (delete it)"]
+
+
+def test_the_place_is_the_page_a_viewer_shows_and_no_other_cut_of_it(made):
+    """The corners were once measured on the MediaBox while every picture is the CropBox: 2,298 places were wrong."""
+    import pikepdf
+    doc, src, out, lakes = made
+    with pikepdf.open(src / "00000001.pdf", allow_overwriting_input=True) as pdf:
+        pdf.pages[0].cropbox = [0, 0, 900, 500]
+        pdf.save(src / "00000001.pdf")
+    [bad] = F.run(doc, src, out, lakes, 1, fresh=True)
+    assert re.fullmatch(r"00000001: RuntimeError: its place on lake 11 is 1\.\d+ wide for 1 high, the page is 1\.(80|79)\d", bad)
+
+
+def test_a_charted_lake_filed_as_a_wetland_has_an_outline():
+    from pipeline.common.curated import SOURCE_LAYERS
+    assert F.LAKE_LAYERS == ("lakes", "manmade_waterbodies", "wetlands") and set(F.LAKE_LAYERS) <= set(SOURCE_LAYERS)
+
+
 def test_the_output_never_lands_in_the_repository():
     with pytest.raises(SystemExit, match="outside the repository"):
         F.main(["--out", str(ROOT / "charts")])
@@ -182,7 +206,7 @@ def test_the_index_goes_up_last_and_is_never_kept_by_a_browser(tmp_path, script,
     assert out.returncode == 0, out.stderr
     copies = [ln for ln in log.read_text().splitlines() if ln.startswith("copy")]
     assert [ln.split()[2] for ln in copies] == [f"{to}/{d}" for d in ("pdf", "map", "thumb", "lake", "region", "index.json")]
-    assert all("max-age=604800" in ln for ln in copies[:-1]) and "Cache-Control: no-cache" in copies[-1]
+    assert all("max-age=604800" in ln for ln in copies[:4]) and all("Cache-Control: no-cache" in ln for ln in copies[4:])
     if "staging" in script:
         assert log.read_text().startswith("-m pipeline.bathymetry.chart_files --check --out SET")
 

@@ -12,11 +12,13 @@ Affects: data
 Source: owner 2026-12-24 (T1910): "geolocate them too (matched the pdf onto the lake they match …)".
 
 `data/curated/bathymetry/charts.json` (`depth-chart-list/1`): per sheet its year, unit, fishing region, and per lake the four corners of the sheet
-(lon, lat) or null. Every place was made by a program (the drawn shore laid on our lake's shore) and the 702 that did not pass the
+(lon, lat) of the page as a viewer shows it, or null. Every place was made by a program (the drawn shore laid on our lake's shore) and the 702 that did not pass the
 measure were each looked at. A place that looked wrong was made again by a second program and looked at again; what was still wrong is null.
 The proof pictures and scripts: project files `depth-charts/`.
 
 In it: 2,663 charts on 2,352 lakes, 2,723 places on the map, 127 opened as a file only, 17 charts left out by name and reason (12 surveyed
 before a dam changed the lake, one drawn while the reservoir was nearly empty, 4 whose lake is not sure).
+
+`chart_files` refuses a place whose proportions are not the page's.
 
 A re-run never overwrites a row: edit by hand through `pipeline.common.curated_write`.

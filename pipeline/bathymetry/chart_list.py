@@ -10,7 +10,7 @@ One row per printed chart (its 8-digit sheet number, the PDF's name):
 `unit`    "metres" | "feet", the unit of the numbers on the chart; null: not known
 `region`  the fishing region its lake is in ("1" … "8", "7A", "7B"): the region it is saved with
 `lakes`   the app's lakes on the sheet (FWA WATERBODY_KEY) -> where the SHEET lies for that lake: the corners of the page,
-          top left, top right, bottom right, bottom left, as the page is read ([lon, lat]). null: no sure place, so the chart
+          top left, top right, bottom right, bottom left, as a viewer shows it (the PDF's CropBox), [lon, lat]. null: no sure place, so the chart
           is opened as a file and never laid on the map
 
 `left_out` names the charts not shown, with the reason (surveyed before a dam changed the lake; the lake is not sure).
@@ -33,6 +33,8 @@ _SHEET = re.compile(r"^[0-9]{8}$")
 _BOX = (-142.0, 47.0, -112.0, 61.5)
 #: a page is a rectangle: opposite sides may differ by this share (the map's projection is not the chart's)
 _SKEW = 0.04
+#: and a corner may be off square by this (the cosine of its angle)
+_LEAN = 0.05
 
 
 class ChartListError(ValueError):
@@ -54,6 +56,10 @@ def check_corners(who: str, q: object) -> None:
     sides = [_side(q[i], q[(i + 1) % 4]) for i in range(4)]
     if min(sides) <= 0 or any(abs(a / b - 1) > _SKEW for a, b in ((sides[0], sides[2]), (sides[1], sides[3]))):
         raise ChartListError(f"{who}: the four corners are not a page")
+    k = math.cos(math.radians(q[0][1]))
+    (ax, ay), (bx, by) = (((p[0] - q[0][0]) * k, p[1] - q[0][1]) for p in (q[1], q[3]))
+    if abs(ax * bx + ay * by) > _LEAN * math.hypot(ax, ay) * math.hypot(bx, by):
+        raise ChartListError(f"{who}: the page leans: its corners are not square")
     if sum(q[i][0] * q[(i + 1) % 4][1] - q[(i + 1) % 4][0] * q[i][1] for i in range(4)) >= 0:
         raise ChartListError(f"{who}: the page is laid mirrored")
 
