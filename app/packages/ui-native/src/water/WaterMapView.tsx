@@ -18,13 +18,14 @@ import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import { ScrollView, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, placeLine } from "@app/core";
+import { NET_WORDS, PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, loadFailure, placeLine } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { inSeasonSections, markTap, withLabelRoom, useAsync, useBackLayer, useFrameViewQuiet, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useWaterMap,
+import { inSeasonSections, isReleaseFault, markTap, withLabelRoom, useAskAgain, useAsync, useRetried, useBackLayer, useFrameViewQuiet, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useWaterMap,
          type WaterMapPartVM, type WaterMapVM, type WaterMapAction } from "@app/ui";
 import { MapScreen } from "../MapScreen";
 import { useSplitReport, useWaterMapSplit, WaterInset, WaterSplit } from "../WaterFrame";
+import { Button } from "../Button";
 import { Icon } from "../icons";
 import { useHeldStep } from "../heldMap";
 import { FactsWindowCover } from "../shell/FactsWindowCover";
@@ -75,8 +76,8 @@ const padBox = (b: readonly [number, number, number, number]): [number, number, 
 /** (T1545) a part is framed no closer than z12 (`PART_FIT_MAX_ZOOM`); the device log shows the unnamed Map tab's camera sat at z12 with nothing lit, so its frame may go closer (z14) */
 const UNNAMED_FIT_MAX_ZOOM = 14;
 
-export function WaterMapView({ loader, item, part, tapSid, at = null, palette, map, onOpenWater, onShowRegs, onOtherSection,
-                               onCross, onPart, whole = false, onWhole, day = null, listOpen = false }: {
+/** What the map of a water is opened with. */
+interface WaterMapProps {
   loader: ReleaseLoader | null;
   /** The water; null: an UNNAMED reach (T1545), the map of its one section `tapSid`, framed round `at` (`reachMap.ts`) */
   item: ItemId | null;
@@ -104,6 +105,22 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
   day?: Date | null;
   /** (T1140) opened from a head's line to the list of parts (`WaterFrame.parts`): the list starts open */
   listOpen?: boolean | number;
+}
+
+/**
+ * (T2005, r82-lost-1) A LOST FILE OF THE WATER'S MAP IS ASKED AGAIN: by itself (`useRetried`), when the line comes back, and on Try again.
+ * Each try opens the view anew, so every read runs again (the loader forgets a failed one, T254); what it says stands in between.
+ */
+export function WaterMapView(p: WaterMapProps) {
+  const ask = useAskAgain();
+  const [read, setRead] = useState<"loading" | "ready" | "failed">("loading");
+  const lost = useRetried(ask, read, `${p.item ?? ""}|${p.part ?? ""}|${p.tapSid ?? ""}`);
+  return <WaterMapBody key={ask.n} {...p} lost={lost} again={ask.again} onRead={setRead} />;
+}
+
+function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onOpenWater, onShowRegs, onOtherSection,
+                               onCross, onPart, whole = false, onWhole, day = null, listOpen = false, lost, again, onRead }: WaterMapProps & {
+  /** a read failed and none has answered since */ lost: boolean; again: () => void; onRead: (state: "loading" | "ready" | "failed") => void;
 }) {
   const split = useWaterMapSplit();
   const report = useSplitReport();
@@ -160,6 +177,10 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
   const status = store.error || wm.error || td.error ? WATER_MAP_WORDS.unavailable
     : wm.state === "loading" || store.state === "loading" || td.state === "loading" ? WATER_MAP_WORDS.loading
     : vm === null && tidal === null ? WATER_MAP_WORDS.unavailable : null;
+  // (T2005) only what asking again can mend: a release that refuses, or a part its water does not hold, stays as it is
+  const fault = store.error ?? wm.error ?? td.error;
+  const reads = fault ? (loadFailure(fault, "").retry && !isReleaseFault(fault) ? "failed" : "ready") : status === WATER_MAP_WORDS.loading ? "loading" : "ready";
+  useEffect(() => { onRead(reads); }, [reads, onRead]);
   // (T508) DRAWN WHOLE: the bar with the part's view model (or the words that say it is unavailable), and the map
   // with that part lit and framed (`usePaneMap`, armed only once the view model hands the map its part: a first draw of
   // nothing never counts) — what a pane held over the browse map waits for (`shell/paneReveal.ts`)
@@ -186,6 +207,10 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
   const kept = shown.kept;
   const d = shown.value;
   const dv = d.vm, dt = d.tidal;
+  // (T2005) NO MAP OF ANOTHER PLACE: with no part and no water to frame, the map stood where the app starts, under this water's name
+  const noPlace = dv === null && dt === null;
+  const unplaced = noPlace && d.status === WATER_MAP_WORDS.unavailable;
+  useEffect(() => { if (unplaced) onDrawn?.(); }, [unplaced, onDrawn]);   // a pane that waits for the map's first draw waits for none
   const dayLine = DAY_LABELS.map(day, bcNow());
   // (T1483) the part's place stands under the water's name in the top bar (the bar here no longer repeats the name)
   usePublishWaterPlace(dv ? ((dv.onePart ? dv.where : placeLine(dv.shown)) ?? "") : null);   // "": no place, the room is still held
@@ -205,7 +230,7 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
 
   const mapPane = (
       <View style={split ? { flex: 1, minWidth: 0, minHeight: 0 } : { flex: 1 }}>
-        <MapScreen palette={palette} {...map} onDrawn={onDrawn} compact
+        {!unplaced && <MapScreen palette={palette} {...map} onDrawn={onDrawn} compact
                    // (T1502, T1564 pick D) the satellite's own place: a download button in the map's right column, under Layers (and under
                    // the locate button where it shows), so the credits "i" keeps the bottom-right corner alone
                    railBelow={dv && !held && !save.panel && save.rail ? save.rail : undefined}
@@ -252,7 +277,10 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
                      if (save.tap(sid)) return;   // (T1411) the river under a satellite corridor's rings
                      if (vm && (vm.selected.includes(sid) || vm.water.includes(sid))) act({ type: "section", sid });
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
-                   }} />
+                   }} />}
+        {/* the map is read ahead under its cover while the place is on its way */}
+        {noPlace && !unplaced && <FactsWindowCover palette={palette} testID="water-map-waiting" />}
+        {unplaced && <View testID="water-map-no-place" style={{ flex: 1, backgroundColor: palette.tint }} />}
         {cover.covered && <FactsWindowCover palette={palette} testID="water-map-cover" />}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}
         {!kept && vm?.pop && <MarkPop vm={vm} palette={palette} act={act} />}
@@ -352,8 +380,9 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
         ) : (
           <View style={{ gap: 12, alignItems: "flex-start" }}>
             {/* (T257) still loading: the one spinner, beside the words that say what is coming */}
-            {d.status === WATER_MAP_WORDS.loading && <LoadingState palette={palette} size={64} label={d.status} />}
-            <Text style={{ ...TYPE.body, color: palette.sub }} testID="water-map-status">{d.status}</Text>
+            {d.status === WATER_MAP_WORDS.loading && !lost && <LoadingState palette={palette} size={64} label={d.status} />}
+            <Text style={{ ...TYPE.body, color: palette.sub }} testID="water-map-status">{lost ? WATER_MAP_WORDS.unavailable : d.status}</Text>
+            {lost && <Button palette={palette} kind="link" label={NET_WORDS.part.retry} onPress={again} testID="water-map-retry" />}
           </View>
         )}
         {/* (T979) PHONE: the report link is the bar's foot, not a row of its own under it (the map takes that height);

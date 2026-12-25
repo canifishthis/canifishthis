@@ -360,6 +360,11 @@ export function partAction(onScreen: ItemId, item: ItemId, partIx: number): Rout
 
 // ── the hook ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** (T2005) A fault of what the release says (a part with no frame), not of the line: asking again gives the same answer. */
+const releaseFaults = new WeakSet<Error>();
+const releaseFault = (e: Error): Error => { releaseFaults.add(e); return e; };
+export const isReleaseFault = (e: Error): boolean => releaseFaults.has(e);
+
 const ids = new WeakMap<object, number>();
 let nextId = 0;
 const idOf = (o: object): number => { let i = ids.get(o); if (i === undefined) ids.set(o, i = ++nextId); return i; };
@@ -486,7 +491,7 @@ export function useTidalWaterMap(store: RegsStore | null, item: ItemId | null, w
   if (r.value.key !== key) return { state: "loading", value: null, error: null };
   // (T747) a tidal water with no frame: reported and unavailable, never left on the camera before
   if (r.value.vm && r.value.vm.bounds === null) {
-    const e = new Error(`water map: ${r.value.vm.fitKey} has no frame`);
+    const e = releaseFault(new Error(`water map: ${r.value.vm.fitKey} has no frame`));
     reportOnce(`waterMapFrame:${r.value.vm.fitKey}`, e);
     return { state: "failed", value: null, error: e };
   }
@@ -593,7 +598,7 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
   try { heldS = held && held.at === at ? held.s : g && gKey && g.parts.length && !tidalPart
     ? waterMapStart(waterMapStartIx(g, gKey, unnamed ? null : startPart), false, (!!list || listOf.current === grouping) && g.parts.length > 1) : null; }
   // (no silent fallbacks) a frame on a part its group does not hold: the map is FAILED (shown unavailable) and reported
-  catch (e) { startFailed = e instanceof Error ? e : new Error(String(e)); reportOnce(`waterMapStart:${startFailed.message}`, e); }
+  catch (e) { startFailed = releaseFault(e instanceof Error ? e : new Error(String(e))); reportOnce(`waterMapStart:${startFailed.message}`, e); }
   // (T369 D7) ⤢ is the FRAME's (`whole`), never held: a view switch, back and a reload keep it
   const s = useMemo(() => (heldS ? { ...heldS, whole } : null), [heldS, whole]);
   const vm = useMemo(() => (g && s ? waterMapView(g, s) : null), [g, s]);
@@ -603,11 +608,13 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
   // no store (no release, or not open yet: the caller says which) or no water: nothing to walk
   if (store === null || (item === null && !unnamed)) return { state: "ready", value: null, error: null };
   if (group.state === "failed") return group;
+  // (T2005) the frame's own read lost: which part it is on is not known, so no part is shown for it
+  if (fv.state === "failed") return fv;
   if (startFailed) return { state: "failed", value: null, error: startFailed };
   // (T747, no silent fallbacks) a part (or a whole water) with no frame: the map was handed no camera and stayed where it
   // was (a province view under "Part 1 of 18"). Said unavailable and reported, never drawn as if framed
   if (vm && vm.bounds === null) {
-    const e = new Error(`water map: ${vm.fitKey} has no frame (no part_geo box or midpoint)`);
+    const e = releaseFault(new Error(`water map: ${vm.fitKey} has no frame (no part_geo box or midpoint)`));
     reportOnce(`waterMapFrame:${vm.fitKey}`, e);
     return { state: "failed", value: null, error: e };
   }

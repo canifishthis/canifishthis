@@ -27,7 +27,7 @@ import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionI
 import { LayoutWidthContext, useBcToday, useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
 import { frameBasinAsk, useAskAgain, useBasinDays, useFrameView, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBoxRead,
-         useWaterLine, useWaterName, useWaterPlace, useWaterStreamMap } from "@app/ui";
+         useRetried, useWaterLine, useWaterName, useWaterPlace, useWaterStreamMap } from "@app/ui";
 import type { ReleaseLoader } from "@app/data/release";
 import { ConditionsPanel } from "./ConditionsPanel";
 import { Selectable } from "./Text";
@@ -155,7 +155,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
   const basin = useWaterBasin(source, frameBasinAsk({ item, tapSid, at: from ?? null }, here), section !== null, askDays.n);
   const days = useBasinDays({ source, feed, basin, for: "water", quantity: parameter ?? "discharge",
                               horizon: horizon ?? 0, enabled: section !== null, epoch: askDays.n });
-  askDays.watch(days.state === "failed");
+  useRetried(askDays, days.state === "none" ? "ready" : days.state, pickAt);   // (T2005) and by itself
   // one lost file can take both the gauges and the watershed's days: the page's Try again asks for both
   const askBoth = { ...askGauges, again: () => { askGauges.again(); if (days.state === "failed") askDays.again(); } };
 

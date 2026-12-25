@@ -196,7 +196,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // (T508) DRAWN WHOLE: every first answer in (who speaks, the panel and its routes, the reading), and the chart's —
   // its quantities known, its record drawn (not loading, not the last chart dimmed while the next loads). What a pane
   // held over the browse map waits for (`shell/paneReveal.ts`), beside the route map's own draw (`MiniMap`).
-  const whole = !holding && vm.settled && (station === null || (known && (silent || (chart.state !== "loading" && !(chart.state === "ready" && chart.value?.pending)))));
+  const whole = !holding && vm.settled && (station === null || sc.recordLost || (known && (silent || (chart.state !== "loading" && !(chart.state === "ready" && chart.value?.pending)))));
   usePaneReady(whole);
   // (T1569) test bed only: each step of a Conditions open, once per reach, as it is first true (`cond:drawn` on the frame after `whole`)
   const stamped = useRef<{ at: string | null; seen: Set<string> }>({ at: null, seen: new Set() });

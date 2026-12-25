@@ -436,11 +436,29 @@ describe("<WaterMapView>", () => {
                                     ["part wbk:-21 0", "regs wbk:-21 part 0"]]);
   }, 30_000);
 
-  it("no release: the map is drawn unlit and the bar says the parts are not available", async () => {
+  it("no release: no map of another place, and the bar says the parts are not available", async () => {
     mount("gnis:8634", null, null, false);
     await waitFor(() => expect(screen.getByTestId("water-map-status").textContent).toBe("The app cannot show the parts of this water"));
-    expect([lit(), seen.props?.fit, seen.props?.marks]).toEqual([{ highlight: [], water: [] }, null, []]);
+    expect([!!screen.queryByTestId("water-map-no-place"), screen.queryByTestId("water-map-retry")]).toEqual([true, null]);
   });
+
+  // MUTATION (T2005, r82-lost-1): the map drawn with no place -> it stands where the app starts, under this water's name; no timer -> asked once only
+  it("(T2005) one lost file: no map of another place, Try again, and it asks by itself; then the water's own map", async () => {
+    let down = true;
+    const weak = { ...loader, release: "weak-line", db: async (...a: Parameters<typeof loader.db>) => {
+      if (down) throw Object.assign(new Error("https://data.example/geo-1.sqlite.gz: Failed to fetch"), { environment: true });
+      return loader.db(...a);
+    } } as typeof loader;
+    render(<><Place /><WaterMapView loader={weak} item={"gnis:8634" as ItemId} part={1} tapSid={null} palette={LIGHT} map={MAP}
+                         onOpenWater={() => {}} onShowRegs={() => {}} onOtherSection={() => {}} onCross={() => {}} /></>);
+    await screen.findByTestId("water-map-retry", {}, { timeout: 20_000 });
+    expect([screen.getByTestId("water-map-status").textContent, !!screen.queryByTestId("water-map-no-place"), screen.getByTestId("water-map-retry").textContent])
+      .toEqual(["The app cannot show the parts of this water", true, "Try again"]);
+    down = false;
+    fireEvent.click(screen.getByTestId("water-map-retry"));
+    await ready();
+    expect([screen.queryByTestId("water-map-no-place"), screen.queryByTestId("water-map-retry"), !!seen.props?.fit]).toEqual([null, null, true]);
+  }, 30_000);
 
   it("(T1483) the steps, then Show regulations: in that order, and Show regulations sits straight under the steps row at every part", async () => {
     mount("gnis:8634", 0);

@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pentadOf, restoreRunSpecies, runSpecies, saveRunSpecies, slotsFor, type RunSpecies,
          type RunTimingFacts, bcNow, now as clockNow } from "@app/core";
 import type { RunTimingData, RunTimingSource } from "@app/data";
-import { useAskAgain } from "./askAgain";
+import { useAskAgain, useRetried } from "./askAgain";
 import { useAsync } from "./async";
 import { frontInterval } from "./frontTimer";
 
@@ -161,8 +161,9 @@ export function useRunTiming(i: { source: RunTimingSource | null | undefined; wa
   const loading = asked && got.state === "loading";
   const problem = got.state === "failed" || (got.state === "ready" && !facts) ? "failed"
     : facts && i.paired && handles !== null && handles !== facts.handles ? "stale" : null;
-  ask.watch(problem === "failed");   // the source answers null, never rejects, when it could not be read
-  return { feed, facts, loading, problem, again: ask.again, captured: data?.from === "capture", species, chosen, toggle, only, all,
+  // the source answers null, never rejects, when it could not be read. (T2005) asked again by itself; `lost` stands while it is
+  const lost = useRetried(ask, problem === "failed" ? "failed" : got.state === "ready" ? "ready" : "loading", i.tiles ?? "");
+  return { feed, facts, loading, problem: lost ? "failed" : problem, again: ask.again, captured: data?.from === "capture", species, chosen, toggle, only, all,
            pentad, today, year, setPentad, playing, setPlaying };
 }
 

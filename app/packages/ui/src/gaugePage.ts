@@ -13,6 +13,7 @@ import { readGaugePage, type GaugePageFacts, type ReleaseLoader } from "@app/dat
 import { useSyncExternalStore } from "react";
 import { readingAt, type Conditions } from "./hooks";
 import { readingQuantityOf } from "./panel/conditions";
+import { useAskAgain, useRetried } from "./askAgain";
 import { useAsync, type Async } from "./async";
 
 export interface GaugeReadingVM {
@@ -77,8 +78,11 @@ export const gaugeTapOn = (o: { tab: string; wideSearch: boolean }): boolean =>
   o.tab === "conditions" && !o.wideSearch;
 
 /** The release's facts for one station; `value` null once read: the release holds no such station. */
-export function useGaugePage(loader: ReleaseLoader | null, station: string): Async<GaugePageFacts | null> {
-  return useAsync(async () => (loader ? readGaugePage(loader, station) : null), `gauge-page:${loader?.release ?? ""}:${station}`, loader !== null);
+export function useGaugePage(loader: ReleaseLoader | null, station: string): { page: Async<GaugePageFacts | null>; lost: boolean; again: () => void } {
+  const ask = useAskAgain();
+  const page = useAsync(async () => (loader ? readGaugePage(loader, station) : null), `gauge-page:${loader?.release ?? ""}:${station}${ask.n ? `#${ask.n}` : ""}`, loader !== null);
+  // (T2005) a lost file is asked again by itself; `lost` stands until an answer is in
+  return { page, lost: useRetried(ask, page.state, station), again: ask.again };
 }
 
 /**

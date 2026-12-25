@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { mercLat, mercY, reportFailure } from "@app/core";
 import type { Basin, ItemId, SectionId, WaterSource } from "@app/data";
+import { useAskAgain, useRetried } from "./askAgain";
 import { useAsync, type Async } from "./async";
 import type { LatLon } from "./route";
 
@@ -122,6 +123,8 @@ export interface ViewBasinVM {
   viewBasin: Basin | null | undefined;
   /** Why the view's group could not be read (a release without groups, a source without them); null otherwise. */
   viewBasinError: Error | null;
+  /** (T2005) Read the view's group again now. */
+  again(): void;
   /** Hand it the camera each time the map comes to rest (`MapProps.onMoved`). Cheap: a ref, plus a lookup while asked. */
   noteView(at: MapView): void;
 }
@@ -162,6 +165,10 @@ export function useViewBasin(source: WaterSource, enabled: boolean, initial: Map
         setVm(held.current);
       });
   }, [source]);
+  // (T2005) a lost file is asked again by itself, and on Try again; the error stands until an answer is in
+  const retry = useAskAgain();
+  useRetried(retry, vm.error ? "failed" : vm.basin === undefined ? "loading" : "ready");
+  useEffect(() => { if (retry.n > 0 && on.current) ask(at.current); }, [retry.n, ask]);
   useEffect(() => {
     if (enabled) ask(at.current);
     else {
@@ -182,5 +189,5 @@ export function useViewBasin(source: WaterSource, enabled: boolean, initial: Map
     at.current = { lon: p.lon, lat: p.lat, ...(p.bounds ? { bounds: p.bounds } : {}) };
     if (on.current) ask(at.current);
   }, [ask]);
-  return { viewBasin: vm.basin, viewBasinError: vm.error, noteView };
+  return { viewBasin: vm.basin, viewBasinError: vm.error, again: retry.again, noteView };
 }
