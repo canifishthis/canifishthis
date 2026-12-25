@@ -29,6 +29,7 @@ import {
 } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import { loadRawWaterGroup, loadTidalWater, type GroupStore, type RegsStore, type TidalWater } from "@app/data/regs";
+import { releaseFault } from "./askAgain";
 import { useAsync, type Async } from "./async";
 import { useFeedVersion } from "./feedVersion";
 import { useFrameView } from "./frameView";
@@ -359,11 +360,6 @@ export function partAction(onScreen: ItemId, item: ItemId, partIx: number): Rout
 }
 
 // ── the hook ───────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-/** (T2005) A fault of what the release says (a part with no frame), not of the line: asking again gives the same answer. */
-const releaseFaults = new WeakSet<Error>();
-const releaseFault = (e: Error): Error => { releaseFaults.add(e); return e; };
-export const isReleaseFault = (e: Error): boolean => releaseFaults.has(e);
 
 const ids = new WeakMap<object, number>();
 let nextId = 0;

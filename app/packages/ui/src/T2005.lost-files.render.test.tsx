@@ -26,6 +26,7 @@ const cut = () => Object.assign(new Error("cut"), { environment: true });
 const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 
 const CHWK: Basin = { id: "CHWK", name: "Chilliwack River" };
+const NO_GROUPS = {} as unknown as WaterSource;
 const HERE = viewBasinAsk(CHWK, null);
 const CLASSES = { release: "r", classes: [], classOf: () => null, basins: new Map() };
 const feed = { index: async () => ({ stations: {} }) } as unknown as PanelFeed;
@@ -97,6 +98,27 @@ describe("(T2005) a lost file is asked again", () => {
       unmount();
     }
     expect(seen).toEqual([true, true, true]);
+  });
+});
+
+describe("(T2005) a failure is of its own question", () => {
+  // MUTATION: the failure kept for whatever is asked now -> the next gauge says "could not load" while it is still on its way
+  it("the next gauge is not lost while it is read", async () => {
+    const source = { gaugeParameters: async (s: string) => { if (s === "A") throw cut(); return new Promise(() => {}); }, gaugeSeries: async () => null } as never;
+    const h = renderHook(({ s }) => useStationChart(source, s as never, { width: 300, parameter: "discharge", onParameter: () => {}, feed: null }).recordLost, { initialProps: { s: "A" } });
+    await pass(0);
+    const first = h.result.current;
+    h.rerender({ s: "B" });
+    await pass(0);
+    expect([first, h.result.current]).toEqual([true, false]);
+  });
+
+  it("a release with no watershed groups is not asked again: the answer would be the same", async () => {
+    const h = renderHook(() => { const source = NO_GROUPS; return useViewBasin(source, true, VIEW, COVER); });
+    await pass(0);
+    const error = h.result.current.viewBasinError;
+    await pass(400_000);
+    expect([error?.message, h.result.current.viewBasinError === error]).toEqual(["basins: this source carries no watershed groups", true]);
   });
 });
 

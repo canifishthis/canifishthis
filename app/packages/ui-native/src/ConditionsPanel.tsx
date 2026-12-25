@@ -250,7 +250,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const at = others ?? reading;
   // (T581) the station's quantities not yet known and the asked one not among the reading's: nothing is said yet, rather than
   // a claim about the other quantity or its figure under this chart (the pane waits for `known` before it is shown)
-  const undecided = reading && !known && reading.figures[shown] == null;
+  const undecided = reading && !known && !sc.recordLost && reading.figures[shown] == null;
   const readingRows = undecided ? null : reading && otherOnly ? (
         <View ref={readingRing} collapsable={false} style={{ gap: SPACE.s1 }}>
           <Text testID="reading-other-quantity" style={{ ...TYPE.bodyStrong, color: palette.ink }}>
