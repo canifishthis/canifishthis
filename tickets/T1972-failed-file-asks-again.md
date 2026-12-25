@@ -1,10 +1,10 @@
 # T1972 — A lost salmon file is asked for again by every part of the page
 
-Status: BLOCKED — built on its branch; no pull request before the owner's answer
+Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1972 | A lost salmon file is asked for again by every part of the page | BLOCKED | — | the owner's answer, then the pull request |
+| T1972 | A lost salmon file is asked for again by every part of the page | IN PROGRESS | — | the pull request |
 
 Release: this release
 Affects: web app
@@ -21,4 +21,4 @@ The other part then took the failure for somebody else's and waited for ever.
 - A test with two readers of one lost file.
 
 ## Owner
-- [ ] 2026-12-25 — isbug-r81-twin-1: is it a bug? (on the findings page)
+- [x] 2026-12-25 — isbug-r81-twin-1: yes, it is a bug ("The page asks again when the line is good. … We want this before 1.1.0. No new words.").
