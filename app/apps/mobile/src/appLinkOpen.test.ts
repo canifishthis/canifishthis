@@ -1,7 +1,7 @@
 import type { StationId } from "@app/data";
 import { describe, expect, it, vi } from "vitest";
 import { START_NOTICE_WORDS } from "@app/ui";
-import { applyAppLink, nextAsk, shownNotice, tapRequest, type OpenRequest } from "./appLinkOpen";
+import { applyAppLink, nextAsk, shownNotice, stockedRequest, tapRequest, type OpenRequest } from "./appLinkOpen";
 
 const D0 = { day: null, past: false, horizon: null };
 const P0 = { regs: { tab: "keep" as const, sheet: null, scroll: 0 }, who: null, whole: false };
@@ -70,6 +70,11 @@ describe("(T1698) a tapped flow alert asks for the gauge that rang", () => {
     expect([tapRequest({ ...TAP, item: "gnis:8" }, 3), tapRequest({ ...TAP, item: null }, 4)])
       .toEqual([{ item: "gnis:8", rang: "08MF005", n: 3 }, { item: null, gauge: "08MF005", n: 4 }]);
   });
+});
+
+it("(T200) a tapped stocked lake alert opens that lake's Facts; one of several lakes asks for none", () => {
+  expect([stockedRequest({ kind: "stocking", item: "gnis:8" }, 3), stockedRequest({ kind: "stocking", item: null }, 4)])
+    .toEqual([{ item: "gnis:8", view: "info", n: 3 }, null]);
 });
 
 describe("(T1038) the notice line", () => {

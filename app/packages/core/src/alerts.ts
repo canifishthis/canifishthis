@@ -417,7 +417,7 @@ export const NOTIFY_WORDS = {
    * The server learns a push token and the platform, never the alerts, the waters or a location.
    */
   introPushIos: "The phone makes the notifications. The server can send this phone a silent signal to check now. "
-    + "The server sends the signal when the gauge, salmon or in-season data changes. The server also sends one when new "
+    + "The server sends the signal when the gauge, salmon, in-season or stocking data changes. The server also sends one when new "
     + "regulations data is ready. The app then checks the gauges and the data by itself. The server keeps only a push "
     + "token for this phone. The server never knows your alerts, your waters or where you are. iOS may still delay a "
     + "check, often in Low Power Mode. iOS does not wake an app you swiped away until you open it again.",
@@ -584,6 +584,8 @@ export const NOTIFY_WORDS = {
     downloading: "new data downloading",
     /** (T676 item 2) the gauge feed asks for a newer app: the alerts wait for the app update (not a failure) */
     appTooOld: "gauge alerts wait for the app update",
+    /** (T200) the same of the stocking feed */
+    stockingTooOld: "stocked lake alerts wait for the app update",
   },
 } as const;
 

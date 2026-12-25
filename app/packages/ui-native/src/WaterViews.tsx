@@ -466,7 +466,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
           {section !== null && (tileCells.length > 0 || answers?.caption) && (
             <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={tilesCaption} palette={palette} />
           )}
-          {section !== null && stocked && <StockedFish stocking={stocked} palette={palette} />}
+          {section !== null && stocked && <StockedFish stocking={stocked} palette={palette} alert={item && name && stocking?.feed ? { item, name, feed: stocking.feed } : null} />}
           {section !== null && fish && <FishSeenSection fish={fish} fishImages={fishImages} palette={palette} source={source} item={item} section={section} part={part} loader={loader} />}
           {section !== null && (
             // `key`: a doubt known only after the page was drawn (the water's facts came late) still starts the fold shut

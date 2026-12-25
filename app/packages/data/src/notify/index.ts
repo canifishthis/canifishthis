@@ -1,7 +1,7 @@
 /** (T234) phone-only notifications: the settings kept on the phone, and the background check that raises them. */
 export {
   createNotifySettings, dismissRefused, notifyActive, NOTIFY_DEFAULT, noteHeld, putRule, removeRule, setAppVersionNotice, setNotifyOn,
-  setRuleLines, setRuleOn, setUpdateReady,
+  putStockAlert, removeStockAlert, setRuleLines, setRuleOn, setStockAlertOn, setUpdateReady,
   type NotifySettings, type NotifyState,
 } from "./settings";
 export { runBackgroundCheck, type Notice, type NotifyData } from "./check";

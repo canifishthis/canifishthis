@@ -18,7 +18,7 @@
  */
 import type { RegsTarget } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
-import { targetFor, type NavRows, type RegsLoader, type RegsStore } from "@app/data/regs";
+import { outsideBc, targetFor, type NavRows, type RegsLoader, type RegsStore } from "@app/data/regs";
 import { answerFor, askedFor, useAsync, useAsyncQuiet, type Async } from "./async";
 import { loadRegsStore, useRegsTarget } from "./regs";
 import type { LatLon, WaterFrame } from "./route";
@@ -117,6 +117,18 @@ export function regsPartOf(loader: RegsLoader): (item: ItemId, sid: SectionId) =
     const store = await loadRegsStore(loader);
     return partOfTap(store, item, sid);
   };
+}
+
+/** (T1922) `OpenerOptions.outside` over an open store: the part that holds the section, or (an unnamed reach) the section itself, has
+ *  no rules here and is not tidal. A release too old to say which sections are tidal: not known, so not outside. */
+export async function outsideTap(store: Pick<RegsStore, "itemOrd" | "parts" | "sectionPart" | "sectionAkey" | "sectionTidal">,
+                                 item: ItemId | null, sid: SectionId): Promise<boolean> {
+  if (item === null) return (await store.sectionAkey(Number(sid))) === 0 && (await store.sectionTidal(Number(sid))) === false;
+  const ord = await store.itemOrd(item);
+  const part = ord === null ? null : await store.sectionPart(ord, Number(sid));
+  if (ord === null || part === null) return false;
+  const p = (await store.parts(ord)).find((x) => x.partIx === part);
+  return !!p && outsideBc(p);
 }
 
 /** `regsPartOf` over an open store. */
