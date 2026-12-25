@@ -2,7 +2,7 @@
 import { MAP_GUARD_WORDS, now, reportFailure } from "@app/core";
 import { corridorDownloadVM, corridorSpaceVM } from "@app/core/corridor-download";
 import { corridorBlockVM, corridorFit, corridorScope, scopeStart, SATELLITE_HOME_WORDS,
-         corridorEstimate, corridorNoun, corridorOf, corridorPiece, corridorSavedVM, corridorSaveVM, dragRing, isWhole, pointAtKm,
+         corridorCovered, corridorEstimate, corridorNoun, corridorOf, corridorPiece, corridorSavedVM, corridorSaveVM, dragRing, isWhole, pointAtKm,
          riverLine, riverPoint, startStretch, stepRing, stretchDraw, stretchLines, stretchPart, type CorridorPiece, type RiverLine,
          type Stretch } from "@app/core/corridor-save";
 import type { CorridorDetail, CorridorStretch, LonLat } from "@app/core/corridors";
@@ -45,7 +45,7 @@ const seedLink: typeof import("./native/bench").seedLink | null =
 type Read = { readonly key: string; readonly lines: LonLat[][]; readonly river: RiverLine | null; readonly at: LonLat | null }
   | { readonly key: string; readonly unread: true };
 /** The outline of the stretch chosen (worked out once the rings rest); null piece: it could not be made (reported). */
-type Sized = { readonly key: string; readonly piece: CorridorPiece | null; readonly spot: LonLat | null };
+type Sized = { readonly key: string; readonly piece: CorridorPiece | null; readonly lines: readonly (readonly LonLat[])[]; readonly spot: LonLat | null };
 
 /** How long the rings rest before the size is worked out again (the outline is too slow to make on every move). */
 const SIZE_AFTER_MS = 250;
@@ -99,6 +99,8 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
 
   // (T1531) what the window works on: the whole water, or the open part of a water of several parts
   const scope = useMemo(() => w && corridorScope(w), [w]);
+  /** (T1958) the open part, by which a saved corridor is told to be of it */
+  const here = useMemo(() => scope && { key: scope.key, box: scope.box, part: scope.part, name: w?.partName ?? "" }, [scope, w?.partName]);
   // another water opened: start again
   const item = w?.item ?? null;
   /** the read's key: the water and the scope (another part of a long river is read afresh) */
@@ -161,10 +163,11 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const sizeNow = (): Sized | null => {
     if (!got || !sizeKey) return null;
     let piece: CorridorPiece | null = null;
-    try { piece = corridorPiece(river && at ? stretchLines(river, at) : got.lines, { lake: w?.kind !== "stream" }); } catch (e) { reportFailure(e); }
+    const lines = river && at ? stretchLines(river, at) : got.lines;
+    try { piece = corridorPiece(lines, { lake: w?.kind !== "stream" }); } catch (e) { reportFailure(e); }
     // (T1505) the pictures look at the river itself where it is wide: LOOK_KM up from the stretch's lower end, not its middle
     // (a lake: a point of its shore)
-    return { key: sizeKey, piece, spot: river && at ? pointAtKm(river, Math.min(at[1], at[0] + LOOK_KM)) : got.at };
+    return { key: sizeKey, piece, lines, spot: river && at ? pointAtKm(river, Math.min(at[1], at[0] + LOOK_KM)) : got.at };
   };
   // (T1579) never while a finger holds a ring: worked out (and the pictures moved) once it lets go and the rings rest
   useEffect(() => {
@@ -196,13 +199,16 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
     return { standard: corridorEstimate({ ...piece, detail: "standard" }, stays),
              closeup: corridorEstimate({ ...piece, detail: "closeup" }, stays) };
   }, [piece, held, replaces]);
+  // (T1958) every picture of it on the phone is not the water saved: only its own save draws it
+  const covered = useMemo(() => !!w && !!last && estimate?.[detail].packs === 0
+    && corridorCovered({ item: w.item, detail, lines: last.lines }, replaces ? held.filter((c) => c.id !== replaces) : held), [w, last, estimate, detail, held, replaces]);
   const vm = w && corridorSaveVM({
     name: w.name, noun: corridorNoun(w.kind), lake: w.kind !== "stream", detail,
     stretch: river && at ? { at, total: river.km, fromMouth: river.fromMouth, part: scope?.part === true } : null,
     replacing: start !== null,
-    estimate: unread ? "unread" : estimate,
+    estimate: unread ? "unread" : estimate, covered,
   });
-  const saved = w ? corridorSavedVM(held, w.item) : null;
+  const saved = w ? corridorSavedVM(held, w.item, here) : null;
 
   // (T1549) the window's way out: Close, Done, Back. A download in it keeps going (the grey ring, More > Offline maps); only Cancel stops it
   const leave = () => { setDl(null); SEED.set({ watch: null }); setOpen(false); };
@@ -240,7 +246,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
       const stays = replaces ? held.filter((c) => c.id !== replaces) : held;
       const e = corridorEstimate({ ...piece, detail }, stays);
       const f = corridorFit({ held: stays, free, adding: e, bytes: e.bytes });
-      if (e.packs === 0 || f.fits === false) return;
+      if (f.fits === false || (e.packs === 0 && corridorCovered({ item: w.item, detail, lines: now0!.lines }, stays))) return;
     }
     // (T1531) a part of a long water is a "middle" part of it, whatever of the part the rings hold; its stretch names the part
     const inPart = scope?.part === true;
@@ -249,6 +255,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
                                   ...(river && at ? { km: at[1] - at[0] } : {}),
                                   stretch: river && at && !isWhole(at, river.km)
                                     ? { from: at[0], to: at[1], total: river.km, ...(inPart ? { of: scope!.key } : {}) } : null,
+                                  area: inPart ? { key: scope!.key, name: w.partName ?? "" } : null,
                                   replaces: start?.replaces ?? null });
     // (T1549, owner 2026-12-13) the window stays: it shows this download (its bar), then Done
     setDl(c.id);
@@ -262,7 +269,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   // (T1502, owner 2026-12-10) THE SATELLITE'S OWN PLACE: the Map tab's body holds no save block (the map keeps its room); a
   // download button on the map and a row in the Layers sheet open the card with the bar. Once a part is saved the card says
   // which, and its main button opens the rings on it again to choose another (owner 2026-12-06).
-  const block = w ? corridorBlockVM(held, w.item, corridorNoun(w.kind)) : null;
+  const block = w ? corridorBlockVM(held, w.item, corridorNoun(w.kind), here) : null;
   const H = SATELLITE_HOME_WORDS;
   const rail = !w || !block ? null : (
     <Pressable onPress={() => setHome(true)} accessibilityRole="button" accessibilityLabel={H.button(w.name)} testID="satellite-home-rail"

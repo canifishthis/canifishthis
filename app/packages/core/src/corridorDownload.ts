@@ -5,7 +5,7 @@
  * save marked on it. Core decides; the native files draw. A phone's only (corridors never ship on the web).
  */
 import type { Corridor } from "./corridors";
-import { CORRIDOR_FIT_WORDS, CORRIDOR_ROOM_WORDS, corridorComingBytes, corridorRoom, corridorRoomWords, sizeWords, type CorridorEstimate } from "./corridorSave";
+import { CORRIDOR_FIT_WORDS, CORRIDOR_ROOM_WORDS, corridorComingBytes, corridorRoom, corridorRoomWords, corridorTitle, sizeWords, type CorridorEstimate } from "./corridorSave";
 
 export type DownloadView = "running" | "waiting" | "done" | "failed";
 
@@ -92,10 +92,10 @@ export function corridorDownloadVM(c: Corridor, o: { ios: boolean; failure?: str
     return { view: "failed", head: W.failed, line: null, share, pct, note: downloadFailWords(o.failure), small: [],
              cancel: null, close: W.close };
   if (c.state === "kept")
-    return { view: "done", head: W.done(c.name), line: W.doneLine(sizeWords(c.bytes ?? total ?? 0)), share: 1, pct: 100, note: W.doneNote,
+    return { view: "done", head: W.done(corridorTitle(c)), line: W.doneLine(sizeWords(c.bytes ?? total ?? 0)), share: 1, pct: 100, note: W.doneNote,
              small: [], cancel: null, close: W.done_ };
   const waiting = c.state === "waiting-wifi";
-  return { view: waiting ? "waiting" : "running", head: waiting ? W.waiting : W.running(c.name), line: lineText, share, pct,
+  return { view: waiting ? "waiting" : "running", head: waiting ? W.waiting : W.running(corridorTitle(c)), line: lineText, share, pct,
            note: waiting ? W.waitingNote : W.stay,
            small: [...(total === null || !going ? [] : [W.estimate]), ...(o.ios ? [W.ios] : [])],
            cancel: W.cancel, close: W.close };
