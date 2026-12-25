@@ -491,6 +491,8 @@ describe("the words (whole strings, AGENTS 33)", () => {
     expect(alertBrief(v)).toBe("You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
     expect(alertBrief(v, { value: 62, at: iso(0) })).toBe("The flow is already above this. You get a notification after it goes below and then above again.");
     expect(alertBrief(v, { value: 40, at: iso(0) })).toBe("You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
+    // (T1998) where the tide moves the water, one moment of it does not say that the average is already past
+    expect(alertBrief(v, { value: 62, at: iso(0) }, true)).toBe(alertBrief(v));
     const p = pct(50, "below");
     expect(alertBrief(p, { value: 50, at: "2026-11-09T07:00:00-08:00" })).toBe("The number changes with the date. For Nov 9 it is 40 m³/s. You get a notification when it goes below. If it goes below again in the next 12 hours, you do not get one.");
     expect(alertBrief(p, { value: 30, at: "2026-11-09T07:00:00-08:00" })).toBe("The number changes with the date. For Nov 9 it is 40 m³/s. The flow is already below this. "
