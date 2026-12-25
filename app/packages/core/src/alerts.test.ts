@@ -6,12 +6,12 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  ALERT_STALE_MS, alertCannotRing, alertContextLine, alertLine, alertListLine, alertNotification, alertSummary, evaluateAlert,
+  ALERT_STALE_MS, alertCannotRing, alertContextLine, alertBrief, alertLine, alertListLine, alertNotification, alertRowLines, alertStepped, dayLevelName, evaluateAlert,
   evaluateAlerts, findGauges, hasRecord, migrateAlertRule, newestReading, normalRangeOf, parseAlertValue,
-  percentileByDay, percentileOk, rearmMargin, refreshAlertLines, readingDay, runLine, silentGauge, thresholdAt, NOTIFY_WORDS, UPDATE_DOWNLOAD_NOTE, UPDATE_READY_NOTE,
+  PERCENTILE_PRESETS, percentileByDay, percentileOk, rearmMargin, refreshAlertLines, readingDay, runLine, silentGauge, thresholdAt, NOTIFY_WORDS, UPDATE_DOWNLOAD_NOTE, UPDATE_READY_NOTE,
   type AlertReading, type AlertRuleState, type AlertThreshold, type GaugeAlertRule,
 } from "./alerts";
-import { levelName } from "./standing";
+import { figureIn, levelName } from "./standing";
 import { calendarDayOfYear } from "./day";
 import { ordinal, percentileInBand, valueAtPercentile, type Band } from "./flow";
 
@@ -418,20 +418,44 @@ describe("the words (whole strings, AGENTS 33)", () => {
       "Capilano River: flow alert", "Capilano River: flow alert", "Capilano River: flow alert"]);
   });
 
-  it("the editor's one plain line: what happens, when it is ready again, a moving line, already past", () => {
+  it("(T1968) the short form's last line: what happens, a number that moves with the date, already past", () => {
     const v = rule({ stationName: "Vedder Crossing" });
-    expect(alertSummary(v)).toBe("You get one notification each time the flow at Vedder Crossing crosses above 50 m³/s. "
-      + "The alert is ready again after the flow goes back below the line.");
-    expect(alertSummary(v, { value: 62, at: iso(0) })).toBe("You get one notification each time the flow at Vedder Crossing "
-      + "crosses above 50 m³/s. The alert is ready again after the flow goes back below the line. The flow is above the line now (62 m³/s). "
-      + "You get the first notification after the flow goes back below the line, then crosses above it again.");
-    expect(alertSummary(v, { value: 40, at: iso(0) })).toBe(alertSummary(v));
-    const p = { ...pct(50, "below"), stationName: "Vedder Crossing" };
-    expect(alertSummary(p, { value: 50, at: "2026-11-09T07:00:00-08:00" })).toBe("You get one notification each time the flow "
-      + "at Vedder Crossing crosses below the middle level for this time of year. The line changes with the date. The app works out the line for each day from the gauge's past data. For Nov 9, the line is 40 m³/s. "
-      + "The alert is ready again after the flow goes back above the line.");
-    expect(alertSummary(p)).toBe("You get one notification each time the flow at Vedder Crossing crosses below the middle level "
-      + "for this time of year. The line changes with the date. The app works out the line for each day from the gauge's past data. The alert is ready again after the flow goes back above the line.");
+    expect(alertBrief(v)).toBe("You get one notification each time it goes above.");
+    expect(alertBrief(v, { value: 62, at: iso(0) })).toBe("The flow is already above this. You get a notification after it goes below and then above again.");
+    expect(alertBrief(v, { value: 40, at: iso(0) })).toBe("You get one notification each time it goes above.");
+    const p = pct(50, "below");
+    expect(alertBrief(p, { value: 50, at: "2026-11-09T07:00:00-08:00" })).toBe("The number changes with the date. For Nov 9 it is 40 m³/s. You get one notification each time it goes below.");
+    expect(alertBrief(p, { value: 30, at: "2026-11-09T07:00:00-08:00" })).toBe("The number changes with the date. For Nov 9 it is 40 m³/s. The flow is already below this. "
+      + "You get a notification after it goes above and then below again.");
+    expect(alertBrief(p)).toBe("The number changes with the date. You get one notification each time it goes below.");
+  });
+
+  it("(T1968) the short form's words, whole", () => {
+    const E = NOTIFY_WORDS.editor;
+    expect([E.tell("discharge"), E.tell("level"), E.ways.above, E.ways.below, E.less, E.more, E.toDays, E.toValue]).toEqual([
+      "Tell me when the flow goes", "Tell me when the level goes", "Above", "Below", "A little lower", "A little higher",
+      "Or pick high or low for the day", "Or type a number"]);
+    expect(PERCENTILE_PRESETS.map(dayLevelName)).toEqual(["Very low", "Low", "Middle", "High", "Very high"]);
+  });
+
+  it("(T1968) − and + go to the next whole step: about a tenth of a flow, 0.1 m of a level; a flow stops at zero", () => {
+    const up = (v: number) => figureIn(alertStepped(v, "discharge", 1), "discharge"), down = (v: number) => figureIn(alertStepped(v, "discharge", -1), "discharge");
+    expect([0, 0.06, 0.37, 1, 4.2, 52.5, 60, 162, 1840].map((v) => [down(v), up(v)])).toEqual([
+      ["0", "0.01"], ["0.05", "0.07"], ["0.36", "0.38"], ["0.9", "1.1"], ["4", "4.4"], ["50", "55"], ["55", "65"], ["160", "170"], ["1800", "1900"]]);
+    expect([1.23, 1.2, 0.05].map((v) => ([-1, 1] as const).map((w) => figureIn(alertStepped(v, "level", w), "level")))).toEqual([
+      ["1.20", "1.30"], ["1.10", "1.30"], ["0.00", "0.10"]]);
+  });
+
+  it("(T1968) a row of the list: what was asked for, the gauge, and how it is doing", () => {
+    const v = rule({ stationName: "Vedder Crossing" });
+    expect(alertRowLines(v, null)).toEqual({ gauge: "Vedder Crossing", when: "Flow goes above 50 m³/s", status: "Not fired yet" });
+    expect(alertRowLines({ ...v, on: false }, null).status).toBe("Off");
+    const quiet = { past: null, skipped: "missing", skippedSince: Date.parse("2026-11-05T14:05:00-07:00") } as const;
+    expect([alertRowLines(v, quiet).status, alertRowLines(v, { ...quiet, firedAt: Date.parse("2026-11-04T09:00:00-07:00") }).status, alertRowLines(v, quiet, true).status]).toEqual([
+      "Gauge not reporting since 2026-11-05 at 14:05 PT", "Last fired 2026-11-04 at 09:00 PT · gauge not reporting since 2026-11-05 at 14:05 PT", "Not fired yet"]);
+    expect(alertRowLines(pct(75), null).when).toBe("Flow goes above “High” for the day");
+    // a level typed in an older version (T1968: the form offers the five names only)
+    expect(alertRowLines(pct(85), null).when).toBe(`Flow goes above ${levelName(85)}`);
   });
 
   it("the editor's context line and the normal range", () => {

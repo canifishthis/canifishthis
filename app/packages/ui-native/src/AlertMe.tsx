@@ -5,25 +5,28 @@
  *   AlertMe      the gauge card's control: a tap opens the editor in place on THIS gauge (its quantity on the chart, the
  *                reading now). Saving turns notifications on and, the first time, the phone asks for its permission; a
  *                refusal is said here.
- *   AlertEditor  quantity (flow / level, the ones the gauge has) · "Crosses above" / "Crosses below" · the line: a value
- *                (prefilled with the reading now, the reading and today's normal range beside it) or a percentile for the
- *                day (10th / 25th / median / 75th / 90th or a custom one, from the gauge's own record: `useAlertRecord`,
- *                the chart's year envelope; a gauge with none shows the choice disabled with the reason) · ONE plain line
- *                of what will happen (`alertSummary`) · Save. Also step 2 of More → Notifications' "Add an alert".
+ *   AlertEditor  (T1968: the short form) the gauge, its reading now and today's normal range · Flow | Level tabs (the ones the
+ *                gauge has) · "Tell me when the flow goes" Above | Below · one number with − and + (it starts at the reading
+ *                now), or by a link one of five levels for the day, Very low to Very high, with today's number (from the
+ *                gauge's own record: `useAlertRecord`, the chart's year envelope; a gauge with none says why) · ONE short line
+ *                of what will happen (`alertBrief`) · Save. Also step 2 of More → Notifications' "Add an alert".
  * Draws nothing where the app has no notifications (the web, a test). Every word is core's (`NOTIFY_WORDS`); the state
  * and actions are `@app/ui` `useNotifications`.
  */
 import { useContext, useEffect, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import { labelled,
-  ALERT_DIRECTIONS, alertContextLine, alertSummary, CONDITIONS_WORDS, figureIn, NOTIFY_WORDS, now, parseAlertValue, percentileByDay,
-  percentileOk, PERCENTILE_PRESETS, reportOnce, type AlertDirection, type AlertQuantity, type AlertReading, type AlertThreshold, type GaugeAlertRule,
+  ALERT_DIRECTIONS, alertBrief, alertContextLine, alertStepped, dayLevelName, thresholdAt, CONDITIONS_WORDS, figureIn, NOTIFY_WORDS, now, parseAlertValue, percentileByDay,
+  PERCENTILE_PRESETS, reportOnce, type AlertDirection, type AlertQuantity, type AlertReading, type AlertThreshold, type GaugeAlertRule,
 } from "@app/core";
 import type { WaterSource } from "@app/data";
 import { alertNow, useAlertContext, useAlertRecord, useDraft, useNotifications, type AlertRecord, type NotificationsVM } from "@app/ui";
 import { Text } from "./Text";
 import { Button } from "./Button";
 import { Chip } from "./Chip";
+import { hitProps, MIN_HIT } from "./regs/hit";
+import { PickCell, TabRow } from "./PickRows";
+import { Pressable } from "./Pressable";
 import { DoneBar } from "./DoneBar";
 import { bringIntoView, CoachScrollContext, type Measurable } from "./coachScroll";
 import { CAPPED_SCALE, TYPE } from "./type";
@@ -123,12 +126,18 @@ export function AlertStatus({ n, palette }: { n: NotificationsVM; palette: Palet
 /** What the editor saves (the caller adds the id, the time and the switch). */
 export type AlertDraft = Omit<GaugeAlertRule, "id" | "createdAt" | "on">;
 
-function Field({ palette, label, children }: { palette: Palette; label: string; children: React.ReactNode }) {
+/** the number's box and the two buttons beside it */
+const STEP = 48;
+
+/** One step down or up from the number (`alertStepped`); off while the box holds no number. */
+function StepButton({ palette, way, off, onPress }: { palette: Palette; way: 1 | -1; off: boolean; onPress: () => void }) {
   return (
-    <View style={{ gap: SPACE.s1 }}>
-      <Text accessibilityRole="header" style={{ ...TYPE.metaBold, color: palette.sub }}>{label}</Text>
-      {children}
-    </View>
+    <Pressable testID={way > 0 ? "alert-form-more" : "alert-form-less"} onPress={onPress} disabled={off} accessibilityRole="button"
+               accessibilityLabel={way > 0 ? E.more : E.less} aria-disabled={off} {...hitProps({ w: STEP, h: STEP })}
+               style={{ width: STEP, minHeight: STEP, alignItems: "center", justifyContent: "center", borderWidth: 1.5,
+                        borderColor: palette.accent, borderRadius: palette.r.box, opacity: off ? 0.45 : 1 }}>
+      <Text style={{ ...TYPE.screen, color: palette.accent }}>{way > 0 ? "+" : "−"}</Text>
+    </Pressable>
   );
 }
 
@@ -156,8 +165,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
   const [direction, setDirection] = useState<AlertDirection>("above");
   const [lineKind, setLineKind] = useState<AlertThreshold["kind"]>("value");
   const [text, setText] = useState(gauge.current !== null ? figureIn(gauge.current, gauge.quantity) : "");
-  const [pct, setPct] = useState<number | "custom">(75);
-  const [pctText, setPctText] = useState("");
+  const [pct, setPct] = useState<number>(75);
   const [bad, setBad] = useState(false);
   const [busy, setBusy] = useState(false);
   const ctx = useAlertContext(source, gauge.station, quantity);
@@ -174,10 +182,9 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
   const percentile = lineKind === "percentile" && why === null;
 
   const v = parseAlertValue(text);
-  const p = pct === "custom" ? parseAlertValue(pctText) : pct;
-  const ok = percentile ? percentileOk(p) : lineKind === "value" && v !== null;
+  const ok = percentile || (lineKind === "value" && v !== null);
   const threshold: AlertThreshold | null = !ok ? null
-    : percentile && rec.state === "ready" ? { kind: "percentile", pct: p!, byDay: percentileByDay(rec.yearBand, p!) }
+    : percentile && rec.state === "ready" ? { kind: "percentile", pct, byDay: percentileByDay(rec.yearBand, pct) }
     : { kind: "value", value: v! };
   const draft: AlertDraft | null = threshold
     ? { station: gauge.station, stationName: gauge.stationName, quantity, direction, threshold, water: gauge.water } : null;
@@ -188,101 +195,94 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
     // (T1694) only a reading whose time is known: `alertNow` says the clock's when the series is not in
     try { await onSave(draft, nowIs && ctx.current ? nowIs : null); } finally { setBusy(false); }
   };
-  const typed = percentile ? (pct === "custom" ? pctText.trim() !== "" : true) : text.trim() !== "";
+  const typed = percentile || text.trim() !== "";
   const message = lineKind === "percentile" && why !== null ? why
-    : (bad || (!ok && typed)) ? (lineKind === "percentile" ? E.badPct : E.bad)
-    : draft ? alertSummary(draft, nowIs) : lineKind === "value" ? E.value(quantity) : E.customLabel;
+    : (bad || (!ok && typed)) ? E.bad
+    : draft ? alertBrief(draft, nowIs) : E.value(quantity);
+  const pickQuantity = (q: AlertQuantity) => {
+    // the number typed was in the other quantity's units: start again from this one's reading
+    if (q !== quantity) {
+      const card = q === gauge.quantity && gauge.current !== null;
+      setText(card ? figureIn(gauge.current!, q) : "");
+      typedByReader.current = card;   // another quantity: its own reading fills the box once the series is in
+    }
+    setQuantity(q); setBad(false);
+  };
+  const type = (t: string) => { typedByReader.current = true; setText(t); setBad(false); };
+  const step = (way: 1 | -1) => { if (v !== null) type(figureIn(alertStepped(v, quantity, way), quantity)); };
+  /** the line of a level for the day, on the day of the reading (today without one) */
+  const lineOn = (byDay: readonly (number | null)[], x: number) =>
+    thresholdAt({ kind: "percentile", pct: x, byDay: [...byDay] }, nowIs?.at ?? new Date(now()).toISOString());
+  const swapTo = (k: AlertThreshold["kind"]) => { setLineKind(k); setBad(false); };
   return (
-    <View testID="alert-form" style={{ gap: SPACE.s3, padding: SPACE.s3, borderWidth: 1, borderColor: palette.line2,
-                                       borderRadius: palette.r.box, backgroundColor: palette.wash }}>
-      <Text accessibilityRole="header" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{E.title(gauge.stationName)}</Text>
+    <View testID="alert-form" style={{ borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box, backgroundColor: palette.card }}>
+      <View style={{ padding: SPACE.s3, gap: SPACE.s1 }}>
+        <Text accessibilityRole="header" style={{ ...TYPE.sectionHead, color: palette.ink }}>{E.title(gauge.stationName)}</Text>
+        <Text testID="alert-form-context" accessibilityLiveRegion="polite" style={{ ...TYPE.small, color: palette.sub }}>
+          {ctx.loading ? E.loading : alertContextLine(quantity, nowIs?.value ?? null, ctx.normal, ctx.last, now())}
+        </Text>
+      </View>
       {quantities.length > 1 && (
-        <Field palette={palette} label={E.quantity}>
-          <View accessibilityRole="radiogroup" aria-label={E.quantity} {...radioKeyProps()} style={row}>
-            {quantities.map((q) => (
-              <Chip key={q} palette={palette} look="choice" label={CONDITIONS_WORDS.quantity[q]} on={quantity === q}
-                    testID={`alert-form-q-${q}`}
-                    onPress={() => {
-                      // the number typed was in the other quantity's units: start again from this one's reading
-                      if (q !== quantity) {
-                        const card = q === gauge.quantity && gauge.current !== null;
-                        setText(card ? figureIn(gauge.current!, q) : "");
-                        typedByReader.current = card;   // another quantity: its own reading fills the box once the series is in
-                      }
-                      setQuantity(q); setBad(false);
-                    }} />
-            ))}
-          </View>
-        </Field>
+        <TabRow palette={palette} testID="alert-form-q" label={E.quantity}
+                options={quantities.map((q) => ({ key: q, chip: CONDITIONS_WORDS.quantity[q], label: CONDITIONS_WORDS.quantity[q],
+                                                  on: q === quantity, onPress: () => pickQuantity(q) }))} />
       )}
-      <Field palette={palette} label={E.condition}>
-        <View accessibilityRole="radiogroup" aria-label={E.condition} {...radioKeyProps()} style={row}>
+      <View style={{ gap: SPACE.s3, padding: SPACE.s3 }}>
+        <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{E.tell(quantity)}</Text>
+        <View accessibilityRole="radiogroup" aria-label={E.tell(quantity)} {...radioKeyProps()}
+              style={{ flexDirection: "row", borderWidth: 1, borderColor: palette.line2 }}>
           {ALERT_DIRECTIONS.map((d) => (
-            <Chip key={d} palette={palette} look="choice" label={E.directions[d]} on={direction === d}
-                  testID={`alert-form-${d}`} onPress={() => setDirection(d)} />
+            <Pressable key={d} testID={`alert-form-${d}`} onPress={() => setDirection(d)} accessibilityRole="radio"
+                       accessibilityLabel={E.ways[d]} aria-checked={direction === d} {...hitProps({ w: 100, h: MIN_HIT })}
+                       style={{ flex: 1, height: MIN_HIT, flexDirection: "row" }}>
+              <PickCell palette={palette} lines={[E.ways[d]]} on={direction === d} />
+            </Pressable>
           ))}
         </View>
-      </Field>
-      <Field palette={palette} label={E.line}>
-        <View accessibilityRole="radiogroup" aria-label={E.line} {...radioKeyProps()} style={row}>
-          <Chip palette={palette} look="choice" label={E.lineKinds.value} on={lineKind === "value"} testID="alert-form-line-value"
-                onPress={() => { setLineKind("value"); setBad(false); }} />
-          <Chip palette={palette} look="choice" label={E.lineKinds.percentile} on={lineKind === "percentile"}
-                testID="alert-form-line-percentile" disabled={why !== null}
-                onPress={() => { setLineKind("percentile"); setBad(false); }} />
-        </View>
-        {why !== null && lineKind === "value" && (
-          <Text testID="alert-form-no-percentile" style={{ ...TYPE.small, color: palette.sub }}>{why}</Text>
-        )}
-      </Field>
-      {lineKind === "value" && (
-        <Field palette={palette} label={E.value(quantity)}>
+        {lineKind === "value" && (
           <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
-            <TextInput maxFontSizeMultiplier={CAPPED_SCALE} testID="alert-form-value" value={text} onChangeText={(t) => { typedByReader.current = true; setText(t); setBad(false); }}
-                       accessibilityLabel={E.value(quantity)} placeholder={E.value(quantity)}
-                       placeholderTextColor={palette.faint} keyboardType="decimal-pad" inputMode="decimal"
-                       inputAccessoryViewID="alert-form-value-bar"
-                       style={{ ...TYPE.body, color: palette.ink, borderWidth: 1.5, borderColor: toneColour(palette, errorTone(bad, "ink")),
-                                borderRadius: palette.r.box, padding: SPACE.s2, backgroundColor: palette.card, minHeight: 44,
-                                minWidth: 110 }} />
-            <Text style={{ ...TYPE.bodyStrong, color: palette.sub }}>{CONDITIONS_WORDS.unit[quantity]}</Text>
+            <StepButton palette={palette} way={-1} off={v === null} onPress={() => step(-1)} />
+            <View style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: STEP, borderWidth: 1.5,
+                           borderColor: toneColour(palette, errorTone(bad, "ink")), borderRadius: palette.r.box }}>
+              <TextInput maxFontSizeMultiplier={CAPPED_SCALE} testID="alert-form-value" value={text} onChangeText={type}
+                         accessibilityLabel={E.value(quantity)} keyboardType="decimal-pad" inputMode="decimal"
+                         inputAccessoryViewID="alert-form-value-bar"
+                         style={{ ...TYPE.name, color: palette.ink, flex: 1, minWidth: 0, minHeight: MIN_HIT, padding: 0, paddingRight: SPACE.s1, textAlign: "right" }} />
+              <Text style={{ ...TYPE.bodyStrong, color: palette.sub, flex: 1, paddingLeft: SPACE.s1 }}>{CONDITIONS_WORDS.unit[quantity]}</Text>
+            </View>
+            <StepButton palette={palette} way={1} off={v === null} onPress={() => step(1)} />
           </View>
-          <Text testID="alert-form-context" accessibilityLiveRegion="polite" style={{ ...TYPE.small, color: palette.sub }}>
-            {ctx.loading ? E.loading : alertContextLine(quantity, nowIs?.value ?? null, ctx.normal, ctx.last, now())}
-          </Text>
-        </Field>
-      )}
-      {percentile && (
-        <Field palette={palette} label={E.percentile}>
-          <View accessibilityRole="radiogroup" aria-label={E.percentile} {...radioKeyProps()} style={row}>
-            {PERCENTILE_PRESETS.map((x) => (
-              <Chip key={x} palette={palette} look="choice" label={E.presets(x)} on={pct === x} testID={`alert-form-p${x}`}
-                    onPress={() => { setPct(x); setBad(false); }} />
-            ))}
-            <Chip palette={palette} look="choice" label={E.custom} on={pct === "custom"} testID="alert-form-p-custom"
-                  onPress={() => { setPct("custom"); setBad(false); }} />
+        )}
+        {percentile && rec.state === "ready" && (
+          <View accessibilityRole="radiogroup" aria-label={E.toDays} {...radioKeyProps()} style={row}>
+            {PERCENTILE_PRESETS.map((x) => {
+              const l = lineOn(percentileByDay(rec.yearBand, x), x);
+              return (
+                <Chip key={x} palette={palette} look="choice" grow on={pct === x} testID={`alert-form-p${x}`}
+                      label={l === null ? dayLevelName(x) : `${dayLevelName(x)} · ${figureIn(l, quantity)}`}
+                      a11yLabel={l === null ? dayLevelName(x) : `${dayLevelName(x)}, ${figureIn(l, quantity)} ${CONDITIONS_WORDS.unit[quantity]}`}
+                      onPress={() => { setPct(x); setBad(false); }} />
+              );
+            })}
           </View>
-          {pct === "custom" && (
-            <TextInput maxFontSizeMultiplier={CAPPED_SCALE} testID="alert-form-pct" value={pctText} onChangeText={(t) => { setPctText(t); setBad(false); }}
-                       accessibilityLabel={E.customLabel} placeholder={E.customLabel} placeholderTextColor={palette.faint}
-                       keyboardType="number-pad" inputMode="numeric" inputAccessoryViewID="alert-form-pct-bar"
-                       style={{ ...TYPE.body, color: palette.ink, borderWidth: 1.5, borderColor: toneColour(palette, errorTone(bad, "ink")),
-                                borderRadius: palette.r.box, padding: SPACE.s2, backgroundColor: palette.card, minHeight: 44,
-                                maxWidth: 220 }} />
-          )}
-        </Field>
-      )}
-      {ctx.tidal && <Text testID="alert-form-tidal" style={{ ...TYPE.small, color: palette.sub }}>{ctx.tidal}</Text>}
-      <Text testID="alert-form-line" accessibilityLiveRegion="polite"
-            style={{ ...TYPE.small, color: toneColour(palette, errorTone(bad, "ink")) }}>
-        {message}
-      </Text>
-      {/* (T723 G10) iOS's decimal and number pads have no return key: a Done bar rides on each (iOS only) */}
-      <DoneBar id="alert-form-value-bar" palette={palette} />
-      <DoneBar id="alert-form-pct-bar" palette={palette} />
-      <View style={{ flexDirection: "row", gap: SPACE.s2 }}>
-        <Button palette={palette} label={E.save} testID="alert-form-save" busy={busy} onPress={() => { void save(); }} />
-        <Button palette={palette} kind="ghost" label={E.cancel} testID="alert-form-cancel" onPress={onCancel} />
+        )}
+        {lineKind === "percentile" && (
+          <Button palette={palette} kind="link" size="meta" testID="alert-form-line-value" label={E.toValue} onPress={() => swapTo("value")} />
+        )}
+        {lineKind === "value" && (why === null
+          ? <Button palette={palette} kind="link" size="meta" testID="alert-form-line-percentile" label={E.toDays} onPress={() => swapTo("percentile")} />
+          : <Text testID="alert-form-no-percentile" style={{ ...TYPE.small, color: palette.sub }}>{why}</Text>)}
+        {ctx.tidal && <Text testID="alert-form-tidal" style={{ ...TYPE.small, color: palette.sub }}>{ctx.tidal}</Text>}
+        <Text testID="alert-form-line" accessibilityLiveRegion="polite"
+              style={{ ...TYPE.small, color: toneColour(palette, errorTone(bad, "ink")) }}>
+          {message}
+        </Text>
+        {/* (T723 G10) iOS's decimal pad has no return key: a Done bar rides on it (iOS only) */}
+        <DoneBar id="alert-form-value-bar" palette={palette} />
+        <View style={{ flexDirection: "row", gap: SPACE.s2 }}>
+          <Button palette={palette} label={E.save} testID="alert-form-save" busy={busy} onPress={() => { void save(); }} />
+          <Button palette={palette} kind="ghost" label={E.cancel} testID="alert-form-cancel" onPress={onCancel} />
+        </View>
       </View>
     </View>
   );

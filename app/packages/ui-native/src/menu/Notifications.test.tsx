@@ -165,7 +165,7 @@ describe("More → Notifications (T234, T527)", () => {
     expect(platform.openSettings).toHaveBeenCalledTimes(1);
   });
 
-  it("a plain list: one line per alert with when it last fired, its own On/Off and Delete; the runs in a closed fold", async () => {
+  it("a plain list: each alert with what was asked for, its gauge and when it last fired (T1968), its own On/Off and Delete; the runs in a closed fold", async () => {
     const pct: GaugeAlertRule = { ...RULE, id: "r2", stationName: "Lake Cowichan", water: { item: "w2", name: "Cowichan River" },
                                   threshold: { kind: "percentile", pct: 75, byDay: Array(366).fill(60) } };
     const { c, settings } = controls({ on: true, rules: [RULE, pct],
@@ -176,12 +176,13 @@ describe("More → Notifications (T234, T527)", () => {
     await flush();
     const r1 = "Vedder Crossing · Flow crosses above 50 m³/s · last fired 2026-11-05 at 14:05 PT";
     const r2 = "Lake Cowichan · Flow crosses above the level that 8 of 10 days are under at this time of year · not fired yet";
-    expect(screen.getByTestId("notify-alert-r1").textContent).toContain(r1);
-    expect(screen.getByTestId("notify-alert-r2").textContent).toContain(r2);
+    const row = (id: string) => screen.getByTestId(`notify-alert-${id}`).textContent;
+    expect([row("r1"), row("r2")]).toEqual(["Flow goes above 50 m³/sVedder CrossingOnLast fired 2026-11-05 at 14:05 PTDelete",
+      "Flow goes above “High” for the dayLake CowichanOnNot fired yetDelete"]);
     // the alert's own switch never moves the master switch; off says so in its line
     await act(async () => { fireEvent.click(screen.getByRole("switch", { name: NOTIFY_WORDS.alerts.switchAloud(r1) })); });
     expect([settings.read().on, settings.read().rules[0]!.on]).toEqual([true, false]);
-    expect(screen.getByTestId("notify-alert-r1").textContent).toContain("Vedder Crossing · Flow crosses above 50 m³/s · off");
+    expect(row("r1")).toBe("Flow goes above 50 m³/sVedder CrossingOffOffDelete");
     // the runs: closed until opened, then newest first
     expect(screen.queryAllByTestId("notify-run")).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: NOTIFY_WORDS.runs.title }));
@@ -223,8 +224,7 @@ describe("More → Notifications (T234, T527)", () => {
     // 2. the condition, 3. the value
     fireEvent.click(screen.getByTestId("alert-form-below"));
     fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "12" } });
-    expect(line()).toBe("You get one notification each time the flow at COWICHAN RIVER AT LAKE COWICHAN crosses below 12 m³/s. "
-      + "The alert is ready again after the flow goes back above the line.");
+    expect(line()).toBe("You get one notification each time it goes below.");
     await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
     await flush();
     expect(settings.read().rules).toMatchObject([{ station: "08HA002", stationName: "COWICHAN RIVER AT LAKE COWICHAN",
@@ -233,7 +233,7 @@ describe("More → Notifications (T234, T527)", () => {
     expect(platform.ask).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("alert-me-saved").textContent).toBe(NOTIFY_WORDS.alertMe.saved);
     expect(screen.getByTestId("notify-alert-" + settings.read().rules[0]!.id).textContent)
-      .toContain("COWICHAN RIVER AT LAKE COWICHAN · Flow crosses below 12 m³/s · not fired yet");
+      .toBe("Flow goes below 12 m³/sCOWICHAN RIVER AT LAKE COWICHANOnNot fired yetDelete");
   });
 
   it("a gauge with no flow or level record says so and offers no editor", async () => {
@@ -285,7 +285,7 @@ describe("More → Notifications (T234, T527)", () => {
     await flush();
     const shown = ["discharge", "level"].map((q) => screen.queryByTestId(`alert-form-q-${q}`)?.textContent).filter(Boolean);
     expect(shown).toEqual(chips ?? []);
-    if (!chips) expect(screen.getByText(unit === "Flow" ? "Value in m³/s" : "Value in m")).toBeTruthy();
+    if (!chips) expect(screen.getByLabelText(unit === "Flow" ? "Value in m³/s" : "Value in m")).toBeTruthy();
   });
 
   it.each([["a past record", ["discharge", "level"]], ["none", []]] as const)(
@@ -305,7 +305,7 @@ describe("More → Notifications (T234, T527)", () => {
     render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
     await flush();
     expect(screen.getByText("This alert cannot ring. This gauge has no past data on its level.")
-      .closest('[data-testid^="notify-alert-on-"]')!.getAttribute("data-testid")).toBe("notify-alert-on-r1");
+      .getAttribute("data-testid")).toBe("notify-alert-status-r1");
   });
 
   it("(T1769) an alert saved on a gauge that closed says so under its line; a quiet gauge, or a list not in hand, says what it said", async () => {
@@ -318,7 +318,7 @@ describe("More → Notifications (T234, T527)", () => {
       await flush();
       const text = screen.getByTestId("notify-alert-r1").textContent!;
       cleanup();
-      return [text.includes("gauge not reporting since 2026-11-05 at 14:05 PT"), text.includes("This alert cannot ring. This gauge does not report any more.")];
+      return [text.includes("Gauge not reporting since 2026-11-05 at 14:05 PT"), text.includes("This alert cannot ring. This gauge does not report any more.")];
     };
     expect([await drawn(["08HA011"]), await drawn([RULE.station]), await drawn(null)]).toEqual([[false, true], [true, false], [true, false]]);
   });
@@ -458,7 +458,7 @@ describe("More → Notifications (T234, T527)", () => {
                                                       openSettings: () => {}, schedule: async () => {}, onResume: () => () => {} } };
     render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
     await flush();
-    expect(screen.getByTestId("notify-alert-a").textContent).toContain("Vedder Crossing · Flow crosses above 50 m³/s · not fired yet");
+    expect(screen.getByTestId("notify-alert-a").textContent).toBe("Flow goes above 50 m³/sVedder CrossingOnNot fired yetDelete");
     expect(screen.getAllByTestId("notify-refused-item").map((e) => e.textContent))
       .toEqual(["Vedder Crossing · Flow rises 50 % or more within 24 hours: alerts for a change within a day are no longer available"]);
     fireEvent.click(screen.getByTestId("notify-refused-ok"));
@@ -498,7 +498,7 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     expect((screen.getByTestId("alert-form-value") as HTMLInputElement).value).toBe("42.5");
     expect(screen.getByTestId("alert-form-context").textContent).toContain("Now 42.5 m³/s");
     fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "40" } });
-    expect(line()).toContain("The flow is above the line now (42.5 m³/s)");
+    expect(line()).toBe("The flow is already above this. You get a notification after it goes below and then above again.");
   });
 
   it("(T1963) a silent gauge, or no signal: the old reading fills the box, and the form says when it was, never 'Now'", async () => {
@@ -511,7 +511,7 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     expect((screen.getByTestId("alert-form-value") as HTMLInputElement).value).toBe("42.5");
     expect(screen.getByTestId("alert-form-context").textContent).toBe(`Last reading 42.5 m³/s, ${shortMoment(day.getTime(), clockNow()).replace(",", "")}`);
     fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "40" } });
-    expect(line()).not.toContain("now");
+    expect(line()).toBe("You get one notification each time it goes above.");
   });
 
   it("opens on this gauge, prefilled with the reading now; the summary says what will happen", async () => {
@@ -523,60 +523,88 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     expect(screen.getByText("Alert on Vedder Crossing")).toBeTruthy();
     expect((screen.getByTestId("alert-form-value") as HTMLInputElement).value).toBe("42.5");
     expect(screen.getByRole("radio", { name: "Flow" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("radio", { name: "Crosses above" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Above" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByTestId("alert-form-context").textContent).toBe("Now 42.5 m³/s · normal today 20–60 m³/s");
     fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "40" } });
-    expect(line()).toBe("You get one notification each time the flow at Vedder Crossing crosses above 40 m³/s. The alert is ready "
-      + "again after the flow goes back below the line. The flow is above the line now (42.5 m³/s). You get the first notification after "
-      + "the flow goes back below the line, then crosses above it again.");
+    expect(line()).toBe("The flow is already above this. You get a notification after it goes below and then above again.");
     expect(platform.ask).not.toHaveBeenCalled();
   });
 
-  it("a percentile for the day: presets and custom, the line today said, saved with its line for every day", async () => {
+  it("(T1968) − and + move the number by whole steps, from what is typed; with no number there is nothing to move", async () => {
     const { c, settings } = controls();
     const { source } = fakeSource();
     render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={target} source={source} /></NotifyRoot>);
     fireEvent.click(screen.getByTestId("alert-me-open"));
     await flush();
-    fireEvent.click(screen.getByTestId("alert-form-line-percentile"));
-    // more than 8 of 10 days (the 75th) by default; the median preset
-    expect(screen.getByRole("radio", { name: "more than 8 of 10 days" }).getAttribute("aria-checked")).toBe("true");
-    expect(line()).toBe("You get one notification each time the flow at Vedder Crossing crosses above the level that 8 of 10 days are under at this time of year. "
-      + "The line changes with the date. The app works out the line for each day from the gauge's past data. For Nov 9, the line is 60 m³/s. The alert is ready again after the flow goes back below the line.");
-    fireEvent.click(screen.getByTestId("alert-form-p50"));
-    expect(line()).toBe("You get one notification each time the flow at Vedder Crossing crosses above the middle level for this time of year. "
-      + "The line changes with the date. The app works out the line for each day from the gauge's past data. For Nov 9, the line is 40 m³/s. The alert is ready again after the flow goes back below the line. The flow is above "
-      + "the line now (42.5 m³/s). You get the first notification after the flow goes back below the line, then crosses above it again.");
-    // custom: out of the record's range is refused and said
-    fireEvent.click(screen.getByTestId("alert-form-p-custom"));
-    fireEvent.change(screen.getByTestId("alert-form-pct"), { target: { value: "95" } });
-    expect(line()).toBe(NOTIFY_WORDS.editor.badPct);
+    const box = () => (screen.getByTestId("alert-form-value") as HTMLInputElement).value;
+    const [less, more] = [screen.getByRole("button", { name: "A little lower" }), screen.getByRole("button", { name: "A little higher" })];
+    fireEvent.click(more);
+    const up = box();
+    fireEvent.click(more);
+    const twice = box();
+    fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "45" } });
+    fireEvent.click(less);
+    expect([up, twice, box()]).toEqual(["44", "46", "44"]);
+    fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "" } });
+    expect([less, more].map((b) => b.getAttribute("aria-disabled"))).toEqual(["true", "true"]);
+    fireEvent.click(more);
+    expect(box()).toBe("");
+    fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "46" } });
     await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
-    expect(settings.read().rules).toEqual([]);
-    fireEvent.change(screen.getByTestId("alert-form-pct"), { target: { value: "30" } });
+    await flush();
+    expect(settings.read().rules[0]!.threshold).toEqual({ kind: "value", value: 46 });
+  });
+
+  it("(T1968) a level for the day: five plain names with today's number, saved with its line for every day; the link goes back to a number", async () => {
+    const { c, settings } = controls();
+    const { source } = fakeSource();
+    render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={target} source={source} /></NotifyRoot>);
+    fireEvent.click(screen.getByTestId("alert-me-open"));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Or pick high or low for the day" }));
+    expect([10, 25, 50, 75, 90].map((p) => screen.getByTestId(`alert-form-p${p}`).textContent))
+      .toEqual(["Very low · 10", "Low · 20", "Middle · 40", "High · 60", "Very high · 80"]);
+    expect([screen.getByRole("radio", { name: "High, 60 m³/s" }).getAttribute("aria-checked"), screen.queryByTestId("alert-form-value")]).toEqual(["true", null]);
+    expect(line()).toBe("The number changes with the date. For Nov 9 it is 60 m³/s. You get one notification each time it goes above.");
+    fireEvent.click(screen.getByTestId("alert-form-p50"));
+    expect(line()).toBe("The number changes with the date. For Nov 9 it is 40 m³/s. The flow is already above this. You get a notification after "
+      + "it goes below and then above again.");
+    fireEvent.click(screen.getByRole("button", { name: "Or type a number" }));
+    expect((screen.getByTestId("alert-form-value") as HTMLInputElement).value).toBe("42.5");
+    fireEvent.click(screen.getByTestId("alert-form-line-percentile"));
+    fireEvent.click(screen.getByTestId("alert-form-p25"));
     fireEvent.click(screen.getByTestId("alert-form-below"));
     await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
     await flush();
     const r = settings.read().rules[0]!;
-    expect([r.direction, r.threshold.kind, r.threshold.kind === "percentile" && r.threshold.pct]).toEqual(["below", "percentile", 30]);
-    // the 30th of [10, 20, 40, 60, 80]: 20 + (0.05 / 0.25) × 20 = 24, on every day
-    expect(r.threshold.kind === "percentile" && [r.threshold.byDay.length, r.threshold.byDay[0], r.threshold.byDay[312]])
-      .toEqual([366, 24, 24]);
+    expect([r.direction, r.threshold.kind === "percentile" && [r.threshold.pct, r.threshold.byDay.length, r.threshold.byDay[0], r.threshold.byDay[312]]])
+      .toEqual(["below", [25, 366, 20, 20]]);
   });
 
-  it("a gauge with no record: the percentile choice is shown disabled, with the reason — never a silent fallback", async () => {
+  it("a gauge with no record: no level for the day is offered, and the form says why, never a silent fallback", async () => {
     const { c } = controls();
     const { source } = fakeSource({ record: false });
     render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={target} source={source} /></NotifyRoot>);
     fireEvent.click(screen.getByTestId("alert-me-open"));
     await flush();
-    const chip = screen.getByTestId("alert-form-line-percentile");
-    expect(chip.getAttribute("aria-disabled")).toBe("true");
-    expect(screen.getByTestId("alert-form-no-percentile").textContent)
-      .toBe("You cannot set a level-for-the-day alert here. This gauge has no past data on its flow.");
-    fireEvent.click(chip);
-    expect(screen.getByRole("radio", { name: NOTIFY_WORDS.editor.lineKinds.value }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.queryByTestId("alert-form-p75")).toBeNull();
+    expect([screen.queryByTestId("alert-form-line-percentile"), screen.getByTestId("alert-form-no-percentile").textContent])
+      .toEqual([null, "You cannot set a level-for-the-day alert here. This gauge has no past data on its flow."]);
+  });
+
+  it("(T1968) a level for the day, then another quantity with no record: nothing can be saved, the reason is said, and the way back to a number stays", async () => {
+    const { c, settings } = controls();
+    const { source } = fakeSource({ off: true });
+    render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={{ ...target, quantities: ["discharge", "level"] }} source={source} /></NotifyRoot>);
+    fireEvent.click(screen.getByTestId("alert-me-open"));
+    await flush();
+    fireEvent.click(screen.getByTestId("alert-form-line-percentile"));
+    fireEvent.click(screen.getByTestId("alert-form-q-level"));
+    await flush();
+    await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
+    expect([line(), screen.queryByTestId("alert-form-p75"), settings.read().rules])
+      .toEqual(["You cannot set a level-for-the-day alert here. This gauge has no past data on its level.", null, []]);
+    fireEvent.click(screen.getByTestId("alert-form-line-value"));
+    expect((screen.getByTestId("alert-form-value") as HTMLInputElement).value).toBe("42.50");
   });
 
   it("(T1694) a level on another zero than the gauge's record: no level for the day and no normal range; its flow has both", async () => {
@@ -585,11 +613,11 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={{ ...target, quantities: ["discharge", "level"] }} source={source} /></NotifyRoot>);
     fireEvent.click(screen.getByTestId("alert-me-open"));
     await flush();
-    const chip = () => screen.getByTestId("alert-form-line-percentile").getAttribute("aria-disabled") ?? "false";
-    expect(chip()).toBe("false");
+    const offered = () => screen.queryByTestId("alert-form-line-percentile") !== null;
+    expect(offered()).toBe(true);
     fireEvent.click(screen.getByTestId("alert-form-q-level"));
     await flush();
-    expect([chip(), screen.getByTestId("alert-form-no-percentile").textContent, screen.getByTestId("alert-form-context").textContent]).toEqual(["true",
+    expect([offered(), screen.getByTestId("alert-form-no-percentile").textContent, screen.getByTestId("alert-form-context").textContent]).toEqual([false,
       "You cannot set a level-for-the-day alert here. This gauge has no past data on its level.", "Now 42.50 m · no range of past years for today"]);
   });
 

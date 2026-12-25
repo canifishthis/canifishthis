@@ -326,7 +326,7 @@ export function alertNowValue(quantity: AlertQuantity, card: { quantity: AlertQu
 }
 
 /**
- * (T620 G11) THE ONE "NOW" OF THE ALERT EDITOR, as `alertSummary` wants it: the value `alertNowValue` chose and the
+ * (T620 G11) THE ONE "NOW" OF THE ALERT EDITOR, as `alertBrief` wants it: the value `alertNowValue` chose and the
  * time of the series' last point. The context line ("Now …"), the summary ("It is above that now …") and the value box's
  * prefill all read THIS, so no two of them can print two readings, and the editor opened from More (no card figure) and
  * from a gauge card agree once the series is in. Null: no reading at all.
