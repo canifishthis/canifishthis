@@ -59,4 +59,9 @@ it waits for no answer from the owner.
    then that release's day in `live`, at the top of `data/curated/dfo_salmon/notices.json`, once for each of the two places, and a sync.
    If the worker that goes to production by December 31 does not hold #1247 yet, the worker is deployed once more before the data.
 
+9. **Before the first upload of the new data to staging (T1859):** the run timing job `feeds-runtiming.yml` must have run once by hand from main
+   with `upload` on and `allow_shrink` = "T1859: small ponds and creeks no longer count as spawning places". Dawson starts it (asked in the map
+   and gauges thread). Painted sections fall from about 433,000 to about 100,000, and `deploy/staging/upload.sh` starts the same job without that
+   reason: it would refuse, and the upload would stop. Check on GitHub that his run was green, before `upload.sh`.
+
 The Mac's own page with every command: `mac-build-steps.md` on the `notes` branch.
