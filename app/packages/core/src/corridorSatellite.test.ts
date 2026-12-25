@@ -1,8 +1,9 @@
 /** (T1502, T1503, T1505) The satellite place's whole sentences (rule 33), and the figures they say. */
 import { describe, expect, it } from "vitest";
-import { CORRIDOR_FIT_WORDS, PICK_SAVE_WORDS, corridorBlockVM, corridorComingBytes, corridorEstimate, corridorFit, corridorOf, corridorPiece, corridorRoom, corridorRoomWords, 
+import { CORRIDOR_FIT_WORDS, PICK_SAVE_WORDS, corridorBlockVM, corridorComingBytes, corridorCovered, corridorEstimate, corridorSavedVM, corridorFit, corridorOf, corridorPartWords, corridorPiece, corridorRoom, corridorSaveVM, corridorRoomWords, 
          SATELLITE_HOME_WORDS,
          sizeWords } from "./corridorSave";
+import { corridorDownloadVM } from "./corridorDownload";
 import { corridorShape, type Corridor, type LonLat } from "./corridors";
 
 const line: LonLat[] = [[-123.3, 49.1], [-123.1, 49.1]];
@@ -45,6 +46,51 @@ describe("(T1502) the one block", () => {
       ["saving", "Saving whole river: 45%", "Close-up · 152.2 MB", 0.45, { label: "Stop", action: "stop" }]);
     const failed = corridorBlockVM([river({ state: "failed" })], "item-a", "river");
     expect([failed.line, failed.main]).toEqual(["Not saved: whole river. The download stopped.", "Try again"]);
+  });
+
+  it("(T1958) one that waits for Wi-Fi says so, never a save at 0%", () => {
+    expect(corridorBlockVM([river({ state: "waiting-wifi", noun: "lake", km: null, progress: 0 })], "item-a", "lake").line).toBe("Waiting for Wi-Fi: whole lake");
+  });
+
+  it("(T1958) of a river of several parts, the tick stands on the part saved, and the others say which part it is", () => {
+    const box = river().box, away = (b: typeof box): typeof box => [b[0] + 1, b[1], b[2] + 1, b[3]];
+    const low = { key: "part:1.2", box, part: true, name: "Mouth to falls" }, high = { key: "part:3", box: away(box), part: true, name: "Falls to lake" };
+    const area = { key: low.key, name: low.name };
+    const line = (c: Parameters<typeof corridorBlockVM>[0], at: typeof low) => { const b = corridorBlockVM(c, "item-a", "river", at); return [b.state, b.line, b.sub, b.main]; };
+    const saved = river({ part: "middle", km: 4, area });
+    expect([line([saved], low), line([saved], high)]).toEqual([
+      ["saved", "Saved: Mouth to falls", "Close-up · 95.0 MB", "Save another part"],
+      ["none", "Nothing saved for this part.", "Saved on another part: Mouth to falls", "Save another part"]]);
+    // a piece of the part names both; two parts are both said
+    const piece = river({ id: "b", part: "middle", km: 4, area: { key: "part:9", name: "Lake to weir" }, stretch: { from: 2, to: 6, total: 9, of: "part:9" } });
+    expect(line([saved, piece], high)[2]).toBe("Saved on another part: Mouth to falls; Lake to weir, From 2 km to 6 km");
+    // a release that numbers the sections anew: the name tells the part; saved before the part was kept: its box does
+    expect([line([saved], { ...low, key: "part:71" })[0], line([river({ part: "middle", km: 4 })], low)[0], line([river({ part: "middle", km: 4 })], high)])
+      .toEqual(["saved", "saved", ["none", "Nothing saved for this part.", "Saved on another part: 4 km part", "Save another part"]]);
+    // ...the same box, not a small part that lies inside it
+    const mid = (i: number, j: number) => (box[i]! * 3 + box[j]!) / 4, inner = { ...high, box: [mid(0, 2), mid(1, 3), mid(2, 0), mid(3, 1)] as typeof box };
+    expect(line([river({ part: "middle", km: 4 })], inner)[0]).toBe("none");
+    expect(corridorPartWords(piece)).toBe("Lake to weir, 4 km part");
+    // the whole river, saved whole, is saved on each part of it
+    expect(line([river()], low)[0]).toBe("saved");
+    expect([corridorSavedVM([saved], "item-a", low)?.id, corridorSavedVM([saved], "item-a", high)]).toEqual([saved.id, null]);
+    expect([corridorDownloadVM(saved, { ios: false }).head, corridorDownloadVM(river(), { ios: false }).head])
+      .toEqual([`${saved.name} (Mouth to falls) is saved`, `${saved.name} is saved`]);
+  });
+
+  it("(T1958) a water is saved where its own line lies inside its own saved outline, at that detail", () => {
+    const c = river(), [w, s0, e, n] = c.box, mid: [number, number] = [(w + e) / 2, (s0 + n) / 2];
+    const lines = [[mid]], ask = (o: object) => corridorCovered({ item: "item-a", detail: "closeup", lines, ...o }, [c]);
+    expect([ask({}), ask({ detail: "standard" }), ask({ item: "item-b" }), ask({ lines: [[mid, [e + 1, n]]] }), ask({ lines: [] })]).toEqual([true, true, false, false, false]);
+    // the pictures of a water that waits for Wi-Fi are not on the phone yet
+    const est = (state: "kept" | "waiting-wifi" | "failed") => { const e = corridorEstimate(c, [river({ state })]); return [e.packs, e.coming ?? false]; };
+    expect([est("kept"), est("waiting-wifi"), est("failed")]).toEqual([[0, false], [0, true], [5, false]]);
+    const vm = corridorSaveVM({ name: "Creek B", noun: "creek", lake: false, stretch: null, replacing: false, detail: "closeup",
+                                estimate: { standard: corridorEstimate(c, []), closeup: corridorEstimate(c, [river({ state: "waiting-wifi" })]) } });
+    expect([vm.size.line, vm.held, vm.download.enabled]).toEqual(["About 0.0 MB on this device", null, true]);
+    // the far end alone is not inside: not saved
+    const long: LonLat[] = [...Array.from({ length: 999 }, (): LonLat => mid), [e + 1, n]];
+    expect(ask({ lines: [long] })).toBe(false);
   });
 
   it("the way in: the map button and the Layers row", () => {

@@ -53,12 +53,12 @@ export function useMe({ map }: WebMapRefs, me: MapProps["me"], theme: string) {
     if (to) m.easeTo({ center: [fix.lon, fix.lat], ...to, essential: false });
   }, [me?.centre, me?.following, fix?.lat, fix?.lon]);
 
-  // the reader's own drag stops following (a programmatic ease has no originalEvent)
+  // the reader's own drag stops following, and a better fix from moving the map (T1957) (a programmatic ease has no originalEvent)
   useEffect(() => {
     const m = map.current;
-    if (!m || !me?.following) return;
+    if (!m || !me?.on) return;
     const stop = (e: { originalEvent?: unknown }) => { if (e.originalEvent) release.current?.(); };
     m.on("dragstart", stop);
     return () => { m.off("dragstart", stop); };
-  }, [me?.following, map.current]);
+  }, [me?.on, map.current]);
 }
