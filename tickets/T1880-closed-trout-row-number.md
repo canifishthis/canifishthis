@@ -21,7 +21,8 @@ Source: his notes on q-words-87 and r43-line-3 (2026-12-24), then the card q-wor
 ## Built
 - One limit covers the trout: the number, "5 a day". Every fish must be a hatchery fish: "2 a day, hatchery only".
 - "open to see", with no number: limits differ by fish (two boxes, or two numbers such as the Vedder's old "2 or 4 a day"), or a
-  rainbow or cutthroat trout must go back. Bull trout, lake trout or steelhead that go back leave the number.
+  rainbow or cutthroat trout must go back, or has a smaller limit inside the number (Kamloops Lake: 5 a day, only 2 rainbow;
+  about 70 waters, found by the second review). A limit by length ("only 1 over 50 cm") leaves the number. Bull trout, lake trout or steelhead that go back leave the number.
 - `trout/table.py Body._folded`, held by its own reading of the table in `trout/check.py fold_expected`.
 - 18,922 waters and parts of the staging release, December 24: a number on 72 %, "open to see" on 7 %, release or closed on
   21 %. In July 91 %, 7 % and 1 %. The card's counts were the same.

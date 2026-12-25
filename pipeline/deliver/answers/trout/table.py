@@ -620,6 +620,15 @@ def _row_src(fa: dict, key: str, extra: Iterable = ()) -> List[int]:
     return list(dict.fromkeys(out))
 
 
+def _least_said(b: dict, i: int) -> float:
+    """(T1880) The smallest count a keep box says of its row `i`: its band's, a nested band's, or a line of its own. A
+    count over a length ("only 1 over 50 cm") and a possession count are not one: the number a day still holds."""
+    said = [W.parse_band(x["text"])[1] for x in (*b["bands"], *(b.get("nested") or ()))
+            if x["kind"] in ("own", "shared") and x["from"] <= i <= x["to"]]
+    said += [x[1] for x in map(W.parse_row_line, b["rows"][i].lines) if x[0] in ("only", "count", "wild")]
+    return min(said, default=INF)
+
+
 class Body:
     """One segment's table body, built from the post-pass rows frame (`split_mixed` already applied)."""
 
@@ -1784,7 +1793,8 @@ class Body:
         """(T1880, owner 2026-12-24, q-words-89 "a") WHEN THE CLOSED ROW SAYS A NUMBER: the top line's, where one limit
         covers the trout ("5 a day"), with "hatchery only" where the box says it of every fish. No number, "open to
         see", where the limits differ by fish (more than one keep box, or a second number) or where a rainbow or
-        cutthroat trout must go back: whoever reads only this row must not keep one. Another fish that goes back (bull
+        cutthroat trout must go back, or has a smaller limit of its own or with others inside the number (Kamloops
+        Lake: 5, only 2 rainbow): whoever reads only this row must not keep too many. Another fish that goes back (bull
         trout, steelhead) leaves the number (his pick over the stricter "b")."""
         if not A_FOLD_NUMBER_ONLY_WHERE_ONE_LIMIT or fold["tone"] != "keep":
             return fold
@@ -1795,7 +1805,8 @@ class Body:
         if not hatchery:
             back |= {r.fish for r in rows if r.label or r.origin}          # its wild (or hatchery) fish go back
         form, nums = W.parse_fold(fold["value"])
-        if form != "up_to" or len(nums) != 1 or back & {"RB", "CT"}:
+        if form != "up_to" or len(nums) != 1 or back & {"RB", "CT"} \
+                or any(_least_said(b, i) < nums[0] for b in keep for i, r in enumerate(b["rows"]) if r.fish in ("RB", "CT")):
             return {**fold, "value": W.FOLD_OPEN}
         return {**fold, "value": W.fold_up_to(nums[0], hatchery=hatchery)}
 

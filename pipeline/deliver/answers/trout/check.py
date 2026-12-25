@@ -814,7 +814,7 @@ def one_day_problems(T: Table, P, st_water: bool) -> List[str]:
 
 def fold_expected(T: Table, top_nums: Tuple) -> Tuple[str, Tuple]:
     """(T1880) What the closed row over a keep box must say, from the table's own rows: the top line's number where there is one
-    number, one keep box and no rainbow or cutthroat trout that goes back (`hatchery`: the box says every fish of it
+    number, one keep box and no rainbow or cutthroat trout that goes back or has a smaller limit (`hatchery`: the box says every fish of it
     must be a hatchery fish), else "open"."""
     keep = [b for b in T.t["boxes"] if b["kind"] == "keep"]
     hatchery = keep[0]["label"] == W.HATCHERY_ONLY
@@ -825,6 +825,13 @@ def fold_expected(T: Table, top_nums: Tuple) -> Tuple[str, Tuple]:
                 return "open", ()
     if len(keep) != 1 or len(top_nums) != 1:
         return "open", ()
+    for r in T.keep_rows:
+        if r.fish in ("RB", "CT"):
+            smaller = [r.band[1]] if r.band and r.band[0] in ("own", "shared") else []
+            smaller += [k for lo, hi, k, over in T.boxes[r.b]["inner"] if over is None and lo <= r.i <= hi]
+            smaller += [x[1] for _t, x in r.lines if x[0] in ("only", "count", "wild")]
+            if any(k < top_nums[0] for k in smaller):
+                return "open", ()
     return ("hatchery" if hatchery else "up_to"), top_nums
 
 

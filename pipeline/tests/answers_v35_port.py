@@ -192,7 +192,7 @@ def recorded(page: Optional[dict], ours: Optional[dict], record_rules: Set[str])
 
 def looser_possession(page: Optional[dict], ours: Optional[dict]) -> Set[str]:
     """T1887: the possession rules our answer has REPLACED by another that keeps the role `possession`, where the page
-    gives both that role."""
+    gives both that role. Which of the two is the stricter is not read here: `test_t1887_possession_lines.py` holds it."""
     if not page or not ours:
         return set()
     held = lambda a, r: a["roles"].get(r) == ["possession", None]                                  # noqa: E731
