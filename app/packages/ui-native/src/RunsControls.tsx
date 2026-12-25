@@ -158,7 +158,7 @@ export function RunDaySlider({ pentad, today, playing, onPentad, onPlay, season,
         <Icon name={playing ? "pause" : "play"} colour={palette.onAccent} size={24} />
       </Pressable>
       <View style={{ flex: 1 }}>
-        <View testID="run-slider-track" {...pan.panHandlers} {...keys} focusable
+        <View testID="run-slider-track" {...pan.panHandlers} {...keys} focusable accessible
               accessibilityRole="adjustable" accessibilityLabel={RUN_WORDS.slider.label}
               accessibilityValue={{ min: 0, max: 72, now: pentad, text: RUN_WORDS.slider.value(pentad, pentad === today) }}
               aria-valuemin={0} aria-valuemax={72} aria-valuenow={pentad}

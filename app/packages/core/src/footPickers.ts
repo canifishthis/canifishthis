@@ -18,7 +18,7 @@ export const CONDITIONS_PICKER = {
     { key: "level", chip: "Level", said: "Level: how high the water is. Level gauges only." },
     { key: "temperature", chip: "Temp", said: "Temperature: at the gauges that measure it" },
     /** (T1401, T1372 item 7, T1304; owner 2026-12-04 "A: 4th segment + Key chip") Change is a MODE of Flow: the picker's fourth segment, on the map and in the card */
-    { key: "change", chip: "Change", said: "Change: how the flow moves from the day before" },
+    { key: "change", chip: "Change", said: "Change: how much the flow is expected to rise or fall in the next 10 days" },
   ],
 } as const;
 export type ConditionsOption = (typeof CONDITIONS_PICKER.options)[number]["key"];

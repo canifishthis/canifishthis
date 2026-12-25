@@ -197,7 +197,8 @@ export function Hydrograph({ shape, palette, colour, label, unit,
       </Svg>
   );
   // (T1684) the image is the drawing alone: a screen reader skips what is inside one, and the date bar was
-  const picture = <View accessibilityRole="image" accessibilityLabel={label ?? CONDITIONS_WORDS.hydrograph.label}>{svg}</View>;
+  // (T2006) `accessible`: an iPhone's VoiceOver reaches a drawn part only with it
+  const picture = <View accessible accessibilityRole="image" accessibilityLabel={label ?? CONDITIONS_WORDS.hydrograph.label}>{svg}</View>;
   return (
     <View style={{ gap: SPACE.s2 }}>
       {view && <ReadoutRow palette={palette} view={view} />}
@@ -373,7 +374,7 @@ function Gestures({ view, plotX, box, palette, children }: {
           // THE DATE BAR'S HANDLE: drag it to scrub; arrows (keyboard) and increment / decrement (screen reader) step it. (T1684) It is
           // here before anything is read, unseen and out of the finger's way at the newest reading, so a keyboard can reach it: focus reads there
           <GestureDetector gesture={handle} {...OWN_TOUCH}>
-            <View testID="chart-handle" role="slider" tabIndex={0} aria-label={W.handle} aria-valuetext={chartReadoutLine((r ?? view.rest!).said)}
+            <View testID="chart-handle" accessible role="slider" tabIndex={0} aria-label={W.handle} aria-valuetext={chartReadoutLine((r ?? view.rest!).said)}
                   pointerEvents={r ? "auto" : "none"} onFocus={() => { if (!live.current.readout) live.current.step(0); }}
                   accessibilityActions={[{ name: "increment", label: W.later }, { name: "decrement", label: W.earlier }]}
                   onAccessibilityAction={(e) => { live.current.step(e.nativeEvent.actionName === "increment" ? 1 : -1); }}
