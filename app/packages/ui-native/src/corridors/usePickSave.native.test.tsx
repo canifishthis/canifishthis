@@ -18,7 +18,7 @@ import { usePickSave } from "./usePickSave.native";
 vi.mock("./PickSave", () => import("./PickSave.native"));
 vi.mock("./pickWait", () => import("./pickWait.native"));
 
-const NAMES: Record<number, string> = { 2: "Cheekye River", 3: "Mashiter Creek" };
+const NAMES: Record<number, string> = { 2: "Cheekye River", 3: "Mashiter Creek", 13: "Kettle River" };
 const frame = (item: string | null, tapSid: number | null, view: "map" | "regs" = "regs", at = { lat: 49.7, lon: -123.1 }) =>
   ({ mode: "water", from: HOME, stack: [{ item, part: null, tapSid, at, view }] }) as unknown as Route;
 const AT = { lat: 49.7, lon: -123.1 };
@@ -41,6 +41,8 @@ function setup({ opened = true as boolean | "throws", held = false } = {}) {
       if (opened === "throws") throw new Error("open failed");
       return opened;
     },
+    // (T1922) section 13 is outside B.C.
+    outside: async (_item: string | null, sid: number) => sid === 13,
     // the plain tap's own opener (an unnamed section: its page, on the Map)
     tap: async (sid: number, at: unknown, view: string) => { log.push(`tap ${sid} ${view} ${JSON.stringify(at)}`); return opened === "throws" ? Promise.reject(new Error("open failed")) : opened; },
   } as never;
@@ -74,6 +76,14 @@ describe("(T1545) pick on the map: the map's own tap finds the stream, its save 
     pick();
     await tap(2);
     expect([log, words(), PICK_SAVE.waiting(), SATELLITE_ASK.take("gnis:2")]).toEqual([["sheet closed", "open gnis:2 map"], null, false, true]);
+  });
+  it("(T1922) a stream outside B.C., named or not: nothing opens and the wait goes on", async () => {
+    const { log } = setup();
+    pick();
+    await tap(13);
+    expect([log, PICK_SAVE.waiting()]).toEqual([["sheet closed"], true]);
+    await tap(2);
+    expect(log).toEqual(["sheet closed", "open gnis:2 map"]);
   });
   it("an unnamed stream's tap: its own page opens on the Map by the same tap, and the window is asked for under its place", async () => {
     const { log } = setup();
