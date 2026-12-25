@@ -94,7 +94,7 @@ describe("a forecast series that was not read", () => {
       const base = fixtureFetch(rec).fetch;
       const asked: string[] = [];
       const fetch: Fetch = async (url, init) => {
-        if (/FeatureServer\/0\?f=json$/.test(url)) return new Response(JSON.stringify({ editingInfo: { dataLastEditDate: 1 } }));
+        if (/FeatureServer\/0\?f=json$/.test(url)) return break_(url) ?? new Response(JSON.stringify({ editingInfo: { dataLastEditDate: 1 } }));
         if (SERIES.test(url)) asked.push(url);
         return break_(url) ?? base(url, init);
       };
@@ -139,6 +139,21 @@ describe("a forecast series that was not read", () => {
     // (T1952) the page says why there is no change, on the run that reuses its forecasts too, and only till it is in
     expect([first, second, third].map((r) => r.index[st]!.floodLate)).toEqual([true, true, undefined]);
     expect((await run(0.75)).asked).toEqual([]);         // and never again
+  });
+
+  it("(T1952) a gauge that stops answering keeps the late mark only while the flood forecast is late", async () => {
+    const { st, url } = await lone();
+    const silent = (u: string) => (u.includes(`BC_${st}_hourly`) ? new Response("", { status: 503 }) : null);
+    const lost = (u: string) => (u === url ? new Response("", { status: 503 }) : null);
+    const run = bed();
+    expect((await run(0, lost)).index[st]).toMatchObject({ floodLate: true });
+    const still = await run(0.25, (u) => silent(u) ?? lost(u));
+    expect(still.index[st]).toMatchObject({ stale: true, floodLate: true });
+    // the Centre issues again, with the file: every forecast is read afresh
+    const got = await run(0.5, (u) => silent(u) ?? (/FeatureServer\/0\?f=json$/.test(u) ? new Response(JSON.stringify({ editingInfo: { dataLastEditDate: 2 } })) : null));
+    expect(got.s.forecastReused).toBe(false);
+    expect(got.index[st]).toMatchObject({ stale: true });
+    expect(got.index[st]).not.toHaveProperty("floodLate");
   });
 
   // (T1836) MUTATION: leave `refused` out of the run's summary -> undefined

@@ -1579,7 +1579,10 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       const p = prevStations[st];
       const obs = p && typeof p.observedAt === "string" ? Date.parse(/(Z|[+-]\d\d:?\d\d)$/i.test(p.observedAt) ? p.observedAt : p.observedAt + "Z") : NaN;
       if (!p || !(now - obs < CARRY_MAX_MS)) continue;
-      index[st] = ageGate({ ...p, stale: true, staleSince: p.staleSince ?? fetchedAt }, now);
+      // (T1952) its last row can say that a flood forecast is late which this run got
+      const { floodLate: was, ...last } = p;
+      const late = a.reuse ? was : !p.change && floodLate(forecast[st], now);
+      index[st] = ageGate({ ...last, ...(late ? { floodLate: true } : {}), stale: true, staleSince: p.staleSince ?? fetchedAt }, now);
       if (cache?.st[st]) nextCache.st[st] = cache.st[st]!;
       carried++;
     }
