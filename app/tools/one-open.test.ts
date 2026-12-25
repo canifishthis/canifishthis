@@ -212,6 +212,11 @@ describe("(T1794) an alert, a notice and a gauge's dot, by the same reader", () 
     }
     expect((await open(alert(null))).route).toEqual((await web(`?gauge=${G}`)).route);
   });
+  it("(T200) a stocked lake alert opens that lake's Facts; one that names several lakes opens the app alone", async () => {
+    const stocked = (item: string | null) => askOfAlert({ kind: "stocking", item });
+    for (const from of [HOME, onOne]) expect(waterFrame((await open(stocked(RIVER), from)).route)).toMatchObject({ item: RIVER, view: "info" });
+    expect(stocked(null)).toBeNull();
+  });
   it("a gauge's dot opens the page its link opens", async () => {
     expect((await open(askOfGauge(G), reduce(HOME, { type: "tab", tab: "conditions" }))).route).toEqual((await web(`?gauge=${G}`)).route);
   });
