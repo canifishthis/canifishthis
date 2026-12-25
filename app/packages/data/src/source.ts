@@ -9,6 +9,12 @@ import type {
 } from "./types";
 import type { Basin } from "./basinGrid";
 
+/** (T200) a water on the map: what `WaterSource.waterPlaces` answers. `sid`: the section the point is on. */
+export interface WaterPlace {
+  readonly sections: readonly SectionId[];
+  readonly at: { readonly lat: number; readonly lon: number; readonly sid: SectionId } | null;
+}
+
 export interface WaterSource {
   /**
    * (T287) The section numbering every answer is in (the release's `section_handles`), when the source knows it. Two
@@ -51,6 +57,11 @@ export interface WaterSource {
    * Empty: no such water, or a core cut before the table (ADDITIVE in core/1) — never a made-up point.
    */
   itemPoints(): Promise<ReadonlyMap<string, readonly [number, number]>>;
+  /**
+   * (T200) WHERE THESE WATERS ARE, for the marks of the Facts map: each one's sections (its parts' too, as `waterPoint` reads a
+   * split lake), and a point on it (null: this release holds no geometry for it). A water the release lacks is not in the answer.
+   */
+  waterPlaces(items: readonly string[]): Promise<ReadonlyMap<string, WaterPlace>>;
   /** The group names that only point (`PointerHit`) whose name is, or starts with, `q` — ordered by `rankPointers`. */
   searchPointers(q: string, limit: number): Promise<readonly PointerHit[]>;
   /**

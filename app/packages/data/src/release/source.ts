@@ -30,6 +30,7 @@ import * as BQ from "../sql/queries";
 import { boxOfGeoRows, climSeries, pointOfGeoRows, continuedOrds, gaugeWatersOf, link, nearHit, ownStations, parametersOf, placesOf, pointerHits, rankNameHits, routesOf, withNameSources, sid,
          traceDown, withNear, decodeLen, type DownOf, type RouteFacts } from "../sql/shared";
 import type { Observations } from "../feed/http";
+import type { WaterPlace } from "../source";
 import type { Aged, BasinMember, BundleCounts, BundleInfo, GaugeLink, ItemId, NameHit, NearHit, Panel, PanelMember,
               PlaceHit, PlaceId, PointerHit, Reading, WaterSource, SectionId, StationId, Water } from "../index";
 import type { DbName, ReleaseLoader } from "./loader";
@@ -501,6 +502,27 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
     async itemPoints(): Promise<ReadonlyMap<string, readonly [number, number]>> {
       if (!(await hasItemPlace())) return new Map();
       return new Map((await all(CROSS.INDEX_ITEM_PLACE)).map((r) => [str(r.item_id), parseItemPoint(r.j, `item_place ${str(r.item_id)}`)] as const));
+    },
+
+    async waterPlaces(items): Promise<ReadonlyMap<string, WaterPlace>> {
+      const rows = [...await chunked(items, (c) => all(CROSS.GEO_ORDS_FOR_ITEMS(c.length), ...c)),
+                    ...await chunked(items, (c) => all(CROSS.PART_ORDS_FOR_ITEMS(c.length), ...c))];
+      const ofOrd = new Map(rows.map((r) => [Number(r.ord), str(r.of)]));
+      const ords = [...ofOrd.keys()];
+      const byItem = (got: readonly Row[]) => {
+        const out = new Map<string, Row[]>();
+        for (const r of got) { const k = ofOrd.get(Number(r.ord))!; const had = out.get(k); if (had) had.push(r); else out.set(k, [r]); }
+        return out;
+      };
+      // no geometry file (a release cut without it, as in `waterBox`): the sections alone
+      const hasGeo = !!loader.manifest.files[at(CROSS.PART_GEO_FOR_ORDS(1))];
+      const [sections, geo] = await Promise.all([chunked(ords, (c) => all(CROSS.SECTIONS_FOR_ORDS(c.length), ...c)).then(byItem),
+                                                 (hasGeo ? chunked(ords, (c) => all(CROSS.GEO_FOR_ORDS(c.length), ...c)) : Promise.resolve([])).then(byItem)]);
+      return new Map([...sections].map(([item, rs]) => {
+        const p = pointOfGeoRows(geo.get(item) ?? [], 1_000_000);
+        return [item, { sections: [...new Set(rs.map((r) => sid(r.sid)))],
+                        at: p?.sid === undefined ? null : { lat: p.lat, lon: p.lon, sid: sid(p.sid) } }] as const;
+      }));
     },
 
     async searchPointers(q, limit): Promise<readonly PointerHit[]> {

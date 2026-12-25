@@ -81,6 +81,12 @@ export const CROSS = {
   /** geo: the parts' boxes, integer microdegrees (`part_geo`'s primary key is (ord, part_ix)). */
   PART_GEO_FOR_ORDS: (n: number) => ({ file: "geo", sql:
     `SELECT w, s, e, n, mid_lon, mid_lat, mid_sid FROM part_geo WHERE ord IN (${ids(n)})` }),
+  /** (T200) the ords many waters' geometry and sections are read by, each with the water it is of (`GEO_ORDS`, for a list) */
+  GEO_ORDS_FOR_ITEMS: (n: number) => ({ file: "core", sql: `SELECT ord, item_id AS of FROM item WHERE item_id IN (${ids(n)})` }),
+  PART_ORDS_FOR_ITEMS: (n: number) => ({ file: "core", sql: `SELECT ord, part_of AS of FROM item WHERE part_of IN (${ids(n)})` }),
+  SECTIONS_FOR_ORDS: (n: number) => ({ file: "core", sql: `SELECT ord, sid FROM item_section WHERE ord IN (${ids(n)}) ORDER BY sid` }),
+  GEO_FOR_ORDS: (n: number) => ({ file: "geo", sql:
+    `SELECT ord, w, s, e, n, mid_lon, mid_lat, mid_sid FROM part_geo WHERE ord IN (${ids(n)})` }),
   ORDS_FOR_ITEMS: (n: number) => ({ file: "core", sql: `SELECT ord, item_id FROM item WHERE item_id IN (${ids(n)})` }),
   ITEMS_FOR_ORDS: (n: number) => ({ file: "core", sql:
     "SELECT ord, item_id, name, kind, area_ha, size, pieces, gauged, has_rows FROM item " +

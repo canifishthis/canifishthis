@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseStockingFeed, STOCKING_FEED_FORMAT, STOCKING_WORDS, stockingFeedRefusal, stockingOf, type StockingFeed } from "./index";
+import { parseStockingFeed, STOCKING_FEED_FORMAT, STOCKING_WORDS, stockingFeedRefusal, stockedLakes, stockingOf, type StockingFeed } from "./index";
 
 const LAKE = "wbk:1", LIKELY = "wbk:2";
 const RAW = {
@@ -84,6 +84,29 @@ describe("(T200) the stocked fish of a lake", () => {
   });
 });
 
+describe("(T200) the lakes for the Facts map", () => {
+  it("each lake by its last stocking, the newest first; a likely one is told apart; a lake with no rows is left out", () => {
+    const more = { ...feed, lakes: { ...feed.lakes, "wbk:9": { rows: [] } } };
+    expect(stockedLakes(more, TODAY).map(({ item, band, size, likely }) => [item, band, size, likely])).toEqual([
+      [LAKE, "season", "big", false], [LIKELY, "decade", "small", true]]);
+  });
+
+  it("a day to come is no stocking yet: the lake goes by the one before it, and is left out when that is all it has", () => {
+    const lakes = { "wbk:7": { rows: [["2027-05-01", "RB", "Fry", 9, 1, "2026-12-08"], ["2026-12-01", "RB", "Catchable 1yo", 9, 200, "2026-12-08"]] },
+                    "wbk:8": { rows: [["2027-05-01", "RB", "Fry", 9, 1, "2026-12-08"]] } } as unknown as StockingFeed["lakes"];
+    expect(stockedLakes({ ...feed, lakes }, TODAY).map(({ item, band, size }) => [item, band, size])).toEqual([["wbk:7", "season", "big"]]);
+  });
+
+  it("the numbers far out count catchable size in the last 12 months, whatever came after it, and never a lake that is only likely", () => {
+    const back = (days: number) => { const d = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() - days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+    const lake = (...r: [number, string][]) => ({ rows: r.map(([ago, stage]) => [back(ago), "RB", stage, 9, 9, "2026-12-08"]) });
+    const lakes = { fryAfterBig: lake([10, "Fry"], [300, "Catchable 2yo"]), day365: lake([365, "Catchable 1yo"]), day366: lake([366, "Catchable 1yo"]),
+                    small: lake([10, "Yearling"], [20, "Fry"]), likely: { called: "X", ...lake([10, "Catchable 1yo"]) } } as unknown as StockingFeed["lakes"];
+    expect(Object.fromEntries(stockedLakes({ ...feed, lakes }, TODAY).map((l) => [l.item, l.counted]))).toEqual({
+      fryAfterBig: true, day365: true, day366: false, small: false, likely: false });
+  });
+});
+
 describe("(T200) reading the feed", () => {
   const rows = (...r: unknown[]) => ({ ...RAW, lakes: { [LAKE]: { rows: r } } });
   const good = RAW.lakes[LAKE]!.rows[1]!;
@@ -109,8 +132,10 @@ describe("(T200) reading the feed", () => {
 });
 
 it("(T200) the words of the picture (proposals)", () => {
-  const { size, sizeShort, band, title, biggest, all } = STOCKING_WORDS;
-  expect({ title, size, sizeShort, band, biggest, all }).toEqual({
+  const { size, sizeShort, band, title, biggest, all, mapKey, mapLikely, mapCount, mapFar } = STOCKING_WORDS;
+  expect({ title, size, sizeShort, band, biggest, all, mapKey, mapLikely, mapCount, mapFar }).toEqual({
+    mapKey: "Last stocked:", mapLikely: "Most likely this lake, not confirmed",
+    mapCount: "Number of lakes stocked with catchable size in the last 12 months. Tap to zoom in.", mapFar: "Zoom in to see all stocked lakes.",
     title: "Stocked fish",
     size: { big: "Catchable size when stocked", small: "Small when stocked", tiny: "Very small when stocked" },
     sizeShort: { big: "Catchable size", small: "Small", tiny: "Very small" },

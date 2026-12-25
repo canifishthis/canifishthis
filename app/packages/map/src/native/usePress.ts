@@ -16,6 +16,7 @@ import { MARK_LABEL, MARK_RING, PIN_DOT, markBox, markHit, titledPin } from "../
 import { tapBox, tapRing } from "../sections";
 import { pressSpot, spotDrawnUnder } from "../spots";
 import type { Live } from "./live";
+import { STOCKED_GROUP_SOURCE, STOCKED_LAYER_IDS, stockedGroupZoom, stockedHit } from "../stocked-marks";
 import { SPOT_FACE, SPOT_TEXT } from "./spot-marks";
 import type { ClusterSource, MapRefs, PressEvent } from "./mapbox/types";
 import { liftFor, type Lift, type LiftAnswer } from "./tapLift";
@@ -36,10 +37,14 @@ export function usePress(live: Live, p: {
   marksNow: MutableRefObject<MapProps["marks"]>;
   pressMarkNow: MutableRefObject<MapProps["onPressMark"]>;
   pinsNow: MutableRefObject<MapProps["pins"]>;
+  /** (T200) the stocked lakes marked now */
+  stockedNow: MutableRefObject<MapProps["stocked"]>;
+  /** (T200) their groups' source far out: the zoom a tapped one parts at */
+  stockedSource: MutableRefObject<ClusterSource | null>;
   setCallout: Dispatch<SetStateAction<{ title: string; x: number; y: number } | null>>;
 }) {
   const { map: mapRef, renderer, report, spotsAt, spotsNow, infoMarked, numberSource, accessSource, marksNow, pressMarkNow,
-          pinsNow, setCallout } = p;
+          pinsNow, stockedNow, stockedSource, setCallout } = p;
   /** (T1194) The gauge under a press: its station, or null. A failed query is reported and says none (the host's tap goes on). */
   const pressGaugeAt = useCallback(async (x: number, y: number, lon: number, lat: number): Promise<string | null> => {
     const m = mapRef.current;
@@ -58,6 +63,12 @@ export function usePress(live: Live, p: {
       .catch((e: unknown) => { report(e); return []; }) ?? [];
     // the marks NOW: a settle during the query may have regrouped them (the drawn keys are the source's latest)
     return spotDrawnUnder(drawn, spotsAt.current.marks) ?? spotUnder(marks, lat, lon, zoom);
+  }, [report]);
+  /** (T200) The stocked lake or the group whose mark the map drew under a press, or null (no marks: nothing is asked). */
+  const pressStockedAt = useCallback(async (x: number, y: number) => {
+    if (!stockedNow.current?.length) return null;
+    return stockedHit(await mapRef.current?.queryRenderedFeatures(tapBox(x, y), { layers: [...STOCKED_LAYER_IDS] })
+      .catch((e: unknown) => { report(e); return []; }) ?? []);
   }, [report]);
   /** (T716) the last tap's lift and what it found (`onTapUp`), for that tap's click */
   const lift = useRef<Lift<PressHit> | null>(null);
@@ -130,6 +141,16 @@ export function usePress(live: Live, p: {
       // (T173) a fish obstacle mark first: a tap on the mark is the mark's, and opens no water under it
       const ob = !early && obstacle ? await renderer.pressObstacle(x, y) : null;
       if (ob) { obstacle!(ob); return; }
+      // (T200) a stocked lake's badge is its lake, however small the lake is drawn; the lift leaves it to this click.
+      // A badge with a number zooms in to where it parts
+      const st = !early && press ? await pressStockedAt(x, y) : null;
+      if (st && "clusterId" in st) {
+        // (W46) no handle on the source that drew it: said, never a tap that quietly does nothing
+        if (!stockedSource.current) { report(new Error(`stocked lakes: no handle on the tapped group's source ${STOCKED_GROUP_SOURCE}`)); return; }
+        renderer.easeTo({ lon: st.lon, lat: st.lat, zoom: stockedGroupZoom(await stockedSource.current.getClusterExpansionZoom(st.clusterId)) }, { duration: cameraMs(300) });
+        return;
+      }
+      if (st) { press!("lake", st.sid, st.lat, st.lon); return; }
       const hit = early ? early.hit : press ? await renderer.press(x, y) : null;
       if (probe.__openProbe) console.log(`[tap] ${JSON.stringify({ x, y, hit })}`);   // (T478) beside the [target] line
       if (hit) { press!(hit.layer, hit.id, lat, lon); return; }
@@ -137,7 +158,7 @@ export function usePress(live: Live, p: {
       const nf = notFishing ? await renderer.pressNotFishing(x, y) : null;
       if (nf) notFishing!(nf.kind);
     } catch (err) { report(err); }
-  }, [report, renderer, pressGaugeAt, pressSpotAt]);
+  }, [report, renderer, pressGaugeAt, pressSpotAt, pressStockedAt]);
 
   /**
    * (T716) A TAP'S LIFT (the patched binding's `onTapUp`, Android; iOS T719): what the tap would open, said at once
@@ -163,17 +184,17 @@ export function usePress(live: Live, p: {
         // 44 px box) is the gauge's: no water is said, the click opens the gauge
         // (T1427) and the spot dot DRAWN there, as the click asks (`pressSpotAt`): the marks' own measure alone misses one
         // after a zoom with no rest, and the lift would cue the water under a spot
-        const [sp, g, ob, hit] = await Promise.all([pressSpotAt(x, y, lon, lat),
+        const [sp, g, ob, st, hit] = await Promise.all([pressSpotAt(x, y, lon, lat),
                                                 live.cb.current.onPressGauge ? pressGaugeAt(x, y, lon, lat) : null,
-                                                live.cb.current.onPressObstacle ? renderer.pressObstacle(x, y) : null, renderer.press(x, y)]);
-        if (sp !== null || g !== null || ob) return null;
+                                                live.cb.current.onPressObstacle ? renderer.pressObstacle(x, y) : null, pressStockedAt(x, y), renderer.press(x, y)]);
+        if (sp !== null || g !== null || ob || st) return null;
         if (hit) start(hit.layer, hit.id, lat, lon);
         return { hit };
       } catch (err) { report(err); return null; }
     };
     // (T716) the click of this same tap reads this answer (`liftFor`) instead of asking again
     lift.current = { x, y, at: clockNow(), answer: ask() };
-  }, [report, renderer, pressGaugeAt, pressSpotAt]);
+  }, [report, renderer, pressGaugeAt, pressSpotAt, pressStockedAt]);
 
   /**
    * A LONG PRESS (owner 2026-10-21): the SDK's own (`onLongPress`), decided by its gesture detector beside its pan and pinch, so
