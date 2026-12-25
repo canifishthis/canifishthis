@@ -35,8 +35,12 @@ export function closeForFinfish(regs: RegsPage, finfish: readonly string[], year
   const page = finfishYearOver(regs, finfish, year);
   if (!finfish.length || page.status !== "open") return page;
   const k = page.keep;
-  const strip = k.strip && { ...k.strip, status: "closed" as const,
-    line: [{ kind: "status" as const, text: WORDS.STRIP_CLOSED }, ...k.strip.line.filter((l) => l.kind === "when" || l.kind === "soonOpen")] };
+  const shut = (bar: StripVM): StripVM => {
+    const { ice: _openDaysOnly, ...rest } = bar;   // (T1944) "No ice fishing" is said on an open day only
+    return { ...rest, status: "closed",
+      line: [{ kind: "status", text: WORDS.STRIP_CLOSED }, ...rest.line.filter((l) => l.kind === "when" || l.kind === "soonOpen")] };
+  };
+  const strip = k.strip && shut(k.strip);
   const banner = { kind: "closed" as const, big: [SALMON_WORDS.finfishHead], paras: [SALMON_WORDS.finfishAll, SALMON_WORDS.finfishWords(finfish)], dfo: { checked }, chain: [], reopen: null, merged: null };
   const caveats = k.caveats.filter((c) => c.kind === "note" || c.kind === "partclosed");   // (T796) the notes stay
   const keep = { ...k, strip, banner, caveats, groups: [], plainRows: [], trout: null, otherFish: null, otherFishKey: [], possession: null,
