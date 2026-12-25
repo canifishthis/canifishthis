@@ -138,14 +138,23 @@ def paper_licence(B, key, kind: Optional[str], store=None) -> List[str]:
     return out
 
 
+def _releases(origins, o: str) -> bool:
+    """An outright release's origins (`release_origins`) hold a frame's fish: its own origin, or every fish"""
+    from pipeline.deliver.bundle.rules import ORIGINS
+    return bool(origins) and (o in origins or origins == ORIGINS)
+
+
 def record_kept(B, store, key_ix: int, rid: str) -> bool:
     """The record rule's fish may be KEPT here on some day: in some stored verdict of the key, for one of the rule's
     fish (and its origin, where the rule names one), a keeping quota SPEAKS — a rule that keeps a fish (`rules.keeps`, the
     one predicate the reader's competition asks) and is no method's or circumstance's (`while` / `caught`). The record duty itself always speaks (it is no keeper and
     competes with nothing), so it cannot say this; the closure that shuts a fish displaces its keepers in the reader
     (RU-7, step 4c), so a speaking quota is a fish someone may keep. Where no keeping quota of the book takes part for
-    the fish at all (adult chinook: DFO sets it), the book cannot say it is shut: the duty stays."""
-    from pipeline.deliver.bundle.rules import keeps
+    the fish at all (adult chinook: DFO sets it), the book cannot say it is shut: the duty stays.
+    (T1974, owner 2026-12-25) A YEAR'S OR A POSSESSION COUNT KEEPS NO FISH ON A DAY WHOSE RELEASE SPEAKS: the province's
+    "10 hatchery steelhead a year" is written for every stream and speaks beside "Steelhead: release all" (the Dean),
+    where nobody may keep one. Such a count is a ceiling over many days; the release is the day's answer."""
+    from pipeline.deliver.bundle.rules import keeps, release_origins
     x = B.rules[tuple(rid.split("::", 1))]
     fish = set(x.get("species") or [])
     origin = x.get("origin") or None
@@ -155,12 +164,12 @@ def record_kept(B, store, key_ix: int, rid: str) -> bool:
     for (_rd, f, o), v in sorted(store.frames(key_ix).items()):
         if f not in fish or (origin is not None and o != origin):
             continue
-        for r, st, *_rest in store.rows(v):
-            if ids[r] == rid:
-                continue
-            y = B.rules.get(tuple(ids[r].split("::", 1))) or {}
+        rows = [(B.rules.get(tuple(ids[r].split("::", 1))) or {}, st) for r, st, *_rest in store.rows(v)
+                if ids[r] != rid]
+        released = any(st in T.SPEAKER_CODES and _releases(release_origins(y), o) for y, st in rows)
+        for y, st in rows:
             if keeps(y) and not y.get("while") and not y.get("caught"):
-                if st in T.SPEAKER_CODES:
+                if st in T.SPEAKER_CODES and not (released and (y.get("period") or "daily") != "daily"):
                     return True
                 took_part = True
     # no keeping quota of the book's takes part for the fish at all (adult chinook: the book sets no chinook quota, DFO
