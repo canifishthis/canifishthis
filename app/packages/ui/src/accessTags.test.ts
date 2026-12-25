@@ -133,7 +133,7 @@ describe("a missing row, an unreadable file, and a release with no file (T1358)"
 
   it("a file that is there and cannot be read: reported, the failure line drawn", async () => {
     const { draw, got } = await sink(() => regsAccessDraw(loader(new Error("access-tags: bad header")), store, part(0), [0]));
-    expect(draw).toEqual({ kind: "failed" });
+    expect(draw).toEqual({ kind: "failed", lost: true });   // (T1976) it can be asked for again
     expect(got).toEqual(["access-tags: bad header"]);
   });
 
