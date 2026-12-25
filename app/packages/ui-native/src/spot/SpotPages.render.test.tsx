@@ -181,7 +181,8 @@ describe.each(THEMES)("<VisitPage> %s", (_n, palette) => {
     expect(screen.getByTestId("visit-cell-flow-at").getAttribute("aria-label")).toBe("Flow, 7:30, the visit: 42 m³/s");
     expect(screen.getByTestId("visit-cell-rain-at").getAttribute("aria-label")).toBe("Rain, 7:30, the visit: not recorded");
     expect(screen.getByTestId("visit-cell-cloud-Fri27".replace("Fri27", "2026-11-27")).getAttribute("aria-label")).toBe("Cloud, Fri 27: not recorded");
-    expect(["Flow", "Air", "Rain", "Wind", "Cloud", "Pressure"].every((r) => table.textContent!.includes(r))).toBe(true);
+    // (T1982) each row's name with its unit
+    expect(["Flow m³/s", "Air °C", "Rain mm", "Wind km/h", "Cloud %", "Pressure hPa"].every((r) => table.textContent!.includes(r))).toBe(true);
   });
 
   it("the two folds are the LAST things on the page, in order, after the table", () => {
@@ -274,6 +275,20 @@ describe("a visit page asks a quiet refresh for an hour it can now fill (T1317)"
     const onRefresh = vi.fn();
     draw({ ...visit(1), visitedAt: AT, createdAt: AT }, onRefresh);
     expect(onRefresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("(T1982) Refresh on a visit answers on the visit's own page", () => {
+  const AT = Date.now() - 5 * 3_600_000;
+  const NONE = "You have no connection now. The app gets it when you are back online.";
+  const drawn = (v: Visit) => (
+    <VisitPage palette={LIGHT} theme="light" vm={visitPageView(spot([v]), "v1", NOW)} record={visitSpot(spot([v]), "v1")} back="x" onBack={() => {}}
+               onRefresh={() => {}} refreshNone="offline" error={null} edit={null} dirty={false} onDiscard={() => {}} askToDiscard={false} onKeepEditing={() => {}} />);
+  it("a press that got nothing says why; before the press the page says nothing of it", () => {
+    render(drawn({ ...visit(1), visitedAt: AT, createdAt: AT, weather: null }));
+    expect(document.body.textContent).not.toContain(NONE);
+    fireEvent.click(screen.getByLabelText(SPOT_WORDS.refreshSpot));
+    expect(document.body.textContent).toContain(` ${NONE}`);
   });
 });
 

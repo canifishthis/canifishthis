@@ -55,6 +55,10 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
 - Added 2026-12-25, three more he confirmed: T1925 a tapped link, Share and a spot's days on a weak signal.
 - Added 2026-12-25, three more he confirmed: T1983 errors and the chosen day are said aloud, a long shared name scrolls.
   T1926 problem reports: kept until they are sent.
+  T1927 a visit of the morning keeps the flow of the morning.
+  T1929 a page that is still loading shows the swimming fish.
+- Added 2026-12-25, three more he confirmed: T1981 search lists every water, a link to a creek with no name, the book's bar in the Glossary.
+- Added 2026-12-25, three more he confirmed: T1982 the visit's page: "Today", Imperial and "Refresh".
 
 ### What is left of 1.0.0 in production (T1603)
 T1603 the owner's last production steps (Play Production after T1046, the App Store submission, store shot 12),

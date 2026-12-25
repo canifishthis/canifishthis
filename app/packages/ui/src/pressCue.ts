@@ -113,6 +113,8 @@ export interface TapAheadDeps {
 export function tapAhead(d: TapAheadDeps, timers: Timers = TIMERS, waitMs = CUE_WAIT_MS): TapAhead {
   type Pending = { sid: SectionKey; waiting: boolean; made: boolean; p: Promise<boolean>; t: unknown };
   let pending: Pending | null = null;
+  /** (T1929) the newest tap: only its own end puts its light out (an older look-up, closed by the reader, may end much later) */
+  let turn = 0;
   const subs = new Set<() => void>();
   const tell = () => { for (const f of [...subs]) f(); };
   const takeBack = (x: Pending) => {
@@ -124,6 +126,7 @@ export function tapAhead(d: TapAheadDeps, timers: Timers = TIMERS, waitMs = CUE_
   };
   return {
     lift(sid, at, view) {
+      turn += 1;
       if (pending) takeBack(pending);
       d.cue.start(sid);
       const x: Pending = { sid, waiting: true, made: false, p: Promise.resolve(false), t: null };
@@ -133,7 +136,7 @@ export function tapAhead(d: TapAheadDeps, timers: Timers = TIMERS, waitMs = CUE_
       tell();
     },
     async click(sid, at, view) {
-      const x = pending;
+      const x = pending, mine = ++turn;
       if (x && x.sid === sid && x.waiting) {
         timers.clear(x.t);
         x.waiting = false;
@@ -141,13 +144,13 @@ export function tapAhead(d: TapAheadDeps, timers: Timers = TIMERS, waitMs = CUE_
         tell();
         const ok = await x.p;
         if (pending === x) pending = null;
-        if (!ok) d.cue.drop();
+        if (!ok && mine === turn) d.cue.drop();
         return ok;
       }
       if (x?.waiting) takeBack(x);
       d.cue.confirm(sid);
       const ok = await d.open(sid, at, view);
-      if (!ok) d.cue.drop();
+      if (!ok && mine === turn) d.cue.drop();
       return ok;
     },
     awaiting: () => !!pending?.waiting,
