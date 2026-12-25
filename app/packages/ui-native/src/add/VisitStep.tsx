@@ -14,6 +14,7 @@ import { Block } from "../spot/parts";
 import { SpotPhotos } from "../spot/SpotPhotos";
 import { CAPPED_SCALE, TYPE } from "../type";
 import { hitProps } from "../regs/hit";
+import { radioKeyProps } from "../radioKeys";
 import type { Palette } from "../theme";
 import { Drops, Stars } from "./Marks";
 import { fieldStyle } from "./SpotStep";
@@ -46,12 +47,13 @@ export function VisitStep({ palette, add, photoStore, saveLabel, onSave }: {
   return (
     <View style={{ gap: 18 }}>
       <Block palette={palette} title={W.when}>
-        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+        {/* (T1983) one choice of four: a screen reader says which is chosen */}
+        <View accessibilityRole="radiogroup" accessibilityLabel={W.when} {...radioKeyProps()} style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
           {VISIT_QUICK_DAYS.map(([label, off]) => (
-            <Chip key={label} palette={palette} look="day" role="button" label={label}
+            <Chip key={label} palette={palette} look="day" label={label}
                   on={!picking && steps.dayOffset === off} onPress={() => { setPicking(false); cap.toDay(off); }} />
           ))}
-          <Chip palette={palette} look="day" role="button" label={W.pickDay} on={picking} testID="add-pick-day"
+          <Chip palette={palette} look="day" label={W.pickDay} on={picking} testID="add-pick-day"
                 onPress={() => setPicking(true)} />
         </View>
         {picking && (

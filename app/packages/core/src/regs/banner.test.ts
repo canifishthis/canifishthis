@@ -3,7 +3,7 @@
  * app/conformance/src/regs/banner.parity.test.ts (retired, T439).
  */
 import { describe, expect, it } from "vitest";
-import { bannerOf, chainOf, chainText, closersAt, mergedOf, rawBanner, sayOnce, type RawBanner } from "./banner";
+import { bannerOf, chainOf, chainText, closersAt, mergedOf, rawBanner, sayOnce, unlessLead, type RawBanner } from "./banner";
 import type { DisplayFrame, MergedPart, RegsInputs, RuleIndex, RuleView, Statics } from "./inputs";
 import type { Day, StripVM } from "./model";
 import type { Settled } from "./settle";
@@ -236,6 +236,15 @@ describe("(T1199 pick D) the closed banner names the park or reserve that closes
                   ...(area ? { partPlace: { fact, areas: AREAS } } : {}) } as unknown as RegsInputs;
     return rawBanner(inp, { status: frame, broad: [R2.get(rix)] } as unknown as Settled)!.chain.map((c) => c.areas ?? null);
   };
+  it("(T1988) a closure that somebody may open says who, in its own first words; any other closure says none", () => {
+    const lead = (rix: number, unless: number[]) => {
+      const frame = shut([[rix, ALL]], unless);
+      const inp = { ...inputs({ byDay: Array.from({ length: 366 }, () => frame) }), rules: R2 } as unknown as RegsInputs;
+      return rawBanner(inp, { status: frame, broad: [R2.get(rix)] } as unknown as Settled)!.chain.map((c) => c.unless ?? null);
+    };
+    expect([lead(17, [17]), lead(17, []), lead(18, [])]).toEqual([["Closed unless opened by Parks Canada"], [null], [null]]);
+    expect(unlessLead("Closed unless opened by the park.")).toBe("Closed unless opened by the park");
+  });
   // a national park's "after" line (its permit words) carries none: only an outright closure is said "No fishing in <area>."
   it("(T1611) each outright closure line carries the areas it names; none where the facts name none", () => {
     expect([areasOf(18, [], "er:s"), areasOf(17, [17], "np:yoho"), areasOf(18, [], null), areasOf(18, [], "np:yoho")])

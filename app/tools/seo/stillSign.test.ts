@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STILL_PAGE_WORDS } from "@app/core";
 import { afterPaint, HANDOFF } from "./prerender";
-import { ASK_APP, FISH_FILE, GIVE_UP_MS, NO_APP, SAID_MS, signCss, SIGN_SCRIPT } from "./stillSign";
+import { ASK_APP, FISH_FILE, GIVE_UP_MS, NO_APP, signCss, SIGN_SCRIPT } from "./stillSign";
 
 /** the page's listeners, taken off after each test (a page has one hand-over; this window has many) */
 let heard: [string, EventListener][] = [];
@@ -29,22 +29,22 @@ describe("the sign", () => {
     expect(document.getElementById("still-sign")!.parentElement!.id).toBe("prerender");
     expect(signCss({ card: "a", ink: "b", live: "c", line: "d", lift: "e" })).toContain("pointer-events:none;animation:sign-in 0s 300ms both");
     document.getElementById("prerender")!.remove();
-    vi.advanceTimersByTime(GIVE_UP_MS + SAID_MS);
+    vi.advanceTimersByTime(GIVE_UP_MS * 2);
     expect(sign()).toBe(null);
   });
-  it("never turns for ever: after a minute it says it could not check, then goes", () => {
+  it("never turns for ever: after a minute it says it could not check, and stays so while the page does not work", () => {
     open();
     vi.advanceTimersByTime(GIVE_UP_MS - 1);
     expect(sign()).toEqual(CHECKING);
     vi.advanceTimersByTime(1);
     expect(sign()).toEqual(COULD_NOT);
-    vi.advanceTimersByTime(SAID_MS);
-    expect(sign()).toBe(null);
+    vi.advanceTimersByTime(GIVE_UP_MS * 5);
+    expect(sign()).toEqual(COULD_NOT);
   });
   it("with no connection it says it could not; back online it checks again", () => {
     open(false);
     expect(sign()).toEqual(COULD_NOT);
-    vi.advanceTimersByTime(SAID_MS);
+    vi.advanceTimersByTime(GIVE_UP_MS);
     say("online");
     expect(sign()).toEqual(CHECKING);
     say("offline");
@@ -72,6 +72,28 @@ describe("the sign", () => {
     say("online"); say(ASK_APP);
     expect(asked()).toBe(1);
     expect(NO_APP).not.toBe(ASK_APP);
+  });
+  it("(T1928) a lost script is asked for again after 5, 15 and 45 seconds, then every minute, and at once on a press", () => {
+    open();
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    new Function(/^<script type="module">([\s\S]*)<\/script>$/.exec(afterPaint("/app2.js"))![1]!)();
+    const tags = () => [...document.querySelectorAll('script[src="/app2.js"]')];
+    const lose = () => tags()[0]!.dispatchEvent(new Event("error"));
+    for (const s of [5, 15, 45, 60, 60]) {
+      lose();
+      expect([tags().length, sign()]).toEqual([0, COULD_NOT]);
+      vi.advanceTimersByTime(s * 1000 - 1);
+      expect(tags().length).toBe(0);
+      vi.advanceTimersByTime(1);
+      expect([tags().length, sign()]).toEqual([1, CHECKING]);
+    }
+    const press = () => document.querySelector<HTMLElement>("#prerender p")!.click();
+    press();                                   // the script is on its way: a press asks for no second one
+    expect(tags().length).toBe(1);
+    lose(); press();
+    expect([tags().length, sign()]).toEqual([1, CHECKING]);
+    vi.advanceTimersByTime(60_000);            // the wait the press cut short asks for no second one
+    expect(tags().length).toBe(1);
   });
   it("is part of the hand-over; its words, and its fish as the site's own file", () => {
     expect(HANDOFF).toContain(SIGN_SCRIPT);

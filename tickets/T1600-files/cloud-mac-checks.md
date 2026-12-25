@@ -207,10 +207,17 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     returns to the spot. The same from a visit of it.
 34. T1927, at the release pass, on a phone and on a day the rivers move: add a visit for this morning in the evening. The flow at the top is the
     one the table shows for the visit's hour. A visit saved that way with 1.0.0 shows the same after the update.
-37. T1956, on a phone: open Conditions on a river with a forecast, press Change, then turn the network off and set the phone's date one day ahead. The
+36. T1982, at the release pass, on a phone with Units on Imperial: a visit's page: the table names °F, in and mph, and "Source and notes" > "The
+    week before" has the same numbers. In flight mode a visit saved with no signal: "Refresh" says "You have no connection now."
+37. T1983, at the release pass, on an iPhone with VoiceOver and an Android phone with TalkBack: Spots, a new folder with a name that is already there:
+    the red line is said once. Add a visit: the chosen day is said as selected or checked.
+38. T1989, at the release pass, on a phone: a saved spot with a rated visit on a river. A day with no flow forecast says "No flow forecast for this
+    day. The score uses weather only, so it gives 4 stars at most." at the top of its card. With the largest text of the phone, Map, Parking and Share stand one under the other,
+    and each word is whole.
+48. T1956, on a phone: open Conditions on a river with a forecast, press Change, then turn the network off and set the phone's date one day ahead. The
     big answer says "than on" and the day it was made. Ten days ahead it says there is no forecast. Pick a day two days ahead, set the date one day
     on, and open the app again: the same date is still picked.
-38. T1958, on a phone: save the satellite of the Similkameen (any part): the two pictures come and Download works. On the Stamp River save one part and
+49. T1958, on a phone: save the satellite of the Similkameen (any part): the two pictures come and Download works. On the Stamp River save one part and
     open the next: no tick, "Nothing saved for this part." and the name of the saved one; save it too, and More > Offline maps lists both. Save
     Kawkawa Lake, then the Coquihalla beside it: "0 MB, uses pictures you already have", and with no internet its satellite shows.
 39. T1957, on a phone: allow location, close the app fully and open it: the map opens where you are, not at Chilliwack. Turn on "Approximate" location

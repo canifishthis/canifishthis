@@ -41,4 +41,4 @@ Source: bug hunt r61-night-1, r65-open-1, r63-dawn-2, r63-dawn-1. All four are i
 - Not looked at on a phone or in a browser with a real old forecast.
 
 ## Test on the Mac
-Line 37 of `T1600-files/cloud-mac-checks.md`.
+Line 48 of `T1600-files/cloud-mac-checks.md`.

@@ -14,10 +14,17 @@ const gauge: DailyGauge[] = WEEK.map((date, i) => (
     dischargePlace: i === 2 ? null : i === 6 ? "below" : 0.5, levelPlace: null, ...(i === 2 ? { none: true } : {}) }));
 
 describe("leadUpView", () => {
+  it("(T1982) follows the reader's units, the row names and the rain line too", () => {
+    const v = leadUpView({ weather, station: "08MH001", gauge }, null, undefined, "imperial")!.weather!;
+    expect([v.rows.temp, v.days[1]!.high, v.days[1]!.rain, v.days[1]!.wind, v.rain]).toEqual(
+      ["High / low °F", "63°", "0.24", "6", "0.24 in of rain in the week before, on 1 day (1 day not recorded)."]);
+  });
+
   it("draws a recorded week whole", () => {
     expect(leadUpView({ weather, station: "08MH001", gauge })).toEqual({
       heading: "The week before",
       weather: {
+        rows: { day: "Day", sky: "Sky", temp: "High / low °C", rain: "Rain mm", wind: "Wind km/h" },
         days: [
           { label: "Sun 23 Aug: fair, high 16°C, low 8°C, no rain, wind up to 10 km/h",
             day: "Sun 23 Aug", weekday: "Sun", date: "23 Aug", sky: "Fair", high: "16°", low: "8°", rain: "0", wind: "10", icon: "cloudSun", band: 0 },

@@ -1,4 +1,5 @@
 /** How fresh each source is (the More tab's list), the regulations' lapse rule, and the forecasts' "when". */
+import { RULE_BOOK } from "../sourceNames";
 import { CREDITS } from "../sources.generated";
 import { agoWords } from "../freshness";
 import { localDate } from "../day";
@@ -60,7 +61,7 @@ export function regsLapsed(validUntil: string | null | undefined, now: number): 
 
 /** The sentence a lapsed edition's Regulations page leads with; null while in force or with no stamp. */
 export const REGS_LAPSED_NOTE = (day: string) =>
-  `Out of date: these regulations were valid to ${day}. Check the current Synopsis and the Province's notices before ` +
+  `Out of date: these regulations were valid to ${day}. Check the current ${RULE_BOOK} and the Province's notices before ` +
   "you fish.";
 
 export function regsLapsedNote(validUntil: string | null | undefined, now: number): string | null {

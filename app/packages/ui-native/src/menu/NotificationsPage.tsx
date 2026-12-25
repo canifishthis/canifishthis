@@ -229,7 +229,7 @@ export function NotificationsPage({ n, palette, source = null }: {
           <Button palette={palette} kind="link" size="meta" label={W.permission.open} testID="notify-open-settings"
                   onPress={n.openSettings} />
         )}
-        {n.error && <Text testID="notify-error" style={{ ...TYPE.small, color: palette.closed }}>{n.error}</Text>}
+        {n.error && <ErrorState palette={palette} message={n.error} testID="notify-error" />}
         {n.pushStatus && <PushLine n={n} palette={palette} />}
       </Card>
 
