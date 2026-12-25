@@ -1,10 +1,10 @@
 # T1937 — Level on a coming day says "No level forecast"
 
-Status: IN PROGRESS — built 2026-12-25
+Status: DONE — merged 2026-12-25 (1e0cab6f6, PR 1338)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1937 | Level on a coming day says "No level forecast" | IN PROGRESS | feat(T1937) | merge, with T1938 |
+| T1937 | Level on a coming day says "No level forecast" | DONE | 1e0cab6f6 | — |
 
 Release: this release
 Affects: both apps

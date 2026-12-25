@@ -47,6 +47,9 @@ describe("T1932: the days after the flood forecast ends", () => {
     expect(models(runs)).toEqual(Array<null>(10).fill(null));
     expect(forecastDays(runs as any, NOW, 200, () => 0.4)).toBeNull();
     expect(stationChange(runs as any, NOW, 200, () => 0.4).slice(1)).toEqual([null, null]);
+    // bug hunt r57-eve-1: "no estimate" stood over the low-water model's own "rises to about 100% more"
+    expect(stationChange(runs as any, NOW, 200, () => 0.4)[0]).not.toHaveProperty("ELF");
+    expect(stationChange({ ELF } as any, NOW, 200, () => 0.4)[0]).toHaveProperty("ELF");
   });
   it("a flood model that lists the gauge but has no file for it: the same", () => {
     const { series: _s, ...row } = COFFEE;
