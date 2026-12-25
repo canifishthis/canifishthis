@@ -45,4 +45,4 @@ About 330 MB in all, 15 minutes with 4 workers. A chart that fails is named and 
 - [x] 2026-12-24 — the menu: "A: a row of small pictures"; on wide screens "Or actually a grid for desktop instead ofr more just to avoid having to scroll",
   "So only A then", "Only need a grid if there is enough" (one row while the pictures fit the width).
 - [x] 2026-12-25 — the 86 charts the Province has not marked open: "Keep everything as it is" (they are in the app).
-- [ ] 2026-12-25 — the words are proposals: Depth charts, Map only, no scan, White paper, Open the chart, Remove the chart, Done, file only, opening.
+- [x] 2026-12-25 — the words, shown with the pictures of the built screens? "Yes they look good." (Depth charts, Map only, no scan, White paper, Open the chart, Remove the chart, Done, file only, opening)
