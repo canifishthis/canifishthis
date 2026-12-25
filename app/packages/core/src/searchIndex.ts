@@ -133,7 +133,8 @@ const OTHER_WORD: ReadonlyMap<string, string> = new Map([["creek", "river"], ["r
 
 /** (T1702) Short ways to write a kind of water. */
 const SHORT_KINDS: ReadonlyMap<string, string> = new Map([["ck", "creek"], ["crk", "creek"], ["lk", "lake"]]);
-/** (T1835, r32-names-4, Dawson 2026-12-24: "yes") Figures before a word, as the names spell them: "10 mile lake" is Ten Mile Lake (and not 101 Mile Lake). */
+/** (T1835, r32-names-4, Dawson 2026-12-24: "yes") Figures in a name, as the names spell them: "10 mile lake" is Ten Mile Lake (and not 101 Mile Lake).
+ *  Whatever stands after them (r44-merged-1): "Colliery #1" is one key alone, before "lake" and before a town. */
 const FIGURES: ReadonlyMap<string, string> = new Map(["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
   "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"].map((x, i) => [String(i + 1), x]));
 /** What a number after it is an area's, not a name's ("region 2 elk", "2 - 8 elk"). */
@@ -145,9 +146,11 @@ const AREA_WORDS: ReadonlySet<string> = new Set(["region", "reg", "zone", "r", "
  */
 function foldKey(s: string): string {
   const t = searchKey(searchKey(s).replace(/[.#]/g, "").replace(/,/g, " ")).replace(/(^| )saint (?=\S)/g, "$1st ").split(" ");
+  // an area's figures stay figures ("region 2", "(region 2", "2 - 8", "2- 8"), and so does one typed alone: "10" may become "100 mile"
+  const ofArea = (i: number) => { const last = (t[i - 1] ?? "").replace(/^\(/, ""); return AREA_WORDS.has(last) || /[-–]$/.test(last) || /^[-–]/.test(t[i + 1] ?? ""); };
   return t.map((x, i) => {
-    const n = FIGURES.get(x);
-    return n !== undefined && /^[a-z]/.test(t[i + 1] ?? "") && !AREA_WORDS.has(t[i - 1] ?? "") ? n : SHORT_KINDS.get(x) ?? x;
+    const n = t.length > 1 ? FIGURES.get(x) : undefined;
+    return n !== undefined && !ofArea(i) ? n : SHORT_KINDS.get(x) ?? x;
   }).join(" ");
 }
 /** (T1835) The province after a name says nothing here: "okanagan lake bc". */
@@ -845,7 +848,8 @@ function onePerPlace<P extends IndexPlace>(places: readonly P[]): readonly P[] {
 }
 
 /**
- * (T972) Places that share a name and a kind ("Thompson Plateau" is ten gazetteer points) read as identical rows. Each of
+ * (T972) Places that share a name ("Thompson Plateau" is ten gazetteer points) read as alike rows, also when their kinds differ
+ * (T1835, r39-lists-1, Dawson 2026-12-24: "yes"): Summit Lake is a village, a hamlet and a locality, two of them 570 km apart. Each of
  * them gets where it lies (distance and compass bearing from a city, town or village) so a reader can tell them apart.
  * The reference is never the place itself nor a town of its own name (two "North Vancouver" cities are not each other's
  * reference). Where lines still collide inside a group, the colliding ones read finer (tenths of a km, tens of
@@ -855,13 +859,15 @@ export function tellPlacesApart<P extends { name: string; kind: string; lat: num
   places: readonly P[]): readonly P[] {
   const groups = new Map<string, number[]>();
   places.forEach((p, i) => {
-    const k = `${searchKey(p.name)}\u0000${p.kind}`;
+    const k = searchKey(p.name);
     (groups.get(k) ?? groups.set(k, []).get(k)!).push(i);
   });
   const out = places.slice() as P[];
-  for (const [gk, ix] of groups) {
+  // (T1835) nor a village whose name is shared: "24 km S of Bear Lake" asks which Bear Lake (there are two)
+  const anchors = places.filter((p) => p.kind !== "village" || groups.get(searchKey(p.name))!.length === 1);
+  for (const [name, ix] of groups) {
     if (ix.length < 2) continue;
-    const lines = tellApart(ix.map((i) => places[i]!), places, gk.slice(0, gk.indexOf("\u0000")));
+    const lines = tellApart(ix.map((i) => places[i]!), anchors, name);
     ix.forEach((i, m) => { if (lines[m]) out[i] = { ...places[i]!, apart: lines[m] }; });
   }
   return out;
