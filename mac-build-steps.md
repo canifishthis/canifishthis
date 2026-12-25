@@ -1,11 +1,13 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-25 17:25Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-25 17:35Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. STOP: do not start before Dawson says so in the Mac chat.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 
-1. THE BRANCH IS READY: `claude/project-thread-w6ola3` at c64f01cd0 (it replaces e5297a27f and every older one; joined, reviewed and tested in the cloud, 12-25). It holds #1135, #1141, #1224, #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, #1339,
+1. NOT READY YET, waiting for the tide gauges and "Flows into" fixes (two bugs, Dawson said yes on 12-25). The branch so far: `claude/project-thread-w6ola3` at c64f01cd0 (it replaces e5297a27f and every older one; joined, reviewed and tested in the cloud, 12-25). It holds #1135, #1141, #1224, #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, #1339,
    T1759, T1870, T1871, T1874, T1876, T1648, T1688, T1857, T1858, T1869, T1880, T1881, T1883 to T1885, T1887, T1888, T1901, T1913, T1921, T1923, T1930, T1931, T1940 to T1942, T1947, and main up to #1359 (the structure fixes #1319, #1351, #1354, #1356, #1359 too), and #1366. How: tickets/T1606-files/data-join.md on it.
    NOT in it: #1260 (T1647, the federal reserves). Leave it out, unless this page names a newer commit that holds it.
-2. DO NOT JOIN ANY BRANCH YOURSELF. `git fetch origin claude/project-thread-w6ola3 && git switch -c data/1-1-0 c64f01cd0`. Has the cloud's branch moved past that commit? Build c64f01cd0 all the same, unless this page names another.
+2. NOT READY YET, waiting for the tide gauges and "Flows into" fixes: do not build c64f01cd0. This page will name the final commit. What may be done before it, after job W: the fish records fetch and the count of step 3 (#1339;
+   run it from a worktree at c64f01cd0, main's code lacks the column; the pin waits for Dawson's yes, its commit goes on data/1-1-0), and the chart files (job 11 in part B of mac-ready.md).
+   DO NOT JOIN ANY BRANCH YOURSELF. Once the final commit is named here: `git fetch origin claude/project-thread-w6ola3 && git switch -c data/1-1-0 c64f01cd0`. Has the cloud's branch moved past that commit? Build c64f01cd0 all the same, unless this page names another.
    It carries app version 1.1.0 on purpose: do not change it.
 3. Only what the cloud cannot do, because it needs the Mac's data (`P=.venv/bin/python`):
    - `$P -m pipeline.tools.mini_release --check` passes.
