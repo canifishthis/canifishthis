@@ -150,8 +150,22 @@ export function mayWhyTxt(m: MayNeed): string {
   return LIC.MAY_WHY(m.unitName, m.classified, join(m.through), m.through.length > 1, m.part);
 }
 
-/** (T973) The carried unit's why and its designation records (those its answer holds that the part's own does not). */
-type Carried = { readonly why: string; readonly lix: ReadonlySet<number> };
+/**
+ * (T1940, owner 2026-12-24, q-words-97 "a") Where the class comes from, when it is the law's word: the water's own book line
+ * has no class ("this creek", "this river", else its name), a stream above such a water (that water's name), or the book does
+ * not say it here and no line of such a water stands between (the Thompson's and Deena's streams, McKinley Creek).
+ */
+export function classLawOf(inp: Pick<RegsInputs, "item" | "byLaw">): string | null {
+  const l = inp.byLaw;
+  if (!l) return null;
+  const own = l.through.some(([id]) => id === inp.item?.id), noun = /\b(creek|river)$/i.exec(inp.item?.name ?? "")?.[1]?.toLowerCase();
+  const names = l.through.map(([, name]) => name);
+  return !names.length ? LIC.LAW_ONLY(noun ?? null) : own && names.length === 1 && noun ? LIC.LAW_OWN(noun) : LIC.LAW_OF(join(names), names.length > 1);
+}
+
+/** What is said behind a fold about where a unit comes from, and the designation records it is about: (T973) a carried
+ *  unit's why (the records its answer holds that the part's own does not), or (T1940) the law's word. */
+type Carried = { readonly say: { readonly why: string } | { readonly law: string }; readonly on: (lix: number) => boolean };
 
 // ── the answer ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -199,7 +213,7 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
         + (f.steelhead_stamp_during && !noStamps ? LIC.STAMP_DURING(datesOf(f.steelhead_stamp_during.when)) + (H.stamp_period ? LIC.IN_FORCE : "") + LIC.STAMP_OTHER_TIME : "")
         + (noStamps ? "" : d.stamp_waiver ? LIC.STOP + " " + d.stamp_waiver.says.replace(/\.$/, "") : f.steelhead_stamp_waived ? LIC.STAMP_WAIVED : "") + LIC.STOP
         + (d.non_resident_note ? " " + d.non_resident_note.says : ""),
-      ...(carried && !whyOnRow && carried.lix.has(H.designations![i]!) ? { why: carried.why } : {}) };
+      ...(carried && !whyOnRow && carried.on(H.designations![i]!) ? carried.say : {}) };
     // (T672, T462 audit G11) two designation records that say the same box, word for word (one licence unit printed on two
     // rows: the Elk's tributaries, the Stellako), are said once; a box that differs in any word is still drawn
     if (!out.some((o) => o.cls === "classbox" && o.head === box.head && o.body === box.body)) out.push(box);
@@ -244,7 +258,7 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     return { name: cap([DOC(b.doc), ...alts].join(` ${LIC.OR} `)), docs: [b.doc], terms: docGi(b.doc),
       when: [whenTxt(b.when), ...(b.also_when ?? []).map(alsoTxt)].join(LIC.ALSO_SEP) + (alts.length ? LIC.EITHER : ""),
       price: priceTxt(b.prices ?? {}) || null, book: bookTerms(inp, A, b.doc, feeP, oldP),
-      ...(whyOnRow && b.doc === CLASSIFIED_DOC ? { why: carried!.why } : {}) };
+      ...(whyOnRow && b.doc === CLASSIFIED_DOC ? carried!.say : {}) };
   };
   const buy: Item[] = P.documents.map((b) => itemOf(b, P));
 
@@ -336,7 +350,7 @@ function asNeeds(blocks: LicenceBlockVM[], adult: readonly LicenceBlockVM[] | nu
   const at = blocks.indexOf(own[0]!);
   const needs: LicenceBlockVM = { cls: "needs", label: LIC.YOU_NEED, onlyIf: null, priceNote: null,
     items: own.map((b): Item => ({ name: b.head, terms: b.terms, when: b.body, price: null, docs: [], book: [],
-                                   ...("why" in b && b.why ? { why: b.why } : {}) })) };
+                                   ...("why" in b && b.why ? { why: b.why } : {}), ...("law" in b && b.law ? { law: b.law } : {}) })) };
   return [...blocks.slice(0, at), needs, ...blocks.slice(at).filter((b) => !own.includes(b as never))];
 }
 
@@ -390,8 +404,12 @@ export function buildLicence(inp: RegsInputs, who: Who, ctx: { readonly closed: 
   const cm = isHolds(F0.holds) ? (inp.mayNeed ?? [])[0] : undefined;
   const F: LicenceValue = cm ? { ...cm.licence, ...(F0.alien_closures ? { alien_closures: F0.alien_closures } : {}) } : F0;
   const own = new Set(isHolds(F0.holds) ? F0.holds.designations ?? [] : []);
-  const carried: Carried | null = cm && isHolds(cm.licence.holds)
-    ? { why: mayWhyTxt(cm), lix: new Set((cm.licence.holds.designations ?? []).filter((x) => !own.has(x))) } : null;
+  const more = new Set(cm && isHolds(cm.licence.holds) ? (cm.licence.holds.designations ?? []).filter((x) => !own.has(x)) : []);
+  // (T1940) the class is the law's word: said under the licence it asks for, or on that unit's box
+  const law = classLawOf(inp), inForce = isHolds(F.holds) ? F.holds.designations ?? [] : [];
+  const ofLaw = (lix: number): boolean => lx(inp, lix).fields.unit_name === inp.byLaw?.unitName;
+  const carried: Carried | null = cm && isHolds(cm.licence.holds) ? { say: { why: mayWhyTxt(cm) }, on: (lix) => more.has(lix) }
+    : law && inForce.some(ofLaw) ? { say: { law }, on: ofLaw } : null;
   const head = { ...selectors(who, ctx.glossary), label: inp.statics.profileLabels[pix] ?? "" };
   if (!isHolds(F.holds)) {
     const t = F.holds.tidal as { licence?: string; note?: string };
@@ -407,7 +425,7 @@ export function buildLicence(inp: RegsInputs, who: Who, ctx: { readonly closed: 
   const notKokaneeIn = (A: unknown) => (it: Item): boolean => isAnswer(A) && it.docs.some((doc) => A.requirements.some((x) =>
     x.paths.some((p) => p.need?.includes(doc)) && lx(inp, x.req).label.includes(LIC.NOT_KOKANEE)));
   const bare = (it: NeedItemVM): NeedItemVM => ({ name: it.name, terms: it.terms, when: it.when, price: it.price, book: it.book,
-                                                   ...(it.why ? { why: it.why } : {}) });
+                                                   ...(it.why ? { why: it.why } : {}), ...(it.law ? { law: it.law } : {}) });
   const blocks = asNeeds(answerBlocks(inp, FH, who, P, ctx.glossary, carried, noStamps, ctx.anglerClosed), adult).map((b): LicenceBlockVM => {
     if (b.cls !== "needs") return b;
     const items = b.items as readonly Item[], mine = items.filter((it) => it.own);

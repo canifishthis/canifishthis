@@ -69,6 +69,7 @@ OGL_CA_URL = "https://open.canada.ca/en/open-government-licence-canada"
 ODBL_URL = "https://opendatacommons.org/licenses/odbl/1-0/"
 OSM_COPYRIGHT = "https://www.openstreetmap.org/copyright"
 BC_COPYRIGHT = "https://www2.gov.bc.ca/gov/content/home/copyright"
+KINGS_PRINTER_URL = "https://www.bclaws.gov.bc.ca/standards/Licence.html"
 ODBL_NOTICE = "data/LICENSE-ODbL.md"  # path-label: the repo-relative name written into each record, never opened
 
 _L = (
@@ -81,6 +82,14 @@ _L = (
     Licence("ODbL-1.0", "Open Database License (ODbL) 1.0", ODBL_URL, "© OpenStreetMap contributors",
             spdx="ODbL-1.0", link=OSM_COPYRIGHT, app="odbl", notice=ODBL_NOTICE),
     Licence("BC-Copyright", "Province of British Columbia copyright terms", BC_COPYRIGHT, None, app="bcCopyright"),
+    # (T1942) the law's own site: its licence, and the statement it asks for, verbatim (read 2026-12-24)
+    Licence("Kings-Printer-BC", "King's Printer Licence – British Columbia", KINGS_PRINTER_URL,
+            "These materials contain information that has been derived from information originally made available by the "
+            "Province of British Columbia at: http://www.bclaws.gov.bc.ca and this information is being used in accordance "
+            "with the King's Printer Licence – British Columbia available at: "
+            "https://www.bclaws.gov.bc.ca/standards/Licence.html. They have not, however, been produced in affiliation "
+            "with, or with the endorsement of, the Province of British Columbia and THESE MATERIALS ARE NOT AN OFFICIAL "
+            "VERSION.", app="kingsPrinterBc"),
     Licence("Canada-Terms", "Government of Canada terms and conditions (non-commercial reproduction)",
             "https://www.dfo-mpo.gc.ca/terms-conditions-avis-eng.htm", None, app="canadaTerms"),
     Licence("CC-BY-4.0", "Creative Commons Attribution 4.0 (CC BY 4.0)", "https://creativecommons.org/licenses/by/4.0/",
@@ -289,6 +298,9 @@ _C = (
     Credit("synopsis", "Freshwater Fishing Regulations Synopsis", _P1, "BC-Copyright",
            "© Province of British Columbia. This app is not the official version and is not endorsed by the Province.",
            "https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations"),
+    # (T1942, owner 2026-12-24, q-words-100: "It also gets a row on the Sources page.")
+    Credit("bclaw", "B.C. fishing law, Schedule A", _P1, "Kings-Printer-BC", LICENCES["Kings-Printer-BC"].attribution,
+           "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/125_90"),
     Credit("inseason", "In-season regulation changes", _P1, "BC-Copyright", None,
            "https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations"
            "#In-Season-changes"),
@@ -479,6 +491,12 @@ What: data/source/bc_copyright/fishing_synopsis.pdf, a copy of the Province's pu
 Terms: Crown copyright, Province of British Columbia ({BC_COPYRIGHT}).
        No licence was found for the PDF itself. UNRESOLVED: it is NOT known to be under the OGL-BC; do not assume
        it is. The copy is the gov.bc.ca file as served 2026-12-22 (its revision of 2026-12-02).""", ("BC-Copyright",)),
+    NoticeSection("bc_laws", "B.C. Laws -- King's Printer Licence", f"""\
+What: the list of classified waters of B.C. Reg. 125/90 (Angling and Scientific Collection Regulation), Schedule A.
+Where: data/curated/regulations/classified_waters_law.json, with the date it is current to.
+Licence: King's Printer Licence -- British Columbia, {KINGS_PRINTER_URL}
+Statement (required verbatim):
+      "{LICENCES["Kings-Printer-BC"].attribution}\"""", ("Kings-Printer-BC",)),
     NoticeSection("lucide", "Lucide icons -- ISC licence", f"""\
 What: 18 icon paths copied into app/packages/ui-native/src/icons.tsx.
 Where: app/LICENSES/lucide.txt (lucide-static v0.460.0).
@@ -659,6 +677,10 @@ _D = (
             "fishing-hunting/fishing/fishing-regulations", covers="the whole book (revision of 2026-08-25)",
             in_app=False,
             shows=("the book's 2026-08 revision, kept for the extraction checks",)),
+    # (T1942) copied from the law's page into `data/curated/regulations/classified_waters_law.json`, with its date
+    Dataset("classified_waters_law", BUILD, "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/125_90",
+            "Kings-Printer-BC", "province", ("bclaw",), "bc_laws",
+            shows=("B.C.'s own list of classified waters, checked against the printed book",)),
     Dataset("inseason_notices", LIVE, "https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/"
             "fishing/fishing-regulations", "BC-Copyright", "province", ("inseason",), "bc_copyright",
             shows=("notices on the waters they name, in the Province's words",)),

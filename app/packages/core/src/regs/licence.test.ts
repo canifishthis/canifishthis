@@ -6,13 +6,14 @@
  */
 import { describe, expect, it } from "vitest";
 import type { LicenceValue, ProfileAnswer } from "../answers.generated";
-import type { MayNeed, RegsInputs, RuleView } from "./inputs";
+import type { ByLaw, MayNeed, RegsInputs, RuleView } from "./inputs";
 import {
-  actTxt, buildLicence, licenceBlockLines, lx, mayWhyTxt, needLine, nymSays, onlyDocuments, patchNeeds, priceTxt, profileOf, whoTxt,
+  actTxt, buildLicence, classLawOf, licenceBlockLines, lx, mayWhyTxt, needLine, nymSays, onlyDocuments, patchNeeds, priceTxt, profileOf, whoTxt,
 } from "./licence";
 import type { NeedItemVM, Who } from "./model";
 import type { SpeciesBook } from "./names";
 import { ALL_WORDS, LIC } from "./words";
+import { classLawSourcesOf, sourcesText } from "../tabSources";
 
 const SP: SpeciesBook = { fish: { ST: { name: "Steelhead" }, SALMON: { name: "Salmon" }, RB: { name: "Rainbow trout" }, CH: { name: "Chinook" },
   WSG: { name: "White sturgeon" } }, groups: {} };
@@ -478,6 +479,60 @@ describe("T973 (owner 2026-11-20 13:22): a carried unit shows as Classified Wate
     const before = vm(WHO.adult_non!);
     expect(vm(WHO.adult_non!, []).blocks).toEqual(before.blocks);
     expect(whys(before)).toEqual([]);
+  });
+});
+
+describe("T1940 (owner 2026-12-24, q-words-97 \"a\"): where the class comes from, when it is the law's word", () => {
+  const des = (unit: string) => ({ entry_id: `r6:${unit}`, record_id: "d", kind: "designation", label: "Class II", placement: "sections",
+    fields: { classified: "II", unit_name: unit }, prov: {} });
+  const lics = new Map<number, unknown>(LICS); lics.set(20, des("Stellako River")); lics.set(22, des("Morice River"));
+  lics.set(21, { entry_id: "zp:classified_waters_licence", record_id: "classified_waters_licence", kind: "requirement",
+    label: "All anglers need a Classified Waters Licence.", placement: "on_designation", fields: {}, prov: {} });
+  const CWL = { doc: "classified_waters_licence", when: { act: "fishing", on: "classified_period" }, base: true, prices: { day: [22.86] } } as const;
+  const licence = (designations: number[]): LicenceValue => {
+    const f = frame({ adult_non: { ...ADULT_NON, documents: [...ADULT_NON.documents, CWL],
+      requirements: [...ADULT_NON.requirements, { req: 21, when: CWL.when, paths: [{ need: ["classified_waters_licence"] }] }] } });
+    return { ...f, holds: { ...f.holds, designations } } as LicenceValue;
+  };
+  const LAW: ByLaw = { unitName: "Stellako River", through: [["gnis:1", "Endako River"]] };
+  const at = (byLaw: ByLaw | null, name = "Endako River", id = "gnis:1") => classLawOf({ byLaw, item: { id, name } as RegsInputs["item"] });
+  const vm = (who: Who, byLaw: ByLaw | null, ds = [20]) =>
+    buildLicence({ ...INP({ licence: licence(ds), lics, paper: [] }), byLaw, item: { id: "gnis:1", name: "Endako River", parts: [] } } as unknown as RegsInputs, who, { closed: false, glossary: GLOSS })!;
+  const OWN = "The book’s line for this river has no class. B.C.’s law counts creeks and rivers that flow into a classified river.";
+  it("the words: this river, this creek, a name that is neither, a stream above it, two waters, none", () => {
+    expect(LIC.LAW_FOLD).toBe("Where the class comes from");
+    expect(at(LAW)).toBe(OWN);
+    expect(at({ ...LAW, through: [["gnis:1", "Gosnell Creek"]] }, "Gosnell Creek"))
+      .toBe("The book’s line for this creek has no class. B.C.’s law counts creeks and rivers that flow into a classified river.");
+    expect(at({ ...LAW, through: [["gnis:1", "Whiteswan Lake Outlet"]] }, "Whiteswan Lake Outlet"))
+      .toBe("The book’s line for Whiteswan Lake Outlet has no class. B.C.’s law counts creeks and rivers that flow into a classified river.");
+    expect(at(LAW, "Shovel Creek", "gnis:2"))
+      .toBe("The book’s line for Endako River has no class. B.C.’s law counts creeks and rivers that flow into a classified river.");
+    expect(classLawOf({ byLaw: LAW, item: null })).toBe(at(LAW, "Shovel Creek", "gnis:2"));       // an unnamed stream
+    expect(at({ ...LAW, through: [["gnis:3", "Thautil River"], ["gnis:1", "Gosnell Creek"]] }, "Gosnell Creek"))
+      .toBe("The book’s lines for Thautil River and Gosnell Creek have no class. B.C.’s law counts creeks and rivers that flow into a classified river.");
+    expect(at({ ...LAW, through: [] }, "Barnes Creek")).toBe("The book does not say it for this creek. B.C.’s law does.");
+    expect(classLawOf({ byLaw: { ...LAW, through: [] }, item: null })).toBe("The book does not say it for these creeks. B.C.’s law does.");
+    expect(at(null)).toBeNull();
+    expect(sourcesText(classLawSourcesOf())).toBe("Source B.C. fishing law, Schedule A ↗");
+    expect(classLawSourcesOf().links).toEqual([{ k: "web", label: "B.C. fishing law, Schedule A ↗",
+      url: "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/125_90" }]);
+  });
+  const laws = (v: ReturnType<typeof vm>) => JSON.stringify(v.blocks).match(/"law":"[^"]*"/g) ?? [];
+  it("once: on the Classified Waters Licence's row, else on that unit's box; the rest of the tab as it was", () => {
+    for (const who of Object.values(WHO)) {
+      const v = vm(who, LAW);
+      expect(laws(v)).toEqual([`"law":"${OWN}"`]);
+      expect(JSON.parse(JSON.stringify(v.blocks, (k, x) => k === "law" ? undefined : x))).toEqual(vm(who, null).blocks);
+      expect(laws(vm(who, null))).toEqual([]);
+    }
+    const row = vm(WHO.adult_non!, LAW).blocks.flatMap((b) => b.cls === "needs" ? [...b.items] : []).find((it) => it.law);
+    expect(row?.name).toMatch(/classified waters licence/i);
+    expect(vm(WHO.adult!, LAW, [22, 20]).blocks.filter((b) => b.cls === "classbox").map((b) => "law" in b ? b.law : null)).toEqual([null, OWN]);
+  });
+  it("nothing on a day that unit's class is not in force", () => {
+    expect(laws(vm(WHO.adult_non!, LAW, []))).toEqual([]);
+    expect(laws(vm(WHO.adult_non!, LAW, [22]))).toEqual([]);
   });
 });
 

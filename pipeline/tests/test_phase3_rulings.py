@@ -89,6 +89,15 @@ def test_gosnell_creek_and_the_endako_count_like_their_rivers(db):
 
 
 @pytest.mark.needs_bundle
+def test_bighorn_creeks_class_is_the_books_not_the_laws(db):
+    """T1940 review: its row prints the CW glyph and "see Wigwam River", so no page may say the class is only the law's."""
+    sids = [s for (s,) in db.execute(
+        "SELECT s.sid FROM item i JOIN item_section s ON s.ord = i.ord WHERE i.item_id = 'gnis:12449'")]
+    assert sids and any(_designations_of(db, s) for s in sids)
+    assert not [s for s in sids if db.execute("SELECT 1 FROM designation_by_law WHERE sid = ?", (s,)).fetchone()]
+
+
+@pytest.mark.needs_bundle
 def test_the_horseflys_three_rowed_creeks_and_the_lower_thompson(db):
     """T1876: Moffat Creek and the Little Horsefly River carry no unit (the law's *), McKinley Creek the Horsefly's on a
     part of it only; the Deadman River, below Kamloops Lake, the Thompson's."""

@@ -770,8 +770,12 @@ def first_classified_downstream(placements: list[LicensingPlacement], records: d
                         if to != me:
                             rehomed.setdefault(to, set()).add(s)
                         silent.setdefault(",".join(rows), set()).add(s)
-                        if by_law is not None:
-                            by_law.append(ByLaw(s, to[0], to[1], through))
+                        # a row that sends the reader to the river that holds the section ("see Wigwam River": Bighorn
+                        # Creek) is no silent row: the book says it. With none left, the class is the book's
+                        by = tuple(w for w in through if not any(not isinstance(r, str) and to[0] in r[1]
+                                                                 for r in owned.get(w[0], ())))
+                        if by_law is not None and by:
+                            by_law.append(ByLaw(s, to[0], to[1], by))
                     else:
                         dropped.setdefault(",".join(rows), set()).add(s)
                         if carrying:                      # T973: the unit below, as a "may need"

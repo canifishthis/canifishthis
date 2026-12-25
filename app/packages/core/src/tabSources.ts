@@ -19,6 +19,7 @@
  */
 import type { BookBox } from "./answers.generated";
 import { LICENCE_ROWS } from "./menu/licences";
+import { CREDITS } from "./sources.generated";
 import { bookText, type Line, type Run } from "./regs/line";
 import type { RuleIndex } from "./regs/inputs";
 import type { RegsPage, SourceLineVM } from "./regs/model";
@@ -144,6 +145,9 @@ export function lineSourcesOf(line: Line, what: string, sheet?: SheetKey): TabSo
  *  ↗", the notice's page (the feed's `source`). A change with no page has no line (no links). */
 export const inSeasonSourcesOf = (b: Pick<InSeasonBannerVM, "url">): TabSourcesVM =>
   sourceLineOf({ web: b.url ? [{ name: SOURCE_AUTHORITIES.inseason.name, url: b.url }] : [] });
+
+/** (T1940) "Where the class comes from": the law's page, as the Sources page names it. */
+export const classLawSourcesOf = (): TabSourcesVM => sourceLineOf({ web: [{ name: CREDITS.bclaw.name, url: CREDITS.bclaw.url }] });
 
 /**
  * The trout table's Source line: "Who says so ›", opening the table's every-rule sheet (`src:trout`), which lists each

@@ -874,6 +874,9 @@ LICENSING_FIELD_TEXT = {
                     "Creek Jun 11-Oct 31). Outside those dates or sections it holds as written",
     "suspended_while": "[{rule_id, verbatim}]: dormant while that closure rule (same entry) "
                        "binds",
+    "law": "{item, verbatim, adds}: what of this record is B.C.'s law and not the row's words (B.C. Reg. 125/90, "
+           "Schedule A: its item, and the item's row as the law prints it) — `adds`: `tributaries` (the row gives the "
+           "class for the river alone) or `water` (the row gives none)",
     "review_reason": "what a curator still has to settle",
     "satisfied_by": "the ways to satisfy it — ANY ONE path (see `paths`)",
     "conduct": "act tokens the requirement obliges (see `gear.conduct`)",

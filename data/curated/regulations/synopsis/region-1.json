@@ -3121,6 +3121,7 @@
        "op": "whole"
       }
      ],
+     "includes_tributaries": true,
      "steelhead_stamp_during": {
       "when": {
        "dates": [
@@ -3134,7 +3135,13 @@
       },
       "verbatim": "Steelhead Stamp mandatory Dec 1-Apr 30"
      },
+     "law": {
+      "item": 37,
+      "verbatim": "Copper Creek in M.U. 6-12, Datlamen Creek, Deena Creek, Honna River, Mamin River, Pallant Creek, Tlell River (Haida Gwaii Other Rivers) 10 425 Sept. 1 April 30 Dec. 1 April 30",
+      "adds": "tributaries"
+     },
      "verbatim": "Class II water Sept 1-Apr 30",
+     "review_reason": "SETTLED (owner 2026-12-24, q-words-99 \"a\": \"yes, as for the Thompson, with the same line that says why\"; T1941): the book prints the class for the creek and says nothing of its tributaries; the law has no * at Deena Creek, so the streams that flow into it need the same licence, Sept 1 to Apr 30, and the stamp, Dec 1 to Apr 30. B.C. Reg. 125/90 (Angling and Scientific Collection Regulation), Schedule A, read 2026-12-24 at https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/125_90 ; its head: \"Waters (includes unspecified tributaries unless indicated by an * before the name)\".",
      "kind": "designation"
     }
    ],
