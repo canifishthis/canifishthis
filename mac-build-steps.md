@@ -1,4 +1,4 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-25 00:45Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-25 03:25Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. STOP: do not start before Dawson says so in the Mac chat.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 READY means: code written, second review done, `ci ok` green on its last commit, main merged in by its own thread, no answer from Dawson open.
@@ -9,8 +9,8 @@ READY means: code written, second review done, `ci ok` green on its last commit,
    Rides only if ready: #1260 (T1647, all 1,602 reserves from the federal map; atlas and tiles), after #1255 and before #1181. Its source file is job 9 in part B.
    A late one of the others is left out. Already in main before the build, and so in the joined branch: #1299 (T1839). Check it: `gh pr view 1299 --json state` says MERGED.
 2. DO NOT JOIN THE BRANCHES YOURSELF. The cloud joins them, settles every clash and makes the generated files again (they clash in 32 files). WAIT until this line names the
-   finished branch on GitHub and its commit. NOT READY YET, two things still go in: T1921 (two park names, through main), and the shallow part of about 520 lakes measured from their depth lines (Dawson: "Yes, in 1.1.0"; the build waits for it).
-   In already, besides step 1's list: T1648, T1688, T1857, T1858, T1869, T1880, T1881, T1883 to T1885, T1887, T1888, T1901, T1913.
+   finished branch on GitHub and its commit. NOT READY YET, one thing still goes in: the classified waters check with Deena Creek.
+   In already, besides step 1's list: T1648, T1688, T1857, T1858, T1869, T1880, T1881, T1883 to T1885, T1887, T1888, T1901, T1913, T1921, T1930 (the shallow part of lakes), new lake names (T200).
    When it is named: `git fetch origin`, switch to `data/1-1-0` made from that commit, and check that it holds what step 1 names.
 3. Only what the cloud cannot do, because it needs the Mac's data (`P=.venv/bin/python`):
    - `$P -m pipeline.tools.mini_release --check` passes.
@@ -42,7 +42,10 @@ READY means: code written, second review done, `ci ok` green on its last commit,
     `.venv/bin/python -m pipeline.atlas.inputs --build data/generated/side/next/atlas/full_next` must say it "is current". Then
     `.venv/bin/python -m pipeline.atlas.promote data/generated/side/next/atlas/full_next --dry-run`, read it, then the same without `--dry-run`.
     If the first command says it NEEDS REBUILDING (main moved in between): build the atlas again on main.
-11. Ask Dawson, then merge main into release/1.1.0 (part 2 of the plan) and make rc.2 with the new data. Main is merged in once more for rc.3, after depth charts and stocked lakes work on staging. (#1247: the feeds worker goes before the data, the day in `live` of dfo_salmon/notices.json and a sync after). Until then nothing
+11. BEFORE THE FIRST UPLOAD of the new data to staging (`deploy/staging/upload.sh`, also when the rc command runs it): look on GitHub that `feeds-runtiming.yml` ran once by hand from main and was
+    green, with `upload` on and `allow_shrink` = "T1859: small ponds and creeks no longer count as spawning places". `gh run list --workflow feeds-runtiming.yml --limit 10`. No such run: STOP and ask Dawson, he starts it.
+    Without it upload.sh stops: painted sections fall from about 433,000 to about 100,000, and its own job refuses a fall of more than 10 percent.
+12. Ask Dawson, then merge main into release/1.1.0 (part 2 of the plan) and make rc.2 with the new data. Main is merged in once more for rc.3, after depth charts and stocked lakes work on staging. (#1247: the feeds worker goes before the data, the day in `live` of dfo_salmon/notices.json and a sync after). Until then nothing
     lands on main that 1.1.0 must not have: Dependabot, #1209 (that one waits for v1.1.0). Code structure fixes 1, 2 and 5 may go in now (Dawson, 12-24: "Yes we should add it").
     #1315 (T1872, a notice the book already holds is not shown), once merged, with this release: `.venv/bin/python -m pipeline.regs.inseason.resolve`, then `.venv/bin/python -m pipeline.regs.inseason.publish`.
     Both only write files on the Mac. Staging gets the file with the sync; the production sync is Dawson's.
