@@ -16,7 +16,7 @@ import { INBOX_WORDS, INSEASON_FAILURES, inSeasonAbsentWaters, inSeasonBanner, i
          type InSeasonBannerVM, type InSeasonChange, type InSeasonCover, type InSeasonSection,
          bcNow } from "@app/core";
 import { INSEASON_RETRY_MS, downstreamWater, type InSeasonData, type InSeasonSource, type SectionId, type WaterSource } from "@app/data";
-import type { RegsStore } from "@app/data/regs";
+import { outsideBc, type RegsStore } from "@app/data/regs";
 import { openLineReads, type LineReads } from "@app/data/regs/place";
 import type { ReleaseLoader } from "@app/data/release";
 import { useAsync, usePoll } from "./async";
@@ -191,7 +191,7 @@ async function waterLines(store: Pick<RegsStore, "navRows">, lines: Pick<LineRea
  * `covered`). Placed by the pages' own rule (`inSeasonCover`). Null: all of them, or it could not be placed (each page then
  * shows it, and reports why).
  */
-export async function noticeParts(store: Pick<RegsStore, "navRows" | "itemOrd">, lines: Pick<LineReads, "hasLines" | "sectionLine">,
+export async function noticeParts(store: Pick<RegsStore, "navRows" | "itemOrd" | "parts">, lines: Pick<LineReads, "hasLines" | "sectionLine">,
                                   c: InSeasonChange | undefined, item: string): Promise<readonly number[] | null> {
   if (!c?.waters?.[item] || c.waters[item]!.all) return null;
   const ord = await store.itemOrd(item);
@@ -199,8 +199,11 @@ export async function noticeParts(store: Pick<RegsStore, "navRows" | "itemOrd">,
   const w = await waterLines(store, lines, ord);
   const on = inSeasonCover(c, item, w.water, null, null)?.sections ?? null;
   if (on === null) return null;
-  const parts = [...new Set(on.map((sid) => w.partOf.get(sid)!))].sort((a, b) => a - b);
-  return parts.length === new Set(w.partOf.values()).size ? null : parts;
+  // (T1922) a piece outside B.C. is no part to open
+  const out = new Set((await store.parts(ord)).filter(outsideBc).map((p) => p.partIx));
+  const here = (ixs: Iterable<number>) => [...new Set(ixs)].filter((ix) => !out.has(ix)).sort((a, b) => a - b);
+  const parts = here(on.map((sid) => w.partOf.get(sid)!));
+  return parts.length === here(w.partOf.values()).length ? null : parts;
 }
 
 /** (no silent fallbacks) what was reported, once per app run: a change shown whole because it could not be placed. */
