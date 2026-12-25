@@ -76,6 +76,7 @@ export function routeWhere(r: Route, day: string | null): ReportWhere {
   if (f?.item) out.water = f.item;
   if (f && f.part !== null) out.part = f.part;
   if (f && f.tapSid !== null) out.section = f.tapSid;
+  if (f && f.item === null && f.tapSid !== null) out.tapped = f.tapSid;
   if (day) out.day = day;
   return out;
 }

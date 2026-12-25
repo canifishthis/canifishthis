@@ -17,6 +17,8 @@
  *             worker's words, in a store of its own (`refusedStore`), until `dismiss(id)`. The reader's text is not lost.
  *   SHARED    (T1695) two tabs of the website share the two stores: each write reads the list again, adds or takes out only
  *             its own report, by id, and goes on from that list, so a report the other tab queued is never written over.
+ *   ROOM      (T1926) a store that refuses a write is asked again at each flush; until it takes the report, `send` answers `kept: false`
+ *             and the form says to keep the app open (the app's store makes room first: `spots/reportRoom.ts`).
  *   ONCE      a payload carries its own id (made on the device); the endpoint stores by id, so a report re-sent after an
  *             answer was lost is stored once.
  */
@@ -27,8 +29,11 @@ export interface ReportStore { read(): string | null; write(text: string): void 
 
 export type ReportSendResult =
   | { kind: "sent" }
-  | { kind: "queued"; offline: boolean }
+  /** `kept`: on the device, so it outlives the app; false: in memory only, the device would not store it */
+  | { kind: "queued"; offline: boolean; kept: boolean }
   | { kind: "refused"; error: string };
+
+type Posted = { kind: "sent" } | { kind: "queued"; offline: boolean } | { kind: "refused"; error: string };
 
 /** (T558 item 4) a queued report the endpoint refused for good after the reader was told it would go later */
 export interface RefusedReport { readonly report: ReportPayload; readonly error: string }
@@ -43,6 +48,8 @@ export interface ReportOutbox {
   refused(): readonly RefusedReport[];
   dismiss(id: string): void;
   subscribe(on: () => void): () => void;
+  /** (T1926) Is a report held in memory only, so that a restart of the app would lose it? */
+  unsaved(): boolean;
 }
 
 /** Kept at most: the oldest are dropped past this (a device that never comes back online must not grow forever). */
@@ -72,6 +79,9 @@ function sharedList<T>(o: {
   };
   return {
     get: () => list,
+    saved: (id: string) => !unsaved.has(id),
+    /** what an earlier write could not store, tried again */
+    retry() { if (unsaved.size && o.readable) this.edit((now) => now); },
     /** what the store holds now, another tab's entries too */
     now: () => (o.readable ? fresh() : list),
     edit(f: (now: T[]) => T[]) {
@@ -79,7 +89,7 @@ function sharedList<T>(o: {
       list = f(was);
       const kept = new Set(list.map(o.id));
       for (const x of was) if (!kept.has(o.id(x))) out.add(o.id(x));
-      if (!o.readable) return;
+      if (!o.readable) { for (const x of list) unsaved.add(o.id(x)); return; }
       try { o.store?.write(JSON.stringify(list)); unsaved.clear(); } catch (e) {
         for (const x of list) unsaved.add(o.id(x));   // kept in memory for this run
         o.onWriteFailure(e);
@@ -134,7 +144,7 @@ export function createReportOutbox(o: {
   const tell = () => { for (const l of [...listeners]) l(); };
 
   /** one POST: sent, retry later, or refused for good */
-  async function post(p: ReportPayload): Promise<ReportSendResult> {
+  async function post(p: ReportPayload): Promise<Posted> {
     if (o.online && !o.online()) return { kind: "queued", offline: true };
     let r: Response;
     try {
@@ -200,17 +210,19 @@ export function createReportOutbox(o: {
         refused.edit((now) => now.filter((x) => x.report.id !== p.id));
         return { kind: "refused", error: there.error };
       }
-      return queue.get().some((q) => q.id === p.id) ? { kind: "queued", offline: stoppedOffline } : { kind: "sent" };
+      return queue.get().some((q) => q.id === p.id) ? { kind: "queued", offline: stoppedOffline, kept: queue.saved(p.id) }
+        : { kind: "sent" };
     },
     flush() {
       if (flushing) return flushing;
+      queue.retry();
       flushing = (async () => {
         let sent = 0;
         while (queue.get().length) {
           // the report POSTed is the one taken out, by id: a send() may add to the queue while it is in flight
           const gone = queue.get()[0]!;
           posting = gone.id;
-          let r: ReportSendResult;
+          let r: Posted;
           try { r = await post(gone); } finally { posting = null; }
           if (r.kind === "queued") { stoppedOffline = r.offline; break; }
           // sent, or refused for good (never sendable): either way it leaves the queue
@@ -243,6 +255,7 @@ export function createReportOutbox(o: {
       refused.edit((now) => now.filter((x) => x.report.id !== id));
       tell();
     },
+    unsaved: () => queue.get().some((p) => !queue.saved(p.id)),
     subscribe(on) { listeners.add(on); return () => { listeners.delete(on); }; },
   };
 }
