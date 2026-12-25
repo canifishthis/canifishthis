@@ -42,42 +42,51 @@ export function nearestTo(series: Pick<Series, "at" | "values" | "fineFrom"> | n
   return best && { at: (best as { at: string }).at, value: (best as { value: number }).value };
 }
 
-/** Where a value stands in the station's envelope for that day; undefined: the envelope could not be read. */
-async function rankOn(source: WaterSource, station: string, q: Parameter, day: string, value: number): Promise<number | null | undefined> {
-  const year = await source.gaugeSeries(station as StationId, "year", q).catch(reported(null));
-  return year ? percentileInBand(value, dayIn(year.value, day).band) : undefined;
+type HourValue = { at: string; value: number; percentile: number | null };
+/** `unread`: the feed did not answer, so it is asked again; `none`: it answered, and holds nothing near the visit. */
+type HourRead = HourValue | "unread" | "none";
+
+/** Where a value stands in the station's envelope for that day; null: it has none. Rejects when the envelope could not be read. */
+async function rankOn(source: WaterSource, station: string, q: Parameter, day: string, value: number): Promise<number | null> {
+  const year = await source.gaugeSeries(station as StationId, "year", q);
+  return year ? percentileInBand(value, dayIn(year.value, day).band) : null;
 }
 
-type HourValue = { at: string; value: number; percentile: number | null };
-
-/** One gauge at the visit's hour, in one quantity; null: not read, or no observation near the visit. */
-async function gaugeAt(source: WaterSource, station: string, q: Parameter, visitedAt: number): Promise<HourValue | null> {
-  const got = await source.gaugeSeries(station as StationId, "72h", q).catch(reported(null));
-  const near = got?.value.parameter === q ? nearestTo(got.value, visitedAt) : null;
-  return near && { ...near, percentile: await rankOn(source, station, q, localDate(visitedAt), near.value) ?? null };
+/** One gauge at the visit's hour, in one quantity. */
+function gaugeAt(source: WaterSource, station: string, q: Parameter, visitedAt: number): Promise<HourRead> {
+  const read = async (): Promise<HourRead> => {
+    if (!(await source.gaugeParameters(station as StationId)).includes(q)) return "none";
+    const got = await source.gaugeSeries(station as StationId, "72h", q);
+    if (!got || got.fetchedAt === null) return "unread";          // no answer in time, or the feed not reached
+    const near = got.value.parameter === q ? nearestTo(got.value, visitedAt) : null;
+    return near ? { ...near, percentile: await rankOn(source, station, q, localDate(visitedAt), near.value) } : "none";
+  };
+  return read().catch(reported("unread" as const));
 }
 
 /** The lead station's reading at the visit's hour, in the quantity its feed declares; a reading of nulls where there is none. */
 export async function readingAtHour(source: WaterSource, station: string, visitedAt: number): Promise<SpotReading> {
   const q = await declaredQuantity(source, station);
-  const got = q && await gaugeAt(source, station, q, visitedAt);
-  return got ? { station, discharge: null, level: null, [q]: got.value, parameter: q, percentile: got.percentile, at: got.at } : noReading(station);
+  const got = q ? await gaugeAt(source, station, q, visitedAt) : "unread";
+  return typeof got === "string" ? noReading(station)
+    : { station, discharge: null, level: null, [q!]: got.value, parameter: q, percentile: got.percentile, at: got.at };
 }
 
 /**
  * The section's panel with each gauge at the visit's hour, answered by the same `answerFrom`. A gauge with no reading near it is silent.
- * Null: not one was read, so nothing is known of the hour.
+ * `unread` while any gauge did not answer: a panel of half its gauges would name another gauge, and is never frozen (as `panelOnDay`).
+ * `none`: all answered and not one has a reading near the hour.
  */
-export async function panelAtHour(panel: Panel, source: WaterSource, visitedAt: number): Promise<PanelAnswer | null> {
+export async function panelAtHour(panel: Panel, source: WaterSource, visitedAt: number): Promise<PanelAnswer | "unread" | "none"> {
   const read = await Promise.all(panel.members.map((m) => gaugeAt(source, m.station, "discharge", visitedAt)));
-  if (!read.some((r) => r)) return null;
+  if (read.includes("unread")) return "unread";
   // the index ranks each quantity: `discharge` is the place of the flow, not the flow (as `dayIndex` has it)
   const stations: Record<string, { percentile: number; discharge: number; parameter: "discharge" }> = {};
   panel.members.forEach((m, i) => {
-    const r = read[i];
-    if (r && r.percentile !== null) stations[m.station] = { percentile: r.percentile, discharge: r.percentile, parameter: "discharge" };
+    const r = read[i]!;
+    if (typeof r !== "string" && r.percentile !== null) stations[m.station] = { percentile: r.percentile, discharge: r.percentile, parameter: "discharge" };
   });
-  return livePanel(panel, { stations } as Parameters<typeof answerFrom>[1]);
+  return read.every((r) => r === "none") ? "none" : livePanel(panel, { stations } as Parameters<typeof answerFrom>[1]) ?? "none";
 }
 
 /**
@@ -106,17 +115,18 @@ export function atItsHour(v: VisitSpot): VisitSpot {
 /**
  * The stored visit put right (a refresh): the reading of its hour with its place for the time of year, and the gauge panel of that hour
  * while the feed holds it. After that the panel is kept for its list of gauges (a new visit is read through it) and marked `panelLate`, so
- * it is not shown. The same visit back while the gauge's envelope cannot be read.
+ * it is not shown. The same visit back, to be asked again, while the envelope or (inside the 72 hours) one of the gauges cannot be read.
  */
 export async function settleHour(v: VisitSpot, source: WaterSource, now: number = clockNow()): Promise<VisitSpot> {
   const h = hourHeld(v);
   if (!h) return v;
-  const rank = await rankOn(source, v.reading!.station!, "discharge", visitDay(v), h.discharge);
+  const rank = await rankOn(source, v.reading!.station!, "discharge", visitDay(v), h.discharge).catch(reported(undefined));
   if (rank === undefined) return v;
   const next = withHour(v, h, rank);
   if (!v.panel) return next;
-  const panel = now - v.visitedAt <= FEED_REACH_MS ? await panelAtHour(panelOfAnswer(v.panel), source, v.visitedAt) : null;
-  return panel ? { ...next, panel } : { ...next, panelLate: true };
+  const panel = now - v.visitedAt <= FEED_REACH_MS ? await panelAtHour(panelOfAnswer(v.panel), source, v.visitedAt) : "none";
+  if (panel === "unread") return v;
+  return panel === "none" ? { ...next, panelLate: true } : { ...next, panel };
 }
 
 /**
@@ -131,10 +141,10 @@ export async function fillLive(spot: VisitSpot, source: WaterSource, feed: LiveI
     const { members } = spot.panelDay;
     const idx = late ? null : await feed!.index().catch(() => null);
     const panel = late ? await panelAtHour(members, source, spot.visitedAt) : idx ? livePanel(members, idx) : null;
-    if (panel) { const { panelDay: _, ...rest } = next; next = { ...rest, panel }; }
+    if (panel && typeof panel !== "string") { const { panelDay: _, ...rest } = next; next = { ...rest, panel }; }
   }
   const station = spot.reading?.station;
-  if (station) {
+  if (station && !readingIsTheDays(spot)) {
     const live = async (): Promise<SpotReading | null> => {
       const got = (await source.gaugeNow(station as StationId).catch(() => null))?.value;
       return got ? { station, discharge: got.discharge, level: got.level, parameter: got.parameter, percentile: got.percentile ?? null, at: got.at } : null;

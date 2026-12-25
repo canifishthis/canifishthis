@@ -294,10 +294,11 @@ export async function capturePanelOnDay(panel: Panel | undefined, date: string, 
  * or one saved before Q161 holding a panel read when it was saved. Never a spot whose reading is the trip day's own.
  */
 export function needsDayPanel(spot: VisitSpot): boolean {
-  if (readingIsTheDays(spot)) return false;
   // (T314) a spot saved OFFLINE on its own day holds its members pending too (`pendingPanel`): filled live that day
   // (`fillLive`), from the day's record after it
+  // (T1927) also when its reading was had and one of its gauges was not
   if (spot.panelDay?.state === "pending") return true;
+  if (readingIsTheDays(spot)) return false;
   // (T1701) read for the day the visit had before its day was changed: this day's is still to read
   if (spot.panelDay) return spot.panelDay.date !== visitDay(spot) && !!spot.panel;
   return (isBackdated(spot) || readingOfOtherDay(spot)) && !!spot.panel;
@@ -323,7 +324,7 @@ export async function fillDayPanel(spot: VisitSpot, ports: DayFlowPorts, now: nu
  *   flow     a backdated spot with no panel: the gauge's own flow that day is under "Flow that day".
  */
 export function savedGauges(spot: VisitSpot): "live" | "day" | "pending" | "flow" {
-  if (readingIsTheDays(spot)) return "live";
+  if (readingIsTheDays(spot)) return spot.panelDay?.state === "day" && spot.panelDay.date === visitDay(spot) ? "day" : "live";
   if (spot.panelDay?.state === "day" && spot.panel) return spot.panelDay.date === visitDay(spot) ? "day" : "pending";
   if (spot.panelDay?.state === "pending") return "pending";      // (T314) a same-day spot saved offline too
   if (!isBackdated(spot) && !readingOfOtherDay(spot)) return "live";
@@ -355,6 +356,6 @@ export const pendingPanel = (members: Panel | undefined, date: string): Pick<Vis
 
 /** Saved on its own day, which is still today, with gauges still to read: a live read now is that day's. */
 export function liveFillable(spot: VisitSpot, now: number = clockNow()): boolean {
-  if (isBackdated(spot) || visitDay(spot) !== localDate(now) || readingIsTheDays(spot)) return false;
-  return spot.panelDay?.state === "pending" || !!spot.reading?.station;
+  if (isBackdated(spot) || visitDay(spot) !== localDate(now)) return false;
+  return spot.panelDay?.state === "pending" || !readingIsTheDays(spot) && !!spot.reading?.station;
 }

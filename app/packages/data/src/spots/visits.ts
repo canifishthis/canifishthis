@@ -190,7 +190,7 @@ export async function captureVisit(spot: Spot, raw: CaptureVisitInput): Promise<
       if (earlier) return await capturePanelOnDay(members, localDate(visitedAt), ports);
       if (!members || !input.feed) return { panel: null };
       const then = late ? await panelAtHour(members, input.source, visitedAt) : null;
-      if (late) return then ? { panel: then } : pendingPanel(members, localDate(visitedAt));
+      if (then) return typeof then === "string" ? pendingPanel(members, localDate(visitedAt)) : { panel: then };
       // (T314) the index unreadable (offline): the members kept pending, read by a refresh
       const idx = await input.feed.index().then((i) => i ?? null, reported(null));
       return idx ? { panel: livePanel(members, idx) } : pendingPanel(members, localDate(visitedAt));

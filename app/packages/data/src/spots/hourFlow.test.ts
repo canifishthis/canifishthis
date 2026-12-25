@@ -20,14 +20,16 @@ const PANEL = { areaKm2: 900, members: [LEAD, OTHER].map((station) => (
 /** each gauge every 30 minutes for the last 72 hours: a flat 39.3 (or 10) until noon of the visit's day, then the storm */
 const flowAt = (st: string, t: number) => (st === LEAD ? 1 : 0.25) * (t < Date.parse("2026-12-23T12:00:00-08:00") ? 39.3 : 127);
 const BAND = [10, 20, 39.3, 80, 120];
-let year: "read" | "down" = "read", hours = true;
+let year: "read" | "down" | "none" = "read", hours = true, slow: string[] = [];
 const source = (): WaterSource => ({
   panelsFor: async () => new Map([[1 as SectionId, PANEL]]), lakeStationsFor: async () => new Map(), gaugeForSection: async () => null,
   traceToGauge: async () => [], gaugeParameters: async () => ["discharge", "level"],
   gaugeNow: async () => ({ fetchedAt: Date.now(), value: { discharge: 127, level: 4, parameter: "discharge", percentile: 0.9,
                                                            at: new Date(Date.now() - 600_000).toISOString() } }),
   gaugeSeries: async (st: string, span: string) => {
-    if (span === "year") return year === "down" ? null : { fetchedAt: Date.now(), value: { from: "2026-01-01", parameter: "discharge", at: [],
+    if (span === "year" && year === "down") throw new TypeError("Network request failed");
+    if (span !== "year" && slow.includes(st)) return null;
+    if (span === "year") return year === "none" ? null : { fetchedAt: Date.now(), value: { from: "2026-01-01", parameter: "discharge", at: [],
       values: Array(366).fill(30), band: Array(366).fill(BAND), priorYears: [] } };
     const at = hours ? Array.from({ length: 145 }, (_, i) => Date.now() - 72 * HOUR + i * HOUR / 2) : [];
     return { fetchedAt: Date.now(), value: { parameter: "discharge", at: at.map((t) => new Date(t).toISOString()), values: at.map((t) => flowAt(st, t)),
@@ -43,7 +45,7 @@ const capture = (visitedAt: number) => captureSpot({ source: source(), weather, 
 const water = (s: Pick<VisitSpot, "reading" | "panel">) =>
   [s.reading?.discharge, s.reading?.percentile, s.reading?.at, s.panel?.rows.map((r) => r.percentile)];
 
-beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(SAVED); year = "read"; hours = true; });
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(SAVED); year = "read"; hours = true; slow = []; });
 afterEach(() => { vi.useRealTimers(); });
 
 describe("(T1927) the water at the visit's hour", () => {
@@ -97,5 +99,28 @@ describe("(T1927) the water at the visit's hour", () => {
     year = "down";
     const r = await refreshSpot(s, weather, source(), feed);
     expect([r.reading, spotWantsRefresh(r)]).toEqual([s.reading, true]);
+  });
+
+  it("a gauge with no normal range: the flow is put right with no place, and is not asked for ever", async () => {
+    const s = await old();
+    year = "none";
+    const r = await refreshSpot(s, weather, source(), feed);
+    expect([r.reading?.discharge, r.reading?.percentile, spotWantsRefresh(r)]).toEqual([39.3, null, false]);
+  });
+
+  it.each([["the lead gauge", [LEAD]], ["another gauge", [OTHER]], ["every gauge", [LEAD, OTHER]]])(
+    "%s did not answer in time: the same lead, no panel of half the gauges, and a refresh fills it", async (_n, late) => {
+      slow = late;
+      const s = await capture(VISIT);
+      expect([s.reading?.station, s.panel, s.panelDay?.state]).toEqual([LEAD, null, "pending"]);
+      slow = [];
+      expect(water(await refreshSpot(s, weather, source(), feed))).toEqual(water(await capture(VISIT)));
+    });
+
+  it("putting an old visit right, one gauge did not answer: nothing is written until all do", async () => {
+    const s = await old();
+    slow = [OTHER];
+    const r = await refreshSpot(s, weather, source(), feed);
+    expect([r.reading, r.panel, r.panelLate, spotWantsRefresh(r)]).toEqual([s.reading, s.panel, undefined, true]);
   });
 });

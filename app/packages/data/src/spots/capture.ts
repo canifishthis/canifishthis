@@ -80,7 +80,7 @@ type LeadRows = ReturnType<typeof answerFrom>["rows"];
 
 /** The estimate as the app had it, or null when there is no feed or no panel. (T1927) `atHour`: the visit was over an hour ago, so its gauges at that hour. */
 async function panelFor(source: WaterSource, section: SectionId | null, feed: CaptureInput["feed"],
-                        date: string, atHour: number | null): Promise<Pick<Visit, "panel" | "panelDay"> & { levelRows?: LeadRows }> {
+                        date: string, atHour: number | null): Promise<Pick<Visit, "panel" | "panelDay"> & { levelRows?: LeadRows; leadRows?: LeadRows }> {
   if (!feed || !section) return { panel: null };
   try {
     const [panels, idx] = await Promise.all([source.panelsFor([section]),
@@ -93,7 +93,9 @@ async function panelFor(source: WaterSource, section: SectionId | null, feed: Ca
     // (T586, T580 F9) the level answer's rows too, kept only to choose the lead the sheet chooses (`leadOver`); never frozen
     if (members && atHour !== null) {
       const panel = await panelAtHour(members, source, atHour);
-      return { ...(panel ? { panel } : pendingPanel(members, date)), levelRows: answerFrom(members, idx, "level").rows };
+      // not whole yet: kept pending, and the lead is chosen as the sheet chooses it now, never from half the gauges
+      return { ...(typeof panel === "string" ? pendingPanel(members, date) : { panel }), leadRows: livePanel(members, idx)?.rows ?? [],
+               levelRows: answerFrom(members, idx, "level").rows };
     }
     return { panel: members ? livePanel(members, idx) : null, ...(members ? { levelRows: answerFrom(members, idx, "level").rows } : {}) };
   } catch (e) {
@@ -138,12 +140,12 @@ export async function captureSpot(raw: CaptureInput): Promise<VisitSpot> {
     earlier ? panelOnTripDay(source, section, localDate(visitedAt), ports)
             : panelFor(source, section, input.feed, localDate(visitedAt), late ? visitedAt : null),
   ]);
-  const { panel, levelRows, ...onDay } = panelled as typeof panelled & { levelRows?: LeadRows };     // `panelDay` only on an earlier trip day (Q161)
+  const { panel, levelRows, leadRows, ...onDay } = panelled as typeof panelled & { levelRows?: LeadRows; leadRows?: LeadRows };     // `panelDay` only on an earlier trip day (Q161)
   // THE SHEET'S STATION (`sheetLead`): never the station `section_gauge` matched to the reach unless it speaks here, so
   // a saved spot cannot quote a gauge the sheet refused (T105 review).
   // (T586, T580 F9) ONE LEAD per water and day, chosen in FLOW as the sheet chooses it (`leadOver`): what the angler was looking
   // at (Flow or Level) never picks it, so the frozen flow estimate and the lead agree; the level ranking only where no gauge answers in flow.
-  const lead = leadOver(speaker, { discharge: panel?.rows ?? [], level: levelRows ?? [] }, null).lead;
+  const lead = leadOver(speaker, { discharge: panel?.rows ?? leadRows ?? [], level: levelRows ?? [] }, null).lead;
   // (T819 item 3, owner 2026-11-16) THE SPOT'S GAUGE IS THE NETWORK THE MAP COLOURS WITH: this speaker's lead, as the
   // sheet's, so a spot never says what the map and the sheet do not. A lead far bigger than the water still speaks, with
   // a warning (owner: "Allow, with a warning"); WHEN and the sentence are Python's (T823: `Panel.small`, the release's

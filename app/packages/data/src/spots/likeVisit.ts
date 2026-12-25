@@ -71,7 +71,8 @@ export function visitHour(spot: Pick<VisitSpot, "visitedAt">): string {
 export function visitConditions(visit: VisitSpot): LikeConditions {
   const spot = atItsHour(visit);   // (T1927)
   const station = likeStation(spot);
-  const row = station && !spot.panelLate ? spot.panel?.rows.find((r) => r.station === station) : undefined;
+  // (T1927) never a panel of another time than the reading: the evening's, or one filled in later as the whole day's mean
+  const row = station && !spot.panelLate && spot.panelDay?.state !== "day" ? spot.panel?.rows.find((r) => r.station === station) : undefined;
   const r = spot.reading;
   // the panel was asked in discharge (capture.ts `panelFor`); a bare reading's percentile is a flow only when the
   // reading shows a discharge (core `shownParameter` through `spotReadingFigure`, T106) — a legacy spot that declares
