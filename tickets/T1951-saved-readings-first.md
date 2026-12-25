@@ -21,14 +21,17 @@ minutes, with yesterday's readings in the phone. The list of gauges and then the
   answer comes. 3 seconds is the time in the card; the Rules tab waits as long for DFO's closures.
 - Once one file is late, the others do not wait their own 3 seconds: the whole page comes together.
 - While a file is late the saved readings follow T1950: a reading too old to be "now" says "No signal since ...".
-- A visit saved on such a line keeps none of the saved readings; its gauge and its hour are asked for later, as when there is no signal.
+- A visit never takes such a saved reading: it would hold it for good. It reads the feed and the source by `toKeep`, which waits for the request as before.
 - When the late request fails, nobody is told: an open page that heard of it would ask again at once, without end.
 
 ## Not changed
 - Nothing saved in the phone: the page waits for the request, as before. There is nothing to show.
 - The other feeds (DFO closures, salmon counts, water temperature) have their own limits.
 
+- A gauge that the feed answers "not there" for (404) after its saved reading was shown: the page follows at its next beat, up to 5 minutes later.
+
 ## Checked
+- A second reading by another agent found that a visit saved in the first 3 seconds, and its later refresh, kept the old reading; fixed, with tests.
 - Tests with a line that never answers, on a clock of their own. The whole data and ui tests.
 - Not on a phone.
 

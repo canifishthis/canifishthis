@@ -4,9 +4,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GAUGE_FEED_FORMAT } from "@app/core";
-import type { StationId } from "../index";
-import { fastPorts } from "../spots/fastFail";
-import { FEED_TTL_MS, httpFeed, SAVED_AFTER_MS } from "./http";
+import type { StationId, WaterSource } from "../index";
+import { fastPorts, toKeep } from "../spots/fastFail";
+import { FEED_TTL_MS, type GaugeFeed, httpFeed, SAVED_AFTER_MS } from "./http";
 
 const T0 = Date.parse("2026-12-24T20:00:00Z"), ST = "08MH001" as StationId;
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -78,7 +78,6 @@ describe("a weak line", () => {
     await timed(feed.now(ST));
     await vi.advanceTimersByTimeAsync(200_000);
     expect(s.late).toBe(0);
-    expect(feed.overdue!()).toBe(false);
   });
 
   it("with nothing saved, the request is waited for", async () => {
@@ -102,14 +101,27 @@ describe("a weak line", () => {
   it("readings that are hours old by then say no signal, not a silent gauge (T1950)", async () => {
     const { feed } = await weak();
     vi.setSystemTime(T0 + 10 * 3_600_000);
-    expect((await timed(feed.index())).v!.stations[ST]!.noSignal).toBe(iso(T0));
+    const got = await timed(feed.index());
+    expect(got.ms).toBeLessThan(SAVED_AFTER_MS + 500);
+    expect(got.v!.stations[ST]!.noSignal).toBe(iso(T0));
   });
 
-  it("a visit saved then keeps none of it: its gauge is asked again later", async () => {
-    const { feed } = await weak();
-    await timed(feed.now(ST));
-    const fast = fastPorts({ source: { gaugeNow: (st: StationId) => feed.now(st) } as never, feed }, () => true);
-    expect((await timed(fast.source.gaugeNow(ST))).v).toBeNull();
-    await expect(fast.feed!.index()).rejects.toThrow("offline");
-  });
+  // a visit holds what it read for good: the saved copy of three hours ago was kept as the visit's own (review of T1951)
+  for (const before of [0, 1000, 2900, 4000]) {
+    it(`a visit saved ${before} ms into the wait keeps none of it, nor does a refresh; the late answer is what it takes`, async () => {
+      const { feed, answer } = await weak();
+      const source = { gaugeNow: (st: StationId) => feed.now(st), toKeep: () => ({ gaugeNow: (st: StationId) => feed.toKeep!().now(st) }) } as never as WaterSource;
+      void feed.now(ST);
+      await vi.advanceTimersByTimeAsync(before);
+      const fast = fastPorts({ source, feed }, () => true);
+      const index = fast.feed!.index().catch((e: Error) => e.message);
+      expect((await timed(fast.source.gaugeNow(ST))).v).toBeNull();
+      expect((await timed(index)).v).toBe("offline");
+      const again = toKeep(source, feed as GaugeFeed), late = again.source.gaugeNow(ST), idx = again.feed.index();
+      await vi.advanceTimersByTimeAsync(6000);
+      await answer();
+      expect((await timed(late)).v).toMatchObject({ value: { discharge: 20 } });
+      expect((await timed(idx)).v!.fetchedAt).not.toBe(iso(T0));
+    });
+  }
 });

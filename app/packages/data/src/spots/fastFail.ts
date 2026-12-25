@@ -28,22 +28,29 @@ export function fastFail<T>(p: () => Promise<T>, online: (() => boolean) | undef
   });
 }
 
+/**
+ * (T1951) The source and the feed for a caller that KEEPS what it reads. On a weak line a page is handed the phone's saved copy after three
+ * seconds; a visit that took it would hold an old reading as its own for good.
+ */
+export function toKeep<F>(source: WaterSource, feed: F): { source: WaterSource; feed: F } {
+  const own = feed as { toKeep?(): F } | undefined;
+  return { source: source.toKeep?.() ?? source, feed: own?.toKeep?.() ?? feed };
+}
+
 /** The ports for a capture: the same, with the network asks failing fast. Absent ports stay absent. */
-export function fastPorts<F extends { index(): Promise<any>; overdue?(index?: "index"): boolean }>(
+export function fastPorts<F extends { index(): Promise<any> }>(
   ports: { source: WaterSource; weather?: WeatherSource; feed?: F }, online?: () => boolean, ms = DEADLINE_MS):
   { source: WaterSource; weather: WeatherSource | undefined; feed: F | undefined } {
-  const { source, weather, feed } = ports;
-  // (T1951) a line that is long past due hands out the saved copy: as with no line at all, a visit keeps none of it and is filled later
-  const on = (index?: "index") => () => (online?.() ?? true) && !feed?.overdue?.(index);
+  const { weather } = ports, { source, feed } = toKeep(ports.source, ports.feed);
   const refuse = () => Promise.reject(environmentError(new Error("offline")));   // (T368) the device offline: never reported
   const fast: WaterSource = new Proxy(source, {
     get(target, key, recv) {
       const v = Reflect.get(target, key, recv);
       if (typeof v !== "function") return v;
-      if (key === "gaugeNow") return (...a: unknown[]) => fastFail(() => v.apply(target, a), on(), () => null, ms);
+      if (key === "gaugeNow") return (...a: unknown[]) => fastFail(() => v.apply(target, a), online, () => null, ms);
       // (T1317 review, W46) a series that missed the deadline is REPORTED, not a silent null: the capture keeps what it
       // could not read empty for a refresh (the week's days, the visit's flow hours), and the report says why
-      if (key === "gaugeSeries") return (...a: unknown[]) => fastFail(() => v.apply(target, a), on(), (why) => {
+      if (key === "gaugeSeries") return (...a: unknown[]) => fastFail(() => v.apply(target, a), online, (why) => {
         if (why === "deadline") reportFailure(new Error(`The gauge series for ${String(a[0])} did not answer in ${ms} ms`));
         return null;
       }, ms);
@@ -58,6 +65,6 @@ export function fastPorts<F extends { index(): Promise<any>; overdue?(index?: "i
     ...(weather.ahead ? { ahead: (...a: Parameters<NonNullable<WeatherSource["ahead"]>>) =>
       fastFail(() => weather.ahead!(...a), online, () => null, ms) } : {}),
   };
-  const live = feed && ({ ...feed, index: () => fastFail(() => feed.index(), on("index"), refuse, ms) } as F);
+  const live = feed && ({ ...feed, index: () => fastFail(() => feed.index(), online, refuse, ms) } as F);
   return { source: fast, weather: sky, feed: live };
 }

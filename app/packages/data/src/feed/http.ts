@@ -372,10 +372,10 @@ export interface GaugeFeed {
    */
   asked?(answered: boolean): void;
   /**
-   * (T1951) A request for the index (`index`) or for any file is past `SAVED_AFTER_MS`: what this answers now can be the saved copy, not the
-   * feed's. A caller that KEEPS what it reads (a saved visit) takes it as not read, and asks again later.
+   * (T1951) The same feed for a caller that KEEPS what it reads (a saved visit): the saved copy never stands in for a request still on its
+   * way (`SAVED_AFTER_MS`). A page shows it and is told when the feed's own is in; a visit would hold it for good.
    */
-  overdue?(index?: "index"): boolean;
+  toKeep?(): GaugeFeed;
   /**
    * (T315) Read the publisher's feed-wide newest rows (`obs.json`) into the phone's kept week: every station's, not
    * only the ones viewed. A feed with no history (or offline, or a publisher that does not write it yet) does nothing.
@@ -536,15 +536,16 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
    * stale when the origin last answered: then the feed had stopped, and its readings grew old with the signal there. An app opened with no
    * signal has had no answer yet and cannot know which it was: it is said as no signal.
    */
-  const noSignal = (idx: IndexFile | null): boolean => {
-    // (T1951) a request that is long past due is the same to the reader: nothing comes through
-    if (!idx || !((opts.online && !opts.online()) || lineDead || overdue.size)) return false;
+  const noSignal = (idx: IndexFile | null, keep: boolean): boolean => {
+    // (T1951) a request that is long past due is the same to a page: nothing comes through
+    if (!idx || !((opts.online && !opts.online()) || lineDead || (!keep && overdue.size))) return false;
     return answeredAt === null || freshness(Date.parse(idx.fetchedAt), answeredAt).state !== "stale";
   };
+
   /** the index as every reader takes it: as of the clock (T1205), and with no signal said as that (T1950) */
-  const indexNow = async (): Promise<IndexFile | null> => {
-    const idx = await load<IndexFile>("index.json");
-    return ageIndex(idx, clockNow(), noSignal(idx));
+  const indexNow = async (keep: boolean): Promise<IndexFile | null> => {
+    const idx = await load<IndexFile>("index.json", keep);
+    return ageIndex(idx, clockNow(), noSignal(idx, keep));
   };
 
   /** (T557) which gauge feed file a path is, for its format check */
@@ -581,7 +582,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
   /** asked within FEED_TTL_MS; (T1762) a time still to come was stamped while the phone's clock was ahead: asked again */
   const justAsked = (at: number) => { const t = clockNow(); return at <= t && t - at < FEED_TTL_MS; };
 
-  async function load<T>(path: string): Promise<T | null> {
+  async function load<T>(path: string, keep: boolean): Promise<T | null> {
     const url = `${trimmed}/${path}`;
     const hit = cache.get(url);
     if (hit && (held(url) || justAsked(hit.at))) return hit.value as T;
@@ -671,6 +672,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
      * only the loading fish on the page. After `SAVED_AFTER_MS` the saved copy answers and the request goes on; once one is
      * past due, no other file waits its own three seconds. With nothing saved there is only the request to wait for.
      */
+    if (keep) return asked.p;
     const done = asked.p.then((v) => ({ v }));
     const got = await Promise.race([done, overdue.size ? Promise.resolve(null) : asked.late.then(() => null)]);
     if (got) return got.v;
@@ -686,8 +688,8 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
     return Number.isFinite(t) ? t : null;
   };
 
-  return {
-    index: indexNow,
+  const reader = (keep: boolean): GaugeFeed => ({
+    index: () => indexNow(keep),
 
     // in-flight requests are left to finish: the next ask after them is a fresh fetch
     refresh() {
@@ -728,22 +730,20 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
       if (answered) answeredAt = clockNow();
     },
 
-    overdue: (index) => (index ? overdue.has(`${trimmed}/index.json`) : overdue.size > 0),
-
     async lastReport(station) {
-      const f = await load<StationFile>(`${station}.json`);
+      const f = await load<StationFile>(`${station}.json`, keep);
       return f ? lastReportAt(f) : undefined;
     },
 
     async live() {
-      const idx = await load<IndexFile>("index.json");
+      const idx = await load<IndexFile>("index.json", keep);
       // null, not an empty set. "We could not check" and "no gauge in BC is reporting" are
       // different claims, and only one of them has ever been true.
       return idx ? new Set(Object.keys(idx.stations)) : null;
     },
 
     async realtime() {
-      const idx = await load<IndexFile>("index.json");
+      const idx = await load<IndexFile>("index.json", keep);
       return idx?.listed ? new Set([...idx.listed, ...Object.keys(idx.stations)]) : null;
     },
 
@@ -762,15 +762,15 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
      * one failed request would turn a hiccup into an outage.
      */
     async published(station: string): Promise<boolean> {
-      const idx = await load<IndexFile>("index.json");
+      const idx = await load<IndexFile>("index.json", keep);
       return idx ? station in idx.stations : true;
     },
 
     async now(station) {
       // `published`'s test, on the one index read the rank below takes too
-      const idx = await indexNow();   // (T1205) as of the clock, like `index()`
+      const idx = await indexNow(keep);   // (T1205) as of the clock, like `index()`
       if (idx && !(station in idx.stations)) return null;
-      const f = await load<StationFile>(`${station}.json`);
+      const f = await load<StationFile>(`${station}.json`, keep);
       if (!f?.now || (f.now.discharge === null && f.now.level === null)) return null;
       // (T585 F8) ONE RANK FOR ONE READING. The rows, dots, map and estimate rank a station from the INDEX (held by the
       // update service); this file is read on a 5-minute TTL and can be another publisher run's. So the rank is the
@@ -812,7 +812,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
 
     async observations(station) {
       if (!(await this.published(station))) return null;
-      const f = await load<StationFile>(`${station}.json`);
+      const f = await load<StationFile>(`${station}.json`, keep);
       const rows = f?.recent ?? [];
       if (!rows.length) return null;
       return {
@@ -832,5 +832,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
         change: f?.change ?? null,
       };
     },
-  };
+  });
+  const keeps = reader(true);
+  return { ...reader(false), toKeep: () => keeps };
 }
