@@ -198,6 +198,24 @@ describe("(T1411 PR 2) the record kept with the engine's region", () => {
     expect(corridorFromRecord("a", before, now)).toMatchObject({ stretch: null, replaces: null });
   });
 
+  it("(T1749) a lake saved by app 1.0.0, its middle a hole with an island's band in it, reads as one whole outline", () => {
+    const circle = (r: number): LonLat[] => Array.from({ length: 73 }, (_, i) =>
+      [-123 + (r / 0.656) * Math.cos((i * Math.PI) / 36), 49 + r * Math.sin((i * Math.PI) / 36)]);
+    // as 1.0.0 made it: the shore and the island's shore, each widened, never filled
+    const old = corridorShape([circle(0.05), circle(0.005)])!, now = { state: "kept" as const, bytes: 1, progress: 1 };
+    const read = (c: Corridor) => corridorFromRecord("a", JSON.parse(JSON.stringify(corridorRecord(c))), now).shape;
+    expect(old.shape.map((poly) => poly.length)).toEqual(expect.arrayContaining([2]));
+    expect(old.shape.length).toBe(2);
+    const shore = old.shape.find((poly) => poly.length === 2)!;
+    expect(read(river({ noun: "lake", km: null, ...old }))).toEqual([[shore[0]]]);
+    // the same outline a lake saved now gets
+    expect(read(river({ noun: "lake", km: null, ...old }))).toEqual(corridorShape([circle(0.05), circle(0.005)], { filled: true })!.shape);
+    // two arms apart both stay, and a river that turns round land keeps the land out
+    const apart = corridorShape([circle(0.05), circle(0.05).map(([x, y]) => [x + 0.5, y] as const)])!;
+    expect(read(river({ noun: "lake", km: null, ...apart }))).toEqual(apart.shape.map((poly) => [poly[0]]));
+    expect(read(river(old))).toEqual(old.shape);
+  });
+
   it("refuses a record it cannot read, by name", () => {
     const rec = corridorRecord(river());
     const now = { state: "kept" as const, bytes: null, progress: null };

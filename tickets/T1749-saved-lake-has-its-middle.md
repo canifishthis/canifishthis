@@ -1,10 +1,10 @@
 # T1749 — Saved satellite of a big lake holds its middle
 
-Status: IN PROGRESS — built, in its pull request
+Status: IN PROGRESS — merged (66142b8fe, PR 1221); lakes saved before it in a second pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1749 | Saved satellite of a big lake holds its middle | IN PROGRESS | — | the pull request, then a look on a phone |
+| T1749 | Saved satellite of a big lake holds its middle | IN PROGRESS | 66142b8fe | the second pull request, then a look on a phone |
 
 Release: this release
 Affects: mobile app
@@ -19,7 +19,8 @@ It does (T1411): the whole lake and 400 m round its shore. The check found this 
   river's outline is as before.
 - Measured again: no hole left in Cultus, Harrison, Kawkawa, Kootenay, Babine, Atlin and Williston, nor in 911 other lakes (16 had one). The
   download is the same size (one more tile pack on Atlin's Close-up): the engine already fetched the middle, the app hid it.
-- A lake saved before this keeps its old outline until it is removed and saved again.
+- A lake saved with app 1.0.0 is mended too (2026-12-25): when the app reads its saved record, the holes in its outline are left out
+  (`filledOutline`). Its pictures are on the phone already, so nothing is downloaded and nobody has to save it again.
 
 No new words, no new look.
 
