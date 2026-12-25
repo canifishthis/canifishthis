@@ -265,8 +265,8 @@ def test_t1986_the_eleven_lakes_names_are_chosen_by_hand():
     """(T1986) The records give some of these lakes several names, so the one the owner said yes to is marked as the shown one in
     `name_variants.json`; and no entry marks a number."""
     from pipeline.atlas.registry.build import is_number_name
-    from pipeline.common.curated import CURATED
-    entries = json.loads(CURATED.waters.name_variants.read_text(encoding="utf-8"))
+    from pipeline.tests.under_test import curated
+    entries = json.loads(curated().waters.name_variants.read_text(encoding="utf-8"))
     said = [n["name"] for e in entries for n in e["names"] if "T1986" in n.get("note", "") and n.get("display")]
     assert sorted(said) == ["LALUWISSIN LAKE", "LITTLE ANGUS HORNE", "LITTLE BLUE", "LITTLE HARMON", "LITTLE MILDRED",
                             "LOWER SECOND", "Lake in the Gap", "STONEY LAKE", "TASHA LAKE", "TWIN LAKE #1", "WINEHOLT LAKE"]
