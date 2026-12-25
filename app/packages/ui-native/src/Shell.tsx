@@ -192,6 +192,7 @@ export function Shell(p: ShellProps) {
   const [notFishing, setNotFishing] = useState<NotFishingKind | null | undefined>(undefined);
   // (T275) the foot block's height, for the credits and scale above it
   const [footH, setFootH] = useState(0);
+  const [areaH, setAreaH] = useState(0);
   /** (T508) the tab bar's height, last measured: the row a held pane will grow into once shown (`heldStyle`) */
   const [tabsRowH, setTabsH] = useState(0);
   /** (T839) at the desktop breakpoint the four tabs are a left rail (`NavRail`), not a bottom bar: no row under the body */
@@ -289,6 +290,8 @@ export function Shell(p: ShellProps) {
                                 salmonOnDemand: !!(p.prefetch && loader),
                                 runTiming: p.runTiming ?? null, stocking: p.stocking ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0, startsAt: camera.current,
+                                // (T1934) a desktop's search panel and Conditions card stand beside the map's middle, not across it
+                                cover: { top: tabsRail ? 0 : topBarBottom(), bottom: footInset, height: areaH },
                                 // (T1189) the card's Info view asks the run timing the Info map asks: one load path
                                 infoAsked: frame?.view === "info",
                                 // (T1411) the corridors' scene follows the map in front (a water's page over the browse map)
@@ -549,7 +552,6 @@ export function Shell(p: ShellProps) {
   const creditsHeld = useRef(0);
   // (T1532, the logo on the scale bar at text 1.3) THE CEILING: the row never rises past the top controls (the bar, the corner, the scale,
   // `scaleFoot`; the rail) and MAP_EDGE under them; the open key's card is capped to fit under it (`keyCardMax`) and scrolls inside
-  const [areaH, setAreaH] = useState(0);
   const [cornerH, setCornerH] = useState<number | undefined>(undefined);
   const [overH, setOverH] = useState<number | null>(null);
   const [noticesH, setNoticesH] = useState(0);

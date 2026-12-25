@@ -47,7 +47,7 @@ export type Sliced = "core" | "water";
 const TABLES: Readonly<Record<Sliced, Readonly<Record<string, "whole" | "shared" | "follows" | Readonly<Record<string, SliceKind>>>>>> = {
   core: {
     item: { ord: "ords", item_id: "items" }, item_section: { sid: "sids", ord: "ords" }, item_near: { ord: "ords" },
-    item_area: { ord: "ords" }, name_source: { item_id: "items" }, place: { place_id: "places" },
+    item_area: { ord: "ords" }, place: { place_id: "places" },
     // (T796) a section's note (`bundle.outside_note`): a few rows, whole in every slice (pipeline `slices.py`)
     section_note: "whole",
     meta: "whole", sqlite_master: "whole",

@@ -28,6 +28,7 @@
 import { IMAGERY, type Basemap } from "./imagery";
 import { STOCK_RECENCY, type StockRecency } from "./lakeFacts";
 import { waterKeyWords } from "./mapKey";
+import { STOCKING_WORDS } from "./stocking";
 import { WATER_STATUS, WATER_STATUSES, type WaterStatus } from "./status";
 
 /** The map views a layer can belong to: the sheet opens from the Map tab ("map"), the Conditions map ("conditions") and the Info map
@@ -129,10 +130,8 @@ export const LAYER_WORDS = {
     depthNeutral: "No depth lines. Streams and wetlands have no colour here. Depth lines are for lakes only.",
     surveyDigitised: "Depth lines drawn",
     surveySheet: "Depth chart only. No depth lines.",
-    stocked: {
-      season: "Stocked this season", year: "Stocked this year", recent: "Stocked 1–3 years ago",
-      decade: "Stocked 3–10 years ago", old: "Stocked over 10 years ago",
-    } satisfies Record<StockRecency, string>,
+    /** (T200) the Facts map's own words for the same colours */
+    stocked: STOCKING_WORDS.band,
   },
 } as const;
 
