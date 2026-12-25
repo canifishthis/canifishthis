@@ -76,10 +76,12 @@ def test_never_the_ratio_of_two_joined_days_where_the_mix_changes():
 
 
 def test_coffee_without_a_reading_does_not_speak_in_the_move():
-    """As in `day_picks`: COFFEE cannot be put on the gauge's scale without a reading, so it answers neither."""
+    """As in `day_picks`: COFFEE cannot be put on the gauge's scale without a reading, so it answers neither; and ELF does not answer in its
+    place (T1932: it knows no rain), but for the tenth day."""
     r, now = load("08DB013")
     without = C.day_moves(r["forecasts"], now, None)
-    assert without == by_hand({m: v for m, v in r["forecasts"].items() if m != "COFFEE"}, now, None)
+    elf = by_hand({m: v for m, v in r["forecasts"].items() if m != "COFFEE"}, now, None)
+    assert elf[9] is not None and without == [None] * 9 + [elf[9]]
 
 
 def test_the_move_does_not_depend_on_the_runs_clock_hour():

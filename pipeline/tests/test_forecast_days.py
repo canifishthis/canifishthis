@@ -172,6 +172,15 @@ def test_elf_does_not_go_on_where_a_flood_model_ends():
         "lowWater": [9]}
 
 
+def test_elf_says_nothing_on_the_flood_forecasts_last_day():
+    """(T1932) COFFEE's last day is today: no day ahead is COFFEE's, and ELF still answers the tenth day alone."""
+    days = lambda n: [(datetime(2026, 9, 4) + timedelta(days=d)).date().isoformat() for d in n]
+    runs = {"ELF": {"series": {"at": days(range(31)), "mid": [5.0] * 31, "step": "1d"}},
+            "COFFEE": {"series": {"at": days(range(-2, 1)), "mid": [18.0] * 3, "step": "1d"}}}
+    assert C.forecast_days(runs, NOW, 11.0, RANK) == {
+        "from": "2026-09-05", "discharge": [None] * 9 + [0.05], "model": [None] * 9 + ["ELF"], "lowWater": [9]}
+
+
 def test_the_index_carries_every_day(tmp_path, monkeypatch):
     """Through `publish`: the index row's `aheadDays` is `forecast_days` on the station's runs and reading."""
     r = load("08DB013")

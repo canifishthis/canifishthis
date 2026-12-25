@@ -27,7 +27,19 @@ describe("T1932: the days after the flood forecast ends", () => {
   it("a gauge that no flood model forecasts keeps every day of the low-water model", () => {
     expect(models({ ELF })).toEqual(Array<string>(10).fill("ELF"));
   });
-  it("days of the low-water model before the first flood day stay", () => {
-    expect(models({ CLEVER: run("CLEVER", [300, 310, 320], 3), ELF }).slice(0, 6)).toEqual(["ELF", "ELF", "CLEVER", "CLEVER", "CLEVER", null]);
+  it("on the flood forecast's last day, and after it until the next is due, the low-water model still says nothing for the days ahead", () => {
+    const from = (k: number) => run("COFFEE", [400, 500, 560], k);
+    expect(models({ COFFEE: from(-2), ELF })).toEqual([...Array<null>(9).fill(null), "ELF"]);   // ends today
+    expect(models({ COFFEE: from(-3), ELF })).toEqual([...Array<null>(9).fill(null), "ELF"]);   // ended yesterday
+  });
+  it("a day before the flood forecast's first has no answer either", () => {
+    expect(models({ CLEVER: run("CLEVER", [300, 310, 320], 3), ELF }))
+      .toEqual([null, null, "CLEVER", "CLEVER", "CLEVER", null, null, null, null, "ELF"]);
+  });
+  it("COFFEE without a gauge reading to scale it by: no answer, not the low-water model's", () => {
+    expect(dayPicks({ COFFEE, ELF } as any, NOW, null)[1].map((p) => p && p[0].join("+"))).toEqual([...Array<null>(9).fill(null), "ELF"]);
+  });
+  it("a flood run that is overdue is gone, and the low-water model speaks alone, as before", () => {
+    expect(models({ COFFEE: { ...COFFEE, issuedAt: "2026-12-10T08:00:00-08:00" }, ELF })).toEqual(Array<string>(10).fill("ELF"));
   });
 });
