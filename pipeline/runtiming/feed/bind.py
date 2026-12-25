@@ -59,6 +59,7 @@ class Atlas:
     point: Dict[int, Tuple[float, float]]
     handles: str
     tile_version: Optional[str]
+    tidal: frozenset = frozenset()      # (T1939) tidal water the tiles do not draw: a run passes it, none spawns there
 
 
 def atlas_of(base: dict) -> Atlas:
@@ -80,7 +81,8 @@ def atlas_of(base: dict) -> Atlas:
         down={x: list(d) for x, d in zip(sids, c["dn"]) if d},
         item={x: st["it"][i] for x, i in zip(sids, c["it"]) if i >= 0},
         point={x: (a / 1e5, b / 1e5) for x, a, b in zip(sids, c["x"], c["y"])},
-        handles=base["section_handles"], tile_version=base.get("tile_version"))
+        handles=base["section_handles"], tile_version=base.get("tile_version"),
+        tidal=frozenset(x for x, t in zip(sids, c.get("td", ())) if t))
 
 
 def km_between(a: Tuple[float, float], b: Tuple[float, float]) -> float:
@@ -175,7 +177,7 @@ def spawnable_by_code(a: Atlas) -> Dict[str, int]:
     out: Counter = Counter()
     for s in a.sids:
         c = a.wsc.get(s)
-        if c and spawns(s, a):
+        if c and s not in a.tidal and spawns(s, a):
             out.update((c, *W.ancestors(c)))
     return dict(out)
 
@@ -194,7 +196,7 @@ def drop_river_spill(seeds: Set[int], a: Atlas, spawnable: Mapping[str, int]) ->
         if c:
             above.update((c, *W.ancestors(c)))
     tot = len(seeds)
-    crossed = passage(seeds, a.down, a.wsc)
+    crossed = passage(seeds, a.down, a.wsc) - a.tidal     # every run leaves through its river's mouth: that tells no river apart
     back = {a.wsc.get(s) for s in crossed if any(d in seeds and a.wsc.get(d) != a.wsc.get(s) for d in a.down.get(s, ()))}
     spill = set()
     for c in {a.wsc.get(s, "") for s in crossed} - back - {""}:
@@ -327,7 +329,7 @@ def age_bands(last_years: Iterable[Optional[int]]) -> Dict[str, int]:
 
 def bind(a: Atlas, psf: Sequence[TimedRun], dfo: Sequence[TimedRun], polygons: Mapping[int, object]):
     """(per section {(run index, relation)}, a report). Run indexes: psf first, then dfo, as given."""
-    cu = in_polygons(((s, *a.point[s]) for s in a.sids), polygons)
+    cu = in_polygons(((s, *a.point[s]) for s in a.sids if s not in a.tidal), polygons)
     spawn: Dict[int, Set[int]] = {}
     passing: Dict[int, Set[int]] = {}
     spawnable = spawnable_by_code(a)

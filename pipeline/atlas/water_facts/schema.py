@@ -239,8 +239,9 @@ TABLES: Tuple[Table, ...] = (
         C("launch_type", "enum", enum="launch_type"),
         C("road", "enum", enum="road"),
         C("camp_sites", "uint", "count", doc="Rec Sites NUM_CAMP_SITES at the water"),
-        C("park_camping", "bool", doc="(T1354) a BC Parks park with active camping holds the water or comes within "
-          "50 m of it (the feed has no campground point: the park, not a campground, is near)"),
+        C("park_camping", "bool", doc="(T1354) a BC Parks park with active camping holds the water (1) or only comes within "
+          "50 m of it (0, T1939; an app before 1.1.0 then says nothing). The feed has no campground point: the park, not a campground, "
+          "is there or near"),
         C("dock", "bool", doc="a public dock (Rec Sites)"),
     ), ("rec_sites", "bc_parks", "provincial_parks", "lakes", "manmade_waterbodies", "wetlands", "streams"),
         "access",

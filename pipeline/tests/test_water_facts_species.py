@@ -52,7 +52,27 @@ def test_release_records_spawning_and_years():
     assert SP.year("2080-06-01", 2026) is None and SP.year("1000-01-01", 2026) is None
     # T1846: the source writes this one day for "no date"; another day of that year is a date
     assert SP.year("1901-01-01", 2026) is None and SP.year("1901-01-01T00:00:00Z", 2026) is None and SP.year("1901-06-02", 2026) == 1901
+    # T1939: so does the day the old paper files were typed in; January 1 of another year is that year
+    assert SP.year("1995-01-01", 2026) is None and SP.year("1995-01-01Z", 2026) is None
+    assert [SP.year(d, 2026) for d in ("1995-08-15", "1994-01-01", "1993-01-01")] == [1995, 1994, 1993]
     assert SP.year("", 2026) is None and SP.year(None, 2026) is None
+
+
+@pytest.mark.parametrize("ref, listed", [
+    ("01-JAN-95 BC release records database", True),
+    ("01-JAN-95 RELEASE RECORDS DATABASE, FISH RELEASES BY LAKES OR STREAMS FOR THE THOMPSON - NICOLA REGION.", True),
+    ("01-JAN-95 BC release records database; 01-MAR-93 SUBREGIONAL FISH RELEASE RECORDS DATABASE", True),
+    ("01-JAN-90 LAKE STOCKING RECORDS", True),
+    # one other paper, and someone saw the fish
+    ("01-JAN-95 BC release records database; 01-JAN-95 Kootenay stocking and creel census card files", False),
+    ("01-JAN-90 SISS Maps; 01-JAN-95 BC release records database", False),
+    ("01-JAN-04 Project ID/Name: 26880/Omineca Small Lakes Stocking Assessments - 2004a", False),
+    ("01-JAN-93 ASSESSMENT OF A STEELHEAD FRY RELEASE TO THE LITTLE CHILCOTIN RIVER", False),
+    ("01-JAN-00 Lake survey and stocking records for the Kootenay region of British Columbia", False),
+    ("", False), (None, False),
+])
+def test_a_fish_known_only_from_a_list_of_released_fish_is_no_sighting(ref, listed):
+    assert SP.is_release("FISS Database: survey_id 1234", ref) is listed
 
 
 def test_pick_by_name_then_weight():
@@ -129,8 +149,8 @@ def _world(tmp_path, obs):
 
 
 def _rec(i, code, *, t="Stream", date="2001-05-05", source="FISS", act=None, wbid=None, name=None, nwc=NWC,
-         at=(450, 10)):
-    return (i, t, code, date, source, act, wbid, name, nwc, *at)
+         at=(450, 10), ref=None):
+    return (i, t, code, date, source, act, wbid, name, nwc, ref, *at)
 
 
 def test_build_folds_drops_and_dates(tmp_path):
@@ -170,6 +190,24 @@ def test_t1846_a_survey_filed_under_the_wrong_water_is_left_out_whole(tmp_path):
     b = SP.build(ix, src)
     assert [(r[0], S.SPECIES[r[1]]) for r in b.tables["species"]] == [("gnis:1", "DV")]
     assert b.report["dropped: a survey filed under the wrong water"] == 2
+
+
+def test_t1939_a_list_of_released_fish_or_the_day_it_was_typed_in_is_no_sighting(tmp_path):
+    ix, src = _world(tmp_path, [_rec(1, "CT", date="1995-01-01", ref="01-JAN-95 BC release records database"),
+                                _rec(2, "KO", date="1995-01-01"), _rec(3, "KO", date="1972-06-01"), _rec(4, "RB", date="1995-01-01")])
+    b = SP.build(ix, src)
+    assert [(S.SPECIES[r[1]], r[2]) for r in b.tables["species"]] == [("RB", None), ("KO", 72)]
+    assert b.report["dropped: a stocking release record"] == 1
+
+
+def test_t1939_a_file_fetched_without_its_papers_says_how_to_get_them(tmp_path):
+    ix, src = _world(tmp_path, [_rec(1, "RB")])
+    con = sqlite3.connect(src.path("fish_observations"))
+    con.execute("alter table fish_observations drop column SOURCE_REF")
+    con.commit()
+    con.close()
+    with pytest.raises(ValueError, match="has no SOURCE_REF — fetch it again: python data/fetch_data.py --layers"):
+        SP.build(ix, src)
 
 
 def _got(ix, src):

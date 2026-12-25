@@ -113,8 +113,9 @@ function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readon
     subjects.push(T.accessSubjects.camping);
     rec = true;
     parks ||= a?.park_camping === true;
-  } else if (a?.park_camping) {
-    tiles.push(tile("camping", T.camping, T.parkCampground, null));
+  } else if (a && a.park_camping !== null) {
+    // (T1939) false is an answer here: a park with camping is near, and the water is not in it
+    tiles.push(tile("camping", T.camping, a.park_camping ? T.parkCampground : T.parkCampgroundNear, null));
     subjects.push(T.accessSubjects.camping);
     parks = true;
   }
