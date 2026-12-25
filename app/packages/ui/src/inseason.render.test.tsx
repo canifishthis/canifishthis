@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import type React from "react";
 /**
  * (T230, T700) The in-season hooks, mounted (jsdom): the inbox (the device's history, the bell's count, opening by itself
@@ -7,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { INBOX_WORDS, INSEASON_FAILURES, INSEASON_LINKS_FORMAT, bcNow, inSeasonUnplaced, isoDayOf, joinInSeason, setFailureSink } from "@app/core";
 import { httpInSeason } from "@app/data";
-import { InSeasonContext, useInSeason, useInSeasonBanners, useInSeasonCovers, useInSeasonInbox, type InboxTrack, type InSeasonInboxState, type InSeasonNow, type InSeasonOnPage } from "./inseason";
+import { InSeasonContext, useInSeason, useInSeasonBanners, useInSeasonCovers, useInSeasonInbox, useInSeasonPage, type InboxTrack, type InSeasonInboxState, type InSeasonNow, type InSeasonOnPage } from "./inseason";
 
 // The rows below are dated early Nov 2026; the inbox puts a notice older than 30 days under "Earlier", so the clock
 // is pinned (Date only: timers stay real for waitFor) to keep the test from ageing with the calendar.
@@ -415,6 +416,29 @@ describe("(T1049 review) the page's in-season notices may still come: `pending`,
     function None() { out.v = useInSeason(null); return null; }
     render(<None />);
     expect(out.v!.pending ?? false).toBe(false);
+  });
+  it("(T1767) useInSeasonBanners: the river is named on a named creek's page and an unnamed one's, not on its own page", async () => {
+    const store = { navRows: async () => ({ sections: [{ sid: 1, partIx: 0 }] }), statics: async () => ({ ends: {} }) } as never;
+    const feed = { format: "inseason-feed/1" as const, fetchedAt: "x", source: "s", removed: [], rows: [
+      { id: "is-a", region: "8", water: "Salmon River", effective: "", from: null, to: null, change: "No fishing, including tributaries" }] };
+    const data = { feed, links: { format: INSEASON_LINKS_FORMAT, notices: { "is-a": { waters: { "gnis:1": { all: true as const } } } } } };
+    const lines = { hasLines: async () => false, sectionLine: async () => null } as never;
+    const riverOn = async (name: string, creek: boolean) => {
+      const out: { v?: ReturnType<typeof useInSeasonBanners> } = {};
+      function Page() {
+        const own = useInSeasonPage({ id: "gnis:1", ord: 5, name }, 0, null);
+        // the creek's page is its river's, as useCreekInSeasonPage hands it over
+        const page = useMemo(() => (creek && own ? { ...own, creek: { into: 1, regions: ["8"] } } : own), [own]);
+        out.v = useInSeasonBanners(store, lines, page, null);
+        return null;
+      }
+      render(<InSeasonContext.Provider value={{ matched: [], unmatched: [], ended: [], release: "r-1", data }}><Page /></InSeasonContext.Provider>);
+      await waitFor(() => expect(out.v!.banners).toHaveLength(1));
+      cleanup();
+      return out.v!.banners[0]!.river;
+    };
+    expect([await riverOn("Ivor Creek", false), await riverOn("Salmon River", true), await riverOn("Salmon River", false)])
+      .toEqual(["Salmon River and its tributaries", "Salmon River and its tributaries", null]);
   });
   it("useInSeasonBanners: pending while the feed has not answered, and while this page's lines are read for a change on it", async () => {
     const nav = { sections: [{ sid: 1, partIx: 0 }, { sid: 2, partIx: 0 }] };
