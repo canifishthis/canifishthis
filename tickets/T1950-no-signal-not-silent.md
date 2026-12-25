@@ -1,10 +1,10 @@
 # T1950 — After a night with no signal, the app says "No signal", not "not reporting"
 
-Status: IN PROGRESS — built 2026-12-25
+Status: DONE — merged 2026-12-25 (8940e06f4, PR 1352)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1950 | After a night with no signal, the app says "No signal", not "not reporting" | IN PROGRESS | feat(T1950) | merge |
+| T1950 | After a night with no signal, the app says "No signal", not "not reporting" | DONE | 8940e06f4 | — |
 
 Release: this release
 Affects: both apps

@@ -7,7 +7,7 @@
 //           roster.json (the realtime roster, when `deps.roster` is not passed)
 import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from "../io";
 import { sendDueChecked } from "../notify";
-import { dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, stale, stationChange, type Rank, type Starts } from "./change";
+import { dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodLate, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, stale, stationChange, type Rank, type Starts } from "./change";
 import { ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
 import { dictRows, pool, pyFloat, pyRound, pyRoundInt, pySum, csvRows, truthy, urlencode } from "./py";
@@ -1167,6 +1167,7 @@ interface Base {
   ahead?: unknown;
   aheadDays?: unknown;
   change?: unknown;
+  floodLate?: true;
 }
 interface Cached {
   /** the station's forecast runs (model, issuedAt) its forecast fields were computed from */
@@ -1208,6 +1209,7 @@ function composeEntry(b: Base, tC: Num, tAt: string | null, band: string | null,
     ...(b.ahead !== undefined ? { ahead: b.ahead } : {}),
     ...(b.aheadDays !== undefined ? { aheadDays: b.aheadDays } : {}),
     ...(b.change !== undefined ? { change: b.change } : {}),
+    ...(b.floodLate ? { floodLate: true } : {}),
   };
 }
 
@@ -1500,6 +1502,8 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       ...(Object.keys(ahead).length || (hasRun && !truthy(flowEnv) && truthy(have.level)) || (truthy(flowEnv) && (!use.flow || onOld.length)) ? { ahead } : {}),
       ...(days ? { aheadDays: days } : {}),
       ...(idxChange ? { change: idxChange } : {}),
+      // (T1952) why it has no change: the page says that the flood forecast is late or missing. A reuse run holds no series to tell it from
+      ...(!idxChange && (reuseF ? cprev!.base.floodLate : floodLate(runsNow, now)) ? { floodLate: true } : {}),
     };
     // (T1845) the cache keeps the entry without the ice mark: the next run asks again, with its own water temperature
     const plain = index[st] = ageGate(index[st], now);
@@ -1548,11 +1552,12 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     newest = stamps.length ? stamps.reduce((a2, b2) => (b2 > a2 ? b2 : a2)) : newest;
     if (a.aware) {
       const own = reuseF ? (cprev!.newest ? [cprev!.newest] : []) : (Object.values(changed[0]).map((c: any) => c.issuedAt).filter((x) => truthy(x)) as string[]).sort();
-      const { temperatureBand: _b, temperature: _t, temperatureC: _c, temperatureAt: _a, percentile, parameter, observedAt, forecast: fc, ahead: ah, aheadDays: ad, change: ch, ...perQ } = plain;
+      const { temperatureBand: _b, temperature: _t, temperatureC: _c, temperatureAt: _a, percentile, parameter, observedAt, forecast: fc, ahead: ah, aheadDays: ad, change: ch, floodLate: late, ...perQ } = plain;
       const base: Base = { percentile, parameter, per: perQ, observedAt, forecast: fc };
       if (ah !== undefined) base.ahead = ah;
       if (ad !== undefined) base.aheadDays = ad;
       if (ch !== undefined) base.change = ch;
+      if (late) base.floodLate = true;
       const v = validators.get(st) ?? { etag: null, lm: null };
       nextCache.st[st] = {
         ctx: ctxOf(st, use), fsig: fsigOf(runs, now), etag: v.etag, lm: v.lm, reading: { at: r.at, level: r.level, discharge: r.discharge, ...stampsOf(r) }, base, starts, flow: flowNow, ...(onOld.length ? { old: onOld } : {}), ...(index[st].ice ? { iced: true } : {}),
@@ -1574,7 +1579,10 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       const p = prevStations[st];
       const obs = p && typeof p.observedAt === "string" ? Date.parse(/(Z|[+-]\d\d:?\d\d)$/i.test(p.observedAt) ? p.observedAt : p.observedAt + "Z") : NaN;
       if (!p || !(now - obs < CARRY_MAX_MS)) continue;
-      index[st] = ageGate({ ...p, stale: true, staleSince: p.staleSince ?? fetchedAt }, now);
+      // (T1952) its last row can say that a flood forecast is late which this run got
+      const { floodLate: was, ...last } = p;
+      const late = a.reuse ? was : !p.change && floodLate(forecast[st], now);
+      index[st] = ageGate({ ...last, ...(late ? { floodLate: true } : {}), stale: true, staleSince: p.staleSince ?? fetchedAt }, now);
       if (cache?.st[st]) nextCache.st[st] = cache.st[st]!;
       carried++;
     }

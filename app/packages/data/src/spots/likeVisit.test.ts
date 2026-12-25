@@ -131,6 +131,9 @@ describe("T171 — the strip's coming days on a republished feed", () => {
                                                                          c.flowLowWater ?? null])).toEqual([
       ["2026-10-23", 0.05, null, null], ["2026-10-24", 0.05, "CLEVER", false], ["2026-10-25", 0.06, "CLEVER", false],
       ["2026-10-26", 0.07, "CLEVER", false], ["2026-10-27", 0.08, "CLEVER", false]]);
+    // (T1951) it is kept as fetched now: read from the feed that never hands out the saved index early
+    const early = { index: async () => null, toKeep: () => ({ index: async () => idx }) };
+    expect((await fetchLike(spot, NOTHING_FETCHED, { feed: early }, AT)).fetched).toEqual(fetched);
   });
 });
 

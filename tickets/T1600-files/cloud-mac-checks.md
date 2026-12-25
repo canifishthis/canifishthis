@@ -181,6 +181,12 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 33. T1950, with the phone pass: Vedder River, Conditions, with signal. Then airplane mode, and the phone's clock 10 hours ahead. "No signal since ...", the
     last figure with its time and no coloured dot; a coming day still has its forecast. Never "not reporting". Set the clock back after.
 
+34. T1794, with the phone pass, both phones: open a shared link to a river's Conditions that names its gauge, and one to a tab of an unnamed stream: each
+    opens on the place and tab it names. Tap a flow alert (the gauge's section opens) and a notice in the bell (the page that has it opens).
+
+35. T1795, with the phone pass: one new install on Wi-Fi and one on mobile data: the question with its size, the download, then the map. Tap a link while
+    it downloads: it opens after. With an update ready, leave the app and come back: it restarts where you were and says "Updated to ...".
+
 27. T1859, T1868 (after Dawson's one run of `feeds-runtiming`, release pass): Facts of the Birkenhead River: Chinook dates say "Most years ..., some
     years to ...". The Quesnel lists no "North Thompson" coho. Orford River: chum in November.
 

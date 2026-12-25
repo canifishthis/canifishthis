@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { buildStandingClasses, type PanelMember, type StationId, type WaterSource } from "@app/data";
 import { useConditionsColour, type ConditionsColourVM } from "./conditionsColour";
+import { feedMoved } from "./feedVersion";
 import { NetContext, NO_NET } from "./net";
 import type { PanelFeed } from "./panel";
 
@@ -40,6 +41,20 @@ describe("(T1682) the classes that could not be read", () => {
     offline = false;
     r.rerender(tree());
     await waitFor(() => expect((last as ConditionsColourVM | null)?.standing?.values?.section(0)).toBeGreaterThanOrEqual(0));
+  });
+});
+
+describe("(T1951) the feed's own index, in after its saved copy was painted", () => {
+  it("repaints the map in place, with no new epoch", async () => {
+    let p = 0.3, last: ConditionsColourVM | null = null;
+    const feed = { index: async () => ({ stations: { A: { percentile: p, discharge: p, parameter: "discharge" } } }) } as unknown as PanelFeed;
+    const value = () => last?.standing?.values?.section(0);
+    render(<Probe feed={feed} epoch={0} horizon={0} seen={(v) => { last = v; }} />);
+    await waitFor(() => expect(value()).toBeGreaterThanOrEqual(0));
+    const saved = value()!;
+    p = 0.9;
+    await act(async () => { feedMoved("gauges"); });
+    await waitFor(() => expect(value()).toBeGreaterThan(saved));
   });
 });
 

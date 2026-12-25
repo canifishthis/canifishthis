@@ -105,7 +105,7 @@ function laidOut(which: "tabs" | "switch" | "rail" | "key" | "conditions" | "car
       : which === "card"
       // (T1938) the water card's picker at its tile's top, in the body's 16 px gutter, and the chart's span under it
       ? h(View, { style: { paddingHorizontal: 16, gap: 8 } },
-          h(CardPicker, { palette: LIGHT, chips: horizonChips(1, "discharge", new Date(2026, 10, 28, 12)), horizon: 1, quantity: "discharge", onQuantity() {}, onPick() {} }),
+          h(CardPicker, { palette: LIGHT, chips: horizonChips(1, new Date(2026, 10, 28, 12)), horizon: 1, quantity: "discharge", onQuantity() {}, onPick() {} }),
           h(ChartControls, { palette: LIGHT, look: "cells", testID: "chart-span", label: CONDITIONS_WORDS.controls.span, value: "week", onPick() {}, options: CARD_SPANS }))
       : which === "tabs"
       ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(TabBar, { active: "map", onChange() {}, palette: LIGHT }))
