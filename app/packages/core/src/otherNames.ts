@@ -4,6 +4,8 @@
  * header growing. The names are the release's reviewed list (`other_name`, pipeline `bundle.other_names`), never raw aliases.
  */
 
+import { RULE_BOOK } from "./sourceNames";
+
 /** the records that may say a name, in the order they are said (pipeline `other_names.SOURCES`) */
 export const OTHER_NAME_SOURCES = ["regulation", "stocking", "lake_survey", "dfo", "bathymetry"] as const;
 export type OtherNameSource = (typeof OTHER_NAME_SOURCES)[number];
@@ -24,7 +26,7 @@ export const OTHER_NAMES_WORDS = {
   openChart: "Open the depth chart (PDF)",
   openSurvey: "Open the lake survey (PDF)",
   from: {
-    regulation: "in the fishing rules book",
+    regulation: `in the ${RULE_BOOK}`,
     stocking: "in the fish stocking records",
     lake_survey: "in the B.C. lake survey",
     dfo: "in the federal salmon rules",
@@ -32,7 +34,7 @@ export const OTHER_NAMES_WORDS = {
   } satisfies Record<OtherNameSource, string>,
 } as const;
 
-/** Where a name is written: "In the fishing rules book, in the fish stocking records and on the B.C. government’s depth chart". */
+/** Where a name is written: "In the B.C. Synopsis, in the fish stocking records and on the B.C. government’s depth chart". */
 export function otherNameFrom(sources: readonly OtherNameSource[]): string {
   const said = sources.map((s) => OTHER_NAMES_WORDS.from[s]);
   const line = said.length < 2 ? said.join("") : `${said.slice(0, -1).join(", ")} and ${said[said.length - 1]!}`;

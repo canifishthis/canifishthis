@@ -35,7 +35,7 @@ describe("(T1923) a water's other names beside its name", () => {
     render(title("Wahleach Lake", NAMES));
     fireEvent.click(screen.getByTestId("other-names-open"));
     expect(screen.getByText("Other names of Wahleach Lake")).toBeTruthy();
-    expect(screen.getByTestId("other-names").textContent).toBe("Jones LakeIn the fishing rules book and in the fish stocking records"
+    expect(screen.getByTestId("other-names").textContent).toBe("Jones LakeIn the B.C. Synopsis and in the fish stocking records"
       + "Pretend LakeIn the B.C. lake survey and on the B.C. government’s depth chartOpen the lake survey (PDF)Open the depth chart (PDF)");
     fireEvent.click(screen.getByTestId("other-name-survey"));
     fireEvent.click(screen.getByTestId("other-name-chart"));
