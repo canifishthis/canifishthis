@@ -269,6 +269,20 @@ describe("(T925) every named water opens with its Map view, however it is opened
     } finally { off(); }
   });
 
+  // MUTATION: open the piece outside B.C.
+  it("(T1922) a tap on water outside B.C. opens nothing, named or not; a link to such a part opens the nearest one in B.C.", async () => {
+    const sent: RouteAction[] = [];
+    const out = new Set<number>([77]);
+    const opener = waterOpener(source, (a) => sent.push(a), { outside: async (_i, sid) => out.has(sid), partCount: async () => 3, partInBc: async (_i, p) => (p === 0 ? 1 : p) });
+    expect(await opener.tap((77 as SectionId), null, "regs")).toBe(false);
+    expect(sent).toEqual([]);
+    out.clear();
+    expect(await opener.tap((77 as SectionId), null, "regs")).toBe(true);
+    await opener.item(VEDDER, "map", 0);
+    await opener.item(VEDDER, "map", 2);
+    expect(sent.slice(1).map((a) => (a as { part?: number | null }).part)).toEqual([1, 2]);
+  });
+
   it("(T1140, owner 2026-12-16 \"B: first part + list\") a PLAIN link: several parts open the Map, list open; one part as asked", async () => {
     const sent: RouteAction[] = [];
     const several = waterOpener(source, (a) => sent.push(a), { plainMap: async () => true });

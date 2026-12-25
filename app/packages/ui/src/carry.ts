@@ -14,11 +14,11 @@
  *                   no section spans any more: dropped
  *   a water the new release does not hold: dropped; an empty stack leaves for the map beneath
  */
-import type { NavRows, RegsStore } from "@app/data/regs";
+import { partInBc, type NavRows, type RegsStore } from "@app/data/regs";
 import { placeOf, resolvePlace, type ItemFor, type PlaceReads } from "./place";
 import type { LatLon, RouteAction, WaterFrame, WaterRoute } from "./route";
 
-type Reads = Pick<RegsStore, "itemOrd" | "navRows">;
+type Reads = Pick<RegsStore, "itemOrd" | "navRows" | "parts">;
 type Entry = NavRows["geo"][number];
 
 /** The point a frame is on in the release it was opened in: its tap's, else its part's middle. */
@@ -63,7 +63,7 @@ export async function carryFrame(f: WaterFrame, was: Reads, now: Reads, places?:
   const p = oldOrd === null ? null : pointOf(f, await was.navRows(oldOrd));
   const at = p ? entryAt(await now.navRows(ord), p) : null;
   if (!at) return { ...base, part: null, ...(f.view === "map" ? { whole: true } : {}) };
-  return { ...base, part: at.part };
+  return { ...base, part: partInBc(await now.parts(ord), at.part) ?? at.part };   // (T1922) never on a piece outside B.C.
 }
 
 /** THE OPEN STACK CARRIED into the new release: the route's `carry` action (every frame by `carryFrame`). */

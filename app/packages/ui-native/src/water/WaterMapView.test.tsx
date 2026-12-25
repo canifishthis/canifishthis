@@ -281,7 +281,7 @@ describe("<WaterMapView>", () => {
     const pop = within(screen.getByRole("dialog", { name: word }));
     expect(screen.getByTestId("water-map-mark").textContent).toBe(
       `${word}Upstream${partName(chw, mk.up[0]!)}Chilliwack River`
-      + `Downstream${partName(chw, mk.down)}Chilliwack River`);
+      + `Downstream${partName(chw, mk.down!)}Chilliwack River`);
     expect(seen.props?.marks?.[2]?.on).toBe(true);
     fireEvent.click(pop.getByRole("button", { name: "Close" }));
     expect(screen.queryByTestId("water-map-mark")).toBeNull();

@@ -91,9 +91,12 @@ export async function openTap(source: Pick<WaterSource, "itemForSection">, sid: 
                               view: View, except: ItemId | null = null,
                               groupOf?: (item: ItemId) => Promise<readonly ItemId[] | undefined>,
                               partOf?: OpenerOptions["partOf"],
-                              unnamed?: OpenerOptions["unnamed"]): Promise<RouteAction | null> {
+                              unnamed?: OpenerOptions["unnamed"],
+                              outside?: OpenerOptions["outside"]): Promise<RouteAction | null> {
   const item = await waterOfSection(source, sid);
   if (item !== null && item === except) return null;
+  // (T1922, owner 2026-12-24) water outside B.C. opens nothing; a failed read opens it as before, and is reported
+  if (await (outside?.(item, sid).catch(reported(false)) ?? false)) return null;
   // (T737) an unnamed reach: what its page waits on, asked now and together
   if (item === null) unnamed?.(sid);
   const [group, at2] = await Promise.all([
@@ -188,6 +191,11 @@ export interface OpenerOptions {
    * (`regs.ts` `warmUnnamedPage`) — a hint, it decides nothing. Absent: nothing asked.
    */
   unnamed?: (sid: SectionId) => void;
+  /** (T1922) Whether a tapped section (`item`: its water, null: an unnamed reach) is outside B.C. (`frameView.ts` `outsideTap`): the tap
+   *  opens nothing. Absent: no release is open. */
+  outside?: (item: ItemId | null, sid: SectionId) => Promise<boolean>;
+  /** (T1922) The part to open for a link's `part`: itself, or the nearest one in B.C. for a piece outside it (`partInBc`). */
+  partInBc?: (item: ItemId, part: number) => Promise<number | null>;
   /**
    * (T927) The part of a water holding a PLACE on it (a boundary place picked in search: the FWA stream key and metres,
    * AGENTS 5; `place.ts` `placePartOf`). (T1658) `missed`: no part of it is near the place — the water opens whole, never
@@ -258,7 +266,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
   };
   return {
     tap: (sid, at, view, except = null) => settle((groupOf) => openTap(source, sid, at, view, except, groupOf, o.partOf,
-                                                                        o.unnamed)),
+                                                                        o.unnamed, o.outside)),
     flow: (item, build) => settle(async (groupOf) => build(groupOf ? await groupOf(item) : undefined)).then(() => undefined),
     // nothing to wait on: at once, and any open still in flight is overtaken
     item: (item, view = "regs", part = null, whole = false, gauge, plain = false) => {
@@ -284,7 +292,8 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
       // water opens without it — never a throw at render, never a silently different part
       return settle(async () => {
         const n = await count(item).catch(reported(null));
-        if (n !== null && part < n) return openWater({ item, view, part, gauge });
+        if (n !== null && part < n)
+          return openWater({ item, view, part: (await o.partInBc?.(item, part).catch(reported(null))) ?? part, gauge });
         reportFailure(new Error(`app link: part=${part} but ${item} has ${n ?? "no"} part(s): opened without a part`));
         return openWater({ item, view, gauge });
       });
@@ -362,7 +371,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
 /** The Shell's handle on `openWater` / `openTap`, dispatching to the route. */
 export function useOpenWater(source: Pick<WaterSource, "itemForSection">, go: (a: RouteAction) => void,
                              o: OpenerOptions = {}): WaterOpener {
-  const { now, group, partOf, unnamed, warm, placePart, placeMissed, placeAt, searchPart, partCount, plainMap, gaugeHome } = o;
-  return useMemo(() => waterOpener(source, go, { now, group, partOf, unnamed, warm, placePart, placeMissed, placeAt, searchPart, partCount, plainMap, gaugeHome }),
-                 [source, go, now, group, partOf, unnamed, warm, placePart, placeMissed, placeAt, searchPart, partCount, plainMap, gaugeHome]);
+  const { now, group, partOf, unnamed, outside, partInBc, warm, placePart, placeMissed, placeAt, searchPart, partCount, plainMap, gaugeHome } = o;
+  return useMemo(() => waterOpener(source, go, { now, group, partOf, unnamed, outside, partInBc, warm, placePart, placeMissed, placeAt, searchPart, partCount, plainMap, gaugeHome }),
+                 [source, go, now, group, partOf, unnamed, outside, partInBc, warm, placePart, placeMissed, placeAt, searchPart, partCount, plainMap, gaugeHome]);
 }

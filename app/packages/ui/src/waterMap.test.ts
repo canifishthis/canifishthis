@@ -11,9 +11,10 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { markLabel, partBounds, partName, partWhere, type WaterGroup } from "@app/core";
-import { loadWaterGroup, openRegsStore, type RegsStore } from "@app/data/regs";
+import { loadWaterGroup, openRegsStore, outsideBc, type RegsStore } from "@app/data/regs";
 import { openMiniRelease, openRegsFixtureWithLines, sectionNames, type SectionNames } from "@app/data/release/node";
-import type { ItemId } from "@app/data";
+import type { ItemId, SectionId } from "@app/data";
+import { outsideTap } from "./frameView";
 import { HOME, reduce, type Route } from "./route";
 import {
   crossAction, exitAction, markTap, partAction, showRegsActions, waterMapStart, waterMapStartIx, waterMapStep, waterMapView, withLabelRoom,
@@ -145,6 +146,35 @@ describe("(T750) no fork: the Skeena's Ecological Reserve steps up one line", ()
   });
 });
 
+// (T1922, owner 2026-12-24: "should have no outside bc lines or cards for them or way to select them .. only thing allowed would
+// be a connector line on map") the Columbia ends at the border, the Kootenay crosses it twice
+// MUTATION: list the piece again, or drop the border's mark, or let a tap on it through
+describe("(T1922) water outside B.C. is never a part", () => {
+  it("the list, the step and the names hold the parts in B.C. alone; a tap there moves nothing; the border's mark says its one side", async () => {
+    const seen: string[] = [];
+    for (const id of ["gnis:37414", "gnis:14097"]) {
+      const ord = (await st.itemOrd(id))!, out = (await st.parts(ord)).filter(outsideBc).map((p) => p.partIx);
+      expect(out).toHaveLength(1);
+      const g = await loadWaterGroup(st, id), s = waterMapStart(1);
+      expect(g.parts.some((p) => p.pieces.includes(out[0]!))).toBe(false);
+      expect(view(g, s).list!.rows.map((r) => r.name).filter((n) => /outside B\.C\./.test(n))).toEqual([]);
+      const sid = (await st.navRows(ord)).sections.find((x) => x.partIx === out[0])!.sid;
+      expect(run(g, s, { type: "section", sid })).toBe(s);
+      expect([await outsideTap(st, id as ItemId, sid as SectionId), await outsideTap(st, id as ItemId, g.parts[0]!.sids[0] as SectionId)])
+        .toEqual([true, false]);
+      g.marks.forEach((m, ix) => {
+        if (m.down !== null && m.up.length) return;
+        const pop = view(g, run(g, s, { type: "mark", ix })).pop!;
+        expect(pop.up.length + pop.down.length).toBe(1);
+        seen.push(`${id} ${pop.title}`);
+      });
+    }
+    expect(seen.length).toBeGreaterThan(1);
+    // the Columbia leaves B.C. below its lowest part here: no "Flows into" from it
+    expect((await loadWaterGroup(st, "gnis:37414")).exit).toBeNull();
+  });
+});
+
 // (T750) ONE LINE THROUGH EVERY PART, on waters cut from the real release (the committed regs fixture): the Skeena (its
 // side channel), the Fraser (the Landstrom Bar sign zone inside a stretch), the Columbia and the Thompson (lakes in the
 // line), the West Road (Blackwater) (a braid beside a stretch: a fork in the marks both ways), the Kootenay (border
@@ -167,7 +197,7 @@ describe("(T750) ▲ from the lowest part walks every part once; ▼ walks it ba
       expect(new Set(up).size).toBe(n);
       // the order is the release's river order, and the parts list's
       const ord = (await st.itemOrd(id))!;
-      const listed = (await st.parts(ord)).filter((p) => !p.tidal).map((p) => p.partIx).sort((a, b) => a - b);
+      const listed = (await st.parts(ord)).filter((p) => !p.tidal && !outsideBc(p)).map((p) => p.partIx).sort((a, b) => a - b);
       expect(up.map((i) => g.parts[i]!.partIx)).toEqual(listed);
       expect(view(g, s).list!.rows.map((r) => r.ix)).toEqual(up);
       const down: number[] = [];
@@ -186,7 +216,7 @@ describe("a tidal piece is never a part of the water map", () => {
     expect((await st.parts(ord)).filter((p) => p.tidal).map((p) => [p.partIx, p.akey])).toEqual([[0, null]]);
     const g = await loadWaterGroup(st, "gnis:2936");
     expect(g.parts.filter((p) => p.item === "gnis:2936" && p.partIx === 0)).toEqual([]);
-    expect(g.marks.every((m) => [m.down, ...m.up].every((i) => g.parts[i]!.partIx !== 0))).toBe(true);
+    expect(g.marks.every((m) => [m.down!, ...m.up].every((i) => g.parts[i]!.partIx !== 0))).toBe(true);
   });
 });
 
@@ -566,7 +596,7 @@ describe("(mini) the boundary marks", () => {
     const s = run(g, waterMapStart(0), { type: "mark", ix: 1 });
     const part = (ix: number) => ({ ix, item: STUB, partIx: g.parts[ix]!.partIx, name: STUB_PARTS[ix], note: "Stub Creek" });
     expect(view(g, s).pop).toEqual({ title: KM5, close: "Close", upLabel: "Upstream", up: [part(2)],
-      downLabel: "Downstream", down: part(1) });
+      downLabel: "Downstream", down: [part(1)] });
     // (T997 round 2) the open mark is a filled ring, its words the pop's title: only the shown part's ends are labelled
     expect(view(g, s).marks.filter((m) => !m.mouth).map((m) => [m.ix, m.on, m.label])).toEqual([[0, false, KM3], [1, true, null]]);
     expect(run(g, s, { type: "mark", ix: 1 }).mark).toBeNull();

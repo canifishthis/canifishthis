@@ -149,11 +149,11 @@ export interface WaterMapVM {
    *  A river keeps them (disabled at its ends, held in place: T875); a lake split into areas still steps between them. */
   readonly steps: boolean;
   readonly marks: readonly WaterMapMarkVM[];
-  /** The open mark: its words, the parts above it and the part below it. */
+  /** The open mark: its words, the parts above it and the part below it (T1922: none on a side outside B.C.). */
   readonly pop: {
     readonly title: string; readonly close: string;
     readonly upLabel: string; readonly up: readonly WaterMapPartVM[];
-    readonly downLabel: string; readonly down: WaterMapPartVM;
+    readonly downLabel: string; readonly down: readonly WaterMapPartVM[];
   } | null;
   /** At the lowest part: the water its mouth flows into, opened at the part the mouth meets — or, `tidal` (T345), only
    *  said: the mouth meets tidal water, which no water map holds, so there is nothing to open. */
@@ -292,7 +292,7 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
     // a mark with no named place (no end token) is titled "Boundary" — the words it has, nothing composed
     pop: open ? { title: markLabel(g, open) ?? W.boundary, close: W.close,
                   upLabel: W.upstreamSide, up: open.up.map((i) => partVM(g, i)),
-                  downLabel: W.downstreamSide, down: partVM(g, open.down) } : null,
+                  downLabel: W.downstreamSide, down: open.down === null ? [] : [partVM(g, open.down)] } : null,
     exit: down === null && g.exit
       ? { label: exitLabel(g.exit), name: g.exit.name, item: g.exit.item, part: g.exit.part, ...(g.exit.tidal ? { tidal: true as const } : {}) }
       : null,
