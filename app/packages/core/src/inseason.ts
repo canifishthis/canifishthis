@@ -85,6 +85,8 @@ export interface InSeasonLinks {
   readonly notices: Readonly<Record<string, { readonly from?: string; readonly to?: string;
                                               /** (T1690) the date the page printed when from / to were set by hand */
                                               readonly printed?: string;
+                                              /** (T1872) the book holds the change: the answers have it, no page shows it */
+                                              readonly book?: true;
                                               readonly waters: Readonly<Record<string, InSeasonWater>> }>>;
 }
 
@@ -170,7 +172,7 @@ export function parseInSeasonLinks(x: unknown): InSeasonLinks | null {
     const ws = Object.values(n.waters);
     if (!ws.length || !ws.every(isWater)) return null;
     if ((n.from !== undefined && typeof n.from !== "string") || (n.to !== undefined && typeof n.to !== "string")
-        || (n.printed !== undefined && typeof n.printed !== "string")) return null;
+        || (n.printed !== undefined && typeof n.printed !== "string") || (n.book !== undefined && n.book !== true)) return null;
   }
   return { format: INSEASON_LINKS_FORMAT, notices: l.notices };
 }
@@ -203,6 +205,8 @@ export interface InSeasonChange {
  * (T983) `ended`: the ids of the rows still on the page whose `to` has passed (begun and over). The inbox counts them as
  * met (`inboxMerge`'s `known`), so a row that comes back into force because the in-force rule or a curated date moved
  * (as T548 did to the seven "July 30 to September 15" closures in 0.8.4) is not news.
+ * (T1872) `inBook`: the ids of the rows the book already holds (`links` say so). The page's answers have the change, so no
+ * page and no inbox row says it again beside them.
  *
  * (T693, owner 2026-11-12 "Fix gap 1 only") `absent`: the water ids the links name that THIS device's release does not
  * hold (the one links file may be newer than the release, T673). A notice whose every water is absent has no page on this phone, so
@@ -211,13 +215,14 @@ export interface InSeasonChange {
  */
 export function joinInSeason(feed: InSeasonFeed | null, links: InSeasonLinks | null, day: string,
                              absent: ReadonlySet<string> | null = null):
-  { matched: InSeasonChange[]; unmatched: InSeasonChange[]; ended: string[] } {
-  const matched: InSeasonChange[] = [], unmatched: InSeasonChange[] = [], ended: string[] = [];
-  if (!feed) return { matched, unmatched, ended };
+  { matched: InSeasonChange[]; unmatched: InSeasonChange[]; ended: string[]; inBook: string[] } {
+  const matched: InSeasonChange[] = [], unmatched: InSeasonChange[] = [], ended: string[] = [], inBook: string[] = [];
+  if (!feed) return { matched, unmatched, ended, inBook };
   const gone = new Set(feed.removed.map((r) => r.id));
   for (const r of feed.rows) {
     if (gone.has(r.id)) continue;
     const link = links?.notices[r.id];
+    if (link?.book) { inBook.push(r.id); continue; }
     const span = inSeasonSpan(r, link);
     if (span.to && span.to < day) { ended.push(r.id); continue; }
     const phase = inSeasonOn(span, day);
@@ -228,7 +233,7 @@ export function joinInSeason(feed: InSeasonFeed | null, links: InSeasonLinks | n
                                 source: feed.source, waters: held ? here : null };
     (c.waters ? matched : unmatched).push(c);
   }
-  return { matched, unmatched, ended };
+  return { matched, unmatched, ended, inBook };
 }
 
 /** (T693) The water ids a matched change names that this release does not hold (`absent`): what the report names. */

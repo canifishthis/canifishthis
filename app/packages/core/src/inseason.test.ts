@@ -191,6 +191,15 @@ describe("(T1782) a notice on tributaries too, in the Province's own words", () 
 });
 
 describe("in-season: when a row is in effect", () => {
+  it("(T1872) a notice the book holds is on no page and in no list; one not marked stays", () => {
+    const f = feed([row({ id: "is-a", from: "2025-04-04" }), row({ id: "is-b", from: "2025-04-04" }), row({ id: "is-c", from: "2025-04-04", to: "2025-05-01" })]);
+    const l = { format: "inseason-links/4", notices: { "is-a": { book: true, waters: { "gnis:1": { all: true } } },
+      "is-b": { waters: { "gnis:1": { all: true } } }, "is-c": { book: true, waters: { "gnis:1": { all: true } } } } };
+    const j = joinInSeason(f, parseInSeasonLinks(l), "2026-12-24");
+    expect([j.matched.map((c) => c.id), j.unmatched, j.ended, j.inBook]).toEqual([["is-b"], [], [], ["is-a", "is-c"]]);
+    // any other value is not a file this app reads
+    expect(parseInSeasonLinks({ ...l, notices: { "is-a": { ...l.notices["is-a"], book: 1 } } })).toBeNull();
+  });
   it("joins: removed rows never, a future or past row not, matched vs unmatched by the links", () => {
     const f = feed([row({ id: "is-a", from: "2026-01-01" }), row({ id: "is-b", from: "2026-11-01" }),
                     row({ id: "is-c", from: "2025-07-04", to: "2025-08-31" }), row({ id: "is-d" }), row({ id: "is-e" })], ["is-e"]);

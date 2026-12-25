@@ -5,11 +5,11 @@
 import { chooseLayer, DFO_GAP_WORDS, dfoGapMap, dfoGapOfMap, RUN_WORDS, now as clockNow, chooseShow, groundOnly, IMAGERY, PRIVATE_LAND_Z, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
          type SectionKey, type WaterStatus } from "@app/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { tilesHandles, type GaugeFeed, type RunTimingSource, type WaterSource, type SectionId } from "@app/data";
+import { tilesHandles, type GaugeFeed, type RunTimingSource, type StockingSource, type WaterSource, type SectionId } from "@app/data";
 import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore, type MapCover } from "@app/ui";
 import { viewBasinAsk, useForecastRow, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
          useStatusRead, statusFeed, useHorizon, useStandingNotices, flowHorizon, useImageryReach,
-         useBookHalves, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, useSalmonHead, type PairingInput, type RegsLayer, type RunSpeciesStore,
+         useBookHalves, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, useStocking, useSalmonHead, type PairingInput, type RegsLayer, type RunSpeciesStore,
          type StatusSource } from "@app/ui";
 import { useMapGuard, type Camera, type TileEndpoints } from "@app/map";
 import { FIELD_HANDOVER_Z, imageryTiles } from "@app/map/colours";
@@ -41,7 +41,7 @@ const BARE: MapCover = { top: 0, bottom: 0, height: 0 };
 
 export function useMapColouring({ source, feed, status, pairing, tiles, layerStore, attribution, mapTab, mapDay,
                                   epoch, settled = true, gearSettled = settled, salmonOnDemand = false,
-                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, frontMap = "browse", searching = false, startsAt = HOME, cover = BARE }: {
+                                  runTiming = null, stocking: stockingSource = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, frontMap = "browse", searching = false, startsAt = HOME, cover = BARE }: {
   /** (T1852) Where the browse map starts (the address's place, a kept camera): read once, until the map first comes to rest. */
   startsAt?: Camera;
   /** (T1934) what stands over the browse map (`useViewBasin`) */
@@ -64,6 +64,8 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   salmonOnDemand?: boolean;
   /** (T199) The run-timing feed (its own stream, not the release): read the first time the Runs tab is opened. */
   runTiming?: RunTimingSource | null;
+  /** (T200) The stocking feed: read the first time a Facts page or the Facts map is in front. */
+  stocking?: StockingSource | null;
   /** (T1411) the map in front: a water's page over the browse map ("water"), else the browse map; each map's corridor
    *  scene is its own camera's (`useCorridors`) */
   frontMap?: CorridorMap;
@@ -253,6 +255,9 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
                               store: runSpeciesStore, epoch });
   // (T1013) a phone reads the Runs feed ahead, idle after the map is paired: the tab's first open finds it read
   usePrewarmRuns(runTiming, paired);
+  usePrewarmRuns(stockingSource, paired);   // (T200) so a phone at a lake with no line has the stocked fish
+  // (T200) the stocked fish: one read for the Facts tab and the Facts map
+  const stocking = useStocking({ source: stockingSource, wanted: mapTab === "runs" || infoAsked, epoch });
   const runsShown = mapTab === "runs" && runs.feed !== null;
   const regsShown: RegsLayer = regsLayer === "salmon" && salmonOffered && salmon.feed !== null ? "salmon" : "standard";
   const salmonLoading = regsLayer === "salmon" && salmonOffered && salmon.loading;
@@ -362,7 +367,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
            // (T1652) the map draws the regulations now (the Map tab, a matched index, no other water colouring)
            regsDrawn,
            // (T199, T261) the run timing: offered (the Runs tab), its state, and what the map paints (on Runs only)
-           runsOffered, runs, runsFeed: runsShown ? runs.feed : null,
+           stocking, runsOffered, runs, runsFeed: runsShown ? runs.feed : null,
            viewBasin: view.viewBasin, viewBasinError: view.viewBasinError, noteView: view.noteView, corridors,
            // (T1189) the map group's forecast row, while a day can be picked (else null: nothing drawn)
            forecastRow: mm.horizonsShown && paired ? forecastRow : null };

@@ -39,6 +39,10 @@ export const TOPICS: readonly TopicDef[] = [
  *  fly_only 4, artificial_fly_only 8, bait_ban 16; held to the release's own legend by topics.test.ts). */
 export const YEAR_TOPICS: Readonly<Partial<Record<TopicKey, readonly number[]>>> = { "fly-only": [4, 8], "bait-ban": [16] };
 
+/** (T1920, r45-website-1, Dawson 2026-12-24: "yes") Steelhead named only to leave it out is no steelhead rule: "Trout and char other than
+ *  steelhead you kept anywhere else count toward that 2" put 21 Kootenay waters on a steelhead list. "Anything other than a hatchery steelhead" is
+ *  a rule on hatchery steelhead, and stays. */
+const LEFT_OUT = /\b(?:other than|not counting) (?:[^.;,]*? or )?steelhead\b|^.*\bno steelhead rule applies\b.*$/gi;
 /** The topics read from a page's sentences, and the words that name each. Boats are `isBoatRule`'s. */
 const SENTENCE_TOPICS: readonly (readonly [TopicKey, RegExp])[] = [
   ["steelhead", /steelhead/i],
@@ -57,7 +61,7 @@ const SKIP_SECTION = /licen[cs]e|possession/i;
 export function sentenceTopics(sections: readonly Section[]): Set<TopicKey> {
   const read = sections.filter((s) => !SKIP_SECTION.test(s.title));
   const says = (rule: (title: string, text: string) => boolean) => read.some((s) => s.items.some((i) => !i.head && rule(s.title, i.text)));
-  const out = new Set(SENTENCE_TOPICS.filter(([, words]) => says((_, text) => words.test(text))).map(([k]) => k));
+  const out = new Set(SENTENCE_TOPICS.filter(([k, words]) => says((_, text) => words.test(k === "steelhead" ? text.replace(LEFT_OUT, "") : text))).map(([k]) => k));
   return says(isBoatRule) ? out.add("boat") : out;
 }
 

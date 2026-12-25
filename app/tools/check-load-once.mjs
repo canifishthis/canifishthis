@@ -37,6 +37,8 @@ export const ALLOWED = {
   "packages/data/src/feed/runtiming.ts: p": "the same",
   "packages/data/src/feed/salmon.ts: held": "a feed read again by age; a failed read answers the phone's copy",
   "packages/data/src/feed/salmon.ts: p": "the same",
+  "packages/data/src/feed/stocking.ts: held": "a feed read again by age; a failed read answers the device's copy",
+  "packages/data/src/feed/stocking.ts: p": "the same",
   "packages/data/src/mapguard/guard.ts: inflight": "an ask under way, let go of as it ends; asked again by the clock",
   "packages/data/src/net/gate.ts: promise": "a request waiting for its turn, taken out as it ends",
   "packages/data/src/net/share.ts: p": "a request in the air, taken out at its headers",

@@ -285,7 +285,7 @@ export function Shell(p: ShellProps) {
                                 layerStore: p.layerStore, attribution: p.attribution, mapTab: nav.mapTab, mapDay,
                                 searching, epoch: syncState.epoch, settled: settled || ownMapDrawn, gearSettled: settled && quietLine,
                                 salmonOnDemand: !!(p.prefetch && loader),
-                                runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
+                                runTiming: p.runTiming ?? null, stocking: p.stocking ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0, startsAt: camera.current,
                                 // (T1934) a desktop's search panel and Conditions card stand beside the map's middle, not across it
                                 cover: { top: tabsRail ? 0 : topBarBottom(), bottom: footInset, height: areaH },

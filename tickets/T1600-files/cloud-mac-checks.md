@@ -58,6 +58,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    them, on the phone and on the web.
 9. #1061, #1063, #1064, #1065: T1600 lines 69-73 (part link, More rows, small maps, start link hold, big-lake names).
 
+- T200 (stocked fish, once the feeds server has its first stocking file): open a stocked lake, Facts tab. "Stocked fish" shows the
+  calendar, and "Show dates and numbers" opens the list. Then flight mode, close and open the app: the same lake still shows it.
+  Before that file is there: the Facts tab has no "Stocked fish" and says nothing about it.
+
 ### Web app
 10. #1065 (T1100): after the next staging site deploy, `/open-source` opens as a page (not plain text) and every
    footer links it.
