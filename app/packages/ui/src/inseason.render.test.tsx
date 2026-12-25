@@ -178,6 +178,22 @@ describe("useInSeasonInbox (T700)", () => {
     expect(now!.pending).toBe(true);
   });
 
+  it("(T1960) the newest answer replaces the saved copy that stood first", async () => {
+    const pair = (notices: object) => ({ feed: { format: "inseason-feed/1", fetchedAt: "2026-11-20T00:00:00Z", source: SRC, removed: [], rows: [A] },
+                                         links: { format: INSEASON_LINKS_FORMAT, notices } });
+    const old = pair({}), fresh = pair({ "is-a": { waters: { "gnis:1": { all: true } } } });
+    let go: () => void = () => {};
+    const line = new Promise<void>((r) => { go = r; });
+    const serve = (async (u: string) => { await line; return new Response(JSON.stringify(String(u).endsWith("index.json") ? fresh.feed : fresh.links)); }) as unknown as typeof fetch;
+    const source = httpInSeason("http://x/feeds/inseason", mem(JSON.stringify(old)), serve);
+    let now: InSeasonNow | null = null;
+    function One() { now = useInSeason(source, 0, "r-1", null); return null; }
+    render(<One />);
+    await waitFor(() => expect([now!.data !== null, now!.matched, now!.pending]).toEqual([true, [], true]));
+    go();
+    await waitFor(() => expect([now!.matched.map((c) => c.id), now!.pending]).toEqual([["is-a"], false]));
+  });
+
   it("(T1960) nothing saved and the first ask lost: asked again within a minute", async () => {
     vi.useRealTimers();
     vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
