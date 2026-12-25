@@ -64,6 +64,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T200 (stocked map, same file): map, Facts tab, press Stocked. Zoomed out you see fish with a number. Tap one: the map zooms in and the
   number splits. Tap a "1": that lake opens. Zoom in close: every stocked lake has a coloured square, and a tap on it opens the lake. Open the
   Key both zoomed out and close. Press Runs: all squares go away. Do it once in light and once in dark, on both phones.
+- T200 (stocked lake alert, same file, both phones): a stocked lake, Facts tab: turn on "Alert me when this lake is stocked". The phone asks once.
+  More, Notifications: the lake is in "Stocked lake alerts" with On and Delete. A real notice needs a new stocking in the file: on the test channel,
+  add a row with today's day to that lake, then wait for the next check. The notice names the lake and the fish; a tap opens the lake's Facts.
 
 ### Web app
 10. #1065 (T1100): after the next staging site deploy, `/open-source` opens as a page (not plain text) and every

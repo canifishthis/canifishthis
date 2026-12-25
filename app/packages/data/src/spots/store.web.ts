@@ -250,7 +250,7 @@ export function openDataModeStore(): { read(): string | null; write(text: string
 
 /** (T741) The background check's last copy of a file and its ETag; the web runs no background check, so it is never
  *  written there — one key of its own per file, the same surface as the phone's. */
-export function openHeldCopyStore(what: "obs" | "manifest" | "version"): { read(): string | null; write(text: string): void; drop(): void } {
+export function openHeldCopyStore(what: "obs" | "manifest" | "version" | "stocking"): { read(): string | null; write(text: string): void; drop(): void } {
   const s = keyStore(`canifishthis.held.${what}.v1`);
   return { ...s, drop: () => s.write("") };
 }
