@@ -235,7 +235,7 @@
     "launch_type": null,
     "road": "4wd",
     "camp_sites": null,
-    "park_camping": null,
+    "park_camping": false,
     "dock": false
    },
    "access_osm": {

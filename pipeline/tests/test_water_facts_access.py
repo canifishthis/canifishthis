@@ -351,6 +351,9 @@ def test_a_water_only_near_a_camping_park_gets_that_parks_name():
         A.parks_near({"44": {"e": False}}, names)
     with pytest.raises(ValueError, match="no `protected-areas` list"):
         A.park_names({})
+    row = lambda i, park: (i, None, None, None, None, park, None)                    # noqa: E731
+    assert A.near_problems([row("a", 0), row("b", 1), row("c", None)], [("a", "Alpha Park")]) == []
+    assert A.near_problems([row("a", 0), row("b", 1)], [("b", "Alpha Park")]) == ["a: park_near", "b: park_near"]
 
 
 def test_a_shore_that_crosses_the_parks_edge_a_little_is_near_it(tmp_path):

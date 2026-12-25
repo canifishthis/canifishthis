@@ -47,7 +47,7 @@
   ],
   "access": [
    ["fixture:beta-lake", 2, "concrete", "2wd", 24, 1, 1],
-   ["fixture:gamma-river", null, null, "4wd", null, null, 0]
+   ["fixture:gamma-river", null, null, "4wd", null, 0, 0]
   ],
   "access_osm": [["fixture:beta-lake", 1, "gravel", 1, 0], ["fixture:gamma-river", null, null, null, 1]],
   "falls_osm": [["fixture:alpha-creek", 44, "Osm Falls", 8]],

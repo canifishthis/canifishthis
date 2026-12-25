@@ -113,7 +113,8 @@ describe("waterFacts() on the mini release (T1332)", () => {
   it("(T1939) the park a lake is near comes from water-parks; a release cut before that file is read without it", async () => {
     const near = async (loader: ReturnType<typeof openMiniRelease>) =>
       (await loader.waterFacts())!.of(await ordOf(loader, "Fixture Lake")).park_near;
-    expect(await near(openMiniRelease())).toEqual({ name: "Fixture Park" });
+    const here = openMiniRelease();
+    expect([await near(here), here.opened().includes(WATER_PARKS_FILE)]).toEqual([{ name: "Fixture Park" }, true]);
     expect(await near(openMiniRelease({ manifest: (m) => ({ ...m, files: Object.fromEntries(
       Object.entries(m.files).filter(([k]) => k !== WATER_PARKS_FILE)) }) }))).toBeNull();
     await expect(openMiniRelease({ bytes: (n, b) => (n === WATER_PARKS_FILE ? b.subarray(0, b.length - 2) : b) }).waterFacts())

@@ -320,6 +320,8 @@ const WATER_SHARED: DbName = "water-shared";
   const small = perSection("flow-small", decodeFlowSmall);
   const own = perSection("flow-own", decodeFlowOwn);
   const lakes = whole("lake-facts", () => source.bytes("lake-facts").then((b) => openProbe.work("decode lakes", () => decodeLakeFacts(b, handles))));
+  // (T1939) a read of its own, so an update of the web app warms it with the facts
+  const parkBytes = whole(WATER_PARKS_FILE, () => source.bytes(WATER_PARKS_FILE));
   const facts = whole(WATER_FACTS_FILE, () => {
     // (T1332) the facts are keyed by core's ords: core says which items they are (its digest) and how many
     const core = db("core").then(async (d) => {
@@ -328,7 +330,7 @@ const WATER_SHARED: DbName = "water-shared";
       if (!dig?.v) throw new ReleaseError(`release ${m.data_release}: core has no items_digest, so its water facts cannot be checked`);
       return { items: String(dig.v), nItems: Number(n?.n) };
     });
-    return Promise.all([core, source.bytes(WATER_FACTS_FILE), ifHeld(WATER_PARKS_FILE, () => source.bytes(WATER_PARKS_FILE))]).then(([c, b, parks]) => openProbe.work("decode water facts",
+    return Promise.all([core, source.bytes(WATER_FACTS_FILE), ifHeld(WATER_PARKS_FILE, parkBytes)]).then(([c, b, parks]) => openProbe.work("decode water facts",
       () => decodeWaterFacts(b, { handles, ...c }, parks)));
   });
   const tags = whole("access-tags", () => {

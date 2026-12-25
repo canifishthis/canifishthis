@@ -251,6 +251,12 @@ def parks_near(reached: Dict[str, Dict[str, bool]], names: Dict[str, str]) -> Li
     return [(i, min(v)) for i, v in sorted(near.items())]
 
 
+def near_problems(access_rows: List[tuple], near_rows: List[tuple]) -> List[str]:
+    """A `park_near` row stands exactly where `access.park_camping` is 0 (T1939): the waters where the two disagree."""
+    at = [c.name for c in S.TABLE["access"].columns].index("park_camping") + 1
+    return sorted(f"{i}: park_near" for i in {r[0] for r in access_rows if r[at] == 0} ^ {r[0] for r in near_rows})
+
+
 def build(ix: AtlasIndex, src: Sources) -> Built:
     import pyogrio
     from pyproj import Transformer
@@ -338,7 +344,7 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
                 rep[f"{name}.{c}.{kind}"] = sum(1 for r in rows if r[i + 1] is not None and ix.kind[r[0]] == kind)
     point_rows, merged = points_of(rec, osm)
     rep["access_points: same kind, place and name merged"] = merged
-    bad = agreement_problems(access_rows, osm_rows, point_rows)
+    bad = agreement_problems(access_rows, osm_rows, point_rows) + near_problems(access_rows, near_rows)
     if bad:
         raise ValueError(f"water facts: access: {len(bad)} water(s) whose counts and points disagree: {bad[:10]}")
     for r in point_rows:
