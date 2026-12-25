@@ -11,6 +11,7 @@ import { reportFailure } from "@app/core";
 import type { ItemId, NotifyData, StationId } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
 import type { AppLinkOpen } from "./appLink";
+import { boxOfSpot } from "./mapSpot";
 import { openGauge, type WaterOpener } from "./openWater";
 import type { BrowseTab, LatLon, RouteAction, View } from "./route";
 import { placeMissLine, type FitBox, type RegsStart, type StartLink } from "./startLink";
@@ -124,6 +125,9 @@ export interface AskDeps {
   readonly say: (line: string) => void;
 }
 
+/** (T1981) A creek with no name has no framing of its own, and search cannot find it: the map behind a link to it stands at the link's own point. */
+export const creekBox = (at: LatLon): FitBox => boxOfSpot({ ...at, zoom: 13 });
+
 /** THE ONE READER. */
 export function openAsked(a: OpenAsk, d: AskDeps): void {
   if (a.to === "spot") return d.askSpot(a.spot);
@@ -141,6 +145,7 @@ export function openAsked(a: OpenAsk, d: AskDeps): void {
         if (!o.routed) return;
         // the map is framed on it once its page is over the map, never while the reader still looks at the map or has gone elsewhere
         if (o.arrive) d.landOn(o.arrive);
+        else if (water.item === null && water.tap?.at) d.landOnBox(creekBox(water.tap.at));
         if (regs && o.paged) d.setStart(regs, o.arrive);
       }, reportFailure);
       return;
