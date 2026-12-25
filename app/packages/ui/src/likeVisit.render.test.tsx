@@ -49,7 +49,7 @@ describe("likeVisitView", () => {
       ["2026-10-22", "100%", "Very similar", null, true, ALL],
       // flow 25 of 100 up and the air 6° down, each half-way to its span: 1 − 0.25×0.5 − 0.1×0.5 = 82.5 → 83
       ["2026-10-23", "83%", "Similar", null, false,
-        ["Flow: More water than on your visit", "Rain in the 3 days before: the same", "Cloud: the same", "Pressure: the same",
+        ["Flow: More water for the time of year than on your visit", "Rain in the 3 days before: the same", "Cloud: the same", "Pressure: the same",
          "Air temperature: 6° cooler", "Wind: the same"]],
       // (T1989) no forecast reaches the 24th and 26th: the weather only, said; never today's flow again
       ["2026-10-24", "100%", "Very similar", WEATHER, false, ALL.slice(1)],
@@ -75,7 +75,7 @@ describe("likeVisitView", () => {
       ["2026-10-22", "100%", null], ["2026-10-23", "83%", null], ["2026-10-24", "100%", null],
       ["2026-10-25", "100%", null], ["2026-10-26", "88%", "low-water model"]]);
     expect(v.days![4]!.why).toEqual([
-      "Flow: less than 6 of 10 days then, less than 8 of 10 days forecast by ELF. Less water than on your visit: 50% similar, 25% of the score.",
+      "Flow: less than 6 of 10 days then, less than 8 of 10 days forecast by ELF. Less water for the time of year than on your visit: 50% similar, 25% of the score.",
       "Rain in the 3 days before: 3 mm then, 3 mm forecast. The same: 100% similar, 25% of the score.",
       "Cloud: 40% then, 40% forecast at 09:00. The same: 100% similar, 15% of the score.",
       "Pressure: 1014 hPa then, 1014 hPa forecast at 09:00. The same: 100% similar, 15% of the score.",
