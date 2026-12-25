@@ -330,6 +330,9 @@ export interface GaugeFeed {
   /** Raw recent observations. The envelope is the bundle's half — see `Observations`. */
   observations(station: StationId): Promise<Observations | null>;
   live(): Promise<ReadonlySet<string> | null>;
+  /** (T1769) Every station that may report: those ECCC lists as real-time (`listed`) and those with a reading. One that is quiet for
+   *  a while is in it; one that closed is not. Null: no index, or one from before the list. */
+  realtime(): Promise<ReadonlySet<string> | null>;
   /** The whole index, for colouring the map. Null when it could not be fetched. */
   index(): Promise<IndexFile | null>;
   /** Whether the feed actually carries this station — see the note on the implementation. */
@@ -660,6 +663,11 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
       // null, not an empty set. "We could not check" and "no gauge in BC is reporting" are
       // different claims, and only one of them has ever been true.
       return idx ? new Set(Object.keys(idx.stations)) : null;
+    },
+
+    async realtime() {
+      const idx = await load<IndexFile>("index.json");
+      return idx?.listed ? new Set([...idx.listed, ...Object.keys(idx.stations)]) : null;
     },
 
     /**
