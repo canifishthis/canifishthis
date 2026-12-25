@@ -74,7 +74,7 @@ function App({ info = INFO, loader = null, out, data = DATA, theme = "light", on
           <MoreScreen palette={LIGHT} data={data} onBack={b.back} contact={info.contact}
                       theme={theme} onTheme={onTheme} metered={metered}
                       onPick={(k) => (k === "report" ? menu.report(routeWhere(route, null), "more") : menu.show(k, "more"))} />
-          <MenuHost menu={menu} palette={LIGHT} loader={loader} info={info} tiles="d768d6e135e62b99.c9f9604f12bf"
+          <MenuHost menu={menu} palette={LIGHT} loader={loader as React.ComponentProps<typeof MenuHost>["loader"]} info={info} tiles="d768d6e135e62b99.c9f9604f12bf"
                     route={route} day={null} />
         </MenuContext.Provider>
       </BackLayerContext.Provider>
