@@ -301,9 +301,11 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   // (T1354) a possibly private point is marked grey (its own mark and key line) and said in words under the tiles
   const access = infoMapAccess(waterKind, facts?.access_points ?? null);
   // (T1910) the Province's scanned charts of this lake: a lake the app draws no depth lines of has the map too, for them
-  const chartList = waterKind === "lake" && item !== null ? depthCharts?.index?.lakes.get(item) ?? null : null;
+  // (they are the whole lake's, as its facts are: a lake cut into parts (Babine, Shannon) is listed by its own id, never a part's)
+  const chartItem = facts?.whole?.item ?? item;
+  const chartList = waterKind === "lake" && chartItem !== null ? depthCharts?.index?.lakes.get(chartItem) ?? null : null;
   const chartUrl = depthCharts?.url ?? null;
-  const charts = useMemo(() => (chartList && chartUrl && item !== null ? { item, list: chartList, url: chartUrl } : null), [chartList, chartUrl, item]);
+  const charts = useMemo(() => (chartList && chartUrl && chartItem !== null ? { item: chartItem, list: chartList, url: chartUrl } : null), [chartList, chartUrl, chartItem]);
   const [pageHeight, setPageHeight] = useState<number | null>(null);   // the height its map may grow to
   const lakeMap = waterKind === "lake" && lakeGetsPinnedMap({ charted: chart !== null || charts !== null, access });
   const boxRead = useWaterBoxRead(source, lakeMap ? item : null);
@@ -351,7 +353,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   // (T1508, owner: "short line below") a lake's runs say that dams are not counted, once: the short line stands for the long sentence in its caption
   const damLine = waterKind === "lake" ? LAKE_RUN_DAM_WORDS.line : null;
   // (T1658, owner 2026-12-22: "yes but add disclaimer to bottom") a lake part's facts are the whole lake's: said over the tiles, and first in the small print under them
-  const wholeLake = facts?.whole ? INFO_CARD_WORDS.wholeLake(facts.whole) : null;
+  const wholeLake = facts?.whole ? INFO_CARD_WORDS.wholeLake(facts.whole.name) : null;
   const ownCaption = damLine ? withoutDamSentence(answers?.caption) : answers?.caption ?? null;
   const tilesCaption = [wholeLake, ownCaption].filter(Boolean).join(" ") || null;
   const runsBody = !offered ? line(RUN_WORDS.notOffered, "info-not-offered")
