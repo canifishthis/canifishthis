@@ -21,6 +21,8 @@ export * from "./statusIndex";
 export * from "./access";
 export * from "./accessTags";
 export * from "./lakeFacts";
+export * from "./stocking";
+export * from "./stockAlerts";
 // (T1332) the water facts: the release's three water-facts files, decoded per water (no UI yet)
 export * from "./waterFacts";
 // (T1332 stage C) the Info card's facts in words: tiles, fish seen, reach (R3), along the river, runs (F5), access marks

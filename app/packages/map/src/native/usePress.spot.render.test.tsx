@@ -11,6 +11,7 @@ import { spotMarkers, type SpotPoint } from "@app/core";
 import { spotDrawnUnder } from "../spots";
 import type { Live } from "./live";
 import { SPOT_FACE, SPOT_TEXT } from "./spot-marks";
+import { STOCKED_GROUP } from "../stocked-marks";
 import { usePress } from "./usePress";
 
 afterEach(cleanup);
@@ -33,7 +34,7 @@ function rig(drawn: (layers: readonly string[]) => object[], settled: number) {
     spotsNow: { current: { points: [SPOT], selected: null, colours: { mark: "a", ground: "b" },
                            onOpen: (id: string) => calls.push(["open", id]), onList: () => calls.push(["list"]) } },
     infoMarked: { current: false }, numberSource: { current: null }, accessSource: { current: null },
-    marksNow: { current: undefined }, pressMarkNow: { current: undefined }, pinsNow: { current: undefined },
+    marksNow: { current: undefined }, pressMarkNow: { current: undefined }, pinsNow: { current: undefined }, stockedNow: { current: null }, stockedSource: { current: null },
     setCallout: () => {},
   }));
   const tap = async (lon: number, lat: number) => {
@@ -66,7 +67,7 @@ describe("a tap on a spot's dot (phone map)", () => {
         spotsAt: { current: { marks: spotMarkers([SPOT], 18, null), zoom: 18 } },
         spotsNow: { current: { points: [SPOT], selected: null, colours: { mark: "a", ground: "b" }, onOpen: () => {}, onList: () => {} } },
         infoMarked: { current: false }, numberSource: { current: null }, accessSource: { current: null },
-        marksNow: { current: undefined }, pressMarkNow: { current: undefined }, pinsNow: { current: undefined },
+        marksNow: { current: undefined }, pressMarkNow: { current: undefined }, pinsNow: { current: undefined }, stockedNow: { current: null }, stockedSource: { current: null },
         setCallout: () => {},
       }));
       await act(async () => { result.current.onTapUp({ nativeEvent: { point: [200, 300], lngLat: [NEAR.lon, NEAR.lat] } } as never); });
@@ -89,6 +90,35 @@ describe("a tap on a spot's dot (phone map)", () => {
     const r = rig(() => { throw new Error("no style"); }, 12);
     await r.tap(SPOT.lon, SPOT.lat);
     expect(r.calls).toEqual([["report", "Error: no style"], ["open", "s1"]]);
+  });
+});
+
+describe("(T200) a tap on the stocked lakes (phone map)", () => {
+  async function tapOn(feature: object, handle: object | null, stocked: readonly object[] = [{}]) {
+    const calls: unknown[] = [];
+    const map = { current: { queryRenderedFeatures: async (_b: unknown, o?: { layers?: string[] }) => (o?.layers?.includes(STOCKED_GROUP) ? [feature] : []) } };
+    const live = { cb: { current: { onPressFeature: (...a: unknown[]) => calls.push(["open", ...a]) } }, rendered: { current: true } } as unknown as Live;
+    const { result } = renderHook(() => usePress(live, {
+      map: map as never, report: (e) => calls.push(["report", String(e)]),
+      renderer: { easeTo: (c: object) => calls.push(["ease", c]), press: async () => ({ layer: "stream", id: 7 }), pressObstacle: async () => null } as never,
+      spotsAt: { current: { marks: [], zoom: 5 } }, spotsNow: { current: undefined },
+      infoMarked: { current: false }, numberSource: { current: null }, accessSource: { current: null },
+      marksNow: { current: undefined }, pressMarkNow: { current: undefined }, pinsNow: { current: undefined },
+      stockedNow: { current: stocked as never }, stockedSource: { current: handle as never }, setCallout: () => {},
+    }));
+    await act(async () => { await result.current.onPress({ nativeEvent: { point: [200, 300], lngLat: [-120, 50] } }); });
+    return calls;
+  }
+  const GROUP = { properties: { cluster_id: 4 }, geometry: { type: "Point", coordinates: [-121, 51] } };
+  it("a badge with a number zooms in to where it parts and opens no water; a lake alone opens", async () => {
+    expect(await tapOn(GROUP, { getClusterExpansionZoom: async (id: number) => id + 2 })).toEqual([["ease", { lon: -121, lat: 51, zoom: 6.1 }]]);
+    expect(await tapOn({ properties: { sid: 11, lat: 50.5, lon: -120.5 } }, null)).toEqual([["open", "lake", 11, 50.5, -120.5]]);
+  });
+  it("with no stocked lakes on the map its layers are never asked for", async () => {
+    expect(await tapOn(GROUP, null, [])).toEqual([["open", "stream", 7, 50, -120]]);
+  });
+  it("a group the map cannot ask is reported, and still opens no water", async () => {
+    expect(await tapOn(GROUP, null)).toEqual([["report", "Error: stocked lakes: no handle on the tapped group's source t200-stocked-groups"]]);
   });
 });
 

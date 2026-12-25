@@ -38,6 +38,9 @@ the same there, 1,126 have no line, 227 have a line with no name.
 - [names-to-add.csv](T1129-files/names-to-add.csv): one row per OSM line. 159 streams are ready to check by hand, 2 more have another
   name on a part, 20 have only rough lines. (The first version gave one line per stream, and about 11 of 197 were the wrong line.)
 - [names-that-differ.csv](T1129-files/names-that-differ.csv): 30 streams with another name on OSM: 5 likely spelling, 17 ask first, 8 leave.
+- [lake-names.csv](T1129-files/lake-names.csv): 75 lakes whose name in our app is not official (owner, 2026-12-24, on Float Lake, which OSM
+  calls Flat Lake, verbatim: "We should make sure stuff like this ends up in our open street map plan too."). 24 ready, 8 to draw first,
+  10 look first, 11 right on OSM, 22 with no open source. By hand, after the forum has answered.
 - [blank-squares.csv](T1129-files/blank-squares.csv): the 101 squares.
 
 **The roadmap** (owner, 2026-12-22, verbatim: "We want to prepare everything basically have a full roadmap planned with proof etc

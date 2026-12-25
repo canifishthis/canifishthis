@@ -522,19 +522,22 @@ class Bathymetry(_Tree):
     #: PROMOTED: contour-map -> lake matches the owner accepted (`accept --set contours`). A plain `Path`: the file MAY
     #: BE ABSENT until the first accept writes it.
     contour_matches: Annotated[Path, At("bathymetry/contour_matches.json")]
+    #: PROMOTED (T1912): the printed charts the app shows, each with its year, its unit and where its sheet lies on each of
+    #: its lakes (`pipeline.bathymetry.chart_list`). A plain `Path`: the mini world's curated tree has none (no build stage
+    #: reads it); the loader raises on a missing file.
+    charts: Annotated[Path, At("bathymetry/charts.json")]
 
     _abs = field_validator("*", mode="before")(_under("curated"))
 
 
 class Stocking(_Tree):
-    """The stocked waterbodies matched to lakes: the owner's accepted matches, frozen. Written ONLY by
-    `python -m pipeline.bathymetry.accept --set stocking`, from the proposals under `GENERATED.stocking`; no build reads
-    them yet."""
+    """Which lake each stocking record belongs to (T200): reviewed matches, frozen. No build stage reads them; the feeds
+    worker reads its own copy (`pipeline.stocking.matches.for_worker`)."""
 
     model_config = _STRICT
 
-    #: PROMOTED: stocked waterbody -> lake matches the owner accepted (or refused). A plain `Path`: the file MAY BE
-    #: ABSENT until the first accept writes it.
+    #: PROMOTED: lake code -> the lake, with its proof (`pipeline.stocking.matches`). A plain `Path`: the mini world's
+    #: curated tree has none (nothing it builds reads it); the loader raises on a missing file.
     matches: Annotated[Path, At("stocking/matches.json")]
 
     _abs = field_validator("*", mode="before")(_under("curated"))
@@ -718,8 +721,7 @@ class Generated(_Tree):
     #: The bathymetry PROPOSALS (`proposals.json`: charts, `contour_proposals.json`: contour maps), machine output
     #: rewritten freely by `pipeline.bathymetry.propose` / `contours`; the owner's accepts go to `CURATED.bathymetry`.
     bathymetry: Annotated[Path, At("bathymetry")]
-    #: The stocking PROPOSALS (`proposals.json`, `pipeline.stocking.propose`); the owner's accepts go to
-    #: `CURATED.stocking`.
+    #: The FIDQ stocking PROPOSALS (`proposals.json`, `pipeline.stocking.propose`): evidence only, no accept reads them.
     stocking: Annotated[Path, At("stocking")]
     #: A copy of the regulations store kept only on request (`deliver all --debug-json`, or `deliver store` run alone):
     #: `regs.sqlite` (`pipeline.deliver.store.DEBUG_OUT`). Nothing reads it.

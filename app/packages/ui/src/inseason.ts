@@ -16,7 +16,7 @@ import { INBOX_WORDS, INSEASON_FAILURES, inSeasonAbsentWaters, inSeasonBanner, i
          type InSeasonBannerVM, type InSeasonChange, type InSeasonCover, type InSeasonSection,
          bcNow } from "@app/core";
 import { INSEASON_RETRY_MS, downstreamWater, type InSeasonData, type InSeasonSource, type SectionId, type WaterSource } from "@app/data";
-import type { RegsStore } from "@app/data/regs";
+import { outsideBc, type RegsStore } from "@app/data/regs";
 import { openLineReads, type LineReads } from "@app/data/regs/place";
 import type { ReleaseLoader } from "@app/data/release";
 import { useAsync, usePoll } from "./async";
@@ -120,6 +120,8 @@ export function useInSeason(source: InSeasonSource | null | undefined, epoch = 0
 
 export interface InSeasonPage {
   readonly item: string;
+  /** (T1767) the page's water by name (`inSeasonRiver`); absent: not known. An unnamed creek's page (`creek`) needs none */
+  readonly name?: string;
   readonly ord: number;
   /** (T517) the page's parts: every piece of the map entry holding the page's part (a live-joined entry is several),
    *  so its coverage is the entry's; null: the whole water's page */
@@ -135,12 +137,13 @@ export interface InSeasonPage {
  * a documented rule — before the map's group is read (the entry it is before a salmon reading joins any), and for a
  * part no entry holds (a tidal piece: never listed on the map). Null: no named water on the page.
  */
-export function useInSeasonPage(item: { readonly id: string; readonly ord: number } | null, partIx: number | null,
+export function useInSeasonPage(item: { readonly id: string; readonly ord: number; readonly name?: string } | null, partIx: number | null,
                                 entries: { readonly pieces: ReadonlyMap<number, readonly number[]> } | null): InSeasonPage | null {
   const pieces = partIx === null ? null : entries?.pieces.get(partIx) ?? [partIx];
   const key = pieces ? pieces.join(",") : "";
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the page's identity: its water and its pieces
-  return useMemo(() => (item && pieces ? { item: item.id, ord: item.ord, pieces } : null), [item?.id, item?.ord, key]);
+  return useMemo(() => (item && pieces ? { item: item.id, ord: item.ord, pieces, ...(item.name ? { name: item.name } : {}) } : null),
+                 [item?.id, item?.ord, item?.name, key]);
 }
 
 /**
@@ -188,7 +191,7 @@ async function waterLines(store: Pick<RegsStore, "navRows">, lines: Pick<LineRea
  * `covered`). Placed by the pages' own rule (`inSeasonCover`). Null: all of them, or it could not be placed (each page then
  * shows it, and reports why).
  */
-export async function noticeParts(store: Pick<RegsStore, "navRows" | "itemOrd">, lines: Pick<LineReads, "hasLines" | "sectionLine">,
+export async function noticeParts(store: Pick<RegsStore, "navRows" | "itemOrd" | "parts">, lines: Pick<LineReads, "hasLines" | "sectionLine">,
                                   c: InSeasonChange | undefined, item: string): Promise<readonly number[] | null> {
   if (!c?.waters?.[item] || c.waters[item]!.all) return null;
   const ord = await store.itemOrd(item);
@@ -196,8 +199,11 @@ export async function noticeParts(store: Pick<RegsStore, "navRows" | "itemOrd">,
   const w = await waterLines(store, lines, ord);
   const on = inSeasonCover(c, item, w.water, null, null)?.sections ?? null;
   if (on === null) return null;
-  const parts = [...new Set(on.map((sid) => w.partOf.get(sid)!))].sort((a, b) => a - b);
-  return parts.length === new Set(w.partOf.values()).size ? null : parts;
+  // (T1922) a piece outside B.C. is no part to open
+  const out = new Set((await store.parts(ord)).filter(outsideBc).map((p) => p.partIx));
+  const here = (ixs: Iterable<number>) => [...new Set(ixs)].filter((ix) => !out.has(ix)).sort((a, b) => a - b);
+  const parts = here(on.map((sid) => w.partOf.get(sid)!));
+  return parts.length === here(w.partOf.values()).length ? null : parts;
 }
 
 /** (no silent fallbacks) what was reported, once per app run: a change shown whole because it could not be placed. */
@@ -299,8 +305,8 @@ export function useInSeasonBanners(store: Pick<RegsStore, "navRows" | "statics">
     if (marks.current.item !== (page?.item ?? null)) marks.current = { item: page?.item ?? null, of: new Map() };
     const of = marks.current.of;
     for (const p of covers) if (!of.has(p.change.id)) of.set(p.change.id, inbox?.markOf(p.change.id) ?? null);
-    return covers.map((p) => inSeasonBanner(p.change, p.cover, of.get(p.change.id) ?? null));
-  }, [covers, inbox, page?.item]);
+    return covers.map((p) => inSeasonBanner(p.change, p.cover, of.get(p.change.id) ?? null, page?.creek ? null : page?.name));
+  }, [covers, inbox, page?.item, page?.name, page?.creek]);
   const marked = banners.filter((b) => b.mark).map((b) => b.id).join(",");
   useEffect(() => { if (marked && inbox) inbox.read(marked.split(",")); }, [marked, inbox]);
   return { banners, pending };

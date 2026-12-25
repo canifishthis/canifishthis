@@ -105,6 +105,10 @@ export function openGaugeHistoryStore(idb: IDBFactory | undefined = globalThis.i
 export function openInSeasonStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.inseasonFeed.v1");
 }
+/** (T200) the last captured stocking feed */
+export function openStockingStore(): { read(): string | null; write(text: string): void } {
+  return keyStore("canifishthis.stockingFeed.v1");
+}
 export function openInSeasonSeenStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.inseasonSeen.v1");
 }
@@ -242,7 +246,7 @@ export function openDataModeStore(): { read(): string | null; write(text: string
 
 /** (T741) The background check's last copy of a file and its ETag; the web runs no background check, so it is never
  *  written there — one key of its own per file, the same surface as the phone's. */
-export function openHeldCopyStore(what: "obs" | "manifest" | "version"): { read(): string | null; write(text: string): void; drop(): void } {
+export function openHeldCopyStore(what: "obs" | "manifest" | "version" | "stocking"): { read(): string | null; write(text: string): void; drop(): void } {
   const s = keyStore(`canifishthis.held.${what}.v1`);
   return { ...s, drop: () => s.write("") };
 }

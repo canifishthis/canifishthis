@@ -73,6 +73,8 @@ export const WORDS = Object.freeze({
   CLOSED_FROM: (md: string) => `Closed from ${md}`,
   CLOSED_SPAN: (span: string) => `Closed ${span}`,
   UNTIL: (md: string) => ` until ${md}`,
+  // (T1877, owner 2026-12-24 on r41-eyes-3) a limit that ends: the trout lines' words, on every other fish
+  UNTIL_THEN: (md: string, then: string) => `until ${md}, then ${then}`,
   // T14 the closed banner (page v36 closedBanner / mergedHtml / tidalHtml; prototype closechain rewrite)
   CLOSED_ALL_YEAR: "Closed all year",
   CLOSED_OPENS_AGAIN: (md: string) => `Closed · opens again ${md}`,
@@ -107,6 +109,8 @@ export const WORDS = Object.freeze({
   /** (T1494, owner 2026-12-10 "C: plain day line") the page top's one day line, the day picker: "Today, Dec 10" */
   DAY_LINE: (dayWord: string, date: string) => `${dayWord}, ${date}`,
   SUB_CLOSED_ALL_YEAR: "closed all year",
+  /** (T1882) after a river's rule on its side creek, before the river's place words (`river` in the possessive) */
+  SIDE_CREEKS: (river: string, where: string) => `: ${river} side creeks, ${where}`,
   /** (T53) an unnamed section's label slot: the named water it flows into (a stream is that water's tributary) */
   TRIBUTARY_OF: (name: string) => `Tributary of ${name}`,
   FLOWS_INTO: (name: string) => `Flows into ${name}`,
@@ -424,7 +428,8 @@ export const METHODS = Object.freeze({
   /** (T395) the section under Methods that holds the water's vessel restrictions (they sat at the top of the page) */
   VESSELS: "Vessel restrictions",
   RULES_EVERYWHERE: (n: number) => `${n} rules that apply everywhere`,
-  NOT_GAME: ". Not for trout or other game fish.",
+  /** (T1886, q-words-82, owner 2026-12-24: "Name three fish") the book names only carp (p.8); its game fish list leaves out suckers and pikeminnow */
+  NOT_GAME: ". For fish that are not game fish, such as carp, suckers and northern pikeminnow.",
   NOT_FOR: (t: string) => `not for ${t}`, FOR: (t: string) => `${t} allowed`,
   MUST_BE: (xs: string) => `must be ${xs}`, WITH_DEVICE: (d: string, xs: string) => `with a ${d}: ${xs}`,
   SLOT_COUNT: (slot: string, n: string) => `${slot}: ${n}`,
@@ -567,6 +572,11 @@ export const LIC = Object.freeze({
    *  look A: "Class II water · Classified Waters Licence · Jul 1–Dec 31" (no period: "Class II water · Classified Waters Licence") */
   CLASS_LINE: (cls: string, period: string | null) =>
     `${cls} water · Classified Waters Licence${period ? ` · ${period}` : ""}`,
+  /** (T1879, owner 2026-12-24 on r37-eyes-1: yes to these words, "Should still add date too") the same line where the book puts
+   *  the licence to sleep while the water is closed to steelhead fishing (the Bella Coola, p.43). The dates stand beside
+   *  the class, so they are not read as the day steelhead reopens */
+  CLASS_LINE_NOT_NOW: (cls: string, period: string | null) =>
+    `${cls} water${period ? ` · ${period}` : ""} · no Classified Waters Licence needed until steelhead fishing reopens`,
   UNIT: (u: string) => `Licence unit: ${u}`,
   STAMP_DURING: (dates: string) => `. Steelhead Stamp needed ${dates}, whatever you fish for`, IN_FORCE: " (applies {day})",
   STAMP_OTHER_TIME: "; at any other time only to fish for steelhead",

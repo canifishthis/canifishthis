@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import type { RunTimingSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { prewarmRegs } from "@app/ui";
 
@@ -34,7 +33,7 @@ const PREWARM_RUNS_MS = 4000;
  * the one the Runs tab asks (held for the hour, `httpRunTiming`): ONE load path, whichever asks first; the tab's first
  * open then waits for nothing that is already read. Its failures are the source's (reported there; it never rejects).
  */
-export function usePrewarmRuns(source: RunTimingSource | null | undefined, paired: boolean): void {
+export function usePrewarmRuns(source: { latest(): Promise<unknown> } | null | undefined, paired: boolean): void {
   useEffect(() => {
     if (!source || !paired) return;
     let idle: number | null = null;

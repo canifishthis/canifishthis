@@ -187,10 +187,12 @@ const newestFirst = (a: InboxItem, b: InboxItem) => (a.at === b.at ? (a.id < b.i
  * (T700, T694) THE HISTORY AFTER A FEED READ: `live` is today's join (`joinInSeason`, with this release's absent waters),
  * `feed` the feed it came from (statuses, links, firstSeen / changedAt, removed). `seen`: the ids T230's notice showed.
  * (T983) `live.ended`: the rows on the page whose end has passed — met, so never news if they come back into force.
+ * (T1872) `live.inBook`: the rows the book now holds — met too, and their history row goes: the change did not end, so
+ * "Ended" would be false.
  */
 export function inboxMerge(state: InboxState | null, feed: InSeasonFeed,
                            live: { readonly matched: readonly InSeasonChange[]; readonly unmatched: readonly InSeasonChange[];
-                                   readonly ended: readonly string[] },
+                                   readonly ended: readonly string[]; readonly inBook?: readonly string[] },
                            today: string, seen: ReadonlySet<string> = new Set()): InboxState {
   // (T867) a first read: no history, or one only an update row made (no notice met yet)
   const first = state === null || (state.items.length === 0 && !state.known);
@@ -264,8 +266,9 @@ export function inboxMerge(state: InboxState | null, feed: InSeasonFeed,
         if (!liveIds.has(p.id) && p.region === c.region && p.water.toLowerCase() === c.water.toLowerCase()
             && p.text === r!.previous!.change) superseded.add(p.id);
   }
+  const inBook = new Set(live.inBook);
   for (const e of state?.items ?? []) {
-    if (out.has(e.id) || superseded.has(e.id)) continue;
+    if (inBook.has(e.id) || out.has(e.id) || superseded.has(e.id)) continue;
     const left = removedAt.get(e.id) ?? null;
     out.set(e.id, e.ended ? e : { ...e, ended: left ?? (e.to && e.to < today ? e.to : today) });
   }
@@ -278,9 +281,9 @@ export function inboxMerge(state: InboxState | null, feed: InSeasonFeed,
   const waiting = new Set(ahead);
   // (T1693) amended since the last read to a day more than two weeks off: on no list today, so not told. It is forgotten as
   // met, and is news the day it is listed (by then its amendment is older than the last read)
-  const listed = new Set([...liveIds, ...live.ended]);
+  const listed = new Set([...liveIds, ...live.ended, ...inBook]);
   const untold = (id: string) => { const r = rows.get(id); return !listed.has(id) && r?.status === "changed" && !!r.previous && amendedSince(r.changedAt); };
-  const met = [...new Set([...(state?.known ?? []), ...begun, ...live.ended])]
+  const met = [...new Set([...(state?.known ?? []), ...begun, ...live.ended, ...inBook])]
     .filter((id) => rows.has(id) && !gone.has(id) && !waiting.has(id) && !untold(id)).sort();
   return { ...(state ?? { format: INBOX_FORMAT, rev: INBOX_REV }), format: INBOX_FORMAT, rev: INBOX_REV, items, known: met,
            ahead: ahead.sort(), feedAt: feedAt !== undefined && Date.parse(feedAt) > Date.parse(feed.fetchedAt) ? feedAt : feed.fetchedAt };

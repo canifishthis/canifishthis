@@ -25,7 +25,7 @@ const DATA: SearchIndexData = {
     w("h", "Barrière Lake", { kind: "lake", size: null, areaHa: 900, regions: ["3"], mus: ["3-13"] }),
     w("i", "Kootenay River", { size: 7000, regions: ["4", "8"], mus: ["4-6", "8-1"], near: town("Cranbrook") }),
   ],
-  aliases: [{ item: "a", alias: "Vedder River", source: "Province" }],
+  aliases: [{ item: "a", alias: "Vedder River" }],
   places: [
     { place: "1", name: "Chilliwack", kind: "city", lat: 49.17, lon: -121.95, pop: 93000 },
     { place: "2", name: "Fernie", kind: "town", lat: 49.5, lon: -115.06, pop: 6000 },
@@ -58,7 +58,7 @@ describe("the name ladder is matchTier's", () => {
   });
   it("an alias finds its water, and says so", () => {
     const r = queryIndex(ix, "vedder river").waters[0]!;
-    expect([r.name, r.matchedAs, r.matchedSource]).toEqual(["Chilliwack River", "Vedder River", "Province"]);
+    expect([r.name, r.matchedAs]).toEqual(["Chilliwack River", "Vedder River"]);
   });
   it("accents and apostrophes fold, one letter is nothing", () => {
     expect(names("barriere")).toEqual(["Barrière Lake"]);
@@ -170,8 +170,8 @@ describe("T926: every name variant finds its water", () => {
       w("u320", "Unnamed 3-20", { kind: "lake", size: null, areaHa: 2, regions: ["3"], mus: ["3-12"] }),
       w("iver", "Iver Lake", { kind: "lake", size: null, areaHa: 2 }),
     ],
-    aliases: [{ item: "erie", alias: "BEAVER", source: null }, { item: "shane", alias: "BEAVER", source: null },
-              { item: "iver", alias: "SNOW LAKE *", source: null }],
+    aliases: [{ item: "erie", alias: "BEAVER" }, { item: "shane", alias: "BEAVER" },
+              { item: "iver", alias: "SNOW LAKE *" }],
     places: [],
   };
   const mix = buildSearchIndex(many);
@@ -357,7 +357,7 @@ describe("(T1702) what an angler types, found", () => {
     const more: SearchIndexData = { ...D,
       waters: [...D.waters, w("ro", "Roche Lake", { kind: "lake", near: { ...town("Range Valley"), lat: 50.3, lon: -120.0 } }), w("sv", "Stave Lake", { kind: "lake" }),
                w("cl", "Campbell Lake", { kind: "lake" }), w("uc", "Upper Campbell Lake", { kind: "lake" }), w("c1", "Champion Lake #1", { kind: "lake" }), w("bc", "Alder BC", {})],
-      aliases: [{ item: "cl", alias: "LOWER CAMPBELL", source: "Freshwater Fisheries Society stocking records" }] };
+      aliases: [{ item: "cl", alias: "LOWER CAMPBELL" }] };
     const mx = buildSearchIndex(more);
     const ask = (q: string, lists: ReadonlyMap<string, readonly string[]> | null = null) => {
       const a = queryIndex(mx, q, 40, 6, lists);
@@ -411,6 +411,16 @@ describe("(T1702) what an angler types, found", () => {
       expect([n("10 mile lake"), n("ten mile lake"), n("1 mile lake"), n("101 mile lake"), n("three mile creek"), n("3 mile creek"), n("ten").slice(0, 1)])
         .toEqual([["t1"], ["t1"], ["o1"], ["h1"], ["f3"], ["f3"], ["t1"]]);
       expect([n("region 2 trout"), n("trout 2 - 8"), n("2 - 8 trout")]).toEqual([["r2"], ["a7", "r2"], ["a7", "r2"]]);
+      expect([n("trout region 2"), n("trout (region 2"), n("10")]).toEqual([["r2"], ["r2"], ["h1"]]);
+    });
+    // MUTATION: write the figure as a word only before a letter -> the name is "colliery 1", what is typed "colliery one nanaimo"
+    it("a numbered water by its number: alone, before its kind, and before its town", () => {
+      const at = (item: string, name: string, t: string) => w(item, name, { kind: "lake", near: town(t) });
+      const nx = buildSearchIndex({ aliases: [], places: [], waters: [at("co", "Colliery #1", "Nanaimo"), at("c2", "Colliery #2", "Nanaimo"),
+        at("ce", "Cedar #4 Lake", "Golden"), at("ch", "Champion Lake #1", "Genelle"), at("di", "Dina Lake #1", "Mackenzie"), at("ten", "Ten Mile Lake", "Quesnel")] });
+      const n = (q: string) => queryIndex(nx, q).waters.map((x) => x.item);
+      expect(["colliery #1", "colliery #1 nanaimo", "colliery 1 nana", "cedar #4", "cedar #4 lake", "cedar 4 lake", "champion lake #1 genelle", "dina #1 lake", "10 mile lake"].map(n))
+        .toEqual([["co"], ["co"], ["co"], ["ce"], ["ce"], ["ce"], ["ch"], ["di"], ["ten"]]);
     });
     it("creek typed for river, or river for creek: the water of that very name, below one that fits", () => {
       const cx = buildSearchIndex({ ...more, waters: [...more.waters, w("tq", "Tranquille River", {}), w("mi", "Miami Creek", {}), w("dc", "Deadman Creek", {}), w("dr", "Deadman River", { size: 9000 }), w("tn", "Tenquille Creek", {})] });
@@ -452,7 +462,7 @@ describe("speed (T247: measure time per keystroke)", () => {
       `${A[Math.floor(rnd() * A.length)]}${rnd() < 0.3 ? ` ${A[Math.floor(rnd() * A.length)]}` : ""} ${B[Math.floor(rnd() * B.length)]}${C[Math.floor(rnd() * C.length)]} ${i % 97}`,
       { size: Math.floor(rnd() * 5000), regions: [String(1 + (i % 8))], mus: [`${1 + (i % 8)}-${1 + (i % 20)}`],
         near: i % 3 ? town(`Town${i % 400}`) : null }));
-    const aliases = Array.from({ length: 3000 }, (_, i) => ({ item: `w${i * 6}`, alias: `Old ${A[i % A.length]} ${i}`, source: null }));
+    const aliases = Array.from({ length: 3000 }, (_, i) => ({ item: `w${i * 6}`, alias: `Old ${A[i % A.length]} ${i}` }));
     const places = Array.from({ length: 2800 }, (_, i) => ({ place: String(i), name: `Town${i % 400}${i >= 400 ? ` ${i}` : ""}`,
                                                               kind: "town", lat: 49, lon: -122, pop: i }));
     return { build: () => buildSearchIndex({ waters, aliases, places }) };
@@ -474,7 +484,7 @@ describe("speed (T247: measure time per keystroke)", () => {
   });
 });
 
-describe("places with one name and kind are told apart (T972)", () => {
+describe("places with one name are told apart (T972)", () => {
   const P = (place: string, name: string, kind: string, lat: number, lon: number): IndexPlace => ({ place, name, kind, lat, lon, pop: null });
   const places = [
     P("1", "Kamloops", "city", 50.67, -120.33),
@@ -486,6 +496,17 @@ describe("places with one name and kind are told apart (T972)", () => {
     const got = tellPlacesApart(places);
     expect(got.map((p) => p.apart)).toEqual([undefined, "22 km N of Kamloops", "94 km E of Kamloops", undefined]);
     expect(got.length).toBe(places.length);
+  });
+  it("(T1835) places of one name but another kind say it too: the kind alone does not say where", () => {
+    const got = tellPlacesApart([P("n", "Nakusp", "village", 50.24, -117.8), P("g", "Prince George", "city", 53.92, -122.75),
+      P("a", "Summit Lake", "hamlet", 50.15, -117.65), P("b", "Summit Lake", "locality", 54.28, -122.63)]);
+    expect(got.map((p) => p.apart)).toEqual([undefined, undefined, "15 km SE of Nakusp", "41 km N of Prince George"]);
+  });
+  // MUTATION: measure from any village -> Summit Lake is "24 km S of Bear Lake", and Bear Lake is north of Summit Lake
+  it("(T1835) never from a village whose own name is shared", () => {
+    const got = tellPlacesApart([P("g", "Prince George", "city", 53.92, -122.75), P("s", "Summit Lake", "village", 54.28, -122.63),
+      P("s2", "Summit Lake", "hamlet", 50.15, -117.65), P("b", "Bear Lake", "village", 54.5, -122.68), P("b2", "Bear Lake", "hamlet", 56.2, -126.8)]);
+    expect([got[1]!.apart, got[3]!.apart]).toEqual(["41 km N of Prince George", "65 km N of Prince George"]);
   });
   it("the rows then differ: no two adjacent results read the same", () => {
     const ix = buildSearchIndex({ waters: [], aliases: [], places, cuts: [] } as never);

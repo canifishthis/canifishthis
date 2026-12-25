@@ -9,7 +9,7 @@ import { TRACE_WORDS } from "./trace";
 import { bellCount } from "./inseasonInbox";
 import { infoDepthSummary } from "./infoWords";
 import { addWhereLine, ADD_SPOT_WORDS } from "./addSpotWords";
-import { runsHowLine, runsNowLine, runsRiverLine, runsSeriesLabel } from "./infoRuns";
+import { runsHowLine, runsNowLine, runsSeriesLabel } from "./infoRuns";
 import { visitPillLine } from "./spotPageWords";
 import { ladderAria } from "./regs/ladder";
 import { keepRowLabel } from "./regs/trout";
@@ -72,11 +72,6 @@ describe("the add flow's where line", () => {
 });
 
 describe("the runs table's lines", () => {
-  it("river entry with and without its km", () => {
-    expect(runsRiverLine("Enters the Fraser", "12 km")).toBe("Enters the Fraser 12 km");
-    expect(runsRiverLine("Enters the Fraser", null)).toBe("Enters the Fraser");
-    expect(runsRiverLine("Enters the Fraser", "")).toBe("Enters the Fraser");
-  });
   it("now mark, how words, series label", () => {
     expect(runsNowLine("In the water now")).toBe("● In the water now");
     expect(runsHowLine(["Spawn"])).toBe("Spawn");
@@ -123,12 +118,8 @@ describe("the regulations screens' lines", () => {
 
 describe("search rows", () => {
   it("the line under a water's name (moved from the row's file)", () => {
-    expect(searchNameLine({ matchedAs: "Lonzo Creek (North Fork)", matchedSource: "ECCC hydrometric station name" }))
-      .toBe("also Lonzo Creek (North Fork) · ECCC hydrometric station name");
-    expect(searchNameLine({ matchedAs: "Vedder River", matchedSource: null })).toBe("also Vedder River");
-    expect(searchNameLine({ matchedAs: null, nameSource: "City of Abbotsford stream layer" }))
-      .toBe("name: City of Abbotsford stream layer");
-    expect(searchNameLine({ matchedAs: null, nameSource: null })).toBeNull();
+    expect(searchNameLine({ matchedAs: "Vedder River" })).toBe("also Vedder River");
+    expect(searchNameLine({ matchedAs: null })).toBeNull();
     expect(searchAlsoLine("Vedder River")).toBe("also Vedder River");
   });
   it("a result aloud: its name and status, or the name alone", () => {

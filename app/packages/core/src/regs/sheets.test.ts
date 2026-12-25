@@ -194,6 +194,13 @@ describe("sp: (prototype sheetHtml sp: — the manifest's pictures + credits, FI
     expect(lines(sheetOf(ctx(), "sp:ST")).lines.slice(0, 2)).toEqual(["Steelhead · ocean · Freshwater Fisheries Society of BC (GoFishBC)",
       "Steelhead · spawning · WDFW (eRegulations WA)"]);
   });
+  // MUTATION: leave the first line out -> both pages say the same three marks, word for word
+  it("(T1902) the two whitefish: the flaps of skin at the nose first, then the three marks they share", () => {
+    const marks = (key: "sp:LW" | "sp:MW") => { const all = lines(sheetOf(ctx(), key)).lines; return all.slice(all.indexOf("What to look for") + 1); };
+    const shared = ["Large scales, silver sides", "Small mouth under a blunt snout", "Has an adipose fin; no spots"];
+    expect(marks("sp:LW")).toEqual(["Two small flaps of skin between the nose holes", ...shared]);
+    expect(marks("sp:MW")).toEqual(["One small flap of skin between the nose holes", ...shared]);
+  });
   it("a fish neither in the book nor pictured opens nothing; one pictured but not in the book is titled by its caption", () => {
     expect(sheetOf(ctx(), "sp:ZZ")).toBeNull();
     expect(lines(sheetOf(ctx(), "sp:BB"))).toMatchObject({ title: "Burbot", lines: ["Burbot · NY Forest, Fish and Game Commission (Commons)",

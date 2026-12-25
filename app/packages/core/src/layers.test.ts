@@ -299,8 +299,8 @@ describe("waterLegend: the key to the colouring drawn", () => {
       // (T54) the fourth: access, not regulation — in the regulations key only
       ["status:closed = Closed", "status:own = Its own rules", "status:base = Region rules only",
        "status:no_access = No public access"],
-      ["stock:season = Stocked this season", "stock:year = Stocked this year", "stock:recent = Stocked 1–3 years ago",
-       "stock:decade = Stocked 3–10 years ago", "stock:old = Stocked over 10 years ago",
+      ["stock:season = Last 4 months", "stock:year = 4–12 months ago", "stock:recent = 1–3 years ago",
+       "stock:decade = 3–10 years ago", "stock:old = Over 10 years ago",
        "neutral = Not stocked, or no record. Streams and wetlands have no colour here. Stocking is recorded for lakes only."],
       ["survey:digitised = Depth lines drawn", "survey:sheet = Depth chart only. No depth lines.",
        "neutral = No depth lines. Streams and wetlands have no colour here. Depth lines are for lakes only."],

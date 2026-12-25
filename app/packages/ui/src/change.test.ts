@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { answerFrom, buildStandingClasses, sectionStanding, type PanelMember, type SectionId, type StationId } from "@app/data";
 import { ROW_HORIZONS, basinDaysVM, codedChange, forecastRowVM, MAP_HORIZONS, mapHorizon, type RunChange, type SourceChange } from "@app/core";
 import { classMarks, standingValues } from "./conditionsColour";
-import { changeChartModel, changeView, donorView, forecastDrawn, flowHorizon, horizonChips, NO_MODEL_PICK, pickModel,
+import { changeChartModel, changeView, donorView, gaugeChoices, forecastDrawn, flowHorizon, horizonChips, NO_MODEL_PICK, pickModel,
          realtimeOnly } from "./panel";
 import { CHANGE_RAMP_BASE, rampPosition, routeLabels, routeValues, toRamp } from "./routeColour";
 
@@ -55,18 +55,18 @@ describe("the day chips (T1189: Change is dropped for now; the days are the foot
       ...basinDaysVM("X", new Map(), 0, "discharge", NOW).days.map((d) => d.day),
       ...basinDaysVM("X", new Map(), 0, "level", NOW).days.map((d) => d.day),
       ...forecastRowVM("X", null, 0, "discharge", NOW).tiles.map((t) => t.day),
-      ...forecastRowVM("X", [{ day: 0, percentile: 0.5, cover: null, steadyPercentile: 0.5, elsewhere: false, unweighed: false, move: null }], 0, "discharge", NOW)
+      ...forecastRowVM("X", [{ day: 0, percentile: 0.5, cover: 1, unweighed: false, move: null }], 0, "discharge", NOW)
         .tiles.map((t) => t.day)]);
     expect([...offered].filter((d) => !ROW_HORIZONS.includes(d as never))).toEqual([]);
     expect([...offered].length).toBeGreaterThan(0);
     // and the one setter every control calls (`useHorizon`'s pick, through the Shell's `setHorizon`) is fed these alone: a day past the row
     // is refused at the entries (a link, a kept state: `mapHorizon`), never snapped silently on a tap
     // (T1284) the one extra control is the foot's last cell, Change, which sets the existing "change" horizon
-    const cells = (q: "discharge" | "level") => forecastRowVM("X", [{ day: 0, percentile: 0.5, cover: null, steadyPercentile: 0.5, elsewhere: false, unweighed: false, move: null },
-      { day: 1, percentile: 0.5, cover: 1, steadyPercentile: null, elsewhere: false, unweighed: false, move: null }], "change", q, NOW).change;
+    const cells = (q: "discharge" | "level") => forecastRowVM("X", [{ day: 0, percentile: 0.5, cover: 1, unweighed: false, move: null },
+      { day: 1, percentile: 0.5, cover: 1, unweighed: false, move: null }], "change", q, NOW).change;
     expect(cells("discharge")).toEqual({ chip: "Change", label: "Expected change over the next 10 days, showing", on: true });
     expect(cells("level")).toBeNull();                                                  // Level has no forecast: Change would do nothing
-    expect(forecastRowVM("X", [{ day: 0, percentile: 0.5, cover: null, steadyPercentile: 0.5, elsewhere: false, unweighed: false, move: null }], 0, "discharge", NOW).change).toBeNull();
+    expect(forecastRowVM("X", [{ day: 0, percentile: 0.5, cover: 1, unweighed: false, move: null }], 0, "discharge", NOW).change).toBeNull();
   });
 
   it("the map's horizons: Now .. +7 and Change; +8 .. +10 become Now (a link or a kept state that names one opens on Now)", () => {
@@ -279,19 +279,33 @@ describe("the donor panel under Change", () => {
    * fail; `all` always false -> the second fails; the note said under every horizon -> the last fails.
    */
   it("says where the change comes from ELF alone, for the spot's own answer (T157)", () => {
-    const low = (s: Record<string, true>) => ({ stations: {
-      A: { percentile: 0.2, discharge: 0.2, parameter: "discharge", change: { discharge: codedChange(3), ...(s.A ? { lowWater: true } : {}) } },
-      B: { percentile: 0.6, discharge: 0.6, parameter: "discharge", change: { discharge: codedChange(1.5), ...(s.B ? { lowWater: true } : {}) } },
+    const low = (s: Record<string, true>, times = 1.5) => ({ stations: {
+      A: { percentile: 0.2, discharge: 0.2, parameter: "discharge", change: { discharge: codedChange(2 * times), ...(s.A ? { lowWater: true } : {}) } },
+      B: { percentile: 0.6, discharge: 0.6, parameter: "discharge", change: { discharge: codedChange(times), ...(s.B ? { lowWater: true } : {}) } },
     } }) as never;
     const said = (idx: never) => { const vm = view(idx); if (!vm.ok) throw new Error("expected an answer"); return vm.lowWater; };
     const CAVEAT = "ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's recent fall. ELF does not use rain or snow melt.";
-    expect(said(low({ B: true }))).toBe(`Part of this change comes from ELF alone (B). ${CAVEAT}`);
-    expect(said(low({ A: true, B: true }))).toBe(`This change comes from ELF alone (A and B). ${CAVEAT}`);
+    expect(said(low({ B: true }, 0.5))).toBe(`Part of this change comes from ELF alone (B). ${CAVEAT}`);
+    expect(said(low({ A: true, B: true }, 0.5))).toBe(`This change comes from ELF alone (A and B). ${CAVEAT}`);
+    // (T1903) under a rise the app says what ELF does not know, and never that it is fairly sure
+    const all = view(low({ A: true, B: true }));
+    if (!all.ok) throw new Error("expected an answer");
+    expect([all.headline, all.lowWater, all.change!.more.at(-1)]).toEqual(["A big rise expected",
+      "This forecast comes from ELF alone. ELF does not know about rain or snow melt, so the app is not sure of this rise.", "The forecast comes from 2 nearby gauges."]);
     expect(said(IDX)).toBeNull();
     const now = donorView(answerFrom(PANEL, low({ A: true, B: true }), "discharge", 0),
                           { day: TODAY, horizon: 0, from: null, size: { width: 300, height: 200 }, selected: null,
                             pickable: false, quantity: "discharge" });
     expect(now.ok && now.lowWater).toBeNull();
+  });
+
+  it("(T1903) says the last day of forecasts that stop before the ten days; an older feed, or one long forecast, keeps the ten", () => {
+    const at = (a?: string, b?: string) => ({ stations: Object.fromEntries([["A", a], ["B", b]].map(([k, ends]) =>
+      [k, { percentile: 0.5, discharge: 0.5, parameter: "discharge", change: { discharge: codedChange(0.7), ...(ends ? { ends } : {}) } }])) }) as never;
+    const said = (i: never) => { const vm = view(i); if (!vm.ok) throw new Error("expected an answer"); return [vm.heading, vm.change!.line, vm.explainer.includes("in the next 10 days")]; };
+    const ten = ["EXPECTED CHANGE · NEXT 10 DAYS", "In the next 10 days the river can have about 30% less water than today.", true];
+    expect(said(at("2026-10-25", "2026-10-26"))).toEqual(["EXPECTED CHANGE", "By Monday the river can have about 30% less water than today.", false]);
+    expect([said(at("2026-10-25", "2026-11-01")), said(at("2026-10-25")), said(at())]).toEqual([ten, ten, ten]);
   });
 
   it("(T1862) says the rise first where a big rise comes before a big fall, for gauges that make half of the answer or more", () => {
@@ -322,6 +336,43 @@ describe("the donor panel under Change", () => {
     // A carries more than half of this answer, B less
     expect(said(far({ A: true }), "change")).toEqual([FAR, null, false]);
     expect(said(far({ B: true }), "change")).toEqual([null, null, true]);
+  });
+
+  it("(T1866) a creek's forecast on the big river it flows into stands under the creek's name, and never as a share of an estimate", () => {
+    const river = { areaKm2: 8000, members: [{ ...PANEL.members[0]!, station: "OWN" as StationId, areaKm2: 7900, sameRiver: true },
+                                                    { ...PANEL.members[0]!, station: "CREEK" as StationId, areaKm2: 640, sameRiver: false }] };
+    const idx = { stations: { OWN: { percentile: 0.4, discharge: 0.4, parameter: "discharge" }, CREEK: { percentile: 0.5, discharge: 0.5, parameter: "discharge",
+      ahead: { 3: { discharge: 0.98, model: "CLEVER" } }, change: { discharge: codedChange(6), apart: true } } } } as never;
+    const said = (horizon: "change" | 3) => {
+      const a = answerFrom(river, idx, "discharge", horizon);
+      const rows = a.rows.map((r) => ({ ...r, route: { path: [], lat: 49.35, lon: -121.8, name: r.station === "CREEK" ? "Chehalis River" : "Harrison River" } })) as never;
+      const vm = donorView({ ...a, rows, routesReady: true }, { day: TODAY, horizon, from: null, size: { width: 300, height: 200 }, selected: null, pickable: false, noun: "river" });
+      if (vm.ok) throw new Error("expected a refusal");
+      const pin = vm.map!.pins[0]!;
+      return [vm.reason, vm.elsewhere, pin.label, pin.title, pin.share, vm.map!.keys[0]!.label,
+              gaugeChoices(rows, "CREEK" as StationId, { horizon, alone: true })[0]!.label];
+    };
+    const WHY = "No forecast for this river. The gauges with a forecast measure only a small part of its land.";
+    expect(said(3)).toEqual([WHY, ["Chehalis River: Far higher than normal."], "Far higher than normal", "CREEK · Far higher than normal", null, "CREEK · Far higher than normal",
+      "Showing CREEK, Chehalis River, Far higher than normal"]);
+    expect(said("change")).toEqual([WHY, ["Chehalis River: A big rise expected. The app is not sure of this forecast."], "A big rise expected", "CREEK · A big rise expected", null, "CREEK · A big rise expected",
+      "Showing CREEK, Chehalis River, A big rise expected"]);
+  });
+
+  it("(T1866) nor of one that rests, for half or more, on gauges whose two forecasts speak against each other", () => {
+    const apart = (s: Record<string, true>, more: object = {}) => ({ stations: Object.fromEntries((["A", "B"] as const).map((k) => [k, { percentile: 0.5, discharge: 0.5,
+      parameter: "discharge", ahead: { 3: { discharge: 0.5, model: "CLEVER+COFFEE", ...(s[k] ? { apart: true, ...more } : {}) } },
+      change: { discharge: codedChange(1.05), ...(s[k] ? { apart: true, ...more } : {}) } }])) }) as never;
+    const said = (idx: never, horizon: "change" | 3 | 0) => {
+      const vm = donorView(answerFrom(PANEL, idx, "discharge", horizon), { day: TODAY, horizon, from: null, size: { width: 300, height: 200 }, selected: null, pickable: false, quantity: "discharge" });
+      if (!vm.ok) throw new Error("expected an answer");
+      return [vm.far, /fairly sure/.test(`${vm.sentence} ${vm.change?.more.join(" ") ?? ""}`)];
+    };
+    const NOT_SURE = "The app is not sure of this forecast.";
+    expect([said(apart({ A: true }), "change"), said(apart({ A: true }), 3), said(apart({ A: true }), 0), said(apart({ B: true }), "change")])
+      .toEqual([[NOT_SURE, false], [NOT_SURE, false], [null, true], [null, true]]);
+    // both marks: the line that says why
+    expect(said(apart({ A: true }, { far: true }), 3)).toEqual(["The app is not sure of this forecast. It starts far from today's reading.", false]);
   });
 
   /*
@@ -355,7 +406,7 @@ describe("the donor panel under Change", () => {
 
   it("out of season: the honest refusal, the chips kept to step back, never steady", () => {
     expect(view(QUIET)).toEqual({
-      ok: false, heading: "NO ESTIMATE",
+      ok: false, elsewhere: [], heading: "NO ESTIMATE",
       reason: "The app cannot show an expected change now. The gauges here have no forecast running. "
         + "The River Forecast Centre makes forecasts only in some months.",
       horizons: horizonChips("change", "discharge"),

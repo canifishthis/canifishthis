@@ -116,6 +116,9 @@ export function changeKind(ratio: number): ChangeKind {
   return "steady";
 }
 
+/** Whether a ratio to today is said as a rise ("Rising", "A big rise expected"). */
+export const rises = (ratio: number): boolean => ratio >= STEADY_RATIO;
+
 const HEADLINE: Record<ChangeKind, string> = {
   "big-rise": "A big rise expected",
   rise: "Rising",
@@ -240,6 +243,8 @@ export interface SourceChange extends RunChange {
   lowWater: boolean;
   /** (T1841) `true` only: a model behind it stands far from the gauge's reading now, so the words say the app is not sure (`FORECAST_FAR`). */
   far?: true;
+  /** (T1866) `true` only: the two flood forecasts speak against each other on the day it is told by (`FORECAST_APART`). */
+  apart?: true;
   /** Each model's last day in the window: COFFEE runs five days, CLEVER ten. */
   reach: Readonly<Record<string, string>>;
 }
@@ -265,21 +270,41 @@ export function changeSourceLine(c: SourceChange, today: string, named = true): 
 export const CHANGE_LOW_WATER = "ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's "
   + "recent fall. ELF does not use rain or snow melt.";
 
+/** (T1903, owner 2026-12-24) In its place where ELF alone gives a rise: "ELF cannot predict a rise" stood under "Rising". */
+const LOW_WATER_RISE = "ELF does not know about rain or snow melt, so the app is not sure of this rise.";
+export const CHANGE_LOW_WATER_RISE = `This forecast comes from ELF alone. ${LOW_WATER_RISE}`;
+
+/** The low-water caveat for a change of ELF's own, by the ratio it is told by. */
+export const lowWaterCaveat = (ratio: number): string => (rises(ratio) ? CHANGE_LOW_WATER_RISE : CHANGE_LOW_WATER);
+
+/** The same for a gauge's whole change: a rise that is told (`saidDir`), never one the page leaves out. */
+export const lowWaterCaveatOf = (c: RunChange): string => lowWaterCaveat(/rise|both/.test(saidDir(c)) ? c.peak.ratio : c.trough.ratio);
+
 /**
  * (T1841) A forecast that starts far from the gauge's reading (owner 2026-12-23 "mark", 2026-12-03 "Mark low-confidence (Recommended)"): said of a
  * gauge's own change, and of a spot's forecast where such gauges make half of it or more. In place of "The app is fairly sure", never beside it.
  */
 export const FORECAST_FAR = "The app is not sure of this forecast. It starts far from today's reading.";
 
+/** (T1866, owner 2026-12-24) The same where the two flood forecasts of the day speak against each other: the app said "fairly sure" there. */
+export const FORECAST_APART = "The app is not sure of this forecast.";
+
+/** The one line on how far a forecast may be trusted, from the two marks; null: neither. */
+export const forecastDoubt = (m: { readonly far?: boolean; readonly apart?: boolean }): string | null =>
+  m.far ? FORECAST_FAR : m.apart ? FORECAST_APART : null;
+
 /**
  * THE SECTION'S LOW-WATER CAVEAT (T157; T144 said it only on the charted gauge's Change block): the gauges whose change
  * is ELF's alone among those COUNTED in this spot's answer, named, then `CHANGE_LOW_WATER`. "This change" when every
- * counted gauge is one, "Part of this change" otherwise. Null when none is.
+ * counted gauge is one, "Part of this change" otherwise. `rise` (T1903): this spot's answer is a rise. Null when none is.
  */
-export function changeLowWaterNote(stations: readonly string[], all: boolean): string | null {
+export function changeLowWaterNote(stations: readonly string[], all: boolean, rise = false): string | null {
   if (!stations.length) return null;
+  if (rise && all) return CHANGE_LOW_WATER_RISE;
   const who = stations.length === 1 ? stations[0]!
     : `${stations.slice(0, -1).join(", ")} and ${stations[stations.length - 1]}`;
+  // (T1903) other gauges hold up the rise too: what ELF does not know is said, not that ELF cannot see a rise
+  if (rise) return `Part of this forecast comes from ELF alone (${who}). ELF does not know about rain or snow melt.`;
   return `${all ? "This change" : "Part of this change"} comes from ELF alone (${who}). ${CHANGE_LOW_WATER}`;
 }
 
@@ -369,13 +394,15 @@ export function changeLine(model: string | null, c: RunChange, today: string, st
   return model === null ? `${said[0]!.toUpperCase()}${said.slice(1)}.` : `${model}: ${said}.`;
 }
 
-/** (T367) One model's change in a few words for the note: "rises to 4× (Tue)", "falls to 0.6× (Sun 1 Nov)", "little change". */
+/** (T367) One model's change in a few words for the note: "rises to 4× (Tue)", "falls to 0.6× (Sun 1 Nov)", "rises then falls", "falls, then rises to 9× (Tue)", "little change". */
 export function changeShort(c: RunChange, today: string): string {
   const dir = saidDir(c);
   if (dir === "steady") return "little change";
   const end = dir === "fall" ? c.trough : c.peak;
-  const verb = dir === "both" ? "rises then falls" : dir === "rise" ? "rises to" : "falls to";
-  return dir === "both" ? verb : `${verb} ${ratioShort(end.ratio)} (${changeDay(end.day, today)})`;
+  const to = `${ratioShort(end.ratio)} (${changeDay(end.day, today)})`;
+  // (T1865) which comes first, as `changeLine` says it: a creek that drops and then floods never "rises then falls"
+  if (dir === "both") return isoDayNumber(c.peak.day) <= isoDayNumber(c.trough.day) ? "rises then falls" : `falls, then rises to ${to}`;
+  return `${dir === "rise" ? "rises to" : "falls to"} ${to}`;
 }
 
 /**
@@ -440,11 +467,11 @@ const LEGEND_TITLE = `Expected change, next ${CHANGE_POLICY.days} days`;
 
 /**
  * WHERE THE CHANGE COMES FROM ELF (T157): the low-water model's alone at some gauges (T144: no flood model reaches
- * them), which carries the river's recent fall forward and cannot see a rise coming. Said under the Change legend,
+ * them), which carries the river's recent fall forward and knows no rain. Said under the Change legend,
  * the meaning of the dots' `CHANGE_LOW_WATER_MARK`.
  */
-const LEGEND_LOW_WATER = `"${CHANGE_LOW_WATER_MARK}": only ELF made this forecast. ELF does not use rain. `
-  + "ELF cannot predict a rise.";
+const LEGEND_LOW_WATER = `"${CHANGE_LOW_WATER_MARK}": only ELF made this forecast. `
+  + "ELF does not know about rain or snow melt, so the app is not sure of a rise.";
 
 /** The Change legend's words; its middle bracket is "little change" (`STEADY_RATIO` either way). */
 export const CHANGE_LEGEND = {
@@ -467,6 +494,9 @@ export function changeMarkWords(at: number): string {
  * THE CAVEAT the owner's own words imply (a spike, "then drop"): each gauge is read for its own largest move, so the
  * gauges behind a spot may peak on different days. Said once, under the answer.
  */
-export const CHANGE_EXPLAINER = `For each gauge, the app finds the biggest rise or fall in the next ${CHANGE_POLICY.days} `
-  + "days. The app compares each day with that gauge's forecast for today. The number for this spot combines the gauges, "
+const explainer = (span: string) => `For each gauge, the app finds the biggest rise or fall in ${span}. `
+  + "The app compares each day with that gauge's forecast for today. The number for this spot combines the gauges, "
   + "like every estimate here. The gauges may peak on different days.";
+export const CHANGE_EXPLAINER = explainer(`the next ${CHANGE_POLICY.days} days`);
+/** (T1903) the same where the forecasts stop before those days */
+export const CHANGE_EXPLAINER_SHORT = explainer("its forecast");

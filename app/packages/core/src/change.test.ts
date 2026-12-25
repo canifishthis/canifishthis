@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { runOffered } from "./change";
 import { CHANGE_LEGEND, CHANGE_POLICY, CHANGE_STOP_RATIOS, changeDay, changeDotLabel, changeModelsNote, changeShort, changeSparkWords, changeHeadline,
          changeLine, changeRange, changeRatio, changeReachNote, changeReads, changeSentence, changeSourceLine,
-         changeSourceName, CHANGE_LOW_WATER, changeLowWaterNote, codedChange, ratioShort, ratioWords, type SourceChange,
+         changeSourceName, CHANGE_LOW_WATER, lowWaterCaveat, lowWaterCaveatOf, changeLowWaterNote, codedChange, ratioShort, ratioWords, type SourceChange,
          type RunChange } from "./change";
 import { CONDITIONS_WORDS, donorReads, donorReason, estimateHeadline, estimateRange, estimateSentence, forecastRunLine,
          HORIZON_LABELS, isAhead, aheadDays, silentLine, type DonorFacts } from "./conditions";
@@ -110,6 +110,10 @@ describe("one model's expected change, said whole", () => {
       "Rises to about 3× today's flow by Wed (more water than on 6 of 10 days, normal for the time of year) and stays up.");
     expect([changeShort(SPIKE, TODAY), changeShort(FALL, TODAY), changeShort(STEADY, TODAY)])
       .toEqual(["rises to 23× (Mon)", "falls to 0.6× (Sun 1 Nov)", "little change"]);
+    // (T1865) both ways: the words have the order of the days
+    const both = (peak: string, trough: string): RunChange => ({ ...SPIKE, dir: "both", peak: { ...SPIKE.peak, ratio: 9, day: peak }, trough: { ...FALL.trough, day: trough } });
+    expect([changeShort(both("2026-10-24", "2026-10-27"), TODAY), changeShort(both("2026-10-27", "2026-10-24"), TODAY)])
+      .toEqual(["rises then falls", "falls, then rises to 9× (Tue)"]);
     expect(changeModelsNote([{ model: "CLEVER", change: SPIKE }, { model: "COFFEE", change: STEADY }], TODAY))
       .toBe("Models: CLEVER rises to 23× (Mon) · COFFEE little change");
     expect(changeModelsNote([{ model: "CLEVER", change: SPIKE }], TODAY)).toBeNull();
@@ -230,6 +234,8 @@ describe("the Change horizon on the conditions surfaces", () => {
   });
 
   it("says the caveat the spike implies", () => {
+    expect(CONDITIONS_WORDS.changeExplainerShort).toBe("For each gauge, the app finds the biggest rise or fall in its forecast. The app compares each day with that gauge's forecast for today. "
+      + "The number for this spot combines the gauges, like every estimate here. The gauges may peak on different days.");
     expect(CONDITIONS_WORDS.changeExplainer).toBe(
       "For each gauge, the app finds the biggest rise or fall in the next 10 days. The app compares each day with that gauge's forecast for today. The number for this spot combines the gauges, like every estimate here. The gauges may peak on different days.");
   });
@@ -262,7 +268,7 @@ describe("a gauge dot under Change (T126)", () => {
   it("marks a gauge whose change is ELF's alone, and the legend says what the mark means (T157)", () => {
     // mutation: `lowWater` ignored -> the first fails; the legend line not naming the mark -> the second fails
     expect(changeDotLabel(0.88, true)).toBe("0.9× today · low-water model");
-    expect(CHANGE_LEGEND.lowWater).toBe('"low-water model": only ELF made this forecast. ELF does not use rain. ELF cannot predict a rise.');
+    expect(CHANGE_LEGEND.lowWater).toBe('"low-water model": only ELF made this forecast. ELF does not know about rain or snow melt, so the app is not sure of a rise.');
   });
 });
 
@@ -272,6 +278,14 @@ describe("the section's low-water caveat (T157)", () => {
     expect(changeLowWaterNote(["08MG013", "08MG005", "08MF040"], true)).toBe("This change comes from ELF alone "
       + "(08MG013, 08MG005 and 08MF040). ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's recent fall. ELF does not use rain or snow melt.");
     expect(changeLowWaterNote([], true)).toBeNull();
+    // (T1903) under a rise: never "ELF cannot predict a rise"
+    expect([changeLowWaterNote(["08EF006"], true, true), changeLowWaterNote(["08MG013", "08MG005"], false, true), changeLowWaterNote([], true, true)]).toEqual([
+      "This forecast comes from ELF alone. ELF does not know about rain or snow melt, so the app is not sure of this rise.",
+      "Part of this forecast comes from ELF alone (08MG013 and 08MG005). ELF does not know about rain or snow melt.", null]);
+    expect([1.5, 1, 0.5].map((r) => lowWaterCaveat(r) === CHANGE_LOW_WATER)).toEqual([false, true, true]);
+    // by the way the change is told: a small rise before a big fall is not one the page says
+    const told = (dir: "rise" | "fall" | "both") => lowWaterCaveatOf({ dir, base: 1, peak: { day: "2026-10-23", ratio: 1.3, value: 1.3, back: null }, trough: { day: "2026-10-25", ratio: 0.3, value: 0.3, back: null }, days: [] }) === CHANGE_LOW_WATER;
+    expect([told("rise"), told("fall"), told("both")]).toEqual([false, true, false]);
   });
 });
 

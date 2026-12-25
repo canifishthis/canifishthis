@@ -121,7 +121,7 @@ describe("a silent panel member", () => {
     const quiet = { listed: INDEX.listed, stations: { STALE: INDEX.stations.STALE } };
     const vm = donorView(routed(answerFrom(PANEL, quiet, "discharge", 0)), opts());
     expect(vm).toEqual({
-      ok: false, heading: "NO ESTIMATE",
+      ok: false, elsewhere: [], heading: "NO ESTIMATE",
       reason: "The app cannot show the flow here today. The nearby gauges have no reading to compare with past years.",
       horizons: null,
       silent: "Not reporting: Lead Creek (last report date unknown) · Liard River at Upper Crossing (last 14 Oct, 09:00 PDT) · "
@@ -146,7 +146,7 @@ describe("a silent panel member", () => {
 
   it("a refusal with no members says no line at all", () => {
     expect(donorView(answerFrom(undefined, INDEX), opts())).toEqual({
-      ok: false, heading: "NO ESTIMATE", reason: "The app cannot show the flow here. No nearby gauge is on a river this size.",
+      ok: false, elsewhere: [], heading: "NO ESTIMATE", reason: "The app cannot show the flow here. No nearby gauge is on a river this size.",
       horizons: null, silent: null, map: null });
   });
 

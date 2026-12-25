@@ -407,6 +407,27 @@ describe("T789 G8 (owner 2026-11-17 'Yes, ship it'): the closures to the non-res
   });
 });
 
+describe("(T1879) the Bella Coola's licence, not needed until steelhead fishing reopens, is said once on the Licence tab", () => {
+  const SLEEPS = { entry_id: "r5:bella_coola@5-8", record_id: "bella_coola", kind: "designation", label: "Class II", verbatim: "", placement: "sections",
+    fields: { classified: "II", unit_name: "Atnarko/Bella Coola Rivers", suspended_while: [{ rule_id: "r13", verbatim: "not required until reopened to steelhead fishing" }] },
+    period: { kind: "dates", dates: [{ from_month: 3, from_day: 1, to_month: 5, to_day: 31 }], says: "Classified (Class II) Mar 1-May 31" }, prov: {} };
+  const tab = (who: Who, designations: number[] = []) => {
+    const f = frame({ adult_alien: ADULT_NON }), lics = new Map(LICS).set(46, SLEEPS);
+    const licence = { ...f, holds: { ...f.holds, designations, considered: [46] } } as LicenceValue;
+    return lines(buildLicence({ ...INP({ licence, lics, paper: [] }), day: { month: 4, day: 1 } } as RegsInputs, who, { closed: false, glossary: GLOSS }));
+  };
+  const SAID = ["scopenote", "Class II water · Mar 1–May 31 · no Classified Waters Licence needed until steelhead fishing reopens."];
+  it("before the list of what you need, for every angler of 16 or more", () => {
+    expect(tab(WHO.adult!).slice(0, 2).map((l) => l[0])).toEqual(["scopenote", "needs"]);
+    expect(tab(WHO.adult!)[0]).toEqual(SAID);
+    expect(tab(WHO.adult_alien!)[0]).toEqual(SAID);
+  });
+  it("not for a child, and not once the licence is in force again", () => {
+    expect(tab(WHO.u16_res!).filter((l) => l[0] === "scopenote")).toEqual([]);
+    expect(tab(WHO.adult!, [46]).filter((l) => l[0] === "scopenote")).toEqual([]);
+  });
+});
+
 describe("T973 (owner 2026-11-20 13:22): a carried unit shows as Classified Waters, the why behind a fold", () => {
   const STELLAKO = { entry_id: "r6:stellako_river", record_id: "stellako_river", kind: "designation", label: "Class II", placement: "sections",
     fields: { classified: "II", unit_name: "Stellako River" }, prov: {} };

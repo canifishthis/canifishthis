@@ -9,6 +9,7 @@
  */
 import { CONDITIONS_WORDS, DIVERSION_WORDS, donorShare, donorState, lateHours, OTHER_QUANTITY_WORDS, type DonorAsk, type DonorFacts, type DonorReading }
   from "./conditions";
+import { changeHeadline, changeRatio } from "./change";
 import { bandWord } from "./standing";
 import { standing as bandOf } from "./flow";
 
@@ -39,7 +40,7 @@ export const ROUTE_MAP_WORDS = {
   ownGauge: "this lake's own gauge",
 } as const;
 
-/** What a gauge's dot says on the map: its share of the estimate, or its state. */
+/** What a gauge's dot says on the map: its share of the estimate, or its state; `o.alone` (T1866): its own forecast, there is no estimate. */
 type MapFacts = Pick<DonorFacts, "weight"> & DonorReading;
 
 /**
@@ -49,7 +50,7 @@ type MapFacts = Pick<DonorFacts, "weight"> & DonorReading;
 export function donorMapLabel(r: MapFacts, o: DonorAsk = {}): string {
   const s = donorState(r, o);
   switch (s.kind) {
-    case "reads": return donorShare(r);
+    case "reads": return !o.alone ? donorShare(r) : o.horizon === "change" ? changeHeadline(changeRatio(s.percentile)) : bandWord(bandOf(s.percentile));
     case "not-realtime": return ROUTE_MAP_WORDS.notRealtime;
     case "flow-only": return ROUTE_MAP_WORDS.flowOnly;
     case "forecast-unranked": return ROUTE_MAP_WORDS.noRecord;
@@ -72,7 +73,7 @@ export function gaugeChoiceLabel(r: MapFacts & Pick<DonorFacts, "station" | "rou
                                  o: DonorAsk = {}): string {
   const name = r.route?.name ? `, ${r.route.name}` : "";
   const said = donorMapLabel(r, o);
-  const what = donorState(r, o).kind === "reads" ? `${said} of the estimate` : said;
+  const what = donorState(r, o).kind === "reads" && !o.alone ? `${said} of the estimate` : said;
   return `${on ? "Showing" : "Chart"} ${r.station}${name}, ${what}`;
 }
 

@@ -28,12 +28,14 @@ import { WORDS } from "./words";
 const TROUT_CHAR = "TROUT_CHAR";
 const CHAR = "CHAR";
 
-/** page v36 rowTitle: a pool written as one book group is that group's name ("Trout" for trout-and-char except char). */
+/** page v36 rowTitle: a pool written as one book group is that group's name ("Trout" for trout-and-char except char).
+ *  (T1875, owner 2026-12-24) Where another row holds fish of the group, the group's name is not true of the row that is
+ *  left: it is its own fish's ("Largemouth bass", beside "Smallmouth bass"). Trout and char keep the table's names. */
 export function rowTitle(row: HydRow, inp: RegsInputs): string {
   const sp = inp.statics.exportSpecies;
   if (row.pool) {
     const w = (row.pool.f.species as readonly string[] | undefined) ?? [];
-    if (w.length === 1 && sp.groups[w[0]!]) {
+    if (w.length === 1 && sp.groups[w[0]!] && (w[0] === TROUT_CHAR || !row.holdsRow)) {
       return w[0] === TROUT_CHAR && ((row.pool.f.species_except as readonly string[] | undefined) ?? []).includes(CHAR)
         ? WORDS.TROUT_TITLE : sp.groups[w[0]!]!.name;
     }

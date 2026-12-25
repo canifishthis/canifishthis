@@ -22,7 +22,7 @@ const SAT = new Date(2026, 10, 28, 12);                       // Sat 28 Nov 2026
 const VL = 0.05, LO = 0.15, NO = 0.5, HI = 0.8, VH = 0.95;
 const BASIN = { id: "COW", name: "Cowichan" };
 const day = (d: number, p: number | null, o: Partial<GroupForecastDay> = {}): GroupForecastDay =>
-  ({ day: d, percentile: p, cover: d === 0 ? null : p === null ? 0 : 1, steadyPercentile: d === 0 ? p : null, elsewhere: false, unweighed: false, move: null, ...o });
+  ({ day: d, percentile: p, cover: p === null ? 0 : 1, unweighed: false, move: null, ...o });
 const week = (ps: readonly (number | null)[], pale: readonly number[] = [], extra: Record<number, Partial<GroupForecastDay>> = {}) =>
   ps.map((p, d) => day(d, p, { ...(pale.includes(d) ? { cover: 0.3 } : {}), ...extra[d] }));
 const ready = (days: GroupForecastDay[] | null, quantity: "discharge" | "level" = "discharge", on = 0 as const,
@@ -119,17 +119,31 @@ describe("pale days: few of the water's gauges forecast them", () => {
 });
 
 describe("a day no gauge forecasts is an empty dashed tile, and its reason is the tile's spoken name", () => {
-  it("the three reasons are three distinct labels (none, only other gauges, only short-record gauges)", () => {
-    show(ready(week([HI, HI, null, null, null, HI, HI, HI], [], { 2: { elsewhere: false }, 3: { elsewhere: true }, 4: { unweighed: true } })));
+  it("the two reasons are two distinct labels (none, only short-record gauges)", () => {
+    show(ready(week([HI, HI, null, null, null, HI, HI, HI], [], { 4: { unweighed: true } })));
     expect([2, 3, 4].map((d) => screen.getByTestId(`forecast-row-day-${d}`).getAttribute("aria-label"))).toEqual([
-      "Mon: no gauge forecasts this day", "Tue: only other gauges forecast this day", "Wed: only gauges with too few years of data forecast this day"]);
+      "Mon: no gauge forecasts this day", "Tue: no gauge forecasts this day", "Wed: only gauges with too few years of data forecast this day"]);
     expect([2, 3, 4].map((d) => [mark(d), getComputedStyle(box(d)).borderStyle, box(d).textContent])).toEqual([[null, "dashed", "–"], [null, "dashed", "–"], [null, "dashed", "–"]]);
   });
 
-  it("no gauge reads now: the sentence says so, the Now tile is empty and says why", () => {
+  it("no gauge reads now: the Now tile is empty and says why, and the sentence says the days (T1863)", () => {
     show(ready(week([null, HI, HI, HI, HI, HI, HI, HI])));
-    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Cowichan: no reading now");
+    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Cowichan: high from Sun");
     expect([mark(0), screen.getByTestId("forecast-row-day-0").getAttribute("aria-label")]).toEqual([null, "Now: no reading now, showing"]);
+  });
+});
+
+describe("(T1933) a watershed with no flow forecast keeps the map's days", () => {
+  // MUTATION: `inPlace = vm.note` -> only Now has a tile, and no day of the map can be picked
+  it("each day is an empty tile that can be tapped, and the note stands under them", () => {
+    const picked: unknown[] = [];
+    show(ready(week([null, null, null, null, null, null, null, null], [], {}), "discharge", 0, "Tahsis"), (d) => picked.push(d));
+    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Tahsis: no reading now");
+    expect([1, 2, 3, 4, 5, 6, 7].map((d) => box(d).textContent)).toEqual(Array(7).fill("–"));
+    fireEvent.click(screen.getByTestId("forecast-row-day-3"));
+    expect(picked).toEqual([3]);
+    expect(screen.queryByTestId("forecast-row-note-cell")).toBeNull();
+    expect(screen.getByTestId("forecast-pale-slot").textContent).toBe("Tap a dayNo forecast for flow");
   });
 });
 

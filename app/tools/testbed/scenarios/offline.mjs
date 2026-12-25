@@ -56,7 +56,7 @@ export const offline = {
       await toMap(ctx);
       ctx.flow('search', { Q: 'Cultus' });
       ctx.device.logcatClear();
-      ctx.flow('tap-text', { TEXT: 'Village · every named water around it' });
+      ctx.flow('tap-text', { TEXT: 'Village · every named freshwater lake and river around it' });
       await ctx.until(() => ctx.device.screenText().some((x) => /NAMED WATERS|named waters|Could not read what is near this town/i.test(x)), { ms: 20_000, what: 'the waters-near list', soft: true });
       const w = ctx.device.screenText();   // soft wait: the checks below say what is there
       if (w.some((x) => /Could not read what is near this town/.test(x))) {
@@ -94,7 +94,7 @@ export const offline = {
     await ctx.step('the same town online: the waters near it', async () => {
       await toMap(ctx);
       ctx.flow('search', { Q: 'Cultus' });
-      ctx.flow('tap-text', { TEXT: 'Village · every named water around it' });
+      ctx.flow('tap-text', { TEXT: 'Village · every named freshwater lake and river around it' });
       await ctx.until(() => ctx.device.screenText().some((x) => /NAMED WATERS|named waters|Could not read what is near this town/i.test(x)), { ms: 20_000, what: 'the waters-near list', soft: true });
       const w = ctx.device.screenText();   // soft wait: the checks below say what is there
       if (w.some((x) => /Could not read what is near this town/.test(x))) throw new Error('Could not read what is near this town (online too)');

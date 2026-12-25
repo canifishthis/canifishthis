@@ -5,12 +5,15 @@
  * are core's (`runsKey`, `depthLegend`, `depthKeyWords`, `DEPTH_PAST_SHORE`); the colours the map's own
  * (`runStateColour`, the palette's depth tokens).
  */
-import { DEPTH_PAST_SHORE, depthKeyWords, depthLegend, runsKey } from "@app/core";
+import { DEPTH_PAST_SHORE, FISH_SIZES, STOCK_RECENCY, STOCKING_WORDS, depthKeyWords, depthLegend, runsKey } from "@app/core";
 import { runStateColour } from "@app/map/colours";
 import { View } from "react-native";
+import { StockBadge, StockGroupBadge } from "../info/StockedFish";
 import { DottedSwatch } from "../Chrome";
 import { legendColour } from "../LayersSheet";
 import { LegendRow, Swatch, SWATCH_CELL } from "../Legend";
+import { Text } from "../Text";
+import { LEGEND_TEXT, typeAt } from "../type";
 import { SPACE, unchartedColour, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { DepthBandKey } from "./DepthBandKey";
@@ -32,6 +35,31 @@ export function RunsKeyGroups({ theme, palette, today }: { theme: string; palett
           {r.label}
         </LegendRow>
       ))}
+      <Text testID="runs-key-note" style={{ ...typeAt("small", LEGEND_TEXT), color: palette.sub }}>{K.note}</Text>
+    </View>
+  );
+}
+
+/** (T200) The Stocked key, of what the map draws at its zoom. Far out: the badge with a number. Close up: how long ago (the colour), how big the fish were (the picture), and the "?" of a lake not confirmed. */
+export function StockedKeyGroups({ palette, far }: { palette: Palette; far: boolean }) {
+  const line = (words: string) => <Text style={{ ...typeAt("small", LEGEND_TEXT), color: palette.sub }}>{words}</Text>;
+  if (far) {
+    return (
+      <View testID="info-stocked-key-card" style={{ rowGap: SPACE.s1 }}>
+        <LegendRow palette={palette} swatch={<StockGroupBadge palette={palette} />}>{STOCKING_WORDS.mapCount}</LegendRow>
+        {line(STOCKING_WORDS.mapFar)}
+      </View>
+    );
+  }
+  const badge = (band: (typeof STOCK_RECENCY)[number]["band"] | null, size: (typeof FISH_SIZES)[number] | null, likely = false) =>
+    <StockBadge band={band} size={size} likely={likely} w={22} palette={palette} />;
+  return (
+    <View testID="info-stocked-key-card" style={{ rowGap: SPACE.s1 }}>
+      {line(STOCKING_WORDS.mapKey)}
+      {/* the feed starts in 2020: no lake on it is older than its fourth colour until 2030 */}
+      {STOCK_RECENCY.filter((b) => b.band !== "old").map((b) => <LegendRow key={b.band} palette={palette} swatch={badge(b.band, null)}>{STOCKING_WORDS.band[b.band]}</LegendRow>)}
+      {FISH_SIZES.map((z) => <LegendRow key={z} palette={palette} swatch={badge(null, z)}>{STOCKING_WORDS.size[z]}</LegendRow>)}
+      <LegendRow palette={palette} swatch={badge(null, null, true)}>{STOCKING_WORDS.mapLikely}</LegendRow>
     </View>
   );
 }

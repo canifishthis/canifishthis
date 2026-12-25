@@ -2,7 +2,7 @@
  * THE BROWSE TABS' BODIES: the Map and Conditions tabs' ONE map, the Spots tab and the More tab (T62 3.4: out of the
  * Shell, unchanged). The top bar, the search sheet, the legend and the tab bar are the Shell's, drawn over these.
  */
-import { dayLabel, PRIVATE_LAND_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
+import { dayLabel, PRIVATE_LAND_Z, STOCKED_NEAR_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
 import { useCallback, useContext, useMemo, useRef, type MutableRefObject } from "react";
 import { Platform, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
@@ -98,7 +98,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   onRestoreDrawn?: () => void;
 }) {
   const { route, go, tab, back } = nav;
-  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, closedPartsFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar,
+  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, closedPartsFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar, setStockedFar,
           vintage } = col;
   const { searching, session, arrive, wideSearch, closeSearch } = search;
   /**
@@ -121,7 +121,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const gaugesLit = useMemo(() => litGaugeJSON(gauges, litStation), [gauges, litStation]);
   // (T1189) the Info (runs) map opens a water too, on its Info view (it was a runs sheet): at or above the handover, with the feed drawn
   // (T1189 lane ii) on the Info map's Depth segment no field is drawn (lakes tinted, rivers plain): a tap opens a water at any zoom, as on the Rules map
-  const infoDepth = tab === "runs" && mm.modes.lake === "surveyed";
+  const infoDepth = tab === "runs" && (mm.modes.lake === "surveyed" || col.infoStocked);
   // (T1506) the window onto this map: a tap, a press and a pan on it open or save nothing (the Facts map's own did nothing)
   const winOpen = factsWin?.open === true;
   // WHERE THE CAMERA IS SENT, one subject at a time: the window's frame while it stands; then Back's restore, HELD until the shell's own subject
@@ -280,7 +280,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      waterLine={winOpen && factsWin?.look ? { sections: factsWin.look.sections, box: factsWin.box }
                        : searching && session.focus?.outline ? { sections: session.focus.highlight, box: session.focus.outline } : undefined}
                      standing={cond.standing}
-                     lakes={lakeFeed}
+                     lakes={lakeFeed} stocked={col.stockedMarks}
                      salmon={salmonFeed}
                      method={methodFeed}
                      issue={issueFeed}
@@ -298,7 +298,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                        : Platform.OS !== "web" && tab === "map" && !col.zoomedOut && !searching && regsPrefetch
                          ? regsPrefetch.onVisible : undefined}
                      // (T1296) the Info map on Depth asks whether it draws a very shallow lake's bands: the key's shallow line
-                     onDepthFine={infoDepth ? noteDepthFine : undefined}
+                     onDepthFine={mm.modes.lake === "surveyed" ? noteDepthFine : undefined}
                      onRegion={onRegion}
                      developer={menuInfo ? { info: menuInfo, release: loader?.release ?? null } : undefined}
                      onMoved={(at) => {
@@ -317,6 +317,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                        setZoomedOut((was) => (at.zoom < HANDOVER_Z) === was
                          ? was : at.zoom < HANDOVER_Z);
                        setLandFar(at.zoom < PRIVATE_LAND_Z);
+                       setStockedFar(at.zoom < STOCKED_NEAR_Z);
                      }}
                      view="plain" modes={winOpen && factsWin?.look ? factsWin.look.modes : modes}
                      /*

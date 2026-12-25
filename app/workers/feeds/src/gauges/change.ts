@@ -274,6 +274,15 @@ export function combineDay(values: Record<string, number | null | undefined>): [
   return null;
 }
 
+/** The two flood forecasts of one day speak against each other from here on: as far as "double" is from "half". */
+const APART_RATIO = 4;
+
+/** (T1866) Do the flood models of a day (`combineDay`'s values) stand `APART_RATIO` apart or more? Under `FAR_FLOOR` all water is the same. */
+export function daysApart(values: Record<string, number | null | undefined>): boolean {
+  const vs = FLOOD_MODELS.map((m) => values[m]).filter((v): v is number => typeof v === "number").map((v) => Math.max(v, FAR_FLOOR));
+  return vs.length > 1 && Math.max(...vs) >= APART_RATIO * Math.min(...vs);
+}
+
 export function modelName(models: string[]): string {
   return models.join("+");
 }
@@ -284,6 +293,49 @@ export function gaugeScale(model: string, run: Run, now: number, observed: numbe
   const base = baseOf(run.series || {}, centreWall(now), key);
   if (!observed || observed <= 0 || base === null || base <= 0) return null;
   return observed / base;
+}
+
+/** The flood model whose file can hold a flow of exactly 0 for a river that runs (T1864). */
+const ZERO_MODEL = "CLEVER";
+/** Beside a day of zeros: a day that ends (before it) or starts (after it) under this share of its own highest hour is the way in or out. */
+const BESIDE_ZERO = 0.1;
+
+/**
+ * (T1864, owner 2026-12-24 "Yes, fix it now") THE DAYS OF A RUN THAT CANNOT BE TRUE: on a river that runs, a Centre day in which CLEVER
+ * has an hour of exactly 0, the day that falls into it or climbs out of it (`BESIDE_ZERO`), and a day alone between two such days. The model holds a flow at 0 when its sum goes under
+ * it. On 2026-12-24 it gave the San Juan, in flood at 367 m3/s, 0 for the next day, and joined with COFFEE's 297 (a product, so the
+ * small number wins) the app said "Far lower than normal" for that Saturday. Those days are left out of every joined day and of the change;
+ * the other model speaks alone, or nobody does. The run itself is published as it came.
+ *
+ * `flow` is the gauge's flow now, null where it is not known: then the run's own flow now says whether the river runs.
+ */
+export function zeroDays(model: string, run: Run | null | undefined, now: number, flow: number | null | undefined): ReadonlySet<string> {
+  const out = new Set<string>();
+  const series = run?.series;
+  if (model !== ZERO_MODEL || !series) return out;
+  const running = flow ?? baseOf(series, centreWall(now));
+  if (running === null || running <= 0) return out;
+  const hour = Math.floor(centreWall(now) / HOUR) * HOUR;   // a 0 before this hour is no forecast
+  const days = new Map<string, { start: number; top: number; end: number }>();
+  for (const [at, v] of zip<unknown, number | null>(series.at, series.mid)) {
+    const t = local(at);
+    if (v === null || v === undefined || t === null) continue;
+    const step = stepDay(series, at);
+    const d = step ?? dayOf(t);
+    const was = days.get(d);
+    // the whole day counts, its past hours too: else the fall is lost as the clock moves past its top
+    days.set(d, { start: was?.start ?? v, top: Math.max(was?.top ?? v, v), end: v });
+    if (v === 0 && (step !== null || t >= hour)) out.add(d);
+  }
+  for (const d of [...out]) {
+    const before = days.get(addDays(d, -1));
+    const after = days.get(addDays(d, 1));
+    if (before && before.end < BESIDE_ZERO * before.top) out.add(addDays(d, -1));
+    if (after && after.start < BESIDE_ZERO * after.top) out.add(addDays(d, 1));
+  }
+  const left = new Set(out);
+  for (const d of days.keys()) if (left.has(addDays(d, -1)) && left.has(addDays(d, 1))) out.add(d);
+  return out;
 }
 
 /** change.day_means: `{Centre day: mean}`; insertion order as Python's (hourly days first-seen, then daily steps). */
@@ -319,6 +371,36 @@ export function dayMeans(series: Record<string, any>, key = "mid"): Map<string, 
   return out;
 }
 
+const without = (means: Map<string, number>, left: ReadonlySet<string>): Map<string, number> => new Map([...means].filter(([d]) => !left.has(d)));
+
+/** Claude's number (T1932): a flood model whose newest run is older than this is out of season, not late; the low-water model then speaks again. */
+const FLOOD_GONE_DAYS = 14;
+
+/** (T1932) A flood model forecasts this gauge: it has a run here, also one that is overdue, holds no days, or can't be scaled. */
+export function floodHere(runs: Runs | null | undefined, now: number): boolean {
+  return FLOOD_MODELS.some((m) => floodRunOf((runs || {})[m], now));
+}
+/** One flood model's row at a gauge, not older than `FLOOD_GONE_DAYS`; without an issue time it counts while it has a series. */
+export function floodRunOf(run: Run | null | undefined, now: number): boolean {
+  if (!run) return false;
+  const at = run.issuedAt ? instant(run.issuedAt) : null;
+  return at === null ? hasDays(run) : now - at.ms <= FLOOD_GONE_DAYS * 24 * HOUR;
+}
+const hasDays = (run: Run | null | undefined): boolean => !!run?.series && Object.keys(run.series).length > 0;
+
+/**
+ * (T1932, Dawson 2026-12-25, r47-map-1: "Yes, say 'no estimate' for those days"; q-words-105, a flood forecast that is late or missing: "Yes, say 'no
+ * estimate'") THE LOW-WATER MODEL NEVER ANSWERS FOR A GAUGE THAT HAS A FLOOD FORECAST: it knows no rain. A creek read "far higher than normal" on
+ * Monday, COFFEE's last day, and "normal" on Tuesday. Asked of the gauge, not of an earlier day in this list: on the run's own last
+ * day the list, which starts tomorrow, holds none of its days (r48-deploy-1).
+ * The last day of the ten stays while a flood run is current: no flood model reaches it, by design (T177). With none current, no day has an answer.
+ */
+export function afterFlood(picks: ReadonlyArray<[string[], number, boolean] | null>, runs: Runs | null | undefined, now: number): Array<[string[], number, boolean] | null> {
+  if (!floodHere(runs, now)) return [...picks];
+  const current = FLOOD_MODELS.some((m) => hasDays((runs || {})[m]) && !stale((runs || {})[m], now));
+  return picks.map((p, k) => (p && p[2] && !(current && k === AHEAD_DAYS - 1) ? null : p));
+}
+
 /**
  * change.day_picks (T1278): THE ONE PLACE A FORECAST DAY IS MADE. Day N is the Centre day N after today (the Centre's
  * PST wall clock); its value is every fresh run's DAILY MEAN for that day (`dayMeans`) on the gauge's scale
@@ -327,23 +409,31 @@ export function dayMeans(series: Record<string, any>, key = "mid"): Map<string, 
  * horizons (`publish.forecastPercentiles`) both read this.
  */
 export function dayPicks(runs: Runs | null | undefined, now: number, observed: number | null | undefined, quantity = "discharge"): [string, Array<[string[], number, boolean] | null>] {
+  const [first, values] = dayValues(runs, now, observed, quantity);
+  const picks = values.map(combineDay);
+  return [first, quantity === "level" ? picks : afterFlood(picks, runs, now)];
+}
+
+/** Each forecast day's value of every fresh run, on the gauge's scale: what `dayPicks` joins, and `daysApart` compares. */
+export function dayValues(runs: Runs | null | undefined, now: number, observed: number | null | undefined, quantity = "discharge"): [string, Array<Record<string, number | null>>] {
   const first = addDays(dayOf(centreWall(now)), 1);
   const key = quantity === "level" ? "level_mid" : "mid";
   const means = new Map<string, [Map<string, number>, number | null]>();
+  const flow = quantity === "level" ? null : observed;
   for (const model of Object.keys(runs || {}).sort()) {
     const run = (runs || {})[model];
     const series = (run || {}).series;
     if (!series || !Object.keys(series).length || stale(run, now)) continue;
-    means.set(model, [dayMeans(series, key), gaugeScale(model, run!, now, observed, quantity)]);
+    means.set(model, [without(dayMeans(series, key), zeroDays(model, run, now, flow)), gaugeScale(model, run!, now, observed, quantity)]);
   }
-  const picks: Array<[string[], number, boolean] | null> = [];
+  const values: Array<Record<string, number | null>> = [];
   for (let k = 0; k < AHEAD_DAYS; k++) {
     const d = addDays(first, k);
     const vals: Record<string, number | null> = {};
     for (const [m, [v, s]] of means) vals[m] = v.has(d) && s !== null ? v.get(d)! * s : null;
-    picks.push(combineDay(vals));
+    values.push(vals);
   }
-  return [first, picks];
+  return [first, values];
 }
 
 /**
@@ -359,7 +449,7 @@ export function dayMoves(runs: Runs | null | undefined, now: number, observed: n
     const run = (runs || {})[model];
     const series = (run || {}).series;
     if (!series || !Object.keys(series).length || stale(run, now) || gaugeScale(model, run!, now, observed) === null) continue;
-    byModel.set(model, dayMeans(series));
+    byModel.set(model, without(dayMeans(series), zeroDays(model, run, now, observed)));
   }
   const moves: Array<number | null> = [];
   for (let k = 0; k < AHEAD_DAYS; k++) {
@@ -448,6 +538,21 @@ export function markDaysFar(ahead: Record<string, any>, far: readonly string[]):
   }));
 }
 
+/**
+ * (T1866) Do the two flood runs of a change speak against each other, in the days that both reach? Yes where their highest flows stand
+ * `APART_RATIO` apart, or their lowest (`daysApart`), or where one expects a big rise and the other a big fall and no big rise.
+ */
+function runsApart(runs: Record<string, [number, Day[]]>, today: number | null): boolean {
+  const ends = Object.fromEntries(Object.entries(runs).map(([m, [base, days]]) => {
+    const both = days.filter(([d]) => Object.values(runs).every((r) => r[1].some(([x]) => x === d)));
+    return [m, both.length ? { lo: minOf(both.map(([, lo]) => lo)) / base, hi: maxOf(both.map(([, , hi]) => hi)) / base, flow: today ?? base } : null];
+  }));
+  const flows = (end: "lo" | "hi") => Object.fromEntries(Object.entries(ends).map(([m, e]) => [m, e && e[end] * e.flow]));
+  const said = Object.values(ends);
+  return daysApart(flows("lo")) || daysApart(flows("hi"))
+    || said.some((a) => a !== null && a.hi >= RISE_RATIO && said.some((b) => b !== null && b.lo <= FALL_RATIO && b.hi < RISE_RATIO));
+}
+
 /** change.station_change: `[per model, source, summary]`. */
 export function stationChange(runs: Runs | null | undefined, now: number, observed: number | null, rank: Rank | null): [Record<string, any>, Record<string, any> | null, Record<string, any> | null] {
   const raw = new Map<string, [number, Day[]]>();
@@ -455,21 +560,27 @@ export function stationChange(runs: Runs | null | undefined, now: number, observ
   const p0 = todayRank(now, observed, rank);
   for (const model of Object.keys(runs || {}).sort()) {
     const run = runs![model]!;
-    const got = runDays(run, now);
-    if (got !== null) {
+    const all = runDays(run, now);
+    const zero = zeroDays(model, run, now, observed);
+    const got: typeof all = all && [all[0], all[1].filter(([d]) => !zero.has(d))];
+    if (got !== null && got[1].length) {
       raw.set(model, got);
       per[model] = ofRun({ ...run, model: run.model || model }, got, observed, rank, p0);
     }
   }
   const chosen = changeSource(raw);
-  if (chosen === null) return [per, null, null];
+  // (T1932) nor does it tell the change of a gauge that has a flood forecast
+  if (chosen === null || (chosen.lowWater && floodHere(runs, now))) return [per, null, null];
   const lastDay = chosen.days[chosen.days.length - 1]![0];
   const stops = [...new Set(Object.values(chosen.reach).filter((d) => d < lastDay))].sort();
   const src: Record<string, any> = {
     models: chosen.models, lowWater: chosen.lowWater, reach: chosen.reach,
     ...measure(chosen.days, 1.0, observed && observed > 0 ? observed : null, rank, p0, stops),
   };
-  return [per, src, summaryOf(src)];
+  const summary = summaryOf(src);
+  const runsOf = Object.fromEntries(chosen.models.map((m) => [m, raw.get(m)!]));
+  if (chosen.models.length < 2 || !runsApart(runsOf, observed && observed > 0 ? observed : null)) return [per, src, summary];
+  return [per, { ...src, apart: true }, { ...summary, apart: true }];
 }
 
 /**
@@ -491,5 +602,6 @@ function summaryOf(src: Record<string, any>): Record<string, any> {
     ...(e.back ? { back: e.back } : {}),
     ...(src.lowWater ? { lowWater: true } : {}),
     ...(riseFirst ? { thenFalls: true } : {}),
+    ends: srcDays[srcDays.length - 1]![0],   // (T1903) the page says "By Monday", never "In the next 10 days", of a forecast that stops on Monday
   };
 }

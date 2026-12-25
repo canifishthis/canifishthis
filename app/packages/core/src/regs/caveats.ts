@@ -29,6 +29,7 @@ import { makePlace } from "./place";
 import type { Settled } from "./settle";
 import { daySegments, tapDay } from "./tap";
 import { dayPhrase } from "./strip";
+import { sideCreekLabel } from "./sideCreek";
 import { timeCond, winTxt } from "./time";
 import { ruleBook } from "./book";
 import { WD3, WORDS, pageWaterNoun } from "./words";
@@ -199,7 +200,7 @@ const closedToAge = (r: RuleView): boolean => !!(r.f.closed_to as { age?: readon
 export function anglerOf(s: Settled): CaveatVM | null {
   if (!s.anglerclosed.length) return null;
   return { kind: "angler", hot: s.anglerclosed.some(closedToAge), title: WORDS.ANGLER_TITLE, calm: null, later: null,
-    items: s.anglerclosed.map((r) => item([text(r.export.label)], null, r)) };
+    items: s.anglerclosed.map((r) => item([text(sideCreekLabel(r))], null, r)) };
 }
 
 const describeShort = (r: RuleView, inp: RegsInputs) => cap(describe(r, sp(inp)).replace(/ \(.*\)$/, ""));

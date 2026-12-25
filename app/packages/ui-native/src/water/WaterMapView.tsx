@@ -560,7 +560,8 @@ function Head({ title, close, palette, onClose }: {
   );
 }
 
-/** A boundary mark, open: its words, the parts above it, the part below it (the prototype's `markPop`). */
+/** A boundary mark, open: its words, the parts above it, the part below it (the prototype's `markPop`). (T1922) At the border: its
+ *  side in B.C. alone. */
 function MarkPop({ vm, palette, act }: { vm: WaterMapVM; palette: Palette; act: (a: WaterMapAction) => void }) {
   const pop = vm.pop!;
   // back closes the open mark before it leaves the water (app/BACK.md "Back, everywhere")
@@ -577,8 +578,8 @@ function MarkPop({ vm, palette, act }: { vm: WaterMapVM; palette: Palette; act: 
     <View style={card(palette)} role="dialog" aria-label={pop.title} testID="water-map-mark">
       <Head title={pop.title} close={pop.close} palette={palette} onClose={() => act({ type: "mark", ix: null })} />
       <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} testID="water-map-mark-lists">
-        {side(pop.upLabel, pop.up)}
-        {side(pop.downLabel, [pop.down])}
+        {pop.up.length > 0 && side(pop.upLabel, pop.up)}
+        {pop.down.length > 0 && side(pop.downLabel, pop.down)}
       </ScrollView>
     </View>
     </View>

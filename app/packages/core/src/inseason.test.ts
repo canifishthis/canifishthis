@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  INSEASON_FAILURES, INSEASON_LINKS_FORMAT, inSeasonAbsentWaters, inSeasonBanner, inSeasonCover, inSeasonDates,
+  INSEASON_FAILURES, INSEASON_LINKS_FORMAT, INSEASON_WORDS, inSeasonRiver, inSeasonAbsentWaters, inSeasonBanner, inSeasonCover, inSeasonDates,
   inSeasonLineTone, inSeasonOnTributaries, inSeasonSummary, inSeasonUnplaced, inSeasonWhere, joinInSeason, parseInSeasonFeed, parseInSeasonLinks, type InSeasonChange, type InSeasonFeed, type InSeasonRow,
   type InSeasonRun, type InSeasonSection,
 } from "./inseason";
@@ -116,6 +116,31 @@ describe("(T1167) a notice's banner window: two weeks before its stated first da
   });
 });
 
+describe("(T1767) the river a notice on tributaries too is about", () => {
+  const all = "No fishing July 30 to September 15, including tributaries.";
+  const river = (water: string, text: string, page: string | null) => inSeasonRiver({ water, text }, page);
+  it("is named on another water's page and on an unnamed creek's, not on its own", () => {
+    expect([river("Salmon River", all, "Ivor Creek"), river("Salmon River", all, null), river("Salmon River", all, "Salmon River")])
+      .toEqual(["Salmon River and its tributaries", "Salmon River and its tributaries", null]);
+  });
+  it("the stretch the feed adds in brackets is said, and does not make it another water", () => {
+    const lodgepole = "Lodgepole Creek (upstream of falls)";
+    expect([river(lodgepole, all, "Lodgepole Creek"), river("LODGEPOLE CREEK ", all, "Lodgepole Creek"), river(lodgepole, all, null)])
+      .toEqual([null, null, "Lodgepole Creek (upstream of falls) and its tributaries"]);
+  });
+  it("a notice that does not say 'including tributaries' names none", () => {
+    expect([river("Granby River’s Tributaries", "No fishing July 30-Sept 15 from 12:00 pm to midnight.", "Burrell Creek"),
+            river("Fraser River", "No Fishing, excluding tributaries", "Hope Slough")]).toEqual([null, null]);
+  });
+  it("the banner's whole line carries it; a page whose name is not known names none", () => {
+    const c = { id: "is-a", region: "3", water: "Salmon River", text: all, from: "2026-07-30", to: "2026-09-15", dated: true,
+                phase: "in force", source: SRC, waters: null } as const;
+    expect(inSeasonBanner(c, { where: null }, null, "Ivor Creek").line)
+      .toBe(`In-season change (Jul 30–Sep 15): Salmon River and its tributaries: ${all} — ${INSEASON_WORDS.source}`);
+    expect(inSeasonBanner(c, { where: null }).river).toBeNull();
+  });
+});
+
 describe("(T1167) louder: the banner's words in each state, the status line's pointer, the year bars' marks", () => {
   const dated = { id: "is-a", region: "8", water: "Okanagan River", text: "No fishing July 30 to September 15.", from: "2026-07-30",
                   to: "2026-09-15", dated: true, source: SRC, waters: null } as const;
@@ -166,6 +191,15 @@ describe("(T1782) a notice on tributaries too, in the Province's own words", () 
 });
 
 describe("in-season: when a row is in effect", () => {
+  it("(T1872) a notice the book holds is on no page and in no list; one not marked stays", () => {
+    const f = feed([row({ id: "is-a", from: "2025-04-04" }), row({ id: "is-b", from: "2025-04-04" }), row({ id: "is-c", from: "2025-04-04", to: "2025-05-01" })]);
+    const l = { format: "inseason-links/4", notices: { "is-a": { book: true, waters: { "gnis:1": { all: true } } },
+      "is-b": { waters: { "gnis:1": { all: true } } }, "is-c": { book: true, waters: { "gnis:1": { all: true } } } } };
+    const j = joinInSeason(f, parseInSeasonLinks(l), "2026-12-24");
+    expect([j.matched.map((c) => c.id), j.unmatched, j.ended, j.inBook]).toEqual([["is-b"], [], [], ["is-a", "is-c"]]);
+    // any other value is not a file this app reads
+    expect(parseInSeasonLinks({ ...l, notices: { "is-a": { ...l.notices["is-a"], book: 1 } } })).toBeNull();
+  });
   it("joins: removed rows never, a future or past row not, matched vs unmatched by the links", () => {
     const f = feed([row({ id: "is-a", from: "2026-01-01" }), row({ id: "is-b", from: "2026-11-01" }),
                     row({ id: "is-c", from: "2025-07-04", to: "2025-08-31" }), row({ id: "is-d" }), row({ id: "is-e" })], ["is-e"]);

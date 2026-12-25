@@ -4,7 +4,7 @@
  * written as if esl is using it"). One short sentence stands on the page (his pick of 2026-12-23); what it leaves out is in the fold under it.
  * A ratio to today's flow is said as water: "about 60% more water than today", never "1.6×" or "60% of today's flow".
  */
-import { CHANGE_POLICY, STEADY_RATIO, changeKind, changeRatio, isoDayNumber, round5, saidDir, type ChangeEnd, type RunChange, type SourceChange } from "./change";
+import { CHANGE_POLICY, STEADY_RATIO, changeKind, rises, changeRatio, isoDayNumber, round5, saidDir, type ChangeEnd, type RunChange, type SourceChange } from "./change";
 import { MONTHS, WEEKDAY_NAMES, confidenceSentence, nearbyGauges, standing } from "./flow";
 import { standingHeadline } from "./standing";
 import { interval, type Estimate } from "./trust";
@@ -53,6 +53,12 @@ export function riseThenFall(day: string, today: string): string {
 
 const cap = (t: string) => `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
 
+/**
+ * (T1903) Whether forecasts that reach `last` stop before the ten days the page speaks of. The tenth day itself is often a part day that no
+ * forecast fills, so one that reaches the ninth is the whole of them.
+ */
+export const changeStopsShort = (last: string, today: string): boolean => isoDayNumber(last) - isoDayNumber(today) < CHANGE_POLICY.days - 1;
+
 /** The ends a run is said by, in the order they come: its highest, its lowest, or both. */
 function endsOf(c: RunChange): readonly { readonly high: boolean; readonly end: ChangeEnd }[] {
   const dir = saidDir(c), high = { high: true, end: c.peak }, low = { high: false, end: c.trough };
@@ -60,20 +66,36 @@ function endsOf(c: RunChange): readonly { readonly high: boolean; readonly end: 
     : isoDayNumber(c.peak.day) <= isoDayNumber(c.trough.day) ? [high, low] : [low, high];
 }
 
+/**
+ * (T1903) A day whose water goes from far under today to far over it: its lowest and its highest, as ratios to today; null for any other day.
+ * "On Saturday the river has the most water. On Saturday the river has the least water." cannot both be read as true, and "about 90% less" alone
+ * hid that the same day also goes higher than today.
+ */
+function wideDay(c: RunChange, end: ChangeEnd): readonly [number, number] | null {
+  if (end.day !== c.trough.day || changeKind(c.trough.ratio) === "steady" || rises(c.trough.ratio)) return null;
+  const day = c.days.find(([d]) => d === end.day);
+  const high = c.peak.day === end.day ? c.peak.ratio : day ? day[2] / c.base : 0;
+  return rises(high) ? [c.trough.ratio, high] : null;
+}
+
 /** The change in one short sentence: "On Friday the river has the most water: about 60% more than today." */
 export function changeBrief(c: RunChange, today: string): string {
   // an end that is as much water as today is no change to tell (the feed calls it one where it moves the rank alone; the fold says the rank)
-  return endsOf(c).filter(({ end }) => changeKind(end.ratio) !== "steady").map(({ high, end }) => {
+  const told = endsOf(c).filter(({ end }) => changeKind(end.ratio) !== "steady");
+  return told.filter(({ high }) => !(high && told.length > 1 && c.peak.day === c.trough.day)).map(({ high, end }) => {
     const now = end.day === today;                    // an end on the day itself is still to come: compared with the water now
     const day = now ? "Later today" : cap(dayWords(end.day, today, "on"));
-    return `${day}${day.includes(",") ? "," : ""} the river has the ${high ? "most" : "least"} water: ${waterThanToday(end.ratio, false, now ? "now" : "today")}.`;
+    const wide = wideDay(c, end), river = `${day}${day.includes(",") ? "," : ""} the river`;
+    if (wide) return `${river} changes a lot: from about ${amount(wide[0])} to ${waterThanToday(wide[1], false, now ? "now" : "today")}.`;
+    return `${river} has the ${high ? "most" : "least"} water: ${waterThanToday(end.ratio, false, now ? "now" : "today")}.`;
   }).join(" ") || CHANGE_WORDS.little;
 }
 
 /** What the short line leaves out, a sentence each: how it is for the time of year, how it ends, what each forecast says and where one stops. */
 export function changeMore(c: SourceChange, parts: readonly { model: string; change: RunChange }[], today: string): readonly string[] {
   const out: string[] = [];
-  const said = endsOf(c), last = said[said.length - 1], lastDay = c.days[c.days.length - 1]?.[0];
+  // (T1903) a day told by both its ends has no one rank and no one way it ends
+  const said = endsOf(c), tail = said[said.length - 1], last = tail && wideDay(c, tail.end) ? undefined : tail, lastDay = c.days[c.days.length - 1]?.[0];
   if (last?.end.percentile !== undefined) out.push(`${standingHeadline(standing(last.end.percentile))}.`);
   if (last && changeKind(last.end.ratio) !== "steady") {
     // compared with today, never "high" or "low": a very low river can double and still be low for the time of year
@@ -94,13 +116,16 @@ export function changeMore(c: SourceChange, parts: readonly { model: string; cha
 
 /**
  * This spot's change, worked out from nearby gauges (so it has no day of its own): the short sentence and its fold. `ends`: the spot's rank
- * today and at the extreme, where both are known. `far` (T1841): `FORECAST_FAR` stands on the page, so the fold does not say how sure the app is.
+ * today and at the extreme, where both are known. `by` (T1903): the last day its forecasts reach, where that is known; one that ends before the
+ * ten days do is not said to speak for them. `far` (T1841): `FORECAST_FAR` stands on the page, so the fold does not say how sure the app is.
  */
-export function spotChange(e: Estimate, ends: { from: number; to: number } | undefined, far = false): { readonly line: string; readonly more: readonly string[] } {
+export function spotChange(e: Estimate, ends: { from: number; to: number } | undefined, far = false,
+                           by?: { readonly last: string; readonly today: string }): { readonly line: string; readonly more: readonly string[] } {
   const r = changeRatio(e.percentile), [lo, hi] = interval(e).map((p) => changeRatio(p / 100)) as [number, number];
   const steady = changeKind(r) === "steady", [a, b] = [amount(lo, true), amount(hi, true)];
+  const when = by && changeStopsShort(by.last, by.today) ? (by.last === by.today ? "Later today" : cap(dayWords(by.last, by.today, "by"))) : `In the next ${CHANGE_POLICY.days} days`;
   return {
-    line: steady ? CHANGE_WORDS.little : `In the next ${CHANGE_POLICY.days} days the river can have ${waterThanToday(r, true)}.`,
+    line: steady ? CHANGE_WORDS.little : `${when}${/, \w/.test(when) ? "," : ""} the river can have ${waterThanToday(r, true, by?.last === by?.today && by ? "now" : "today")}.`,
     more: [
       ...(ends && !steady ? [`${standingHeadline(standing(ends.to))}.`] : []),
       `It could be ${a === b ? `about ${a}` : `from ${a} to ${b}`}.`,

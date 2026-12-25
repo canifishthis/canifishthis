@@ -54,7 +54,7 @@ describe("the Runs map's key (T300, T1401)", () => {
   it("is the four states in the key card, each a line swatch and its plain label, named aloud", () => {
     render(<RunsKeyGroups theme="light" palette={LIGHT} today />);
     const key = screen.getByTestId("runs-key-card");
-    expect(key.textContent).toBe(MAP_KEY.runs.rows.map((r) => r.label).join(""));
+    expect(key.textContent).toBe(MAP_KEY.runs.rows.map((r) => r.label).join("") + "Far from the sea, fish get here later.");
     expect(key.getAttribute("aria-label")).toBe(MAP_KEY.runs.describe);
     expect(screen.getAllByTestId("runs-key-row")).toHaveLength(MAP_KEY.runs.rows.length);
   });
@@ -63,8 +63,8 @@ describe("the Runs map's key (T300, T1401)", () => {
     render(<RunsKeyGroups theme="light" palette={LIGHT} today={false} />);
     const key = screen.getByTestId("runs-key-card");
     expect(screen.getAllByTestId("runs-key-row").map((e) => e.textContent))
-      .toEqual(["In the water on this day", "Passing through", "A run here, not on this day", "None recorded"]);
-    expect(key.getAttribute("aria-label")).toBe("What the colours mean: in the water on this day, passing through, a run here but not on this day, none recorded");
+      .toEqual(["Coming in from the sea on this day, or counted here", "Passing through", "A run here, not coming in on this day", "None recorded"]);
+    expect(key.getAttribute("aria-label")).toBe("What the colours mean: coming in from the sea on this day or counted here, passing through, a run here but not coming in on this day, none recorded");
   });
 
   it("(T1553) only 'Passing through' is the dashed line swatch, as the map draws that stream; the others stay solid", () => {
