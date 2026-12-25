@@ -22,9 +22,9 @@ import { useContext, useEffect, useMemo, useRef, useState, type ComponentProps }
 import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { useLowWindow } from "./lowWindow";
-import { boxWithMarks, infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
+import { boxWithMarks, infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
-import { LayoutWidthContext, useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
+import { LayoutWidthContext, useBcToday, useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
 import { frameBasinAsk, useAskAgain, useBasinDays, useFrameView, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBoxRead,
          useWaterLine, useWaterName, useWaterPlace, useWaterStreamMap } from "@app/ui";
@@ -35,6 +35,7 @@ import { AccessNoticeBlock } from "./regs/AccessNoticeBlock";
 import { PartsOthers, Place } from "./regs/RegsHeader";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
 import { DEPTH_MAP_HEIGHT, DepthMap, InfoLink, InfoRow, InfoSection } from "./InfoPanels";
+import { StockedFish } from "./info/StockedFish";
 import { InfoTileGrid, type TileCell } from "./info/InfoTiles";
 import { FishSeenSection } from "./info/FishSeen";
 import { MoreAboutFold } from "./info/MoreAbout";
@@ -234,7 +235,7 @@ export function WaterInfo(p: Omit<Parameters<typeof WaterInfoBody>[0], "onRetry"
   return <Again>{(again) => <WaterInfoBody {...p} onRetry={again} />}</Again>;
 }
 
-function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette, theme, loader = null, runs, offered, fishImages, lakes,
+function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette, theme, loader = null, runs, offered, stocking, fishImages, lakes,
                             tiles, basemap, lakeFeed, onView, onShowOnMap, onRetry }: {
   onRetry: () => void;
   source: WaterSource; item: ItemId | null; tapSid: SectionId | null; part?: number | null;
@@ -244,6 +245,8 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   runs: MapColouring["runs"];
   /** a run-timing source exists in this build */
   offered: boolean;
+  /** (T200) the shell's one stocking feed (`useStocking`); a water it does not list shows nothing */
+  stocking?: MapColouring["stocking"];
   fishImages?: FishImages;
   /** (T1189 lane ii) the release's lake file (its state and, once read, its facts): a lake's depth block is read from it; absent, no block */
   lakes?: { file: string; facts: LakeFacts | null; again?: () => void };
@@ -313,6 +316,8 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const answers = useMemo(() => infoTiles({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
   const fish = useMemo(() => fishSeen(facts?.species), [facts]);
   const more = useMemo(() => moreAbout({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
+  const today = useBcToday();
+  const stocked = useMemo(() => stockingOf(stocking?.feed ?? null, item, today), [stocking?.feed, item, today]);
   const vm = useMemo(() => (runs.facts && !runs.problem && section !== null && runs.chosen.length
     ? runSheet(runs.facts, Number(section), runs.chosen, runs.pentad, runs.year) : null),
     [runs.facts, runs.problem, section, runs.chosen, runs.pentad, runs.year]);
@@ -324,7 +329,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   // (T1332) and the water's facts and its stream map card, so neither moves the page in after it is shown
   // (an unnamed reach, item null, asks no facts: its read never starts, so it is not waited on)
   usePaneReady(section === null ? !waiting
-    : !runs.loading && (item === null || factsRead.state !== "loading") && streamMap.state !== "loading" && !(item !== null && sheet.state === "loading")
+    : !runs.loading && !(waterKind === "lake" && stocking?.loading) && (item === null || factsRead.state !== "loading") && streamMap.state !== "loading" && !(item !== null && sheet.state === "loading")
       // (T1535) a lake's map: the lake file and the lake's box are in, so the map's place is held in the first frame shown
       && !(waterKind === "lake" && lakes && (lakes.file === "loading" || lakes.file === "idle")) && !(lakeMap && boxRead.state === "loading"));
   const line = (words: string, testID: string) => <Text testID={testID} style={{ ...TYPE.body, color: palette.ink }}>{words}</Text>;
@@ -461,6 +466,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
           {section !== null && (tileCells.length > 0 || answers?.caption) && (
             <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={tilesCaption} palette={palette} />
           )}
+          {section !== null && stocked && <StockedFish stocking={stocked} palette={palette} />}
           {section !== null && fish && <FishSeenSection fish={fish} fishImages={fishImages} palette={palette} source={source} item={item} section={section} part={part} loader={loader} />}
           {section !== null && (
             // `key`: a doubt known only after the page was drawn (the water's facts came late) still starts the fold shut

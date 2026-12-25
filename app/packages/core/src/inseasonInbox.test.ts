@@ -35,6 +35,15 @@ describe("in-season inbox (T700)", () => {
     expect(read(s, feed([A, B]), L, "2026-11-14").items.map((i) => i.id)).toEqual(["is-b"]);
   });
 
+  it("(T1872) a notice the book now holds leaves the history: it did not end; unmarked again, it is not news", () => {
+    const s1 = read(read(null, feed([]), L, "2026-11-12"), feed([A, B]), L, "2026-11-13");
+    expect(s1.items.map((i) => i.id)).toEqual(["is-a", "is-b"]);
+    const held = { ...L, notices: { "is-a": { ...L.notices["is-a"]!, book: true as const } } };
+    const s2 = read(s1, feed([A, B]), held, "2026-11-14");
+    expect(s2.items.map((i) => [i.id, i.ended])).toEqual([["is-b", null]]);
+    expect(read(s2, feed([A, B]), L, "2026-11-15").items.map((i) => i.id)).toEqual(["is-b"]);
+  });
+
   it("unread count: a notice met after the first read is unread, matched or not; it opens by itself only for one not on the map", () => {
     const s0 = read(null, feed([A]), L, "2026-11-13");
     const C = row({ id: "is-c", water: "Duncan River", firstSeen: "2026-11-14T08:00:00Z" });

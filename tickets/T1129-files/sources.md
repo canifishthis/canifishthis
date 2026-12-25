@@ -22,6 +22,13 @@ One row per line on OpenStreetMap (OSM) that has no name and lies on an official
 ## names-that-differ.csv
 Official streams with another name on OSM. The verdicts are proposals. Each row has the name record and the OSM objects.
 
+## lake-names.csv
+Three sources count, all Open Government Licence, British Columbia, in the B.C. data catalogue on 2026-12-24: "Bathymetric Maps - Open" (chart
+titles, with the PDF link), "Lake Inventory Surveys" (`WHSE_FISH.FISS_LAKE_SURVEYS_SVW`, the title of the survey, only where its lake
+shape is at least 30% the same as ours) and "Recreation Polygons" (sites within 50 m of the lake). Not used, because the catalogue
+says "Access Only": stocking records, the labels of the depth contour layer (`BATH_LAKE_BATHYMETRIC_SP`) and BC Geographical Names.
+A person still has to look: a survey can be filed under the wrong lake.
+
 ## blank-squares.csv
 Federal 1:50,000 map squares with 20 km or more of our streams and over half of them more than 100 m from any OSM line and
 not in an OSM water area. Our side: Freshwater Atlas streams as the staging map draws them, without guessed connecting

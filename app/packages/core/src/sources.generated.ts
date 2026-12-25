@@ -135,6 +135,13 @@ export const LICENCES = {
     "short": null,
     "url": null
   },
+  "permissionOwner": {
+    "attribution": null,
+    "label": "Used with the publisher's permission",
+    "link": null,
+    "short": null,
+    "url": null
+  },
   "terrainTiles": {
     "attribution": "Canada terrain data contains information licensed under the Open Government Licence – Canada; United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey; Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.",
     "label": "Terrain Tiles attribution terms (Mapzen, AWS Open Data)",
@@ -153,6 +160,7 @@ export const PUBLISHERS = {
   "dfo": "Fisheries and Oceans Canada",
   "eccc": "Environment and Climate Change Canada",
   "esri": "Esri",
+  "ffsbc": "Freshwater Fisheries Society of BC",
   "fontawesome": "Fonticons, Inc. (Font Awesome)",
   "lucide": "Lucide Contributors",
   "mapbox": "Mapbox",
@@ -548,13 +556,13 @@ export const CREDITS = {
   "stocking": {
     "also": [],
     "files": [],
-    "from": "Province of British Columbia (Fisheries Inventory)",
-    "heading": "Province of British Columbia",
-    "licence": "oglBc",
+    "from": "Freshwater Fisheries Society of BC (GoFishBC)",
+    "heading": "Freshwater Fisheries Society of BC",
+    "licence": "permissionOwner",
     "name": "Fish stocking records",
-    "shows": "Stocked lakes.",
-    "url": "https://www2.gov.bc.ca/gov/content/environment/plants-animals-ecosystems/fish/fish-and-habitat-data-and-information",
-    "wording": "Contains information licensed under the Open Government Licence – British Columbia."
+    "shows": "The fish stocked in a lake, and when.",
+    "url": "https://www.gofishbc.com/stocked-fish/",
+    "wording": "Stocking records: GoFishBC (Freshwater Fisheries Society of BC)"
   },
   "switch_fish": {
     "also": [],
