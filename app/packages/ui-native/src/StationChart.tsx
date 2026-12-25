@@ -8,7 +8,7 @@
  */
 import { useState } from "react";
 import { View } from "react-native";
-import { lowWaterCaveat, chartLabel, CONDITIONS_WORDS, forecastChartLabel, forecastModelOption, forecastRunLine, noChartSentence,
+import { CHANGE_LOW_WATER, lowWaterCaveatOf, chartLabel, CONDITIONS_WORDS, forecastChartLabel, forecastModelOption, forecastRunLine, noChartSentence,
          type ChartSpan } from "@app/core";
 import type { Parameter } from "@app/data";
 import { pickModel, realtimeOnly, type StationChartVM } from "@app/ui";
@@ -101,7 +101,7 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
           <Text style={{ ...TYPE.meta, color: palette.sub }}>
             {forecastRunLine({ model: run.model, issuedAt: run.issuedAt, horizonDays: run.horizonDays })}
           </Text>
-          {run.model === "ELF" && <Text style={{ ...TYPE.meta, color: palette.sub }}>{lowWaterCaveat(run.change?.peak.ratio ?? 1)}</Text>}
+          {run.model === "ELF" && <Text style={{ ...TYPE.meta, color: palette.sub }}>{run.change ? lowWaterCaveatOf(run.change) : CHANGE_LOW_WATER}</Text>}
         </About>
       )}
     </>

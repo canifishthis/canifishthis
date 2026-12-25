@@ -302,9 +302,9 @@ describe("the donor panel under Change", () => {
   it("(T1903) says the last day of forecasts that stop before the ten days; an older feed, or one long forecast, keeps the ten", () => {
     const at = (a?: string, b?: string) => ({ stations: Object.fromEntries([["A", a], ["B", b]].map(([k, ends]) =>
       [k, { percentile: 0.5, discharge: 0.5, parameter: "discharge", change: { discharge: codedChange(0.7), ...(ends ? { ends } : {}) } }])) }) as never;
-    const said = (i: never) => { const vm = view(i); if (!vm.ok) throw new Error("expected an answer"); return [vm.heading, vm.change!.line]; };
-    const ten = ["EXPECTED CHANGE · NEXT 10 DAYS", "In the next 10 days the river can have about 30% less water than today."];
-    expect(said(at("2026-10-25", "2026-10-26"))).toEqual(["EXPECTED CHANGE", "By Monday the river can have about 30% less water than today."]);
+    const said = (i: never) => { const vm = view(i); if (!vm.ok) throw new Error("expected an answer"); return [vm.heading, vm.change!.line, vm.explainer.includes("in the next 10 days")]; };
+    const ten = ["EXPECTED CHANGE · NEXT 10 DAYS", "In the next 10 days the river can have about 30% less water than today.", true];
+    expect(said(at("2026-10-25", "2026-10-26"))).toEqual(["EXPECTED CHANGE", "By Monday the river can have about 30% less water than today.", false]);
     expect([said(at("2026-10-25", "2026-11-01")), said(at("2026-10-25")), said(at())]).toEqual([ten, ten, ten]);
   });
 

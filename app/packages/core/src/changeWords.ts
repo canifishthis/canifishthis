@@ -123,9 +123,9 @@ export function spotChange(e: Estimate, ends: { from: number; to: number } | und
                            by?: { readonly last: string; readonly today: string }): { readonly line: string; readonly more: readonly string[] } {
   const r = changeRatio(e.percentile), [lo, hi] = interval(e).map((p) => changeRatio(p / 100)) as [number, number];
   const steady = changeKind(r) === "steady", [a, b] = [amount(lo, true), amount(hi, true)];
-  const when = by && changeStopsShort(by.last, by.today) ? cap(dayWords(by.last, by.today, "by")) : `In the next ${CHANGE_POLICY.days} days`;
+  const when = by && changeStopsShort(by.last, by.today) ? (by.last === by.today ? "Later today" : cap(dayWords(by.last, by.today, "by"))) : `In the next ${CHANGE_POLICY.days} days`;
   return {
-    line: steady ? CHANGE_WORDS.little : `${when}${/, \w/.test(when) ? "," : ""} the river can have ${waterThanToday(r, true)}.`,
+    line: steady ? CHANGE_WORDS.little : `${when}${/, \w/.test(when) ? "," : ""} the river can have ${waterThanToday(r, true, by?.last === by?.today && by ? "now" : "today")}.`,
     more: [
       ...(ends && !steady ? [`${standingHeadline(standing(ends.to))}.`] : []),
       `It could be ${a === b ? `about ${a}` : `from ${a} to ${b}`}.`,

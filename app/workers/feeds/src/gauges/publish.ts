@@ -239,7 +239,7 @@ export function lastFlow(daily: readonly unknown[][]): readonly [string, number]
  * (T1903, Dawson 2026-12-24) THE MODELS THAT START FROM A FLOW THE GAUGE SENT LONG AGO. The Petitot sent its last flow on October 24, 27.4 m³/s, and CLEVER said
  * 27.2 for each day of late December: "Far higher than normal". Where no flow came for more than `FLOW_SILENT_DAYS`, a model that begins near that last flow
  * is built on it, and with no last flow known none can be shown to stand on its own. One that begins far from it does (the Fraser at Mission: no flow since the July high
- * water, and CLEVER follows the river above). `today`: the reading's own day.
+ * water, and CLEVER follows the river above). `today`: the day of the run; the reading's own can be weeks old too.
  */
 export function oldFlowModels(starts: Starts, now: number, flowNow: Num, last: readonly [string, number] | null, today: string): string[] {
   if (flowNow !== null || (last !== null && (Date.parse(today) - Date.parse(last[0])) / (24 * HOUR) <= FLOW_SILENT_DAYS)) return [];
@@ -989,10 +989,10 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
         // station's year-to-date daily record was rewritten from today's two days
         const f = stationFileOf(st, t);
         if (f === null) return null;
-        if (reuse) return { ok: true, daily: f.daily, forecastsText: JSON.stringify(f.forecasts ?? {}), change: f.change };
+        if (reuse) return { ok: true, daily: f.daily, lastFlow: f.lastFlow, forecastsText: JSON.stringify(f.forecasts ?? {}), change: f.change };
         const keep: Runs = {};
         for (const [m, run] of Object.entries((f.forecasts || {}) as Runs)) if (truthy(run?.series)) keep[m] = run;
-        return { ok: true, daily: f.daily, keep };
+        return { ok: true, daily: f.daily, lastFlow: f.lastFlow, keep };
       });
       files.set(st, p);
     }
@@ -1169,8 +1169,8 @@ interface Cached {
   starts?: Starts;
   /** the flow the forecast fields were worked out with (null: none, or too old to use) */
   flow?: Num;
-  /** (T1903) the last day it sent a flow, and that flow: the kept daily record starts again each January */
-  sent?: readonly [string, number];
+  /** (T1903) the models whose days were left out for a flow sent long ago (`oldFlowModels`); absent: none */
+  old?: readonly string[];
   /** (T1845) its station file was made in ice: no rank in it */
   iced?: true;
   newest: string | null;
@@ -1218,6 +1218,8 @@ interface Prev {
   /** (T994 #5) always true: a file that does not read throws (`stationFileOf`) */
   ok: boolean;
   daily?: unknown;
+  /** (T1903) `[day, flow]`, in the file of a gauge that sends no flow now */
+  lastFlow?: unknown;
   keep?: Runs;
   /** forecast reuse: the file's `forecasts` block as written, and its `change` */
   forecastsText?: string;
@@ -1326,7 +1328,8 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
 
   const priorList = await pool(fresh, WORKERS, async (r) => {
     const f = await a.stationFile(r.station);
-    return { daily: f && f.ok && truthy(f.daily) ? (f.daily as unknown[][]) : [] };
+    return { daily: f && f.ok && truthy(f.daily) ? (f.daily as unknown[][]) : [],
+             lastFlow: f && f.ok && Array.isArray(f.lastFlow) ? f.lastFlow as unknown as readonly [string, number] : null };
   });
   const prior = new Map(fresh.map((r, i) => [r.station, priorList[i]!]));
 
@@ -1431,8 +1434,11 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     // (T1685) and never for a run scaled by the gauge's own reading (`PEAK_MODELS`, COFFEE): its days' ranks follow the river, so
     // a reused block said the morning's place all day. Nor where the flow is not the one it was worked out with (T1853: none, once the
     // reading is too old), for the ranks of the change are the reading's too; nor from a file made in ice, whose change has no ranks
+    // (T1903) the last flow it sent: from its record, else what its last file says, for the record starts again each January
+    const sent = lastFlow([...prior.get(st)!.daily, ...[...seenBy.get(st)!].map(([d, [lv, q]]) => [d, lv, q])]) ?? prior.get(st)!.lastFlow;
+    const onOldOf = (s: Starts | undefined) => oldFlowModels(s ?? { from: 0, flow: {} }, now, flowNow, sent, nowDay);
     const reuseF = !!(cprev && cprev.fsig === fsigOf(runs, now) && prevFile?.ok && prevFile.forecastsText !== undefined
-      && cprev.flow === flowNow && !cprev.iced && !gotSeries(st) && !PEAK_MODELS.some((m) => runs?.[m]));
+      && cprev.flow === flowNow && !cprev.iced && String(cprev.old ?? "") === String(onOldOf(cprev.starts)) && !gotSeries(st) && !PEAK_MODELS.some((m) => runs?.[m]));
     let changed: ReturnType<typeof stationChange>;
     if (reuseF) changed = [{}, null, null] as unknown as ReturnType<typeof stationChange>;
     else if (a.reuse && prevFile?.ok && prevFile.forecastsText !== undefined) {
@@ -1458,13 +1464,12 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     }
     const starts = reuseF ? cprev!.starts : forecastStarts(runsNow, now);
     const far = farModels(starts, now, flowNow);
-    // (T1903) the last flow it sent: from its record of this year, else what the run before knew (the record starts again each January)
-    const sent = lastFlow([...prior.get(st)!.daily, ...[...seenBy.get(st)!].map(([d, [lv, q]]) => [d, lv, q])]) ?? cache?.st[st]?.sent ?? null;
-    const onOld = oldFlowModels(starts ?? { from: 0, flow: {} }, now, r.discharge, sent, todayOf.get(st)!);
+    const onOld = onOldOf(starts);
     const ahead = withoutFlowOf(markDaysFar(reuseF ? ((cprev!.base.ahead as Record<string, unknown>) ?? {}) : forecastPercentiles(runsNow, have, now, { discharge: flowNow, level: levelNow }), far), onOld);
     const ranked: Record<string, any> = { aheadDays: reuseF ? (cprev!.base.aheadDays ?? null) : forecastDays(runsNow, now, flowNow, rankDay),
       change: markFar(reuseF ? (cprev!.base.change as Record<string, any> | undefined) : changed[2], far) };
     const { aheadDays: days, change: idxChange } = onOld.length ? offReading(ranked, (m) => onOld.includes(m)) : ranked;
+    const hasRun = reuseF ? cprev!.base.forecast : Object.values(runsNow || {}).some((run) => truthy(run.series));
     index[st] = {
       percentile: percentileOf(observed, band),
       parameter: param,
@@ -1476,9 +1481,10 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       observedAt: r.at,
       ...stampsOf(r),
       ...(tC !== null ? { temperatureC: tC, temperatureAt: tAt } : {}),
-      forecast: reuseF ? cprev!.base.forecast : Object.values(runsNow || {}).some((run) => truthy(run.series)),
+      forecast: hasRun,
       // (T1853) empty where a record is there and the reading is too old: no `ahead` at all says "no past years to compare with"
-      ...(Object.keys(ahead).length || (truthy(flowEnv) && (!use.flow || onOld.length)) ? { ahead } : {}),
+      // (T1904) and for a gauge with a level record alone, whose level forecast is ELF's: there are past years, and no day it can be asked about
+      ...(Object.keys(ahead).length || (hasRun && !truthy(flowEnv) && truthy(have.level)) || (truthy(flowEnv) && (!use.flow || onOld.length)) ? { ahead } : {}),
       ...(days ? { aheadDays: days } : {}),
       ...(idxChange ? { change: idxChange } : {}),
     };
@@ -1513,6 +1519,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       priorYears: ((clim || {}).recentYears ?? {})[st] ?? null,
       forecasts: reuseF ? FC : forecasts,
       ...(stChange ? { change: stChange } : {}),
+      ...(flowNow === null && sent ? { lastFlow: sent } : {}),
     });
     if (reuseF) text = text.replace(JSON.stringify(FC), () => prevFile!.forecastsText!); // the stored block, verbatim
     await a.shards.put(st, text);
@@ -1535,7 +1542,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       if (ch !== undefined) base.change = ch;
       const v = validators.get(st) ?? { etag: null, lm: null };
       nextCache.st[st] = {
-        ctx: ctxOf(st, use), fsig: fsigOf(runs, now), etag: v.etag, lm: v.lm, reading: { at: r.at, level: r.level, discharge: r.discharge, ...stampsOf(r) }, base, starts, flow: flowNow, ...(sent ? { sent } : {}), ...(index[st].ice ? { iced: true } : {}),
+        ctx: ctxOf(st, use), fsig: fsigOf(runs, now), etag: v.etag, lm: v.lm, reading: { at: r.at, level: r.level, discharge: r.discharge, ...stampsOf(r) }, base, starts, flow: flowNow, ...(onOld.length ? { old: onOld } : {}), ...(index[st].ice ? { iced: true } : {}),
         newest: own.length ? own[own.length - 1]! : null, ...(beyondWindow[st] ? { beyond: beyondWindow[st] } : {}),
       };
     }

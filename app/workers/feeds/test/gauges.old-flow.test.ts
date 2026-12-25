@@ -20,6 +20,8 @@ describe("T1903: the last flow a gauge sent", () => {
   it("is old after a week; a gauge that sends its flow is never asked, and one with no known last flow has no days", () => {
     const at = (day: string) => oldFlowModels(starts({ CLEVER: 27.2 }), NOW, null, [day, 27.4], TODAY);
     expect([FLOW_SILENT_DAYS, at("2026-12-17"), at("2026-12-16")]).toEqual([7, [], ["CLEVER"]]);
+    // (a gauge silent in all it sends is asked by the day of the run too: its reading's own day is no less old)
+    expect(oldFlowModels(starts({ CLEVER: 27.2 }), NOW, null, ["2026-12-03", 27.4], TODAY)).toEqual(["CLEVER"]);
     expect(oldFlowModels(starts({ CLEVER: 27.2 }), NOW, 27, null, TODAY)).toEqual([]);
     expect(oldFlowModels(starts({ CLEVER: 27.2 }), NOW, null, null, TODAY)).toEqual(["CLEVER"]);
   });

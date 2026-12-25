@@ -95,10 +95,10 @@ describe("this spot's change, from nearby gauges", () => {
   });
   it("(T1903) names the last day of a forecast that stops before the ten days", () => {
     const line = (r: number, last: string) => spotChange(est(r), undefined, false, { last, today: TODAY }).line;
-    expect([line(0.7, "2026-12-28"), line(1.6, "2026-12-24"), line(0.7, "2026-12-31"), line(0.7, "2027-01-01"), line(1.05, "2026-12-28")]).toEqual([
+    expect([line(0.7, "2026-12-28"), line(1.6, "2026-12-24"), line(0.7, "2026-12-31"), line(0.7, "2027-01-01"), line(1.05, "2026-12-28"), line(0.5, TODAY)]).toEqual([
       "By Monday the river can have about 30% less water than today.", "By tomorrow the river can have about 60% more water than today.",
       "By Thursday, December 31, the river can have about 30% less water than today.", "In the next 10 days the river can have about 30% less water than today.",
-      CHANGE_WORDS.little]);
+      CHANGE_WORDS.little, "Later today the river can have about 50% less water than now."]);
   });
   it("folds its range and how sure it is", () => {
     expect(spotChange(est(1.6), { from: 0.5, to: 0.8 }).more).toEqual([

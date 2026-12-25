@@ -429,6 +429,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
   // the last day any gauge of the answer reaches; an older feed does not say it
   const ends = rows.filter((r) => r.weight > 0).map((r) => r.forecastEnds);
   const by = o.horizon === "change" && ends.length && ends.every((d) => d !== undefined) ? { last: ends.sort().at(-1)!, today: wallIso(o.day) } : undefined;
+  const short = by !== undefined && changeStopsShort(by.last, by.today);
 
   // (T1862) a big rise and then a big fall is said where such gauges make half of the answer or more, by the last of their days
   const risers = rows.filter((r) => r.riseThenFall !== undefined);
@@ -437,7 +438,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
 
   return {
     ok: true,
-    heading: by && changeStopsShort(by.last, by.today) ? CONDITIONS_WORDS.changeShort : HORIZON_LABELS[o.horizon].heading,
+    heading: short ? CONDITIONS_WORDS.changeShort : HORIZON_LABELS[o.horizon].heading,
     rankedNote: o.quantity && o.rankedIn && o.rankedIn !== o.quantity ? rankedOnWords(o.rankedIn) : null,
     headline: riseBy ? riseThenFall(riseBy, wallIso(o.day)) : estimateHeadline(e, o.horizon),
     // "by then" is about a DAY; Change spans the window and its heading says so
@@ -467,7 +468,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     disagree: disagreeNote(e, o.horizon),
     far: doubt,
     lowWater: o.horizon === "change" ? lowWaterNote(shown, rise) : null,
-    explainer: o.horizon === "change" ? `${CONDITIONS_WORDS.changeExplainer} ${CONDITIONS_WORDS.explainer}`
+    explainer: o.horizon === "change" ? `${short ? CONDITIONS_WORDS.changeExplainerShort : CONDITIONS_WORDS.changeExplainer} ${CONDITIONS_WORDS.explainer}`
       : CONDITIONS_WORDS.explainer,
   };
 }

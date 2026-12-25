@@ -277,6 +277,9 @@ export const CHANGE_LOW_WATER_RISE = `This forecast comes from ELF alone. ${LOW_
 /** The low-water caveat for a change of ELF's own, by the ratio it is told by. */
 export const lowWaterCaveat = (ratio: number): string => (rises(ratio) ? CHANGE_LOW_WATER_RISE : CHANGE_LOW_WATER);
 
+/** The same for a gauge's whole change: a rise that is told (`saidDir`), never one the page leaves out. */
+export const lowWaterCaveatOf = (c: RunChange): string => lowWaterCaveat(/rise|both/.test(saidDir(c)) ? c.peak.ratio : c.trough.ratio);
+
 /**
  * (T1841) A forecast that starts far from the gauge's reading (owner 2026-12-23 "mark", 2026-12-03 "Mark low-confidence (Recommended)"): said of a
  * gauge's own change, and of a spot's forecast where such gauges make half of it or more. In place of "The app is fairly sure", never beside it.
@@ -491,6 +494,9 @@ export function changeMarkWords(at: number): string {
  * THE CAVEAT the owner's own words imply (a spike, "then drop"): each gauge is read for its own largest move, so the
  * gauges behind a spot may peak on different days. Said once, under the answer.
  */
-export const CHANGE_EXPLAINER = `For each gauge, the app finds the biggest rise or fall in the next ${CHANGE_POLICY.days} `
-  + "days. The app compares each day with that gauge's forecast for today. The number for this spot combines the gauges, "
+const explainer = (span: string) => `For each gauge, the app finds the biggest rise or fall in ${span}. `
+  + "The app compares each day with that gauge's forecast for today. The number for this spot combines the gauges, "
   + "like every estimate here. The gauges may peak on different days.";
+export const CHANGE_EXPLAINER = explainer(`the next ${CHANGE_POLICY.days} days`);
+/** (T1903) the same where the forecasts stop before those days */
+export const CHANGE_EXPLAINER_SHORT = explainer("its forecast");

@@ -412,6 +412,12 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     const models = (s: any) => [...new Set(Object.values<any>(s.entry.ahead ?? {}).filter((d) => "discharge" in d).map((d) => String(d.model)))];
     const soon = await told((await runOn(dir, noFlow, { now: later(1) })).feed);
     for (const st of on) expect(models(soon[st]), st).toContain("CLEVER");
+    // MUTATION: `cprev.old` not compared -> the reused answer stands, though the reason for it is gone
+    const cache = JSON.parse(readFileSync(join(dir, "priv", STATION_CACHE), "utf-8"));
+    for (const st of on) Object.assign(cache.st[st], { old: ["CLEVER"], base: { ...cache.st[st].base, ahead: {} } });
+    writeFileSync(join(dir, "priv", STATION_CACHE), JSON.stringify(cache));
+    const back = await told((await runOn(dir, risenBy(noFlow, 1), { now: later(2) })).feed);
+    for (const st of on) expect(models(back[st]), st).toContain("CLEVER");
     // the same gauges with no record at all of a flow: the feed is new, and knows no last flow
     const none = mkdtempSync(join(tmpdir(), "gauges-no-flow-"));
     cpSync(join(dir, "priv"), join(none, "priv"), { recursive: true });
@@ -419,6 +425,21 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     for (const f of [STATION_CACHE, FORECAST_STATE]) rmSync(join(none, "priv", f));
     const late = await told((await runOn(none, noFlow, { now: later(1) })).feed);
     for (const st of on) expect([models(late[st]), late[st]!.entry.aheadDays?.model.filter((m: string | null) => m?.includes("CLEVER")) ?? [], late[st]!.entry.change && "percentile" in late[st]!.entry.change], st).toEqual([[], [], false]);
+    // its last file still knows the flow of July, far from the forecast (the Fraser at Mission), though the station cache went with a deploy in January
+    const files = mkdtempSync(join(tmpdir(), "gauges-july-"));
+    for (const f of ["priv/temp_history.json", "feed/clim.json"]) cpSync(join(none, f), join(files, f));
+    for (const st of on) writeFileSync(join(files, "feed", `${st}.json`), JSON.stringify({ daily: [], lastFlow: ["2026-07-06", 99999] }));
+    const july = await runOn(files, noFlow, { now: later(1) });
+    const kept = await told(july.feed);
+    for (const st of on) expect([models(kept[st]).includes("CLEVER"), JSON.parse((await readStation(july.feed, st))!).lastFlow], st).toEqual([true, ["2026-07-06", 99999]]);
+  });
+
+  it("(T1904) a gauge with a level record alone has no days ahead by ELF, and is not said to have no past years", async () => {
+    const all = await told((await runOn(seeded(), withLayers({ v: 1 }))).feed);
+    const { stations } = JSON.parse(readFileSync(join(FIX, "seed/feed/clim.json"), "utf-8")) as { stations: Record<string, object> };
+    const only = Object.keys(all).filter((st) => all[st]!.entry.forecast && stations[st] && !("discharge" in stations[st]!));
+    expect(only.length).toBeGreaterThan(0);
+    for (const st of only) expect(all[st]!.entry.ahead, st).toEqual({});
   });
 
   it("(T1845) ice that comes or goes while the CSV is the same is in the station's file one run later", async () => {
