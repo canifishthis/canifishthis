@@ -1,4 +1,4 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-25 05:10Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-25 05:15Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. STOP: do not start before Dawson says so in the Mac chat.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 READY means: code written, second review done, `ci ok` green on its last commit, main merged in by its own thread, no answer from Dawson open.
@@ -19,7 +19,7 @@ READY means: code written, second review done, `ci ok` green on its last commit,
    - #1275: run the query in tickets/T1848-next-data-build-two.md on the bundle there is now. It finds two waters that flow into each other, where the build would stop late.
      Expect only Meadow Creek and its Diversion. Any other pair: tell the cloud before you build.
    - #1339 (T1939), if the joined branch holds it: get the Province's fish records again, with a new column; the build stops without it: `PYTHONPATH=. $P data/fetch_data.py --layers fish_observations`.
-     The file is then not the pinned one (`$P -m pipeline.tools.source_pins check` lists it; 382,527 rows before: far fewer now, stop). Pinning uploads about 134 MB: ask Dawson first, then docs/runbooks/refresh-sources.md.
+     The file is then not the pinned one (`$P -m pipeline.tools.source_pins check` lists it; 382,527 rows before: far fewer now, stop). Pinning uploads about 134 MB: ask Dawson first, then docs/runbooks/refresh-sources.md, and commit pins.json. Never build on the unpinned file.
 4. `scripts/fast-fail.sh`, then the full suites, Python and app: each pull request was only tested alone.
 5. Build beside the live one, atlas and tiles too:
    `scripts/heavy.sh next-build 50 -- .venv/bin/python -m pipeline build --side data/generated/side/next --atlas`
