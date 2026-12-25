@@ -12,7 +12,7 @@
  * Generic chart APIs fight all four.
  */
 import { clampDomain, layoutDayMarks, nearestIndex, niceTicks, type Band, type DayMarkIn, type DayMarkKind, type DayMarkOut,
-         type Domain } from "@app/core";
+         readingHoles, type Domain } from "@app/core";
 
 export interface Box {
   width: number;
@@ -199,16 +199,6 @@ export function yearScale(year: { values: readonly (number | null)[];
   return { lo: at(YEAR_SCALE_PCT[0]), hi: at(YEAR_SCALE_PCT[1]) };
 }
 
-/** (T1684) Two daily averages further apart than this have a day between them that nobody measured. */
-const DAY_HOLE_MS = 36 * 3_600_000;
-
-/** (T1684) How long a hole must be to break the line: three hours, or four of the station's own usual steps where it reports less often. */
-function holeAfter(stamps: readonly number[], vals: readonly (number | null)[], from: number): number {
-  const at = stamps.filter((_, i) => i >= from && vals[i] != null);
-  const steps = at.slice(1).map((t, i) => t - at[i]!).sort((a, b) => a - b);
-  return Math.max(GAP_MS, GAP_STEPS * (steps[Math.floor(steps.length / 2)] ?? 0));
-}
-
 /** Log ticks: every 1, 2, 5 within the decades the data spans. */
 export function logTicks(lo: number, hi: number): number[] {
   const out: number[] = [];
@@ -239,9 +229,6 @@ export function logAxis(lo: number, hi: number): number[] {
   const from = every % 3 === 0 ? Math.max(0, all.findIndex((v) => Number.isInteger(Math.round(Math.log10(v) * 1e6) / 1e6))) % every : 0;
   return all.filter((_, i) => i % every === from);
 }
-
-/** (T1684) The shortest hole in the readings that breaks the line, and how many of the station's usual steps it must be. */
-const GAP_MS = 3 * 3_600_000, GAP_STEPS = 4;
 
 export interface BuildInput {
   /** Observed values, evenly spaced. */
@@ -441,17 +428,16 @@ export function buildHydrograph(input: BuildInput): Hydrograph {
   const segments: string[] = [];
   let run: string[] = [];
   let before = -1;   // the last index with a value
-  const holes = timed && input.readingsFrom !== undefined ? holeAfter(stamps, vals, input.readingsFrom) : Infinity;
+  const holes = timed && input.readingsFrom !== undefined ? readingHoles(stamps, vals, input.readingsFrom) : null;
   // one reading alone between two holes is a dot (the stroke's round end), not nothing
   const close = () => {
     if (run.length > 1) segments.push(`M${run.join("L")}`);
-    else if (run.length === 1 && holes !== Infinity) segments.push(`M${run[0]}L${run[0]}`);
+    else if (run.length === 1 && holes) segments.push(`M${run[0]}L${run[0]}`);
     run = [];
   };
   vals.forEach((v, i) => {
     if (v === null || !Number.isFinite(v)) { close(); return; }
-    // a day missing from the daily averages is a hole too: they stand a day apart
-    if (before >= 0 && stamps[i]! - stamps[before]! > (before >= (input.readingsFrom ?? 0) ? holes : Math.max(holes, DAY_HOLE_MS))) close();
+    if (holes && before >= 0 && holes(before, i)) close();
     run.push(pt(i, v));
     before = i;
   });

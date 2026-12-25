@@ -27,7 +27,7 @@ const FIRST = spotOf({
 const visit = (id: string, t: number, p: number, temp: number, rating: number | null): Visit => ({
   id, createdAt: t, visitedAt: t, rating, clarity: null, notes: "", photos: [], trace: null, panel: null,
   reading: reading(p, t), weather: weather(temp), leadUp: leadUp(3, t) });
-/** Sat 12 Sep: flow 80th (38 points higher than the coming days), rated 2. Sat 3 Oct: 18°, rated 4. Sat 10 Oct: not rated. */
+/** Sat 12 Sep: flow 80th (38 of 100 higher than the coming days), rated 2. Sat 3 Oct: 18°, rated 4. Sat 10 Oct: not rated. */
 const SPOT = [visit("v1", at(8, 12), 0.8, 14, 2), visit("v2", at(9, 3), 0.42, 18, 4), visit("v3", at(9, 10), 0.42, 14, null)]
   .reduce((s, v) => addVisit(s, v, NOW), FIRST);
 
@@ -54,7 +54,7 @@ describe("likeVisitView — predicted from 3 rated visits", () => {
     expect(v.intro).toContain("not a promise of fish");
     expect(v.visit).toEqual({ top: "From your ratings", sub: "5★ Sun 30 Aug · 2★ Sat 12 Sep · 4★ Sat 3 Oct",
                               label: "From your ratings: 5★ Sun 30 Aug · 2★ Sat 12 Sep · 4★ Sat 3 Oct." });
-    // Sun 30 Aug 100 % alike (w 1), Sat 3 Oct temp 4° apart (1 − 0.1·4/12 = 96.7 → 97 %, w .912), Sat 12 Sep flow 38 points apart
+    // Sun 30 Aug 100 % alike (w 1), Sat 3 Oct temp 4° apart (1 − 0.1·4/12 = 96.7 → 97 %, w .912), Sat 12 Sep flow 38 of 100 apart
     // (1 − 0.25·0.76 = 81 %, w .531): (5 + .912·4 + .531·2) / 2.443 = 3.99 → 4.0
     const d = v.days![0]!;
     expect([d.date, d.top, d.score, d.read, d.basis, d.best]).toEqual(
@@ -64,6 +64,21 @@ describe("likeVisitView — predicted from 3 rated visits", () => {
       "Wind: the same"]);
     expect(d.label).toBe("Today, Thu 22 Oct: about 4.0 of 5, good, from 3 rated visits.");
     expect(v.days!.filter((x) => x.best)).toHaveLength(1);
+  });
+
+  it("(T1989) a day with no flow forecast says at its top that the score is the weather's alone, with its cap; a day with one says nothing", () => {
+    const some: LikeFetched = { ...FETCHED, flow: { "2026-10-22": 0.42, "2026-10-23": 0.17, "2026-10-25": 0.17 },
+      flowModels: { "2026-10-23": { model: "CLEVER" }, "2026-10-25": { model: "ELF", lowWater: true } } };
+    const notes = (spot: typeof SPOT, f: LikeFetched) => likeVisitView(spot, f, false, NOW).days!.map((d) => d.spotDay!.note);
+    const WEATHER = "No flow forecast for this day. The score uses weather only, so it gives 4 stars at most.";
+    const ELF = "ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's recent fall. ELF does not use rain or snow melt.";
+    expect(notes(SPOT, some)).toEqual([null, null, WEATHER, ELF, WEATHER]);
+    expect(likeVisitView(SPOT, some, false, NOW).days![2]!.spotDay!.factors.some((x) => x.startsWith("Flow"))).toBe(false);
+    // no gauge: neither the visit nor the day has a flow
+    const dry = { ...FIRST, visits: FIRST.visits.map((v) => ({ ...v, reading: null })) };
+    expect(notes(dry, { ...FETCHED, flow: null, flowNow: null })).toEqual(Array(5).fill(WEATHER));
+    // the day has a flow, the visits do not: no cap
+    expect(notes(dry, some)[0]).toBe("No flow to compare. The score uses weather only.");
   });
 
   it("one rated visit: its rating, resting on 1; nothing rated: compared with the shown visit, and how to rate said", () => {

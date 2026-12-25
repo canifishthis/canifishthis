@@ -15,7 +15,7 @@ import type { LayoutClass } from "@app/ui";
 import { PLAY_STORE_URL, STORE_CONTACT, androidGeoUrl, bcNow, buildRegsPage, noticesVM, regionPageName, iosDirectionsUrl, versionHeaders, type RegsPage } from "@app/core";
 import { loadRegsInputs, openRegsStore } from "@app/data/regs";
 import { openRegsFixture } from "@app/data/release/node";
-import { BUDGET, blockingScripts, checkBudget, measure, pageSize } from "./budget";
+import { BUDGET, blockingScripts, checkBudget, gz, measure, pageSize } from "./budget";
 import { buildAll, readConfig, writeSite, type Built } from "./build";
 import { pngSize } from "./share";
 import { branded, SHARE_H, SHARE_W, footStores } from "./html";
@@ -24,8 +24,9 @@ import { headersFile, hostWorker, HSTS, redirectFor, redirectsFile } from "./hos
 import { checkJsonLd, waterLd } from "./jsonld";
 import { buildDayOf, formerName, regionBox } from "./model";
 import { regionLabel } from "./html";
+import { slugOf } from "./slug";
 import { fitQuery, parseStartLink } from "@app/ui";
-import { SHARE_LINE, watersOf } from "./site";
+import { LIST_SPLIT_AT, SHARE_LINE, watersOf } from "./site";
 
 /** the smallest alpha in an 8-bit RGBA, non-interlaced PNG (inflate its IDATs, undo the row filters): 255 = every pixel opaque */
 function minAlpha(png: Uint8Array): number {
@@ -462,9 +463,54 @@ describe("T195 hubs and dated pages", () => {
         expect([...p.html.split(`<h2 id="${id}">`)[1]!.split("</ul>")[0]!.matchAll(/<li>/g)].length, `${p.path}#${id}`).toBe(Number(n));
     }
     expect(split.problems).toEqual([]);
+    for (const p of long) expect(p.html, p.path).not.toContain(`href="${p.path}/waters-`);   // (T1987) not so long that it needs more pages
     const listed = [...split.files.get("sitemap-1.xml")!.matchAll(/<loc>/g)].length - 1;
     expect(listed).toBe(split.build.pages.length);
   }, 120_000);
+
+  it("(T1987) a very long topic list has a page per letter: together they hold every water of its count, and the list page none", async () => {
+    const split = await buildAll({ loader: openRegsFixture(), on: TODAY, hubSplitAt: 5, listSplitAt: 5, bare: true });
+    const pages = new Map(split.build.pages.map((p) => [p.path, p]));
+    const long = split.build.pages.filter((p) => p.kind === "topic" && p.html.includes("<h2>Waters by first letter</h2>"));
+    expect(long.length).toBeGreaterThan(0);
+    for (const p of long) {
+      expect(p.html, p.path).not.toMatch(/<li><a href="\/water\//);
+      let sum = 0;
+      for (const [, path, n] of p.html.matchAll(/<li><a href="(\/region\/[^"]*\/waters-[a-z0-9])">[^<]* \((\d+)\)<\/a>/g)) {
+        const l = pages.get(path!)!;
+        expect([l.kind, [...l.html.matchAll(/<li><a href="\/water\//g)].length], path).toEqual(["letter", Number(n)]);
+        expect(l.html, path).toContain(`<a href="${p.path}">`);
+        sum += Number(n);
+      }
+      expect(p.html, p.path).toContain(`<p>${sum} waters in `);
+    }
+    expect(split.problems).toEqual([]);
+  }, 120_000);
+
+  it("(T1987) the longest list one page may hold is within the page limit, with names as long as the real ones", () => {
+    // as Region 7's: names of two or three words, an address that repeats the name, a third of them with where the water is
+    let seed = 7;
+    const pick = (xs: readonly string[]) => xs[(seed = (seed * 1103515245 + 12345) % 2147483648) % xs.length]!;
+    const syl = ["ta", "ko", "min", "bar", "chil", "ne", "sha", "wick", "ruth", "el", "gor", "dun", "pe", "lla", "som", "ver", "qua", "tz", "ish", "ay"];
+    const rows = Array.from({ length: LIST_SPLIT_AT }, () => {
+      const w = pick(syl) + pick(syl) + pick(syl), n = `${w[0]!.toUpperCase()}${w.slice(1)} ${pick(["Lake", "Creek", "River"])}`;
+      return `<li><a href="/water/${slugOf(n)}-r7">${n}</a>${seed % 3 ? "" : ` <span class="tag">Omineca · near ${pick(syl)}${pick(syl)}</span>`}</li>`;
+    });
+    expect(gz(rows.join(""))).toBeLessThan(BUDGET.htmlGzipBytes - 4096);   // the rest of the page is under 4 KB
+  });
+
+  it("(T1987) a region's topic list with no water has no page, and its address opens the region", async () => {
+    const { noList, pages, regions } = built.build;
+    expect(noList.length).toBeGreaterThan(0);
+    const have = new Set(pages.map((p) => p.path)), worker = await import(/* @vite-ignore */ `data:text/javascript;base64,${Buffer.from(built.files.get("host-worker.js")!).toString("base64")}`);
+    for (const p of noList) {
+      const region = /^\/region\/\d/.exec(p)![0];
+      expect([have.has(p), have.has(region)], p).toEqual([false, true]);
+      expect(built.files.get("_redirects")!, p).toContain(`${p} ${region} 301\n`);
+      expect(redirectFor(`https://canifishthis.ca${p}`, site, [], regions, noList), p).toEqual({ status: 301, to: `https://canifishthis.ca${region}` });
+      expect((await worker.default.fetch(new Request(`https://www.canifishthis.ca${p}`))).headers.get("location"), p).toBe(`https://canifishthis.ca${region}`);
+    }
+  });
 
   it("every water is one click from its region hub and every hub is one click from the footer of any page", () => {
     const regionPages = built.build.pages.filter((p) => p.kind === "region");

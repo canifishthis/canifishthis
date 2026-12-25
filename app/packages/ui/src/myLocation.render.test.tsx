@@ -3,7 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { MY_LOCATION, setFailureSink } from "@app/core";
 import type { Locate } from "./mapRail";
-import { useMyLocation, useOpenAtMe } from "./myLocation";
+import { OPEN_ZOOM, useMyLocation, useOpenAtMe, type Fix } from "./myLocation";
 
 const fix = { lat: 49.1, lon: -122.3, accuracy: 30 };
 const make = (here: Locate["here"]): Locate => ({ permission: async () => "prompt", here });
@@ -197,5 +197,152 @@ describe("(T303) my location", () => {
       await flush();
       expect([result.current!.on, result.current!.offered]).toEqual([true, false]);
     });
+  });
+});
+
+describe("(T1957) a phone that is not sure where it is", () => {
+  const ROUGH = { lat: 49.15, lon: -121.95, accuracy: 3000 }, GOOD = { lat: 49.12, lon: -121.93, accuracy: 12 };
+  const LINE = "Your phone placed you only to about 3 km.";
+  /** the hook with a watch the test speaks for, and a map that goes where it is sent (`map.at` moves it by hand) */
+  const phone = (first: typeof ROUGH) => {
+    let say: (f: typeof ROUGH) => void = () => {};
+    const map = { at: { lat: 49.15, lon: -121.85, zoom: 10 } };
+    const loc: Locate = { ...make(async () => first), watch: (on) => { say = on; return () => {}; } };
+    const { result } = renderHook(() => {
+      const me = useMyLocation(loc, () => map.at);
+      if (me?.fix && me.centre !== me.centred.current) {
+        me.centred.current = me.centre;
+        map.at = { lat: me.fix.lat, lon: me.fix.lon, zoom: me.zoom ?? Math.max(map.at.zoom, 15) };
+      }
+      return me;
+    });
+    return { me: () => result.current!, map, hear: (f: typeof ROUGH) => act(() => say(f)), run: (f: () => void) => act(async () => f()) };
+  };
+
+  it("a press and the open go out until the whole circle shows, and say how far", async () => {
+    const a = phone(ROUGH);
+    await a.run(() => a.me().press());
+    expect([a.me().notice, a.map.at.zoom.toFixed(2)]).toEqual([LINE, "11.26"]);
+    const b = phone({ ...ROUGH, accuracy: 400 });
+    await b.run(() => b.me().open());
+    expect([b.me().notice, b.map.at.zoom]).toEqual(["Your phone placed you only to about 400 m.", OPEN_ZOOM]);   // the open's town zoom shows it already
+  });
+
+  it("a second press (follow) keeps the circle in view", async () => {
+    const p = phone(ROUGH);
+    await p.run(() => p.me().press());
+    await p.run(() => p.me().press());
+    expect([p.me().following, p.map.at.zoom.toFixed(2), p.me().notice]).toEqual([true, "11.26", LINE]);
+  });
+
+  it("a much better place: the map goes to it, at the zoom first asked for, and the line goes", async () => {
+    const p = phone(ROUGH);
+    await p.run(() => p.me().press());
+    p.hear({ ...GOOD, accuracy: 2500 });                       // not much better: the dot alone
+    expect([p.me().centre, p.me().notice]).toEqual([1, LINE]);
+    p.hear({ ...GOOD, accuracy: 400 });                        // better, still rough
+    expect([p.me().centre, p.me().notice]).toEqual([2, "Your phone placed you only to about 400 m."]);
+    p.hear(GOOD);
+    expect([p.me().centre, p.me().notice, p.map.at]).toEqual([3, null, { lat: GOOD.lat, lon: GOOD.lon, zoom: 15 }]);
+    p.hear({ ...GOOD, lat: 49.13, accuracy: 4 });              // placed for good: from here only the dot moves
+    expect([p.me().centre, p.me().fix!.lat]).toEqual([3, 49.13]);
+  });
+
+  it("the map was moved meanwhile: it stays there; the dot moves and the line goes", async () => {
+    for (const moved of [{ lat: 49.2 }, { lon: -121.9 }, { zoom: 12 }]) {
+      const p = phone(ROUGH);
+      await p.run(() => p.me().press());
+      p.map.at = { ...p.map.at, ...moved };
+      const at = p.map.at;
+      p.hear(GOOD);
+      expect([p.me().centre, p.map.at, p.me().fix, p.me().notice]).toEqual([1, at, GOOD, null]);
+    }
+  });
+
+  it("a better place while the map is still on its way to the rough one: the map goes on to it; a finger on the map stops that", async () => {
+    for (const hand of [false, true]) {
+      const p = phone(ROUGH), before = p.map.at;
+      await p.run(() => p.me().press());
+      p.map.at = before;                                       // the glide is not over: the map has told no new place yet
+      if (hand) act(() => p.me().release());
+      p.hear(GOOD);
+      expect([p.me().centre, p.me().notice]).toEqual([hand ? 1 : 2, null]);
+    }
+  });
+
+  it("a good first place: as before, no line, and the watch never moves the map", async () => {
+    const p = phone({ ...GOOD, accuracy: 90 });
+    await p.run(() => p.me().press());
+    p.hear({ ...GOOD, lat: 49.13, accuracy: 5 });
+    expect([p.me().zoom, p.me().notice, p.me().centre]).toEqual([null, null, 1]);
+  });
+});
+
+describe("(T2009) the open's first place comes late, and the map is the reader's by then", () => {
+  const FIRST = { lat: 53.91, lon: -122.75, accuracy: 20 }, HERE = { lat: 49.15, lon: -121.85, zoom: 10 };
+  /** the open has asked, and the phone has not answered yet; `answer` is its place */
+  const waiting = () => {
+    let answer: (f: Fix) => void = () => {}, say: (f: Fix) => void = () => {};
+    const map = { at: HERE };
+    const loc: Locate = { ...make(() => new Promise<Fix>((r) => { answer = r; })), watch: (on) => { say = on; return () => {}; } };
+    const { result, rerender } = renderHook(({ away }) => {
+      const me = useMyLocation(loc, () => map.at, away);
+      if (me?.fix && me.centre !== me.centred.current) {
+        me.centred.current = me.centre;
+        map.at = { lat: me.fix.lat, lon: me.fix.lon, zoom: me.zoom ?? 15 };
+      }
+      return me;
+    }, { initialProps: { away: false } });
+    act(() => result.current!.open());
+    return { me: () => result.current!, map, away: (away: boolean) => rerender({ away }), answer: (f: Fix = FIRST) => act(async () => answer(f)),
+             hear: (f: Fix) => act(() => say(f)) };
+  };
+
+  it("nothing done meanwhile: the map goes there, as before", async () => {
+    const p = waiting();
+    await p.answer();
+    expect([p.me().on, p.me().centre, p.map.at]).toEqual([true, 1, { lat: FIRST.lat, lon: FIRST.lon, zoom: OPEN_ZOOM }]);
+  });
+
+  it.each([
+    ["the map moved", (p: ReturnType<typeof waiting>) => { p.map.at = { ...HERE, lat: 49.5 }; }],
+    ["the map zoomed", (p: ReturnType<typeof waiting>) => { p.map.at = { ...HERE, zoom: 12 }; }],
+    ["a finger on the map", (p: ReturnType<typeof waiting>) => act(() => p.me().release())],
+    ["a search or a water open", (p: ReturnType<typeof waiting>) => p.away(true)],
+    ["a water opened and left again", (p: ReturnType<typeof waiting>) => { p.away(true); p.away(false); }],
+  ])("%s: the dot is shown, and the map stays", async (_name, act_) => {
+    const p = waiting();
+    act_(p);
+    const at = p.map.at;
+    await p.answer({ ...FIRST, accuracy: 3000 });
+    p.hear(FIRST);
+    expect([p.me().on, p.me().busy, p.me().fix, p.me().centre, p.me().notice, p.map.at]).toEqual([true, false, FIRST, 0, null, at]);
+  });
+
+  it("the button pressed while it waits: the press is answered, at a press's zoom", async () => {
+    const p = waiting();
+    p.map.at = { ...HERE, lat: 49.5 };
+    act(() => p.me().press());
+    await p.answer();
+    expect([p.me().centre, p.map.at]).toEqual([1, { lat: FIRST.lat, lon: FIRST.lon, zoom: 15 }]);
+  });
+
+  it("a water opened after a rough place: the better one no longer moves the map under it", async () => {
+    const p = waiting();
+    await p.answer({ ...FIRST, accuracy: 3000 });
+    p.away(true); p.away(false);
+    const at = p.map.at;
+    p.hear({ ...FIRST, lat: 53.95 });
+    expect([p.me().centre, p.map.at, p.me().notice]).toEqual([1, at, null]);
+  });
+
+  it("from 150 m to 80 m: no longer rough, so the line goes", async () => {
+    const p = waiting();
+    await p.answer({ ...FIRST, accuracy: 150 });
+    expect(p.me().notice).toBe("Your phone placed you only to about 150 m.");
+    p.hear({ ...FIRST, accuracy: 110 });
+    expect(p.me().notice).toBe("Your phone placed you only to about 150 m.");
+    p.hear({ ...FIRST, accuracy: 80 });
+    expect(p.me().notice).toBeNull();
   });
 });

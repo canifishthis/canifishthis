@@ -7,9 +7,9 @@
  *
  * The angler is the adult resident, as the app defaults (the licence never changes open/closed).
  */
-import { closeForFinfish, finfishOfSections, WEEKDAYS, type BannerVM, type Day, type Line, type RegsPage, type TreeNodeVM, type TroutVM, type Weekday } from "@app/core";
+import { closedToAgeYear, closeForFinfish, closesUndrawnPart, finfishOfSections, namesAnAge, partClosedInYear, WEEKDAYS, type BannerVM, type Day, type Line, type RegsPage, type TreeNodeVM, type TroutVM, type Weekday } from "@app/core";
 import type { ReleaseLoader } from "@app/data/release";
-import { liveParts, PAGE_ORDS_SQL, regionsOfKeys, regsPage, type RegsStore } from "@app/data/regs";
+import { liveParts, loadRegsInputs, PAGE_ORDS_SQL, regionsOfKeys, regsPage, type RegsStore } from "@app/data/regs";
 
 export interface BookRef { readonly printed: number; readonly pdf: number | null }
 /** One sentence of the page: the presenter's words (no markup) and the synopsis pages it cites. */
@@ -31,6 +31,12 @@ export interface PartModel {
   /** (T1042) the strip's runs with their bits (bit 1 closed, 4/8 fly, 16 bait): what a mark "holds on every open day" is read from; null: no strip */
   readonly yearBits: readonly { readonly bits: number | null; readonly days: number }[] | null;
   readonly partIx: number; readonly label: string;
+  /** (T1985) the book year's days a closure to an age speaks on, as runs from Jan 1 (Youth/Disabled Accompanied Waters); null: the part has none */
+  readonly adultsClosed: readonly { readonly closed: boolean; readonly days: number }[] | null;
+  /** (T1988) a closure holds on some of the part, where no map draws it ("Part of this lake is closed"), on any day of the year */
+  readonly someClosed: boolean;
+  /** (T1988) who may open the closure that shuts the part, in its own words ("Closed unless opened by Parks Canada"); null: nobody may, or no closure */
+  readonly opener: string | null;
   /** (T1811) the one local authority whose closure the page names on the build day; null: the synopsis's, several, or no closure */
   readonly closedBy: string | null;
   readonly status: Status;
@@ -230,13 +236,14 @@ function yearOf(page: RegsPage): PartModel["year"] {
 }
 
 /** One part's model on `day`: what its page says (the part's key and its regions come from the store, `waterModel`). */
-export function partModel(page: RegsPage): Omit<PartModel, "akey" | "regions"> {
+export function partModel(page: RegsPage): Omit<PartModel, "akey" | "regions" | "adultsClosed" | "someClosed"> {
   const { sheet: _sheet, ...bare } = page;
   const strip = page.keep.strip?.line.map((l) => l.text).join(" ") ?? "";
   const banner = page.keep.banner;
   const by = new Set((banner?.chain ?? []).map((c) => c.by ?? null));
+  const opener = new Set((banner?.chain ?? []).map((c) => c.unless ?? null));
   return {
-    closedBy: by.size === 1 ? [...by][0]! : null,
+    opener: opener.size === 1 ? [...opener][0]! : null, closedBy: by.size === 1 ? [...by][0]! : null,
     partIx: page.target.kind === "part" ? page.target.partIx : 0, label: page.header.place?.aria ?? page.header.place?.full ?? page.header.name,
     status: page.status, today: (banner?.dfo ? `${banner.big[0]}. ${banner.paras.join(" ")}` : banner?.big[0] ?? banner?.paras[0]) ?? (strip || TODAY_WORDS[page.status]),
     sections: sectionsOf(bare), year: yearOf(page), yearBits: page.keep.strip?.runs.map((r) => ({ bits: r.bits, days: r.days })) ?? null,
@@ -348,6 +355,17 @@ export async function appPage(store: RegsStore, salmon: SalmonOf, itemId: string
   return closeForFinfish(page, finfish, finfishYear);
 }
 
+/** What the page's own warnings say of the whole year: (T1985) the days the part is closed to anglers 16 and over (core `closedToAgeYear`; null:
+ *  none), and (T1988) whether some of it is closed where no map draws it (`partClosedInYear`). */
+async function warningsOf(store: RegsStore, itemId: string, partIx: number, akey: number, on: BuildDay): Promise<Pick<PartModel, "adultsClosed" | "someClosed">> {
+  const rules = await store.rules(), set = await store.ruleset((await store.akey(akey)).ruleset);
+  const of = [...set.reach, ...set.trib].flatMap((rix) => rules.get(rix) ?? []);
+  const age = of.some((r) => namesAnAge(r.export.fields.closed_to)), some = of.some(closesUndrawnPart);
+  if (!age && !some) return { adultsClosed: null, someClosed: false };   // nearly every water: no year to read
+  const inp = await loadRegsInputs(store, { kind: "part", item: itemId, partIx }, on.day, on.weekday, on.year);
+  return { adultsClosed: age ? closedToAgeYear(inp) : null, someClosed: some && partClosedInYear(inp) };
+}
+
 /** The water at `ord`, as of `on`; null when it has no page (every part outside B.C. or without rules). */
 export async function waterModel(store: RegsStore, salmon: SalmonOf, ord: number, on: BuildDay): Promise<WaterModel | null> {
   const [it, parts, nav] = await Promise.all([store.item(ord), store.parts(ord), store.navRows(ord)]);
@@ -360,7 +378,7 @@ export async function waterModel(store: RegsStore, salmon: SalmonOf, ord: number
     const page = await appPage(store, salmon, it.id, p.partIx, on);
     if (page.status === "outside") continue;
     const own = await regionsOf(store, [p.akey!]);
-    models.push({ ...partModel(page), akey: p.akey!, regions: own });
+    models.push({ ...partModel(page), akey: p.akey!, regions: own, ...await warningsOf(store, it.id, p.partIx, p.akey!, on) });
     const g = nav.geo.find((x) => x.partIx === p.partIx);
     if (g) at.push({ mid: [g.mid[0], g.mid[1]], regions: own });
   }

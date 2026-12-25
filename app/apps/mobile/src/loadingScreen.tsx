@@ -28,6 +28,27 @@ function BootNetLine({ net, colour }: { net: Net; colour: string }) {
   );
 }
 
+/** (T1928) After this long with nothing coming in, the website's start says that the connection is slow and gives the button. */
+export const WEB_SLOW_MS = 25_000;
+
+/**
+ * (T1928, Dawson 2026-12-25 "yes": "After 20 to 30 seconds: words that the connection is slow, and the button “Try again”.") THE WEBSITE'S
+ * START ON A SLOW LINE. Counted from the last byte that came (`useNetActivity`), so a slow download that moves is never offered a button that
+ * would start it over. `retry` loads the page again: the page's own files are kept by the browser. Offline: no button (a page cannot load
+ * then); the line above says it, and the start goes on by itself when the device is back online.
+ */
+function BootSlow({ palette, net, retry }: { palette: (typeof THEMES)[ThemeName]; net: Net; retry: () => void }) {
+  const { mode } = useNet();
+  const loaded = useNetActivity(net).downloads.reduce((a, d) => a + d.loaded, 0);
+  if (!useDownloadStill(loaded, WEB_SLOW_MS) || mode.offline) return null;
+  return (
+    <View testID="boot-stopped" accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: 10, paddingHorizontal: 24 }}>
+      <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ ...TYPE.small, color: palette.ink, textAlign: "center" }}>{INSTALL_WORDS.slow}</Text>
+      <Button palette={palette} label={INSTALL_WORDS.retry} testID="boot-stopped-retry" grow={false} onPress={retry} />
+    </View>
+  );
+}
+
 /**
  * (T760) Under the first install's bar: said once the byte count has not moved for a minute (`useDownloadStill`), gone
  * when it moves. `bytes` null: not downloading (no line). (T738) The count is the bytes had as they are (`Progress.had`),
@@ -87,11 +108,13 @@ function BootScreen({ palette, line, words, saying = false, children }: {
 
 type Loading = Extract<BootState, { state: "loading" }>;
 
-export function LoadingScreen({ palette, net, line, words, stage, progress, download }: {
+export function LoadingScreen({ palette, net, line, words, stage, progress, download, retry }: {
   palette: (typeof THEMES)[ThemeName]; net: Net;
   /** the pun under the coho, and the step beneath it */
   line: string; words: string;
   stage: Loading["stage"]; progress: Loading["progress"] | null; download: FirstDownloadState;
+  /** (T1928) the website: load the page again (null: a phone, whose first download has its own words) */
+  retry: (() => void) | null;
 }) {
   const { firstAsk, mobileAsk, askingNotify, wifiWait, mobileSaved } = download;
   // (T272) a first install's second stage: everything is down, and it is being set up on the device
@@ -134,6 +157,7 @@ export function LoadingScreen({ palette, net, line, words, stage, progress, down
       )}
       {/* (T254) on a slow or missing line: said, and how far the map's first file has come */}
       {stage !== "install" && !setup && <BootNetLine net={net} colour={palette.faint} />}
+      {retry && <BootSlow palette={palette} net={net} retry={retry} />}
       {/* (T272) the first bar: the download; it stays (full) under the second stage's bar */}
       {(stage === "install" || setup) && progress && progress.of > 0 && (
         <>

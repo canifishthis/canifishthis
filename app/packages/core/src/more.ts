@@ -60,6 +60,8 @@ export const MORE_WORDS = {
       mixed: "Does not match the data",
       unproven: "Not proven",
       imagery: "Online only",
+      /** (T2001) the phone app can save it by area */
+      imagerySaved: "Online, or saved areas",
     },
     /** a row drawn whole: its date, and — only where the reader should look — the state in words after it */
     shown: (when: string, state: string) => `${when} · ${state}`,
@@ -115,7 +117,7 @@ export interface DataInput extends SourcesInput {
 }
 
 /** A row's date or age in few words — what the release states, or what the app fetched; never a guess. */
-function rowWhen(k: SourceDateKey, s: SourcesInput): string {
+function rowWhen(k: SourceDateKey, s: SourcesInput, surface: "app" | "web"): string {
   const w = MORE_WORDS.data.when;
   switch (k) {
     case "synopsis": {
@@ -138,15 +140,15 @@ function rowWhen(k: SourceDateKey, s: SourcesInput): string {
     case "forecast": return forecastWhen(s, { issued: w.issued, none: w.noneRunning, notSaid: w.notRecorded,
                                               notChecked: w.notChecked });
     case "weather": return w.weather;
-    case "imagery": return w.imagery;
+    case "imagery": return surface === "app" ? w.imagerySaved : w.imagery;
   }
 }
 
 /** One row: the state is drawn in words only when it asks the reader to look (stale); aloud it is always said. */
-function dataRow(k: SourceDateKey, s: SourcesInput): DataRowVM {
+function dataRow(k: SourceDateKey, s: SourcesInput, surface: "app" | "web"): DataRowVM {
   const W = MORE_WORDS.data;
   const name = MENU_WORDS.sources.names[k];
-  const when = rowWhen(k, s);
+  const when = rowWhen(k, s, surface);
   const badge = sourceFreshness(k, s);
   return { k, name, when, badge, shown: badge.kind === "stale" ? W.shown(when, badge.label) : when,
            // (T703) a dated row says its date and nothing more
@@ -160,7 +162,7 @@ export const dataTooNew = (s: Pick<DataInput, "updates">): boolean => !!s.update
 export function dataVM(s: DataInput): DataBlockVM {
   const W = MORE_WORDS.data;
   const surface = s.surface ?? "app";
-  const rows = dataRowsOn(surface).map((k) => dataRow(k, s));
+  const rows = dataRowsOn(surface).map((k) => dataRow(k, s, surface));
   const stale = rows.filter((r) => r.badge.kind === "stale").length;
   const unknown = rows.some((r) => r.badge.kind === "unknown");
   const S = W.summary;

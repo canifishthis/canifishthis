@@ -157,18 +157,13 @@ describe("comingConditions", () => {
   });
 });
 
-describe("comingConditions — a day no forecast reaches carries today's reading (T284)", () => {
+describe("comingConditions — a day no forecast reaches has no flow (T1989, owner 2026-12-25 \"Only the weather\")", () => {
   const ahead: WeatherAhead = { days: [], hours: [] };
-  it("flow from the reading now, marked carried, only where the station has a reading; else null (weather only)", () => {
+  it("today keeps the reading now, a forecast day its forecast; every other day none, never today's again", () => {
     const f: LikeFetched = { weather: ahead, weatherAt: NOW, flowAt: NOW, flowNow: "2026-10-22",
       flow: { "2026-10-22": 0.5, "2026-10-23": 0.55 } };
-    const got = comingConditions(f, likeDays(NOW), "09:00");
-    expect(got.map((c) => [c.date, c.flow, c.flowCarried ?? false])).toEqual([
-      ["2026-10-22", 0.5, false], ["2026-10-23", 0.55, false], ["2026-10-24", 0.5, true], ["2026-10-25", 0.5, true],
-      ["2026-10-26", 0.5, true]]);
-    // a station with no reading at all: nothing to carry, nothing marked
-    const none = comingConditions({ ...f, flow: { "2026-10-22": null }, flowNow: "2026-10-22" }, likeDays(NOW), "09:00");
-    expect(none.map((c) => [c.flow, c.flowCarried ?? false])).toEqual(Array(5).fill([null, false]));
+    expect(comingConditions(f, likeDays(NOW), "09:00").map((c) => [c.date, c.flow])).toEqual([
+      ["2026-10-22", 0.5], ["2026-10-23", 0.55], ["2026-10-24", null], ["2026-10-25", null], ["2026-10-26", null]]);
     expect(comingConditions({ ...f, flow: null, flowNow: null }, likeDays(NOW), "09:00").map((c) => c.flow))
       .toEqual(Array(5).fill(null));
   });

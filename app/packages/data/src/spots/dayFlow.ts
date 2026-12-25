@@ -116,7 +116,8 @@ export async function flowOnDay(station: string, date: string, ports: DayFlowPor
   // only the line being down reads as "offline"
   try { params = await source.gaugeParameters(id); } catch (e) { if (isEnvironment(e)) return { kind: "offline" }; throw e; }
   if (!params.includes("discharge")) return { kind: "no-discharge" };
-  const got = await source.gaugeSeries(id, "year", "discharge").catch(offlineAs(null));   // offline: the envelope unknown
+  let unread = false;
+  const got = await source.gaugeSeries(id, "year", "discharge").catch((e) => { unread = true; return offlineAs(null)(e); });   // offline: the envelope unknown
   const series = got?.value ?? null;
   const day = dayIn(series, date);                     // the envelope for the day, whether or not the feed was read
   const ranked = (v: number, from: "feed" | "hydat"): DayFlowAnswer =>
@@ -133,7 +134,7 @@ export async function flowOnDay(station: string, date: string, ports: DayFlowPor
   let h: HydatDay;
   try { h = await ports.hydat.day(station, date); } catch (e) { if (isEnvironment(e)) return { kind: "offline" }; throw e; }
   // (T1701) neither has it, but the feed itself was not read: asked again, never settled as a day nobody has published
-  if (h.kind === "none") return got?.kept ? { kind: "offline" } : { kind: "not-published" };
+  if (h.kind === "none") return unread || got?.kept ? { kind: "offline" } : { kind: "not-published" };
   if (h.kind === "later") return { kind: "no-record" };
   if (h.discharge !== null) return ranked(h.discharge, "hydat");
   return h.level !== null ? { kind: "no-discharge" } : { kind: "no-record" };
@@ -294,10 +295,11 @@ export async function capturePanelOnDay(panel: Panel | undefined, date: string, 
  * or one saved before Q161 holding a panel read when it was saved. Never a spot whose reading is the trip day's own.
  */
 export function needsDayPanel(spot: VisitSpot): boolean {
-  if (readingIsTheDays(spot)) return false;
   // (T314) a spot saved OFFLINE on its own day holds its members pending too (`pendingPanel`): filled live that day
   // (`fillLive`), from the day's record after it
+  // (T1927) also when its reading was had and one of its gauges was not
   if (spot.panelDay?.state === "pending") return true;
+  if (readingIsTheDays(spot)) return false;
   // (T1701) read for the day the visit had before its day was changed: this day's is still to read
   if (spot.panelDay) return spot.panelDay.date !== visitDay(spot) && !!spot.panel;
   return (isBackdated(spot) || readingOfOtherDay(spot)) && !!spot.panel;
@@ -323,7 +325,7 @@ export async function fillDayPanel(spot: VisitSpot, ports: DayFlowPorts, now: nu
  *   flow     a backdated spot with no panel: the gauge's own flow that day is under "Flow that day".
  */
 export function savedGauges(spot: VisitSpot): "live" | "day" | "pending" | "flow" {
-  if (readingIsTheDays(spot)) return "live";
+  if (readingIsTheDays(spot)) return spot.panelDay?.state === "day" && spot.panelDay.date === visitDay(spot) ? "day" : "live";
   if (spot.panelDay?.state === "day" && spot.panel) return spot.panelDay.date === visitDay(spot) ? "day" : "pending";
   if (spot.panelDay?.state === "pending") return "pending";      // (T314) a same-day spot saved offline too
   if (!isBackdated(spot) && !readingOfOtherDay(spot)) return "live";
@@ -349,39 +351,18 @@ export function livePanel(members: Panel, idx: Parameters<typeof answerFrom>[1])
   return got.answer.ok || got.rows.length ? stripRoutes(got) : null;
 }
 
+/** A visit whose pending panel was read (T314): the panel, no longer pending. */
+export function panelFilled(spot: VisitSpot, panel: PanelAnswer): VisitSpot {
+  const { panelDay: _, ...rest } = spot;
+  return { ...rest, panel };
+}
+
 /** The section's panel, its index unreadable (offline): its members kept to read again, never an empty answer. */
 export const pendingPanel = (members: Panel | undefined, date: string): Pick<VisitSpot, "panel" | "panelDay"> =>
   members && members.members.length ? { panel: null, panelDay: { state: "pending", date, members } } : { panel: null };
 
 /** Saved on its own day, which is still today, with gauges still to read: a live read now is that day's. */
 export function liveFillable(spot: VisitSpot, now: number = clockNow()): boolean {
-  if (isBackdated(spot) || visitDay(spot) !== localDate(now) || readingIsTheDays(spot)) return false;
-  return spot.panelDay?.state === "pending" || !!spot.reading?.station;
-}
-
-/**
- * Read a same-day spot's gauges LIVE: the pending panel over the live index, and the lead station's reading when it
- * was taken on the visit day (marked filled in). The same spot back when nothing could be read.
- */
-export async function fillLive(spot: VisitSpot, source: WaterSource, feed: LiveIndex | undefined,
-                               now: number = clockNow()): Promise<VisitSpot> {
-  if (!liveFillable(spot, now)) return spot;
-  let next = spot;
-  if (spot.panelDay?.state === "pending" && feed) {
-    const idx = await feed.index().catch(() => null);
-    const panel = idx ? livePanel(spot.panelDay.members, idx) : null;
-    if (panel) { const { panelDay: _, ...rest } = next; next = { ...rest, panel }; }
-  }
-  const station = spot.reading?.station;
-  if (station) {
-    const got = await source.gaugeNow(station as StationId).catch(() => null);
-    const t = got?.value.at ? Date.parse(got.value.at) : NaN;
-    if (got && Number.isFinite(t) && localDate(t) === visitDay(spot)
-        && (got.value.discharge !== null || got.value.level !== null)) {
-      next = { ...next, reading: { station, discharge: got.value.discharge, level: got.value.level,
-                                   parameter: got.value.parameter, percentile: got.value.percentile ?? null,
-                                   at: got.value.at, backfilled: true } };
-    }
-  }
-  return next === spot ? spot : { ...next, updatedAt: now };
+  if (isBackdated(spot) || visitDay(spot) !== localDate(now)) return false;
+  return spot.panelDay?.state === "pending" || !readingIsTheDays(spot) && !!spot.reading?.station;
 }

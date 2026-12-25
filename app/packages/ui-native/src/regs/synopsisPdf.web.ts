@@ -4,7 +4,7 @@
  * written, and the bytes open as a blob URL at `#page=<pdf>`. The window is opened BEFORE the async work, inside the press,
  * so a popup blocker allows it. `synopsisPdf.ts` is the phone's.
  */
-import type { SourceBox } from "@app/core";
+import { SYNOPSIS_WORDS, type SourceBox } from "@app/core";
 import { fetchResilient } from "@app/data";
 import { getSynopsisNet, type SynopsisSource } from "./synopsisSource";
 import type { LoadHooks } from "./synopsisLoad";
@@ -44,7 +44,7 @@ export async function openHighlighted(s: SynopsisSource, pdf: number, boxes: rea
   // the page be written over. Nothing is fetched and the page stays; the loading card offers Retry and the Province's own PDF.
   if (!win || win === window) throw new Error("synopsis: this browser opened no new window for the book");
   // the new tab is blank until the bytes arrive: say so in it
-  try { win.document.body.textContent = "Loading the synopsis…"; } catch { /* a blocked write is only a missing label */ }
+  try { win.document.body.textContent = SYNOPSIS_WORDS.loading; } catch { /* a blocked write is only a missing label */ }
   try {
     // (T354) the phone's mark: the release's index, a few hundred bytes after the book (`appendPdf.ts`), the highlight
     // on the page in its place. No index, or bytes of another size: thrown (the card says so), never the book unmarked.

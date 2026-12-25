@@ -107,11 +107,11 @@ describe("about", () => {
         what: "Can I Fish This? shows British Columbia's freshwater fishing regulations on a map. Tap a stream or a "
           + "lake to see what the regulations allow there on the day you choose. You also see what the water is doing.",
         notOfficial: "This app is not the official regulations. It is built from the B.C. Freshwater Fishing "
-          + "Regulations Synopsis and other public sources, and it can be wrong or out of date. The Synopsis, the "
+          + "Regulations Synopsis and other public sources, and it can be wrong or out of date. The B.C. Synopsis, the "
           + "Province's in-season changes and federal notices are the law: check them before you fish. Nothing in this app is legal advice.",
         notGov: "This app is not from the government. The Province of British Columbia and Fisheries and Oceans Canada "
           + "(DFO) did not make it, check it or pay for it.",
-        official: { label: "Open the official Synopsis", url: "https://example.test/s.pdf" },
+        official: { label: "Open the official B.C. Synopsis", url: "https://example.test/s.pdf" },
         versionsTitle: "Versions",
         versions: [
           { label: "Version", value: "1.2.0 (34)" },
@@ -411,7 +411,7 @@ describe("freshness: each source against its own cadence (owner 2026-10-22)", ()
             regsLapsed("2027-3-31", next)]).toEqual([false, true, false, false, false]);
     expect([regsLapsedNote(last, eve), regsLapsedNote(last, next), regsLapsedNote(null, next)]).toEqual([
       null,
-      "Out of date: these regulations were valid to Mar 31, 2027. Check the current Synopsis and the Province's " +
+      "Out of date: these regulations were valid to Mar 31, 2027. Check the current B.C. Synopsis and the Province's " +
         "notices before you fish.",
       null]);
   });

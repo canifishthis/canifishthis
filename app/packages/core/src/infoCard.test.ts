@@ -188,7 +188,7 @@ describe("(T1397) depth in the reader's one unit, never both", () => {
       ["Deepest", "185 ft", "1960"], ["Size", "500 ha", "1,236 acres"], ["See down to", "30 ft", "clear · 1978"]]);
     expect(infoTiles(BREWSTER, "imperial")!.tiles[0]!.label).toBe("Deepest. 185 ft. 1960.");
     const m = moreAbout(BREWSTER, "imperial")!;
-    expect(m.summary).toBe("Average 80 ft · shoal 6% · elevation 187 m · shoreline 10 mi · survey report");
+    expect(m.summary).toBe("Average 80 ft · shoal 6% · elevation 614 ft · shoreline 10 mi · survey report");
     expect(m.rows[0]!.value).toBe("80 ft");
   });
   it("(T1458) Imperial: a river's length in miles and its August water in °F", () => {
@@ -202,7 +202,7 @@ describe("(T1397) depth in the reader's one unit, never both", () => {
     expect(rows("imperial")).toEqual([["480 sq mi", null], ["10 m · 33 ft at the mouth", "1,000 m · 3,281 ft at the source"]]);
     expect(rows()).toEqual([["1,200 km²", null], ["10 m · 33 ft at the mouth", "1,000 m · 3,281 ft at the source"]]);
     expect([moreAbout(river, "imperial")!.summary, moreAbout(river)!.summary]).toEqual([
-      "Drains 480 sq mi · 10 m to 1,000 m", "Drains 1,200 km² · 10 m to 1,000 m"]);
+      "Drains 480 sq mi · 33 ft to 3,281 ft", "Drains 1,200 km² · 10 m to 1,000 m"]);
   });
   it("no unit given reads as metres", () => {
     expect(infoTiles(BREWSTER)!.tiles[0]!.answer).toBe("56 m");

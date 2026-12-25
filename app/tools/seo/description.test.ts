@@ -13,7 +13,7 @@ const it_ = (text: string, o: Partial<Item> = {}): Item => ({ text, book: [], ..
 type Run = { bits: number | null; days: number };
 /** a part with a year strip: runs of (bits, days); closed = bit 1 */
 const part = (sections: Section[], runs: Run[] | null = [{ bits: 0, days: 365 }], marks: PartModel["marks"] = []): PartModel => ({
-  partIx: 0, akey: 0, regions: [], label: "x", closedBy: null, status: "open", today: "", sections, marks, yearBits: runs,
+  partIx: 0, akey: 0, regions: [], label: "x", closedBy: null, opener: null, someClosed: false, adultsClosed: null, status: "open", today: "", sections, marks, yearBits: runs,
   year: runs ? runs.map((r) => ({ closed: r.bits === null ? null : (r.bits & 1) === 1, days: r.days })) : null });
 const boats = (t: string): Section => ({ title: "Boats", items: [it_(t)] });
 const licence: Section = { title: "Licence", items: [it_("If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14.")] };
@@ -170,5 +170,77 @@ describe("(T1811, owner 2026-12-22) the text for search engines says who may not
     expect(descriptionProblem(one, first, "Open Creek (Region 2): Closed all year. Some parts have no public access.")).toBeNull();
     expect(descriptionProblem(one, barred, `${HEAD}No powered boats.`)).toBe(`does not say No public access first: ${HEAD}No powered boats.`);
     for (const a of [first, barred, () => null]) expect(descriptionProblem(one, a, descriptionOf(one, "Open Creek", null, null, a))).toBeNull();
+  });
+});
+
+describe("(T1985, owner 2026-12-25) a water closed to most adults says so first", () => {
+  type Shut = NonNullable<PartModel["adultsClosed"]>;
+  const ALL: Shut = [{ closed: true, days: 365 }], APR_SEP: Shut = [{ closed: false, days: 90 }, { closed: true, days: 183 }, { closed: false, days: 92 }];
+  const p = (adultsClosed: PartModel["adultsClosed"], runs: Run[] = [{ bits: 0, days: 365 }], sections: Section[] = []): PartModel => ({ ...part(sections, runs), adultsClosed });
+  const lake = (...parts: PartModel[]) => m([4], "4", parts), HEAD = "Idlewild Lake fishing regulations, B.C. (Region 4): ", APP = "See in-season changes in the app.";
+  const say = (...parts: PartModel[]) => descriptionOf(lake(...parts), "Idlewild Lake");
+
+  it("the words, whole", () => {
+    expect([SEARCH_RESULT_WORDS.closedToAdults(null), SEARCH_RESULT_WORDS.closedToAdults(["Apr 1–Sep 30"])])
+      .toEqual(["Closed to most anglers 16 and over", "Closed to most anglers 16 and over Apr 1–Sep 30"]);
+  });
+  it("all year: never Open, whatever days the water is open to the others", () => {
+    expect(say(p(ALL))).toBe(`${HEAD}Closed to most anglers 16 and over. ${APP}`);
+    expect(say(p(ALL, [{ bits: 0, days: 90 }, { bits: 1, days: 91 }, { bits: 0, days: 184 }], [boats("No powered boats")])))
+      .toBe(`${HEAD}Closed to most anglers 16 and over; No powered boats. ${APP}`);
+  });
+  it("part of the year: its dates, then only the days open to every angler", () => {
+    expect(say(p(APR_SEP))).toBe(`${HEAD}Closed to most anglers 16 and over Apr 1–Sep 30; Open Oct 1–Mar 31. ${APP}`);
+    // the water itself is closed Jan 1–Jun 30
+    expect(say(p(APR_SEP, [{ bits: 1, days: 181 }, { bits: 0, days: 184 }]))).toBe(`${HEAD}Closed to most anglers 16 and over Apr 1–Sep 30; Open Oct 1–Dec 31. ${APP}`);
+  });
+  it("one part only, or on other days in another part: no days are said", () => {
+    for (const other of [p(null), p(APR_SEP)]) expect(factsOf(lake(p(ALL, undefined, [boats("No powered boats")]), { ...other, sections: [boats("No powered boats")] }))).toEqual(["No powered boats"]);
+  });
+  it("a water closed to everybody says that, not this", () => {
+    expect(say(p(ALL, [{ bits: 1, days: 365 }]))).toBe(`${HEAD}Closed all year. ${APP}`);
+    expect(factsOf(lake(p(APR_SEP, [{ bits: 0, days: 90 }, { bits: 1, days: 183 }, { bits: 0, days: 92 }])))).toEqual(["Open Oct 1–Mar 31"]);
+  });
+  it("a build stops on a text that does not say it first", () => {
+    const w = lake(p(APR_SEP)), none: AccessOf = () => null;
+    expect(descriptionProblem(w, none, `${HEAD}Open all year.`)).toBe(`says Open all year of a water closed to most adults: ${HEAD}Open all year.`);
+    expect(descriptionProblem(w, none, `${HEAD}No powered boats.`)).toBe(`does not say Closed to most anglers 16 and over Apr 1–Sep 30 first: ${HEAD}No powered boats.`);
+    expect(descriptionProblem(w, none, descriptionOf(w, "Idlewild Lake"))).toBeNull();
+    const all = `${HEAD}Closed to most anglers 16 and over; Open all year.`;
+    expect(descriptionProblem(lake(p(ALL)), none, all)).toBe(`says Open all year of a water closed to most adults: ${all}`);
+    expect(descriptionProblem(lake(p(ALL), p(null)), none, `${HEAD}Open all year.`)).toBe(`says Open all year of a water closed to most adults: ${HEAD}Open all year.`);
+  });
+});
+
+describe("(T1988, owner 2026-12-25) a closed part, and a closure Parks Canada may lift", () => {
+  const PARKS = "Closed unless opened by Parks Canada", APP = "See in-season changes in the app.";
+  const some = (runs?: Run[], sections: Section[] = []): PartModel => ({ ...part(sections, runs), someClosed: true });
+  const shut = (opener: string | null): PartModel => ({ ...part([], [{ bits: 1, days: 365 }]), opener });
+  const lake = (...parts: PartModel[]) => m([4], "4", parts), HEAD = "Dinosaur Lake fishing regulations, B.C. (Region 4): ";
+  const say = (...parts: PartModel[]) => descriptionOf(lake(...parts), "Dinosaur Lake"), none: AccessOf = () => null;
+
+  it("the words, whole", () => { expect(SEARCH_RESULT_WORDS.someClosed).toBe("Some parts are closed."); });
+  it("after the open days: some parts are closed", () => {
+    expect(say(some())).toBe(`${HEAD}Open all year. Some parts are closed. ${APP}`);
+    expect(say(some([{ bits: 1, days: 181 }, { bits: 0, days: 184 }]))).toBe(`${HEAD}Open Jul 1–Dec 31. Some parts are closed. ${APP}`);
+    expect(say(part([]), some())).toBe(`${HEAD}Open all year. Some parts are closed. ${APP}`);
+  });
+  it("beside land the public may not enter, both are said", () => {
+    const first: AccessOf = (ix) => (ix === 0 ? { tag: "No public access", all: false } : null);
+    expect(descriptionOf(lake(some()), "Dinosaur Lake", null, null, first))
+      .toBe(`Dinosaur Lake, B.C. (Region 4): Open all year. Some parts have no public access. Some parts are closed. ${APP}`);
+  });
+  it("a water closed all year, or with no days said, does not add it", () => {
+    expect(say(some([{ bits: 1, days: 365 }]))).toBe(`${HEAD}Closed all year. ${APP}`);
+    expect(say(some(), some([{ bits: 1, days: 181 }, { bits: 0, days: 184 }]))).not.toContain("Some parts are closed");
+  });
+  it("a national park's water says who may open it; when only one part has that closure, it is closed all year", () => {
+    expect(say(shut(PARKS))).toBe(`${HEAD}${PARKS}. ${APP}`);
+    expect(say(shut(PARKS), shut(null))).toBe(`${HEAD}Closed all year. ${APP}`);
+  });
+  it("a build stops on a text that leaves either out", () => {
+    expect(descriptionProblem(lake(some()), none, `${HEAD}Open all year.`)).toBe(`does not say Some parts are closed. ${HEAD}Open all year.`);
+    expect(descriptionProblem(lake(shut(PARKS)), none, `${HEAD}Closed all year.`)).toBe(`does not say ${PARKS} first: ${HEAD}Closed all year.`);
+    for (const w of [lake(some()), lake(shut(PARKS)), lake(shut(PARKS), shut(null))]) expect(descriptionProblem(w, none, descriptionOf(w, "Dinosaur Lake"))).toBeNull();
   });
 });

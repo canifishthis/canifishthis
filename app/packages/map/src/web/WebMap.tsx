@@ -19,7 +19,7 @@
  * needs a real DOM node to attach a canvas to, and on this platform RNW is producing divs
  * anyway. The phone map (`../native/PhoneMap.tsx`) is a different folder for exactly this reason.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { mapUnavailableWords, now, type MapUnavailableReason } from "@app/core";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./controls.css";
@@ -52,17 +52,20 @@ import { useDepthFine, useDrawn, useRegion, useVisible } from "./useVisible";
 import { useWebMapRefs } from "./refs";
 import { useMe } from "./useMe";
 import { useFirstSeen } from "./firstSeen";
+import { pageWorker } from "./workerAgain";
 import { setTileKeys } from "../tile-keys";
 
 /**
  * (T409, owner 2026-11-05) BUILT WHEN FIRST SEEN: until the map's box is seen (`web/firstSeen.ts`: under the Shell's
  * opacity-0 warm map behind a water's own page, at any width) only an empty box of the same size is drawn; then
  * the one map below mounts with the props of that moment — the same mount a map shown at once gets.
+ * (T1928) Made again once GL's lost worker file has come (`workerAgain.ts`).
  */
 export function Map(props: MapProps) {
   const probe = useRef<HTMLDivElement | null>(null);
   const seen = useFirstSeen(probe);
-  if (seen) return <SeenMap {...props} />;
+  const made = useSyncExternalStore(pageWorker.subscribe, pageWorker.get, pageWorker.get);
+  if (seen && !made.down) return <SeenMap key={made.round} {...props} />;
   return <div ref={probe} data-map-unbuilt="" style={{ position: "absolute", inset: 0, ...(props.style as object) }} />;
 }
 

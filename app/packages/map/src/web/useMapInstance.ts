@@ -22,6 +22,7 @@ import { addImages, isGeneratedImage } from "./images";
 import { followFailures } from "./again";
 import { followPixelRatio, webPixelRatio } from "./pixelRatio";
 import { glWorkerMissingError, glWorkerUrl, isGlWorkerMissing, probeGlWorker } from "./glWorker";
+import { pageWorker } from "./workerAgain";
 import { devCost, EMPTY_FC, forcePublic, registerPMTiles, styledOnce } from "./ready";
 import type { WebMapRefs } from "./refs";
 import { markStyledIn } from "./restyle";
@@ -52,7 +53,7 @@ function reportWorkerOnce(cause: Error, version: string, onError: MapProps["onEr
   // (T1375) the report waits for the page's own probe of the worker, so its words name the cause
   void probeGlWorker(glWorkerUrl(version)).then((why) => {
     const e = glWorkerMissingError(cause, version, why);
-    if (onError) onError(e);
+    if (onError) onError(e, true);   // (T1928) asked for again (`pageWorker`): a fault only until a map made anew is whole
     else reportFailure(e);
   });
 }
@@ -160,7 +161,7 @@ export function useMapInstance(refs: WebMapRefs,
     // travels (GL JS's AJAXError carries it; a network failure has none).
     // (T1680) …and a source or a tile that did not come is asked for again (`again.ts`), not only said
     const again = followFailures(m);
-    let lost = false;
+    let lost = pageWorker.get().round > 0;   // (T1928) a map made anew after the worker was lost: once it is whole, the words go
     m.on("error", (e) => {
       // (T1252) GL 6 types the event's `error` as `{ message }`; the source's id and the AJAXError's status ride on it
       const ev = e as typeof e & { sourceId?: string; error?: { status?: number };
@@ -177,6 +178,7 @@ export function useMapInstance(refs: WebMapRefs,
       if (isGlWorkerMissing(err)) {
         onUnavailable?.("worker");
         reportWorkerOnce(err, maplibregl.getVersion(), onError);
+        pageWorker.lost();   // (T1928) …and asked for again: the maps are made anew once it comes
         return;
       }
       const asksAgain = ev.sourceId !== undefined && ev.sourceId !== IMAGERY.source;

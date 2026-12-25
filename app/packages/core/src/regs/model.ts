@@ -187,6 +187,8 @@ export interface BannerVM {
     areas?: readonly string[];
     /** (T1811) who made this closure, when it is a local authority's and not the synopsis's (`facts.cited.body`); absent: the synopsis */
     by?: string;
+    /** (T1988) who may open this closure, in the closure's own first words ("Closed unless opened by Parks Canada"); absent: nobody may */
+    unless?: string;
     /** (T1052) what the line's Source links are about for a screen reader, where `text` is too long to name it ("Nelson
      *  Creek’s row"); absent: `text` */
     about?: string }[];  // .closechain li

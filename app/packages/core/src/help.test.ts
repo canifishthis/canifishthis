@@ -132,12 +132,12 @@ describe("the Help page (T248)", () => {
     // spots are not a web feature: the web page says nothing of them
     expect(JSON.stringify(HELP_WORDS.facts.web)).not.toMatch(/spot/i);
   });
-  it("(T1838) the Conditions map's five colours, in its key's order and words", () => {
+  it("(T1838) the Conditions map's five colours and (T2001) its grey, in its key's order and words", () => {
     const rows = helpVM().find((x) => x.key === "conditions")!.rows;
     expect(rows.map((r) => [r.name, r.swatch])).toEqual([
       ["Very high", { kind: "band", band: "much-above" }], ["High", { kind: "band", band: "above" }],
       ["Normal", { kind: "band", band: "normal" }], ["Low", { kind: "band", band: "below" }],
-      ["Very low", { kind: "band", band: "much-below" }]]);
+      ["Very low", { kind: "band", band: "much-below" }], ["No estimate", { kind: "noestimate" }]]);
   });
   it("the sync rows carry the icon's own label, kind for kind", () => {
     const sync = rows.filter((r) => r.swatch.kind === "sync").map((r) => r.swatch.kind === "sync" ? r.swatch.sync.kind : null);

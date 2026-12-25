@@ -96,7 +96,7 @@ describe("<RegsScreen>", () => {
   });
 
   it("a lapsed edition: core's sentence leads the page, above Keep; in force (or no stamp) it is not drawn", () => {
-    const said = "Out of date: these regulations were valid to Mar 31, 2027. Check the current Synopsis and the " +
+    const said = "Out of date: these regulations were valid to Mar 31, 2027. Check the current B.C. Synopsis and the " +
       "Province's notices before you fish.";
     mount({ lapsed: said });
     expect([...screen.getByTestId("regs-content").children].map((e) => e.getAttribute("data-testid")).slice(0, 2))

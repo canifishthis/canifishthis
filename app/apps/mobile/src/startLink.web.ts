@@ -17,7 +17,7 @@ import type { Camera } from "@app/map";
 import type { ReleaseLoader } from "@app/data/release";
 import type { RegsStore } from "@app/data/regs";
 import { reportOnce } from "@app/core";
-import { gaugeHomeOf, mapSpotOf, pageRegion, spotDropped, parseStartLink, reportDropped, reportFailure, setRegsFirstStart, setStartRegion, WATER_PATH,
+import { gaugeHomeOf, mapSpotOf, pageRegion, spotDropped, parseStartLink, reportDropped, reportFailure, setRegsFirstStart, setRulesOnPage, setStartRegion, WATER_PATH,
          type StartLink } from "@app/ui";
 import { placeReads, resolveStartLink } from "@app/ui/place";
 import { preloadParts } from "@app/ui-native";
@@ -46,6 +46,7 @@ export function startLink(): StartLink | null {
     // route is the map until the place is resolved in the release)
     const water = link?.route.mode === "water" || !!link?.place;
     setRegsFirstStart(water);
+    setRulesOnPage(water && !!document.getElementById("prerender"));
     // (T910) the Regulations page's code is in the later chunk (`@app/ui-native` later.ts): a start on a water's page asks
     // for it now, beside the release's first files (its pane is the first screen there); any other start draws the map,
     // whose code is in the first script, and the chunk comes once the line is quiet and the browser idle (the Shell)

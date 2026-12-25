@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { spaceLine } from "./install";
 import { syncVM } from "./more";
 import { updateLogText, updateLogVM } from "./updateLog";
-import { bellLabel, dataUpdatePopupVM, failedSources, failureWords, syncErrorVM, updatedToast, updateSourcesVM, UPDATE_WORDS,
+import { bellLabel, dataUpdatePopupVM, failedSources, failureWords, keptRulesLine, syncErrorVM, updatedToast, updateSourcesVM, UPDATE_WORDS,
          type UpdateSourceInput } from "./updates";
 
 const NOW = Date.parse("2026-10-28T20:00:00Z");
@@ -163,5 +163,23 @@ describe("the downloaded-data popup (T1330)", () => {
   it("the stuck restart's line, whole", () => {
     expect(UPDATE_WORDS.restartStuck).toBe("The app could not restart by itself. Close and reopen it to use the new data.");
     expect(UPDATE_WORDS.restartStuckChoice).toBe("The app could not restart by itself. Close and reopen it to use your new choice.");
+  });
+});
+
+describe("(T1980) the website opened the rules it kept", () => {
+  const noon = (d: number) => Date.UTC(2026, 11, d, 20), at = noon(20);
+  const line = (r: Parameters<typeof keptRulesLine>[1], nowMs = noon(25)) => keptRulesLine(at, r, nowMs);
+  it("says the day and how old they are, counted in B.C. days", () => {
+    expect([line(null, noon(20) + 60_000), line(null, noon(21)), line({ phase: "downloading", newest: false })]).toEqual([
+      { line: "Rules saved today. The app looks for newer rules.", load: null },
+      { line: "Rules saved yesterday. The app looks for newer rules.", load: null },
+      { line: "Rules saved on Dec 20, 5 days ago. The app looks for newer rules.", load: null }]);
+  });
+  it("newer ones are here: still how old these are, and a button", () => {
+    expect(line({ phase: "ready", newest: false })).toEqual({ line: "Rules saved on Dec 20, 5 days ago. New data has been downloaded.", load: "Apply now" });
+  });
+  it("goes only when the server said that they are the newest: not in use again after a failed download, and not unasked", () => {
+    expect([line({ phase: "current", newest: true }), keptRulesLine(null, null, 0), line({ phase: "current" })?.load, line({ phase: "current", newest: false })?.load]).toEqual([null, null, null, null]);
+    expect([line({ phase: "current" }), line({ phase: "current", newest: false })]).toEqual([line(null), line(null)]);
   });
 });

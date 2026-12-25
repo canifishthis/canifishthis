@@ -13,7 +13,7 @@ import { OtherNamesContext } from "../otherNamesContext";
 import { WaterWhereContext } from "../waterWhere";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
 import type { WaterScreen as WaterScreenType } from "../WaterScreen";
-import { WaterPageLoading } from "../WaterPageLoading";
+import { TabLoading, WaterPageLoading, WaterPartLoading } from "../WaterPageLoading";
 import type { FishImages } from "../regs/types";
 import type { Palette } from "../theme";
 import { LostMarksBar } from "./LostMarksBar";
@@ -32,11 +32,12 @@ import { DESK_SPLIT_ON } from "./deskSplitOn";
 const DESK_SPLIT_HERE = DESK_SPLIT_ON ? DESK_SPLIT : null;
 
 // (T282) loaded later on the web (`part`): not on the first screen's path
-const WaterConditions = part(() => import("../later").then((m) => m.WaterConditions));
-const WaterInfo = part(() => import("../later").then((m) => m.WaterInfo));
-const WaterMap = part(() => import("../later").then((m) => m.WaterMap));
+const WaterConditions = part(() => import("../later").then((m) => m.WaterConditions), undefined,
+                             (p) => <WaterPartLoading {...p} face="conditions" />);
+const WaterInfo = part(() => import("../later").then((m) => m.WaterInfo), undefined, (p) => <WaterPartLoading {...p} face="info" />);
+const WaterMap = part(() => import("../later").then((m) => m.WaterMap), undefined, (p) => <WaterPartLoading {...p} face="regulations" />);
 // (T1630) the desk split's map pane
-const BareMap = part(() => import("../later").then((m) => m.WaterMapBare));
+const BareMap = part(() => import("../later").then((m) => m.WaterMapBare), undefined, TabLoading);
 const WaterMapView = part(() => import("../later").then((m) => m.WaterMapView));
 /**
  * (T910, owner 2026-11-19 "build all 3 on webapp") THE REGULATIONS PAGE, loaded later on the web too: its code (the page,
@@ -46,7 +47,7 @@ const WaterMapView = part(() => import("../later").then((m) => m.WaterMapView));
  * the browser is idle after the first screen; a phone has it at once (one bundle).
  */
 const WaterScreen = part<React.ComponentProps<typeof WaterScreenType>>(() => import("../later").then((m) => m.WaterScreen), undefined,
-                                                                       (p) => <WaterPageLoading palette={p.palette} />);
+                                                                       (p) => <WaterPageLoading palette={p.palette} trouble={p.trouble} failed={p.failed} />);
 
 /**
  * (T1211 review) A WATER'S OWN MAP VIEW DRAWS EVERY CLASS. A class shown alone on the main map (the key's isolate, T377)

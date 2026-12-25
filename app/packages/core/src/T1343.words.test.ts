@@ -53,11 +53,10 @@ describe("(T1343) More, alerts and updates words, whole", () => {
       + "ahead of time. Large files come only when you ask.");
   });
   it("the alerts' lines", () => {
-    expect(NOTIFY_WORDS.alerts.how).toBe("Each alert tells you one time when the gauge crosses its line. The alert is ready "
-      + "again after the reading crosses back.");
+    expect(NOTIFY_WORDS.alerts.how).toBe("An alert tells you when the gauge crosses its line. It is ready again after the reading "
+      + "crosses back. In the next 12 hours it tells you again only if the water rose a lot.");
     expect(NOTIFY_WORDS.add.noQuantity)
       .toBe("You cannot set an alert on this gauge. The app has no past flow or level data for this gauge.");
-    expect(NOTIFY_WORDS.editor.customLabel).toBe("Custom level, 10 to 90 (50 is the middle level for the day in past years)");
     expect(NOTIFY_WORDS.refused.note).toBe("The app could not keep these old alerts. This version only sends an alert when a "
       + "gauge crosses a line. Set them again if you still want them.");
   });

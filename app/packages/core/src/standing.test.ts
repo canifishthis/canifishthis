@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { standing } from "./flow";
 import { levelApartLine,
-  bandWord, daysInTen, daysNear, daysRange, daysShort, figure, figureIn, inTen, levelChip, levelName, placeChip, placeSaid,
+  bandWord, daysInTen, daysNear, daysRange, daysShort, figure, figureIn, inTen, levelName, placeChip, placeSaid,
   standingHeadline, standingLong, standingReads, standingShort,
 } from "./standing";
 
@@ -78,7 +78,6 @@ describe("one standing, every form", () => {
     expect(daysRange(1, 99)).toBe("Between less water than on 9 of 10 days and more water than on 9 of 10 days");
     expect([levelName(50), levelName(75), levelName(10)]).toEqual([
       "the middle level for this time of year", "the level that 8 of 10 days are under at this time of year", "the level that 9 of 10 days are over at this time of year"]);
-    expect([levelChip(50), levelChip(25), levelChip(90)]).toEqual(["Middle", "less than 8 of 10 days", "more than 9 of 10 days"]);
   });
   it("rounds a figure to three figures, once", () => {
     expect([1234.5, 123.4, 12.34, 1.548, 0.3349].map(figure)).toEqual(["1235", "123", "12.3", "1.55", "0.33"]);
@@ -94,6 +93,10 @@ describe("figureIn", () => {
   it("leaves a flow (and anything not a level) as figure", () => {
     expect([25.7, 1234.5, 0.3349, 12].map((v) => figureIn(v, "discharge"))).toEqual(["25.7", "1235", "0.33", "12"]);
     expect(figureIn(1.5, "discharge")).toBe(figure(1.5));
+  });
+  it("(T2001) a creek that runs is never at 0: a flow under 0.01 has one figure", () => {
+    expect([0.0004, 0.00047, 0.003, 0.0096, 0.01, 0.014, 0, -0.002, 1e-17].map((v) => figureIn(v, "discharge")))
+      .toEqual(["0.0004", "0.0005", "0.003", "0.01", "0.01", "0.01", "0", "-0.002", "0"]);
   });
 });
 

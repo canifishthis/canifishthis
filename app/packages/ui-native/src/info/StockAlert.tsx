@@ -14,13 +14,15 @@ export interface StockAlertLake { readonly item: string; readonly name: string; 
 
 export function StockAlertSwitch({ lake, palette }: { lake: StockAlertLake; palette: Palette }) {
   const n = useNotifications(), [pressed, setPressed] = useState(false);
+  const [saved, setSaved] = useState(false);     // (T1995) the phone's own question is answered too: now the line under the switch is true
   if (!n) return null;
   const on = n.state.stocking.some((a) => a.item === lake.item && a.on);
   return (
     <View style={{ gap: SPACE.s2 }}>
       <SwitchRow palette={palette} testID="stock-alert" first label={W.label} hint={W.hint} on={on}
-                 onPress={() => { setPressed(true); void (on ? n.setStockAlertOn(lake.item, false) : n.putStockAlert(lake, lake.feed)); }} />
-      {(n.error || (on && (pressed || n.permission === "denied"))) && <AlertStatus n={n} palette={palette} />}
+                 onPress={() => { setPressed(true); setSaved(false);
+                            void (on ? n.setStockAlertOn(lake.item, false) : n.putStockAlert(lake, lake.feed)).then(() => setSaved(true)); }} />
+      {(n.error || (on && (pressed || n.permission === "denied"))) && <AlertStatus n={n} palette={palette} aloud={saved} />}
     </View>
   );
 }
