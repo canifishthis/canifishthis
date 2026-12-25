@@ -23,6 +23,7 @@ import path from 'node:path';
 import { CHROME, open } from './regs-web/cdp.mjs';
 import { project, TARGETS, HOME } from './map-tap.mjs';
 import { waitForRuleBook } from './smoke-rulebook.mjs';
+import { failedOf, notThereYet } from './smoke-missing.mjs';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -254,13 +255,14 @@ async function browser() {
         await sleep(5000);
         await dismiss(b);
         const read = b.requests.slice(before).filter((r) => re.test(r.url));
-        const bad = b.requests.slice(before).filter((r) => r.status >= 400 || r.failed);
+        const asked = b.requests.slice(before), bad = failedOf(asked);
+        const none = asked.some(notThereYet) ? ', no stocking list yet (404)' : '';
         must(!bad.length, `failed requests: ${bad.slice(0, 3).map((r) => `${r.url} ${[r.status, r.failed].filter(Boolean).join(' ')}`).join(', ')}`);
         const s = await shot(b, file);
         const p = await pixels(b, s.data, standard.data);
         must(p.colours >= 150, `the ${label} map looks blank (${p.colours} colours)`);
         must(p.diff > 0.003, `the ${label} map is the Standard map (${(p.diff * 100).toFixed(2)}% pixels differ)`);
-        return `${(p.diff * 100).toFixed(1)}% pixels changed, ${read.length} ${label.toLowerCase()} reads`;
+        return `${(p.diff * 100).toFixed(1)}% pixels changed, ${read.length} ${label.toLowerCase()} reads${none}`;
       });
     }
     must(await b.evaluate(`(() => { const e = [...document.querySelectorAll('[aria-label="Rules"]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top > innerHeight * 0.8; }).pop();
