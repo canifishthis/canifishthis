@@ -70,13 +70,18 @@ function Pane({ d, palette }: { d: LikeDayVM; palette: Palette }) {
           <Text style={{ ...TYPE.small, color: palette.ink }}>{W.weak}</Text>
         </View>
       )}
-      <Divider palette={palette} />
-      <View style={{ gap: SPACE.s1 }}>
-        <Kicker text={W.basedOn} palette={palette} />
-        <Text style={{ ...TYPE.small, color: palette.ink }}>{W.visits(sd.rests)}</Text>
-        {c && <Text style={{ ...TYPE.small, color: palette.ink }}>{`${W.closest}: ${W.visit(c.stars, c.date)}`}</Text>}
-        {c && <Similar pct={c.pct} palette={palette} />}
-      </View>
+      {/* (T1925) a day with no score rests on no visit: "Based on 0 rated visits" read as if the visits below it were lost */}
+      {sd.rests > 0 && (
+        <>
+          <Divider palette={palette} />
+          <View testID="spot-day-based-on" style={{ gap: SPACE.s1 }}>
+            <Kicker text={W.basedOn} palette={palette} />
+            <Text style={{ ...TYPE.small, color: palette.ink }}>{W.visits(sd.rests)}</Text>
+            {c && <Text style={{ ...TYPE.small, color: palette.ink }}>{`${W.closest}: ${W.visit(c.stars, c.date)}`}</Text>}
+            {c && <Similar pct={c.pct} palette={palette} />}
+          </View>
+        </>
+      )}
       {c && sd.factors.length > 0 && (
         <>
           <Divider palette={palette} />

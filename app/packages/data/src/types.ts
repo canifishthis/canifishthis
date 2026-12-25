@@ -107,6 +107,12 @@ export interface Reading {
    * A level with no band is in it, so the card offers Level for it unranked. Absent: a feed from before it, or no index.
    */
   reports?: readonly Parameter[];
+  /** (T1867) This very reading's rank in each quantity the index ranks: a level is said by the level's own rank. Absent without an index row of it. */
+  ranks?: Readonly<Partial<Record<Parameter, number>>>;
+  /** (T1845) Ice can make this reading too high (the index's `ice`); absent otherwise. */
+  ice?: true;
+  /** (T1850) The tide moves its level (the index's `tidal`); absent otherwise. */
+  tidal?: true;
 }
 
 export interface GaugeLink {
@@ -279,6 +285,8 @@ export interface PanelRoute {
    * map key and `diversionNote` under the answer, in Flow and Level alike.
    */
   diversion?: true;
+  /** (T1843) The land that drains to this station, as published (`gauge.area_km2`); absent where none is. Never the weights' model. */
+  landKm2?: number;
   /**
    * The chain of reaches between the spot and this gauge, SPOT FIRST, gauge last.
    *
@@ -440,12 +448,6 @@ export interface Water {
   name: string;
   kind: string;
   sections: readonly SectionId[];
-  /**
-   * (T224) Where the shown name came from when it is NOT the official (gazetted) one — "City of Abbotsford stream
-   * layer", "OpenStreetMap", "ECCC hydrometric station name". Absent / null: an official name, or a release without
-   * the `name_source` table.
-   */
-  nameSource?: string | null;
   /** (T1297) A lake's size in whole hectares (`item.area_ha`); null for a stream, or where the release holds none. */
   areaHa?: number | null;
 }
@@ -457,10 +459,6 @@ export interface NameHit {
   kind: string;
   /** Set when the query matched an alias rather than the display name. */
   matchedAs: string | null;
-  /** (T224) Where `matchedAs` came from ("City of Abbotsford stream layer"); null: official or not known. */
-  matchedSource?: string | null;
-  /** (T224) Where the shown `name` came from when it is not the official one; null: official or not known. */
-  nameSource?: string | null;
   pieces: number;
   /**
    * How notable it is: the FWA stream magnitude of its biggest reach — how many headwaters

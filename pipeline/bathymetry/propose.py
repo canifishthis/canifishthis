@@ -3,8 +3,7 @@
 THE ONE MATCHER. Built on `pipeline.deliver.lake_facts.core` (the name normaliser `bind` uses) and the deleted
 `bathymetry/generate/audit.py`'s two-name test (printed title vs gazetted column, `git show 971f40575^:…`), plus the
 position + size test of the T608 D audit. It replaces nothing that was sound: `lake_facts.bind` stays the binding rule
-for the lakes file; `pipeline/stocking/generate/match.py` (2,000 m same-name fallback, substring names, nearest pick,
-node ids) is NOT reused.
+for the lakes file.
 
 THE RULES, in the order tried; every chart id ends in exactly one:
   no_lake        the code is on no polygon of the FWA lakes layer (reservoir / wetland polygons carrying it are OFFERED)

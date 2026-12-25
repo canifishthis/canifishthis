@@ -1,6 +1,8 @@
 /**
  * (T199) THE RUN TIMING, over HTTP: `{base}/index.json` (runtiming-index/1) and the two files it names — the runs and
- * the paint index — each fetched VERIFIED against the index's decoded bytes and sha256 (`fetchVerified`). The local tile
+ * the paint index — each fetched VERIFIED against the index's decoded bytes and sha256 (`fetchVerified`). (T1955, owner 2026-12-25)
+ * They are the size of a release file (827 kB), so they come as one does (`fetchVerifiedResilient`): cut only when nothing comes, and
+ * gone on with from there. Under one limit of 30 s for the whole file, below about 275 kbit/s they never came. The local tile
  * server's `/runtiming/` in dev, R2's `runtiming/` on the data origin; the same bytes. NOT the release.
  *
  * READ LAZILY: nothing is asked until `latest()` is (the Map tab's Run timing mode, first chosen). THE LAST CAPTURE IS
@@ -19,7 +21,8 @@
  */
 import { isFeedTooNew, reportFailure, checkRunTiming, parseRunTimingIndex, RunTimingFacts, type FeedGate,
          type RunTimingIndex } from "@app/core";
-import { fetchVerified } from "../fetchVerified";
+import { FEED_READ_MS, timedFetch } from "../net/timeout";
+import { fetchVerifiedResilient } from "../net/verified";
 
 /** Whole text under one name — async, because a few MB does not belong in localStorage. */
 export interface RunTimingStore { read(): Promise<string | null>; write(text: string): Promise<void> }
@@ -47,7 +50,10 @@ const decoder = new TextDecoder();
 export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: typeof fetch = fetch,
                               opts: { ttlMs?: number; now?: () => number; handles?: () => string | null;
                                       /** (T676 item 2) refuses an index newer than this app: the capture answers */
-                                      gate?: FeedGate } = {}): RunTimingSource {
+                                      gate?: FeedGate;
+                                      /** the wait between two tries of a file (a test's own) */
+                                      sleep?: (ms: number) => Promise<void> } = {}): RunTimingSource {
+  const timed = timedFetch(fetchImpl);   // the index is small: 30 s for all of it
   const root = base.replace(/\/$/, "");
   const ttl = opts.ttlMs ?? RUN_TIMING_TTL_MS, now = opts.now ?? Date.now;
   let held: { at: number; p: Promise<RunTimingData | null>; handles: string | null } | null = null;
@@ -82,7 +88,7 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
     }
   };
   const json = async (url: string, f: RunTimingIndex["files"]["runs"]): Promise<unknown> =>
-    JSON.parse(decoder.decode(await fetchVerified(`${root}/${url}`, f, undefined, fetchImpl)));
+    JSON.parse(decoder.decode(await fetchVerifiedResilient(`${root}/${url}`, f, { fetchImpl, sleep: opts.sleep })));
   const get = async (mine: string | null): Promise<RunTimingData | null> => {
     // (T1013) the capture is read WHILE the index is asked for, not before it: the two waits overlap
     // (T733 review) an answer already in memory stands in for the capture: reading back and parsing the few-MB capture held
@@ -92,7 +98,7 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
     let index: RunTimingIndex | null = null;
     let rawIndex: unknown = null;
     try {
-      const r = await fetchImpl(`${root}/index.json`, { cache: "no-store" });
+      const r = await timed(`${root}/index.json`, { cache: "no-store" });
       if (r.ok) {
         rawIndex = JSON.parse(await r.text());
         opts.gate?.check(rawIndex, "runtiming");   // (T676 item 2) an index for a newer app: the capture answers
@@ -114,7 +120,7 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
     if (lastLive && lastLive.files === files && lastLive.handles === mine) return lastLive.v;
     const same = !!read && JSON.stringify(parseRunTimingIndex(read.raw.index)?.files) === files;
     if (same) return live(files, mine, { facts: read!.facts, from: "live" });
-    try {
+    const fetched = async (): Promise<RunTimingData | null> => { try {
       const [runs, paint] = await Promise.all([json(index.files.runs.url, index.files.runs),
                                                json(index.files.paint.url, index.files.paint)]);
       const raw: Captured = { index: rawIndex, runs, paint };
@@ -127,7 +133,16 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
     } catch (e) {
       reportFailure(e);   // (T368) the capture answers, said as captured; reported unless offline
       return was ? { facts: was.facts, from: "capture" } : null;
-    }
+    } };
+    const all = fetched();
+    if (!was) return all;
+    // (T1955) a capture waits no longer for a slow file than it did; the file comes behind it, and the next ask takes it
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const first = await Promise.race([all, new Promise<"late">((r) => { timer = setTimeout(() => { r("late"); }, FEED_READ_MS); })]);
+    clearTimeout(timer);
+    if (first !== "late") return first;
+    void all.then((v) => { if (v?.from === "live") held = null; });
+    return { facts: was.facts, from: "capture" };
   };
   return {
     latest(ask) {

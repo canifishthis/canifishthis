@@ -93,18 +93,27 @@ describe("the donor panel", () => {
     expect(screen.queryByTestId("section-low-water")).toBeNull();
   });
 
+  it("(T1841) says that the app is not sure of a forecast that starts far from the reading, never folded away", () => {
+    const v: PanelAnswer = { ...answer(), rows: [row("08MH001", { far: true }), row("08MH024", { weight: 0.4 })] };
+    draw({ value: v, horizon: "change" });
+    expect(screen.getByTestId("section-far").textContent).toBe("The app is not sure of this forecast. It starts far from today's reading.");
+    cleanup();
+    draw({ value: { ...v, rows: [row("08MH001"), row("08MH024", { weight: 0.4 })] }, horizon: "change" });
+    expect(screen.queryByTestId("section-far")).toBeNull();
+  });
+
   // (T1517, owner: "C: three rows") the rank is said once, as Rank / Sure / From rows; no range line, no drainage row
   it("says the rank once, as three short rows, and never a bare percentile or a drainage row", () => {
     draw({ value: answer() });
     expect(screen.getAllByTestId("estimate-rank-row").map((r) => r.textContent))
-      .toEqual(["RankLower than 9 in 10 days", "SureFairly", "From2 gauges nearby"]);
+      .toEqual(["RankLess water than on 9 of 10 days", "SureFairly", "From2 gauges nearby"]);
     expect(screen.queryByText(/land drains to this spot/)).toBeNull();
   });
 
   it("says the same three rows for a forecast day", () => {
     render(<DonorPanel palette={LIGHT} value={answer()} day={new Date(2026, 5, 18, 12)} horizon={5} />);
     expect(screen.getAllByTestId("estimate-rank-row").map((r) => r.textContent))
-      .toEqual(["RankLower than 9 in 10 days", "SureFairly", "From2 gauges nearby"]);
+      .toEqual(["RankLess water than on 9 of 10 days", "SureFairly", "From2 gauges nearby"]);
   });
 
   it("names every gauge that voted, with where it is and how far off in size", () => {
@@ -154,8 +163,8 @@ describe("the donor panel", () => {
     expect(text()).not.toContain("disagree");
   });
 
-  const REASONS: NoEstimate[] = ["no-station", "no-record", "regulated", "too-uncertain",
-                                 "offline", "no-forecast", "own-gauge", "flow-forecast-only"];
+  const REASONS: NoEstimate[] = ["no-station", "no-signal", "no-record", "regulated", "too-uncertain", "poor-match",
+                                 "offline", "no-forecast", "own-gauge", "flow-forecast-only", "forecast-elsewhere", "flood-late"];
   it.each(REASONS)("explains a refusal (%s) instead of showing a blank", (why) => {
     draw({ value: { answer: { ok: false, why }, rows: [], areaKm2: null, routesReady: true } });
     expect(screen.getByText("NO ESTIMATE")).toBeTruthy();
@@ -170,6 +179,29 @@ describe("the donor panel", () => {
     expect(screen.getByLabelText("Forecast 7 days ahead, showing")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Conditions now"));
     expect(onHorizon).toHaveBeenCalledWith(0);
+  });
+
+  it("(T1937) under Level a coming day forecast only in flow says there is no level forecast, and its button goes to Flow on the same day", () => {
+    // the Skagit, 2026-12-24: "Higher than normal" now (its level) and "Far lower than normal" on Saturday (its flow), with nothing forecast to change
+    const said = (p: Partial<Props>) => { const onQuantity = vi.fn(), onHorizon = vi.fn();
+      draw({ value: answer(), onQuantity, onHorizon, ...p } as Props);
+      return { out: [screen.queryByTestId("no-level-forecast")?.textContent ?? null, screen.queryAllByTestId("estimate-rank-row").length > 0], onQuantity, onHorizon }; };
+    const W = CONDITIONS_WORDS.noLevelForecast;
+    const level = said({ quantity: "level", rankedIn: "discharge", horizon: 3 });
+    expect(level.out).toEqual(["No level forecast", false]);
+    expect(screen.getByText("The forecast here is for flow, not water level.")).toBeTruthy();
+    expect(screen.getByLabelText("Forecast 3 days ahead, showing")).toBeTruthy();   // the picked day stays lit
+    fireEvent.click(screen.getByRole("button", { name: "See the flow forecast" }));
+    expect([level.onQuantity.mock.calls, level.onHorizon.mock.calls]).toEqual([[["discharge"]], []]);
+    cleanup();
+    const refused = said({ quantity: "level", rankedIn: "level", horizon: 3, value: { answer: { ok: false, why: "flow-forecast-only" }, rows: [], areaKm2: 50, routesReady: true } });
+    expect(refused.out).toEqual([W.headline, false]);
+    // now, Change, Flow, and a day that has a level forecast answer as before
+    for (const p of [{ quantity: "level", rankedIn: "discharge", horizon: 0 }, { quantity: "level", rankedIn: "discharge", horizon: "change" },
+                     { quantity: "discharge", rankedIn: "discharge", horizon: 3 }, { quantity: "level", rankedIn: "level", horizon: 3 }] as const) {
+      cleanup();
+      expect([p, said(p).out[0]]).toEqual([p, null]);
+    }
   });
 
   it("under Level at +3 with a flow-only forecast, says so, keeps the chips, and names no member as forecastless (T143)",
@@ -225,7 +257,7 @@ describe("the donor panel", () => {
   it("leads with a sentence, not a percentile", () => {
     draw({ value: answer({ percentile: 0.15 }) });
     expect(screen.getByText("Lower than normal for the time of year")).toBeTruthy();
-    expect(screen.getByText("Lower than 9 in 10 days")).toBeTruthy();
+    expect(screen.getByText("Less water than on 9 of 10 days")).toBeTruthy();
   });
 
   it("says a forecast is a forecast, in the headline", () => {
@@ -244,12 +276,12 @@ describe("the donor panel", () => {
     const v = answer();
     draw({ value: { ...v, rows: [
       row("08MH001", { route: { station: "08MH001" as never, name: "VEDDER", lat: 49,
-                                lon: -122, role: "up", path: ["a", "b", "c"] as never, alongM: 7_040 } }),
+                                lon: -122, role: "up", path: ["a", "b", "c"] as never, alongM: 7_040, landKm2: 216_600 } }),
       row("08MH024", { route: { station: "08MH024" as never, name: null, lat: 49,
                                 lon: -122, role: "up", path: ["a"] as never } }),
     ] } });
-    expect(screen.getByTestId("donor-detail-08MH001").textContent).toBe("Reads lower than normal · lower than 9 days in 10 · upstream · 120 km² of land drains to this gauge · 2.4 times different in size · about 7.0 km along the river");
-    expect(screen.getByTestId("donor-detail-08MH024").textContent).toBe("Reads lower than normal · lower than 9 days in 10 · upstream · 120 km² of land drains to this gauge · 2.4 times different in size · on this water");
+    expect(screen.getByTestId("donor-detail-08MH001").textContent).toBe("Reads lower than normal · less water than on 9 of 10 days · upstream · 216,600 km² of land drains to this gauge · 2.4 times different in size · about 7.0 km along the river");
+    expect(screen.getByTestId("donor-detail-08MH024").textContent).toBe("Reads lower than normal · less water than on 9 of 10 days · upstream · 2.4 times different in size · on this water");
     expect(screen.getByTestId("donor-share-08MH001").textContent).toBe("60% of the estimate comes from this gauge");
     expect(screen.getByTestId("donor-share-08MH024").textContent).toBe("60% of the estimate comes from this gauge");   // both rows weigh 0.6 here
   });
@@ -281,7 +313,7 @@ describe("the donor panel", () => {
 
   it("(T920 round 3, owner: \"we lost other detil in the gauge legend\") says what each gauge reads on its legend row", () => {
     draw({ value: { ...answer(), rows: [row("08MH001", { percentile: 0.2 })] } });
-    expect(screen.getByTestId("donor-detail-08MH001").textContent).toBe("Reads lower than normal · lower than 8 days in 10 · upstream · 120 km² of land drains to this gauge · 2.4 times different in size");
+    expect(screen.getByTestId("donor-detail-08MH001").textContent).toBe("Reads lower than normal · less water than on 8 of 10 days · upstream · 2.4 times different in size");
   });
 
   const DAM = "A dam controls this water. The reading is real. But dam releases change the reading as much as the weather does. A low river here can mean the dam gate is shut, not that the weather is dry.";
@@ -357,17 +389,17 @@ describe("the donor panel", () => {
 
   it("offers every horizon, above the number they change", () => {
     draw({ value: answer(), horizon: 3, onHorizon: () => {} });
-    // (T367) Now · the chosen day ▾; the drop-down holds each day by its date: the foot row's days, +1 .. +7 (T1189: no Change)
-    expect(screen.getByLabelText("Forecast 3 days ahead, showing").textContent).toBe(horizonDateChip(3, bcNow()));
-    fireEvent.click(screen.getByLabelText("Forecast 3 days ahead, showing"));
-    for (const t of ["Now", ...[1, 2, 4, 5, 6, 7].map((d) => horizonDateChip(d as Horizon, bcNow()))])
-      expect(screen.getByText(t)).toBeTruthy();
+    // (T1938) Now and each day by its date, in one row: the foot row's days, +1 .. +7 (T1189: no Change); a day is two lines
+    const row = screen.getByTestId("panel-horizons-list");
+    expect([...row.children].map((e) => [...e.firstElementChild!.children].map((t) => t.textContent).join(" ")))
+      .toEqual(["Now", ...[1, 2, 3, 4, 5, 6, 7].map((d) => horizonDateChip(d as Horizon, bcNow()))]);
+    expect(row.children[3]!.getAttribute("aria-label")).toBe("Forecast 3 days ahead, showing");
+    expect(row.compareDocumentPosition(screen.getByText("FORECAST · 3 DAYS AHEAD")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("hands back the horizon that was tapped", () => {
     const onHorizon = vi.fn();
     draw({ value: answer(), horizon: 0, onHorizon });
-    fireEvent.click(screen.getByLabelText("Choose a forecast day"));
     fireEvent.click(screen.getByLabelText("Forecast 5 days ahead"));
     expect(onHorizon).toHaveBeenCalledWith(5);
   });

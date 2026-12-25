@@ -44,6 +44,7 @@ export * from "./spotShare";
 export * from "./dayFlow";
 export * from "./route";
 export * from "./openWater";
+export * from "./openAsk";
 export { gaugeHomeOf } from "./gaugeHome";
 export * from "./pressCue";
 // (T369) NOT `./place`: links are web-only (`@app/ui/place`, imported by the app's .web.ts modules alone)
@@ -64,6 +65,9 @@ export * from "./useWaterFacts";
 export * from "./useStreamMap";
 export * from "./salmonColour";
 export * from "./runTiming";
+export * from "./stocking";
+export * from "./depthCharts";
+export * from "./stockedMap";
 export * from "./release";
 export * from "./boot";
 export * from "./regs";
@@ -87,6 +91,7 @@ export * from "./prefetch";
 export * from "./offline";
 // (T254) low-bandwidth mode: the Data setting, the platform's word and the meter as one mode; what is downloading
 export * from "./net";
+export * from "./standingNotices";
 
 export * from "./layout";
 export * from "./gestures";
@@ -107,6 +112,6 @@ export * from "./dataUpdate";
 export * from "./notify";
 export * from "./startLink";
 export * from "./mapSpot";
-export * from "./appLink";
+export * from "./appLink"; export * from "./linkFail";
 export * from "./myLocation";
 export * from "./parkingHere";

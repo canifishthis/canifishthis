@@ -2,13 +2,13 @@
  * THE BROWSE TABS' BODIES: the Map and Conditions tabs' ONE map, the Spots tab and the More tab (T62 3.4: out of the
  * Shell, unchanged). The top bar, the search sheet, the legend and the tab bar are the Shell's, drawn over these.
  */
-import { dayLabel, PRIVATE_LAND_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
+import { dayLabel, PRIVATE_LAND_Z, STOCKED_NEAR_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
 import { useCallback, useContext, useMemo, useRef, type MutableRefObject } from "react";
 import { Platform, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { folderPage, mapPointTap, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
-         mapError, openGauge, gaugeTapOn, LatestTap, GAUGE_LIT_MS, useGaugeLit, litGaugeJSON, type GaugeLitStore, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
+import { folderPage, mapPointTap, placedSpots, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
+         mapError, gaugeTapOn, LatestTap, GAUGE_LIT_MS, useGaugeLit, litGaugeJSON, type GaugeLitStore, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
 import type { Spot } from "@app/data/spots";
 import { searchCover } from "../SearchSheet";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
@@ -40,9 +40,9 @@ const NONE: readonly SectionKey[] = [];
 const NONE_PINS: readonly never[] = [];
 
 export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, onCamera, insetTop, insetBottom, creditsBottom,
-                             spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
+                             spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, refreshNone = null, me = null,
                              photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, appLine = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
-                             onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
+                             onDay, onOpenDay, onObstacle, onNotFishing, onGauge, regsPrefetch = null,
                              lookKey, look, railOver = false, cue, gaugeLit, tap, factsWin = null, onRestoreDrawn }: {
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
   themeName: ThemeName; onTheme: (t: ThemeName) => void; tiles: TileEndpoints; camera: MutableRefObject<Camera>; onCamera?: (c: Camera) => void;
@@ -50,7 +50,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   /** (T1532) the foot's height under its floating line: the map's credits row stands above it */
   creditsBottom: number;
   spots: readonly Spot[]; spotsShown: boolean; spotLayer: MapSpots | undefined;
-  spotsError?: string | null; onRefreshSpots?: () => void | Promise<void>; refreshing?: boolean;
+  spotsError?: string | null; onRefreshSpots?: () => void | Promise<void>; refreshing?: boolean; refreshNone?: import("@app/ui").RefreshNone | null;
   /** (T303) my location on the map (the rail's button and the dot) */
   me?: MyLocation | null;
   photos?: SpotPhotos; loader: ReleaseLoader | null; syncState: SyncState;
@@ -75,6 +75,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   /** (T166) A tap on tidal water (no water under it) on the Map tab: the Shell raises the tidal sheet. */
   /** (T292) A tap on a sewage lagoon / tailings pond / dump (no water under it): its kind, for the not-fishing sheet. */
   onNotFishing?: (kind: NotFishingKind | null) => void;
+  /** (T1794) A gauge's dot tapped: its own page, opened as a link to it is (the Shell's one reader). */
+  onGauge: (station: StationId) => void;
   /** (T186) The region under the map's centre, for the web prefetch (`useReleasePrefetch`); absent on a phone. */
   onRegion?: (regionId: string | null, from?: "tap") => void;
   /** (T286) The regulations of the waters on screen, read while the map is still (`useRegsPrefetch`); null: none. */
@@ -98,7 +100,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   onRestoreDrawn?: () => void;
 }) {
   const { route, go, tab, back } = nav;
-  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar,
+  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar, setStockedFar,
           vintage } = col;
   const { searching, session, arrive, wideSearch, closeSearch } = search;
   /**
@@ -121,7 +123,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const gaugesLit = useMemo(() => litGaugeJSON(gauges, litStation), [gauges, litStation]);
   // (T1189) the Info (runs) map opens a water too, on its Info view (it was a runs sheet): at or above the handover, with the feed drawn
   // (T1189 lane ii) on the Info map's Depth segment no field is drawn (lakes tinted, rivers plain): a tap opens a water at any zoom, as on the Rules map
-  const infoDepth = tab === "runs" && mm.modes.lake === "surveyed";
+  const infoDepth = tab === "runs" && (mm.modes.lake === "surveyed" || col.infoStocked);
   // (T1506) the window onto this map: a tap, a press and a pan on it open or save nothing (the Facts map's own did nothing)
   const winOpen = factsWin?.open === true;
   // WHERE THE CAMERA IS SENT, one subject at a time: the window's frame while it stands; then Back's restore, HELD until the shell's own subject
@@ -165,8 +167,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     regsPrefetch?.stop();
     const token = gaugeTap.begin();
     gaugeLit.light(station);
-    setTimeout(() => { if (gaugeTap.live(token)) go(openGauge(station as StationId)); else gaugeLit.drop(); }, GAUGE_LIT_MS);
-  }, [go, regsPrefetch, gaugeLit, gaugeTap]);
+    setTimeout(() => { if (gaugeTap.live(token)) onGauge(station as StationId); else gaugeLit.drop(); }, GAUGE_LIT_MS);
+  }, [onGauge, regsPrefetch, gaugeLit, gaugeTap]);
   const onPressFeature = useCallback(async (_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
     // (T199, T261) on Info (Runs) a tap answers "which runs, when" for the section — since T1189 on the water's own card, on its
     // Info view; below the handover it is the watershed groups, where nothing is tapped (as on Conditions)
@@ -215,10 +217,12 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     // (T48) THE SPOTS TAB: the list, open one, Show it on the map, add one — the long press on the maps stays
     ? <SpotsScreen palette={palette} contact={menuInfo?.contact ?? null}
                    onReport={(ask) => menu.report({ ...routeWhere(route, mapDay ? dayLabel(mapDay) : null), ask })}
-                   vm={spotsMenu(spots, { error: spotsError, canAdd: !!onSaveSpot, canRefresh: !!onRefreshSpots,
+                   vm={spotsMenu(spots, { error: spotsError, canAdd: !!onSaveSpot, canRefresh: !!onRefreshSpots, refreshNone,
                                           ...(folderBook && !folderBook.error ? { folders: folderBook.folders } : {}) })}
                    // (T1334) folders above the spots, and an open folder's page
                    book={folderBook}
+                   // (T1838) the spots at one place, tapped on the map: over the folders, so the page last open never hides them
+                   placed={spotsError ? null : placedSpots(spots, rail.placed)} onLeavePlaced={rail.leavePlaced}
                    page={folderBook?.open ? folderPage(spots, folderBook.folders, folderBook.open) : null}
                    onOpen={(id) => go({ type: "openSpot", id })}
                    onShow={(id) => { const s = spots.find((x) => x.id === id); if (s) rail.show(s); }}
@@ -278,7 +282,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      waterLine={winOpen && factsWin?.look ? { sections: factsWin.look.sections, box: factsWin.box }
                        : searching && session.focus?.outline ? { sections: session.focus.highlight, box: session.focus.outline } : undefined}
                      standing={cond.standing}
-                     lakes={lakeFeed}
+                     lakes={lakeFeed} stocked={col.stockedMarks}
                      salmon={salmonFeed}
                      method={methodFeed}
                      issue={issueFeed}
@@ -295,7 +299,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                        : Platform.OS !== "web" && tab === "map" && !col.zoomedOut && !searching && regsPrefetch
                          ? regsPrefetch.onVisible : undefined}
                      // (T1296) the Info map on Depth asks whether it draws a very shallow lake's bands: the key's shallow line
-                     onDepthFine={infoDepth ? noteDepthFine : undefined}
+                     onDepthFine={mm.modes.lake === "surveyed" ? noteDepthFine : undefined}
                      onRegion={onRegion}
                      developer={menuInfo ? { info: menuInfo, release: loader?.release ?? null } : undefined}
                      onMoved={(at) => {
@@ -314,6 +318,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                        setZoomedOut((was) => (at.zoom < HANDOVER_Z) === was
                          ? was : at.zoom < HANDOVER_Z);
                        setLandFar(at.zoom < PRIVATE_LAND_Z);
+                       setStockedFar(at.zoom < STOCKED_NEAR_Z);
                      }}
                      view="plain" modes={winOpen && factsWin?.look ? factsWin.look.modes : modes}
                      /*

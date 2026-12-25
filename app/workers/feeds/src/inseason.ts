@@ -140,8 +140,9 @@ export function unreadEvent(unread: readonly Unread[], at: string): FeedEvent[] 
 
 /** (T1658) the panels' words outside their tables that were not there at the last read: told once, as something to read (a
  *  closure can be printed in a line under the table, or as a new PDF link), per panel: "All streams are closed" under Region 6
- *  is news though Region 1 has said it for weeks. `was` null: the first read, a baseline. */
-export function outsideEvent(was: InSeasonPage["outside"] | null, now: InSeasonPage["outside"], at: string): FeedEvent[] {
+ *  is news though Region 1 has said it for weeks. `was` null: the first read, a baseline. (T1966) `since`: when `was` was saved. It is in
+ *  the key, so words that left the page and came back are told again; the same change taken again (a save failed) keeps its key. */
+export function outsideEvent(was: InSeasonPage["outside"] | null, now: InSeasonPage["outside"], at: string, since: string | null = null): FeedEvent[] {
   if (!was) return [];
   const where = new Map<string, string[]>();
   for (const [section, lines] of Object.entries(now))
@@ -149,7 +150,7 @@ export function outsideEvent(was: InSeasonPage["outside"] | null, now: InSeasonP
   if (!where.size) return [];
   const fresh = [...where].map(([text, sections]) => ({ text, sections: [...new Set(sections)] }));
   return [{
-    key: `inseason-outside:${contentHash(JSON.stringify(fresh))}`, kind: "inseason",
+    key: `inseason-outside:${contentHash(JSON.stringify(since === null ? fresh : [since, fresh]))}`, kind: "inseason",
     title: `New words on the provincial in-season page, outside its tables (${fresh.length})`,
     text: `${fresh.map((f) => `${f.sections.join(", ")} · "${f.text}"`).join("\n")}\n\nThe app shows only the tables. If one of these changes a rule, it is not in the app.\n\nSource: ${SOURCE_URL}`,
     at, data: { outside: fresh, source: SOURCE_URL },
@@ -279,6 +280,11 @@ export interface InSeasonResult {
 const SUSPECT = "suspect.json";
 /** (T1658) priv: section -> the words of its panel outside its tables, as last read */
 const OUTSIDE = "outside.json";
+const OUTSIDE_FORMAT = "inseason-outside/1";
+/** (T1966) the words beside the tables as last saved, and when. Before it, the words alone were kept: read as saved at no known time */
+interface OutsideKept { readonly format: typeof OUTSIDE_FORMAT; readonly at: string; readonly outside: InSeasonPage["outside"] }
+const outsideOf = (k: OutsideKept | InSeasonPage["outside"] | null): { outside: InSeasonPage["outside"] | null; at: string | null } =>
+  (k && k.format === OUTSIDE_FORMAT ? k as OutsideKept : { outside: k as InSeasonPage["outside"] | null, at: null });
 export const SUSPECT_RUNS = 3;
 
 export async function runInSeason(deps: {
@@ -375,10 +381,11 @@ export async function runInSeason(deps: {
   // (T1690) a page that reads whole ends the count: only short readings IN A ROW are a real mass removal
   if (!drop && ((await deps.priv.get(SUSPECT)) ?? "null") !== "null") await deps.priv.put(SUSPECT, "null");
   // (T1658) the words beside the tables, against the last read; kept, like the snapshot, once the outbox has the event
-  const outsideWas = await readStored<InSeasonPage["outside"]>(deps.priv, OUTSIDE);
-  dupEvents.push(...outsideEvent(outsideWas, page.outside, now.toISOString()));
-  const outsideMoved = JSON.stringify(outsideWas) !== JSON.stringify(page.outside);
-  const saveOutside = async () => { if (outsideMoved) await deps.priv.put(OUTSIDE, JSON.stringify(page.outside)); };
+  const outsideKept = await readStored<OutsideKept | InSeasonPage["outside"]>(deps.priv, OUTSIDE);
+  const { outside: outsideWas, at: outsideAt } = outsideOf(outsideKept);
+  dupEvents.push(...outsideEvent(outsideWas, page.outside, now.toISOString(), outsideAt));
+  const outsideMoved = JSON.stringify(outsideWas) !== JSON.stringify(page.outside) || outsideAt === null;   // null: the older shape, kept with its time from now on
+  const saveOutside = async () => { if (outsideMoved) await deps.priv.put(OUTSIDE, JSON.stringify({ format: OUTSIDE_FORMAT, at: now.toISOString(), outside: page.outside } satisfies OutsideKept)); };
   const snap: Snapshot = { format: "inseason/1", at: now.toISOString(), url: SOURCE_URL, sha, rows };
   const sections = new Set(rows.map((r) => r.section)).size;
   const feed = deps.feed ? await publishFeed(deps, rows, sha, now) : null;
@@ -680,6 +687,21 @@ const NAMED_CLOSURE_RANGE = new RegExp(`\\bclosures?\\s*[("“]\\s*${RANGE_IN_TE
 const othersRange = (text: string, kinds: readonly string[]): boolean =>
   LIFTED_RANGE.test(text) || (!kinds.includes("closure") && NAMED_CLOSURE_RANGE.test(text));
 
+/** the end of a sentence or a clause, not the full stop of "St. Mary River" or "Mt. Currie" */
+const SENTENCE_END = /;\s+|(?<!\b(?:St|Ste|Mt|Hwy|Ft|Pt|Cr|Rd|Dr|No|Approx|[A-Z]))\.\s+(?=[A-Z])/;
+const RULE_WORDS = /\bno fishing\b|\bclosed\b|\bcatch and release\b|\bnon-retention\b|\bdaily quota\b|\b\d+\s+per day\b|\bbait ban\b|\bno (?:natural )?bait\b|\bfly fishing only\b|\bbarbless\b|\bsingle hook\b/i;
+/** "January 1 to March 31, extended to April 30": the range printed is not the one in force */
+const EXTENDED_RANGE = new RegExp(`${RANGE_IN_TEXT}[^.;]*\\bextended\\b[^.;]*(?:${DATE_IN_TEXT.source})`);
+/**
+ * (T1966) Is a text's one range only ONE OF ITS RULES'? "No fishing upstream, November 1 to August 31. No fishing downstream.": read as the
+ * whole notice's, the range took the lasting closure off the page with the dated one. Two closures in the text, or a rule in another sentence than the range's own.
+ */
+const onePartsRange = (text: string): boolean => {
+  if (EXTENDED_RANGE.test(text) || (text.match(/\bno fishing\b/gi) ?? []).length > 1) return true;
+  const parts = text.split(SENTENCE_END), dated = new RegExp(RANGE_IN_TEXT);
+  return parts.some((p) => dated.test(p) && RULE_WORDS.test(p)) && parts.some((p) => !dated.test(p) && RULE_WORDS.test(p));
+};
+
 const SPECIES = ["steelhead", "rainbow trout", "bull trout", "lake trout", "cutthroat trout", "brook trout", "dolly varden", "kokanee", "whitefish", "burbot", "salmon", "trout", "char"];
 /** only what reads confidently; undefined when nothing does */
 export function parseChange(text: string): FeedRow["parsed"] | undefined {
@@ -703,7 +725,7 @@ export function parseChange(text: string): FeedRow["parsed"] | undefined {
   const q = /daily quota\s*=\s*(\d+)/.exec(t) ?? /\b(\d+)\s+per day\b/.exec(t);
   if (q && kinds.includes("limit")) out.dailyQuota = Number(q[1]);
   const ranges = [...text.matchAll(new RegExp(RANGE_IN_TEXT, "g"))];
-  if (ranges.length === 1 && !othersRange(text, kinds)) {
+  if (ranges.length === 1 && !othersRange(text, kinds) && !onePartsRange(text)) {
     const r = readDates(`${ranges[0]![1]} to ${ranges[0]![2]}`);
     if (r.kind === "ok" && r.ranges.length === 1) out.window = r.ranges[0];
   }

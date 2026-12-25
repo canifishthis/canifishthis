@@ -40,7 +40,7 @@
 import { MONTHS } from "./calendar.generated";
 import { isIsoDay, localDate } from "./day";
 import { reportFailure } from "./failure";
-import { INSEASON_WORDS, inSeasonDates, regionWords, type InSeasonChange, type InSeasonFeed } from "./inseason";
+import { INSEASON_WORDS, inSeasonDates, regionWords, type InSeasonChange, type InSeasonFeed, type InSeasonRow } from "./inseason";
 
 /** (T700) a notice stays in the history this many days after it ended (left the page, or its `to` passed) */
 export const INBOX_KEEP_DAYS_AFTER_END = 30;
@@ -187,10 +187,12 @@ const newestFirst = (a: InboxItem, b: InboxItem) => (a.at === b.at ? (a.id < b.i
  * (T700, T694) THE HISTORY AFTER A FEED READ: `live` is today's join (`joinInSeason`, with this release's absent waters),
  * `feed` the feed it came from (statuses, links, firstSeen / changedAt, removed). `seen`: the ids T230's notice showed.
  * (T983) `live.ended`: the rows on the page whose end has passed — met, so never news if they come back into force.
+ * (T1872) `live.inBook`: the rows the book now holds — met too, and their history row goes: the change did not end, so
+ * "Ended" would be false.
  */
 export function inboxMerge(state: InboxState | null, feed: InSeasonFeed,
                            live: { readonly matched: readonly InSeasonChange[]; readonly unmatched: readonly InSeasonChange[];
-                                   readonly ended: readonly string[] },
+                                   readonly ended: readonly string[]; readonly inBook?: readonly string[] },
                            today: string, seen: ReadonlySet<string> = new Set()): InboxState {
   // (T867) a first read: no history, or one only an update row made (no notice met yet)
   const first = state === null || (state.items.length === 0 && !state.known);
@@ -216,6 +218,18 @@ export function inboxMerge(state: InboxState | null, feed: InSeasonFeed,
   // again, which can be weeks. A history with no read time keeps the feed's word.
   const feedAt = state?.feedAt;
   const amendedSince = (at: string | undefined) => feedAt === undefined || at === undefined || Date.parse(at) > Date.parse(feedAt);
+  /**
+   * (T1965) LEFT THE PAGE AND PUT BACK: a new notice, with its new day, though this device still holds the old row. Either this phone read
+   * the page without it (its row ended, and it is no longer among the met, `known`), or it left and came back between two reads (the
+   * feed first saw it again after the last one; not when that is so of every row: a feed written anew). A row that ended by its own date is still on the page, so still met (T983).
+   */
+  const seenSince = (r: InSeasonRow) => !!r.firstSeen && feedAt !== undefined && Date.parse(r.firstSeen) > Date.parse(feedAt);
+  const anew = feed.rows.every(seenSince);
+  const putBack = (id: string) => {
+    const r = rows.get(id);
+    if (was.get(id)?.ended && knew && !knew.has(id)) return true;
+    return !!r && (r.status !== "unchanged" || !anew) && seenSince(r);
+  };
   // (T1693) posted before the first read, not in effect then: an older app's history holds these in `known`
   const wasAhead = new Set(state?.ahead ?? state?.known ?? []);
   const ahead: string[] = [];
@@ -243,6 +257,7 @@ export function inboxMerge(state: InboxState | null, feed: InSeasonFeed,
       const { listed: _, ...before } = e;
       out.set(c.id, amended
         ? { ...before, ...now, arrived: "updated", ...arrival(dayOf(r?.changedAt) ?? today), read: false, prompted: false }
+        : putBack(c.id) ? { ...before, ...now, arrived: "new", ...arrival(dayOf(r?.firstSeen) ?? today), read: false, prompted: false }
         : { ...e, ...now });
       continue;
     }
@@ -253,7 +268,7 @@ export function inboxMerge(state: InboxState | null, feed: InSeasonFeed,
     // (T1693) one not in effect yet waits in `ahead`, and enters on its first day
     if (c.phase === "upcoming" && (first ? waters !== null : wasAhead.has(c.id))) { ahead.push(c.id); continue; }
     const starts = !first && state?.ahead?.includes(c.id);
-    const metBefore = !first && !starts && known(c.id) && !(linked && amendedSince(r?.changedAt));
+    const metBefore = !first && !starts && known(c.id) && !putBack(c.id) && !(linked && amendedSince(r?.changedAt));
     if (metBefore || (first && waters !== null)) continue;
     const quiet = first && seen.has(c.id);
     out.set(c.id, { ...now, arrived: linked ? "updated" : "new",
@@ -264,8 +279,9 @@ export function inboxMerge(state: InboxState | null, feed: InSeasonFeed,
         if (!liveIds.has(p.id) && p.region === c.region && p.water.toLowerCase() === c.water.toLowerCase()
             && p.text === r!.previous!.change) superseded.add(p.id);
   }
+  const inBook = new Set(live.inBook);
   for (const e of state?.items ?? []) {
-    if (out.has(e.id) || superseded.has(e.id)) continue;
+    if (inBook.has(e.id) || out.has(e.id) || superseded.has(e.id)) continue;
     const left = removedAt.get(e.id) ?? null;
     out.set(e.id, e.ended ? e : { ...e, ended: left ?? (e.to && e.to < today ? e.to : today) });
   }
@@ -278,9 +294,9 @@ export function inboxMerge(state: InboxState | null, feed: InSeasonFeed,
   const waiting = new Set(ahead);
   // (T1693) amended since the last read to a day more than two weeks off: on no list today, so not told. It is forgotten as
   // met, and is news the day it is listed (by then its amendment is older than the last read)
-  const listed = new Set([...liveIds, ...live.ended]);
+  const listed = new Set([...liveIds, ...live.ended, ...inBook]);
   const untold = (id: string) => { const r = rows.get(id); return !listed.has(id) && r?.status === "changed" && !!r.previous && amendedSince(r.changedAt); };
-  const met = [...new Set([...(state?.known ?? []), ...begun, ...live.ended])]
+  const met = [...new Set([...(state?.known ?? []), ...begun, ...live.ended, ...inBook])]
     .filter((id) => rows.has(id) && !gone.has(id) && !waiting.has(id) && !untold(id)).sort();
   return { ...(state ?? { format: INBOX_FORMAT, rev: INBOX_REV }), format: INBOX_FORMAT, rev: INBOX_REV, items, known: met,
            ahead: ahead.sort(), feedAt: feedAt !== undefined && Date.parse(feedAt) > Date.parse(feed.fetchedAt) ? feedAt : feed.fetchedAt };
@@ -386,7 +402,8 @@ export const INBOX_WORDS = {
   emptySub: "In-season changes posted by BC Fish and Wildlife appear here.",
   back: "‹ All notifications",
   backLabel: "Back to all notifications",
-  badge: (n: number) => `${n} unread in-season ${n === 1 ? "notice" : "notices"}`,
+  /** (T1766) the bell aloud: it counts every kind in the list (a data update too), so it names none */
+  badge: (n: number) => `${n} unread ${n === 1 ? "notification" : "notifications"}`,
   notOnMapNote: "I have not put this change on the map yet. Read the notice before you fish.",
   endedNote: (day: string) => `This change ended ${day}.`,
   manyWaters: (n: number) => `Shown on the Regulations page of each of the ${n} waters it applies to.`,

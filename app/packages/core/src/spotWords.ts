@@ -15,6 +15,13 @@ export const SPOT_WINDOW = {
   cloud: "Cloud", pressure: "Pressure", humidity: "Humidity", temp: "Temp",
 } as const;
 
+/** (T1732) What was asked of a saved spot and could not be written. Proposed words: Dawson has not agreed to them yet. */
+export const SPOT_NOT_DONE = {
+  deleted: "This spot was not deleted. Try again.",
+  visitDeleted: "This visit was not deleted. Try again.",
+  moved: "This spot was not moved. Try again.",
+} as const;
+
 /** One saved (or being-saved) spot: the header's links, the title and notes fields, the refresh row, the save button. */
 export const SPOT_WORDS = {
   back: "Back",

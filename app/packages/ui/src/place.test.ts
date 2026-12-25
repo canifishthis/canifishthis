@@ -9,13 +9,14 @@ import type { ItemId, SectionId } from "@app/data";
 import type { NavRows, PartLine, PartRow } from "@app/data/regs";
 import type { SectionLine } from "@app/data/regs/place";
 import { setFailureSink } from "@app/core";
-import { linkSearch, placeIn, placeOf, placePartOf, plainLandsOnMap, resolvePartPlace, resolvePlace, resolveStartLink, type PlaceReads } from "./place";
+import { landWater, linkSearch, placeOf, placePartOf, plainLandsOnMap, resolvePartPlace, resolvePlace, resolveStartLink, runAtPlace, type PlaceReads } from "./place";
 import { parseStartLink, routeSearch } from "./startLink";
 import { HOME, reduce, waterFrame, type Route, type RouteAction, type WaterFrame, type WaterRoute } from "./route";
 import { carryRoute } from "./carry";
-import { parseAppLink, resolveAppLink } from "./appLink";
+import { parseAppLink, resolveAppLink, type AppLinkOpen } from "./appLink";
 import { shareLink } from "./share";
 import { openWater, waterOpener } from "./openWater";
+import { askOfLink, type WaterAsk } from "./openAsk";
 
 const BLK = 360000001, RIVER = "gnis:1" as ItemId, ORD = 7;
 /** A release: each section's handle, line and part. `runs`: its `part_line` (T388; every water/2 release has it),
@@ -215,20 +216,37 @@ describe("(T388) a named water's place comes from part_line, never lines", () =>
   });
 });
 
-describe("(T927) a boundary place picked in search opens its water on the part holding it", () => {
+describe("(T927) a boundary place picked in search opens its water on the part it stands on", () => {
   const relA = release(A, { 0: 10, 1: 11, 2: 12 });
-  it("the part whose run holds the place; none (or not this release's water): null, and the miss is REPORTED", async () => {
+  // MUTATION: ask only the run that HOLDS the place (m < m1) -> Revelstoke and Duncan Dam open no part
+  it("(T1658) a dam at the top end of a stretch, or a little past it, opens that stretch; the nearest one on ITS stream", () => {
+    const run = (partIx: number, m0: number, m1: number, blk = BLK): PartLine => ({ partIx, blk, m0, m1 });
+    const runs = [run(4, 0, 1000), run(5, 2000, 9000), run(6, 0, 9999, BLK + 1)];
+    const at = (m: number, blk = BLK) => runAtPlace(runs, { blk, m })?.partIx ?? null;
+    expect([at(9000), at(9122), at(10500), at(10501)]).toEqual([5, 5, 5, null]);     // on the end, past it, the limit, too far
+    expect([at(1000), at(1400), at(1600), at(2000)]).toEqual([4, 4, 5, 5]);          // a gap (a lake) between two: the nearer
+    expect([at(500, BLK + 1), at(500, BLK + 2)]).toEqual([6, null]);
+    // two stretches that meet: the one above the cut, whichever is listed first (as before)
+    const meet = [run(0, 0, 1000), run(1, 1000, 3000)];
+    expect([meet, [...meet].reverse()].map((r) => runAtPlace(r, { blk: BLK, m: 1000 })?.partIx)).toEqual([1, 1]);
+  });
+  it("(T1658) a water of one part: nothing to choose, nothing missed", async () => {
+    const one = placePartOf(async () => release([{ h: 1, from: 0, to: 10, part: 0 }], { 0: 1 }, []));
+    expect(await one(RIVER, { blk: BLK + 1, m: 99_999 })).toEqual({ part: null, missed: false });
+  });
+  it("the part the place stands on; none (or not this release's water): missed, and the miss is REPORTED", async () => {
     const seen: unknown[] = [];
     const undo = setFailureSink((e) => seen.push(e));
     try {
       const part = placePartOf(async () => relA);
-      expect(await part(RIVER, { blk: BLK, m: 1000 })).toBe(1);       // a cut at 1000: the part above it
-      expect(await part(RIVER, { blk: BLK, m: 4999 })).toBe(2);
+      expect(await part(RIVER, { blk: BLK, m: 1000 })).toEqual({ part: 1, missed: false });       // a cut at 1000: the part above it
+      expect(await part(RIVER, { blk: BLK, m: 4999 })).toEqual({ part: 2, missed: false });
+      expect(await part(RIVER, { blk: BLK, m: 5500 })).toEqual({ part: 2, missed: false });    // 500 m past the last run
       expect(seen).toEqual([]);
-      expect(await part(RIVER, { blk: BLK, m: 5500 })).toBeNull();    // past every part's run
-      expect(await part("gnis:404" as ItemId, { blk: BLK, m: 10 })).toBeNull();
+      expect(await part(RIVER, { blk: BLK, m: 9000 })).toEqual({ part: null, missed: true });    // far past every part's run
+      expect(await part("gnis:404" as ItemId, { blk: BLK, m: 10 })).toEqual({ part: null, missed: true });
       expect(seen.map((e) => (e as Error).message)).toEqual([
-        `place: ${RIVER} has no part holding ${BLK} @ 5500 m`, "place: gnis:404 is not in this release"]);
+        `place: ${RIVER} has no part near ${BLK} @ 9000 m`, "place: gnis:404 is not in this release"]);
     } finally { undo(); }
   });
   it("the opener: searched(item, place) opens the Map on that part, search consumed; no place: as a name opens", async () => {
@@ -240,6 +258,21 @@ describe("(T927) a boundary place picked in search opens its water on the part h
     expect(sent).toEqual([
       { type: "openWater", item: RIVER, tapSid: null, at: null, part: 2, view: "map", fromSearch: true },
       { type: "openWater", item: RIVER, tapSid: null, at: null, part: null, view: "map", fromSearch: true }]);
+  });
+  // MUTATION: open a missed place without `whole` -> the water's first part stands on screen as the answer for the place
+  it("(T1658) the opener: a place on no part, or one that could not be read, opens the WHOLE water and says why", async () => {
+    const undo = setFailureSink(() => {});
+    try {
+      const sent: RouteAction[] = [], said: unknown[] = [];
+      const open = (placePart: ReturnType<typeof placePartOf>) =>
+        waterOpener({ itemForSection: async () => null }, (a) => sent.push(a),
+                    { placePart, placeMissed: (...a) => { said.push(a); } }).searched(RIVER, { blk: BLK, m: 9000 });
+      await open(placePartOf(async () => relA));
+      await open(async () => { throw new Error("offline"); });
+      const whole = { type: "openWater", item: RIVER, tapSid: null, at: null, part: null, view: "map", whole: true, parts: true, fromSearch: true };
+      expect(sent).toEqual([whole, whole]);
+      expect(said).toEqual([[RIVER, "gone"], [RIVER, "unread"]]);
+    } finally { undo(); }
   });
 });
 
@@ -306,9 +339,25 @@ describe("(T1703) links that opened the wrong part, or nothing", () => {
       parts: async (o) => (o === 10 ? [] : [{ partIx: 0, tidal: false }] as unknown as PartRow[]), item: async (o) => ({ id: o === 11 ? HALF : "wbk:1#s" }) as never };
     for (const q of ["", "&view=regs", "&part=0"]) {
       const l = await resolveStartLink(parseStartLink(`?regs=${LAKE}${q}`)!, rel, itemFor(A));
-      expect([waterFrame(l.route), l.arrive, l.regs, l.partKey]).toEqual([
-        { item: HALF, part: null, tapSid: null, at: null, view: "map", parts: true }, HALF, null, undefined]);
+      expect([waterFrame(l.route), l.arrive, l.regs]).toEqual([
+        { item: HALF, part: null, tapSid: null, at: null, view: "map", parts: true }, HALF, null]);
     }
+  });
+});
+
+// (T1922) MUTATION: open the piece outside B.C. again
+describe("(T1922) an old link to a piece outside B.C. opens the nearest part in B.C.", () => {
+  const base = release(A, { 0: 10, 1: 11, 2: 12 });
+  const reads: PlaceReads = { ...base, parts: async () => [0, 1, 2].map((p) => ({ partIx: p, tidal: false, akey: p === 0 ? null : p }) as unknown as PartRow) };
+  it("by its part number, by its place, from search's border place, and in the address of a saved one", async () => {
+    const at = async (q: string, r: PlaceReads) => { const f = waterFrame((await resolveStartLink(parseStartLink(q)!, r, itemFor(A))).route)!; return [f.item, f.part]; };
+    const m = A.find((s) => s.part === 0)!.from;
+    for (const q of [`?regs=${RIVER}&part=0&view=map`, `?regs=${RIVER}&blk=${BLK}&m=${m}&view=map`]) {
+      expect(await at(q, base)).toEqual([RIVER, 0]);
+      expect(await at(q, reads)).toEqual([RIVER, 1]);
+    }
+    expect(await placePartOf(async () => reads)(RIVER, { blk: BLK, m })).toEqual({ part: 1, missed: false });
+    expect((await resolvePlace(reads, itemFor(A), { blk: BLK, m }))!.part).toBe(1);
   });
 });
 
@@ -331,16 +380,19 @@ describe("(T1609) `?regs=X&part=N` opens the same frame on the web as the phone'
     try {
       const l = await open(`?regs=${RIVER}&part=9&view=map`);
       expect(waterFrame(l.route)).toEqual({ item: RIVER, part: null, tapSid: null, at: null, view: "map" });
-      expect(seen).toEqual([`start link: part=9 but ${RIVER} has 3 part(s): opened without a part`]);
+      expect(seen).toEqual([`link: part=9 but ${RIVER} has 3 part(s): opened without a part`]);
     } finally { undo(); }
   });
 });
+
+/** the water a phone's link asks for */
+const askedWater = (l: AppLinkOpen): WaterAsk => { const a = askOfLink(l); if (a.to !== "water") throw new Error("not a water"); return a.water; };
 
 describe("(T1698) the phone opens a link's place, by the web's own lookup", () => {
   const rels = { A: release(A, { 0: 10, 1: 11, 2: 12 }), B: release(B, { 0: 20, 1: 21, 2: 22, 3: 23 }) };
   const phone = (rel: PlaceReads, secs: Sec[]) => {
     const sent: RouteAction[] = [];
-    return { sent, opener: waterOpener(itemFor(secs), (a) => sent.push(a), { placeAt: (item, at) => placeIn(rel, itemFor(secs), item, at) }) };
+    return { sent, opener: waterOpener(itemFor(secs), (a) => sent.push(a), { land: (w) => landWater(w, rel, itemFor(secs)) }) };
   };
 
   it.each(["map", "regs", "conditions"] as const)("the app's own Share of a river's part (view %s) opens that part, in a release that numbers it another way too", async (view) => {
@@ -351,7 +403,7 @@ describe("(T1698) the phone opens a link's place, by the web's own lookup", () =
     expect(link).toMatchObject({ item: RIVER, place: { blk: BLK, m: 2000 }, view, part: null });
     for (const [rel, secs, part] of [[rels.A, A, 1], [rels.B, B, 2]] as const) {
       const p = phone(rel, secs);
-      expect(await p.opener.place(link.item, link.place!, link.view, link.whole)).toBe(true);
+      expect(await p.opener.ask(askedWater(link))).toEqual({ routed: true, missed: null, paged: true, arrive: RIVER });
       const web = await resolveStartLink(parseStartLink(new URL(url).search)!, rel, itemFor(secs));
       expect([p.sent.map((a) => waterFrame(reduce(HOME, a))), waterFrame(web.route)?.part]).toEqual([[waterFrame(web.route)], part]);
     }
@@ -361,11 +413,11 @@ describe("(T1698) the phone opens a link's place, by the web's own lookup", () =
     const reach = (await resolveAppLink(`https://canifishthis.ca/?blk=${BLK}&m=5500&view=regs`))!;
     expect(reach).toMatchObject({ item: null, place: { blk: BLK, m: 5500 }, view: "regs" });
     const p = phone(rels.B, B);
-    expect(await p.opener.place(null, { blk: BLK, m: 5500 }, "regs")).toBe(true);
-    expect(await p.opener.place(null, { blk: BLK, m: 9000 }, "regs")).toBe("place-gone");
-    expect(await p.opener.place(RIVER, { blk: BLK, m: 9000 }, "map")).toBe("place-gone");
+    expect((await p.opener.ask({ item: null, place: { blk: BLK, m: 5500 }, view: "regs" })).missed).toBeNull();
+    expect((await p.opener.ask({ item: null, place: { blk: BLK, m: 9000 }, view: "regs" })).missed).toBe("place-gone");
+    expect((await p.opener.ask({ item: RIVER, place: { blk: BLK, m: 9000 }, view: "map" })).missed).toBe("place-gone");
     const back = phone(rels.B, B);
-    expect([await back.opener.place(RIVER, { blk: BLK, m: 9000 }, "regs", false, "map"), back.sent]).toEqual(["place-gone", [openWater({ item: RIVER, view: "map", whole: true })]]);
+    expect([(await back.opener.ask({ item: RIVER, place: { blk: BLK, m: 9000 }, view: "regs", missedView: "map" })).missed, back.sent]).toEqual(["place-gone", [openWater({ item: RIVER, view: "map", whole: true })]]);
     expect(p.sent).toEqual([openWater({ item: null, tapSid: 24 as SectionId, at: null, view: "regs" }), openWater({ item: RIVER, view: "map", whole: true })]);
   });
 
@@ -373,8 +425,8 @@ describe("(T1698) the phone opens a link's place, by the web's own lookup", () =
     const seen: string[] = [], sent: RouteAction[] = [];
     setFailureSink((e) => seen.push((e as Error).message));
     try {
-      const opener = waterOpener(itemFor(A), (a) => sent.push(a), { placeAt: async () => { throw new Error("disk"); } });
-      expect([await opener.place(RIVER, { blk: BLK, m: 10 }, "regs"), sent, seen]).toEqual(["place-unread", [openWater({ item: RIVER, view: "regs", whole: false })], ["disk"]]);
+      const opener = waterOpener(itemFor(A), (a) => sent.push(a), { land: async () => { throw new Error("disk"); } });
+      expect([(await opener.ask({ item: RIVER, place: { blk: BLK, m: 10 }, view: "regs" })).missed, sent, seen]).toEqual(["place-unread", [openWater({ item: RIVER, view: "regs", whole: false })], ["disk"]]);
     } finally { setFailureSink(null); }
   });
 });

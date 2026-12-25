@@ -11,5 +11,5 @@ export interface SpotsAppDeps {
   /** the device's word on being online (the Updates log's simulated offline included) */
   online: () => boolean;
 }
-export type SpotsApp = Pick<ShellProps, "spots" | "photos" | "refreshing" | "spotsError" | "onSaveSpot" | "onPatchSpot" | "onDeleteSpot" | "onRefreshSpots" | "onDayFlow">;
+export type SpotsApp = Pick<ShellProps, "spots" | "photos" | "refreshing" | "refreshNone" | "spotsError" | "onSaveSpot" | "onPatchSpot" | "onDeleteSpot" | "onRefreshSpots" | "onDayFlow">;
 export declare function useSpotsApp(deps: SpotsAppDeps): SpotsApp;

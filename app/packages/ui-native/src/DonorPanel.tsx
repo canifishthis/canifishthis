@@ -39,15 +39,17 @@
  */
 import type { SectionKey } from "@app/core";
 import { Divider } from "./Divider";
-import { CONDITIONS_WORDS, now } from "@app/core";
+import { CHANGE_WORDS, CONDITIONS_WORDS, now } from "@app/core";
+import { About } from "./StationChart";
 import { useState, type ReactNode } from "react";
 import { LayoutChangeEvent, View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import type { MapProps, TileEndpoints } from "@app/map";
 import type { StationId } from "@app/data";
-import { useDonorView, useHeldHeight, type DonorRowVM, type DonorViewOptions, type GaugeSides, type Horizon, type HorizonChipVM, type PanelAnswer,
+import { useDonorView, useHeldHeight, type DonorRowVM, type DonorViewOptions, type GaugeSides, type Horizon, type PanelAnswer,
          type Quantity } from "@app/ui";
+import { Button } from "./Button";
 import { DonorMap, routeMapHeight } from "./DonorMap";
 import { CardPicker } from "./CardPicker";
 import { useCoachTarget } from "./CoachMarks";
@@ -84,7 +86,7 @@ const placeMid = (b: readonly [number, number, number, number] | null | undefine
 
 export function DonorPanel({ palette, value, day, askedAt, at, theme, from, selected,
                              horizon = 0, onHorizon, onQuantity, chain: chainProp, standing,
-                             detail, chart, foot, sources, after, quantity, rankedIn, sides, count, waterLine, lineBox, place, holdKey, own }: {
+                             detail, chart, foot, sources, after, quantity, rankedIn, sides, count, waterLine, lineBox, place, holdKey, own, noun }: {
   palette: Palette; value: PanelAnswer;
   /**
    * The quantity the answer is in, when the caller knows it (the conditions sheet: the one the map paints). Only the
@@ -152,6 +154,8 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
   place?: readonly [number, number, number, number] | null;
   /** (T817) A gauged lake's own station, pinned on its route map (`DonorViewOptions.own`). */
   own?: DonorViewOptions["own"];
+  /** (T1866) What the water is called ("river", "lake"), where the page knows. */
+  noun?: string;
 }) {
   /*
    * MEASURED, NOT ASSUMED. The panel is rendered at every width from a phone to a desktop
@@ -181,7 +185,7 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
                                    size: { width: mapWidth, height: mapH },
                                    selected: selected ?? null, pickable: false,   // (T920) the list is a legend; the gauge card's title picks the chart
                                    ...(quantity ? { quantity } : {}), ...(rankedIn ? { rankedIn } : {}), sides: sides ?? null, place: place ?? null,
-                                   own: own ?? null });
+                                   own: own ?? null, ...(noun ? { noun } : {}) });
 
   /**
    * A donor's colour — GREY WHEN IT IS QUIET. A station that is not reporting contributes nothing, and a live tone would
@@ -215,25 +219,39 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
     </Block>
   ) : <View onLayout={onMapLayout} />;
 
+  // (T1938, owner 2026-12-25 "A: tabs, and the whole week in one row") the picker is the tile's own top, edge to edge, whatever the
+  // tile answers, so it stays where the reader pressed it
+  const picker = onHorizon && vm.horizons
+    ? <CardPicker palette={palette} chips={vm.horizons} horizon={horizon} quantity={quantity} onQuantity={onQuantity} onPick={onHorizon} /> : null;
+
   if (!vm.ok) {
     // THE NO-ESTIMATE CASE IS THE SAME LAYOUT with fewer blocks: the kicker and the reason
     // stand where the headline stands, and everything else keeps its place. The header
     // stays when the refusal is about the chosen day (`no-forecast`, e.g. +10 past every
     // run), so the reader can step back from it here.
+    const noAnswer = (
+      <>
+        <Kicker palette={palette}>{vm.heading}</Kicker>
+        <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.reason}</Text>
+        {vm.elsewhere.map((line) => <Text key={line} testID="forecast-elsewhere" style={{ ...TYPE.meta, color: palette.ink }}>{line}</Text>)}
+        {count ? <CountLine palette={palette}>{count}</CountLine> : null}
+        {/* EVERY MEMBER SILENT: the same line the table carries, naming them all (owner 2026-10-22). */}
+        {vm.silent ? <Silent palette={palette}>{vm.silent}</Silent> : null}
+        {detail}
+      </>
+    );
     return (
       <View style={{ gap: SPACE.s4 }} onLayout={onLayout}>
-        {onHorizon && vm.horizons && (
-          <HorizonHeader palette={palette} chips={vm.horizons} horizon={horizon} quantity={quantity} onQuantity={onQuantity} onPick={onHorizon} />
-        )}
         <View {...topProps}>
-        <Block palette={palette} first>
-          <Kicker palette={palette}>{vm.heading}</Kicker>
-          <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.reason}</Text>
-          {count ? <CountLine palette={palette}>{count}</CountLine> : null}
-          {/* EVERY MEMBER SILENT: the same line the table carries, naming them all (owner 2026-10-22). */}
-          {vm.silent ? <Silent palette={palette}>{vm.silent}</Silent> : null}
-          {detail}
-        </Block>
+        {vm.flowOnly ? (
+          <Tile palette={palette} coach="cond:headline" head={picker}>
+            <Kicker palette={palette} oneLine>{vm.flowOnly.heading}</Kicker>
+            <Text testID="no-level-forecast" style={{ ...TYPE.name, color: palette.ink }}>{vm.flowOnly.headline}</Text>
+            <Text style={{ ...TYPE.meta, color: palette.ink }}>{vm.flowOnly.line}</Text>
+            {onQuantity && <Button palette={palette} kind="ghost" grow={false} label={vm.flowOnly.button} testID="see-flow-forecast" onPress={() => onQuantity("discharge")} style={{ alignSelf: "flex-start" }} />}
+          </Tile>
+        ) : picker ? <Tile palette={palette} coach="cond:headline" head={picker}>{noAnswer}</Tile>
+          : <Block palette={palette} first>{noAnswer}</Block>}
         </View>
         {chart}
         {mapBlock}
@@ -280,24 +298,17 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           heading, the answer with a dot in its colour on the map's ramp, where it sits on the record (the scale bar),
           then the sentence and the range as one quiet block. */}
       <View {...topProps}>
-      <Tile palette={palette} coach="cond:headline">
-        {/* (T367) THE TILE'S TOP ROW: the heading, and the day it is for beside it (Now · Forecast ▾ · Change) — the
-            control sat on its own above the tile; on a phone it wraps under the heading. ONE LINE, ALWAYS, for the
-            heading: one that wraps moves everything under it as the reader steps through the horizons. */}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between",
-                       gap: SPACE.s2 }}>
-          {/* top-aligned: the open day list under the control never moves the heading off its line */}
-          <View style={{ minHeight: 36, justifyContent: "center" }}>
-            <Kicker palette={palette} oneLine>{vm.heading}</Kicker>
-            {/* (T1043, owner 2026-11-23: "add ranked on flow at top") the card below shows the other quantity */}
-            {vm.rankedNote ? <Text testID="estimate-ranked-on" style={{ ...TYPE.meta, color: palette.sub }}>{vm.rankedNote}</Text> : null}
-          </View>
-          {onHorizon && <HorizonHeader palette={palette} chips={vm.horizons} horizon={horizon} quantity={quantity} onQuantity={onQuantity} onPick={onHorizon} />}
+      <Tile palette={palette} coach="cond:headline" head={picker}>
+        {/* ONE LINE, ALWAYS, for the heading: one that wraps moves everything under it as the reader steps through the horizons. */}
+        <View>
+          <Kicker palette={palette} oneLine>{vm.heading}</Kicker>
+          {/* (T1043, owner 2026-11-23: "add ranked on flow at top") the card below shows the other quantity */}
+          {vm.rankedNote ? <Text testID="estimate-ranked-on" style={{ ...TYPE.meta, color: palette.sub }}>{vm.rankedNote}</Text> : null}
         </View>
         {/* the headline's place is TWO lines whatever it says: a quantity's answer that wraps to two must not move the map */}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: 2 * (TYPE.name.lineHeight ?? 25) }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: SPACE.s2, minHeight: 2 * (TYPE.name.lineHeight ?? 25) }}>
           {theme ? (
-            <View testID="estimate-dot" style={{ width: 14, height: 14, borderRadius: round(14),
+            <View testID="estimate-dot" style={{ width: 14, height: 14, borderRadius: round(14), marginTop: ((TYPE.name.lineHeight ?? 25) - 14) / 2,
                                                  backgroundColor: rampAt(rampOf(theme, vm.scale.ramp), vm.scale.at) }} />
           ) : null}
           <Text style={{ ...TYPE.name, color: palette.ink, flex: 1 }}>
@@ -308,7 +319,12 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           </Text>
         </View>
         {theme ? <ScaleBar palette={palette} stops={rampOf(theme, vm.scale.ramp)} scale={vm.scale} /> : null}
-        {vm.rank ? vm.rank.map((row) => (
+        {vm.change ? <>
+          <Text testID="change-line" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.change.line}</Text>
+          <About palette={palette} label={CHANGE_WORDS.more} testID="spot-change-more">
+            {vm.change.more.map((t) => <Text key={t} style={{ ...TYPE.meta, color: palette.ink }}>{t}</Text>)}
+          </About></> :
+        vm.rank ? vm.rank.map((row) => (
           <View key={row.label} testID="estimate-rank-row" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: SPACE.s2,
                                                                     paddingVertical: SPACE.s1, borderTopWidth: 1, borderTopColor: palette.line }}>
             <Text style={{ ...TYPE.meta, color: palette.sub }}>{row.label}</Text>
@@ -318,6 +334,10 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           <Text style={{ ...TYPE.meta, color: palette.ink }}>{vm.sentence}</Text>
           <Text style={{ ...TYPE.meta, color: palette.sub }}>{vm.range}</Text>
         </>}
+        {/* (T1841) a forecast that starts far from the reading: beside the answer it qualifies (never folded) */}
+        {vm.far && (
+          <Text testID="section-far" style={{ ...TYPE.meta, color: palette.ink }}>{vm.far}</Text>
+        )}
         {/* (T157) the low-water caveat for the spot's own Change, beside the answer it qualifies (never folded) */}
         {vm.lowWater && (
           <Text testID="section-low-water" style={{ ...TYPE.meta, color: palette.ink }}>{vm.lowWater}</Text>
@@ -399,18 +419,6 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
   );
 }
 
-/**
- * The panel header's horizon chips — drawn from the VM's `horizons` (decided in @app/ui), as ONE compact segmented row
- * (the map's own day strip, `CornerStrip`), never a wrapping run of chips: on a phone "Now · +1d · +3d · +5d · +10d" was two lines.
- * (T367) Now · <day> ▾ (`HorizonPicker`): the forecast days, named by date, open under it. (T1189: Change is dropped for now, and the days are the foot row's, Now .. +7.)
- */
-function HorizonHeader({ palette, chips, horizon, quantity, onQuantity, onPick }: {
-  palette: Palette; chips: readonly HorizonChipVM[]; horizon: Horizon;
-  quantity?: Quantity; onQuantity?: (q: Quantity) => void; onPick: (d: Horizon) => void;
-}) {
-  return <CardPicker palette={palette} chips={chips} horizon={horizon} quantity={quantity} onQuantity={onQuantity} onPick={onPick} />;
-}
-
 /** An all-caps section kicker — the regs page's `.lab` (T22). */
 export function Kicker({ palette, children, oneLine }: {
   palette: Palette; children: ReactNode; oneLine?: boolean;
@@ -427,13 +435,18 @@ export function Kicker({ palette, children, oneLine }: {
  * first, so the panel reads as a stack of parts rather than one run of text.
  */
 /** (T367) a bordered card: the estimate tile (the gauge card draws its own, in ConditionsPanel). */
-function Tile({ palette, children, coach }: { palette: Palette; children: ReactNode; coach?: string }) {
+function Tile({ palette, children, coach, head }: {
+  palette: Palette; children: ReactNode; coach?: string;
+  /** (T1938) drawn at the tile's top, edge to edge: the picker */
+  head?: ReactNode;
+}) {
   const target = useCoachTarget(coach);
+  const body = { gap: SPACE.s2, padding: SPACE.s3 } as const;
   return (
     <View ref={target} collapsable={false} testID="estimate-tile"
-          style={{ gap: SPACE.s2, padding: SPACE.s3, borderWidth: 1, borderColor: palette.line,
+          style={{ ...(head ? {} : body), borderWidth: 1, borderColor: palette.line,
                    borderRadius: palette.r.box, backgroundColor: palette.card }}>
-      {children}
+      {head ? <>{head}<View style={{ ...body, paddingTop: SPACE.s4 }}>{children}</View></> : children}
     </View>
   );
 }

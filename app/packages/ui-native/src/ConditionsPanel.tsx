@@ -16,11 +16,11 @@ import { View, type LayoutChangeEvent } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import { chartMarkLine, CHANGE_LEGEND, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
+import { chartMarkLine, gaugeTempLine, CHANGE_LEGEND, CHANGE_WORDS, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
          regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, NET_WORDS, pathPieces, soleModel } from "@app/core";
 import { openProbe, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
-import { changeView, currentFigure, memberMap, useAskAgain, useConditionsView, useForecastAttribution, useStationChart,
+import { changeView, currentFigure, memberMap, useAskAgain, useConditionsView, useForecastAttribution, useGaugeTemperature, useStationChart, useUnits,
          noRecordLine, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
          type AskAgain, type PanelFeed } from "@app/ui";
 import { GaugeGroups } from "./GaugeGroups";
@@ -40,7 +40,7 @@ import { OfflineWait } from "./regs/NetWaiting";
 import { usePaneReady } from "./shell/paneReveal";
 import { DonorPanel, donorTone, rampAt } from "./DonorPanel";
 import { MemberMap } from "./MemberMap";
-import { StationChart } from "./StationChart";
+import { About, StationChart } from "./StationChart";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
 import { LABEL_SCALE, TYPE } from "./type";
 import { useCappedScale } from "./textScale";
@@ -48,6 +48,7 @@ import { flowRampStops, GUTTER, SPACE, type Palette, round } from "./theme";
 import { arrowFocusProps } from "./arrowFocus";
 import { hitProps } from "./regs/hit";
 import { NoneLine } from "./EmptyState";
+import { NavRow } from "./Disclosure";
 import { PartPending } from "./regs/NetWaiting";
 import { SourceRow } from "./SourceRow";
 import { CoachScrollContext, useCoachScroller, useCoachTarget } from "./CoachMarks";
@@ -63,9 +64,9 @@ export type Span = ChartSpan;
 const W = CONDITIONS_WORDS;
 
 export function ConditionsPanel({ source, section, palette, tiles, theme, colour,
-                                  parameter, onParameter, gauge = null, from, feed, scroll = true,
+                                  parameter, onParameter, gauge = null, onGauge, from, feed, scroll = true,
                                   footer, credits, horizon = 0, onHorizon, day = null, regsDay, waterLine, lineBox, waterBox, alertWater, reportAbout = null,
-                                  note = null, offer = null, holding = false, lead = null, askAgain }: {
+                                  noun, note = null, offer = null, holding = false, lead = null, askAgain }: {
   /** (T1568) a block drawn at the top of the scrolling body (a water view's place, parts line and access tags), not pinned over it.
    *  The panel, which owns the body's padding, gives it the full width back: these blocks carry their own gutter (the water frame's). */
   lead?: React.ReactNode;
@@ -83,6 +84,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   parameter?: Parameter; onParameter?: (p: Parameter) => void;
   /** (T1516) The gauge the card's picker opens on (a link's `gauge=`), when the water lists it; the reader's own pick replaces it. */
   gauge?: StationId | null;
+  /** (T1851) Open this water where a gauge of its own stands; absent, the refusal has no rows to them. */
+  onGauge?: (station: StationId) => void;
   /** Data credits for the foot of the screen, passed down rather than restated. */
   credits?: readonly string[];
   /** Where the reader tapped, so the route map can mark where they are standing. */
@@ -101,6 +104,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
    * sheet): no day line. It never moves the panel's own horizon.
    */
   regsDay?: Date | null;
+  /** (T1866) What the water is called ("river", "lake"), where the caller knows. */
+  noun?: string;
   /** (T175) The water's own sections, kept at every zoom on the route map (`MapProps.waterLine`). */
   waterLine?: readonly SectionId[];
   /** (T1742) Where the water is: its line is read from the atlas file there. */
@@ -178,6 +183,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // THE EXPECTED CHANGE (T52), under Change only: each model's own words for the charted gauge, its days as a line with
   // the peak marked, and the Province's attribution as the feed carries it — decided in @app/ui (`changeView`).
   const attribution = useForecastAttribution(feed);
+  const temperature = useGaugeTemperature(feed, station), units = useUnits();
   const change: ChangeVM | null = horizon === "change" && series.state === "ready"
     ? changeView(runs, vm.day, attribution, { width: Math.max(160, (chartW || 276) - CHANGE_AXIS), height: 120 },
                  series.value?.change ?? null) : null;
@@ -224,7 +230,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
 
   const reading = vm.reading;
   // (T830) a quantity the station reads live with no band: Python's line in place of a standing, and no dot
-  const noRecord = noRecordLine(shown, banded, known, reading?.reports, reading?.offRecord);
+  const noRecord = reading?.noSignal ? null : noRecordLine(shown, banded, known, reading?.reports, reading?.offRecord);
 
   /*
    * THE HEADLINE'S DETAIL ROWS (P16): the lead gauge's own reading — or, where no gauge
@@ -239,13 +245,16 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // (T567) the station reports the asked quantity too, but its standing was ranked in the other: the figure of the asked
   // one, with the standing said to be the other's — never the other quantity's figure under this chart
   const figure = reading ? reading.figures[shown] ?? reading.figure : 0;
+  // (T1867, owner 2026-12-24) that figure's own rank where the feed has one: the box above says the level under Level, and so does this one
+  const others = reading && reading.quantity !== shown ? reading.others[shown] ?? null : null;
+  const at = others ?? reading;
   // (T581) the station's quantities not yet known and the asked one not among the reading's: nothing is said yet, rather than
   // a claim about the other quantity or its figure under this chart (the pane waits for `known` before it is shown)
   const undecided = reading && !known && reading.figures[shown] == null;
   const readingRows = undecided ? null : reading && otherOnly ? (
         <View ref={readingRing} collapsable={false} style={{ gap: SPACE.s1 }}>
           <Text testID="reading-other-quantity" style={{ ...TYPE.bodyStrong, color: palette.ink }}>
-            {OTHER_QUANTITY_WORDS[reading.quantity].reads}
+            {reading.noSignal ? reading.standing : OTHER_QUANTITY_WORDS[reading.quantity].reads}
           </Text>
           {reading.forecast && <Text testID="reading-forecast" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{reading.forecast}</Text>}
         </View>
@@ -264,15 +273,18 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
               <Text style={{ ...TYPE.body, color: palette.sub }}>{`· ${reading.stage}`}</Text>
             )}
           </View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
-            {reading.percentile != null && theme && !noRecord ? (
+          {/* (T1845) in ice water the rank is left out: the ice line says why */}
+          {reading.ice && !readingRanked(reading) ? null : <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
+            {at?.percentile != null && theme && !noRecord ? (
               <View testID="reading-dot" style={{ width: 10, height: 10, borderRadius: round(10),
-                                                  backgroundColor: rampAt(flowRampStops(theme), reading.percentile) }} />
+                                                  backgroundColor: rampAt(flowRampStops(theme), at.percentile) }} />
             ) : null}
             <Text testID={noRecord ? "reading-no-record" : undefined} style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1 }}>
-              {noRecord ?? (reading.quantity === shown || !readingRanked(reading) ? reading.standing : standingRankedIn(reading.standing, reading.quantity))}
+              {noRecord ?? others?.standing ?? (reading.quantity === shown || !readingRanked(reading) ? reading.standing : standingRankedIn(reading.standing, reading.quantity))}
             </Text>
-          </View>
+          </View>}
+          {shown === "level" && !noRecord && reading.levelApart && <Text testID="reading-level-apart" style={{ ...TYPE.meta, color: palette.ink }}>{reading.levelApart}</Text>}
+          {reading.ice && <Text testID="reading-ice" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{reading.ice}</Text>}
           {reading.forecast && <Text testID="reading-forecast" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{reading.forecast}</Text>}
         </View>
   ) : vm.quiet ? (
@@ -296,6 +308,9 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const detail = refuse || memberVM ? (
     <>
       {refuse && <NoneLine palette={palette} size="body">{vm.noGauge}</NoneLine>}
+      {/* (T1851) the way to the gauge this water has all the same */}
+      {refuse && onGauge && vm.elsewhere.map((g) => (
+        <NavRow key={g.station} palette={palette} label={g.name} testID={`gauge-elsewhere-${g.station}`} onPress={() => onGauge(g.station)} />))}
       {memberVM && tiles && theme && <MemberMap vm={memberVM} palette={palette} at={tiles} theme={theme} height={260} />}
     </>
   ) : undefined;
@@ -318,6 +333,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
       <GaugeTitle palette={palette} title={title} gauges={vm.gauges} groups={vm.gaugeGroups} share={gaugeShare}
                   onPick={(s) => vm.select(s as never)} />
       {readingRows}
+      {/* (T1855) the number a tap on the Temperature map was about */}
+      {temperature && <Text testID="gauge-temperature" style={{ ...TYPE.body, color: palette.ink }}>{gaugeTempLine(temperature.c, temperature.at, units)}</Text>}
       {vm.leadNote && !note && <Text testID="lead-note" style={{ ...TYPE.meta, color: palette.sub }}>{vm.leadNote}</Text>}
       {/* (T823) a gauge much bigger than this water still speaks for it, with the release's own warning */}
       {vm.smallWater && <Text testID="small-water" style={{ ...TYPE.meta, color: palette.sub }}>{vm.smallWater}</Text>}
@@ -375,7 +392,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                   onHorizon={onHorizon} onQuantity={onParameter} quantity={parameter ?? "discharge"} rankedIn={vm.estimateQuantity}
                   detail={detail} chart={graph}
                   foot={small} sources={<SourceRow vm={conditionsSourcesOf()} palette={palette} testID="conditions-sources" />} after={footer} holdKey={`${section ?? ""}:${String(horizon)}:${vm.day.toDateString()}`} sides={vm.sides} count={vm.count} waterLine={waterLine} lineBox={lineBox} place={waterBox}
-                  own={vm.own} />
+                  own={vm.own} {...(noun ? { noun } : {})} />
       {/* (T569) the way to report a problem from here, with the gauge charted, its quantity and span filled in */}
       {reportAbout && (
         <WaterReportLink where={waterReportWhere({ view: "conditions", ...reportAbout, day: dayLabel(vm.day), station,
@@ -486,6 +503,7 @@ export function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
  */
 function ChangeBlock({ palette, change, colour }: { palette: Palette; change: ChangeVM; colour: string }) {
   const c = change.chart;
+  const brief = change.runs.some((r) => r.brief !== undefined), more = change.runs.flatMap((r) => r.more ?? []);
   const H = 120;
   // (T1509) each model's thin line wears its own colour and dash (as the gauge chart's); a model with no colour of its own stays quiet
   const look = (m: string) => ({ colour: isForecastModel(m) ? palette.forecast[m] : palette.sub, dash: forecastDash(m) });
@@ -495,10 +513,8 @@ function ChangeBlock({ palette, change, colour }: { palette: Palette; change: Ch
   return (
     <View testID="change-block" style={{ gap: SPACE.s2 }}>
       {change.runs.map((r) => (
-        <Text key={r.model} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.line}</Text>
+        <Text key={r.model} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.brief ?? r.line}</Text>
       ))}
-      {/* (T367) the models behind it, one quiet line */}
-      {change.models && <Text testID="change-models" style={{ ...TYPE.meta, color: palette.sub }}>{change.models}</Text>}
       {c && (
         <View testID="change-chart" aria-label={c.label} role="img">
           <View style={{ flexDirection: "row" }}>
@@ -548,14 +564,22 @@ function ChangeBlock({ palette, change, colour }: { palette: Palette; change: Ch
                   ) : (
                     <Svg width={26} height={6}><ModelStroke d="M0,3 L26,3" {...look(s.model)} /></Svg>
                   )}
-                  <Text style={{ ...TYPE.meta, color: palette.sub }}>{s.model}</Text>
+                  <Text style={{ ...TYPE.meta, color: palette.sub }}>{s.bold && c.series.length > 1 && !isForecastModel(s.model) ? CHANGE_WORDS.joined : s.model}</Text>
                 </View>
               ))}
             </View>
           )}
         </View>
       )}
-      {change.note && <Text style={{ ...TYPE.meta, color: palette.sub }}>{change.note}</Text>}
+      {/* (T1824, owner 2026-12-23) what the short line leaves out, in one fold: short whole sentences */}
+      {brief ? more.length > 0 && (
+        <About palette={palette} label={CHANGE_WORDS.more} testID="change-more">
+          {more.map((t) => <Text key={t} style={{ ...TYPE.meta, color: palette.ink }}>{t}</Text>)}
+        </About>
+      ) : <>
+        {change.models && <Text testID="change-models" style={{ ...TYPE.meta, color: palette.sub }}>{change.models}</Text>}
+        {change.note && <Text style={{ ...TYPE.meta, color: palette.sub }}>{change.note}</Text>}
+      </>}
       {change.caveat && (
         <Text testID="change-caveat" style={{ ...TYPE.body, color: palette.ink }}>{change.caveat}</Text>
       )}

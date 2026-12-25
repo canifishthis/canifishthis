@@ -51,7 +51,7 @@ describe("(T1582) the phone's storage, read from its folders", () => {
       "files/release/r-1/core.db": 50, "files/release/r-0/core.db": 5, "files/release/r-2/manifest-a.json": 1,
       "files/release/data/0123abcd": 30,
       "files/release/tiles/v1/atlas.pmtiles": 144, "files/release/tiles/v1/mask.bin": 1, "files/release/tiles/v1/map-assets-1/a.pbf": 17,
-      "files/release/basemap/b1/base.pmtiles": 118, "files/release/current": 1,
+      "files/release/basemap/b1/base.pmtiles": 118, "files/release/current": 1, "files/release/charts/a.pack": 9,
       "files/synopsis-abc.pdf": 11, "files/synopsis-abc.part": 3, "files/feeds/runtiming.json.gz": 6, "files/spots/gauge-history.json": 4,
       "files/spots/spots.json": 2, "files/.mapbox/map_data/map_data.db": 58, "files/.mapbox/tile_store/t.db": 200,
       "databases/x.db": 7, "cache/synopsis-open.pdf": 11, "code_cache/c": 9,
@@ -66,6 +66,7 @@ describe("(T1582) the phone's storage, read from its folders", () => {
       pictures: blocks(`${A}/files/release/tiles`, (k) => /\/map-assets-1\//.test(k)) - 2 * B,   // the assets folder, not the version folder
       book: 12 * B,
       runTiming: 7 * B, gauges: 5 * B, mapCache: blocks(`${A}/files/.mapbox/map_data`) + 2 * B, satellite: blocks(`${A}/files/.mapbox/tile_store`) + 2 * B,
+      charts: 12 * B,
     });
   });
 

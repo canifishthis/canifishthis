@@ -8,6 +8,7 @@ import { FEED_TTL_MS } from "@app/data";
 import type { Horizon, Parameter, WaterSource, SectionId, Series, StationId } from "@app/data";
 import { useAsync, usePoll, type Async } from "../async";
 import { askOnce, peekAnswer, seriesKey } from "../answers";
+import { useUnits } from "../units";
 import { gaugeGeoJSON, type GaugeQuantity } from "../gaugePoints";
 import { useFeedVersion } from "../feedVersion";
 
@@ -47,6 +48,12 @@ export interface Conditions {
    * same as cap"); a chart of one draws its line without the record.
    */
   offRecord?: readonly Parameter[];
+  /** (T1867) The reading's own rank per quantity, where the index has it (`Reading.ranks`). */
+  ranks?: Readonly<Partial<Record<Parameter, number>>>;
+  /** (T1845) Ice can make this reading too high: the card says it (core `ICE_LINE`). */
+  ice?: true;
+  /** (T1850) The tide moves its level: a level alert goes by an average. */
+  tidal?: true;
 }
 
 // NO `useConditions` (T105): it read the station `section_gauge` matched to a reach for the sheet's reading, a second
@@ -128,6 +135,9 @@ export async function stationReading(source: Pick<WaterSource, "gaugeNow">, stat
     ...(now.value.levelAt !== undefined ? { levelAt: now.value.levelAt } : {}),
     ...(now.value.rankedAt !== undefined ? { rankedAt: now.value.rankedAt } : {}),
     ...(now.value.reports ? { reports: now.value.reports } : {}),
+    ...(now.value.ranks ? { ranks: now.value.ranks } : {}),
+    ...(now.value.ice ? { ice: true as const } : {}),
+    ...(now.value.tidal ? { tidal: true as const } : {}),
     ...(offRecordOf(now.value) ? { offRecord: offRecordOf(now.value)! } : {}),
     ...(now.kept ? { kept: true as const } : {}),
   };
@@ -194,21 +204,23 @@ export function useGaugeGeoJSON(
   horizon: Horizon = 0,
 ): string | null {
   const v = useFeedVersion("gauges");
+  const units = useUnits();   // (T1855) the temperature dots in the reader's units; flow and level stay metric
+  const inUnits = quantity === "temperature" ? `:${units}` : "";
   const got = useAsync(
     async () => {
       if (!feed) return null;
       const [points, idx] = await Promise.all([source.gaugePoints(), feed.index()]);
-      return gaugeGeoJSON(points, idx, quantity, horizon);
+      return gaugeGeoJSON(points, idx, quantity, horizon, units);
     },
     // THE QUANTITY IS PART OF THE CACHE KEY. These are different sets of features, not
     // three colourings of one — 361 stations publish a discharge percentile, 419 a level
     // and 274 a temperature, and they are not nested. A shared cache would show one
     // roster under another's heading. SO IS THE HORIZON (T126): the dots follow it, and a
     // day no run reaches drops the dots a forecast cannot speak for.
-    `gaugepoints:${quantity}:${horizon}#${v}`,
+    `gaugepoints:${quantity}:${horizon}${inUnits}#${v}`,
     enabled,
     // a moved feed is a refresh: the dots stay drawn until the new ones are in
-    `gaugepoints:${quantity}:${horizon}`,
+    `gaugepoints:${quantity}:${horizon}${inUnits}`,
   );
   // (T360) switched off, nothing: `useAsync` hands back its last answer for an unchanged key, which kept the dots drawn
   return enabled && got.state === "ready" ? got.value : null;
@@ -244,15 +256,13 @@ export function useSeries(
 /** Which quantities this station can be charted in — an empty list means no envelope. */
 export function useGaugeParameters(
   source: Pick<WaterSource, "gaugeParameters">, station: StationId | null,
-  /** "Try again" pressed this many times: a failed read is asked again */
-  attempt = 0,
 ): Async<readonly Parameter[]> {
   // Through the answer store, so a prefetched donor's quantities are known the instant it is picked — otherwise the
   // chart would ask for the station's "auto" series first and its picked quantity a frame later (two loads).
   const key = `params:${station}`;
   return useAsync(
     () => (station ? askOnce(source, key, () => source.gaugeParameters(station)) : Promise.resolve([])),
-    attempt ? `${key}#${attempt}` : key,
+    key,
     station !== null,
     undefined,
     () => peekAnswer<readonly Parameter[]>(source, key),

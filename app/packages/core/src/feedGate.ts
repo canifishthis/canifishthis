@@ -18,8 +18,8 @@
 import { compareSemver, parseSemver, releaseAllowed, type AppVersion } from "./appVersion";
 import { reportFailure } from "./failure";
 
-/** The feeds whose index carries `minAppVersion` (the update service's ids, plus run timing, read on its own). */
-export type GatedFeed = "dfo" | "inseason" | "gauges" | "runtiming";
+/** The feeds whose index carries `minAppVersion` (the update service's ids, plus run timing, stocking and the depth charts, read on their own). */
+export type GatedFeed = "dfo" | "inseason" | "gauges" | "runtiming" | "stocking" | "charts";
 
 /** Thrown by `FeedGate.check`: this app is older than the index asks for. Readers catch it by `isFeedTooNew`. */
 export class FeedNeedsNewerApp extends Error {

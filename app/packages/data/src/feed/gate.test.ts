@@ -245,7 +245,7 @@ describe("(T676 item 2) every reader given the gate refuses an index for a newer
           rules: [{ id: "r1", station: "A", stationName: "A", quantity: "discharge", direction: "above",
                     threshold: { kind: "value", value: 1 }, on: true, water: null, createdAt: 0 }] }), write: () => {} });
         const r = await runBackgroundCheck({ settings, obs: () => fetchObs("http://x/feeds/live", serve(files), undefined, undefined, gate),
-          manifest: async () => { throw new Error("unused"); }, notify: async () => {}, now: () => Date.parse("2026-11-20T12:00:00Z") });
+          manifest: async () => { throw new Error("unused"); }, stocking: async () => null, notify: async () => {}, now: () => Date.parse("2026-11-20T12:00:00Z") });
         expect(r.failed).toHaveLength(1);
         expect(reported.filter((m) => m.includes("obs.json"))).toHaveLength(1);
         // and a file in another format WITHOUT a stamp: reported too (every gauge file is stamped; one missing it is a defect)

@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { gzipSync } from "fflate";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setFailureSink } from "@app/core";
 import { sha256Hex } from "../sha256";
 import { httpRunTiming, type RunTimingStore } from "./runtiming";
@@ -206,5 +207,73 @@ describe("httpRunTiming", () => {
     expect(reads).toBe(1);
     expect(off?.from).toBe("capture");
     expect(off?.facts).toBe(first?.facts);
+  });
+});
+
+/**
+ * (T1955, Dawson 2026-12-25, isbug-r60-weak-6: "The map loads slowly, but it loads.") A line of 200 kbit/s: each file came for longer than the 30
+ * seconds the whole request had, was cut, and was asked for from the start.
+ */
+describe("the run timing on a slow line", () => {
+  // as large as the real ones, whose time limit is by their size
+  const bigRuns = enc.encode(JSON.stringify({ ...JSON.parse(new TextDecoder().decode(runs)), pad: "x".repeat(1_400_000) }));
+  const bigPaint = enc.encode(JSON.stringify({ ...JSON.parse(new TextDecoder().decode(paintOf(sha256Hex(bigRuns)))), pad: "y".repeat(1_400_000) }));
+  const big = { ...index, files: { runs: { url: "runs-a.json.gz", bytes: bigRuns.length, sha256: sha256Hex(bigRuns) },
+                                   paint: { url: "paint-b.json.gz", bytes: bigPaint.length, sha256: sha256Hex(bigPaint) } } };
+  const HEAD = JSON.stringify(big), stored = { runs: gzipSync(bigRuns), paint: gzipSync(bigPaint) };
+  /** both files stored gzipped, sent in ten pieces `gapMs` apart; `cutAt`: the first answer of each stops there, with an error */
+  const slow = (gapMs: number, cutAt?: number) => {
+    const asked: (string | null)[] = [];
+    const seen = new Set<string>();
+    const f = (async (url: string, init?: RequestInit) => {
+      const name = String(url).split("/").pop()!;
+      if (name === "index.json") return new Response(HEAD);
+      const whole = stored[name.startsWith("runs") ? "runs" : "paint"];
+      const range = new Headers(init?.headers).get("Range");
+      asked.push(range);
+      const from = range ? Number(/bytes=(\d+)-/.exec(range)![1]) : 0;
+      const cut = cutAt !== undefined && !seen.has(name) ? cutAt : whole.length;
+      seen.add(name);
+      const piece = Math.ceil(whole.length / 10);
+      let at = from;
+      return new Response(new ReadableStream<Uint8Array>({ async pull(c) {
+        await new Promise((r) => setTimeout(r, gapMs));
+        if (at >= cut) { if (cut < whole.length) c.error(new Error("dropped")); else c.close(); return; }
+        const to = Math.min(cut, at + piece);
+        c.enqueue(whole.slice(at, to)); at = to;
+      } }), { status: from ? 206 : 200 });
+    }) as unknown as typeof fetch;
+    return { f, asked };
+  };
+  const until = async <T,>(p: Promise<T>, ms: number): Promise<T | "waiting"> => {
+    const got: { v: T }[] = [];
+    void p.then((v) => { got.push({ v }); });
+    for (let t = 0; t < ms && !got.length; t += 500) await vi.advanceTimersByTimeAsync(500);
+    return got.length ? got[0]!.v : "waiting";
+  };
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("comes whole after 60 seconds, each file asked for once", async () => {
+    const { f, asked } = slow(6_000);
+    const got = await until(httpRunTiming("o", memStore(), f).latest(), 100_000);
+    expect(got).toMatchObject({ from: "live" });
+    expect(asked).toEqual([null, null]);
+  });
+  it("goes on from where the line dropped", async () => {
+    const { f, asked } = slow(100, 40);
+    expect(await until(httpRunTiming("o", memStore(), f, { sleep: async () => {} }).latest(), 100_000)).toMatchObject({ from: "live" });
+    expect(asked).toEqual([null, null, "bytes=40-", "bytes=40-"]);
+  });
+  it("a phone with an older set shows that after 30 seconds, and has the new one at the next ask", async () => {
+    const store = memStore();
+    const older = { ...index, files: { ...index.files, runs: { ...index.files.runs, url: "runs-old.json.gz" } } };
+    store.text = JSON.stringify({ index: older, runs: JSON.parse(new TextDecoder().decode(runs)), paint: JSON.parse(new TextDecoder().decode(paint)) });
+    const s = httpRunTiming("o", store, slow(6_000).f);
+    const t = Date.now();
+    expect(await until(s.latest(), 100_000)).toMatchObject({ from: "capture" });
+    expect(Date.now() - t).toBeLessThanOrEqual(31_000);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await until(s.latest(), 100_000)).toMatchObject({ from: "live" });
   });
 });

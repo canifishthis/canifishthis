@@ -82,7 +82,7 @@ describe("info tiles (B+A)", () => {
     }) })).toEqual([
       ["Deepest", "7.4 m", "deepest chart line", false],
       ["See down to", "3.3 m", "fairly clear · 1990", false],
-      ["Road", "Trail or boat", "no road for cars", false],
+      ["Recreation site", "Trail or boat", "a road may reach the water in other places", false],
       ["Camping", "In a BC Park with camping", null, false],
     ]);
     expect(infoTiles({ kind: "lake", areaHa: null, facts: facts({
@@ -249,7 +249,7 @@ describe("the water's noun", () => {
   });
 });
 
-describe("(T1557) a Facts fish row opens the Rules table's own species sheet key", () => {
+describe("(T1557) the key a fish row opens, read from the page's sheets", () => {
   const vm = (key: SheetKey, tabs?: SheetVM["tabs"]): SheetVM => ({ key, title: "t", sub: null, blocks: [], ...(tabs ? { tabs } : {}) });
   // the page's `sheet`, as `speciesSheet` answers `sp:<code>`: a trout row's sheet names its own Identification key on its tabs
   const tabs = (id: SheetKey, src: SheetKey): SheetVM["tabs"] => [{ label: "Identification", open: id, on: true }, { label: "Sources", open: src, on: false }];

@@ -13,8 +13,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import {
   NEAR_KM, SEARCH_BAR, SEARCH_FIND, boxAround, duplicateNames, extentOf, searchKey, rankNear, seeLine, townBox, waterCaption,
-  finfishOn, waterStatusOn, waterStatusWithDfo, watersNear, pointResult,
-  type AreaAsk, type PointResult, type Bbox, type Extent, type LatLon, type SalmonFacts, type StatusIndex, type WaterStatus } from "@app/core";
+  finfishOn, waterAnswers, waterStatusOn, watersNear, pointResult,
+  type AreaAsk, type PointResult, type Bbox, type Extent, type LatLon, type SalmonDot, type SalmonFacts, type StatusIndex, type WaterStatus } from "@app/core";
 import type { ItemId, NameHit, NearHit, PlaceHit, PointerHit, WaterSource, SectionId } from "@app/data";
 import { useAsync, type Async } from "./async";
 import { idOfSource, sameNameLinesOf, useSearch, warmSearchIndex, type CutHit, type SearchResults } from "./hooks";
@@ -448,16 +448,27 @@ export function rowStatus(item: ItemId, index: StatusIndex | null,
   return waterStatusOn(index, item, on);
 }
 
+/** A row's dot (`status`), or the Salmon view's (`salmon`: one per answer the map draws the water in; null: the view is Game fish). */
+export interface RowDots { readonly status: WaterStatus | null; readonly salmon: readonly SalmonDot[] | null }
+
+/** What the rows of one list read their dots from: `facts` the salmon the map holds (null: none read, and the map draws the book alone
+ *  too), `salmon` the map is in the Salmon view, `on` its day. */
+export interface DotReads {
+  readonly source: WaterSource; readonly index: StatusIndex | null; readonly facts: SalmonFacts | null; readonly salmon: boolean; readonly on: Date;
+}
+
 /**
- * (T1733) THE ROW'S STATUS AS THE MAP DRAWS THE WATER: `rowStatus`, with the day's DFO closures of all fishing over it. The water's sections
- * are read only on a day DFO closes some stretch so; until they are in, the row says nothing rather than the book's answer alone.
- * `facts`: the salmon the map holds (null: none read, and the map draws the book alone too).
+ * (T1733, T1734) THE ROW'S DOTS AS THE MAP DRAWS THE WATER. Game fish: `rowStatus`, with the day's DFO closures of all fishing over it.
+ * Salmon: the answers of the water's stretches in the Salmon map. The water's sections are read only when they decide (the Salmon view, or
+ * a day DFO closes some stretch to all fishing); until they are in, the row says nothing rather than another view's answer.
  */
-export function useRowStatus(source: WaterSource, item: ItemId, index: StatusIndex | null, facts: SalmonFacts | null, on: Date): WaterStatus | null {
-  const book = rowStatus(item, index, on);
-  const asks = index !== null && book !== "closed" && finfishOn(facts, on);
-  const water = useAsync(() => source.water(item), `row-sections:${idOfSource(source)}:${item}`, asks);
-  if (!asks) return book;
+export function useRowDots(item: ItemId, r: DotReads): RowDots {
+  const book = rowStatus(item, r.index, r.on);
+  const asks = r.salmon ? r.facts !== null : r.index !== null && book !== "closed" && finfishOn(r.facts, r.on);
+  const water = useAsync(() => r.source.water(item), `row-sections:${idOfSource(r.source)}:${item}`, asks);
+  if (!asks) return r.salmon ? { status: null, salmon: [] } : { status: book, salmon: null };
   // a read that failed is reported by `useAsync`; a water this release does not hold has no sections to ask about
-  return water.state === "ready" ? waterStatusWithDfo(index, item, (water.value?.sections ?? []).map(Number), facts, on) : null;
+  const sections = water.state === "ready" ? (water.value?.sections ?? []).map(Number) : null;
+  const both = sections && waterAnswers(r.index, item, sections, r.facts, r.on);
+  return r.salmon ? { status: null, salmon: both ? both.salmon : [] } : { status: both && both.gameFish, salmon: null };
 }

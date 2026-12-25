@@ -66,6 +66,8 @@ export const WORDS = Object.freeze({
   MISSING_DATA: (ix: number) => `Missing from the page’s data: rule ${ix}`,
   // T13 the year strip's status line (page v36 waterStrip0; prototype buildKeep "Closed from" → span rewrite)
   STRIP_OPEN: "Open", STRIP_OPEN_EXCEPT: "Open, except some parts", STRIP_CLOSED: "Closed",
+  /** (T1944) by the game fish's answer, on an open day from November to April, where the book bans ice fishing */
+  NO_ICE_FISHING: "No ice fishing",
   TODAY_LC: "today",
   ON_DAY: (md: string) => `on ${md}`,
   WEEKDAY_TAG: (wd3: string) => ` (${wd3})`,
@@ -73,6 +75,8 @@ export const WORDS = Object.freeze({
   CLOSED_FROM: (md: string) => `Closed from ${md}`,
   CLOSED_SPAN: (span: string) => `Closed ${span}`,
   UNTIL: (md: string) => ` until ${md}`,
+  // (T1877, owner 2026-12-24 on r41-eyes-3) a limit that ends: the trout lines' words, on every other fish
+  UNTIL_THEN: (md: string, then: string) => `until ${md}, then ${then}`,
   // T14 the closed banner (page v36 closedBanner / mergedHtml / tidalHtml; prototype closechain rewrite)
   CLOSED_ALL_YEAR: "Closed all year",
   CLOSED_OPENS_AGAIN: (md: string) => `Closed · opens again ${md}`,
@@ -92,6 +96,8 @@ export const WORDS = Object.freeze({
   // (T1126, owner 2026-12-16 "C: one line, 2 blocks (Rec.)") the same closure shuts all fishing, salmon too, for PART of
   // the year: one headline line naming the day it reopens; both calendars stay
   CLOSED_ALL_FISHING_UNTIL: (md: string) => `Closed to all fishing until ${md}, salmon included`,
+  /** (T1658, a proposal for the owner) the same, where the salmon are still closed on the day the game fish open */
+  CLOSED_ALL_UNTIL_SALMON_CLOSED: (md: string) => `Closed to all fishing until ${md}. Salmon stays closed.`,
   // (a book line that ends its own sentence takes no second full stop)
   BOOK_ROW_READS: (row: string, line: string) => `The ${RULE_BOOK} row for ${row} reads “${line}”${/[.!?]$/.test(line) ? "" : "."}`,
   /** (T1611 pick A, owner 2026-12-18: "A: the line names it (Rec.)") the park or reserve that closes the part first, then the book row that closes it */
@@ -105,6 +111,8 @@ export const WORDS = Object.freeze({
   /** (T1494, owner 2026-12-10 "C: plain day line") the page top's one day line, the day picker: "Today, Dec 10" */
   DAY_LINE: (dayWord: string, date: string) => `${dayWord}, ${date}`,
   SUB_CLOSED_ALL_YEAR: "closed all year",
+  /** (T1882) after a river's rule on its side creek, before the river's place words (`river` in the possessive) */
+  SIDE_CREEKS: (river: string, where: string) => `: ${river} side creeks, ${where}`,
   /** (T53) an unnamed section's label slot: the named water it flows into (a stream is that water's tributary) */
   TRIBUTARY_OF: (name: string) => `Tributary of ${name}`,
   FLOWS_INTO: (name: string) => `Flows into ${name}`,
@@ -241,6 +249,9 @@ export const WORDS = Object.freeze({
   /** a nested limit on only some of the group's fish names them: ", and only 1 brown trout over 50 cm" */
   SIZE_ONLY_OF: (n: number, who: string, cm: number) => `only ${n} ${who} over ${cm} cm`,
   SIZE_NONE_OF: (who: string, cm: number) => `no ${who} over ${cm} cm`,
+  /** (T1873, owner 2026-12-24 "yes") the lengths that must go back, said before the limit on big ones:
+   *  "30 cm or longer. Only 1 over 45 cm." / "None from 36 to 44 cm. Only 1 over 44 cm." */
+  SIZE_FROM: (cm: number) => `${cm} cm or longer`, SIZE_GAP: (from: number, to: number) => `none from ${from} to ${to} cm`,
   CLOSED_MARK: "✕",
   /** (T829) the release group's shape mark (trout-table contract 2.4: the app draws the marks ↩ and ✕, never a rule) */
   RELEASE_MARK: "↩",
@@ -415,7 +426,8 @@ export const METHODS = Object.freeze({
   /** (T395) the section under Methods that holds the water's vessel restrictions (they sat at the top of the page) */
   VESSELS: "Vessel restrictions",
   RULES_EVERYWHERE: (n: number) => `${n} rules that apply everywhere`,
-  NOT_GAME: ". Not for trout or other game fish.",
+  /** (T1886, q-words-82, owner 2026-12-24: "Name three fish") the book names only carp (p.8); its game fish list leaves out suckers and pikeminnow */
+  NOT_GAME: ". For fish that are not game fish, such as carp, suckers and northern pikeminnow.",
   NOT_FOR: (t: string) => `not for ${t}`, FOR: (t: string) => `${t} allowed`,
   MUST_BE: (xs: string) => `must be ${xs}`, WITH_DEVICE: (d: string, xs: string) => `with a ${d}: ${xs}`,
   SLOT_COUNT: (slot: string, n: string) => `${slot}: ${n}`,
@@ -558,6 +570,11 @@ export const LIC = Object.freeze({
    *  look A: "Class II water · Classified Waters Licence · Jul 1–Dec 31" (no period: "Class II water · Classified Waters Licence") */
   CLASS_LINE: (cls: string, period: string | null) =>
     `${cls} water · Classified Waters Licence${period ? ` · ${period}` : ""}`,
+  /** (T1879, owner 2026-12-24 on r37-eyes-1: yes to these words, "Should still add date too") the same line where the book puts
+   *  the licence to sleep while the water is closed to steelhead fishing (the Bella Coola, p.43). The dates stand beside
+   *  the class, so they are not read as the day steelhead reopens */
+  CLASS_LINE_NOT_NOW: (cls: string, period: string | null) =>
+    `${cls} water${period ? ` · ${period}` : ""} · no Classified Waters Licence needed until steelhead fishing reopens`,
   UNIT: (u: string) => `Licence unit: ${u}`,
   STAMP_DURING: (dates: string) => `. Steelhead Stamp needed ${dates}, whatever you fish for`, IN_FORCE: " (applies {day})",
   STAMP_OTHER_TIME: "; at any other time only to fish for steelhead",
@@ -587,6 +604,8 @@ export const LIC = Object.freeze({
   YOUTH_NOTHING_ELSE: "Nothing else, if you fish with a licensed adult (16 or older)",
   YOUTH_COUNTS: "What you keep counts toward their limit", YOUTH_HOLD: "They must hold what this fishing needs",
   YOUTH_OWN: "Or, for your own limit: what a 16+ angler buys",
+  /** (T1672, proposal) over the documents only the own limit needs, each with its own "Only if you …" */
+  YOUTH_ALSO: "For your own limit you also need:",
   // the needs list (prototype render: the "Also, only if…" split; the kokanee words)
   YOU_NEED: "You need", ONLY_IF_HEAD: "Also, only if…",
   PRICE_NOTE: `Prices as printed in the ${RULE_BOOK}, before tax. Today’s prices: gov.bc.ca/fish-licence`,

@@ -14,7 +14,7 @@ const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "
 const NOW = Date.parse("2026-11-08T12:00:00Z");
 const facts = (o: Partial<Facts> = {}): Facts => ({
   format: "gauge-card/1", station: "08MH001", name: "Chilliwack River at Vedder Crossing", drawnAt: "2026-11-08T11:35:00Z",
-  parameter: "discharge", unit: "m³/s", reading: 22.2, value: "22.2 m³/s", standing: "Much below normal · lower than almost every day on record for the date",
+  parameter: "discharge", unit: "m³/s", reading: 22.2, value: "22.2 m³/s", standing: "Much below normal · less water than on almost every day on record for the date",
   at: "2026-11-08T11:00:00Z", atText: "2026-11-08 at 04:00 PT", staleAfterMs: 2 * 3600_000,
   fetchedAt: "2026-11-08T11:50:00Z", runOld: CONDITIONS_WORDS.runOld, change: "rises to 1.8× (Tue)",
   week: [[NOW - 6 * 86_400_000, 20], [NOW - 3600_000, 22.2]],
@@ -29,6 +29,12 @@ describe("T487 the gauge page's live half", () => {
     const elf = { model: "ELF", issuedAt: "2026-11-04T19:22:00Z", issued: "x", dueBy: NOW - 86_400_000, points: [[NOW, 3]] as [number, number][], attribution: "ELF's credit" };
     // (T1039) an ELF-only gauge: the facts name ELF (old by the working-day line, offered by the app), so its credit is said
     expect(text(creditHtml(facts({ forecast: null, forecasts: [elf] })))).toContain("ELF's credit");
+    const run = (attribution: string) => creditHtml(facts({ forecast: null, forecasts: [{ ...elf, attribution }] }));
+    // (T1837) the Province's own words, whole; its long address is where the words lead, not text a phone must fit
+    expect(run("Used under the Province's copyright terms (https://www2.gov.bc.ca/gov/content/home/copyright). Use with care."))
+      .toBe(`<p class="small">Readings: Water Survey of Canada real-time data (Environment and Climate Change Canada), provisional. Used under the Province's ` +
+        `<a href="https://www2.gov.bc.ca/gov/content/home/copyright">copyright terms</a>. Use with care.</p>`);
+    expect(run("See https://example.org/a?b=1&c=2.")).toContain(`See <a href="https://example.org/a?b=1&amp;c=2">https://example.org/a?b=1&amp;c=2</a>.</p>`);
     expect(text(creditHtml(facts({ forecast: null, forecasts: [] })))).not.toContain("Forecast data");
   });
 

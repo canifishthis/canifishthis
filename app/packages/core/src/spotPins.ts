@@ -57,6 +57,8 @@ export const SPOT_PIN_WORDS = {
   open: (title: string) => `Open spot ${title}`,
   zoom: (n: number) => `${n} spots here. Zoom in to see them`,
   list: (n: number) => `${n} spots at this place. Open the Spots list`,
+  /** (T1838, proposal) the title of the page that tap opens: those spots, one row each */
+  placeTitle: (n: number) => `${n} spots at this place`,
   parking: (title: string) => `Parking for ${title}. Open the spot`,
 } as const;
 

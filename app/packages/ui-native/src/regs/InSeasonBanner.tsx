@@ -70,6 +70,8 @@ export function InSeasonBanners({ banners: all, palette }: { banners: readonly I
           {b.mark && (
             <Text testID="inseason-mark" style={[TYPE.metaBold, { color: palette.ink, marginBottom: 2 }]}>{b.mark}</Text>
           )}
+          {/* (T1767) on a side creek: the river the Province's words are about, above them */}
+          {b.river && <Text testID="inseason-river" style={[TYPE.metaBold, { color: palette.ink, marginBottom: SPACE.s1 }]}>{b.river}</Text>}
           <Text accessibilityRole="alert" style={[TYPE.regsBody, { color: palette.ink }]}>
             {!one && b.warn && <Text testID="inseason-banner-warn" aria-hidden style={TYPE.regsBodyBold}>{`${b.warn} `}</Text>}
             {!one && <Text style={TYPE.regsBodyBold}>{b.head}: </Text>}
@@ -82,6 +84,17 @@ export function InSeasonBanners({ banners: all, palette }: { banners: readonly I
           <SourceRow vm={inSeasonSourcesOf(b)} palette={palette} testID="inseason-source" />
         </View>
       ))}
+    </View>
+  );
+}
+
+/** (T1967) The page was opened at a notice in the bell, and the picked day is not one of its days (`useInSeasonOtherDay`): its days, in the
+ *  quiet notice's look. */
+export function InSeasonOtherDay({ line, palette }: { line: string; palette: Palette }) {
+  return (
+    <View testID="inseason-other-day" style={{ marginTop: SPACE.s3, marginHorizontal: GUTTER, borderRadius: RADIUS.box, borderLeftWidth: 6,
+                                               padding: SPACE.s3, borderLeftColor: palette.sub, backgroundColor: palette.tint }}>
+      <Text accessibilityLiveRegion="polite" style={[TYPE.regsBodyBold, { color: palette.ink }]}>{line}</Text>
     </View>
   );
 }

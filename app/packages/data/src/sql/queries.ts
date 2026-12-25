@@ -185,6 +185,9 @@ export const continueLinks = (n: number) =>
   `UNION ALL SELECT ord, next_ord FROM water_continue WHERE next_ord IN (${placeholders(n)})`;
 export const gaugeWatersFor = (n: number) =>
   `SELECT station, item_id, sid FROM gauge WHERE station IN (${placeholders(n)})`;
+/** (T1851) Every gauge standing on these waters, by station (`WaterSource.gaugesOnWater`). */
+export const gaugesOnWaters = (n: number) =>
+  `SELECT station, name FROM gauge WHERE item_id IN (${placeholders(n)}) ORDER BY station`;
 
 // ONE ENVELOPE PER (STATION, PARAMETER). A station that measures both stage and discharge
 // has two, in two different units, and asking for "the" envelope of such a station is how a

@@ -4,7 +4,7 @@ pipeline's halves, on data each test builds.
 - `registry.attach_wbk_variants`: a whole-feature wbk name reaches its item even when the lake has no stream through it.
 - `bundle.build.alias_rows`: an alias is new by the SEARCH key, so "SNOW LAKE *" is its own row.
 - `graph.names._display_case`: "PETE'S" reads "Pete's", "O'CONNOR" still "O'Connor".
-- `bundle.spans.cut_place_rows` / `release.build.core_cut_place`: every curated cut, once, at its host row's place, on its
+- `bundle.spans.cut_place_rows` / `release.build.core_cut_place`: every curated cut, at each of its places, its host first, on its
   waters, with the part ends' words (the confidence clause off) and whether the words name nothing of their own.
 """
 from __future__ import annotations
@@ -88,7 +88,7 @@ def test_t926_an_alias_is_new_by_the_search_key():
     assert [a for _, a, _ in alias_rows(items)] == ["SNOW LAKE", "SNOW LAKE *", "Pigeon Lake # 2"]
 
 
-def test_t927_cut_place_rows_are_the_curated_cuts_at_their_host_row():
+def test_t927_cut_place_rows_are_the_curated_cuts_their_host_first():
     resolved = [
         {"split_id": "a__falls", "blk": "200", "route_measure": 1500.7, "source": "curated"},
         {"split_id": "a__falls", "blk": "100", "route_measure": 900.2, "source": "curated",
@@ -96,7 +96,7 @@ def test_t927_cut_place_rows_are_the_curated_cuts_at_their_host_row():
         {"split_id": "gauge__08XX001", "blk": "200", "route_measure": 10.0, "source": "gauge"},
         {"split_id": "length:x", "blk": "200", "route_measure": 20.0, "source": "length"},
         {"split_id": "b__bridge", "blk": "-2400000001", "route_measure": 33.9, "source": "curated"}]
-    assert cut_place_rows(resolved) == [("a__falls", 200, 1500), ("b__bridge", -2400000001, 33)]
+    assert cut_place_rows(resolved) == [("a__falls", 0, 200, 1500), ("a__falls", 1, 100, 900), ("b__bridge", 0, -2400000001, 33)]
 
 
 def test_t927_cut_words_and_generic():
@@ -113,7 +113,7 @@ def _cut_db():
     con.executescript("""
         CREATE TABLE main.item (ord INTEGER PRIMARY KEY, item_id TEXT, kind TEXT);
         CREATE TABLE main.item_section (sid INTEGER, ord INTEGER);
-        CREATE TABLE b.cut_place (split_id TEXT PRIMARY KEY, blk INTEGER, m INTEGER);
+        CREATE TABLE b.cut_place (split_id TEXT, n INTEGER, blk INTEGER, m INTEGER, PRIMARY KEY (split_id, n));
         CREATE TABLE b.split (split_id TEXT PRIMARY KEY, name TEXT, kind TEXT, at TEXT, official_name TEXT,
                               same_place_as TEXT, lake_id TEXT, confidence TEXT);
         CREATE TABLE b.part_mark (ord INTEGER, mark_ix INTEGER, lon REAL, lat REAL, label TEXT, down_part INTEGER,
@@ -122,7 +122,7 @@ def _cut_db():
         INSERT INTO main.item VALUES (1, 'gnis:1', 'stream'), (2, 'gnis:2', 'stream'), (3, 'wbk:9', 'lake');
         INSERT INTO main.item_section VALUES (10, 2), (11, 3);
         INSERT INTO b.section_measure VALUES (10, 77, 0, 500), (11, 88, 0, 100);
-        INSERT INTO b.cut_place VALUES ('a__pool', 55, 13632), ('b__falls', 77, 120), ('c__slope', 99, 5);
+        INSERT INTO b.cut_place VALUES ('a__pool', 0, 55, 13632), ('b__falls', 0, 77, 120), ('c__slope', 0, 99, 5);
         INSERT INTO b.split VALUES
           ('a__pool', 'fishing boundary signs at Ten Mile Pool (100 m upstream)', 'point', '[["gnis:1", 13.63]]',
            NULL, NULL, NULL, 'low'),
@@ -138,7 +138,7 @@ def test_t927_core_cut_place_names_each_place_on_its_waters():
     ends = {"a__pool": ["Ten Mile Pool (100 m upstream)",
                         "fishing boundary signs at Ten Mile Pool (100 m upstream)", "to:the pool"]}
     # a cut no water holds is not a row, and is COUNTED AND SAID (returned + printed), never dropped silently
-    assert B.core_cut_place(con, ends) == ["c__slope"]
+    assert B.core_cut_place(con, ends, []) == ["c__slope"]
     rows = con.execute("SELECT ord, words, alt, generic, blk, m, lon, lat FROM cut_place ORDER BY ord").fetchall()
     assert rows == [
         (1, "Ten Mile Pool (100 m upstream)", json.dumps(["fishing boundary signs at Ten Mile Pool (100 m upstream)"]),
@@ -147,11 +147,36 @@ def test_t927_core_cut_place_names_each_place_on_its_waters():
         (2, "lower falls", None, 1, 77, 120, None, None)]
 
 
+def test_t1658_a_place_is_stored_on_the_water_it_is_listed_under():
+    """Cedarvale (the Skeena) was stored on a side channel's stream key, where the river has no part: search opened the river's
+    first part. The place is the cut's own one on THAT water's parts; at equal nearness the host."""
+    runs = [(55, 9000, 13632), (55, 14000, 20000)]
+    assert B.place_on_water([(40, 391), (55, 12000)], runs) == (55, 12000)            # the host is on another stream key
+    assert B.place_on_water([(55, 13632)], runs) == (55, 13632)                       # a dam: the top end of a part
+    assert B.place_on_water([(55, 20122), (40, 3)], runs) == (55, 20122)              # a little past it
+    assert B.place_on_water([(55, 9500), (55, 12000)], runs) == (55, 9500)            # both on it: the host
+    assert B.place_on_water([(55, 20000 + B.C.CUT_PLACE_NEAR_M)], runs) is not None
+    assert B.place_on_water([(55, 20001 + B.C.CUT_PLACE_NEAR_M)], runs) is None
+    con = _cut_db()
+    con.execute("INSERT INTO b.cut_place VALUES ('a__pool', 1, 66, 700)")
+    B.core_cut_place(con, {}, [(1, 0, 66, 0, 700), (1, 1, 66, 900, 5000)])
+    assert con.execute("SELECT blk, m FROM cut_place WHERE ord = 1").fetchall() == [(66, 700)]
+
+
+def test_t1658_a_searchable_place_that_opens_no_part_refuses_the_release():
+    import pytest
+    con = _cut_db()
+    with pytest.raises(B.ReleaseError) as e:
+        B.core_cut_place(con, {}, [(1, 0, 55, 0, 9000), (1, 1, 66, 0, 5000)])
+    assert str(e.value) == ("cut_place: 1 searchable place(s) open no part of their water (none within 1500 m of one): "
+                            "a__pool on item 1 ([(55, 13632)])")
+
+
 def test_t927_a_bundle_without_cut_place_gives_no_table():
     con = sqlite3.connect(":memory:")
     con.execute("ATTACH ':memory:' AS b")
     con.execute("CREATE TABLE main.item (ord INTEGER PRIMARY KEY, item_id TEXT, kind TEXT)")
-    B.core_cut_place(con, {})
+    B.core_cut_place(con, {}, [])
     assert con.execute("SELECT 1 FROM sqlite_master WHERE name = 'cut_place'").fetchone() is None
 
 

@@ -29,7 +29,7 @@
  * (ordered, the first that holds wins). The file is validated on decode (`checkPayload`): a bad index is an error, never
  * a quiet "closed".
  */
-import { DAYS_BEFORE_MONTH, MONTHS } from "./calendar.generated";
+import { CALENDAR_DAYS, DAYS_BEFORE_MONTH, MONTHS } from "./calendar.generated";
 import { RULE_BOOK } from "./sourceNames";
 import { METHOD_WORDS, type MethodClass } from "./method";
 import type { CaveatItemVM, CaveatVM, GearVM, MethodsVM } from "./regs/model";
@@ -39,6 +39,7 @@ import { sayDay } from "./dayWords";
 import { WORDS, answerMark } from "./regs/words";
 import { kindWords, tierWords } from "./regs/tree";
 import { text, type Line } from "./regs/line";
+import { fmtMd, rangeTxt, type Md } from "./regs/time";
 import type { TreeKind, TreeTier } from "./answers.generated";
 import { runNow, runSliced, YIELD_EVERY, type Steps } from "./sliced";
 import { salmonIssueBanners, type SalmonIssues, type SalmonIssueVM } from "./salmonIssues";
@@ -619,20 +620,27 @@ export function salmonDayProfiles(f: SalmonFacts, on: Date): SalmonDay {
 }
 
 /**
+ * (T796 A6, T1793) DFO'S CLOSURE OF ALL FISHING ON A CHAIN THAT DAY, in DFO's words: every species verdict carrying `f`, a "Finfish
+ * closure". [] none. The one place it is read: the map, the search rows, the page, its fish and the website all come here.
+ */
+function finfishWords(f: SalmonFacts, chain: number, day: number): string[] {
+  const P = f.payload, ch = P.chains[chain];
+  // (T549 item 11) a missing chain is said, as `salmonChainStatus` says it
+  if (!ch) throw new SalmonError(`salmon: chain ${chain} is not in the salmon file`);
+  return ch.sp.flatMap((runs) => {
+    const v = P.verdicts[at(runs, day)];
+    return v?.f ? [v.n && !v.t.includes(v.n) ? `${v.t} · ${v.n}` : v.t] : [];
+  });
+}
+
+/**
  * (T796 A6, owner 2026-11-16: "Closes the whole page") THE DAY'S FINFISH CLOSURES ON THE MAP: the chain label (`s<chain>`,
  * `salmonLabel`) of every chain with any species verdict carrying `f` that day — DFO's "Finfish closure", all fishing
- * closed, trout included. The Standard map paints these closed ahead of their status profile (map `statusInput`). Read
- * from the same per-species verdicts and day index as the card's `finfishToday` (the release's, or the live feed's
- * composition); [] when none.
+ * closed, trout included. The Standard map paints these closed ahead of their status profile (map `statusInput`); [] when none.
  */
 export function finfishDayLabels(f: SalmonFacts, on: Date): string[] {
-  const P = f.payload, day = salmonDayIndex(on), out: string[] = [];
-  for (let c = 0; c < f.chains; c++) {
-    const ch = P.chains[c];
-    // (T549 item 11) a missing chain is said, as `salmonChainStatus` says it
-    if (!ch) throw new SalmonError(`salmon: chain ${c} is not in the salmon file`);
-    if (ch.sp.some((runs) => P.verdicts[at(runs, day)]?.f)) out.push(`s${c}`);
-  }
+  const day = salmonDayIndex(on), out: string[] = [];
+  for (let c = 0; c < f.chains; c++) if (finfishWords(f, c, day).length) out.push(`s${c}`);
   return out;
 }
 
@@ -699,6 +707,10 @@ export const SALMON_WORDS = {
   all: "Salmon",
   allClosed: "Salmon — closed",
   gear: "Gear",
+  /** (T1878, owner 2026-12-24: yes to these words on r41-eyes-1) a fish closed on the page's day that this water opens later */
+  /** (T1878) a fish DFO closes in one sentence with a fish that opens later: that sentence is not said, so each says its own */
+  closedNow: (fish: string) => `${cap(fish)}: closed {day}`,
+  closedUntilOpen: (fish: string, from: Md, until: Md) => `${cap(fish)}: closed {day}. Opens ${fmtMd(from)} (${rangeTxt(from, until)})`,
   varies: "The salmon rules change along this water. Tap a stretch on the map to see the rules there.",
   /** (T671 D5, owner 2026-11-12) the page reads closed while a DFO place on this water not drawn yet is open today: the
    *  page's answer stays, the headline and the in-part caveat say the part is open and point to DFO for where */
@@ -758,9 +770,13 @@ export const SALMON_WORDS = {
   barSalmonBoth: `Salmon (DFO and ${RULE_BOOK})`,
   barSalmonBook: `Salmon (${RULE_BOOK})`,
   /** (T796 A6, owner 2026-11-16: "Closes the whole page") DFO's "Finfish closure" closes ALL fishing on the stretch
-   *  that day, trout included: the page's closed banner, DFO's words after the colon */
-  finfishClosed: (dfo: readonly string[]) =>
-    `DFO closes this water to all fishing {day} (a finfish closure), trout and other fish included: ${dfo.join("; ")}`,
+   *  that day, trout included: the page's closed banner (T1820: who closes it first, then what, then DFO's own words) */
+  finfishHead: "Closed by DFO",
+  finfishAll: "No fishing for any fish, trout and salmon included.",
+  finfishWords: (dfo: readonly string[]) => `DFO’s notice: ${dfo.join("; ")}`,
+  /** (T1658, a proposal for the owner) the book's closure ends while DFO's goes on: why the water opens later than the book's day */
+  finfishThen: (dfo: readonly string[]) =>
+    `DFO also closes this water to all fishing (a finfish closure), trout and other fish included: ${dfo.join("; ")}`,
   /** (T668) a straddler's answer that is both regions' words together */
   bothRegions: (regions: readonly string[]) => `${regions.map((r) => `Region ${r.toUpperCase()}`).join(" and ")} together`,
   /** between two places on one row */
@@ -1045,7 +1061,12 @@ export interface SalmonCardVM extends SalmonBlockVM {
   /** (T796 A6) DFO's words of a "Finfish closure" answering on the page's drawn chains that day (a verdict's `f`): ALL
    *  fishing is closed, trout included (`closeForFinfish` closes the page); [] none */
   readonly finfish: readonly string[];
+  /** (T1658) the same over the 365 days of the book's year, run-length ([] on a day with none), so the page can name the day
+   *  the water really opens; absent: no such closure on any day */
+  readonly finfishYear?: FinfishYear;
 }
+/** (T1658) DFO's words of the finfish closure on each day of the book's year, run-length; [] no closure */
+export type FinfishYear = readonly { readonly words: readonly string[]; readonly days: number }[];
 /** (T1031 item 4) one source of a salmon species' answer today: a DFO place ("Region 6 · Skeena River · B(ii)", or a
  *  region page header) with DFO's rows as printed, or the rule book's closure of the stretch by its rule (`entry::rule`) */
 export type SalmonWhoVM =
@@ -1125,6 +1146,37 @@ function wordsOf(P: Payload, lids: readonly string[]): SalmonWordsVM | null {
     ? { changed, changedHead: SALMON_WORDS.wordingChanged, notes, notesHead: SALMON_WORDS.wordingNotes } : null;
 }
 
+/** the file's day indices (Feb 29 is 59) as month and day: 244 → 901 */
+const FILE_DAYS: readonly Md[] = DAYS_BEFORE_MONTH.flatMap((from, m) =>
+  Array.from({ length: (DAYS_BEFORE_MONTH[m + 1] ?? CALENDAR_DAYS) - from }, (_, d) => (m + 1) * 100 + d + 1));
+const FILE_DAY_WORDS: readonly string[] = FILE_DAYS.map(fmtMd);
+
+/** The closed words end in DFO's whole year ("(Apr 1–Mar 31)": the day after its last day is its first) */
+function saysAllYear(words: string): boolean {
+  const m = /\(([A-Z][a-z]{2} \d{1,2})[–-]([A-Z][a-z]{2} \d{1,2})\)\.?$/.exec(words), from = m ? FILE_DAY_WORDS.indexOf(m[1]!) : -1;
+  return from >= 0 && FILE_DAY_WORDS[(from + CALENDAR_DAYS - 1) % CALENDAR_DAYS] === m![2];
+}
+
+/**
+ * (T1878, owner 2026-12-24 on r41-eyes-1) A FISH CLOSED TODAY BY ITS AREA'S WHOLE-YEAR ROW, ON A WATER WHOSE OWN ROW OPENS IT
+ * LATER: DFO closes coho in all of B(ii), "Apr 1 to Mar 31", and opens it in the Kitsumkalum from September 1. The area's
+ * row answers on every other day, and its printed dates say the whole year. This is the water's own next opening on chain
+ * `c` after `day`: its first and last day in the file (indices), or null where the words do not say the whole year, the
+ * fish never opens here, or only a one-year notice opened it (`n`: not promised again, as the bar does not, T1678).
+ */
+function opensLater(P: Payload, c: number, k: number, day: number): { from: number; until: number } | null {
+  const ch = P.chains[c]!, on = (d: number) => P.verdicts[at(ch.sp[k]!, d % CALENDAR_DAYS)]!;
+  const now = on(day), opens = (v: Verdict) => v.s === "open" && !v.n;
+  if (now.s !== "closed" || now.n || !ch.a || !saysAllYear(now.t)) return null;
+  for (let i = 1; i < CALENDAR_DAYS; i++) {
+    if (!opens(on(day + i))) continue;
+    let end = i;
+    while (opens(on(day + end + 1))) end++;            // ends: today is closed
+    return { from: (day + i) % CALENDAR_DAYS, until: (day + end) % CALENDAR_DAYS };
+  }
+  return null;
+}
+
 /** (T770) another fish's closure lines on the chains that day (their `o`), each said once, the chains' order */
 const closuresOf = (P: Payload, chains: readonly number[], day: number): string[] => [...new Set(chains.flatMap((c) => {
   const o = P.chains[c]!.o;
@@ -1160,6 +1212,19 @@ export function salmonBlock(f: SalmonFacts, chains: readonly number[], day: numb
     const t = w ? `${v.t} · ${w}` : v.t;
     return v.n && !v.t.includes(v.n) ? `${t} · ${v.n}` : t;
   }))];
+  // (T1878) the words of the closed species `ks`: one its water opens later says that opening, not its area's whole year. DFO's
+  // sentence may close several fish ("No fishing for sockeye, pink or chum salmon"): then it is said for none of them, or it
+  // would close the fish that opens beside the line that opens it
+  const closedNotes = (ks: readonly number[]): string[] => [...new Set(chains.flatMap((c) => {
+    const words = (k: number) => notesOf([at(P.chains[c]!.sp[k]!, day)])[0]!;
+    const later = new Map(SALMON_SPECIES.flatMap((_, k) => { const o = opensLater(P, c, k, day); return o ? [[k, o] as const] : []; }));
+    const dropped = new Set([...later.keys()].map(words));
+    return ks.flatMap((k) => {
+      const o = later.get(k), fish = SPECIES_NAME[SALMON_SPECIES[k]!];
+      return o ? [SALMON_WORDS.closedUntilOpen(fish, FILE_DAYS[o.from]!, FILE_DAYS[o.until]!)]
+        : dropped.has(words(k)) ? [SALMON_WORDS.closedNow(fish)] : [words(k)];
+    });
+  }))];
   // (T502) the notes the rows already say: a closed row's "not opened by DFO" (`d`, the pipeline's NOT_LISTED) and an
   // open row's verdict words whose numbers its quota line reads (`read`: every species' quota a tree, nothing unread),
   // neither carrying a notice; the dates such words end in stay, on the quota line
@@ -1174,7 +1239,7 @@ export function salmonBlock(f: SalmonFacts, chains: readonly number[], day: numb
     const all = [...new Set(per.flat())];
     return { allClosed: true, gear, closures,
              rows: [{ key: "all", species: SALMON_SPECIES, label: SALMON_WORDS.all, status: "closed", statusLabel: SALMON_WORDS.status.closed,
-                      notes: notesOf(all), ...repeatsOf(all, false) }] };
+                      notes: closedNotes(SALMON_SPECIES.map((_, k) => k)), ...repeatsOf(all, false) }] };
   }
   const groups = new Map<string, { sp: SalmonSpecies[]; ixs: number[] }>();
   SALMON_SPECIES.forEach((sp, k) => {
@@ -1198,7 +1263,7 @@ export function salmonBlock(f: SalmonFacts, chains: readonly number[], day: numb
     return { key, species: g.sp, label: cap(g.sp.map((s) => SPECIES_NAME[s]).join(" · ")), status: st,
              statusLabel: st === "check" && chains.every((c) => g.sp.every((sp) => tbdOn(P, c, SALMON_SPECIES.indexOf(sp), day)))
                ? SALMON_WORDS.tbd.status : SALMON_WORDS.status[st],
-             notes: st === "varies" ? [SALMON_WORDS.varies] : notesOf(g.ixs, g.sp.some((sp) => quota[sp] === null)), quota,
+             notes: st === "varies" ? [SALMON_WORDS.varies] : st === "closed" ? closedNotes(g.sp.map((sp) => SALMON_SPECIES.indexOf(sp))) : notesOf(g.ixs, g.sp.some((sp) => quota[sp] === null)), quota,
              ...(st === "varies" ? {} : repeatsOf(g.ixs, g.sp.every((sp) => !!quota[sp]?.tree && !quota[sp]?.u))) };
   });
   return { allClosed: false, gear, closures, rows };
@@ -1426,6 +1491,9 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
     for (const c of chains) {
       const ch = P.chains[c]!;
       if (!ch.l.length || !ch.a) continue;
+      // (T1878) the water's own row stands first where it opens the fish later: the row its line's dates come from
+      const opens = opensLater(P, c, k, day), own = opens ? at(ch.a[k]!, opens.from) : -1;
+      if (own >= 0) add(ch.l[own]!);
       const v = at(ch.a[k]!, day);
       if (v >= 0) add(ch.l[v]!);
       else if (v === -2) for (const lid of ch.l) if (!isBook(P.p![lid]!)) add(lid);   // both regions' places answer it
@@ -1502,7 +1570,7 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
     // is empty with no color on the calendar bar") the region-wide closure keeps its one statement AND draws its year:
     // every day closed, the full closed bar (T227's and X1's "no bar" overruled)
     year: salmonYear(f, chains, day, on),
-    finfish: finfishToday(f, chains, day),
+    ...finfishOf(f, chains, day),
     // (T759) the feed's issues on this water: every stretch of it (its item), never its chains; a place its chains
     // already list as not drawn is the in-part caveat's
     issues: banners,
@@ -1568,20 +1636,32 @@ function adultHereOf(P: Payload, regions: readonly string[], item: string | null
  * day carrying `f` — a "Finfish closure": all fishing closed, trout included. Read from the same per-species verdicts
  * the card reads (the release's, or the live feed's composition); [] when none.
  */
-function finfishToday(f: SalmonFacts, chains: readonly number[], day: number): string[] {
+const finfishToday = (f: SalmonFacts, chains: readonly number[], day: number): string[] =>
+  [...new Set(chains.flatMap((c) => finfishWords(f, c, day)))];
+
+/** (T1658) `finfishToday` over the book's year (`SalmonCardVM.finfishYear`); nothing where no day has one. */
+function finfishYear(f: SalmonFacts, chains: readonly number[]): { finfishYear?: FinfishYear } {
   const P = f.payload;
-  return [...new Set(chains.flatMap((c) => P.chains[c]!.sp.flatMap((runs) => {
-    const v = P.verdicts[at(runs, day)]!;
-    return v.f ? [v.n && !v.t.includes(v.n) ? `${v.t} · ${v.n}` : v.t] : [];
-  })))];
+  if (!chains.some((c) => P.chains[c]!.sp.some((runs) => runs.some((v, j) => j % 2 === 1 && !!P.verdicts[v]?.f)))) return {};
+  const out: { words: readonly string[]; days: number }[] = [];
+  for (let i = 0; i < BOOK_YEAR_DAYS; i++) {
+    const words = finfishToday(f, chains, fileDay(i)), l = out[out.length - 1];
+    if (l && l.words.join("\n") === words.join("\n")) l.days++; else out.push({ words, days: 1 });
+  }
+  return { finfishYear: out };
 }
 
+const finfishOf = (f: SalmonFacts, chains: readonly number[], day: number): Pick<SalmonCardVM, "finfish" | "finfishYear"> =>
+  ({ finfish: finfishToday(f, chains, day), ...finfishYear(f, chains) });
+
 /**
- * (T1747) `finfishToday` for a page before its Salmon card is in: the closure needs the salmon files alone, the card also the gear
- * file. The same chains as `salmonCard`'s, so the card never says another thing.
+ * DFO's finfish closure on a page's sections, the card's two fields without the card: what `closeForFinfish` reads. For a page before
+ * its Salmon card is in (T1747: the closure needs the salmon files alone, the card also the gear file) and for a reader that draws no
+ * card (T1780: the website's text for search engines and its region year bar). The same chains as `salmonCard`'s, so the card never
+ * says another thing.
  */
-export function finfishWordsOn(f: SalmonFacts, sids: readonly number[], on: Date): readonly string[] {
-  return finfishToday(f, pageChains(f, sids), salmonDayIndex(on));
+export function finfishOfSections(f: SalmonFacts, sids: readonly number[], on: Date): Pick<SalmonCardVM, "finfish" | "finfishYear"> {
+  return finfishOf(f, pageChains(f, sids), salmonDayIndex(on));
 }
 
 /** The chains of a page's sections; a page with no section in the file reads the unlisted chain. */

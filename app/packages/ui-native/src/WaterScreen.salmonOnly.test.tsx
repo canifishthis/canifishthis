@@ -33,7 +33,7 @@ vi.mock("@app/core", async (orig) => {
     handed.drawn = a[0]; handed.rules = a[1].rules;
     return m.regsSourcesOf(...a);
   }, withDrawnSources: (...a: Parameters<typeof m.withDrawnSources>) => {
-    handed.sheet = a[0].sheet as never; handed.salmon = a[4] ?? null;
+    handed.sheet = a[0].sheet as never; handed.salmon = a[5] ?? null;
     return m.withDrawnSources(...a);
   }, withSalmonSheets: (...a: Parameters<typeof m.withSalmonSheets>) => {
     const f = m.withSalmonSheets(...a);

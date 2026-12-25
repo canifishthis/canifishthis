@@ -126,7 +126,7 @@ const valueOf = (d: DailyGauge, q: "discharge" | "level") => (q === "level" ? d.
 const placeOf = (d: DailyGauge, q: "discharge" | "level") => (q === "level" ? d.levelPlace : d.dischargePlace);
 
 /**
- * "6 in 10 days lower", "9+ in 10 days higher", "9+ in 10 days lower", or nothing — the chip under a day's value. AT OR past the edge (T107): the ranking is the
+ * "more than 6 of 10 days", "less than 9+ of 10 days", "more than 9+ of 10 days", or nothing — the chip under a day's value. AT OR past the edge (T107): the ranking is the
  * feed's `percentile_of`, which clamps a value ON p10 / p90 too, so "<p10" would be false for a dry creek at 0 on p10 0.
  */
 const chipOf = (p: DayPlace | null): string =>
@@ -142,14 +142,14 @@ export function leadUpGaugeCells(d: DailyGauge, q: "discharge" | "level"): { val
            place: v === null ? (stillToCome(d) ? "not yet" : "") : chipOf(placeOf(d, q)) };
 }
 
-/** The day said whole: "Sun Aug 23: 50.0 m³/s, lower than 4 days in 10 for the day". */
+/** The day said whole: "Sun Aug 23: 50.0 m³/s, less water than on 4 of 10 days at this time of year". */
 export function leadUpGaugeSentence(d: DailyGauge, q: "discharge" | "level"): string {
   const day = leadUpDayLabel(d.date);
   const v = valueOf(d, q);
   if (v === null && stillToCome(d)) return `${day}: no daily mean published yet`;
   if (v === null) return `${day}: no daily mean recorded`;
   const at = placeOf(d, q);
-  const where = at === null ? "no record to compare it with" : placeSaid(at, "day");
+  const where = at === null ? "no record to compare it with" : placeSaid(at);
   return `${day}: ${figureIn(v, q)} ${UNIT[q]}, ${where}`;
 }
 
@@ -264,7 +264,7 @@ export function dayFlowLine(df: VisitSpot["dayFlow"]): string | null {
         + "stands in for a flow."
       : `Station ${df.station}'s record holds no flow for ${on}.`;
   const p = df.place;
-  const where = p === null ? "no record to rank it against" : placeSaid(p, "date");
+  const where = p === null ? "no record to rank it against" : placeSaid(p);
   return `${figure(df.discharge)} ${UNIT.discharge}, ${where} — filled in from the day's record `
     + `(${DAY_SOURCE[df.source]}, ${on}).`;
 }

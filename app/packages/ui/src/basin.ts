@@ -15,7 +15,7 @@
  * `reportFailure`), never an empty answer.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { reportFailure } from "@app/core";
+import { mercLat, mercY, reportFailure } from "@app/core";
 import type { Basin, ItemId, SectionId, WaterSource } from "@app/data";
 import { useAsync, type Async } from "./async";
 import type { LatLon } from "./route";
@@ -28,13 +28,14 @@ export function basinAt(source: WaterSource, at: LatLon): Promise<Basin | null> 
   return source.basinAt(at);
 }
 
-/** What the map shows when it comes to rest: its centre, and (T417) its visible bounds once it has drawn them. */
+/** What the map shows when it comes to rest: its centre, and (T417) its visible bounds once it has drawn them; `zoom` where it only starts. */
 export interface MapView extends LatLon {
   readonly bounds?: readonly [number, number, number, number];
+  readonly zoom?: number;
 }
 
 /**
- * (T417) THE BOX A VIEW IS ASKED BY: the map's visible bounds; before the map has drawn any (the camera it starts on),
+ * (T417) THE BOX A VIEW IS ASKED BY: the map's visible bounds (`startBounds` before the map reports any); before its size is known,
  * the start point itself — a box of one point, which IS the group under that point (`BasinGrid.mostIn`). The same
  * question either way, never a second way of answering it.
  */
@@ -42,10 +43,39 @@ function viewBox(v: MapView): readonly [number, number, number, number] {
   return v.bounds ?? [v.lon, v.lat, v.lon, v.lat];
 }
 
+/** (T1934) What stands over the map: px at its top and its bottom, and the map's own size. No size known yet (0): nothing is taken off. */
+export interface ViewCover { readonly top: number; readonly bottom: number; readonly width: number; readonly height: number }
+
+/**
+ * (T1936, Dawson 2026-12-25, q-words-106) THE BOUNDS A MAP STARTS WITH, from its camera and its size (512 px world tiles, north up): the map reports
+ * its own only after the first move. The middle point alone said "No watershed group is on the map" where that point is outside B.C. or in the
+ * sea, with a river's whole valley on the screen.
+ */
+export function startBounds(v: MapView, c: ViewCover): MapView["bounds"] {
+  if (v.zoom === undefined || !(c.width > 0) || !(c.height > 0)) return undefined;
+  const world = 512 * 2 ** v.zoom, lon = (c.width / 2 / world) * 360, y = c.height / 2 / world, mid = mercY(v.lat);
+  return [v.lon - lon, mercLat(mid + y), v.lon + lon, mercLat(mid - y)];
+}
+
+/**
+ * (T1934, Dawson 2026-12-25, r47-map-2) THE PART OF THE MAP A READER SEES: its bounds without the strip under the search bar and the one under the
+ * line of days. The map runs on under both, and a lake there was named in that line while it was not on the screen. The strips are px,
+ * so they are taken off on the map's own scale (Mercator), not in degrees.
+ */
+export function uncovered(b: NonNullable<MapView["bounds"]>, c: ViewCover): NonNullable<MapView["bounds"]> {
+  if (!(c.height > 0) || c.top + c.bottom >= c.height) return b;
+  const south = mercY(b[1]), north = mercY(b[3]), px = (south - north) / c.height;
+  return [b[0], c.bottom > 0 ? mercLat(south - c.bottom * px) : b[1], b[2], c.top > 0 ? mercLat(north + c.top * px) : b[3]];
+}
+
+/** The cover has moved this many px since the last answer: ask again. More than a line of the sentence, so its own words never make it ask in a circle. */
+const COVER_MOVED = 40;
+
 /** `source.basinIn` over the view's box, or a thrown "cannot say" for a source that has no groups — never null. */
-function basinIn(source: WaterSource, v: MapView): Promise<Basin | null> {
+function basinIn(source: WaterSource, v: MapView, cover: ViewCover): Promise<Basin | null> {
   if (!source.basinIn) return Promise.reject(new Error("basins: this source carries no watershed groups"));
-  return source.basinIn(viewBox(v));
+  const bounds = v.bounds ?? startBounds(v, cover);
+  return source.basinIn(viewBox(bounds ? { ...v, bounds: uncovered(bounds, cover) } : v));
 }
 
 /** What a water's Conditions view is opened on: the water (null: an unnamed reach), the tapped section and the tap. */
@@ -101,9 +131,12 @@ export interface ViewBasinVM {
  * map calls once per gesture, when it comes to rest, never per frame; a pan, a search and a tap all end there, so all
  * three get the same answer for the same view (one load path) — and re-renders only when the group changes. Off
  * Conditions nothing is asked (no release file is opened for it) and the answer is withdrawn (`undefined`); back on, the
- * last view noted is asked at once. `initial` is where the camera starts, before the map first reports.
+ * last view noted is asked at once. `initial` is where the camera starts, before the map first reports. `cover` (T1934): what stands over the
+ * map; the days themselves are part of it, so the view is asked again once they are laid out.
  */
-export function useViewBasin(source: WaterSource, enabled: boolean, initial: MapView): ViewBasinVM {
+export function useViewBasin(source: WaterSource, enabled: boolean, initial: MapView, cover: ViewCover): ViewBasinVM {
+  const over = useRef(cover), asked = useRef(cover);
+  over.current = cover;
   const at = useRef<MapView>(initial);
   const on = useRef(enabled);
   on.current = enabled;
@@ -112,7 +145,8 @@ export function useViewBasin(source: WaterSource, enabled: boolean, initial: Map
   const held = useRef(vm);
   const ask = useCallback((p: MapView) => {
     const n = ++seq.current;
-    basinIn(source, p).then(
+    asked.current = over.current;
+    basinIn(source, p, over.current).then(
       (b) => {
         if (n !== seq.current) return;
         // compared HERE, not in an updater: React may render once even for an updater that returns the same state
@@ -138,6 +172,12 @@ export function useViewBasin(source: WaterSource, enabled: boolean, initial: Map
       }
     }
   }, [enabled, ask]);
+  useEffect(() => {
+    const was = asked.current;
+    const moved = Math.max(Math.abs(cover.top - was.top), Math.abs(cover.bottom - was.bottom)) >= COVER_MOVED || (was.height > 0) !== (cover.height > 0)
+      || (at.current.bounds === undefined && was.width !== cover.width);
+    if (on.current && moved) ask(at.current);
+  }, [cover.top, cover.bottom, cover.width, cover.height, ask]);
   const noteView = useCallback((p: MapView) => {
     at.current = { lon: p.lon, lat: p.lat, ...(p.bounds ? { bounds: p.bounds } : {}) };
     if (on.current) ask(at.current);

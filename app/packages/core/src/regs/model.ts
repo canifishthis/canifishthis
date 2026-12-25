@@ -163,6 +163,8 @@ export interface PossessionVM { readonly label: string; readonly value: string; 
 export interface StripVM {
   readonly status: "open" | "closed";        // golden keep.strip.statusClass (tidal/outside → StripVM null)
   readonly line: readonly { kind: "status" | "when" | "soon" | "soonOpen"; text: string }[];
+  /** (T1944) "No ice fishing", on an open winter day where the book bans it (`ice.ts`); absent: not said at the top */
+  readonly ice?: string;
   readonly runs: readonly { bits: number | null; days: number }[];   // per-day display_frame.strip over the VIEWED year, run-length (golden bar[].flex)
   readonly todayAt: number;                 // bookIndex(day)/365 → the marker
   readonly months: readonly string[];       // words.MONTH1
@@ -187,6 +189,10 @@ export interface BannerVM {
     about?: string }[];  // .closechain li
   readonly reopen: { text: string; day: Day } | null;  // (T1344) said as words only: no link, the day never moves by a tap in the card
   readonly merged: { label: string; items: readonly { text: string; level: string | null; rule: RuleKey | null; book: Line }[] } | null;   // page v36 mergedHtml
+  /** (T1820) DFO closes the water (a finfish closure): when the app last checked with DFO; the banner's Source line is DFO's page */
+  readonly dfo?: { readonly checked: string | null };
+  /** (T1658) the paragraph (one of `paras`) that says DFO's finfish closure keeps the water closed past the book's day */
+  readonly dfoLine?: string;
   /** (T1052) the closure(s) here close the salmon too, by the same rule, all year (`closedWithSalmon`): the banner says it
    *  for both and the Salmon row of the species list is not drawn. (T1126) Also for part of the year: then no `schedule`,
    *  both calendars stay. Absent: the banner speaks for game fish only. */
@@ -377,7 +383,11 @@ export interface OtherFishKeyVM { readonly status: "release" | "closed"; readonl
 export interface OtherFishRowVM{ readonly thumb: string | null; readonly name: string; readonly value: string;
   readonly tone: "keep" | "release" | "closed" | "nolimit";   // decided in core, never the component
   readonly week: string | null; readonly sizeHint: string | null; readonly open: SheetKey;   // open = `other:o${i}`
-  /** (T797 E5) the row's stored size limits, each a whole sentence drawn under its name ("Only 1 over 90 cm."); absent: none */
+  /** (T1877) the last day of a limit that ends while the water stays open ("until Jul 2, then release"), under the name;
+   *  absent: it runs all year, or ends only when the whole water closes (the top of the page says that day) */
+  readonly until?: string;
+  /** (T797 E5) the row's stored sizes, each a line under its name ("Only 1 over 90 cm."); (T1873) the lengths that must
+   *  go back come first ("30 cm or longer. Only 1 over 45 cm."); absent: none */
   readonly sizes?: readonly string[];
   /** (T1031) what the row's picture opens: its species sheet on Identification (`other:o${i}|id`); absent: no picture */
   readonly id?: SheetKey;

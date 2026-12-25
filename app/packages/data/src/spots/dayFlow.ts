@@ -20,9 +20,10 @@
  * spot's "Get the flow for that day" both go through `fillDayFlow`, which asks it. A reading taken ON the visit day is
  * never replaced (`readingIsTheDays`).
  */
-import { trimTrailingSlashes, isEnvironment, lakeDamped, offlineAs, localDate, percentileInBand, placeInBand, now as clockNow } from "@app/core";
+import { trimTrailingSlashes, isEnvironment, lakeDamped, offlineAs, localDate, percentileInBand, placeInBand, now as clockNow, loadOnceBy } from "@app/core";
 import type { Panel, PanelMember, WaterSource, StationId } from "../index";
 import { answerFrom, type PanelAnswer } from "../panel";
+import { toKeep } from "./fastFail";
 import { dayIn } from "./leadup";
 import { stripRoutes } from "./migrate";
 import type { DayFlow, VisitSpot } from "./model";
@@ -63,20 +64,13 @@ const slotOf = (month: number, day: number) =>
  */
 export function storedHydat(feedBase: string, fetchFn: typeof fetch = fetch): HydatDaily {
   const base = trimTrailingSlashes(feedBase);
-  const cache = new Map<string, Promise<StoredDaily | null>>();
-  const load = (station: string) => {
-    let p = cache.get(station);
-    if (!p) {
-      p = fetchFn(`${base}/${encodeURIComponent(station)}.json`).then(async (res) => {
-        if (res.status === 404 || res.status === 403) return null;
-        if (!res.ok) throw new Error(`HYDAT daily means: HTTP ${res.status}`);
-        return parseHydatDaily(await res.json(), station);
-      });
-      p.catch(() => cache.delete(station));                // a failure is asked again, not kept
-      cache.set(station, p);
-    }
-    return p;
-  };
+  const files = loadOnceBy<string, StoredDaily | null>();
+  const load = (station: string) => files.get(station, () =>
+    fetchFn(`${base}/${encodeURIComponent(station)}.json`).then(async (res) => {
+      if (res.status === 404 || res.status === 403) return null;
+      if (!res.ok) throw new Error(`HYDAT daily means: HTTP ${res.status}`);
+      return parseHydatDaily(await res.json(), station);
+    }));
   return {
     async day(station, date) {
       const doc = await load(station);
@@ -211,7 +205,7 @@ export async function fillDayFlow(spot: VisitSpot, ports: DayFlowPorts, now: num
   const station = dayFlowStation(spot);
   if (!station || !dayFlowAskable(spot)) return { spot, answer: null };
   const date = visitDay(spot);
-  const answer = await flowOnDay(station, date, ports);
+  const answer = await flowOnDay(station, date, { ...ports, source: toKeep(ports.source, undefined).source });   // (T1951)
   const rec: DayFlow | null =
     answer.kind === "flow" ? { state: "filled", station, date, discharge: answer.discharge,
                                percentile: answer.percentile, place: answer.place, source: answer.source,

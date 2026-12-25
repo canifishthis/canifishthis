@@ -143,19 +143,47 @@ function Answer({ id, mark, word, tone, testID }: { id: string; mark: string; wo
   );
 }
 
-/** The answer and its bar: beside it in the block's column (A), or above it with the bar full width (C). */
-function AnswerRow({ answer, bar }: { answer: ReactNode; bar: ReactNode }) {
+/** The answer and its bar: beside it in the block's column (A), or above it with the bar full width (C). `under`: a line under
+ *  the answer (T1944). Beside the bar it stands in the free room of the answer's column, next to the months, so the bar
+ *  stays level with its answer. */
+function AnswerRow({ answer, bar, under = null }: { answer: ReactNode; bar: ReactNode; under?: ReactNode }) {
   const ctx = useContext(AnswerColumn);
   if (ctx?.beside) return (
     <View testID="answer-row" style={{ flexDirection: "row", alignItems: "center", columnGap: SPACE.s3, marginTop: SPACE.s2 }}>
-      <View style={{ width: ctx.col }}>{answer}</View>
+      <View style={{ width: ctx.col }}>
+        {answer}
+        {under && <View style={{ position: "absolute", top: "100%", left: 0, right: 0 }}>{under}</View>}
+      </View>
       <View style={{ flex: 1 }}>{bar}</View>
     </View>
   );
   return (
     <View testID="answer-stack" style={{ marginTop: SPACE.s2 }}>
       {answer}
+      {under}
       {bar ? <View style={{ marginTop: SPACE.s2 }}>{bar}</View> : null}
+    </View>
+  );
+}
+
+/** (T1944) "✕ No ice fishing" under the game fish's answer, on an open winter day; the mark is drawn, the words say it. As big
+ *  as the block's name (owner 2026-12-24: "But bigger"), on one line: its width counts for the block's answer column. */
+function IceBan({ words, palette }: { words: string; palette: Palette }) {
+  const ctx = useContext(AnswerColumn);
+  const markW = MARK_W * useCappedScale();
+  return (
+    <View testID="keep-ice" style={{ flexDirection: "row" }}>
+      <Text aria-hidden style={[TYPE.value, { color: palette.closed, width: markW, textAlign: "center" }]}>{answerMark("closed")}</Text>
+      <Text style={[TYPE.value, { color: palette.ink, flexShrink: 1 }]}>{words}</Text>
+      {ctx && (
+        // the words' own width, whatever room the column has now: a wide row, cut to nothing (a phone wraps a text to its parent)
+        <View aria-hidden importantForAccessibility="no-hide-descendants" pointerEvents="none"
+              style={{ position: "absolute", left: 0, right: 0, top: 0, height: 0, overflow: "hidden" }}>
+          <View style={{ flexDirection: "row", width: 1000 }}>
+            <Text testID="keep-ice:measure" onLayout={(e) => ctx.report("ice", markW + e.nativeEvent.layout.width)} style={TYPE.value}>{words}</Text>
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -199,6 +227,7 @@ export function YearStrip({ strip, palette, title = null, hours = null, tag = nu
       {/* (T40) the bar is one picture to a screen reader, named by the status line ("Open today"); the marker's date is the
           page top's day line. The key and the months are the block's, under the last bar. */}
       <AnswerRow answer={<Answer id="game" mark={answerMark(strip.status)} word={status?.text ?? ""} tone={tone} testID={`st:${strip.status}`} />}
+                 under={strip.ice ? <IceBan words={strip.ice} palette={palette} /> : null}
                  bar={(
         <View testID="strip-bar" style={{ height: H }} onLayout={(e) => bar.setW(e.nativeEvent.layout.width)}
               accessible accessibilityRole="image" accessibilityLabel={strip.line.map((l) => l.text).join(" ")}>

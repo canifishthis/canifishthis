@@ -79,7 +79,6 @@ const HOLIDAYS = "a forecast run past the generated holiday years (to 2035): an 
 
 export const CALLED = {
   "packages/core/src/appVersion.ts::compareSemver": { count: 1, why: SEMVER },
-  "packages/core/src/basinDays.ts::forecastRowVM": { count: 1, why: RELEASE },
   "packages/core/src/conditions.ts::unreachable": { count: 1, why: NEVER },
   "packages/core/src/ends.ts::endWords": { count: 1, why: RELEASE },
   "packages/core/src/ends.ts::spanName": { count: 1, why: RELEASE },
@@ -101,7 +100,8 @@ export const CALLED = {
   "packages/core/src/regs/trout.ts::troutOf": { count: 1, why: RETHROW },
   "packages/core/src/regs/withSalmon.ts::closedWithSalmon": { count: 2, why: RELEASE },
   "packages/core/src/regs/withSalmon.ts::partYear": { count: 1, why: RELEASE },
-  "packages/core/src/salmon.ts::finfishDayLabels": { count: 1, why: RELEASE },
+  "packages/core/src/runTiming.ts::pentadOfLabel": { count: 1, why: "a run's date in our own runs feed is not \"Apr 15\": the feed's build writes them and its tests pin them; never a guessed day" },
+  "packages/core/src/salmon.ts::finfishWords": { count: 1, why: RELEASE },
   "packages/core/src/salmon.ts::salmonBankLabels": { count: 1, why: RELEASE },
   "packages/core/src/salmon.ts::salmonChainStatus": { count: 1, why: RELEASE },
   "packages/core/src/salmon.ts::salmonDayStatus": { count: 1, why: RELEASE },

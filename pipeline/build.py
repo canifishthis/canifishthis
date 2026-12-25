@@ -116,7 +116,7 @@ class Stage:
 #: — and nowhere else (`MADE_WHEN_MISSING`): the release's follows and the review app own it once a release exists.
 STAGE_GRAPH: tuple[Stage, ...] = (
     Stage("clim", (), (), ("pipeline/gauges/feed/climatology.py", "pipeline/gauges/feed/record.py",
-                           "pipeline/gauges/feed/datum.py"),
+                           "pipeline/gauges/feed/datum.py", "pipeline/gauges/consume/tidal.py"),
           "the gauge envelope clim.json from HYDAT (N9)"),
     Stage("reach", (), (), ("pipeline/atlas/reach", "pipeline/atlas/graph", "pipeline/atlas/registry", "pipeline/regs",
                             "pipeline/common"),     # graph/: the tributary walk the reach run uses
@@ -208,12 +208,15 @@ NOT_DELIVER_INPUTS = ("review.proposal_overrides", "review.closed",
                       # T679 #13: read by the added-streams generator only (its output, added_streams.json, is read)
                       "waters.added_stream_calls",
                       # declared by T1192 and kept out as they were before it: review state read by the review app and
-                      # the proposals only; the accepted bathymetry / stocking matches, which no stage reads yet; and
+                      # the proposals only; the accepted bathymetry matches, which no stage reads yet, and the stocking
+                      # ones, which only the feeds worker reads; and
                       # the closed areas, which the reach run reads (deliver is covered through its reach dependency)
                       "review.owner_carries", "review.recheck", "bathymetry.matches", "bathymetry.contour_matches",
                       # (T1267) the charts' units: read by `placings --freeze` only. (T1269) The frozen placings are a
                       # deliver input now (the lake facts step asks them which lakes ship lines): in `curated_digest`
                       "bathymetry.sheet_units",
+                      # (T1912) the printed charts the app shows: read by `bathymetry.chart_files` only, never by a stage
+                      "bathymetry.charts",
                       "stocking.matches", "dfo_salmon.closed_areas")
 
 
@@ -494,7 +497,9 @@ REACH_FILES = {
 _MATCH_PATH = "named by `gauges.matches.match_path` (imported through `pipeline.gauges`): never opened here"
 _ATLAS_ONLY = "read by the atlas build only ({}; in `ATLAS_INPUTS`): this stage reads the atlas, never the file"
 NOT_CONTENT_KEYED: dict[str, dict[str, str]] = {
-    "clim": {"gauges.matches": _MATCH_PATH + " (the roster is the source `bc_hydrometric_stations.json`)"},
+    "clim": {"gauges.matches": _MATCH_PATH + " (the roster is the source `bc_hydrometric_stations.json`)",
+             "gauges.backwater_stations": "(T1827) named by `gauges.consume.tidal.backwater_stations`, which only the bundle calls: "
+                                          "the stage asks that module for the tidal gauges alone"},
     "reach": {"waters.pond_calls": _ATLAS_ONLY.format("`registry.flowing.load_pond_calls`"),
               "waters.tidal_split_authority": _ATLAS_ONLY.format("`splits.coast.load_authority`"),
               "dfo_salmon.scope_places": "read only by the curation commands of `regs.dfo_salmon.entries` (`main`): the "
@@ -538,8 +543,10 @@ def curated_parts(stage: str, corpus: str | None = None) -> dict:
     digest `keys()` read through the atlas's registry; else it is read here without one (the same files)."""
     if stage == "clim":
         from pipeline.gauges.feed import datum
-        # (T1047) the owner's ACCEPTED datum changes by content (a proposed row reruns nothing)
-        return {"datum": datum.digest(datum.load())}
+        # (T1047) the owner's ACCEPTED datum changes by content; (T1827) of a proposed row only the day from which its level is not
+        # ranked, and the authored tidal gauges: both are lists in clim.json
+        rows = datum.load()
+        return {"datum": datum.digest(rows), "unsettled": datum.unsettled(rows), "tidal": _bytes_digest("gauges.tidal_stations")}
     if stage in ("reach", "deliver") and corpus is None:
         from pipeline.regs.parsing.io import corpus_digest, read_all_entries
         corpus = corpus_digest(read_all_entries())

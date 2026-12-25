@@ -20,10 +20,10 @@ let page: RegsPage, water: WaterModel;
 beforeAll(async () => {
   const { store } = await openFixture();
   for (const ord of await listWaterOrds(store)) {
-    const m = await waterModel(store, ord, TODAY);
+    const m = await waterModel(store, null, ord, TODAY);
     if (!m) continue;
     for (const p of m.parts) {
-      const pg = await appPage(store, m.id, p.partIx, TODAY);
+      const pg = await appPage(store, null, m.id, p.partIx, TODAY);
       if (pg.keep.trout?.kind === "table" && pg.keep.trout.boxes.some((b) => b.rows.length)) { page = pg; water = { ...m, parts: [m.parts.find((x) => x.partIx === p.partIx)!] }; return; }
     }
   }
@@ -48,6 +48,18 @@ describe("(T1563) the stamp lines on the site", () => {
     const sec = m.parts[0]!.sections.find((s) => s.title === "Licence stamps");
     expect(sec?.items.map((i) => i.text)).toEqual([
       "You need only if you fish for steelhead, even to release them", "You need only if you keep salmon (not kokanee)"]);
+    expect(verifyAgainstApp(m, [p])).toEqual([]);
+  });
+
+  it("(T1837) a class that may not apply here says why, under its line", () => {
+    const WHY = "Stellako River’s Class II covers its tributaries. Endako River has its own line in the B.C. Synopsis without Classified Waters, so it may not apply here. Check with a CO.";
+    const NEED = { name: "Classified Waters Licence", terms: [], when: "", price: null, book: ["The book's words."], why: WHY };
+    const p = { ...planted(page), licence: { question: null, questionTerms: [], axes: [], label: "", blocks: [
+      { cls: "classbox", head: "Classified (Class II)", terms: [], body: "whenever this water is open", why: WHY },
+      { cls: "needs", label: "You need", items: [NEED], onlyIf: null, priceNote: null }] } } as RegsPage;
+    const m = modelOf(p);
+    expect(m.parts[0]!.sections.find((s) => s.title === "Licence")?.items.map((i) => i.text)).toEqual(
+      ["Classified (Class II)", "whenever this water is open", WHY, WHY, "The book's words."]);
     expect(verifyAgainstApp(m, [p])).toEqual([]);
   });
 

@@ -26,7 +26,7 @@ describe("the gauge feed contract on the worker's own output", () => {
     for (const st of stations) files[`${st}.json`] = JSON.parse((await readStation(feed, st))!);
     expect(stations.length).toBeGreaterThan(10);
     expect(gaugeFeedContract(files)).toEqual([]);
-    // (T676 item 2) the index names the oldest app that reads it (one table with publish.py)
+    // (T676 item 2) the index names the oldest app that reads it (pipeline/common/feed_formats.py)
     expect((files["index.json"] as { minAppVersion?: string }).minAppVersion).toBe(FEED_MIN_APP.gaugeFeed);
     // and obs.json and every station file (the background check reads obs.json alone; the gate reads each file's own)
     const stamps = Object.entries(files).filter(([n]) => n !== "index.json")
@@ -45,6 +45,8 @@ describe("the gauge feed contract on the worker's own output", () => {
     // (T1694) obs.json's list names only stations it carries
     expect(gaugeFeedContract({ ...files, "obs.json": { ...(files["obs.json"] as object), offRecord: ["no-such"] } }))
       .toEqual(["obs.json: offRecord is not a list of its own stations"]);
+    expect(gaugeFeedContract({ ...files, "obs.json": { ...(files["obs.json"] as object), ice: ["no-such"], tidal: { "no-such": 1 } } }))
+      .toEqual(["obs.json: ice is not a list of its own stations", "obs.json: tidal is not an average level, or null, of its own stations"]);
     const renamed = { ...idx, stations: { ...idx.stations, [first!]: { ...idx.stations[first!], pct: 0.5 } } };
     expect(gaugeFeedContract({ ...files, "index.json": renamed }))
       .toEqual([`index.json ${first}: 'pct' is not a key the app reads`]);
@@ -52,6 +54,9 @@ describe("the gauge feed contract on the worker's own output", () => {
     const ah = idx.stations[withAhead]!.ahead as Record<string, Record<string, unknown>>;
     const bad = { ...idx, stations: { ...idx.stations, [withAhead]: { ...idx.stations[withAhead], ahead: { ...ah, "1": { ...ah["1"], move: 0 } } } } };
     expect(gaugeFeedContract({ ...files, "index.json": bad })).toEqual([`index.json ${withAhead}: ahead 1 move is not a positive ratio`]);
+    const doubt = { ...idx, stations: { ...idx.stations, [withAhead]: { ...idx.stations[withAhead], ahead: { "1": { level: 0.5, far: true, apart: true } } } } };
+    expect(gaugeFeedContract({ ...files, "index.json": doubt }))
+      .toEqual([`index.json ${withAhead}: ahead 1 far is not true beside a flow`, `index.json ${withAhead}: ahead 1 apart is not true beside a flow`]);
     const { format: _f, ...untagged } = files[`${first}.json`] as Record<string, unknown>;
     expect(gaugeFeedContract({ ...files, [`${first}.json`]: untagged }))
       .toEqual([`${first}.json: the gauge feed's station file names no format; this app reads gauge-feed/1`]);

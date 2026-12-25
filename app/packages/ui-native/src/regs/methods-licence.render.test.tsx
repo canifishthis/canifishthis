@@ -58,7 +58,7 @@ describe("<MethodsTab>", () => {
     const { sheets } = mountMethods(methodsOf(bc1501));
     expect(domLines(screen.getByTestId("methods-ways"))).toEqual(["Ways to fish", "Allowed",
       "✓ Angling (rod and line)", "• With a downrigger: attached to your line by a quick-release.", "• With a light: submerged, attached to the line, within 1 m of the hook.",
-      "✓ Spear or bow. Not for trout or other game fish.", "• Not for game fish, salmon or protected species.", "• Burbot allowed.",
+      "✓ Spear or bow. For fish that are not game fish, such as carp, suckers and northern pikeminnow.", "• Not for game fish, salmon or protected species.", "• Burbot allowed.",
       "✓ Crayfish traps", "• Release anything in the trap that isn’t a crayfish.", "Not allowed", "✕ Set lines", "✕ Nets", "✕ Snagging", "✕ Chumming",
       "Source B.C. Synopsis p.8 ↗ Who says so ›"]);
     // (T797) the Bella Coola's "No angling from powered boats" (p.43) leads the list: it was held and never drawn

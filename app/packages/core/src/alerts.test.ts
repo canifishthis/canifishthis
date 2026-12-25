@@ -72,9 +72,16 @@ describe("crossing a value (T527: edge-triggered, like a price alert)", () => {
     expect(walk(lake, [530, 531.8, 531.68, 531.8, 531.6, 531.8, 530.2, 532])).toEqual([false, true, false, false, false, true, false, true]);
   });
 
-  it("the margin: for flow 2 % of the line, never under a floor; for level 3 cm whatever the line", () => {
+  it("(T1962) a small creek: the alert rings again for the flood after the flow went back under its line", () => {
+    const creek = rule({ threshold: { kind: "value", value: 0.06 } });   // Theodosia River's days: the 0.05 m³/s step was most of the creek
+    expect(walk(creek, [0.05, 0.07, 0.0595, 0.07, 0.017, 23])).toEqual([false, true, false, false, false, true]);
+    expect(walk(rule({ direction: "below", threshold: { kind: "value", value: 0.03 } }), [0.05, 0.02, 0.04, 0.02])).toEqual([false, true, false, true]);
+    expect(walk(rule({ threshold: { kind: "value", value: 0 } }), [0, 0.2, 0, 0.2])).toEqual([false, true, false, true]);
+  });
+
+  it("the margin: for flow 2 % of the line; for level 3 cm whatever the line", () => {
     expect(rearmMargin("discharge", 50)).toBe(1);
-    expect(rearmMargin("discharge", 1)).toBe(0.05);   // 2 % = 0.02, the floor wins
+    expect(rearmMargin("discharge", 1)).toBe(0.02);
     expect([0, 1.2, 531.7].map((v) => rearmMargin("level", v))).toEqual([0.03, 0.03, 0.03]);
     expect(rearmMargin("discharge", -100)).toBe(2);
   });
@@ -177,10 +184,10 @@ describe("a percentile for the day: the line moves with the date (T527)", () => 
     };
   }
 
-  it("crossing above a rising season's 8 in 10 days lower, re-armed when the line moves up past the margin", () => {
+  it("crossing above a rising season's more than 8 of 10 days, re-armed when the line moves up past the margin", () => {
     const check = checker(rule({ threshold: p75() }));     // the line on day d is 0.6 d
     expect(check(day(311, 180))).toEqual([false, 186.6]);   // under the line: sets the side
-    expect(check(day(312, 188))).toEqual([true, 187.2]);    // crossed above that day's 8 in 10 days lower
+    expect(check(day(312, 188))).toEqual([true, 187.2]);    // crossed above that day's more than 8 of 10 days
     expect(check(day(313, 188))).toEqual([false, 187.8]);   // still above: not again
     expect(check(day(316, 188))).toEqual([false, 189.6]);   // under the line now, but inside the margin (185.81): not re-armed
     expect(check(day(317, 199))).toEqual([false, 190.2]);   // so this is no new crossing
@@ -349,18 +356,25 @@ describe("the words (whole strings, AGENTS 33)", () => {
   it("ordinals and percentile names", () => {
     expect([1, 2, 3, 4, 10, 11, 12, 13, 21, 22, 23, 25, 75, 90].map(ordinal))
       .toEqual(["1st", "2nd", "3rd", "4th", "10th", "11th", "12th", "13th", "21st", "22nd", "23rd", "25th", "75th", "90th"]);
-    expect([levelName(50), levelName(75), levelName(10)]).toEqual(["the middle level", "the level higher than 8 days in 10", "the level lower than 9 days in 10"]);
+    expect([levelName(50), levelName(75), levelName(10)]).toEqual(["the middle level for this time of year", "the level that 8 of 10 days are under at this time of year", "the level that 9 of 10 days are over at this time of year"]);
     expect(readingDay("2026-11-09T07:00:00-08:00")).toBe("Nov 9");
   });
 
   it("an alert's line and its list line", () => {
     expect(alertLine(rule())).toBe("Flow crosses above 50 m³/s");
     expect(alertLine(rule({ quantity: "level", direction: "below", threshold: value(1.25) }))).toBe("Level crosses below 1.25 m");
-    expect(alertLine(pct(75))).toBe("Flow crosses above the level higher than 8 days in 10 for the day");
-    expect(alertLine(pct(50, "below"))).toBe("Flow crosses below the middle level for the day");
+    expect(alertLine(pct(75))).toBe("Flow crosses above the level that 8 of 10 days are under at this time of year");
+    expect(alertLine(pct(50, "below"))).toBe("Flow crosses below the middle level for this time of year");
     expect(alertListLine(rule(), { past: true, firedAt: Date.parse("2026-11-05T14:05:00-07:00") }))
       .toBe("Chilliwack River at Vedder Crossing · Flow crosses above 50 m³/s · last fired 2026-11-05 at 14:05 PT");
     expect(alertListLine(rule(), null)).toBe("Chilliwack River at Vedder Crossing · Flow crosses above 50 m³/s · not fired yet");
+    const silent = { past: null, skipped: "missing", skippedSince: Date.parse("2026-11-05T14:05:00-07:00") } as const;
+    expect([alertListLine(rule(), silent), alertCannotRing(rule(), silent)])
+      .toEqual(["Chilliwack River at Vedder Crossing · Flow crosses above 50 m³/s · not fired yet · gauge not reporting since 2026-11-05 at 14:05 PT", null]);
+    // (T1769) a closed gauge: said under the line, and no "since" (that is only when the app first looked)
+    expect([alertListLine(rule(), silent, true), alertCannotRing(rule(), silent, true), alertCannotRing(rule({ on: false }), silent, true)])
+      .toEqual(["Chilliwack River at Vedder Crossing · Flow crosses above 50 m³/s · not fired yet",
+                "This alert cannot ring. This gauge does not report any more.", null]);
     expect(alertListLine(rule({ on: false }), { past: true, firedAt: 1 })).toBe("Chilliwack River at Vedder Crossing · Flow crosses above 50 m³/s · off");
   });
 
@@ -414,15 +428,20 @@ describe("the words (whole strings, AGENTS 33)", () => {
     expect(alertSummary(v, { value: 40, at: iso(0) })).toBe(alertSummary(v));
     const p = { ...pct(50, "below"), stationName: "Vedder Crossing" };
     expect(alertSummary(p, { value: 50, at: "2026-11-09T07:00:00-08:00" })).toBe("You get one notification each time the flow "
-      + "at Vedder Crossing crosses below the middle level for the day. The line changes with the date. The app works out the line for each day from the gauge's past data. For Nov 9, the line is 40 m³/s. "
+      + "at Vedder Crossing crosses below the middle level for this time of year. The line changes with the date. The app works out the line for each day from the gauge's past data. For Nov 9, the line is 40 m³/s. "
       + "The alert is ready again after the flow goes back above the line.");
     expect(alertSummary(p)).toBe("You get one notification each time the flow at Vedder Crossing crosses below the middle level "
-      + "for the day. The line changes with the date. The app works out the line for each day from the gauge's past data. The alert is ready again after the flow goes back above the line.");
+      + "for this time of year. The line changes with the date. The app works out the line for each day from the gauge's past data. The alert is ready again after the flow goes back above the line.");
   });
 
   it("the editor's context line and the normal range", () => {
     expect(alertContextLine("discharge", 31.2, { lo: 12, hi: 25 })).toBe("Now 31.2 m³/s · normal today 12–25 m³/s");
     expect(alertContextLine("level", null, null)).toBe("No reading now · no range of past years for today");
+    // (T1963) a reading too old to be now: its own time, and no range (the one in hand is that day's)
+    const last = { value: 3.4, at: "2026-12-23T19:15:00Z" }, ref = Date.parse("2026-12-25T08:00:00Z");
+    const zone = "America/Phoenix";   // UTC-7 all year in every time zone table; British Columbia's winter hour differs between old and new ones
+    expect(alertContextLine("discharge", null, { lo: 12, hi: 25 }, last, ref, zone)).toBe("Last reading 3.4 m³/s, 23 Dec 12:15");
+    expect(alertContextLine("discharge", null, null, last, Date.parse("2027-01-02T08:00:00Z"), zone)).toBe("Last reading 3.4 m³/s, 23 Dec 2026 12:15");
     expect(normalRangeOf(BAND)).toEqual({ lo: 20, hi: 60 });
     expect(normalRangeOf(null)).toBeNull();
   });
@@ -456,7 +475,7 @@ describe("(T722 F3) the notifications intro per platform", () => {
   });
   it("(T739) with push wake-ups: what the server sends and keeps, and what iOS may still hold back, whole", () => {
     expect(NOTIFY_WORDS.introPushIos).toBe("The phone makes the notifications. The server can send this phone a silent "
-      + "signal to check now. The server sends the signal when the gauge, salmon or in-season data changes. The server also "
+      + "signal to check now. The server sends the signal when the gauge, salmon, in-season or stocking data changes. The server also "
       + "sends one when new regulations data is ready. The app then checks the gauges and the data by itself. The server "
       + "keeps only a push token for this phone. The server never knows your alerts, your waters or where you are. iOS may still delay a check, often in Low Power Mode. iOS does not wake an "
       + "app you swiped away until you open it again.");

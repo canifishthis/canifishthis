@@ -11,7 +11,8 @@
  *               channels are made before the first one is raised.
  *   permission  Android 13+ POST_NOTIFICATIONS: read without a dialog, asked only through `ask` (the reader turned
  *               something on, `@app/ui` `useNotifications`).
- *   taps        a tap hands its data to the app (`onTap`): a gauge alert opens that water's Conditions; "new data ready"
+ *   taps        a tap hands its data to the app (`onTap`): a gauge alert opens that water's Conditions; (T200) a stocked lake
+ *               alert that lake's Facts (several lakes: just the app); "new data ready"
  *               just opens the app, which applies the update as it always does; (v1.1) "a new version of the app" opens
  *               the bell on its App update (what's new + Update, T390).
  *   versions    (v1.1) the new-version notice reads the version file OUR server publishes for this build's channel
@@ -32,7 +33,7 @@ import { platformLine } from "@app/ui-native";
 import * as BackgroundTask from "expo-background-task";
 import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
-import { appUpdateBackgroundNotice, appUpdateChannel, appVersionFileUrl, duringExternalFlow, NOTIFY_WORDS, now, reportFailure, versionHeaders } from "@app/core";
+import { appUpdateBackgroundNotice, appUpdateChannel, appVersionFileUrl, duringExternalFlow, loadOnce, NOTIFY_WORDS, now, reportFailure, STOCK_ALERT_WORDS, versionHeaders } from "@app/core";
 import { createCheckSources, createNotifySettings, createPushRegistrar, runBackgroundCheck, runWake, versionedFetch,
          type Notice, type NotifyData, type UpdateService } from "@app/data";
 import { openHeldCopyStore, openNotifyStore, openPushStore } from "@app/data/spots";
@@ -65,21 +66,22 @@ const FETCH = versionedFetch((u, i) => fetch(u, i),
                              versionHeaders(APP_VERSION, { platform: platformLine(), ua: true }));
 
 // (T741) the last copy of each file the check reads, with its ETag: an unchanged file costs a 304
-const HELD = { obs: openHeldCopyStore("obs"), manifest: openHeldCopyStore("manifest"), version: openHeldCopyStore("version") };
+const HELD = { obs: openHeldCopyStore("obs"), manifest: openHeldCopyStore("manifest"), version: openHeldCopyStore("version"),
+               stocking: openHeldCopyStore("stocking") };
 
-let channels: Promise<void> | null = null;
-function ensureChannels(): Promise<void> {
-  if (Platform.OS !== "android") return Promise.resolve();
-  channels ??= Promise.all([
+const ensureChannels = loadOnce(async (): Promise<void> => {
+  if (Platform.OS !== "android") return;
+  await Promise.all([
     Notifications.setNotificationChannelAsync("gauges", { name: NOTIFY_WORDS.channels.gauges.name,
       description: NOTIFY_WORDS.channels.gauges.description, importance: Notifications.AndroidImportance.HIGH }),
     Notifications.setNotificationChannelAsync("updates", { name: NOTIFY_WORDS.channels.updates.name,
       description: NOTIFY_WORDS.channels.updates.description, importance: Notifications.AndroidImportance.DEFAULT }),
+    Notifications.setNotificationChannelAsync("stocking", { name: STOCK_ALERT_WORDS.channel.name,
+      description: STOCK_ALERT_WORDS.channel.description, importance: Notifications.AndroidImportance.HIGH }),
     Notifications.setNotificationChannelAsync("app", { name: NOTIFY_WORDS.channels.app.name,
       description: NOTIFY_WORDS.channels.app.description, importance: Notifications.AndroidImportance.DEFAULT }),
-  ]).then(() => undefined, (e: unknown) => { channels = null; throw e; });
-  return channels;
-}
+  ]);
+});
 
 async function raise(n: Notice): Promise<void> {
   await ensureChannels();
@@ -97,7 +99,7 @@ const CHECK = {
   makeRoom: () => { for (const h of Object.values(HELD)) h.drop(); },
   // (T741) each file by conditional GET with its last copy kept; (T676 item 2) obs held to a feed gate made for THIS
   // run. In @app/data (`createCheckSources`) so a test holds both (review 2026-11-20)
-  ...createCheckSources({ fetch: FETCH, alertFeed: ENDPOINTS.alertFeed, manifestUrl: ENDPOINTS.manifest, versionFile: VERSION_FILE,
+  ...createCheckSources({ fetch: FETCH, alertFeed: ENDPOINTS.alertFeed, stockingFeed: ENDPOINTS.stocking, manifestUrl: ENDPOINTS.manifest, versionFile: VERSION_FILE,
                           appVersion: APP_VERSION, held: HELD }),
 };
 
@@ -169,7 +171,7 @@ export const notifications: NotifyControls | null = {
 };
 
 const isData = (d: unknown): d is NotifyData =>
-  !!d && typeof d === "object" && ["gauge", "update", "app"].includes((d as NotifyData).kind);
+  !!d && typeof d === "object" && ["gauge", "update", "app", "stocking"].includes((d as NotifyData).kind);
 
 /** Tell `on` of every tap on one of our notifications: the one that started the app first, then each later one. */
 export function onTap(on: (d: NotifyData) => void): () => void {

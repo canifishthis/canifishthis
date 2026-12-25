@@ -12,7 +12,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { parse } from "./layouts";
 import { LAYOUTS } from "./prerender";
 import type { LayoutClass } from "@app/ui";
-import { PLAY_STORE_URL, STORE_CONTACT, androidGeoUrl, bcNow, buildRegsPage, noticesVM, iosDirectionsUrl, versionHeaders, type RegsPage } from "@app/core";
+import { PLAY_STORE_URL, STORE_CONTACT, androidGeoUrl, bcNow, buildRegsPage, noticesVM, regionPageName, iosDirectionsUrl, versionHeaders, type RegsPage } from "@app/core";
 import { loadRegsInputs, openRegsStore } from "@app/data/regs";
 import { openRegsFixture } from "@app/data/release/node";
 import { BUDGET, blockingScripts, checkBudget, measure, pageSize } from "./budget";
@@ -176,8 +176,8 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
     expect(hubs().every((p) => p.html.includes('<a href="/open-source">Open-source licences</a>'))).toBe(true);
   });
 
-  it("(T1737) a region, letter, topic and changes page says the rule book's last day beside its release, and nothing where the release has none", async () => {
-    const line = (b: typeof built) => { const p = b.build.pages.find((x) => x.path === "/region/2")!; return /Rules from release [^.]*?\. ?(Valid to [^.]*\.)?/.exec(text(p.html))?.[1] ?? null; };
+  it("(T1737) a region, letter, topic and changes page says the rule book's last day beside its build day, and nothing where the release has none", async () => {
+    const line = (b: typeof built) => { const p = b.build.pages.find((x) => x.path === "/region/2")!; return /Rules built [^.]*?\. ?(Valid to [^.]*\.)?/.exec(text(p.html))?.[1] ?? null; };
     const until = async (valid_until: string | null) => {
       const l = openRegsFixture();
       const loader = Object.assign(Object.create(l), { manifest: { ...l.manifest, regulations: { ...l.manifest.regulations, valid_until } } });
@@ -452,6 +452,15 @@ describe("T195 hubs and dated pages", () => {
       const path = `/water/${split.build.slugMap.waters[m.id]!.slug}`;
       expect([...letters, ...hubs].some((l) => l.html.includes(`href="${path}"`)), path).toBe(true);
     }
+    // (T1920) a long topic list holds every water of its count, under letters its first links open: it stopped at 600 names
+    const long = split.build.pages.filter((p) => p.kind === "topic" && p.html.includes("<h2>Waters by first letter</h2>"));
+    expect(long.length).toBeGreaterThan(0);
+    for (const p of long) {
+      const items = [...p.html.matchAll(/<li><a href="\/water\//g)].length;
+      expect(p.html, p.path).toContain(`<p>${items} waters in `);
+      for (const [, id, n] of p.html.matchAll(/<li><a href="#(waters-[a-z0-9])">[^<]* \((\d+)\)<\/a>/g))
+        expect([...p.html.split(`<h2 id="${id}">`)[1]!.split("</ul>")[0]!.matchAll(/<li>/g)].length, `${p.path}#${id}`).toBe(Number(n));
+    }
     expect(split.problems).toEqual([]);
     const listed = [...split.files.get("sitemap-1.xml")!.matchAll(/<loc>/g)].length - 1;
     expect(listed).toBe(split.build.pages.length);
@@ -504,16 +513,22 @@ describe("T195 hubs and dated pages", () => {
       // inside B.C. (the province's own box, roughly): never a box spilling across the continent
       expect([fit[0] > -140, fit[2] < -114, fit[1] > 48, fit[3] < 60.1], r.path).toEqual([true, true, true, true]);
       expect(text(r.html), r.path).toMatch(/built 2026-10-27/);
+      // (T1152) the region by number and name in the title and the heading, and no release code for a reader to puzzle over
+      expect(/<title>([^<]*)<\/title>/.exec(r.html)![1], r.path).toBe(branded(`${regionPageName(n)} fishing regulations, B.C.`, site));
+      expect(/<h1>([^<]*)<\/h1>/.exec(r.html)![1], r.path).toBe(`${regionPageName(n)} fishing regulations`);
+      expect(text(r.html), r.path).not.toContain(built.build.snapshot.release);
     }
-    // (T1010, option B) the region page leads with a picture of its waters (inline SVG, a text alternative), the "Open the map"
-    // link right after it, and a search over the region's names file; the picture is a build-time drawing, never an image host
+    // (T1010, option B) the region page leads with the "Open the map" link, a picture of its waters under it (inline SVG, a text
+    // alternative), and a search over the region's names file; the picture is a build-time drawing, never an image host
     for (const r of built.build.pages.filter((p) => p.kind === "region")) {
       const n = Number(r.path.split("/")[2]);
       const svg = /<svg class="dots"[^>]*>.*?<\/svg>/s.exec(r.html)?.[0];
       expect(svg, `${r.path}: the dot picture is missing`).toBeTruthy();
       expect(svg!, r.path).toMatch(/role="img" aria-labelledby="rm-t"><title id="rm-t">[^<]*Region \d+[^<]*<\/title>/);
       expect((svg!.match(/h0/g) ?? []).length, r.path).toBeGreaterThan(0);
-      expect(r.html.indexOf("<svg class=\"dots\""), r.path).toBeLessThan(r.html.indexOf(`>Open the map of ${regionLabel(n)}<`));
+      // (T1152, owner 2026-12-22: "try to funnel people to click the open map button") the words, the button, then the picture
+      expect(r.html, r.path).toContain('<p><strong>For the best experience, use the map</strong></p><p>See which waters are open, tap any river or lake for its rules, and check river levels.</p></div><a class="app" ');
+      expect(r.html.indexOf(`>Open the map of ${regionLabel(n)}<`), r.path).toBeLessThan(r.html.indexOf("<svg class=\"dots\""));
       expect(r.html.indexOf(`>Open the map of ${regionLabel(n)}<`), r.path).toBeLessThan(r.html.indexOf("<h2>"));
       // (T1633) the page's one picture is the foot's Google Play badge, our own file (held whole above); with it taken out, none
       const badge = '<img src="/badges/google-play.png" alt="Get it on Google Play" width="165" height="64">';
@@ -690,6 +705,7 @@ describe("T198 hosting config (code half)", () => {
     const rules = JSON.parse(built.files.get("redirects.json")!) as { redirects: { from_host: string }[] };
     expect(rules.redirects.map((r) => r.from_host)).toEqual(["canifishthis.com", "www.canifishthis.com", "www.canifishthis.ca"]);
     expect(redirectsFile([{ slug: "a", region: 1 }])).toBe("/water/a /region/1 301\n");
+    expect(redirectsFile([], [], [{ slug: "b", to: "/water/c" }])).toBe("/water/b /water/c 301\n");
   });
 
   it("the generated host worker (canifishthis.com, www) answers every URL exactly as redirectFor does: one 301, HSTS", async () => {
@@ -701,6 +717,8 @@ describe("T198 hosting config (code half)", () => {
       expect([r.status, r.headers.get("location")], u).toEqual([301, redirectFor(u, site, rm)!.to]);
       expect(r.headers.get("strict-transport-security")).toBe(HSTS);
     }
+    const moved = await import(/* @vite-ignore */ `data:text/javascript;base64,${Buffer.from(hostWorker(site, rm, [], [{ slug: "b", to: "/water/c" }])).toString("base64")}`);
+    expect(((await moved.default.fetch(new Request("https://canifishthis.com/water/b"))) as Response).headers.get("location")).toBe(`${site.origin}/water/c`);
     expect(built.files.get("host-worker.js")).toContain(`const ORIGIN = "${site.origin}"`);
   });
 

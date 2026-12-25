@@ -117,6 +117,8 @@ export async function infoOverlay(url: string, p: InfoMapProp, open?: ArchiveOpe
   return { ...infoData(p, got.shapes), missing: got.missing };
 }
 
+/** (T1910) how large the access marks are over a scanned chart, times their own size */
+export const ACCESS_OVER_SCAN = 0.5;
 // ---- the layers ---------------------------------------------------------------------------------------------------------
 
 /** The map glyphs nearest the app's semi-bold (the glyph server's stacks: `Noto Sans Medium`). */
@@ -149,7 +151,9 @@ export interface InfoLook {
  * Every Info mark layer, in this theme: the reach under the numbers; the access marks a source of their own. `images` is the
  * ending of a generated image's name where the engine names them per theme (the phone: `nativeImageName`), else none.
  */
-export function infoLayers(theme: string, images = ""): InfoLook {
+export function infoLayers(theme: string, images = "", accessScale = 1): InfoLook {
+  // (T1910) smaller over a scanned chart: at their own size they hide a bay of it
+  const accessSize = accessScale === 1 ? INFO_ACCESS_SIZE : INFO_ACCESS_SIZE.map((v, i) => (i >= 4 && i % 2 === 0 ? (v as number) * accessScale : v));
   const both = colour(theme, "color.reach.both"), farther = colour(theme, "color.reach.farther");
   const casing = colour(theme, "color.reach.casing"), ink = colour(theme, "color.info.mark"), paper = colour(theme, "color.info.mark.text");
   // (T1401) the access marks are icons: their colours (the ink, a possibly private one's brown, the paper edge) are in the images
@@ -186,9 +190,9 @@ export function infoLayers(theme: string, images = ""): InfoLook {
     ],
     access: [
       { id: "t1332-info-access-dot", type: "symbol", source: INFO_ACCESS_SOURCE, filter: ["!", isCluster],
-        layout: { "icon-image": accessMarkImage(images), "icon-size": INFO_ACCESS_SIZE, "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
+        layout: { "icon-image": accessMarkImage(images), "icon-size": accessSize, "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
       { id: "t1332-info-access-cluster", type: "symbol", source: INFO_ACCESS_SOURCE, filter: isCluster,
-        layout: { "icon-image": accessClusterImage(images), "icon-size": INFO_ACCESS_SIZE, "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
+        layout: { "icon-image": accessClusterImage(images), "icon-size": accessSize, "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
     ],
   };
 }

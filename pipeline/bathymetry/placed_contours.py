@@ -226,14 +226,14 @@ def require_items(rows: Iterable[Mapping], ids: set, build_dir: Path) -> None:
                               f"--freeze ...` with that export; then {COMMAND}")
 
 
-def lake_outlines(source, wbks: Iterable[int]) -> Dict[int, object]:
-    """WATERBODY_KEY -> its FWA outline (the union of its polygons over `LAKE_LAYERS`), EPSG:3005, from the source tree
+def lake_outlines(source, wbks: Iterable[int], layers: Iterable[str] = LAKE_LAYERS) -> Dict[int, object]:
+    """WATERBODY_KEY -> its FWA outline (the union of its polygons over `layers`), EPSG:3005, from the source tree
     `source` (`SOURCE`, or `SOURCE.under(dir)`); a missing file or layer raises naming its fetch (`require`)."""
     import pyogrio
     from shapely.ops import unary_union
     want = sorted(set(int(w) for w in wbks))
     parts: Dict[int, list] = defaultdict(list)
-    for name in LAKE_LAYERS:
+    for name in layers:
         path, layer = source.require(name)
         for i in range(0, len(want), 300):
             chunk = want[i:i + 300]

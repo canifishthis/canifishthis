@@ -137,6 +137,15 @@ describe("(T1332, M2) a lake's public access points on its pinned map", () => {
     expect(screen.getByLabelText("Map of this lake: its public launches, docks and campgrounds")).toBeTruthy();
     expect(screen.queryByTestId("info-show-on-map")).toBeNull();
   });
+  it("(T1829) the map is held to the lake and every mark, also one outside the lake's own box", async () => {
+    const far = { ...POINTS[0]!, lon: BOX[0] - 0.02, lat: BOX[1] - 0.01 }, both = [far.lon, far.lat, BOX[2], BOX[3]] as const;
+    held.facts = facts([far]);
+    Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 390 });
+    window.dispatchEvent(new Event("resize"));
+    mount(source("lake", [12]));
+    const frame = factsMapFrame(both, { width: 390, edge: 16, maxZoom: 15 });
+    expect(JSON.parse((await screen.findByTestId("mini-map-lock")).textContent!)).toEqual(infoMapLock(both, { maxZoom: 15, width: 390, height: frame.height, pad: frame.room.top }));
+  });
   it("a CHARTED lake keeps its depth map and its marks; an uncharted lake with none has no map; a stream's points are not a lake map", async () => {
     held.facts = facts(POINTS);
     mount(source("lake", [12]));

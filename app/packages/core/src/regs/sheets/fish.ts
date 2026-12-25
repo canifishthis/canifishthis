@@ -13,7 +13,7 @@ import type { SheetKey } from "../sheetKey";
 import { fishNames } from "../tree";
 import { WORDS } from "../words";
 import { text } from "../line";
-import { SALMON_TIPS } from "./salmonTips";
+import { SALMON_TIPS, WHITEFISH_NOSE } from "./salmonTips";
 
 /** A fish's pictures as image blocks, each with its credit line (sheetHtml sp: `.pic` + `.cred`). */
 export function imageBlocks(code: string, pics: FishManifest[string]): SheetBlock[] {
@@ -37,7 +37,8 @@ export function fishSheet(inp: RegsInputs, key: SheetKey, code: string, fish: Fi
   const pics = fish[code] ?? [];
   if (!inp.statics.exportSpecies.fish[code] && !pics.length) return null;
   const blocks: SheetBlock[] = imageBlocks(code, pics);
-  const tips = FISH_TIPS[code] ?? SALMON_TIPS[code] ?? [];
+  const own = WHITEFISH_NOSE[code];
+  const tips = [...(own ? [own] : []), ...(FISH_TIPS[code] ?? SALMON_TIPS[code] ?? [])];
   if (tips.length) blocks.push({ k: "head", text: WORDS.SHEET_LOOK_FOR }, { k: "list", items: tips.map((t) => ({ line: [text(t)], strong: null })) });
   return { key, title: fishNames(inp, fish)(code), sub: null, blocks };
 }

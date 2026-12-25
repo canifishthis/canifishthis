@@ -9,7 +9,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { appUpdateVM, bellLabel, inSeasonBanner, inboxDetail, inboxMerge, inboxObserve, inboxRead, inboxVM, joinInSeason, releaseNoticeVM,
          type InSeasonFeed, type InSeasonRow } from "@app/core";
 import { InSeasonInboxContext } from "@app/ui";
-import { InSeasonBanners, InSeasonMissing } from "./regs/InSeasonBanner";
+import { InSeasonBanners, InSeasonMissing, InSeasonOtherDay } from "./regs/InSeasonBanner";
 import { InSeasonNotice } from "./InSeasonNotice";
 import { TopBar } from "./TopBar";
 import { DARK, LIGHT } from "./theme";
@@ -37,6 +37,18 @@ describe("in-season", () => {
     cleanup();
     render(<InSeasonBanners banners={[inSeasonBanner(change, { where: null })]} palette={LIGHT} />);
     expect(screen.getAllByTestId("inseason-banner")).toHaveLength(1);
+  });
+  it("(T1767) on a side creek the river is named above the Province's words; on the river's own page it is not", () => {
+    const salmon = { ...change, water: "Salmon River", text: "No fishing July 30 to September 15, including tributaries." };
+    const note = "Shown as posted; the answers on this page do not include it yet.SourceB.C. in-season changes ↗";
+    const drawn = (page: string) => {
+      render(<InSeasonBanners banners={[inSeasonBanner(salmon, { where: null }, null, page)]} palette={LIGHT} />);
+      const text = screen.getByTestId("inseason-banner").textContent;
+      cleanup();
+      return text;
+    };
+    expect([drawn("Ivor Creek"), drawn("Salmon River")]).toEqual([
+      `Salmon River and its tributaries${salmon.text}${note}`, `${salmon.text}${note}`]);
   });
   it("(T1167, owner 2026-11-26) in force: the warning amber and the caution mark, hidden from a screen reader; upcoming: grey, no mark", () => {
     const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
@@ -81,6 +93,10 @@ describe("in-season", () => {
       + "This page may miss a change or a closure. The app will try again soon.SourceB.C. in-season changes ↗");
     expect(screen.getByRole("alert").textContent).toBe("In-season changes did not load");
   });
+  it("(T1967) <InSeasonOtherDay>: the line, whole", () => {
+    render(<InSeasonOtherDay line="This notice is for July 30 to September 15" palette={LIGHT} />);
+    expect(screen.getByTestId("inseason-other-day").textContent).toBe("This notice is for July 30 to September 15");
+  });
   it("(T518) <InSeasonBanners>: a change on part of the water says where, in its own ends", () => {
     render(<InSeasonBanners banners={[inSeasonBanner(change, { where: "From Hell's Gate to Spuzzum Creek confluence" })]} palette={LIGHT} />);
     expect(screen.getByTestId("inseason-where").textContent).toBe("Where: From Hell's Gate to Spuzzum Creek confluence");
@@ -108,10 +124,10 @@ describe("in-season", () => {
     let opened = 0;
     const bar = (count: number) => (
       <TopBar palette={LIGHT} placeholder="p" sync={null} open={false} query="" onQuery={() => {}} onOpen={() => {}}
-              onClose={() => {}} notices={{ count, label: `${count} unread in-season notices`, onPress: () => { opened++; } }} />);
+              onClose={() => {}} notices={{ count, label: `${count} unread notifications`, onPress: () => { opened++; } }} />);
     const { rerender } = render(bar(3));
     expect(screen.getByTestId("inseason-count").textContent).toBe("3");
-    fireEvent.click(screen.getByLabelText("3 unread in-season notices"));
+    fireEvent.click(screen.getByLabelText("3 unread notifications"));
     expect(opened).toBe(1);
     rerender(bar(0));
     expect(screen.getByTestId("inseason-bell")).toBeTruthy();

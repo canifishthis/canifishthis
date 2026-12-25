@@ -92,6 +92,41 @@ describe("(T1362) the Facts map on a phone", () => {
   });
 });
 
+const tall = (h: number) => Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: h });
+describe("(T1817) a low window", () => {
+  afterEach(() => tall(844));
+  it("a phone held sideways: the facts at the left, the map beside them with the name on it; under 640 px one column", async () => {
+    tall(390);
+    const seen = async () => {
+      await handed();
+      const two = screen.queryByTestId("water-info-sideways"), facts = screen.getByTestId("water-info"), map = screen.getByTestId("info-depth-map");
+      return { two: !!two, factsFirst: !!(facts.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING), inside: facts.contains(map),
+               name: screen.getByTestId("info-depth-map-name").textContent, title: !!screen.queryByTestId("water-title") };
+    };
+    const both = { two: true, factsFirst: true, inside: false, name: "Wahleach Lake", title: false };
+    open(640);
+    expect(await seen()).toEqual(both);
+    cleanup();
+    open(844);
+    expect(await seen()).toEqual(both);
+    cleanup();
+    open(639);
+    expect(await seen()).toMatchObject({ two: false, inside: true });
+  });
+
+  // MUTATION: keep the map above the scroller -> 0 px of facts on an 844 x 390 screen
+  it("the map is the least height and stands in the page that scrolls; upright it stays above it", async () => {
+    const seen = async () => [(await handed()).height, screen.getByTestId("water-info").contains(screen.getByTestId("mini-map-props"))];
+    tall(390);
+    open(600);
+    const narrow = await seen();
+    cleanup();
+    tall(844);
+    open(390);
+    expect([narrow, await seen()]).toEqual([[160, true], [320, false]]);
+  });
+});
+
 describe("(T1362) the wide split", () => {
   it("keeps its two columns and its title row, no chip or expand button; the right-hand map is grey and lit", async () => {
     open(1280);

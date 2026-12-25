@@ -3,10 +3,10 @@
 Five stations report live levels on another zero than their HYDAT record (08HD006, 08EF001, 07FD001 by HYDAT remark;
 08KH019, 08MH153 with none). `data/curated/gauges/datum_change_stations.json` holds them, every row `proposed`; only an
 ACCEPTED row with an offset puts the record (band, recent years, rating) on today's zero (`climatology.build`), and
-with none, clim.json and the publisher's files are byte-identical.
+with none, clim.json is byte-identical (so the feed made from it is too).
 
 Mutation pins (2026-11-24, each run; the first test it fails):
-  `datum.accepted` keeps a proposed row               -> test_proposed_rows_leave_clim_and_the_publisher_byte_identical
+  `datum.accepted` keeps a proposed row               -> test_proposed_rows_leave_clim_byte_identical
   `climatology._read` drops the offset                -> test_an_accepted_change_puts_the_record_on_todays_zero
   `climatology._daily` ignores the moves              -> test_an_accepted_change_puts_the_record_on_todays_zero (rating)
   `build` ignores `datum`                             -> test_an_accepted_change_puts_the_record_on_todays_zero
@@ -40,14 +40,13 @@ from __future__ import annotations
 import ast
 import json
 import sqlite3
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
 
 from pipeline.common.curated import SOURCE
 from pipeline.gauges.feed import datum
-from pipeline.gauges.feed import publish as pub
 from pipeline.gauges.feed.climatology import build, level_record
 from pipeline.tests import under_test
 from pipeline.tests.conftest import need
@@ -116,33 +115,23 @@ def _dump(clim: dict) -> str:
     return json.dumps(clim, separators=(",", ":"))       # what `climatology.main` writes
 
 
-NOW = datetime(2026, 11, 17, 16, 0, tzinfo=timezone.utc)
-AT = "2026-11-17T07:55:00-08:00"
-
-
-def _publish(out: Path, monkeypatch, clim: dict, reading: tuple[float, float]) -> dict[str, bytes]:
-    """The Python publisher on one live 08ZZ001 reading (no network), every file it writes, by name."""
-    monkeypatch.setattr(pub, "fetch_station", lambda st: {
-        "station": st, "at": AT, "discharge": reading[0], "level": reading[1], "recent": [[AT, reading[1], reading[0]]]})
-    monkeypatch.setattr(pub, "fetch_temperatures", lambda stations, hours=24: {})
-    monkeypatch.setattr(pub, "_get", lambda url: None)
-    monkeypatch.setattr(pub, "_sleep", lambda s: None)
-    pub.publish(out, ["08ZZ001"], clim=clim, now=NOW)
-    return {p.name: p.read_bytes() for p in sorted(out.iterdir()) if p.is_file()}
+def _on_the_rating(clim: dict, discharge: float, level: float) -> bool:
+    """Is 08ZZ001's live pair inside the rating row its flow falls in, within the pad: the question the feeds worker asks
+    of clim.json (`levelOnRating`) before it reports a level."""
+    row = [r for r in clim["ratings"]["08ZZ001"] if r[0] <= discharge][-1]
+    return row[1] - clim["ratingPadM"] <= level <= row[2] + clim["ratingPadM"]
 
 
 # ------------------------------------------------------------------------------------------------ the consumer
 
-def test_proposed_rows_leave_clim_and_the_publisher_byte_identical(tmp_path, monkeypatch):
+def test_proposed_rows_leave_clim_byte_identical(tmp_path):
     hy = _hydat(tmp_path / "hydat.sqlite3")
     rows = datum.parse({"_about": "t", "changes": [_row(), _row(station="08ZZ002", effective="2024-01-01"),
                                                    _row(effective="2023-01-01", status="rejected")]})
     plain, held = build(hy, ["08ZZ001"], "t"), build(hy, ["08ZZ001"], "t", datum.accepted(rows))
     assert datum.accepted(rows) == {} and _dump(held) == _dump(plain)
-    # the publisher's every file, on a live level read on the new zero (3 m under the record): left out both ways
-    a = _publish(tmp_path / "a", monkeypatch, plain, (30.0, 1.3))
-    b = _publish(tmp_path / "b", monkeypatch, held, (30.0, 1.3))
-    assert a == b and json.loads(a["index.json"])["stations"]["08ZZ001"]["reports"] == ["discharge"]
+    # a live level read on the new zero (3 m under the record) is off the rating: the worker reports no level
+    assert not _on_the_rating(held, 30.0, 1.3)
 
 
 def test_the_real_rows_held_as_proposals_leave_clim_byte_identical(tmp_path):
@@ -154,7 +143,7 @@ def test_the_real_rows_held_as_proposals_leave_clim_byte_identical(tmp_path):
     assert datum.accepted(rows) == {}
 
 
-def test_an_accepted_change_puts_the_record_on_todays_zero(tmp_path, monkeypatch):
+def test_an_accepted_change_puts_the_record_on_todays_zero(tmp_path):
     hy = _hydat(tmp_path / "hydat.sqlite3")
     plain = build(hy, ["08ZZ001"], "t")
     # the change is today: the whole record (through last year) is on the old zero
@@ -168,9 +157,8 @@ def test_an_accepted_change_puts_the_record_on_todays_zero(tmp_path, monkeypatch
         assert moved["recentYears"]["08ZZ001"]["level"][y] == pytest.approx(
             [None if v is None else v - 3.0 for v in days], abs=0.002)
     assert moved["stats"] == plain["stats"]
-    # the live level on the new zero is now on the rating: reported and ranked
-    a = json.loads(_publish(tmp_path / "a", monkeypatch, moved, (30.0, 1.3))["index.json"])["stations"]["08ZZ001"]
-    assert a["reports"] == ["discharge", "level"] and a["level"] is not None
+    # the live level on the new zero is now on the rating: the worker reports and ranks it
+    assert _on_the_rating(moved, 30.0, 1.3) and not _on_the_rating(plain, 30.0, 1.3)
 
 
 def test_a_change_inside_the_record_shifts_only_the_days_before_it(tmp_path):
@@ -326,7 +314,8 @@ def test_no_reader_names_the_file_but_the_loader():
     src = (ROOT / "pipeline/gauges/feed/climatology.py").read_text(encoding="utf-8")
     calls = {n.func.attr for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
              and isinstance(n.func.value, ast.Name) and n.func.value.id == "datum_file"}
-    assert calls == {"load", "check_remarks", "accepted", "plain_line"}
+    # (T1827) `unsettled` reads the proposed rows, only to refuse a rank: it never corrects a level by one
+    assert calls == {"load", "check_remarks", "accepted", "unsettled", "plain_line"}
 
 
 # ------------------------------------------------------------------------------------------------ the owner's two (2026-11-24)

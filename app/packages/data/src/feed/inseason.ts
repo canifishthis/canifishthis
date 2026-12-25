@@ -21,6 +21,8 @@ export interface InSeasonData { readonly feed: InSeasonFeed; readonly links: InS
 export interface InSeasonSource {
   /** The newest pair: fetched now, else the last captured, else null. */
   latest(): Promise<InSeasonData | null>;
+  /** (T1960) The last captured pair, read from this device now, with no request: what a page shows while `latest()` is asked. */
+  saved?(): InSeasonData | null;
   /** (T231) The update service saw the feed move: forget what is held, so the next `latest()` fetches the pair. */
   refresh?(): void;
   /**
@@ -125,6 +127,7 @@ export function httpInSeason(base: string, store?: InSeasonStore, fetchImpl: typ
       }
       return held.p;
     },
+    saved: captured,
     refresh() { held = null; },
     failure: () => failure,
     failureRows: () => failureRows,

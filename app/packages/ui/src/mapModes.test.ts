@@ -80,6 +80,14 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
       basin: "plain" });
   });
 
+  it("(T1688) while the colours are on their way the water is grey (waiting), never the blue of a rule class; a failed read is plain", () => {
+    const look = (over: Partial<MapModeInput>) => { const m = at(over).modes; return `${m.stream} ${m.lake} ${m.lake_flowing} ${m.wetland_flowing}`; };
+    expect(look({ statusOk: false, waiting: true })).toBe("waiting waiting waiting waiting");
+    expect(look({ paired: false, waiting: true, tab: "conditions" })).toBe("waiting waiting waiting waiting");
+    expect(look({ waiting: true })).toBe("profile profile profile profile");
+    expect(look({ statusOk: false, waiting: false })).toBe("plain plain plain plain");
+  });
+
   it("ONE WATER COLOURING (owner 2026-10-21 late): a lake measure colours the lakes by it and EVERY other water neutral", () => {
     const look = (water: "regulations" | "stocked", over: Partial<MapModeInput> = {}) => {
       const m = at({ water, ...over }).modes;
@@ -132,6 +140,16 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
     expect([tap(6), tap(10), tap(6, true), tap(6, false)]).toEqual([false, true, true, false]);
     expect(tapOpensWater({ tab: "map", flowParam: "discharge", zoom: 6, handover: 10, infoDepth: true })).toBe(true);
     expect([m({}).fieldOn, m({}).modes.basin]).toEqual([true, "runs"]);
+  });
+
+  it("(T200) Info with the Stocked segment: lakes wear how long ago they were stocked, the rest plain, no runs and no depth lines; no other tab carries it", () => {
+    const m = (over: Partial<MapModeInput>) => at({ tab: "runs", runs: true, runsField: true, zoomedOut: true, infoStocked: true, ...over });
+    expect([m({}).modes, m({}).fieldOn, m({}).activeGroups.depth]).toEqual([
+      { stream: "plain", lake: "stocked", lake_flowing: "plain", wetland_flowing: "plain", gauges: "standing", basin: "plain" }, false, false]);
+    expect([m({ paired: false }).modes.lake, m({ tab: "map" }).modes.lake, m({ tab: "conditions" }).modes.lake, m({ infoStocked: false }).modes.lake])
+      .toEqual(["plain", at({ tab: "map" }).modes.lake, at({ tab: "conditions" }).modes.lake, "runs"]);
+    // far out the map draws numbers and its key has no colours: no lake wears one, and the runs keep theirs
+    expect([m({ stockedFar: true }).modes.lake, m({ stockedFar: true }).modes.stream, m({ stockedFar: true, infoStocked: false }).modes.lake]).toEqual(["plain", "plain", "runs"]);
   });
 
   it("(T1288, owner: \"Depth will only be on the info map\") the Info Depth pick tints NOTHING on the Rules or Conditions map, and its lines do not draw there", () => {

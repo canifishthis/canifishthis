@@ -17,7 +17,8 @@ who reads it); every folder has a README.
 | [`inseason/`](inseason/README.md) | in-season notices bound to waters |
 | [`runtiming/`](runtiming/README.md) | the owner's run-timing calls |
 | [`review/`](review/README.md) | the review app's state: the append-only marks, closed domains |
-| [`bathymetry/`](bathymetry/README.md) | the accepted lake depth-sheet placings and the printed charts' depth units |
+| [`stocking/`](stocking/README.md) | which lake each fish stocking record belongs to |
+| [`bathymetry/`](bathymetry/README.md) | the accepted lake depth-sheet placings and the printed charts: their depth units, and which charts the app shows and where each lies |
 
 The category splits again, and the split is the one people get wrong:
 

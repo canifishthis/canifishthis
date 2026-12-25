@@ -4,12 +4,13 @@
  */
 // A feature id on our own layers IS a section handle — an integer. `SectionKey` keeps
 // this honest without `map` having to know which artifact minted it.
-import type { MapCover, NotFishingKind, SectionKey, SpotPoint } from "@app/core";
+import type { FishSize, MapCover, NotFishingKind, StockRecency, SectionKey, SpotPoint } from "@app/core";
 import type { ComponentType, ReactNode } from "react";
 import type { ViewStyle } from "react-native";
 import type { TileEndpoints } from "./endpoints";
 import type { TraceProp } from "./trace-overlay";
 import type { InfoMapProp } from "./info-marks";
+import type { MapScan } from "./scan";
 import type { HalvesFeed, IssueFeed, LakeFeed, MethodFeed, ProfileStatus, RunsFeed, SalmonFeed, StandingFeed } from "./colouring";
 import type { SelectionCue } from "./paint";
 import type { CorridorDraw } from "@app/core/corridors";
@@ -22,6 +23,16 @@ export interface MapMark {
   label: string | null;
   a11y: string;
   on: boolean;
+}
+
+/** (T200) One stocked lake's badge (`MapProps.stocked`): a point on it, the section there, and what the badge wears. */
+export interface StockedMapMark {
+  readonly lon: number; readonly lat: number; readonly sid: number;
+  readonly band: StockRecency; readonly size: FishSize;
+  /** most likely this lake, not confirmed: the badge says "?" */
+  readonly likely: boolean;
+  /** in the numbers far out */
+  readonly counted: boolean;
 }
 
 /** (T131) The reader's saved spots on a map (`MapProps.spots`). */
@@ -163,6 +174,11 @@ export interface MapProps {
    * by the map so they never overlap, a cluster saying what is in it. See `info-marks.ts`. Absent or null: none drawn.
    */
   info?: InfoMapProp | null;
+  /**
+   * (T1910) A SCANNED DEPTH CHART at its place on a lake's own map, with its white paper or its ink alone; the map's words and own depth
+   * lines step back for it (`scan.ts`). Null or absent: none.
+   */
+  scan?: MapScan | null;
   at: TileEndpoints;
   /**
    * Any theme the style defines, not just light/dark. It used to be the pair, so the app
@@ -251,6 +267,8 @@ export interface MapProps {
    * ONLY ON A PROVEN PAIR (P11), like `status`: absent or null otherwise, and taking it away clears every label set.
    */
   lakes?: LakeFeed | null;
+  /** (T200) The stocked lakes' badges, on the Facts map's Stocked segment (`stocked-marks.ts`); a tap on one is a tap on its lake. Absent or null: none. */
+  stocked?: readonly StockedMapMark[] | null;
   /**
    * (T211) THE SALMON COLOURING, for every layer in the `salmon` mode — the same engine again (`colouring.ts`, the
    * `salmon` channel): each section's DFO chain label as its tile arrives, the day in the style. Handed over on the Map

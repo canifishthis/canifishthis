@@ -165,9 +165,10 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
   // (T620 G11) ONE "now" for the context line, the summary and the value box, whichever way the editor was opened
   const nowIs = alertNow(quantity, gauge, ctx);
   const typedByReader = useRef(gauge.current !== null);   // a card's figure is already in the box
+  const fill = nowIs ?? ctx.last;   // (T1963) an old reading still fills the box; the line under it says how old
   useEffect(() => {
-    if (!typedByReader.current && nowIs !== null) { typedByReader.current = true; setText(figureIn(nowIs.value, quantity)); }
-  }, [nowIs]);
+    if (!typedByReader.current && fill !== null) { typedByReader.current = true; setText(figureIn(fill.value, quantity)); }
+  }, [fill]);
   const why = recordWhy(rec, quantity);
   // percentile picked but this quantity has no record (another quantity picked): nothing to save, the reason said
   const percentile = lineKind === "percentile" && why === null;
@@ -247,7 +248,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
             <Text style={{ ...TYPE.bodyStrong, color: palette.sub }}>{CONDITIONS_WORDS.unit[quantity]}</Text>
           </View>
           <Text testID="alert-form-context" accessibilityLiveRegion="polite" style={{ ...TYPE.small, color: palette.sub }}>
-            {ctx.loading ? E.loading : alertContextLine(quantity, nowIs?.value ?? null, ctx.normal)}
+            {ctx.loading ? E.loading : alertContextLine(quantity, nowIs?.value ?? null, ctx.normal, ctx.last, now())}
           </Text>
         </Field>
       )}
@@ -271,6 +272,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
           )}
         </Field>
       )}
+      {ctx.tidal && <Text testID="alert-form-tidal" style={{ ...TYPE.small, color: palette.sub }}>{ctx.tidal}</Text>}
       <Text testID="alert-form-line" accessibilityLiveRegion="polite"
             style={{ ...TYPE.small, color: toneColour(palette, errorTone(bad, "ink")) }}>
         {message}

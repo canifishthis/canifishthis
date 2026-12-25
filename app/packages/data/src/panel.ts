@@ -12,7 +12,7 @@
  * ordering the screen displays in — which is the SAME ordering the arithmetic used, so the
  * table and the number above it can never disagree.
  */
-import { answering, CORE_MEMBERS, estimate, isAhead, lakeDamped, leaderOf, leadShares, recordYears, shownParameter, trustFor, weightFactors, type Answer,
+import { answering, CORE_MEMBERS, forecastFits, isAhead, lakeDamped, leaderOf, leadShares, recordYears, shownParameter, trustFor, weightFactors, type Answer,
          type AheadWhy, type Contribution, type TrustClass } from "@app/core";
 import type { Panel, PanelRoute, StationId } from "./index";
 
@@ -66,11 +66,23 @@ export interface DonorRow {
   aheadWhy?: AheadWhy;
   /** Today, the other quantity is the only one it reports (`otherOnly`, T567): which; absent otherwise. */
   otherOnly?: Quantity;
+  /** (T1950) The phone has no signal and this member's reading grew too old since: when the readings it holds were written (the index's `noSignal`). */
+  noSignal?: string;
+  /** (T1845) Today, ice can make its reading too high, so it is not ranked (the index's `ice`); absent otherwise. */
+  ice?: true;
   /**
    * `true` only, under Change: this member's expected change is the low-water model's alone (the feed's
    * `change.lowWater`, T144: ELF, no flood model reaches it), so the answer it counts in carries the caveat (T157).
    */
   lowWater?: true;
+  /** (T1841) `true` only, under a day ahead or Change: this member's forecast starts far from its reading (the feed's `far` on the change, or on that day's flow). */
+  far?: true;
+  /** (T1866) `true` only, there too: the two flood forecasts of the day speak against each other (the feed's `apart`). */
+  apart?: true;
+  /** (T1862) Under Change: the day by which this member rises a lot before it falls a lot (the feed's `change.thenFalls`); absent otherwise. */
+  riseThenFall?: string;
+  /** (T1903) Under Change: the last day this member's forecast reaches (the feed's `change.ends`); absent otherwise, and on an older feed. */
+  forecastEnds?: string;
 }
 
 export interface PanelAnswer {
@@ -126,10 +138,10 @@ export type Quantity = "discharge" | "level";
 
 /** `model` ran the discharge (else the level); `levelModel` only where the level came from another run (T143 review);
  *  `move` (T1299) the day's flow over the day before, flow only (`dayMove`). */
-type Ahead = Record<string, { discharge?: number; level?: number; model?: string; levelModel?: string; move?: number }>;
+type Ahead = Record<string, { discharge?: number; level?: number; model?: string; levelModel?: string; move?: number; far?: true; apart?: true }>;
 
 /**
- * A station's EXPECTED CHANGE over the next ten days (T52, the feed's `change`, `pipeline/gauges/feed/change.py`): the
+ * A station's EXPECTED CHANGE over the next ten days (T52, the feed's `change`, the feeds worker's `stationChange`): the
  * largest move its forecast expects, read day by day (T144: the flood models combined, else ELF). FLOW ONLY. `discharge` is the ratio to today's flow
  * CODED for the donor pathway (core `changeRatio` decodes it); the rest is what the run said, for the words.
  */
@@ -139,7 +151,15 @@ export interface StationChange {
   models: readonly string[];
   /** Only the low-water model (ELF) spoke. */
   lowWater?: true;
+  /** (T1841) A model behind it stands 1.5 times or more from the gauge's reading now (the publisher's `FAR_START_RATIO`). */
+  far?: true;
+  /** (T1866) The two flood forecasts stand 4 times or more apart on `day`. */
+  apart?: true;
   dir: "rise" | "fall" | "both" | "steady";
+  /** (T1862) `ratio` and `day` are a big rise's, and a big fall comes after it. */
+  thenFalls?: true;
+  /** (T1903) The last day of the forecasts it is read from: COFFEE's fifth, CLEVER's tenth. Absent in an older feed. */
+  ends?: string;
   ratio: number;
   day: string;
   /**
@@ -173,8 +193,17 @@ type Index = { stations: Record<string, { percentile: number | null;
                                           parameter?: "discharge" | "level";
                                           /** (T830) The quantities the reading carries, ranked or not (publish `live_quantities`). */
                                           reports?: readonly ("discharge" | "level")[];
+                                          /** (T1845) Ice can make this reading too high: nothing of it is ranked (publish `iceLifts`). */
+                                          ice?: true;
+                                          /** (T1950) No signal, and its reading grew too old since: when this index was written (`ageIndex`; never in a published file). */
+                                          noSignal?: string;
+                                          /** (T1952) The flood forecast of this gauge is late or missing, so it has no `change` (the publisher's `floodLate`). Absent otherwise. */
+                                          floodLate?: true;
                                           /** The station's last observation (ISO), from the feed. */
                                           observedAt?: string | null;
+                                          /** (T1855) The gauge's own water temperature and when it was read (ISO); a reading too old is taken out. */
+                                          temperatureC?: number | null;
+                                          temperatureAt?: string | null;
                                           /** Forecast percentiles, keyed by days ahead. */
                                           ahead?: Ahead;
                                           /** Every forecast day's discharge percentile (T171); absent on an older feed. */
@@ -217,8 +246,8 @@ export function reading(row: NonNullable<Index>["stations"][string] | null | und
 }
 
 /**
- * (T1299) One station's flow on forecast day `day` over the day before (the feed's `ahead[day].move`, change.py
- * `day_moves`), or null: Now, Level (a ratio of stages is not a ratio of water), or a feed or day without one.
+ * (T1299) One station's flow on forecast day `day` over the day before (the feed's `ahead[day].move`, the worker's
+ * `dayMoves`), or null: Now, Level (a ratio of stages is not a ratio of water), or a feed or day without one.
  */
 export function dayMove(row: NonNullable<Index>["stations"][string] | null | undefined, quantity: Quantity,
                         day: number): number | null {
@@ -273,7 +302,7 @@ export function answerFrom(panel: Panel | undefined, index: Index,
   const chosen: "discharge" | "level" = quantity;
 
   const contributions = contributionsOf(panel, index, chosen, horizon);
-  const { answer, stoodBack } = answering(panel.areaKm2, contributions);
+  const { answer, stoodBack } = answerAt(panel.areaKm2, contributions, horizon);
   const raw: (DonorRow & { _w: number })[] = [];
   const listed = index.listed ? new Set(index.listed) : null;
   let at = 0;   // this member's index in `contributions`, which holds the reporting members in panel order
@@ -302,8 +331,14 @@ export function answerFrom(panel: Panel | undefined, index: Index,
                ...(listed && !listed.has(m.station) ? { realtime: false as const } : {}),
                ...(why ? { aheadWhy: why } : {}),
                ...(other ? { otherOnly: other } : {}),
+               ...(horizon === 0 && row?.noSignal ? { noSignal: row.noSignal } : {}),
+               ...(horizon === 0 && row?.ice ? { ice: true as const } : {}),
                // (T157 review) only a member the answer counts: a reserve member that stood back is not part of "this change"
-               ...(own !== null && !back && horizon === "change" && row?.change?.lowWater ? { lowWater: true as const } : {}) });
+               ...(own !== null && !back && horizon === "change" && row?.change?.lowWater ? { lowWater: true as const } : {}),
+               ...(own !== null && !back && marked("far", row, chosen, horizon) ? { far: true as const } : {}),
+               ...(own !== null && !back && marked("apart", row, chosen, horizon) ? { apart: true as const } : {}),
+               ...(own !== null && !back && horizon === "change" && row?.change?.thenFalls ? { riseThenFall: row.change.day } : {}),
+               ...(own !== null && !back && horizon === "change" && row?.change?.ends ? { forecastEnds: row.change.ends } : {}) });
   }
   /*
    * A DAY AHEAD THAT NO RUN REACHES is said as that. With no donor reading at the horizon
@@ -402,12 +437,18 @@ export function throughLakeStations(routes: readonly PanelRoute[] | null): Reado
  *                        flow. Change is flow only (T52), so under Level it is no-forecast too.
  */
 export function silentWhy(panel: Panel, index: NonNullable<Index>, quantity: Quantity, horizon: Horizon):
-    "no-record" | "no-forecast" | "flow-forecast-only" | "forecast-unranked" | "level-only" | "flow-only" {
+    "no-record" | "no-forecast" | "flow-forecast-only" | "forecast-unranked" | "level-only" | "flow-only" | "ice" | "no-signal" | "flood-late" {
   if (!isAhead(horizon)) {
+    // (T1950) the phone could not ask: nothing is said of the gauges
+    if (horizon === 0 && panel.members.some((m) => index.stations[m.station]?.noSignal)) return "no-signal";
+    // (T1845) none is ranked, and at one of them ice is why: the refusal says so before anything else
+    if (panel.members.some((m) => index.stations[m.station]?.ice)) return "ice";
     // (T567) today, and a member reports the other quantity: the refusal names it instead of "no reading"
     const has = new Set(panel.members.map((m) => otherOnly(index.stations[m.station], quantity, horizon)));
     return has.has("level") ? "level-only" : has.has("discharge") ? "flow-only" : "no-record";
   }
+  // (T1952) a gauge here has a flood forecast, and it did not come: not "only in some months"
+  if (horizon === "change" && panel.members.some((m) => index.stations[m.station]?.floodLate)) return "flood-late";
   const why = new Set(panel.members.map((m) => aheadWhy(index.stations[m.station], quantity, horizon)));
   return why.has("flow-only") ? "flow-forecast-only" : why.has("no-record") ? "forecast-unranked" : "no-forecast";
 }
@@ -457,6 +498,13 @@ export function aheadWhy(row: NonNullable<Index>["stations"][string] | null | un
   return row.forecast && row.change && !row.ahead ? "no-record" : undefined;
 }
 
+/** (T1841, T1866) Does the forecast this answer reads carry the feed's mark: `far`, it starts far from the gauge's reading; `apart`, the two
+ *  forecasts speak against each other? The feed compares flow only, so a level ahead is never marked. */
+function marked(mark: "far" | "apart", row: NonNullable<Index>["stations"][string] | null | undefined, quantity: Quantity, horizon: Horizon): boolean {
+  if (horizon === "change") return row?.change?.[mark] === true;
+  return quantity === "discharge" && row?.ahead?.[String(horizon)]?.[mark] === true;
+}
+
 /**
  * What a panel's donors contribute to `estimate` for one quantity and horizon: every member reporting a reading, while
  * the section has a target area. THE ONE RULE for it — `answerFrom` (the sheet, and the rows under the answer) and
@@ -479,6 +527,13 @@ export function contributionsOf(panel: Panel, index: NonNullable<Index>, quantit
   return out;
 }
 
+/** `answering`, and under a day ahead or Change the refusal where only small waters that flow into this one have a forecast (`forecastFits`, T1866). */
+function answerAt(areaKm2: number | null, contributions: readonly Contribution[], horizon: Horizon): ReturnType<typeof answering> {
+  const got = answering(areaKm2, contributions);
+  if (!got.answer.ok || !isAhead(horizon) || forecastFits(areaKm2, contributions)) return got;
+  return { ...got, answer: { ok: false, why: "forecast-elsewhere" } };
+}
+
 /**
  * THE MAP'S READING OF A PANEL: the percentile `answerFrom` answers, or -0.01 where it answers with nothing — the same
  * contributions and the same `estimate`, without building the rows a sheet shows (the map asks ~18.5k classes per feed
@@ -488,6 +543,6 @@ export function contributionsOf(panel: Panel, index: NonNullable<Index>, quantit
 export function panelStanding(panel: Panel, index: NonNullable<Index>, quantity: Quantity, horizon: Horizon): number {
   // `answerFrom`'s "no-forecast" (a horizon no donor reaches) is a reason for the sheet; on the map it is the same
   // -0.01 any refusal is, which `estimate` gives for no contributions anyway
-  const a = estimate(panel.areaKm2, contributionsOf(panel, index, quantity, horizon));
+  const a = answerAt(panel.areaKm2, contributionsOf(panel, index, quantity, horizon), horizon).answer;
   return a.ok ? a.value.percentile : -0.01;
 }

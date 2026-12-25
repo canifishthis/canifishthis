@@ -3,7 +3,7 @@
  * name as sourced with core's word around it, and a day no gauge reads said — never blank.
  */
 import { describe, expect, it } from "vitest";
-import { BASIN_DAYS_WORDS, basinDaysSummary, basinDaysVM, MOVE_KEY_WORDS, ROW_HORIZONS } from "./basinDays";
+import { basinDaysSummary, basinDaysVM, MOVE_KEY_WORDS, ROW_HORIZONS } from "./basinDays";
 import { type DayHorizon } from "./conditions";
 
 const TUE = new Date(2026, 10, 3, 12);   // Tue 3 Nov 2026
@@ -39,10 +39,10 @@ describe("basinDaysVM", () => {
     for (const d of [vm.days[5]!, vm.days[7]!]) {
       expect(d.standing).toBeNull();
       expect(d.percentile).toBeNull();
-      expect(d.word).toBe("No gauge reading");
+      expect(d.word).toBe("No forecast");
     }
-    expect(vm.days[5]!.label).toBe("Forecast 5 days ahead: no gauge reading");
-    expect(vm.noneKey).toBe(BASIN_DAYS_WORDS.noneKey);
+    expect(vm.days[5]!.label).toBe("Forecast 5 days ahead: no forecast");
+    expect(vm.noneKey).toBe("— no reading or forecast for that day");
     const all = new Map(ROW_HORIZONS.map((d) => [d, 0.5] as const));
     expect(basinDaysVM("X", all, 0, "discharge", TUE).noneKey).toBeNull();
   });
@@ -66,7 +66,9 @@ describe("basinDaysVM", () => {
 
     it("one standing all the way says so, to the last day", () => {
       expect(run(Array(8).fill(0.5)).summary).toBe("Now: Normal · the same through Wed 25");
-      expect(run(Array(8).fill(null)).summary).toBe("Now: No gauge reading · the same through Wed 25");
+      expect(run(Array(8).fill(null)).summary).toBe("Now: No gauge reading · No forecast from Thu 19");
+      // (T1935, Dawson 2026-12-25) the San Juan: its forecast ends, no gauge does
+      expect(run([0.95, 0.95, 0.5, 0.5, 0.5, null, null, null]).summary).toBe("Now: Far higher than normal · Normal from Fri 20 · No forecast from Mon 23");
     });
 
     it("no reading now is said first; a return to an earlier band is a change of its own", () => {

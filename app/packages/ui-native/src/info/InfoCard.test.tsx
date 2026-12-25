@@ -67,7 +67,7 @@ describe("a lake with everything", () => {
     expect(screen.getByTestId("runs-table")).toBeTruthy();
   });
   it("(T1658) a part of a split lake says the facts are the whole lake's, before the tiles and in the small print under them; a whole lake says nothing", async () => {
-    mount("lake", 38920, { ...LAKE_FACTS, whole: "Kootenay Lake" } as WaterFactsOf);
+    mount("lake", 38920, { ...LAKE_FACTS, whole: { item: "wbk:9", name: "Kootenay Lake" } } as WaterFactsOf);
     const said = await screen.findByTestId("info-whole-lake");
     expect(said.textContent).toBe("These facts are for all of Kootenay Lake. The size is for this part only.");
     expect(said.compareDocumentPosition(screen.getByTestId("info-tiles")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -146,5 +146,25 @@ describe("(T1332 U-map) a stream's map card", () => {
     mount("stream", null, RIVER_FACTS);
     expect((await screen.findByTestId("stream-map-failed")).textContent).toBe("This map could not be read. That is a fault, not missing data.");
     expect(screen.getByTestId("info-tiles")).toBeTruthy();
+  });
+});
+
+describe("runs that the fish map speaks against (T1849)", () => {
+  const NONE = { salmon: "none", salmon_km: null, salmon_dam_below: null, steelhead: "none", steelhead_km: null, steelhead_dam_below: null } as const;
+  it("start shut with the doubt said; opened, the reason stands above the table", async () => {
+    mount("stream", null, facts({ ...RIVER_FACTS, reach: NONE }), fraserHope());
+    const toggle = await screen.findByTestId("info-runs-toggle");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.textContent).toBe("Fish runs hereNot sure: salmon and steelhead may not get up this river.");
+    expect(screen.queryByTestId("runs-table")).toBeNull();
+    fireEvent.click(toggle);
+    const why = screen.getByTestId("info-runs-doubt");
+    expect(why.textContent).toBe("The app's fish map says that salmon and steelhead cannot swim up this river. The runs below can be for a bigger area, or from old counts.");
+    expect(why.compareDocumentPosition(screen.getByTestId("runs-table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it("a river the fish do get up keeps its runs open, with no doubt", async () => {
+    mount("stream", null, RIVER_FACTS, fraserHope());
+    expect((await screen.findByTestId("info-runs-toggle")).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.queryByTestId("info-runs-doubt")).toBeNull();
   });
 });

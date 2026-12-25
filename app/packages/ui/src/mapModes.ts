@@ -36,6 +36,9 @@ export interface MapModeInput {
   paired: boolean;
   /** The day's status index is in and matches this atlas. */
   statusOk: boolean;
+  /** (T1688) The colours are still on their way (the pairing or the day's status is being read, neither refused nor failed): the water
+   *  is drawn grey, never the blue that says "Region rules only" (`mode waiting`). Absent: nothing is waited for. */
+  waiting?: boolean;
   /**
    * How the Map tab colours the water — ONE choice for streams, lakes and wetlands together (owner 2026-10-21 late:
    * "it is dangerous to have the divergent layers for features"). The layer registry's `effective.water`
@@ -50,6 +53,10 @@ export interface MapModeInput {
    * the Layers choice (`water` / `groups`), so the Rules and Conditions maps never carry it and nothing of it is kept.
    */
   infoDepth?: boolean;
+  /** (T200) the Info map's Stocked segment, its own choice in the same way: the lakes wear how long ago they were stocked, the rest is plain */
+  infoStocked?: boolean;
+  /** (T200) and the map stands so far out that it draws numbers of lakes (`STOCKED_NEAR_Z`): the few lakes big enough to see stay plain, as the key says */
+  stockedFar?: boolean;
   /** The Layers sheet's ground: the READER'S CHOICE, kept whatever the connection does. */
   basemap: Basemap;
   /**
@@ -173,9 +180,11 @@ export function mapModes(i: MapModeInput): MapModesVM {
    * not. A Stocked choice kept from the Rules map is no Info segment, and Info stays on the runs.
    */
   const infoDepth = onRuns && i.infoDepth === true;
-  const runsOn = onRuns && !infoDepth && !!i.runs && i.paired;
-  const regsMode = salmonOn ? salmonMode : i.statusOk ? statusMode : "plain";
-  const river = !i.paired ? "plain"
+  const infoStocked = onRuns && !infoDepth && i.infoStocked === true;
+  const runsOn = onRuns && !infoDepth && !infoStocked && !!i.runs && i.paired;
+  const unread = i.waiting ? "waiting" : "plain";
+  const regsMode = salmonOn ? salmonMode : i.statusOk ? statusMode : unread;
+  const river = !i.paired ? unread
     : onRuns ? (runsOn ? "runs" : "plain")
     : onConditions ? (temperature ? "plain" : "standing")
     : lakeMeasure ? "plain"
@@ -184,8 +193,9 @@ export function mapModes(i: MapModeInput): MapModesVM {
     stream: river,
     // Lakes answer the same question as the rivers, on both tabs (`lake_gauge` on Conditions, a station IN the lake);
     // under a lake measure the lakes wear it and the rivers go neutral
-    lake: !i.paired ? "plain"
+    lake: !i.paired ? unread
       : infoDepth ? "surveyed"
+      : infoStocked ? (i.stockedFar ? "plain" : "stocked")
       : onRuns ? river
       : onConditions ? (temperature ? "plain" : "standing")
       : lakeMeasure ?? regsMode,
@@ -228,12 +238,12 @@ export function mapModes(i: MapModeInput): MapModesVM {
  * memoised on a hand-picked subset of inputs, so a later rule that makes a mode depend on anything stays correct.
  */
 export function useMapModes(i: MapModeInput): MapModesVM {
-  const { tab, flowParam, horizon, zoomedOut, paired, statusOk, water, groups, basemap, imageryUp, salmon, runs,
-          runsField, infoDepth, heldHere, corridorsDrawn, satelliteOff } = i;
+  const { tab, flowParam, horizon, zoomedOut, paired, statusOk, waiting, water, groups, basemap, imageryUp, salmon, runs,
+          runsField, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff } = i;
   const vm = useMemo(
-    () => mapModes({ tab, flowParam, horizon, zoomedOut, paired, statusOk, water, groups, basemap, imageryUp,
-                     salmon, runs, runsField, infoDepth, heldHere, corridorsDrawn, satelliteOff }),
-    [tab, flowParam, horizon, zoomedOut, paired, statusOk, water, groups, basemap, imageryUp, salmon, runs, runsField, infoDepth, heldHere, corridorsDrawn, satelliteOff]);
+    () => mapModes({ tab, flowParam, horizon, zoomedOut, paired, statusOk, waiting, water, groups, basemap, imageryUp,
+                     salmon, runs, runsField, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff }),
+    [tab, flowParam, horizon, zoomedOut, paired, statusOk, waiting, water, groups, basemap, imageryUp, salmon, runs, runsField, infoDepth, infoStocked, stockedFar, heldHere, corridorsDrawn, satelliteOff]);
   const modes = useSameContent(vm.modes);
   const waterModes = useSameContent(vm.waterModes);
   const activeGroups = useSameContent(vm.activeGroups);

@@ -14,9 +14,12 @@
  *                 device holds one. A phone's are its satellite corridors (`@app/core/corridors` `corridorRegions`, from
  *                 its one corridor store); the web keeps none (owner 2026-12-05), so it has no such rows. Each row says
  *                 its state, its size, and the one thing to do with it: Stop while it downloads, else Remove.
+ *   DEPTH CHARTS  (T1911, owner 2026-12-24 "users should have to download the bathy maps maybe by region") a phone's row per
+ *                 region: how many lakes, its size, and its one action: Save, Stop, Remove, Update or Try again.
  *   PHONE         storage used is the installed set; a release download (T231) shows its progress, a paused one Resume;
  *                 "Download large updates on Wi-Fi only" is T231's mobile-data setting, inverted.
  */
+import type { ChartPack } from "./depthCharts";
 import { megabytes } from "./install";
 import { RULE_BOOK } from "./sourceNames";
 import { mobileDataAsk, type MobileDataAsk } from "./updates";
@@ -37,6 +40,7 @@ export const OFFLINE_WORDS = {
     basemap: { name: "Map of B.C.: roads, towns and land" },
     pictures: { name: "Map pictures and fonts", state: "Used to draw the map" },
     satellite: { state: "Your saved areas" },
+    charts: { name: "Depth charts", state: "Your saved regions" },
     removed: { name: "Satellite from removed areas", state: "Left over from areas you removed" },
     mapCache: { name: "Map cache", state: "Pictures of places you looked at" },
     runTiming: { name: "Run timing", state: "Kept for offline use" },
@@ -74,6 +78,18 @@ export const OFFLINE_WORDS = {
   wifi: { label: "Download large updates on Wi-Fi only", hint: "Map and regulation updates can be hundreds of megabytes",
           on: "On", off: "Off" },
   note: "Choosing map regions one at a time comes when the map is split by region. The regulations stay whole either way.",
+  /** (PROPOSAL, T1911: every word waits for the owner's yes) a phone's depth charts, by region */
+  charts: {
+    head: "Depth charts by region",
+    intro: "Old survey maps of lakes, with depth lines. Save a region to see its charts with no signal.",
+    lakes: (n: number) => `${n} lakes`,
+    kept: "On this phone",
+    old: "On this phone · new copy",
+    downloading: (pct: string, of: string) => `Downloading · ${pct} of ${of}`,
+    state: { "waiting-wifi": "Waiting for Wi-Fi", failed: "Download failed", "no-room": "Not enough free space" },
+    act: { save: "Save", stop: "Stop", remove: "Remove", update: "Update", retry: "Try again" } satisfies Record<ChartAction, string>,
+    actAloud: (act: string, name: string) => `${act}: depth charts, ${name}`,
+  },
   /** (T1154, T1411) the satellite kept by area: drawn only when one is held (a phone's saved corridors) */
   imagery: {
     head: "Satellite by area",
@@ -108,6 +124,28 @@ export interface ImageryRegion {
 /** (T1411) What a reader can do to an area of satellite kept: stop its download, or remove it. */
 export type ImageryAction = "stop" | "remove";
 
+/** (T1911) What a reader can do to a region's depth charts. */
+export type ChartAction = "save" | "stop" | "remove" | "update" | "retry";
+/** (T1911) One region's depth charts on this phone. */
+export interface ChartSave {
+  readonly state: "kept" | "downloading" | "waiting-wifi" | "failed" | "no-room";
+  /** the copy that is whole on the phone (kept while a newer one downloads); null: none yet */
+  readonly had: ChartPack | null;
+  /** the copy being downloaded; null: none */
+  readonly want: ChartPack | null;
+  /** bytes of `want` on the phone so far */
+  readonly bytes: number;
+}
+/** (T1911) A phone's depth charts by region, as the Offline maps page reads them. */
+export interface KeptCharts {
+  /** what the server offers now, by region */
+  readonly packs: ReadonlyMap<string, ChartPack>;
+  readonly saves: ReadonlyMap<string, ChartSave>;
+  /** how often deleting files has ended this run: the phone's folders are read again when it moves */
+  readonly freed?: number;
+  act(region: string, action: ChartAction): void;
+}
+
 /** (T1411) The satellite kept by area, as the Offline maps page reads it, and its actions (a phone's corridors). */
 export interface KeptImagery {
   readonly regions: readonly ImageryRegion[];
@@ -141,6 +179,8 @@ export interface OfflineInput {
   readonly imagery?: readonly ImageryRegion[] | null;
   /** the bytes they hold together (`KeptImagery.held`: a shared part once); null / absent: the regions' sum */
   readonly imageryHeld?: number | null;
+  /** (T1911) a phone's depth charts by region; null / absent: none here (the web, or no chart file yet) */
+  readonly charts?: Pick<KeptCharts, "packs" | "saves"> | null;
   /** (T1582) phone: what the app's own folders hold, read from the phone. Absent: not asked (the web). null: not read yet.
    *  "failed": the read failed (reported); the page says so and shows no total. */
   readonly storage?: PhoneStorage | "failed" | null;
@@ -162,6 +202,8 @@ export interface PhoneStorage {
   readonly pictures: number;
   /** the rule book PDF */
   readonly book: number;
+  /** (T1911) the saved depth charts */
+  readonly charts: number;
   readonly runTiming: number;
   readonly gauges: number;
   /** Mapbox's cache of pictures looked at */
@@ -184,8 +226,15 @@ export interface OfflineRowVM {
   readonly share?: number;
   /** (T1411) a download's share done, 0-1, for its bar; absent: no bar */
   readonly progress?: number;
-  /** (T1411) the row's one action (an area of satellite): the area, its words, and the words aloud with the row's name */
-  readonly act?: { readonly id: string; readonly action: ImageryAction; readonly label: string; readonly aloud: string };
+  /** (T1411) the row's one action (an area of satellite, a region's depth charts): the area, its words, and the words aloud with the row's name */
+  readonly act?: RowAct<ImageryAction>;
+}
+interface RowAct<A> { readonly id: string; readonly action: A; readonly label: string; readonly aloud: string }
+/** (T1911) A region's depth charts: its action is one of its own. */
+export interface ChartRowVM extends Omit<OfflineRowVM, "act"> {
+  readonly act: RowAct<ChartAction>;
+  /** the way to give its room back while `act` is another: a newer copy waits, or a download failed */
+  readonly also?: RowAct<ChartAction>;
 }
 
 export interface OfflineVM {
@@ -208,6 +257,8 @@ export interface OfflineVM {
                      readonly resume: { readonly label: string; readonly confirm: MobileDataAsk } | null } | null;
   readonly wifi: { readonly label: string; readonly hint: string; readonly on: boolean; readonly value: string } | null;
   readonly note: string;
+  /** (T1911) the depth charts by region; null: none here */
+  readonly charts: { readonly head: string; readonly intro: string; readonly rows: readonly ChartRowVM[] } | null;
   /** (T1154, T1411) the satellite kept by area; null: none held */
   readonly imagery: { readonly head: string; readonly rows: readonly OfflineRowVM[] } | null;
 }
@@ -227,6 +278,23 @@ function imageryRow(r: ImageryRegion): OfflineRowVM {
            aloud: size ? `${r.name}: ${size}. ${state}.` : `${r.name}: ${state}.`,
            ...(done !== null ? { progress: done } : {}),
            act: { id: r.id, action, label: W.act[action], aloud: W.actAloud(W.act[action], r.name) } };
+}
+
+/** (T1911) A region's depth charts: "Region 1 · Vancouver Island", "348 lakes · 50.0 MB", Save. Its size stands in the line under the name:
+ *  beside the name and the button there is no room for it on a small phone. */
+function chartRow(region: string, offered: ChartPack | null, s: ChartSave | null): ChartRowVM {
+  const W = OFFLINE_WORDS.charts, name = OFFLINE_WORDS.region(region, REGION_NAMES[region.toLowerCase()] ?? null);
+  const pack = s?.want ?? (s ? s.had : offered)!, going = s?.state === "downloading" || s?.state === "waiting-wifi";
+  const old = s?.state === "kept" && !!offered && offered.sha256 !== s.had?.sha256;
+  const done = s?.state === "downloading" ? Math.min(1, s.bytes / pack.bytes) : null;
+  const bytes = megabytes(old ? offered!.bytes : pack.bytes);
+  const state = done !== null ? W.downloading(`${Math.floor(done * 100)}%`, bytes)
+    : `${!s ? W.lakes(pack.lakes) : s.state === "kept" ? (old ? W.old : W.kept) : W.state[s.state as keyof typeof W.state]} · ${bytes}`;
+  const action: ChartAction = !s ? "save" : going ? "stop" : s.state !== "kept" ? "retry" : old ? "update" : "remove";
+  const act = (a: ChartAction) => ({ id: region, action: a, label: W.act[a], aloud: W.actAloud(W.act[a], name) });
+  return { k: `charts-${region}`, name, size: null, state, kept: s?.state === "kept", aloud: `${name}: ${state}.`,
+           ...(done !== null ? { progress: done } : {}),
+           act: act(action), ...(action === "retry" || action === "update" ? { also: act("remove") } : {}) };
 }
 
 const pct = (bytes: number, of: number) => (of > 0 ? Math.min(100, Math.floor((bytes / of) * 100)) : 0);
@@ -249,6 +317,7 @@ function breakdownOf(s: PhoneStorage, areaBytes: number): { head: string; rows: 
     mk("tiles", P.tiles.name, W.map.phone, s.tiles), mk("basemap", P.basemap.name, W.map.phone, s.basemap),
     mk("pictures", P.pictures.name, P.pictures.state, s.pictures),
     mk("satellite", W.imagery.head, P.satellite.state, areas), mk("removed", P.removed.name, P.removed.state, removed),
+    mk("charts", P.charts.name, P.charts.state, s.charts),
     mk("mapcache", P.mapCache.name, P.mapCache.state, s.mapCache),
     mk("runtiming", P.runTiming.name, P.runTiming.state, s.runTiming), mk("gauges", P.gauges.name, P.gauges.state, s.gauges),
   ];
@@ -278,10 +347,15 @@ export function offlineVM(i: OfflineInput): OfflineVM {
   const imagery = kept.length === 0 ? null : { head: W.imagery.head, rows: kept.map(imageryRow) };
   // every byte an area holds is on the phone, whether it is done or not; a part two areas share, once
   const imageryBytes = i.imageryHeld ?? kept.reduce((n, r) => n + (r.bytes ?? 0), 0);
+  const c = phone ? i.charts ?? null : null;
+  const chartRegions = c ? [...new Set([...c.packs.keys(), ...c.saves.keys()])].sort() : [];
+  const charts = !c || chartRegions.length === 0 ? null
+    : { head: W.charts.head, intro: W.charts.intro, rows: chartRegions.map((r) => chartRow(r, c.packs.get(r) ?? null, c.saves.get(r) ?? null)) };
+  const chartBytes = c ? [...c.saves.values()].reduce((n, x) => n + (x.had?.bytes ?? 0) + x.bytes, 0) : 0;
   const st = phone && i.storage && i.storage !== "failed" ? i.storage : null;
   const failed = phone && i.storage === "failed";
   const readingNow = phone && i.storage === null;
-  const used = st ? st.total : failed || readingNow ? null : phone ? mapBytes + i.regs.bytes + bookBytes + imageryBytes : held;
+  const used = st ? st.total : failed || readingNow ? null : phone ? mapBytes + i.regs.bytes + bookBytes + imageryBytes + chartBytes : held;
   const u = phone ? i.update ?? null : null;
   const update = !u || u.phase === "current" || u.phase === "app-too-old" ? null
     : u.phase === "downloading"
@@ -295,6 +369,6 @@ export function offlineVM(i: OfflineInput): OfflineVM {
     intro: phone ? W.intro.phone : W.intro.web,
     total: used === null ? null : { label: W.total, value: megabytes(used), aloud: `${W.total}: ${megabytes(used)}` },
     breakdown: st ? breakdownOf(st, imageryBytes) : null, unread: failed ? W.unread : null,
-    regs, book, map, regionsHead: W.regionsHead, regions, update, wifi, note: W.note, imagery,
+    regs, book, map, regionsHead: W.regionsHead, regions, update, wifi, note: W.note, imagery, charts,
   };
 }

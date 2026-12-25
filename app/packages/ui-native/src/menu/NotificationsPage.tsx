@@ -6,6 +6,7 @@
  *   gauge alerts     A PLAIN LIST, one line per alert ("Vedder Crossing · Flow crosses above 50 m³/s · last fired …"),
  *                    each with its own On/Off and Delete; then "Add an alert": 1. pick a gauge (by name or number), 2–3.
  *                    the editor (condition, value or percentile), Save — the same editor as a gauge card's "Alert me"
+ *   stocked lakes    (T200) the lakes turned on in a lake's Stocked fish, each with its On/Off and Delete; none: no section
  *   not kept         (T527) saved alerts this version could not keep, said with their words until dismissed
  *   other            "New regulations data" and "New app version" (v1.1; only where the build can learn of one)
  *   the log          the last background checks, in a fold closed by default (how late the phone ran them)
@@ -14,14 +15,15 @@
  */
 import { useState } from "react";
 import { Platform, TextInput, View } from "react-native";
-import { named, NET_WORDS, alertCannotRing, alertListLine, localStamp, NOTIFY_WORDS, runLine, type AlertQuantity, type AlertReading, type GaugeAlertRule } from "@app/core";
-import type { StationId, WaterSource } from "@app/data";
-import { useAlertGauges, useGaugeParameters, type AlertGauge, type NotificationsVM } from "@app/ui";
+import { named, NET_WORDS, alertCannotRing, alertListLine, localStamp, NOTIFY_WORDS, runLine, STOCK_ALERT_WORDS, stockAlertLine, type AlertReading, type GaugeAlertRule } from "@app/core";
+import type { WaterSource } from "@app/data";
+import { useAlertGauges, useAlertQuantities, useClosedGauge, type AlertGauge, type NotificationsVM } from "@app/ui";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { Button } from "../Button";
 import { ErrorState } from "../ErrorState";
 import { Sheet } from "../Sheet";
+import { SwitchRow } from "../SwitchRow";
 import { AlertEditor, AlertStatus, newAlert } from "../AlertMe";
 import { Fold } from "../regs/sheet/Fold";
 import { hitProps } from "../regs/hit";
@@ -31,29 +33,6 @@ import { errorTone } from "@app/core";
 import { toneColour } from "../tone";
 
 const W = NOTIFY_WORDS;
-
-/** A switch row: its label and hint, On / Off in words, the whole row the target. */
-function SwitchRow({ palette, testID, label, hint, on, onPress, first = false, aloud }: {
-  palette: Palette; testID: string; label: string; hint?: string; on: boolean; onPress: () => void; first?: boolean;
-  /** what a screen reader says, when the label alone is not unique on the page */
-  aloud?: string;
-}) {
-  return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="switch" aria-checked={on} accessibilityLabel={aloud ?? label}
-               accessibilityHint={hint} {...hitProps({ w: 300, h: 44 })}
-               style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s3, minHeight: 44,
-                        borderTopWidth: first ? 0 : 1, borderTopColor: palette.line, paddingTop: first ? 0 : SPACE.s2 }}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ ...TYPE.bodyStrong, fontSize: 14.5, color: palette.ink }}>{label}</Text>
-        {hint ? <Text style={{ ...TYPE.small, color: palette.sub }}>{hint}</Text> : null}
-      </View>
-      <View style={{ minWidth: 44, alignItems: "center", paddingVertical: 4, paddingHorizontal: SPACE.s2, borderWidth: 1.5,
-                     borderColor: on ? palette.accent : palette.line2, backgroundColor: on ? palette.tint : "transparent" }}>
-        <Text style={{ ...TYPE.metaBold, color: on ? palette.accent : palette.sub }}>{on ? W.master.on : W.master.off}</Text>
-      </View>
-    </Pressable>
-  );
-}
 
 function Card({ palette, children, testID }: { palette: Palette; children: React.ReactNode; testID?: string }) {
   return (
@@ -68,13 +47,13 @@ function Kicker({ palette, children }: { palette: Palette; children: string }) {
   return <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{children}</Text>;
 }
 
-/** Step 2–3 for a picked gauge: its quantities (the release's record), then the editor; a gauge with none says so. */
+/** Step 2–3 for a picked gauge: its quantities (those it sends now), then the editor; a gauge with none says so. */
 function PickedGauge({ palette, source, gauge, onSave, onCancel }: {
   palette: Palette; source: WaterSource; gauge: AlertGauge;
   onSave: (r: GaugeAlertRule, seen: AlertReading | null) => Promise<void>; onCancel: () => void;
 }) {
   const [attempt, setAttempt] = useState(0);
-  const params = useGaugeParameters(source, gauge.station as StationId, attempt);
+  const params = useAlertQuantities(source, gauge.station, attempt);
   // (T1698) while it loads and when it fails there is a way out, and a failure is said in plain words (`useAsync` reports it)
   if (params.state !== "ready")
     return (
@@ -86,7 +65,7 @@ function PickedGauge({ palette, source, gauge, onSave, onCancel }: {
         <Button palette={palette} kind="ghost" label={W.add.cancel} testID="notify-add-cancel" onPress={onCancel} />
       </View>
     );
-  const qs = params.value as readonly AlertQuantity[];
+  const qs = params.value;
   if (!qs.length)
     return (
       <View style={{ gap: SPACE.s2 }}>
@@ -147,19 +126,45 @@ function AddAlert({ palette, source, n, onDone, onCancel }: { palette: Palette; 
 }
 
 /** One alert, one line: its gauge, its condition and when it last fired; its own On/Off and Delete. */
-function AlertRow({ n, r, palette, first }: { n: NotificationsVM; r: GaugeAlertRule; palette: Palette; first: boolean }) {
-  const line = alertListLine(r, n.state.ruleState[r.id]);
+function AlertRow({ n, r, palette, first, closed }: { n: NotificationsVM; r: GaugeAlertRule; palette: Palette; first: boolean; closed: boolean }) {
+  const line = alertListLine(r, n.state.ruleState[r.id], closed);
   return (
     <View testID={`notify-alert-${r.id}`}
           style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingTop: first ? 0 : SPACE.s2,
                    borderTopWidth: first ? 0 : 1, borderTopColor: palette.line }}>
       <View style={{ flex: 1 }}>
         <SwitchRow palette={palette} testID={`notify-alert-on-${r.id}`} first label={line} aloud={W.alerts.switchAloud(line)}
-                   hint={alertCannotRing(r, n.state.ruleState[r.id]) ?? undefined}
+                   hint={alertCannotRing(r, n.state.ruleState[r.id], closed) ?? undefined}
                    on={r.on} onPress={() => { void n.setRuleOn(r.id, !r.on); }} />
       </View>
       <Button palette={palette} kind="link" size="meta" label={W.alerts.remove} testID={`notify-remove-${r.id}`}
               a11yLabel={W.alerts.removeAloud(line)} onPress={() => n.removeRule(r.id)} />
+    </View>
+  );
+}
+
+/** (T200) The stocked lake alerts, as the gauge alerts' own rows; with none there is no section (they are turned on at a lake). */
+function StockAlerts({ n, palette }: { n: NotificationsVM; palette: Palette }) {
+  const S = STOCK_ALERT_WORDS;
+  if (!n.state.stocking.length) return null;
+  return (
+    <View style={{ gap: SPACE.s2 }}>
+      <Kicker palette={palette}>{S.section}</Kicker>
+      <Card palette={palette} testID="notify-stocking">
+        {n.state.stocking.map((a, i) => (
+          <View key={a.item} testID={`notify-stocking-${a.item}`}
+                style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingTop: i ? SPACE.s2 : 0,
+                         borderTopWidth: i ? 1 : 0, borderTopColor: palette.line }}>
+            <View style={{ flex: 1 }}>
+              <SwitchRow palette={palette} testID={`notify-stocking-on-${a.item}`} first label={a.name} hint={stockAlertLine(a)}
+                         aloud={S.switchAloud(a.name)} on={a.on} onPress={() => { void n.setStockAlertOn(a.item, !a.on); }} />
+            </View>
+            <Button palette={palette} kind="link" size="meta" label={W.alerts.remove} testID={`notify-stocking-remove-${a.item}`}
+                    a11yLabel={S.removeAloud(a.name)} onPress={() => n.removeStockAlert(a.item)} />
+          </View>
+        ))}
+        <Text style={{ ...TYPE.small, color: palette.sub }}>{S.how}</Text>
+      </Card>
     </View>
   );
 }
@@ -211,6 +216,7 @@ export function NotificationsPage({ n, palette, source = null }: {
   const s = n.state;
   const p = n.permission;
   const [adding, setAdding] = useState(false);
+  const closed = useClosedGauge(source, s.rules.length > 0);
   const [saved, setSaved] = useState(false);
   return (
     <View testID="notifications-page" style={{ gap: SPACE.s4 }}>
@@ -241,7 +247,7 @@ export function NotificationsPage({ n, palette, source = null }: {
         <Card palette={palette} testID="notify-alerts">
           {s.rules.length === 0
             ? <Text testID="notify-no-alerts" style={{ ...TYPE.small, color: palette.sub }}>{W.alerts.none}</Text>
-            : s.rules.map((r, i) => <AlertRow key={r.id} n={n} r={r} palette={palette} first={i === 0} />)}
+            : s.rules.map((r, i) => <AlertRow key={r.id} n={n} r={r} palette={palette} first={i === 0} closed={closed(r.station)} />)}
           <Text style={{ ...TYPE.small, color: palette.sub }}>{W.alerts.how}</Text>
         </Card>
         {s.refused.length > 0 && (
@@ -266,6 +272,8 @@ export function NotificationsPage({ n, palette, source = null }: {
           ))}
         {saved && !adding && <AlertStatus n={n} palette={palette} />}
       </View>
+
+      <StockAlerts n={n} palette={palette} />
 
       <View style={{ gap: SPACE.s2 }}>
         <Kicker palette={palette}>{W.sections.other}</Kicker>

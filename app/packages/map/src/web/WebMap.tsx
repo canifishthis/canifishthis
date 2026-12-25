@@ -40,12 +40,14 @@ import { useHoverCursor, useLongPress, useMapPoint, useMoved, usePressFeature } 
 import { useMarks, usePins } from "./markers";
 import { useHighlight } from "./useHighlight";
 import { useSalmonCircles } from "./useSalmonCircles";
+import { useStockedMarks } from "./useStockedMarks";
 import { useChannels } from "./useChannels";
 import { useFit } from "./useFit";
 import { useInsetLeft } from "./useInsetLeft";
 import { useGauges, useTrace } from "./useOverlays";
 import { useWaterCopy } from "./useWaterCopy";
 import { useInfo } from "./useInfo";
+import { useScan } from "./useScan";
 import { useDepthFine, useDrawn, useRegion, useVisible } from "./useVisible";
 import { useWebMapRefs } from "./refs";
 import { useMe } from "./useMe";
@@ -68,8 +70,8 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
                      chrome,
                       onError, onWhole, onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker,
                       style,
-                      gauges, onVisible, onDepthFine, pins, bare, creditsChip, cornerButton, fit, basemap, trace, info, onImageryError, lockTo,
-                      zoomControls, zoomButtons = true, status, standing, lakes, salmon, method, issue, halves, runs, marks, onPressMark, me, insetTop = 0, cornerHeight, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, veil, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
+                      gauges, onVisible, onDepthFine, pins, bare, creditsChip, cornerButton, fit, basemap, trace, info, scan, onImageryError, lockTo,
+                      zoomControls, zoomButtons = true, status, standing, lakes, stocked, salmon, method, issue, halves, runs, marks, onPressMark, me, insetTop = 0, cornerHeight, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, onOpenLink, useBackLayer, modalBack, focus, veil, near, onDrawn, lookKey, onLookDrawn }: MapProps) {
   // (T1446) the atlas's key map in force BEFORE any effect reads or writes a feature (`tile-keys.ts`, the one boundary)
   setTileKeys(at.keys);
   const refs = useWebMapRefs(onError);
@@ -117,6 +119,8 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   }), [bare, refs, layer]);
   useLabelsInBC(refs.map, outsideData);
   useLook(refs, { at, view, theme, modes, groups, hide, show, basemap, focus, veil }, { lookKey, onLookDrawn });
+  // (T1910) right after the look, which sets what is drawn: a scanned chart hides some of it again
+  useScan(refs, { scan, theme, look: JSON.stringify([view, modes ?? null, groups ?? null, hide ?? null, show ?? null, basemap ?? "map", !!focus, !!veil]) });
   useDepthLabels(refs);
   usePushedData(refs, data);
   useMoved(refs, onMoved);
@@ -129,12 +133,13 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
   useChannels(refs, lit, { at, theme, data, status, standing, lakes, salmon, method, issue, halves, runs });
   // (T812) the closed-area circles, Salmon view only
   useSalmonCircles(refs, salmon, modes, theme);
+  useStockedMarks(refs, stocked, theme);
   useInsetLeft(refs, insetLeft, at);
   const traceBox = useFit(refs, fit, highlight);
   useGauges(refs, gauges);
   useTrace(refs, { trace, at, onError }, traceBox);
   // (T1332) the Info card's marks: a stream's reach line and numbers, a lake's clustered access marks
-  useInfo(refs, { info, at, theme, onError });
+  useInfo(refs, { info, at, theme, onError, scan });
   useWaterCopy(refs, { highlight, water, waterLine, at, onError });
   useVisible(refs, onVisible);
   useDepthFine(refs, onDepthFine);

@@ -9,7 +9,8 @@
  * (T1038) and the web start link's `date`, `horizon`, `tab`, `sheet`, `scroll`, `age`, `res` and `whole`, read by the SAME
  * readers `parseStartLink` uses (`linkDay`, `linkPage`, `linkWhole`), so a link lands on the phone where it lands on the web. A bare `/` just opens
  * the app. (T605, T1010) `/?fit=w,s,e,n` — a region page's "Open the map" — opens the map framed on that box (the intent
- * filter takes `/`, so the phone gets it; it was refused as unread and reported before), read by the web's own `fitOf`. (T1698) A place, `blk`+`m` (what the
+ * filter takes `/`, so the phone gets it; it was refused as unread and reported before), read by the web's own `fitOf`. (T1837) So does
+ * `/?lat=&lon=&z=`, the map's place that the website keeps in its address bar (`mapSpot.ts`), framed as the box around it. (T1698) A place, `blk`+`m` (what the
  * app's own Share writes for a part of a river, and an unnamed reach's whole address), opens the part that holds it in the
  * release the phone has (`openWater.ts` `place`, the web start link's lookup). One of the site's own keys the phone does not
  * read (`show`, a browse tab…) throws, naming it, and the caller reports it — it never opens some other page silently. A key
@@ -17,10 +18,11 @@
  * passed over, as the web does.
  */
 import { APP_LINK_HOSTS, WATER_VIEWS, bcNow, parseSpotLink, reportFailure, type Horizon, type SharedSpot, type Who } from "@app/core";
-import { isItemId, type ItemId, type StationId } from "@app/data";
+import { isItemId, timedFetch, type ItemId, type StationId } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
+import { boxOfSpot, parseMapSpot, SPOT_KEYS } from "./mapSpot";
 import type { View } from "./route";
-import { fitOf, linkDay, linkGauge, linkPage, linkWhole, pageStartOn, NOT_PLAIN_KEYS, ROUTE_KEYS, type FitBox, type LinkBad, type RegsStart } from "./startLink";
+import { LINK_ASK_MS, fitOf, linkDay, linkGauge, linkPage, linkWhole, pageStartOn, NOT_PLAIN_KEYS, ROUTE_KEYS, type FitBox, type LinkBad, type RegsStart } from "./startLink";
 
 const VIEWS: readonly View[] = WATER_VIEWS;   // (T1189) one list, the web start link's: `info` included
 /** (T1038) the day keys: carried on every link, as the web's start link reads them on every link */
@@ -31,7 +33,7 @@ const PAGE_KEYS = ["tab", "sheet", "scroll", "age", "res", "whole"] as const;
 const WATER_KEYS = ["view", "part", "theme"] as const;
 /** the keys the phone opens from a link; (T1698) `here` / `tap`: the point the sender had tapped on that water, which opens
  *  nothing of its own (the water and its part are named beside it) */
-const READ_KEYS = new Set<string>(["regs", "view", "part", "theme", "fit", "gauge", "blk", "m", "here", "tap", ...DAY_KEYS, ...PAGE_KEYS]);
+const READ_KEYS = new Set<string>(["regs", "view", "part", "theme", "fit", "gauge", "blk", "m", "here", "tap", ...DAY_KEYS, ...PAGE_KEYS, ...SPOT_KEYS]);
 /** (T1698) the keys our own addresses carry: every other one is somebody else's */
 const SITE_KEYS = new Set<string>([...ROUTE_KEYS, ...READ_KEYS]);
 
@@ -151,6 +153,10 @@ export function parseAppLink(url: string, now: Date = bcNow()): AppLink | null {
   }
   const water = slug !== null || regs !== null || place !== null;
   const fitS = q.get("fit");
+  // (T1837) the map's place in the website's address: a link that opens something else wins over it, as on the web (`spotDropped`)
+  const spotAlone = !water && fitS === undefined && !q.has("gauge");
+  const at = spotAlone ? parseMapSpot(sp.toString()) : null;
+  if (!spotAlone) problems.push(...SPOT_KEYS.filter((k) => q.has(k)).map((k) => `app link: ${k}= does nothing beside a water, a box or a gauge: dropped`));
   // the keys a link of this kind does nothing with — on the web too — are said, never dropped without a word
   const idle = (keys: readonly string[], why: string) => {
     for (const k of keys) if (q.has(k)) problems.push(`app link: ${k}= does nothing on a link that ${why}: dropped`);
@@ -173,12 +179,14 @@ export function parseAppLink(url: string, now: Date = bcNow()): AppLink | null {
   if (gaugeS !== undefined && !/^[0-9A-Za-z]{3,12}$/.test(gaugeS)) throw new Error(`app link: gauge=${gaugeS} is not a station id`);
   if (gaugeS !== undefined && fitS !== undefined) throw new Error(`app link: ${url} names a gauge beside a water or a box (a link opens one place)`);
   if (gaugeS !== undefined && water) {
-    const pick = linkGauge(sp, view, place !== null, bad)!;
-    return { slug, item: regs as ItemId | null, view, part, theme, days, page, problems, pick };
+    // (T1794) beside a water's place it is the address the app itself writes (`routeSearch`): the phone refused it, and it opened nothing
+    const pick = linkGauge(sp, view, slug === null && regs === null, bad)!;
+    return { slug, item: regs as ItemId | null, view, part, theme, days, page, problems, ...(place ? { place } : {}), pick };
   }
   if (gaugeS !== undefined) return { slug, item: null, view, part, theme, days, page, problems, gauge: gaugeS as StationId };
   // (T1140) the web's reading of a plain link (its `NOT_PLAIN_KEYS`, which since T1609 holds `part` too)
   const plain = water && !place && !NOT_PLAIN_KEYS.some((k) => q.has(k));
+  if (at) return { slug, item: null, view, part, theme, days, page, problems, fit: boxOfSpot(at) };
   if (fitS === undefined) return { slug, item: regs as ItemId | null, view, part, theme, days, page, problems, ...(place ? { place } : {}), ...(plain ? { plain: true as const } : {}) };
   const fit = fitOf(fitS);
   if (typeof fit === "string") throw new Error(`app link: fit=${fitS} is not ${fit}`);
@@ -193,13 +201,21 @@ export function itemOfWaterPage(html: string): ItemId {
   return tag[1] as ItemId;
 }
 
+/** (T1925) A link that asking again cannot open: an address the app does not read, or a page the site does not have. */
+export class AppLinkRefused extends Error {}
+/** (T1925) Whether asking again can open a link that failed with `e`: the site did not answer, or not with the water's page. */
+export const linkCanRetry = (e: unknown): boolean => !(e instanceof AppLinkRefused);
+
 /**
  * The water a tapped link opens, or null when it opens the app and nothing more (the bare start link). A `/water/<slug>`
- * is read from its own page on the host the link came from; a failed fetch throws (reported by the caller).
+ * is read from its own page on the host the link came from; a failed fetch throws (reported by the caller), and (T1925) so does a
+ * site that has not answered in `LINK_ASK_MS`.
  */
-export async function resolveAppLink(url: string, fetcher: (u: string) => Promise<Response> = (u) => fetch(u),
+export async function resolveAppLink(url: string, fetcher: (u: string) => Promise<Response> = timedFetch((u, i) => fetch(u, i), LINK_ASK_MS),
                                      now: Date = bcNow()): Promise<AppLinkOpen | null> {
-  const link = parseAppLink(url, now);
+  let link: AppLink | null;
+  try { link = parseAppLink(url, now); }
+  catch (e) { throw new AppLinkRefused((e as Error).message, { cause: e }); }
   if (!link) return null;
   for (const p of link.problems) reportFailure(new Error(p));
   if (link.spot || link.spotBad) return { spotLink: link.spot ?? null, ...link.days };
@@ -213,6 +229,7 @@ export async function resolveAppLink(url: string, fetcher: (u: string) => Promis
   if (!link.slug) return link.days.day !== null || link.days.past || link.days.horizon !== null ? { home: true, ...link.days } : null;
   const page = `${/^https:\/\/[^/?#]+/i.exec(url)![0]}/water/${link.slug}`;
   const r = await fetcher(page);
+  if (r.status === 404 || r.status === 410) throw new AppLinkRefused(`app link: ${page} answered ${r.status}`);
   if (!r.ok) throw new Error(`app link: ${page} answered ${r.status}`);
   return opens(itemOfWaterPage(await r.text()));
 }

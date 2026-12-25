@@ -64,10 +64,10 @@ ul{padding-left:1.1rem}li{margin:.25rem 0}li.sub{list-style:none;margin-left:-1.
 .bk{font-size:.85rem;white-space:nowrap}.part{border-top:1px solid var(--line);margin-top:1.4rem}
 .legal{background:var(--soft);border-radius:.5rem;padding:.7rem 1rem;margin:1.5rem 0}
 .cols{columns:2 14rem;list-style:none;padding:0}.cols li{break-inside:avoid}
-.gv .gfoot{margin-top:2.5rem;padding:1.25rem 1rem;border:1px solid var(--line);border-radius:.75rem;background:var(--soft);text-align:center}.gv .gfoot .gl{margin:0 0 .3rem;font-weight:600;color:var(--ink)}.gv .gfoot .app{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:44px;margin:1rem 0 1.4rem;text-align:center}.gv .gfoot #gauge-credit .small{margin:0}
+.gv .gfoot{margin-top:2.5rem;padding:1.25rem 1rem;border:1px solid var(--line);border-radius:.75rem;background:var(--soft);text-align:center}.gv .gfoot .gl{margin:0 0 .3rem;font-weight:600;color:var(--ink)}.gv .gfoot .app{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:44px;margin:1rem 0 1.4rem;text-align:center}.gv .gfoot #gauge-credit .small{margin:0;overflow-wrap:anywhere}
 .card{border:1px solid var(--line);padding:.8rem 1rem;margin:1rem 0}.card>p{margin:0 0 .5rem}.card .app{border-radius:0;margin:0}.opens{display:flex;flex-wrap:wrap;gap:.5rem}#gauge-get-app{margin-top:1rem}.card h2{margin-top:0}
 .lead{display:grid;gap:1rem;align-items:start;margin:.6rem 0 1rem}@media(min-width:44rem){.lead{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.mapcard{position:relative;border:1px solid var(--line);background:var(--soft)}.mapcard .tag2{position:absolute;top:.4rem;left:.4rem;font-size:.8rem;background:var(--card);color:var(--muted);padding:.1rem .4rem}
+.mapcard{border:1px solid var(--line);background:var(--soft)}.mapcard .pic{position:relative}.mapcard .invite{background:var(--card);padding:.8rem}.mapcard .invite p{margin:0}.mapcard .invite strong{font-size:1.15rem}.mapcard .tag2{position:absolute;top:.4rem;left:.4rem;font-size:.8rem;background:var(--card);color:var(--muted);padding:.1rem .4rem}
 .mapcard .dots{display:block;width:100%;height:auto;max-height:26rem}.mapcard .dots path{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;opacity:.75}
 .mapcard .app{display:block;margin:0;border-radius:0;text-align:center;padding:.85rem 1rem}
 .find label{display:block;font-weight:600;margin-bottom:.3rem}.find input{box-sizing:border-box;width:100%;font:inherit;padding:.65rem .7rem;border:1.5px solid var(--ink);border-radius:0;background:var(--card);color:var(--ink)}
@@ -105,8 +105,10 @@ export function branded(title: string, site: Site): string {
   return whole.length <= 60 ? whole : clip(title, 60);
 }
 
-/** At most 155 characters, cut at a word. */
-export function clip(s: string, max = 155): string {
+/** the most letters of a description a search engine shows */
+export const DESCRIPTION_MAX = 155;
+/** At most `max` characters, cut at a word. */
+export function clip(s: string, max = DESCRIPTION_MAX): string {
   const t = s.replace(/\s+/g, " ").trim();
   if (t.length <= max) return t;
   return `${t.slice(0, max - 1).replace(/\s+\S*$/, "").replace(/[,;:\s]+$/, "")}…`;

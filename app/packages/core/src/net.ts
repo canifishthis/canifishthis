@@ -52,6 +52,8 @@ export const NET_WORDS = Object.freeze({
     failed: (what: string) => `The app could not load ${what}`,
     retry: "Try again",
     salmon: "Salmon rules",
+    /** (T1960) a water page with no saved in-season changes, while the newest are asked */
+    inSeason: "in-season changes",
     /** (T1708) a water's page whose data did not come */
     water: "this water",
     regs: "the regulations",

@@ -528,3 +528,44 @@ def test_resolving_with_no_release_live_names_the_first_build(monkeypatch, tmp_p
                              "machine's `python -m pipeline build` makes this resolution itself; by hand: "
                              "`python -m pipeline.regs.inseason.resolve --first-build`")
     assert not (tmp_path / "resolved.json").exists()
+
+
+# ---- a notice the book already holds (T1872) ------------------------------------------------------------------------
+
+ROW = {"r1:a@1-1": M._plain("**No Fishing** Nov 15-June 30\nBait ban")}
+
+
+def _in_book(**kw) -> dict:
+    return {"entry": "r1:a@1-1", "by": "owner", "at": "2026-12-24T00:00:00Z", **kw}
+
+
+def test_a_notice_the_book_holds_is_said_to_the_app(capsys):
+    doc = _doc({"is-aaaaaaaaaaaa": _m(waters={"gnis:1": {"all": True}},
+                                      in_book=_in_book(words=["No Fishing Nov 15-June 30"], gone=["catch and release"]))})
+    assert PUB.compile_links(doc, "d", ROW)["notices"] == {"is-aaaaaaaaaaaa": {"book": True, "waters": {"gnis:1": {"all": True}}}}
+    assert capsys.readouterr().err == ""
+
+
+@pytest.mark.parametrize("mark, why", [
+    ({"words": ["No Fishing Nov 1-June 30"]}, "r1:a@1-1 does not say 'No Fishing Nov 1-June 30'"),
+    ({"gone": ["Bait ban"]}, "r1:a@1-1 still says 'Bait ban'"),
+    ({"entry": "r1:b@1-1", "words": ["Bait ban"]}, "the book has no row r1:b@1-1")])
+def test_a_book_that_says_otherwise_puts_the_notice_back(mark, why, capsys):
+    doc = _doc({"is-aaaaaaaaaaaa": _m(waters={"gnis:1": {"all": True}}, in_book=_in_book(**mark))})
+    assert PUB.compile_links(doc, "d", ROW)["notices"] == {"is-aaaaaaaaaaaa": {"waters": {"gnis:1": {"all": True}}}}
+    assert capsys.readouterr().err == (f"inseason.publish: is-aaaaaaaaaaaa (A) is marked in the book, but {why}: "
+                                       "the app shows it again\n")
+
+
+def test_a_mark_without_words_is_refused():
+    for bad in ({}, {"words": [" "]}):
+        with pytest.raises(M.ValidationError, match="names the words the row prints"):
+            M.InBook.model_validate(_in_book(**bad))
+
+
+def test_every_marked_notice_is_in_the_book_the_app_uses():
+    """A new book that drops or changes one of these rows fails here first: read the row, then mend or drop the mark."""
+    doc, rows = M.load_curated(), M.book_rows()
+    marked = {rid: m for rid, m in doc.matches.items() if m.in_book}
+    assert marked
+    assert {rid: why for rid, m in marked.items() if (why := M.in_book_problem(m, rows))} == {}

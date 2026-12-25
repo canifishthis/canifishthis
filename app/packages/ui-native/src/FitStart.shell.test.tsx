@@ -5,7 +5,7 @@
  * through the Shell's open request. The map renderer is a stub that prints what it was asked to frame.
  */
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Text } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
@@ -52,7 +52,7 @@ describe("(T1010) the map opened on a box", () => {
     render(
       <GestureHandlerRootView>
         <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
-               tiles={{ atlas: "a", basemap: "b" } as never} openRequest={{ item: null, n: 1, fit: [-118.5, 49, -114.05, 52.2] }} />
+               tiles={{ atlas: "a", basemap: "b" } as never} ask={{ to: "box", n: 1, box: [-118.5, 49, -114.05, 52.2] }} />
       </GestureHandlerRootView>);
     await act(async () => {});
     expect(screen.getByTestId("map").textContent).toBe("fit -118.5,49,-114.05,52.2");
@@ -67,5 +67,13 @@ describe("(T1010) the map opened on a box", () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });   // longer than the plain open took to ask
     expect([boxed.permission.mock.calls.length, boxed.here.mock.calls.length]).toEqual([0, 0]);
     expect(screen.getByTestId("map").textContent).toBe("fit -118.5,49,-114.05,52.2");
+  });
+  it("(T1900) a page started on a gauge's own page: Back comes to the map at that gauge", async () => {
+    await mount("?gauge=08MH001");
+    fireEvent.click(screen.getByTestId("gauge-back"));
+    await waitFor(() => expect(screen.getByTestId("map").textContent).toMatch(/^fit -?\d/));
+    const [w, south, e, n] = screen.getByTestId("map").textContent!.slice(4).split(",").map(Number) as [number, number, number, number];
+    // the fixture's gauge at Vedder Crossing (`gaugePoints`), in the middle of the box
+    expect([((w + e) / 2).toFixed(3), ((south + n) / 2).toFixed(3)]).toEqual(["-121.958", "49.096"]);
   });
 });
