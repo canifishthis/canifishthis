@@ -5,7 +5,7 @@
  */
 import { RULE_BOOK } from "../sourceNames";
 /** (T892) a water's possessive: "Twin Lakes’", "Kootenay River’s" */
-const poss = (name: string): string => (/s$/i.test(name) ? `${name}’` : `${name}’s`);
+export const poss = (name: string): string => (/s$/i.test(name) ? `${name}’` : `${name}’s`);
 /** (T907 round 2, owner 2026-11-19 ~12:27 "Drop the repeat") the water a tributary line names: `poss`, except a name
  *  already ending in "Tributaries" says it once ("Lake Revelstoke's Tributaries" -> "Lake Revelstoke’s"), Python's
  *  `trout/words.py` `whose_tributaries` word for word */

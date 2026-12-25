@@ -105,8 +105,10 @@ export function branded(title: string, site: Site): string {
   return whole.length <= 60 ? whole : clip(title, 60);
 }
 
-/** At most 155 characters, cut at a word. */
-export function clip(s: string, max = 155): string {
+/** the most letters of a description a search engine shows */
+export const DESCRIPTION_MAX = 155;
+/** At most `max` characters, cut at a word. */
+export function clip(s: string, max = DESCRIPTION_MAX): string {
   const t = s.replace(/\s+/g, " ").trim();
   if (t.length <= max) return t;
   return `${t.slice(0, max - 1).replace(/\s+\S*$/, "").replace(/[,;:\s]+$/, "")}…`;
