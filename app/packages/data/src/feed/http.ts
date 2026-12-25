@@ -372,11 +372,19 @@ export interface GaugeFeed {
    */
   asked?(answered: boolean): void;
   /**
+   * (T1951) A request for the index (`index`) or for any file is past `SAVED_AFTER_MS`: what this answers now can be the saved copy, not the
+   * feed's. A caller that KEEPS what it reads (a saved visit) takes it as not read, and asks again later.
+   */
+  overdue?(index?: "index"): boolean;
+  /**
    * (T315) Read the publisher's feed-wide newest rows (`obs.json`) into the phone's kept week: every station's, not
    * only the ones viewed. A feed with no history (or offline, or a publisher that does not write it yet) does nothing.
    */
   syncObservations?(): Promise<void>;
 }
+
+/** (T1951, Dawson 2026-12-25, isbug-r58-trip-2) How long a file is waited for before what the phone holds of it is shown, the request going on behind it. */
+export const SAVED_AFTER_MS = 3_000;
 
 type Row = readonly [string, number | null, number | null];
 
@@ -501,6 +509,8 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
                                  history?: GaugeHistory;
                                  /** (T315) the device's online word: offline, no request is made — the kept copy answers */
                                  online?: () => boolean;
+                                 /** (T1951) a file whose saved copy was handed out while it was on its way is in: its readers ask again */
+                                 onLate?: () => void;
                                  /** (T676 item 2) refuses an index newer than this app: what is held answers */
                                  gate?: FeedGate } = {}): GaugeFeed {
   const trimmed = trimTrailingSlashes(base);
@@ -508,7 +518,9 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
   const held = (url: string) => !!opts.indexHeld && url === `${trimmed}/index.json`;
   // One in-flight request per URL, and a short-lived result cache. Without the first, a
   // screen that asks three components for the same station opens three connections.
-  const inflight = new Map<string, Promise<unknown>>();
+  const inflight = new Map<string, { p: Promise<unknown>; late: Promise<void> }>();
+  /** (T1951) the requests past `SAVED_AFTER_MS`, and those among them whose saved copy was handed out */
+  const overdue = new Set<string>(), stoodIn = new Set<string>();
   const cache = new Map<string, { at: number; value: unknown }>();
   /** (T254) the last good copy of each file this session read: what a dead line answers with (a refresh keeps it) */
   const good = new Map<string, unknown>();
@@ -525,7 +537,8 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
    * signal has had no answer yet and cannot know which it was: it is said as no signal.
    */
   const noSignal = (idx: IndexFile | null): boolean => {
-    if (!idx || !((opts.online && !opts.online()) || lineDead)) return false;
+    // (T1951) a request that is long past due is the same to the reader: nothing comes through
+    if (!idx || !((opts.online && !opts.online()) || lineDead || overdue.size)) return false;
     return answeredAt === null || freshness(Date.parse(idx.fetchedAt), answeredAt).state !== "stale";
   };
   /** the index as every reader takes it: as of the clock (T1205), and with no signal said as that (T1950) */
@@ -578,9 +591,11 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
     const rem = opts.gate ? refusedFiles.get(url) : undefined;
     if (rem && justAsked(rem.at)) return fallback<T>(path, url);
 
-    let p = inflight.get(url) as Promise<T | null> | undefined;
-    if (!p) {
-      p = (async () => {
+    let asked = inflight.get(url) as { p: Promise<T | null>; late: Promise<void> } | undefined;
+    if (!asked) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<void>((r) => { timer = setTimeout(() => { overdue.add(url); r(); }, SAVED_AFTER_MS); });
+      const p = (async () => {
         try {
           // (T254) on a bad line a dead request is cut and tried once more (never longer than FEED_LIMITS)
           // (T265) the held index is read the way the update service reads it (`no-store`: the origin's word), so a read made
@@ -643,11 +658,26 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           return fallback<T>(path, url);
         } finally {
           inflight.delete(url);
+          clearTimeout(timer);
+          overdue.delete(url);
+          // only where the feed's own copy is in: told of a failure, the readers would ask again at once, and so on for as long as the page is open
+          if (stoodIn.delete(url) && justAsked(cache.get(url)?.at ?? -Infinity)) opts.onLate?.();
         }
       })();
-      inflight.set(url, p);
+      inflight.set(url, asked = { p, late });
     }
-    return p;
+    /*
+     * (T1951) A WEAK LINE NEVER HOLDS BACK WHAT THE PHONE HAS: one file could wait 45 s twice, the index and then the station, with
+     * only the loading fish on the page. After `SAVED_AFTER_MS` the saved copy answers and the request goes on; once one is
+     * past due, no other file waits its own three seconds. With nothing saved there is only the request to wait for.
+     */
+    const done = asked.p.then((v) => ({ v }));
+    const got = await Promise.race([done, overdue.size ? Promise.resolve(null) : asked.late.then(() => null)]);
+    if (got) return got.v;
+    const saved = await fallback<T>(path, url);
+    if (saved === null || !inflight.has(url)) return (await done).v;
+    stoodIn.add(url);
+    return stationOf(path) ? { ...saved, kept: true } : saved;
   }
 
   // P02: a file with no fetchedAt, or a malformed one, has an UNKNOWN age (null), never "now".
@@ -697,6 +727,8 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
       lineDead = !answered;
       if (answered) answeredAt = clockNow();
     },
+
+    overdue: (index) => (index ? overdue.has(`${trimmed}/index.json`) : overdue.size > 0),
 
     async lastReport(station) {
       const f = await load<StationFile>(`${station}.json`);
