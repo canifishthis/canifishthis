@@ -219,6 +219,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 40. T2001, on a phone: More says "Satellite imagery: Online, or saved areas". Help: "Closed" and "Closed to salmon" have white dashes, and the Conditions
     colours end with grey, "No estimate", as the Conditions map's Key does. With Settings > Units on Imperial a river's "More about this river" line has feet.
 41. T2002, on a phone: open Facts > Runs once with a good line. Close the app, set a very slow line, open Runs: the colours come after about 3 seconds.
+45. T2007, on a phone: the Rules, Conditions and Facts maps have flat tabs from edge to edge beside the Key; the chosen one is white with a coloured line
+    on top. With the phone's largest text the Key stands on its own line. Turned sideways nothing is cut.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

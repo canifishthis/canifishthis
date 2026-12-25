@@ -1,10 +1,10 @@
 # T2007 — The selector on the maps looks like the tabs of the Conditions card
 
-Status: IN PROGRESS — look A is built and waits for the owner's pick
+Status: IN PROGRESS — built as the owner picked, waits for its merge
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2007 | The selector on the maps looks like the tabs of the Conditions card | IN PROGRESS | — | the owner's pick; merge |
+| T2007 | The selector on the maps looks like the tabs of the Conditions card | IN PROGRESS | — | merge |
 
 Release: this release
 Affects: both apps
@@ -13,11 +13,10 @@ Source: Dawson's note on r85-ruled-3, All findings page, 2026-12-25: "Also the s
 think we could stulised better ".
 
 ## Owner
-- [ ] 2026-12-25 — how the selector on the maps looks (Runs and Depth, Flow and Level, Game fish and Salmon): A, tabs as on the Conditions
-  card (recommended, built); B, words with a line under; C, a grey bar with the chosen one in a black frame; D, as today. Pictures of all
-  three maps, phone and computer: a card on the All findings page.
+- [x] 2026-12-25 — how the selector on the maps looks (Runs and Depth, Flow and Level, Game fish and Salmon): "Tabs, as on the Conditions
+  card" (his pick on the All findings page, of four looks with pictures of all three maps, phone and computer).
 
-## What it does now (look A, a PROPOSAL)
+## What it does now (look A)
 - One part, `shell/FootTabs.tsx`, for Game fish | Salmon, Flow | Level | Temp | Change and Runs | Stocked | Depth. The same look as the tabs of
   the Conditions card (T1938, his "A: tabs, and the whole week in one row"): the chosen tab is white with the accent along its top.
 - On a phone the Key and the tabs fill the bar from edge to edge, with no boxes and no shadows. The bar is 48 px high, 13 less than before, and
