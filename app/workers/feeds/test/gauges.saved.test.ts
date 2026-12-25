@@ -118,11 +118,34 @@ const ASK: Record<string, (a: Record<string, any>) => unknown> = {
  * `gauges.change-ends.test.ts`) is on every change of the index, so it is only taken off.
  */
 const SINCE: Record<string, readonly number[]> = { "change.station_change": [7, 14], "publish.forecast_percentiles": [6] };
-/** What the worker no longer says (T1904): the level of a day where ELF alone gives it, by the cases of the saved calls that have one. */
-const GONE: Record<string, readonly number[]> = { "publish.forecast_percentiles": [9, 10, 11, 21, 23, 24] };
+/** What the worker no longer says, by the cases of the saved calls that have one: the level of a day where ELF alone gives it (T1904), and T1932's days. */
+const GONE: Record<string, readonly number[]> = { "publish.forecast_percentiles": [9, 10, 11, 21, 23, 24, 27], "change.day_picks": [22, 23, 31, 33, 64, 66],
+  "change.forecast_days": [13, 20], "change.day_moves": [6, 9, 21] };
 const withoutElfLevel = (fn: string, v: any): any => (fn !== "publish.forecast_percentiles" || !v ? v
   : Object.fromEntries(Object.entries<any>(v).map(([n, d]) => [n, "level" in d && (d.levelModel ?? d.model) === "ELF" ? (({ level: _l, levelModel: _m, ...rest }) => rest)(d) : d])
     .filter(([, d]) => "discharge" in d || "level" in d)));
+/**
+ * (T1932, tested in `gauges.after-flood.test.ts`) Nor the days that ELF alone gives where a flood model has a current run, but for the tenth. `day_moves` names
+ * no model, so its days are listed here, by case.
+ */
+const MOVES_GONE: Record<number, readonly number[]> = { 6: [4, 5, 6, 7, 8], 9: [0, 1, 2, 3, 4, 5, 6, 7, 8], 21: [5, 6, 7, 8] };
+/** The saved call of `day_picks` with a COFFEE run and no gauge reading to scale it by: ELF gave every day; now only the tenth. */
+const UNSCALED = 33;
+const ended = (models: readonly (string | null)[]): number[] => models.flatMap((m, k) => (m === "ELF" && k < 9 && models.slice(0, k).some((b) => b !== null && b !== "ELF") ? [k] : []));
+function withoutElfAfterFlood(fn: string, v: any, i: number): any {
+  if (!v) return v;
+  const cut = (xs: any[], ks: readonly number[]) => xs.map((x, k) => (ks.includes(k) ? null : x));
+  if (fn === "change.day_picks") return [v[0], cut(v[1], i === UNSCALED ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : ended(v[1].map((p: any) => p && p[0].join("+"))))];
+  if (fn === "change.day_moves") return cut(v, MOVES_GONE[i] ?? []);
+  if (fn === "change.forecast_days") {
+    const ks = ended(v.model), low = (v.lowWater ?? []).filter((k: number) => !ks.includes(k));
+    const { lowWater: _l, ...rest } = v;
+    return { ...rest, discharge: cut(v.discharge, ks), model: cut(v.model, ks), ...(low.length ? { lowWater: low } : {}) };
+  }
+  if (fn !== "publish.forecast_percentiles") return v;
+  const ks = ended(Array.from({ length: 10 }, (_, k) => v[k + 1]?.model ?? null));
+  return Object.fromEntries(Object.entries(v).filter(([n]) => !ks.includes(Number(n) - 1)));
+}
 const withoutEnds = (v: any): any => (Array.isArray(v) && v.length === 3 && v[2] && typeof v[2] === "object" ? [v[0], v[1], (({ ends: _e, ...rest }) => rest)(v[2])] : v);
 const withoutApart = (v: unknown): unknown => Array.isArray(v) ? v.map(withoutApart)
   : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== "apart").map(([k, x]) => [k, withoutApart(x)])) : v;
@@ -145,7 +168,7 @@ describe("the worker gives the retired Python program's saved answers (T1790)", 
         return;
       }
       const answer = plain(ASK[fn]!(args)), said = fn === "change.station_change" ? withoutEnds(answer) : answer;
-      const saved = plain(read(out)), still = withoutElfLevel(fn, saved);
+      const saved = plain(read(out)), still = withoutElfAfterFlood(fn, withoutElfLevel(fn, saved), i);
       if (firstDiff(saved, still)) gone.push(i);
       if (firstDiff(withoutApart(said), said)) since.push(i);
       const d = firstDiff(still, withoutApart(said));
