@@ -40,7 +40,7 @@ describe("the report outbox (T237)", () => {
     let online = false;
     const store = mem();
     const box = createReportOutbox({ url: URL_, fetch: e.fetch, store, online: () => online });
-    expect(await box.send(p("a"))).toEqual({ kind: "queued", offline: true });
+    expect(await box.send(p("a"))).toEqual({ kind: "queued", offline: true, kept: true });
     expect(e.got).toEqual([]);
     online = true;
     e.set("offline");
@@ -60,6 +60,21 @@ describe("the report outbox (T237)", () => {
     expect(JSON.parse(store.text!)).toEqual([]);
   });
 
+  it("(T1926) a device that will not store the report says so, and stores it at the first flush that can", async () => {
+    const store = mem(); let full = true;
+    const e = endpoint(); e.set("offline");
+    const box = createReportOutbox({ url: URL_, fetch: e.fetch,
+      store: { read: store.read, write: (t) => { if (full) throw new Error("QuotaExceededError"); store.write(t); } } });
+    expect(await box.send(p("a"))).toEqual({ kind: "queued", offline: true, kept: false });
+    expect(store.text).toBeNull();
+    full = false;
+    await box.flush();
+    expect((JSON.parse(store.text!) as { id: string }[]).map((x) => x.id)).toEqual(["a"]);
+    e.set("ok");
+    await box.flush();
+    expect([e.got.map((x) => x.id), store.text]).toEqual([["a"], "[]"]);
+  });
+
   it("(T1961) on a line that never answers the report is on the device from the press, and the wait ends; it goes later, once", async () => {
     vi.useFakeTimers();
     try {
@@ -72,7 +87,7 @@ describe("the report outbox (T237)", () => {
       await vi.advanceTimersByTimeAsync(FEED_READ_MS - 1);
       expect(said).toEqual([]);
       await vi.advanceTimersByTimeAsync(1);
-      expect([said, kept()]).toEqual([[{ kind: "queued", offline: true }], ["a"]]);
+      expect([said, kept()]).toEqual([[{ kind: "queued", offline: true, kept: true }], ["a"]]);
       const e = endpoint(), again = createReportOutbox({ url: URL_, fetch: e.fetch, store, online: () => true });
       expect([await again.flush(), e.got.map((x) => x.id), kept()]).toEqual([1, ["a"], []]);
     } finally { vi.useRealTimers(); }
@@ -91,7 +106,7 @@ describe("the report outbox (T237)", () => {
     for (const code of [401, 403, 404]) {
       e.set(code);
       const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: mem() });
-      expect(await box.send(p("a"))).toEqual({ kind: "queued", offline: false });
+      expect(await box.send(p("a"))).toEqual({ kind: "queued", offline: false, kept: true });
       expect(box.pending()).toBe(1);
     }
     const html = (async () => new Response("<html>Bad Request</html>", { status: 400 })) as unknown as typeof fetch;
@@ -115,7 +130,7 @@ describe("the report outbox (T237)", () => {
     e.set("offline");
     const refusedStore = mem();
     const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: mem(), refusedStore });
-    expect(await box.send(p("a"))).toEqual({ kind: "queued", offline: true });
+    expect(await box.send(p("a"))).toEqual({ kind: "queued", offline: true, kept: true });
     let told = 0;
     box.subscribe(() => { told++; });
     e.set(400);
@@ -147,7 +162,7 @@ describe("the report outbox (T237)", () => {
     const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: mem(), online: () => true });
     await box.send(p("a"));
     e.set(503);
-    expect(await box.send(p("b"))).toEqual({ kind: "queued", offline: false });
+    expect(await box.send(p("b"))).toEqual({ kind: "queued", offline: false, kept: true });
     expect(box.pending()).toBe(2);
     expect(box.refused()).toEqual([]);
   });
