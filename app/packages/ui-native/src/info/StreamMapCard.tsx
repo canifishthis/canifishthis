@@ -189,7 +189,7 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
     ? { key: `stream:${box.join(",")}`, box, maxZoom: FRAME_MAX_ZOOM, room: frame.room, info,
         look: { modes: STREAM_CARD_MODES, groups: STREAM_CARD_GROUPS, sections: sections as never } } : null, frame?.height ?? 0);
   // (T1571, owner 2026-12-14 "under the name") the Key stands under the name box; without one (the wide split) it keeps the bottom
-  const keyPlace = name && !fill ? "inline" : "bottom";
+  const keyPlace = name ? "inline" : "bottom";
   const keyRoom = Math.max(KEY_TARGET, (frame?.height ?? 0) - 2 * MAP_EDGE - 40 * lines - KEY_TARGET - 2 * SPACE.s2);
   if (!view.map || !frame) return null;
   const keyEl = view.reach && (
@@ -205,7 +205,7 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
     } />
   );
   // (T1687) the window's class, as the lake's map: a desktop's card is as narrow as a phone, its window is not
-  const windowClass = useWindowClass(), zoomControls = fill || zoomButtonsShown(windowClass);
+  const windowClass = useWindowClass(), zoomControls = (fill && !name) || zoomButtonsShown(windowClass);
   return (
     <View testID={testID} pointerEvents={slot.on ? "box-none" : undefined} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
       <View ref={slot.ref} onLayout={slot.on ? slot.onLayout : undefined} pointerEvents={slot.on ? "box-none" : undefined}
@@ -220,7 +220,7 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
         <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={zoomControls} />
         {/* (T1536 A, owner 2026-12-11) the reach line's key is ON the map, behind the Key button (the one key pattern) */}
         {keyPlace !== "inline" && keyEl}
-        {name && !fill && (
+        {name && (
           <View pointerEvents="box-none" style={{ position: "absolute", left: MAP_EDGE, right: MAP_EDGE, top: MAP_EDGE, alignItems: "flex-start" }}>
             <View testID={`${testID}-name`} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,
                                                     borderRadius: palette.r.box, paddingHorizontal: SPACE.s2, paddingVertical: SPACE.s1, ...palette.lift }}>
