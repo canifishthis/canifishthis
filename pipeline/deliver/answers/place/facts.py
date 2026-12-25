@@ -40,7 +40,8 @@ search water shares. The app tells them apart itself (`tellPlacesApart`, T1425: 
 
 THE CHECKS (`PlaceFactError`, each by name, the release stops): every part has a row and a shape (`no_row`,
 `no_shape`); every area id a row names is in display.areas (`area_unknown`); a side part has `ch >= 1`
-(`side_channels`); every shared-name search water has its `item_place` row (`item_place_missing`).
+(`side_channels`); no shown area name is one its source broke (`area_name`, T1921); every shared-name search water has
+its `item_place` row (`item_place_missing`).
 
 THE WARNING (owner 2026-12-08: "side_why = warn, the build goes on"): a side part with an empty `why` (no nameable
 reason it is apart; T1240 folds them) is listed by `side_why_warnings` and printed by `write_part_place`, every part,
@@ -305,7 +306,9 @@ def areas_around(facts: Sequence[Tuple[int, int, dict]], stem: Dict[Tuple[int, i
 
 def check_part_place(con, rows: Sequence[tuple], areas: Dict[str, dict]) -> List[str]:
     """The part-place checks, each failure by name (module doc)."""
-    bad: List[str] = []
+    from pipeline.deliver.bundle.place_names import area_name_uncleaned
+    bad: List[str] = [f"area_name: {a} is shown as {w[k]!r}, a name its source broke (`place_names.PARK_NAMES`, T1921)"
+                      for a, w in sorted(areas.items()) for k in ("long", "short") if area_name_uncleaned(w.get(k))]
     want = {(o, p) for o, p in con.execute("SELECT item_ord, part_ix FROM part")}
     got = {(o, p): json.loads(j) for o, p, j in rows}
     bad += [f"no_row: item {o} part {p} has no part_place row" for o, p in sorted(want - set(got))]

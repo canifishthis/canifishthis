@@ -267,7 +267,7 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> Path:
     # --- the OpenStreetMap access layers the area defs select from (`restricted_access_areas`, `aboriginal_lands`)
     la_cols = {"osm_id": "object", "osm_type": "object", "name": "object", "access": "object", "landuse": "object",
                "restriction_level": "object"}
-    write("restricted_access_areas", [[a["osm_id"], a["osm_id"].split("/")[0], a["name"], "no", a.get("landuse"),
+    write("restricted_access_areas", [[a["osm_id"], "way", a["name"], "no", a.get("landuse"),
                                  a["restriction_level"]] for a in world["land_access"]],
           [_box(world, a["box"]) for a in world["land_access"]], la_cols)
     al_cols = {"osm_id": "object", "name": "object", "boundary": "object", "type": "object"}

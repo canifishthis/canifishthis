@@ -11,7 +11,8 @@ Then
 Then the lake names for stocked lakes (T200: 17 lakes, chart links; no clash; own second review; compared row by row: nothing else changed), then main.
 Then `fix/T1930-shallow-part-from-the-lines` (T1930, T1931; no clash; own second review), then main with #1318 and #1320, then four
 more lake names, one taken off a pond, and the OpenStreetMap record of the names (T200, q-words-101; own second review).
-Still to come: T1921 (two park names, through main), the list of classified waters as a checked source with the Deena Creek licence (q-words-97, 99, 100).
+T1921 (park names, #1322) came with main after that.
+Still to come: the list of classified waters as a checked source with the Deena Creek licence (q-words-97, 99, 100).
 #1260 needs its source file pinned on the Mac first.
 
 ## How each clash was settled

@@ -460,7 +460,7 @@ describe("(T997 round 2, owner 2026-11-22: \"Only need boundaries for highlighte
 // two boundaries. Parts 0 and 2 are two runs of one rule set. Mock Creek is two parts that meet at its falls. Fixture River
 // is a tidal piece (no part of the map), then two parts either side of Twofold Lake.
 const STUB = "gnis:990004", MOCK = "gnis:990002", FIXTURE = "gnis:990001";
-const RANGE = "Mock Range [way/970000001]", KM3 = `${RANGE} boundary (km 3)`, KM5 = `${RANGE} boundary (km 5)`;
+const RANGE = "Mock Range", RANGE_TOKEN = `area:${RANGE} [970000001]`, KM3 = `${RANGE} boundary (km 3)`, KM5 = `${RANGE} boundary (km 5)`;
 const STUB_PARTS = [`Mouth → ${KM3}`, `Inside ${RANGE}`, `${KM5} → Source`];
 const INTO_FIXTURE = "Flows into Fixture River";
 
@@ -481,7 +481,7 @@ describe("(mini) ▼ / ▲ through a water's parts, the ends disabled, the mouth
     expect(s).toEqual(waterMapStart(0));
     // each part begins where the one below it ends
     expect(g.parts.map((p) => [p.lo, p.hi])).toEqual([
-      ["mouth", `area:${RANGE}@km3`], [`area:${RANGE}@km3`, `area:${RANGE}@km5`], [`area:${RANGE}@km5`, "source"]]);
+      ["mouth", `${RANGE_TOKEN}@km3`], [`${RANGE_TOKEN}@km3`, `${RANGE_TOKEN}@km5`], [`${RANGE_TOKEN}@km5`, "source"]]);
     // the exit is the part of Fixture River above Twofold Lake
     expect(view(g, waterMapStart(0)).exit).toEqual({ label: INTO_FIXTURE, name: "Fixture River", item: FIXTURE,
       part: await miniSec.part(FIXTURE, "lake_inlet:wbk:800000006", "source") });

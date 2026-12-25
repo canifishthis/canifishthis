@@ -46,7 +46,7 @@
   },
   {
    "entry_id": "r2:mock_range_water_supply_area_local@2-1",
-   "name": "MOCK RANGE WATER SUPPLY mock_range_way_970000001",
+   "name": "MOCK RANGE WATER SUPPLY mock_range_970000001",
    "display_name": "Mock Range Water Supply Area",
    "region": "2",
    "regs_verbatim": "No Fishing",
@@ -63,7 +63,7 @@
      "extents": [
       {
        "op": "within",
-       "area_id": "area:restricted_land_access:mock_range_way_970000001"
+       "area_id": "area:restricted_land_access:mock_range_970000001"
       }
      ],
      "authority": "superior"
