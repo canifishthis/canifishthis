@@ -29,7 +29,7 @@ import { ScrollView } from "react-native";
 import { NET_WORDS, inSeasonGap, INSEASON_URL, asOfLine, closeForFinfish, closedWithSalmon, dayRange, gearIfFished, gearTabsFor, licenceIfFished, licenceTabFor, regsLapsedNote, drawnRegsOf, regsSourcesOf, withDrawnSources, salmonBookHours, salmonBookSourcesOf, salmonShowsDfo, salmonWithPdf, troutSourcesOf, waterPagesOf, salmonGlance, salmonStampsFor, salmonStripOf, WATER_BACK, WATER_SCREEN_WORDS, WORDS, type RegsTarget, bcNow, now as clockNow, NO_ACCESS_DRAW } from "@app/core";
 import { openProbe, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { checkFeedsNow, InSeasonContext, regsDay, useAccessNotices, usePlaceChips, useInSeasonBanners, useReleaseLines, useAnglerProfile, useDownstreamWater, useLayoutClass, useRegsPage, useRegsStore,
+import { checkFeedsNow, InSeasonContext, regsDay, useAccessNotices, usePlaceChips, useInSeasonBanners, useInSeasonOtherDay, useReleaseLines, useAnglerProfile, useDownstreamWater, useLayoutClass, useRegsPage, useRegsStore,
          useFinfishClosure, useFinfishHold, useSalmonAhead, useSalmonCard, useSalmonHold, useNet, usePageSubject,
          useDaylight, useFrameView, useCreekInSeasonPage, useInSeasonPage, useMapEntries, useRegsTarget, useRegulations, useSunLine, useUnits, useWater, type LatLon, type RegsStart } from "@app/ui";
 import { LoadingState, useDelayedShow } from "./LoadingState";
@@ -179,6 +179,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   // (T520) where each lands: core's `inSeasonCover` over the water's section lines (read only for a part-covering change)
   const inSeasonLines = useReleaseLines(loader ?? null);
   const { banners: inSeason, pending: inSeasonComing } = useInSeasonBanners(store.value ?? null, inSeasonLines, inSeasonPage, day);
+  const otherDay = useInSeasonOtherDay(inSeasonPage, day);   // (T1967)
   // (T236) the page's foot: how current the regulations, the salmon feed and the in-season changes are
   const inSeasonNow = useContext(InSeasonContext), inSeasonData = inSeasonNow.data, inSeasonWant = inSeasonGap(inSeasonNow), inSeasonAt = inSeasonData?.feed.fetchedAt ?? null;
   const units = useUnits();   // (T1945, T1948) what is built beside the page says feet and inches as the page does
@@ -304,7 +305,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
                   access={access.value ?? NO_ACCESS_DRAW}
                   placeChips={placeChips.value ?? undefined}
                   inSeason={inSeason} inSeasonMissing={inSeasonWant === "missing" ? inSeasonData?.feed.source ?? INSEASON_URL : null}
-                  inSeasonLoading={inSeasonWant === "loading"}
+                  inSeasonLoading={inSeasonWant === "loading"} inSeasonOtherDay={otherDay}
                   // (T1820) one notice for what of DFO's is not there: its Try again asks for the closures and the salmon card together
                   dfoGap={closure.gap && { gap: closure.gap, salmonFailed: !salmonShown && salmonExpected && salmon.state !== "loading",
                                            onRetry: async () => { await checkFeedsNow(); closure.again(); setSalmonTry((x) => x + 1); } }}
