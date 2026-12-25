@@ -20,7 +20,7 @@
  * SHIELDS (`useSwipeShield`): on a body that also holds things a finger works on (the Conditions view's route map, gauge
  * minimap and chart), those things wear a shield. A press that lands on one claims the drag for it: the swipe does not
  * follow and does not move, however sideways the drag. The text, the estimate and the reading around them still swipe.
- * (T1427) A row that scrolls sideways inside a body (the forecast days under `HorizonPicker`) wears one too: its own drag.
+ * (T1427) A row that scrolls sideways inside a body (the days of the card's `CardPicker`) wears one too: its own drag.
  *
  * (T1427) ACTIVATION ON A PHONE: a detector with no shield under it (the Rules body, the headers) goes active on the
  * recogniser's own offsets, natively, so the page's vertical scroll cannot take a sideways swipe while JS answers; one

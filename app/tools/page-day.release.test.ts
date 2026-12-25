@@ -45,7 +45,7 @@ async function said(open: () => ReleaseLoader, pick: (n: number) => boolean, day
     const page = card ? closeForFinfish(built, card.finfish) : built;
     const vms: unknown[] = [{ ...page, sheet: null }, card, card && salmonStripOf(card, page.keep.strip), gearIfFished(inp, TODAY), licenceIfFished(inp, DEFAULT_WHO, TODAY)];
     // every sheet the page opens, and every sheet those open
-    const sheet = withSalmonSheets(withDrawnSources(page, [page.keep, page.gear, page.methods, page.licence], inp.rules, card?.book ?? [], card), card);
+    const sheet = withSalmonSheets(withDrawnSources(page, [page.keep, page.gear, page.methods, page.licence], inp.rules, "metric", card?.book ?? [], card), card);
     const seen = new Set<string>(), queue = strings(vms).concat("sp:CH", "sp:CO", "sp:CH|src", "sp:CO|src");
     while (queue.length) {
       const k = queue.pop()!;

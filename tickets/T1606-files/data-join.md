@@ -18,7 +18,7 @@ A card on 17 very small lagoons may still come; the build does not wait for it.
 Then main (#1337) and #1339 (T1939, five facts fixes) and its park names, at d08ad0fd8; #1224 to 1bde02470 (three shapes that are no lakes, `not_water.json`; Wyclees and Elizabeth Lagoons are tidal water, with one new cut on the Docee River).
 The branch carries app version 1.1.0, set by hand on purpose (W48 says never: `app_reads --check` refuses a new file under 1.0.0, and `--cut` is not used again), with its `app_reads.json` row: `water-parks` is a file 1.0.0 passes over. At the recut of release/1.1.0 this row replaces the one rc.1 recorded, and
 the draft notes of 1.1.0 are the same text on both.
-Last: T1923 ("Also called ...") at 7d025b472 (#1343). Nothing is still to come.
+Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #1341). Nothing is still to come.
 #1260 needs its source file pinned on the Mac first.
 
 ## How each clash was settled
@@ -53,6 +53,7 @@ Last: T1923 ("Also called ...") at 7d025b472 (#1343). Nothing is still to come.
 | Sakwi Creek | T28 (left out, reads open) over T1807's text that it closes; the ruling, the ticket and the Mac list say so now |
 | `region-8.json`, Okanagan River | the December book's closure July 30-Sept 15 (T1179) now covers the two Oliver loops too: they have the river's rules (E79, T1806) |
 | `barriers.py`, falls | an obstruction has its point (T1686) and the kind its own name says (T1939) |
+| `allsources.ts` | main's `units` (T1945) and our `cited` (the notice's own link) both stay |
 | generated files | made again: mini release, style files, licence and source lists |
 
 ## What was run

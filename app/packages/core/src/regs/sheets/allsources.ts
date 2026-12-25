@@ -33,6 +33,7 @@ import { OPEN, foldedSource, parseSheetKey } from "../sheetKey";
 import { gearTabsFor, salmonTable, type GearTabsVM, type SalmonBookVM, type SalmonCardVM } from "../../salmon";
 import { withSalmonSheets } from "../../salmonSheets";
 import type { TabSourcesVM } from "../../tabSources";
+import { imperialDeep, type Units } from "../../units";
 import { WORDS, ALL_SOURCES } from "../words";
 
 export const ALL_SOURCES_KEY = "src:all" as const satisfies SheetKey;
@@ -283,6 +284,9 @@ export const allSourcesSheet = (ctx: SheetCtx, sheet: RegsPage["sheet"]): SheetV
  */
 export function withDrawnSources(page: Pick<RegsPage, "sheet" | "header" | "day">, drawn: readonly unknown[],
                                  rules: Pick<RuleIndex, "get" | "has" | "byKey">,
+                                 /** (T1945) this sheet is built after `buildRegsPage` put feet and inches on the page's own
+                                  *  sheets, so it takes the same step here: "within 100 m (328 ft)" under Imperial */
+                                 units: Units,
                                  book: readonly Pick<SalmonBookVM, "rule" | "water" | "words" | "pages" | "cited">[] = [],
                                  /** (review of PR 126) the salmon card drawn beside the page (its rows open `sp:` sheets the
                                   *  page alone does not hold: `withSalmonSheets`), or null */
@@ -290,7 +294,7 @@ export function withDrawnSources(page: Pick<RegsPage, "sheet" | "header" | "day"
   let vm: SheetVM | null = null;
   const sheets = salmon ? withSalmonSheets(page.sheet, salmon) : page.sheet;
   return (k) => (k === ALL_SOURCES_KEY
-    ? (vm ??= drawnSheet(drawn, rules, page, book, sheets, salmon)) : page.sheet(k));
+    ? (vm ??= imperialDeep(drawnSheet(drawn, rules, page, book, sheets, salmon), units)) : page.sheet(k));
 }
 
 /**
