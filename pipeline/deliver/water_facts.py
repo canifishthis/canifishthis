@@ -2,7 +2,7 @@
 `water-facts` file (owner 2026-11-30: ONE file, every table, one string table; the credits are per source on the
 Credits page and NOTICE), keyed by core's `item.ord` of THIS bundle.
 
-    python -m pipeline.deliver water_facts --bundle FILE --lake-facts FILE [--facts DIR] --out-dir DIR
+    python -m pipeline.deliver water_facts --bundle FILE --lake-facts FILE [--tiles DIR] [--facts DIR] --out-dir DIR
 
 THE CONTRACT is `pipeline/atlas/water_facts/schema.py` (TABLES, ENUMS, RELEASE_FILES and the byte layout in its last
 comment block): this module implements that layout and nothing else, and never re-derives a fact (AGENTS 56).
@@ -18,7 +18,8 @@ WHAT IT REFUSES (each a raise naming the cause and the command that fixes it; no
 WHAT IT ADDS: `lake.max_depth_source`. A lake whose sidecar row holds a max depth (a Lake Inventory Survey) is
 "survey"; one with none takes the deepest charted LINE from the same release's `lake-facts` (lakes/2, per lake SECTION:
 the bundle's `item_section` maps a section to its items) as "chart", with the chart's survey year. A chart on a section
-no LAKE item owns (a river polygon, a wetland) is counted and not used: the table holds lakes only.
+no LAKE item owns (a river polygon, a wetland) is counted and not used: the table holds lakes only. And (T1930) the shallow
+share measured from the depth lines the map draws (`fill_shoal`).
 
 DETERMINISTIC (AGENTS 19): every column's coding is the one of least gzip -9 size (ties: least raw size, then lowest
 id); two runs on one sidecar write the same bytes. Every file is decoded back and compared with the rows it was made
@@ -208,6 +209,22 @@ def fill_depth_source(rows: List[Row], charts: Mapping[int, Tuple[int, Optional[
         n["chart_depth"] += 1
         n["chart_new_row"] += 1
     return sort_rows(t, out), n
+
+
+def fill_shoal(rows: List[Row], shares: Mapping[int, Tuple[int, Optional[int]]]) -> Tuple[List[Row], Dict[str, int]]:
+    """(T1930, owner 2026-12-24: "Yes, in 1.1.0") The `lake` rows with the shallow share measured from the depth lines the map draws, where the
+    lake's chart says one: it stands in place of the survey table's, which holds the deep share, or another lake's, on some lakes."""
+    t = S.TABLE["lake"]
+    ix = {c.name: i for i, c in enumerate(t.columns, 1)}
+    by = {r[0]: list(r) for r in rows}
+    n = {"shoal_measured": len(shares), "shoal_new": 0, "shoal_over_10_from_the_survey": 0}
+    for o, (pct, yr) in sorted(shares.items()):
+        v = by.setdefault(o, [o] + [None] * len(t.columns))
+        had = v[ix["shoal_pct"]]
+        n["shoal_new"] += had is None
+        n["shoal_over_10_from_the_survey"] += had is not None and abs(had - pct) > 10
+        v[ix["shoal_pct"]], v[ix["shoal_year"]] = pct, _year(yr)
+    return sort_rows(t, [tuple(v) for v in by.values()]), n
 
 
 def _year(y: Optional[int]) -> Optional[int]:
@@ -549,9 +566,10 @@ def decode_file(file: str, b: bytes) -> Dict[str, object]:
 
 # ---- the one writer --------------------------------------------------------------------------------------------------
 
-def make(*, bundle: Path, sidecar: Path, lake_facts: Path) -> Tuple[Dict[str, bytes], dict]:
+def make(*, bundle: Path, sidecar: Path, lake_facts: Path, shoal: Mapping[str, Tuple[int, Optional[int]]]) -> Tuple[Dict[str, bytes], dict]:
     """({release file: its bytes}, a report) for a release cut from `bundle`, from the facts stage's `sidecar` and the
-    same release's `lake_facts` (lakes/2). Every refusal of the module's head raises `WaterFactsError`."""
+    same release's `lake_facts` (lakes/2). `shoal`: {item_id: (percent, year)} from the tiles' placed depth lines
+    (`lake_facts.shoal_shares`, T1930); one on a water the bundle does not hold as a lake is counted and not used. Every refusal of the module's head raises `WaterFactsError`."""
     b = sqlite3.connect(f"file:{bundle}?mode=ro", uri=True)
     try:
         bmeta = dict(b.execute("SELECT k, v FROM meta"))
@@ -579,9 +597,12 @@ def make(*, bundle: Path, sidecar: Path, lake_facts: Path) -> Tuple[Dict[str, by
     charts, chart_counts = chart_depths(Path(lake_facts).read_bytes(), bmeta["section_handles"], sid_ords,
                                         [k for _, k in items])
     rows["lake"], depth_counts = fill_depth_source(rows["lake"], charts)
+    on_lake = {ord_of[i]: v for i, v in shoal.items() if kind.get(i) == "lake"}
+    rows["lake"], shoal_counts = fill_shoal(rows["lake"], on_lake)
+    shoal_counts["shoal_not_on_a_lake"] = len(shoal) - len(on_lake)
     digest = items_digest([i for i, _ in items])
     out: Dict[str, bytes] = {}
-    report: dict = {"items_digest": digest, "n_items": len(items), **chart_counts, **depth_counts, "files": {}}
+    report: dict = {"items_digest": digest, "n_items": len(items), **chart_counts, **depth_counts, **shoal_counts, "files": {}}
     for f in FILES:
         choices: dict = {}
         raw = encode_file(f, rows, handles=bmeta["section_handles"], items=digest, n_items=len(items), choices=choices)
