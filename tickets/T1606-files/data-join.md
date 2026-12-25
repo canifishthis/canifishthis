@@ -18,7 +18,7 @@ The 17 small lagoons stay lakes (his answer, December 24).
 Then main (#1337) and #1339 (T1939, five facts fixes) and its park names, at d08ad0fd8; #1224 to 1bde02470 (three shapes that are no lakes, `not_water.json`; Wyclees and Elizabeth Lagoons are tidal water, with one new cut on the Docee River).
 The branch carries app version 1.1.0, set by hand on purpose (W48 says never: `app_reads --check` refuses a new file under 1.0.0, and `--cut` is not used again), with its `app_reads.json` row: `water-parks` is a file 1.0.0 passes over. At the recut of release/1.1.0 this row replaces the one rc.1 recorded, and
 the draft notes of 1.1.0 are the same text on both.
-Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #1341), #1224 at b7bf93e29 (words only), and main with the depth charts in the app (#1330, #1333), then `fix/T1947-stop-after-your-steelhead` at fc7b490d7 (T1947; no clash; own second review), then main again (#1344 to #1347, #1349, and #1319: T1793, one place for the two answers), and main at 864306638 (#1348, #1350 to #1359: T1794 and T1795 whole). Nothing is still to come.
+Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #1341), #1224 at b7bf93e29 (words only), and main with the depth charts in the app (#1330, #1333), then `fix/T1947-stop-after-your-steelhead` at fc7b490d7 (T1947; no clash; own second review), then main again (#1344 to #1347, #1349, and #1319: T1793, one place for the two answers), and main at 864306638 (#1348, #1350 to #1359: T1794 and T1795 whole), then `feat/T1923-lake-survey-links` at a567cbb385a (#1366: links to 11 lake survey PDFs; no clash; own second review). Nothing is still to come.
 #1260 needs its source file pinned on the Mac first.
 
 ## How each clash was settled
@@ -72,12 +72,13 @@ Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #
   the tests that the later parts touch on db988b47c: 10,268 passed, none failed. Three second readers (5084a9596, 2274f6f1b, db988b47c): nothing lost; their notes are mended.
 - On 4eb329a4d (main with T1793 taken in): the tests it touches, 3,706 Python and 9,920 app, all passed.
 - On the join of main at 864306638: 1,693 Python and 10,598 app tests that it touches passed; one new test file mended after it, and it passes.
-- Not run: the `slow` project, the phone builds, every test that needs built data. The Mac runs them (steps 4 and 7 of its page).
+- With #1366, GitHub ran everything on this same content (a567cbb385a): Python 1 to 4, app 1 to 6, both `slow` groups, bundles, gates: all green.
+- Not run here: the `slow` project, the phone builds, every test that needs built data. The Mac runs them (steps 4 and 7 of its page).
 
 ## For the Mac
 T1947, after the build: Stamp, Cowichan and Somass say "after keeping 2, stop fishing this river today" (Quatse River and Haida Gwaii with the Yakoun: 1) on a day hatchery
 steelhead may be kept, source "Federal law"; never in a national park, on a lake or on a closed day.
-T1923: the bundle prints the table `other_name` (272 rows, 264 waters) and any name it leaves out; more than ten waters missing stops it. Look at the size of the `core` file (limit 1,650,000 bytes; it was 1,621,868 and grows by about 6 kB).
+T1923: the bundle prints the table `other_name` (272 rows, 264 waters) and any name it leaves out; more than ten waters missing stops it. Look at the size of the `core` file (limit 1,650,000 bytes; it was 1,621,868 and grows by about 7 kB): read that size first.
 T1939: fetch the fish records again BEFORE the build (`PYTHONPATH=. .venv/bin/python data/fetch_data.py --layers fish_observations`, then the count, his yes, the pin: `data-build-order.md`); after it, line 32 of `cloud-mac-checks.md`. The facts stage runs again (sidecar format 4) and measures `water-parks` (limit 10,000 bytes); a camping park with no name in the BC Parks file stops the build. One run timing feed serves T1859 and T1939.
 #1224: `tickets/T1800-files/mac-checks.md`. All of its new rounds need the new atlas.
 **One stop is expected (T1941):** the bundle check stops on the walks above Deena Creek and the Thompson. `python -m
