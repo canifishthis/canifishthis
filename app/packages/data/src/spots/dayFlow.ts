@@ -358,30 +358,3 @@ export function liveFillable(spot: VisitSpot, now: number = clockNow()): boolean
   if (isBackdated(spot) || visitDay(spot) !== localDate(now) || readingIsTheDays(spot)) return false;
   return spot.panelDay?.state === "pending" || !!spot.reading?.station;
 }
-
-/**
- * Read a same-day spot's gauges LIVE: the pending panel over the live index, and the lead station's reading when it
- * was taken on the visit day (marked filled in). The same spot back when nothing could be read.
- */
-export async function fillLive(spot: VisitSpot, source: WaterSource, feed: LiveIndex | undefined,
-                               now: number = clockNow()): Promise<VisitSpot> {
-  if (!liveFillable(spot, now)) return spot;
-  let next = spot;
-  if (spot.panelDay?.state === "pending" && feed) {
-    const idx = await feed.index().catch(() => null);
-    const panel = idx ? livePanel(spot.panelDay.members, idx) : null;
-    if (panel) { const { panelDay: _, ...rest } = next; next = { ...rest, panel }; }
-  }
-  const station = spot.reading?.station;
-  if (station) {
-    const got = await source.gaugeNow(station as StationId).catch(() => null);
-    const t = got?.value.at ? Date.parse(got.value.at) : NaN;
-    if (got && Number.isFinite(t) && localDate(t) === visitDay(spot)
-        && (got.value.discharge !== null || got.value.level !== null)) {
-      next = { ...next, reading: { station, discharge: got.value.discharge, level: got.value.level,
-                                   parameter: got.value.parameter, percentile: got.value.percentile ?? null,
-                                   at: got.value.at, backfilled: true } };
-    }
-  }
-  return next === spot ? spot : { ...next, updatedAt: now };
-}

@@ -20,6 +20,7 @@
 import { bcHour, bcNow, recordOfOtherDay, reported, DAY_HORIZONS, LIKE_RAIN_DAYS, shiftDay, wallIso, type LikeConditions } from "@app/core";
 import { spotReadingFigure } from "./words";
 import { dayFlowOf, dayFlowStation, readingIsTheDays } from "./dayFlow";
+import { atItsHour } from "./hourFlow";
 import { reading } from "../panel";
 import type { VisitSpot } from "./model";
 
@@ -67,9 +68,10 @@ export function visitHour(spot: Pick<VisitSpot, "visitedAt">): string {
 }
 
 /** The visit's conditions, from the frozen record only. */
-export function visitConditions(spot: VisitSpot): LikeConditions {
+export function visitConditions(visit: VisitSpot): LikeConditions {
+  const spot = atItsHour(visit);   // (T1927)
   const station = likeStation(spot);
-  const row = station ? spot.panel?.rows.find((r) => r.station === station) : undefined;
+  const row = station && !spot.panelLate ? spot.panel?.rows.find((r) => r.station === station) : undefined;
   const r = spot.reading;
   // the panel was asked in discharge (capture.ts `panelFor`); a bare reading's percentile is a flow only when the
   // reading shows a discharge (core `shownParameter` through `spotReadingFigure`, T106) — a legacy spot that declares
