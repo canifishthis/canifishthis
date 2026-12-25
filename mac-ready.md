@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-25 00:45Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-25 02:55Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -51,10 +51,10 @@ What is in it: `git show origin/notes:mac-data-build.md`. The steps, in order: `
   `curl -s -X POST -H "Authorization: Bearer $(tr -d '\n' < app/workers/feeds/.run-token)" "https://bc-fishing-feeds-staging.horvath-dawson.workers.dev/run/skill?month=2026-11"`
   Right: ok true, about 69,000 cases, months ["2026-11"], pooled rows 1, 2, 3, 4, 5 and 10. It sends Dawson one email. Write the answer into T178.
 - **Feeds worker, in production by December 31, 2026, with #1202 in it, also if 1.1.0 is late:** else the old worker's January 1 forecast score compares nothing and says all is well. All merged: #1131, #1132, #1134, #1165, #1166, #1168, #1170, #1183, #1202, #1214. On STAGING since 12-23, checks passed (mac-1-1-0.md,
-  "job 5"): 0 of 275 salmon places changed, 69,460 scored cases. More has merged since (#1262, #1219, #1225, #1261), and #1321 (T1903, T1904, a gauge's coming days) belongs in it too: is it still open on December 29, ask the cloud. So staging once more, from main at 24d5e5ea1 or newer, by December 30: first
+  "job 5"): 0 of 275 salmon places changed, 69,460 scored cases. More has merged since (#1262, #1219, #1225, #1261), and #1321 (T1903, T1904) and #1325 (T1932) must be in main first, else the December 31 deploy takes that small fix away again: is one still open on December 29, ask the cloud. So staging once more, from main at 24d5e5ea1 or newer, by December 30: first
   `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh`. REAL MESSAGES: feeds.sh runs gauges, dfo and inseason for real. News in them is emailed to Dawson or queued for his daily email, and a changed feed
   wakes every iPhone on staging. feeds.sh has no quiet way: run it once. A repeat by hand is quiet with `POST /run/dfo?dryNotify=1` (gauges, inseason too). Report what was sent.
   `offRecord` in obs.json names 1 to 3 gauges, not about 40: the 40 was a wrong count (38 of them send their level some minutes after their flow; two that are really off are missed, the cloud has it). Then production,
   the same two in deploy/prod/: Dawson runs them on December 31, not before, and WITHOUT the stocking job (T200; its pull request merges only after that deploy; if it is on main already, stop and tell the cloud): from v1.1.0, or from a green main if there is no final tag (then
   `deploy/staging/feeds.sh` from that same commit first). Store phones are on 1.0.0: check that they still read its feeds.
-  NOT READY: a small fix for production's feeds worker as it is now (San Juan flood forecast, T1864, and T1904; branch fix/T1864-on-v1.0.0, never merge it) waits for one answer from Dawson. This line will name the commit; he deploys it.
+  READY, Dawson's own step, by December 28 if he can: a small fix for production's feeds worker as it is now (San Juan flood forecast and two more: T1864, T1904, T1932), branch fix/T1864-on-v1.0.0 at 25248d2b6. He has the command. Only from its own worktree at that commit, never from main (deploy/prod/feeds.sh does not check the branch); never merge the branch.
