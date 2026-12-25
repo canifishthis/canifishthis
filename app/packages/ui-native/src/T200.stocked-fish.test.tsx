@@ -96,8 +96,7 @@ describe("(T200) the stocked fish on the Facts page", () => {
 });
 
 describe("(T200) the alert switch in Stocked fish", () => {
-  function phone(answer: NotifyPermission) {
-    let text: string | null = null, perm: NotifyPermission = "undetermined";
+  function phone(answer: NotifyPermission, perm: NotifyPermission = "undetermined", text: string | null = null) {
     const settings = createNotifySettings({ read: () => text, write: (t) => { text = t; } });
     const c: NotifyControls = { settings, platform: { permission: async () => perm, ask: async () => (perm = answer), openSettings: () => {}, schedule: async () => {}, onResume: () => () => {} } };
     render(<NotifyRoot controls={c}><Page source={httpStocking("https://x.test", { read: () => null, write: () => {} }, (async () => new Response(FEED())) as unknown as typeof fetch)} /></NotifyRoot>);
@@ -123,6 +122,11 @@ describe("(T200) the alert switch in Stocked fish", () => {
     await flip();
     expect(settings.read().stocking.map((a) => a.on)).toEqual([false]);
     expect(screen.queryByTestId("alert-me-saved")).toBe(null);
+  });
+
+  it("an alert that is on, and a phone that blocks it since: said when the page opens, with no press", async () => {
+    phone("denied", "denied", JSON.stringify({ v: 3, on: true, stocking: [{ item: LAKE, name: "Test Lake", on: true, since: "2026-12-01", known: [] }] }));
+    expect(await screen.findByTestId("alert-me-denied")).toBeTruthy();
   });
 
   it("the phone refuses: said at the switch", async () => {

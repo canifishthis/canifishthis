@@ -27,7 +27,7 @@
  * NOTIFICATIONS BLOCKED in the phone's settings: nothing is raised; a release or an app version is not marked as told, and
  * a gauge crossing passes untold (owner 2026-11-05). A PHONE WITH NO FREE SPACE still rings: the reading in hand is used,
  * and when what was told cannot be saved, the kept copies are dropped to make room (`makeRoom`), else this runtime
- * remembers it.
+ * remembers it. (T200) Not a stocking: it is kept before it is told, so with no room even then it waits for a later check.
  */
 import {
   alertNotification, alertSilentNotification, APP_VERSION_NOTE, appVersionToTell, checkStockAlerts, evaluateAlerts, isEnvironment, isFeedTooNew, alertReading,

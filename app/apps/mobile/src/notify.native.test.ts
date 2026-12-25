@@ -217,7 +217,8 @@ describe("a tap on a notification", () => {
     const { onTap } = await load({ lastTap: tap({ kind: "gauge", water: "a" }) });
     const on = vi.fn(), stop = onTap(on);
     phone.taps[0]!(tap({ kind: "update" }));
-    expect(on.mock.calls).toEqual([[{ kind: "gauge", water: "a" }], [{ kind: "update" }]]);
+    phone.taps[0]!(tap({ kind: "stocking", item: "wbk:1" }));
+    expect(on.mock.calls).toEqual([[{ kind: "gauge", water: "a" }], [{ kind: "update" }], [{ kind: "stocking", item: "wbk:1" }]]);
     stop();
     expect(phone.taps).toEqual([]);
   });

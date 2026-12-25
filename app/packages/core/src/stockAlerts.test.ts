@@ -33,7 +33,7 @@ describe("(T200) an alert when a lake is stocked", () => {
 
   it("the same visit is told once: a corrected number, another truck, gone and back", () => {
     let a = check(set(), [KOKANEE]).alerts[0]!;
-    for (const rows of [[["2026-06-12", "KO", "Fry", 2700, 0.4, "2026-06-15"]], [KOKANEE, ["2026-06-12", "KO", "Fry", 100, 0.4, "2026-06-15"]], [], [KOKANEE]] as Row[][]) {
+    for (const rows of [[["2026-06-12", "KO", "Fry", 2700, 0.4, "2026-06-15"]], [KOKANEE, ["2026-06-12", "KO", "Fry", 100, 0.4, "2026-06-15"]], [OLD], [OLD, KOKANEE], [], [KOKANEE]] as Row[][]) {
       const r = check(a, rows, "2026-06-15");
       expect(told(r)).toEqual([]);
       a = r.alerts[0]!;

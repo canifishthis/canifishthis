@@ -95,10 +95,12 @@ describe("(T200) the kept lakes", () => {
     const on = putStockAlert(LAKES[0]!, null, T0)(NOTIFY_DEFAULT), off = setNotifyOn(false)(on);
     expect([on.on, notifyActive(on), off.stocking.map((a) => [a.name, a.on]), notifyActive({ ...off, on: true })]).toEqual([true, true, [["Stake Lake", false]], false]);
   });
-  it("the same lake twice is one alert, in its place", () => {
+  it("the same lake twice is one alert, in its place, with what it told", async () => {
     const h = harness();
+    await h.run();
     h.settings.update(putStockAlert({ item: "wbk:1", name: "Stake" }, null, T0));
     expect(h.settings.read().stocking.map((a) => a.name)).toEqual(["Stake", "Roche Lake"]);
+    expect(h.last()).toEqual(["2026-06-12", "2026-06-12"]);
   });
   it("a file from before has none; one that cannot be read is left out and reported", () => {
     const read = (stocking?: unknown) => createNotifySettings({ read: () => JSON.stringify({ v: 3, on: true, stocking }), write: () => {} }).read().stocking;
