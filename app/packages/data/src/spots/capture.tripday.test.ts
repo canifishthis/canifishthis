@@ -6,7 +6,7 @@
  * live feed. A spot added for today is read live, exactly as before. Offline: saved pending, filled by a refresh. A
  * spot saved before this, holding the save day's panel for an earlier trip, is refilled for its trip day. Whole values.
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { percentileInBand, type Band } from "@app/core";
 import { captureSpot } from "./capture";
 import { needsDayFlow, needsDayPanel, panelOfAnswer, savedGauges, type HydatDaily, type HydatDay } from "./dayFlow";
@@ -118,6 +118,36 @@ describe("a spot added for an earlier day records that day (Q161)", () => {
       dayFlow: "filled", panelDay: { state: "day", date: "2024-08-15" }, panel: expected({ "08MH001": p, "08MH999": p }) });
     expect([savedGauges(got), needsDayFlow(got), needsDayPanel(got), h.asked.sort()]).toEqual(["day", false, false,
       ["08MH001 2024-08-15", "08MH001 2024-08-15", "08MH999 2024-08-15"]]);
+  });
+});
+
+describe("(T1951, r63-dawn-1) an earlier day saved on a line that carries nothing", () => {
+  beforeEach(() => { vi.useFakeTimers({ now: NOW }); });
+  afterEach(() => { vi.useRealTimers(); });
+  const never = () => new Promise<never>(() => {});
+  const online = () => true;
+
+  for (const [when, at] of [["3 days ago", THREE_DAYS_AGO], ["two years ago", LONG_AGO]] as const)
+    it(`${when}: saved in about 3 seconds, the day's flow left open for a refresh; HYDAT's own 30 seconds are not waited`, async () => {
+      const src = { ...source().src, gaugeSeries: never, gaugeNow: never } as unknown as WaterSource;
+      const dead = { ...input(src, at, { hydat: { day: never }, online }), weather: { at: never, days: never }, feed: { index: never } };
+      let s: Spot | null = null, took = 0;
+      const t0 = Date.now();
+      void captureSpot(dead).then((x) => { s = x; took = Date.now() - t0; });
+      await vi.advanceTimersByTimeAsync(40_000);
+      expect(took).toBeGreaterThan(2_400);
+      expect(took).toBeLessThan(3_300);
+      expect(needsDayFlow(s!)).toBe(true);
+    });
+
+  it("only HYDAT slow: the rest is kept, and its answer is waited for 2.5 seconds, not 30", async () => {
+    const { src } = source();
+    let s: Spot | null = null;
+    void captureSpot(input(src, LONG_AGO, { hydat: { day: never }, online })).then((x) => { s = x; });
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(s).toBeNull();
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect([needsDayFlow(s!), s!.weather]).toEqual([true, { tempC: 9 }]);
   });
 });
 
