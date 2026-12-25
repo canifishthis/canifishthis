@@ -68,6 +68,9 @@ export function cohoFacts() {
     width: num(ts, /COHO_WIDTH\s*=\s*(\d+)/, "COHO_WIDTH"), pad: num(ts, /COHO_GROUND_PAD\s*=\s*(\d+)/, "COHO_GROUND_PAD"),
     ink: Object.fromEntries(THEMES.map((t) => [t, colour(t, "color.ui.ink")])),
     card: Object.fromEntries(THEMES.map((t) => [t, colour(t, "color.ui.card")])),
+    accent: Object.fromEntries(THEMES.map((t) => [t, colour(t, "color.ui.accent")])),
+    onAccent: Object.fromEntries(THEMES.map((t) => [t, colour(t, "color.ui.on-accent")])),
+    shadow: Object.fromEntries(THEMES.map((t) => [t, colour(t, "color.ui.shadow")])),
     ground: Object.fromEntries(THEMES.map((t) => [t, colour(t, "color.ui.coho.ground")])),
   };
 }
@@ -89,6 +92,27 @@ const tooOld = (f) => ({
 });
 
 /**
+ * (T1928, Dawson 2026-12-25 "yes": "After about 10 seconds the page says that the connection is slow. When the file is lost, the website asks
+ * for it again by itself, and shows the button “Try again”.") THE LINE UNDER THE PICTURE, up only while the app has drawn nothing. A script
+ * that is lost brings the button (it asks again at once, `afterPaint`); one that is still on its way after a minute brings it too, and there
+ * it loads the page again: a second tag beside a waiting one would run the app twice. The words are core's `INSTALL_WORDS`.
+ */
+export const SLOW_WORDS = { slow: "The connection is slow.", offline: "No connection", retry: "Try again" };
+export const SLOW_MS = 10_000, HUNG_MS = 60_000;
+const slowStart = (f, below) => ({
+  css: `#boot-slow{position:fixed;left:0;right:0;top:calc(50% + ${below}px);z-index:2;text-align:center;font:16px/24px sans-serif;color:${f.ink.light}}#boot-slow[hidden],#boot-slow [hidden]{display:none}` +
+    `#boot-slow button{display:block;min-height:44px;margin:12px auto 0;padding:0 20px;font:600 16px/24px sans-serif;color:${f.onAccent.light};background:${f.accent.light};border:0;border-radius:0;box-shadow:3px 3px 0 ${f.shadow.light}}` +
+    `@media (prefers-color-scheme:dark){#boot-slow{color:${f.ink.dark}}#boot-slow button{color:${f.onAccent.dark};background:${f.accent.dark};box-shadow:3px 3px 0 ${f.shadow.dark}}}`,
+  body: `<div id="boot-slow" hidden><span role="status"></span><button type="button" hidden>${SLOW_WORDS.retry}</button></div>` +
+    `<script type="module">{const b=document.getElementById("boot-slow"),[s,k]=b.children,r=document.getElementById("root");let lost=false;` +
+    `const say=again=>{if(document.getElementById("too-old").style.display)return;b.hidden=false;s.textContent=navigator.onLine===false?${JSON.stringify(SLOW_WORDS.offline)}:${JSON.stringify(SLOW_WORDS.slow)};k.hidden=!again};` +
+    `const T=[setTimeout(()=>say(!k.hidden),${SLOW_MS}),setTimeout(()=>say(true),${HUNG_MS})];` +
+    `addEventListener("cift:no-app",()=>{if(!b.isConnected)return;lost=true;say(true)});` +
+    `k.onclick=()=>{if(!lost)return location.reload();lost=false;k.hidden=true;dispatchEvent(new Event("cift:ask-app"))};` +
+    `const o=new MutationObserver(()=>{if(!r.querySelector("[data-testid]"))return;o.disconnect();T.forEach(clearTimeout);b.remove()});o.observe(r,{childList:true,subtree:true})}</script>`,
+});
+
+/**
  * The shell: `head` (its style) and `body` (the picture and its watcher, placed right after `#root`), each between the
  * marks. `frame0` is the picture's URL per theme (T910: its data: URI, `frame0Uri`).
  */
@@ -102,7 +126,7 @@ export function bootCoho(f, { frame0 }) {
     `#boot-coho .g{position:absolute;inset:${-f.pad}px}` +
     `#boot-coho .f0{position:absolute;inset:0;background-size:100% 100%}` +
     theme("light") + `@media (prefers-color-scheme:dark){${theme("dark")}}`;
-  const old = tooOld(f);
+  const old = tooOld(f), slow = slowStart(f, Math.round(h / 2) + f.pad + 8);
   // A module script: it never holds the page's parse up (a classic one waits for the map's stylesheet first), and runs
   // before the app's deferred script (document order), so it watches from the app's first commit. The app's coho is
   // in when its Image's <img> (react-native-web draws one from the start of the load) is complete.
@@ -116,9 +140,9 @@ export function bootCoho(f, { frame0 }) {
     `if(d.getAttribute("data-boot-coho")!=="over")d.setAttribute("data-boot-coho","over")};` +
     `const o=new MutationObserver(look);o.observe(r,{childList:true,subtree:true});look()}</script>`;
   return {
-    head: `${MARK.open}<style id="boot-coho-css">${css}</style><style>${old.css}</style><noscript><style>#boot-coho{display:none}</style></noscript>${MARK.close}`,
+    head: `${MARK.open}<style id="boot-coho-css">${css}</style><style>${old.css}${slow.css}</style><noscript><style>#boot-coho{display:none}</style></noscript>${MARK.close}`,
     body: `${MARK.open}<div id="boot-coho" aria-hidden="true"><div class="b"><div class="g"></div><div class="f0"></div></div></div>` +
-      `${old.body}${watch}${MARK.close}`,
+      `${old.body}${watch}${slow.body}${MARK.close}`,
   };
 }
 
@@ -141,12 +165,20 @@ export function frame0Uri(t) {
  * (T910) The app's script after the first frame: a module script that adds it once a frame is up (at once in a hidden
  * tab). The SAME text as the water pages' (tools/seo/prerender.ts `afterPaint`; web-shell.test holds the two equal), so
  * a water page made from this index.html is the page it was. (T1739) The two events are the water pages' checking sign's
- * (tools/seo/stillSign.ts): on the home page nobody hears the first or sends the second.
+ * (tools/seo/stillSign.ts): on the home page the opening picture's line and its button (`slowStart`)
+ * use them. (T1928) A script that was lost is asked for again after 5, 15 and 45 seconds, then every minute, and as soon as the device is
+ * back online; the tag of a lost one is taken out first, so the app never runs twice.
  */
 export const afterPaint = (src) => `<script type="module">` +
-  `const g=()=>{if(document.querySelector('script[src="${src}"]'))return;const s=document.createElement("script");s.src="${src}";s.onerror=()=>{s.remove();dispatchEvent(new Event("cift:no-app"))};document.body.append(s)};addEventListener("cift:ask-app",g);` +
+  `const W=[5,15,45,60];let n=0,t;` +
+  `const g=()=>{clearTimeout(t);if(document.querySelector('script[src="${src}"]'))return;const s=document.createElement("script");s.src="${src}";` +
+  `s.onerror=()=>{s.remove();t=setTimeout(()=>dispatchEvent(new Event("cift:ask-app")),W[Math.min(n++,3)]*1e3);dispatchEvent(new Event("cift:no-app"))};document.body.append(s)};` +
+  `addEventListener("cift:ask-app",g);addEventListener("online",g);` +
   `document.visibilityState==="hidden"?g():requestAnimationFrame(()=>setTimeout(g))` +
   `</script>`;
+
+/** (T1928) A stylesheet that was lost is asked for again every 15 seconds: without it the map's own buttons have no shape. */
+export const CSS_AGAIN = `onerror="setTimeout(this.replaceWith.bind(this,this.cloneNode()),15e3)"`;
 
 /**
  * (T910) The export's head and script made not to hold the first paint: each stylesheet applied when in (its preload
@@ -156,7 +188,7 @@ export const afterPaint = (src) => `<script type="module">` +
 export function paintFirst(html) {
   const scripts = [...html.matchAll(/<script src="([^"]+)" defer><\/script>/g)];
   if (scripts.length > 1) throw new Error(`web-shell: the export's index.html has ${scripts.length} app scripts, expected one`);
-  let t = html.replace(/<link rel="stylesheet" href="([^"]+\.css)">/g, `<link rel="stylesheet" href="$1" media="print" onload="this.media='all'">`);
+  let t = html.replace(/<link rel="stylesheet" href="([^"]+\.css)">/g, `<link rel="stylesheet" href="$1" media="print" onload="this.media='all'" ${CSS_AGAIN}>`);
   if (scripts.length) {
     const [tag, src] = scripts[0];
     if (!/<\/head>/.test(t)) throw new Error("web-shell: the export's index.html has no </head>");

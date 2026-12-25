@@ -22,6 +22,7 @@ import { addImages, isGeneratedImage } from "./images";
 import { followFailures } from "./again";
 import { followPixelRatio, webPixelRatio } from "./pixelRatio";
 import { glWorkerMissingError, glWorkerUrl, isGlWorkerMissing, probeGlWorker } from "./glWorker";
+import { pageWorker } from "./workerAgain";
 import { devCost, EMPTY_FC, forcePublic, registerPMTiles, styledOnce } from "./ready";
 import type { WebMapRefs } from "./refs";
 import { markStyledIn } from "./restyle";
@@ -177,6 +178,7 @@ export function useMapInstance(refs: WebMapRefs,
       if (isGlWorkerMissing(err)) {
         onUnavailable?.("worker");
         reportWorkerOnce(err, maplibregl.getVersion(), onError);
+        pageWorker.lost();   // (T1928) …and asked for again: the maps are made anew once it comes
         return;
       }
       const asksAgain = ev.sourceId !== undefined && ev.sourceId !== IMAGERY.source;

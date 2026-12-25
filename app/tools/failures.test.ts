@@ -191,6 +191,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/data/src/update/log.ts": { n: 2, why: "the Updates log's own storage" },
   "packages/data/src/update/service.ts": { n: 8, why: "an event listener's guard; validator caches; a refused feed / an unparsable manifest go to failSource (shown on the sync badge, reported there); a staging failure emitted as an event (shown); the outbox keeps and shows what is queued" },
   // (T1433) the phone map's four, one file each since its split
+  "packages/map/src/web/workerAgain.ts": { n: 1, why: "(T1928) the worker file did not come this time: reported by the map that missed it, and asked for again" },
   "packages/map/src/native/PhoneMap.tsx": { n: 1, why: "(T445) an atlas source not yet mounted has no tag yet (learnt on its next attach)" },
   "packages/map/src/native/probe.ts": { n: 1, why: PROBE },
   "packages/map/src/native/useColouring.ts": { n: 2, why: "the native tag before mount: not mounted yet" },
