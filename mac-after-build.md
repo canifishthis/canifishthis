@@ -1,4 +1,4 @@
-# mac-after-build: fixes that merge without the data build and show after it (cloud, updated 2026-12-25 04:15Z; goes with mac-data-build.md)
+# mac-after-build: fixes that merge without the data build and show after it (cloud, updated 2026-12-25 05:10Z; goes with mac-data-build.md)
 Look at each on the new build. #1175, #1177 and #1178 wait for Dawson's answers before they merge.
 
 - #1175 Edmond and Wilkie Creeks: no "Open" sentence. Grady Creek: no "all year". Iron River: still "Open Jul 15–Aug 31".
@@ -26,3 +26,6 @@ Must show:
 Must not move:
 - Horsefly's Moffat Creek and Little Horsefly River: no class.
 - Every classified river itself: same words, no closed line.
+
+## T1939 (#1339), if it is in the build: look after the build AND a new run timing feed (`feeds-runtiming`)
+- Facts: the lowest part of the Fraser and of the Skeena lists steelhead and salmon; "Fish seen here" has far fewer "1995"; Robson River shows Emperor Falls and Falls of the Pool as waterfalls, each once; Buntzen Lake has no camping line.
