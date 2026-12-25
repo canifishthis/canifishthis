@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-25 18:10Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-25 20:05Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -18,7 +18,7 @@ outside the repo, pull, copy them back. Git ignores them there: never add them w
 6. The zstd data goes to production only once 1.1.0 is live in BOTH stores (Dawson). A BSD notice page for zstd is still owed.
 
 ## B. BEFORE THE DATA BUILD: do these in order, then STOP. Every other part comes after it. STOP LINE: after these jobs start nothing else, no data build, no merge into release/1.1.0, no rc, until Dawson says so in the Mac chat. The merge queue comes first. Arm no pull request this page does not name.
-Done: B1 #1132, B2 #1167, B3 #1168, #1139, #1220, #1202, #1214 (all merged); 4 T1637 (its PR #1236 is armed); 5 the feeds worker on staging; 6 #1132's map stripe; the forecast score (#1248, armed); #1195, #1086, #1084. #1205 and #1228 are merged. ORDER NOW: W, 9, 10, 7, 8, the feeds worker on staging by December 30 (part F), and 11. #1177 and #1227 are stuck in the queue; their cloud threads have them.
+Done: B1 #1132, B2 #1167, B3 #1168, #1139, #1220, #1202, #1214 (all merged); 4 T1637 (its PR #1236 is armed); 5 the feeds worker on staging; 6 #1132's map stripe; the forecast score (#1248, armed); #1195, #1086, #1084. #1205 and #1228 are merged. ORDER NOW: W, 9, 10, 7, 8, the feeds worker on staging by December 30 (part F), 11 and 12. #1177 and #1227 are stuck in the queue; their cloud threads have them.
 W. STARTED IN A MORNING, nothing heavy beside it: the small website update Dawson said yes to on 12-22. Read its page fresh just before you start, the commit
    to build has changed: `git show origin/notes:mac-website.md`. The Mac builds, checks and rehearses; only Dawson runs the production line.
 9. T1647's new source file, all Indian reserves from the federal map (Dawson's pick "federal", 12-23; #1260, branch claude/project-thread-bb97tz, in its own worktree).
@@ -29,8 +29,8 @@ W. STARTED IN A MORNING, nothing heavy beside it: the small website update Dawso
 7. Pins, once #1140 is merged (the Mac settles its conflict in cloud-mac-checks.md, keeps both sides, pushes when the queue drops it, arms it again): store the big files again, "Store the files that are already pinned" in docs/runbooks/refresh-sources.md.
    In `git diff data/source/pins.json` only `url` and `stored` may move; a moved sha256 = stop. Sizes into T1089, pins.json by PR. Delete no old copy (Dawson, 12-22).
 8. #1136 Reports tab (T558): tested and passed. It is not needed for 1.1.0: arm it LAST, once the queue is short (it has a conflict in cloud-mac-checks.md, keep both lines). After the next feeds deploy that holds it: press Sync once more, it should take seconds.
-11. Depth charts (T1910), READY: #1327 and #1330 are merged; it does not wait for the data build. On main: `scripts/heavy.sh charts 40 -- .venv/bin/python -m pipeline.bathymetry.chart_files` (about 15 minutes, 330 MB),
-   then `deploy/staging/charts.sh --dry-run`, read it, then without `--dry-run`. Then the phone look: the T1910 line of the Lines (two lines there have number 29).
+11. Depth charts (T1910), READY: #1327 and #1330 are merged; it does not wait for the data build. On main: `scripts/heavy.sh charts 40 -- .venv/bin/python -m pipeline.bathymetry.chart_files` (about 15 minutes, 330 MB), then `deploy/staging/charts.sh --dry-run`, read it, then without `--dry-run`. Then the phone look: the T1910 line of the Lines (two lines there have number 29).
+12. T1977 holds a merge (branch fix/T1977-whitefish-tips-read-aloud, its pull request follows; needs a person who listens). iPhone, VoiceOver on, Vedder River, Rules, tap Whitefish. (1) App of now, swipe right through the sheet: the tips that tell lake from mountain whitefish are never read (the fault). (2) A build with the branch: the name row says "Lake whitefish, 1 of 2", a swipe up says "Mountain whitefish", the next swipes right read the tips; dots and swiping still turn the page. (3) Step 2 with TalkBack on Android. Tell the cloud the result.
 
 ## C. The one data build (for 1.1.0)
 What is in it: `git show origin/notes:mac-data-build.md`. The steps, in order: `git show origin/notes:mac-build-steps.md`. It starts only when Dawson says so in this chat. The joined branch is ready since 12-25 (step 1 of the steps page); step 2 there says what may be done before he starts it.
