@@ -1,5 +1,5 @@
 {
- "_about": "T1808. Pieces of the SEA that the Freshwater Atlas draws as unnamed lakes. Each row's shape (and the lines it names) is tidal water in the atlas's tidal record: no rule binds there, it is no lake on the map, and it joins the \"Tidal water\" area. Only a shape that is SURELY the sea has a row, each looked at by itself; a lagoon behind a narrow outlet is the owner's call, one by one, and a pond that can be fresh stays a lake. How the 228 candidates were read: tickets/T1808-sea-drawn-as-lakes.md. Hand-written from a recorded owner answer only. Read by the atlas build (`splits.sea_shapes`); an atlas input (`atlas.inputs.ATLAS_INPUTS`).",
+ "_about": "T1808. Pieces of the SEA that the Freshwater Atlas draws as unnamed lakes. Each row's shape (and the lines it names) is tidal water in the atlas's tidal record: no rule binds there, it is no lake on the map, and it joins the \"Tidal water\" area. Only a shape that is SURELY the sea has a row, each looked at by itself; a big lagoon behind a narrow outlet is the owner's call, one by one, and a pond or small lagoon that can be fresh stays a lake. How the 228 candidates were read: tickets/T1808-sea-drawn-as-lakes.md. Hand-written from a recorded owner answer only. Read by the atlas build (`splits.sea_shapes`); an atlas input (`atlas.inputs.ATLAS_INPUTS`).",
  "format": "sea_shapes/1",
  "shapes": [
   {
@@ -39,7 +39,7 @@
     "web pages on the park call it a salt water tidal pool built about 1980 (waymarking.com WM165WR) that the ocean reaches at the highest tides (nanaimoinformation.com); read as search results, the pages themselves could not be opened",
     "Freshwater Atlas: the only line on it (354140138) starts in the pool and ends in the sea after 26 m"
    ],
-   "against": "Only 8% of it lies inside DFO's tidal shape, which is shading and not the shoreline (RULINGS E21).",
+   "against": "The Freshwater Atlas gives it a height of 9 m, which cannot be right for a pool the harbour fills. Only 8% of it lies inside DFO's tidal shape, which is shading and not the shoreline (RULINGS E21).",
    "owner": "q-words-107 (2026-12-24): \"The sure ones become tidal, big lagoons come to you\", and his note \"Remove them?\"",
    "decided": "2026-12-24",
    "ticket": "T1808"

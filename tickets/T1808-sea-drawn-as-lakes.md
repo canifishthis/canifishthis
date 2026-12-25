@@ -30,6 +30,8 @@ water at 54 to 877 m where the base map is wrong). Each was looked at from the a
 
 The three: False Creek at David Lam Park, the man-made Swy-a-Lana sea pool in Nanaimo with its 26 m outlet line, and a hollow on a wave-washed rock (0.03 ha).
 
+Two small ones come nearest to the sea and cannot be told from the air, so they stay: 51.60577, -127.74398 (0.49 ha) and 51.92909, -128.15461 (3.9 ha).
+
 ## Built
 - `data/curated/waters/sea_shapes.json`: one row a shape, with the evidence, what speaks against it and the owner's words.
 - `pipeline/atlas/splits/sea_shapes.py`: each shape and the lines its row names are tidal in the atlas's one tidal record (owner `sea:<waterbody key>`). So no

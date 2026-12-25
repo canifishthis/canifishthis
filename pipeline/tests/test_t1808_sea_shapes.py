@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import pickle
+import shutil
 from pathlib import Path
 
 import orjson
@@ -101,6 +102,25 @@ def test_the_map_draws_it_as_tidal_water_whole_and_once(tmp_path):
     assert [f["properties"]["section_id"] for f in lakes] == [1]
     # the polygon alone joins the area: the strip along the lake's route would reach 15 m onto the shore
     assert [x.equals(sea) for x in area_features(None, geoms)] == [True]
+
+
+def test_the_real_atlas_build_writes_it_in_its_tidal_record(tmp_path, monkeypatch):
+    """The build's own call: the invented world with its first nameless lake listed as the sea."""
+    from pipeline.tools import mini_release as M
+    tree = tmp_path / "curated"
+    shutil.copytree(M.CURATED_TREE, tree)
+    monkeypatch.setattr(M, "CURATED_TREE", tree)
+    M.build(tmp_path / "a", stop_after="atlas")
+    atlas = tmp_path / "a" / "atlas"
+    before = C.read_record(atlas)
+    lake = min(n.node_id for n in pickle.loads((atlas / "graph.pkl").read_bytes()).nodes.values()
+               if n.kind == NodeKind.lake and not n.display_name)
+    wbk = lake.split(":")[1]
+    (tree / "waters" / "sea_shapes.json").write_text(json.dumps({"format": S.FORMAT, "shapes": [{**ROW, "wbk": wbk}]}))
+    M.build(tmp_path / "b", stop_after="atlas")
+    atlas = tmp_path / "b" / "atlas"
+    assert C.read_record(atlas) == {**before, lake: f"sea:{wbk}"}
+    assert pickle.loads((atlas / "graph.pkl").read_bytes()).nodes[lake].tidal == f"sea:{wbk}"
 
 
 def test_a_shape_that_is_gone_named_or_held_by_a_water_stops_the_build(tmp_path):
