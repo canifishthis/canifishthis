@@ -223,9 +223,14 @@ function zonedParts(ms: number, zone?: string): ZonedParts {
  * Local and labelled like `localStamp` (P16); the year is named only when it is not `ref`'s year in the same zone.
  */
 export function shortStamp(ms: number, ref: number, zone?: string): string {
+  return `${shortMoment(ms, ref, zone)} ${zonedParts(ms, zone).tz}`;
+}
+
+/** (T1950) "24 Dec, 21:20" — `shortStamp` without its zone, for a sentence whose neighbour names the zone. */
+export function shortMoment(ms: number, ref: number, zone?: string): string {
   const z = zonedParts(ms, zone);
   const year = z.y === zonedParts(ref, zone).y ? "" : ` ${z.y}`;
-  return `${z.d} ${monthAbbr(z.mo - 1)}${year}, ${pad2(z.h)}:${pad2(z.mi)} ${z.tz}`;
+  return `${z.d} ${monthAbbr(z.mo - 1)}${year}, ${pad2(z.h)}:${pad2(z.mi)}`;
 }
 
 /**

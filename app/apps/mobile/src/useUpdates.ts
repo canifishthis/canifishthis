@@ -31,7 +31,7 @@ type ServiceDeps = Parameters<typeof createUpdateService>[0];
 export interface UpdatesArgs {
   web: boolean;
   boot: BootState;
-  feed: { offer?(j: unknown): void; syncObservations?(): Promise<unknown> | void };
+  feed: { offer?(j: unknown): void; asked?(answered: boolean): void; syncObservations?(): Promise<unknown> | void };
   salmonFeed: { offer?(text: string): void | Promise<void> };
   inSeason: { offer?(text: string): void | Promise<void> };
   reportOutbox: ServiceDeps["outbox"];
@@ -67,7 +67,7 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
     feedGate,
     feeds: [
       { id: "gauges", url: ENDPOINTS.checks.gauges,
-        apply: (text) => { feed.offer!(JSON.parse(text)); void feed.syncObservations?.(); } },
+        apply: (text) => { feed.offer!(JSON.parse(text)); void feed.syncObservations?.(); }, asked: (answered) => feed.asked?.(answered) },
       { id: "dfo", url: ENDPOINTS.checks.dfo, apply: (text) => salmonFeed.offer!(text) },
       // (T548) a feed this app cannot read throws: shown and reported, never recorded as updated
       { id: "inseason", url: ENDPOINTS.checks.inseason, apply: (text) => inSeason.offer!(text) },

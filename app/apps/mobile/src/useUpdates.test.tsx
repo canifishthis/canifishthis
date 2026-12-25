@@ -30,7 +30,7 @@ const { useUpdates } = await import("./useUpdates");
 const held = { release: "r2" } as never, stage = vi.fn(async () => {}), remeter = vi.fn(async () => {});
 const ready = (o: object = {}) => ({ state: "ready", booted: { manifest: { data_release: "r2", generated_at: "2026-12-20T00:00:00Z" }, held, loader: null, latest: { data_release: "r3" }, rolledBack: null, applied: null, stage, remeter, ...o } }) as unknown as BootState;
 const LOADING = { state: "loading", stage: "manifest", progress: null } as BootState;
-const feed = { offer: vi.fn(), syncObservations: vi.fn() }, dfo = { offer: vi.fn() }, inSeason = { offer: vi.fn() };
+const feed = { offer: vi.fn(), syncObservations: vi.fn(), asked: vi.fn() }, dfo = { offer: vi.fn() }, inSeason = { offer: vi.fn() };
 const checkFetch = (() => 1) as never, dataFetch = (() => 2) as never;
 
 function setup(boot: BootState = ready(), o: Partial<UpdatesArgs> = {}) {
@@ -62,6 +62,8 @@ describe("(T231) the service it makes", () => {
     expect([opts.fetch, h.fetch]).toEqual([checkFetch, dataFetch]);
     for (const f of opts.feeds) await f.apply!('{"a":1}', new Uint8Array());
     expect([feed.offer.mock.calls, feed.syncObservations.mock.calls.length, dfo.offer.mock.calls, inSeason.offer.mock.calls]).toEqual([[[{ a: 1 }]], 1, [['{"a":1}']], [['{"a":1}']]]);
+    for (const f of opts.feeds) f.asked?.(false);
+    expect(feed.asked.mock.calls).toEqual([[false]]);   // (T1950) no answer: the gauges' readings say so
   });
   it("\"simulate offline\" is the service's network down; it looks again on a return to the app", () => {
     const devOffline = { on: false }, { opts } = setup(ready(), { devOffline }), looked = vi.fn();

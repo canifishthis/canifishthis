@@ -18,6 +18,8 @@ files `depth-charts/`). Offline by region is T1911; where each chart lies on the
 - A chosen chart lies on the map at its place, whole sheet, north up. "White paper" turns its white ground on or off.
 - "Open the chart" shows the whole chart full screen: the phone's own PDF viewer, a browser tab on the web.
 - A chart with no sure place on the map opens as a file only. An unknown year or unit is not said.
+- A lake cut into parts (Babine, Shannon) shows the whole lake's charts on every part. 45 lakes in charts.json are not waters in the app, so
+  their charts are made but nothing opens them.
 - A lake with a chart but no depth lines in the app gets a Facts map too (its outline and the chart).
 
 ## Files

@@ -140,6 +140,7 @@ export type NoEstimate =
   | "too-uncertain"     // the gauges stand too far apart: their own spread makes the interval wider than MAX_USEFUL_SPREAD
   | "poor-match"        // (T1851) the gauges agree, or there is one: too far from this water's size to say anything
   | "offline"           // the feed did not answer; say nothing rather than something stale
+  | "no-signal"         // today: the phone could not ask since its saved readings were written, and they are too old now (T1950)
   | "own-gauge"         // a gauged lake: its own station reads it, so nothing is estimated (T105 review)
   | "no-forecast"       // a day ahead that no forecast run for these gauges reaches
   | "forecast-elsewhere" // a day ahead: only small waters that flow into this one have a forecast (T1866)
