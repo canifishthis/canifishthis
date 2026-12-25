@@ -1108,7 +1108,7 @@ def check(*, corpus_root: Optional[Path] = None, bundle: Optional[Path] = None) 
     bprobs = bundle_problems(bundle, entries) if bundle is not None else None
     n_des = sum(len(designations(e)) for e in entries.values())
     return {"ok": not probs and not lprobs and not bprobs, "corpus": probs, "law": lprobs, "bundle": bprobs,
-            "rows": len(BOOK), "designations": n_des}
+            "rows": len(BOOK), "designations": n_des, "law_as_of": classified_law.load()["current_to"]}
 
 
 def say(got: Mapping) -> tuple[int, str]:
@@ -1122,7 +1122,7 @@ def say(got: Mapping) -> tuple[int, str]:
             lines += [f"  {p}" for p in ps]
     tail = (f"classified waters: {got['rows']} book rows, {got['designations']} designations — every one "
             f"{'ships classified with its licence' if got.get('bundle') is not None else 'in the corpus as printed'}"
-            f"; B.C.'s own list agrees")
+            f"; B.C.'s own list (current to {got['law_as_of']}) agrees")
     if lines:
         return 1, "\n".join(lines)
     return 0, tail

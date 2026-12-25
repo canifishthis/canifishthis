@@ -497,7 +497,7 @@ describe("T1940 (owner 2026-12-24, q-words-97 \"a\"): where the class comes from
   const LAW: ByLaw = { unitName: "Stellako River", through: [["gnis:1", "Endako River"]] };
   const at = (byLaw: ByLaw | null, name = "Endako River", id = "gnis:1") => classLawOf({ byLaw, item: { id, name } as RegsInputs["item"] });
   const vm = (who: Who, byLaw: ByLaw | null, ds = [20]) =>
-    buildLicence({ ...INP({ licence: licence(ds), lics, paper: [] }), byLaw, item: { id: "gnis:1", name: "Endako River" } } as unknown as RegsInputs, who, { closed: false, glossary: GLOSS })!;
+    buildLicence({ ...INP({ licence: licence(ds), lics, paper: [] }), byLaw, item: { id: "gnis:1", name: "Endako River", parts: [] } } as unknown as RegsInputs, who, { closed: false, glossary: GLOSS })!;
   const OWN = "The book’s line for this river has no class. B.C.’s law counts creeks and rivers that flow into a classified river.";
   it("the words: this river, this creek, a name that is neither, a stream above it, two waters, none", () => {
     expect(LIC.LAW_FOLD).toBe("Where the class comes from");
@@ -511,7 +511,8 @@ describe("T1940 (owner 2026-12-24, q-words-97 \"a\"): where the class comes from
     expect(classLawOf({ byLaw: LAW, item: null })).toBe(at(LAW, "Shovel Creek", "gnis:2"));       // an unnamed stream
     expect(at({ ...LAW, through: [["gnis:3", "Thautil River"], ["gnis:1", "Gosnell Creek"]] }, "Gosnell Creek"))
       .toBe("The book’s lines for Thautil River and Gosnell Creek have no class. B.C.’s law counts creeks and rivers that flow into a classified river.");
-    expect(at({ ...LAW, through: [] }, "Nicola River")).toBe("The book does not say it for these creeks. B.C.’s law does.");
+    expect(at({ ...LAW, through: [] }, "Barnes Creek")).toBe("The book does not say it for this creek. B.C.’s law does.");
+    expect(classLawOf({ byLaw: { ...LAW, through: [] }, item: null })).toBe("The book does not say it for these creeks. B.C.’s law does.");
     expect(at(null)).toBeNull();
     expect(sourcesText(classLawSourcesOf())).toBe("Source B.C. fishing law, Schedule A ↗");
     expect(classLawSourcesOf().links).toEqual([{ k: "web", label: "B.C. fishing law, Schedule A ↗",

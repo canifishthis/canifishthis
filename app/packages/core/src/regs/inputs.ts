@@ -104,8 +104,8 @@ export interface MayNeed {
 }
 
 /** (T1940) The classified water's licence unit that holds here by the law, and the waters whose own book line says no class
- *  ([item id, name], up from the classified water); none where the book says the class for the river alone (the Thompson,
- *  Deena Creek). */
+ *  ([item id, name], up from the classified water); none where the class record itself is wider by the law: a stream with
+ *  no line of its own above the Thompson or Deena Creek, and McKinley Creek, which the law names. */
 export interface ByLaw { readonly unitName: string; readonly through: readonly (readonly [string, string])[] }
 
 export interface AkeyRow { akey: number; ruleset: number; licensingSet: number | null; steelheadWater: boolean; steelhead: 1 | 2 | null; steelheadRules: boolean; kind: string; tidal: boolean; seg: number; mom: number | null; nseg: number }

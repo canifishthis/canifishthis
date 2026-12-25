@@ -152,15 +152,15 @@ export function mayWhyTxt(m: MayNeed): string {
 
 /**
  * (T1940, owner 2026-12-24, q-words-97 "a") Where the class comes from, when it is the law's word: the water's own book line
- * has no class ("this creek", "this river", else its name), a stream above such a water (that water's name), or the book
- * says the class for the river alone.
+ * has no class ("this creek", "this river", else its name), a stream above such a water (that water's name), or the book does
+ * not say it here and no line of such a water stands between (the Thompson's and Deena's streams, McKinley Creek).
  */
 export function classLawOf(inp: Pick<RegsInputs, "item" | "byLaw">): string | null {
   const l = inp.byLaw;
   if (!l) return null;
   const own = l.through.some(([id]) => id === inp.item?.id), noun = /\b(creek|river)$/i.exec(inp.item?.name ?? "")?.[1]?.toLowerCase();
   const names = l.through.map(([, name]) => name);
-  return !names.length ? LIC.LAW_ONLY : own && names.length === 1 && noun ? LIC.LAW_OWN(noun) : LIC.LAW_OF(join(names), names.length > 1);
+  return !names.length ? LIC.LAW_ONLY(noun ?? null) : own && names.length === 1 && noun ? LIC.LAW_OWN(noun) : LIC.LAW_OF(join(names), names.length > 1);
 }
 
 /** What is said behind a fold about where a unit comes from, and the designation records it is about: (T973) a carried

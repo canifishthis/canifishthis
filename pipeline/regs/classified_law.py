@@ -16,12 +16,13 @@ indicated by an * before the name"); every item has a water; and where a record 
 (`Designation.law`) they are the copy's words. Where the book and the law differ and the corpus rightly follows the book,
 the difference is named in `DIFFERS` with its reason, and a named one that is gone is a problem too.
 
-NOT CHECKED: that a stretch's ends are where the item's words say ("downstream of Limonite Creek"). A person reads those;
-`classified_waters.BOOK` holds the cuts.
+A PERSON READS the prose of an item: where a stretch ends ("downstream of Limonite Creek"; `classified_waters.BOOK` holds
+the cuts) and which tributaries it leaves out by name. `WORDS_READ` pins those words, so a change stops the check until read.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import re
@@ -111,19 +112,26 @@ ITEMS: dict[tuple[str, str], tuple[tuple[str, ...], ...]] = {
     ("7", "STELLAKO RIVER"): (("50",),),
 }
 
-#: Where the corpus rightly follows the book past the law: (region, row, what differs) -> why. `what` is one of "class",
+_ATNARKO = ("from reopening to steelhead fishing; the period is not printed", "Exempt",
+            "the book (p.43): no licence or stamp \"until reopened to steelhead fishing\"")
+#: Where the corpus rightly follows the book past the law: (region, row, what differs) -> (what stands here, what stands
+#: there, why). Only that very pair passes: a later change on either side is a problem again. `what` is one of "class",
 #: "days", "stamp", "tributaries". An owner's ruling or a printed word stands behind each.
-DIFFERS: dict[tuple[str, str, str], str] = {
+DIFFERS: dict[tuple[str, str, str], tuple[str, str, str]] = {
     ("5", "ATNARKO/BELLA COOLA RIVERS [Includes Tributaries] EXCEPT: Burnt Bridge Creek upstream of Sitkatapa Creek, "
           "Hunlen Creek upstream of Hunlen Falls, and Young Creek upstream of Hwy 20 (see separate entries for these three "
-          "waters)", "stamp"):
-        "the book (p.43): no licence or stamp \"until reopened to steelhead fishing\"; the law: Exempt",
-    ("5", "BURNT BRIDGE CREEK (upstream of Sitkatapa Creek)", "stamp"):
-        "the book (p.43): no licence or stamp \"until reopened to steelhead fishing\"; the law: Exempt",
-    ("5", "HORSEFLY RIVER (from Quesnel Lake to Horsefly River Falls)", "tributaries"):
-        "the row prints \"[Includes Tributaries]\", the law has the *: its creeks with no row stay in, the three rowed ones "
-        "are carved out (owner 2026-12-24, q-words-80; RULINGS Li5b)",
+          "waters)", "stamp"): _ATNARKO,
+    ("5", "BURNT BRIDGE CREEK (upstream of Sitkatapa Creek)", "stamp"): _ATNARKO,
+    ("5", "HORSEFLY RIVER (from Quesnel Lake to Horsefly River Falls)", "tributaries"): (
+        "creeks that flow in count", "the * leaves them out",
+        "the row prints \"[Includes Tributaries]\": its creeks with no row stay in, the three rowed ones are carved out "
+        "(owner 2026-12-24, q-words-80; RULINGS Li5b)"),
 }
+
+#: The words of every item's waters as a person last read them against ITEMS (`words_digest`): a new exclusion or another end
+#: of a stretch is prose no rule here reads, so changed words stop the check until someone has read them. Last read
+#: 2026-12-24, twice (T1942 and its review).
+WORDS_READ = "fec76f7750fdfb76"
 
 _MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 #: The words of the table's head that make a tributary count, or not.
@@ -200,6 +208,9 @@ def problems(entries: Mapping[str, Mapping], law: Optional[Mapping] = None,
     law, items, differs = law or load(), ITEMS if items is None else items, DIFFERS if differs is None else differs
     by_item = {x["item"]: x for x in law["items"]}
     out: list[str] = []
+    if words_digest(law) != WORDS_READ:
+        out.append(f"the law's words for its waters are not the ones last read: read what `--read` said moved (exclusions, "
+                   f"ends of stretches) against ITEMS, then set WORDS_READ to {words_digest(law)}")
     met: set[tuple[str, str, str]] = set()
     rows: set[tuple[str, str]] = set()
     for e in sorted(entries.values(), key=lambda x: x.get("entry_id", "")):
@@ -218,11 +229,11 @@ def problems(entries: Mapping[str, Mapping], law: Optional[Mapping] = None,
                 out.append(f"{e['entry_id']}#{d['id']}: the law has no item {', '.join(gone)}")
                 continue
             for n in nums:
-                for what, said in _differences(e, d, by_item[n]):
-                    if (*key, what) in differs:
+                for what, here, there in _differences(e, d, by_item[n]):
+                    if differs.get((*key, what), ())[:2] == (here, there):
                         met.add((*key, what))
                     else:
-                        out.append(f"{e['entry_id']}#{d['id']}, item {n} of the law: {said}")
+                        out.append(f"{e['entry_id']}#{d['id']}, item {n} of the law, {what}: here {here!r}; the law {there!r}")
             words = d.get("law")
             if words and not (str(words["item"]) in nums and _row_of(words["verbatim"], by_item[str(words["item"])])):
                 out.append(f"{e['entry_id']}#{d['id']}: its `law` words are not item {words['item']} of the copy")
@@ -234,24 +245,39 @@ def problems(entries: Mapping[str, Mapping], law: Optional[Mapping] = None,
     return out
 
 
+def words_digest(law: Mapping) -> str:
+    return hashlib.sha256("\n".join(f"{x['item']} {x['waters']}" for x in law["items"]).encode()).hexdigest()[:16]
+
+
+def _unread(when: Optional[Mapping]) -> Optional[str]:
+    """What a `When` holds besides dates (unparsed words, weekdays, hours): the law's table has only dates."""
+    more = {k: v for k, v in (when or {}).items() if k != "dates" and v}
+    return "; ".join(more["unparsed"]) if set(more) == {"unparsed"} else str(more) if more else None
+
+
 def _differences(e: Mapping, d: Mapping, item: Mapping):
-    """(what, the words of it) for each point where a class record and its item of the law differ."""
+    """(what, what stands here, what stands in the law) for each point where a class record and its item differ."""
     from pipeline.regs import classified_waters as CW
     if d.get("classified") != item["class"]:
-        yield "class", f"Class {d.get('classified')} here, Class {item['class']} there"
-    if corpus_days(d.get("when")) != law_days(item["periods"]):
-        yield "days", (f"{CW.period_words(d.get('when')) or 'all year'} here, "
-                       f"{', '.join(f'{a} to {b}' for a, b in item['periods'])} there")
+        yield "class", f"Class {d.get('classified')}", f"Class {item['class']}"
+    odd = _unread(d.get("when"))
+    if odd or corpus_days(d.get("when")) != law_days(item["periods"]):
+        yield "days", odd or CW.period_words(d.get("when")) or "all year", ", ".join(f"{a} to {b}" for a, b in item["periods"])
     st = d.get("steelhead_stamp_during")
+    odd = _unread((st or {}).get("when"))
+    here = "no stamp" if not st else odd or CW.period_words(st.get("when")) or "all year"
     if item["stamp"] == EXEMPT:
         if st:
-            yield "stamp", "a steelhead stamp period here, Exempt there"
-    elif not st or (st.get("when") or {}).get("unparsed") or corpus_days(st.get("when")) != law_days([item["stamp"]]):
-        yield "stamp", (f"steelhead stamp {CW.period_words((st or {}).get('when')) or 'never'} here, "
-                        f"{item['stamp'][0]} to {item['stamp'][1]} there")
-    if bool(CW.reaches_tributaries(e, d)) == item["star"]:
-        yield "tributaries", ("creeks that flow in count here, the law has the * there" if item["star"] else
-                              "creeks that flow in do not count here, the law has no * there")
+            yield "stamp", here, EXEMPT
+    elif not st or odd or corpus_days(st.get("when")) != law_days([item["stamp"]]):
+        yield "stamp", here, " to ".join(item["stamp"])
+    reach = CW.reaches_tributaries(e, d)
+    if reach == "only" and CW._key(e["region"], e["name"]) not in {CW._key(r.region, r.name) for r in CW.BOOK
+                                                                  if r.tributaries == "only"}:
+        yield "tributaries", "only the creeks that flow in count, not the water itself", "the water itself"
+    elif bool(reach) == item["star"]:
+        yield ("tributaries", "creeks that flow in count", "the * leaves them out") if item["star"] else (
+            "tributaries", "creeks that flow in do not count", "no *: they count")
 
 
 def _row_of(verbatim: str, item: Mapping) -> bool:

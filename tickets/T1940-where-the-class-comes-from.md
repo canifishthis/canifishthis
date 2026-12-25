@@ -17,8 +17,9 @@ Source: the owner's answer to q-words-97 (2026-12-24), after T1876.
   the class comes from". A tap opens the words and "Source  B.C. fishing law, Schedule A ↗".
 - The words, by the page: "The book’s line for this creek has no class. B.C.’s law counts creeks and rivers that flow into
   a classified river." ("this river" on a river's page). A name that is neither, and a stream above such a creek, say the
-  name: "The book’s line for Endako River has no class. …". For the Thompson's and Deena Creek's streams: "The book does
-  not say it for these creeks. B.C.’s law does."
+  name: "The book’s line for Endako River has no class. …". The Thompson's and Deena Creek's
+  streams with no line of their own, and McKinley Creek: "The book does not say it for this creek. B.C.’s law does."
+  ("these creeks" where the stream has no name). Bighorn Creek shows nothing: its row says "see Wigwam River".
 - Read from the release's `cw-through` tables `law_note` and `section_law` (T1876). A release without them shows nothing.
 - It shows on the days the class holds, like the licence row it stands under.
 

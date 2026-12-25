@@ -612,11 +612,12 @@ export const LIC = Object.freeze({
       many ? "have their own lines" : "has its own line"} in the ${RULE_BOOK} without Classified Waters, so it may not apply here. Check with a CO.`,
   /** (T1940, owner 2026-12-24: q-words-97 "a", q-words-80 and -81) where a class comes from that the law says and the
    *  water's own book line does not: a closed line under the Classified Waters Licence. `LAW_OWN`: the page of the water
-   *  with that line; `LAW_OF`: a stream above it; `LAW_ONLY`: the book says the class for the river alone. */
+   *  with that line; `LAW_OF`: a stream above it; `LAW_ONLY`: a stream with no line of its own, where the book
+   *  says the class for the river alone (the Thompson, Deena Creek), and McKinley Creek, which the law names. */
   LAW_FOLD: "Where the class comes from",
   LAW_OWN: (noun: string) => `The book’s line for this ${noun} has no class. ${LAW_COUNTS}`,
   LAW_OF: (names: string, many: boolean) => `The book’s ${many ? "lines" : "line"} for ${names} ${many ? "have" : "has"} no class. ${LAW_COUNTS}`,
-  LAW_ONLY: "The book does not say it for these creeks. B.C.’s law does.",
+  LAW_ONLY: (noun: string | null) => `The book does not say it for ${noun ? `this ${noun}` : "these creeks"}. B.C.’s law does.`,
   EXEMPT_FROM: (docs: string) => `You do not need: ${docs}.`,
   // none needed
   NONE_HEAD: "No licence needed to fish here", NONE_U16: "Anglers under 16 who live in B.C. don’t need a basic angling licence.",

@@ -157,6 +157,14 @@ def test_the_sections_past_a_silent_row_say_so_with_the_waters_passed(world):
     assert law == [L.ByLaw(s, MORICE, "d", (("gnis:g", "Gosnell Creek"),)) for s in ("G", "G_up")]
 
 
+def test_a_row_that_names_the_classified_river_is_the_books_word_not_the_laws(world, monkeypatch):
+    """Bighorn (Ram) Creek: "A tributary of Wigwam River; see Wigwam River", with the CW glyph. The Elk's wider walk meets it
+    as a row with no class; the Wigwam holds it by the book, so no page says that the class is the law's (T1940 review)."""
+    monkeypatch.setitem(OWNED, "gnis:g", ((GOSNELL, (MORICE,)),))
+    got, law = _law_run(world)
+    assert {"G", "G_up"} <= got[MORICE] and law == []
+
+
 def test_a_row_that_says_not_classified_still_stops_the_walk(world):
     """Joseph Creek: "This tributary of St. Mary River is not a Classified Water". Its record on G drops G and G_up,
     and nothing is said about them (no unit, no "may need", no law)."""
