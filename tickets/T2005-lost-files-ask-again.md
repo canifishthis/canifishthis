@@ -24,6 +24,7 @@ again until a reload. The Rules map has had a timer for this since T1748, a lost
 ## What changed
 - `useRetried` (T1748: after 15 s, 30 s, 1, 2, then every 5 minutes, only at the front and online) now also serves: the colours and the days of the
   Conditions map, the watershed in view, a water's own days, the run timing, a gauge's page, a gauge's past years and a water's Map.
+- "The app could not load the gauges for this water" goes by itself too (found by the bug hunt's try of the joined fixes).
 - "Try again": in the days of the Conditions map (it asks for the days, their watershed and the colours), in the line over the Runs map, on a gauge's
   page, under a gauge's chart, and on a water's Map.
 - A water's Map draws no map until it knows the place: while it reads, the plain box with "loading"; when a file is lost, an empty box. If the

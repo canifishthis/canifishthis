@@ -157,7 +157,8 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
                               horizon: horizon ?? 0, enabled: section !== null, epoch: askDays.n });
   useRetried(askDays, days.state === "none" ? "ready" : days.state === "failed" ? faultState(days.error) : days.state, pickAt);   // (T2005) and by itself
   // one lost file can take both the gauges and the watershed's days: the page's Try again asks for both
-  const askBoth = { ...askGauges, again: () => { askGauges.again(); if (days.state === "failed") askDays.again(); } };
+  const daysLost = days.state === "failed", { again: againGauges } = askGauges, { again: againDays } = askDays;
+  const askBoth = useMemo(() => ({ ...askGauges, again: () => { againGauges(); if (daysLost) againDays(); } }), [askGauges, againGauges, daysLost, againDays]);
 
   // (T508) DRAWN WHOLE, this view's own part: the reach known (or why not), the place label and the access notices, the
   // watershed group's days — the panel says its own (`ConditionsPanel`), and its maps theirs (`MiniMap`)
