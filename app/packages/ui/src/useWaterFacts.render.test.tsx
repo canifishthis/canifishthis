@@ -47,11 +47,11 @@ describe("useItemFacts", () => {
     expect(result.current.value?.species?.[0]?.last_year).toBe(2023);
   });
   // MUTATION: ask the part's own ord -> Kootenay Lake — Main Body has no fish and no boat launch
-  it("(T1658) a part of a split lake: the whole lake's facts, and the lake's name", async () => {
-    const parts = { itemOrd: async () => 3, wholeWater: async (o: number) => (o === 3 ? { ord: 9, name: "Kootenay Lake" } : null) } as unknown as RegsStore;
+  it("(T1658) a part of a split lake: the whole lake's facts, and the lake's own item and name", async () => {
+    const parts = { itemOrd: async () => 3, wholeWater: async (o: number) => (o === 3 ? { ord: 9, item: "wbk:9", name: "Kootenay Lake" } : null) } as unknown as RegsStore;
     const { result } = renderHook(() => useItemFacts(source(facts), parts, "wbk:-20"));
     await waitFor(() => expect(result.current.state).toBe("ready"));
-    expect(result.current.value).toEqual({ ...of(9), whole: "Kootenay Lake" });
+    expect(result.current.value).toEqual({ ...of(9), whole: { item: "wbk:9", name: "Kootenay Lake" } });
   });
   // MUTATION: leave `outsideKm` out -> the Similkameen's falls stand at km 148.3, its part at km 199.4
   it("(T1869) a river whose mouth is outside B.C.: its facts carry the km below the border", async () => {

@@ -18,7 +18,7 @@ The 17 small lagoons stay lakes (his answer, December 24).
 Then main (#1337) and #1339 (T1939, five facts fixes) and its park names, at d08ad0fd8; #1224 to 1bde02470 (three shapes that are no lakes, `not_water.json`; Wyclees and Elizabeth Lagoons are tidal water, with one new cut on the Docee River).
 The branch carries app version 1.1.0, set by hand on purpose (W48 says never: `app_reads --check` refuses a new file under 1.0.0, and `--cut` is not used again), with its `app_reads.json` row: `water-parks` is a file 1.0.0 passes over. At the recut of release/1.1.0 this row replaces the one rc.1 recorded, and
 the draft notes of 1.1.0 are the same text on both.
-Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #1341), #1224 at b7bf93e29 (words only), and main with the depth charts in the app (#1330, #1333), then `fix/T1947-stop-after-your-steelhead` at fc7b490d7 (T1947; no clash; own second review), then main again (#1344 to #1347, #1349, and #1319: T1793, one place for the two answers). Nothing is still to come.
+Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #1341), #1224 at b7bf93e29 (words only), and main with the depth charts in the app (#1330, #1333), then `fix/T1947-stop-after-your-steelhead` at fc7b490d7 (T1947; no clash; own second review), then main again (#1344 to #1347, #1349, and #1319: T1793, one place for the two answers), and main at 864306638 (#1348, #1350 to #1359: T1794 and T1795 whole). Nothing is still to come.
 #1260 needs its source file pinned on the Mac first.
 
 ## How each clash was settled
@@ -55,6 +55,8 @@ Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #
 | `region-8.json`, Okanagan River | the December book's closure July 30-Sept 15 (T1179) now covers the two Oliver loops too: they have the river's rules (E79, T1806) |
 | `barriers.py`, falls | an obstruction has its point (T1686) and the kind its own name says (T1939) |
 | `allsources.ts` | main's `units` (T1945) and our `cited` (the notice's own link) both stay |
+| `page.ts` licence tab | main's `units` (T1948) and our `anglerClosed` both stay |
+| `reads.ts`, `useWaterFacts.ts` | a whole lake gives its item and name (T1910, main); the km outside B.C. (T1869) stay |
 | generated files | made again: mini release, style files, licence and source lists |
 
 ## What was run

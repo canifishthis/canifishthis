@@ -166,7 +166,8 @@ export function comingConditions(f: LikeFetched, days: readonly string[], hour: 
 /** The ports a fetch needs. Both optional: a missing one leaves its half as last fetched. */
 export interface LikeSources {
   weather?: { ahead?(lat: number, lon: number): Promise<WeatherAhead | null> };
-  feed?: { index(): Promise<LikeIndex | null> };
+  /** `toKeep` (T1951): the forecast is kept as fetched now, so a saved index never stands in */
+  feed?: { index(): Promise<LikeIndex | null>; toKeep?(): { index(): Promise<LikeIndex | null> } };
 }
 
 /**
@@ -178,7 +179,7 @@ export async function fetchLike(spot: VisitSpot, had: LikeFetched, src: LikeSour
   const station = likeStation(spot);
   const [w, idx] = await Promise.all([
     src.weather?.ahead ? src.weather.ahead(spot.lat, spot.lon).catch(reported(null)) : Promise.resolve(null),
-    station && src.feed ? src.feed.index().catch(reported(null)) : Promise.resolve(null),   // (T368) shown offline; reported unless offline
+    station && src.feed ? (src.feed.toKeep?.() ?? src.feed).index().catch(reported(null)) : Promise.resolve(null),   // (T368) shown offline; reported unless offline
   ]);
   const flowAsked = !!(station && src.feed);
   const ahead = idx && station ? flowAhead(idx, station, now) : undefined;

@@ -21,6 +21,7 @@ import { leadUpDays, localDate, now as clockNow, recordOfOtherDay } from "@app/c
 import type { WaterSource } from "../index";
 import type { FlowHours, LeadUp, Spot, SpotWeather, Visit, VisitSpot, WeatherSample, WeatherWindow } from "./model";
 import { FEED_REACH_MS, FLOW_SAMPLE_SLACK_MS, flowHoursFor, type CaptureInput, type WeatherSource } from "./capture";
+import { toKeep } from "./fastFail";
 import { windowHours } from "./weather";
 import { declaredQuantity, fillDays, gaugeDayPending, leadUpMissing, leadUpUnread, weatherDayPending, weekGauge, weekWeather,
          type FeedIndex } from "./leadup";
@@ -97,6 +98,7 @@ function visitReason(spot: VisitSpot): string | null {
 export async function refreshSpot<S extends Spot | VisitSpot>(spot: S, weather: WeatherSource, source?: WaterSource,
                                   feed?: FeedIndex,
                                   history?: { hydat?: HydatDaily; online?: () => boolean }): Promise<S> {
+  if (source) ({ source, feed } = toKeep(source, feed));   // (T1951)
   // a spot read as one visit (a capture's draft): that visit
   if ("visitId" in spot) return await refreshVisit(spot, weather, source, feed, history) as S;
   // T294: every visit, each as of its own day, written back to that visit alone

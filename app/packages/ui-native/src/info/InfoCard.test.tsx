@@ -67,7 +67,7 @@ describe("a lake with everything", () => {
     expect(screen.getByTestId("runs-table")).toBeTruthy();
   });
   it("(T1658) a part of a split lake says the facts are the whole lake's, before the tiles and in the small print under them; a whole lake says nothing", async () => {
-    mount("lake", 38920, { ...LAKE_FACTS, whole: "Kootenay Lake" } as WaterFactsOf);
+    mount("lake", 38920, { ...LAKE_FACTS, whole: { item: "wbk:9", name: "Kootenay Lake" } } as WaterFactsOf);
     const said = await screen.findByTestId("info-whole-lake");
     expect(said.textContent).toBe("These facts are for all of Kootenay Lake. The size is for this part only.");
     expect(said.compareDocumentPosition(screen.getByTestId("info-tiles")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

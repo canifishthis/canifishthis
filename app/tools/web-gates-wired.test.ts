@@ -31,13 +31,19 @@ describe("T1465: the web's feed gate and boot gate", () => {
     expect(src).not.toContain("EXPO_PUBLIC_RELEASE_GATE");
   });
   it("(T1698) a tapped flow alert hands its gauge on, not only its water", () => {
-    const src = readFileSync(resolve(process.cwd(), "apps/mobile/src/App.tsx"), "utf8");
-    expect(src).toContain('if (d.kind === "gauge") setOpenRequest(tapRequest(d, nextAsk()));');
+    const src = readFileSync(resolve(process.cwd(), "apps/mobile/src/useLinks.ts"), "utf8");
+    expect(src).toContain("onTap((d) => { const a = askOfAlert(d); if (a) setAsk(numbered(a)); })");
   });
   it("(T1692) the update checks are given up in time, so a check that hangs never stops the next ones", () => {
     const src = readFileSync(resolve(process.cwd(), "apps/mobile/src/App.tsx"), "utf8");
     expect(src).toContain("const CHECK_FETCH = timedFetch(DATA_FETCH);");
-    expect(src).toMatch(/createUpdateService\(\{[^}]*?\bfetch: CHECK_FETCH,/s);
+    expect(src).toMatch(/useUpdates\(\{[^}]*?\bcheckFetch: CHECK_FETCH, dataFetch: DATA_FETCH,/s);
+    expect(readFileSync(resolve(process.cwd(), "apps/mobile/src/useUpdates.ts"), "utf8")).toMatch(/createUpdateService\(\{[^}]*?\bfetch: checkFetch,/s);
+  });
+  it("(T1795) the first download's questions are the phone's alone; the updates are told which one this is", () => {
+    const src = readFileSync(resolve(process.cwd(), "apps/mobile/src/App.tsx"), "utf8");
+    expect(src).toContain("useFirstDownload({ phone: !WEB, ");
+    expect(src).toMatch(/useUpdates\(\{\s*web: WEB,/);
   });
   it("the web's boot screen for a too-old app says the reload words and reloads the page", () => {
     const src = readFileSync(resolve(process.cwd(), "apps/mobile/src/App.tsx"), "utf8");

@@ -54,7 +54,7 @@ function measure(): Record<string, M> {
     // the estimate tile as DonorPanel draws it: the picker is the tile's top, edge to edge, in the body's 16 px gutter
     const card = h(View, { style: { paddingHorizontal: 16 } },
                    h(View, { testID: "card", style: { borderWidth: 1 } },
-                     h(CardPicker, { palette: LIGHT, chips: horizonChips(on, "discharge", TODAY), horizon: on, quantity: "discharge", onQuantity: () => {}, onPick: () => {} })));
+                     h(CardPicker, { palette: LIGHT, chips: horizonChips(on, TODAY), horizon: on, quantity: "discharge", onQuantity: () => {}, onPick: () => {} })));
     render(card);
     const file = join(dir, `picker-${w}-${on}.html`);
     writeFileSync(file, snapshot());

@@ -361,6 +361,13 @@ describe("the words (whole strings, AGENTS 33)", () => {
     expect(alertListLine(rule(), { past: true, firedAt: Date.parse("2026-11-05T14:05:00-07:00") }))
       .toBe("Chilliwack River at Vedder Crossing · Flow crosses above 50 m³/s · last fired 2026-11-05 at 14:05 PT");
     expect(alertListLine(rule(), null)).toBe("Chilliwack River at Vedder Crossing · Flow crosses above 50 m³/s · not fired yet");
+    const silent = { past: null, skipped: "missing", skippedSince: Date.parse("2026-11-05T14:05:00-07:00") } as const;
+    expect([alertListLine(rule(), silent), alertCannotRing(rule(), silent)])
+      .toEqual(["Chilliwack River at Vedder Crossing · Flow crosses above 50 m³/s · not fired yet · gauge not reporting since 2026-11-05 at 14:05 PT", null]);
+    // (T1769) a closed gauge: said under the line, and no "since" (that is only when the app first looked)
+    expect([alertListLine(rule(), silent, true), alertCannotRing(rule(), silent, true), alertCannotRing(rule({ on: false }), silent, true)])
+      .toEqual(["Chilliwack River at Vedder Crossing · Flow crosses above 50 m³/s · not fired yet",
+                "This alert cannot ring. This gauge does not report any more.", null]);
     expect(alertListLine(rule({ on: false }), { past: true, firedAt: 1 })).toBe("Chilliwack River at Vedder Crossing · Flow crosses above 50 m³/s · off");
   });
 

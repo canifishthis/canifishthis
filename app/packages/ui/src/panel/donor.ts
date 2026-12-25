@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { type DonorRow, type Horizon, type PanelAnswer, type Quantity, type WaterSource, type SectionId,
          type StationId } from "@app/data";
 import { changeLowWaterNote, donorState, CONDITIONS_WORDS, disagreeNote, donorBecause, donorCounted, donorDetailLine, donorFacts, donorRelation, donorLastReport,
-         donorPinTitle, donorReads, donorReason, donorRowLabel, donorSilent, donorVotes, donorWeightLine,
+         donorPinTitle, donorReads, donorReason, noSignalSentence, donorRowLabel, donorSilent, donorVotes, donorWeightLine,
          changeStopsShort, lowWaterCaveat, rises, estimateHeadline, forecastDoubt, estimateRange, estimateRank, type EstimateRankRow, spotChange, estimateSentence, gaugeChoiceLabel, HORIZON_LABELS, isAhead, metresApart, rankedOnWords, changeKind, changeRatio, riseThenFall, wallIso,
          panelCamera, ROUTE_MARK_PX, refusalIsAboutTheDay, regulatedNote, SAME_PLACE_M, shortRecordNote, silentLine, sizeApart, tidalNote,
          throughLakeNote, interval,
@@ -399,9 +399,12 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     return { ok: false, heading: CONDITIONS_WORDS.noEstimate, reason: W.line, horizons: horizonChips(o.horizon), silent: null, elsewhere: [], map,
              flowOnly: { heading: HORIZON_LABELS[o.horizon].heading, headline: W.headline, line: W.line, button: W.flow } };
   }
+  // (T1950) since when there is no signal, from the members it was read for
+  const since = !answer.ok && answer.why === "no-signal" ? rows.find((r) => r.noSignal)?.noSignal : undefined;
   if (!answer.ok)
-    return { ok: false, heading: CONDITIONS_WORDS.noEstimate, reason: donorReason(answer.why, o.horizon, o.rankedIn ?? o.quantity, o.noun),
-             horizons: refusalIsAboutTheDay(answer.why) ? horizonChips(o.horizon, o.rankedIn ?? o.quantity) : null,
+    return { ok: false, heading: CONDITIONS_WORDS.noEstimate,
+             reason: since ? noSignalSentence(since, o.now ?? ref, o.rankedIn ?? o.quantity, o.zone) : donorReason(answer.why, o.horizon, o.rankedIn ?? o.quantity, o.noun),
+             horizons: refusalIsAboutTheDay(answer.why) ? horizonChips(o.horizon) : null,
              // T143: under a flow-only forecast the members are not without one — "No forecast this far ahead: …" under
              // the reason that says the forecast is there, in flow, would contradict it
              silent: answer.why === "flow-forecast-only" ? null : silent,
@@ -461,7 +464,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     change: o.horizon === "change" ? spotChange(e, value.changeEnds, unsure, by) : null,
     scale: { at: e.percentile, lo: interval(e)[0] / 100, hi: interval(e)[1] / 100,
              ramp: o.horizon === "change" ? "change" : "flow" },
-    horizons: horizonChips(o.horizon, o.rankedIn ?? o.quantity),
+    horizons: horizonChips(o.horizon),
     map,
     listLabel: CONDITIONS_WORDS.donorList,
     gaugesFold: CONDITIONS_WORDS.gaugesFold(used.length),

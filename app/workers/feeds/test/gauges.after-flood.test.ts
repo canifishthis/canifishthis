@@ -1,6 +1,6 @@
 // T1932 (r47-map-1): COFFEE's flood forecast ends on Monday, and Tuesday was "Normal" from ELF, which knows no rain.
 import { describe, expect, it } from "vitest";
-import { dayMoves, dayPicks, forecastDays, stationChange } from "../src/gauges/change";
+import { dayMoves, dayPicks, floodLate, forecastDays, stationChange } from "../src/gauges/change";
 import { keepFlood } from "../src/gauges/publish";
 
 const NOW = Date.parse("2026-12-24T20:00:00Z");   // 12:00 on the Centre's clock
@@ -54,6 +54,13 @@ describe("T1932: the days after the flood forecast ends", () => {
   it("a flood model that lists the gauge but has no file for it: the same", () => {
     const { series: _s, ...row } = COFFEE;
     expect(models({ COFFEE: row, ELF })).toEqual(Array<null>(10).fill(null));
+  });
+  it("(T1952) is said to be late or missing: overdue, or with no file; not while one runs, nor out of season, nor where no flood model looks", () => {
+    const { series: _s, ...noFile } = COFFEE, late = issued("2026-12-12T08:00:00-08:00"), CLEVER = run("CLEVER", [200, 210, 220]);
+    const said = (runs: any) => floodLate(runs, NOW);
+    expect([{ COFFEE: late, ELF }, { COFFEE: noFile, ELF }, { COFFEE: late }].map(said)).toEqual([true, true, true]);
+    expect([{ COFFEE, ELF }, { COFFEE: late, CLEVER }, { COFFEE: issued("2026-12-10T11:00:00-08:00"), ELF }, { ELF }, {}, null].map(said))
+      .toEqual([false, false, false, false, false, false]);
   });
   it("after 14 days without a new one the flood season is over: the low-water model speaks again", () => {
     const runs = { COFFEE: issued("2026-12-10T11:00:00-08:00"), ELF };

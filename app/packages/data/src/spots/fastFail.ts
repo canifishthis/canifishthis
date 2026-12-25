@@ -28,11 +28,20 @@ export function fastFail<T>(p: () => Promise<T>, online: (() => boolean) | undef
   });
 }
 
+/**
+ * (T1951) The source and the feed for a caller that KEEPS what it reads. On a weak line a page is handed the phone's saved copy after three
+ * seconds; a visit that took it would hold an old reading as its own for good.
+ */
+export function toKeep<F>(source: WaterSource, feed: F): { source: WaterSource; feed: F } {
+  const own = feed as { toKeep?(): F } | undefined;
+  return { source: source.toKeep?.() ?? source, feed: own?.toKeep?.() ?? feed };
+}
+
 /** The ports for a capture: the same, with the network asks failing fast. Absent ports stay absent. */
 export function fastPorts<F extends { index(): Promise<any> }>(
   ports: { source: WaterSource; weather?: WeatherSource; feed?: F }, online?: () => boolean, ms = DEADLINE_MS):
   { source: WaterSource; weather: WeatherSource | undefined; feed: F | undefined } {
-  const { source, weather, feed } = ports;
+  const { weather } = ports, { source, feed } = toKeep(ports.source, ports.feed);
   const refuse = () => Promise.reject(environmentError(new Error("offline")));   // (T368) the device offline: never reported
   const fast: WaterSource = new Proxy(source, {
     get(target, key, recv) {

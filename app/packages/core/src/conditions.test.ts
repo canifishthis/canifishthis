@@ -77,10 +77,13 @@ describe("donorReason: why there is no estimate, per reason", () => {
     "too-uncertain": "The app cannot show the flow here. The nearby gauges do not agree.",
     "poor-match": "The app cannot show the flow here. The nearby gauges are not a good enough match.",
     "offline": "The app cannot show the flow here now. The app could not get the live readings.",
+    "no-signal": "No signal. The app cannot tell the flow now.",
     "own-gauge": "This lake has its own gauge. The app shows the gauge's real reading. Nothing is estimated.",
     // The chosen day is past every forecast run for these gauges (the owner's +10 day often
     // is). Said as that, not as "no gauge close enough", which would be false.
     "no-forecast": "The app cannot show the flow for this day. The gauges here have no forecast that far ahead.",
+    // (T1952) Dawson's pick of the new words, q-words-117
+    "flood-late": "The app cannot show an expected change now. The flood forecast is late or missing.",
     // (T1866) Only small waters that flow into this one have a forecast: the Chehalis, for the Harrison.
     "forecast-elsewhere": "No forecast for this water. The gauges with a forecast measure only a small part of its land.",
     // Under Level, a day the runs forecast in flow only (T143): the forecast is there, in the other quantity.

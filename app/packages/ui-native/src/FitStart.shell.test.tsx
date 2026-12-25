@@ -52,7 +52,7 @@ describe("(T1010) the map opened on a box", () => {
     render(
       <GestureHandlerRootView>
         <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
-               tiles={{ atlas: "a", basemap: "b" } as never} openRequest={{ item: null, n: 1, fit: [-118.5, 49, -114.05, 52.2] }} />
+               tiles={{ atlas: "a", basemap: "b" } as never} ask={{ to: "box", n: 1, box: [-118.5, 49, -114.05, 52.2] }} />
       </GestureHandlerRootView>);
     await act(async () => {});
     expect(screen.getByTestId("map").textContent).toBe("fit -118.5,49,-114.05,52.2");

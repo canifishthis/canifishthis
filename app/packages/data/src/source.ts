@@ -214,7 +214,14 @@ export interface WaterSource {
                                      *  null when the node never got one. Drives the zoom
                                      *  the dot appears at. */
                                     mag: number | null }[]>;
+  /** (T1769) The stations that report now: the feed's own list, never the release's (it still holds gauges that closed long ago).
+   *  Null: it could not be read, which is not "none". */
+  liveGauges(): Promise<ReadonlySet<string> | null>;
+  /** (T1769) The stations that may report, a quiet one included: a gauge not among them closed. Null: not known. */
+  realtimeGauges(): Promise<ReadonlySet<string> | null>;
   gaugeNow(station: StationId): Promise<Aged<Reading> | null>;
+  /** (T1951) The same source over the feed's `toKeep`: for a caller that keeps what it reads. Absent: it has no feed that hands out a saved copy early. */
+  toKeep?(): WaterSource;
   /**
    * `parameter` omitted means "whatever this station actually measures" — which the client
    * cannot know and must not guess. Passing one explicitly is the toggle in the sheet.
