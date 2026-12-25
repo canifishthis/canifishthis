@@ -215,7 +215,7 @@ def test_the_index_goes_up_last_and_is_never_kept_by_a_browser(tmp_path, script,
     assert out.returncode == 0, out.stderr
     copies = [ln for ln in log.read_text().splitlines() if ln.startswith("copy")]
     assert [ln.split()[2] for ln in copies] == [f"{to}/{d}" for d in ("pdf", "map", "far", "thumb", "lake", "region", "index.json")]
-    assert all("max-age=604800" in ln for ln in copies[:4]) and all("Cache-Control: no-cache" in ln for ln in copies[4:])
+    assert all("max-age=604800" in ln for ln in copies[:5]) and all("Cache-Control: no-cache" in ln for ln in copies[5:])
     if "staging" in script:
         assert log.read_text().startswith("-m pipeline.bathymetry.chart_files --check --out SET")
 
