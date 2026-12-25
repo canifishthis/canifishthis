@@ -1,10 +1,10 @@
 # T1952 — Change says when the flood forecast is late or missing
 
-Status: IN PROGRESS — built 2026-12-25
+Status: DONE — merged 2026-12-25 (bbf6792bd, PR 1358)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1952 | Change says when the flood forecast is late or missing | IN PROGRESS | fix(T1952) | merge |
+| T1952 | Change says when the flood forecast is late or missing | DONE | bbf6792bd | — |
 
 Release: this release
 Affects: both apps

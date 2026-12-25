@@ -2,10 +2,11 @@
  * T170: a spot gets the flow of its own day — from the feed's daily series, else HYDAT from our data host when online;
  * never over a reading taken on the day; discharge only; offline waits. Whole values, LOCAL timestamps.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { percentileInBand, type Band } from "@app/core";
 import { dayFlowAskable, fillDayFlow, fillDayPanel, flowOnDay, storedHydat, needsDayFlow, needsDayPanel, panelOnDay, readingIsTheDays, savedGauges,
          type HydatDaily, type HydatDay } from "./dayFlow";
+import { fastPorts } from "./fastFail";
 import { needsRefresh, refreshReason, refreshSpot, spotWantsRefresh } from "./refresh";
 import { visitConditions } from "./likeVisit";
 import { DAY_FLOW_WORDS, dayFlowLine } from "./words";
@@ -278,5 +279,20 @@ describe("storedHydat format check (T994 finding 12)", () => {
     await expect(hydatOf({ ...STORED, from: undefined }).day("08MH001", "1996-08-15")).rejects.toThrow(/from is not an integer/);
     await expect(hydatOf({ ...STORED, q: [1, 2] }).day("08MH001", "1996-08-15")).rejects.toThrow(/array of arrays/);
     expect(await hydatOf(STORED).day("08MH001", "1996-08-15")).toMatchObject({ kind: "day", discharge: 21.1 });
+  });
+});
+
+// (T1951, bug hunt r63-dawn-1) the day's flow asked the plain source under the limited one: two minutes of "Reading the water" on a line that hangs
+describe("a visit of an earlier day, saved on a line that never answers", () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  it("does not wait for the day's flow past the 2.5 seconds each ask has (T307)", async () => {
+    const plain: WaterSource = { ...source(), gaugeSeries: () => new Promise<never>(() => {}) };
+    const fed: WaterSource = { ...plain, toKeep: () => fed };
+    const ports = fastPorts({ source: fed }, () => true);
+    let got: unknown = "waiting";
+    void fillDayFlow(backdated(), { source: ports.source }, SAVED).then((r) => { got = r.answer; });
+    await vi.advanceTimersByTimeAsync(2_600);
+    expect(got).toEqual({ kind: "offline" });
   });
 });

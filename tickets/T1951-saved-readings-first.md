@@ -1,10 +1,10 @@
 # T1951 — On a weak signal, Conditions shows the saved readings after 3 seconds
 
-Status: IN PROGRESS — built 2026-12-25
+Status: DONE — merged 2026-12-25 (365353bbb, PR 1357)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1951 | On a weak signal, Conditions shows the saved readings after 3 seconds | IN PROGRESS | fix(T1951) | merge |
+| T1951 | On a weak signal, Conditions shows the saved readings after 3 seconds | DONE | 365353bbb | — |
 
 Release: this release
 Affects: both apps
@@ -23,6 +23,8 @@ minutes, with yesterday's readings in the phone. The list of gauges and then the
 - While a file is late the saved readings follow T1950: a reading too old to be "now" says "No signal since ...".
 - A visit never takes such a saved reading: it would hold it for good. It reads the feed and the source by `toKeep`, which waits for the request as before.
 - When the late request fails, nobody is told: an open page that heard of it would ask again at once, without end.
+- (After the merge, bug hunt r63-dawn-1) A visit of an earlier day waited 121 seconds on a dead line: the day's flow was asked past the 2.5-second limit (T307). The
+  limited source now answers `toKeep` itself. The old part of that wait, HYDAT's own 30 seconds, waits for Dawson's answer.
 
 ## Not changed
 - Nothing saved in the phone: the page waits for the request, as before. There is nothing to show.

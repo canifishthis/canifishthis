@@ -1,10 +1,10 @@
 # T1955 — The Runs map loads on a slow line
 
-Status: IN PROGRESS — built 2026-12-25
+Status: DONE — merged 2026-12-25 (d6499507a, PR 1360)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1955 | The Runs map loads on a slow line | IN PROGRESS | fix(T1955) | merge |
+| T1955 | The Runs map loads on a slow line | DONE | d6499507a | — |
 
 Release: this release
 Affects: both apps
