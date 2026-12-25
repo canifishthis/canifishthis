@@ -29,6 +29,7 @@ import { makePlace } from "./place";
 import type { Settled } from "./settle";
 import { daySegments, tapDay } from "./tap";
 import { dayPhrase } from "./strip";
+import { sideCreekLabel } from "./sideCreek";
 import { timeCond, winTxt } from "./time";
 import { ruleBook } from "./book";
 import { LIC, WD3, WORDS, pageWaterNoun } from "./words";
@@ -199,7 +200,7 @@ const closedToAge = (r: RuleView): boolean => !!(r.f.closed_to as { age?: readon
 export function anglerOf(s: Settled): CaveatVM | null {
   if (!s.anglerclosed.length) return null;
   return { kind: "angler", hot: s.anglerclosed.some(closedToAge), title: WORDS.ANGLER_TITLE, calm: null, later: null,
-    items: s.anglerclosed.map((r) => item([text(r.export.label + (closedToVisitors(r) ? LIC.IN_FORCE : ""))], null, r)) };
+    items: s.anglerclosed.map((r) => item([text(sideCreekLabel(r) + (closedToVisitors(r) ? LIC.IN_FORCE : ""))], null, r)) };
 }
 
 /** (T1885, owner 2026-12-24) a closure to people from outside Canada, read from its stored `closed_to`: on a day it holds its

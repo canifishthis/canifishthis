@@ -117,6 +117,16 @@ describe("info tiles (B+A)", () => {
     expect(moreAbout({ kind: "stream", areaHa: null, facts: f })!.rows.map((r) => [r.label, r.value, r.sub])).toEqual([["Rapids", "Red Rapids", "55 km from the mouth"]]);
   });
 
+  // MUTATION: say "at the mouth" there -> the Similkameen's height at the border is given as its height at the Okanogan
+  it("(T1931) a river whose mouth is outside B.C.: the August water and the height are said at the B.C. border", () => {
+    const f = { ...facts({ stream: streamRow({ size_word: "large river", length: 198.2, aug_temp_mouth: 18.6, aug_temp_warmest: 2.2,
+                                               mouth_elev: 350, source_rise: 1500 }) }), outsideKm: 44.8 };
+    expect(words({ kind: "stream", areaHa: null, facts: f })).toEqual([
+      ["Size", "Large river", "198 km long in B.C.", false], ["Water in August", "19 °C", "at the B.C. border · warmest 21 °C", true]]);
+    expect(moreAbout({ kind: "stream", areaHa: null, facts: f })!.rows.map((r) => [r.label, r.value, r.sub])).toEqual([
+      ["Elevation", "350 m · 1,148 ft at the B.C. border", "1,850 m · 6,070 ft at the source"]]);
+  });
+
   it("a short creek keeps its decimal; a warmer reach upstream is said; a dam below the limit is said", () => {
     const t = infoTiles({ kind: "stream", areaHa: null, facts: facts({
       stream: streamRow({ size_word: "creek", length: 7.3, aug_temp_mouth: 14.6, aug_temp_warmest: 2.2 }),

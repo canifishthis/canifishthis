@@ -103,6 +103,8 @@ _L = (
     # (T1411) the phone apps' satellite on a Mapbox build (Mapbox Satellite through the Maps SDK)
     Licence("Mapbox-Terms", "Mapbox Terms of Service", "https://www.mapbox.com/legal/tos", None, app="mapbox"),
     Licence("Permission", "Used with the publisher's written permission", None, None, app="permission"),
+    # (T200, owner 2026-11-26: "i got permission to use go fish bc data we are ok") no record of it is in the repo, so not "written"
+    Licence("Permission-Owner", "Used with the publisher's permission", None, None, app="permissionOwner"),
     # (T1428) the two painted fish on the map's Game fish | Salmon switch: works of US federal employees, no copyright
     Licence("PD-USGov", "Public domain (a work of the United States federal government)",
             "https://www.usa.gov/government-copyright", None, app="pdUsGov"),
@@ -171,6 +173,7 @@ _P = (
     Publisher("squamish", "District of Squamish"),
     Publisher("chilliwack", "City of Chilliwack"),
     Publisher("psf", "Pacific Salmon Foundation"),
+    Publisher("ffsbc", "Freshwater Fisheries Society of BC"),
     Publisher("weller", "Weller, J.D. et al. (2023)", group="J.D. Weller and others"),
     Publisher("cwf", "Canadian Wildlife Federation"),
     Publisher("open_meteo", "Open-Meteo.com"),
@@ -222,6 +225,11 @@ ODBL_COMMITTED: Tuple[OdbFile, ...] = (
             "data/curated/waters/found_names.json",  # path-label: a repo path printed in LICENSE-ODbL.md
             "each `entries[].names[]` record with `source: \"osm\"` (182 names). The `municipal` and `gauge` records "
             "are not OSM data.", "mined from the Protomaps basemap, which is OSM (T224)", "osm", "some local water names"),
+    OdbFile("name_variants",
+            "data/curated/waters/name_variants.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
+            "each `names[]` record with `source_label: \"OpenStreetMap\"` (12 lake names). The file is a plain list, so "
+            "each record says it itself, and there is no `_licence` key. The other records are not OSM data.",
+            "OpenStreetMap, by hand (T200); each record's `source_ref` is the way it was read from", "osm"),
     OdbFile("cuts",
             "data/curated/waters/cuts.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
             "the anchor `coord` of the 56 splits listed in `_licence.ids`. Each was placed on an OSM bridge, dam, weir, "
@@ -345,9 +353,8 @@ _C = (
     Credit("cabd", "Canadian Aquatic Barriers Database", (("cwf", None),), "CC-BY-NC-SA-4.0",
            "Canadian Aquatic Barriers Database, Canadian Wildlife Federation (CC BY-NC-SA 4.0)",
            "https://aquaticbarriers.ca"),
-    Credit("stocking", "Fish stocking records", (("province", "Fisheries Inventory"),), "OGL-BC", _OGL_BC_WORDS,
-           "https://www2.gov.bc.ca/gov/content/environment/plants-animals-ecosystems/fish/fish-and-habitat-data-and-"
-           "information"),
+    Credit("stocking", "Fish stocking records", (("ffsbc", "GoFishBC"),), "Permission-Owner",
+           "Stocking records: GoFishBC (Freshwater Fisheries Society of BC)", "https://www.gofishbc.com/stocked-fish/"),
     # (owner 2026-11-30: "change the vector charts from written permission to access only is acceptable risk and we
     # assume under similar ogl bc data catalogue") every depth source is OGL-BC; the app's permission record is gone (3b)
     Credit("depth", "Lake depth maps (vector)", _P1, "OGL-BC", _OGL_BC_WORDS, _CATALOGUE),
@@ -426,7 +433,7 @@ Attribution: {_OSM}, {PUBLISHERS["protomaps"].display}.""", ("ODbL-1.0",)),
 What: Freshwater Atlas (streams, lakes, wetlands, watersheds), GNIS names, bathymetry survey sheets, map PDFs and
       contour depths, wildlife management units and regions, provincial and national parks, ecological reserves,
       wildlife management areas, historic sites, Pacific Fishery Management Areas (as GeoBC publishes them),
-      ParcelMap BC parcels, fish obstacles (FISS, WRIS dams, PSCIS), stocking records.
+      ParcelMap BC parcels, fish obstacles (FISS, WRIS dams, PSCIS).
 Where: data/source/fwa/, bc/ and parcelmap/ (one file per dataset, each with its licence record in the
        <stem>.source.json beside it), data/curated/ and data/generated/ (derived), and the
        app bundle and tiles built from them.
@@ -472,6 +479,11 @@ Terms: (c) Pacific Salmon Foundation, all rights reserved by default; no reuse g
        PSF's written permission (recorded in fetched.json; the reply itself is not stored). See T162.
 Attribution: as PSF asked and as recorded in fetched.json and shown in the app.
 Note: the permission covers use in the free app; it is not a licence to redistribute the saved pages.""", ("Permission",)),
+    NoticeSection("ffsbc", "Freshwater Fisheries Society of BC -- GoFishBC stocking records (permission, no open licence)", """\
+What: the fish stocking records since 2020 that www.gofishbc.com shows, read by the feeds worker (not committed), and
+      GoFishBC's lake numbers, names and towns in data/curated/stocking/matches.json.
+Terms: (c) Freshwater Fisheries Society of BC, all rights reserved by default. Used with permission (owner, 2026-11-26).
+Attribution: "Stocking records: GoFishBC (Freshwater Fisheries Society of BC)", shown in the app.""", ("Permission-Owner",)),
     NoticeSection("synopsis", "BC Freshwater Fishing Regulations Synopsis (PDF copy)", f"""\
 What: data/source/bc_copyright/fishing_synopsis.pdf, a copy of the Province's published synopsis (the regulations text is
       parsed into data/curated/regulations/); data/source/bc_copyright/fishing_synopsis.2026-08.pdf, gov.bc.ca's copy as served
@@ -764,8 +776,9 @@ _D = (
     Dataset("fishways", FILE, _at("fishways"), "CC-BY-NC-SA-4.0", "cwf", ("cabd",), "water_facts",
             page="https://cabd-web.azurewebsites.net", covers="every fishway of the file",
             shows=("fishways on a stream (the list is not complete)",)),
-    Dataset("stocking", BUILD, "https://a100.gov.bc.ca/pub/fidq", "OGL-BC", "province", ("stocking",), "bc",
-            shows=("stocked lakes",)),
+    # LIVE once the feeds worker's stocking job reads it (the registry test pins every LIVE read to its file)
+    Dataset("stocking", BUILD, "https://www.gofishbc.com/wp-json/ffsbc-stocking/v1/releases", "Permission-Owner", "ffsbc",
+            ("stocking",), "ffsbc", shows=("the fish stocked in a lake, and when",)),
     # ---- lake depth ----
     Dataset("bathymetry_vectors", FILE, _at("bathymetry_vectors"), "OGL-BC", "province", ("depth",),
             "bc", page=_CAT + "bathymetric-maps-of-surveyed-lakes", covers="every vector depth file",

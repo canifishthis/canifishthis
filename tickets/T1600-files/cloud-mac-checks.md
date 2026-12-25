@@ -117,6 +117,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    them, on the phone and on the web.
 9. #1061, #1063, #1064, #1065: T1600 lines 69-73 (part link, More rows, small maps, start link hold, big-lake names).
 
+- T200 (stocked fish, once the feeds server has its first stocking file): open a stocked lake, Facts tab. "Stocked fish" shows the
+  calendar, and "Show dates and numbers" opens the list. Then flight mode, close and open the app: the same lake still shows it.
+  Before that file is there: the Facts tab has no "Stocked fish" and says nothing about it.
+
 ### Web app
 10. #1065 (T1100): after the next staging site deploy, `/open-source` opens as a page (not plain text) and every
    footer links it.
@@ -224,7 +228,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     that has a dam's gauge and a free one: note its time. The build prints `km_outside_bc`: about 200 streams; ten or none, stop. After the release:
     Lower Arrow Lake's area takes its colour from the Salmo River; the Kitsumkalum never shows a Skeena gauge; Facts of the Similkameen say
     "198 km long in B.C." and "Similkameen Falls" at 193.1; Crest Lake, Drum Lake and Harewood Pond (7.6 m) have a depth. Expect about 713 fewer
-    coloured river pieces: twice that, stop.
+    coloured river pieces: twice that, stop. T1930: the depth lines' report says a shallow share for about 430 lakes (`shoal.said`);
+    under 350 or over 500, stop. Quatse Lake says about 49 %, Humamilt Lake about 31 %.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

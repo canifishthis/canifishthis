@@ -60,6 +60,22 @@ def test_digitised_is_exactly_the_lakes_that_draw_a_line(tmp_path):
     assert rep == {"placed_lakes": 3, "drawn": 2, "no_line_drawn": ["wbk:20"]}
 
 
+def test_the_shallow_share_is_read_only_for_a_lake_that_draws_its_lines(tmp_path):
+    d = _placed(tmp_path / "placed", [(10, 2), (20, 0), (30, 4)])
+    doc = json.loads((d / "lake_facts.json").read_text())
+    for r, pct in zip(doc["lakes"], (25, 50, None)):
+        r |= {"shoal_pct": pct, "source": PC.FACTS_DIGITISED if r["wbk"] == 30 else PC.FACTS_CHART}
+    (d / "lake_facts.json").write_text(json.dumps(doc))
+    assert LF.shoal_shares(d, inputs=INPUTS) == {"wbk:10": LF.Shoal(25, 1971, False)}      # 20 draws no line; 30's chart cannot say
+    doc["lakes"][2]["shoal_pct"] = 40
+    (d / "lake_facts.json").write_text(json.dumps(doc))
+    assert LF.shoal_shares(d, inputs=INPUTS)["wbk:30"] == LF.Shoal(40, None, True)
+    doc["lakes"][2]["item"] = "wbk:10"
+    (d / "lake_facts.json").write_text(json.dumps(doc))
+    with pytest.raises(LF.LakeFactsInputError, match="wbk:10: two charts measure its shallow share"):
+        LF.shoal_shares(d, inputs=INPUTS)
+
+
 def test_a_placed_set_from_other_inputs_is_refused(tmp_path):
     d = _placed(tmp_path / "placed", [(10, 2)], inputs={**INPUTS, "placings_sha256": "older freeze"})
     with pytest.raises(PC.StalePlacedContours, match="other inputs"):

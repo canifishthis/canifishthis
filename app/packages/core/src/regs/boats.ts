@@ -9,7 +9,7 @@
 import type { GearAnswer, RegsInputs, RuleView } from "./inputs";
 import type { BoatChipVM, BoatKind } from "./model";
 import { gearAnswer } from "./gear";
-import { clean } from "./names";
+import { sideCreekLabel } from "./sideCreek";
 import { winTxt } from "./time";
 import { BOATS } from "./words";
 
@@ -91,7 +91,7 @@ export function boatChips(ga: GearAnswer, inp: Pick<RegsInputs, "rules">): reado
       ? ` ${rs[0]!.export.parts!.on_parts}` : "";
     return { kind: k, text: t + (part ? BOATS.IN_PART : on) + (when ? ` · ${when}` : ""), rule: rs[0]!.key };
   };
-  return [...inBoatRules(ga, inp).map((r): BoatChipVM => ({ kind: "in_boat", text: clean(r.export.label), rule: r.key })),
+  return [...inBoatRules(ga, inp).map((r): BoatChipVM => ({ kind: "in_boat", text: sideCreekLabel(r), rule: r.key })),
           ...KINDS.flatMap((k) => [...(by.has(k) ? [wholeChip(k, by.get(k)!)] : []), ...partChips(k)])];
 }
 

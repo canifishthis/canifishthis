@@ -224,12 +224,32 @@ class LakeFactsInputError(RuntimeError):
     """An input the writer cannot read honestly: named, with the command that fixes it."""
 
 
-def digitised_lakes(placed: Path, *, inputs: Optional[dict] = None,
-                    placings: Optional[Path] = None) -> Tuple[Dict[int, Chart], dict]:
-    """({the WATERBODY_KEY of each lake whose depth lines the tiles draw: its `Chart`}, in key order; a report) from the one producer's per-lake file
-    beside the placed lines (`placed_contours`, T1268), RAISING when that set is missing or was made from other inputs
-    than the frozen placings now (`require_current`). A lake counts when at least one of its lines is drawn
-    (`contours` > 0): a shipping placing whose lines were all cut away draws nothing and is not `digitised`."""
+class Shoal(NamedTuple):
+    """(T1930) One lake's measured shallow share, and its chart's year: the year of the survey on a digitised lake (`surveyed`), the year the
+    map was DRAWN on a vector chart, most often one or two years after the survey."""
+    pct: int
+    year: Optional[int]
+    surveyed: bool
+
+
+def shoal_shares(placed: Path, *, inputs: Optional[dict] = None, placings: Optional[Path] = None) -> Dict[str, Shoal]:
+    """(T1930) {item_id of a lake that draws its depth lines: its `Shoal`}, from the same per-lake file; a lake whose chart cannot say
+    (`placed_contours.shoal`) is not in it. RAISES on two rows of one item: the share of one basin is not the lake's."""
+    from pipeline.bathymetry.placed_contours import FACTS_DIGITISED
+    out: Dict[str, Shoal] = {}
+    for r in placed_rows(placed, inputs=inputs, placings=placings):
+        if r["contours"] <= 0 or r["shoal_pct"] is None:
+            continue
+        if r["item"] in out:
+            raise LakeFactsInputError(f"{r['item']}: two charts measure its shallow share; say which one speaks")
+        year = int(r["survey_year"]) if r["survey_year"] else None
+        out[r["item"]] = Shoal(int(r["shoal_pct"]), year, r["source"] == FACTS_DIGITISED)
+    return out
+
+
+def placed_rows(placed: Path, *, inputs: Optional[dict] = None, placings: Optional[Path] = None) -> List[dict]:
+    """The rows of the placed set's per-lake file (`lake_facts.json`); none where no frozen placing ships. RAISES when the set is missing or
+    was made from other inputs than the frozen placings now (`require_current`)."""
     import json
 
     from pipeline.bathymetry import placed_contours
@@ -237,7 +257,7 @@ def digitised_lakes(placed: Path, *, inputs: Optional[dict] = None,
     if not P.shipping(P.load(placings)):
         # no shipping frozen placing: the tiles draw no depth line and make no placed set (`export_contours`), so no
         # lake is digitised. Asked of the frozen file itself, as the tiles ask it, never of a missing folder.
-        return {}, {"placed_lakes": 0, "drawn": 0, "no_line_drawn": []}
+        return []
     d = Path(placed)
     placed_contours.require_current(d, inputs=inputs)
     p = d / "lake_facts.json"
@@ -246,7 +266,16 @@ def digitised_lakes(placed: Path, *, inputs: Optional[dict] = None,
     doc = json.loads(p.read_text(encoding="utf-8"))
     if doc.get("schema") != "bathy-lake-facts/1":
         raise LakeFactsInputError(f"{p}: schema {doc.get('schema')!r} is not bathy-lake-facts/1")
-    rows = doc["lakes"]
+    return doc["lakes"]
+
+
+def digitised_lakes(placed: Path, *, inputs: Optional[dict] = None,
+                    placings: Optional[Path] = None) -> Tuple[Dict[int, Chart], dict]:
+    """({the WATERBODY_KEY of each lake whose depth lines the tiles draw: its `Chart`}, in key order; a report) from the one producer's per-lake file
+    beside the placed lines (`placed_contours`, T1268), RAISING when that set is missing or was made from other inputs
+    than the frozen placings now (`require_current`). A lake counts when at least one of its lines is drawn
+    (`contours` > 0): a shipping placing whose lines were all cut away draws nothing and is not `digitised`."""
+    p, rows = Path(placed) / "lake_facts.json", placed_rows(placed, inputs=inputs, placings=placings)
     drawn: Dict[int, Chart] = {}
     for r in sorted(rows, key=lambda r: int(r["wbk"])):
         if r["contours"] > 0:

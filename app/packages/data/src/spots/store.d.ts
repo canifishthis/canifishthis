@@ -31,6 +31,8 @@ export declare function openGaugeHistoryStore(): HistoryText;
 
 /** (T230) The last captured in-season feed + links (`../feed/inseason`), as whole text under one name. */
 export declare function openInSeasonStore(): { read(): string | null; write(text: string): void };
+/** (T200) The last captured stocking feed (`../feed/stocking`), as whole text. */
+export declare function openStockingStore(): { read(): string | null; write(text: string): void };
 /** (T230) The in-season row ids this device has been shown in the notice (a JSON list). */
 export declare function openInSeasonSeenStore(): { read(): string | null; write(text: string): void };
 /** (T700) This device's in-season notification history (`@app/core` `inboxText`), as whole text under one name. */

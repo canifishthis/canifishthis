@@ -95,6 +95,10 @@ export function openGaugeHistoryStore(): HistoryText {
 export function openInSeasonStore(): { read(): string | null; write(text: string): void } {
   return fileStore("inseason-feed.json");
 }
+/** (T200) the last captured stocking feed */
+export function openStockingStore(): { read(): string | null; write(text: string): void } {
+  return fileStore("stocking-feed.json");
+}
 export function openInSeasonSeenStore(): { read(): string | null; write(text: string): void } {
   return fileStore("inseason-seen.json");
 }

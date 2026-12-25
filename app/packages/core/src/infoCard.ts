@@ -166,7 +166,7 @@ function streamTiles(s: StreamRow | null, units: Units, outside: boolean): InfoT
     const warm = s.aug_temp_warmest !== null ? Math.round(s.aug_temp_mouth + s.aug_temp_warmest) : mouth;
     // (T1458) °F under Imperial: the mouth's and the warmest part's
     const said = (c: number) => (units === "imperial" ? waterTempText(c, units) : `${c} °C`);
-    out.push(tile("august", T.august, said(mouth), join([T.atMouth, warm > mouth && T.warmest(said(warm))]), true));
+    out.push(tile("august", T.august, said(mouth), join([outside ? T.atBorder : T.atMouth, warm > mouth && T.warmest(said(warm))]), true));
   }
   return out;
 }
@@ -361,7 +361,8 @@ export function moreAbout(w: InfoWater, units: Units = DEFAULT_UNITS): MoreFold 
       const mouth = s.mouth_elev;
       const source = s.source_rise !== null ? s.mouth_elev + s.source_rise : null;
       // (T1687) both units, as a lake's height
-      rows.push(row("elevation", M.elevation, M.atMouth(metresFeet(mouth)), source !== null ? M.atSource(metresFeet(source)) : null));
+      const at = f.outsideKm !== undefined ? M.atBorder : M.atMouth;   // (T1931) the data's lowest point is the border there
+      rows.push(row("elevation", M.elevation, at(metresFeet(mouth)), source !== null ? M.atSource(metresFeet(source)) : null));
       if (source !== null) sum.push(S.rise(grouped(mouth), grouped(source)));
     }
     for (const r of f.rapids) rows.push(row(`rapids:${r.km}:${r.name}`, M.rapids, r.name, M.fromMouth(kmText(kmFromMouth(r.km, f.outsideKm)))));

@@ -267,7 +267,7 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> Path:
     # --- the OpenStreetMap access layers the area defs select from (`restricted_access_areas`, `aboriginal_lands`)
     la_cols = {"osm_id": "object", "osm_type": "object", "name": "object", "access": "object", "landuse": "object",
                "restriction_level": "object"}
-    write("restricted_access_areas", [[a["osm_id"], a["osm_id"].split("/")[0], a["name"], "no", a.get("landuse"),
+    write("restricted_access_areas", [[a["osm_id"], "way", a["name"], "no", a.get("landuse"),
                                  a["restriction_level"]] for a in world["land_access"]],
           [_box(world, a["box"]) for a in world["land_access"]], la_cols)
     al_cols = {"osm_id": "object", "name": "object", "boundary": "object", "type": "object"}
@@ -525,7 +525,7 @@ def stage_commands(out: Path, source: Path) -> list[tuple[str, list[str]]]:
                               "--out", str(d / "lake-facts.bin")]),
         # (T1332) the water facts packed against the bundle's ords (`deliver all`'s own step)
         ("water_facts", dlv + ["water_facts", "--bundle", b, "--lake-facts", str(d / "lake-facts.bin"),
-                               "--facts", str(facts), "--out-dir", str(d)]),
+                               "--tiles", str(tiles), "--facts", str(facts), "--out-dir", str(d)]),
         ("release", dlv + ["release", "--bundle", b, "--store", str(d / "regs.sqlite"), "--status-index",
                            str(d / "status_index.bin"), "--export-dir", str(d), "--out-root", str(out / "release"),
                            "--lake-facts", str(d / "lake-facts.bin"), "--water-facts", str(d), "--tiles", str(tiles), "--tiles-release-root", str(out / "release"), "--no-basemap",

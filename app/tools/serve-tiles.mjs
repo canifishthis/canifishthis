@@ -118,6 +118,10 @@ createServer((req, res) => {
     // pipeline.regs.inseason.publish [--feed …]` last wrote them (R2 `feeds/inseason/` in prod)
     ?? (/^\/feeds\/inseason\/[\w-]+\.json$/.test(route)
           ? `${repo}data/generated/inseason/feed/${route.split("/").pop()}` : undefined)
+    // (T200) THE STOCKED FISH: index.json, whatever a local run of the feeds worker's job last wrote (R2 `feeds/stocking/` in prod);
+    // none: a 404, and the app shows nothing of it
+    ?? (/^\/feeds\/stocking\/[\w-]+\.json$/.test(route)
+          ? `${repo}data/generated/stocking/feed/${route.split("/").pop()}` : undefined)
     // (T199) THE RUN TIMING: index.json + its content-named files, as `python -m pipeline.runtiming.feed.release --local`
     // last wrote them for the local tiles (T412: R2 `runtiming/` is the workflow's alone)
     ?? (/^\/runtiming\/[\w.-]+\.json(\.gz)?$/.test(route)

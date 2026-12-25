@@ -1,0 +1,54 @@
+/** (T200) `useStocking`: asked only when a Facts page wants it, the copy at once, the newest after it, a bounded wait, a sync asks again. */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import type { StockingFeed } from "@app/core";
+import { useStocking } from "./stocking";
+
+const feed = (newest: string) => ({ newest }) as StockingFeed;
+const OLD = feed("2026-12-01"), NEW = feed("2026-12-07");
+beforeEach(() => { vi.useFakeTimers(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); });
+const flush = () => act(async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); });
+
+describe("(T200) the one stocking feed", () => {
+  it("is not read until a Facts page or map wants it, and stays read after", async () => {
+    const latest = vi.fn(async () => NEW), kept = vi.fn(() => null), source = { kept, latest };
+    const h = renderHook((p: { wanted: boolean }) => useStocking({ source, wanted: p.wanted }), { initialProps: { wanted: false } });
+    await flush();
+    expect([kept.mock.calls.length, latest.mock.calls.length, h.result.current]).toEqual([0, 0, { feed: null, loading: false }]);
+    h.rerender({ wanted: true });
+    expect(h.result.current).toEqual({ feed: null, loading: true });
+    await flush();
+    expect(h.result.current).toEqual({ feed: NEW, loading: false });
+    h.rerender({ wanted: false });
+    expect(h.result.current.feed).toBe(NEW);
+  });
+
+  it("the device's copy is there at once, never waited for, and the newest takes its place", async () => {
+    let answer = (_: StockingFeed) => {};
+    const source = { kept: () => OLD, latest: () => new Promise<StockingFeed>((r) => { answer = r; }) };
+    const h = renderHook(() => useStocking({ source, wanted: true }));
+    expect(h.result.current).toEqual({ feed: OLD, loading: false });
+    answer(NEW);
+    await flush();
+    expect(h.result.current.feed).toBe(NEW);
+  });
+
+  it("with no copy it is waited for a second and a half, no longer", async () => {
+    const source = { kept: () => null, latest: () => new Promise<null>(() => {}) };
+    const h = renderHook(() => useStocking({ source, wanted: true }));
+    act(() => { vi.advanceTimersByTime(1400); });
+    expect(h.result.current.loading).toBe(true);
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(h.result.current).toEqual({ feed: null, loading: false });
+  });
+
+  it("a sync that found something new asks again", async () => {
+    const latest = vi.fn(async () => NEW), source = { kept: () => null, latest };
+    const h = renderHook((p: { epoch: number }) => useStocking({ source, wanted: true, epoch: p.epoch }), { initialProps: { epoch: 0 } });
+    await flush();
+    h.rerender({ epoch: 1 });
+    await flush();
+    expect(latest).toHaveBeenCalledTimes(2);
+  });
+});
