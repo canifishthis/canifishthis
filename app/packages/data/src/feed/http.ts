@@ -518,9 +518,9 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
   const held = (url: string) => !!opts.indexHeld && url === `${trimmed}/index.json`;
   // One in-flight request per URL, and a short-lived result cache. Without the first, a
   // screen that asks three components for the same station opens three connections.
-  const inflight = new Map<string, { p: Promise<unknown>; late: Promise<void> }>();
-  /** (T1951) the requests past `SAVED_AFTER_MS`, and those among them whose saved copy was handed out */
-  const overdue = new Set<string>(), stoodIn = new Set<string>();
+  const inflight = new Map<string, Promise<unknown>>();
+  /** (T1951) when each of them was sent; the requests past `SAVED_AFTER_MS`, and those among them whose saved copy was handed out */
+  const sentAt = new Map<string, number>(), overdue = new Set<string>(), stoodIn = new Set<string>();
   const cache = new Map<string, { at: number; value: unknown }>();
   /** (T254) the last good copy of each file this session read: what a dead line answers with (a refresh keeps it) */
   const good = new Map<string, unknown>();
@@ -592,11 +592,11 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
     const rem = opts.gate ? refusedFiles.get(url) : undefined;
     if (rem && justAsked(rem.at)) return fallback<T>(path, url);
 
-    let asked = inflight.get(url) as { p: Promise<T | null>; late: Promise<void> } | undefined;
-    if (!asked) {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const late = new Promise<void>((r) => { timer = setTimeout(() => { overdue.add(url); r(); }, SAVED_AFTER_MS); });
-      const p = (async () => {
+    let p = inflight.get(url) as Promise<T | null> | undefined;
+    if (!p) {
+      sentAt.set(url, Date.now());
+      const timer = setTimeout(() => { overdue.add(url); }, SAVED_AFTER_MS);
+      p = (async () => {
         try {
           // (T254) on a bad line a dead request is cut and tried once more (never longer than FEED_LIMITS)
           // (T265) the held index is read the way the update service reads it (`no-store`: the origin's word), so a read made
@@ -660,21 +660,25 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
         } finally {
           inflight.delete(url);
           clearTimeout(timer);
+          sentAt.delete(url);
           overdue.delete(url);
           // only where the feed's own copy is in: told of a failure, the readers would ask again at once, and so on for as long as the page is open
           if (stoodIn.delete(url) && justAsked(cache.get(url)?.at ?? -Infinity)) opts.onLate?.();
         }
       })();
-      inflight.set(url, asked = { p, late });
+      inflight.set(url, p);
     }
     /*
      * (T1951) A WEAK LINE NEVER HOLDS BACK WHAT THE PHONE HAS: one file could wait 45 s twice, the index and then the station, with
      * only the loading fish on the page. After `SAVED_AFTER_MS` the saved copy answers and the request goes on; once one is
      * past due, no other file waits its own three seconds. With nothing saved there is only the request to wait for.
      */
-    if (keep) return asked.p;
-    const done = asked.p.then((v) => ({ v }));
-    const got = await Promise.race([done, overdue.size ? Promise.resolve(null) : asked.late.then(() => null)]);
+    if (keep) return p;
+    const done = p.then((v) => ({ v }));
+    const left = overdue.size ? 0 : SAVED_AFTER_MS - Math.max(0, Date.now() - (sentAt.get(url) ?? 0));
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    const got = await Promise.race([done, new Promise<null>((r) => { wait = setTimeout(() => { r(null); }, left); })]);
+    clearTimeout(wait);
     if (got) return got.v;
     const saved = await fallback<T>(path, url);
     if (saved === null || !inflight.has(url)) return (await done).v;
