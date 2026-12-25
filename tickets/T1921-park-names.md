@@ -33,4 +33,6 @@ Source: bug isbug-r45-website-5 and card q-words-90 of the All findings page.
   `display.areas` (`area_name`). A new park with a lost letter then needs its real name in `PARK_NAMES`.
 - All 930 names of the province's park layer pass (read from its map service on 2026-12-24).
 - The map's shipped letters hold ʔ and ā. The app's own text uses the phone's letters: a look on a phone is on the phone pass.
+- A rule's place label reads the same names (no rule names one of these parks today).
+- Not here: seven long names that the province's layer cuts at 50 letters without a second name ("… Marine Park - Woods Landing South Sit").
 - The invented small province gave its closed land the id "way/970000001"; real ids are digits only, so it now does too.
