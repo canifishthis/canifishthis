@@ -1,4 +1,4 @@
-# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-25 05:10Z; section D of mac-ready.md)
+# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-25 07:15Z; section D of mac-ready.md)
 Blocks no merge, and nothing here is needed before the data build. Do them on the first build or staging deploy that holds the change. "Lines" = tickets/T1600-files/cloud-mac-checks.md.
 A failed line becomes a new ticket.
 
@@ -51,7 +51,7 @@ A failed line becomes a new ticket.
    - #1295 (T1837), once merged: tap the link https://canifishthis.ca/?lat=49.1&lon=-121.96&z=13 on a phone: the app opens the map at that place.
    - After the data build, #1322 (T1921), iPhone and Android: Chilko Lake shows the park name "Ts’ilʔos Park", and Boya Lake "Tā Ch’ilā Park (Boya Lake Park)". The "ʔ" and
      the "ā" must show as letters, not as an empty box.
-   - #1330 (T1910), after job 11 and with an app that holds it: Lillooet Lake, Facts: the small scroll icon opens "Depth charts" and a chart lies on the lake. The rest: line 29 of the Lines.
+   - #1330 (T1910), after job 11 and with an app that holds it: Lillooet Lake, Facts: the small scroll icon opens "Depth charts" and a chart lies on the lake. The rest, with T1911 (charts saved by region): the T1910 line of the Lines.
    - #1338, once merged, on Conditions: the T1937 and T1938 lines of the Lines (Skagit River, Level, a coming day says "No level forecast"; Flow, Level and Change are tabs; seven days in one row).
    - Settings: #1196 Colour-blind stays after a restart.
 3. Dawson's phone pass: tickets/T1600-phone-pass-checklist-0-12-0.md.
