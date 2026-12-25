@@ -165,6 +165,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Change (or any river that rises and then falls that week): "A big rise by ..., then a fall", and blue on the map. A gauge with a water
     temperature: "Water ... °C, measured at ... PT", in °F with Imperial. The Depth map's key has no row for depth lines.
 
+27. T1910, before the app that shows depth charts goes to staging: make the chart files (`scripts/heavy.sh charts 40 -- .venv/bin/python -m
+    pipeline.bathymetry.chart_files`, about 15 minutes), then `deploy/staging/charts.sh --dry-run`, then without `--dry-run`.
+
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
 The tests for deliberate breaks (T1041, new test files only): their logic ran in the cloud.
