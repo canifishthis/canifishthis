@@ -14,9 +14,9 @@ more lake names, one taken off a pond, and the OpenStreetMap record of the names
 T1921 (park names, #1322) came with main after that.
 Then `fix/T1940-where-the-class-comes-from` (T1940, T1941, T1942; no clash; own second review), then main (#1321, #1326, #1329).
 Then #1224 again at 9aa779317 (T1806 rounds 2 and up, T1807 Weaver Creek, T1808 three sea pieces), then main (#1335, #1332, #1331, #1327, #1324, #1328, #1325).
-Maybe still: q-words-110 to 112 (six big lagoons), one row each in `sea_shapes.json`, only if his yes comes before the build.
-Then main (#1337) and #1339 (T1939, five facts fixes) and its park names, at d08ad0fd8; #1224 to 56b681cef (three shapes that are no lakes, `not_water.json`).
-The branch carries app version 1.1.0 with its `app_reads.json` row: `water-parks` is a file 1.0.0 passes over. At the recut of release/1.1.0 this row replaces the one rc.1 recorded, and
+A card on 17 very small lagoons may still come; the build does not wait for it.
+Then main (#1337) and #1339 (T1939, five facts fixes) and its park names, at d08ad0fd8; #1224 to 1bde02470 (three shapes that are no lakes, `not_water.json`; Wyclees and Elizabeth Lagoons are tidal water, with one new cut on the Docee River).
+The branch carries app version 1.1.0, set by hand on purpose (W48 says never: `app_reads --check` refuses a new file under 1.0.0, and `--cut` is not used again), with its `app_reads.json` row: `water-parks` is a file 1.0.0 passes over. At the recut of release/1.1.0 this row replaces the one rc.1 recorded, and
 the draft notes of 1.1.0 are the same text on both.
 Last: T1923 ("Also called ...") at 7d025b472 (#1343). Nothing is still to come.
 #1260 needs its source file pinned on the Mac first.
@@ -67,7 +67,7 @@ Last: T1923 ("Also called ...") at 7d025b472 (#1343). Nothing is still to come.
 
 ## For the Mac
 T1923: the bundle prints the table `other_name` (272 rows, 264 waters) and any name it leaves out; more than ten waters missing stops it. Look at the size of the `core` file (limit 1,650,000 bytes; it was 1,621,868 and grows by about 6 kB).
-T1939: fetch the fish records again BEFORE the build (`python data/fetch_data.py --layers fish_observations`); after it, line 32 of `cloud-mac-checks.md`. The facts stage runs again (sidecar format 4) and measures `water-parks` (limit 10,000 bytes); a camping park with no name in the BC Parks file stops the build. One run timing feed serves T1859 and T1939.
+T1939: fetch the fish records again BEFORE the build (`PYTHONPATH=. .venv/bin/python data/fetch_data.py --layers fish_observations`, then the count, his yes, the pin: `data-build-order.md`); after it, line 32 of `cloud-mac-checks.md`. The facts stage runs again (sidecar format 4) and measures `water-parks` (limit 10,000 bytes); a camping park with no name in the BC Parks file stops the build. One run timing feed serves T1859 and T1939.
 #1224: `tickets/T1800-files/mac-checks.md`. All of its new rounds need the new atlas.
 **One stop is expected (T1941):** the bundle check stops on the walks above Deena Creek and the Thompson. `python -m
 pipeline.regs.classified_waters --write-pins BUNDLE`, read the diff, commit: `/mnt/project-files/bug-fixes/T1940-mac-check.md`.

@@ -34,7 +34,7 @@ Source: the bug hunt, round 51 (r51-facts-1 to -5).
 - Each app version's reads are recorded (`app_reads.json`), so this needs the version 1.1.0 and its row in the same branch.
 
 ## Before and after the data build (the Mac)
-- Before: `python data/fetch_data.py --layers fish_observations` (the new column).
+- Before: `PYTHONPATH=. .venv/bin/python data/fetch_data.py --layers fish_observations` (the new column).
 - The new file no longer matches `data/source/pins.json` (382,527 rows, sha256 8c84e7ae…). Check the row count, then pin it by
   `docs/runbooks/refresh-sources.md`: an upload, so Dawson's step. A release is built from the pinned file, not from an unpinned one.
 - After, with the run feed made again (`feeds-runtiming`): line 32 of `tickets/T1600-files/cloud-mac-checks.md`.

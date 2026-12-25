@@ -12026,6 +12026,30 @@
      ]
     }
    ]
+  },
+  {
+   "name": "DOCEE RIVER",
+   "applies_to": {
+    "wsc": "910-020688-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000"
+   },
+   "splits": [
+    {
+     "id": "docee_river__wyclees_lagoon",
+     "label": "Wyclees Lagoon",
+     "kind": "lake",
+     "anchor": {
+      "type": "lake",
+      "wbk": "329462887",
+      "edge": "inlet"
+     },
+     "note": "",
+     "_note": "T1808. OWNER 2026-12-24 (findings page, q-words-110): \"yes\", Wyclees Lagoon is tidal water and the Docee River keeps its own part above it. FOR: federal law makes the lagoon a fishing area of the sea, \"Subarea 10-11 Those waters of Wyclees Lagoon and adjacent waters\" (Pacific Fishery Management Area Regulations, 2007, Schedule 2); by DFO's rule the tidal boundary of a river is \"a straight line drawn between the two most seaward points of land located on either side of the mouth\" (https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/definitions-eng.html), so here it is where the river meets the lagoon. AGAINST: the top 5 to 15 feet of the lagoon are fresh (Technical Report 1970-5, page 3), and the law does not write where the lagoon ends and the river begins. MEASURED: 6,682.5 m up FWA line 360877652, the upper edge of the lagoon's shape, 344 m below Long Lake. WHY THIS POINT: the river's mouth is on the lagoon's shore. ALTERNATIVES: the lagoon's way out to Smith Inlet, 0 to 261 m, where the river ended in the app before: it would leave the lagoon under B.C.'s rules. HOW SURE: high, about 9 in 10; the exact shore moves some metres with the tide. OLD PLACE: none.",
+     "_coord": [
+      -127.33866,
+      51.23292
+     ]
+    }
+   ]
   }
  ]
 }

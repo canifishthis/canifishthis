@@ -29,7 +29,7 @@ Seen on GitHub December 24, 4 PM. Look again before each step. The cloud thread 
 | **Stocked lakes** (T200) | match file, daily job in the feeds worker, Facts section, map, alerts | building; his picks; a phone test; a feeds worker deploy after the one of December 31 |
 | **Code structure fixes 1, 2 and 5** (T1793, T1794, T1795) | one place that answers salmon and game fish apart; one way to open a link, alert or gauge; the two big files split | building; the merge order in part 3; the phone pass |
 | A Mac test first | #1270 (the update waits while you type) | the Mac builds both phone apps once from its branch |
-| The one data build | one joined branch, `claude/project-thread-w6ola3`; what is in it and how it was joined: [data-join.md](data-join.md). Still to come: T1923 ("Also called ..." names; "No we want it in 1.1.0"). He sees the Kootenay Canal's lines of the diff before the build is used | those, then the Mac |
+| The one data build | one joined branch, `claude/project-thread-w6ola3`; what is in it and how it was joined: [data-join.md](data-join.md). All parts are in, T1923 too. He sees the Kootenay Canal's lines of the diff before the build is used | those, then the Mac |
 | New in it: #1264 (T1832) | Frog Lake (5-6), Redfern Lake (5-15) and both Squirrel Lakes (6-1) get their rules, and Katherine Lake's rule moves to the right lake (5-15). He said yes to each | built and reviewed; green checks. It needs the new atlas |
 | Also in it: #1224 | T1653, T1660 to T1664, and T1800 to T1803: the closure lines he answered. Being added: the Rubble Creek area and note, the thin ice and mercury warnings, twelve rule cards | that work, its review, its push. It needs the new atlas |
 | Also in it: closures by other laws | #1181 (T1720 drinking water areas, T1722 five National Wildlife Areas), then #1233 (T1723: 13 lakes and ponds, 21 Mile Creek, Chilliwack's four nature areas, Lake Maxwell as no public access, dock and beach notes on seven waters; no note for Sardis Pond) | a full new atlas. The area-edge gate may stop on creeks along a wildlife area's line: each such stretch is his call |
@@ -51,17 +51,19 @@ deleting the old one. The branch must also keep its record of rc.1's tile build,
 
 - **Version:** stays 1.1.0. The commits since v1.0.0 compute it (`feat` commits on top of 1.0.0), and no `v1.1.0` tag exists.
 - **Release candidate:** the next tag is `v1.1.0-rc.2`. The tool counts from the newest rc on GitHub.
+- **After the `v1.1.0` tag:** merge the release branch back into main at once; main says 1.1.0 already, so the staging site is no longer held until then.
 - **Build numbers:** the branch has 63 for both phones, main has 60. The merge keeps 63, so the next store build is 64.
 - **Only on the branch today:** the version commit, the five What's new bullets, rc.1's fixtures and tile record, versionCode 63, the
   feedback log (5f74f79f5) and two T1641 commits. All T1641 code is on main too. The feedback log no longer blocks: it is inside rc.2.
-- **Tried in the cloud, December 22:** two files clash, `pipeline/tests/test_staging_deploy_workflow.py` and
-  `tickets/T1493-faster-dev-loop.md`. Main's side is right in both. After it the version is 1.1.0, the release command's 200 tests pass
+- **Tried in the cloud, December 25, with the data branch:** five files clash: `.github/workflows/staging-deploy.yml`, `app_reads.json`,
+  `pipeline/tests/test_staging_deploy_workflow.py`, `tickets/T1493-faster-dev-loop.md` and `tickets/T1600-files/cloud-mac-checks.md`. Main's side is
+  right in all five. If `changelog.ts` clashes too, the release branch's side is right (its bullets are newer). After it the version is 1.1.0, the release command's 200 tests pass
   and the ticket check passes. Not run: the full suites, and anything that needs the data or `pmtiles` and `rsync`.
 
 On the Mac, once the data build is merged and main is green:
 ```
 git fetch origin && git switch release/1.1.0 && git pull --ff-only && git merge --no-ff origin/main
-git checkout --theirs <only the two files above> && git add <them> && git commit --no-edit     # another clash: stop and ask
+git checkout --theirs <only the five files above> && git add <them> && git commit --no-edit     # another clash: stop and ask
 .venv/bin/python -m pipeline.release_version                                                   # must say 1.1.0
 ```
 Then, before the push:

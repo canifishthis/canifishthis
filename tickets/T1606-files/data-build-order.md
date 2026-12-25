@@ -9,7 +9,9 @@ it waits for no answer from the owner.
 
 **December 24, night:** everything is joined ([data-join.md](data-join.md) is the newest list). So the cloud did steps 1 and 2: the Mac starts at 3.
 
-**First, on the Mac (T1939):** `python data/fetch_data.py --layers fish_observations`. The build needs its new column, and stops without it.
+**First, on the Mac (T1939):** `PYTHONPATH=. .venv/bin/python data/fetch_data.py --layers fish_observations`. The build
+needs its new column, and stops without it. Then check the row count (382,527 before; far fewer: stop), ask Dawson (the pin uploads about 134 MB), pin it by
+`docs/runbooks/refresh-sources.md`, and commit `pins.json` with the file's `.source.json`. Never build on the unpinned file.
 
 1. **Ready, in this order:** #1135, #1141, #1224 (it holds #1220), #1207, #1247 (T1645 step 2), #1275 (T1686 and three more
    fixes; run the query in its ticket on today's bundle before the build), #1256 (T1675, T1657, T1751), #1255 (T1676, T1752), #1181 (T1720 and T1722), #1233 (the city rows he
