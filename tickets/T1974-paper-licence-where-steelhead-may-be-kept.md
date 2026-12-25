@@ -17,17 +17,23 @@ there. RULINGS P45 already says the line names only a fish that may be kept on s
 licence year" is written for every stream, and it speaks beside "Release all steelhead". That count was read as a limit that keeps a fish.
 
 ## Built (`display/builders.py`, `record_kept`)
-- A count for a year or for possession, beside a release or a closure of the same fish, is no keeping limit that day. A daily limit is
-  read as before. A day with the count and no release keeps the line (Shuswap Lake).
+- Where a release or a closure speaks for the fish that day, a quota beside it keeps none. The page's rows already read it so
+  (`rows.eval_sp`), and the licence line now asks the same question.
+- A closure of one spot or shore ("within 23 m of any fishway") does not answer for the water. A day with a quota and no release
+  keeps the line.
 - The words about adult chinook stay: DFO sets chinook.
 
-## Measured on staging release r-82fc4a03690c (20,957 parts, read through the app's data layer)
-- 2,506 parts name a hatchery steelhead that no day of the year lets you keep, and Little River names the Shuswap rainbow so.
-- On all but three of them an outright release or closure with no condition stands on every such day, so the line loses the fish.
-- Shamrock, Kilgard and Marshall Creeks keep the old line: a daily "2 hatchery steelhead" stands there beside "Trout/char 20-30 cm".
+## Measured on staging release r-82fc4a03690c
+The old and the new rule were run on its stored verdicts, and every line was held against the page's own answer for the fish.
+- Hatchery steelhead goes from 2,579 of 6,999 parts that name it, and the Shuswap rainbow from Little River.
+- No line goes where the page lets anyone keep the fish on any day of the year.
+- Shamrock, Kilgard, Marshall and Buckley Creeks keep a line they should not have: there a size limit ("Trout/char 20-30 cm"), not a
+  release, lets nobody keep a steelhead.
 
 ## Checked
-- Tests in `test_answers_ur6.py`. The mini release is cut again: one part of it changes, and nothing else.
+- Tests in `test_answers_ur6.py`. The mini release is cut again.
+- Second-agent review, one round. It found two faults in the first version, both mended: any spot closure counted as a release, and
+  Little River was missed.
 - Not checked: the real build. What to look at after it: `/mnt/project-files/bug-fixes/T1974-mac-check.md`.
 
 ## Owner
