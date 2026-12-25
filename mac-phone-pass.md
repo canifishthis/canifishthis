@@ -1,5 +1,5 @@
-# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-25 09:40Z; section D of mac-ready.md)
-Blocks no merge, and nothing here is needed before the data build. Do them on the first build or staging deploy that holds the change. "Lines" = tickets/T1600-files/cloud-mac-checks.md.
+# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-25 20:05Z; section D of mac-ready.md)
+ONE LOOK HOLDS A MERGE: T1977 (whitefish tips read aloud), job 12 in part B of mac-ready.md. The rest blocks no merge, and nothing here is needed before the data build. Do them on the first build or staging deploy that holds the change. "Lines" = tickets/T1600-files/cloud-mac-checks.md.
 A failed line becomes a new ticket.
 
 1. BEFORE THE CUTOFF, the structure fixes (#1319, #1351, #1354, #1356, #1359): lines 34 and 35 of the Lines. Then the Lines, section 3: #1145 fresh install on iPhone and Android, and an update over 1.0.0; #1148 and #1150
