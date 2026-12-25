@@ -8,7 +8,7 @@ One branch holds every data-build pull request, so the Mac only builds. One merg
 Then `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688 and T1858; no clash; own second review).
 Then
 `fix/T1881-words-for-the-data-build` (T1880, T1881, T1883 to T1885, T1887, T1888; own second review; only the mini release clashed), then main.
-Still to come: T1921 (two park names, through main), the lake names he said yes to for stocked lakes (T200), and the shallow part of about 520 lakes measured from the depth lines (his pick "Yes, in
+Still to come: T1921 (two park names, through main), the lake names he said yes to for stocked lakes (T200), the list of classified waters as a checked source with the Deena Creek licence (q-words-97, 99, 100), and the shallow part of about 520 lakes measured from the depth lines (his pick "Yes, in
 1.1.0", q-words-95; the build waits for it, or goes without it if the measuring proves unreliable).
 #1260 needs its source file pinned on the Mac first.
 
