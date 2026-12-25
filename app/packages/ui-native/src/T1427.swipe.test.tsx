@@ -5,8 +5,8 @@
  *  1. A detector with nothing shielded under it (the Rules body, the headers) activates on the recogniser's own offsets,
  *     natively; one with a shielded thing under it (a map, the chart, a sideways row) activates by hand (T300). The
  *     detector counts its mounted shields and hands the answer to `activateByHand`, whose phone half is read directly.
- *  2. The forecast days under the Conditions panel's horizon strip scroll sideways: a drag that starts on that row is the
- *     row's, never a change of tab; a drag on the strip above it still moves the tab.
+ *  2. The days on the Conditions card scroll sideways on a narrow phone: a drag that starts on that row is the row's, never
+ *     a change of tab; a drag on Flow | Level | Change above it still moves the tab.
  *
  * What it does NOT prove: how either feels under a finger, against a real ScrollView. That is the phones' (the ticket's
  * `## Built` says what to check).
@@ -23,7 +23,7 @@ vi.mock("./swipeActivation", () => ({
   activateByHand: (_held: () => boolean, shielded: boolean) => { asked.push(shielded); return {}; },
 }));
 const { SwipeShield, ViewSwipe } = await import("./ViewSwipe");
-const { HorizonPicker } = await import("./HorizonPicker");
+const { CardPicker } = await import("./CardPicker");
 const { activateByHand: phoneActivation } = await import("./swipeActivation.native");
 const { LIGHT } = await import("./theme");
 
@@ -64,10 +64,9 @@ describe("the forecast days row on a swiping body", () => {
     render(
       <GestureHandlerRootView>
         <ViewSwipe swipe={swipe(release)}>
-          <HorizonPicker palette={LIGHT} testID="panel-horizons" chips={horizonChips(0)} onPick={() => {}} />
+          <CardPicker palette={LIGHT} chips={horizonChips(0)} horizon={0} quantity="discharge" onQuantity={() => {}} onPick={() => {}} />
         </ViewSwipe>
       </GestureHandlerRootView>);
-    fireEvent.click(screen.getByLabelText("Choose a forecast day"));
     const t = { identifier: 1, force: 1, clientX: 200, clientY: 100, pageX: 200, pageY: 100, target: null };
     act(() => { fireEvent.touchStart(pressOn(), { touches: [t], changedTouches: [t] }); });
     act(() => {
@@ -79,9 +78,9 @@ describe("the forecast days row on a swiping body", () => {
     return release.mock.calls.length;
   };
 
-  it("a drag that starts on the days row is the row's; one on the strip above moves the tab", () => {
+  it("a drag that starts on the days row is the row's; one on the tabs above moves the tab", () => {
     const day = () => screen.getByTestId("panel-horizons-list").firstElementChild!;
-    const strip = () => screen.getByLabelText("Choose a forecast day");
+    const strip = () => screen.getByTestId("card-show-level");
     expect([drag(day), drag(strip)]).toEqual([0, 1]);
   });
 });

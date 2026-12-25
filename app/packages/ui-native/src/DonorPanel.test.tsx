@@ -389,17 +389,17 @@ describe("the donor panel", () => {
 
   it("offers every horizon, above the number they change", () => {
     draw({ value: answer(), horizon: 3, onHorizon: () => {} });
-    // (T367) Now · the chosen day ▾; the drop-down holds each day by its date: the foot row's days, +1 .. +7 (T1189: no Change)
-    expect(screen.getByLabelText("Forecast 3 days ahead, showing").textContent).toBe(horizonDateChip(3, bcNow()));
-    fireEvent.click(screen.getByLabelText("Forecast 3 days ahead, showing"));
-    for (const t of ["Now", ...[1, 2, 4, 5, 6, 7].map((d) => horizonDateChip(d as Horizon, bcNow()))])
-      expect(screen.getByText(t)).toBeTruthy();
+    // (T1938) Now and each day by its date, in one row: the foot row's days, +1 .. +7 (T1189: no Change); a day is two lines
+    const row = screen.getByTestId("panel-horizons-list");
+    expect([...row.children].map((e) => [...e.firstElementChild!.children].map((t) => t.textContent).join(" ")))
+      .toEqual(["Now", ...[1, 2, 3, 4, 5, 6, 7].map((d) => horizonDateChip(d as Horizon, bcNow()))]);
+    expect(row.children[3]!.getAttribute("aria-label")).toBe("Forecast 3 days ahead, showing");
+    expect(row.compareDocumentPosition(screen.getByText("FORECAST · 3 DAYS AHEAD")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("hands back the horizon that was tapped", () => {
     const onHorizon = vi.fn();
     draw({ value: answer(), horizon: 0, onHorizon });
-    fireEvent.click(screen.getByLabelText("Choose a forecast day"));
     fireEvent.click(screen.getByLabelText("Forecast 5 days ahead"));
     expect(onHorizon).toHaveBeenCalledWith(5);
   });

@@ -172,6 +172,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 30. T1937, with the phone pass: Skagit River, Conditions, Level, a coming day. The box says "No level forecast"; the button changes to Flow on the same
     day, and nothing above the big words moves.
 
+31. T1938, with the phone pass: any river with a gauge, Conditions. Flow | Level | Change are tabs; Now and seven days stand in one row. On a narrow phone
+    the row slides, and the page's tab does not change with it. At the biggest system text no word is cut. "72 h | 1 week | Year" looks the same way.
+
 27. T1859, T1868 (after Dawson's one run of `feeds-runtiming`, release pass): Facts of the Birkenhead River: Chinook dates say "Most years ..., some
     years to ...". The Quesnel lists no "North Thompson" coho. Orford River: chum in November.
 

@@ -87,18 +87,8 @@ export function horizonChipLabel(d: Horizon, on: boolean): string {
   return HORIZON_LABELS[d].accessible + (on ? ", showing" : "");
 }
 
-/**
- * (T367, owner 2026-11-04: "a drop down … with now and change outside the dropdown") THE DAY PICKER'S WORDS: the strip
- * is Now · <the forecast day> ▾ · Change, and the middle opens every forecast day.
- */
-export const HORIZON_PICK = {
-  /** the middle segment before a forecast day is chosen */
-  forecast: "Forecast",
-  /** its screen-reader name with no day chosen (a day chosen: that day's own name; `aria-expanded` says it opens) */
-  open: "Choose a forecast day",
-  /** the list's name */
-  list: "Forecast days",
-} as const;
+/** (T1938) THE DAY PICKER'S NAME, for a screen reader: Now and the seven days stand in one row on the card. */
+export const HORIZON_PICK = { list: "Forecast days" } as const;
 
 /** (T1189) The local date `d` days after `now` (noon, so a clock change never moves the day): the one date maths of the chips. */
 export const horizonDay = (now: Date, d: number): Date => new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12);

@@ -4,7 +4,7 @@ Status: IN PROGRESS — built 2026-12-25
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1937 | Level on a coming day says "No level forecast" | IN PROGRESS | feat(T1937) | Dawson's word on the pictures, then merge |
+| T1937 | Level on a coming day says "No level forecast" | IN PROGRESS | feat(T1937) | merge, with T1938 |
 
 Release: this release
 Affects: both apps
@@ -15,11 +15,11 @@ The Skagit River said "Higher than normal" now (its level) and "Far lower than n
 ## Owner
 
 - [x] 2026-12-25 — q-words-104, what to show under Level for a coming day → **a** (the findings page): "No level forecast, with a button to Flow"
-- [ ] 2026-12-25 — the pictures of A and B with their words (the card promised "You see pictures first")
+- [x] 2026-12-25 — q-words-108, the pictures with their words → **a** (the findings page): "The box stays, with a button"
 
 ## What changed
 - `donorView` gives `flowOnly` when Level is asked for a coming day and only flow is forecast. The box keeps its place, its heading and the picked day.
-- Words (`CONDITIONS_WORDS.noLevelForecast`, proposals): "No level forecast", "The forecast here is for flow, not water level.", "See the flow forecast".
+- Words (`CONDITIONS_WORDS.noLevelForecast`, approved): "No level forecast", "The forecast here is for flow, not water level.", "See the flow forecast".
 - The button changes Level to Flow and keeps the day. Now, Change and Flow are as before; so is a day with a level forecast.
 
 ## Test on the Mac
