@@ -268,8 +268,6 @@ def _items(db: sqlite3.Connection, build_dir: Path, registry_items: list[dict],
     absorbed = sorted((a, i["id"]) for i in items for a in i.get("aliases", []))
     db.executemany("INSERT INTO item_alias (alias, item_id) VALUES (?,?)", absorbed)
     cov.filled("item_alias", len(absorbed))
-    # (T1923) the other names a page says, and each findable by search
-    _other_names.write(db, cov)
 
     # Clustered by item so one water's sections land together: `regsForItem` should be one
     # or two range reads, and that is a property of the write order, not of the format.
@@ -641,6 +639,8 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     import pickle
     registry_items = json.loads(registry.read_text())["items"]
     _items(db, build_dir, registry_items, cov)
+    # (T1923) the other names a page says, and each findable by search
+    _other_names.write(db, cov)
     _lake_areas(db, build_dir, registry_items, cov)
     # (T1199, E30) the sections each cut area's CUT puts inside it, for the inside measure (`side_channels.inside_rows`)
     _lap("registry, items, lake areas")
