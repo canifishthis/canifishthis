@@ -1,0 +1,148 @@
+/** (T1795) The data's updates by the real hook: the service it makes, the restart that puts a release in use, and what the toast says. */
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { AppState } from "react-native";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { duringExternalFlow, setFailureSink, UPDATE_WORDS } from "@app/core";
+import { createNet } from "@app/data";
+import { useDraft, type BootState } from "@app/ui";
+import type { UpdatesArgs } from "./useUpdates";
+
+type Opts = Parameters<typeof import("@app/data").createUpdateService>[0];
+const h = vi.hoisted(() => ({ opts: [] as unknown[], log: [] as string[], phase: "ready" as string | null, app: null as ((s: string) => void) | null,
+  restarts: [] as { asked?: () => void; stuck: (e: Error) => void }[], notes: [] as string[], stuckSink: null as ((l: string) => void) | null,
+  linkSink: null as ((l: string) => void) | null, state: null as { raise(r: unknown): void } | null, refreshed: [] as unknown[], place: null as null | (() => void) }));
+vi.mock("@app/data", async (o) => ({ ...(await o<object>()), createUpdateService: (opts: unknown) => {
+  h.opts.push(opts);
+  const say = (n: string) => (...a: unknown[]) => { h.log.push([n, ...a.map((x) => JSON.stringify(x))].join(" ")); };
+  return { snapshot: () => ({ release: h.phase ? { phase: h.phase } : null }), seedRelease: say("seed"), start: say("start"), stop: say("stop"), applied: say("applied"), notApplied: say("notApplied") };
+} }));
+vi.mock("@app/data/spots", async (o) => ({ ...(await o<object>()), openUpdateStore: () => ({}), openUpdateLogStore: () => ({}) }));
+vi.mock("@app/ui-native", () => ({ connectivity: { online: () => true }, platformLine: () => "test", setLinkFailedSink: (s: typeof h.linkSink) => { h.linkSink = s; return () => {}; } }));
+vi.mock("./envStore", () => ({ restart: (o: (typeof h.restarts)[0]) => { h.restarts.push(o); return true; } }));
+vi.mock("./notify", () => ({ setWakeUpdates: (u: unknown) => { h.log.push(u ? "wake on" : "wake off"); } }));
+vi.mock("./restartStuck", () => ({ setRestartStuckSink: (s: typeof h.stuckSink) => { h.stuckSink = s; return () => {}; } }));
+vi.mock("./resumeNote", () => ({ RESUME_OPENS: true, resumePlace: async () => { h.place?.(); return null; },
+  resumeStore: { put: (n: string) => { h.notes.push(n); }, take: () => { h.notes.push("taken back"); return null; } } }));
+vi.mock("./replaced", () => ({ reloadPage: () => {}, autoReload: () => { h.refreshed.push("code"); return null; },
+  dataReload: (r: string | null, restart: () => void) => { h.refreshed.push(r); restart(); return null; }, installReplaced: (o: { state: typeof h.state }) => { h.state = o.state; return () => {}; } }));
+const { useUpdates } = await import("./useUpdates");
+
+const held = { release: "r2" } as never, stage = vi.fn(async () => {}), remeter = vi.fn(async () => {});
+const ready = (o: object = {}) => ({ state: "ready", booted: { manifest: { data_release: "r2", generated_at: "2026-12-20T00:00:00Z" }, held, loader: null, latest: { data_release: "r3" }, rolledBack: null, applied: null, stage, remeter, ...o } }) as unknown as BootState;
+const LOADING = { state: "loading", stage: "manifest", progress: null } as BootState;
+const feed = { offer: vi.fn(), syncObservations: vi.fn() }, dfo = { offer: vi.fn() }, inSeason = { offer: vi.fn() };
+const checkFetch = (() => {}) as never, dataFetch = (() => {}) as never;
+
+function setup(boot: BootState = ready(), o: Partial<UpdatesArgs> = {}) {
+  const updatesRef = { current: null }, place = { route: null, address: null };
+  const args = { web: false, feed, salmonFeed: dfo, inSeason, reportOutbox: null, net: createNet({ online: { online: () => true, subscribe: () => () => {} } }), feedGate: undefined as never,
+                 checkFetch, dataFetch, place, takeRestarted: () => null, devOffline: { on: false }, updatesRef, ...o };
+  const { result, rerender, unmount } = renderHook(({ b }) => useUpdates({ ...args, boot: b }), { initialProps: { b: boot } });
+  return { result, updatesRef, place, unmount, boot: (b: BootState) => rerender({ b }), opts: h.opts.at(-1) as Opts };
+}
+const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+const back = async (from = "background") => { act(() => { h.app!(from); h.app!("active"); }); await settle(); };
+
+beforeEach(() => { vi.spyOn(AppState, "addEventListener").mockImplementation(((_e: string, on: (s: string) => void) => { h.app = on; return { remove: () => {} }; }) as never); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks(); setFailureSink(null);
+  Object.assign(h, { opts: [], log: [], phase: "ready", restarts: [], notes: [], refreshed: [], place: null }); });
+
+describe("(T231) the service it makes", () => {
+  it("starts once the release is open, seeded by the boot's own read, once; the push wake-up has it until it goes", () => {
+    const t = setup(LOADING);
+    expect(h.log).toEqual(["wake on"]);
+    t.boot(ready()); t.boot(ready());
+    expect(h.log).toEqual(["wake on", 'seed {"data_release":"r3"}', "start"]);
+    expect([(t.updatesRef.current as unknown) === t.result.current.updates, h.opts.length]).toEqual([true, 1]);
+    t.unmount();
+    expect(h.log.slice(3).sort()).toEqual(["stop", "wake off"]);
+  });
+  it("each feed's news goes to its own reader; checks go by the fetch with a time limit", async () => {
+    const { opts } = setup();
+    expect(opts.fetch).toBe(checkFetch);
+    for (const f of opts.feeds) await f.apply!('{"a":1}', new Uint8Array());
+    expect([feed.offer.mock.calls, feed.syncObservations.mock.calls.length, dfo.offer.mock.calls, inSeason.offer.mock.calls]).toEqual([[[{ a: 1 }]], 1, [['{"a":1}']], [['{"a":1}']]]);
+  });
+  it("a release is staged by the open one, with its rule for mobile data; none open is said", async () => {
+    const t = setup(LOADING), on = vi.fn(), m = { data_release: "r3" } as never, rule = {} as never;
+    await expect(t.opts.release!.stage!(m, on, rule)).rejects.toThrow(UPDATE_WORDS.sheet.notOpen);
+    expect([t.opts.release!.held(), t.opts.release!.system!()]).toEqual([null, false]);
+    t.boot(ready());
+    await t.opts.release!.stage!(m, on, rule);
+    expect(stage).toHaveBeenCalledWith(m, expect.any(Function), rule);
+    await t.opts.release!.remeter!(true);
+    expect([remeter.mock.calls, t.opts.release!.held(), t.opts.release!.system!()]).toEqual([[[true]], held, true]);
+  });
+});
+
+describe("(T1330) a downloaded release is put in use by the one restart", () => {
+  it("asked: only with one ready; the note is kept once the restart is really asked", async () => {
+    const t = setup();
+    h.phase = "downloading";
+    act(() => t.result.current.restartForUpdate()); await settle();
+    expect(h.restarts).toEqual([]);
+    h.phase = "ready";
+    act(() => t.result.current.restartForUpdate()); await settle();
+    expect([h.restarts.length, h.notes]).toEqual([1, []]);
+    h.restarts[0]!.asked!();
+    expect(h.notes.map((n) => JSON.parse(n).before)).toEqual([held]);
+  });
+  it("one that does not happen: its note is taken back, and the toast says to close and reopen", async () => {
+    const t = setup();
+    act(() => t.result.current.restartForUpdate()); await settle();
+    act(() => h.restarts[0]!.stuck(new Error("no")));
+    expect([h.notes, t.result.current.toast]).toEqual([["taken back"], UPDATE_WORDS.restartStuck]);
+    act(() => t.result.current.clearToast());
+    expect(t.result.current.toast).toBeNull();
+  });
+  it("on a return from the background; not from \"inactive\", the phone's own screens, or while something is being written", async () => {
+    setup();
+    await back("inactive");
+    let end!: () => void;
+    void duringExternalFlow(() => new Promise<void>((r) => { end = r; }));
+    await back();
+    end(); await settle();
+    await back();   // and for a moment after one has ended
+    const later = Date.now() + 600_000;
+    vi.spyOn(Date, "now").mockImplementation(() => later);
+    const draft = renderHook(() => useDraft(true));
+    await back();
+    expect(h.restarts).toEqual([]);
+    draft.unmount();
+    await back();
+    expect(h.restarts.length).toBe(1);
+  });
+});
+
+describe("the launch that applied a set, said once", () => {
+  it("a phone's own word: told to the service with the restart's time, and on the toast", () => {
+    let kept: { before: never; at: number } | null = { before: { release: "r1" } as never, at: Date.now() - 5000 };
+    const b = ready({ applied: { from: "r1" } });
+    const t = setup(b, { takeRestarted: () => { const r = kept; kept = null; return r; } });
+    t.boot(ready({ applied: { from: "r1" } }));
+    const said = h.log.filter((l) => l.startsWith("applied"));
+    expect([said.length, kept, t.result.current.toast]).toEqual([1, null, expect.stringMatching(/^(Updated to |Data updated)/)]);
+    expect(said[0]).toMatch(/^applied "r2" \{"from":"r1","ms":\d{4}\}$/);
+  });
+  it("a set that was refused: named to the service, and no \"Updated to\"", () => {
+    const t = setup(ready({ rolledBack: { refused: "r3", reason: "broken" } }));
+    expect([h.log.filter((l) => /pplied/.test(l)), t.result.current.toast]).toEqual([['notApplied "r3" "broken"'], null]);
+  });
+  it("an ordinary start says nothing", () => { expect(setup().result.current.toast).toBeNull(); });
+});
+
+describe("what else the toast says, and a page the server has moved on from", () => {
+  it("a restart stuck outside React, and a link the phone would not open", () => {
+    const t = setup();
+    act(() => h.stuckSink!("stuck")); expect(t.result.current.toast).toBe("stuck");
+    act(() => h.linkSink!("no link")); expect(t.result.current.toast).toBe("no link");
+  });
+  it("(T1016) the release in use is gone from the server: the one restart, once; another release's 404 is not this page's", async () => {
+    setup();
+    act(() => h.state!.raise({ kind: "data", release: "r1" }));
+    act(() => h.state!.raise({ kind: "data", release: "r2" }));
+    act(() => h.state!.raise({ kind: "data", release: "r2" }));
+    await settle(); await settle();
+    expect([h.refreshed, h.restarts.length]).toEqual([["r2"], 1]);
+  });
+});
