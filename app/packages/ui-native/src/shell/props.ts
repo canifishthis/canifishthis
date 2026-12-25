@@ -79,6 +79,8 @@ export interface ShellProps {
   runTiming?: import("@app/data").RunTimingSource | null;
   /** (T200) the stocked fish of the Facts tab and the Facts map */
   stocking?: import("@app/data").StockingSource | null;
+  /** (T1910) the Province's depth charts: the index and where its files are; read the first time a Facts page is in front */
+  depthCharts?: import("@app/data").DepthChartSource | null;
   /** (T261) where the Runs tab's species are kept between visits (`openRunSpeciesStore`). Absent: kept for this run. */
   runSpeciesStore?: import("@app/ui").RunSpeciesStore | null;
   refreshing?: boolean;

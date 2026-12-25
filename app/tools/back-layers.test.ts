@@ -246,9 +246,7 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/DeveloperCard.tsx#DeveloperCard: takes onClose",
       "packages/ui-native/src/DeveloperModal.tsx#DeveloperModal: a Modal",
       "packages/ui-native/src/Faces.tsx#FaceBar: takes onBack",
-      // (T367) the forecast day list under the horizon strip (registered: back closes the list)
       "packages/ui-native/src/GaugeScreen.tsx#GaugeScreen: takes onBack",
-      "packages/ui-native/src/HorizonPicker.tsx#HorizonPicker: draws HorizonPicker",
       // (T700) a notice opened in the bell's inbox: back steps back to the list
       "packages/ui-native/src/InSeasonInbox.tsx#InSeasonInboxDetail: takes onBack",
       "packages/ui-native/src/InSeasonNotice.tsx#InSeasonNotice: takes onClose",
@@ -282,6 +280,8 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/add/AddSpot.tsx#AddSpot: takes onCancel",
       // (T1540) the "Pick a water on the map" card over the map: it registers (useBackLayer); back stops the wait, as Cancel does
       "packages/ui-native/src/corridors/PickSave.native.tsx#PickSaveCard: takes onCancel",
+      // (T1910) the depth charts' menu at the foot of a lake's Facts map: it registers; back shuts it, the chart stays on
+      "packages/ui-native/src/info/DepthChartMenu.tsx#DepthChartMenu: draws DepthChartMenu",
       "packages/ui-native/src/menu/GlossaryPage.tsx#GlossaryPage: draws GlossaryPage",
       "packages/ui-native/src/menu/HelpPage.tsx#HelpPage: draws HelpPage",
       "packages/ui-native/src/menu/InfoPages.tsx#AboutPage: draws AboutPage",

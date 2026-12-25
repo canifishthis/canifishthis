@@ -10,6 +10,7 @@ import type { ViewStyle } from "react-native";
 import type { TileEndpoints } from "./endpoints";
 import type { TraceProp } from "./trace-overlay";
 import type { InfoMapProp } from "./info-marks";
+import type { MapScan } from "./scan";
 import type { HalvesFeed, IssueFeed, LakeFeed, MethodFeed, ProfileStatus, RunsFeed, SalmonFeed, StandingFeed } from "./colouring";
 import type { SelectionCue } from "./paint";
 import type { CorridorDraw } from "@app/core/corridors";
@@ -173,6 +174,11 @@ export interface MapProps {
    * by the map so they never overlap, a cluster saying what is in it. See `info-marks.ts`. Absent or null: none drawn.
    */
   info?: InfoMapProp | null;
+  /**
+   * (T1910) A SCANNED DEPTH CHART at its place on a lake's own map, with its white paper or its ink alone; the map's words and own depth
+   * lines step back for it (`scan.ts`). Null or absent: none.
+   */
+  scan?: MapScan | null;
   at: TileEndpoints;
   /**
    * Any theme the style defines, not just light/dark. It used to be the pair, so the app

@@ -21,12 +21,12 @@ import { FONT_SOURCES } from "./fonts";
 import "./highContrast";
 import { applyLine, failedStartLine, restartsByItself, INSTALL_WORDS, WEB_RELOAD_WORDS, MAP_CREDITS, SETUP_WORDS, rolledBackLine, splashLineFor, startStage, updatedToast, UPDATE_LOG_WORDS, UPDATE_WORDS, versionHeaders,
          versionLine, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
-import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpStocking, httpSalmonFeed, manifestDate, noteHeld, openRunTimingStore,
+import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpStocking, httpDepthCharts, httpSalmonFeed, manifestDate, noteHeld, openRunTimingStore,
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
 import { AppTooOldError, bootSaid, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
-import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openStockingStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
-import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, type ThemeName,
+import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
+import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, setChartHasher, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
          reportFailure, resumeNoteOf, resumeNoteText, takeResumeNote,
@@ -166,6 +166,7 @@ let resumeBefore = RESUME ? { before: RESUME.before, at: RESUME.at } : null;
 const devOffline = { on: false };
 // (T1549) Android: a satellite download goes on after the app is closed (a foreground service); null elsewhere
 setCorridorService(corridorService);
+setChartHasher(backgroundDownloads);
 // (T1584) the phone: Mapbox's copies of the app's own tiles dropped once, before the map is drawn (nothing on the web).
 // Owner 2026-12-15: "report only no toast but make sure the app will try again behind the scenes": a failure is
 // reported, nothing is marked, and the next launch tries again (`@app/map/map-cache`)
@@ -217,6 +218,7 @@ export default function App() {
   // T230: the provincial in-season changes and where each applies, the last capture kept for offline; the ids shown
   const inSeason = useMemo(() => httpInSeason(ENDPOINTS.inSeason, openInSeasonStore(), timedFetch(fetch), { gate: feedGate }), []);
   // T200: the stocked fish, read when a Facts page or the Facts map asks; the last capture kept for offline
+  const depthCharts = useMemo(() => httpDepthCharts(ENDPOINTS.charts, openDepthChartStore(), timedFetch(fetch), { gate: feedGate }), []);
   const stocking = useMemo(() => httpStocking(ENDPOINTS.stocking, openStockingStore(), timedFetch(fetch), { gate: feedGate }), []);
   const inSeasonSeen = useMemo(() => openInSeasonSeenStore(), []);
   const inSeasonInbox = useMemo(() => openInSeasonInboxStore(), []);
@@ -661,7 +663,7 @@ export default function App() {
                spotsError={spotsApp.spotsError}
                feed={feed}
                inSeason={inSeason} inSeasonSeen={inSeasonSeen} inSeasonInbox={inSeasonInbox} salmonFeed={salmonFeed} firstRun={firstRun} walkthrough={walkthrough} recentSearches={recentSearches}
-               runTiming={runTiming} stocking={stocking} runSpeciesStore={runSpeciesStore}
+               runTiming={runTiming} stocking={stocking} depthCharts={depthCharts} runSpeciesStore={runSpeciesStore}
                refreshing={spotsApp.refreshing} refreshNone={spotsApp.refreshNone}
                onDeleteSpot={spotsApp.onDeleteSpot}
                onRefreshSpots={spotsApp.onRefreshSpots}

@@ -45,7 +45,9 @@ export type IconName =
   // (T1411) saving satellite for offline: Lucide's download
   | "download"
   // (T1401) a direction (the water map's Upstream / Downstream steps): Lucide's arrow-up / arrow-down, never a chevron
-  | "arrowUp" | "arrowDown";
+  | "arrowUp" | "arrowDown"
+  // (T1910) the scanned depth charts of a lake: Lucide's scroll-text
+  | "chart";
 
 /** Which Lucide icon (lucide-static@0.460.0, `icons/<name>.svg`) each app icon is a copy of. */
 export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
@@ -83,6 +85,7 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   external: "arrow-up-right",
   download: "download",
   arrowUp: "arrow-up", arrowDown: "arrow-down",
+  chart: "scroll-text",
 };
 
 /** (T1401, owner 2026-12-04) THE DRAWN LINE: 2 px at every icon size. The SVG's own stroke is in 24-grid units, so it is scaled. */
@@ -118,6 +121,8 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
     { circle: [19, 12, 1] },
     { circle: [5, 12, 1] },
   ],
+  chart: [{ path: "M15 12h-5" }, { path: "M15 8h-5" }, { path: "M19 17V5a2 2 0 0 0-2-2H4" },
+          { path: "M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3" }],
   layers: [
     { path: "m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" },
     { path: "m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" },

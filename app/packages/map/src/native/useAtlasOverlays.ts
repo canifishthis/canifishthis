@@ -10,7 +10,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { nativeImageName } from "./images";
-import { EMPTY_INFO, accessData, infoLayers, infoOverlay, type InfoCollection } from "../info-marks";
+import { ACCESS_OVER_SCAN, EMPTY_INFO, accessData, infoLayers, infoOverlay, type InfoCollection } from "../info-marks";
 import type { MapProps } from "../map-props";
 import { collectionBbox, traceOverlay, type TraceCollection } from "../trace-geometry";
 import { serverArchive } from "./serverTiles";
@@ -19,11 +19,11 @@ import type { Live } from "./live";
 import type { ClusterSource } from "./mapbox/types";
 import { EMPTY_FC } from "./usePhoneStyle";
 
-export function useAtlasOverlays(live: Live, p: Pick<MapProps, "at" | "theme" | "gauges" | "trace" | "info"> & {
+export function useAtlasOverlays(live: Live, p: Pick<MapProps, "at" | "theme" | "gauges" | "trace" | "info" | "scan"> & {
   setTraceLines: Dispatch<SetStateAction<TraceCollection>>;
   report: (e: unknown) => void;
 }) {
-  const { at, theme, gauges, trace, info, setTraceLines, report } = p;
+  const { at, theme, gauges, trace, info, scan, setTraceLines, report } = p;
   const gaugeData = useMemo(() => JSON.parse(gauges ?? EMPTY_FC) as GeoJSON.FeatureCollection, [gauges]);
   // (T831) keyed on the pins' content: a caller hands a new `trace` object on every render (`DonorMap`)
   const tracePinKey = JSON.stringify(trace?.pins ?? []);
@@ -65,7 +65,8 @@ export function useAtlasOverlays(live: Live, p: Pick<MapProps, "at" | "theme" | 
   const infoAccessKey = JSON.stringify(info?.access ?? null);
   const infoAccess = useMemo(() => accessData(info?.access), [infoAccessKey]);  // eslint-disable-line react-hooks/exhaustive-deps
   // the phone's images carry a per-theme name (`nativeImageName`): the access icons' layers ask for it by that name
-  const infoLook = useMemo(() => infoLayers(theme, nativeImageName("", theme)), [theme]);
+  const small = !!scan;
+  const infoLook = useMemo(() => infoLayers(theme, nativeImageName("", theme), small ? ACCESS_OVER_SCAN : 1), [theme, small]);
   // (owner 2026-11-30, C) the clustered sources' handles, and whether either holds a mark: a tap on a cluster zooms in
   const numberSource = useRef<ClusterSource | null>(null), accessSource = useRef<ClusterSource | null>(null);
   const infoMarked = useRef(false);

@@ -177,6 +177,8 @@ export function endpointsFor(base: string, channel: UpdateChannel = "live") {
     inSeason: `${base}/feeds/inseason`,
     /** (T200) GoFishBC's stockings since 2020, by lake (the feeds worker's once-a-day copy). */
     stocking: `${base}/feeds/stocking`,
+    /** (T1910) The Province's depth charts: `index.json` and the files it names (`deploy/staging/charts.sh`), no part of a release. */
+    charts: `${base}/charts`,
     /**
      * (T234) Where the background check reads the gauges' newest rows (`<this>/obs.json`): the live feed, or on the test
      * channel `test/feeds/live` (`deploy/staging/test-updates.mjs gauge` sets a reading there to make an alert cross).

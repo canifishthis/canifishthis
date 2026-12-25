@@ -6,7 +6,7 @@
  */
 import { Platform } from "react-native";
 import type { ReleaseLoader } from "@app/data/release";
-import type { WaterSource } from "@app/data";
+import type { DepthChartSource, WaterSource } from "@app/data";
 import { reportLayerLine, type ReportMap } from "@app/core";
 import type { Camera } from "@app/map";
 import { useOfflineMaps, type MapRail, type MenuControls, type SyncState } from "@app/ui";
@@ -17,6 +17,7 @@ import type { MapColouring } from "./useMapColouring";
 import type { ShellNav } from "./useShellNav";
 import { part } from "../part";
 import { useCorridorOffline } from "../corridors/useCorridorOffline";
+import { useChartSave } from "../info/useChartSave";
 
 // (T282) loaded later on the web (`part`): not on the first screen's path
 const MenuHost = part(() => import("../later").then((m) => m.MenuHost), (p) => p.menu.state.page !== null);
@@ -32,7 +33,9 @@ function reportMapOf(col: Pick<MapColouring, "flowParam" | "horizon" | "layers" 
 }
 
 export function ShellSheets({ nav, col, rail, menu, palette, loader, menuInfo, mapDay, theme, onWalkthrough, sync = null,
-                              camera = null, source = null, dropOverlay }: {
+                              camera = null, source = null, depthCharts = null, dropOverlay }: {
+  /** (T1911) the Province's depth charts, for the rows a phone's reader saves by region */
+  depthCharts?: DepthChartSource | null;
   /** (T466) the walkthrough's card, drawn in the drop sheet's window while it is up */
   dropOverlay?: React.ReactNode;
   /** (T234 v1.1) the waters, for More → Notifications (the editor's context, "Add an alert") */
@@ -48,9 +51,11 @@ export function ShellSheets({ nav, col, rail, menu, palette, loader, menuInfo, m
   const { route } = nav;
   // (T238) More → Offline maps: the web's release cache region by region, a phone's installed set and its downloads
   // (T1411) a phone's saved satellite corridors (the web keeps none), held for Wi-Fi by the same setting as the updates
-  const imagery = useCorridorOffline({ wifiOnly: sync?.updates ? !sync.updates.allowMetered : null });
+  const wifiOnly = sync?.updates ? !sync.updates.allowMetered : null;
+  const imagery = useCorridorOffline({ wifiOnly });
+  const charts = useChartSave({ source: depthCharts, open: menu.state.page === "offline", wifiOnly });
   const offline = useOfflineMaps({ loader, open: menu.state.page === "offline", platform: Platform.OS === "web" ? "web" : "phone",
-                                   imagery,
+                                   imagery, charts,
                                    updates: sync?.updates ?? null,
                                    allowMetered: sync?.allowMetered ?? null });
   return (

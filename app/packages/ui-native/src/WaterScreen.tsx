@@ -31,7 +31,7 @@ import { openProbe, type ItemId, type WaterSource, type SectionId } from "@app/d
 import type { ReleaseLoader } from "@app/data/release";
 import { checkFeedsNow, InSeasonContext, regsDay, useAccessNotices, usePlaceChips, useInSeasonBanners, useReleaseLines, useAnglerProfile, useDownstreamWater, useLayoutClass, useRegsPage, useRegsStore,
          useFinfishClosure, useFinfishHold, useSalmonAhead, useSalmonCard, useSalmonHold, useNet, usePageSubject,
-         useDaylight, useFrameView, useCreekInSeasonPage, useInSeasonPage, useMapEntries, useRegsTarget, useRegulations, useSunLine, useWater, type LatLon, type RegsStart } from "@app/ui";
+         useDaylight, useFrameView, useCreekInSeasonPage, useInSeasonPage, useMapEntries, useRegsTarget, useRegulations, useSunLine, useUnits, useWater, type LatLon, type RegsStart } from "@app/ui";
 import { LoadingState, useDelayedShow } from "./LoadingState";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
 import type { FishImages } from "./regs/types";
@@ -194,6 +194,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   // owner 2026-10-28) Gear / Methods state no closure: shown only where game fish or salmon may be fished, and on a day only
   // salmon may be, the day's gear "if fished" (the Licence tab likewise); (T991 round 3, #63 review) the page's Source row:
   // every synopsis page those DRAWN tabs cite, the in-season changes and DFO where the page shows them
+  const units = useUnits();   // (T1945) the every-source sheet says feet and inches as the page does
   const shown = useMemo(() => {
     if (!regs || !inputs.value) return null;
     // (T1052) a water one closure shuts to all fishing, salmon too, all year: the closed banner says it once, for both
@@ -210,8 +211,8 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
     const sources = regsSourcesOf(drawn,
       { waterPages, inSeason: inSeason.length > 0, dfo: salmonShowsDfo(salmonStrip, glance && !!salmon.value), rules: inputs.value.rules });
     // (T1036) the every-source sheet ("All sources ›") lists the rules those same drawn tabs cite (core `withDrawnSources`)
-    return { page: { ...page, sheet: withDrawnSources(page, drawn, inputs.value.rules, salmonBook, salmonShown) }, salmonStrip, tabs, licence, sources, trout };
-  }, [regs, inputs.value, salmon.value, closure.words, closure.year, closure.checked, salmonShown, gearAnyway, licenceAnyway, waterPages, inSeason.length, glance]);
+    return { page: { ...page, sheet: withDrawnSources(page, drawn, inputs.value.rules, units, salmonBook, salmonShown) }, salmonStrip, tabs, licence, sources, trout };
+  }, [regs, inputs.value, salmon.value, closure.words, closure.year, closure.checked, salmonShown, gearAnyway, licenceAnyway, waterPages, inSeason.length, glance, units]);
   // (T45) how much room the window gives (the app shell's width; never read here): the page arranges itself for it
   const layout = useLayoutClass();
   // the sideways swipe between the water's views, anywhere on this one (see WaterViews: inside the ScrollView)

@@ -48,7 +48,7 @@ export function PdfViewer({ palette }: { palette: Palette }) {
       <View style={{ flex: 1, backgroundColor: palette.page }} testID="pdf-viewer">
         <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: SPACE.s3, borderBottomWidth: 1,
                        borderBottomColor: palette.line, backgroundColor: palette.card }}>
-          <Text style={[TYPE.bodyStrong, { color: palette.ink, flex: 1 }]} accessibilityRole="header">{W.title}</Text>
+          <Text style={[TYPE.bodyStrong, { color: palette.ink, flex: 1 }]} accessibilityRole="header">{v.title ?? W.title}</Text>
           {at && <Text style={[TYPE.small, { color: palette.sub, marginRight: SPACE.s3 }]}>{W.pageOf(at.page, at.of)}</Text>}
           <Pressable onPress={requestClose} accessibilityRole="button" accessibilityLabel={W.close} testID="pdf-viewer-close"
                      hitSlop={4} style={({ pressed }) => ({ minHeight: MIN_HIT, minWidth: MIN_HIT, justifyContent: "center",
