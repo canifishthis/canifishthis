@@ -12,6 +12,7 @@ Affects: data
 ## Owner
 - [x] 2026-12-24 — findings page, isbug-r50-ponds-1 (a bay of False Creek is an "Unnamed lake" with a lake's rules): "Yes, fix it". His note: "Just remove it ??"
 - [x] 2026-12-24 — findings page, q-words-107 (up to 131 more): "The sure ones become tidal, big lagoons come to you". His note: "Remove them?"
+- [x] 2026-12-24 — findings page, q-words-113 (Kitsilano Pool, houses in Tsawwassen, a port yard near Prince Rupert are lakes in the app): "Yes, take them off". No note.
 - [ ] 2026-12-25 — the big lagoons, one card on the findings page: Wyclees Lagoon, Elizabeth Lagoon and four smaller ones.
 
 ## The problem
@@ -38,10 +39,12 @@ Two small ones come nearest to the sea and cannot be told from the air, so they 
   rule binds there, it is no lake on the map, and its shape joins the "Tidal water" area. A tap there opens nothing, like the rest of the sea (P52).
 - The build stops when a shape is gone, has a name, or belongs to a water with a page.
 - A lake's own shape joins the tidal area alone, without the 25 m strip along the line through it (`tiles/export.py`).
-- RULINGS E96.
+- `data/curated/waters/not_water.json` and `pipeline/atlas/waters/not_water.py`: the three of q-words-113 are no water to fish, so the atlas leaves their
+  shapes out: no rules, nothing drawn, in no list. The build stops when such a shape has a name, has a creek through it, or is gone from the source.
+- RULINGS E96 and E97.
 
 ## Not changed
-- Kitsilano Pool is a lake in the app, and so are two places that are houses and a port yard today. That needs the owner's yes.
+- A fourth shape near Prince Rupert (54.2325, -130.2916, 6.5 ha), mostly filled, stays a lake.
 
 ## Done when
 - `test_t1808_sea_shapes.py` passes.
