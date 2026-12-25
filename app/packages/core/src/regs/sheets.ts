@@ -82,8 +82,34 @@ function glossSheet(key: SheetKey, inp: RegsInputs, ids: readonly string[]): She
 
 const norm1 = (t: string | null | undefined): string => squash(t || "").toLowerCase();
 
-/** sheetHtml pos branch: the Keep tab's possession sentence, the term's plain words unless they restate it, the rows' own
- *  examples (else the term's generic one), the book's words folded, then "Source ›" + the rule's pages. */
+/** the rules' group code for every trout and char */
+const TROUT_CHAR = "TROUT_CHAR";
+
+/**
+ * (T1971) The trout and char example from THIS water's numbers. The trout row carries its total's rule (`pool`: the daily
+ * quota that possession multiplies, p.80) and the number kept here (`daily`). Where the region gives fewer of the total
+ * from streams, the example says which number is doubled (the pipeline's own sentence, `card.possession_of`). Null: no trout
+ * or char is kept on this day, or no one total stands behind the row; never a number of another water.
+ */
+function troutPossession(inp: RegsInputs, by: RuleView | null): { example: string; doubles: string | null } | null {
+  const perDaily = by?.f.per_daily;
+  if (!by || typeof perDaily !== "number") return null;
+  const isGroup = (x: RuleView): boolean => ((x.f.species ?? []) as readonly string[]).includes(TROUT_CHAR);
+  const row = (inp.frames?.rows.rows ?? []).find((r) => r.kind === "keep" && r.pool !== null && isGroup(inp.rules.get(r.pool)));
+  if (!row || row.pool === null || row.daily === null || !row.members.every((m) => by.species.includes(m))) return null;
+  const pool = inp.rules.get(row.pool), total = pool.f.take;
+  if (typeof total !== "number") return null;
+  const example = WORDS.POSSESSION_EXAMPLE(total, total * perDaily, perDaily);
+  if (row.daily === total) return { example, doubles: null };
+  const fromStreams = [...(inp.ruleset?.reach ?? []), ...(inp.ruleset?.trib ?? [])].map((rix) => inp.rules.get(rix)).some((r) =>
+    r.export.entry_id === pool.export.entry_id && r.f.within === pool.export.rule_id && r.f.water === "stream"
+    && r.f.take === row.daily && !r.f.lengths && isGroup(r));
+  return fromStreams ? { example, doubles: WORDS.POSSESSION_DOUBLES(perDaily, total, row.daily) } : null;
+}
+
+/** sheetHtml pos branch: the Keep tab's possession sentence, the term's plain words unless they restate it, the examples
+ *  with this water's numbers (trout and char, then the rows' own; none when there is none, T1971), the line on two regions,
+ *  the book's words folded, then "Source ›" + the rule's pages. */
 function possessionSheet(key: SheetKey, ctx: SheetCtx): SheetVM | null {
   const o = ctx.page.keep.possession;
   if (!o) return null;
@@ -91,11 +117,14 @@ function possessionSheet(key: SheetKey, ctx: SheetCtx): SheetVM | null {
   const blocks: SheetBlock[] = [para(o.says)];
   if (t && t.says && norm1(t.says) !== norm1(o.says)
       && !norm1(t.says).includes(norm1(o.says).replace(/^possession: ?/, "").replace(/\.$/, ""))) blocks.push(para(t.says, "small"));
-  const own = (ctx.inp.frames?.rows.rows ?? []).map((row) => row.group?.possession).filter((p) => !!p);
+  const stored = (ctx.inp.frames?.rows.rows ?? []).flatMap((row) => row.group?.possession ?? []);
+  const trout = troutPossession(ctx.inp, r);
+  const own = [...(trout && !stored.some((p) => p.example === trout.example) ? [trout] : []), ...stored];
   if (own.length) {
     blocks.push({ k: "example", text: [text(WORDS.SHEET_FOR_EXAMPLE)] });
-    blocks.push({ k: "list", tone: "small", items: own.map((p) => ({ line: [text(p!.example)], strong: p!.doubles || null })) });
-  } else if (t?.example) blocks.push({ k: "example", text: [text(WORDS.SHEET_FOR_EXAMPLE), text(" "), text(t.example)] });
+    blocks.push({ k: "list", tone: "small", items: own.map((p) => ({ line: [text(p.example)], strong: p.doubles || null })) });
+  }
+  blocks.push(para(WORDS.POSSESSION_TWO_REGIONS, "small"));
   if (t?.quote) blocks.push({ k: "fold", summary: WORDS.SHEET_RULE_BOOK_WORDS, open: false, body: [{ k: "quote", text: t.quote }] });
   const book = ruleBookLine(r);
   blocks.push({ k: "source", line: [{ t: "link", s: WORDS.SHEET_SOURCE_LINK, open: `rule:${o.rule}` }, ...(book.length ? [text(" "), ...book] : [])] });
