@@ -30,7 +30,9 @@ THE RULES (stated, pinned in test_part_geo.py), moved here from `pipeline/tools/
   exit      `item_down` (from the graph), less every receiver that itself flows into this water (`exit_receivers`,
             T59: the Fraser "flowed into" Annacis Channel, its own side channel; a creek into the headwater lake it
             runs out of). Where a water drains into several, the receiver whose part lies nearest this water's mouth
-            part (rank 0); `down_part` is that part. None left (the Fraser, a coastal creek): no exit row.
+            part (rank 0); `down_part` is that part. A mouth that stands AT a mark (within AT_CUT_M) enters the part
+            BELOW it, whichever lies nearer by a rounding (`below_the_mark`, T1959). None left (the Fraser, a coastal
+            creek): no exit row.
   mouth     (T985) the exit's `lon` / `lat`: the point of this water's mouth part nearest the receiving part
             (`mouth_place`: its main stem's where the stem comes as near, else the whole part's — a braid that reaches
             the receiver first never moves it off the stem). Where the map labels "Flows into <water>".
@@ -46,7 +48,7 @@ from pathlib import Path
 from collections import defaultdict
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from pipeline.common.tolerances import TOUCH_M     # two parts closer than this meet
+from pipeline.common.tolerances import AT_CUT_M, TOUCH_M     # a mouth this near a mark stands at it; two parts closer than this meet
 
 Geometry = object      # shapely geometry, EPSG:3005
 
@@ -526,6 +528,7 @@ def write(db: sqlite3.Connection, geo: Dict[int, Geometry], cov,
     never a water that flows into this one (`exit_receivers`, with `mouths` from `mouth_downs` while the graph was
     loaded)."""
     from pyproj import Transformer
+    from shapely.geometry import Point
     from shapely.ops import nearest_points, unary_union
 
     from pipeline.deliver.bundle import spans as SP
@@ -618,6 +621,7 @@ def write(db: sqlite3.Connection, geo: Dict[int, Geometry], cov,
         return round(lon, 6), round(lat, 6)
 
     part_rows, mark_rows, shapes = [], [], {}
+    meets: Dict[int, List[tuple]] = defaultdict(list)     # (T1959) each water's marks before the merge: (point, down, up)
     gap_rows: List[tuple] = []
     no_measure = 0
     for o, parts in sorted(by_ord.items()):
@@ -697,6 +701,7 @@ def write(db: sqlite3.Connection, geo: Dict[int, Geometry], cov,
                     a, b = sa, sb
                 pa, pb = nearest_points(a, b)
                 lon, lat = to_ll.transform((pa.x + pb.x) / 2, (pa.y + pb.y) / 2)
+                meets[o].append((Point((pa.x + pb.x) / 2, (pa.y + pb.y) / 2), dn["v"], up["v"]))
                 if a.distance(b) > TOUCH_M:           # a lake gap: the mark says the lake ("A lake")
                     from pipeline.deliver.answers.display.part import end_words
                     tok = _stem_ends(up["part"])[0]
@@ -724,6 +729,7 @@ def write(db: sqlite3.Connection, geo: Dict[int, Geometry], cov,
     for a, b in db.execute("SELECT ord, down_ord FROM item_down ORDER BY ord, down_ord"):
         downs[a].append(b)
     exit_down: List[Tuple[int, int]] = []
+    uphill: List[str] = []
     to_sea: List[str] = []
     for o, cands in sorted(downs.items()):
         if mouths is not None:
@@ -755,7 +761,13 @@ def write(db: sqlite3.Connection, geo: Dict[int, Geometry], cov,
             place = nearest_points(here, geo[way_out])[0]
         else:
             place = mouth_place(here, unary_union(mouth_stem) if mouth_stem else None, shapes[(best[1], best[2])])
+            best = (best[0], best[1], below_the_mark(best[2], place, meets[best[1]]))
+        if below_the_mark(best[2], place, meets[best[1]]) != best[2]:
+            uphill.append(f"{name.get(o)} into {name.get(best[1])} part {best[2]}")
         exits.append((o, best[1], best[2], name.get(best[1]), *ll(place)))
+
+    if uphill:                                          # (T1959) Laib Creek opened Cultus Creek above it, open where the part below is closed
+        raise SystemExit(f"water_exit: water runs down, and these open the part above the mark they meet at: {uphill}")
 
     if to_sea:                                          # (T1686) read by a person at each build: the Theodosia, the Kloiya, Lava Fork
         print(f"  exits: {len(to_sea)} left out, the river's own mouth is the sea or the border: {', '.join(to_sea)}")
@@ -1033,6 +1045,17 @@ def mouth_place(here: Geometry, stem: Optional[Geometry], there: Geometry) -> ob
     on = stem if stem is not None and not stem.is_empty and \
         stem.distance(there) <= here.distance(there) + TOUCH_M else here
     return nearest_points(on, there)[0]
+
+
+def below_the_mark(part: int, place: Geometry, marks: Sequence[Tuple[Geometry, int, int]]) -> int:
+    """(T1959) THE PART A MOUTH AT A MARK ENTERS: the lowest part that `part` meets at `place`, itself where it meets none
+    there. Where a creek's mouth IS the boundary of two parts, both touch it, and which one measures nearer is a rounding:
+    16 creeks opened the part above. Water runs down, so the part below is the one. `marks`: the receiving water's
+    (point, down part, up part); a mouth farther than AT_CUT_M from a mark is inside one part, and stays there."""
+    at = [(down, up) for p, down, up in marks if place.distance(p) < AT_CUT_M]
+    while below := [down for down, up in at if up == part and down < part]:
+        part = min(below)
+    return part
 
 
 def _mouths(part_rows: Sequence[tuple]) -> Dict[int, int]:

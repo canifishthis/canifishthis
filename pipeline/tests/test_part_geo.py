@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from pathlib import Path
 
 import pytest
 
@@ -306,6 +307,62 @@ def test_t985_the_mouths_place_is_on_the_main_stem_where_it_meets_the_receiver_n
     lake = Point(-3_000, 5_000).buffer(1_000)                          # a lake beside it: its shore nearest the river
     s = T.mouth_place(lake, None, receiver)
     assert (round(s.x), round(s.y)) == (-2_000, 5_000)
+
+
+def test_t1959_a_creek_whose_mouth_is_the_boundary_flows_into_the_part_below_it():
+    """(T1959, owner 2026-12-25) Laib Creek's mouth is where Cultus Creek's two parts meet, and the link opened the upper
+    one, open while the lower one is closed. A mouth at a mark enters the part below; a mouth up the river stays."""
+    from shapely.geometry import Point
+    mouth = Point(1_000, 0)
+    marks = [(Point(1_000.1, 0), 0, 1), (Point(5_000, 0), 1, 2)]
+    assert T.below_the_mark(1, mouth, marks) == 0
+    assert T.below_the_mark(0, mouth, marks) == 0                      # the 33 that were right stay
+    assert T.below_the_mark(2, Point(5_000, 0), marks) == 1            # one part down, not to the river's mouth
+    assert T.below_the_mark(1, Point(1_002, 0), marks) == 1            # 2 m above the mark: the creek enters the part above
+    assert T.below_the_mark(1, mouth, []) == 1
+    # three parts at one place (the Davie into the Nimpkish): the lowest, by one mark or by two
+    assert T.below_the_mark(3, mouth, [(mouth, 1, 3), (mouth, 2, 3), (mouth, 1, 2)]) == 1
+    assert T.below_the_mark(3, mouth, [(mouth, 2, 3), (mouth, 1, 2)]) == 1
+
+
+def _creek_at_the_boundary(monkeypatch, creek_x: float, below=None):
+    """`write` over a river of two parts that meet at x = 1000 (the upper one begins 0.3 m on) and a creek whose mouth is at `creek_x`:
+    the part its exit opens."""
+    from shapely.geometry import LineString
+    db = sqlite3.connect(":memory:")
+    db.executescript((Path(T.__file__).parent / "schema.sql").read_text(encoding="utf-8"))
+    db.executemany("INSERT INTO item (ord, item_id, name, kind) VALUES (?,?,?,'stream')", [(1, "gnis:1", "River"), (2, "gnis:2", "Creek")])
+    db.executemany("INSERT INTO part (ord, part_ix, province_except, steelhead_water, steelhead_rules, home_regions, tidal, sections, rep_sid, grp) "
+                   "VALUES (?,?,'',0,0,'[]',0,1,?,?)", [(1, 0, 11, 0), (1, 1, 12, 1), (2, 0, 21, 0)])
+    db.executemany("INSERT INTO part_section (ord, sid, part_ix) VALUES (?,?,?)", [(1, 11, 0), (1, 12, 1), (2, 21, 0)])
+    db.executemany("INSERT INTO item_section (ord, sid) VALUES (?,?)", [(1, 11), (1, 12), (2, 21)])
+    db.executemany("INSERT INTO span_end VALUES (?,?)", [(1, "mouth"), (2, "source"), (3, "confluence:gnis:2")])
+    db.executemany("INSERT INTO section_span (sid, lo_m, hi_m, lo, hi) VALUES (?,?,?,?,?)", [(11, 0, 1000, 1, 3), (12, 1000, 2000, 3, 2), (21, 0, 500, 1, 2)])
+    db.executemany("INSERT INTO section_touch VALUES (?,?)", [(11, 12), (12, 11)])
+    db.execute("INSERT INTO item_down VALUES (2, 1)")
+    x, y = 1_200_000.0, 480_000.0
+    geo = {11: LineString([(x, y), (x + 1_000, y)]), 12: LineString([(x + 1_000.3, y), (x + 2_000, y)]),
+           21: LineString([(x + creek_x, y + 500), (x + creek_x, y)])}
+    if below is not None:
+        monkeypatch.setattr(T, "below_the_mark", below)
+
+    class Cov:
+        def filled(self, *_): ...
+    T.write(db, geo, Cov())
+    return db.execute("SELECT down_part FROM water_exit WHERE ord = 2").fetchone()[0]
+
+
+def test_t1959_the_build_opens_the_part_below_and_stops_on_a_link_that_opens_the_part_above(monkeypatch):
+    assert _creek_at_the_boundary(monkeypatch, 1_000.3) == 0           # nearer the upper part by 0.3 m: the lower one all the same
+    assert _creek_at_the_boundary(monkeypatch, 1_005) == 1             # 5 m up the river: the creek flows into the part above
+    right, asked = T.below_the_mark, []
+
+    def once_wrong(part, place, marks):                                # the choice left as it was: the guard asks again and stops the build
+        asked.append(part)
+        return part if len(asked) == 1 else right(part, place, marks)
+    with pytest.raises(SystemExit) as e:
+        _creek_at_the_boundary(monkeypatch, 1_000.3, once_wrong)
+    assert str(e.value) == "water_exit: water runs down, and these open the part above the mark they meet at: ['Creek into River part 1']"
 
 
 def test_a_water_exits_where_its_mouth_flows_never_into_its_own_side_channel():

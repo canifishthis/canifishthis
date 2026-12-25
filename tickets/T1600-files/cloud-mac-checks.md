@@ -268,6 +268,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 32. T1939. Before the data build: `PYTHONPATH=. .venv/bin/python data/fetch_data.py --layers fish_observations` (a new column; the build stops without it). After the data build and
     a new run feed, Facts: the lowest part of the Fraser and Skeena lists steelhead and salmon; "Fish seen here" has far fewer "1995"; Robson River shows
     Emperor Falls and Falls of the Pool as waterfalls, each once; Buntzen Lake has no camping line.
+36. T1959. The data build must not stop with "water runs down" (it names the creek if it does). After the release: Laib Creek's Map, "Flows into
+    Cultus Creek" opens the part "Mouth → Laib Creek confluence", closed all year. `water_exit`: against staging, `down_part` changes for the 18 creeks
+    in the ticket (and T1686's lakes, T1759's order). Courtenay River, Conditions, Level: the tide sentence. After the feed worker's next clim:
+    `.venv/bin/python -m pipeline.tools.audit.tide_check --live https://data-staging.canifishthis.ca/feeds/live` says "0 missing".
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
