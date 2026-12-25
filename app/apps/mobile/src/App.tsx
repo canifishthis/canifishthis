@@ -31,10 +31,10 @@ import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connect
 import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
          loadRegsStore, reportFailure, resumeNoteOf, resumeNoteText, START_NOTICE_WORDS, startNeedsRelease, startNoticeLine, takeResumeNote,
          type AddressState, type PairingInput, type Route, type StartLink, type StatusSource,
-         draftOpen, feedMoved, useAppUpdate } from "@app/ui";
+         askOfAlert, type NumberedAsk, draftOpen, feedMoved, useAppUpdate } from "@app/ui";
 import { onAppLink } from "./appLink";
 import { keepTheme, readTheme } from "./themeChoice";
-import { applyAppLink, nextAsk, shownNotice, stockedRequest, tapRequest, type OpenRequest } from "./appLinkOpen";
+import { applyAppLink, numbered, shownNotice } from "./appLinkOpen";
 import { useSpotsApp } from "./spotsApp";
 import { routeAddress, routeCamera, routeLinks, routeUrl, systemBack } from "./systemBack";
 import { locate } from "./locate";
@@ -396,15 +396,9 @@ export default function App() {
     if (!heldRelease || !notifications) return;
     try { notifications.settings.update(noteHeld(heldRelease)); } catch (e) { reportFailure(e); }
   }, [heldRelease]);
-  // (T234) a notification's tap: a gauge alert opens its water's Conditions (the one that started the app too)
-  const [openRequest, setOpenRequest] = useState<OpenRequest | null>(null);
-  // (T234 v1.1) a new-app-version tap: the bell opens on its App update, the version asked now
-  const [openUpdate, setOpenUpdate] = useState(0);
-  useEffect(() => onTap((d) => {
-    if (d.kind === "gauge") setOpenRequest(tapRequest(d, nextAsk()));
-    if (d.kind === "app") setOpenUpdate(nextAsk());
-    if (d.kind === "stocking") setOpenRequest((was) => stockedRequest(d, nextAsk()) ?? was);
-  }), []);
+  // (T234, T1794) what a tapped notification or link opens, handed to the Shell's one reader
+  const [ask, setAsk] = useState<NumberedAsk | null>(null);
+  useEffect(() => onTap((d) => { const a = askOfAlert(d); if (a) setAsk(numbered(a)); }), []);
   // (T625) a tapped share link (Android App Links) opens its water through the same request, on the view the link names
   // (T605) and a region page's `/?fit=` opens the map framed on its box
   // (T1035) the link's `theme` is applied as the web's start link's is; (T1034) its `part` opens that part
@@ -415,14 +409,14 @@ export default function App() {
   // (T1658) a dam or bridge picked in search that could not be found on its water: said in the same line
   const [placeNote, setPlaceNote] = useState<string | null>(null);
   const showPlaceNote = useCallback((l: string | null) => { setPlaceNote(l); if (l) setNoticeShut(false); }, []);
-  useEffect(() => onAppLink((o) => applyAppLink(o, { setTheme, setOpenRequest, setWho: setAnglerProfile,
+  useEffect(() => onAppLink((o) => applyAppLink(o, { setTheme, setAsk, setWho: setAnglerProfile,
                                                      setNotice: (l) => { setLinkNotice(l); setDayNotice(null); setNoticeShut(false); } }),
                              { resumed: RESUME !== null }), []);
   // (T1330) the place the restart left from (the resume note): opened once, through the same link path
   useEffect(() => {
     const o = resumeOpen;
     resumeOpen = null;
-    if (o) applyAppLink(o, { setTheme, setOpenRequest, setWho: setAnglerProfile,
+    if (o) applyAppLink(o, { setTheme, setAsk, setWho: setAnglerProfile,
                              setNotice: (l) => { setLinkNotice(l); setDayNotice(null); setNoticeShut(false); } });
   }, []);
 
@@ -821,7 +815,7 @@ export default function App() {
                spots={spotsApp.spots}
                fishImages={FISH_IMAGES}
                systemBack={systemBack}
-               initialRoute={place.route ?? start?.route} onRoute={holdPlace} onPlaceNote={showPlaceNote} openRequest={openRequest} onLinkNotice={(l) => { setLinkNotice(l); setNoticeShut(false); }} openUpdate={openUpdate}
+               initialRoute={place.route ?? start?.route} onRoute={holdPlace} onPlaceNote={showPlaceNote} ask={ask} onLinkNotice={(l) => { setLinkNotice(l); setNoticeShut(false); }}
                initialDay={place.address ? place.address.day : start?.day ?? null}
                // (T1674) a link's day after the regulations' last one opened as today: said in the start notice's line
                onDayOutside={() => { setDayNotice(START_NOTICE_WORDS["day-outside"]); setNoticeShut(false); }}

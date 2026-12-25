@@ -11,7 +11,7 @@ import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId } from "@app/data";
-import { HOME, openWater, reduce, waterFrame, type Route } from "@app/ui";
+import { type NumberedAsk, HOME, openWater, reduce, waterFrame, type Route } from "@app/ui";
 import { LIGHT } from "./theme";
 
 const mounts = { n: 0 };
@@ -104,17 +104,17 @@ describe("the map behind a landing", () => {
   });
 });
 
-describe("T989: a water opened by a phone link or tap (openRequest)", () => {
+describe("T989: a water opened by a phone link or tap (the Shell's `ask`)", () => {
   it("leaving it (the close) frames the map on that water, as a start link's landing does", async () => {
     const CHIL = "gnis:8634" as ItemId;
-    const tree = (openRequest: { item: string; n: number } | null) => (
+    const tree = (ask: NumberedAsk | null) => (
       <GestureHandlerRootView>
         <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
-               tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME} openRequest={openRequest} />
+               tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME} ask={ask} />
       </GestureHandlerRootView>);
     const { rerender } = render(tree(null));
     await act(async () => {});
-    rerender(tree({ item: CHIL, n: 1 }));
+    rerender(tree({ to: "water", n: 1, water: { item: CHIL, view: "conditions" } }));
     await act(async () => { await Promise.resolve(); });
     await act(async () => { fireEvent.click(screen.getByTestId("water-close")); });
     await act(async () => {});
@@ -123,17 +123,17 @@ describe("T989: a water opened by a phone link or tap (openRequest)", () => {
 });
 
 describe("T1034: a link's part reaches the route through the Shell's open request", () => {
-  it("openRequest.part is the opened frame's part (the Shell hands it to the opener)", async () => {
+  it("the ask's part is the opened frame's part (the Shell hands it to the opener)", async () => {
     const CHIL = "gnis:8634" as ItemId;
     const routes: Route[] = [];
-    const tree = (openRequest: { item: string; n: number; view?: "map"; part?: number | null } | null) => (
+    const tree = (ask: NumberedAsk | null) => (
       <GestureHandlerRootView>
         <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
-               tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME} onRoute={(r: Route) => routes.push(r)} openRequest={openRequest} />
+               tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME} onRoute={(r: Route) => routes.push(r)} ask={ask} />
       </GestureHandlerRootView>);
     const { rerender } = render(tree(null));
     await act(async () => {});
-    rerender(tree({ item: CHIL, n: 7, view: "map", part: 1 }));   // n: the Shell opens each tap count once per run
+    rerender(tree({ to: "water", n: 7, water: { item: CHIL, view: "map", part: 1 } }));   // n: the Shell opens each tap count once per run
     await act(async () => { await Promise.resolve(); });
     const frame = waterFrame(routes[routes.length - 1]!);
     expect([frame?.item, frame?.part]).toEqual([CHIL, 1]);

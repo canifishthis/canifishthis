@@ -32,7 +32,7 @@ describe("T1465: the web's feed gate and boot gate", () => {
   });
   it("(T1698) a tapped flow alert hands its gauge on, not only its water", () => {
     const src = readFileSync(resolve(process.cwd(), "apps/mobile/src/App.tsx"), "utf8");
-    expect(src).toContain('if (d.kind === "gauge") setOpenRequest(tapRequest(d, nextAsk()));');
+    expect(src).toContain("onTap((d) => { const a = askOfAlert(d); if (a) setAsk(numbered(a)); })");
   });
   it("(T1692) the update checks are given up in time, so a check that hangs never stops the next ones", () => {
     const src = readFileSync(resolve(process.cwd(), "apps/mobile/src/App.tsx"), "utf8");
