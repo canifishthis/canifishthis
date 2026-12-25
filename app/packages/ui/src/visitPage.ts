@@ -10,11 +10,12 @@ import { leadUpDays, localDate, recordOfOtherDay, standing, CLARITY, isClarity, 
 import { type Units, type ForecastRowVM, type ForecastTile, type DayHorizon, weekdayAbbr } from "@app/core";
 import type { ForecastRowState } from "./forecastRow";
 import type { LikeDayVM, LikeVisitView } from "./likeVisit";
-import { readingIsTheDays, skyIcon, spotLabel, spotReadingFigure, spotVisits, visitReadings, visitSpot, type SkyIcon, type Spot,
+import { atItsHour, readingIsTheDays, skyIcon, spotLabel, spotReadingFigure, spotVisits, visitReadings, visitSpot, type SkyIcon, type Spot,
          type VisitSpot } from "@app/data/spots";
 
 /** The visit's flow in m³/s with its place for the time of year: the reading when it was taken on the day, else the day's mean. */
-export function visitFlow(v: VisitSpot): { discharge: number; percentile: number | null; atHour: boolean } | null {
+export function visitFlow(visit: VisitSpot): { discharge: number; percentile: number | null; atHour: boolean } | null {
+  const v = atItsHour(visit);   // (T1927) a reading of another hour never stands in for the hour the record holds
   // (review) a day's mean read for ANOTHER day than the visit's (its day was changed) is not this visit's flow
   if (v.dayFlow?.state === "filled" && v.dayFlow.date !== localDate(v.visitedAt)) return null;
   const fig = spotReadingFigure(v.reading);
