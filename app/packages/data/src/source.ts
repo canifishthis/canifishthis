@@ -197,6 +197,14 @@ export interface WaterSource {
    */
   salmonHead?(): Promise<import("@app/core").SalmonFacts | null>;
   /**
+   * (T1949) The same two answers with no word from the network: the release's files under the DFO closures last saved on this
+   * device. What the map paints while DFO's live file is on its way. Absent where no live feed is laid over the release.
+   */
+  readonly salmonSaved?: {
+    facts(): Promise<import("@app/core").SalmonFacts | null>;
+    head(): Promise<import("@app/core").SalmonFacts | null>;
+  };
+  /**
    * (T213) BAIT BAN AND FLY FISHING ONLY per section and day (`method`, @app/core `decodeMethod`) — what the map's
    * "Bait & fly" colouring reads. Optional, and null where the release ships none (an older release, the fixture): the
    * choice is then not offered.

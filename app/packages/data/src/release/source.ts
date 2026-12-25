@@ -34,6 +34,7 @@ import type { WaterPlace } from "../source";
 import type { Aged, BasinMember, BundleCounts, BundleInfo, GaugeLink, ItemId, NameHit, NearHit, Panel, PanelMember,
               PlaceHit, PlaceId, PointerHit, Reading, WaterSource, SectionId, StationId, Water } from "../index";
 import type { DbName, ReleaseLoader } from "./loader";
+import type { SalmonOnDevice } from "../feed/salmon";
 import { buildStandingClasses, type StandingClasses } from "../standing";
 import { decodeBasinGrid, type BasinGrid } from "../basinGrid";
 import { parseItemPoint } from "../regs/placeFacts";
@@ -93,7 +94,7 @@ async function mapSliced<R, T>(rows: readonly R[], f: (r: R) => T): Promise<T[]>
   return out;
 }
 
-export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {}): WaterSource {
+export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice>, opts: SourceOptions = {}): WaterSource {
   // (T256) core and water are read routed: each read from the whole file or the focus region's answer slice covering it
   const db = (n: DbName): Promise<Db> =>
     (n === "core" || n === "water") && loader.routed ? Promise.resolve(loader.routed(n)) : loader.db(n);
@@ -671,6 +672,9 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
     salmonHead() {
       return loader.salmon([]);
     },
+
+    // (T1949) both with the DFO closures saved on this device, for a map that cannot wait for a weak line
+    ...(loader.salmonOnDevice ? { salmonSaved: { facts: () => loader.salmonOnDevice!(), head: () => loader.salmonOnDevice!([]) } } : {}),
 
     methodFacts() {
       return loader.method();

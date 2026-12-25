@@ -9,10 +9,10 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { finfishDayLabels, salmonDayIndex, wallIso, type SalmonFacts, type StatusIndex } from "@app/core";
+import { DFO_GAP_WORDS, pickSalmon, finfishDayLabels, salmonDayIndex, wallIso, type SalmonFacts, type StatusIndex } from "@app/core";
 import { parseManifest } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
-import type { PairingInput, StatusSource } from "@app/ui";
+import { FINFISH_FEED_MS, type PairingInput, type StatusSource } from "@app/ui";
 import { runsBannerProblem, useMapColouring } from "./useMapColouring";
 import { useResumed } from "./useResumed";
 
@@ -175,6 +175,62 @@ describe("(T1091) a cold Standard map: what it draws from the salmon, and the sa
     await waitFor(() => expect(result.current.regsLayer).toBe("standard"));
     expect([standard(result.current), result.current.salmonFeed?.facts === handed, asked.filter((a) => a === "salmonFacts")])
       .toEqual([before, true, ["salmonFacts"]]);
+  });
+});
+
+/**
+ * (T1949, owner 2026-12-25: "The river is red at once, from the closures saved on the phone.") DFO'S LIVE FILE ON A WEAK LINE: it is
+ * asked and does not answer. The map paints from the closures saved on the device, then from the live answer when it comes.
+ * MUTATIONS: no saved read; the saved read asked beside a live answer that is in; the saved closures kept over the live ones; the
+ * bar over the map speaking of the saved closures.
+ */
+describe("(T1949) a closed river while DFO's live file is on its way", () => {
+  afterEach(() => { cleanup(); });
+  const DAY = new Date(2026, 6, 20, 12), d = salmonDayIndex(DAY);
+  /** DFO closes the chain to all fishing on DAY (`shut`), or nothing; no feed was ever read here, which the bar says once it was asked */
+  const facts = (shut: boolean) => pickSalmon({ handles: H, chains: 2, chainOf: (sid: number) => (sid === 7 ? 1 : 0),
+    payload: { regions: {}, unmapped: [], verdicts: [{ s: "closed", t: "Not opened by DFO", d: 1 }, { s: "closed", t: "Finfish closure", f: 1 }],
+               chains: [{ sp: [[0, 0]] }, { sp: [shut ? [0, 0, d, 1, d + 1, 0] : [0, 0]] }] } } as unknown as SalmonFacts, null);
+  const closed = (c: ReturnType<typeof useMapColouring>) => (c.salmonFeed ? finfishDayLabels(c.salmonFeed.facts, DAY) : "nothing");
+  const mount = (o: { saved: SalmonFacts | null; phone: boolean; live?: Promise<SalmonFacts> }) => {
+    const asked: string[] = [], live = () => o.live ?? new Promise<SalmonFacts>(() => {});
+    const src = { ...makeFixtureSource(), salmonHead: live, salmonFacts: live,
+                  salmonSaved: { head: async () => { asked.push("head"); return o.saved; }, facts: async () => { asked.push("facts"); return o.saved; } } };
+    return { asked, ...renderHook(() => useMapColouring({ source: src, status: STATUS, pairing: PAIRING, tiles: TILES, mapTab: "map",
+                                                          mapDay: DAY, epoch: 0, salmonOnDemand: !o.phone })) };
+  };
+
+  it.each([true, false])("the saved closure is painted with no live answer, and nothing is said about its age yet (a phone: %s)", async (phone) => {
+    const { result, asked } = mount({ saved: facts(true), phone });
+    await waitFor(() => expect(closed(result.current)).toEqual(["s1"]));
+    expect([[...asked].sort(), result.current.salmonLoading, result.current.salmonOffered]).toEqual([["facts", "head"], false, true]);
+    expect(result.current.standing.map).toEqual([]);
+  });
+
+  // MUTATION: speak of the live answer alone -> an old closure list is drawn for 30 seconds with no word about its age
+  it("past the page's own wait the bar speaks of the saved closures", async () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = mount({ saved: facts(true), phone: true });
+      await settle();
+      await act(async () => { await vi.advanceTimersByTimeAsync(FINFISH_FEED_MS - 500); });
+      const before = result.current.standing.map;
+      await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+      expect([before, result.current.standing.map]).toEqual([[], [{ id: "dfo", text: DFO_GAP_WORDS.map.missing }]]);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("the live answer takes its place, both ways", async () => {
+    for (const now of [true, false]) {
+      let answer: (f: SalmonFacts) => void = () => {};
+      const live = new Promise<SalmonFacts>((ok) => { answer = ok; });
+      const { result } = mount({ saved: facts(!now), phone: true, live });
+      await waitFor(() => expect(closed(result.current)).toEqual(now ? [] : ["s1"]));
+      await act(async () => { answer(facts(now)); await live; });
+      expect(closed(result.current)).toEqual(now ? ["s1"] : []);
+      expect(result.current.standing.map).toEqual([{ id: "dfo", text: DFO_GAP_WORDS.map.missing }]);
+      cleanup();
+    }
   });
 });
 
