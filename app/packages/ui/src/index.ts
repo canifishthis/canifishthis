@@ -64,6 +64,7 @@ export * from "./useWaterFacts";
 export * from "./useStreamMap";
 export * from "./salmonColour";
 export * from "./runTiming";
+export * from "./stocking";
 export * from "./release";
 export * from "./boot";
 export * from "./regs";

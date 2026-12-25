@@ -66,7 +66,7 @@ const W = CONDITIONS_WORDS;
 export function ConditionsPanel({ source, section, palette, tiles, theme, colour,
                                   parameter, onParameter, gauge = null, onGauge, from, feed, scroll = true,
                                   footer, credits, horizon = 0, onHorizon, day = null, regsDay, waterLine, lineBox, waterBox, alertWater, reportAbout = null,
-                                  note = null, offer = null, holding = false, lead = null, askAgain }: {
+                                  noun, note = null, offer = null, holding = false, lead = null, askAgain }: {
   /** (T1568) a block drawn at the top of the scrolling body (a water view's place, parts line and access tags), not pinned over it.
    *  The panel, which owns the body's padding, gives it the full width back: these blocks carry their own gutter (the water frame's). */
   lead?: React.ReactNode;
@@ -104,6 +104,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
    * sheet): no day line. It never moves the panel's own horizon.
    */
   regsDay?: Date | null;
+  /** (T1866) What the water is called ("river", "lake"), where the caller knows. */
+  noun?: string;
   /** (T175) The water's own sections, kept at every zoom on the route map (`MapProps.waterLine`). */
   waterLine?: readonly SectionId[];
   /** (T1742) Where the water is: its line is read from the atlas file there. */
@@ -243,6 +245,9 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // (T567) the station reports the asked quantity too, but its standing was ranked in the other: the figure of the asked
   // one, with the standing said to be the other's — never the other quantity's figure under this chart
   const figure = reading ? reading.figures[shown] ?? reading.figure : 0;
+  // (T1867, owner 2026-12-24) that figure's own rank where the feed has one: the box above says the level under Level, and so does this one
+  const others = reading && reading.quantity !== shown ? reading.others[shown] ?? null : null;
+  const at = others ?? reading;
   // (T581) the station's quantities not yet known and the asked one not among the reading's: nothing is said yet, rather than
   // a claim about the other quantity or its figure under this chart (the pane waits for `known` before it is shown)
   const undecided = reading && !known && reading.figures[shown] == null;
@@ -270,14 +275,15 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
           </View>
           {/* (T1845) in ice water the rank is left out: the ice line says why */}
           {reading.ice && !readingRanked(reading) ? null : <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
-            {reading.percentile != null && theme && !noRecord ? (
+            {at?.percentile != null && theme && !noRecord ? (
               <View testID="reading-dot" style={{ width: 10, height: 10, borderRadius: round(10),
-                                                  backgroundColor: rampAt(flowRampStops(theme), reading.percentile) }} />
+                                                  backgroundColor: rampAt(flowRampStops(theme), at.percentile) }} />
             ) : null}
             <Text testID={noRecord ? "reading-no-record" : undefined} style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1 }}>
-              {noRecord ?? (reading.quantity === shown || !readingRanked(reading) ? reading.standing : standingRankedIn(reading.standing, reading.quantity))}
+              {noRecord ?? others?.standing ?? (reading.quantity === shown || !readingRanked(reading) ? reading.standing : standingRankedIn(reading.standing, reading.quantity))}
             </Text>
           </View>}
+          {shown === "level" && !noRecord && reading.levelApart && <Text testID="reading-level-apart" style={{ ...TYPE.meta, color: palette.ink }}>{reading.levelApart}</Text>}
           {reading.ice && <Text testID="reading-ice" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{reading.ice}</Text>}
           {reading.forecast && <Text testID="reading-forecast" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{reading.forecast}</Text>}
         </View>
@@ -386,7 +392,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                   onHorizon={onHorizon} onQuantity={onParameter} quantity={parameter ?? "discharge"} rankedIn={vm.estimateQuantity}
                   detail={detail} chart={graph}
                   foot={small} sources={<SourceRow vm={conditionsSourcesOf()} palette={palette} testID="conditions-sources" />} after={footer} holdKey={`${section ?? ""}:${String(horizon)}:${vm.day.toDateString()}`} sides={vm.sides} count={vm.count} waterLine={waterLine} lineBox={lineBox} place={waterBox}
-                  own={vm.own} />
+                  own={vm.own} {...(noun ? { noun } : {})} />
       {/* (T569) the way to report a problem from here, with the gauge charted, its quantity and span filled in */}
       {reportAbout && (
         <WaterReportLink where={waterReportWhere({ view: "conditions", ...reportAbout, day: dayLabel(vm.day), station,

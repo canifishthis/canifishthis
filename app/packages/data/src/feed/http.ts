@@ -132,7 +132,7 @@ interface IndexFile {
      * Forecast percentiles keyed by days ahead (the feeds worker's `forecastPercentiles`); read by `reading` in ../panel. `move`
      * (T1299, `dayMoves`): the day's flow over the day before, flow only; absent on an older feed.
      */
-    ahead?: Record<string, { discharge?: number; level?: number; model?: string; levelModel?: string; move?: number; far?: true }>;
+    ahead?: Record<string, { discharge?: number; level?: number; model?: string; levelModel?: string; move?: number; far?: true; apart?: true }>;
     /** The expected change over the next ten days (T52), flow only: `discharge` is the coded ratio, `ratio` the ratio. */
     change?: StationChange;
     /** Every forecast day's discharge percentile (T171, publish `change.forecast_days`); read by spots' `flowAhead`. */
@@ -208,6 +208,11 @@ function daysFrom(s: IndexFile["stations"][string], today: number, published: nu
   }
   return { ...s, ahead };
 }
+/** (T1867) An index row's ranks, by quantity: only the ones it gives (it has none for a level with no past years, nor in ice). */
+function ranksOf(row: IndexFile["stations"][string]): Partial<Record<Parameter, number>> {
+  return { ...(typeof row.discharge === "number" ? { discharge: row.discharge } : {}), ...(typeof row.level === "number" ? { level: row.level } : {}) };
+}
+
 /** (T1685) one station's entry less the parts whose own time is past: the same rule as the feeds worker's `ageGate` */
 function without(s: IndexFile["stations"][string], old: { discharge: boolean; level: boolean; temperature: boolean }): IndexFile["stations"][string] {
   const r = { ...s };
@@ -713,6 +718,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           ...(!same ? { rankedAt: row!.observedAt ?? null } : !idx && percentile === null ? { rankedAt: null } : {}),
           // (T830) the quantities the publisher says this station reports live (the index row's; none without an index)
           ...(row?.reports ? { reports: row.reports } : {}),
+          ...(row && same ? { ranks: ranksOf(row) } : {}),
           ...(row?.ice ? { ice: true as const } : {}),
           ...(row?.tidal ? { tidal: true as const } : {}),
         },

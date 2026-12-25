@@ -8,7 +8,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { runsTable } from "@app/core";
+import { RUN_WORDS, runsTable } from "@app/core";
 import { LIGHT } from "../theme";
 import { TYPE } from "../type";
 import { RunsTableView } from "./RunsTable";
@@ -23,12 +23,12 @@ describe("the F5 table", () => {
   it("the Fraser at Hope: a row per fish in the card's order, each said whole for a screen reader", () => {
     draw();
     expect(screen.getAllByTestId("runs-fish").map((r) => within(r).getAllByRole("button")[0]!.getAttribute("aria-label"))).toEqual([
-      "Steelhead. In the water Sep 13–17. Summer: May–Nov; Winter: Nov–Apr.",
-      "Chinook salmon. In the water Sep 13–17. Spring: Apr–Aug; Summer: May–Sep; Fall: Aug–Oct; Other: Aug–Oct.",
-      "Coho salmon. In the water Sep 13–17. Run: Sep–Oct.",
-      "Sockeye salmon. In the water Sep 13–17. Early: Jun–Jul; Early summer: Jun–Sep; Summer: Jul–Sep; Late: Jul–Sep; Other: Jun–Aug.",
-      "Pink salmon. In the water Sep 13–17. Run: Aug–Sep.",
-      "Chum salmon. Not in the water Sep 13–17. Run: Sep–Nov.",
+      "Steelhead. Coming in from the sea. Summer: May–Nov; Winter: Nov–Apr.",
+      "Chinook salmon. Coming in from the sea. Spring: Apr–Aug; Summer: May–Sep; Fall: Aug–Oct; Other: Aug–Oct.",
+      "Coho salmon. Coming in from the sea. Run: Sep–Oct.",
+      "Sockeye salmon. Coming in from the sea. Early: Jun–Jul; Early summer: Jun–Sep; Summer: Jul–Sep; Late: Jul–Sep; Other: Jun–Aug.",
+      "Pink salmon. Coming in from the sea. Run: Aug–Sep.",
+      "Chum salmon. Not coming in from the sea. Run: Sep–Nov.",
     ]);
   });
   it("(T1688) a fish of one brood line says its years under its name, in the water or not; the others say nothing", () => {
@@ -54,8 +54,8 @@ describe("the F5 table", () => {
     expect([button("CO").getAttribute("aria-expanded"), screen.queryByTestId("runs-lanes")]).toEqual(["false", null]);
     fireEvent.click(button("CO"));
     expect(button("CO").getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByTestId("runs-lane-other").textContent).toBe("RunIn the water: spawning or counted here · Passing throughJFMAMJJASOND"
-      + "Enters fresh water Sep 11 – Oct 11, peak Sep 27Enters fresh water Sep 11 – Oct 12, peak Sep 20Enters fresh water Sep 19 – Oct 21, peak Oct 11"
+    expect(screen.getByTestId("runs-lane-other").textContent).toBe("RunComing in from the sea, or counted here · Passing throughJFMAMJJASOND"
+      + "Enters fresh water Sep 11 – Oct 11, peak Sep 27Enters fresh water Sep 11 – Oct 12, peak Sep 20Enters fresh water Sep 19 – Oct 21, peak Oct 11This water is about 80 km from the sea. Fish get here later."
       + "Lillooet · Passes through hereNo countsFraser Canyon · Spawns in this watershedNo countsLower Thompson · Passes through hereNo counts"
       + "South Thompson · Passes through hereNo countsNorth Thompson · Passes through hereNo countsInterior Fraser · Passes through hereNo counts"
       + "Lower Fraser · Passes through hereNo counts");
@@ -65,13 +65,18 @@ describe("the F5 table", () => {
     expect([button("CO").getAttribute("aria-expanded"), button("CH").getAttribute("aria-expanded"), screen.getAllByTestId("runs-lanes").length])
       .toEqual(["false", "true", 1]);
   });
+  it("(T1861) far from the sea, an opened run dated at the sea says beside its dates that fish get here later", () => {
+    draw({ ...fraserHope(), km: RUN_WORDS.later(650) });
+    fireEvent.click(button("CO"));
+    expect(screen.getAllByTestId("runs-later").map((e) => e.textContent)).toEqual(["This water is about 650 km from the sea. Fish get here later."]);
+  });
   it("an opened fish names each season beside its bar with its dates in words", () => {
     draw();
     fireEvent.click(button("SK"));
     const lanes = within(screen.getByTestId("runs-lanes"));
     expect(["early", "early summer", "summer", "late", "other"].map((s) => within(lanes.getByTestId(`runs-lane-${s}`)).getAllByText(/./)[0]!.textContent))
       .toEqual(["Early", "Early summer", "Summer", "Late", "Other"]);
-    expect(lanes.getByTestId("runs-lane-early").textContent).toBe("EarlyPassing throughJFMAMJJASONDEnters fresh water Jun 30 – Jul 24, peak Jul 10"
+    expect(lanes.getByTestId("runs-lane-early").textContent).toBe("EarlyPassing throughJFMAMJJASONDEnters fresh water Jun 30 – Jul 24, peak Jul 10This water is about 80 km from the sea. Fish get here later."
       + "Takla-Trembleur-Early Stuart (cyclic) · Passes through hereNo counts");
   });
   it("DFO counts show as the run rows showed them, and a run without counts says so", () => {

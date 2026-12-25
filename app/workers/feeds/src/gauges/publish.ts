@@ -7,7 +7,7 @@
 //           roster.json (the realtime roster, when `deps.roster` is not passed)
 import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from "../io";
 import { sendDueChecked } from "../notify";
-import { dayMoves, dayPicks, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, stale, stationChange, type Rank, type Starts } from "./change";
+import { dayMoves, dayPicks, dayValues, daysApart, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, stale, stationChange, type Rank, type Starts } from "./change";
 import { ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
 import { dictRows, pool, pyFloat, pyRound, pyRoundInt, pySum, csvRows, truthy, urlencode } from "./py";
@@ -530,6 +530,7 @@ export function forecastPercentiles(runs: Runs | null | undefined, envelopes: Re
   const out: Record<string, any> = {};
   // THE DAY'S MEAN, NOT ONE STEP (T1278): day N is `dayPicks`' Centre day N after today, the same value as the ranked
   // days (`forecastDays`), ranked against the envelope at noon UTC of that day (the publisher's `rankDay`).
+  const [, values] = dayValues(runs, now, (observed || {}).discharge ?? null);
   const picks = { discharge: dayPicks(runs, now, (observed || {}).discharge ?? null, "discharge"), level: dayPicks(runs, now, (observed || {}).level ?? null, "level") };
   // (T1299) the day's flow over the day before, beside a ranked flow only: an optional key, so an app from before it
   // reads the same feed (same format) and draws no arrows
@@ -550,7 +551,9 @@ export function forecastPercentiles(runs: Runs | null | undefined, envelopes: Re
       const model = by.discharge || by.level!;
       const move = "discharge" in got ? moves[days - 1] ?? null : null;
       out[String(days)] = { ...got, model, ...((by.level ?? model) !== model ? { levelModel: by.level } : {}),
-                            ...(move !== null ? { move: pyRound(move, 4) } : {}) };
+                            ...(move !== null ? { move: pyRound(move, 4) } : {}),
+                            // (T1866) the two forecasts of the day speak against each other: the app says that it is not sure
+                            ...("discharge" in got && daysApart(values[days - 1] ?? {}) ? { apart: true } : {}) };
     }
   }
   return out;

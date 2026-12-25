@@ -35,6 +35,7 @@
  */
 import { LEVEL_DECIMALS } from "./gauge-policy.generated";
 import { standing, type Standing } from "./flow";
+import { bcFields } from "./day";
 
 /** The six bands, once. `band` is the sentence-case word; `headline` is what the water is doing, in a screen's first line. */
 const BAND_WORDS: Record<Standing, { band: string; headline: string }> = {
@@ -204,4 +205,22 @@ export function figureIn(v: number, quantity: string): string {
   const k = 10 ** LEVEL_DECIMALS;
   const s = (Math.round(v * k) / k).toFixed(LEVEL_DECIMALS);      // half up, as `figure` rounds (0.335 -> "0.34")
   return /^-0\.0*$/.test(s) ? s.slice(1) : s;
+}
+
+/** (T1867) How far apart one gauge's two ranks stand, of 1, before the page says that they differ. */
+export const LEVEL_APART = 0.5;
+/** (T1867) The months in which ice stands in rivers of the province: November to April. */
+const ICE_MONTHS: readonly number[] = [11, 12, 1, 2, 3, 4];
+
+/**
+ * (T1867, owner 2026-12-24: "Yes, and say why") UNDER LEVEL, WHERE THE FLOW OF THE SAME GAUGE STANDS FAR FROM THE LEVEL: the Stikine on that day
+ * had a level "far lower than normal" and a flow "far higher". In past winters ice lifted its level while less water ran. The words on ice
+ * stand only in the months that have it. Null where the two agree, or the feed ranks only one.
+ */
+export function levelApartLine(ranks: { readonly discharge?: number; readonly level?: number } | undefined, at: string | null): string | null {
+  if (ranks?.discharge === undefined || ranks.level === undefined || Math.abs(ranks.discharge - ranks.level) < LEVEL_APART) return null;
+  const t = at ? Date.parse(at) : NaN;
+  const winter = Number.isFinite(t) && ICE_MONTHS.includes(bcFields(t).month);
+  const band = bandWord(standing(ranks.discharge));
+  return `The flow at this gauge is ${band[0]!.toLowerCase()}${band.slice(1)}.${winter ? " In winter, ice can lift the water, so the level is hard to compare." : ""}`;
 }
