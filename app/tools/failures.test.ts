@@ -179,8 +179,8 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/data/src/release/prefetch.ts": { n: 2, why: WARM },
   "packages/data/src/report/outbox.ts": { n: 4, why: "the outbox's own storage; offline → queued (shown: saved on this device)" },
   "packages/data/src/spots/core.ts": { n: 4, why: "(T1730) a bounded retry: a read asked for once more, and thrown when that fails too (`SpotsUnread`); a photo that cannot be removed is an orphan, not a lost record; a torn write keeps the old file (ours, and an older app's `.writing`, T1317)" },
-  "packages/data/src/spots/dayFlow.ts": { n: 2, why: "a live fill stays pending, asked again by the next refresh" },
   "packages/data/src/spots/fastFail.ts": { n: 2, why: "hands the rejection on (`reject`)" },
+  "packages/data/src/spots/hourFlow.ts": { n: 2, why: "a live fill stays pending, asked again by the next refresh" },
   "packages/data/src/spots/likeVisit.ts": { n: 3, why: CACHE },
   "packages/data/src/spots/photoStore.web.ts": { n: 1, why: "downscaling failed: the original photo is kept, larger" },
   "packages/data/src/spots/queue.ts": { n: 2, why: "the queue's tail: the caller holds `run`" },
@@ -192,6 +192,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/data/src/update/log.ts": { n: 2, why: "the Updates log's own storage" },
   "packages/data/src/update/service.ts": { n: 8, why: "an event listener's guard; validator caches; a refused feed / an unparsable manifest go to failSource (shown on the sync badge, reported there); a staging failure emitted as an event (shown); the outbox keeps and shows what is queued" },
   // (T1433) the phone map's four, one file each since its split
+  "packages/map/src/web/workerAgain.ts": { n: 1, why: "(T1928) the worker file did not come this time: reported by the map that missed it, and asked for again" },
   "packages/map/src/native/PhoneMap.tsx": { n: 1, why: "(T445) an atlas source not yet mounted has no tag yet (learnt on its next attach)" },
   "packages/map/src/native/probe.ts": { n: 1, why: PROBE },
   "packages/map/src/native/useColouring.ts": { n: 2, why: "the native tag before mount: not mounted yet" },

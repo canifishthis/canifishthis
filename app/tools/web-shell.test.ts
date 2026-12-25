@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { JSDOM } from "jsdom";
 // @ts-expect-error a plain .mjs tool (no types)
-import { afterPaint as shellAfterPaint, bootCoho, cohoFacts, HOME_CANONICAL_TAG, HOME_DESCRIPTION, HOME_DESCRIPTION_TAG, HOME_TITLE_TAG, MARKED, paintFirst, shellExport, withBootCoho,
+import { afterPaint as shellAfterPaint, bootCoho, cohoFacts, CSS_AGAIN as SHELL_CSS_AGAIN, HOME_CANONICAL_TAG, HOME_DESCRIPTION, HOME_DESCRIPTION_TAG, HOME_TITLE_TAG, MARKED, paintFirst, shellExport, withBootCoho,
          withHomeHead } from "./web-shell.mjs";
 import { ICON_LINKS } from "./web-icons.mjs";
 import { COHO } from "../packages/ui-native/src/coho.generated";
@@ -21,7 +21,7 @@ import { COHO_WEB } from "../packages/ui-native/src/cohoWeb.generated";
 import { COHO_GROUND_PAD, COHO_WIDTH, cohoHeight } from "../packages/ui-native/src/coho";
 import { THEMES } from "../packages/ui-native/src/theme";
 import { BARE_APP } from "./seo/build";
-import { afterPaint, appDocument, BOOT_COHO } from "./seo/prerender";
+import { afterPaint, appDocument, BOOT_COHO, CSS_AGAIN } from "./seo/prerender";
 import { WEB_FONTS } from "../apps/mobile/src/webFonts.generated";
 
 const at = (p: string) => fileURLToPath(new URL(`../${p}`, import.meta.url));
@@ -48,7 +48,7 @@ describe("the web's opening is the coho (T844)", () => {
   it("its facts are the app's coho: the frame, the start screen's width and ground, each scheme's colours", () => {
     expect(F.frame).toEqual(COHO.frame);
     expect([F.width, F.pad]).toEqual([COHO_WIDTH, COHO_GROUND_PAD]);
-    for (const t of ["light", "dark"] as const) expect([F.card[t], F.ground[t]]).toEqual([THEMES[t].card, THEMES[t].coho.ground]);
+    for (const t of ["light", "dark"] as const) expect([F.card[t], F.ground[t], F.accent[t], F.onAccent[t]]).toEqual([THEMES[t].card, THEMES[t].coho.ground, THEMES[t].accent, THEMES[t].onAccent]);
   });
 
   it("is the start screen's coho, at its size and place: the window's centre, COHO_WIDTH wide, its ground past the frame", () => {
@@ -206,7 +206,8 @@ describe("the web's opening is the coho (T844)", () => {
 
   it("(T910) the first paint never waits for the app's script: stylesheets applied when in, the script preloaded and run after the first frame", () => {
     const t = paintFirst(withBootCoho(EXPORT_APP, SHELL));
-    expect(t).toContain(`<link rel="preload" href="/_expo/static/css/m-1.css" as="style"><link rel="stylesheet" href="/_expo/static/css/m-1.css" media="print" onload="this.media='all'">`);
+    expect(t).toContain(`<link rel="preload" href="/_expo/static/css/m-1.css" as="style"><link rel="stylesheet" href="/_expo/static/css/m-1.css" media="print" onload="this.media='all'" ${CSS_AGAIN}>`);
+    expect(SHELL_CSS_AGAIN).toBe(CSS_AGAIN);
     expect(t).not.toMatch(/<link rel="stylesheet" href="[^"]+" ?>|<script src="[^"]+" defer>/);
     expect(t).toContain(`<link rel="preload" href="/_expo/static/js/web/index-1.js" as="script"></head>`);
     expect(t).toContain(`${SHELL.body}${afterPaint("/_expo/static/js/web/index-1.js")}`);   // the watcher first (document order)

@@ -490,7 +490,8 @@ export default function App() {
         <UpdateToast text={toast} palette={palette} onDone={clearToast} />
         </View>
       ) : (
-        <LoadingScreen palette={palette} net={NET} line={splashLine} words={bootWords} stage={stage} progress={progress} download={download} />
+        <LoadingScreen palette={palette} net={NET} line={splashLine} words={bootWords} stage={stage} progress={progress} download={download}
+                       retry={WEB ? reloadPage : null} />
       )}
     </SafeAreaView>
     </NotifyRoot>

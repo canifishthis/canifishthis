@@ -205,12 +205,19 @@ export const HANDOFF = `<script type="module">${DAYS_SCRIPT}${SIGN_SCRIPT}` +
  * parses, before the prerendered pane paints, and Lighthouse's lab model (lantern) then counts its download and run (the
  * 3.5 MB bundle, ~1 MB on the wire) in the page's largest paint even though the pane painted without it. Asked for one frame
  * after the pane's first paint, it starts a frame later (milliseconds) and is not in that paint's chain. A page opened in a
- * background tab (no frames) asks at once. One script only: the export's index (its own chunks are loaded by it).
+ * background tab (no frames) asks at once. (T1928, Dawson 2026-12-25 "yes": "Ask again after 5, 15 and 45 seconds, and when a person presses a
+ * button.") A lost one is asked for again by itself, then every minute; its tag is taken out first, so the app never runs twice. One script only: the export's index (its own chunks are loaded by it).
  */
 export const afterPaint = (src: string): string => `<script type="module">` +
-  `const g=()=>{if(document.querySelector('script[src="${src}"]'))return;const s=document.createElement("script");s.src="${src}";s.onerror=()=>{s.remove();dispatchEvent(new Event("${NO_APP}"))};document.body.append(s)};addEventListener("${ASK_APP}",g);` +
+  `const W=[5,15,45,60];let n=0,t;` +
+  `const g=()=>{clearTimeout(t);if(document.querySelector('script[src="${src}"]'))return;const s=document.createElement("script");s.src="${src}";` +
+  `s.onerror=()=>{s.remove();t=setTimeout(()=>dispatchEvent(new Event("${ASK_APP}")),W[Math.min(n++,3)]*1e3);dispatchEvent(new Event("${NO_APP}"))};document.body.append(s)};` +
+  `addEventListener("${ASK_APP}",g);addEventListener("online",g);` +
   `document.visibilityState==="hidden"?g():requestAnimationFrame(()=>setTimeout(g))` +
   `</script>`;
+
+/** (T1928) a stylesheet that was lost is asked for again every 15 seconds (web-shell.mjs `CSS_AGAIN`: the same text) */
+export const CSS_AGAIN = `onerror="setTimeout(this.replaceWith.bind(this,this.cloneNode()),15e3)"`;
 
 /** (T844) the web export's opening coho, between its marks (tools/web-shell.mjs `MARKED`) */
 export const BOOT_COHO = /<!--boot-coho-->[\s\S]*?<!--\/boot-coho-->/g;
@@ -247,7 +254,7 @@ export function appDocument(template: string, d: AppDocument): string {
     .replace(/<link rel="preload" href="([^"]+\.css)" as="style">/g, "")
     // (T910) the export preloads its script (tools/web-shell.mjs `paintFirst`); a water page asks for it after its pane
     .replace(/<link rel="preload" href="[^"]+\.js" as="script">/g, "")
-    .replace(/<link rel="stylesheet" href="([^"]+\.css)">/g, `<link rel="stylesheet" href="$1" media="print" onload="this.media='all'">`)
+    .replace(/<link rel="stylesheet" href="([^"]+\.css)">/g, `<link rel="stylesheet" href="$1" media="print" onload="this.media='all'" ${CSS_AGAIN}>`)
     .replace(/<noscript>[\s\S]*?<\/noscript>/, "")
     .replace(/<script src="([^"]+)" defer><\/script>/g, (_, src: string) => afterPaint(src))
     .replace(/<\/head>/, `${d.head}<meta name="cift:item" content="${d.item}"><meta name="cift:region" content="${d.region}">` +
