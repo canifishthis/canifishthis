@@ -1,10 +1,10 @@
 # T1983 — Errors and the chosen day are said aloud, and a long shared name scrolls
 
-Status: IN PROGRESS — built, in its pull request
+Status: DONE — merged 2026-12-25 (564ac783740, PR 1397)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1983 | Errors and the chosen day are said aloud, and a long shared name scrolls | IN PROGRESS | — | the pull request; hear it once on an iPhone |
+| T1983 | Errors and the chosen day are said aloud, and a long shared name scrolls | DONE | 564ac783740 | — |
 
 Release: this release
 Affects: mobile app

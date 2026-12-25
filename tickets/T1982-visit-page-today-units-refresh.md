@@ -1,10 +1,10 @@
 # T1982 — The visit's page: "Today", Imperial and "Refresh"
 
-Status: IN PROGRESS — built, in its pull request
+Status: DONE — merged 2026-12-25 (564ac783740, PR 1397)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1982 | The visit's page: "Today", Imperial and "Refresh" | IN PROGRESS | — | the pull request; a look on a phone |
+| T1982 | The visit's page: "Today", Imperial and "Refresh" | DONE | 564ac783740 | — |
 
 Release: this release
 Affects: mobile app

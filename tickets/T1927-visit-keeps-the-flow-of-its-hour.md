@@ -1,10 +1,10 @@
 # T1927 — A visit keeps the flow of its own hour
 
-Status: IN PROGRESS — built, in its pull request
+Status: DONE — merged 2026-12-25 (eb97281cc2e, PR 1369)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1927 | A visit keeps the flow of its own hour | IN PROGRESS | — | the pull request; a visit written down in the evening, on a phone (phone pass) |
+| T1927 | A visit keeps the flow of its own hour | DONE | eb97281cc2e | — |
 
 Release: this release
 Affects: mobile app
