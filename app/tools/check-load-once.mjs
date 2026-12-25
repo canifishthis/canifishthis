@@ -30,6 +30,8 @@ const HELPER = "packages/core/src/loadOnce.ts";
 /** `file: name` -> why it holds a promise by hand. */
 export const ALLOWED = {
   "packages/core/src/failure.ts: later": "one report's second look; its end is handed to the sink",
+  "packages/data/src/feed/depthCharts.ts: held": "an index read again by age; a failed read answers the device's copy",
+  "packages/data/src/feed/depthCharts.ts: p": "the same",
   "packages/data/src/feed/http.ts: inflight": "requests in the air only, taken out as each ends; the answers are kept by age in `cache`",
   "packages/data/src/feed/inseason.ts: held": "a feed read again by age; a failed read answers the phone's copy",
   "packages/data/src/feed/inseason.ts: p": "the same",

@@ -1,0 +1,139 @@
+/**
+ * (T1910) THE PROVINCE'S DEPTH CHARTS on a lake's Facts map: scanned survey sheets, each at its place on the map. Read from one
+ * index (`charts/index.json`, `depth-charts/1`, made by `pipeline.bathymetry.chart_files`); the pictures are files beside it.
+ *
+ * WHAT IT NEVER SAYS: a year or a unit the sheet does not print. A chart whose place is not sure is never laid on the map: it is
+ * only opened as a file.
+ */
+import { FEED_FORMATS } from "./feedFormats.generated";
+
+export const DEPTH_CHARTS_FORMAT = FEED_FORMATS.depthCharts;
+
+type LonLat = readonly [lon: number, lat: number];
+/** the sheet's four corners as it is read: top left, top right, bottom right, bottom left */
+export type SheetCorners = readonly [LonLat, LonLat, LonLat, LonLat];
+export type ChartUnit = "metres" | "feet";
+/** one chart of one lake */
+export interface DepthChart {
+  readonly sheet: string;
+  readonly year: number | null;
+  readonly unit: ChartUnit | null;
+  readonly region: string;
+  /** null: no sure place, so it is opened as a file and never drawn on the map */
+  readonly corners: SheetCorners | null;
+}
+export interface DepthChartIndex {
+  readonly format: typeof DEPTH_CHARTS_FORMAT;
+  /** by the lake's item id ("wbk:329519736"), newest survey first, an unknown year last */
+  readonly lakes: ReadonlyMap<string, readonly DepthChart[]>;
+}
+
+const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+const isCorners = (q: unknown): q is SheetCorners => Array.isArray(q) && q.length === 4
+  && q.every((p) => Array.isArray(p) && p.length === 2 && num(p[0]) && num(p[1]) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) < 85);
+
+/** WHY an index is refused, in words (the report); null: it reads. One bad row refuses it: a program wrote it whole. */
+export function depthChartsRefusal(x: unknown): string | null {
+  const f = x as { format?: unknown; charts?: unknown } | null, not = `not a readable ${DEPTH_CHARTS_FORMAT} index`;
+  if (!f || typeof f !== "object" || Array.isArray(f)) return `${not} (not an object)`;
+  if (f.format !== DEPTH_CHARTS_FORMAT) return `${not} (${typeof f.format === "string" ? `format ${f.format}` : "no format"})`;
+  if (!f.charts || typeof f.charts !== "object" || Array.isArray(f.charts)) return `${not} (no charts)`;
+  for (const [sheet, raw] of Object.entries(f.charts)) {
+    const r = raw as Record<string, unknown> | null;
+    if (!/^\d{8}$/.test(sheet) || !r || typeof r !== "object" || !(r.year === null || Number.isInteger(r.year))
+        || !(r.unit === null || r.unit === "metres" || r.unit === "feet") || typeof r.region !== "string"
+        || !r.lakes || typeof r.lakes !== "object" || !Object.entries(r.lakes).every(([w, q]) => /^\d+$/.test(w) && (q === null || isCorners(q))))
+      return `${not} (chart ${sheet})`;
+  }
+  return null;
+}
+
+/** The index as the app reads it, or null when it is not one. */
+export function parseDepthCharts(x: unknown): DepthChartIndex | null {
+  if (depthChartsRefusal(x)) return null;
+  const charts = (x as { charts: Record<string, { year: number | null; unit: ChartUnit | null; region: string; lakes: Record<string, SheetCorners | null> }> }).charts;
+  const lakes = new Map<string, DepthChart[]>();
+  for (const [sheet, r] of Object.entries(charts)) for (const [wbk, corners] of Object.entries(r.lakes)) {
+    const item = `wbk:${wbk}`, list = lakes.get(item) ?? [];
+    list.push({ sheet, year: r.year, unit: r.unit, region: r.region, corners });
+    lakes.set(item, list);
+  }
+  for (const l of lakes.values()) l.sort((a, b) => (b.year ?? 0) - (a.year ?? 0) || (a.sheet < b.sheet ? -1 : 1));
+  return { format: DEPTH_CHARTS_FORMAT, lakes };
+}
+
+/** (PROPOSAL, T1910: every word waits for the owner's yes) */
+export const DEPTH_CHART_WORDS = {
+  title: "Depth charts",
+  none: "Map only",
+  noneSub: "no scan",
+  /** a chart with no year printed */
+  chart: "Chart",
+  unit: { metres: "metres", feet: "feet" } as Readonly<Record<ChartUnit, string>>,
+  /** two or more charts of one year */
+  letter: (i: number) => `(${String.fromCharCode(65 + i)})`,
+  open: "Open the chart",
+  /** under a chart that is not laid on the map */
+  fileOnly: "file only",
+  paper: "White paper",
+  done: "Done",
+  remove: "Remove the chart",
+  /** the map of a lake that has a chart but no depth lines of the app's */
+  map: "Map of this lake, with its depth charts",
+  /** a chart's file or picture did not come */
+  failed: "The chart did not load. Check your connection and try again.",
+  loading: "Opening the chart",
+} as const;
+
+export interface ChartName {
+  /** "1974" or "Chart", with a letter when another chart has the same year */
+  readonly title: string;
+  readonly unit: string | null;
+  /** both in one line: "1974, feet" */
+  readonly line: string;
+}
+export function depthChartName(list: readonly DepthChart[], c: DepthChart): ChartName {
+  const W = DEPTH_CHART_WORDS, same = list.filter((x) => x.year === c.year);
+  const title = [c.year ?? W.chart, same.length > 1 ? W.letter(same.findIndex((x) => x.sheet === c.sheet)) : ""].filter(Boolean).join(" ");
+  const unit = c.unit ? W.unit[c.unit] : null;
+  return { title, unit, line: unit ? `${title}, ${unit}` : title };
+}
+
+/** The files beside the index, by what they are for. */
+export const depthChartFile = {
+  /** the whole chart, to read */
+  pdf: (sheet: string) => `pdf/${sheet}.pdf`,
+  /** the page the map lays down */
+  map: (sheet: string) => `map/${sheet}.webp`,
+  /** the same small and bold, for a map that shows the whole sheet */
+  far: (sheet: string) => `far/${sheet}.webp`,
+  /** the menu's picture of a chart: the lake's own part of it */
+  thumb: (sheet: string, item: string) => `thumb/${sheet}-${item.replace(/^wbk:/, "")}.webp`,
+  /** the lake's own shape */
+  lake: (item: string) => `lake/${item.replace(/^wbk:/, "")}.webp`,
+} as const;
+
+/** The box of a sheet on the map, west, south, east, north. */
+export function sheetBox(q: SheetCorners): [number, number, number, number] {
+  const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+/** While a chart is on, or picked, the map is held to the province and no more to the lake: a sheet is wider than its lake. */
+export const CHART_MAP_LOCK = { box: [-141, 47, -113, 61], minZoom: 5 } as const;
+
+/** How the menu lays its pictures: one row while they all fit, else more rows on a wide map (nothing to scroll), a row to push on a narrow one. */
+export function chartTiles(o: { readonly count: number; readonly width: number; readonly tile: number; readonly gap: number; readonly wide: boolean }): "row" | "grid" {
+  return o.wide && o.count * (o.tile + o.gap) - o.gap > o.width ? "grid" : "row";
+}
+
+/** What of the page stays in sight under the tall map, px: its first tile's top edge, so a reader sees there is more. */
+const PAGE_PEEK = 60;
+/** The Facts map's height: its own (`rest`) until the menu or a chart is on, then the page's (`page`: null, not measured yet), so a whole sheet can be read. */
+export function chartMapHeight(o: { readonly rest: number; readonly page: number | null; readonly open: boolean; readonly on: boolean }): number {
+  return (o.open || o.on) && o.page !== null ? Math.max(o.rest, Math.round(o.page - (o.open ? 0 : PAGE_PEEK))) : o.rest;
+}
+/** What stands over the map while a sheet is framed: the name box at its top, and `foot` px of the menu or the chart's bar. */
+const NAME_ROOM = 44;
+export function chartCover(height: number, foot: number): { top: number; sheet: number } {
+  return { top: NAME_ROOM, sheet: height > NAME_ROOM ? Math.min(0.9, foot / (height - NAME_ROOM)) : 0 };
+}

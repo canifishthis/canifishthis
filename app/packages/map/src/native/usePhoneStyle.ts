@@ -47,7 +47,7 @@ export const EMPTY_FC = '{"type":"FeatureCollection","features":[]}';
 
 type Data = NonNullable<MapProps["data"]>;
 type StyleProps = Pick<MapProps, "at" | "theme" | "view" | "modes" | "hide" | "show" | "groups" | "basemap" | "focus" | "veil" |
-  "gauges" | "trace" | "spots" | "info" | "corridors" | "lookKey" | "onLookDrawn">;
+  "gauges" | "trace" | "spots" | "info" | "scan" | "corridors" | "lookKey" | "onLookDrawn">;
 
 export function usePhoneStyle(p: StyleProps & {
   /** The colouring's style-borne values (`useNativeColouring`), and their content as text (`PhoneMap.tsx` `valuesKey`). */
@@ -59,7 +59,7 @@ export function usePhoneStyle(p: StyleProps & {
   furniture: MapChrome;
   report: (e: unknown) => void;
 }) {
-  const { at, theme, view, modes, hide, show, groups, basemap, focus, veil, gauges, trace, spots, info, corridors, lookKey,
+  const { at, theme, view, modes, hide, show, groups, basemap, focus, veil, gauges, trace, spots, info, scan, corridors, lookKey,
           onLookDrawn, values: cv, valuesKey, areaKey, traceLines, furniture, report } = p;
   const depthUnit = useMapDepthUnit();   // (T1403) the depth lines' numbers: a change is a style swap
   const gaugesNow = useRef(gauges);
@@ -78,7 +78,7 @@ export function usePhoneStyle(p: StyleProps & {
   const kept = useRef(new LookCache<ReturnType<typeof nativeStyle>, ReturnType<typeof nativeStyle>["style"]>(LOOK_KEEP));
   const look = useMemo(() => {
     const key = JSON.stringify([at.atlas, at.basemap, at.glyphs, at.sprite, at.assets, at.outside, theme, view, modes ?? {}, hide ?? [], show ?? [],
-                                groups ?? {}, basemap, !!corridors, areaKey, valuesKey, !!focus, !!veil, depthUnit]);
+                                groups ?? {}, basemap, !!corridors, areaKey, valuesKey, !!focus, !!veil, depthUnit, scan ?? null]);
     if (tabProbe.on()) tabProbe.why("compose why", { atlas: String(at.atlas), assets: JSON.stringify(at.assets ?? null), theme, view: String(view), modes: JSON.stringify(modes ?? {}),
       hide: JSON.stringify(hide ?? []), show: JSON.stringify(show ?? []), groups: JSON.stringify(groups ?? {}), basemap: String(basemap), area: areaKey, values: valuesKey,
       focus: String(!!focus), veil: String(!!veil), depthUnit: String(depthUnit) });
@@ -86,13 +86,13 @@ export function usePhoneStyle(p: StyleProps & {
     const had = kept.current.get(key, [gaugesIn, pinsIn, linesIn]);
     if (had) { tabProbe.ev("look kept"); return had; }
     const made = tabProbe.work("phone style compose", () => nativeStyle({ at, theme, view, modes, hide, show, groups, basemap: basemap ?? "map", waterGround: corridors ? "satellite" : undefined, focus: !!focus, veil: !!veil,
-                        gauges: gaugesIn ?? EMPTY_FC, tracePins: pinsIn, traceLines: linesIn, areaData: JSON.parse(areaKey) as Data, values: cv, depthUnit }));
+                        gauges: gaugesIn ?? EMPTY_FC, tracePins: pinsIn, traceLines: linesIn, areaData: JSON.parse(areaKey) as Data, values: cv, depthUnit, scan }));
     kept.current.put(key, [gaugesIn, pinsIn, linesIn], made);
     return made;
   },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [at.atlas, at.basemap, at.glyphs, at.sprite, at.assets, at.outside, theme, view, JSON.stringify(modes ?? {}),
-     JSON.stringify(hide ?? []), JSON.stringify(show ?? []), JSON.stringify(groups ?? {}), basemap, !!corridors, areaKey, valuesKey, !!focus, !!veil, depthUnit]);
+     JSON.stringify(hide ?? []), JSON.stringify(show ?? []), JSON.stringify(groups ?? {}), basemap, !!corridors, areaKey, valuesKey, !!focus, !!veil, depthUnit, JSON.stringify(scan ?? null)]);
   // (T317) and the boundary mark label's box, named by its colours (the binding adds a name once and never replaces it)
   const markBoxName = `${MARK_BOX_IMAGE}.${furniture.card}.${furniture.ink}`.replace(/#/g, "");
   // (T316) and the spot faces and their name strip, named by the spot colours

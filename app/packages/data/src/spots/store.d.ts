@@ -33,6 +33,8 @@ export declare function openGaugeHistoryStore(): HistoryText;
 export declare function openInSeasonStore(): { read(): string | null; write(text: string): void };
 /** (T200) The last captured stocking feed (`../feed/stocking`), as whole text. */
 export declare function openStockingStore(): { read(): string | null; write(text: string): void };
+/** (T1910) The last index of the depth charts (`../feed/depthCharts`), as whole text; null: this platform keeps none. */
+export declare function openDepthChartStore(): { read(): string | null; write(text: string): void } | null;
 /** (T230) The in-season row ids this device has been shown in the notice (a JSON list). */
 export declare function openInSeasonSeenStore(): { read(): string | null; write(text: string): void };
 /** (T700) This device's in-season notification history (`@app/core` `inboxText`), as whole text under one name. */

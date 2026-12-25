@@ -112,7 +112,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
                       onVisible, onDepthFine, pins, bare, creditsChip, creditsWindow, cornerButton, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, veil, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
-                      onRegion: _noPrefetch, insetTop = 0, cornerHeight, creditsBottom = 0, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch, litLine }: MapProps) {
+                      onRegion: _noPrefetch, insetTop = 0, cornerHeight, creditsBottom = 0, zoomControls, trace, info, scan, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch, litLine }: MapProps) {
   // (T1446) the atlas's key map in force BEFORE any effect reads or writes a feature (`tile-keys.ts`, the one boundary)
   setTileKeys(at.keys);
   // `onRegion` is accepted and never called: it feeds the WEB's prefetch, and a phone holds the release installed.
@@ -210,10 +210,10 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   /** (T831) the route lines copied out of the atlas for the current routes (`trace.key`), empty until they are in */
   const [traceLines, setTraceLines] = useState<TraceCollection>(EMPTY_TRACE);
   const { look, shown, images, markBoxName, lab, hold, holdOn, adopted, heldNow, onRegionIsChanging, looks, sayLook, lookWaiting } =
-    usePhoneStyle({ at, theme, view, modes, hide, show, groups, basemap, focus, veil, gauges, trace, spots, info, corridors, lookKey,
+    usePhoneStyle({ at, theme, view, modes, hide, show, groups, basemap, focus, veil, gauges, trace, spots, info, scan, corridors, lookKey,
                     onLookDrawn, values: cv, valuesKey, areaKey, traceLines, furniture, report });
   const { gaugeData, tracePinJson, infoLines, infoAccess, infoLook, numberSource, accessSource, infoMarked } =
-    useAtlasOverlays(live, { at, theme, gauges, trace, info, setTraceLines, report });
+    useAtlasOverlays(live, { at, theme, gauges, trace, info, scan, setTraceLines, report });
   const camera0 = useRef({ center: [initial.lon, initial.lat] as [number, number], zoom: initial.zoom });
   /** Where the camera is, for the scale bar: the latitude and zoom it last settled at. */
   const [scaleAt, setScaleAt] = useState({ lat: initial.lat, zoom: initial.zoom });
