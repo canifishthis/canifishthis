@@ -15,7 +15,7 @@
  */
 import { useState } from "react";
 import { Platform, TextInput, View } from "react-native";
-import { named, NET_WORDS, alertCannotRing, alertListLine, localStamp, NOTIFY_WORDS, runLine, STOCK_ALERT_WORDS, stockAlertLine, type AlertReading, type GaugeAlertRule } from "@app/core";
+import { named, NET_WORDS, alertListLine, alertRowLines, localStamp, NOTIFY_WORDS, runLine, STOCK_ALERT_WORDS, stockAlertLine, type AlertReading, type GaugeAlertRule } from "@app/core";
 import type { WaterSource } from "@app/data";
 import { useAlertGauges, useAlertQuantities, useClosedGauge, type AlertGauge, type NotificationsVM } from "@app/ui";
 import { Text } from "../Text";
@@ -89,56 +89,53 @@ function AddAlert({ palette, source, n, onDone, onCancel }: { palette: Palette; 
   const [attempt, setAttempt] = useState(0);
   const hits = useAlertGauges(source, q, attempt);
   const A = W.add;
+  // (T1968) the editor is a card of its own: no box in a box
+  if (picked)
+    return <PickedGauge palette={palette} source={source} gauge={picked} onCancel={onCancel}
+                        onSave={async (r, seen) => { await n.putRule(r, seen); onDone(); }} />;
   return (
     <Card palette={palette} testID="notify-add">
       <Text accessibilityRole="header" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{A.title}</Text>
-      {picked
-        ? <PickedGauge palette={palette} source={source} gauge={picked} onCancel={onCancel}
-                       onSave={async (r, seen) => { await n.putRule(r, seen); onDone(); }} />
-        : (
-          <>
-            <Text style={{ ...TYPE.metaBold, color: palette.sub }}>{A.step}</Text>
-            <TextInput maxFontSizeMultiplier={CAPPED_SCALE} testID="notify-add-search" value={q} onChangeText={setQ} accessibilityLabel={A.searchAloud}
-                       placeholder={A.search} placeholderTextColor={palette.faint} autoFocus
-                       style={{ ...TYPE.body, color: palette.ink, borderWidth: 1.5, borderColor: palette.ink, minHeight: 44,
-                                borderRadius: palette.r.box, padding: SPACE.s2, backgroundColor: palette.card }} />
-            {hits.state === "loading" && <Text style={{ ...TYPE.small, color: palette.sub }}>{A.loading}</Text>}
-            {hits.state === "failed" && (
-              <ErrorState palette={palette} testID="notify-add-failed" message={A.failedList} retryLabel={NET_WORDS.part.retry}
-                          retryTestID="notify-add-retry" onRetry={() => setAttempt((k) => k + 1)} />
-            )}
-            {hits.state === "ready" && q.trim().length >= 2 && hits.value.length === 0 && (
-              <Text testID="notify-add-none" style={{ ...TYPE.small, color: palette.sub }}>{A.none}</Text>
-            )}
-            {hits.state === "ready" && hits.value.map((h) => (
-              <Pressable key={h.station} testID={`notify-add-hit-${h.station}`} onPress={() => setPicked(h)}
-                         accessibilityRole="button" accessibilityLabel={named(h.name, h.station)} {...hitProps({ w: 300, h: 44 })}
-                         style={{ minHeight: 44, justifyContent: "center", borderTopWidth: 1, borderTopColor: palette.line }}>
-                <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{h.name}</Text>
-                <Text style={{ ...TYPE.small, color: palette.sub }}>{h.station}</Text>
-              </Pressable>
-            ))}
-            <Button palette={palette} kind="ghost" label={A.cancel} testID="notify-add-cancel" onPress={onCancel} />
-          </>
-        )}
+      <Text style={{ ...TYPE.metaBold, color: palette.sub }}>{A.step}</Text>
+      <TextInput maxFontSizeMultiplier={CAPPED_SCALE} testID="notify-add-search" value={q} onChangeText={setQ} accessibilityLabel={A.searchAloud}
+                 placeholder={A.search} placeholderTextColor={palette.faint} autoFocus
+                 style={{ ...TYPE.body, color: palette.ink, borderWidth: 1.5, borderColor: palette.ink, minHeight: 44,
+                          borderRadius: palette.r.box, padding: SPACE.s2, backgroundColor: palette.card }} />
+      {hits.state === "loading" && <Text style={{ ...TYPE.small, color: palette.sub }}>{A.loading}</Text>}
+      {hits.state === "failed" && (
+        <ErrorState palette={palette} testID="notify-add-failed" message={A.failedList} retryLabel={NET_WORDS.part.retry}
+                    retryTestID="notify-add-retry" onRetry={() => setAttempt((k) => k + 1)} />
+      )}
+      {hits.state === "ready" && q.trim().length >= 2 && hits.value.length === 0 && (
+        <Text testID="notify-add-none" style={{ ...TYPE.small, color: palette.sub }}>{A.none}</Text>
+      )}
+      {hits.state === "ready" && hits.value.map((h) => (
+        <Pressable key={h.station} testID={`notify-add-hit-${h.station}`} onPress={() => setPicked(h)}
+                   accessibilityRole="button" accessibilityLabel={named(h.name, h.station)} {...hitProps({ w: 300, h: 44 })}
+                   style={{ minHeight: 44, justifyContent: "center", borderTopWidth: 1, borderTopColor: palette.line }}>
+          <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{h.name}</Text>
+          <Text style={{ ...TYPE.small, color: palette.sub }}>{h.station}</Text>
+        </Pressable>
+      ))}
+      <Button palette={palette} kind="ghost" label={A.cancel} testID="notify-add-cancel" onPress={onCancel} />
     </Card>
   );
 }
 
-/** One alert, one line: its gauge, its condition and when it last fired; its own On/Off and Delete. */
+/** One alert (T1968): what was asked for, its gauge, when it last fired; its own On/Off and Delete. */
 function AlertRow({ n, r, palette, first, closed }: { n: NotificationsVM; r: GaugeAlertRule; palette: Palette; first: boolean; closed: boolean }) {
   const line = alertListLine(r, n.state.ruleState[r.id], closed);
+  const l = alertRowLines(r, n.state.ruleState[r.id], closed);
   return (
-    <View testID={`notify-alert-${r.id}`}
-          style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingTop: first ? 0 : SPACE.s2,
-                   borderTopWidth: first ? 0 : 1, borderTopColor: palette.line }}>
-      <View style={{ flex: 1 }}>
-        <SwitchRow palette={palette} testID={`notify-alert-on-${r.id}`} first label={line} aloud={W.alerts.switchAloud(line)}
-                   hint={alertCannotRing(r, n.state.ruleState[r.id], closed) ?? undefined}
-                   on={r.on} onPress={() => { void n.setRuleOn(r.id, !r.on); }} />
+    <View testID={`notify-alert-${r.id}`} style={{ paddingTop: first ? 0 : SPACE.s3, borderTopWidth: first ? 0 : 1, borderTopColor: palette.line }}>
+      <SwitchRow palette={palette} testID={`notify-alert-on-${r.id}`} first label={l.when} hint={l.gauge} aloud={W.alerts.switchAloud(line)}
+                 on={r.on} onPress={() => { void n.setRuleOn(r.id, !r.on); }} />
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE.s2 }}>
+        <Text testID={`notify-alert-status-${r.id}`} style={{ ...TYPE.small, color: palette.sub, flex: 1 }}>
+          {l.status}</Text>
+        <Button palette={palette} kind="link" size="meta" label={W.alerts.remove} testID={`notify-remove-${r.id}`}
+                a11yLabel={W.alerts.removeAloud(line)} onPress={() => n.removeRule(r.id)} />
       </View>
-      <Button palette={palette} kind="link" size="meta" label={W.alerts.remove} testID={`notify-remove-${r.id}`}
-              a11yLabel={W.alerts.removeAloud(line)} onPress={() => n.removeRule(r.id)} />
     </View>
   );
 }
@@ -233,12 +230,6 @@ export function NotificationsPage({ n, palette, source = null }: {
                   onPress={n.openSettings} />
         )}
         {n.error && <Text testID="notify-error" style={{ ...TYPE.small, color: palette.closed }}>{n.error}</Text>}
-        {/* (T722 F3) a word per platform (AGENTS 34a: Platform.select): iOS promises no interval, the OS decides;
-            (T739) a build whose checks are also woken by push (iPhone only, owner 2026-11-16) says what the server
-            is sent and keeps */}
-        <Text testID="notify-intro" style={{ ...TYPE.small, color: palette.sub }}>
-          {n.push ? W.introPushIos
-                  : Platform.select({ ios: W.introIos, default: W.intro })}</Text>
         {n.pushStatus && <PushLine n={n} palette={palette} />}
       </Card>
 
@@ -248,7 +239,7 @@ export function NotificationsPage({ n, palette, source = null }: {
           {s.rules.length === 0
             ? <Text testID="notify-no-alerts" style={{ ...TYPE.small, color: palette.sub }}>{W.alerts.none}</Text>
             : s.rules.map((r, i) => <AlertRow key={r.id} n={n} r={r} palette={palette} first={i === 0} closed={closed(r.station)} />)}
-          <Text style={{ ...TYPE.small, color: palette.sub }}>{W.alerts.how}</Text>
+          {s.rules.length > 0 && <Text style={{ ...TYPE.small, color: palette.sub }}>{W.alerts.how}</Text>}
         </Card>
         {s.refused.length > 0 && (
           <Card palette={palette} testID="notify-refused">
@@ -288,6 +279,12 @@ export function NotificationsPage({ n, palette, source = null }: {
       </View>
 
       <Card palette={palette} testID="notify-runs">
+        {/* (T722 F3) a word per platform (AGENTS 34a: Platform.select): iOS promises no interval, the OS decides;
+            (T739) a build whose checks are also woken by push (iPhone only, owner 2026-11-16) says what the server
+            is sent and keeps */}
+        <Text testID="notify-intro" style={{ ...TYPE.small, color: palette.sub }}>
+          {n.push ? W.introPushIos
+                  : Platform.select({ ios: W.introIos, default: W.intro })}</Text>
         <Fold summary={W.runs.title} palette={palette} testID="notify-runs-fold">
           <View style={{ gap: SPACE.s1 }}>
             <Text style={{ ...TYPE.small, color: palette.sub }}>{W.runs.note}</Text>

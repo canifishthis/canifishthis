@@ -72,6 +72,22 @@ describe("httpInSeason", () => {
     const got = await src.latest();
     expect([got?.feed.rows.length, Object.keys(got?.links?.notices ?? {})]).toEqual([1, Object.keys(LINKS.notices)]);
   });
+  it("(T1994) links that did not come are said to be lost, in the answer and in the copy kept; links of another format are not", async () => {
+    const lost = httpInSeason("http://x", mem(), serve({ "index.json": FEED }));
+    expect([(await lost.latest())?.linksLost, lost.saved!()?.linksLost]).toEqual([true, true]);
+    const undo = setFailureSink(() => {});
+    try {
+      const odd = await httpInSeason("http://x", mem(), serve({ "index.json": FEED, "matches.json": { format: "inseason-links/1", matches: {} } })).latest();
+      expect([odd?.links, odd?.linksLost]).toEqual([null, undefined]);
+      const store = mem();
+      await httpInSeason("http://x", store, serve({ "index.json": FEED, "matches.json": { format: "inseason-links/1", matches: {} } })).latest();
+      expect(httpInSeason("http://x", store, serve({})).saved!()?.linksLost).toBeUndefined();       // the next start, offline
+    } finally { undo(); }
+    const all = await httpInSeason("http://x", mem(), serve({ "index.json": FEED, "matches.json": LINKS })).latest();
+    expect(all?.linksLost).toBeUndefined();
+    const nothing = await httpInSeason("http://x", mem(), serve({ "index.json": { ...FEED, rows: [] } })).latest();
+    expect([nothing?.feed.rows, nothing?.linksLost]).toEqual([[], undefined]);      // no change to place
+  });
   it("(T1658) links of another format are not asked for again before the hour: the next answer is the same file", async () => {
     let t = 0, asked = 0;
     const undo = setFailureSink(() => {});
