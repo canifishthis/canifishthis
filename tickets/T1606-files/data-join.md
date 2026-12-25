@@ -80,6 +80,7 @@ Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #
 - Not run here: the `slow` project, the phone builds, every test that needs built data. The Mac runs them (steps 4 and 7 of its page).
 
 ## For the Mac
+The release tests T800 and T670 (G8) fail on main with real data (found December 25): the mend comes from main. Red there before it is no fault of the join.
 T1986: look at the eleven names in its ticket; search "2518" and "stoney lake".
 T1974 and T1978, after the build: `/mnt/project-files/bug-fixes/T1974-mac-check.md` (Licence tab of Buckley Creek, the Dean, the Thompson, Little River, the Stamp and the Vedder).
 T1959: a stop with "water runs down" is a finding: tell the cloud the creek it names. Then line 36 of `cloud-mac-checks.md`. `gauge-page.release.test.ts` expects 11 tide gauges: red until the new build.

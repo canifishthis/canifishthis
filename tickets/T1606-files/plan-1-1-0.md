@@ -129,6 +129,7 @@ Drawing a page takes up to twice as long with it. On the first staging build loo
 before) and at `budget.json` (the 95th-percentile page must stay under 16 KB gzip; the estimate is 14).
 
 **The website of 1.1.0.** Build it only from a main that holds #1388 (T1987): without it the real data stops the build (Region 7's trout list is over the page limit).
+Two more stops found on December 25, to be mended on main before rc.2: the T800 and T670 tests fail on a real release (stage 5), and the smoke test counts the missing stocking file (404) as a failure. Table: project files `bug-hunt/found/r88-stop.md`.
 Production still serves the old data then, so build its pages on production's release
 (`r-b533cb47afd5` on December 22; read it again), not on rc.2's. Staging ran 1.1.0's site on that data once, before rc.1. Rehearse it:
 `deploy/prod/site.sh --dry-run`, and open a few pages. Check first that production's feeds worker serves what the new site reads.
