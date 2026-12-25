@@ -27,7 +27,7 @@ again from the start, and cut again: "The app cannot show run timing. The app co
 
 ## Checked
 - Tests with files that come for 60 seconds, that drop half way, and with an older set on the phone.
-- In the web app on staging data with the line held to 200 kbit/s. Not on a phone.
+- In the web app on staging data with the line held to 200 kbit/s: the Runs map came after 62 seconds, each file asked for once. Not on a phone.
 
 ## Test on the Mac
 None of its own.
