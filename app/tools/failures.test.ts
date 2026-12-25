@@ -185,6 +185,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/data/src/spots/photoStore.web.ts": { n: 1, why: "downscaling failed: the original photo is kept, larger" },
   "packages/data/src/spots/queue.ts": { n: 2, why: "the queue's tail: the caller holds `run`" },
   "packages/data/src/spots/runTimingStore.web.ts": { n: 1, why: CACHE },
+  "packages/data/src/spots/reportRoom.ts": { n: 2, why: "room asked for on a full device: the next thing is let go, and when none helps the write throws (the form says it)" },
   "packages/data/src/spots/store.native.ts": { n: 2, why: "(T1730) a probe, asked only after a read failed: are the bytes there, and are they text; `core.ts` throws either way" },
   "packages/data/src/spots/store.web.ts": { n: 1, why: PREF },
   "packages/data/src/update/check.ts": { n: 2, why: "a value, not a swallow: `{kind: failed}` goes to failSource (shown on the sync badge; reported unless offline)" },
