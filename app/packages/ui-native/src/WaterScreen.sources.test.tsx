@@ -13,7 +13,7 @@ import type { SalmonFacts } from "@app/core";
 import type { ItemId } from "@app/data";
 import { makeReleaseSource, type ReleaseLoader } from "@app/data/release";
 import { openRegsFixture } from "@app/data/release/node";
-import { drawnRegsOf, gearTabsFor, reachableSheets, regsSourcesOf, type RegsPage, type SalmonCardVM } from "@app/core";
+import { drawnRegsOf, gearTabsFor, imperialDeep, reachableSheets, regsSourcesOf, type RegsPage, type SalmonCardVM } from "@app/core";
 import { WaterScreen } from "./WaterScreen";
 import { WaterFrame } from "./WaterFrame";
 import { RegsScreen } from "./regs/RegsScreen";
@@ -36,6 +36,8 @@ const handed = vi.hoisted(() => ({ drawn: null as unknown, rules: null as unknow
   salmon: null as unknown,
   /** (T1945) the units handed to the every-source sheet */
   units: null as unknown,
+  /** (T1948) the Gear, Methods and Licence tabs built for a day only salmon may be fished */
+  anyway: { gear: null as unknown, licence: null as unknown },
   /** the sheets the screen itself reads to draw an open sheet (RegsScreen's host page: `withSalmonSheets`), and the keys
    *  it was asked for since the last press (the press oracle, `pressedSheets`) */
   host: null as unknown as (k: string) => never, opened: { keys: [] as string[] } }));
@@ -47,7 +49,9 @@ vi.mock("@app/core", async (orig) => {
   }, withDrawnSources: (...a: Parameters<typeof m.withDrawnSources>) => {
     handed.sheet = a[0].sheet as never; handed.salmon = a[5] ?? null; handed.units = a[3];
     return m.withDrawnSources(...a);
-  }, withSalmonSheets: (...a: Parameters<typeof m.withSalmonSheets>) => {
+  }, gearIfFished: (...a: Parameters<typeof m.gearIfFished>) => (handed.anyway.gear = m.gearIfFished(...a)) as ReturnType<typeof m.gearIfFished>,
+  licenceIfFished: (...a: Parameters<typeof m.licenceIfFished>) => (handed.anyway.licence = m.licenceIfFished(...a)) as ReturnType<typeof m.licenceIfFished>,
+  withSalmonSheets: (...a: Parameters<typeof m.withSalmonSheets>) => {
     const f = m.withSalmonSheets(...a);
     handed.host = f as never;
     return (k: Parameters<typeof f>[0]) => { handed.opened.keys.push(k); return f(k); };
@@ -189,6 +193,28 @@ describe("(T1945) the every-source sheet is written in the chosen units", () => 
            </UnitsRoot>);
     await waitFor(() => expect(screen.getByTestId("keep-tab")).toBeTruthy(), LOADED);
     expect(handed.units).toBe(units);
+  });
+});
+
+// MUTATION: leave the units out of `gearIfFished` or `licenceIfFished`, or out of the screen's memo -> metric only
+describe("(T1948) the tabs of a day only salmon may be fished are written in the chosen units", () => {
+  const ADDED = / \((?:\d+(?:\.\d+)?–)?\d+(?:\.\d+)? (?:in|ft|mi|lb|mph)\)/g;
+  it("the same tabs, with feet and inches added under Imperial, also when the setting changes on the open page", async () => {
+    const loader = openRegsFixture(), c = CASES[0]!;
+    let units: "metric" | "imperial" = "metric", tell = () => {};
+    const setting = { get: () => units, set() {}, subscribe: (f: () => void) => { tell = f; return () => {}; } };
+    render(<UnitsRoot setting={setting}>
+             <WaterScreen source={makeReleaseSource(loader)} item={c.item as ItemId} palette={LIGHT} part={c.part} loader={loader}
+                          day={new Date(2026, c.day[0], c.day[1], 12)} />
+           </UnitsRoot>);
+    await waitFor(() => expect(screen.getByTestId("keep-tab")).toBeTruthy(), LOADED);
+    const metric = JSON.stringify(handed.anyway.gear), licence = JSON.stringify(handed.anyway.licence);
+    act(() => { units = "imperial"; tell(); });
+    const imperial = JSON.stringify(handed.anyway.gear);
+    expect(metric).not.toMatch(/ ft\)/);
+    expect(imperial.match(ADDED)!.length).toBeGreaterThan(0);
+    expect(imperial.replace(ADDED, "")).toBe(metric.replace(ADDED, ""));
+    expect(JSON.stringify(handed.anyway.licence)).toBe(JSON.stringify(imperialDeep(JSON.parse(licence), "imperial")));
   });
 });
 
