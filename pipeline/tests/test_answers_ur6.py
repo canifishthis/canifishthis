@@ -142,7 +142,7 @@ def test_4_a_quota_beside_a_release_keeps_no_fish():
 def test_4_the_duty_stays_where_the_fish_may_be_kept_some_day():
     both = ["e:ch::r1", "e:st::r1"]
     # the release is of wild steelhead alone, of a size, or of fish caught one way: a hatchery one may be kept
-    for release in ({"origin": "wild"}, {"lengths": [{"min_cm": 50, "take": 0}]}, {"caught": ["snagged"]}, {"standing": True}):
+    for release in ({"origin": "wild"}, {"lengths": [{"min_cm": 80, "take": 0}]}, {"caught": ["snagged"]}, {"standing": True}):
         B, key, S = _count_beside_a_release(release=release)
         assert D.paper_licence(B, key, "stream", store=S) == both, release
     # a closure of some spot, shore or undrawn part of the water ("within 23 m of any fishway") does not answer for the water
@@ -154,3 +154,20 @@ def test_4_the_duty_stays_where_the_fish_may_be_kept_some_day():
     S._rows[2] = S._rows[0][:2]
     S.frames = lambda _key: {(0, "ST", "hatchery"): 0, (1, "ST", "hatchery"): 2, (0, "CH", "none"): 1}
     assert D.paper_licence(B, key, "stream", store=S) == both
+
+
+def test_4_where_the_sizes_leave_no_length_the_duty_goes():
+    """(T1978, owner 2026-12-25 on rules-steelhead-2) "Trout/char 20-30 cm" beside "2 hatchery steelhead a day": a steelhead is over
+    50 cm, so nobody may keep one (decision F16, as the rows). A size that leaves some length keeps the duty."""
+    small = [{"min_cm": 20, "max_cm": 30}, {"max_cm": 20, "take": 0}, {"min_cm": 30, "take": 0}]
+    for lengths, stays in ((small, False), ([{"min_cm": 50, "take": 0}], False), ([{"max_cm": 50, "take": 0}], True),
+                           ([{"min_cm": 50, "max_cm": 60, "take": 0}], True)):
+        for origin, wild_only in ((None, False), ("hatchery", False), ("wild", True)):
+            size = {"take": None, "lengths": lengths, **({"origin": origin} if origin else {})}
+            B, key, S = _count_beside_a_release({"take": 2}, size)
+            want = ["e:ch::r1"] + (["e:st::r1"] if stays or wild_only else [])
+            assert D.paper_licence(B, key, "stream", store=S) == want, size
+    # two rules that release every length together
+    B, key, S = _count_beside_a_release({"take": 2, "lengths": [{"max_cm": 70, "take": 2}, {"min_cm": 70, "take": 0}]},
+                                        {"take": None, "lengths": [{"max_cm": 70, "take": 0}]})
+    assert D.paper_licence(B, key, "stream", store=S) == ["e:ch::r1"]
