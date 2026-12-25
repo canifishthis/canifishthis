@@ -327,7 +327,7 @@ export function gearShown(layerId: "stream" | "lake", mode: string, mark: GearMa
  */
 export const AGE_LAYERS = { stripes: "lake-age-stripes", edge: "lake-age-edge", creek: "stream-age" } as const;
 /** The stripes' image (`images.ts`), in the closed colour of the theme. */
-export const AGE_HATCH = "lake-age-hatch";
+export const AGE_HATCH = "lake-age-stripes-hatch";
 /** Its weave: whole red stripes on nothing, 2.1 px wide, 8 px apart. */
 export const AGE_WEAVE = { spacing: 8, weight: 2.1 } as const;
 
