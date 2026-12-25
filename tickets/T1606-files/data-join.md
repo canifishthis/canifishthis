@@ -29,7 +29,7 @@ The list is closed. #1260 needs its source file pinned on the Mac first.
 | `KeepTab.tsx`, `salmon.ts`, `words.ts` | the red adults warning (T1750) and an area's own rules (T1722) both stand under the bar |
 | `check-no-render-throw.mjs` | the same throw, now in `ownScope` (T1759 moved it) |
 | `BOOK-QUESTIONS.md` | #1224's lines; the Frog Lake question is answered and gone |
-| tests that count | 139 curated paths; corpus severities 133 / 358 / 1025, measured again |
+| tests that count | 142 curated paths; corpus severities 133 / 358 / 1025, measured again |
 | `places.test.ts` | gives `appPage` the DFO argument main's #1250 added |
 | `trout_g2_keys.json.gz` | T1871's inches on every line, and #1256's one new sentence for Canuck Lake |
 | five test files | their sizes say one digit more (T1871) |
