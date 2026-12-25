@@ -63,7 +63,7 @@ def test_the_source_tree_carries_every_layer_and_column_the_atlas_reads(inputs):
     tree = SOURCE.under(src)
     assert set(FWADataAccessor(tree).layer_names) == {
         "streams", "lakes", "wetlands", "manmade_waterbodies", "named_watersheds", "watershed_groups",
-        "aboriginal_lands", "restricted_access_areas", "fishery_management_areas", "wildlife_management_units",
+        "aboriginal_lands", "restricted_access_areas", "national_parks", "fishery_management_areas", "wildlife_management_units",
         "parcels_by_owner_type", "tidal_boundary", "fiss_obstacles", "dams", "pscis_crossings",
         "assessment_watersheds", "river_polygons"}
     for layer in FWADataAccessor(tree).layer_names:
@@ -426,9 +426,12 @@ def test_the_mini_world_holds_the_plans_inventory(chain):
     # (T1720) and an area closed by one: the part of Stub Creek inside Mock Range, and no other part of it
     supply = ("r2:mock_range_water_supply_area_local@2-1", "mock_range_water_supply_area_local.r1")
     assert [in_set(p[1], *supply) for p in parts(stub)] == [False, True, False]
-    # 20 entries of the mini's own (two of them local closures, one a lake's places) and 10 of the book's provincial rows the answers'
-    # glossary needs (copied)
-    assert q("SELECT COUNT(*) FROM entry")[0][0] == 32
+    # (T1947) a federal duty binds every stream of its region but the stretch inside the national park: the head of the unnamed creek
+    law, streams = bound("z1:steelhead_stop_law", "steelhead_stop_law.r1"), bound("z1:single_barbless_hook", "single_barbless_hook.r1")
+    assert law < streams and len(streams - law) == 1
+    # 21 entries of the mini's own (two of them local closures, one a lake's places, one a law's duty) and 10 of the book's
+    # provincial rows the answers' glossary needs (copied)
+    assert q("SELECT COUNT(*) FROM entry")[0][0] == 33
 
 
 def test_under_test_mini_is_the_committed_release_and_ci_no_build_hides_none_of_it():

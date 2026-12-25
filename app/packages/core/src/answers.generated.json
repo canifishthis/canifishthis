@@ -453,7 +453,8 @@
         "water_supply",
         "wildlife_area",
         "nature_sanctuary",
-        "shore_place"
+        "shore_place",
+        "federal_law"
        ],
        "title": "Place",
        "type": "string"

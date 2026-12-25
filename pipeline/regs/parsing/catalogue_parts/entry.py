@@ -26,8 +26,9 @@ from pipeline.common import entry_id as EID
 # Entries
 # --------------------------------------------------------------------------------------- #
 
-#: (T1720) the kinds of place a local authority closes; the app holds each one's words (core `LOCAL_WORDS.PLACE`)
-ClosedPlace = Literal["city_park", "water_supply", "wildlife_area", "nature_sanctuary", "shore_place"]
+#: (T1720) the kinds of place a local authority closes; the app holds each one's words (core `LOCAL_WORDS.PLACE`). (T1947)
+#: `federal_law` is no place: a law of all of B.C. the book leaves out for a region
+ClosedPlace = Literal["city_park", "water_supply", "wildlife_area", "nature_sanctuary", "shore_place", "federal_law"]
 
 
 class LocalAuthority(BaseModel):

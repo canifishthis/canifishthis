@@ -104,6 +104,50 @@
     "section": "Schedule 1",
     "quote": "Sport fishing from a non-motorized boat in accordance with the laws of Mini West."
    }
+  },
+  {
+   "entry_id": "z1:steelhead_stop_law",
+   "name": "Steelhead: stop fishing after the daily quota",
+   "display_name": "Region 1",
+   "region": "1",
+   "regs_verbatim": "A person who has kept the day's steelhead in a stream shall stop fishing in that stream for the rest of the day.",
+   "extents": [
+    {
+     "op": "within",
+     "area_id": "area:region:1"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "steelhead_stop_law.r1",
+     "type": "stop_fishing_after_quota",
+     "verbatim": "A person who has kept the day's steelhead in a stream shall stop fishing in that stream for the rest of the day.",
+     "species": [
+      "ST"
+     ],
+     "origin": "hatchery",
+     "authority": "superior",
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:region:1",
+       "feature_types": [
+        "stream"
+       ],
+       "outside_area_kind": "national_parks"
+      }
+     ]
+    }
+   ],
+   "authority": {
+    "body": "the Mini Government",
+    "short": "Mini Government",
+    "instrument": "Mini Sport Fishing Regulations",
+    "section": "section 5(2)",
+    "url": "https://example.org/mini-law/page-3.html",
+    "quote": "A person who has kept the day's steelhead in a stream shall stop fishing in that stream for the rest of the day.",
+    "place": "federal_law"
+   }
   }
  ]
 }

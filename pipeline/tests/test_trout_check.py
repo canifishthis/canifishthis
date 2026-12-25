@@ -186,8 +186,12 @@ def test_mutation_a_wrong_number_fails(side):
 
 
 def test_mutation_a_dropped_fish_fails(side):
+    # not a last row of steelhead: its hatchery link is refused first, before the missing fish is looked for (T1947)
+    def drops(b):
+        return b["kind"] == "keep" and len(b["rows"]) > 1 and not b["rows"][-1]["key"].startswith("ST")
+
     def change(c):
-        b = next(b for b in c["table"]["boxes"] if b["kind"] == "keep" and len(b["rows"]) > 1)
+        b = next(b for b in c["table"]["boxes"] if drops(b))
         drop = b["rows"][-1]
         b["rows"] = b["rows"][:-1]
         b["bands"] = [x for x in b["bands"] if x["from"] < len(b["rows"])]
@@ -195,9 +199,7 @@ def test_mutation_a_dropped_fish_fails(side):
         if c["dates"]:
             c["dates"]["sheet"].pop(drop["key"], None)
             c["dates"]["row"] = {k: v for k, v in c["dates"]["row"].items() if k != f"0:{len(b['rows'])}"}
-    got = _mutated(side, lambda c: any(b["kind"] == "keep" and len(b["rows"]) > 1 and
-                                       b["bands"][-1]["from"] < len(b["rows"]) - 1 or
-                                       b["kind"] == "keep" and len(b["rows"]) > 1 and b["bands"][-1]["kind"] == "upto"
+    got = _mutated(side, lambda c: any(drops(b) and (b["bands"][-1]["from"] < len(b["rows"]) - 1 or b["bands"][-1]["kind"] == "upto")
                                        for b in c["table"]["boxes"]), change)
     assert any("said nowhere in the table" in p for p in got), got
 
