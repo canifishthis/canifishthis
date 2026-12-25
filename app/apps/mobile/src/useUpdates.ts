@@ -34,7 +34,7 @@ export interface UpdatesArgs {
   feed: { offer?(j: unknown): void; asked?(answered: boolean): void; syncObservations?(): Promise<unknown> | void };
   salmonFeed: { offer?(text: string): void | Promise<void> };
   inSeason: { offer?(text: string): void | Promise<void> };
-  reportOutbox: ServiceDeps["outbox"];
+  reportOutbox: (NonNullable<ServiceDeps["outbox"]> & { unsaved(): boolean }) | null;
   net: Parameters<typeof phoneNetwork>[1];
   feedGate: ServiceDeps["feedGate"];
   /** the checks' fetch, which has a time limit (T1692), and the release files', which has none */
@@ -148,13 +148,14 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
     // (T723 G2) from the BACKGROUND only: iOS's "inactive" (Control Center, a permission alert) is not a return
     // (T1330 review) and never from one of the phone's own flows (a permission dialog, the camera or the photo picker,
     // the share chooser): Android puts the app in the background for those too (core `inExternalFlow`)
-    // (T1698) nor while a spot, a visit, an alert or a report is being written (`draftOpen`): on a return after it is done
+    // (T1698) nor while a spot, a visit, an alert or a report is being written (`draftOpen`): on a return after it is done;
+    // (T1926) nor while a problem report is in memory only, on a device that would not store it
     const sub = AppState.addEventListener("change", (st) => {
-      if (returnedFromBackground(was, st) && !inExternalFlow() && !draftOpen()) restartForUpdate();
+      if (returnedFromBackground(was, st) && !inExternalFlow() && !draftOpen() && !reportOutbox?.unsaved()) restartForUpdate();
       was = st;
     });
     return () => sub.remove();
-  }, [restartForUpdate]);
+  }, [restartForUpdate, reportOutbox]);
   // THE LAUNCH THAT APPLIED A SET: told to the service, and said ("Updated to …") — one rule (`bootSaid`) for every
   // launch. (T585 F12) A cold start that opens a set staged earlier applies it too; (T1330) the web's restart is told by
   // the resume note's set; a rollback names the refused release, which this session then never offers again.
