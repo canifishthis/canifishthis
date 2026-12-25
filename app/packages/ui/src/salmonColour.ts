@@ -14,7 +14,7 @@ import { useMemo, useState } from "react";
 import { bookHalves, finfishDayLabels, salmonIssueItems, type MethodFacts, type SalmonFacts } from "@app/core";
 import type { WaterSource } from "@app/data";
 import { useAskAgain, useRetried } from "./askAgain";
-import { useAsync } from "./async";
+import { useAsync, type Async } from "./async";
 import { useFeedVersion } from "./feedVersion";
 import { sameFacts, sourceKey } from "./conditionsColour";
 import { wallIso } from "@app/core";
@@ -22,6 +22,19 @@ import { useBcToday } from "./today";
 
 /** (T1748) the part of a read's key that a new try changes (`AskAgain.n`); none for the first ask */
 const triesOf = (n: number): string => (n ? `:r${n}` : "");
+
+/**
+ * (T1949, owner 2026-12-25: "The river is red at once, from the closures saved on the phone.") THE MAP'S SALMON WHILE DFO'S LIVE
+ * FILE IS ON ITS WAY. On a weak line that file takes up to 30 seconds to give up, and the map painted a river DFO closed as open
+ * all that time. The saved closures (`source.salmonSaved`) paint first, and the live answer takes their place when it is in.
+ * Null: neither is in. A live read that failed is null too: the same files are behind both.
+ */
+function useLiveOrSaved(live: Async<SalmonFacts | null>, saved: (() => Promise<SalmonFacts | null>) | undefined, key: string,
+                        asked: boolean): { readonly state: "loading" | "ready" | "failed"; readonly value: SalmonFacts | null } {
+  const waits = asked && live.state === "loading" && !!saved;
+  const kept = useAsync(() => saved!(), `saved:${key}`, waits);
+  return waits && kept.state === "ready" ? kept : live;
+}
 
 /** Which regulations the Map tab paints: the provincial day's status (bait ban / fly only marked on it, T213), or DFO's
  *  salmon. (T261) Run timing left this switch for its own tab, Runs. */
@@ -60,18 +73,19 @@ export function useSalmonColour(i: { source: WaterSource; paired: boolean; statu
   const ask = useAskAgain();
   const facts = useAsync(() => i.source.salmonFacts(), `${key}#${dfo}${triesOf(ask.n)}`, asked === key, sameFacts("salmonfacts", i.source) ?? key);
   const missing = useRetried(ask, facts.state) && asked === key;
-  const f = facts.state === "ready" ? facts.value : null;
+  const now = useLiveOrSaved(facts, i.source.salmonSaved?.facts, key, asked === key);
+  const f = now.state === "ready" ? now.value : null;
   // (T551) no day picked = B.C.'s today, which rolls over at midnight (`useBcToday`), so the key carries it
   const today = useBcToday();
   const dayKey = wallIso(i.day ?? today);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the day's identity is its date, not the Date object
   const day = useMemo(() => i.day ?? today, [dayKey]);
   const feed = useMemo(() => (f && i.paired ? { facts: f, day } : null), [f, day, i.paired]);
-  const loading = asked === key && facts.state === "loading";
+  const loading = asked === key && now.state === "loading";
   // (T1426 item 5, owner 2026-12-08: "the ui buttons and menus switch as soon as you click ... the map will follow after") the
   // toggle is drawn from the start on BOTH platforms, while the file is read: a phone's strip no longer pops in after the Key
   // chip. It goes only when a read says the release ships no salmon; a press meanwhile is `loading` (the map follows).
-  const offered = i.paired && !missing && !(facts.state === "ready" && f === null);
+  const offered = i.paired && !missing && !(now.state === "ready" && f === null);
   return { feed, facts: f, loading, offered, missing };
 }
 
@@ -155,7 +169,10 @@ export function useIssueColour(i: { source: WaterSource; facts: SalmonFacts | nu
  */
 export function useSalmonHead(i: { source: WaterSource; paired: boolean; statusOk: boolean; mapTab: boolean;
                                    settled?: boolean }):
-    { head: SalmonFacts | null; /** (T1748) as `useSalmonColour`'s */ missing: boolean } {
+    { head: SalmonFacts | null;
+      /** (T1949) the head once DFO was asked: null while `head` is the saved one. What the map says about the closures' age is
+       *  about this one, so a good line never shows "not checked" for a moment */ asked: SalmonFacts | null;
+      /** (T1748) as `useSalmonColour`'s */ missing: boolean } {
   const on = i.paired && i.statusOk && i.mapTab && i.settled !== false && !!i.source.salmonHead;
   const [asked, setAsked] = useState<string | null>(null);
   const key = `salmonhead:${sourceKey(i.source)}`;
@@ -165,7 +182,8 @@ export function useSalmonHead(i: { source: WaterSource; paired: boolean; statusO
   const head = useAsync(() => i.source.salmonHead?.() ?? Promise.resolve(null), `${key}#${dfo}${triesOf(ask.n)}`, asked === key,
                         sameFacts("salmonhead", i.source) ?? key);
   const missing = useRetried(ask, head.state) && asked === key;
-  return { head: head.state === "ready" ? head.value : null, missing };
+  const now = useLiveOrSaved(head, i.source.salmonSaved?.head, key, asked === key);
+  return { head: now.state === "ready" ? now.value : null, asked: head.state === "ready" ? head.value : null, missing };
 }
 
 /**

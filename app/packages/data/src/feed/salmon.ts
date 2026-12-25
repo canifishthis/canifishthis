@@ -139,10 +139,14 @@ export interface SalmonOnDevice { salmonOnDevice(regions?: readonly Region[]): P
  * (T287) The same release facts under the same capture answer with the same object: a re-render over the same loader
  * hands the map the facts it is drawing, and nothing is relabelled.
  */
-const PICKED = new WeakMap<SalmonFacts, { live: unknown; out: SalmonFacts }>();
-function picked(f: SalmonFacts, live: Parameters<typeof pickSalmon>[1]): SalmonFacts {
+/** (T1949) The same capture: DFO's file of that time, with the same not-yet-placed list. */
+const sameFeed = (a: SalmonFeed | null, b: SalmonFeed | null): boolean =>
+  a === b || (!!a && !!b && a.at === b.at && a.unplacedRows?.length === b.unplacedRows?.length);
+const PICKED = new WeakMap<SalmonFacts, { live: SalmonFeed | null; out: SalmonFacts }>();
+function picked(f: SalmonFacts, live: SalmonFeed | null): SalmonFacts {
   const was = PICKED.get(f);
-  if (was && was.live === live) return was.out;
+  // (T1949) the saved closures drawn first and a live answer that says the same: one object, so the map paints once
+  if (was && sameFeed(was.live, live)) return was.out;
   // (T716) timed in the test bed's build: the composition is once per release head and feed (`withSalmonFeed`)
   const out = openProbe.work("dfo pick", () => pickSalmon(f, live));
   PICKED.set(f, { live, out });
@@ -156,8 +160,11 @@ export function withLiveSalmon<L extends { salmon(regions?: readonly Region[]): 
   const live = loadOnceBy<string, SalmonFacts | null>();
   let version = 0;
   const out = Object.create(loader) as L & SalmonOnDevice;
-  // not kept (`picked`): it stands in only while the feed is slow, and the live answer must stay one object
-  out.salmonOnDevice = async (regions) => { const f = await loader.salmon(regions); return f && pickSalmon(f, feed.captured?.() ?? null); };
+  // it stands in only while the feed is on its way: it never takes the place of an answer kept already (`picked`)
+  out.salmonOnDevice = async (regions) => {
+    const f = await loader.salmon(regions), kept = feed.captured?.() ?? null;
+    return f && (PICKED.has(f) && !sameFeed(PICKED.get(f)!.live, kept) ? pickSalmon(f, kept) : picked(f, kept));
+  };
   out.salmon = (regions?: readonly Region[]) => {
     // (T231) keyed by the feed's version too: a feed the update service took is read at the next ask
     const at = feed.version?.() ?? 0;
