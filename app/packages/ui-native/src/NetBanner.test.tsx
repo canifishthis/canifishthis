@@ -195,7 +195,7 @@ describe("the failed synopsis card closes without opening anything (T285)", () =
     const err = new Error("synopsis: this release ships no page index (synopsis.append)");
     await act(async () => { await openBook(5, [], "android", vi.fn().mockRejectedValue(err)); });
     expect(getSynopsisLoad()).toMatchObject({ phase: "error" });
-    expect(screen.getByTestId("synopsis-loading").textContent).toContain("Couldn’t load the synopsis.");
+    expect(screen.getByTestId("synopsis-loading").textContent).toContain("Couldn’t load the B.C. Synopsis.");
     expect(reported).toEqual([err]);
     expect(screen.getByTestId("synopsis-fallback")).toBeTruthy();
     fireEvent.click(screen.getByTestId("synopsis-close"));

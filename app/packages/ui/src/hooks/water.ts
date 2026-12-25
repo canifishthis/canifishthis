@@ -171,7 +171,9 @@ export const SEARCH_DEBOUNCE_MS = 200;
 export function useSearch(
   source: WaterSource,
   query: string,
-  limit = 40,
+  // (T1981, Dawson 2026-12-25 on r75-walk-3: "Show all please. Maybe with pagnination?") every water found, so the number over the list is true;
+  // the list draws its rows a screen at a time, as the reader scrolls
+  limit = Infinity,
   debounceMs = SEARCH_DEBOUNCE_MS,
 ): Async<SearchResults> {
   const q = useDebounced(query.trim(), debounceMs);

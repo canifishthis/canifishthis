@@ -203,8 +203,9 @@ describe("web: warmed in the release cache, read from there by the apply", () =>
     await s.check({ manual: true });
     await settle(s);
     expect(s.snapshot().release).toMatchObject({ phase: "ready", target: m2.data_release });
-    // core changed and was opened: warmed. conditions changed but was never opened: left for first need
-    expect(log.filter((u) => u !== M)).toEqual([`${BASE}${m2.files.core!.url}`]);
+    // core changed and was opened: warmed. conditions changed but was never opened: left for first need.
+    // (T1980) paint is what every start needs: there too, so the restart can open the release from the browser
+    expect(log.filter((u) => u !== M)).toEqual([`${BASE}${m2.files.core!.url}`, `${BASE}${m2.files.paint!.url}`]);
     log.length = 0;
     const applied = await bootRelease({ manifestUrl: M, releaseBase: BASE, wasmBase: "", platform: web, fetch: f });
     expect(applied.manifest.data_release).toBe(m2.data_release);

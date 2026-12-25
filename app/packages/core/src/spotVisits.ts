@@ -41,6 +41,9 @@ export const isClarity = (v: unknown): v is number =>
 /** How sharply the most alike visits outweigh the rest (see the header). */
 export const PREDICT_POWER = 3;
 
+/** (T1989, owner 2026-12-25 "4 stars at most") THE MOST STARS OF A DAY WITH NO FLOW FORECAST: the best day is one whose flow is known. */
+export const NO_FLOW_MAX = 4;
+
 /** "4★" — a whole rating said short. */
 export const starsText = (n: number): string => `${n}★`;
 
@@ -86,6 +89,8 @@ export const PREDICT_WORDS = {
   /** the visit the day is most like, with its rating, date and how alike: "Most like your 5★ visit on 12 Oct (84% similar)" */
   mostLike: (rating: number, date: string, score: number) =>
     `Most like your ${starsText(rating)} visit on ${date} (${score}% similar)`,
+  /** (T1989) a day with no flow forecast: what its stars rest on, and their cap */
+  noFlow: (max: number) => `No flow forecast for this day. The score uses weather only, so it gives ${max} stars at most.`,
   /** no rated visit is even "similar" to the day (LIKE_READS.similar) */
   far: "None of your rated visits looks much like this day.",
   /** no rated visit could be compared with the day at all */
@@ -114,19 +119,26 @@ export interface DayPrediction {
   top: RatedLike | null;
   /** True when even the most alike visit is not "similar" (below LIKE_READS.similar). */
   far: boolean;
+  /** (T1989) what the score leaves out or is less sure of: no flow forecast for the day (then `NO_FLOW_MAX` holds the stars), else no flow
+   *  in it for any of its visits, else the closest visit's low-water caveat; null: none of these */
+  note: string | null;
 }
 
 /** One day's prediction from its rated visits' likenesses (the header's formula). */
 export function predictDay(date: string, scored: readonly RatedLike[]): DayPrediction {
   const counted = scored.filter((s) => isRating(s.rating) && s.day.score !== null);
-  if (!counted.length) return { date, value: null, rests: 0, top: null, far: false };
+  if (!counted.length) return { date, value: null, rests: 0, top: null, far: false, note: null };
   const top = counted.reduce((a, b) => (b.day.score! > a.day.score! || (b.day.score === a.day.score && b.visitedAt > a.visitedAt)
     ? b : a));
   const w = counted.map((s) => (s.day.score! / 100) ** PREDICT_POWER);
   const sum = w.reduce((a, b) => a + b, 0);
   // every visit 0 % alike: nothing to weigh, said as "not much like any", never a made-up mean
-  const value = sum > 0 ? Math.round((counted.reduce((a, s, i) => a + w[i]! * s.rating, 0) / sum) * 10) / 10 : null;
-  return { date, value, rests: counted.length, top, far: top.day.score! < LIKE_READS.similar * 100 };
+  const mean = sum > 0 ? Math.round((counted.reduce((a, s, i) => a + w[i]! * s.rating, 0) / sum) * 10) / 10 : null;
+  const noFlow = !counted.some((s) => s.day.flowAhead);
+  const value = mean !== null && noFlow ? Math.min(mean, NO_FLOW_MAX) : mean;
+  const dry = counted.every((s) => s.day.basis === "weather") ? top.day.note : null;
+  return { date, value, rests: counted.length, top, far: top.day.score! < LIKE_READS.similar * 100,
+           note: noFlow ? PREDICT_WORDS.noFlow(NO_FLOW_MAX) : dry ?? top.day.caveat };
 }
 
 /** A visit's date: "Sun 15 Nov", with the year when it is not this year: "Thu 20 Aug 2025". */

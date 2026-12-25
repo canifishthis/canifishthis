@@ -73,6 +73,8 @@ export interface BuildOpts {
   readonly salmon: SalmonOf;
   /** a region with more waters than this lists them on A-Z pages, not on its hub (default 400) */
   readonly hubSplitAt?: number;
+  /** (T1987) a topic's list with more waters than this has a page per letter (default `LIST_SPLIT_AT`) */
+  readonly listSplitAt?: number;
   /**
    * (T269) THE WATER PAGE: the app's own document with the water's regs pane prerendered in it (build.ts over pane.tsx and
    * prerender.ts), given the page's head tags. There is no other water page.
@@ -110,6 +112,8 @@ export interface SiteBuild {
   /** (T1837) the moved addresses and the path each opens; kept addresses that hold another water's name */
   readonly moved: readonly { slug: string; to: string }[]; readonly misnamed: readonly string[];
   readonly snapshot: Snapshot; readonly models: readonly WaterModel[]; readonly cssHref: string; readonly regions: readonly number[];
+  /** (T1987) the addresses of the regions' topic lists that hold no water: they have no page, and open the region's */
+  readonly noList: readonly string[];
   /** (T487) the gauge pages built */
   readonly gauges: readonly GaugeModel[];
 }
@@ -134,6 +138,12 @@ const outFile = (path: string) => `${path.slice(1)}/index.html`;
  * 2026-11-22) framed on `box` — a region page's waters (`regionBox`), read from the release — by the start link's `fit`
  */
 export const mapLink = (site: Site, box: Box): string => `${site.origin}/${fitQuery(box)}`;
+
+/**
+ * (T1987) The most names one page lists. Region 7's trout list (3,176 names) was 35,704 B gzip, over the page limit (`BUDGET.htmlGzipBytes`, 30,720),
+ * and the build stopped; a name is about 11 B, so this many are about 23 KB.
+ */
+export const LIST_SPLIT_AT = 2000;
 
 /** A-Z buckets of a region's waters ("0" = a name that does not start with a letter), in letter order */
 function groupByLetter(ws: readonly WaterModel[]): Map<string, WaterModel[]> {
@@ -330,7 +340,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
       yearCardHtml(name, regionYear(ws, r)) +
       (letters ? `<h2>Waters in ${esc(name)} by first letter</h2><ul class="cols">${[...letters].map(([l, xs]) => `<li><a href="${path}/waters-${l.toLowerCase()}">${l === "0" ? "Other" : l} (${xs.length})</a></li>`).join("")}</ul>`
         : `<h2>All waters in ${esc(name)}</h2>${list(ws)}`) +
-      `<div class="legal" data-nosnippet><p>${built()} This is not a legal document. Check the official synopsis before you fish.</p></div>`;
+      `<div class="legal" data-nosnippet><p>${built()} This is not a legal document. Check the official B.C. Synopsis before you fish.</p></div>`;
     const description = clip(`Full BC freshwater fishing regulations for ${watersOf(ws.length)} in ${full}: what you can keep and when each water is open, in plain words.`);
     unique(titles, title, path); unique(descriptions, description, path);
     add("region", path, shellOf(path, title, description, body, pageLd(site, path, title, asOf, [["Home", "/"], [name, path]])));
@@ -340,12 +350,13 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
       const ld = clip(`${watersOf(xs.length)} in ${name} with ${lname}: the full rules for each, in plain words.`);
       const lb = `<nav class="crumbs"><a href="/">Home</a> › <a href="${path}">${esc(name)}</a> › ${l === "0" ? "Other" : l}</nav><h1>${esc(name)} waters: ${esc(lname)}</h1>` +
         `<p>${watersOf(xs.length)}.</p>${mapCard(r)}${list(xs)}` +
-        `<div class="legal" data-nosnippet><p>${built()} This is not a legal document. Check the official synopsis before you fish.</p></div>`;
+        `<div class="legal" data-nosnippet><p>${built()} This is not a legal document. Check the official B.C. Synopsis before you fish.</p></div>`;
       unique(titles, lt, lp); unique(descriptions, ld, lp);
       add("letter", lp, shellOf(lp, lt, ld, lb, pageLd(site, lp, lt, asOf, [["Home", "/"], [name, path], [l === "0" ? "Other" : l, lp]])));
     }
   }
 
+  const noList = regions.flatMap((r) => TOPICS.filter((t) => !topicWaters(r, t.key).length).map((t) => `${regionPath(r)}/${t.key}`));
   for (const t of TOPICS) {
     const rows = regions.map((r) => [r, topicWaters(r, t.key)] as const).filter(([, w]) => w.length);
     if (!rows.length) continue;
@@ -365,14 +376,26 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
       // (T1920, r45-website-2, Dawson 2026-12-24: "yes") every name, under its first letter where they are many: the first 600 left the Skeena River out
       const letters = ws.length > (o.hubSplitAt ?? 400) ? [...groupByLetter(ws)].map(([l, xs]) => ({ id: `waters-${l.toLowerCase()}`, name: l === "0" ? "Other" : l, xs })) : null;
       const ul = (xs: readonly WaterModel[]) => `<ul class="cols">${xs.map(listItem).join("")}</ul>`;
+      // (T1987) a longer list has a page per letter, as the region's own waters have
+      const own = letters && ws.length > (o.listSplitAt ?? LIST_SPLIT_AT);
       const body = `<nav class="crumbs"><a href="/">Home</a> › <a href="${regionPath(r)}">${esc(nm)}</a> › ${esc(t.hub)}</nav><h1>${esc(t.hub)} in ${esc(nm)}, B.C.</h1>` +
         `<p>${watersOf(ws.length)} in ${esc(nm)}. Each water page has the rule in full.</p>` +
-        mapCard(r) + (letters ? `<h2>Waters by first letter</h2><ul class="cols">${letters.map((x) => `<li><a href="#${x.id}">${x.name} (${x.xs.length})</a></li>`).join("")}</ul>` +
-          letters.map((x) => `<h2 id="${x.id}">${x.name}</h2>${ul(x.xs)}`).join("") : ul(ws)) +
+        mapCard(r) + (letters ? `<h2>Waters by first letter</h2><ul class="cols">${letters.map((x) => `<li><a href="${own ? `${p}/` : "#"}${x.id}">${x.name} (${x.xs.length})</a></li>`).join("")}</ul>` +
+          (own ? "" : letters.map((x) => `<h2 id="${x.id}">${x.name}</h2>${ul(x.xs)}`).join("")) : ul(ws)) +
         `<p><a href="${ipath}">${esc(t.hub)} in all regions</a></p>` +
         `<div class="legal" data-nosnippet><p>${built()} ${esc(NOT_LEGAL)}</p></div>`;
       unique(titles, title, p); unique(descriptions, desc, p);
       add("topic", p, shellOf(p, title, desc, body, pageLd(site, p, title, asOf, [["Home", "/"], [nm, regionPath(r)], [t.hub, p]])));
+      for (const x of own ? letters : []) {
+        const lp = `${p}/${x.id}`, lname = x.name === "Other" ? "other names" : `names starting with ${x.name}`;
+        const lt = branded(`${t.hub} in ${nm}, ${x.name === "Other" ? "other" : x.name}`, site);
+        const ld = clip(`${t.hub} in ${nm}: ${watersOf(x.xs.length)} with ${lname}, each linking to the rule in plain words.`);
+        const lb = `<nav class="crumbs"><a href="/">Home</a> › <a href="${regionPath(r)}">${esc(nm)}</a> › <a href="${p}">${esc(t.hub)}</a> › ${x.name}</nav>` +
+          `<h1>${esc(t.hub)} in ${esc(nm)}: ${esc(lname)}</h1><p>${watersOf(x.xs.length)}. Each water page has the rule in full.</p>${mapCard(r)}${ul(x.xs)}` +
+          `<div class="legal" data-nosnippet><p>${built()} ${esc(NOT_LEGAL)}</p></div>`;
+        unique(titles, lt, lp); unique(descriptions, ld, lp);
+        add("letter", lp, shellOf(lp, lt, ld, lb, pageLd(site, lp, lt, asOf, [["Home", "/"], [nm, regionPath(r)], [t.hub, p], [x.name, lp]])));
+      }
     }
   }
 
@@ -398,7 +421,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
       `<h2>Rules changed (${changed.length})</h2>${ul(changed)}<h2>New waters (${added.length})</h2>${ul(added)}` +
       `<h2>Waters no longer listed (${gone.length})</h2><ul class="cols">${gone.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` +
       (reworded ? `<p>Wording updated on ${reworded} ${reworded === 1 ? "water" : "waters"}: the rules there are the same.</p>` : "") +
-      `<div class="legal" data-nosnippet><p>This is not a legal document. Check the official synopsis before you fish.</p></div>`;
+      `<div class="legal" data-nosnippet><p>This is not a legal document. Check the official B.C. Synopsis before you fish.</p></div>`;
     const description = clip(`${watersOf(changed.length)} with changed rules, ${added.length} new and ${gone.length} removed since release ${prev.release}.`);
     unique(titles, title, path); unique(descriptions, description, path);
     add("changes", path, shellOf(path, title, description, body, pageLd(site, path, title, asOf, [["Home", "/"], ["Changes", path]])));
@@ -512,5 +535,5 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     waters: Object.fromEntries(models.map((m) => [m.id, { slug: slugOf(m.id), name: m.name, hash: waterHash.get(m.id)!, rules: waterRules.get(m.id)! }])),
   };
   files.set("snapshot.json", `${JSON.stringify(snapshot, null, 1)}\n`);
-  return { files, binary, pages, slugSteps, slugMap, removed, moved, misnamed, snapshot, models, cssHref, regions, gauges };
+  return { files, binary, pages, slugSteps, slugMap, removed, moved, misnamed, snapshot, models, cssHref, regions, noList, gauges };
 }

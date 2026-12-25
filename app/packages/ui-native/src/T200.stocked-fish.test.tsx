@@ -15,7 +15,7 @@ import { LIGHT } from "./theme";
 
 vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
 vi.mock("./MiniMap", () => ({ MiniMap: () => null }));
-vi.mock("./announce", () => ({ announce: vi.fn() }));
+vi.mock("./announce", () => ({ announce: vi.fn(), announceAppeared: vi.fn() }));
 const { announce } = await import("./announce");
 const { WaterInfo } = await import("./WaterViews");
 

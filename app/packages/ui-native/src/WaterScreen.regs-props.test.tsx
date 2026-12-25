@@ -82,7 +82,7 @@ describe("<WaterScreen> regulations", () => {
                         loader={lapsed} day={new Date(2026, 9, 10, 12)} part={0} />);
     await waitFor(() => expect(screen.getByTestId("keep-tab")).toBeTruthy(), { timeout: 20_000 });
     expect(screen.getByTestId("regs-lapsed").textContent).toBe("Out of date: these regulations were valid to Mar 31, " +
-      "2020. Check the current Synopsis and the Province's notices before you fish.");
+      "2020. Check the current B.C. Synopsis and the Province's notices before you fish.");
     expect(screen.getByRole("alert").textContent).toBe(screen.getByTestId("regs-lapsed").textContent);
   }, 30_000);
 

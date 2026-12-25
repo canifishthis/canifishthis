@@ -219,6 +219,8 @@ export interface ReleaseStatus extends SourceStatus {
   readonly queued?: boolean;
   /** (T251) `app-too-old`: the app version the release asks for */
   readonly needsApp?: string | null;
+  /** (T1980) true once the server's manifest was read this session and names the set in use; false while it was not, or names another one. */
+  readonly newest?: boolean;
 }
 
 export interface UpdateSnapshot {
@@ -629,6 +631,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
       relSeen = { etag: r.etag, sha256: r.sha256 };
       const g = gate(m);
       const moved = releaseMoved(held, m);
+      release = { ...release, newest: !moved };
       if (!g.ok && moved) tooOld = { m, need: g.need };
       pending = moved && g.ok && !wentBack.has(m.data_release) ? m : null;
       emit(tooOld ? { source: "release", kind: "app-too-old", status: r.status, bytes: r.got, ms: now() - t0, before,
@@ -797,7 +800,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
       const moved = !!held && releaseMoved(held, m), g = gate(m);
       pending = moved && g.ok && !wentBack.has(m.data_release) ? m : null;
       const t = now();
-      release = { ...release, checkedAt: t };
+      release = { ...release, checkedAt: t, newest: !!held && !moved };
       if (moved && !g.ok) {
         release = { ...release, phase: "app-too-old", target: m.data_release, targetDate: manifestDate(m), needsApp: g.need };
         emit({ source: "release", kind: "app-too-old", before: held?.release ?? null, after: m.data_release,

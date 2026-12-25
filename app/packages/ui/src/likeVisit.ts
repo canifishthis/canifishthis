@@ -41,7 +41,7 @@ export interface LikeDayVM {
    * that one is far, and the factor lines alone ("Rain in the 3 days before: 68.3 mm wetter"; the pane's rows). A later fish
    * prediction gives its factors here in the same form. Absent: the one-visit mode.
    */
-  spotDay?: { rests: number; closest: { stars: string; date: string; pct: number } | null; far: boolean; factors: string[] };
+  spotDay?: { rests: number; closest: { stars: string; date: string; pct: number } | null; far: boolean; /** (T1989) flow is not in the score, or is a low-water model's: said at the top */ note: string | null; factors: string[] };
   /** The day said whole (a screen reader, a test). */
   label: string;
   /** What a tap shows: why flow is out (if it is), then each factor's line. */
@@ -113,7 +113,7 @@ function predictView(rated: VisitSpot[], unrated: number, f: LikeFetched, offlin
              reasons: predictReasons(p, now),
              lead: p.top ? likeBiggest(p.top.day.factors) : null,
              label: predictLabel(p, now),
-             spotDay: { rests: p.rests, far: p.far,
+             spotDay: { rests: p.rests, far: p.far, note: p.note,
                         closest: p.top ? { stars: starsText(p.top.rating), date: visitDateText(p.top.visitedAt, now), pct: p.top.day.score! } : null,
                         factors: p.top ? p.top.day.factors.flatMap((f) => (f.plain === null ? [] : [f.plain])) : [] },
              why: p.top ? [...(p.top.day.note ? [p.top.day.note] : []), ...p.top.day.factors.map((x) => x.line),
@@ -153,7 +153,7 @@ function likeOne(spot: VisitSpot, f: LikeFetched, offline: boolean, now: number,
     return { date: d.date, top: h.top, sub: h.sub, score: likeScoreText(d), fraction: d.score === null ? null : d.score / 100,
              read: d.read ? LIKE_WORDS.reads[d.read] : null,
              // under the score: "weather only" with no flow, "low-water model" when ELF forecast the flow (T171)
-             basis: d.basis === "weather" ? d.note ?? LIKE_WORDS.weatherOnly : d.caveat === LIKE_WORDS.carried ? LIKE_WORDS.carried : d.caveat ? LIKE_WORDS.lowWater : null,
+             basis: d.basis === "weather" ? d.note ?? LIKE_WORDS.weatherOnly : d.caveat ? LIKE_WORDS.lowWater : null,
              best: d.date === bestDate,
              reasons: d.factors.flatMap((x) => (x.plain === null ? [] : [x.plain])),
              lead: likeBiggest(d.factors),

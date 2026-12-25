@@ -18,7 +18,7 @@ import { AlertMe, type AlertTarget } from "../AlertMe";
 import { announce } from "../announce";
 import { CoachScrollContext, type CoachScroller } from "../coachScroll";
 
-vi.mock("../announce", () => ({ announce: vi.fn() }));
+vi.mock("../announce", () => ({ announce: vi.fn(), announceAppeared: vi.fn() }));
 
 afterEach(() => { cleanup(); drawPhoneScreensOnWeb(false); });
 const NOW = Date.now();

@@ -46,6 +46,7 @@ export const ALLOWED = {
   "packages/data/src/net/share.ts: p": "a request in the air, taken out at its headers",
   "packages/data/src/notify/check.ts: underWay": "a line: the next check starts when this one ends",
   "packages/data/src/notify/push.ts: chain": "a line: one registration at a time",
+  "packages/data/src/release/boot.ts: kept": "what a boot hands back: the late answer to its one ask for the manifest",
   "packages/data/src/release/boot.ts: update": "what a boot hands back, one per launch; nothing asks it again",
   "packages/data/src/release/boot.ts: staging": "a download under way, let go of as it ends",
   "packages/data/src/release/drivers/serial.ts: tail": "a line: one database call at a time",
