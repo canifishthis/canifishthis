@@ -266,7 +266,7 @@ export function Shell(p: ShellProps) {
    */
   const rail = useMapRail(go, route);
   /** (T303) my location on the browse maps: asked on the button's tap, never before */
-  const me = useMyLocation(locate, () => camera.current);
+  const me = useMyLocation(locate, () => camera.current, searching || route.mode !== "browse");
   /** (T384) a plain open (no start link took it anywhere, no camera held from before) goes to the reader: read once */
   const [opensHere] = useState(() => opensAtMe(p.initialRoute, p.arriveAt ?? p.fitAt ?? p.regsStart ?? null, heldCamera));
   /** THE MENU (owner 2026-10-21): its pages, listed by the More tab (T48), mounted below as back layers (menu/MenuHost). */

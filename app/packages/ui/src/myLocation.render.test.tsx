@@ -3,7 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { MY_LOCATION, setFailureSink } from "@app/core";
 import type { Locate } from "./mapRail";
-import { OPEN_ZOOM, useMyLocation, useOpenAtMe } from "./myLocation";
+import { OPEN_ZOOM, useMyLocation, useOpenAtMe, type Fix } from "./myLocation";
 
 const fix = { lat: 49.1, lon: -122.3, accuracy: 30 };
 const make = (here: Locate["here"]): Locate => ({ permission: async () => "prompt", here });
@@ -275,5 +275,74 @@ describe("(T1957) a phone that is not sure where it is", () => {
     await p.run(() => p.me().press());
     p.hear({ ...GOOD, lat: 49.13, accuracy: 5 });
     expect([p.me().zoom, p.me().notice, p.me().centre]).toEqual([null, null, 1]);
+  });
+});
+
+describe("(T2009) the open's first place comes late, and the map is the reader's by then", () => {
+  const FIRST = { lat: 53.91, lon: -122.75, accuracy: 20 }, HERE = { lat: 49.15, lon: -121.85, zoom: 10 };
+  /** the open has asked, and the phone has not answered yet; `answer` is its place */
+  const waiting = () => {
+    let answer: (f: Fix) => void = () => {}, say: (f: Fix) => void = () => {};
+    const map = { at: HERE };
+    const loc: Locate = { ...make(() => new Promise<Fix>((r) => { answer = r; })), watch: (on) => { say = on; return () => {}; } };
+    const { result, rerender } = renderHook(({ away }) => {
+      const me = useMyLocation(loc, () => map.at, away);
+      if (me?.fix && me.centre !== me.centred.current) {
+        me.centred.current = me.centre;
+        map.at = { lat: me.fix.lat, lon: me.fix.lon, zoom: me.zoom ?? 15 };
+      }
+      return me;
+    }, { initialProps: { away: false } });
+    act(() => result.current!.open());
+    return { me: () => result.current!, map, away: (away: boolean) => rerender({ away }), answer: (f: Fix = FIRST) => act(async () => answer(f)),
+             hear: (f: Fix) => act(() => say(f)) };
+  };
+
+  it("nothing done meanwhile: the map goes there, as before", async () => {
+    const p = waiting();
+    await p.answer();
+    expect([p.me().on, p.me().centre, p.map.at]).toEqual([true, 1, { lat: FIRST.lat, lon: FIRST.lon, zoom: OPEN_ZOOM }]);
+  });
+
+  it.each([
+    ["the map moved", (p: ReturnType<typeof waiting>) => { p.map.at = { ...HERE, lat: 49.5 }; }],
+    ["the map zoomed", (p: ReturnType<typeof waiting>) => { p.map.at = { ...HERE, zoom: 12 }; }],
+    ["a finger on the map", (p: ReturnType<typeof waiting>) => act(() => p.me().release())],
+    ["a search or a water open", (p: ReturnType<typeof waiting>) => p.away(true)],
+    ["a water opened and left again", (p: ReturnType<typeof waiting>) => { p.away(true); p.away(false); }],
+  ])("%s: the dot is shown, and the map stays", async (_name, act_) => {
+    const p = waiting();
+    act_(p);
+    const at = p.map.at;
+    await p.answer({ ...FIRST, accuracy: 3000 });
+    p.hear(FIRST);
+    expect([p.me().on, p.me().busy, p.me().fix, p.me().centre, p.me().notice, p.map.at]).toEqual([true, false, FIRST, 0, null, at]);
+  });
+
+  it("the button pressed while it waits: the press is answered, at a press's zoom", async () => {
+    const p = waiting();
+    p.map.at = { ...HERE, lat: 49.5 };
+    act(() => p.me().press());
+    await p.answer();
+    expect([p.me().centre, p.map.at]).toEqual([1, { lat: FIRST.lat, lon: FIRST.lon, zoom: 15 }]);
+  });
+
+  it("a water opened after a rough place: the better one no longer moves the map under it", async () => {
+    const p = waiting();
+    await p.answer({ ...FIRST, accuracy: 3000 });
+    p.away(true); p.away(false);
+    const at = p.map.at;
+    p.hear({ ...FIRST, lat: 53.95 });
+    expect([p.me().centre, p.map.at, p.me().notice]).toEqual([1, at, null]);
+  });
+
+  it("from 150 m to 80 m: no longer rough, so the line goes", async () => {
+    const p = waiting();
+    await p.answer({ ...FIRST, accuracy: 150 });
+    expect(p.me().notice).toBe("Your phone placed you only to about 150 m.");
+    p.hear({ ...FIRST, accuracy: 110 });
+    expect(p.me().notice).toBe("Your phone placed you only to about 150 m.");
+    p.hear({ ...FIRST, accuracy: 80 });
+    expect(p.me().notice).toBeNull();
   });
 });

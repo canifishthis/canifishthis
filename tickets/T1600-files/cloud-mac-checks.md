@@ -227,6 +227,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     with a finger: the day follows. Tap a river, go back, turn the phone upright: nothing is cut off.
 45. T2007, on a phone: the Rules, Conditions and Facts maps have flat tabs from edge to edge beside the Key; the chosen one is white with a coloured line
     on top. With the phone's largest text the Key stands on its own line. Turned sideways nothing is cut.
+47. T2009, on a phone: open the app and at once search a town far away. When the phone finds you, the map stays at the town and only the dot is put. On a
+    phone that updates from 1.0.0 with a saved part of the Fraser or the Coquihalla, that part's page says it is saved.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
