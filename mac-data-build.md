@@ -1,6 +1,6 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-24 23:25Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-25 00:35Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in this build: the two features (depth charts, stocked lakes; they come after it) and findings he has not answered.
-Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). NOT READY on 2026-12-24, no day is set. Still to come into the joined branch: T1648, T1913 (four ponds with a depth chart), T1880, T1857, T1688 (new tiles), T1901, T1869. Late ones wait: T1656, T1665, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
+Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). NOT READY on 2026-12-24, no day is set. Still to come into the joined branch: T1648, T1913 (four ponds with a depth chart), T1881 (with T1880, T1883 to T1885, T1887, T1888), T1857, T1688 (new tiles), T1901, T1869. Late ones wait: T1656, T1665, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
 ## 1. PRs that wait for this build (never arm them one by one: they land together, by the steps page)
 - #1135 December book, #1141 three late rulings (both T1179).
@@ -47,7 +47,7 @@ Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T
 - T1759 and T1870 (branch fix/T1759-river-parts-in-order; its PR opens when GitHub is less busy). Look at: Beaverfoot River, the first part holds the mouth, "Flows into Kicking Horse River"
   beside it; Nimpkish "Davie River confluence → Source, except Nimpkish River Eco Reserve"; Tabor Lake one line about set lines, not two; Pitt River (lower) no bait for sturgeon,
   Harrison River still one; Vedder to Chilliwack still steps on the map. The build stops if a cut would break the step from one river into the next.
-- T1871 (branch fix/T1871-inches, joined): Adams River "80 cm (31.5 in) or longer". Needs the trout step on the steps page. T1874 (five stored answers) and T1876 (creeks count like their classified river) are joined too: what to look at is at the end of mac-after-build.md.
+- T1871 (branch fix/T1871-inches, joined): Adams River "80 cm (31.5 in) or longer". Needs the trout step on the steps page. T1874 (five stored answers) and T1876 (creeks count like their classified river) are joined too, and T1881 (seven small rule and word fixes) joins next: what to look at is on `git show origin/notes:mac-build-looks.md`.
 
 ## 2. Planned, not ready (Dawson may take any out)
 - Coming, not joined yet: T1648 (facts only), 98 lakes get their right depth or none; and the others that line 3 names. What to look at follows here when they are joined.
