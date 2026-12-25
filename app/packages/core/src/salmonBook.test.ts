@@ -332,7 +332,7 @@ const YAKOUN_LINE = "No Fishing from Yakoun Lake downstream approximately 13 km 
 const YAKOUN = stretch({
   book: { rule: "r1:yakoun_river@6-13::yakoun_river.r1", r: "1", water: "Yakoun River", pages: [19],
           words: `${BOOK_HEAD} (p.19): ${YAKOUN_LINE} (Oct 1–Apr 30)`, on: [[on(1, 1), on(4, 30)], [on(10, 1), on(12, 31)]] },
-  dfo: { lid: "6:qci:d", r: "6", sec: "D", v: { s: "open", t: "4 per day, only 1 over 50 cm (Apr 1–Oct 31)" }, on: [[on(4, 1), on(10, 31)]] },
+  dfo: { lid: "6:qci:d", r: "6", sec: "D", v: { s: "open", t: "4 per day, only 1 over 50 cm (until Sep 30, then closed)" }, on: [[on(4, 1), on(10, 31)]] },
 });
 
 /** every surface a page shows for salmon, as its words: the card's head, its rows, the table's words and places, the
@@ -395,7 +395,7 @@ describe("(T796, owner 15:19) a book closure names the B.C. Synopsis — page, l
         fold: { ...FOLD_BOOK, book: [{ from, words }] },
         bar: ["Salmon (DFO and B.C. Synopsis)", "Closed"], glance: "closed", glanceRow: { fold: true, book: null }, map: "closed",
       });
-      const dfo = "4 per day, only 1 over 50 cm (Apr 1–Oct 31)";
+      const dfo = "4 per day, only 1 over 50 cm (until Sep 30, then closed)";
       expect(surfaces(of(YAKOUN), on(7, 15))).toEqual({
         head: ["Salmon", "DFO", "Open today"],
         rows: [["Chinook · coho · sockeye · pink · chum", "Open", [dfo], "Region 6 · D"]],
