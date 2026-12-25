@@ -4,7 +4,7 @@ Status: IN PROGRESS — branch fix/T1996-alert-quiet-time
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1996 | An alert is quiet for 12 hours after it rings, unless the water rises a lot | IN PROGRESS | — | the owner's word on the size of a big rise |
+| T1996 | An alert is quiet for 12 hours after it rings, unless the water rises a lot | IN PROGRESS | — | merge |
 
 Release: this release
 Affects: mobile app
@@ -20,7 +20,8 @@ Source: the bug hunt of 2026-12-25 (r90-seasons-1).
 
 - [x] 2026-12-25 — q-words-131, "How long should an alert stay quiet after it rings?": "12 hours". His note, verbatim: "Maybe could make
   exceptions to big rises ? Like if it is significant. "
-- [ ] 2026-12-25 — The size of a big rise (built as above), and the new words below.
+- [x] 2026-12-25 — q-words-134, "How big must a rise be, to ring in the 12 quiet hours?": a, "Twice the flow, or 30 cm of water level". The card
+  had the new words below, and said that a smaller second rise is never told.
 
 ## The size, from real readings
 
@@ -43,7 +44,7 @@ Source: the bug hunt of 2026-12-25 (r90-seasons-1).
   itself rings nothing.
 - An alert for water going below has no exception. Water that never went back over the line rings no more, as before, however high it goes.
 - Not told either: a second crossing in the 12 hours that then stays over the line, below twice the flow.
-- Proposed words. More, Notifications: "An alert tells you when the gauge crosses its line. It is ready again after the reading crosses
+- The new words. More, Notifications: "An alert tells you when the gauge crosses its line. It is ready again after the reading crosses
   back. In the next 12 hours it tells you again only if the water rose a lot." On the form: "You get a notification when it goes above. If
   it goes above again in the next 12 hours, you get one only if the water rose a lot." For below: "… you do not get one."
 

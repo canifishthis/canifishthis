@@ -8,7 +8,7 @@
  */
 import { useContext, useEffect, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { GAUGE_PAGE_WORDS, GAUGE_SERVES_SHOWN, conditionsSourcesOf, gaugeNotes, gaugeUrl, reportFailure } from "@app/core";
+import { GAUGE_PAGE_WORDS, GAUGE_SERVES_SHOWN, NET_WORDS, conditionsSourcesOf, gaugeNotes, gaugeUrl, reportFailure } from "@app/core";
 import type { StationId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { useGaugePage, useGaugeShare } from "@app/ui";
@@ -39,7 +39,7 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
    */
   onOpenHome?: () => Promise<boolean>;
 }) {
-  const page = useGaugePage(loader, station);
+  const { page, lost, again } = useGaugePage(loader, station);
   const [all, setAll] = useState(false);
   const labelScale = useScaleUpTo(LABEL_SCALE);
   const ports = useContext(SharePortContext);
@@ -70,8 +70,9 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: SPACE.s3, paddingBottom: SPACE.s4 * 3, gap: SPACE.s4 }}>
-        {page.state === "loading" && <LoadingState palette={palette} size={72} label={GAUGE_PAGE_WORDS.loading} style={{ alignItems: "center", paddingVertical: SPACE.s4 }} />}
-        {page.state === "failed" && <ErrorState palette={palette} size="body" testID="gauge-release-failed" message={GAUGE_PAGE_WORDS.releaseFailed} />}
+        {page.state === "loading" && !lost && <LoadingState palette={palette} size={72} label={GAUGE_PAGE_WORDS.loading} style={{ alignItems: "center", paddingVertical: SPACE.s4 }} />}
+        {lost && <ErrorState palette={palette} size="body" testID="gauge-release-failed" message={GAUGE_PAGE_WORDS.releaseFailed}
+                              onRetry={again} retryLabel={NET_WORDS.part.retry} retryTestID="gauge-release-retry" />}
         {page.state === "ready" && facts === null && (
           <ErrorState palette={palette} size="body" testID="gauge-unknown" message={GAUGE_PAGE_WORDS.unknown(station)} />
         )}

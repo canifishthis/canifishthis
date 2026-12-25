@@ -1,10 +1,10 @@
 # T1957 — My location shows when the phone is not sure, and goes to the better place
 
-Status: IN PROGRESS — on `fix/T1957-my-location`
+Status: DONE — merged 2026-12-25 (5d6c0a39b, PR 1378)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1957 | My location shows when the phone is not sure, and goes to the better place | IN PROGRESS | — | merge; a look on a phone |
+| T1957 | My location shows when the phone is not sure, and goes to the better place | DONE | 5d6c0a39b | — |
 
 Release: this release
 Affects: both apps

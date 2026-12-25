@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { View } from "react-native";
 import { Pressable } from "./Pressable";
-import { CornerStrip } from "./CornerStrip";
+import { FootTabs } from "./shell/FootTabs";
 import { OptionRow } from "./OptionRow";
 import { Choice } from "./Sheet";
 import { UnitsChoice } from "./UnitsChoice";
@@ -53,19 +53,19 @@ describe("the arrow keys of a radio group", () => {
   });
 });
 
-function Shared({ which }: { which: "pills" | "segmented" | "options" | "units" | "strip" }) {
+function Shared({ which }: { which: "pills" | "segmented" | "options" | "units" | "tabs" }) {
   const [v, setV] = useState<string>("a");
   const [u, setU] = useState<"metric" | "imperial">("metric");
   if (which === "units") return <UnitsChoice palette={LIGHT} units={{ units: u, set: setU }} idPrefix="u" />;
   if (which === "options") return <OptionRow palette={LIGHT} options={OPTIONS} value={v} onChange={setV} shape="square" label="L" />;
-  if (which === "strip") return (
-    <CornerStrip palette={LIGHT} testID="s" radio segments={OPTIONS.map((o) => ({ key: o.k, label: o.t, chip: o.t, on: o.k === v, onPress: () => setV(o.k) }))} />
+  if (which === "tabs") return (
+    <FootTabs palette={LIGHT} testID="s" label="L" tabs={OPTIONS.map((o) => ({ key: o.k, label: o.t, chip: o.t, on: o.k === v, onPress: () => setV(o.k) }))} />
   );
   return <Choice palette={LIGHT} options={OPTIONS} value={v} onChange={setV} label="L" variant={which} />;
 }
 
 describe("the app's shared radio groups answer them", () => {
-  it.each(["pills", "segmented", "options", "units", "strip"] as const)("%s", (which) => {
+  it.each(["pills", "segmented", "options", "units", "tabs"] as const)("%s", (which) => {
     render(<Shared which={which} />);
     const names = screen.getAllByRole("radio").map((r) => r.getAttribute("aria-label")!);
     start(names[0]!);

@@ -14,6 +14,7 @@ import { Platform, View, type HostInstance } from "react-native";
 import type { ReactNode } from "react";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
+import { LoadingState, useDelayedShow } from "./LoadingState";
 import { Icon } from "./icons";
 import { TYPE } from "./type";
 import { MAP_EDGE, type Palette } from "./theme";
@@ -62,6 +63,9 @@ export function railBoxes(top: number, n: number): { cards: { top: number; botto
   return { cards: { top: cardTop, bottom: cardBottom }, below: { top: belowTop, bottom: belowTop + SIZE } };
 }
 
+/** (T2000, owner 2026-12-25: "when finding location the bullseye on map should have loading icon") px: the fish's circle in the button, and the bullseye inside it */
+const FINDING = { fish: 42, icon: 14 } as const;
+
 export function MapRail({ palette, onLayers, top = 0, me, below }: {
   /** (T1564) a node that stands last in the column, under the cards: the column's own gap, whatever stands above it */
   below?: ReactNode;
@@ -76,12 +80,19 @@ export function MapRail({ palette, onLayers, top = 0, me, below }: {
    */
   me?: { on: boolean; following: boolean; busy: boolean; notice: string | null; offered?: boolean; press: () => void; dismiss: () => void } | null;
 }) {
+  // (T2000) while the phone looks for the place the fish swims round the bullseye, and not for a quick answer (`SPINNER_TIMING`)
+  const finding = useDelayedShow(!!me?.busy);
   const buttons = [
     me && { k: "locate",
             label: me.following ? MY_LOCATION.labelFollowing : me.on ? MY_LOCATION.labelOn : MY_LOCATION.label,
             onPress: me.press,
-            icon: <Icon name="locate" colour={me.on ? palette.accent : palette.ink} size={RAIL_ICON} />,
-            selected: me.following },
+            icon: finding.shown
+              ? <View style={{ width: FINDING.fish, height: FINDING.fish, alignItems: "center", justifyContent: "center" }}>
+                  <View style={{ position: "absolute" }}><LoadingState palette={palette} size={FINDING.fish} label={MY_LOCATION.finding} shown /></View>
+                  <Icon name="locate" colour={palette.ink} size={FINDING.icon} />
+                </View>
+              : <Icon name="locate" colour={me.on ? palette.accent : palette.ink} size={RAIL_ICON} />,
+            selected: me.following, busy: me.busy },
     onLayers && { k: "layers", label: MAP_RAIL.layersLabel, onPress: onLayers,
                   icon: <Icon name="layers" colour={palette.ink} size={RAIL_ICON} /> },
   ].filter((b): b is Exclude<typeof b, undefined | null> => !!b);
@@ -130,7 +141,7 @@ export function MapRail({ palette, onLayers, top = 0, me, below }: {
                    flexDirection: low ? "row" : "column", ...palette.lift }}>
       {buttons.map((b, i) => (
         <Pressable {...hitProps({ w: SIZE, h: SIZE })} key={b.k} ref={coach(b.k)} onPress={b.onPress} accessibilityRole="button" accessibilityLabel={b.label}
-                   aria-pressed={"selected" in b ? b.selected : undefined}
+                   aria-pressed={"selected" in b ? b.selected : undefined} {...("busy" in b ? { "aria-busy": b.busy } : {})}
                    style={({ pressed }) => ({
                      width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center",
                      backgroundColor: pressed || ("selected" in b && b.selected) ? palette.tint : palette.card,

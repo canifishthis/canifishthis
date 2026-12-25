@@ -9,10 +9,11 @@
  * The cells WRAP rather than clip (T1203: nothing cut at a large text size). The line holds no words of its own: the cells' labels only.
  */
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { creditsRowHeight } from "@app/map";
 import { tabsAsRail, useLayoutClass } from "@app/ui";
 import { MIN_HIT } from "../regs/hit";
+import { useSidePanel } from "../sidePanel";
 import { MAP_EDGE, type Palette } from "../theme";
 
 /** the line's edge: `MAP_EDGE` (16 px) in, the search field's, the rail's and the ©'s */
@@ -91,9 +92,10 @@ export function FootLine({ children, onHeight, palette, testID = "foot-line" }: 
   return (
     <View testID={testID} pointerEvents="box-none" collapsable={false}
           onLayout={(e) => onHeight?.(Math.round(e.nativeEvent.layout.height))}
-          style={{ paddingHorizontal: FOOT_EDGE, paddingVertical: FOOT_ROW_GAP, alignItems: "flex-start",
-                   ...(floating ? null : { backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.line2 }) }}>
-      <View pointerEvents="box-none" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 8 }}>
+          style={floating ? { paddingHorizontal: FOOT_EDGE, paddingVertical: FOOT_ROW_GAP, alignItems: "flex-start" }
+                          : { backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.line2 }}>
+      {/* (T2007) docked, the Key and the tabs fill the bar from edge to edge, with nothing between them */}
+      <View pointerEvents="box-none" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", ...(floating ? { columnGap: FOOT_ROW_GAP, rowGap: FOOT_ROW_GAP } : null) }}>
         {children}
       </View>
     </View>
@@ -107,8 +109,10 @@ export function FootLine({ children, onHeight, palette, testID = "foot-line" }: 
  * (T1655, owner 2026-12-19 "could we not have key being skinnier on desktop then ?") ON A DESKTOP THE KEY IS NARROW (`DESK_KEY_WIDTH`) AND
  * STANDS BESIDE the centred card at the bottom right, on the credits row over the bar, where there is room (`DESK_KEY_LEAST`); else over it.
  */
-export function KeyOver({ card, children, besideWidth }: {
+export function KeyOver({ card, children, fault, besideWidth }: {
   card?: ReactNode; children?: ReactNode;
+  /** (T2004) the fault among the children: beside the map an open key takes their place, never this one's */
+  fault?: ReactNode;
   /** (T1655) the widest the centred card under the key can be (the day tiles, the runs card); absent: no card under it */
   besideWidth?: number;
 }) {
@@ -126,6 +130,13 @@ export function KeyOver({ card, children, besideWidth }: {
   // (T1532) the card closed or gone, the foot has nothing over the rest; beside, the card stands on the credits row: the rest is the bar
   useEffect(() => { if (!card) said.current?.(null); else if (beside) said.current?.(h - creditsRowHeight() - FOOT_ROW_GAP); }, [card, beside, h]);
   useEffect(() => () => said.current?.(null), []);
+  // (T2004) beside the map: an open key takes the place of the days, and what is longer than the panel scrolls over the line of buttons
+  if (useSidePanel())
+    return (
+      <ScrollView key={card ? "key" : "body"} testID="side-panel" style={{ flex: 1 }}>
+        {card ? <>{fault}<View style={{ padding: FOOT_EDGE }}>{card}</View></> : children}
+      </ScrollView>
+    );
   return (
     <View pointerEvents="box-none" style={desktop && (card || children) ? { paddingBottom: creditsRowHeight() } : undefined}
           onLayout={(e) => { setW(Math.round(e.nativeEvent.layout.width)); setH(Math.round(e.nativeEvent.layout.height)); }}>

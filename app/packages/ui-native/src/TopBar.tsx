@@ -32,7 +32,7 @@
  */
 import { useCoachTarget } from "./CoachMarks";
 import { forwardRef, useState, type ForwardRefExoticComponent, type RefAttributes } from "react";
-import { TextInput, View, useWindowDimensions, type TextInputInstance } from "react-native";
+import { TextInput, View, type TextInputInstance } from "react-native";
 import { Pressable } from "./Pressable";
 import { SEARCH_BAR, fieldHint, type SyncVM } from "@app/core";
 import { useCappedScale } from "./textScale";
@@ -46,6 +46,7 @@ import { TYPE, CAPPED_SCALE } from "./type";
 import { type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import { useLowWindow } from "./lowWindow";
+import { useAreaWidth } from "./sidePanel";
 import { RAIL_RIGHT, RAIL_ROW } from "./MapRail";
 import type { FieldA11y, KeyMods } from "./search/keys";
 
@@ -87,7 +88,7 @@ export interface TopBarProps {
 
 export const TopBar: ForwardRefExoticComponent<TopBarProps & RefAttributes<TextInputInstance>> = forwardRef<TextInputInstance, TopBarProps>(function TopBar(
   { palette, placeholder, sync, onSync, notices = null, open, query, onQuery, onOpen, onClose, onListKey, fieldA11y }, ref) {
-  const { width } = useWindowDimensions(), low = useLowWindow();
+  const width = useAreaWidth(), low = useLowWindow();
   const panel = searchPanelWidth(width);
   // the field holds the focus (open, or focused but closed): its edge turns accent either way — its one focus mark
   const [focused, setFocused] = useState(false);

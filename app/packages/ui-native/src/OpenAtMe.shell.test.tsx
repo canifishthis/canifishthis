@@ -7,7 +7,7 @@
  */
 import type { ComponentProps } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Text } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
@@ -62,6 +62,16 @@ describe("(T384) the app opens on the reader's location", () => {
     mount({ locate: loc });
     await waitFor(() => expect(state()).toContain(`me ${FIX.lat},${FIX.lon} centre 1 zoom ${OPEN_ZOOM}`));
     expect(loc.here).toHaveBeenCalledTimes(1);
+  });
+
+  it("(T2009) the place comes after a search was opened: the dot alone, the map stays where it was", async () => {
+    let answer: (f: typeof FIX) => void = () => {};
+    const loc: Locate = { permission: async () => "granted", here: vi.fn(() => new Promise<typeof FIX>((r) => { answer = r; })) };
+    mount({ locate: loc });
+    await waitFor(() => expect(loc.here).toHaveBeenCalledTimes(1));
+    fireEvent.focus(screen.getByRole("combobox"));
+    await act(async () => answer(FIX));
+    expect(state()).toContain(`me ${FIX.lat},${FIX.lon} centre 0`);
   });
 
   it("(T1957) a recreated activity (the app's hold has a camera already): the map comes back where it was, nothing read", async () => {
