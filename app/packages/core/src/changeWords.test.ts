@@ -1,7 +1,7 @@
 /** (T1824) The expected change in plain words: the owner's picks of 2026-12-23 (findings page, q-words-57 and q-words-64), whole strings. */
 import { describe, expect, it } from "vitest";
 import { FORECAST_FAR, codedChange, type ChangeEnd, type SourceChange } from "./change";
-import { CHANGE_WORDS, changeBrief, changeMore, riseThenFall, spotChange, waterThanToday } from "./changeWords";
+import { CHANGE_WORDS, changeBrief, changeMore, changePast, riseThenFall, spotChange, waterThanToday } from "./changeWords";
 import type { Estimate } from "./trust";
 
 const TODAY = "2026-12-23";                                          // a Wednesday
@@ -107,5 +107,25 @@ describe("this spot's change, from nearby gauges", () => {
   it("(T1841) says no \"fairly sure\" where the page says that the app is not sure", () => {
     expect(FORECAST_FAR).toBe("The app is not sure of this forecast. It starts far from today's reading.");
     expect(spotChange(est(1.6), undefined, true).more).toEqual(["It could be from 10% more water to 2 times as much water.", "The forecast comes from 3 nearby gauges."]);
+  });
+});
+
+describe("(T1956) a forecast kept since an earlier day", () => {
+  const LATER = "2026-12-24", FROM = "2026-12-23";
+  it("compares with the day it was made, not with today", () => {
+    expect([changeBrief(rise("2026-12-25", 1.6), LATER, FROM), changeBrief(fall("2026-12-24", 0.6), LATER, FROM), changeBrief(rise("2026-12-25", 1.6), FROM, FROM)]).toEqual([
+      "Tomorrow the river has the most water: about 60% more than on 23 Dec.",
+      "Later today the river has the least water: about 40% less than on 23 Dec.",
+      "On Friday the river has the most water: about 60% more than today."]);
+    expect(changeMore(rise("2026-12-25", 1.6), [], LATER, FROM)[0]).toBe(changeMore(rise("2026-12-25", 1.6), [], LATER)[0]!.replace("than today", "than on 23 Dec"));
+    expect(spotChange({ percentile: codedChange(1.6), plusMinus: 0, trust: "close", spread: 0, donors: 1 } as Estimate, undefined, false, undefined, "on 23 Dec").line)
+      .toBe("In the next 10 days the river can have about 60% more water than on 23 Dec.");
+  });
+  it("tells only the end that is still to come, and is past when none is", () => {
+    const c = change("both", end("2026-12-25", 2.4), end("2026-12-28", 0.4));
+    expect(changeBrief(c, "2026-12-27", FROM)).toBe("Tomorrow the river has the least water: about 60% less than on 23 Dec.");
+    expect(["2026-12-25", "2026-12-28", "2026-12-29", "2027-01-02"].map((d) => changePast(c, d))).toEqual([false, false, true, true]);
+    const flat = change("steady", end("2026-12-25", 1.1), same);
+    expect(["2027-01-01", "2027-01-02"].map((d) => changePast(flat, d))).toEqual([false, true]);
   });
 });

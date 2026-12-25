@@ -3,7 +3,7 @@
  * (the same runs are among the publisher's saved answers, app/workers/feeds/test/gauges.saved.test.ts). Today is Thu 22 Oct 2026.
  */
 import { describe, expect, it } from "vitest";
-import { runOffered } from "./change";
+import { comparedDay, runOffered } from "./change";
 import { CHANGE_LEGEND, CHANGE_POLICY, CHANGE_STOP_RATIOS, changeDay, changeDotLabel, changeModelsNote, changeShort, changeSparkWords, changeHeadline,
          changeLine, changeRange, changeRatio, changeReachNote, changeReads, changeSentence, changeSourceLine,
          changeSourceName, CHANGE_LOW_WATER, lowWaterCaveat, lowWaterCaveatOf, changeLowWaterNote, codedChange, ratioShort, ratioWords, type SourceChange,
@@ -142,7 +142,7 @@ describe("the pieces", () => {
   });
 
   it("words a ratio to today's flow", () => {
-    expect([150, 22.79, 2, 1.94, 1.4, 1.24, 1, 0.81, 0.79, 0.5884, 0.026, 0.02, 0].map(ratioWords)).toEqual([
+    expect([150, 22.79, 2, 1.94, 1.4, 1.24, 1, 0.81, 0.79, 0.5884, 0.026, 0.02, 0].map((r) => ratioWords(r))).toEqual([
       "more than 100 times today's flow", "about 25× today's flow", "about 2× today's flow",
       "about 95% more than today's flow", "about 40% more than today's flow", "about today's flow",
       "about today's flow", "about today's flow", "about 80% of today's flow", "about 60% of today's flow",
@@ -351,4 +351,14 @@ describe("runOffered", () => {
     expect([runOffered(both, "discharge"), runOffered(both, "level")]).toEqual([true, true]);
     expect([runOffered({ mid: [Number.NaN, null] }, "discharge"), runOffered(null, "discharge"), runOffered({}, "level")]).toEqual([false, false, false]);
   });
+});
+
+it("(T1956) a forecast of an earlier day names that day in every form", () => {
+  expect([comparedDay("2026-12-25", "2026-12-26"), comparedDay("2026-12-25", "2026-12-25"), comparedDay(null), comparedDay("2026-12-25")])
+    .toEqual(["on 25 Dec", null, null, "on 25 Dec"]);
+  expect([150, 3, 1.4, 1, 0.5884, 0.02].map((r) => ratioWords(r, "on 25 Dec"))).toEqual([
+    "more than 100 times the flow on 25 Dec", "about 3× the flow on 25 Dec", "about 40% more than the flow on 25 Dec", "about the flow on 25 Dec",
+    "about 60% of the flow on 25 Dec", "almost none of the flow on 25 Dec"]);
+  expect([changeDotLabel(0.3, false, "on 25 Dec"), changeDotLabel(0.3)]).toEqual(["0.3× 25 Dec", "0.3× today"]);
+  expect(changeReads(3, "on 25 Dec")).toBe("Expects about 3× the flow on 25 Dec at its highest.");
 });

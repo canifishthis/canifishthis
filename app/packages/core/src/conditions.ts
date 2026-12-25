@@ -19,7 +19,7 @@ import { FORECAST_DAYS } from "./gauge-policy.generated";
 import { byWeekdays } from "./staleness";
 import { aboutWord } from "./trace";
 import { READING_MAX_AGE_MS, readingCurrentNow } from "./freshness";
-import { CHANGE_EXPLAINER, CHANGE_EXPLAINER_SHORT, CHANGE_MARK, CHANGE_POLICY, changeHeadline, changeRange, changeRatio, changeReads,
+import { comparedDay, CHANGE_EXPLAINER, CHANGE_EXPLAINER_SHORT, CHANGE_MARK, CHANGE_POLICY, changeHeadline, changeRange, changeRatio, changeReads,
          changeSentence } from "./change";
 import { now as clockNow } from "./clock";
 
@@ -496,6 +496,8 @@ export interface DonorFacts {
    * ISO) and is too old now: nobody asked the gauge since. Absent: the phone can ask, or the gauge was already quiet then.
    */
   noSignal?: string;
+  /** (T1956) Under Change, a forecast kept since an earlier day: the day it compares with (`comparedDay`). Absent while that is today. */
+  changeFrom?: string;
   /** (T1845) TODAY, ICE CAN MAKE THIS MEMBER READ TOO HIGH, so the feed ranks nothing of it (the index's `ice`). */
   ice?: true;
 }
@@ -515,7 +517,7 @@ export function sizeApart(ratio: number): string {
 /* ------------------------------------------------------------ a donor's state ---- */
 
 /** What a donor row must carry for its state to be known. `DonorFacts` (and `DonorRow`) satisfy it. */
-export type DonorReading = Pick<DonorFacts, "percentile" | "realtime" | "observedAt" | "aheadWhy" | "otherOnly" | "ice" | "noSignal">;
+export type DonorReading = Pick<DonorFacts, "percentile" | "realtime" | "observedAt" | "aheadWhy" | "otherOnly" | "ice" | "noSignal" | "changeFrom">;
 
 /** The instant (`ref`) and horizon the answer is for. */
 /** `now`: the real instant (clock.ts) freshness is judged at (T1205); `ref` is the instant the answer is FOR (the picked day).
@@ -657,7 +659,7 @@ export function donorReads(r: DonorReading, o: DonorAsk = {}): string {
   const s = donorState(r, o);
   switch (s.kind) {
     case "reads":
-      return o.horizon === "change" ? changeReads(changeRatio(s.percentile)) : standingReads(s.percentile);
+      return o.horizon === "change" ? changeReads(changeRatio(s.percentile), comparedDay(r.changeFrom)) : standingReads(s.percentile);
     case "not-realtime": return "This gauge does not give live readings.";
     case "flow-only":
       return "This gauge has a flow forecast for this day. This gauge has no level forecast to compare with past years.";

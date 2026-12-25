@@ -10,9 +10,12 @@
 import { environmentError, reportFailure } from "@app/core";
 import type { WaterSource } from "../index";
 import type { WeatherSource } from "./capture";
+import type { HydatDaily } from "./dayFlow";
 
 /** how long a flaky line may hold the save, per ask (they run in parallel, so this is roughly the whole wait) */
 export const DEADLINE_MS = 2_500;
+/** (T1956) ...and once our own host has missed it in a save the line is dead: the asks that come after get this, so they do not add up */
+export const DEAD_LINE_MS = 500;
 
 
 /**
@@ -37,26 +40,36 @@ export function toKeep<F>(source: WaterSource, feed: F): { source: WaterSource; 
   return { source: source.toKeep?.() ?? source, feed: own?.toKeep?.() ?? feed };
 }
 
-/** The ports for a capture: the same, with the network asks failing fast. Absent ports stay absent. */
-export function fastPorts<F extends { index(): Promise<any> }>(
-  ports: { source: WaterSource; weather?: WeatherSource; feed?: F }, online?: () => boolean, ms = DEADLINE_MS):
-  { source: WaterSource; weather: WeatherSource | undefined; feed: F | undefined } {
+/**
+ * The ports for a capture: the same, with the network asks failing fast. Absent ports stay absent. `history` too (T1956, isbug-r63-dawn-1): the
+ * past day's flow from our data host had no limit, so on one bar a visit of yesterday held a white screen for 35 seconds; it reads as offline
+ * then, and the refresh fills it in.
+ */
+export function fastPorts<F extends { index(): Promise<any> }, H extends { hydat?: HydatDaily; online?: () => boolean }>(
+  ports: { source: WaterSource; weather?: WeatherSource; feed?: F; history?: H }, online?: () => boolean, ms = DEADLINE_MS):
+  { source: WaterSource; weather: WeatherSource | undefined; feed: F | undefined; history?: H } {
+  let dead = false;
+  /** an ask of our own data host. The weather is another host: a slow one says nothing of ours, so it neither marks the line dead nor is cut shorter */
+  const ours = <T>(p: () => Promise<T>, fallback: (why: "offline" | "deadline", limit: number) => T | Promise<T>): Promise<T> => {
+    const limit = dead ? Math.min(ms, DEAD_LINE_MS) : ms;
+    return fastFail(p, online, (why) => { if (why === "deadline") dead = true; return fallback(why, limit); }, limit);
+  };
   const { weather } = ports, { source, feed } = toKeep(ports.source, ports.feed);
-  const refuse = () => Promise.reject(environmentError(new Error("offline")));   // (T368) the device offline: never reported
+  const refuse = (): Promise<never> => Promise.reject(environmentError(new Error("offline")));   // (T368) the device offline: never reported
   const fast: WaterSource = new Proxy(source, {
     get(target, key, recv) {
       const v = Reflect.get(target, key, recv);
       if (typeof v !== "function") return v;
       // (T1951) it reads by `toKeep` already: asked again further in (`fillDayFlow`), the limited source answers, never the plain one under it
       if (key === "toKeep") return () => fast;
-      if (key === "gaugeNow") return (...a: unknown[]) => fastFail(() => v.apply(target, a), online, () => null, ms);
+      if (key === "gaugeNow") return (...a: unknown[]) => ours(() => v.apply(target, a), () => null);
       // (T1317 review, W46) a series that missed the deadline is REPORTED, not a silent null: the capture keeps what it
       // could not read empty for a refresh (the week's days, the visit's flow hours), and the report says why
-      if (key === "gaugeSeries") return (...a: unknown[]) => fastFail(() => v.apply(target, a), online, (why) => {
-        if (why === "deadline") reportFailure(new Error(`The gauge series for ${String(a[0])} did not answer in ${ms} ms`));
+      if (key === "gaugeSeries") return (...a: unknown[]) => ours(() => v.apply(target, a), (why, limit) => {
+        if (why === "deadline") reportFailure(new Error(`The gauge series for ${String(a[0])} did not answer in ${limit} ms`));
         return null;
-      }, ms);
-      if (key === "gaugeParameters") return (...a: unknown[]) => fastFail(() => v.apply(target, a), online, refuse, ms);
+      });
+      if (key === "gaugeParameters") return (...a: unknown[]) => ours(() => v.apply(target, a), refuse);
       return v.bind(target);
     },
   });
@@ -67,6 +80,8 @@ export function fastPorts<F extends { index(): Promise<any> }>(
     ...(weather.ahead ? { ahead: (...a: Parameters<NonNullable<WeatherSource["ahead"]>>) =>
       fastFail(() => weather.ahead!(...a), online, () => null, ms) } : {}),
   };
-  const live = feed && ({ ...feed, index: () => fastFail(() => feed.index(), online, refuse, ms) } as F);
-  return { source: fast, weather: sky, feed: live };
+  const live = feed && ({ ...feed, index: () => ours(() => feed.index(), refuse) } as F);
+  const { history } = ports, hydat = history?.hydat;
+  const past = history && (hydat ? { ...history, hydat: { day: (...a: Parameters<HydatDaily["day"]>) => ours(() => hydat.day(...a), refuse) } } : history);
+  return { source: fast, weather: sky, feed: live, ...(past ? { history: past } : {}) };
 }

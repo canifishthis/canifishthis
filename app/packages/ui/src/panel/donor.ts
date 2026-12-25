@@ -6,7 +6,7 @@ import { changeLowWaterNote, donorState, CONDITIONS_WORDS, disagreeNote, donorBe
          changeStopsShort, lowWaterCaveat, rises, estimateHeadline, forecastDoubt, estimateRange, estimateRank, type EstimateRankRow, spotChange, estimateSentence, gaugeChoiceLabel, HORIZON_LABELS, isAhead, metresApart, rankedOnWords, changeKind, changeRatio, riseThenFall, wallIso,
          panelCamera, ROUTE_MARK_PX, refusalIsAboutTheDay, regulatedNote, SAME_PLACE_M, shortRecordNote, silentLine, sizeApart, tidalNote,
          throughLakeNote, interval,
-         backwaterNote, diversionNote, unplacedNote, type DonorAsk, type SectionKey } from "@app/core";
+         backwaterNote, comparedDay, diversionNote, unplacedNote, type DonorAsk, type SectionKey } from "@app/core";
 import { donorMapKey, donorMapLabel, hereMapLabel, joinMapLabel, routeLegend } from "@app/core";
 import { gaugeSides, groupGauges, isDonorSide, stateAt, type GaugeGroup, type GaugeSide } from "@app/core";
 import { useAsync } from "../async";
@@ -461,7 +461,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     sentence: estimateSentence(e, o.horizon, value.changeEnds, unsure),
     range: estimateRange(e, o.day, o.horizon),
     rank: o.horizon === "change" ? null : estimateRank(e, doubt !== null),
-    change: o.horizon === "change" ? spotChange(e, value.changeEnds, unsure, by) : null,
+    change: o.horizon === "change" ? spotChange(e, value.changeEnds, unsure, by, comparedDay(rows.find((r) => r.weight > 0 && r.changeFrom)?.changeFrom, wallIso(o.day))) : null,
     scale: { at: e.percentile, lo: interval(e)[0] / 100, hi: interval(e)[1] / 100,
              ramp: o.horizon === "change" ? "change" : "flow" },
     horizons: horizonChips(o.horizon),

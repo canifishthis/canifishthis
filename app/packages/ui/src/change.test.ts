@@ -159,6 +159,13 @@ describe("the Change block for the charted gauge", () => {
       models: null, chart: null });
   });
 
+  it("(T1956) a kept forecast compares with the day it was made, and one with nothing to come is not told", () => {
+    const late = (d: number) => changeView([{ model: "CLEVER", change: SPIKE }], new Date(2026, 9, d, 15), ATTRIBUTION, { width: 90, height: 40 }, { ...JOINED, models: ["CLEVER"] }, "2026-10-22");
+    expect(late(24).runs.map((r) => r.brief)).toEqual(["Tomorrow the river has the most water: about 30 times as much as on 22 Oct."]);
+    const gone = late(28);
+    expect([gone.runs, gone.chart, gone.none]).toEqual([[], null, "There is no forecast for this gauge now."]);
+  });
+
   // T144: the publisher's station change decides which models speak; the block only words it.
   const JOINED: SourceChange = {
     models: ["CLEVER", "COFFEE"], lowWater: false, reach: { CLEVER: "2026-10-31", COFFEE: "2026-10-26" },

@@ -203,6 +203,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 32. T1925, on an Android phone at the release pass: on a very weak signal (or the line cut to nothing with the phone still "online"), tap a shared
     river link in a message. After about 10 seconds the bar "The app could not open this link" stands over the map. With the signal back, the
     river opens by itself or with "Try again". Open another page first: the river does not open over it.
+37. T1956, on a phone: open Conditions on a river with a forecast, press Change, then turn the network off and set the phone's date one day ahead. The
+    big answer says "than on" and the day it was made. Ten days ahead it says there is no forecast. Pick a day two days ahead, set the date one day
+    on, and open the app again: the same date is still picked.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

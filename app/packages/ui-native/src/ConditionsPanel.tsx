@@ -186,7 +186,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const temperature = useGaugeTemperature(feed, station), units = useUnits();
   const change: ChangeVM | null = horizon === "change" && series.state === "ready"
     ? changeView(runs, vm.day, attribution, { width: Math.max(160, (chartW || 276) - CHANGE_AXIS), height: 120 },
-                 series.value?.change ?? null) : null;
+                 series.value?.change ?? null, series.value?.changeFrom) : null;
 
   // (T456) the walkthrough: its Flow / Level and 72 h / Year steps see (and Show me sets) the chart's two toggles, and the
   // page scrolls a step's control into view

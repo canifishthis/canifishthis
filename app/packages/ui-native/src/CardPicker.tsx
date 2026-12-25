@@ -17,7 +17,9 @@ import { TYPE, labelMinWidth } from "./type";
 import { SwipeShield } from "./ViewSwipe";
 
 export function CardPicker({ palette, chips, horizon, quantity, onPick, onQuantity }: {
-  palette: Palette; chips: readonly HorizonChipVM[];
+  palette: Palette;
+  /** the days; null (T1956): the refusal is not about a day, and only the tabs are drawn, the one way back from it */
+  chips: readonly HorizonChipVM[] | null;
   /** the held horizon: a day, or `"change"` */
   horizon: Horizon;
   /** the quantity the card shows; absent: the card cannot switch it, and the tabs are not drawn */
@@ -36,9 +38,9 @@ export function CardPicker({ palette, chips, horizon, quantity, onPick, onQuanti
   return (
     <View>
       {show && <TabRow palette={palette} testID="card-show" label={CONDITIONS_PICKER.label} options={show} />}
-      <View style={{ paddingVertical: SPACE.s2, borderBottomWidth: 1, borderBottomColor: palette.line }}>
+      {chips && <View style={{ paddingVertical: SPACE.s2, borderBottomWidth: 1, borderBottomColor: palette.line }}>
         <DayRow palette={palette} chips={chips} onPick={onPick} />
-      </View>
+      </View>}
     </View>
   );
 }

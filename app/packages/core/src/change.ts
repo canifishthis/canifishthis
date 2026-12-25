@@ -140,16 +140,27 @@ function times(r: number): string {
 }
 
 /**
- * A ratio to today's flow, in words: "about 3× today's flow", "about 40% more than today's flow", "about 60% of
- * today's flow", "about today's flow".
+ * (T1956, Dawson 2026-12-25, isbug-r61-night-1) A forecast kept since an earlier day compares with THAT day, never with today: "on 25 Dec".
+ * Null while it is today's own, and where the day is not known. Days as "YYYY-MM-DD".
  */
-export function ratioWords(r: number): string {
-  if (r >= 100) return "more than 100 times today's flow";
-  if (r >= CHANGE_POLICY.riseRatio) return `about ${times(r)} today's flow`;
-  if (r >= STEADY_RATIO) return `about ${round5((r - 1) * 100)}% more than today's flow`;
-  if (r > 1 / STEADY_RATIO) return "about today's flow";
-  if (r < 0.025) return "almost none of today's flow";   // (T1684) a forecast of no water said "about 5%"
-  return `about ${round5(r * 100)}% of today's flow`;
+export function comparedDay(from: string | null | undefined, today?: string): string | null {
+  if (!from || from === today) return null;
+  const [, m, d] = from.split("-").map(Number) as [number, number, number];
+  return `on ${d} ${monthAbbr(m - 1)}`;
+}
+
+/**
+ * A ratio to today's flow, in words: "about 3× today's flow", "about 40% more than today's flow", "about 60% of
+ * today's flow", "about today's flow". `than` (`comparedDay`): of an older forecast, "about 60% of the flow on 25 Dec".
+ */
+export function ratioWords(r: number, than: string | null = null): string {
+  const flow = than ? `the flow ${than}` : "today's flow";
+  if (r >= 100) return `more than 100 times ${flow}`;
+  if (r >= CHANGE_POLICY.riseRatio) return `about ${times(r)} ${flow}`;
+  if (r >= STEADY_RATIO) return `about ${round5((r - 1) * 100)}% more than ${flow}`;
+  if (r > 1 / STEADY_RATIO) return `about ${flow}`;
+  if (r < 0.025) return `almost none of ${flow}`;   // (T1684) a forecast of no water said "about 5%"
+  return `about ${round5(r * 100)}% of ${flow}`;
 }
 
 /** "0.6×", "1.3×", "3×" — the short form, for a range. */
@@ -163,10 +174,10 @@ export function ratioShort(r: number): string {
  * A gauge dot's label under Change (T126: the dots follow the horizon): the station's own ratio to today's flow, short —
  * "3× today", "0.5× today", "1.0× today". The colour already says rising or falling; the label says how much, in the
  * same short form the panel's ranges use. Pass the station's own `ratio` (the index row's `change.ratio`): the coded
- * number the colour rides is clamped (`codeFloor`), so decoded it tops out near 36×.
+ * number the colour rides is clamped (`codeFloor`), so decoded it tops out near 36×. `than` (`comparedDay`): "0.3× 25 Dec".
  */
-export function changeDotLabel(ratio: number, lowWater = false): string {
-  return `${ratioShort(ratio)} today${lowWater ? ` · ${CHANGE_LOW_WATER_MARK}` : ""}`;
+export function changeDotLabel(ratio: number, lowWater = false, than: string | null = null): string {
+  return `${ratioShort(ratio)} ${than ? than.replace("on ", "") : "today"}${lowWater ? ` · ${CHANGE_LOW_WATER_MARK}` : ""}`;
 }
 
 /**
@@ -435,9 +446,9 @@ export function changeSentence(ratio: number, plusMinus: number, donors: number,
 }
 
 /** What one donor expects, for its row (`donorReads` under Change). */
-export function changeReads(ratio: number): string {
+export function changeReads(ratio: number, than: string | null = null): string {
   return changeKind(ratio) === "steady" ? "Expects little change."
-    : `Expects ${ratioWords(ratio)} at its ${ratio >= 1 ? "highest" : "lowest"}.`;
+    : `Expects ${ratioWords(ratio, than)} at its ${ratio >= 1 ? "highest" : "lowest"}.`;
 }
 
 /** "Between 2× and 9× today's flow over the next 10 days" — the estimate's interval, decoded. */
@@ -455,10 +466,10 @@ export const CHANGE_MARK = { peak: "Peak", low: "Lowest" } as const;
  * line's screen-reader name. `fall`: the line is each day's lowest and the mark the trough.
  */
 export function changeSparkWords(fall: boolean, markDay: string, first: string, last: string,
-                                 today: string): { mark: string; label: string } {
+                                 today: string, than: string | null = null): { mark: string; label: string } {
   return {
     mark: `${fall ? CHANGE_MARK.low : CHANGE_MARK.peak} ${changeDay(markDay, today)}`,
-    label: `Each day's ${fall ? "lowest" : "highest"} forecast flow compared with today's, from ${changeDay(first, today)} `
+    label: `Each day's ${fall ? "lowest" : "highest"} forecast flow compared with ${than ? `the flow ${than}` : "today's"}, from ${changeDay(first, today)} `
       + `to ${changeDay(last, today)}`,
   };
 }

@@ -83,6 +83,8 @@ export interface DonorRow {
   riseThenFall?: string;
   /** (T1903) Under Change: the last day this member's forecast reaches (the feed's `change.ends`); absent otherwise, and on an older feed. */
   forecastEnds?: string;
+  /** (T1956) Under Change: the day this member's forecast compares with, on a phone that has had no news since; absent while that is today. */
+  changeFrom?: string;
 }
 
 export interface PanelAnswer {
@@ -160,6 +162,8 @@ export interface StationChange {
   thenFalls?: true;
   /** (T1903) The last day of the forecasts it is read from: COFFEE's fifth, CLEVER's tenth. Absent in an older feed. */
   ends?: string;
+  /** (T1956) NEVER IN A PUBLISHED FILE: `ageIndex` writes it on a change read on a later day than it was made: the day `ratio` compares with. */
+  from?: string;
   ratio: number;
   day: string;
   /**
@@ -338,7 +342,8 @@ export function answerFrom(panel: Panel | undefined, index: Index,
                ...(own !== null && !back && marked("far", row, chosen, horizon) ? { far: true as const } : {}),
                ...(own !== null && !back && marked("apart", row, chosen, horizon) ? { apart: true as const } : {}),
                ...(own !== null && !back && horizon === "change" && row?.change?.thenFalls ? { riseThenFall: row.change.day } : {}),
-               ...(own !== null && !back && horizon === "change" && row?.change?.ends ? { forecastEnds: row.change.ends } : {}) });
+               ...(own !== null && !back && horizon === "change" && row?.change?.ends ? { forecastEnds: row.change.ends } : {}),
+               ...(own !== null && !back && horizon === "change" && row?.change?.from ? { changeFrom: row.change.from } : {}) });
   }
   /*
    * A DAY AHEAD THAT NO RUN REACHES is said as that. With no donor reading at the horizon
