@@ -22,8 +22,8 @@ Source: card q-words-118 of the All findings page.
 - The server does not say in 5 seconds (`KEPT_AFTER_MS`) which rules are the newest, or the answer fails: the kept ones open, when this app reads
   them and the map's first files are still in the browser. If not, the start waits as before.
 - A bar over the app says how old they are (`KeptRulesBar.tsx`). It cannot be closed.
-- The question to the server goes on. Same rules: the bar goes. Newer ones: they are downloaded, and the app's own popup "New data has been
-  downloaded." asks; after "Later" the bar keeps "Apply now". The page does not load itself again: on a weak signal that could leave the
+- The question to the server goes on. Same rules: the bar goes. Newer ones: they are downloaded and kept in place of the
+  older ones, and the bar says "New data has been downloaded." with "Apply now", the words of the app's own popup. The page does not load itself again: on a weak signal that could leave the
   person with an empty page at the river.
 - A page of one water is left out: its rules are in the page itself, and it says "Could not check for updates" (T1928).
 

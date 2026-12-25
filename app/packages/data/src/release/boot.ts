@@ -202,10 +202,14 @@ export interface Booted {
    * always opens the set it holds.
    */
   kept: { readonly at: number; readonly fresh: Promise<Manifest> } | null;
+  /** (T1980) Web: the next start waits for the server's answer, however slow, and opens nothing kept (the kept set's files are gone from it). */
+  forgetKept?(): Promise<void>;
 }
 
 /** (T1980) How long the website waits for the server to say which rules are the newest, before it opens the ones it kept. */
 export const KEPT_AFTER_MS = 5000;
+/** What the map starts with. */
+const START_FILES = ["paint", TILE_KEYS_FILE] as const;
 /** The kept manifest's name beside the kept files (nothing is served there). */
 const keptAt = (base: string) => `${base}kept-manifest.json`;
 type WebCache = Awaited<ReturnType<ReleasePlatform["releaseCache"]>>;
@@ -215,10 +219,11 @@ const keepManifest = (cache: WebCache, base: string, m: Manifest): Promise<void>
 async function keptRelease(cache: WebCache, base: string, reads: (m: Manifest) => boolean): Promise<{ m: Manifest; at: number } | null> {
   const raw = await cache.get(keptAt(base));
   if (!raw) return null;
-  const k = JSON.parse(new TextDecoder().decode(raw)) as { at: number; manifest: unknown };
+  const k = JSON.parse(new TextDecoder().decode(raw)) as { at: number; manifest: unknown } | null;
+  if (!k) return null;   // `forgetKept`
   const m = parseManifestText(JSON.stringify(k.manifest));
   if (!reads(m)) return null;
-  for (const name of ["paint", TILE_KEYS_FILE]) {
+  for (const name of START_FILES) {
     const spec = m.files[name];
     if (spec && !await cache.has?.(`${base}${spec.url}`)) return null;
   }
@@ -436,7 +441,8 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       const r = readsRelease(next, "web");
       if (!r.ok) return { kind: "unreadable", reason: r.reason };
       // the files this session has opened that the new release changed: warmed in the release cache, verified
-      const names = loader.opened().filter((n) => next.files[n] && next.files[n]!.sha256 !== m.files[n]?.sha256);
+      // (T1980) and what every start needs, changed or not (it is asked by the new release's own address): the restart may open it from here
+      const names = [...new Set([...loader.opened().filter((n) => next.files[n]?.sha256 !== m.files[n]?.sha256), ...START_FILES])].filter((n) => next.files[n]);
       const ahead = releaseLoader(next, o.platform.releaseSource(next, { base: o.releaseBase, cache, held: null, fetch: f, net: o.net ?? null }),
                                   o.platform.releaseOpener({ wasmBase: o.wasmBase, installed: () => null, net: o.net ?? null }));
       const of = names.reduce((n, k) => n + next.files[k]!.bytes, 0);
@@ -446,11 +452,14 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
         bytes += next.files[n]!.bytes;
         onProgress?.({ done: ++done, total: names.length, file: n, bytes, of });
       }
+      // (T1980) kept from now on: on a slow line the restart that applies it opens it, never the older one again
+      await keepManifest(cache, o.releaseBase, next).catch(reportFailure);
       return { kind: "staged", held: pointerFor(next) };
     };
     return { manifest: m, held, loader, paint, tileKeys, source: makeReleaseSource(loader, { feed: o.feed }),
              locate: (path) => `${o.releaseBase}${path}`, update: Promise.resolve(null), rolledBack: null, applied: null,
-             stage, latest: kept ? null : m, kept: kept && { at: kept.at, fresh: asked } };
+             stage, latest: kept ? null : m, kept: kept && { at: kept.at, fresh: asked },
+             forgetKept: () => cache.put(keptAt(o.releaseBase), new TextEncoder().encode("null")) };
   }
 
   // THE PHONE: the held set first; the network only to install it once and to look for a newer one

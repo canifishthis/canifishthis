@@ -325,18 +325,19 @@ export function releaseNoticeVM(r: UpdateReleaseInput | null): ReleaseNoticeVM |
  * not come in a few seconds. PROPOSED words, until he says yes.
  */
 export const KEPT_RULES_WORDS = {
-  old: (day: string, days: number) => `Rules saved ${days === 0 ? "today" : days === 1 ? "yesterday" : `on ${day}, ${days} days ago`}. The app looks for newer rules.`,
+  old: (day: string, days: number) => `Rules saved ${days === 0 ? "today" : days === 1 ? "yesterday" : `on ${day}, ${days} days ago`}.`,
+  looks: "The app looks for newer rules.",
 } as const;
 
 /**
  * The line over an app that opened its kept rules (`at`: when the server last gave them, ms), or null: none were opened, or the server said
- * since that they are still the newest. `load`: newer ones are downloaded, and a press opens them.
+ * since that they are still the newest (`newest`; nothing else takes the line away). `load`: newer ones are downloaded, and a press opens them.
  */
-export function keptRulesLine(at: number | null, r: { readonly phase: UpdateReleaseInput["phase"]; readonly checkedAt: number | null } | null, openedAt: number, now: number): { line: string; load: string | null } | null {
-  if (at === null) return null;
-  if (r?.phase === "ready") return { line: UPDATE_WORDS.popup.text, load: UPDATE_WORDS.popup.apply };   // the popup's own words, for after its "Later"
-  if (r?.phase === "current" && r.checkedAt !== null && r.checkedAt >= openedAt) return null;
+export function keptRulesLine(at: number | null, r: { readonly phase: UpdateReleaseInput["phase"]; readonly newest?: boolean } | null, now: number): { line: string; load: string | null } | null {
+  if (at === null || r?.newest) return null;
   const day = (ms: number) => { const f = bcFields(ms); return Date.UTC(f.year, f.month - 1, f.day) / 86_400_000; };
   const days = Math.max(0, day(now) - day(at));
-  return { line: KEPT_RULES_WORDS.old(bcDayWords(at), days), load: null };
+  const old = KEPT_RULES_WORDS.old(bcDayWords(at), days);
+  // the popup's own words, for a person who has a water open, or said "Later" to it
+  return r?.phase === "ready" ? { line: `${old} ${UPDATE_WORDS.popup.text}`, load: UPDATE_WORDS.popup.apply } : { line: `${old} ${KEPT_RULES_WORDS.looks}`, load: null };
 }

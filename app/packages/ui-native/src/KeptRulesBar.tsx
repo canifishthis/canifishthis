@@ -6,6 +6,7 @@
 import { View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
+import { hitProps, MIN_HIT } from "./regs/hit";
 import { SPACE, type Palette } from "./theme";
 import { TYPE } from "./type";
 
@@ -13,11 +14,11 @@ export function KeptRulesBar({ palette, notice, onLoad }: { palette: Palette; no
   if (!notice) return null;
   const bar = (
     <View testID="kept-rules" accessibilityLiveRegion="polite"
-          style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: 30, paddingVertical: 5, paddingHorizontal: SPACE.s3,
+          style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: notice.load ? MIN_HIT : 32, paddingVertical: SPACE.s1, paddingHorizontal: SPACE.s3,
                    backgroundColor: palette.tint, borderLeftWidth: 3, borderLeftColor: palette.attention, borderBottomWidth: 1, borderBottomColor: palette.line }}>
       <Text style={{ ...TYPE.small, color: palette.ink, flex: 1 }}>{notice.line}</Text>
       {notice.load && <Text style={{ ...TYPE.metaBold, color: palette.accent }}>{notice.load}</Text>}
     </View>
   );
-  return notice.load ? <Pressable onPress={onLoad} accessibilityRole="button" accessibilityLabel={`${notice.line} ${notice.load}`}>{bar}</Pressable> : bar;
+  return notice.load ? <Pressable {...hitProps({ w: MIN_HIT, h: MIN_HIT })} onPress={onLoad} accessibilityRole="button" accessibilityLabel={`${notice.line} ${notice.load}`}>{bar}</Pressable> : bar;
 }

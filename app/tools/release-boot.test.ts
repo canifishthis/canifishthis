@@ -120,6 +120,10 @@ describe("web: a cold start is the manifest and paint, then each file on first n
     await cache.put(`${BASE}kept-manifest.json`, new TextEncoder().encode(JSON.stringify({ at: 1, manifest: { ...one.manifest, minAppVersion: "9.0.0" } })));
     expect(await waits(boot({ appVersion: { version: "1.0.0", build: null, sha: null, date: null } }))).toBe("waits");
     await cache.put(`${BASE}kept-manifest.json`, new TextEncoder().encode(JSON.stringify({ at: 1, manifest: one.manifest })));
+    // forgotten (its files are gone from the server): the next start waits
+    await one.forgetKept!();
+    expect(await waits(boot())).toBe("waits");
+    await cache.put(`${BASE}kept-manifest.json`, new TextEncoder().encode(JSON.stringify({ at: 1, manifest: one.manifest })));
     // an answer that fails opens them at once, and is reported
     how = "refused";
     const said: string[] = [];
@@ -128,6 +132,23 @@ describe("web: a cold start is the manifest and paint, then each file on first n
     await expect(three.kept!.fresh).rejects.toThrow("HTTP 500");
     setFailureSink(null);
     expect([three.kept!.at, said.length, said[0]!.includes("HTTP 500")]).toEqual([1, 1, true]);
+  });
+
+  it("(T1980) a newer release that was downloaded is the kept one: on a slow line the restart opens it, not the older one", async () => {
+    const [a, b] = [fixtureRelease("plain"), fixtureRelease("plain")], cache = await releaseCache(), at = releaseFetch(BASE, a.dir, []);
+    const older = JSON.parse(await (await at(`${BASE}manifest.json`)).text()) as Manifest;
+    const move = <T extends { url: string }>(x: T): T => ({ ...x, url: `newer-${x.url}` });
+    const newer = { ...older, data_release: "r-newer", files: Object.fromEntries(Object.entries(older.files).map(([k, v]) => [k, move(v!)])) } as Manifest;
+    let held = false;
+    const f = (async (u: RequestInfo | URL, i?: RequestInit) => {
+      if (held && String(u).endsWith("/manifest.json")) await new Promise(() => {});
+      return releaseFetch(BASE, b.dir, [])(String(u).replace("newer-", ""), i);
+    }) as typeof fetch;
+    const boot = () => bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: { ...web, releaseCache: async () => cache }, fetch: f, keptAfterMs: 5 });
+    const one = await boot();
+    held = true;
+    const staged = await one.stage(newer), two = await boot();
+    expect([staged.kind, two.manifest.data_release, two.kept !== null]).toEqual(["staged", "r-newer", true]);
   });
 
   it("(T1465) the web's boot is gated: a release asking for a newer app than this page is refused with the app-too-old words, and nothing is fetched past the manifest", async () => {

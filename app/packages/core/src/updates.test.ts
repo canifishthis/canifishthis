@@ -168,16 +168,18 @@ describe("the downloaded-data popup (T1330)", () => {
 
 describe("(T1980) the website opened the rules it kept", () => {
   const noon = (d: number) => Date.UTC(2026, 11, d, 20), at = noon(20);
-  const line = (r: Parameters<typeof keptRulesLine>[1], nowMs: number) => keptRulesLine(at, r, noon(25), nowMs);
+  const line = (r: Parameters<typeof keptRulesLine>[1], nowMs = noon(25)) => keptRulesLine(at, r, nowMs);
   it("says the day and how old they are, counted in B.C. days", () => {
-    expect([line(null, noon(20) + 60_000), line(null, noon(21)), line({ phase: "downloading", checkedAt: noon(25) + 1 }, noon(25))].map((x) => x?.line)).toEqual([
-      "Rules saved today. The app looks for newer rules.",
-      "Rules saved yesterday. The app looks for newer rules.",
-      "Rules saved on Dec 20, 5 days ago. The app looks for newer rules."]);
+    expect([line(null, noon(20) + 60_000), line(null, noon(21)), line({ phase: "downloading", newest: false })]).toEqual([
+      { line: "Rules saved today. The app looks for newer rules.", load: null },
+      { line: "Rules saved yesterday. The app looks for newer rules.", load: null },
+      { line: "Rules saved on Dec 20, 5 days ago. The app looks for newer rules.", load: null }]);
   });
-  it("newer ones are here: a button; still the newest, or none kept: no line; a check from before this visit proves nothing", () => {
-    expect([line({ phase: "ready", checkedAt: 1 }, noon(25)), line({ phase: "current", checkedAt: noon(25) + 1 }, noon(25)), keptRulesLine(null, null, 0, 0),
-            line({ phase: "current", checkedAt: noon(24) }, noon(25))?.load]).toEqual([
-      { line: "New data has been downloaded.", load: "Apply now" }, null, null, null]);
+  it("newer ones are here: still how old these are, and a button", () => {
+    expect(line({ phase: "ready", newest: false })).toEqual({ line: "Rules saved on Dec 20, 5 days ago. New data has been downloaded.", load: "Apply now" });
+  });
+  it("goes only when the server said that they are the newest: not in use again after a failed download, and not unasked", () => {
+    expect([line({ phase: "current", newest: true }), keptRulesLine(null, null, 0), line({ phase: "current" })?.load, line({ phase: "current", newest: false })?.load]).toEqual([null, null, null, null]);
+    expect([line({ phase: "current" }), line({ phase: "current", newest: false })]).toEqual([line(null), line(null)]);
   });
 });

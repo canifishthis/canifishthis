@@ -10,12 +10,12 @@ import type { UpdatesArgs } from "./useUpdates";
 type Opts = Parameters<typeof import("@app/data").createUpdateService>[0];
 const h = vi.hoisted(() => ({ opts: [] as unknown[], log: [] as string[], phase: "ready" as string | null, app: null as ((s: string) => void) | null,
   restarts: [] as { asked?: () => void; stuck: (e: Error) => void }[], notes: [] as string[], stuckSink: null as ((l: string) => void) | null,
-  linkSink: null as ((l: string) => void) | null, state: null as { raise(r: unknown): void } | null, refreshed: [] as unknown[], fetch: null as unknown, checked: null as number | null, tell: () => {}, place: null as null | (() => void) }));
+  linkSink: null as ((l: string) => void) | null, state: null as { raise(r: unknown): void } | null, refreshed: [] as unknown[], fetch: null as unknown, newest: false, tell: () => {}, place: null as null | (() => void) }));
 vi.mock("@app/data", async (o) => ({ ...(await o<object>()), createUpdateService: (opts: unknown) => {
   h.opts.push(opts);
   const say = (n: string) => (...a: unknown[]) => { h.log.push([n, ...a.map((x) => JSON.stringify(x))].join(" ")); };
-  let snap: { release: { phase: string; checkedAt: number | null } | null } = { release: null };
-  const read = () => { if (snap.release?.phase !== (h.phase ?? undefined) || (snap.release && snap.release.checkedAt !== h.checked)) snap = { release: h.phase ? { phase: h.phase, checkedAt: h.checked } : null }; return snap; };
+  let snap: { release: { phase: string; newest: boolean } | null } = { release: null };
+  const read = () => { if (snap.release?.phase !== (h.phase ?? undefined) || (snap.release && snap.release.newest !== h.newest)) snap = { release: h.phase ? { phase: h.phase, newest: h.newest } : null }; return snap; };
   return { subscribe: (f: () => void) => { h.tell = f; return () => {}; }, snapshot: read, seedRelease: say("seed"), start: say("start"), stop: say("stop"), applied: say("applied"), notApplied: say("notApplied") };
 } }));
 vi.mock("@app/data/spots", async (o) => ({ ...(await o<object>()), openUpdateStore: () => ({}), openUpdateLogStore: () => ({}) }));
@@ -47,7 +47,7 @@ const back = async (from = "background") => { act(() => { h.app!(from); h.app!("
 
 beforeEach(() => { vi.spyOn(AppState, "addEventListener").mockImplementation(((_e: string, on: (s: string) => void) => { h.app = on; return { remove: () => {} }; }) as never); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks(); setFailureSink(null);
-  Object.assign(h, { opts: [], log: [], phase: "ready", restarts: [], notes: [], refreshed: [], place: null, checked: null }); });
+  Object.assign(h, { opts: [], log: [], phase: "ready", restarts: [], notes: [], refreshed: [], place: null, newest: false }); });
 
 describe("(T231) the service it makes", () => {
   it("starts once the release is open, seeded by the boot's own read, once; the push wake-up has it until it goes", () => {
@@ -59,23 +59,32 @@ describe("(T231) the service it makes", () => {
     t.unmount();
     expect(h.log.slice(3).sort()).toEqual(["stop", "wake off"]);
   });
-  it("(T1980) kept rules are open: said until the server's answer, which seeds the service; the same release takes the line away, a newer one brings the button", async () => {
+  it("(T1980) kept rules are open: the service starts at once, the boot's late answer is handed to it; the line goes only when it says they are the newest", async () => {
     let come!: (m: unknown) => void;
-    h.phase = "current"; h.checked = 1;
+    h.phase = "current";
     const t = setup(ready({ latest: null, kept: { at: now() - 5 * 86_400_000, fresh: new Promise((f) => { come = f; }) } }));
     const old = t.result.current.keptRules!;
-    expect([old.line.endsWith(", 5 days ago. The app looks for newer rules."), old.load, h.log]).toEqual([true, null, ["wake on"]]);
+    expect([old.line.endsWith(", 5 days ago. The app looks for newer rules."), old.load, h.log]).toEqual([true, null, ["start", "wake on"]]);
     come({ data_release: "r3" }); await settle();
-    expect(h.log).toEqual(["wake on", 'seed {"data_release":"r3"}', "start"]);
+    expect(h.log).toEqual(["start", "wake on", 'seed {"data_release":"r3"}']);
     act(() => { h.phase = "ready"; h.tell(); });
-    expect(t.result.current.keptRules).toEqual({ line: "New data has been downloaded.", load: "Apply now" });
-    act(() => { h.phase = "current"; h.checked = now() + 1000; h.tell(); });
+    expect(t.result.current.keptRules!.load).toBe("Apply now");
+    act(() => { h.phase = "current"; h.tell(); });                              // the download failed
+    expect(t.result.current.keptRules).toEqual(old);
+    act(() => { h.newest = true; h.tell(); });
     expect(t.result.current.keptRules).toBe(null);
   });
-  it("(T1980) the boot's own ask failed: the service starts, and asks itself", async () => {
+  it("(T1980) the boot's own ask failed: the service has started, and asks itself", async () => {
     setup(ready({ latest: null, kept: { at: 1, fresh: Promise.reject(new Error("no")) } }));
     await settle();
-    expect(h.log).toEqual(["wake on", "start"]);
+    expect(h.log).toEqual(["start", "wake on"]);
+  });
+  it("(T1980) a set gone from the server: what is kept of it is forgotten before the restart", async () => {
+    const forgetKept = vi.fn(async () => { expect(h.restarts).toHaveLength(0); });
+    setup(ready({ forgetKept }));
+    h.state!.raise({ kind: "data", release: "r2" });
+    await settle(); await settle();
+    expect([forgetKept.mock.calls.length, h.restarts.length]).toEqual([1, 1]);
   });
   it("each feed's news goes to its own reader; checks go by the fetch with a time limit", async () => {
     const { opts } = setup();
