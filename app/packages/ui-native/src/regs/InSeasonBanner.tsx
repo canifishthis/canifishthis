@@ -88,6 +88,17 @@ export function InSeasonBanners({ banners: all, palette }: { banners: readonly I
   );
 }
 
+/** (T1967) The page was opened at a notice in the bell, and the picked day is not one of its days (`useInSeasonOtherDay`): its days, in the
+ *  quiet notice's look. */
+export function InSeasonOtherDay({ line, palette }: { line: string; palette: Palette }) {
+  return (
+    <View testID="inseason-other-day" style={{ marginTop: SPACE.s3, marginHorizontal: GUTTER, borderRadius: RADIUS.box, borderLeftWidth: 6,
+                                               padding: SPACE.s3, borderLeftColor: palette.sub, backgroundColor: palette.tint }}>
+      <Text accessibilityLiveRegion="polite" style={[TYPE.regsBodyBold, { color: palette.ink }]}>{line}</Text>
+    </View>
+  );
+}
+
 /**
  * (T1658) The changes came and the file that says which waters they are on did not: no notice can be drawn on its page, so
  * the page says that instead of nothing (a missed closure reads as "no change"). The in-force notice's own look and place.
