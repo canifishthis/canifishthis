@@ -192,6 +192,8 @@ export function figure(v: number): string {
   const a = Math.abs(v);
   if (a >= 100) return String(Math.round(v));
   if (a >= 10) return String(Math.round(v * 10) / 10);
+  // (T2001) a creek at 0.0004 m³/s runs: under 0.01 one figure, as the chart's axis (T1842), never "0" (below a millionth it is)
+  if (a >= 1e-6 && a < 0.01) return String(Number(v.toPrecision(1)));
   return String(Math.round(v * 100) / 100);
 }
 

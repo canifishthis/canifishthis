@@ -42,7 +42,7 @@ describe("the Data block: always on More, compact — every source, one row each
       "Live gauge readings | 27h ago · Likely out of date",
       "River forecasts | Issued 9h ago",
       "Weather | Per saved spot",
-      "Satellite imagery | Online only",
+      "Satellite imagery | Online, or saved areas",
     ]);
   });
 
@@ -58,7 +58,7 @@ describe("the Data block: always on More, compact — every source, one row each
       "Live gauge readings: 27h ago. Likely out of date.",
       "River forecasts: Issued 9h ago. Up to date.",
       "Weather: Per saved spot. Live.",
-      "Satellite imagery: Online only. Live.",
+      "Satellite imagery: Online, or saved areas. Live.",
     ]);
   });
 
@@ -180,7 +180,7 @@ describe("the Data block: always on More, compact — every source, one row each
       "Live gauge readings | 1h ago",
       "River forecasts | Issued 9h ago",
       "Weather | Per saved spot",
-      "Satellite imagery | Online only",
+      "Satellite imagery | Online, or saved areas",
     ]);
   });
 
@@ -348,4 +348,9 @@ describe("(T703) the sync row's words on More: its name while all is well, its s
     expect([vm.settings.label, vm.settings.hint, vm.settings.sections]).toEqual(
       ["Settings", "Downloads, crash reports and display", { data: "Data", privacy: "Privacy", display: "Display" }]);
   });
+});
+
+it("(T2001) satellite: the phone app can save areas, the website is online only", () => {
+  expect((["app", "web"] as const).map((surface) => dataVM({ ...LIVE, surface }).rows.find((r) => r.k === "imagery")!.shown))
+    .toEqual(["Online, or saved areas", "Online only"]);
 });
