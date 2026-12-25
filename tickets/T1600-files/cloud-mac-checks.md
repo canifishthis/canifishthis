@@ -205,6 +205,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     river opens by itself or with "Try again". Open another page first: the river does not open over it.
 33. T1926, at the release pass, on a phone: open a saved spot, the three dots, "Report a problem": the form comes over the spot at once, and Back
     returns to the spot. The same from a visit of it.
+37. T1983, at the release pass, on an iPhone with VoiceOver and an Android phone with TalkBack: Spots, a new folder with a name that is already there:
+    the red line is said once. Add a visit: the chosen day is said as selected or checked.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
