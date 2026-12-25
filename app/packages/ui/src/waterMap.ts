@@ -604,8 +604,9 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
   // no store (no release, or not open yet: the caller says which) or no water: nothing to walk
   if (store === null || (item === null && !unnamed)) return { state: "ready", value: null, error: null };
   if (group.state === "failed") return group;
-  // (T2005) the frame's own read lost: which part it is on is not known, so no part is shown for it
-  if (fv.state === "failed") return fv;
+  // (T2005) the frame's own read lost: which part it is on is not known, so no part is shown for it. A tap the release holds in no part
+  // of the water (`RegsInputsError`, reported by the read) is an answer, not a lost file: the water's map opens on its first part
+  if (fv.state === "failed" && fv.error?.name !== "RegsInputsError") return fv;
   if (startFailed) return { state: "failed", value: null, error: startFailed };
   // (T747, no silent fallbacks) a part (or a whole water) with no frame: the map was handed no camera and stayed where it
   // was (a province view under "Part 1 of 18"). Said unavailable and reported, never drawn as if framed
