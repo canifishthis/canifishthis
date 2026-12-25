@@ -84,7 +84,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
 }) {
   const { go, back, opener } = nav;
   const item: ItemId | null = nav.item;
-  const { credits, horizon, pickDay, mm, mapStatus, salmonFeed, halvesFeed } = col;
+  const { credits, horizon, pickDay, mm, mapStatus, salmonFeed, halvesFeed, closedPartsFeed } = col;
   // (T1825) this map's Layers sheet is the ground alone, so nothing a switch turned on for the big map is drawn on it
   const ownGroups = useMemo(() => groundGroups(mm.activeGroups), [mm.activeGroups]);
   const lapsed = regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow());
@@ -140,6 +140,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                                // (T1746) what closes a line on the Rules map over the book's day closes it here too: DFO's finfish closures
                                // (read from the salmon, T796) and the book's one-bank closures (T1029)
                                salmon: waterMapStatus(salmonFeed), halves: halvesFeed,
+                               // (T1801) and the closed part of a lake, red on its own closed days
+                               closedParts: closedPartsFeed,
                                // (T1378) the same switch the browse maps have: the rail's Layers button, and a failed imagery tile falls back
                                onRegion: onMapDrawn && ((_region, from) => onMapDrawn(from)), onLayers, onImageryError: col.imagery.tileFailed,
                                // (T1424) a water's own map shows its spots at any zoom (the browse maps: from zoom 9)

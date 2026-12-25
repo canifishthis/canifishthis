@@ -61,6 +61,7 @@ ATLAS_INPUTS: dict[str, str] = {
     "curated:waters.name_variants": "build_graph / add_waters (`graph.names.load_name_variants`)",
     "curated:waters.found_names": "add_waters → registry labels (`registry.mined`)",
     "curated:waters.line_owners": "build_graph / add_waters (`graph.names.apply_line_owners`, T1259)",
+    "curated:waters.fwa_corrections": "load_fwa (`graph.blk_chains.load_stream_fids` → `graph.fwa_corrections`, T1807)",
     "curated:waters.added_lakes": "load_fwa (`waters.added_lakes.ingest.merge`)",
     "curated:waters.added_streams": "load_fwa (`waters.added_streams.build_dataset.to_graph_inputs`)",
     "curated:waters.areas": "cut_areas (`splits.area_splits.load_area_split_defs`) + outside_items",
@@ -74,6 +75,8 @@ ATLAS_INPUTS: dict[str, str] = {
     "source:fishery_management_areas": "build_registry (`pfma_drainage.basin_areas`: DFO's Areas the basins drain to)",
     # T678 (recorded from the promotion of the first coast-cut atlas, full_t678b, 2026-11-12, by `--backfill`)
     "curated:waters.tidal_split_authority": "cut_shores (`splits.coast.load_authority`: which splits are DFO-written)",
+    "curated:waters.sea_shapes": "build_registry (`splits.sea_shapes`: the sea drawn as lakes, into the tidal record)",
+    "curated:waters.not_water": "add_waters (`waters.not_water`: polygons that are no water, left out)",
     "curated:waters.shore_held": "cut_shores (`splits.coast_held.load`: the owner's rulings on single lines)",
     # T1199 review: the owner's calls on edge water the closure cutter leaves open (cutter + area-cut gate G6)
     "curated:waters.area_edge_calls": "cut_closure_areas + mark_membership (`splits.area_edge_calls.load`)",

@@ -53,10 +53,18 @@ water's number at or below it sits inside it; one above it raises that cap for t
 - Region 1: is bait allowed outside the printed dates or places on the Quatse ("May 1-Nov 30"), Somass ("June 1-Aug
   24"), Sproat ("May 1-Oct 31") and Stamp ("upstream of signs at 'Girl Guide Falls'"), p.18, under "Bait ban: applies
   to all streams of Region 1, all year" (p.13)? Built: yes (GOTCHAS, the dated bait ban).
+- Region 2, Stave River, p.26: how far up the creek with the fishway does "including its tributaries containg the fishway"
+  go, and is that creek Thompson Creek? Built: the whole creek and its side branch (owner 2026-12-23, T1800, E49).
 - Region 4: do the Duncan's exemptions (p.36) reach Glenn, Wilkie and Asher creeks above Trout Lake, whose rows print
   none? Is Mackenzie Creek's MU 4-21 (p.38) a typo for 4-31 (built: yes, GOTCHAS errata)?
 - Region 5: which lake is Frog Lake, MU 5-6 (p.45; no FWA lake of that name in the MU; its words match Hidden and
   Secret lakes beside it)? Is Redfern Lake's MU 5-15 (p.46) a typo for 7-42, the only Redfern Lake?
+- Region 5, Blue Lead Creek, p.43: which falls is "approximately 2 km from Quesnel Lake", the one 0.9 km up or the 15 m
+  falls at 1.7 km? Built: the one 0.9 km up (owner 2026-12-23: "Keep our falls, and ask", E60).
+- Region 6: how far below the Meziadin do the white triangular signs on the Nass stand (p.53)? Built: at the
+  2019-2021 book's printed point, 513 m below the mouth (owner 2026-12-24, E75). Where
+  are the Hays Creek signs (p.51)? Built: closed to the culvert, tidal below (E55).
+- Region 1, Ash River, p.14: where are the signs 200 m below Lanternman Falls? Built: 200 m below the drop on the photo (E56).
 - Region 6: is Squirrel Lake, MU 6-1 (p.53, also p.47), the MU 5-1 lake? May hatchery steelhead be kept on the Kitimat
   (p.51, "daily quota = 2", undated) Nov 1-Jun 30 under Region 6's release of "Trout of any size from streams" (p.49)?
   Built: no (GOTCHAS, the Kitimat).

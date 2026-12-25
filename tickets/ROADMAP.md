@@ -85,7 +85,7 @@ need to look to see." So no audit finding is built before he has gone through it
   chart numbers, T1649 side-creek falls on main rivers. T1654 falls,
   dams and fish fences our map is missing.
 - Features: T714 share spots, T234 notifications (holds T1110, T1124), T528 flood advisories, T1095 fish measurements,
-  T1318 best-day prediction, T1800 the evidence behind each split, T930 First Nations names, T1287 five-band Conditions colours, T890 word density, T1522
+  T1318 best-day prediction, T1804 the evidence behind each split, T930 First Nations names, T1287 five-band Conditions colours, T890 word density, T1522
   sharper offline satellite, T1180 lake zones, T1256 name candidates, T1169 signed data
   (security; item 3 is in this release).
 - Kept, no date (owner 2026-12-15: "keep all"): T219 lake depth from scanned charts, T223 accounts, T389 reach links

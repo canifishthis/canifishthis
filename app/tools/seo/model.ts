@@ -133,6 +133,8 @@ export function troutWords(t: TroutVM): (Item | null)[] {
 export function sectionsOf(page: Omit<RegsPage, "sheet">): Section[] {
   const k = page.keep, out: Section[] = [];
   const put = (title: string, xs: readonly (Item | null)[]) => { const it = items(xs); if (it.length) out.push({ title, items: it }); };
+  // (T796, T1802) a section's note is its own words, with no items: it leads the page here as it does in the app
+  put("Note", k.caveats.filter((c) => c.kind === "note").map((c) => item(c.title)));
   put(page.status === "closed" || page.status === "tidal" ? "Why it is closed" : "Closures", bannerItems(k.banner));
   if (k.inherited) put(k.inherited.label, k.inherited.lines.map((l) => item(l.says)));
   for (const c of k.caveats) {

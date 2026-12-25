@@ -142,6 +142,12 @@ export interface HalvesFeed {
   readonly halves: ReadonlyMap<number, "L" | "R">;
 }
 
+/** (T1801) THE CLOSED PARTS OF LAKES as the map is told them (`MapProps.closedParts`), from the salmon HEAD's `lp`: no channel (a
+ *  shape over the lake, never a section's colour), drawn by `salmon-circles.ts` on the Standard map's day. */
+export interface ClosedPartsFeed {
+  readonly parts: SalmonFacts["payload"]["lp"];
+}
+
 /** The half channel: "L" / "R" in feature-state `bb` on each section with a closed half; nothing elsewhere. */
 export function halfInput(s: HalvesFeed): ChannelInput {
   const halves = s.halves;

@@ -183,7 +183,7 @@ def test_no_layer_ships_an_attribute_nothing_declares():
             # draws, and still nothing that selects it (no id, no item; the contract gives it no featureId).
             # (T1210) and `lake_name`, the point a lake's name is written at zoomed out
             # (T1394) and the area label points, where a lake's, a park's or the tidal water's name is written
-            if spec.name in ("stream_name", "lake_name", "lake_label", "park_label", "tidal_water_label"):
+            if spec.name in ("stream_name", "lake_name", "lake_label", "park_label", "tidal_water_label", "hazard_area_label"):
                 identity -= {"name"}
             assert not (set(spec.attrs) & identity), (
                 f"{spec.name} is decorative but ships "
@@ -329,6 +329,7 @@ TILE_INVENTORY = {
     "wetland": ("section_id", "name", "water", "lz"), "not_fishing_water": ("kind",), "depth_contour": ("item", "depth_m", "index", "banded"),
     "depth_band": ("colour_m", "fine"),   # (T1296) `fine`: a shallow lake's bands step every 0.5 m (`depth_fine`)
     "park": ("area_id", "name", "kind"), "eco_reserve": ("area_id", "name"), "sign_zone": ("area_id", "name", "cuts"),
+    "hazard_area": ("area_id", "name"),   # (T1802) an area the book warns about: its label
     "wma": ("area_id", "name"), "indigenous_land": ("area_id", "name", "name_indigenous", "group"),
     "no_access": ("area_id", "name", "kind"), "watershed": (), "parcel": (),
     "region": ("region_id",), "mu": ("mu_id",), "basin": ("basin_id",),
@@ -336,7 +337,7 @@ TILE_INVENTORY = {
                  "road", "date"),
     "tidal_water": ("area_id", "name"),
     # (T1394) one point per area, where its name is written: the text, and what the label's filter and ladder read
-    "lake_label": ("name", "area_m2"), "park_label": ("name", "kind"), "tidal_water_label": ("name",),
+    "lake_label": ("name", "area_m2"), "park_label": ("name", "kind"), "tidal_water_label": ("name",), "hazard_area_label": ("name",),
 }
 
 

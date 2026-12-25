@@ -60,9 +60,9 @@ def test_the_depth_row_is_ogl_bc_and_composed_from_its_datasets():
 
 def test_the_osm_row_credits_the_access_points():
     assert E.credits()["osm"]["shows"] == (
-        "Roads, towns and land on the basemap. Town names in search. One side channel (Northrop Channel). Boat "
-        "launches, marinas and docks. Five lake and pond outlines. Some local water names. Some bridges, dams and falls "
-        "where a rule starts or ends. Offered under the ODbL in the app's public repository.")
+        "Roads, towns and land on the basemap. Town names in search. Two side channels (Northrop Channel, Ruskin "
+        "Channel). Boat launches, marinas and docks. Eleven lake and pond outlines. Some local water names. Some bridges, dams and falls "
+        "where a rule starts or ends. A short stretch of Weaver Creek. Offered under the ODbL in the app's public repository.")
 
 
 def test_a_registry_change_makes_the_file_stale(monkeypatch):

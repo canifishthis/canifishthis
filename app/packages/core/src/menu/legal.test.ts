@@ -121,6 +121,7 @@ describe("Sources and licences (T235)", () => {
       "added_streams.json data/curated/waters/added_streams.json",
       "added_lakes.geojson data/curated/waters/added_lakes.geojson",
       "found_names.json data/curated/waters/found_names.json", "cuts.json data/curated/waters/cuts.json",
+      "fwa_corrections.json data/curated/waters/fwa_corrections.json",
       "fetch_data.py (how the layers are built) data/fetch_data.py"]);
     // (T667) WHICH repo files the list links is checked in tools/legal-files.test.ts (core reads no repo file)
     // (T995) on the trunk: the whole link, not a prefix (AGENTS 33)
@@ -143,9 +144,9 @@ describe("Sources and licences (T235)", () => {
       "Contains information licensed under the Open Government Licence – British Columbia.",
       "https://catalogue.data.gov.bc.ca", []]);
     // (T1332) OpenStreetMap credits the access points (launches, marinas, docks); Rec Sites its places on the map
-    expect(row("osm").shows).toBe("Roads, towns and land on the basemap. Town names in search. One side channel "
-      + "(Northrop Channel). Boat launches, marinas and docks. Five lake and pond outlines. Some local water names. Some "
-      + "bridges, dams and falls where a rule starts or ends. Offered under the ODbL in the app's public repository.");
+    expect(row("osm").shows).toBe("Roads, towns and land on the basemap. Town names in search. Two side channels "
+      + "(Northrop Channel, Ruskin Channel). Boat launches, marinas and docks. Eleven lake and pond outlines. Some local "
+      + "water names. Some bridges, dams and falls where a rule starts or ends. A short stretch of Weaver Creek. Offered under the ODbL in the app's public repository.");
     expect(row("recsites").shows).toBe("Launches, roads, campsites and docks at a water, and recreation sites on the "
       + "map.");
     // a row spanning a further licence names it, linked, with its words unless the row's own words hold them

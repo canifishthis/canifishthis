@@ -313,8 +313,8 @@ and his word.
 - **Lower Shuswap closed stretch, "one km"** (8): the printed points are 1,738 m apart in a line and 2,075 m along the
   river; the printed points stand.
 - **Stamp Falls** (1): "500 m below the fishway" and "225 m below Deer Creek" disagree; the fishway measure is kept.
-- **Somass, "Paper Mill Dam upstream approximately 0.5 km to Collins Farm"** (1): the named ends, about 1.3 km apart,
-  win over the distance.
+- **Somass, "Paper Mill Dam upstream approximately 0.5 km to Collins Farm"** (1): DFO's distance and corner win over the
+  book's "approximately 1.0 km" (owner 2026-12-24, RULINGS E74).
 - **Thompson closed area at Juniper Beach, upper end** (3): "approximately 4 km" above the lower signs is used, not the
   point 1.5 km below Juniper Beach Park (it errs toward closed).
 - **Bulkley, two "all tributaries" rows** (6): one leaves out only the Suskwa, the other the Morice, the Suskwa and Two

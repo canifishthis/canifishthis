@@ -212,7 +212,8 @@ class TestCuratedClosureZones:
         """A closure zone that crosses no stream cuts nothing and the rule binds nowhere."""
         import json
         from shapely.geometry import shape, LineString
-        feats = json.loads(under_test.curated().waters.added_areas.read_text())["features"]
+        feats = [f for f in json.loads(under_test.curated().waters.added_areas.read_text())["features"]
+                 if f["properties"]["kind"] == "sign_zone"]
         assert len(feats) == 2
         for f in feats:
             ring = shape(f["geometry"])
@@ -340,7 +341,8 @@ class TestSmallAreasAndScopedCuts:
         it would be reintroducing."""
         import json
         for f in json.loads(under_test.curated().waters.added_areas.read_text())["features"]:
-            assert f["properties"].get("cuts"), f"{f['properties']['id']} declares no `cuts`"
+            assert f["properties"].get("cuts") or f["properties"]["kind"] == "hazard_area", (
+                f"{f['properties']['id']} declares no `cuts`")
 
 
 class TestOfferedIsNotApplied:

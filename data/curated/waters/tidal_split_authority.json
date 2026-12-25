@@ -3,11 +3,11 @@
  "format": "tidal_split_authority/2",
  "classified": "2026-11-11",
  "counts": {
-  "splits": 34,
+  "splits": 35,
   "dfo_written": 24,
-  "not_shown": 10,
+  "not_shown": 11,
   "authority_dfo": 24,
-  "authority_owner": 10,
+  "authority_owner": 11,
   "authority_none": 0
  },
  "splits": [
@@ -94,7 +94,7 @@
    "url": "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/region1-eng.html",
    "cached": "data/source/dfo/tidal_area_pages/2026-10-28 and 2026-11-11: fm-gp/rec/fresh-douce/region1-eng.html",
    "note": "the split's own note: LOW CONFIDENCE pin",
-   "owner": "owner 2026-11-12, verbatim: \"Keep all as my decisions\" (the ten splits not traced to DFO: Qualicum, Toquaht, Sooke, Chemainus, Campbell River Area 13, Nitinat, Yorkson, Chambers, Noons, Nass). The owner's boundary: it governs its water like a DFO-written one (T678).",
+   "owner": "owner 2026-11-12, verbatim: \"Keep all as my decisions\" (the ten splits not traced to DFO: Qualicum, Toquaht, Sooke, Chemainus, Campbell River Area 13, Nitinat, Yorkson, Chambers, Noons, Nass). The owner's boundary: it governs its water like a DFO-written one (T678). Said again by the owner 2026-12-24 (findings page, q-closures-campbell-both, \"Leave it as it is\"): \"Look at it on the Internet cement block is definitely tidal boundary here\".",
    "decided": "2026-11-12"
   },
   {
@@ -127,11 +127,11 @@
    "split": "nitinat_river__head_of_nitinat_lake_tidal_bound",
    "dfo_written": false,
    "authority": "owner",
-   "quote": "SOR/2007-77 Area 22: \"Comprising those waters of Nitinat Lake lying northerly of a line that begins at 48°40.132′N 124°51.349′W [Tsuquanah Point] then to ... [Whyac Point]\" (the whole lake is a tidal management Area, which supports the lake head; no DFO words name the boundary there)",
-   "url": "https://laws-lois.justice.gc.ca/eng/regulations/SOR-2007-77/FullText.html",
-   "cached": "data/source/dfo/tidal_area_pages/2026-10-28 and 2026-11-11: laws-lois/SOR-2007-77-FullText.html",
-   "note": "owner-stated 2026-10-28: Nitinat Lake and below are tidal",
-   "owner": "owner 2026-11-12, verbatim: \"Keep all as my decisions\" (the ten splits not traced to DFO: Qualicum, Toquaht, Sooke, Chemainus, Campbell River Area 13, Nitinat, Yorkson, Chambers, Noons, Nass). The owner's boundary: it governs its water like a DFO-written one (T678).",
+   "quote": "DFO notice of 2026-07-08, Area 22, finfish closed August 1 to October 31: \"This includes the tidal portions of the Nitinat River.\" (no DFO words of today name the upper end; the guide of 1992 names \"the fishing boundary signs at Sturgeon Pool\")",
+   "url": "https://notices.dfo-mpo.gc.ca/fns-sap/index-eng.cfm?pg=view_notice&DOC_ID=359775&ID=all",
+   "cached": "not kept in the repo: read 2026-12-24",
+   "note": "owner-stated 2026-10-28: Nitinat Lake and below are tidal; the place in the river is the upper end of Sturgeon Pool, 1,299 m above the lake (T1806)",
+   "owner": "owner 2026-11-12, verbatim: \"Keep all as my decisions\" (the ten splits not traced to DFO: Qualicum, Toquaht, Sooke, Chemainus, Campbell River Area 13, Nitinat, Yorkson, Chambers, Noons, Nass). The owner's boundary: it governs its water like a DFO-written one (T678). Moved by the owner 2026-12-24 (findings page, q-closures-nitinat-tide \"Move the tide line up to the bend\", with \"Can we hunt more for the pool\"; then q-closures-nitinat-pool): \"At the upper end of the pool, 1,300 m\".",
    "decided": "2026-11-12"
   },
   {
@@ -316,6 +316,16 @@
    "agrees": "the 1.5 km sign is located at 5750.1 m, the split at 5750.3 m; DFO's two pages disagree by 500 m"
   },
   {
+   "blk": "360659433",
+   "name": "Hays Creek",
+   "split": "hays_creek__lower_culvert_near_cannery",
+   "dfo_written": false,
+   "authority": "owner",
+   "note": "the owner's own call 2026-12-23; DFO writes no tidal boundary here. The last 135 m is a buried pipe to the harbour",
+   "owner": "owner 2026-12-23, verbatim: \"isnt it tidal below that so it should be cut and removed? so closed but removed closed. \" (T1800). The owner's boundary: it governs its water like a DFO-written one (T678).",
+   "decided": "2026-12-23"
+  },
+  {
    "blk": "360874940",
    "name": "Pallant Creek",
    "split": "pallant_creek__bridge_near_mouth",
@@ -355,11 +365,11 @@
    "split": "chambers_creek__tidal_boundary_dfo_subarea_3_18",
    "dfo_written": false,
    "authority": "owner",
-   "quote": "SOR/2007-77 Subarea 3-18: \"Those waters of Iceberg Bay and adjacent waters lying westerly of a line that begins at 54°57.732′N 129°57.043′W [Mylor Peninsula] ...\" (a subarea line in tidal water: tidal water reaches it; no words name the creek's tidal boundary)",
+   "quote": "SOR/2007-77 Subarea 3-18: \"Those waters of Iceberg Bay and adjacent waters lying westerly of a line that begins at 54°57.732′N 129°57.043′W [Mylor Peninsula] ...\" (Iceberg Bay is tidal water inside the subarea; no words name the creek's tidal boundary)",
    "url": "https://laws-lois.justice.gc.ca/eng/regulations/SOR-2007-77/FullText.html",
    "cached": "data/source/dfo/tidal_area_pages/2026-10-28 and 2026-11-11: laws-lois/SOR-2007-77-FullText.html",
-   "agrees": "the line crosses at 2598.2 m, where the split is",
-   "owner": "owner 2026-11-12, verbatim: \"Keep all as my decisions\" (the ten splits not traced to DFO: Qualicum, Toquaht, Sooke, Chemainus, Campbell River Area 13, Nitinat, Yorkson, Chambers, Noons, Nass). The owner's boundary: it governs its water like a DFO-written one (T678).",
+   "agrees": "the split is at the creek's mouth, the head of Iceberg Bay, 8,165 m (T1805); the subarea's own line crosses the open bay at 2598.2 m, where the split was",
+   "owner": "owner 2026-11-12, verbatim: \"Keep all as my decisions\" (the ten splits not traced to DFO: Qualicum, Toquaht, Sooke, Chemainus, Campbell River Area 13, Nitinat, Yorkson, Chambers, Noons, Nass). The owner's boundary: it governs its water like a DFO-written one (T678). Moved by the owner 2026-12-24 (findings page, q-closures-iceberg, \"Move the end of the creek to the head of the bay?\"): \"Yes, move it\".",
    "decided": "2026-11-12"
   },
   {
@@ -378,11 +388,11 @@
    "split": "nass_river__tidal_boundary_dfo_subarea_3_12",
    "dfo_written": false,
    "authority": "owner",
-   "quote": "SOR/2007-77 Subarea 3-12: \"Those waters of Portland Inlet and adjacent waters inside a line that begins at 55°05.595′N 129°59.477′W ...\" (a subarea line in tidal water: tidal water reaches it; no words name the Nass's tidal boundary)",
-   "url": "https://laws-lois.justice.gc.ca/eng/regulations/SOR-2007-77/FullText.html",
-   "cached": "data/source/dfo/tidal_area_pages/2026-10-28 and 2026-11-11: laws-lois/SOR-2007-77-FullText.html",
-   "agrees": "the line crosses at 1805.3 m; the split is at 1805.2 m",
-   "owner": "owner 2026-11-12, verbatim: \"Keep all as my decisions\" (the ten splits not traced to DFO: Qualicum, Toquaht, Sooke, Chemainus, Campbell River Area 13, Nitinat, Yorkson, Chambers, Noons, Nass). The owner's boundary: it governs its water like a DFO-written one (T678).",
+   "quote": "DFO, recreational fishing definitions: \"Unless otherwise specified, the tidal boundary is a straight line drawn between the two most seaward points of land located on either side of the mouth of a river or stream.\" (DFO names no place for the Nass)",
+   "url": "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/definitions-eng.html",
+   "cached": "not kept in the repo: read 2026-12-24, the page is dated 2026-10-01",
+   "agrees": "the line from Fort Point to the land across the river crosses at 4,732 m; the split is there (T1806)",
+   "owner": "owner 2026-11-12, verbatim: \"Keep all as my decisions\" (the ten splits not traced to DFO: Qualicum, Toquaht, Sooke, Chemainus, Campbell River Area 13, Nitinat, Yorkson, Chambers, Noons, Nass). The owner's boundary: it governs its water like a DFO-written one (T678). Moved by the owner 2026-12-24 (findings page, q-closures-nass-tide, \"Move the line up to Fort Point?\"): \"Yes, move it\".",
    "decided": "2026-11-12"
   },
   {

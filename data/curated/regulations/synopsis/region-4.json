@@ -2341,7 +2341,7 @@
       {
        "op": "between",
        "splits": [
-        "columbia_river__fairmont",
+        "columbia_river__mud_lake",
         "columbia_river__columbia_lake"
        ]
       }
@@ -2355,10 +2355,14 @@
      "level": "unpowered",
      "extents": [
       {
-       "op": "whole"
+       "op": "between",
+       "splits": [
+        "columbia_river__columbia_lake",
+        "columbia_river__donald"
+       ]
       }
      ],
-     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): 'wetlands' is not a bindable area id in this item's boundary menu",
+     "review_reason": "Held on Columbia Lake to Donald as an undrawn part (a note, never coloured by it): no layer draws these wetlands. T1803, owner 2026-12-23 (findings page, r4-columbia-wetlands): \"yes\" to \"Should the wetlands note show only between Columbia Lake and Donald?\"",
      "undrawn_part": "in wetlands"
     },
     {
@@ -2371,7 +2375,7 @@
        "op": "between",
        "splits": [
         "columbia_river__fairmont",
-        "gauge__08NB005"
+        "columbia_river__donald"
        ]
       }
      ]
@@ -2388,7 +2392,7 @@
        "op": "between",
        "splits": [
         "columbia_river__fairmont",
-        "gauge__08NB005"
+        "columbia_river__donald"
        ]
       }
      ]
@@ -7375,6 +7379,24 @@
        "note": "one of the waters listed in the tables"
       }
      ]
+    },
+    {
+     "rule_id": "kootenay_river_lower.r8",
+     "type": "retention_limit",
+     "verbatim": "No Fishing from CPR Bridge near Creston downstream 2 km to navigation dolphin",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:-20"
+      }
+     ],
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the closure goes on into the lake, where no line is drawn (T1661)",
+     "undrawn_part": "from CPR Bridge near Creston downstream 2 km to navigation dolphin"
     }
    ]
   },
@@ -8453,7 +8475,7 @@
     "Stocked"
    ],
    "matched": [
-    "wbk:329220512"
+    "wbk:329220422"
    ],
    "extents": [
     {
@@ -14853,7 +14875,8 @@
         "wigwam_river__wigwam_km42_ram_fsr"
        ]
       }
-     ]
+     ],
+     "extent_text": "upstream of the Forest Service recreation site adjacent to km 42 on the Bighorn (Ram) Forest Service Road"
     },
     {
      "rule_id": "wigwam_river_upstream_km42.r2",
@@ -14871,7 +14894,8 @@
         "wigwam_river__wigwam_km42_ram_fsr"
        ]
       }
-     ]
+     ],
+     "extent_text": "upstream of the Forest Service recreation site adjacent to km 42 on the Bighorn (Ram) Forest Service Road"
     },
     {
      "rule_id": "wigwam_river_upstream_km42.r3",
@@ -14892,7 +14916,8 @@
         "wigwam_river__wigwam_km42_ram_fsr"
        ]
       }
-     ]
+     ],
+     "extent_text": "upstream of the Forest Service recreation site adjacent to km 42 on the Bighorn (Ram) Forest Service Road"
     }
    ],
    "licensing": [

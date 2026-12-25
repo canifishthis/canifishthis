@@ -50,12 +50,13 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
+from pipeline.atlas.graph.fwa_corrections import corrected_place, corrected_spans, live, touched
 from pipeline.atlas.water_facts import schema as S
 from pipeline.atlas.water_facts.barriers_fwa import SNAP_M, Snapper, Stems
 from pipeline.atlas.water_facts.base import Built, Sources
 from pipeline.atlas.water_facts.index import AtlasIndex
 from pipeline.atlas.water_facts.streams import main_stem
-from pipeline.atlas.water_facts.streams_lines import Line, open_ro, scan
+from pipeline.atlas.water_facts.streams_lines import Line, corrected, open_ro, scan
 from pipeline.deliver.tiles import obstacles as OB
 
 #: points of one kind this close on one line are one feature (chained)
@@ -338,6 +339,23 @@ def read_model(src: Sources, blks: Iterable[int]) -> Dict[int, List[tuple]]:
     return dict(out)
 
 
+def model_on_atlas(segs: Dict[int, List[tuple]]) -> Dict[int, List[tuple]]:
+    """`read_model`'s segments on the lines as the atlas has them (T1807, `fwa_corrections`)."""
+    out: Dict[int, List[tuple]] = defaultdict(list)
+    entries = live()
+    on = touched(entries)
+    for blk, rows_ in segs.items():
+        if str(blk) not in on:
+            out[blk] += rows_
+            continue
+        for a, b, *access in rows_:
+            for to, lo, hi, _ in corrected_spans(blk, a, b, entries):
+                out[to].append((lo, hi, *access))
+    for v in out.values():
+        v.sort(key=lambda s: (s[0], s[1]))
+    return dict(out)
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # Placing
 # ---------------------------------------------------------------------------------------------------------------------
@@ -453,7 +471,7 @@ def place(features: Sequence[Feature], ix: AtlasIndex, snapper: Snapper, stems: 
         if pos is None:
             rep[f"{f.src} {f.kind}: {why}"] += 1
             continue
-        if blk != stems.main[iid][0]:
+        if corrected_place(blk, m)[0] != stems.main[iid][0]:
             rep[f"{f.src} {f.kind}: placed on a side line of its water"] += 1
         out.append(Placed(f, iid, blk, m, pos))
     return out
@@ -709,19 +727,20 @@ def dam_below(cls: Optional[str], km: Optional[int], dam_kms: Sequence[int]) -> 
 
 def _main_stems(ix: AtlasIndex, src: Sources, rep: Counter) -> Tuple[Dict[str, Tuple[int, float]], LakeParts]:
     """({stream item: (main stem, mouth measure)}, the lake parts of their lines): the streams builder's main stem
-    (`streams.main_stem`)."""
-    spans_by = ix.stream_spans_by_item
+    (`streams.main_stem`), in the atlas's numbering; the lake parts are in the government's, as the snapped places are."""
+    spans_by, own = ix.stream_spans_by_item, ix.corrected_spans_by_item
     items = sorted(i for i, w in ix.waters.items() if w.kind == "stream" and spans_by.get(i))
     lines: Dict[int, List[Line]] = defaultdict(list)
     for s in scan(src.path("streams"), src.layer("streams"), blks={b for i in items for b in spans_by[i]}):
         lines[s.blk].append(s)
+    as_atlas = corrected(dict(lines))
     out = {}
     for iid in items:
-        main = main_stem(spans_by[iid], lines)
+        main = main_stem(own[iid], as_atlas)
         if main is None:
             rep["streams: no FWA line (an added stream)"] += 1
             continue
-        out[iid] = (main, min(a for a, _ in spans_by[iid][main]))
+        out[iid] = (main, min(a for a, _ in own[iid][main]))
     return out, LakeParts(lines, ix.lakes_by_wbk)
 
 
@@ -760,7 +779,7 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
         "fishways": rows(merge_named(by_kind["fishway"], rep, "fishways"), False, rep, "fishways"),
     }
 
-    segs = read_model(src, {b for i in main for b in spans_by[i]})
+    segs = model_on_atlas(read_model(src, {b for i in main for b in spans_by[i]}))
     dam_kms: Dict[str, List[int]] = defaultdict(list)
     for r in tables["dams"]:
         dam_kms[r[0]].append(r[1])
@@ -768,7 +787,7 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
     cls = Counter()
     for iid in sorted(main):
         mb, m0 = main[iid]
-        got = {fish: reach_class(spans_by[iid], segs, fish, mb) for fish in FISH}
+        got = {fish: reach_class(ix.corrected_spans_by_item[iid], segs, fish, mb) for fish in FISH}
         row = [iid]
         for fish in FISH:
             r = got[fish]

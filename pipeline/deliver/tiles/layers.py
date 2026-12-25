@@ -319,6 +319,13 @@ ADMIN: tuple[LayerSpec, ...] = (
             "straight to the water the closure belongs to.",
     ),
     LayerSpec(
+        name="hazard_area", geometry="polygon", ladder="area", minzoom=8,
+        attrs=("area_id", "name"),
+        why="An area the book warns about: the Rubble Creek Landslide Hazard Area (T1802, owner 2026-12-23: a polygon on "
+            "the map with a label). Its own layer because it is a warning and no closure: fishing there is allowed, so "
+            "it is never drawn like a sign zone, a reserve or closed land.",
+    ),
+    LayerSpec(
         name="wma", geometry="polygon", ladder="area", minzoom=7,
         attrs=("area_id", "name"),
         why="Wildlife management areas. Creston Valley carries its own quotas, and it is the ONLY one drawn "
@@ -462,6 +469,9 @@ LABELS: tuple[LayerSpec, ...] = (
               attrs=("name",),
               why=_AREA_LABEL_WHY + " The tidal water, read as ONE area (its pieces dissolved): the open sea and the "
                   "estuaries join, so a river mouth is not named once per removed stream piece."),
+    LayerSpec(name="hazard_area_label", geometry="point", ladder="none", minzoom=8, decorative=True, alone=True,
+              attrs=("name",),
+              why=_AREA_LABEL_WHY + " An area the book warns about (T1802)."),
 )
 
 # NOT BUILT ANY MORE — kept as a record of a decision, not as a layer.

@@ -327,7 +327,7 @@ class TestTheWholeFileIsStrict:
                 blob = blob[k]
             return True
         got = {".".join(k): (bool(at), has(stated, k)) for k, at in walk(C.Config) if k[0] in C.TREES}
-        assert len(got) == 137 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
+        assert len(got) == 141 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
         assert {k for k, (a, s) in got.items() if s} == set()      # (T1333 step 5) the file states no path but roots
         assert not [k for k, (a, s) in got.items() if a == s], "a path named in both places, or in neither"
 
@@ -480,7 +480,7 @@ class TestOneRootPerTree:
             for k in keys[1:]:
                 got = getattr(got, k)
             assert got == C.ROOT / roots[keys[0]] / _at(blob, keys), keys
-        assert len(leaves) == 137                    # +1 T1912: bathymetry/charts.json; +1 T1645: dfo_salmon/notices.json; +2 T1383: the synopsis extraction and its row boxes; -2 T1333 step 5: the one-file gpkg and fwa_coast.gpkg; +9 T1332: the water facts' source files; +1 T1332: generated/water_facts; +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json; +17 T1333: the per-dataset source files; +1 T1296: bc/lake_depth_slices.gpkg; +20 T1382: the loose source files get Source fields and the curated manual streams
+        assert len(leaves) == 141                    # +2 T1808: waters/sea_shapes.json, waters/not_water.json; +1 T1912: bathymetry/charts.json; +1 T1807: waters/fwa_corrections.json; +1 T1801: the closed lake parts; +1 T1645: dfo_salmon/notices.json; +2 T1383: the synopsis extraction and its row boxes; -2 T1333 step 5: the one-file gpkg and fwa_coast.gpkg; +9 T1332: the water facts' source files; +1 T1332: generated/water_facts; +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json; +17 T1333: the per-dataset source files; +1 T1296: bc/lake_depth_slices.gpkg; +20 T1382: the loose source files get Source fields and the curated manual streams
         assert set(roots) == set(C.Roots.model_fields) == {*C.TREES, "release"}
 
     @pytest.mark.parametrize("at", [("curated", "waters", "cuts"), ("curated", "review", "marks"),
@@ -832,9 +832,12 @@ FROZEN_NAMES = {
     "curated.waters.found_names": "waters/found_names.json",
     "curated.waters.found_name_calls": "waters/found_name_calls.json",
     "curated.waters.line_owners": "waters/line_owners.json",
+    "curated.waters.fwa_corrections": "waters/fwa_corrections.json",
     "curated.waters.continuations": "waters/continuations.json",
     "curated.waters.tidal_limits": "waters/tidal_limits.json",
     "curated.waters.shore_held": "waters/shore_held.json",
+    "curated.waters.sea_shapes": "waters/sea_shapes.json",
+    "curated.waters.not_water": "waters/not_water.json",
     "curated.waters.tidal_split_authority": "waters/tidal_split_authority.json",
     "curated.waters.slough_calls": "waters/slough_calls.json",
     "curated.waters.pond_calls": "waters/pond_calls.json",
@@ -857,6 +860,7 @@ FROZEN_NAMES = {
     "curated.regulations.word_reads": "regulations/word_reads.json",
     "curated.regulations.under_closure_calls": "regulations/under_closure_calls.json",
     "curated.regulations.local_closures": "regulations/local_closures",
+    "curated.regulations.closed_lake_parts": "regulations/closed_lake_parts.geojson",
     "curated.regulations.synopsis_raw_data": "regulations/synopsis_raw_data.json",
     "curated.regulations.row_boxes": "regulations/row_boxes.json",
     "curated.review.marks": "review/marks.jsonl",

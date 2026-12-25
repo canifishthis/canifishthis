@@ -11,7 +11,7 @@ import { buildRegsPage, type RegsPage } from "@app/core";
 import { loadRegsInputs, type RegsStore } from "@app/data/regs";
 import { DFO_FINFISH, dfoClosing, openFixture, TODAY } from "./fixture";
 import { descriptionOf, factsOf } from "./html";
-import { appPage, buildDayOf, listWaterOrds, waterModel, type BuildDay, type SalmonOf, type WaterModel } from "./model";
+import { appPage, buildDayOf, listWaterOrds, sectionsOf, waterModel, type BuildDay, type SalmonOf, type WaterModel } from "./model";
 import { regionYear } from "./regionYear";
 import { assignSlugs, slugOf } from "./slug";
 import { verifyAgainstApp } from "./verify";
@@ -96,6 +96,15 @@ describe("the page model is the app's answer (T192, fixture release)", () => {
     expect(text).toMatch(/Keep 4 in all\nHatchery only/);
     expect(text).toMatch(/2 total from these 6/);
     expect(text).toMatch(/only 1 between them/);
+  });
+
+  it("(T1802) a section's note leads the page, in its own words, and the check against the app takes it", async () => {
+    const m = models.find((x) => x.name === "Vedder River")!, says = "⚠ Notice to anglers: a high risk slide area.";
+    const pages = (await appPages(store, m)).map((p) => ({ ...p, keep: { ...p.keep, caveats: [
+      { kind: "note" as const, hot: true, title: says, calm: null, items: [], later: null }, ...p.keep.caveats] } }));
+    const noted = { ...m, parts: m.parts.map((p, i) => ({ ...p, sections: sectionsOf(pages[i]!) })) };
+    expect(noted.parts.map((p) => p.sections[0])).toEqual(m.parts.map(() => ({ title: "Note", items: [{ text: says, book: [] }] })));
+    expect(verifyAgainstApp(noted, pages)).toEqual([]);
   });
 
   it("MUTATION: a wrong verdict, a dropped rule and an invented sentence are each reported", async () => {

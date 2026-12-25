@@ -867,6 +867,9 @@ for (const l of src.layers ?? []) {
         ...(lab.placement === "line"
           ? { "text-max-angle": lab.maxAngle ?? 25, "symbol-spacing": lab.spacing ?? 300 }
           : {}),
+        // `anchors` (T1802): the places a point's name may stand round its point, tried in order, where its middle is
+        // taken by a river's or a lake's name; `away` is how far from the point, in letter heights.
+        ...(lab.anchors ? { "text-variable-anchor": lab.anchors, "text-radial-offset": lab.away ?? 0 } : {}),
         // Negated: MapLibre places the LOWEST sort key first, and first placed wins the
         // collision. Biggest-first is the only ordering that is stable as you pan.
         ...(lab.sortBy ? { "symbol-sort-key": ["-", 0, ["get", lab.sortBy]] } : {}),

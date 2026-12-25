@@ -1,10 +1,10 @@
-# T1800 — show why a line is where it is: the evidence behind each split, in the app
+# T1804 — show why a line is where it is: the evidence behind each split, in the app
 
 Status: OPEN.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1800 | show why a line is where it is: the evidence behind each split, in the app | OPEN | — | the evidence is collected for all 508 cuts (2026-12-23, kept outside the repo); next its shape in the data, then the owner picks a look |
+| T1804 | show why a line is where it is: the evidence behind each split, in the app | OPEN | — | the evidence is collected for all 508 cuts (2026-12-23, kept outside the repo); next its shape in the data, then the owner picks a look |
 
 Release: future
 Affects: both apps, data

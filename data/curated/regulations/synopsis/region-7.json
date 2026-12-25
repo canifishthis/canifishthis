@@ -4027,13 +4027,6 @@
               "op": "whole"
             }
           ],
-          "exempts": [
-            {
-              "target": "trout_char_quota.r2",
-              "entry_id": "z7b:daily_quotas",
-              "note": "the lake's own lake trout sizes replace '1 over 50 cm': it keeps more than one lake trout over 50 cm"
-            }
-          ],
           "review_reason": "The sentence is a WINDOW, not a band: 'none under X or over Y' prohibits the two ends, so what may be kept is the middle. Flagged `band` it meant the opposite — keep nothing between X and Y — which permits exactly the fish the rule protects."
         },
         {
@@ -7052,13 +7045,6 @@
           "extents": [
             {
               "op": "whole"
-            }
-          ],
-          "exempts": [
-            {
-              "target": "trout_char_quota.r2",
-              "entry_id": "z7b:daily_quotas",
-              "note": "the lake's own lake trout sizes replace '1 over 50 cm': it keeps more than one lake trout over 50 cm"
             }
           ]
         },

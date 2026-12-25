@@ -10,6 +10,7 @@ the map only after the next atlas build (`pipeline build --atlas --promote`).
 | `found_names.json` | promoted | `pipeline.tools.mined_names` / write-through (Names marks) | atlas registry |
 | `found_name_calls.json` | authored | hand (owner calls on single found-name candidates) | `pipeline.tools.mined_names` |
 | `line_owners.json` | authored (T1259: blue lines given to another water, each with its source words) | hand (like `name_variants.json`) | atlas (`graph.names.apply_line_owners`, the name-variant mechanism with validation; `check_line_owners` after the registry) |
+| `fwa_corrections.json` | authored (T1807: a creek FWA draws in the wrong place, with the owner's words and the evidence) | hand | atlas (`graph.fwa_corrections`, on the stream rows, before the graph) |
 | `area_closures.json` | authored | hand | atlas (cuts streams at area edges); tiles |
 | `added_areas.geojson` | authored | hand-drawn polygons | an `area_closures.json` def with `file` |
 | `added_lakes.geojson` | authored | hand-drawn polygons | atlas |
@@ -19,6 +20,8 @@ the map only after the next atlas build (`pipeline build --atlas --promote`).
 | `tidal_limits.json` | applied | `pipeline.tools.tidal_limits` / write-through (Tidal marks) | atlas (`tidal.resolved.json`) |
 | `tidal_split_authority.json` | classified (Claude, cited; owner may correct) | hand, T678 2026-11-11 | the atlas tidal cut (T678 step 10, not wired yet) |
 | `shore_held.json` | the owner's rulings on single lines for the coast cut (every row `decided`) | by hand, from a recorded owner answer | atlas (`build.cut_shores`, `coast_owner.json`) |
+| `sea_shapes.json` | authored (T1808: pieces of the sea the Freshwater Atlas draws as lakes, each with its evidence and the owner's words) | hand, from a recorded owner answer | atlas (`splits.sea_shapes`, into the tidal record) |
+| `not_water.json` | authored (T1808: lake polygons that are no water to fish, a swimming pool or a filled pond, with the evidence and the owner's words) | hand, from a recorded owner answer | atlas (`waters.not_water`, before the nameless lakes get their nodes) |
 | `slough_calls.json` | applied | `pipeline.tools.slough_calls` / write-through (slough marks) | atlas registry |
 | `pond_calls.json` | authored (owner calls: unnamed ponds kept as lakes, owner 2026-11-13 Gagnon) | hand, from a recorded owner answer | atlas registry (`registry.flowing.load_pond_calls`: the D1 widening fold leaves them) |
 | `slough_page_calls.json` | frozen | the retired slough page (2026-10-28) | review app (old notes) |

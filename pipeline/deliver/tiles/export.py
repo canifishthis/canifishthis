@@ -346,7 +346,10 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
             # the map; its footprint joins the `tidal_water` area (`tiles/tidal.py`), and `undrawn.json`
             # names it (layer `tidal`) for the bundle's proof.
             dropped_tidal += 1
-            if tidal_geoms is not None:
+            # (T1808) a lake's geometry here is its route, and its polygon joins the area whole (`export_waterbodies`):
+            # the route's 25 m strip would paint the shore beside a narrow one
+            shape = wb_polys.get(sec) if wb_polys and _kind(node) != "stream" else None
+            if tidal_geoms is not None and (shape is None or shape.is_empty):
                 tidal_geoms.append(g)
             continue
         # OUTSIDE BC IS NOT DRAWN AT ALL.
@@ -814,7 +817,8 @@ def export_lake_names(out_dir: Path) -> dict:
 
 #: (T1394, T1396) THE AREA LABEL POINTS: {point layer: the polygon layer whose names it writes} (`layers.LABELS`). The tidal
 #: water is read as ONE area: its pieces (the DFO polygon and each removed stream piece's footprint, `tidal.py`) dissolved.
-AREA_LABELS: dict[str, str] = {"lake_label": "lake", "park_label": "park", "tidal_water_label": "tidal_water"}
+AREA_LABELS: dict[str, str] = {"lake_label": "lake", "park_label": "park", "tidal_water_label": "tidal_water",
+                               "hazard_area_label": "hazard_area"}
 _DISSOLVED = frozenset({"tidal_water_label"})
 #: A WIDE FEATURE IS NAMED ONCE PER WIDE TILE IT FILLS: beside the point in its biggest piece, one in its piece of each
 #: z`LABEL_CELL_ZOOM` tile (~100 km wide at 49 N; a phone at z9 shows about half of one) it covers at least

@@ -33,6 +33,17 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    Line 4 ends with exit 0 when the live run was made from the same curated data and the same `main` code. If either
    moved since, run lines 2 and 3 on this branch's merge base into `side/t1455-base` and compare with that instead.
 
+- T1653, T1660 to T1664, six fixes (branch `claude/project-thread-qmwpme`): a NEW ATLAS first (T1662: a reach run on the old one stops at
+   `wbk:328991062`). The registry holds `seeley_creek__seeley_lake`, `south_atnarko_river__tenas_lake` and `wbk:328991062`.
+   Binding diff, only these: `360878501:0`, the South Atnarko below Tenas Lake (630 m), gains `atnarko_bella_coola_rivers.r2` and nothing
+   else does; Seeley Creek
+   above the lake (2.6 km) loses its row; Weaver Lake and Kootenay Lake (Main Body) gain one note each, no creek does; four lakes swap
+   the Morgan and Little Mitten rows; `wbk:329220512` is no longer a named water.
+   Answers diff: those, plus no set lines and no dead fish bait on Kinbasket, Ross, Ahbau, Geese, Captain Harry and one unnamed lake
+   (5 and 6); one unnamed lake (7A and 7B) cites another rule for the same answer; Gwillim and Muncho show "1 over 50 cm" beside their 2.
+   Then `--with-data` and `-m slow`. Look at Weaver Lake and Kootenay Lake: "Part of this lake is closed" at the top, the lake open.
+- T1800 and T1801, the closures answered on the findings page (the same branch and the same new atlas): the exact lines are in
+   [tickets/T1800-files/mac-checks.md](../T1800-files/mac-checks.md).
 - T1643 (reuse of a finished build): `deploy/staging/site-all.sh --dry-run` still ends in wrangler's dry run on the Mac, and
    `node app/tools/smoke-staging.mjs --chrome` says "Chrome starts" there. Nothing is deployed.
 

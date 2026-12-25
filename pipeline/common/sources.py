@@ -195,26 +195,32 @@ ODBL_COMMITTED: Tuple[OdbFile, ...] = (
             "repo's own ordering.", "Overpass, `data/fetch_data.py` `fetch_osm_places`", "osm"),
     OdbFile("osm_streams",
             "data/source/osm/streams.geojson",  # path-label: a repo path printed in LICENSE-ODbL.md
-            "every feature (Northrop Channel)", "Overpass, by hand (T222)", "osm"),
+            "every feature (Northrop Channel, Ruskin Channel)", "Overpass, by hand (T222); the OpenStreetMap API, by hand (T1800)",
+            "osm"),
     OdbFile("added_streams",
             "data/curated/waters/added_streams.json",  # path-label: a repo path printed in LICENSE-ODbL.md
-            "entries in `streams[]` and `name_variants[]` with `source: \"osm\"` (Northrop Channel, blk -2300000000). "
-            "The other entries come from city layers.", "built from `streams.geojson`", "osm"),
+            "entries in `streams[]` and `name_variants[]` with `source: \"osm\"` (Northrop Channel, blk "
+            "-2300000000; Ruskin Channel, blk 355993381). The other entries come from city layers.", "built from `streams.geojson`", "osm"),
     OdbFile("added_lakes",
             "data/curated/waters/added_lakes.geojson",  # path-label: a repo path printed in LICENSE-ODbL.md
             "features with `properties.source: \"osm\"`: ids 2 Marsh Pond, 3 Children's Fishing Pond, 4 Cheam Lake, "
-            "5 Minnekhada Marsh, 6 Cahilty Lake (their polygons)", "Overpass, reviewed by hand 2026-09-03", "osm",
-            "five lake and pond outlines"),
+            "5 Minnekhada Marsh, 6 Cahilty Lake, 30 to 35 Okanagan River Oxbows (their polygons)", "Overpass, reviewed by hand "
+            "2026-09-03; 30 to 35 the OpenStreetMap API, by hand (T1806)", "osm",
+            "eleven lake and pond outlines"),
     OdbFile("found_names",
             "data/curated/waters/found_names.json",  # path-label: a repo path printed in LICENSE-ODbL.md
             "each `entries[].names[]` record with `source: \"osm\"` (182 names). The `municipal` and `gauge` records "
             "are not OSM data.", "mined from the Protomaps basemap, which is OSM (T224)", "osm", "some local water names"),
     OdbFile("cuts",
             "data/curated/waters/cuts.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
-            "the anchor `coord` of the 52 splits listed in `_licence.ids`. Each was placed on an OSM bridge, dam, weir, "
+            "the anchor `coord` of the 55 splits listed in `_licence.ids`. Each was placed on an OSM bridge, dam, weir, "
             "falls, rail line or road crossing.", "OSM way/node named in the split's `_note`, or an `[osm-candidate]` "
             "road × river intersection", "osm",
             "some bridges, dams and falls where a rule starts or ends"),
+    OdbFile("fwa_corrections",
+            "data/curated/waters/fwa_corrections.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
+            "the points of every `draw` piece (Weaver Creek, way 102443571).", "the OpenStreetMap API, by hand (T1807)", "osm",
+            "a short stretch of Weaver Creek"),
     OdbFile("tidal_landmarks",
             "data/generated/review/tidal/tidal-osm-landmarks.json",  # path-label: a repo path printed in the page
             "every way in `ways` (curation working file, not shipped)", "Overpass, `pipeline/tools/audit/tidal_words.py "
@@ -668,7 +674,7 @@ _D = (
     _osm("osm_places", _at("osm_places"), "osm", "every entry in `places` (name, alt names, place kind, population, "
          "position); `rank` is this repo's own ordering", "town names in search"),
     _osm("osm_streams", _at("osm_streams"), "osm", "every feature (geometry and name): stream lines taken from "
-         "OpenStreetMap", "one side channel (Northrop Channel)"),
+         "OpenStreetMap", "two side channels (Northrop Channel, Ruskin Channel)"),
     _osm("restricted_access_areas", _at("restricted_access_areas"), "osmland", "the `restricted_access_areas` layer",
          "land you may not enter, or may enter only with a permit (such as city watersheds and military land)"),
     _osm("aboriginal_lands", _at("aboriginal_lands"), "osmland", "the `aboriginal_lands` layer",

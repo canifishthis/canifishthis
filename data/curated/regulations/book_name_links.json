@@ -1525,9 +1525,9 @@
     "3-19"
    ]
   },
-  "note": "GNIS name: Morgan Lake. Remove quotes.",
-  "gnis_ids": [
-   "14911"
+  "note": "The unnamed 7.6 ha lake 1.4 km from Pat (\"Six Mile\") Lake, as the row says; also called \"Highway\" Lake. Not the gazetted Morgan Lake (GNIS 14911, wbk 329176402), 57.7 km south (owner 2026-12-22, T1662: \"Yes, move them\").",
+  "waterbody_keys": [
+   "328991062"
   ]
  },
  {
@@ -2125,9 +2125,9 @@
     "4-34"
    ]
   },
-  "note": "Unnamed lake approximately 400m west of Mitten Lake in MU 4-34; found via BC Lakes Database ('Kootenay Fisheries Field Report Little Mitten Lake 00753KHOR', located approx. 13 km SW of Parsons). FWA has no GNIS ID.",
+  "note": "The 8.2 ha lake above Mitten Lake: the Province's report on Little Mitten Lake (EcoCat 2712, lake code 00753KHOR) prints this row's rule, and the 1997 survey (EcoCat 436) calls it \"known locally\" as Little Mitten. Not the 5.2 ha unnamed lake below it, wbk 329220512 (owner 2026-12-22, T1662: \"Yes, move them\"). FWA has no GNIS ID.",
   "waterbody_keys": [
-   "329220512"
+   "329220422"
   ]
  },
  {
@@ -3214,7 +3214,7 @@
     "6-25"
    ]
   },
-  "note": "Tributaries of Little Rancheria River - links to parent waterbody. FWA has MU 6-24, regulation has MU 6-25 (boundary issue).",
+  "note": "The Rancheria River runs in Yukon and has no line in B.C.; the row's rules bind every B.C. stream of its basin by its Freshwater Atlas code, 200-692231-770914 (T1800, owner 2026-12-23). This link names its largest B.C. tributary, the Little Rancheria. FWA has MU 6-24, regulation has MU 6-25 (boundary issue).",
   "fwa_watershed_codes": [
    "200-692231-770914-177748-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000"
   ],
@@ -4329,14 +4329,12 @@
     "8-1"
    ]
   },
-  "note": "Okanagan River Oxbows in MU 8-1. Multiple oxbow waterbodies and stream segments along the Okanagan River. Includes 31 watershed codes, 40 waterbody keys, and 0 linear feature IDs.",
+  "note": "Okanagan River Oxbows in MU 8-1. Multiple oxbow waterbodies and stream segments along the Okanagan River. Includes 28 watershed codes, 44 waterbody keys, and 0 linear feature IDs. T1806 (owner 2026-12-24: \"Yes, use the rules of the river\"): 329461445 (Nemes) and 329461320 (Lougheed) are off this list; they were joined to the river in 2009. The nine good loops of the audit are on it (owner 2026-12-24: \"Do all of it\"). OFF IT since 2026-12-24 (findings page; q-closures-parkrill \"Yes, take the creek off\", q-closures-ox31 \"Yes, take it off\", q-closures-ox22-32 \"Yes, take both off\"): (1) 329460316, 47 to 482 m of Park Rill. FOR: a named creek runs through it to the river, so it is not \"isolated\"; the 1999 plates call it Park Rill Creek (B.C. report 2534). AGAINST: its last bend is a very old bend of the river. HOW SURE: high, two readers. (2) 329459219 and code 564690, south of Okanagan Falls: a pond built to clean sewage water, finished February 2020 (RDOS, OK Falls polishing wetland paper, PDF pp.1-2). AGAINST: one curved strip of reeds beside it could be old. HOW SURE: high. (3) code 505976 at Oliver: under yards and buildings, fed by a hill stream, on no oxbow list, no water on two air photos, nothing on the map of 1972. (4) 329459234 and code 565796 at Okanagan Falls: a straight line through a low field, on no list. HOW SURE of (3) and (4): medium, nobody walked there.",
   "waterbody_keys": [
    "328948249",
    "328947490",
    "328944522",
    "328957729",
-   "329459219",
-   "329459234",
    "329460279",
    "329459157",
    "329462114",
@@ -4345,10 +4343,7 @@
    "329461070",
    "329462410",
    "329462406",
-   "329460316",
    "329462179",
-   "329461320",
-   "329461445",
    "329462452",
    "329461584",
    "329462319",
@@ -4370,7 +4365,16 @@
    "329461983",
    "329462424",
    "329462306",
-   "329462043"
+   "329462043",
+   "329461526",
+   "329461334",
+   "329461401",
+   "-30",
+   "-31",
+   "-32",
+   "-33",
+   "-34",
+   "-35"
   ],
   "fwa_watershed_codes": [
    "300-432687-461418-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
@@ -4390,15 +4394,12 @@
    "300-432687-500162-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
    "300-432687-499499-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
    "300-432687-503666-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
-   "300-432687-505976-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
    "300-432687-517221-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
    "300-432687-518583-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
    "300-432687-521786-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
    "300-432687-558447-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
    "300-432687-555555-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
    "300-432687-560023-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
-   "300-432687-564690-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
-   "300-432687-565796-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
    "300-432687-461418-400917-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
    "300-432687-463105-427876-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
    "300-432687-461418-565942-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000-000000",
@@ -4459,16 +4460,18 @@
     "8-6"
    ]
   },
-  "note": "Bluey Lake Potholes in Region 8 MU 8-6. 10 specific waterbody polygons. [poly_ids re-resolved to WATERBODY_KEYs and dropped, 2026-08-17]",
+  "note": "Bluey Lake Potholes in Region 8 MU 8-6: every unnamed FWA lake within 2 km of Bluey Lake (wbk 329520009), shore to shore, 12 in all (measured on FWA_LAKES_POLY 2026-12-23: the farthest is 1,906 m, the next unnamed lake 2,236 m). 329520687 (1,763 m) and 329522178 (1,865 m) added on the owner's \"yes\" of 2026-12-23 (T1800). FWA wetlands are not counted. EVIDENCE: owner 2026-12-23 (findings page, q-closures-bluey), \"Yes, close them\", \"Both lakes read closed all year.\" BOOK (Region 8, printed p.69): \"Includes all unnamed lakes within 2 km of Bluey Lake (except Bluey Lake itself and Kentucky Lake)\". FOR: both lakes are unnamed in the Freshwater Atlas and inside 2 km. AGAINST: the book does not say how the 2 km is measured; from the middle of Bluey Lake instead of its shore they would be farther. HOW SURE: high. WHY THESE LAKES: shore to shore is the stricter way to measure \"within 2 km\". ALTERNATIVES: (a) measured from the middle of Bluey Lake: fewer lakes. (b) the ten FWA marshes inside 2 km: the book says lakes, so they stay open; not asked.",
   "waterbody_keys": [
    "328985532",
    "329520282",
    "329520563",
    "329520659",
    "329520676",
+   "329520687",
    "329520774",
    "329521064",
    "329521324",
+   "329522178",
    "329522486",
    "329522575"
   ]
@@ -6946,9 +6949,12 @@
     "8-1"
    ]
   },
-  "note": "Matched via base name: VASEUX LAKE",
+  "note": "The lake, and the two lagoons the row names. The north lagoon is part of the lake's own shape (wbk 329459123); the south one is a lake of its own, wbk 329459458 (3.06 ha, no name, 49.2679 N 119.5329 W), added on the owner's \"yes\" of 2026-12-23 (T1800, findings page, r8-vaseux-lagoons): \"The second lagoon gets the lake's rules: 8 bass, 20 yellow perch, and no powered boats.\" EVIDENCE: BOOK (Region 8, printed p.71): \"VASEUX LAKE (including two lagoons on the west side of Okanagan River upstream of McIntyre Dam)\". FOR: on the Freshwater Atlas, the federal Toporama map and the air photo (Esri World Imagery, seen 2026-12-23) there are exactly two bays or ponds on the west side between the lake and McIntyre Dam: the one joined to the lake's south end and this one, 105 m south of it, with a 56 m outlet to the river about 1.2 km above the dam. AGAINST: neither has a name on any map, and nothing outside the book names them as the lagoons. HOW SURE: high. WHY THIS POND: it is the only other standing water on that side above the dam. ALTERNATIVES: the next unnamed lake (wbk 329459650) is 1.5 km away in the hills, not on the river.",
   "gnis_ids": [
    "29655"
+  ],
+  "waterbody_keys": [
+   "329459458"
   ]
  },
  {
