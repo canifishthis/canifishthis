@@ -637,9 +637,19 @@ export function Shell(p: ShellProps) {
                    // (T293) while the sheet is up the walkthrough's card is drawn in its window (a Modal is on top)
                    overlay={layersOpen && guide.open ? guideCard : undefined} onPick={pickSave.onPick} />
   ));
+  /** THE MENU'S PAGES, for the browse screens, a water and (T1926) an open spot, whose "Report a problem" opened nothing until the reader went back */
+  const menuSheets = () => screen("sheet", "menu", (
+    <ShellSheets nav={nav} col={col} rail={rail} menu={menu} palette={palette} loader={loader} menuInfo={menuInfo} source={source} depthCharts={p.depthCharts}
+                 mapDay={mapDay} theme={theme} onWalkthrough={replayTour} sync={syncState}
+                 // (T466) the drop sheet is its own window: the walk's card is drawn in it while it is up
+                 dropOverlay={dropUp && guide.open ? guideCard : undefined}
+                 // (T352) where the map was looking, read at this render (a report freezes it when it opens): the water's
+                 // own map while it is in front, else the browse map's
+                 camera={reportCamera(frame?.view === "map" ? waterCamera.current : null, camera.current, browsed.current)} />
+  ), closeSheets, "bottom");
   if (viewing && !adding)
-    return layered(withGuide(
-      screen("spot", viewing.id, <SpotHost viewing={viewing} spotEdit={spotEdit} nav={nav} palette={palette} camera={camera} like={like}
+    return layered(withGuide(<>
+      {screen("spot", viewing.id, <SpotHost viewing={viewing} spotEdit={spotEdit} nav={nav} palette={palette} camera={camera} like={like}
                 dayFlow={dayFlow} photos={photos} onSaveSpot={onSaveSpot} onPatchSpot={p.onPatchSpot} onDeleteSpot={p.onDeleteSpot}
                 onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} show={rail.show}
                 tiles={tiles} theme={theme} locate={locate} names={stationNames}
@@ -647,7 +657,8 @@ export function Shell(p: ShellProps) {
                 // a visit's changed day reads the record again the way adding a spot reads the water
                 visitSources={{ source, weather, feed,
                                 history: { ...(hydat ? { hydat } : {}),
-                                           ...(connectivity.watches ? { online: connectivity.online } : {}) } }} />, back)));
+                                           ...(connectivity.watches ? { online: connectivity.online } : {}) } }} />, back)}
+      {menuSheets()}</>));
 
   if (adding && onSaveSpot)
     return layered(withGuide(
@@ -899,13 +910,7 @@ export function Shell(p: ShellProps) {
       {/* (T292) a tap on a sewage lagoon / tailings pond / dump: what it is, and that it is not a fishing water */}
       <NotFishingSheet kind={route.mode === "browse" ? notFishing : undefined} palette={palette}
                        onClose={() => setNotFishing(undefined)} />
-      <ShellSheets nav={nav} col={col} rail={rail} menu={menu} palette={palette} loader={loader} menuInfo={menuInfo} source={source} depthCharts={p.depthCharts}
-                   mapDay={mapDay} theme={theme} onWalkthrough={replayTour} sync={syncState}
-                   // (T466) the drop sheet is its own window: the walk's card is drawn in it while it is up
-                   dropOverlay={dropUp && guide.open ? guideCard : undefined}
-                   // (T352) where the map was looking, read at this render (a report freezes it when it opens): the water's
-                   // own map while it is in front, else the browse map's
-                   camera={reportCamera(frame?.view === "map" ? waterCamera.current : null, camera.current, browsed.current)} />
+      {menuSheets()}
       {/* (T230, T700) the bell's sheet: from the bell, and by itself once for an in-season notice not on the map yet */}
       {/* (`bellUp` above is this same expression: the popup's `bell`; spelled out here for tools/back-layers.test.ts) */}
       <InSeasonNotice open={(inbox.open && !firstRun.open && !guide.open && !guide.pending) || bellOpen} dfo={dfoNotice}
