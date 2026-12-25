@@ -113,6 +113,8 @@ interface IndexFile {
     ice?: true;
     /** (T1950) NEVER IN A PUBLISHED FILE: `ageIndex` writes it, with no signal, on a station whose reading grew too old since (this index's `fetchedAt`). */
     noSignal?: string;
+    /** (T1952) The flood forecast of this gauge is late or missing, so it has no `change` (the publisher's `floodLate`). Absent otherwise. */
+    floodLate?: true;
     /** (T1850) The tide moves this gauge's level (the publisher's `clim.json` list): an alert on it goes by the last tidal day's average. */
     tidal?: true;
     /**
