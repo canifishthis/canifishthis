@@ -228,6 +228,21 @@ describe("factsMapFrame (T1362)", () => {
   it("(T1817) in a low window every lake's map is the least, 160", () => {
     expect([at(0.02, 0.04), at(0.1, 0.01), at(0.2, 0.0005)].map((b) => factsMapFrame(b, { ...o, low: true }).height)).toEqual([160, 160, 160]);
   });
+  it("(T1817) in a low window the water stands beside the name, not between it and the button: closer, and inside the room left", () => {
+    const wide = { ...o, width: 844 };
+    for (const b of [at(0.5, 1), at(1, 1 * SQUARE), at(2, 0.1)]) {
+      const low = factsMapFrame(b, { ...wide, low: true });
+      expect(low.room).toEqual({ top: 22, right: 82, bottom: 22, left: 186 });
+      const px = 512 * 2 ** low.camera.zoom;
+      const tall = (Math.log(Math.tan(Math.PI / 4 + (b[3] * Math.PI) / 360)) - Math.log(Math.tan(Math.PI / 4 + (b[1] * Math.PI) / 360))) / (2 * Math.PI) * px;
+      expect([tall <= 116.5, ((b[2] - b[0]) / 360) * px <= 576.5]).toEqual([true, true]);
+      // it fills the room one way: 116 px of the 160 for a tall water, where 40 were left
+      expect(Math.max(tall / 116, ((b[2] - b[0]) / 360) * px / 576)).toBeCloseTo(1, 2);
+    }
+  });
+  it("(T1817) a low window too narrow for that (a phone at 200% zoom) keeps the room above and below", () => {
+    expect(factsMapFrame(at(0.02, 0.04), { ...o, width: 195, low: true }).room).toEqual({ top: 60, right: 16, bottom: 60, left: 16 });
+  });
   it("a point or a line (no shape) is taken as round, never NaN", () => {
     expect(factsMapFrame([-122, 49, -122, 49], o).height).toBe(320);
   });

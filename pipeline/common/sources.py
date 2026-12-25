@@ -91,7 +91,7 @@ _L = (
             "with, or with the endorsement of, the Province of British Columbia and THESE MATERIALS ARE NOT AN OFFICIAL "
             "VERSION.", app="kingsPrinterBc"),
     Licence("Canada-Terms", "Government of Canada terms and conditions (non-commercial reproduction)",
-            "https://www.dfo-mpo.gc.ca/terms-conditions-avis-eng.htm", None, app="canadaTerms"),
+            "https://www.dfo-mpo.gc.ca/terms-avis/terms-conditions-avis-eng.htm", None, app="canadaTerms"),
     Licence("CC-BY-4.0", "Creative Commons Attribution 4.0 (CC BY 4.0)", "https://creativecommons.org/licenses/by/4.0/",
             None, spdx="CC-BY-4.0", app="ccBy", short="CC BY 4.0"),
     Licence("CC0-1.0", "Creative Commons Zero (CC0 1.0)", "https://creativecommons.org/publicdomain/zero/1.0/", None,
@@ -311,7 +311,7 @@ _C = (
     Credit("dfo", "Freshwater salmon sport fishing regulations", (("dfo", "DFO"),), "Canada-Terms",
            "Reproduced from Fisheries and Oceans Canada. This is not an official version, and it was not made in "
            "affiliation with, or with the endorsement of, the Government of Canada.",
-           "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/index-eng.html",
+           "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/index-eng.html",
            also=(("OGL-Canada-2.0", _OGL_CA_WORDS),)),          # the tidal boundary, built from DFO's area pages
     Credit("fwa", "Freshwater Atlas", _P1, "OGL-BC", _OGL_BC_WORDS,
            "https://www2.gov.bc.ca/gov/content/data/geographic-data-services/topographic-data/freshwater"),

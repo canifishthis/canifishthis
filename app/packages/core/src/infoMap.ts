@@ -199,6 +199,8 @@ export function infoMapLockAt(cam: { readonly lon: number; readonly lat: number;
 export const FACTS_MAP_HEIGHT = { min: 160, max: 320 } as const;
 /** What the two corner pieces take: the name chip's and the expand button's own height (a 44 px press). */
 export const FACTS_MAP_PIECE = 44;
+/** What the name chip takes at the left of a low window's map, px: "Okanagan Lake" is 148 wide. A longer name lies over the map, as it does upright. */
+export const FACTS_MAP_NAME = 148;
 
 type Box = readonly [number, number, number, number];
 /**
@@ -225,7 +227,8 @@ export interface FactsMapFrame {
  * tall plus the room the chip (top) and the button (bottom) take, held between `FACTS_MAP_HEIGHT.min` and `.max`: a tall
  * lake gets a tall map, a long one a short map. The camera frames the lake in what the room leaves, never closer than
  * `maxZoom` (a pond is not blown up to fill the map). In a `low` window (T1817: a phone browser held sideways) it is always the
- * least height, so the first facts show under it.
+ * least height, so the first facts show under it. Room at the top and bottom would leave 40 px of those 160 for the water, and half of
+ * B.C. round it (r52-others-3): the room is then at the sides, where such a window has it to spare, unless that shows the water smaller.
  */
 export function factsMapFrame(box: readonly [number, number, number, number],
                               o: { readonly width: number; readonly edge: number; readonly maxZoom: number; readonly low?: boolean }): FactsMapFrame {
@@ -233,7 +236,14 @@ export function factsMapFrame(box: readonly [number, number, number, number],
   const inner = Math.max(1, o.width - room.left - room.right);
   const wanted = inner * boxAspect(box) + room.top + room.bottom;
   const height = Math.round(Math.min(o.low ? FACTS_MAP_HEIGHT.min : FACTS_MAP_HEIGHT.max, Math.max(FACTS_MAP_HEIGHT.min, wanted)));
-  return { height, camera: fitCameraIn(box, o.maxZoom, o.width, height, room), room };
+  const framed = (r: FactsMapFrame["room"]): FactsMapFrame => ({ height, camera: fitCameraIn(box, o.maxZoom, o.width, height, r), room: r });
+  const upright = framed(room);
+  if (!o.low) return upright;
+  const half = FACTS_MAP_PIECE / 2;                 // a mark at the water's very end is drawn whole
+  const sides = { top: half, right: o.edge + FACTS_MAP_PIECE + half, bottom: half, left: o.edge + FACTS_MAP_NAME + half };
+  if (o.width - sides.left - sides.right < 1) return upright;
+  const beside = framed(sides);
+  return beside.camera.zoom > upright.camera.zoom ? beside : upright;
 }
 
 /**

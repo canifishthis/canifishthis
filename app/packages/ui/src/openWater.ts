@@ -151,8 +151,8 @@ export interface WaterOpener {
   rang(station: StationId, item: ItemId): Promise<boolean>;
   /**
    * (T1698) A NOTICE'S WATER, where the notice is: `parts` answers the parts it covers (`noticeParts`), null when it covers all
-   * of them or could not be placed. One part: its Regulations page, which carries the notice; several: the Map framed on the
-   * whole water, which draws the stretches the notice covers; null, or a failed read (reported): as any open by id.
+   * of them or could not be placed. The Regulations page of the first of them, which has the notice in full
+   * (T1768: several opened the Map, which does not say it); null, or a failed read (reported): as any open by id.
    */
   covered(item: ItemId, parts: () => Promise<readonly number[] | null>): Promise<boolean>;
   /** (T1683) A water picked on a gauge's own page: at the section the gauge stands on, when it stands on that water; else as any open. */
@@ -334,8 +334,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
     covered: (item, parts) => settle(async () => {
       o.warm?.(item);
       const on = await parts().catch(reported(null));
-      return on === null || on.length === 0 ? openWater({ item })
-        : on.length === 1 ? openWater({ item, part: on[0]! }) : openWater({ item, view: "map", whole: true });
+      return openWater({ item, part: on?.[0] ?? null });
     }),
     outside: async (item, sid) => (o.outside ? o.outside(item, sid).catch(reported(false)) : false),
     cancel: () => { latest += 1; },
