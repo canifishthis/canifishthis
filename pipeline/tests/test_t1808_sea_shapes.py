@@ -106,6 +106,27 @@ def test_the_map_draws_it_as_tidal_water_whole_and_once(tmp_path):
     assert [x.equals(sea) for x in area_features(None, geoms)] == [True]
 
 
+def test_a_lagoon_that_was_part_of_a_river_goes_to_the_sea_and_the_river_keeps_its_water_above(tmp_path):
+    """Wyclees Lagoon: the line runs from the sea (0-26 m) through the lagoon and on as a river (300-600 m)."""
+    g = _g()
+    g.nodes["77:0"] = replace(g.nodes["77:0"], display_name="A River")
+    g.nodes["77:1"] = replace(g.nodes["77:0"], node_id="77:1", down_m=300, up_m=600, length_m=300)
+    row = {**ROW, "part_of": "A River", "lines": [{"blk": "77", "to_m": 299.5}]}
+    river = _item("river", ["77:0", "lake:2", "77:1"], "stream")
+    river = replace(river, name="A River")
+    reg = {**_reg(), "river": river}
+    rows = S.load(_file(tmp_path, row))
+    assert S.owners(g, reg, rows) == {"lake:2": "sea:2", "77:0": "sea:2"}
+    # not without the row's own word, not from another water, and not when the river would lose all of its water
+    with pytest.raises(SystemExit, match="77:0 .a bay. has a name, 'A River'"):
+        S.owners(g, reg, {"2": {k: v for k, v in rows["2"].items() if k != "part_of"}})
+    other = replace(river, id="other", name="B River")
+    with pytest.raises(SystemExit, match="a water item holds .*'other'"):
+        S.owners(g, {**_reg(), "other": other}, rows)
+    with pytest.raises(SystemExit, match="a water item holds .*'river'"):
+        S.owners(g, reg, {"2": {**row, "lines": ["77"]}})
+
+
 def test_a_polygon_that_is_no_water_is_left_out_and_one_on_a_creek_or_gone_is_refused():
     rows = {"9": {**ROW, "wbk": "9", "place": "a pool"}}
     assert W.leave_out({"1", "8", "9"}, _g(), rows) == {"1", "8"}
@@ -203,11 +224,17 @@ def test_a_row_without_its_evidence_or_the_owners_words_is_refused(tmp_path):
         S.load(tmp_path / "none.json")
 
 
-def test_the_real_list_is_small_shapes_by_the_sea_each_with_what_speaks_against_it():
+def test_the_real_list_is_shapes_of_the_sea_each_with_what_speaks_against_it():
     rows = S.load(under_test.curated().waters.sea_shapes)
     assert [r["place"] for r in rows.values()] == [
         "False Creek at David Lam Park, Vancouver",
         "The Swy-a-Lana lagoon, a man-made sea pool in Maffeo Sutton Park, Nanaimo",
-        "A hollow on a wave-washed rock off northwest Vancouver Island"]
-    # a big lagoon is never put here without the owner's own answer to it
-    assert all(r["area_ha"] < 2 and r["against"] and len(r["evidence"]) >= 2 for r in rows.values())
+        "A hollow on a wave-washed rock off northwest Vancouver Island",
+        "Wyclees Lagoon, Smith Inlet", "Elizabeth Lagoon, Fish Egg Inlet"]
+    assert all(r["against"] and len(r["evidence"]) >= 2 for r in rows.values())
+    # a big lagoon is never put here without the owner's own answer to it, on its own card
+    assert {r["place"]: r["owner"].split()[0] for r in rows.values() if r["area_ha"] >= 2} == {
+        "Wyclees Lagoon, Smith Inlet": "q-words-110", "Elizabeth Lagoon, Fish Egg Inlet": "q-words-111"}
+    # Docee River ends at the lagoon's shore: the 344 m from Long Lake (above mark 6,682.52 m) stay a river
+    assert [(r["part_of"], r["lines"]) for r in rows.values() if r.get("part_of")] == [
+        ("Docee River", [{"blk": "360877652", "to_m": 6682.52}])]

@@ -1,5 +1,5 @@
 {
- "_about": "T1808. Pieces of the SEA that the Freshwater Atlas draws as unnamed lakes. Each row's shape (and the lines it names) is tidal water in the atlas's tidal record: no rule binds there, it is no lake on the map, and it joins the \"Tidal water\" area. Only a shape that is SURELY the sea has a row, each looked at by itself; a big lagoon behind a narrow outlet is the owner's call, one by one, and a pond or small lagoon that can be fresh stays a lake. How the 228 candidates were read: tickets/T1808-sea-drawn-as-lakes.md. Hand-written from a recorded owner answer only. Read by the atlas build (`splits.sea_shapes`); an atlas input (`atlas.inputs.ATLAS_INPUTS`).",
+ "_about": "T1808. Pieces of the SEA that the Freshwater Atlas draws as unnamed lakes. Each row's shape (and the lines it names) is tidal water in the atlas's tidal record: no rule binds there, it is no lake on the map, and it joins the \"Tidal water\" area. Only a shape that is SURELY the sea has a row, each looked at by itself; a big lagoon behind a narrow outlet is the owner's call, one by one (`part_of`: the river it was a part of, which keeps its water above; `to_m`: the mark on that line up to which it is sea), and a pond or small lagoon that can be fresh stays a lake. How the 228 candidates were read: tickets/T1808-sea-drawn-as-lakes.md. Hand-written from a recorded owner answer only. Read by the atlas build (`splits.sea_shapes`); an atlas input (`atlas.inputs.ATLAS_INPUTS`).",
  "format": "sea_shapes/1",
  "shapes": [
   {
@@ -59,6 +59,58 @@
    ],
    "against": "The base map is too coarse to show it. The height is the rock's.",
    "owner": "q-words-107 (2026-12-24): \"The sure ones become tidal, big lagoons come to you\", and his note \"Remove them?\"",
+   "decided": "2026-12-24",
+   "ticket": "T1808"
+  },
+  {
+   "wbk": "329462887",
+   "place": "Wyclees Lagoon, Smith Inlet",
+   "at": [
+    51.25585,
+    -127.35763
+   ],
+   "area_ha": 997.27,
+   "part_of": "Docee River",
+   "lines": [
+    {
+     "blk": "360877652",
+     "to_m": 6682.52
+    }
+   ],
+   "why": "Federal law names it as a fishing area of the sea. The tide runs in over a sill. Docee River keeps its own part above the lagoon, from Long Lake to the lagoon's shore.",
+   "evidence": [
+    "Pacific Fishery Management Area Regulations, 2007 (SOR/2007-77), Schedule 2: \"Subarea 10-11 Those waters of Wyclees Lagoon and adjacent waters lying southerly of a line that begins at 51°17.364′N 127°20.910′W [entrance to Wyclees Lagoon]\" (repo copy, data/source/dfo/tidal_area_pages/2026-11-11)",
+    "Department of Fisheries and Forestry, Fisheries Service, Technical Report 1970-5 (F. E. A. Wood), page 3: \"The lagoon has a layer of fresh water from 5 to 15 feet deep on top of a base of salt water.\" https://waves-vagues.dfo-mpo.gc.ca/Library/189189.pdf",
+    "B.C. ShoreZone (SHZN_SHORE_UNIT_CLASS_LINES_SV, asked 2026-12-25): its shore is mapped as sea shore, coastal class \"Hanging Lagoon\", units 06/04/0974 to 0976",
+    "B.C.'s 1:250,000 coastline draws it as OCEAN, and B.C.'s marine units (CRIMS_PELAGIC_MARINE_ECOUNITS) cover it"
+   ],
+   "against": "The top 5 to 15 feet are fresh. The Freshwater Atlas draws a lake.",
+   "owner": "q-words-110 (2026-12-24): \"yes\", tidal water, the Docee River keeps its own part above the lagoon",
+   "decided": "2026-12-24",
+   "ticket": "T1808"
+  },
+  {
+   "wbk": "329454637",
+   "place": "Elizabeth Lagoon, Fish Egg Inlet",
+   "at": [
+    51.6742,
+    -127.74013
+   ],
+   "area_ha": 792.65,
+   "lines": [
+    {
+     "blk": "360874098",
+     "to_m": 168.99
+    }
+   ],
+   "why": "B.C.'s own maps of the sea shore take it in, and its way out is a short tidal narrows, named The Rapids.",
+   "evidence": [
+    "B.C. ShoreZone (SHZN_SHORE_UNIT_CLASS_LINES_SV, asked 2026-12-25): its shore is mapped as sea shore, coastal class \"Hanging Lagoon\", unit 07/01/0613",
+    "B.C.'s 1:250,000 coastline draws it as OCEAN, and B.C.'s marine units (CRIMS_PELAGIC_MARINE_ECOUNITS) cover it",
+    "B.C. names list: Elizabeth Lagoon is a \"Lagoon\", with \"Sulphur Arm\" in it and \"Rapids, The\" at its way out"
+   ],
+   "against": "No paper read measures salt in it, and federal law does not name it. The Freshwater Atlas draws a lake, height 4.5 m.",
+   "owner": "q-words-111 (2026-12-24): \"yes\", tidal water",
    "decided": "2026-12-24",
    "ticket": "T1808"
   }
