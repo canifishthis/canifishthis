@@ -1,8 +1,8 @@
-# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-25 09:30Z; section D of mac-ready.md)
+# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-25 09:40Z; section D of mac-ready.md)
 Blocks no merge, and nothing here is needed before the data build. Do them on the first build or staging deploy that holds the change. "Lines" = tickets/T1600-files/cloud-mac-checks.md.
 A failed line becomes a new ticket.
 
-1. The Lines, section 3: #1145 fresh install on iPhone and Android, and an update over 1.0.0; #1148 and #1150
+1. BEFORE THE CUTOFF, the structure fixes (#1319, #1351, #1354, #1356, #1359): lines 34 and 35 of the Lines. Then the Lines, section 3: #1145 fresh install on iPhone and Android, and an update over 1.0.0; #1148 and #1150
    /water/chilliwack-river in a phone's browser; #1153 the date set to April 5, 2027; #1137 Update button; #1111 Esri words, slow bar.
 2. Once merged; the steps are in each PR's "Test on the Mac". #1163, #1164, #1177 and #1185 wait for Dawson's answers first.
    - #1132 (not looked at on a phone yet): Salmon view of Kuthai and Atlin Lakes: the banner with the notice's number and dates, and the map stripe.
