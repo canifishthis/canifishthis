@@ -11,7 +11,7 @@ import { TOP_BAR } from "../barParts";
 
 afterEach(cleanup);
 const NONE = { map: [], bell: [], close: () => {} };
-const col = { mixedPair: false, unproven: false, vintage: {}, standing: { map: [{ id: "runs", text: RUN_WORDS.stale }], bell: [], close: () => {} } } as never;
+const col = { mixedPair: false, unproven: false, vintage: {}, runs: { problem: null, again: () => {} }, standing: { map: [{ id: "runs", text: RUN_WORDS.stale }], bell: [], close: () => {} } } as never;
 const net = { net: null, mode: { low: true, why: "measured", offline: false }, setting: "auto", setSetting: () => {} } as unknown as NetState;
 
 describe("<MapNotices>", () => {
@@ -32,7 +32,7 @@ describe("<MapNotices>", () => {
     const open = vi.spyOn(links, "openLink").mockResolvedValue();
     const lapsed = regsLapsedMap("2027-03-31", new Date(2027, 3, 5, 12).getTime());
     const strip = (regsDrawn: boolean, l: typeof lapsed) => (
-      <MapNotices col={{ mixedPair: false, unproven: false, vintage: {}, standing: NONE, regsDrawn } as never} lapsed={l}
+      <MapNotices col={{ mixedPair: false, unproven: false, vintage: {}, runs: { problem: null, again: () => {} }, standing: NONE, regsDrawn } as never} lapsed={l}
                   palette={LIGHT} top={96} left={0} onNet={() => {}} />);
     const { rerender } = render(strip(true, lapsed));
     const bar = screen.getByRole("link", { name: "Out of date: these rules were valid to Mar 31, 2027. Check the Province's rules." });

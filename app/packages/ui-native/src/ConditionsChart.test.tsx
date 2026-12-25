@@ -342,3 +342,17 @@ describe("the chart's toggles change the chart", () => {
     await waitFor(() => expect(drawnChart()).toEqual(flow));
   });
 });
+
+it("(T2001) Escape with the gauge list open closes the list; the next one is Back", async () => {
+  const { useEscapeBack } = await import("./escapeBack");
+  let backs = 0;
+  const Page = () => { useEscapeBack(() => { backs++; return true; }, true); return null; };
+  render(<Page />);
+  await draw();
+  openList();
+  const escape = () => act(() => { fireEvent.keyDown(document.body, { key: "Escape" }); });
+  escape();
+  expect([screen.queryByTestId("gauge-list"), backs]).toEqual([null, 0]);
+  escape();
+  expect(backs).toBe(1);
+});

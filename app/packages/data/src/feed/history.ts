@@ -217,7 +217,7 @@ export function gaugeHistory(store: HistoryText | null, o: { now?: () => number;
                                ...(keptNow?.parameter ? { parameter: keptNow.parameter } : {}) }
         : keptNow ?? { discharge: null, level: null, at: null, percentile: null };
       const base = kept ?? { station, daily: [], forecasts: null, priorYears: null };
-      return { ...base, fetchedAt, station, now: nowRow, recent, daily: withDays(base.daily ?? [], recent), kept: true };
+      return { ...base, fetchedAt, ...(kept ? { forecastsAt: kept.fetchedAt } : {}), station, now: nowRow, recent, daily: withDays(base.daily ?? [], recent), kept: true };
     },
     noteIndex(index) {
       if (!index || typeof index !== "object") return;

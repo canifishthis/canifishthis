@@ -159,6 +159,19 @@ describe("the Change block for the charted gauge", () => {
       models: null, chart: null });
   });
 
+  it("(T1956) a kept forecast compares with the day it was made, and one with nothing to come is not told", () => {
+    const late = (d: number) => changeView([{ model: "CLEVER", change: SPIKE }], new Date(2026, 9, d, 15), ATTRIBUTION, { width: 90, height: 40 }, { ...JOINED, models: ["CLEVER"] }, "2026-10-22");
+    expect(late(24).runs.map((r) => r.brief)).toEqual(["Tomorrow the river has the most water: about 30 times as much as on 22 Oct."]);
+    // no change of the station's own (an older feed): the run's line names the day too
+    expect(changeView([{ model: "CLEVER", change: SPIKE }], new Date(2026, 9, 24, 15), ATTRIBUTION, undefined, null, "2026-10-22").runs[0]!.line).toContain("× the flow on 22 Oct ");
+    // the peak is past and the forecast goes on: no mark on a day that is over
+    const both = { ...JOINED, dir: "both" as const, models: ["CLEVER"], trough: { day: "2026-10-31", ratio: 0.4, value: 0.4, back: null } };
+    const after = changeView([], new Date(2026, 9, 27, 15), ATTRIBUTION, { width: 90, height: 40 }, both, "2026-10-22");
+    expect([after.runs[0]!.brief, after.chart!.mark]).toEqual(["On Saturday the river changes a lot: from about 60% less to about 30% more than on 22 Oct.", null]);
+    const gone = late(28);
+    expect([gone.runs, gone.chart, gone.none]).toEqual([[], null, "There is no forecast for this gauge now."]);
+  });
+
   // T144: the publisher's station change decides which models speak; the block only words it.
   const JOINED: SourceChange = {
     models: ["CLEVER", "COFFEE"], lowWater: false, reach: { CLEVER: "2026-10-31", COFFEE: "2026-10-26" },

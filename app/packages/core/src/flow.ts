@@ -63,9 +63,11 @@ export function ordinal(n: number): string {
  * both were right on their own and the pair was wrong. The panel's rule is the better one
  * and it is now the only one.
  */
-export function catchmentLabel(km2: number | null | undefined): string {
+export function catchmentLabel(km2: number | null | undefined, units: Units = DEFAULT_UNITS): string {
   if (km2 == null || !Number.isFinite(km2) || km2 <= 0) return "—";
-  return km2 < 10 ? `${km2.toFixed(1)} km²` : `${grouped(Math.round(km2))} km²`;
+  // (T2001) square miles with Imperial chosen, as on Facts
+  const [n, mark] = units === "imperial" ? [km2 / SQ_MILE_KM2, INFO_CARD_WORDS.more.sqMiles] : [km2, "km²"];
+  return `${n < 10 ? n.toFixed(1) : grouped(Math.round(n))} ${mark}`;
 }
 
 /**
@@ -265,6 +267,8 @@ export { TRUST_FLOOR, type GaugeRel, type GaugeTrust } from "./gauge-policy.gene
 import type { GaugeTrust as Trust } from "./gauge-policy.generated";
 import { PERCENTILE_KNOTS } from "./gauge-policy.generated";
 import { grouped } from "./grouped";
+import { INFO_CARD_WORDS } from "./infoWords";
+import { DEFAULT_UNITS, SQ_MILE_KM2, type Units } from "./units";
 
 /**
  * What a band is called, in the two places the app says it.

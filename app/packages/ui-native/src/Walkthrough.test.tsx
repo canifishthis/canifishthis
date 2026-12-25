@@ -266,6 +266,12 @@ describe("the Help page (T248)", () => {
     expect(screen.getAllByRole("heading")[0]!.textContent).toBe(HELP_WORDS.sections.colours);
   });
 
+  it("(T2001) closed has the map's dashes, for game fish and for salmon, and nothing else has", () => {
+    render(<HelpPage palette={LIGHT} theme="light" />);
+    expect(screen.getAllByTestId("swatch-striped").map((e) => e.closest('[data-testid^="help-row-"]')!.getAttribute("data-testid")))
+      .toEqual(["help-row-status-closed", "help-row-salmon-closed"]);
+  });
+
   it("swatches wear the map's own colours in each theme — resolved, not copied", () => {
     for (const [palette, theme] of [[LIGHT, "light"], [DARK, "dark"]] as const) {
       const { unmount } = render(<HelpPage palette={palette} theme={theme} />);

@@ -217,6 +217,28 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 38. T1989, at the release pass, on a phone: a saved spot with a rated visit on a river. A day with no flow forecast says "No flow forecast for this
     day. The score uses weather only, so it gives 4 stars at most." at the top of its card. With the largest text of the phone, Map, Parking and Share stand one under the other,
     and each word is whole.
+48. T1956, on a phone: open Conditions on a river with a forecast, press Change, then turn the network off and set the phone's date one day ahead. The
+    big answer says "than on" and the day it was made. Ten days ahead it says there is no forecast. Pick a day two days ahead, set the date one day
+    on, and open the app again: the same date is still picked.
+49. T1958, on a phone: save the satellite of the Similkameen (any part): the two pictures come and Download works. On the Stamp River save one part and
+    open the next: no tick, "Nothing saved for this part." and the name of the saved one; save it too, and More > Offline maps lists both. Save
+    Kawkawa Lake, then the Coquihalla beside it: "0 MB, uses pictures you already have", and with no internet its satellite shows.
+39. T1957, on a phone: allow location, close the app fully and open it: the map opens where you are, not at Chilliwack. Turn on "Approximate" location
+    (iPhone: "Precise Location" off) and tap My location: the whole circle shows, with "Your phone placed you only to about ...". Turn the exact place on
+    again: the map goes to it and the line goes. Move the map with a finger first: it stays.
+40. T2001, on a phone: More says "Satellite imagery: Online, or saved areas". Help: "Closed" and "Closed to salmon" have white dashes, and the Conditions
+    colours end with grey, "No estimate", as the Conditions map's Key does. With Settings > Units on Imperial a river's "More about this river" line has feet.
+41. T2002, on a phone: open Facts > Runs once with a good line. Close the app, set a very slow line, open Runs: the colours come after about 3 seconds.
+42. T2005, on a phone: open a river's Conditions and Map on a very weak signal (or cut the line while it loads): a sentence says what is missing, with
+    "Try again". Give the line back: it comes right by itself within a minute, or at once with "Try again". The same on Facts > Runs and a gauge's page.
+43. T2006, on an iPhone with VoiceOver: on a river's Conditions, swipe to the chart: it is read, and its day handle moves with a swipe up or down. On
+    Facts > Runs the day slider does the same, and "Runs" is said as "Runs: when fish come in from the sea".
+44. T2004, in a phone's browser held sideways: Conditions and Facts show the days or the runs at the left and the map at the right. Move the Runs slider
+    with a finger: the day follows. Tap a river, go back, turn the phone upright: nothing is cut off.
+45. T2007, on a phone: the Rules, Conditions and Facts maps have flat tabs from edge to edge beside the Key; the chosen one is white with a coloured line
+    on top. With the phone's largest text the Key stands on its own line. Turned sideways nothing is cut.
+47. T2009, on a phone: open the app and at once search a town far away. When the phone finds you, the map stays at the town and only the dot is put. On a
+    phone that updates from 1.0.0 with a saved part of the Fraser or the Coquihalla, that part's page says it is saved.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

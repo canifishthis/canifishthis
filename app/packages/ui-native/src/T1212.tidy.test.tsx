@@ -112,8 +112,8 @@ describe("T1212 the © rule and the key agree; the key chip is on the 16 px edge
       expect([statusOk, drawn, screen.queryByTestId("map-key-chip") !== null]).toEqual([statusOk, drawn, line]);
       if (line) {
         const el = screen.getByTestId("foot-line") as HTMLElement;
-        // 16 px in at both sides: the credits have their own row above the line, so the line keeps no room for them
-        expect([el.style.paddingLeft, el.style.paddingRight]).toEqual(["16px", "16px"]);
+        // (T2007) from edge to edge: the credits have their own row above the line; the Key's bars start 16 px in
+        expect([el.style.paddingLeft, el.style.paddingRight, screen.getByTestId("map-key-chip").style.paddingLeft]).toEqual(["", "", "16px"]);
       }
       cleanup();
     }

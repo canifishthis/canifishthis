@@ -7,7 +7,7 @@ import { chooseLayer, DFO_GAP_WORDS, dfoGapMap, dfoGapOfMap, RUN_WORDS, now as c
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { tilesHandles, type GaugeFeed, type RunTimingSource, type DepthChartSource, type WaterSource, type SectionId } from "@app/data";
 import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore, type ViewCover } from "@app/ui";
-import { viewBasinAsk, useForecastRow, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
+import { viewBasinAsk, useForecastRow, type ForecastRowState, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
          useStatusRead, statusFeed, useHorizon, useStandingNotices, flowHorizon, useImageryReach,
          useBookHalves, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, useStockedMap, useStocking, useDepthCharts, useSalmonHead, type PairingInput, type RegsLayer, type RunSpeciesStore,
          type StatusSource } from "@app/ui";
@@ -319,8 +319,12 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const viewAsk = useMemo(() => viewBasinAsk(view.viewBasin, view.viewBasinError),
                           [view.viewBasin, view.viewBasinError]);
-  const forecastRow = useForecastRow({ source, feed, basin: viewAsk, quantity: mm.standingParam, horizon,
+  const days = useForecastRow({ source, feed, basin: viewAsk, quantity: mm.standingParam, horizon,
                                        enabled: mm.horizonsShown && paired, epoch });
+  // (T2005) one lost file takes the days, the group they are of and the map's colours: the foot's one Try again asks for all three
+  const { again: viewAgain } = view, { again: colourAgain } = cond;
+  const forecastRow = useMemo((): ForecastRowState => (days.state === "failed"
+    ? { ...days, again: () => { days.again?.(); viewAgain(); colourAgain(); } } : days), [days, viewAgain, colourAgain]);
   /*
    * THE DAY'S STATUS, ONLY on a proven pair with an index that matched (`statusOk`) (`statusFeed`): the map is handed
    * the index and the day and labels each tile as it arrives (colour-latency AP — no `idle`, no round trip through

@@ -24,6 +24,7 @@ import { megabytes } from "./install";
 import { waterNoun } from "./regs/words";
 import type { ImageryRegion } from "./offline";
 import { stretchWords, type Stretch } from "./corridorStretch";
+import { releaseBox } from "./partBox";
 export * from "./corridorStretch";
 import { CORRIDOR_HALF_WIDTH_M, CORRIDOR_ZOOMS, corridorHolds, corridorOnScreen, corridorShape, filledOutline, type Bbox, type Corridor, type CorridorDetail, type CorridorPart,
          type CorridorStretch, type LonLat, type MultiPolygonCoords } from "./corridors";
@@ -191,7 +192,8 @@ export interface CorridorHere extends Pick<CorridorScope, "key" | "box" | "part"
 /**
  * (T1958, Dawson 2026-12-25, isbug-r72-saved-3) IS THIS CORRIDOR OF THE PART OPEN? One part of the Stamp saved, every other part of it showed the tick.
  * By the part it was saved from: its key, or its name (a release may number the sections anew). One saved before that was kept: the whole water, or
- * where its outline's box is the part's own, widened by the outline.
+ * (T2009) where the part's box is the one the release makes of its outline (`releaseBox`). Room: a tenth of the part's box, 30 to 600 m. Over the 1,338 parts
+ * of the staging release that tells 1,331 as their own and none as another's.
  */
 export function corridorIsHere(c: Corridor, here: CorridorHere | null): boolean {
   if (!here?.part) return true;
@@ -199,8 +201,10 @@ export function corridorIsHere(c: Corridor, here: CorridorHere | null): boolean 
   if (key !== undefined && (key === here.key || (!!c.area?.name && c.area.name === here.name))) return true;
   if (key !== undefined && key !== "whole") return false;
   if (c.part === "whole") return true;
-  const up = (2 * CORRIDOR_HALF_WIDTH_M) / M_LAT, over = up / Math.cos((here.box[1] * Math.PI) / 180);
-  return !c.stretch && c.box.every((v, i) => Math.abs(v - here.box[i]!) <= (i % 2 ? up : over));
+  if (c.stretch) return false;
+  const [w, s, e, n] = here.box, x = M_LON * Math.cos((s * Math.PI) / 180);
+  const room = Math.max(30, Math.min(600, Math.hypot((e - w) * x, (n - s) * M_LAT) / 10));
+  return releaseBox(c.shape.flatMap((poly) => poly[0]!), CORRIDOR_HALF_WIDTH_M).every((v, i) => Math.abs(v - here.box[i]!) * (i % 2 ? M_LAT : x) <= room);
 }
 
 /** Where the rings open in this scope: the saved stretch if it was cut in this scope, else the whole of it (null). */

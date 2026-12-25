@@ -94,6 +94,10 @@ describe("figureIn", () => {
     expect([25.7, 1234.5, 0.3349, 12].map((v) => figureIn(v, "discharge"))).toEqual(["25.7", "1235", "0.33", "12"]);
     expect(figureIn(1.5, "discharge")).toBe(figure(1.5));
   });
+  it("(T2001) a creek that runs is never at 0: a flow under 0.01 has one figure", () => {
+    expect([0.0004, 0.00047, 0.003, 0.0096, 0.01, 0.014, 0, -0.002, 1e-17].map((v) => figureIn(v, "discharge")))
+      .toEqual(["0.0004", "0.0005", "0.003", "0.01", "0.01", "0.01", "0", "-0.002", "0"]);
+  });
 });
 
 describe("(T1867) under Level, a gauge whose flow stands far from its level", () => {

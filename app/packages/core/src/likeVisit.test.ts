@@ -30,7 +30,7 @@ describe("likeDay — the tiers (T284, owner 2026-10-29)", () => {
 
   // Each factor moved ALONE by half its span: the score drops by exactly half that factor's weight.
   it.each([
-    ["flow", { flow: 0.67 }, 88, "very similar", "Flow: less than 6 of 10 days then, more than 7 of 10 days now. More water than on your visit: 50% similar, 25% of the score."],
+    ["flow", { flow: 0.67 }, 88, "very similar", "Flow: less than 6 of 10 days then, more than 7 of 10 days now. More water for the time of year than on your visit: 50% similar, 25% of the score."],
     ["rain", { rainMm: 9.5 }, 88, "very similar", "Rain in the 3 days before: 2 mm then, 9.5 mm forecast. 7.5 mm wetter: 50% similar, 25% of the score."],
     ["cloud", { cloudPct: 90 }, 93, "very similar", "Cloud: 40% then, 90% forecast. More cloud than on your visit: 50% similar, 15% of the score."],
     ["pressure", { pressureHpa: 1002 }, 93, "very similar", "Pressure: 1012 hPa then, 1002 hPa forecast. 10 hPa lower: 50% similar, 15% of the score."],
@@ -87,7 +87,7 @@ describe("likeDay — flow with and without, said", () => {
   it("(T1989) flow and cloud say which way in plain words, never in points", () => {
     const said = (o: Partial<LikeConditions>) => likeDay(THEN, same(o)).factors.map((f) => f.plain);
     expect([said({ flow: 0.17 })[0], said({ flow: 0.67 })[0], said({})[0]])
-      .toEqual(["Flow: Less water than on your visit", "Flow: More water than on your visit", "Flow: the same"]);
+      .toEqual(["Flow: Less water for the time of year than on your visit", "Flow: More water for the time of year than on your visit", "Flow: the same"]);
     expect([said({ cloudPct: 10 })[2], said({ cloudPct: 90 })[2], said({})[2]])
       .toEqual(["Cloud: Less cloud than on your visit", "Cloud: More cloud than on your visit", "Cloud: the same"]);
   });
@@ -97,11 +97,11 @@ describe("likeDay — flow with and without, said", () => {
     expect([d.score, d.basis, d.note, d.caveat, d.factors[0]!.line]).toEqual([
       88, "all", null,
       "ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's recent fall. ELF does not use rain or snow melt.",
-      "Flow: less than 6 of 10 days then, less than 8 of 10 days forecast by ELF. Less water than on your visit: 50% similar, 25% of the score."]);
+      "Flow: less than 6 of 10 days then, less than 8 of 10 days forecast by ELF. Less water for the time of year than on your visit: 50% similar, 25% of the score."]);
     // a flood model's day says "forecast" and carries no caveat; nor does today's reading, whoever forecast it
     const c = likeDay(THEN, same({ flow: 0.17, flowModel: "CLEVER", flowLowWater: false }));
     expect([c.caveat, c.factors[0]!.line]).toEqual([null,
-      "Flow: less than 6 of 10 days then, less than 8 of 10 days forecast. Less water than on your visit: 50% similar, 25% of the score."]);
+      "Flow: less than 6 of 10 days then, less than 8 of 10 days forecast. Less water for the time of year than on your visit: 50% similar, 25% of the score."]);
     expect(likeDay(THEN, same({ flow: 0.17, flowModel: "ELF", flowLowWater: true }), { today: true }).caveat).toBeNull();
     // no flow that day: no caveat to carry, whatever model was named
     expect(likeDay(THEN, same({ flow: null, flowModel: "ELF", flowLowWater: true })).caveat).toBeNull();
@@ -184,7 +184,7 @@ describe("likeBiggest (T819)", () => {
             likeBiggest(likeDay(THEN, same({ tempC: 12, flow: 0.12 })).factors),
             likeBiggest(likeDay(THEN, same()).factors),
             likeBiggest(likeDay(THEN, { date: "2026-10-24", ...none }).factors)])
-      .toEqual(["Air temperature: 8° cooler", "Flow: Less water than on your visit", "Much the same as your visit", null]);
+      .toEqual(["Air temperature: 8° cooler", "Flow: Less water for the time of year than on your visit", "Much the same as your visit", null]);
   });
 });
 

@@ -153,8 +153,9 @@ export const LIKE_WORDS = {
   lowWater: CHANGE_LOW_WATER_MARK,
   dash: "—",
   /** (T1989, owner 2026-12-25) which way flow and cloud differ, in plain words: never "points", which read as a per cent of the water */
-  moreWater: "More water than on your visit",
-  lessWater: "Less water than on your visit",
+  /** (T1989, owner q-words-133) flow is a rank among that date's years, never an amount: the words say "for the time of year" */
+  moreWater: "More water for the time of year than on your visit",
+  lessWater: "Less water for the time of year than on your visit",
   moreCloud: "More cloud than on your visit",
   lessCloud: "Less cloud than on your visit",
   reads: READS,
@@ -169,7 +170,7 @@ function said(key: LikeFactorKey, v: number, u: Units): string {
   }
 }
 
-/** How far apart, in words that say which way: "More water than on your visit", "5° cooler", "the same". */
+/** How far apart, in words that say which way: "More water for the time of year than on your visit", "5° cooler", "the same". */
 function apart(key: LikeFactorKey, then: number, that: number, u: Units): string {
   const d = that - then;
   const n = (v: number) => Math.abs(v);
@@ -249,7 +250,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
  * (T819 item 9) A COMING DAY IN ONE LINE: the single biggest difference from the visit — the scored factor that costs
- * the day most of its score ((1 − likeness) × its share), said plainly ("Flow: Less water than on your visit"); `allSame` when nothing
+ * the day most of its score ((1 − likeness) × its share), said plainly ("Flow: Less water for the time of year than on your visit"); `allSame` when nothing
  * scored differs; null when nothing was scored. The full reasons stay behind the row's tap.
  */
 export function likeBiggest(factors: readonly LikeFactor[]): string | null {
