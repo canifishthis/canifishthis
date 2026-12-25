@@ -19,7 +19,8 @@ about rain or snow melt.
 ## What changes
 `forecastPercentiles` (feed worker, `gauges/publish.ts`) does not rank a level that ELF alone gives. So:
 - under Level the page says that the gauge forecasts flow, not water level, and offers Flow; the map says that there is no forecast for level;
-- 6 gauges have a level forecast and no flow forecast. They have no forecast days now. The app has no words yet for "not sure" on a level day;
+- 6 gauges have a level forecast and no flow forecast. They have no forecast days now, and the app says so (`ahead` is empty).
+  The app has no words yet for "not sure" on a level day;
 - the chart of a gauge still draws ELF's level line under ELF's name.
 
 This turns back a part of T143's review (2026-10-23), which ranked these levels. If a forecast that knows the rain ever gives a level, it is ranked.

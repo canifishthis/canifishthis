@@ -1079,6 +1079,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     const ahead = reuseF ? ((cprev!.base.ahead as Record<string, unknown>) ?? {}) : forecastPercentiles(runsNow, have, now, { discharge: r.discharge, level: r.level });
     const days = reuseF ? (cprev!.base.aheadDays ?? null) : forecastDays(runsNow, now, r.discharge, rankDay);
     const idxChange = reuseF ? (cprev!.base.change ?? null) : changed[2];
+    const hasRun = reuseF ? cprev!.base.forecast : Object.values(runsNow || {}).some((run) => truthy(run.series));
     index[st] = {
       percentile: percentileOf(observed, band),
       parameter: param,
@@ -1087,8 +1088,9 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       ...per,
       observedAt: r.at,
       ...(tC !== null ? { temperatureC: tC, temperatureAt: tAt } : {}),
-      forecast: reuseF ? cprev!.base.forecast : Object.values(runsNow || {}).some((run) => truthy(run.series)),
-      ...(Object.keys(ahead).length ? { ahead } : {}),
+      forecast: hasRun,
+      // (T1904) empty for a gauge with a level record alone, whose level forecast is ELF's: no `ahead` at all says "no past years to compare with"
+      ...(Object.keys(ahead).length || (hasRun && !truthy(have.discharge) && truthy(have.level)) ? { ahead } : {}),
       ...(days ? { aheadDays: days } : {}),
       ...(idxChange ? { change: idxChange } : {}),
     };

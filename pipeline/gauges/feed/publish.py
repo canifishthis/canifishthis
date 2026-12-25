@@ -980,9 +980,13 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
             # already fetches, and three numbers a station is affordable where three series
             # are not. Absent when no model reaches that far, which the map draws as
             # unmeasured rather than as normal.
+            # (T1904) empty for a gauge with a level record alone, whose level forecast is ELF's: no `ahead` at all says
+            # "no past years to compare with".
             **({"ahead": ahead} if (ahead := forecast_percentiles(
                 forecast.get(r["station"]), have, now,
-                {"discharge": r["discharge"], "level": r["level"]})) else {}),
+                {"discharge": r["discharge"], "level": r["level"]})) or (
+                    not have.get("discharge") and have.get("level")
+                    and any(run.get("series") for run in (forecast.get(r["station"]) or {}).values())) else {}),
             # EVERY FORECAST DAY (T171): each of the next ten Centre days' discharge percentile — the model's DAILY MEAN,
             # ranked against that day's envelope (the same `rank` the Change uses), the model per day by the one rule
             # `ahead` asks. "Like your visit?" reads it, so +2 and +4 are no longer weather-only. In the index, not the
