@@ -177,6 +177,9 @@ export function makeFixtureSource(now = Date.parse("2026-08-30T12:00:00Z")): Wat
     async itemPoints() {
       return new Map<string, readonly [number, number]>();
     },
+    async waterPlaces() {
+      return new Map();
+    },
     async watersNear(p): Promise<readonly NearHit[]> {
       return p === "12"
         ? [{ item: id<ItemId>(CHILLIWACK.item), name: CHILLIWACK.name, kind: "stream", km: 1.8,
