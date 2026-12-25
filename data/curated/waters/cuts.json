@@ -1834,7 +1834,7 @@
    "splits": [
     {
      "id": "qualicum_river__boundary_signs_qfn",
-     "label": "boundary signs = QFN",
+     "label": "boundary signs at the Qualicum First Nation fence",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -4871,7 +4871,7 @@
     },
     {
      "id": "thompson_river__easterly_border_of_the_skihist_ecological_reserve_along_the",
-     "label": "easterly border of the Skihist Ecological reserve along the Thompson River locat",
+     "label": "easterly border of the Skihist Ecological Reserve",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -6567,7 +6567,7 @@
    "splits": [
     {
      "id": "whiteswan_lake_s_inlet_outlet_streams__whiteswan_outlet_falls",
-     "label": "EXCEPT the outlet stream",
+     "label": "falls 2.4 km downstream of Whiteswan Lake",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -8999,7 +8999,7 @@
     },
     {
      "id": "zymoetz__zymoetz_canyon_lower_entrance_transmission_line_sign",
-     "label": "Zymoetz Canyon lower entrance = transmission-line sign",
+     "label": "Zymoetz Canyon lower entrance (transmission-line sign)",
      "kind": "point",
      "anchor": {
       "type": "point",

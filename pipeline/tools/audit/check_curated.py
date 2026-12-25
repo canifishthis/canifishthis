@@ -459,6 +459,10 @@ def check_waters(waters=None, registry: Path | None = None) -> tuple[list[str], 
                     err.append(f"cuts[{(sp or {}).get('id')}]: the label carries the review words {hit.group(0)!r} "
                                "(an angler reads it in the part's name): keep the place's name; how sure the cut is "
                                "goes in `confidence`, a review note in `note` / `_note`")
+                bad = unfinished_label(str((sp or {}).get("label") or ""))
+                if bad:
+                    err.append(f"cuts[{(sp or {}).get('id')}]: the label {sp['label']!r} {bad} (an angler reads it in the "
+                               "part's name): write the place's name whole")
     # the tidal limits' cut labels are the same kind of name (owner 2026-11-20 reworded the last one, Sheldens Creek)
     td = load("tidal_limits")
     if td is not None:
@@ -469,6 +473,22 @@ def check_waters(waters=None, registry: Path | None = None) -> tuple[list[str], 
                            f"{hit.group(0)!r} (an angler reads it in a part's name): keep the place's name; how sure "
                            "the limit is goes in `why`")
     return err, warn, notes
+
+
+#: the length an old tool cut labels at: "… along the Thompson River locat"
+LABEL_CUT_AT = 80
+
+
+def unfinished_label(label: str) -> str | None:
+    """(T1676, r3-words-1) Why a cut's label is not a place's name yet, or None: the start of a book sentence ("EXCEPT the
+    outlet stream", which named the outlet stream's own two parts), a working note's " = ", or a text cut off at 80."""
+    if re.match(r"except\b", label, re.I):
+        return "starts with the book's \"EXCEPT\""
+    if " = " in label:
+        return "holds a working note's \" = \""
+    if len(label) == LABEL_CUT_AT:
+        return f"is {LABEL_CUT_AT} characters long, where an old tool cut labels off"
+    return None
 
 
 #: (T780) the review words a cut's label must not carry: the T207 sentence ("approximate location"), a confidence said

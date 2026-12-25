@@ -1322,6 +1322,29 @@ def _silenced_dimension(release: str, quota: str) -> bool:
                                 and quota == "annual")
 
 
+#: (T1676, bundle-1; RULINGS Q24 "a rule that is itself displaced displaces nothing") a water's release that lost to a
+#: quota of the water's own side is out: it no longer empties the zone. False = the mutation pin
+A_BEATEN_RELEASE_RELEASES_NOTHING = True
+
+
+def _own_side_keepers_over(s: _Ask, k, by: list, released: frozenset) -> list:
+    """The STANDING quotas of the water's own side that beat the displaced release `k` and keep the fish of every origin it
+    releases ("Trout catch and release" beside the same row's "rainbow trout daily quota = 4"): the quota answers for the
+    fish, so the release is out. One keeping fewer origins leaves the release its say on the others."""
+    from pipeline.deliver.bundle.rules import keeps
+    if k in s.out_ or not s.water_side(k):
+        return []
+    return [b for b in by if b in s.out_ and s.water_side(b) and released <= (keeps(s.every[b]) or frozenset())]
+
+
+def _dated_over_undated(s: _Ask, release, quota) -> bool:
+    """RU-3's shape, before the release is known to stand (`_same_row_releaser` reads it after): a dated release and an
+    undated quota of one row, on one count."""
+    dated = lambda k: bool((s.every[k].get("when") or {}).get("dates"))  # noqa: E731
+    return (release[0] == quota[0] and dated(release) and not dated(quota)
+            and _silenced_dimension(_base_dimension(s.every[release]), _base_dimension(s.every[quota])))
+
+
 def _step5_water_release(s: _Ask) -> None:
     # 5. A WATER'S RELEASE SILENCES THE ZONE FOR THAT FISH (RULINGS Q3). Competition
     #    keys on (type, dimension), and a zone quota's conditions are part of its dimension, so
@@ -1360,7 +1383,13 @@ def _step5_water_release(s: _Ask) -> None:
         by = _beaten_by(s, k)
         if any(every[b]["_rank"] < 0 and keeps(every[b]) for b in by):
             continue
+        own = _own_side_keepers_over(s, k, by, o) if A_BEATEN_RELEASE_RELEASES_NOTHING else []
+        if own and not all(_dated_over_undated(s, k, b) for b in own):
+            continue
         rel[k] = o
+        if own:                                # RU-3: the row's dated release stands; its quota goes below
+            out_.add(k)
+            why.pop(k, None)
         if k not in out_ and water_side(k) and by \
                 and all(zone_side(b) and keeps(every[b]) for b in by):
             out_.add(k)
