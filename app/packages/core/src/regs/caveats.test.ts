@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Moment } from "../answers.generated";
 import type { HydRes } from "./card";
 import {
-  anglerOf, answerTxt, caveatsOf, daysTxt, gearInPart, inPartOf, KEEP_FAMS, momentTxt, partClosedOf, sideOf, timedOf,
+  anglerOf, answerTxt, caveatsOf, closedToAgeYear, daysTxt, gearInPart, inPartOf, KEEP_FAMS, momentTxt, partClosedOf, sideOf, timedOf,
 } from "./caveats";
 import type { DisplayFrame, ExportRule, RegsInputs, RuleFacts, RuleIndex, RuleView, RowsValue } from "./inputs";
 import type { CaveatVM } from "./model";
@@ -268,5 +268,26 @@ describe("caveatsOf: renderCard's order, open keyed days only", () => {
     expect(caveatsOf(inp, settled({ side: [s], anglerclosed: [a] }), () => settled({}), NONE).map((c) => c.kind)).toEqual(["side", "angler"]);
     for (const status of [{ status: "closed" }, { status: "tidal" }, null])
       expect(caveatsOf(inp, settled({ side: [s], status: status as unknown as DisplayFrame }), () => settled({}), NONE)).toEqual([]);
+  });
+});
+
+describe("(T1985) closedToAgeYear: the days of the book year a closure to an age speaks on", () => {
+  // three segments, from Jan 1, Apr 1 and Oct 1 (days 1, 92 and 275 of the leap calendar)
+  const youth = view(6, 3351, {}, { closed_to: { age: ["16_plus"] } }, { kind: "anglerclosure" });
+  const alien = view(7, 3351, {}, { closed_to: { residency: ["non_resident_alien"] } }, { kind: "anglerclosure" });
+  const speaks = (...ix: number[]) => { const v = [ix, [], [], [], [], []]; return { common: v, rows: [["RB", v, v, v]] }; };
+  const inp = (bySeg: unknown[], segStarts = [1, 92, 275]) => ({
+    key: {}, rules: indexOf([youth, alien]), ruleset: null, item: null, partIx: 0, day: { month: 1, day: 1 }, statics: { ladderReasons: [], ladderReasonState: [] },
+    year: { segStarts, moments: null, ladderBySeg: bySeg, displayBySeg: bySeg.map(() => OPEN) },
+  }) as unknown as RegsInputs;
+  it("runs from Jan 1 over 365 days, the stored verdicts' own", () => {
+    expect(closedToAgeYear(inp([speaks(), speaks(6), speaks()]))).toEqual([{ closed: false, days: 90 }, { closed: true, days: 183 }, { closed: false, days: 92 }]);
+    expect(closedToAgeYear(inp([speaks(6)], [1]))).toEqual([{ closed: true, days: 365 }]);
+  });
+  it("a day it speaks at only some moments of counts", () => {
+    expect(closedToAgeYear(inp([speaks(), speaks(6)], [1, 1]))).toEqual([{ closed: true, days: 365 }]);
+  });
+  it("null: no such closure, or a closure to other anglers", () => {
+    expect(closedToAgeYear(inp([speaks(), speaks(7), speaks()]))).toBeNull();
   });
 });
