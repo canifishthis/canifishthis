@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-25 07:15Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-25 17:35Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -33,7 +33,7 @@ W. STARTED IN A MORNING, nothing heavy beside it: the small website update Dawso
    then `deploy/staging/charts.sh --dry-run`, read it, then without `--dry-run`. Then the phone look: the T1910 line of the Lines (two lines there have number 29).
 
 ## C. The one data build (for 1.1.0)
-What is in it: `git show origin/notes:mac-data-build.md`. The steps, in order: `git show origin/notes:mac-build-steps.md`. It starts only when Dawson says so in this chat. The joined branch is ready since 12-25 (step 1 of the steps page).
+What is in it: `git show origin/notes:mac-data-build.md`. The steps, in order: `git show origin/notes:mac-build-steps.md`. It starts only when Dawson says so in this chat. The joined branch is NOT READY YET (12-25): two more bug fixes go in; step 2 of the steps page says what may be done before.
 ## D. Release pass on a phone (blocks no merge, not before the build): its own page: `git show origin/notes:mac-phone-pass.md`.
 
 ## E. No hurry, after the data build
