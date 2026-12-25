@@ -46,7 +46,8 @@ export interface Lakes {
   readonly streams: readonly number[];
 }
 export interface Index { format: string; minAppVersion: string; checkedAt: string; newest: string; lakes: Record<string, { called?: string; rows: StockRow[] }> }
-export interface StockingStatus { at: string; ok: boolean; checkedAt: string | null; error?: string; lakes?: number; newest?: string }
+/** what the last run did. `checkedAt`: the last run that served a list; `blocked`: since when the job stops at a list that looks broken */
+export interface StockingStatus { at: string; ok: boolean; checkedAt: string | null; blocked?: string; error?: string; lakes?: number; newest?: string }
 
 /** the list looks broken: nothing is changed until the owner has looked (`POST /run/stocking?accept=1` takes it as it is) */
 export class Blocked extends Error {}
@@ -154,8 +155,8 @@ export function bind(state: State, list: Lakes, now: Date): { index: Index; even
         `GoFishBC's lake number ${n}, lake code ${code}. The app shows nothing for it.\n\nFind which lake it is, add it to data/curated/stocking/matches.json, then upload the feed inputs again.`);
       else if (key !== [l.code, l.name, l.town].join("|")) {
         wrong.add(n);
-        say(`stocking-renamed:${n}:${key}`, `GoFishBC changed a lake in its list: ${l.name} is now ${called}`,
-          `GoFishBC's lake number ${n} was ${l.code}, ${l.name}, ${l.town || "no town"}. It is now ${code}, ${name}, ${town || "no town"}. The app shows no stocking for this lake until you look.\n\nIf it is the same lake, correct data/curated/stocking/matches.json, then upload the feed inputs again.`);
+        say(`stocking-renamed:${n}:${key}`, `GoFishBC's list and ours differ on a lake: theirs is ${called}, ours is ${l.name}${l.town ? ` near ${l.town}` : ""}`,
+          `GoFishBC's lake number ${n} is ${code}, ${name}, ${town || "no town"} in their list, and ${l.code}, ${l.name}, ${l.town || "no town"} in ours. The app shows no stocking for this lake until you look.\n\nIf it is the same lake, correct data/curated/stocking/matches.json, then upload the feed inputs again.`);
       }
     }
   }
@@ -185,34 +186,48 @@ export function bind(state: State, list: Lakes, now: Date): { index: Index; even
   return { index: { format: FEED_FORMATS.stockingFeed, minAppVersion: FEED_MIN_APP.stockingFeed, checkedAt: state.checkedAt, newest, lakes: out }, events };
 }
 
+/** the kept years call one lake by two names: a year kept from before a change is read again, so a corrected lake does not wait for Monday */
+function twoNames(state: State): boolean {
+  const seen = new Map<string, string>();
+  return Object.values(state.years).some((y) => Object.entries(y.names).some(([n, all]) => all.some((x) => {
+    const said = x.join("|"), had = seen.get(n) ?? said;
+    seen.set(n, had);
+    return had !== said;
+  })));
+}
+
 const list = (xs: readonly string[]) => [...xs.slice(0, 30), ...(xs.length > 30 ? [`and ${xs.length - 30} more`] : [])].join("\n");
 
 export interface StockingRun { events: FeedEvent[]; status: StockingStatus; wake: boolean }
 /**
- * One run. It reads this year and the last one; on Mondays (B.C.), or where a year is missing, every year since 2020. It keeps
+ * One run. It reads this year and the last one; on Mondays (B.C.), where a year is missing, while a broken list waits for the owner, or
+ * where the kept years call one lake by two names, every year since 2020. It keeps
  * the rows, writes the feed and says if phones should look (`wake`: a stocking the app shows is new). It never throws for
  * GoFishBC's trouble: the kept rows and the feed stay, and `status.checkedAt` says how old they are.
  */
 export async function runStocking(fetch_: Fetch, store: Store, now: Date, opts: { accept?: boolean; whole?: boolean } = {}): Promise<StockingRun> {
   const at = now.toISOString(), today = bcDay(now), thisYear = +today.slice(0, 4);
-  let last: string | null = null;
+  let last: string | null = null, blocked: string | undefined;
   try {
+    const before = await readStored<StockingStatus>(store, STOCKING_STATUS_KEY), kept = await readStored<State>(store, STATE_KEY);
+    last = before ? before.checkedAt : kept?.checkedAt ?? null;
+    blocked = before?.blocked;
+    if (kept && (kept.format !== STATE_FORMAT || !kept.years)) throw new Error(`${STATE_KEY} is not ${STATE_FORMAT}`);
     const lakes = await readStored<Lakes>(store, LAKES_KEY);
     if (lakes?.format !== FEED_FORMATS.stockingLakes) throw new Error(`${LAKES_KEY} is ${lakes ? `not ${FEED_FORMATS.stockingLakes}` : "not uploaded"}: upload the feed inputs`);
-    const kept = await readStored<State>(store, STATE_KEY);
-    if (kept && (kept.format !== STATE_FORMAT || !kept.years)) throw new Error(`${STATE_KEY} is not ${STATE_FORMAT}`);
-    last = kept?.checkedAt ?? null;
     const monday = new Date(`${today}T00:00:00Z`).getUTCDay() === 1;
     const years: Record<string, KeptYear> = { ...kept?.years }, fresh: string[] = [], gone: string[] = [], corrected: string[] = [];
+    const whole = monday || opts.whole || opts.accept || blocked !== undefined || (kept !== null && twoNames(kept));
     for (let y = FIRST_YEAR; y <= thisYear; y += 1) {
-      if (!opts.whole && !monday && y < thisYear - 1 && years[y]) continue;
+      if (!whole && y < thisYear - 1 && years[y]) continue;
       const { year, changes } = merge(years[y], await readYear(fetch_, y, today));
       // the first look at a year that has just begun, beside years already kept, is news; the first look of all is not
       fresh.push(...(kept && !years[y] && y === thisYear ? visits(year.rows).keys() : changes.fresh));
       gone.push(...changes.gone); corrected.push(...changes.corrected);
       years[y] = year;
     }
-    const weeks = kept ? Math.max(1, Math.ceil((now.getTime() - Date.parse(kept.checkedAt)) / (7 * 86_400_000))) : 1;
+    // a longer gap may hold more, but only up to the day the job stopped: a broken list is not taken by waiting
+    const weeks = kept ? Math.max(1, Math.ceil((Date.parse(blocked ?? at) - Date.parse(kept.checkedAt)) / (7 * 86_400_000))) : 1;
     if (!opts.accept) {
       if (gone.length > MAX_GONE) throw new Blocked(`GoFishBC's list lost ${gone.length} stockings at once:\n${list(gone)}`);
       if (fresh.length > MAX_NEW_A_WEEK * weeks) throw new Blocked(`GoFishBC's list has ${fresh.length} new stockings at once; the most in a week before was 118.`);
@@ -226,8 +241,8 @@ export async function runStocking(fetch_: Fetch, store: Store, now: Date, opts: 
     if (gone.length + corrected.length)
       events.push({ key: `stocking-changed:${at}`, kind: "stocking", at, need: "fyi", title: `GoFishBC corrected ${gone.length + corrected.length} stockings in its list`,
         text: [gone.length ? `Taken out (${gone.length}):\n${list(gone)}` : "", corrected.length ? `New numbers (${corrected.length}):\n${list(corrected)}` : ""].filter(Boolean).join("\n\n") });
-    // the first list of all is no news
-    const wake = kept !== null && Object.values(index.lakes).some((l) => l.rows.some((r) => r[5] === today));
+    // new since the last list SERVED: a run that kept the rows and failed to serve them wakes the phones the next day. The first list of all is no news
+    const served = last && bcDay(new Date(last)), wake = !!served && Object.values(index.lakes).some((l) => l.rows.some((r) => r[5] > served));
     return { events, wake, status: { at, ok: true, checkedAt: at, lakes: Object.keys(index.lakes).length, newest: index.newest } };
   } catch (e) {
     const error = String((e as Error)?.message ?? e), events: FeedEvent[] = [], week = weekOf(now);
@@ -238,6 +253,6 @@ export async function runStocking(fetch_: Fetch, store: Store, now: Date, opts: 
     else if (!last || now.getTime() - Date.parse(last) > TELL_AFTER_MS)
       events.push({ key: `stocking-failed:${last ?? "never"}:${week}`, kind: "stocking", at, title: "GoFishBC's stocking list could not be read",
         text: `${error}\n\n${kept} The worker tries again every day. By hand: POST /run/stocking on the feeds worker (Bearer RUN_TOKEN).` });
-    return { events, wake: false, status: { at, ok: false, checkedAt: last, error: error.slice(0, 500) } };
+    return { events, wake: false, status: { at, ok: false, checkedAt: last, ...(e instanceof Blocked ? { blocked: blocked ?? at } : blocked ? { blocked } : {}), error: error.slice(0, 500) } };
   }
 }

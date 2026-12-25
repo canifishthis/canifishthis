@@ -3,8 +3,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseStockingFeed } from "../../../packages/core/src/stocking";
 import worker, { lateJobEvents } from "../src/index";
-import { r2Store } from "../src/io";
-import { bcDay, INDEX_KEY, LAKES_KEY, runStocking, STATE_KEY, STOCKING_STATUS_KEY, type Index } from "../src/stocking";
+import { r2Store, type Store } from "../src/io";
+import { bcDay, INDEX_KEY, LAKES_KEY, runStocking as run, STATE_KEY, STOCKING_STATUS_KEY, type Index } from "../src/stocking";
 import { MemBucket } from "./membucket";
 
 const LAKES = {
@@ -34,6 +34,12 @@ function site(rows: () => readonly Row[], break_: (page: any, year: number, n: n
     return out instanceof Response ? out : Response.json(out);
   };
   return { f, asked };
+}
+/** a run, and its status kept for the next one, as index.ts does */
+async function runStocking(f: Parameters<typeof run>[0], st: Store, now: Date, opts?: Parameters<typeof run>[3]) {
+  const r = await run(f, st, now, opts);
+  await st.put(STOCKING_STATUS_KEY, JSON.stringify(r.status));
+  return r;
 }
 const TUE = new Date("2027-03-02T15:30:00Z"), WED = new Date("2027-03-03T15:30:00Z"), THU = new Date("2027-03-04T15:30:00Z"), MON = new Date("2027-03-08T15:30:00Z");
 const bucket = (lakes: unknown = LAKES) => { const b = new MemBucket(); b.m.set(LAKES_KEY, JSON.stringify(lakes)); return b; };
@@ -84,6 +90,17 @@ describe("the feed", () => {
       text: "New numbers (1):\nALDER, 2027-03-01, RB Yearling: 1000 of 60.5 g, now 1200 of 60.5 g" }]);
   });
 
+  it("two loads of one stocking: the second, seen later, gets the first one's day", async () => {
+    const rows = [row(11, "2026-05-01")], s = site(() => rows), b = bucket(), st = r2Store(b, "");
+    await runStocking(s.f, st, TUE);
+    const state = JSON.parse(b.m.get(STATE_KEY)!);
+    state.years["2026"].rows = [["2027-02-20"], ["2027-02-10"]].map(([seen]) => [...state.years["2026"].rows[0].slice(0, 6), seen]);
+    b.m.set(STATE_KEY, JSON.stringify(state));
+    rows.push({ ...rows[0]!, id: (id += 1) });
+    expect((await runStocking(s.f, st, WED)).wake).toBe(false);
+    expect(index(b).lakes["wbk:1"]!.rows.map((r) => r[5])).toEqual(["2027-02-10", "2027-02-10"]);
+  });
+
   it("a stocking of a stream or a held lake wakes nobody", async () => {
     const rows = [row(11, "2026-05-01")], s = site(() => rows), b = bucket(), st = r2Store(b, "");
     await runStocking(s.f, st, TUE);
@@ -127,9 +144,9 @@ describe("a lake it is not sure of shows nothing", () => {
   });
 
   it.each([
-    ["code", { wbid: "00005XXXX" }, "GoFishBC changed a lake in its list: ALDER is now ALDER near HOPE"],
-    ["name", { water: "ALDERS" }, "GoFishBC changed a lake in its list: ALDER is now ALDERS near HOPE"],
-    ["town", { town: null }, "GoFishBC changed a lake in its list: ALDER is now ALDER"],
+    ["code", { wbid: "00005XXXX" }, "GoFishBC's list and ours differ on a lake: theirs is ALDER near HOPE, ours is ALDER near HOPE"],
+    ["name", { water: "ALDERS" }, "GoFishBC's list and ours differ on a lake: theirs is ALDERS near HOPE, ours is ALDER near HOPE"],
+    ["town", { town: null }, "GoFishBC's list and ours differ on a lake: theirs is ALDER, ours is ALDER near HOPE"],
   ])("another %s under the same number: every water of that number goes, and the owner is told", async (_, over, title) => {
     const rows = [row(7, "2026-05-02"), row(11, "2026-05-01")], s = site(() => rows), b = bucket(), st = r2Store(b, "");
     await runStocking(s.f, st, TUE);
@@ -140,15 +157,42 @@ describe("a lake it is not sure of shows nothing", () => {
     expect(r.events.map((e) => [e.title, e.need])).toEqual([[title, undefined]]);
   });
 
+  it("the reviewed list corrected to the new name: the lake is back the next day, also with years kept under the old name", async () => {
+    let rows = [row(7, "2026-05-02"), row(11, "2022-05-01"), row(11, "2026-05-01")];
+    const s = site(() => rows), b = bucket(), st = r2Store(b, "");
+    await runStocking(s.f, st, TUE);
+    rows = rows.map((r) => (r.waterbodyId === 11 ? { ...r, water: "ALDERS" } : r));
+    await runStocking(s.f, st, WED);
+    expect(Object.keys(index(b).lakes)).toEqual(["wbk:3"]);
+    b.m.set(LAKES_KEY, JSON.stringify({ ...LAKES, lakes: { ...LAKES.lakes, "11": { ...LAKES.lakes["11"], name: "ALDERS" } } }));
+    expect((await runStocking(s.f, st, THU)).events).toEqual([]);
+    expect(dates(b, "wbk:1")).toEqual(["2026-05-01", "2022-05-01"]);
+    s.asked.length = 0; await runStocking(s.f, st, new Date("2027-03-05T15:30:00Z"));
+    expect(s.asked.length).toBe(2);
+  });
+
+  it("two numbers on one water: one of them in doubt takes the water off", async () => {
+    const both = { ...LAKES, lakes: { ...LAKES.lakes, "40": { code: "00009ZZZZ", name: "NEWMAN", town: "CHASE", items: ["wbk:1"] } } };
+    const b = bucket(both), st = r2Store(b, "");
+    await runStocking(site(() => [row(11, "2026-05-01"), row(40, "2026-06-01")]).f, st, TUE);
+    expect(dates(b, "wbk:1")).toEqual(["2026-06-01", "2026-05-01"]);
+    await runStocking(site(() => [row(11, "2026-05-01"), row(40, "2026-06-01", { water: "OTHER" })]).f, st, WED);
+    expect(Object.keys(index(b).lakes)).toEqual(["wbk:2"]);
+  });
+
   it("a kind, a stage or a number it cannot read: left out; the lake shows nothing when that is its newest stocking", async () => {
     for (const over of [{ speciesCode: "XX" }, { stage: "Egg" }, { qty: 0 }, { sizeG: 0 }]) {
       const old = site(() => [row(7, "2026-01-01"), row(11, "2026-05-01", over), row(11, "2026-06-01")]), b = bucket();
       const r = await runStocking(old.f, r2Store(b, ""), TUE);
       expect(dates(b, "wbk:1")).toEqual(["2026-06-01"]);
+      expect(index(b).newest).toBe("2026-06-01");
       expect(r.events.map((e) => e.title)).toEqual(["GoFishBC's list has a stocking the app cannot read: ALDER, 2026-05-01"]);
-      const now = site(() => [row(7, "2026-01-01"), row(11, "2026-06-01", over), row(11, "2026-05-01")]), c = bucket();
-      await runStocking(now.f, r2Store(c, ""), TUE);
-      expect(Object.keys(index(c).lakes)).toEqual(["wbk:3"]);
+      for (const day of ["2026-05-01", "2026-06-01"]) {                                 // older, and on the same day
+        const now = site(() => [row(7, "2026-01-01"), row(11, "2026-06-01", over), row(11, day)]), c = bucket();
+        await runStocking(now.f, r2Store(c, ""), TUE);
+        expect(Object.keys(index(c).lakes)).toEqual(["wbk:3"]);
+        if (day === "2026-05-01") expect(index(c).newest).toBe(day);
+      }
     }
   });
 });
@@ -159,7 +203,7 @@ describe("a list that is not whole or looks broken changes nothing", () => {
   it.each([
     ["rows missing", (p: any, y: number) => (y === 2026 ? { ...p, total: p.total + 1 } : p), "GoFishBC's list of 2026, page 2: the pages stop at 3 of 4 rows"],
     ["the same row twice", (p: any, y: number) => (y === 2026 ? { ...p, rows: [p.rows[0], p.rows[1], p.rows[0]] } : p), "GoFishBC's list of 2026: 3 rows, 2 of them different, but it says 3"],
-    ["not complete", (p: any) => ({ ...p, incomplete: 2 }), "GoFishBC's list of 2026, page 1: GoFishBC says its list is not complete (2)"],
+    ["not complete", (p: any) => ({ ...p, incomplete: 1 }), "GoFishBC's list of 2026, page 1: GoFishBC says its list is not complete (1)"],
     ["another shape", () => ({ data: [] }), "GoFishBC's list of 2026, page 1: not the list the worker knows (no rows or no total)"],
     ["a row in another shape", (p: any, y: number) => (y === 2026 ? { ...p, rows: p.rows.map(({ waterbodyId: _, ...r }: Row) => r) } : p), "GoFishBC's list of 2026: a row is not in the shape the worker knows: "],
     ["another year's rows", (p: any, y: number) => (y === 2026 ? { ...p, rows: p.rows.map((r: Row) => ({ ...r, date: "2019-01-01" })) } : p), "GoFishBC's list of 2026: a row is not in the shape the worker knows: "],
@@ -230,13 +274,48 @@ describe("a list that is not whole or looks broken changes nothing", () => {
     }
   });
 
+  it("a broken list is not taken by waiting, nor by the days that read two years only; accept takes it whole", async () => {
+    const base = [row(7, "2026-01-01")], old = many(40, 11).map((r) => ({ ...r, date: r.date.replace("2026", "2022") }));
+    for (const [first, then] of [[[...base, ...old], base], [base, [...base, ...many(160, 11)]]] as const) {
+      let rows: readonly Row[] = first;
+      const s = site(() => rows), b = bucket(), st = r2Store(b, ""), had = () => dates(b, "wbk:1")?.length, before = first.length > 1 ? 40 : undefined;
+      await runStocking(s.f, st, TUE);
+      rows = then;
+      for (const day of [MON, new Date("2027-03-09T15:30:00Z"), new Date("2027-03-16T15:30:00Z"), new Date("2027-04-20T15:30:00Z")])
+        expect([(await runStocking(s.f, st, day)).status.blocked, had()]).toEqual([MON.toISOString(), before]);
+      const r = await runStocking(s.f, st, new Date("2027-04-21T15:30:00Z"), { accept: true });
+      expect([r.status.ok, r.status.blocked, had()]).toEqual([true, undefined, before ? undefined : 160]);
+    }
+  });
+
+  it("a first list may hold any number of stockings of this year", async () => {
+    const b = bucket(), rows = many(200, 11).map((r) => ({ ...r, date: r.date.replace("2026", "2027") }));
+    expect((await runStocking(site(() => rows).f, r2Store(b, ""), new Date("2027-12-25T15:30:00Z"))).status.ok).toBe(true);
+  });
+
+  it("the feed could not be written: the phones are woken by the next run that writes it", async () => {
+    const rows = [row(11, "2026-05-01")], s = site(() => rows), b = bucket(), st = r2Store(b, "");
+    await runStocking(s.f, st, TUE);
+    rows.push(row(11, "2027-03-01"));
+    b.failPut.add(INDEX_KEY);
+    expect(await runStocking(s.f, st, WED)).toMatchObject({ wake: false, status: { ok: false, checkedAt: TUE.toISOString() } });
+    b.failPut.clear();
+    expect((await runStocking(s.f, st, THU)).wake).toBe(true);
+    expect(index(b).lakes["wbk:1"]!.rows[0]![5]).toBe("2027-03-03");
+  });
+
+  it("kept rows in another format are not used", async () => {
+    const b = bucket(); b.m.set(STATE_KEY, JSON.stringify({ format: "stocking-state/0", years: {} }));
+    expect((await runStocking(site(() => []).f, r2Store(b, ""), TUE)).status.error).toBe(`${STATE_KEY} is not stocking-state/1`);
+  });
+
   it("no reviewed list, another format, or no lake of it in the feed: nothing is written", async () => {
     const s = site(() => [row(40, "2026-05-01")]);
     for (const [lakes, why] of [[null, `${LAKES_KEY} is not uploaded: upload the feed inputs`], [{ ...LAKES, format: "stocking-lakes/2" }, `${LAKES_KEY} is not stocking-lakes/1: upload the feed inputs`],
                                 [LAKES, "the feed made from GoFishBC's list is not served: no lake in it"]] as const) {
       const b = bucket(lakes);
       expect((await runStocking(s.f, r2Store(b, ""), TUE)).status.error).toBe(why);
-      expect([...b.m.keys()]).toEqual([LAKES_KEY]);
+      expect([...b.m.keys()].filter((k) => k !== STOCKING_STATUS_KEY)).toEqual([LAKES_KEY]);
     }
   });
 });
@@ -285,6 +364,7 @@ describe("the switch and the routes", () => {
     await post("/run/stocking", env);
     rows = rows.slice(0, 1);
     expect((await post("/run/stocking", env)).status).toBe(502);
+    expect((await post("/run/stocking?accept=0", env)).status).toBe(502);
     s.asked.length = 0;
     expect((await post("/run/stocking?accept=1&whole=1", env)).status).toBe(200);
     expect(s.asked.length).toBe(8);
@@ -292,8 +372,12 @@ describe("the switch and the routes", () => {
 
   it("a read that stopped coming is told, once it has run", async () => {
     const b = new MemBucket();
-    expect(await lateJobEvents(b, WED, WED.toISOString())).toEqual([]);
+    expect(await lateJobEvents(b, WED, WED.toISOString(), true)).toEqual([]);
     b.m.set(STOCKING_STATUS_KEY, JSON.stringify({ at: "2027-03-01T15:30:00Z", ok: true }));
-    expect((await lateJobEvents(b, WED, WED.toISOString())).map((e) => e.key)).toEqual(["late:stocking list:2027-03-01T15:30:00Z"]);
+    const [e, ...more] = await lateJobEvents(b, WED, WED.toISOString(), true);
+    expect([e!.key, more]).toEqual(["late:stocking list:2027-03-01T15:30:00Z", []]);
+    expect(e!.text).toBe('The daily stocking list (cron "30 15 * * *", 15:30 UTC) last ran 2027-03-01T15:30:00Z, more than 36 h ago: its cron has stopped or every run fails before it records.\n\n'
+      + "Look: wrangler tail on the feeds worker; run it by hand: POST /run/stocking (Bearer RUN_TOKEN).");
+    expect(await lateJobEvents(b, WED, WED.toISOString(), false)).toEqual([]);          // switched off again
   });
 });

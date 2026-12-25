@@ -523,7 +523,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
   const wallMs = Date.now() - t0;
   // (T558 item 2) the gauge run (the most frequent) also watches the daily jobs
   if (job === "gauges") {
-    try { events.push(...await lateJobEvents(env.BUCKET, started, at)); } catch (e) { logErr(`daily jobs: not checked (${String((e as Error)?.message ?? e)})`); }
+    try { events.push(...await lateJobEvents(env.BUCKET, started, at, env.STOCKING_LIVE === "on")); } catch (e) { logErr(`daily jobs: not checked (${String((e as Error)?.message ?? e)})`); }
     // (T609 W1) a day whose report / new-error-kind total was reached
     try { events.push(...await capEvents(env.BUCKET, started, at)); } catch (e) { logErr(`report caps: not checked (${String((e as Error)?.message ?? e)})`); }
   }
@@ -730,17 +730,19 @@ export const DAILY_JOB_LATE_MS = 36 * 3600_000;
  * min) reads each daily job's last result; one older than DAILY_JOB_LATE_MS is one urgent health message. A job that
  * has never run (a new deployment) says nothing here; the status page shows "never".
  */
-export async function lateJobEvents(bucket: R2BucketLike, now: Date, at: string): Promise<FeedEvent[]> {
+export async function lateJobEvents(bucket: R2BucketLike, now: Date, at: string, stockingLive = false): Promise<FeedEvent[]> {
   const out: FeedEvent[] = [];
-  for (const [name, key, retry] of [["backup", BACKUP_STATUS_KEY, "/run/backup"], ["report purge", RETENTION_STATUS_KEY, "/run/purge-reports"],
-                                    ["stocking list", STOCKING_STATUS_KEY, "/run/stocking"]] as const) {
+  for (const [name, key, retry, cron] of [["backup", BACKUP_STATUS_KEY, "/run/backup", 'cron "25 9 * * *", 09:25 UTC'],
+                                          ["report purge", RETENTION_STATUS_KEY, "/run/purge-reports", 'cron "25 9 * * *", 09:25 UTC'],
+                                          ["stocking list", STOCKING_STATUS_KEY, "/run/stocking", 'cron "30 15 * * *", 15:30 UTC']] as const) {
+    if (key === STOCKING_STATUS_KEY && !stockingLive) continue;   // (T200) switched off: it does not run on purpose
     const j = await readStored<{ at?: string }>(r2Store(bucket, ""), key);
     const last = Date.parse(j?.at ?? "");
     if (!j || !Number.isFinite(last) || now.getTime() - last <= DAILY_JOB_LATE_MS) continue;
     out.push({
       key: `late:${name}:${j.at}`, kind: "health", urgent: true, at,
       title: `The daily ${name} has not run since ${j.at}`,
-      text: `The daily ${name} (cron "25 9 * * *", 09:25 UTC) last ran ${j.at}, more than ${DAILY_JOB_LATE_MS / 3600_000} h ago: its cron has stopped or every run fails before it records.\n\n` +
+      text: `The daily ${name} (${cron}) last ran ${j.at}, more than ${DAILY_JOB_LATE_MS / 3600_000} h ago: its cron has stopped or every run fails before it records.\n\n` +
         `Look: wrangler tail on the feeds worker; run it by hand: POST ${retry} (Bearer RUN_TOKEN).`,
     });
   }
@@ -896,7 +898,7 @@ async function stockingCheck(env: Env, now = new Date(), opts: { accept?: boolea
   }
   const errors: string[] = [];
   const r = await runStocking((u, i) => fetch(u, i), r2Store(env.BUCKET, ""), now, opts);
-  try {
+  try {   // the next run reads it: what was served last, and since when the job is stopped
     await env.BUCKET.put(STOCKING_STATUS_KEY, JSON.stringify(r.status), { httpMetadata: { contentType: "application/json", cacheControl: "no-store" } });
   } catch (e) { errors.push(`the status was not written: ${String((e as Error)?.message ?? e)}`); }
   const told = await tell("stocking", env, now, r.events);
