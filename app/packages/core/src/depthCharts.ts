@@ -22,8 +22,18 @@ export interface DepthChart {
   /** null: no sure place, so it is opened as a file and never drawn on the map */
   readonly corners: SheetCorners | null;
 }
+/** (T1911) every chart file of one region in one file, to save on a phone: how much it holds, and what it must be */
+export interface ChartPack {
+  readonly lakes: number;
+  readonly bytes: number;
+  readonly sha256: string;
+  /** the sha256 of the table that says where each file stands in it */
+  readonly table: string;
+}
 export interface DepthChartIndex {
   readonly format: typeof DEPTH_CHARTS_FORMAT;
+  /** (T1911) by the book's region ("1", "7A") */
+  readonly packs: ReadonlyMap<string, ChartPack>;
   /** by the lake's item id ("wbk:329519736"), newest survey first, an unknown year last */
   readonly lakes: ReadonlyMap<string, readonly DepthChart[]>;
 }
@@ -34,7 +44,7 @@ const isCorners = (q: unknown): q is SheetCorners => Array.isArray(q) && q.lengt
 
 /** WHY an index is refused, in words (the report); null: it reads. One bad row refuses it: a program wrote it whole. */
 export function depthChartsRefusal(x: unknown): string | null {
-  const f = x as { format?: unknown; charts?: unknown } | null, not = `not a readable ${DEPTH_CHARTS_FORMAT} index`;
+  const f = x as { format?: unknown; charts?: unknown; regions?: unknown } | null, not = `not a readable ${DEPTH_CHARTS_FORMAT} index`;
   if (!f || typeof f !== "object" || Array.isArray(f)) return `${not} (not an object)`;
   if (f.format !== DEPTH_CHARTS_FORMAT) return `${not} (${typeof f.format === "string" ? `format ${f.format}` : "no format"})`;
   if (!f.charts || typeof f.charts !== "object" || Array.isArray(f.charts)) return `${not} (no charts)`;
@@ -44,6 +54,13 @@ export function depthChartsRefusal(x: unknown): string | null {
         || !(r.unit === null || r.unit === "metres" || r.unit === "feet") || typeof r.region !== "string"
         || !r.lakes || typeof r.lakes !== "object" || !Object.entries(r.lakes).every(([w, q]) => /^\d+$/.test(w) && (q === null || isCorners(q))))
       return `${not} (chart ${sheet})`;
+  }
+  if (!f.regions || typeof f.regions !== "object" || Array.isArray(f.regions)) return `${not} (no regions)`;
+  const sha = (v: unknown) => typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
+  for (const [region, raw] of Object.entries(f.regions)) {
+    const p = raw as Record<string, unknown> | null;
+    // the region is part of a file's name on the phone
+    if (!/^[0-9]{1,2}[A-Z]?$/.test(region) || !p || !num(p.lakes) || !num(p.bytes) || p.bytes <= 0 || !sha(p.sha256) || !sha(p.table)) return `${not} (region ${region})`;
   }
   return null;
 }
@@ -59,7 +76,8 @@ export function parseDepthCharts(x: unknown): DepthChartIndex | null {
     lakes.set(item, list);
   }
   for (const l of lakes.values()) l.sort((a, b) => (b.year ?? 0) - (a.year ?? 0) || (a.sheet < b.sheet ? -1 : 1));
-  return { format: DEPTH_CHARTS_FORMAT, lakes };
+  const packs = new Map(Object.entries((x as { regions: Record<string, ChartPack> }).regions));
+  return { format: DEPTH_CHARTS_FORMAT, packs, lakes };
 }
 
 /** (PROPOSAL, T1910: every word waits for the owner's yes) */
@@ -115,6 +133,9 @@ export const depthChartFile = {
   thumb: (sheet: string, item: string) => `thumb/${sheet}-${item.replace(/^wbk:/, "")}.webp`,
   /** the lake's own shape */
   lake: (item: string) => `lake/${item.replace(/^wbk:/, "")}.webp`,
+  /** (T1911) a region's files one after the other, and the table that says where each stands */
+  pack: (region: string) => `region/${region}.pack`,
+  table: (region: string) => `region/${region}.json`,
 } as const;
 
 /** The box of a sheet on the map, west, south, east, north. */

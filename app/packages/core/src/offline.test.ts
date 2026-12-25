@@ -4,7 +4,7 @@
  * the tile split); the phone's release download and Wi-Fi only; the web's share of the regulations kept so far.
  */
 import { describe, expect, it } from "vitest";
-import { offlineVM, type OfflineInput } from "./offline";
+import { offlineVM, OFFLINE_WORDS, type OfflineInput, type ChartSave } from "./offline";
 
 const PHONE: OfflineInput = { platform: "phone", regions: ["2", "7a"], regs: { bytes: 41_000_000, held: null },
                               map: { tiles: 185_300_000, basemap: 274_500_000 }, wifiOnly: true, update: null };
@@ -97,7 +97,7 @@ describe("(T1582, owner 2026-12-14 \"D: every part named\") the phone's whole fi
   // the owner's phone: regulations 50.2, rule book 11.7, atlas 144.5, basemap 118.5, map pictures 17.4, three areas 188.8 held
   // (the store holds 205.0: 16.2 left by removed areas), map cache 40.0, run timing 5.8, gauge history 3.6, 610.0 in all
   const STORAGE = { total: 610 * MB, regs: 50.2 * MB, tiles: 144.5 * MB, basemap: 118.5 * MB, pictures: 17.4 * MB, book: 11.7 * MB,
-                    runTiming: 5.8 * MB, gauges: 3.6 * MB, mapCache: 40 * MB, satellite: 205 * MB };
+                    runTiming: 5.8 * MB, gauges: 3.6 * MB, mapCache: 40 * MB, satellite: 205 * MB, charts: 0 };
   const AREAS = [{ id: "a", name: "Mamquam River", bytes: 65.0 * MB, state: "kept" as const },
                  { id: "b", name: "Squamish River", bytes: 57.5 * MB, state: "kept" as const },
                  { id: "c", name: "Cheakamus River", bytes: 66.3 * MB, state: "kept" as const }];
@@ -150,5 +150,40 @@ describe("(T1582, owner 2026-12-14 \"D: every part named\") the phone's whole fi
 
   it("parts that add up to more than the total are an error, never trimmed", () => {
     expect(() => offlineVM({ ...PH, storage: { ...STORAGE, total: 500 * MB } })).toThrow(/more than the 500000000 the phone holds/);
+  });
+});
+
+describe("(T1911) the depth charts by region", () => {
+  const pack = (n: number, bytes = 50_000_000) => ({ lakes: 348, bytes, sha256: String(n).repeat(64), table: "t".repeat(64) });
+  const packs = new Map([["1", pack(1)], ["7A", pack(2)], ["8", pack(3)], ["2", pack(4)], ["3", pack(5)], ["4", pack(6)]]);
+  const saves = new Map<string, ChartSave>([
+    ["7A", { state: "kept", had: pack(2), want: null, bytes: 0 }],
+    ["8", { state: "kept", had: pack(9, 20_000_000), want: null, bytes: 0 }],
+    ["2", { state: "downloading", had: null, want: pack(4), bytes: 22_600_000 }],
+    ["3", { state: "waiting-wifi", had: null, want: pack(5), bytes: 0 }],
+    ["4", { state: "no-room", had: null, want: pack(6), bytes: 0 }]]);
+
+  it("each region whole: its size, its lakes, what it is doing, and its one action", () => {
+    const v = offlineVM({ ...PHONE, charts: { packs, saves } }).charts!;
+    expect([v.head, v.intro]).toEqual(["Depth charts by region", "Old survey maps of lakes, with depth lines. Save a region to see its charts with no signal."]);
+    expect(v.rows.map((r) => [r.aloud, r.kept, r.progress ?? null, r.act.action, r.act.label])).toEqual([
+      ["Region 1 · Vancouver Island: 50.0 MB. 348 lakes.", false, null, "save", "Save"],
+      ["Region 2 · Lower Mainland: 22.6 MB of 50.0 MB. Downloading · 45%.", false, 0.452, "stop", "Stop"],
+      ["Region 3 · Thompson-Nicola: 0.0 MB of 50.0 MB. Waiting for Wi-Fi · 348 lakes.", false, null, "stop", "Stop"],
+      ["Region 4 · Kootenay: 50.0 MB. Not enough free space on this phone · 348 lakes.", false, null, "retry", "Try again"],
+      ["Region 7A · Omineca: 50.0 MB. On this phone · 348 lakes.", true, null, "remove", "Remove"],
+      ["Region 8 · Okanagan: 50.0 MB. On this phone · a newer copy is ready · 348 lakes.", true, null, "update", "Update"]]);
+    expect(v.rows[0]!.act.aloud).toBe("Save: depth charts, Region 1 · Vancouver Island");
+    expect(OFFLINE_WORDS.charts.state.failed).toBe("Download failed");
+  });
+  it("a saved region the server no longer offers keeps its row; no chart file and nothing saved, and the web, have none", () => {
+    expect(offlineVM({ ...PHONE, charts: { packs: new Map(), saves: new Map([...saves].slice(0, 1)) } }).charts!.rows.map((r) => r.act.action)).toEqual(["remove"]);
+    expect([offlineVM({ ...PHONE, charts: { packs: new Map(), saves: new Map() } }).charts, offlineVM({ ...PHONE, platform: "web", charts: { packs, saves } }).charts,
+            offlineVM(PHONE).charts]).toEqual([null, null, null]);
+  });
+  it("counts in storage used, and is a part of the phone's own figure", () => {
+    expect(offlineVM({ ...PHONE, charts: { packs, saves } }).total!.value).toBe("593.4 MB");
+    const storage = { total: 100, regs: 0, tiles: 0, basemap: 0, pictures: 0, book: 0, runTiming: 0, gauges: 0, mapCache: 0, satellite: 0, charts: 100 };
+    expect(offlineVM({ ...PHONE, storage }).breakdown!.rows.map((r) => [r.name, r.state])).toEqual([["Depth charts", "Your saved regions"]]);
   });
 });

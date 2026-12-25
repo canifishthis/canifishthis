@@ -24,6 +24,7 @@ import { hitProps, MIN_HIT } from "../regs/hit";
 import { useScaleUpTo } from "../textScale";
 import { MAP_EDGE, SPACE, type Palette } from "../theme";
 import { LABEL_PROPS, LABEL_SCALE, TYPE } from "../type";
+import { chartPicture } from "./chartFile";
 import type { ChartOnMap } from "./useChartOnMap";
 
 /** the browser's own tab reads the chart on the web, the app's viewer on a phone */
@@ -47,14 +48,14 @@ export function DepthChartMenu({ chart, palette, raised, testID }: {
   // the phone's Back shuts the menu before it leaves the page
   useBackLayer(open && !!charts, chart.close);
   if (!charts) return null;
-  const { list, item, url } = charts;
+  const { list, item, url } = charts, pictureOf = (file: string) => chartPicture(file, url(file));
   if (!open) return <ShutBar chart={chart} palette={palette} raised={raised} testID={testID} />;
   const tile = Math.round(TILE * scale), room = width - 2 * MAP_EDGE;
   const lay = chartTiles({ count: list.length + 1, width: room, tile, gap: GAP, wide });
   const tiles = [null, ...list].map((c) => (
     <Tile key={c?.sheet ?? "none"} testID={`${testID}-${c?.sheet ?? "none"}`} chart={c} list={list} picked={(on?.sheet ?? null) === (c?.sheet ?? null)}
           opening={!!c && file?.state === "opening" && file.sheet === c.sheet && (file.what === "map" || !c.corners)}
-          width={tile} picture={url(c ? depthChartFile.thumb(c.sheet, item) : depthChartFile.lake(item))} palette={palette} onPress={() => chart.pick(c)} />
+          width={tile} picture={pictureOf(c ? depthChartFile.thumb(c.sheet, item) : depthChartFile.lake(item))} palette={palette} onPress={() => chart.pick(c)} />
   ));
   const name = on && depthChartName(list, on);
   const stacked = width > 0 && width < 300 * scale;      // large text on a narrow phone: the two controls under each other

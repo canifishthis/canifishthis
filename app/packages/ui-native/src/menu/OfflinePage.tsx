@@ -11,7 +11,7 @@ import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import type { OfflineControls } from "@app/ui";
-import type { OfflineRowVM, OfflineVM } from "@app/core";
+import type { ChartRowVM, OfflineRowVM, OfflineVM } from "@app/core";
 import { Icon } from "../icons";
 import { Button } from "../Button";
 import { CorridorRoomLine } from "../corridors/CorridorRoomLine";
@@ -40,7 +40,7 @@ function ShareBar({ share, palette }: { share: number; palette: Palette }) {
 }
 
 function Row({ r, palette, first, strong, onAct }: {
-  r: OfflineRowVM; palette: Palette; first: boolean; strong?: boolean;
+  r: OfflineRowVM | ChartRowVM; palette: Palette; first: boolean; strong?: boolean;
   /** (T1411) the row's one action pressed (a row with `act`) */
   onAct?: () => void;
 }) {
@@ -133,6 +133,16 @@ export function OfflinePage({ c, palette }: { c: OfflineControls; palette: Palet
       )}
       {!v.breakdown && v.book && <Row r={v.book} palette={palette} first />}
       {!v.breakdown && <Row r={v.map} palette={palette} first />}
+      {/* (T1911) the depth charts a reader may save, region by region */}
+      {v.charts && (
+        <View testID="offline-charts" style={{ gap: SPACE.s1 }}>
+          <Kicker palette={palette}>{v.charts.head}</Kicker>
+          <Text style={{ ...TYPE.small, color: palette.sub }}>{v.charts.intro}</Text>
+          <View>
+            {v.charts.rows.map((r, i) => <Row key={r.k} r={r} palette={palette} first={i === 0} onAct={() => c.charts(r.act.id, r.act.action)} />)}
+          </View>
+        </View>
+      )}
       <View style={{ gap: SPACE.s1 }}>
         <Kicker palette={palette}>{v.regionsHead}</Kicker>
         <View>

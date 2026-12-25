@@ -19,6 +19,11 @@ describe("the depth charts' index (T1910)", () => {
     expect(depthChartsRefusal({ format: "depth-charts/1" })).toBe("not a readable depth-charts/1 index (no charts)");
     for (const bad of [{ year: "1974" }, { unit: "fathoms" }, { lakes: { 11: Q.slice(1) } }, { lakes: { x: null } }])
       expect(depthChartsRefusal(index({ "00000001": row(bad) }))).toBe("not a readable depth-charts/1 index (chart 00000001)");
+    const pack = { charts: 2, lakes: 1, bytes: 9, sha256: "a".repeat(64), table: "b".repeat(64) };
+    const of = (regions: unknown) => depthChartsRefusal({ ...index({}), regions });
+    expect([of({ "7A": pack }), of(undefined), of({ "../x": pack }), of({ 3: { ...pack, sha256: "a" } }), of({ 3: { ...pack, bytes: 0 } })]).toEqual([null,
+      "not a readable depth-charts/1 index (no regions)", "not a readable depth-charts/1 index (region ../x)",
+      "not a readable depth-charts/1 index (region 3)", "not a readable depth-charts/1 index (region 3)"]);
     expect(parseDepthCharts(index({ "00000001": row({ unit: "fathoms" }) }))).toBeNull();
   });
 });

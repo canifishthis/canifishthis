@@ -11,7 +11,7 @@ vi.mock("../MiniMap", () => ({
   MiniMap: (p: Record<string, unknown>) => <Text testID="mini-map">{JSON.stringify({ scan: p.scan ?? null, fit: p.fit ?? null, lock: p.lockTo, info: !!p.info, height: p.height })}</Text>,
 }));
 const open = vi.fn(), had = vi.fn();
-vi.mock("./chartFile", () => ({ openDepthChart: (c: unknown) => open(c), chartFile: (name: string, url: string) => had(name, url) }));
+vi.mock("./chartFile", () => ({ openDepthChart: (c: unknown) => open(c), chartFile: (name: string, url: string) => had(name, url), chartPicture: (_: string, url: string) => url }));
 const { DepthMap } = await import("../InfoPanels");
 beforeEach(() => { open.mockReset().mockResolvedValue(undefined); had.mockReset().mockImplementation(async (name: string) => `here/${name}`); });
 afterEach(cleanup);

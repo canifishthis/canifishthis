@@ -122,11 +122,12 @@ function appendFile(from: string, to: string): void {
  * the whole file instead replaces the `.part`). A dropped line or a DNS miss is tried again (from what is on disk)
  * before it is thrown; the `.part` stays for the next launch either way.
  */
-const nativeFill = (tries = 4): PartFill => async (url, part, _have, total, onBytes, onRewrite) => {
+const nativeFill = (tries = 4, signal?: AbortSignal): PartFill => async (url, part, _have, total, onBytes, onRewrite) => {
   let last: unknown = null;
   for (let i = 0; i < tries; i++) {
     // (T272) a retry: the hash that followed the `.part` is not trusted (it is hashed off disk once it is whole)
     if (i > 0) { onRewrite?.(); await wait(1500 * 2 ** (i - 1)); }
+    if (signal?.aborted) throw new Error(`${url}: stopped`);
     ensureParent(part);
     const f = fileAt(part);
     const have = f.exists ? f.size : 0;
@@ -139,7 +140,7 @@ const nativeFill = (tries = 4): PartFill => async (url, part, _have, total, onBy
     // (T313) iOS: a FOREGROUND URLSession. expo's default there is a background session, which downloads out of process
     // to a temp file moved into place only at the end (no `.part` to resume from), and whose JS side is lost when the
     // app is killed. Android ignores the option.
-    const task = new DownloadTask(url, to, { headers: { Range: `bytes=${have}-` }, sessionType: "foreground",
+    const task = new DownloadTask(url, to, { headers: { Range: `bytes=${have}-` }, sessionType: "foreground", signal,
                                              // (T722, T718) iOS hands `bytesWritten` as an Int64, a BigInt in JS:
                                              // `have + BigInt` threw on every tick and the bar never moved there.
                                              // Number() of Android's number is the number.
@@ -156,7 +157,7 @@ const nativeFill = (tries = 4): PartFill => async (url, part, _have, total, onBy
       console.info(`[download] ${url}: done, ${fileAt(part).size} bytes`);
       return;
     } catch (err) {
-      if (err instanceof VerifyError) throw err;
+      if (err instanceof VerifyError || signal?.aborted) throw err;
       console.warn(`[download] ${url}: attempt ${i + 1} failed: ${err instanceof Error ? err.message : String(err)}`);
       last = err;
     } finally {
@@ -195,6 +196,8 @@ export function device(fetchImpl: typeof fetch = fetch, bg?: BackgroundNative | 
       return Promise.all(files.map(async (f) => ({ file: await fs.size(f.path), part: await fs.size(`${f.path}.part`),
                                                     job: jobs.find((j) => j.url === f.url) ?? null })));
     },
+    // (T1911) in the app, never the system's downloader: that one is a release's (`background.queue` removes any other file)
+    stoppable: (signal) => partDownload(partFs, nativeFill(4, signal)),
     dirUri: (path) => dirAt(path).uri,
     fileUri: (path) => fileAt(path).uri,
     // (T722 F9) the volume's free bytes (iOS: systemFreeSize; Android: usableSpace; null when it will not say) and what

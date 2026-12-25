@@ -943,7 +943,7 @@ export function Shell(p: ShellProps) {
       {/* (T292) a tap on a sewage lagoon / tailings pond / dump: what it is, and that it is not a fishing water */}
       <NotFishingSheet kind={route.mode === "browse" ? notFishing : undefined} palette={palette}
                        onClose={() => setNotFishing(undefined)} />
-      <ShellSheets nav={nav} col={col} rail={rail} menu={menu} palette={palette} loader={loader} menuInfo={menuInfo} source={source}
+      <ShellSheets nav={nav} col={col} rail={rail} menu={menu} palette={palette} loader={loader} menuInfo={menuInfo} source={source} depthCharts={p.depthCharts}
                    mapDay={mapDay} theme={theme} onWalkthrough={replayTour} sync={syncState}
                    // (T466) the drop sheet is its own window: the walk's card is drawn in it while it is up
                    dropOverlay={dropUp && guide.open ? guideCard : undefined}

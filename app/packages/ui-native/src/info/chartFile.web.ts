@@ -13,4 +13,5 @@ export const chartFile = (name: string, url: string): Promise<string> => held.ge
   return URL.createObjectURL(new Blob([bytes as BlobPart], { type: "image/webp" }));
 });
 
+export const chartPicture = (_name: string, url: string): string => url;
 export const openDepthChart = (chart: { readonly url: string }): Promise<void> => openLinkShown(chart.url);
