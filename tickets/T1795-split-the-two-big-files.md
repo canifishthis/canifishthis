@@ -28,7 +28,7 @@ then updates, then the first download. What an angler sees does not change.
   answer keeps) and `apps/mobile/src/loadingScreen.tsx` (the screen before the app).
 - [ ] Updates: after #1270, which changes the same lines and needs a Mac test first.
 
-`App.tsx` went from 911 to 689 lines. Both jobs are moves: no words, looks or order changed. Tests: `useLinks.test.tsx`,
+`App.tsx` went from 911 to about 690 lines. Both jobs are moves: no words, looks or order changed. Tests: `useLinks.test.tsx`,
 `useFirstDownload.test.tsx`, `loadingScreen.test.tsx`; 20 deliberate faults, all caught. The tests that read the loading
 screen's source now read `loadingScreen.tsx`, with the same assertions. Not verified: a first start on a real phone (a new
 install on Wi-Fi and on mobile data, held for Wi-Fi, and a link tapped while it downloads): part of the phone pass.
