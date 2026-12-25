@@ -4,7 +4,9 @@
  * each draws its VM slice.
  */
 import { Fragment, useState, type ReactNode } from "react";
-import { Image, PixelRatio, View, useWindowDimensions } from "react-native";
+import { Image, PixelRatio, View } from "react-native";
+import { NameValue, useNarrowWindow } from "../NameValue";
+import { MIN_HIT } from "./hit";
 import { Text } from "../Text";
 import Svg, { Circle, Path } from "react-native-svg";
 import { GLANCE_WORDS, OPEN, SALMON_ISSUE_WORDS, WORDS, authorityWeb, sourceLineOf, daylightOffsets, lineSourcesOf, timedLineText, type BannerVM, type DaylightAt, type GlanceRowVM, type CaveatVM, type InheritedVM, type OtherFishKeyVM, type OtherFishRowVM, type PossessionVM, type WhereNotVM } from "@app/core";
@@ -233,7 +235,8 @@ export function WhereNot({ whereNot, palette, actions }: { whereNot: WhereNotVM;
 }
 
 export function PossessionRow({ possession, palette, actions }: { possession: PossessionVM; palette: Palette; actions: KeepActions }) {
-  const stacked = useCappedScale() > LABEL_SCALE;
+  const narrow = useNarrowWindow();
+  const stacked = useCappedScale() > LABEL_SCALE || narrow;
   return (
     <RegsPress testID="keep-possession" accessibilityRole="button" onPress={() => actions.onSheet(possession.open)} box={ROW}
                style={{ marginTop: 8, marginHorizontal: GUTTER, paddingVertical: 9, minHeight: 44, flexDirection: "row", alignItems: "center", borderTopWidth: 1.5, borderTopColor: palette.ink }}>
@@ -256,11 +259,15 @@ export function PossessionRow({ possession, palette, actions }: { possession: Po
 
 /** A row's picture; a row with no picture (Crayfish, Protected species: thumb null) draws the prototype's silhouette
  *  (`.th.sil`: a line2 fish shape, no ground) — never a filled tile. Both carry `pic:` (rule 8 sees them). */
+/** The fish picture's width and the gap beside it, px. (T1946) In a narrow window both give way, so the name's words stay whole. */
+const useThumbRoom = (): { width: number; gap: number } => useNarrowWindow() ? { width: MIN_HIT, gap: SPACE.s1 } : { width: 64, gap: 10 };
+
 function Thumb({ code, images, palette }: { code: string | null; images: FishImages | undefined; palette: Palette }) {
   const src = code ? images?.[code]?.[0]?.thumb : undefined;
+  const { width } = useThumbRoom();
   return (
-    <View testID={`pic:${src ? code : "none"}`} aria-hidden={!src || undefined} style={{ width: 64, alignItems: "center" }}>
-      {src ? <Image source={src} style={{ width: 64, height: 32 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+    <View testID={`pic:${src ? code : "none"}`} aria-hidden={!src || undefined} style={{ width, alignItems: "center" }}>
+      {src ? <Image source={src} style={{ width, height: 32 }} resizeMode="contain" accessibilityIgnoresInvertColors />
         : (
           <Svg width={40} height={20} viewBox="0 0 64 32">
             <Path d="M6 16c7-8 18-11 29-9.5 7 1 12 4.5 16 9.5-4 5-9 8.5-16 9.5C24 27 13 24 6 16Zm45 0 9-7.5v15Z" fill={palette.line2} />
@@ -371,13 +378,14 @@ const FOLD_STACK_AT = 1.5;
  * trout fold's `DateSet.fold`), then the expand / collapse arrow beside them. The whole row stays the one 44 px press,
  * open or folded by aria-expanded; its spoken name is its visible words (WCAG 2.5.3) and, (T1673) where the row wears
  * DFO's mark, what the mark means, in its place; the arrow is a picture.
- * At large text the value goes under the name, so nothing scrolls sideways.
+ * At large text, or in a narrow window, the value goes under the name, so nothing scrolls sideways.
  */
 function ArrowFold({ f, open, setOpen, ring, tone, palette, images }: {
   f: GlanceFold; open: boolean; setOpen: (v: boolean) => void; ring: ReturnType<typeof useCoachTarget>; tone: string;
   palette: Palette; images?: FishImages }) {
-  useWindowDimensions();
-  const stack = (PixelRatio.getFontScale() || 1) >= FOLD_STACK_AT;
+  const narrow = useNarrowWindow();
+  const room = useThumbRoom();
+  const stack = (PixelRatio.getFontScale() || 1) >= FOLD_STACK_AT || narrow;
   const value = (f.row.value || f.row.date) ? (
     <View testID="glance-value" style={stack ? { marginTop: 2 } : { flex: 1, minWidth: 0, alignItems: "flex-end" }}>
       {f.row.value && <Text testID={`st:${f.row.tone}`} style={[TYPE.regsBodyBold, { color: tone, ...(stack ? {} : { textAlign: "right" }) }]}>{f.row.value}</Text>}
@@ -391,7 +399,7 @@ function ArrowFold({ f, open, setOpen, ring, tone, palette, images }: {
                    onPress={() => setOpen(!open)} box={ROW}
                    style={(st) => {
                      const lit = st.pressed || !!(st as { hovered?: boolean }).hovered || !!(st as { focused?: boolean }).focused;
-                     return { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingVertical: 9, borderTopWidth: 1,
+                     return { flexDirection: "row", alignItems: "center", gap: room.gap, minHeight: 44, paddingVertical: 9, borderTopWidth: 1,
                               borderTopColor: palette.line, backgroundColor: lit ? palette.tint : "transparent" };
                    }}>
           <Thumb code={f.row.thumb} images={images} palette={palette} />
@@ -421,6 +429,7 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
   folds?: readonly GlanceFold[];
 }) {
   const tone = (t: OtherFishRowVM["tone"]) => toneColour(palette, keepTone(t));
+  const room = useThumbRoom();
   return (
     <View testID="species-rows">
       {/* (T1494, owner 2026-12-09 "removes the little headers in the species table") no group labels over the rows: each row
@@ -435,10 +444,13 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
       ))}
       <View style={{ paddingHorizontal: GUTTER }}>
       {rows.map((o) => {
-        const line = { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 } as const;
+        const line = { flexDirection: "row", alignItems: "center", gap: room.gap, minHeight: 44 } as const;
         const rest = (
           <>
-          <View style={{ flex: 1 }}>
+          <NameValue name={o.name} fontSize={TYPE.regsBody.fontSize} gap={room.gap} value={
+            <Text testID={`st:${o.tone}`} style={[TYPE.regsBodyBold, { color: tone(o.tone) }]}>
+              {o.value}{o.sizeHint ? <Text style={[TYPE.metaSemi, { color: palette.sub }]}>{` ${o.sizeHint}`}</Text> : null}
+            </Text>}>
             {/* (T907, owner 2026-11-19 ~06:50) no B.C. / DFO tag on a row: the calendar heads carry it */}
             <Text style={[TYPE.regsBody, { color: palette.ink }]}>{o.name}</Text>
             {/* its weekdays, or (T1877) the last day of a limit that ends while the water stays open: never both (`untilOf`) */}
@@ -453,17 +465,14 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
             {o.back.map((b, i) => (
               <Text key={i} testID={`otherfish-back:${b.status}`} style={[TYPE.metaSemi, { color: tone(b.status), marginTop: 2 }]}>{b.says}</Text>
             ))}
-          </View>
-          <Text testID={`st:${o.tone}`} style={[TYPE.regsBodyBold, { color: tone(o.tone) }]}>
-            {o.value}{o.sizeHint ? <Text style={[TYPE.metaSemi, { color: palette.sub }]}>{` ${o.sizeHint}`}</Text> : null}
-          </Text>
+          </NameValue>
           <End><Chevron kind="next" colour={palette.sub} size={16} /></End>
           </>
         );
         const thumb = <Thumb code={o.thumb} images={images} palette={palette} />;
         // (T1551, owner 2026-12-13 "C sub-line") the licence line is a sub-line of the row's own text, under its last line,
         // beside the picture; a row with no picture keeps it under the row, in line with the picture column
-        const STAMP_INSET = 74; // the picture column's 64 and its 10 gap
+        const STAMP_INSET = room.width + room.gap;
         const sub = !!o.id && o.stamps.length > 0;
         const stampLines = (inRow: boolean) => o.stamps.map((s, i) => (
           <View key={`${o.open}|s${i}`} testID="otherfish-stamp"
@@ -472,7 +481,7 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
           </View>));
         const row = o.id ? (
           <View key={o.open} testID={`otherfish:${o.open}`} style={{ ...line, paddingVertical: 9, borderTopWidth: 1, borderTopColor: palette.line, alignItems: sub ? "flex-start" : "center" }}>
-            <RegsPress testID={`otherfish-id:${o.open}`} accessibilityRole="button" accessibilityLabel={WORDS.LOOKS_LIKE(o.name)} box={{ w: 64, h: 44 }}
+            <RegsPress testID={`otherfish-id:${o.open}`} accessibilityRole="button" accessibilityLabel={WORDS.LOOKS_LIKE(o.name)} box={{ w: room.width, h: 44 }}
                        onPress={() => actions.onSheet(o.id!)} style={{ minHeight: 44, justifyContent: "center" }}>{thumb}</RegsPress>
             {sub ? (
               <View style={{ flex: 1 }}>
