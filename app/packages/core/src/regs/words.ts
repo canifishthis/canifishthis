@@ -692,10 +692,10 @@ export function wordsIn(l: Line): string[] {
 
 /** (T215) THE STATE OF "the synopsis is loading", said: the load card, its failure and the in-app viewer's head. */
 export const SYNOPSIS_WORDS = Object.freeze({
-  loading: "Loading the synopsis…",
-  percent: (n: number) => `Loading the synopsis… ${n}%`,
+  loading: `Loading the ${RULE_BOOK}…`,
+  percent: (n: number) => `Loading the ${RULE_BOOK}… ${n}%`,
   cancel: "Cancel",
-  failed: "Couldn’t load the synopsis.",
+  failed: `Couldn’t load the ${RULE_BOOK}.`,
   retry: "Retry",
   close: "Close",
   fallback: "Open on gov.bc.ca",

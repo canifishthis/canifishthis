@@ -330,7 +330,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
       yearCardHtml(name, regionYear(ws, r)) +
       (letters ? `<h2>Waters in ${esc(name)} by first letter</h2><ul class="cols">${[...letters].map(([l, xs]) => `<li><a href="${path}/waters-${l.toLowerCase()}">${l === "0" ? "Other" : l} (${xs.length})</a></li>`).join("")}</ul>`
         : `<h2>All waters in ${esc(name)}</h2>${list(ws)}`) +
-      `<div class="legal" data-nosnippet><p>${built()} This is not a legal document. Check the official synopsis before you fish.</p></div>`;
+      `<div class="legal" data-nosnippet><p>${built()} This is not a legal document. Check the official B.C. Synopsis before you fish.</p></div>`;
     const description = clip(`Full BC freshwater fishing regulations for ${watersOf(ws.length)} in ${full}: what you can keep and when each water is open, in plain words.`);
     unique(titles, title, path); unique(descriptions, description, path);
     add("region", path, shellOf(path, title, description, body, pageLd(site, path, title, asOf, [["Home", "/"], [name, path]])));
@@ -340,7 +340,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
       const ld = clip(`${watersOf(xs.length)} in ${name} with ${lname}: the full rules for each, in plain words.`);
       const lb = `<nav class="crumbs"><a href="/">Home</a> › <a href="${path}">${esc(name)}</a> › ${l === "0" ? "Other" : l}</nav><h1>${esc(name)} waters: ${esc(lname)}</h1>` +
         `<p>${watersOf(xs.length)}.</p>${mapCard(r)}${list(xs)}` +
-        `<div class="legal" data-nosnippet><p>${built()} This is not a legal document. Check the official synopsis before you fish.</p></div>`;
+        `<div class="legal" data-nosnippet><p>${built()} This is not a legal document. Check the official B.C. Synopsis before you fish.</p></div>`;
       unique(titles, lt, lp); unique(descriptions, ld, lp);
       add("letter", lp, shellOf(lp, lt, ld, lb, pageLd(site, lp, lt, asOf, [["Home", "/"], [name, path], [l === "0" ? "Other" : l, lp]])));
     }
@@ -398,7 +398,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
       `<h2>Rules changed (${changed.length})</h2>${ul(changed)}<h2>New waters (${added.length})</h2>${ul(added)}` +
       `<h2>Waters no longer listed (${gone.length})</h2><ul class="cols">${gone.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` +
       (reworded ? `<p>Wording updated on ${reworded} ${reworded === 1 ? "water" : "waters"}: the rules there are the same.</p>` : "") +
-      `<div class="legal" data-nosnippet><p>This is not a legal document. Check the official synopsis before you fish.</p></div>`;
+      `<div class="legal" data-nosnippet><p>This is not a legal document. Check the official B.C. Synopsis before you fish.</p></div>`;
     const description = clip(`${watersOf(changed.length)} with changed rules, ${added.length} new and ${gone.length} removed since release ${prev.release}.`);
     unique(titles, title, path); unique(descriptions, description, path);
     add("changes", path, shellOf(path, title, description, body, pageLd(site, path, title, asOf, [["Home", "/"], ["Changes", path]])));
