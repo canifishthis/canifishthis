@@ -31,7 +31,7 @@ import { daySegments, tapDay } from "./tap";
 import { dayPhrase } from "./strip";
 import { timeCond, winTxt } from "./time";
 import { ruleBook } from "./book";
-import { WD3, WORDS, pageWaterNoun } from "./words";
+import { LIC, WD3, WORDS, pageWaterNoun } from "./words";
 
 export type { CaveatVM } from "./model";
 
@@ -199,8 +199,13 @@ const closedToAge = (r: RuleView): boolean => !!(r.f.closed_to as { age?: readon
 export function anglerOf(s: Settled): CaveatVM | null {
   if (!s.anglerclosed.length) return null;
   return { kind: "angler", hot: s.anglerclosed.some(closedToAge), title: WORDS.ANGLER_TITLE, calm: null, later: null,
-    items: s.anglerclosed.map((r) => item([text(r.export.label)], null, r)) };
+    items: s.anglerclosed.map((r) => item([text(r.export.label + (closedToVisitors(r) ? LIC.IN_FORCE : ""))], null, r)) };
 }
+
+/** (T1885, owner 2026-12-24) a closure to people from outside Canada, read from its stored `closed_to`: on a day it holds its
+ *  line says "(applies today)", here and on the Licence tab (`licence.ts`) */
+const closedToVisitors = (r: RuleView): boolean =>
+  !!(r.f.closed_to as { residency?: readonly string[] | null } | null | undefined)?.residency?.includes("non_resident_alien");
 
 /**
  * (T1722) THE RULES OF AN AREA ANOTHER AUTHORITY RUNS where it allows fishing (a National Wildlife Area: from a boat with no

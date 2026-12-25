@@ -780,7 +780,7 @@ def label_parts(r: CatalogueRule, siblings: Optional[dict] = None, place_of=None
         # The subject is the angler, so the line leads with WHO — "Angling closed to non-guided
         # non-resident aliens". `taking=False`: a closure is "in", never "from".
         who = r.closed_to.words() if r.closed_to else "some anglers"
-        p["what"] = f"Angling closed to {who}"
+        p["what"] = VISITORS_CLOSED if who == VISITORS and not r.closed_to_except else f"Angling closed to {who}"
         if r.closed_to_except:
             p["what"] += ", except " + " and ".join(w.words() for w in r.closed_to_except)
         cond += _scope(r, taking=False)
@@ -806,6 +806,30 @@ def label_parts(r: CatalogueRule, siblings: Optional[dict] = None, place_of=None
     return out
 
 
+#: (T1885, owner 2026-12-24, q-words-79 "a": plain words) the one kind of angler Region 6's rivers close to. Page 80 explains
+#: "non-resident alien" as a person who is not a Canadian citizen or permanent resident and does not live in Canada;
+#: the Licence tab's button for them says "From outside Canada". Whoever is guided may fish
+VISITORS = "non-guided non-resident aliens"
+VISITORS_CLOSED = "People from outside Canada may not fish here without a licensed guide"
+_VISITORS_HEAD, _UNGUIDED = "People from outside Canada may not fish here", " without a licensed guide"
+
+
+def _visitors_closed(when: str) -> str:
+    """The sentence with its days inside: "People from outside Canada may not fish here on Saturdays and Sundays, Sep 1–Oct
+    31, without a licensed guide" — the weekdays first, then the dates (`when_words` says them the other way round)."""
+    if not when:
+        return VISITORS_CLOSED
+    dates, _, days = when.partition(", on ") if not when.startswith("on ") else ("", "", when[3:])
+    if ", " in days:                                       # "Saturdays and Sundays, all year" (`licence.alien_line`)
+        days, _, dates = days.partition(", ")
+    *first, last = days.split(" and ") if days else [""]
+    said = f"on {', '.join(first)} and {last}" if first else f"on {last}" if last else ""
+    dates = re.sub(r"(?<=\d)-(?=[A-Z])", "–", dates)
+    if not said:
+        return f"{_VISITORS_HEAD}{'' if dates == 'all year' else ','} {dates}{'' if dates == 'all year' else ','}{_UNGUIDED}"
+    return f"{_VISITORS_HEAD} {said}{f', {dates},' if dates else ''}{_UNGUIDED}"
+
+
 def compose(parts: dict, verbatim: str = "") -> str:
     """ONE line from the parts — the ONE composer, so a preview cannot drift from what a reader
     composes by the guide. Order: what (size), conditions, when — where — side — in part: … — lifts —
@@ -822,6 +846,8 @@ def compose(parts: dict, verbatim: str = "") -> str:
         # them would print the place twice. Only what tells two such rules apart is added.
         out = strip_list_marker(re.sub(r"\s+", " ", _EMPHASIS.sub("", verbatim or "")).strip())
         return out + (" — " + parts["lifts"] if parts.get("lifts") else "")
+    if head == VISITORS_CLOSED:
+        head, parts = _visitors_closed(parts.get("when") or ""), {**parts, "when": ""}
     out = head
     if parts.get("on_parts"):
         out += " " + parts["on_parts"]          # T623 F15: "No vessels on parts", as the book prints it

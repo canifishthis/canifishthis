@@ -96,6 +96,9 @@ export interface KeepVM {
    *  rows carried down to their tributaries ("Bella Coola River’s rule for its tributaries", sheets/trout.ts `troutFrom`).
    *  Kept beside the table, never in it: the table's words are Python's (T810). Absent: none, or only some rows. */
   readonly troutFrom?: string;
+  /** (T1881) the trout table's kept-elsewhere sentences (`TroutVM.elsewhere`, same order and words) where one names a page's
+   *  map: that page is a link to the book. Kept beside the table as `troutFrom` is. Absent: no sentence names a page. */
+  readonly troutAway?: readonly Line[];
   /** (T1563) the licence documents the whole Salmon group needs (the display frame's `salmon_stamps`), as lines "You need <stamp ›> <when>"
    *  for the Salmon card's head; absent: none (a tidal water, or a release before T1563) */
   readonly salmonStamps?: readonly Line[];

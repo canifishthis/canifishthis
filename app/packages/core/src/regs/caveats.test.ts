@@ -216,6 +216,11 @@ describe("sideOf / anglerOf", () => {
     expect([c.title, plain(c.items[0]!.what), c.items[0]!.where, c.items[0]!.rule]).toEqual(["⚠ Closed to some anglers", "Angling closed to guided anglers", null, a.key]);
     expect(c.hot).toBe(false);
   });
+  it("(T1885, owner 2026-12-24) a closure to people from outside Canada says it applies on the page's day", () => {
+    const label = "People from outside Canada may not fish here on Saturdays and Sundays, Sep 1–Oct 31, without a licensed guide";
+    const c = anglerOf(settled({ anglerclosed: [view(7, 3351, { label }, { closed_to: { residency: ["non_resident_alien"], guidance: ["non_guided"] } })] }))!;
+    expect(plain(c.items[0]!.what)).toBe(`${label} (applies {day})`);
+  });
   // MUTATION: read the words, or any angler closure, as a closure to an age -> the Skeena's weekend zones turn red
   it("(T1750) hot only where a rule closes the water to an age, read from its stored `closed_to`", () => {
     const youth = view(6, 3351, { label: "Angling closed to anglers 16 and over" }, { closed_to: { age: ["16_plus"] } });
