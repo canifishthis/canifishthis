@@ -19,7 +19,7 @@ Still to come: T1923, the other names of a water ("Also called ..."). Dawson, De
 ## How each clash was settled
 | file | settled |
 |---|---|
-| `RULINGS.md` | rows of both sides. New ids used twice got a free number: #1207's E52 is E75, #1247's E47 is E76, #1255's T26 is T28 |
+| `RULINGS.md` | rows of both sides. New ids used twice got a free number: #1207's E52 is E90, #1247's E47 is E91, #1255's T26 is T28 |
 | `cuts.json` | both sides' cuts. Where both changed one cut, the owner's newer answer: #1224's Somass (Collins Farm), Skookumchuck, Whiteswan and Zymoetz words, #1141's Campbell River point |
 | `name_variants.json`, `added_lakes.geojson`, `added_areas.geojson`, `area_closures.json` | every entry of both sides; added lakes 26 to 29 are four different lakes. Katherine Lake's old entry (`329098146`) goes, as #1264 says |
 | `reach/cache.py` | policy notes 60 and 61, version 61 |

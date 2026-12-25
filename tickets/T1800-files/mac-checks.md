@@ -21,7 +21,7 @@ no other water.
    Rancheria row gains the Little Rancheria, Big (about 685 km with its creeks), Tootsee, Freer, Alan and Carlick creeks; the Flathead's
    tributaries row gains the 451 sections of T1279 (Sage, Kishinena, Starvation, Elder, Calder) and a few more (North Kintla, 14 km before short lines are dropped); the
    Similkameen gains up to nine creeks (47 km before that, maybe two after), and no other river gains any (list `border_mouths`: each line must end at the 49th parallel); Hays Creek is
-   tidal up to 135 m; the Nass gains `nass_river.r2b` between two cuts, no creek does; the Ash cut is at 5,384 m; the Kitimat hatchery cut at 6,265 m, for our row and DFO's;
+   tidal up to 135 m; the Nass: T1806 below; the Ash cut is at 5,384 m; the Kitimat hatchery cut at 6,265 m, for our row and DFO's;
    the Sooke is closed at 7,285-7,385 m only, with creek 354135835; the Serpentine cut is at 24,270 m, the Kokish one at 2,980 m, the Mission one at 21,184 m, the Woodbury one at 1,331 m;
    the 22 creeks that join the Serpentine between 17,098 and 24,270 m (Latimer Creek, 356313767, and 21 without a name; their side creeks too) go from
    `serpentine_river.r1` to `.r2` and `.r3`; the main stems only on the Kokish (2,078-2,980 m opens), Mission (21,184-23,483 m opens) and Woodbury (1,331-1,774 m opens);
@@ -61,3 +61,31 @@ no other water.
    may be cut too, where a cut now stands between their two ends: the Columbia's 356369273 (1,741,614 to 1,742,253 m) and the Thompson's 355995299 (44,822 to
    46,179 m); 355995303 joins the Thompson at 45,989 m. No other water changes. The next fixture has the label "bridge below McDonell Lake": then
    `waterGroup.fixture.test.ts` and `WaterMapView.test.tsx` follow it. A search for "Sooke River Falls" still finds the river.
+- T1806. The registry gains `nass_river__signs_below_the_meziadin_river` at 188,725 m, `wbk:329461445` "Nemes Oxbow" and `wbk:329461320` "Lougheed Oxbow", both of
+   kind stream, and loses `skeena_river__above_babine_river`; the Skeena 2 cut is at 125,460 m on the river itself (line 360887278, not the side channel 360220099, whose mouth is at 125,471), the Little Campbell signs at 1,647 m, each within 20 m. Binding diff,
+   only these: `nass_river.r2` gains 188,725 to 189,239 m and the creek 360856734, never a creek above Meziadin Lake (Hanna, Tintina, Strohn), and DFO's two
+   active Nass places meet at the signs (its dormant one names the confluence and stays there; the side channel 360233024 straddles the signs); DFO's three Skeena sockeye places end at 335,400 m, not at the gauge (337,741); the Skeena 2 licence, its stamp waiver and DFO's Kitsumkalum
+   place go up from 123,961 to 125,460 m, the river only, with the side channels there (360235002, 360237772, 360238936, 360238609, 360241422; E17 cuts the ones that straddle an end);
+   `campbell_river.r3` and DFO's place gain 957 to 1,647 m with the creek 356136026; the two Oliver loops leave `okanagan_river_oxbows.r1` and gain `okanagan_river.r1`, `.r2`, `.r3`, `.r5`, `.r6`,
+   and read closed Apr 1-June 30 and Oct 1-Nov 15. If a loop is not a stream, stop: it would read open. T1805's two oxbow names end at 1,378 and 252 m. `test_one_water_kind.py` counts 44 polygons (38 and the nine below, less the three of round four).
+- T1806, fourth round. Lost from the oxbows' one water: `wbk:329459219`, `wbk:329459234`, the lines 356548176, 356522958 and 356455105. `wbk:329460316` is absorbed by Park Rill (`fold_confirmed_sloughs`),
+   which then reads closed Apr 1-June 30 to its mouth.
+- T1807. The build prints no error of `FWA correction weaver-creek`. Weaver Creek runs under bridge No. 3 (-121.8746, 49.32813); the Sakwi cut stands at 2,212.5 m on 356303490, within 5 m; Weaver above it is closed all year with
+   356328559 and its side creeks; Sakwi Creek stays closed, its new last 446 m and 356150807 (open before) close too; Weaver below keeps its season. The gauges 08MG009 and 08MG010 stay on Weaver Creek. No loop, and no line at -121.8763, 49.3300.
+- T1806, third round. New cuts: `wahpeeto_creek__falls_at_the_foot_of_the_gorge` (3,575 m), `wahpeeto_creek__100_m_below_falls_at_the_foot_of_the_gorge` (3,475 m),
+   `okanagan_river_oxbows__461418_upper_end_of_the_ditch` (2,359 m), `okanagan_river_oxbows__558447_foot_of_west_slope` (2,431 m); moved: Kasiks 17,200, Quinsam 3,035,
+   Yakoun 45,765, Nass tidal 4,732 m, each within 20 m. Binding diff, only these: DFO's two Kasiks places meet at 17,200 m, with the creek 360872425 and the side channel 360232397, which straddles the line;
+   the Quinsam's closure gains 3,035 to 3,308 m; `yakoun_river.r1` gains 45,765 to 46,045 m with the creeks 360472150, 360616375 and 360460135;
+   `wahpeeto_creek.r1` gains 3,475 to 3,575 m; the Nass is tidal up to 4,732 m, so the rules leave 1,805 to 4,732 m, and the 21 small creeks that join there now meet
+   tidal water (E21: fresh to their own mouth; no creek above 4,732 m changes); `okanagan_river_oxbows.r1` leaves 517 to 2,359 m of line 356528832 and 2,431 m to the top of
+   356557229, and both read closed Apr 1-June 30. The added lakes read "6 more" (`wbk:-30` to `wbk:-35`) and `one_water_report.json` has them and 329461526, 329461334,
+   329461401 under `took_still_water`, 17 in all. If one is kept apart, stop. Look at the nine loops on the map in stream colours, on web, iPhone and Android: six are not in the atlas.
+- T1806, fifth round. The Nitinat's tidal cut stands at 24,606 m on 354155007, within 5 m: the river from the lake (23,306 m) to there leaves the river's rules and reads as tidal
+   water. Two new cuts at the river's edge: the creek 354152925 near 35 m and the side channel 354087840 near 115 m, tidal below them, river water above.
+   The San Juan side channel 354087703 has no cut at 681 m and no tidal piece, and its loop 354087702 (447 m) is river water with it: both read closed July 15-Aug 31, 1.1 km that
+   was tidal. If a piece still reads tidal, stop. The Campbell's cement block does not move.
+- T1806, seventh round. `atnarko_river__signs_near_tweedsmuir_park_lodge_stuie` stands at 2,865 m, within 20 m: DFO's coho place below it gains 2,339 to 2,865 m with the creek
+   360471530 (joins at 2,350 m), and the place above it loses them. Nothing else moves.
+- T1808. The atlas build prints `sea shapes: 3 section(s)` or 4 (4 when the 26 m outlet line 354140138 in Nanaimo is in the graph). `tidal_sections.json` has the owners `sea:329532776`, `sea:329467950` and `sea:329064448`.
+   On the map, web, iPhone and Android: no lake at David Lam Park in False Creek (49.27142, -123.12412) and in Nanaimo's Maffeo Sutton Park (49.17106, -123.93758); the "Tidal water" colour stands there and a tap
+   opens nothing. Lost Lagoon (49.2956, -123.1411) still opens as a lake. The count of lakes drops by three. The tidal area's edge by Ewen Slough (329291987) may lose a 25 m strip on the shore; nothing else moves.

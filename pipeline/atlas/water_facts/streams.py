@@ -1,6 +1,7 @@
 """(T1332) The streams builder: a stream's physical facts (`stream`) and the lakes it runs through (`stream_lakes`).
 
-Linked to the atlas's stream items through their own sections (`AtlasIndex.stream_spans_by_item`) on FWA blue lines:
+Linked to the atlas's stream items through their own sections (`AtlasIndex.corrected_spans_by_item`) on FWA blue lines, a line the
+atlas corrects (T1807) read as corrected:
 
 - MAIN STEM: a primary flow (WATERSHED_KEY = BLUE_LINE_KEY) over a secondary one, always (T1658: a braid of the river
   below carries more sources than the river itself, and the Kitsumkalum's facts were read off a 1.6 km Skeena side
@@ -39,7 +40,7 @@ from typing import Dict, List, Optional, Tuple
 from pipeline.atlas.water_facts import schema as S
 from pipeline.atlas.water_facts.base import Built, Sources
 from pipeline.atlas.water_facts.index import AtlasIndex
-from pipeline.atlas.water_facts.streams_lines import Line, open_ro, scan
+from pipeline.atlas.water_facts.streams_lines import Line, corrected, open_ro, scan
 from pipeline.common.fwa_edge_types import OUTSIDE_BC
 
 #: a span end this close to a segment boundary is that boundary (section measures are whole metres)
@@ -237,18 +238,19 @@ def q(v: Optional[float], step: float) -> Optional[int]:
 
 
 def read_lines(src: Sources, blks: set) -> Dict[int, List[Line]]:
-    """{blk: [segment, ...] by measure} of the wanted blue lines."""
+    """{blk: [segment, ...] by measure} of the wanted government blue lines, as the atlas has them (`corrected`)."""
     lines: Dict[int, List[Line]] = defaultdict(list)
     for s in scan(src.path("streams"), src.layer("streams"), blks=blks):
         lines[s.blk].append(s)
     for v in lines.values():
         v.sort(key=lambda s: (s.drm, s.lfid or 0))
-    return dict(lines)
+    return corrected(dict(lines))
 
 
 def stems(ix: AtlasIndex, lines: Dict[int, List[Line]], rep: Counter) -> Dict[str, dict]:
-    """Per stream item: its main stem, its closed spans on it, its own segments there, its mouth measure."""
-    spans_by = ix.stream_spans_by_item
+    """Per stream item: its main stem, its closed spans on it, its own segments there, its mouth measure.
+    All in the atlas's numbering (`AtlasIndex.corrected_spans_by_item`, `read_lines`)."""
+    spans_by = ix.corrected_spans_by_item
     per: Dict[str, dict] = {}
     for iid in sorted(i for i, w in ix.waters.items() if w.kind == "stream"):
         sp = spans_by.get(iid)

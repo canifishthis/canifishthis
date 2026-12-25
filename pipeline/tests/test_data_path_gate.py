@@ -196,6 +196,7 @@ LABELS = {
     ("pipeline/common/sources.py", "data/curated/waters/found_names.json"),
     ("pipeline/common/sources.py", "data/curated/waters/name_variants.json"),
     ("pipeline/common/sources.py", "data/curated/waters/cuts.json"),
+    ("pipeline/common/sources.py", "data/curated/waters/fwa_corrections.json"),
     ("pipeline/common/sources.py", "data/generated/review/tidal/tidal-osm-landmarks.json"),
     ("pipeline/common/sources.py", "data/fetch_data.py"),
     ("pipeline/deliver/release/published_tiles.py", "data/r-0aec88ed3edb"),

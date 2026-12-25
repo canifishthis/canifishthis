@@ -60,7 +60,8 @@ water's number at or below it sits inside it; one above it raises that cap for t
 - Region 5: is Redfern Lake, MU 5-15 (p.46), the 2.6 ha lake 00193MAHD by Ruth Redfern Creek? Built: yes (owner 2026-12-23, T1832).
 - Region 5, Blue Lead Creek, p.43: which falls is "approximately 2 km from Quesnel Lake", the one 0.9 km up or the 15 m
   falls at 1.7 km? Built: the one 0.9 km up (owner 2026-12-23: "Keep our falls, and ask", E60).
-- Region 6: how far below the Meziadin do the white triangular signs on the Nass stand (p.53)? Built: a note, no line. Where
+- Region 6: how far below the Meziadin do the white triangular signs on the Nass stand (p.53)? Built: at the
+  2019-2021 book's printed point, 513 m below the mouth (owner 2026-12-24, E75). Where
   are the Hays Creek signs (p.51)? Built: closed to the culvert, tidal below (E55).
 - Region 1, Ash River, p.14: where are the signs 200 m below Lanternman Falls? Built: 200 m below the drop on the photo (E56).
 - Region 6: which lake is Squirrel Lake, MU 6-1 (p.53, also p.47), 00898EUCL or 00911EUCL? The Province's fish database gives both the
