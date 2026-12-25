@@ -8,7 +8,7 @@
  * chips and the date slider (Runs), and the fault line.
  */
 import { depthWaitAria, INFO_PICKER, infoSegments, LAYER_WORDS, RUN_WORDS, slotsFor, type InfoSegment } from "@app/core";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
@@ -126,16 +126,19 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
                                                  {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} far={col.landFar} />}
                                                  <CorridorKeyGroup palette={palette} corridors={col.corridors} />
                                                </>} /> : undefined;
+  // an open key that stands already has nothing to close: Back would do nothing
+  useEffect(() => { if (keyStands && key.open) key.toggle(); }, [keyStands, key.open]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const faultLine = fault ? (
+    <View style={{ backgroundColor: palette.card, paddingHorizontal: MAP_EDGE, paddingVertical: 4 }}>
+      <Text testID="info-depth-fault" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>
+    </View>
+  ) : null;
   // (T1534 A) the Runs card and a fault line stand over the docked bar, and the open key over them: the bar never moves on a switch to
   // Depth (whose foot is the bar alone), so no room is held for the Runs card any more (T1301)
   return (
     <>
-      <KeyOver card={keyCard} besideWidth={fault ? Infinity : picked === "runs" && !held ? RUNS_PANEL_MAX.desktop + 28 : 0}>
-        {fault && (
-          <View style={{ backgroundColor: palette.card, paddingHorizontal: MAP_EDGE, paddingVertical: 4 }}>
-            <Text testID="info-depth-fault" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>
-          </View>
-        )}
+      <KeyOver card={keyCard} fault={faultLine} besideWidth={fault ? Infinity : picked === "runs" && !held ? RUNS_PANEL_MAX.desktop + 28 : 0}>
+        {faultLine}
         {/* (T1607 item 5, owner 2026-12-16 "same with white bar on other tabs like facts on webapp desktop") a desktop's runs panel is a card
             on the map (`RunsLegend` card), not a band across the window: no white ground behind it, in the map's edge */}
         <View testID="info-foot-body" style={phone ? { backgroundColor: picked === "runs" && !held ? palette.card : undefined }

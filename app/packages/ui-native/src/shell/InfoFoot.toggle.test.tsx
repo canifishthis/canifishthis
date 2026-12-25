@@ -93,5 +93,7 @@ describe("the Info foot's body", () => {
     // a file that could not be read is said, not hidden behind the key
     side("depth", { depthSegment: { has: false, file: "failed", sheets: 0 } });
     expect(seen()).toEqual(["map-key-chip", "info-depth-fault"]);
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    expect(seen()).toEqual(["map-key-chip", "map-key-card", "info-depth-fault"]);
   });
 });
