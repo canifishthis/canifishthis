@@ -13,7 +13,7 @@ import type { ItemId } from "@app/data";
 import { HOME, waterFrame, type NumberedAsk, type RegsStart, type Route } from "@app/ui";
 import { LIGHT } from "./theme";
 
-vi.mock("./MapScreen", () => ({ MapScreen: () => <Text testID="map">map</Text> }));
+vi.mock("./MapScreen", () => ({ MapScreen: (p: { onLayers?: () => void }) => <Text testID="map" onPress={p.onLayers}>map</Text> }));
 vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
 vi.mock("./shell/WaterModeHost", () => ({
   WaterModeHost: (p: { start: RegsStart | null; mapDay: Date | null; frame: { item: string | null }; nav: { back: () => void } }) =>
@@ -51,6 +51,42 @@ describe("(T1038) a link's keys through the Shell's open request", () => {
     rerender(tree({ to: "water", n: 3, water: { item: CHIL, view: "regs" }, day: null, horizon: 0, regs: { tab: "keep", sheet: null, scroll: 0 } }));
     await act(async () => { await Promise.resolve(); });
     expect(addresses[addresses.length - 1]).toEqual({ day: null, horizon: 0 });
+  });
+});
+
+/** a closed sheet is gone at the end of its animation, which jsdom never plays */
+const slidOut = () => act(() => {
+  for (const el of document.querySelectorAll("div"))
+    for (const type of ["animationend", "webkitAnimationEnd"]) el.dispatchEvent(new Event(type, { bubbles: true }));
+});
+describe("(T1964) a tapped alert opens in front of what is open", () => {
+  it("a page of More and the Layers sheet are closed; a shared spot's question leaves them", async () => {
+    const tree = (ask: NumberedAsk | null) => (
+      <GestureHandlerRootView>
+        <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+               tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={{ ...HOME, tab: "more" }} ask={ask} />
+      </GestureHandlerRootView>);
+    const { rerender } = render(tree(null));
+    await act(async () => {});
+    const about = () => screen.queryByTestId("menu-page-about") !== null;
+    await act(async () => { fireEvent.click(screen.getByTestId("menu-item-about")); });
+    expect(about()).toBe(true);
+    rerender(tree({ to: "spot", n: 6, spot: null }));
+    await act(async () => { await Promise.resolve(); });
+    expect(about()).toBe(true);
+    rerender(tree({ to: "water", n: 7, water: { item: CHIL, view: "conditions" } }));
+    await act(async () => { await Promise.resolve(); });
+    slidOut();
+    expect([about(), JSON.parse(screen.getByTestId("host").textContent!).item]).toEqual([false, CHIL]);
+    rerender(tree({ to: "map", n: 8 }));
+    await act(async () => { await Promise.resolve(); });
+    await act(async () => { fireEvent.click(screen.getByTestId("map")); });
+    const layers = () => screen.queryByTestId("layer-overlay.spots") !== null;
+    expect(layers()).toBe(true);
+    rerender(tree({ to: "water", n: 9, water: { item: CHIL, view: "conditions" } }));
+    await act(async () => { await Promise.resolve(); });
+    slidOut();
+    expect([layers(), JSON.parse(screen.getByTestId("host").textContent!).item]).toEqual([false, CHIL]);
   });
 });
 

@@ -9,7 +9,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { appUpdateVM, bellLabel, inSeasonBanner, inboxDetail, inboxMerge, inboxObserve, inboxRead, inboxVM, joinInSeason, releaseNoticeVM,
          type InSeasonFeed, type InSeasonRow } from "@app/core";
 import { InSeasonInboxContext } from "@app/ui";
-import { InSeasonBanners, InSeasonMissing } from "./regs/InSeasonBanner";
+import { InSeasonBanners, InSeasonMissing, InSeasonOtherDay } from "./regs/InSeasonBanner";
 import { InSeasonNotice } from "./InSeasonNotice";
 import { TopBar } from "./TopBar";
 import { DARK, LIGHT } from "./theme";
@@ -92,6 +92,10 @@ describe("in-season", () => {
       "⚠In-season changes did not load"
       + "This page may miss a change or a closure. The app will try again soon.SourceB.C. in-season changes ↗");
     expect(screen.getByRole("alert").textContent).toBe("In-season changes did not load");
+  });
+  it("(T1967) <InSeasonOtherDay>: the line, whole", () => {
+    render(<InSeasonOtherDay line="This notice is for July 30 to September 15" palette={LIGHT} />);
+    expect(screen.getByTestId("inseason-other-day").textContent).toBe("This notice is for July 30 to September 15");
   });
   it("(T518) <InSeasonBanners>: a change on part of the water says where, in its own ends", () => {
     render(<InSeasonBanners banners={[inSeasonBanner(change, { where: "From Hell's Gate to Spuzzum Creek confluence" })]} palette={LIGHT} />);

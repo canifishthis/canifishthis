@@ -77536,7 +77536,7 @@
     "name": "no_default_sentence",
     "notices": [
      [
-      "dfo-text:3:9094f82de30a2fd6",
+      "dfo-text:3:af8b90a466d3f20f>9094f82de30a2fd6",
       "DFO Region 3: the page's general text changed — review the header; the feed reads no rule from it (1 gone, 0 new)\n- was: There is no fishing for salmon in Region 3 except for the opportunities listed in the table below."
      ]
     ],
@@ -78116,7 +78116,7 @@
     "name": "sentence_without_a_place",
     "notices": [
      [
-      "dfo-text:3:296023f4898618a3",
+      "dfo-text:3:af8b90a466d3f20f>296023f4898618a3",
       "DFO Region 3: the page's general text changed — review the header; the feed reads no rule from it (0 gone, 1 new)\n+ now: There is no fishing for salmon in waters of Region 3 flowing into Areas 30 and 31 except for the opportunities listed in the table below."
      ]
     ],
@@ -84334,7 +84334,7 @@
     "name": "text_below_the_table",
     "notices": [
      [
-      "dfo-text:1:99b446eb84e78c09",
+      "dfo-text:1:32704e43b16dbbef>99b446eb84e78c09",
       "DFO Region 1: the page's general text changed — review the header; the feed reads no rule from it (0 gone, 3 new)\n+ now: Rules for 2027\n+ now: All rivers are closed to salmon fishing until further notice.\n+ now: Tsolum River No fishing"
      ]
     ],

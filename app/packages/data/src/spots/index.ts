@@ -41,6 +41,8 @@ export { dayFlowAskable, dayFlowOf, dayFlowStation, fillDayFlow, storedHydat, re
          type HydatDaily } from "./dayFlow";
 // Q161: the trip day's gauge panel for a spot added for an earlier day
 export { savedGauges } from "./dayFlow";
+// (T1927) a visit drawn with the flow of its own hour
+export { atItsHour } from "./hourFlow";
 export { DAY_FLOW_WORDS, DAY_PANEL_WORDS, dayFlowLine } from "./words";
 
 export type { SkyIcon } from "./words";

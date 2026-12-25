@@ -774,9 +774,11 @@ def _read_texts(slug: str, html: str, reg: dict, was: dict, notices: List[dict])
     if old and texts != old:
         gone = [t for t in old if t not in texts]
         new = [t for t in texts if t not in old]
-        d = hashlib.sha256("\n".join(texts).encode("utf-8")).hexdigest()[:16]
+        # (T1966) the text before, with the time that page came, and the text now: words put back are told again
+        d, before = (hashlib.sha256(t.encode("utf-8")).hexdigest()[:16]
+                     for t in ("\n".join(texts), "\n".join(old) + "\x00" + (was.get("changed") or "")))
         lines = [f"- was: {t}" for t in gone] + [f"+ now: {t}" for t in new]
-        notices.append({"key": f"dfo-text:{slug}:{d}", "urgent": True,
+        notices.append({"key": f"dfo-text:{slug}:{before}>{d}", "urgent": True,
                         "text": f"DFO Region {slug}: the page's general text changed — review the header; the feed "
                                 f"reads no rule from it ({len(gone)} gone, {len(new)} new)\n" + "\n".join(lines)})
     reg["texts"] = texts
