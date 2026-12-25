@@ -31,8 +31,8 @@ Source: the app structure review of 2026-12-22 (https://claude.ai/artifact/GmE3P
 - [x] 3. `app/tools/one-open.test.ts`: one list of 41 links, opened as the web and as the phone, on the mini release, compared whole; and the
   alerts, notices and dots against the link that says the same. Its `DIFFERENT` table holds what is meant to differ (one: "you are here").
 
-The two rules that came in on main while this waited go through the same reader: an old link to a part outside B.C. opens the nearest
-part in B.C. (T1922, in `landWater`), and a stocked lake alert opens that lake's Facts (T200, in `askOfAlert`).
+The three rules that came in on main while this waited go through the same reader: an old link to a part outside B.C. opens the
+nearest part in B.C. (T1922), a notice opens the first part it covers (T1768), both in `landWater`, and a stocked lake alert opens that lake's Facts (T200, in `askOfAlert`).
 
 ## Found and fixed on the way (phone only)
 

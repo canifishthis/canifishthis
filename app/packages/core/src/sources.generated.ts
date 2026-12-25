@@ -21,7 +21,7 @@ export const LICENCES = {
     "label": "Government of Canada terms and conditions (non-commercial reproduction)",
     "link": null,
     "short": null,
-    "url": "https://www.dfo-mpo.gc.ca/terms-conditions-avis-eng.htm"
+    "url": "https://www.dfo-mpo.gc.ca/terms-avis/terms-conditions-avis-eng.htm"
   },
   "cc0": {
     "attribution": null,
@@ -264,7 +264,7 @@ export const CREDITS = {
     "licence": "canadaTerms",
     "name": "Freshwater salmon sport fishing regulations",
     "shows": "Salmon limits and closures, and the Salmon map colours. Where fresh water ends and tidal water begins.",
-    "url": "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/index-eng.html",
+    "url": "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/index-eng.html",
     "wording": "Reproduced from Fisheries and Oceans Canada. This is not an official version, and it was not made in affiliation with, or with the endorsement of, the Government of Canada."
   },
   "fishobs": {

@@ -185,7 +185,7 @@ describe("(T58) the opener: a split lake's areas, and a late lookup dropped", ()
 
 describe("(T1698) a notice pressed in the bell opens the water where the notice is", () => {
   afterEach(() => setFailureSink(null));
-  it("one part: its Regulations; several: the Map, whole; all, none known or a failed read (reported): as any open by id", async () => {
+  it("one part or several: the Regulations of the first; all, none known or a failed read (reported): as any open by id", async () => {
     const said: string[] = [];
     setFailureSink((e) => { said.push(String(e)); });
     const open = async (parts: () => Promise<readonly number[] | null>) => {
@@ -195,7 +195,7 @@ describe("(T1698) a notice pressed in the bell opens the water where the notice 
       return [routed, f.view, f.part, f.whole ?? false];
     };
     expect(await Promise.all([open(async () => [2]), open(async () => [1, 2]), open(async () => null), open(async () => { throw new Error("no lines"); })]))
-      .toEqual([[true, "regs", 2, false], [true, "map", null, true], [true, "regs", null, false], [true, "regs", null, false]]);
+      .toEqual([[true, "regs", 2, false], [true, "regs", 1, false], [true, "regs", null, false], [true, "regs", null, false]]);
     expect(said).toEqual(["Error: no lines"]);
   });
 });

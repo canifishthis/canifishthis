@@ -251,7 +251,7 @@ export async function resolveStartLink(link: StartLink, store: PlaceReads, itemF
  *   a place (T369)     the part that holds it, on the ask's view; on no part of this release: the water whole, and `missed`
  *   a gauge (T1683)    the section it stands on, unless the ask names another part: then that part, whose card shows the gauge if it lists it.
  *                      One that RANG (T1698) and stands on another water, or that no card lists: its own page
- *   a notice (T1698)   one part: its Regulations page, which carries the notice; several: the Map, whole, which draws the stretches; not known: as any
+ *   a notice (T1698)   the Regulations page of the first part it covers, which has it in full (T1768); all of them, or not known: as any
  *   a part (T1609)     that part, checked against the water's own; one that is not there is reported, and the water opens without it
  *   a plain link       a water of several parts: its Map, the list of parts open (T1140); of one: that part
  *
@@ -285,7 +285,7 @@ export async function landWater(w: WaterAsk, store: PlaceReads, itemFor: ItemFor
     on(openWater({ item, part, view, ...(gauge ? { gauge } : {}), ...more }));
   if (w.covers) {
     const parts = await w.covers().catch(reported(null));
-    return !parts?.length ? asked() : parts.length === 1 ? asked(parts[0]!) : on(openWater({ item, view: "map", whole: true }));
+    return asked(parts?.[0] ?? null);
   }
   const ord = await store.itemOrd(item);
   if (typeof w.part === "number") {

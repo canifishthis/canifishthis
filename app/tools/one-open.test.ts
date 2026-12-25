@@ -220,10 +220,10 @@ describe("(T1794) an alert, a notice and a gauge's dot, by the same reader", () 
   it("a gauge's dot opens the page its link opens", async () => {
     expect((await open(askOfGauge(G), reduce(HOME, { type: "tab", tab: "conditions" }))).route).toEqual((await web(`?gauge=${G}`)).route);
   });
-  it("a notice opens the one part it covers; several: the Map, whole; none known: the water as a link to its Regulations", async () => {
+  it("(T1698, T1768) a notice opens the first part it covers, on its Regulations; none known: the water as a link to its Regulations", async () => {
     const at = async (parts: number[] | null) => waterFrame((await open(askOfNotice(RIVER, async () => parts))).route);
     expect(await at([1])).toEqual(waterFrame((await web(`?regs=${RIVER}&part=1&view=regs`)).route));
-    expect(await at([0, 1])).toEqual(waterFrame((await web(`?regs=${RIVER}&view=map&whole=1`)).route));
+    expect(await at([0, 1])).toEqual(waterFrame((await web(`?regs=${RIVER}&part=0&view=regs`)).route));
     expect(await at(null)).toEqual(waterFrame((await web(`?regs=${RIVER}&view=regs`)).route));
   });
   it("a notice names no day: the day and forecast day the reader is on stay", async () => {
