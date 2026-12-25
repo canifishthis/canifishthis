@@ -10,7 +10,7 @@
  * The files are read once per source (the source's loader holds them); `ord` null asks nothing.
  */
 import type { WaterFactsOf } from "@app/core";
-import type { WaterSource } from "@app/data";
+import type { ItemId, WaterSource } from "@app/data";
 import type { RegsStore } from "@app/data/regs";
 import { useAsync, type Async } from "./async";
 import { sourceKey } from "./conditionsColour";
@@ -22,8 +22,8 @@ export function useWaterFacts(source: WaterSource, ord: number | null): Async<Wa
   }, `waterfacts:${sourceKey(source)}:${ord}`, ord !== null);
 }
 
-/** (T1658) An item's facts; `whole`: they are the WHOLE lake's, by this name, and the item is a part of it. */
-export type ItemFacts = WaterFactsOf & { readonly whole?: string };
+/** (T1658) An item's facts; `whole`: they are the WHOLE lake's (its own item and name), and the item is a part of it. */
+export type ItemFacts = WaterFactsOf & { readonly whole?: { readonly item: ItemId; readonly name: string } };
 
 /**
  * (T1332) THE FACTS OF A WATER BY ITS ITEM: the release's ord of `item` (`store.itemOrd`), then `useWaterFacts`'s read. No
@@ -40,6 +40,6 @@ export function useItemFacts(source: WaterSource, store: RegsStore | null, item:
     const f = ord === null ? null : await source.waterFacts();
     if (f === null || ord === null || !store) return null;
     const whole = await store.wholeWater(ord);
-    return whole ? { ...f.of(whole.ord), whole: whole.name } : f.of(ord);
+    return whole ? { ...f.of(whole.ord), whole: { item: whole.item as ItemId, name: whole.name } } : f.of(ord);
   }, `itemfacts:${sourceKey(source)}:${item}:${store ? "store" : "none"}${retry ? `#${retry}` : ""}`, item !== null);
 }
