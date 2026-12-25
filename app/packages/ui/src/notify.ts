@@ -18,7 +18,7 @@
  * (the update service on start, every 3 h while open and on a return to the front; the periodic background check).
  */
 import { createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, createContext, type ReactNode } from "react";
-import { NOTIFY_WORDS, environmentError, findGauges, hasRecord, now as coreNow, normalRangeOf, refreshAlertLines, reportFailure, reportOnce, type StockingFeed, type AlertNow, type AlertQuantity, type Band,
+import { NOTIFY_WORDS, environmentError, findGauges, hasRecord, now as coreNow, normalRangeOf, readingCurrentNow, refreshAlertLines, reportFailure, reportOnce, type StockingFeed, type AlertNow, type AlertQuantity, type Band,
          type AlertReading, type GaugeAlertRule } from "@app/core";
 import {
   dismissRefused, notifyActive, putRule as put, putStockAlert, removeRule as drop, removeStockAlert, setStockAlertOn, setAppVersionNotice, setNotifyOn, setRuleOn as ruleOn,
@@ -284,6 +284,8 @@ function useOffRecord(source: WaterSource, station: string, quantity: AlertQuant
 export interface AlertContext {
   readonly loading: boolean;
   readonly current: AlertNow | null;
+  /** (T1963) the newest reading in hand when it is too old to be "now" (a silent gauge, no signal); null: `current` is one, or none at all */
+  readonly last: AlertNow | null;
   readonly normal: { readonly lo: number; readonly hi: number } | null;
   /** (T1850) core's line where the tide moves this level (the alert goes by an average); null otherwise */
   readonly tidal: string | null;
@@ -301,19 +303,22 @@ export function useAlertContext(source: WaterSource, station: string, quantity: 
   const reading = useStationReading(source, station as StationId);
   const tidal = quantity === "level" && reading.state === "ready" && reading.value.tidal ? NOTIFY_WORDS.editor.tidal : null;
   return useMemo(() => {
-    if (s.state !== "ready") return { loading: s.state === "loading", current: null, normal: null, tidal };
+    if (s.state !== "ready") return { loading: s.state === "loading", current: null, last: null, normal: null, tidal };
     const v = s.value;
-    if (!v || v.parameter !== quantity || !v.now) return { loading: false, current: null, normal: null, tidal };
+    if (!v || v.parameter !== quantity || !v.now) return { loading: false, current: null, last: null, normal: null, tidal };
     const at = v.at[v.now.index];
-    return { loading: false, current: at ? { value: v.now.value, at } : null,
+    const read = at ? { value: v.now.value, at } : null;
+    // (T1963) the card's own rule for "now": by the clock, the last point of a silent gauge, or of a phone long without signal, is an old reading
+    const is = !!at && readingCurrentNow(at, coreNow());
+    return { loading: false, current: is ? read : null, last: is ? null : read,
              normal: off ? null : normalRangeOf(v.band[v.now.index] ?? null), tidal };
   }, [s, quantity, off, tidal]);
 }
 
 /**
  * (T581, T580 F7) THE EDITOR'S "NOW": the gauge card's own figure (`currentFigure`) where the editor is on the card's
- * quantity and the card has one, so the card and the editor never print two readings; the 72 h series' last point
- * otherwise (another quantity picked in the editor, or a card with no figure).
+ * quantity and the card has one, so the card and the editor never print two readings; the 72 h series' last point,
+ * while it is current (T1963), otherwise (another quantity picked in the editor, or a card with no figure).
  */
 export function alertNowValue(quantity: AlertQuantity, card: { quantity: AlertQuantity; current: number | null },
                               series: number | null): number | null {
