@@ -15,7 +15,7 @@
  */
 import { useState } from "react";
 import { Platform, TextInput, View } from "react-native";
-import { named, NET_WORDS, alertCannotRing, alertListLine, alertRowLines, localStamp, NOTIFY_WORDS, runLine, STOCK_ALERT_WORDS, stockAlertLine, type AlertReading, type GaugeAlertRule } from "@app/core";
+import { named, NET_WORDS, alertListLine, alertRowLines, localStamp, NOTIFY_WORDS, runLine, STOCK_ALERT_WORDS, stockAlertLine, type AlertReading, type GaugeAlertRule } from "@app/core";
 import type { WaterSource } from "@app/data";
 import { useAlertGauges, useAlertQuantities, useClosedGauge, type AlertGauge, type NotificationsVM } from "@app/ui";
 import { Text } from "../Text";
@@ -132,7 +132,7 @@ function AlertRow({ n, r, palette, first, closed }: { n: NotificationsVM; r: Gau
                  on={r.on} onPress={() => { void n.setRuleOn(r.id, !r.on); }} />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE.s2 }}>
         <Text testID={`notify-alert-status-${r.id}`} style={{ ...TYPE.small, color: palette.sub, flex: 1 }}>
-          {alertCannotRing(r, n.state.ruleState[r.id], closed) ?? l.status}</Text>
+          {l.status}</Text>
         <Button palette={palette} kind="link" size="meta" label={W.alerts.remove} testID={`notify-remove-${r.id}`}
                 a11yLabel={W.alerts.removeAloud(line)} onPress={() => n.removeRule(r.id)} />
       </View>

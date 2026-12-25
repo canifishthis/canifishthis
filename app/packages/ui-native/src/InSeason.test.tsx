@@ -163,6 +163,11 @@ describe("T263: the bell's Data update row", () => {
 
   it("words and counting, per state", () => {
     expect(vm("waiting-wifi", { bytes: 0, of: 120 * MB }).text).toBe("New regulations waiting for Wi-Fi (120.0 MB). They download by themselves on Wi-Fi, even with the app closed.");
+    // (T1992) an iPhone stops it when the app is swiped away; what is held in the app says the same on both
+    const ios = (queued: boolean) => releaseNoticeVM({ phase: "waiting-wifi", progress: { bytes: 0, of: 120 * MB }, queued }, true)!.text;
+    expect([ios(true), ios(false)]).toEqual([
+      "New regulations waiting for Wi-Fi (120.0 MB). They download by themselves on Wi-Fi, unless you swipe the app away from the list of open apps.",
+      "New regulations ready to download — waiting for Wi-Fi (120.0 MB)."]);
     // (T1310 review) HELD in the app (a slow line, no system downloader): nothing is queued, so it never says "by themselves"
     expect(vm("waiting-wifi", { bytes: 0, of: 120 * MB }, false).text).toBe("New regulations ready to download — waiting for Wi-Fi (120.0 MB).");
     expect(vm("downloading", { bytes: 30, of: 100 }).text).toBe("Downloading new regulations… 30%");

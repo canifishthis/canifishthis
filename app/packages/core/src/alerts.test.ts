@@ -475,6 +475,7 @@ describe("the words (whole strings, AGENTS 33)", () => {
     const up = (v: number) => figureIn(alertStepped(v, "discharge", 1), "discharge"), down = (v: number) => figureIn(alertStepped(v, "discharge", -1), "discharge");
     expect([0, 0.06, 0.37, 1, 4.2, 52.5, 60, 162, 1840].map((v) => [down(v), up(v)])).toEqual([
       ["0", "0.01"], ["0.05", "0.07"], ["0.36", "0.38"], ["0.9", "1.1"], ["4", "4.4"], ["50", "55"], ["55", "65"], ["160", "170"], ["1800", "1900"]]);
+    expect([down(-3), up(-3)]).toEqual(["-3.2", "-2.8"]);   // the tide can turn a flow
     expect([1.23, 1.2, 0.05].map((v) => ([-1, 1] as const).map((w) => figureIn(alertStepped(v, "level", w), "level")))).toEqual([
       ["1.20", "1.30"], ["1.10", "1.30"], ["0.00", "0.10"]]);
   });
@@ -485,8 +486,12 @@ describe("the words (whole strings, AGENTS 33)", () => {
     expect(alertRowLines({ ...v, on: false }, null).status).toBe("Off");
     const quiet = { past: null, skipped: "missing", skippedSince: Date.parse("2026-11-05T14:05:00-07:00") } as const;
     expect([alertRowLines(v, quiet).status, alertRowLines(v, { ...quiet, firedAt: Date.parse("2026-11-04T09:00:00-07:00") }).status, alertRowLines(v, quiet, true).status]).toEqual([
-      "Gauge not reporting since 2026-11-05 at 14:05 PT", "Last fired 2026-11-04 at 09:00 PT · gauge not reporting since 2026-11-05 at 14:05 PT", "Not fired yet"]);
+      "Gauge not reporting since 2026-11-05 at 14:05 PT", "Last fired 2026-11-04 at 09:00 PT · gauge not reporting since 2026-11-05 at 14:05 PT",
+      "This alert cannot ring. This gauge does not report any more."]);
     expect(alertRowLines(pct(75), null).when).toBe("Flow goes above “High” for the day");
+    expect([alertRowLines(v, null, true).status, alertRowLines(v, { past: false, firedAt: Date.parse("2026-11-04T09:00:00-07:00") }, true).status]).toEqual([
+      "This alert cannot ring. This gauge does not report any more.",
+      "This alert cannot ring. This gauge does not report any more. Last fired 2026-11-04 at 09:00 PT."]);
     // a level typed in an older version (T1968: the form offers the five names only)
     expect(alertRowLines(pct(85), null).when).toBe(`Flow goes above ${levelName(85)}`);
   });

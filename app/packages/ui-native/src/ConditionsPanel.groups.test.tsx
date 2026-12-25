@@ -109,8 +109,8 @@ describe("(T1694) the open alert editor belongs to its gauge", () => {
 });
 
 describe("(T1991) an alert not saved yet outlives the card's empty moment", () => {
-  const ui = (controls: NotifyControls, src: WaterSource) => (
-    <NotifyRoot controls={controls}><AlertMe palette={LIGHT} source={src} target={{ station: "OWN", stationName: "OWN", quantity: "discharge", current: 54, water: null }} /></NotifyRoot>);
+  const ui = (controls: NotifyControls, src: WaterSource, quantity: "discharge" | "level" = "discharge") => (
+    <NotifyRoot controls={controls}><AlertMe palette={LIGHT} source={src} target={{ station: "OWN", stationName: "OWN", quantity, current: 54, water: null }} /></NotifyRoot>);
   const setup = () => {
     let text: string | null = JSON.stringify({ ...NOTIFY_DEFAULT });
     return { settings: createNotifySettings({ read: () => text, write: (t) => { text = t; } }),
@@ -141,6 +141,14 @@ describe("(T1991) an alert not saved yet outlives the card's empty moment", () =
     const later = Date.now() + 10 * 60_000 + 1000;
     const clock = vi.spyOn(Date, "now").mockReturnValue(later);
     try { render(ui(c, src)); expect(shown()).toEqual([false, null, null]); } finally { clock.mockRestore(); }
+  });
+  it("the gauge sends only its level now: a form on its flow does not come back", () => {
+    const c = setup();
+    const view = render(ui(c, src));
+    fill();
+    view.unmount();
+    render(ui(c, src, "level"));
+    expect(shown()).toEqual([false, null, null]);
   });
   it("saved: it does not open again", async () => {
     const c = setup();

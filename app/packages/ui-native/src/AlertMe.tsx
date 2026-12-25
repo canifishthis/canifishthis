@@ -76,7 +76,10 @@ export const newAlert = (station: string, d: AlertDraft): GaugeAlertRule =>
 
 export function AlertMe({ palette, target, source }: { palette: Palette; target: AlertTarget; source: WaterSource }) {
   const n = useNotifications();
-  const [back] = useState(() => takeForm(source, target.station));
+  const [back] = useState(() => {
+    const f = takeForm(source, target.station);
+    return f && (target.quantities ?? [target.quantity]).includes(f.quantity) ? f : null;   // not one the gauge does not send any more
+  });
   const [open, setOpen] = useState(back !== null);
   const form = useRef<FormKept | null>(back);
   useEffect(() => () => { if (form.current) formsOf(source).set(target.station, { form: form.current, at: now() }); }, [source, target.station]);

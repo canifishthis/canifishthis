@@ -650,6 +650,9 @@ export function alertRowLines(r: GaugeAlertRule, s: AlertRuleState | null | unde
     ? `“${dayLevelName(r.threshold.pct)}” for the day` : thresholdWords(r);
   const status = !r.on ? W.off : s?.firedAt ? W.lastFired(s.firedAt) : W.notFired;
   const silent = !(r.on && !closed && silentGauge(s)) ? null : s!.other ? W.onlyOther(r.quantity) : W.silent(silentFrom(s!));
+  // what can never ring says so, and when it did ring stays beside it
+  const cannot = alertCannotRing(r, s, closed);
+  if (cannot) return { gauge: r.stationName, when: `${CONDITIONS_WORDS.quantity[r.quantity]} goes ${r.direction} ${line}`, status: s?.firedAt ? `${cannot} ${status.charAt(0).toUpperCase() + status.slice(1)}.` : cannot };
   const said = silent === null ? status : s?.firedAt ? `${status} · ${silent}` : silent;
   return { gauge: r.stationName, when: `${CONDITIONS_WORDS.quantity[r.quantity]} goes ${r.direction} ${line}`,
            status: said.charAt(0).toUpperCase() + said.slice(1) };
@@ -683,11 +686,11 @@ export function alertStep(v: number, q: AlertQuantity): number {
   return (tenth / ten >= 5 ? 5 : tenth / ten >= 2 ? 2 : 1) * ten;
 }
 
-/** (T1968) The number after a press: the next whole step up or down; a flow stops at zero. */
+/** (T1968) The number after a press: the next whole step up or down; a flow stops at zero, unless it is under it already (the tide). */
 export function alertStepped(v: number, q: AlertQuantity, way: 1 | -1): number {
   const step = alertStep(v, q), at = v / step, near = 1e-6;
   const to = (way > 0 ? Math.floor(at + near) + 1 : Math.ceil(at - near) - 1) * step;
-  return q !== "level" ? Math.max(0, to) : to;
+  return q !== "level" && v >= 0 ? Math.max(0, to) : to;
 }
 
 /**
