@@ -157,6 +157,33 @@ function openingsOf(m: Pick<WaterModel, "parts">): string[] | null {
   return wins.length && wins.every((w) => w !== null) && new Set(wins.map((w) => w!.join("|"))).size === 1 ? wins[0]! : null;
 }
 
+/** One yes/no per book day, from runs. */
+const daysOf = (runs: readonly { readonly closed: boolean | null; readonly days: number }[]): (boolean | null)[] =>
+  runs.flatMap((r) => Array.from({ length: r.days }, () => r.closed));
+const runsOf = (days: readonly (boolean | null)[]): { closed: boolean | null; days: number }[] => {
+  const out: { closed: boolean | null; days: number }[] = [];
+  for (const closed of days) { const l = out[out.length - 1]; if (l && l.closed === closed) l.days++; else out.push({ closed, days: 1 }); }
+  return out;
+};
+/** (T1985) One part: what it says of a closure to anglers 16 and over, and the windows open to EVERY angler; null: it has none on a day it is open. */
+function adultsOf(p: PartModel): { says: string; open: string[] } | null {
+  if (!p.adultsClosed || !p.year) return null;
+  const all = daysOf(p.year), adults = daysOf(p.adultsClosed);
+  const open = openWindows(runsOf(all.map((c, i) => (c === null ? null : c || adults[i]!))));
+  if (open === null || !all.some((c, i) => c === false && adults[i])) return null;
+  const when = open.length === 0 ? null : openWindows(p.adultsClosed.map((r) => ({ closed: !r.closed, days: r.days })));
+  return { says: SEARCH_RESULT_WORDS.closedToAdults(when), open };
+}
+/**
+ * (T1985, owner 2026-12-25) A YOUTH/DISABLED ACCOMPANIED WATER, when every part is closed to anglers 16 and over on the same days: its
+ * sentence (with the dates, unless it is so on every open day), and the windows open to EVERY angler. Those are the only days its text
+ * may call open: "Open all year" sent adults to lakes they may not fish. Null: no such closure, or the parts differ.
+ */
+function closedToAdults(m: Pick<WaterModel, "parts">): { says: string; open: string[] } | null {
+  const of = m.parts.map(adultsOf);
+  return of.length && of.every((x) => x !== null) && new Set(of.map((x) => JSON.stringify(x))).size === 1 ? of[0]! : null;
+}
+
 /** (T1811) A part on land the public may not enter: the release's own tag ("No public access"), and whether that land is ALL of it. Null: none of it, or
  *  under 1%. */
 export type AccessOf = (partIx: number) => { readonly tag: string; readonly all: boolean } | null;
@@ -199,6 +226,11 @@ export function descriptionProblem(m: Pick<WaterModel, "parts">, access: AccessO
   if (never && /\bOpen\b/.test(says)) return `says Open of a water nobody may fish: ${description}`;
   if (m.parts.length && barred.every((t) => t !== null) && !says.startsWith(`: ${barred[0]!}`)) return `does not say ${barred[0]!} first: ${description}`;
   if (never && barred.some((t) => t === null) && !says.startsWith(`: ${SEARCH_RESULT_WORDS.closed(null)}`)) return `does not say ${SEARCH_RESULT_WORDS.closed(null)} first: ${description}`;
+  const adults = never || barred.every((t) => t !== null) ? null : closedToAdults(m);
+  // the only open days it may name are those open to every angler (none, where the parts differ)
+  const open = /\bOpen ([^.;]*)/.exec(says)?.[1];
+  if (open !== undefined && m.parts.some((p) => adultsOf(p)) && open !== adults?.open.join(", ")) return `says Open ${open} of a water closed to most adults: ${description}`;
+  if (adults && !says.startsWith(`: ${adults.says}`)) return `does not say ${adults.says} first: ${description}`;
   if (somePartsBarred(m, access) && !says.includes(SEARCH_RESULT_WORDS.someBarred)) return `does not say ${SEARCH_RESULT_WORDS.someBarred} ${description}`;
   return null;
 }
@@ -219,11 +251,14 @@ export function factsOf(m: Pick<WaterModel, "parts">, access: AccessOf = NO_LAND
   const barred = m.parts.map((p) => allTag(access, p)), shut = closedAllYear(m);
   if (barred.every((t) => t !== null)) return [barred[0]!, ...(shut ? [shut] : [])];
   const trim = (t: string) => t.replace(/[.\s]+$/, "");
-  const w = openingsOf(m);
+  // (T1985) closed to most adults: that first, and then only the days open to every angler
+  // (a part closed to them and another not, or on other days: no days are said, since none are right for every part)
+  const adults = closedToAdults(m), w = adults ? adults.open : m.parts.some((p) => adultsOf(p)) ? null : openingsOf(m);
+  if (adults) out.push(adults.says);
   // (T1812) the Seymour River: one part closed all year, the other all watershed land. Nobody may fish it, and the text says closed
   if (!w && nobodyFishes(m, access)) out.push(SEARCH_RESULT_WORDS.closed(null));
   if (w) {
-    if (w.length === 0) out.push(shut!);
+    if (w.length === 0) { if (!adults) out.push(shut!); }
     else if (w[0] === "all year") out.push("Open all year");
     else if (w.length <= 4) out.push(`Open ${w.join(", ")}`);
   }

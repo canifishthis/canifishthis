@@ -395,7 +395,7 @@ describe("(T796, owner 15:19) a book closure names the B.C. Synopsis — page, l
         fold: { ...FOLD_BOOK, book: [{ from, words }] },
         bar: ["Salmon (DFO and B.C. Synopsis)", "Closed"], glance: "closed", glanceRow: { fold: true, book: null }, map: "closed",
       });
-      const dfo = "4 per day, only 1 over 50 cm (Apr 1–Oct 31)";
+      const dfo = "4 per day, only 1 over 50 cm (until Sep 30, then closed)";
       expect(surfaces(of(YAKOUN), on(7, 15))).toEqual({
         head: ["Salmon", "DFO", "Open today"],
         rows: [["Chinook · coho · sockeye · pink · chum", "Open", [dfo], "Region 6 · D"]],

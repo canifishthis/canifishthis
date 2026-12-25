@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { GroupPossession } from "../answers.generated";
-import type { GlossaryTerm, RegsInputs, RuleFacts } from "./inputs";
+import type { ExportRule, GlossaryTerm, RegsInputs, RuleFacts } from "./inputs";
 import type { GroupVM, PossessionVM, SheetBlock, SheetCtx, SheetVM, SourceLineVM } from "./model";
 import { ruleIndex } from "./rules";
 import { levelTag } from "./level";
@@ -32,11 +32,20 @@ const HW: GlossaryTerm = { id: "hatchery_wild", term: "Hatchery or wild (adipose
 const CONDUCT = [{ entry_id: "zp:conduct", rule_id: "conduct.r1", type: "conduct", family: "conduct", label: "Do not waste the fish you catch",
   verbatim: "Waste the fish you catch.", fields: { conduct: ["do_not_waste_catch"] }, prov: { rank: 4, entry_name: "Everywhere in B.C." } },
   { kind: "conduct", title: "Do not waste the fish you catch", book: [[8, 10], [10, 12]], applies: "A B.C.-wide rule — everywhere in B.C." }] as const;
-const stored = new Map([
+const stored = new Map<number, { export: ExportRule; facts: RuleFacts | null }>([
   [529, { export: RULE_ROWS[529]![0], facts: { ...RULE_ROWS[529]![1], applies_trib: "Inherited from Chilliwack River: its row covers its tributaries." } as RuleFacts }],
   // the store ships `prov.region` (T109: the pipeline's parse of the entry id); page v36's row predates it
   [3079, { export: { ...RULE_ROWS[3079]![0], prov: { ...RULE_ROWS[3079]![0].prov, region: "2" } }, facts: RULE_ROWS[3079]![1] }],
   [7, { export: CONDUCT[0], facts: CONDUCT[1] as unknown as RuleFacts }],
+  // (T1971) Region 2's trout and char total, its share from streams, and a river's own limit
+  ...([[21, "z2:daily_quotas", "trout_char_quota.r1", { take: 4 }],
+       [22, "z2:daily_quotas", "trout_char_quota.r4", { take: 2, within: "trout_char_quota.r1", water: "stream" }],
+       [23, "r2:some_river", "some_river.r2", { take: 1 }],
+       // Region 7: possession is 1 day's quota for lake trout; a general rule of 2 days holds the rest
+       [31, "z7a:possession", "possession.r1", { period: "possession", per_daily: 2 }],
+       [32, "z7a:possession", "possession.r2", { period: "possession", per_daily: 1 }]] as const).map(([rix, entry_id, rule_id, f]) => [rix, { facts: null, export: {
+    entry_id, rule_id, type: "retention_limit", family: "quota", label: "", verbatim: "", prov: { rank: 3 },
+    fields: { species: ["TROUT_CHAR"], period: "daily", ...f } } }] as const),
 ]);
 
 // golden vedder_1010 rows' group.possession (rows 31)
@@ -51,11 +60,17 @@ const POS: PossessionVM = { label: "Possession", value: "2 days’ quota", says:
 const HOOK_SRC: SourceLineVM = { who: "This water’s · B.C. ›", aria: "", open: "srcs:gl|hook", pages: [],
   keys: ["r2:chilliwack_vedder_rivers_does_not_include_sumas_river_see_ma@2-4::chilliwack_vedder_rivers.r8", "zp:conduct::conduct.r1", "z9:gone::gone.r1"] };
 
-function ctx(o: { terms?: GlossaryTerm[]; pdf?: Record<number, number>; own?: GroupPossession[]; pos?: PossessionVM | null; hook?: SourceLineVM | null } = {}): SheetCtx {
+function ctx(o: { terms?: GlossaryTerm[]; pdf?: Record<number, number>; own?: GroupPossession[]; pos?: PossessionVM | null; hook?: SourceLineVM | null;
+  trout?: { kind?: string; pool: number | null; daily: number | null }; lakeTrout?: { daily: number; possession: number } } = {}): SheetCtx {
+  const roles = (rix: number) => ({ hatchery: { roles: [[21, "governs", null], [rix, "possession", null]] }, wild: null, lead: null });
   const inp = {
     rules: ruleIndex(stored, new Map(), BOOK),
     statics: { glossary: { version: 5, terms: o.terms ?? [BAIT_BAN, SBH, POSQ, HW] }, pdfPages: o.pdf ?? { 4: 6, 8: 10, 13: 15, 80: 86 }, exportSpecies: BOOK },
-    frames: { rows: { rows: (o.own ?? OWN).map((p) => ({ group: { possession: p } })).concat([{ group: null } as never]) } },
+    ruleset: { reach: [21, 22, 23], trib: [] },
+    frames: { rows: { fish: { RB: roles(31), CT: roles(31), LT: roles(o.lakeTrout?.possession ?? 31) }, rows: [
+                             ...(o.lakeTrout ? [{ kind: "keep", members: ["LT"], pool: null, daily: o.lakeTrout.daily }] : []),
+                             ...(o.trout ? [{ kind: "keep", members: ["RB", "CT"], ...o.trout }] : []),
+                             ...(o.own ?? OWN).map((p) => ({ group: { possession: p } })), { group: null }] } },
   } as unknown as RegsInputs;
   const gear = { mode: null, lines: [{ k: "hook", src: o.hook === undefined ? HOOK_SRC : o.hook }], bait: null };
   return { inp, today: { month: 10, day: 10 },
@@ -114,12 +129,13 @@ describe("rule: (page v36 openRule in the prototype's sheet)", () => {
 describe("pos: (prototype sheetHtml pos branch, rows 25 own examples)", () => {
   it("6. own examples (golden vedder_1010 pos): para, para, example head, list, fold, source", () => {
     const vm = sheetOf(ctx(), "pos:pos")!;
-    expect(vm.blocks.map((b) => b.k)).toEqual(["para", "para", "example", "list", "fold", "source"]);
+    expect(vm.blocks.map((b) => b.k)).toEqual(["para", "para", "example", "list", "para", "fold", "source"]);
     expect(lines(vm)).toEqual({ title: "Possession", sub: null, folds: [{ summary: "In the B.C. Synopsis’s words", open: false }],
       pages: [{ text: "B.C. Synopsis p.21 ↗", pdf: 23 }],
       lines: ["Possession: 2 days’ quota. Fish at home don’t count.", "The fish you have with you at any time — in camp, a cooler or a vehicle.",
         "For example:", "With 4 trout and char a day you may have 8: 2 days’ fish. Possession doubles the 4 a day, not the 2 from streams.",
-        "With 15 whitefish a day you may have 30: 2 days’ fish.", "In the B.C. Synopsis’s words", POSQ.quote, "Who says so › B.C. Synopsis p.21 ↗"],
+        "With 15 whitefish a day you may have 30: 2 days’ fish.", "Fished in two regions? You can’t have a full quota from each.",
+        "In the B.C. Synopsis’s words", POSQ.quote, "Who says so › B.C. Synopsis p.21 ↗"],
       nested: ["rule:z2:possession_quota::possession_quota.r1"] });
     expect(lines(vm).lines.some((l) => l.includes("5 trout"))).toBe(false);
   });
@@ -130,9 +146,37 @@ describe("pos: (prototype sheetHtml pos branch, rows 25 own examples)", () => {
       { line: [{ t: "text", s: "With 4 trout and char a day you may have 8: 2 days’ fish." }], strong: "Possession doubles the 4 a day, not the 2 from streams." },
       { line: [{ t: "text", s: "With 15 whitefish a day you may have 30: 2 days’ fish." }], strong: null }] } });
   });
-  it("7. no own example: the term's generic one", () => {
-    expect(lines(sheetOf(ctx({ own: [] }), "pos:pos")).lines.filter((l) => l.startsWith("For example")))
-      .toEqual(["For example: With a daily quota of 5 trout you may have 10: 2 days' fish."]);
+  // (T1971, isbug-r76-hand-2) never the term's "With a daily quota of 5 trout": the example is this water's, or there is none
+  const exampleOf = (o: Parameters<typeof ctx>[0]): string[] => {
+    const l = lines(sheetOf(ctx(o), "pos:pos")).lines;
+    return l.slice(2, l.indexOf("Fished in two regions? You can’t have a full quota from each."));
+  };
+  it("7. trout and char from this water's own total", () => {
+    expect(exampleOf({ own: [], trout: { pool: 21, daily: 4 } })).toEqual(["For example:", "With 4 trout and char a day you may have 8: 2 days’ fish."]);
+    expect(exampleOf({ own: [], trout: { pool: 23, daily: 1 } })).toEqual(["For example:", "With 1 trout and char a day you may have 2: 2 days’ fish."]);
+  });
+  it("7b. fewer from streams: the example says which number is doubled", () => {
+    expect(exampleOf({ own: [], trout: { pool: 21, daily: 2 } })).toEqual(["For example:",
+      "With 4 trout and char a day you may have 8: 2 days’ fish. Possession doubles the 4 a day, not the 2 from streams."]);
+  });
+  it("7c. every trout goes back, or no one total stands behind the number: no example", () => {
+    expect(exampleOf({ own: [], trout: { kind: "release", pool: null, daily: null } })).toEqual([]);
+    expect(exampleOf({ own: [], trout: { pool: 21, daily: 3 } })).toEqual([]);
+    expect(exampleOf({ own: [] })).toEqual([]);
+  });
+  it("7e. one of the fish has another possession limit (Region 7: 1 day of lake trout), or a daily limit above the total: no example", () => {
+    const trout = { pool: 21, daily: 4 };
+    const says = ["For example:", "With 4 trout and char a day you may have 8: 2 days’ fish."];
+    expect(exampleOf({ own: [], trout, lakeTrout: { daily: 2, possession: 31 } })).toEqual(says);
+    expect(exampleOf({ own: [], trout, lakeTrout: { daily: 2, possession: 32 } })).toEqual([]);
+    expect(exampleOf({ own: [], trout, lakeTrout: { daily: 10, possession: 31 } })).toEqual([]);
+  });
+  it("7d. first trout and char, then the rows' own; a stored one is not said twice", () => {
+    expect(exampleOf({ own: [OWN[1]!], trout: { pool: 21, daily: 4 } })).toEqual(["For example:",
+      "With 4 trout and char a day you may have 8: 2 days’ fish.", "With 15 whitefish a day you may have 30: 2 days’ fish."]);
+    expect(exampleOf({ trout: { pool: 21, daily: 2 } })).toEqual(["For example:",
+      "With 4 trout and char a day you may have 8: 2 days’ fish. Possession doubles the 4 a day, not the 2 from streams.",
+      "With 15 whitefish a day you may have 30: 2 days’ fish."]);
   });
   it("8. the term's words are dropped when they restate the sentence", () => {
     const t = { ...POSQ, says: "Possession is 2 days’ quota. Fish at home don’t count, ever." };

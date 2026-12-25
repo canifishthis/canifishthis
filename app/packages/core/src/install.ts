@@ -13,6 +13,8 @@ export const INSTALL_WORDS = {
   /** (T262) a first start that failed for any other reason (the exception itself is a developer's, never shown) */
   again: "Check the connection and try again. What has downloaded is kept.",
   retry: "Try again",
+  /** (T1928) the start has waited long on a slow line; also under the website's opening picture (tools/web-shell.mjs `SLOW_WORDS`) */
+  slow: "The connection is slow.",
   /** (T180) under a failed start, for a developer: the local tile server serves the release */
   serve: "Run `pnpm tiles` to serve the release.",
   /** (T760) the first install's download has not moved for a minute, a network up (under the bar, gone when bytes move) */

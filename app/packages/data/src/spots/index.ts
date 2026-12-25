@@ -24,7 +24,7 @@ export { needsRefresh, refreshReason, refreshSpot, spotWantsRefresh, flowHoursFi
 export { visitReadings } from "./readings";
 export { observedLine, skyIcon, spotTraceLine, spotReadingFigure, spotRowLines, noVisitRowLines, LEAD_UP_WORDS, leadUpDayLabel,
          leadUpGaugeCells, leadUpGaugeMeta, leadUpGaugeSentence, leadUpGaugeTrend, leadUpGaugePending, leadUpQuantity,
-         leadUpUnit, leadUpRainLine, leadUpWeatherCells, leadUpWeatherPending, leadUpWeatherSentence, PHOTO_WORDS,
+         leadUpUnit, leadUpRainLine, leadUpRows, leadUpWeatherCells, leadUpWeatherPending, leadUpWeatherSentence, PHOTO_WORDS,
          photoCounter, photoFailed, photoLabel, removePhotoLabel, staleSpotsLine } from "./words";
 export { DRAFT_WORDS } from "./words";
 // S1: the week before a visit, and a spot's photographs (the platform pair behind `./photoStore`)
@@ -41,6 +41,8 @@ export { dayFlowAskable, dayFlowOf, dayFlowStation, fillDayFlow, storedHydat, re
          type HydatDaily } from "./dayFlow";
 // Q161: the trip day's gauge panel for a spot added for an earlier day
 export { savedGauges } from "./dayFlow";
+// (T1927) a visit drawn with the flow of its own hour
+export { atItsHour } from "./hourFlow";
 export { DAY_FLOW_WORDS, DAY_PANEL_WORDS, dayFlowLine } from "./words";
 
 export type { SkyIcon } from "./words";

@@ -15,11 +15,12 @@ import { isClarity, isRating, leadUpDays, localDate, readingCurrentNow, reported
 import type { Spot, SpotFacts, SpotGauge, Visit, VisitSpot } from "./model";
 import { leadUpFor } from "./leadup";
 import { capturePanelOnDay, dayFlowStation, fillDayFlow, livePanel, panelOfAnswer, pendingPanel, type DayFlowPorts } from "./dayFlow";
+import { isLate, panelAtHour, readingAtHour } from "./hourFlow";
 import { flowHoursFor, type CaptureInput, type WeatherSource } from "./capture";
 
 /** The fields that are one visit's record (all of `Visit` but its id). Everything else on a spot belongs to the spot. */
 export const VISIT_FIELDS = ["visitedAt", "createdAt", "notes", "photos", "reading", "weather", "trace", "panel",
-                             "smallWater", "leadUp", "dayFlow", "flowHours", "panelDay", "rating", "clarity",
+                             "smallWater", "leadUp", "dayFlow", "flowHours", "panelDay", "panelLate", "rating", "clarity",
                              "regulation", "visitKept"] as const;
 
 /** The spot's own facts, out of a stored spot or a spot read as a visit. */
@@ -171,6 +172,7 @@ export async function captureVisit(spot: Spot, raw: CaptureVisitInput): Promise<
   const now = input.now ?? clockNow();
   const visitedAt = input.visitedAt ?? now;
   const earlier = localDate(visitedAt) < localDate(now);
+  const late = !earlier && isLate(visitedAt, now);     // (T1927) over an hour ago: the gauges at that hour, not now
   const ports: DayFlowPorts = { source: input.source, ...input.history };
   // the water is read through what the spot keeps for it (a spot saved with no visit, `gauge`; it wins over any visit added
   // since, so every later visit reads the same water), else through the visit made with the spot (the earliest recorded),
@@ -187,6 +189,8 @@ export async function captureVisit(spot: Spot, raw: CaptureVisitInput): Promise<
     try {
       if (earlier) return await capturePanelOnDay(members, localDate(visitedAt), ports);
       if (!members || !input.feed) return { panel: null };
+      const then = late ? await panelAtHour(members, input.source, visitedAt) : null;
+      if (then) return typeof then === "string" ? pendingPanel(members, localDate(visitedAt)) : { panel: then };
       // (T314) the index unreadable (offline): the members kept pending, read by a refresh
       const idx = await input.feed.index().then((i) => i ?? null, reported(null));
       return idx ? { panel: livePanel(members, idx) } : pendingPanel(members, localDate(visitedAt));
@@ -197,7 +201,7 @@ export async function captureVisit(spot: Spot, raw: CaptureVisitInput): Promise<
   })();
   const [reading, weather, leadUp, flowHours] = await Promise.all([
     earlier || !station ? Promise.resolve(station ? { station, discharge: null, level: null, percentile: null, at: null } : null)
-      : readingNow(input.source, station, now),
+      : late ? readingAtHour(input.source, station, visitedAt) : readingNow(input.source, station, now),
     (input.weather?.at(at.lat, at.lon, new Date(visitedAt)) ?? Promise.resolve(null)).catch(reported(null)),
     leadUpFor(input.source, input.weather, at, station, leadUpDays(visitedAt), input.feed),
     // (T1317 B) the hour before, at and after, only where the live feed still holds them
@@ -257,7 +261,7 @@ async function readingNow(source: CaptureInput["source"], station: string, now: 
 }
 
 /** the fields of a visit that are the record of its day */
-const REREAD_FIELDS = ["reading", "weather", "panel", "panelDay", "leadUp", "smallWater", "flowHours"] as const;
+const REREAD_FIELDS = ["reading", "weather", "panel", "panelDay", "panelLate", "leadUp", "smallWater", "flowHours"] as const;
 
 /**
  * (T1317 review) A VISIT'S DAY WAS CHANGED: read the record again for the new day, through the same capture a backdated visit uses
