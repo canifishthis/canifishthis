@@ -53,6 +53,7 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
   Salmon Foundation pages out of the public repo. Repo only; neither holds the release.
 - Added 2026-12-25, two bugs he confirmed on the findings page: T1924 two dead DFO links, and the empty Spots page's words.
 - Added 2026-12-25, three more he confirmed: T1925 a tapped link, Share and a spot's days on a weak signal.
+  T1926 problem reports: kept until they are sent.
 - Added 2026-12-25, three more he confirmed: T1982 the visit's page: "Today", Imperial and "Refresh".
 
 ### What is left of 1.0.0 in production (T1603)

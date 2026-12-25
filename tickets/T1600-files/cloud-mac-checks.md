@@ -203,6 +203,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 32. T1925, on an Android phone at the release pass: on a very weak signal (or the line cut to nothing with the phone still "online"), tap a shared
     river link in a message. After about 10 seconds the bar "The app could not open this link" stands over the map. With the signal back, the
     river opens by itself or with "Try again". Open another page first: the river does not open over it.
+33. T1926, at the release pass, on a phone: open a saved spot, the three dots, "Report a problem": the form comes over the spot at once, and Back
+    returns to the spot. The same from a visit of it.
 36. T1982, at the release pass, on a phone with Units on Imperial: a visit's page: the table names °F, in and mph, and "Source and notes" > "The
     week before" has the same numbers. In flight mode a visit saved with no signal: "Refresh" says "You have no connection now."
 
