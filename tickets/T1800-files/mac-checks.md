@@ -86,3 +86,6 @@ no other water.
    was tidal. If a piece still reads tidal, stop. The Campbell's cement block does not move.
 - T1806, seventh round. `atnarko_river__signs_near_tweedsmuir_park_lodge_stuie` stands at 2,865 m, within 20 m: DFO's coho place below it gains 2,339 to 2,865 m with the creek
    360471530 (joins at 2,350 m), and the place above it loses them. Nothing else moves.
+- T1808. The atlas build prints `sea shapes: 3 section(s)` or 4 (4 when the 26 m outlet line 354140138 in Nanaimo is in the graph). `tidal_sections.json` has the owners `sea:329532776`, `sea:329467950` and `sea:329064448`.
+   On the map, web, iPhone and Android: no lake at David Lam Park in False Creek (49.27142, -123.12412) and in Nanaimo's Maffeo Sutton Park (49.17106, -123.93758); the "Tidal water" colour stands there and a tap
+   opens nothing. Lost Lagoon (49.2956, -123.1411) still opens as a lake. The count of lakes drops by three and nothing else moves.

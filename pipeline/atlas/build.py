@@ -2117,6 +2117,12 @@ def build_registry(b: _Build) -> None:
                                       getattr(b, "tidal_ids", None) or {}, getattr(b, "coast_whole", {}),
                                       getattr(b, "coast_ok_cuts", {}), table=getattr(b, "split_authority", {}),
                                       strict=bbox is None)
+        # T1808: a piece of the sea the Freshwater Atlas draws as a lake (`splits.sea_shapes`), each on the owner's word
+        from pipeline.atlas.splits import sea_shapes as _sea
+        _sea_own = _sea.owners(graph, registry, _sea.load(CURATED.waters.sea_shapes), strict=bbox is None)
+        for _s, _o in _sea_own.items():
+            _owners.setdefault(_s, _o)
+        print(f"  sea shapes: {len(_sea_own)} section(s) of the sea the Freshwater Atlas draws as lakes: tidal")
         _rank1 = {s for s, o in _owners.items() if o.startswith(("split:", "water:"))}
         _cov = _coast.water_cover(graph, _rank1)
         if _cov != b.shore_tidal_cover:

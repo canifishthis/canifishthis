@@ -247,7 +247,8 @@ def tidal_owner(entries, registry, *, strict: bool = True) -> dict[str, str]:
 # T166 / T212 / T660 / T665 -> T678: THE ATLAS'S TIDAL WATER, read — never resolved here.
 # ------------------------------------------------------------------------------------------------
 # The piece below a tidal boundary (`split:<id>`), a whole tidal water (`water:<item>`), a line tidal for its length
-# (`inside:<blk>`) and a piece below a line's coast cut (`crossing:<section>`) are decided ONCE, by the atlas build
+# (`inside:<blk>`), a piece below a line's coast cut (`crossing:<section>`) and a piece of the sea drawn as a lake
+# (`sea:<wbk>`, T1808) are decided ONCE, by the atlas build
 # (`atlas.splits.coast` / `atlas.splits.tidal`, T678 plans 1-2), and carried on its graph nodes and its one tidal record
 # (`coast.read_tidal`, plan 5). The reach adds only the rows the book marks tidal (`tidal_owner`), and takes all of it
 # out of every binding after the walk. The resolvers that lived here (`tidal_cut_owner`, `tidal_whole_owner`, the
@@ -256,6 +257,7 @@ def tidal_owner(entries, registry, *, strict: bool = True) -> dict[str, str]:
 
 _CROSSING = "crossing:"
 _INSIDE = "inside:"
+_SEA = "sea:"
 
 
 def tidal_water(entries, registry, graph=None, *, record=None, strict: bool = True,
@@ -286,8 +288,8 @@ def tidal_water(entries, registry, graph=None, *, record=None, strict: bool = Tr
 def is_cut_owner(owner: str) -> bool:
     """Is a `tidal` owner the atlas's tidal water OFF THE MAP — the piece below a tidal split (`split:<id>`), a whole
     tidal water (`water:<item_id>`, T212), a line tidal for its length (`inside:<blk>`) or a piece below a coast cut
-    (`crossing:<section>`) — not a row marked tidal?"""
-    return str(owner or "").startswith(("split:", "water:", _INSIDE, _CROSSING))
+    (`crossing:<section>`) or a piece of the sea drawn as a lake (`sea:<wbk>`, T1808) — not a row marked tidal?"""
+    return str(owner or "").startswith(("split:", "water:", _INSIDE, _CROSSING, _SEA))
 
 
 def is_crossing_owner(owner: str) -> bool:

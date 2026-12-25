@@ -267,6 +267,9 @@ class Waters(_Tree):
     #: The owner's rulings on single lines for the coast cut (cut at a measure / whole / fresh, each row
     #: `decided`), applied as written. Hand-written only; read by the ATLAS only (`build.cut_shores`).
     shore_held: Annotated[FilePath, At("waters/shore_held.json")]
+    #: Pieces of the sea the Freshwater Atlas draws as unnamed lakes, each with its evidence and the owner's words
+    #: (T1808). Hand-written only; read by the ATLAS only (`splits.sea_shapes`), which marks them tidal.
+    sea_shapes: Annotated[FilePath, At("waters/sea_shapes.json")]
     #: One row per `split` row of `tidal_limits`: is the boundary DFO-written (quoted from the
     #: cached DFO copies)? Only DFO-written splits have authority over the tidal cut; the rest are listed for the owner,
     #: never dropped. A sidecar because `tidal_limits` is rewritten from the marks with its own fields only. Read by the

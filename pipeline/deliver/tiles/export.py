@@ -346,7 +346,10 @@ def export_streams(build_dir: Path, out_dir: Path, *, reaches: Path | None, limi
             # the map; its footprint joins the `tidal_water` area (`tiles/tidal.py`), and `undrawn.json`
             # names it (layer `tidal`) for the bundle's proof.
             dropped_tidal += 1
-            if tidal_geoms is not None:
+            # (T1808) a lake's geometry here is its route, and its polygon joins the area whole (`export_waterbodies`):
+            # the route's 25 m strip would paint the shore beside a narrow one
+            shape = wb_polys.get(sec) if wb_polys and _kind(node) != "stream" else None
+            if tidal_geoms is not None and (shape is None or shape.is_empty):
                 tidal_geoms.append(g)
             continue
         # OUTSIDE BC IS NOT DRAWN AT ALL.
