@@ -12,8 +12,9 @@ Then the lake names for stocked lakes (T200: 17 lakes, chart links; no clash; ow
 Then `fix/T1930-shallow-part-from-the-lines` (T1930, T1931; no clash; own second review), then main with #1318 and #1320, then four
 more lake names, one taken off a pond, and the OpenStreetMap record of the names (T200, q-words-101; own second review).
 T1921 (park names, #1322) came with main after that.
-Then the last part, `fix/T1940-where-the-class-comes-from` (T1940, T1941, T1942; no clash; own second review), then main (#1321, #1326, #1329).
-The list is closed. #1260 needs its source file pinned on the Mac first.
+Then `fix/T1940-where-the-class-comes-from` (T1940, T1941, T1942; no clash; own second review), then main (#1321, #1326, #1329).
+Still to come: T1923, the other names of a water ("Also called ..."). Dawson, December 24, 8:04 PM: "No we want it in 1.1.0". The build waits for it.
+#1260 needs its source file pinned on the Mac first.
 
 ## How each clash was settled
 | file | settled |
@@ -45,8 +46,8 @@ The list is closed. #1260 needs its source file pinned on the Mac first.
 ## What was run
 - Second reader (W69), 2026-12-24: nothing lost, two notes corrected (Seven Mile Reservoir is added lake 28; the T1686 and T1848 checks have
   their own bullet). It did not read every file that merged by itself.
-- With everything up to T1857: Python 12,261 passed and app logic and render 12,743 passed; the four guard tests that failed are fixed. With T1881 and
-  the newest main: core and data tests 4,424 passed, the curated tests, types and `check:fast`. The full suites run once more when the list is closed.
+- On 3d076e66b, everything up to T1942: Python 12,358 passed, one pinned list mended after it (343ed2a77), and the four known failures below. App logic
+  and render 12,874 passed. `check:fast` and types pass. A second reader read all later merges (458fdcdef to 3d076e66b): nothing lost.
 - Python, no-data tier: 12,136 passed. Failures from the join were fixed. Four tests fail here and on main alike, because of the cloud
   machine: three in `test_makefile.py`, one in `test_depth_tiles_z8.py` (an older tippecanoe). Not counted as passed.
 - App: logic and render tests 12,509 passed, one failure fixed; `check:fast` passes. After main was taken in: the website, core and data tests.
