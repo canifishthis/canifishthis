@@ -181,6 +181,15 @@ describe("the donor panel", () => {
     expect(onHorizon).toHaveBeenCalledWith(0);
   });
 
+  it("(T1956) whatever the card refuses, Flow, Level and Change stay to press", () => {
+    const onQuantity = vi.fn();
+    draw({ value: { answer: { ok: false, why: "no-station" }, rows: [], areaKm2: 50, routesReady: true }, quantity: "level", onQuantity, onHorizon: vi.fn() } as never);
+    expect([screen.queryByTestId("panel-horizons-list"), ...["discharge", "level", "change"].map((w) => screen.getByTestId(`card-show-${w}`).getAttribute("aria-checked"))])
+      .toEqual([null, "false", "true", "false"]);
+    fireEvent.click(screen.getByTestId("card-show-discharge"));
+    expect(onQuantity.mock.calls).toEqual([["discharge"]]);
+  });
+
   it("(T1937) under Level a coming day forecast only in flow says there is no level forecast, and its button goes to Flow on the same day", () => {
     // the Skagit, 2026-12-24: "Higher than normal" now (its level) and "Far lower than normal" on Saturday (its flow), with nothing forecast to change
     const said = (p: Partial<Props>) => { const onQuantity = vi.fn(), onHorizon = vi.fn();

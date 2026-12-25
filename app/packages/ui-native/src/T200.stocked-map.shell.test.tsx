@@ -124,7 +124,7 @@ describe("(T200) the Stocked segment of the Facts map", () => {
     act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom in" })); });
     expect(text("info-stocked-key-card")).toBe("Last stocked:Last 4 months4–12 months ago1–3 years ago3–10 years agoCatchable size when stockedSmall when stocked"
       + "Very small when stocked?Most likely this lake, not confirmed");
-    act(() => { fireEvent.click(screen.getByRole("radio", { name: "Runs: when fish are in the water" })); });
+    act(() => { fireEvent.click(screen.getByRole("radio", { name: "Runs: when fish come in from the sea" })); });
     await waitFor(() => expect([text("map-modes"), text("map-stocked")]).toEqual(["runs runs", "null"]));
   });
 

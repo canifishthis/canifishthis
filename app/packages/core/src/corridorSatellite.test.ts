@@ -4,7 +4,8 @@ import { CORRIDOR_FIT_WORDS, PICK_SAVE_WORDS, corridorBlockVM, corridorComingByt
          SATELLITE_HOME_WORDS,
          sizeWords } from "./corridorSave";
 import { corridorDownloadVM } from "./corridorDownload";
-import { corridorShape, type Corridor, type LonLat } from "./corridors";
+import { CORRIDOR_HALF_WIDTH_M, corridorShape, type Corridor, type LonLat } from "./corridors";
+import { releaseBox } from "./partBox";
 
 const line: LonLat[] = [[-123.3, 49.1], [-123.1, 49.1]];
 const river = (over: Partial<Corridor> = {}): Corridor => ({
@@ -53,7 +54,7 @@ describe("(T1502) the one block", () => {
   });
 
   it("(T1958) of a river of several parts, the tick stands on the part saved, and the others say which part it is", () => {
-    const box = river().box, away = (b: typeof box): typeof box => [b[0] + 1, b[1], b[2] + 1, b[3]];
+    const box = releaseBox(river().shape.flatMap((p) => p[0]!), CORRIDOR_HALF_WIDTH_M), away = (b: typeof box): typeof box => [b[0] + 1, b[1], b[2] + 1, b[3]];
     const low = { key: "part:1.2", box, part: true, name: "Mouth to falls" }, high = { key: "part:3", box: away(box), part: true, name: "Falls to lake" };
     const area = { key: low.key, name: low.name };
     const line = (c: Parameters<typeof corridorBlockVM>[0], at: typeof low) => { const b = corridorBlockVM(c, "item-a", "river", at); return [b.state, b.line, b.sub, b.main]; };
@@ -76,6 +77,17 @@ describe("(T1502) the one block", () => {
     expect([corridorSavedVM([saved], "item-a", low)?.id, corridorSavedVM([saved], "item-a", high)]).toEqual([saved.id, null]);
     expect([corridorDownloadVM(saved, { ios: false }).head, corridorDownloadVM(river(), { ios: false }).head])
       .toEqual([`${saved.name} (Mouth to falls) is saved`, `${saved.name} is saved`]);
+  });
+
+  it("(T2009) a long narrow part saved by app 1.0.0 is told as its own, though the release's box is kilometres wider than its outline", () => {
+    const slant: LonLat[] = [[-121.36, 49.37], [-121.2, 49.45], [-121, 49.63]];
+    const old = river({ part: "middle", km: 39, ...corridorShape([slant])! });
+    // the release's boxes (pyproj): the part's, and the box of its lower half, another part's
+    const own = { key: "part:4", box: [-121.36, 49.355311, -121, 49.64477] as const, part: true, name: "Falls to lake" };
+    const half = { ...own, key: "part:5", box: releaseBox(slant.slice(0, 2)), name: "Mouth to falls" };
+    expect([corridorBlockVM([old], "item-a", "river", own).line, corridorBlockVM([old], "item-a", "river", half).line])
+      .toEqual(["Saved: 39 km part", "Nothing saved for this part."]);
+    expect([corridorSavedVM([old], "item-a", own)?.id, corridorSavedVM([old], "item-a", half)]).toEqual(["a", null]);
   });
 
   it("(T1958) a water is saved where its own line lies inside its own saved outline, at that detail", () => {

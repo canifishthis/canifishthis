@@ -17,7 +17,9 @@ const { open } = await import("./regs-web/cdp.mjs");
 /** Each box's left/top; the content's left edge is the leftmost line of text under the water's name row. (T1140) The
  *  part's head — its name (`regs-place`) and the line to the other parts — is drawn at the frame's gutter
  *  on Regulations and Conditions alike and is left out here: on a part of a water of several it is the leftmost text at
- *  every size, and would hide a view body's own gutter (the MUTATION in water-frame-layout.test.ts). */
+ *  every size, and would hide a view body's own gutter (the MUTATION in water-frame-layout.test.ts). (T1956) Words inside
+ *  Conditions' card (`estimate-tile`, its border and padding) count at the card's own edge: the card stands on the gutter,
+ *  and a page whose card says "no answer" has no words outside it on the first screen. */
 const MEASURE = `(() => {
   const box = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top]; };
   const title = document.querySelector('[data-testid=water-title]');
@@ -28,8 +30,9 @@ const MEASURE = `(() => {
     if (!n.textContent.trim() || n.parentElement.closest('[aria-hidden=true]')) continue;
     if (n.parentElement.closest('[data-testid=regs-place],[data-testid=regs-parts-others]')) continue;
     const range = document.createRange(); range.selectNodeContents(n);
+    const card = n.parentElement.closest('[data-testid=estimate-tile]');
     for (const r of range.getClientRects())
-      if (r.width > 0 && r.top >= below && r.top < innerHeight) left = Math.min(left, r.left);
+      if (r.width > 0 && r.top >= below && r.top < innerHeight) left = Math.min(left, card ? card.getBoundingClientRect().left : r.left);
   }
   return JSON.stringify({ back: box(document.querySelector('[data-testid="water-back"]')),
                           strip: box(document.querySelector('[role=tablist][aria-label="Views of this water"]')),

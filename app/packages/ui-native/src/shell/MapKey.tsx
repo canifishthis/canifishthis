@@ -32,6 +32,8 @@ import { Text } from "../Text";
 import { LegendRows } from "../Chrome";
 import { LABEL_PROPS, LEGEND_TEXT, TYPE } from "../type";
 import { MAP_EDGE, SPACE, type Palette } from "../theme";
+import { TAB_MARK } from "../PickRows";
+import { useAreaWidth, useSidePanel } from "../sidePanel";
 import { DESK_KEY_WIDTH, useKeyMax } from "./FootLine";
 
 /** room kept clear at the right for the map's rail (locate, layers, Trout | Salmon), px */
@@ -97,7 +99,7 @@ export function MapKeyCard({ palette, rows = [], groups, lines }: {
   lines?: ReactNode;
 }) {
   const { width } = useWindowDimensions();
-  const desktop = tabsAsRail(useLayoutClass());
+  const desktop = tabsAsRail(useLayoutClass()), side = useSidePanel();
   // (T1532) the foot's room for the card (`keyCardMax`): past it the card keeps its frame and scrolls inside, so the words stay whole
   // and the credits row over it stays under the top controls
   const max = useKeyMax();
@@ -109,7 +111,7 @@ export function MapKeyCard({ palette, rows = [], groups, lines }: {
     </>
   );
   const frame = { backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box,
-                  maxWidth: desktop ? DESK_KEY_WIDTH : Math.max(200, width - RAIL_CLEAR - KEY_EDGE), ...palette.lift } as const;
+                  maxWidth: side ? undefined : desktop ? DESK_KEY_WIDTH : Math.max(200, width - RAIL_CLEAR - KEY_EDGE), ...palette.lift } as const;
   if (max === undefined) {
     return <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label} style={{ ...frame, padding: SPACE.s3, rowGap: SPACE.s2 }}>{body}</View>;
   }
@@ -136,7 +138,9 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
   const held = useHeldStep() !== null;
   const colours = lead?.length === 3 ? lead : keyBarColours(palette);
   // (T1498) the word "Key" beside the bars, in ink (never the accent), from a 360 px window up; under it the bars stand alone (the word would wrap the picker)
-  const wide = useWindowDimensions().width >= KEY_WORD_MIN_WIDTH;
+  const wide = useAreaWidth() >= KEY_WORD_MIN_WIDTH;
+  // (T2007) in the bar it is a cell beside the tabs, lit along its top while open; on a desktop it stays a button on the map
+  const docked = !tabsAsRail(useLayoutClass());
   // open reads as ON: a thick accent frame (the picker's on colour; a fill would hide bars of the key's own colours)
   const ink = isolated ? palette.ink : palette.accent;
   // (T1386) the owner's Mapbox switch holds the map: the paused card is drawn, and it hides the Key
@@ -147,9 +151,9 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
                  accessibilityLabel={isolated ? MAP_KEY.chip.showingAloud(isolated.label) : MAP_KEY.chip.chipLabel}
                  accessibilityHint={open ? MAP_KEY.chip.hintClose : MAP_KEY.chip.hintOpen} aria-expanded={open}
                  onPress={onToggle}
-                 style={{ minHeight: KEY_TARGET, minWidth: KEY_TARGET, flexDirection: "row", alignItems: "center", justifyContent: "center", columnGap: 6,
-                          paddingHorizontal: open ? 8 : 10, borderRadius: palette.r.pill, borderWidth: open ? 3 : 1, borderColor: open ? palette.accent : palette.line2,
-                          backgroundColor: palette.card, ...palette.lift }}>
+                 style={{ minHeight: KEY_TARGET, minWidth: KEY_TARGET, flexDirection: "row", alignItems: "center", justifyContent: "center", columnGap: 6, backgroundColor: palette.card,
+                          ...(docked ? { paddingLeft: MAP_EDGE, paddingRight: SPACE.s3, borderTopWidth: TAB_MARK, borderTopColor: open ? palette.accent : palette.card, borderRightWidth: 1, borderRightColor: palette.line2 }
+                                     : { paddingHorizontal: open ? 8 : 10, borderWidth: open ? 3 : 1, borderColor: open ? palette.accent : palette.line2, ...palette.lift }) }}>
         <View testID="map-key-bars" aria-hidden style={{ rowGap: KEY_BAR.gap }}>
           {colours.map((c, i) => <View key={i} style={{ width: KEY_BAR.w, height: KEY_BAR.h, backgroundColor: c }} />)}
         </View>
@@ -167,8 +171,8 @@ export function MapKeyChip({ palette, open, onToggle, isolated = null, onShowAll
       {isolated && onShowAll && (
         <Pressable testID="map-key-show-all" accessibilityRole="button" accessibilityLabel={MAP_KEY.chip.showAll}
                    accessibilityHint={MAP_KEY.chip.showAllHint} onPress={onShowAll}
-                   style={{ minHeight: KEY_TARGET, minWidth: KEY_TARGET, justifyContent: "center", paddingHorizontal: 14,
-                            borderRadius: palette.r.pill, borderWidth: 1, borderColor: palette.accent, backgroundColor: palette.card, ...palette.lift }}>
+                   style={{ minHeight: KEY_TARGET, minWidth: KEY_TARGET, justifyContent: "center", paddingHorizontal: 14, backgroundColor: palette.card,
+                            ...(docked ? { borderRightWidth: 1, borderRightColor: palette.line2 } : { borderWidth: 1, borderColor: palette.accent, ...palette.lift }) }}>
           <Text {...LABEL_PROPS} style={{ ...TYPE.small, fontSize: LEGEND_TEXT - 1, lineHeight: 20, color: palette.accent }}>
             {MAP_KEY.chip.showAll}
           </Text>
