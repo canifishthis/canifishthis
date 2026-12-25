@@ -100,7 +100,7 @@ describe("a forecast series that was not read", () => {
       };
       const s = await runGauges({ fetch, feed, priv, now: new Date(Date.parse(rec.now) + hoursLater * 3_600_000),
                                   roster: JSON.parse(readFileSync(join(FIX, "roster.json"), "utf-8")), sleep: async () => {}, ...extra });
-      const index = JSON.parse((await feed.get("index.json"))!) as { stations: Record<string, { ahead?: Record<string, { model?: string; discharge?: number }>; aheadDays?: { from: string } }> };
+      const index = JSON.parse((await feed.get("index.json"))!) as { stations: Record<string, { floodLate?: true; ahead?: Record<string, { model?: string; discharge?: number }>; aheadDays?: { from: string } }> };
       const missing = (JSON.parse((await priv.get(FORECAST_STATE))!) as { missing?: [string, string][] }).missing;
       return { s, asked, index: index.stations, missing, file: async (st: string) => JSON.parse((await readStation(feed, st))!) };
     };
@@ -136,6 +136,8 @@ describe("a forecast series that was not read", () => {
     expect(tomorrowFrom(third, st)).toBe("CLEVER");
     expect(Object.values((await third.file(st)).forecasts as Record<string, { series?: unknown }>).every((f) => f.series)).toBe(true);
     expect(third.missing).toEqual([]);
+    // (T1952) the page says why there is no change, on the run that reuses its forecasts too, and only till it is in
+    expect([first, second, third].map((r) => r.index[st]!.floodLate)).toEqual([true, true, undefined]);
     expect((await run(0.75)).asked).toEqual([]);         // and never again
   });
 
