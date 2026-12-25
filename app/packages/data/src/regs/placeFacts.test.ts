@@ -127,11 +127,11 @@ describe("(T1923) otherNames: core other_name", () => {
       : sql.includes("FROM item ") ? (p[0] === "wbk:1" ? [{ item_id: "wbk:1", name: "Wahleach Lake", kind: "lake" }] : []) : [];
     return { all, get: async (sql: string, ...p: unknown[]) => (await all(sql, ...p))[0] } as never;
   }));
-  const row = { name: "Jones Lake", srcs: "regulation,bathymetry", url: "https://example.org/1.pdf" };
+  const row = { name: "Jones Lake", srcs: "regulation,bathymetry", url: "https://example.org/1.pdf", survey: null };
   it("a water's names in the list's order, under its id now and one it had before", async () => {
-    const want = [{ name: "Jones Lake", sources: ["regulation", "bathymetry"], chart: "https://example.org/1.pdf" },
-                  { name: "Pretend Lake", sources: ["stocking"], chart: null }];
-    const s = withNames([row, { name: "Pretend Lake", srcs: "stocking", url: null }]);
+    const want = [{ name: "Jones Lake", sources: ["regulation", "bathymetry"], chart: "https://example.org/1.pdf", survey: null },
+                  { name: "Pretend Lake", sources: ["lake_survey"], chart: null, survey: "https://example.org/2.pdf" }];
+    const s = withNames([row, { name: "Pretend Lake", srcs: "lake_survey", url: null, survey: "https://example.org/2.pdf" }]);
     expect(await s.otherNames("wbk:1" as never)).toEqual(want);
     expect(await s.otherNames("wbk:old" as never)).toEqual(want);
     expect(await s.otherNames("wbk:2" as never)).toEqual([]);

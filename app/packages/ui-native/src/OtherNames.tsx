@@ -1,7 +1,7 @@
 /**
  * (T1923, owner 2026-12-24, q-words-102 pick B: "I like the also called but ideally in same line? Unless we can avoid making
  * header any bigger") "ALSO CALLED JONES LAKE" beside a water's name, and the list a tap opens: each name, where it is
- * written, and B.C.'s depth chart where one carries it.
+ * written, and B.C.'s lake survey and depth chart where they print it.
  *
  * The header never grows for it: the words sit beside the name, or under it in the height the row holds anyway; where neither
  * has room (a long name, a place line under the name) only the arrow is drawn, and nothing where even that has no room (core
@@ -21,6 +21,18 @@ import { Text } from "./Text";
 import { SPACE, type Palette } from "./theme";
 import { TYPE } from "./type";
 
+/** One of B.C.'s files that print the name. */
+function FileLink({ url, words, name, testID, palette }: { url: string; words: string; name: string; testID: string; palette: Palette }) {
+  return (
+    <Pressable testID={testID} {...hitProps({ w: 120, h: 44 })} onPress={() => void openLink(url)}
+               accessibilityRole="link" accessibilityLabel={`${words}, ${name}`}
+               style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s1, alignSelf: "flex-start" }}>
+      <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{words}</Text>
+      <Chevron kind="external" colour={palette.accent} size={16} />
+    </Pressable>
+  );
+}
+
 function NamesList({ names, palette }: { names: readonly OtherName[]; palette: Palette }) {
   return (
     <View testID="other-names">
@@ -30,14 +42,8 @@ function NamesList({ names, palette }: { names: readonly OtherName[]; palette: P
           <View style={{ paddingVertical: SPACE.s2 }}>
             <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{n.name}</Text>
             <Text style={{ ...TYPE.meta, color: palette.sub }}>{otherNameFrom(n.sources)}</Text>
-            {n.chart !== null && (
-              <Pressable testID="other-name-chart" {...hitProps({ w: 120, h: 44 })} onPress={() => void openLink(n.chart!)}
-                         accessibilityRole="link" accessibilityLabel={`${OTHER_NAMES_WORDS.openChart}, ${n.name}`}
-                         style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s1, alignSelf: "flex-start" }}>
-                <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{OTHER_NAMES_WORDS.openChart}</Text>
-                <Chevron kind="external" colour={palette.accent} size={16} />
-              </Pressable>
-            )}
+            {n.survey !== null && <FileLink testID="other-name-survey" url={n.survey} words={OTHER_NAMES_WORDS.openSurvey} name={n.name} palette={palette} />}
+            {n.chart !== null && <FileLink testID="other-name-chart" url={n.chart} words={OTHER_NAMES_WORDS.openChart} name={n.name} palette={palette} />}
           </View>
         </View>
       ))}

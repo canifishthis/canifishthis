@@ -168,7 +168,8 @@ export const PACK_FILES: Record<string, PackFile> = {
         "ix",
         "name",
         "srcs",
-        "url"
+        "url",
+        "survey"
       ],
       "place": [
         "place_id",
@@ -243,7 +244,8 @@ export const PACK_FILES: Record<string, PackFile> = {
         "ix",
         "name",
         "srcs",
-        "url"
+        "url",
+        "survey"
       ],
       "place": [
         "place_id",
@@ -310,7 +312,8 @@ export const PACK_FILES: Record<string, PackFile> = {
         "ix",
         "name",
         "srcs",
-        "url"
+        "url",
+        "survey"
       ],
       "place": [
         "place_id",
@@ -377,7 +380,8 @@ export const PACK_FILES: Record<string, PackFile> = {
         "ix",
         "name",
         "srcs",
-        "url"
+        "url",
+        "survey"
       ],
       "place": [
         "place_id",
@@ -444,7 +448,8 @@ export const PACK_FILES: Record<string, PackFile> = {
         "ix",
         "name",
         "srcs",
-        "url"
+        "url",
+        "survey"
       ],
       "place": [
         "place_id",
@@ -511,7 +516,8 @@ export const PACK_FILES: Record<string, PackFile> = {
         "ix",
         "name",
         "srcs",
-        "url"
+        "url",
+        "survey"
       ],
       "place": [
         "place_id",
@@ -578,7 +584,8 @@ export const PACK_FILES: Record<string, PackFile> = {
         "ix",
         "name",
         "srcs",
-        "url"
+        "url",
+        "survey"
       ],
       "place": [
         "place_id",
@@ -645,7 +652,8 @@ export const PACK_FILES: Record<string, PackFile> = {
         "ix",
         "name",
         "srcs",
-        "url"
+        "url",
+        "survey"
       ],
       "place": [
         "place_id",
@@ -712,7 +720,8 @@ export const PACK_FILES: Record<string, PackFile> = {
         "ix",
         "name",
         "srcs",
-        "url"
+        "url",
+        "survey"
       ],
       "place": [
         "place_id",
@@ -779,7 +788,8 @@ export const PACK_FILES: Record<string, PackFile> = {
         "ix",
         "name",
         "srcs",
-        "url"
+        "url",
+        "survey"
       ],
       "place": [
         "place_id",
