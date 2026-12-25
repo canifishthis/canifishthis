@@ -64,6 +64,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T200 (stocked map, same file): map, Facts tab, press Stocked. Zoomed out you see fish with a number. Tap one: the map zooms in and the
   number splits. Tap a "1": that lake opens. Zoom in close: every stocked lake has a coloured square, and a tap on it opens the lake. Open the
   Key both zoomed out and close. Press Runs: all squares go away. Do it once in light and once in dark, on both phones.
+- T200 (stocked lake alert, same file, both phones): a stocked lake, Facts tab: turn on "Alert me when this lake is stocked". The phone asks once.
+  More, Notifications: the lake is in "Stocked lake alerts" with On and Delete. A real notice needs a new stocking in the file: on the test channel,
+  add a row with today's day to that lake, then wait for the next check. The notice names the lake and the fish; a tap opens the lake's Facts.
 
 ### Web app
 10. #1065 (T1100): after the next staging site deploy, `/open-source` opens as a page (not plain text) and every
@@ -167,12 +170,17 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 26. T1851 to T1862, on a phone at the release pass: tap where a small creek meets a big river: the river opens. Wakeman River, Conditions,
     Change (or any river that rises and then falls that week): "A big rise by ..., then a fall", and blue on the map. A gauge with a water
     temperature: "Water ... °C, measured at ... PT", in °F with Imperial. The Depth map's key has no row for depth lines.
+29. T1934, with the phone pass: Conditions, zoom out until all of B.C. is on the screen, drag a little. The watershed that the line of days
+    names is on the screen, not under the line.
 
 27. T1859, T1868 (after Dawson's one run of `feeds-runtiming`, release pass): Facts of the Birkenhead River: Chinook dates say "Most years ..., some
     years to ...". The Quesnel lists no "North Thompson" coho. Orford River: chum in November.
 
 28. T1903, T1904 (after the feed worker's deploy, release pass): a gauge in ice: no answer for today, and none for tomorrow from that gauge. Any river, Forecast,
     then Level: the page offers Flow. M3 Creek or another river with ELF alone that rises, Change: "ELF does not know about rain or snow melt".
+
+29. T1910, before the app that shows depth charts goes to staging: make the chart files (`scripts/heavy.sh charts 40 -- .venv/bin/python -m
+    pipeline.bathymetry.chart_files`, about 15 minutes), then `deploy/staging/charts.sh --dry-run`, then without `--dry-run`.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

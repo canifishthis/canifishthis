@@ -15,7 +15,7 @@ import type { Route, WaterOpener } from "@app/ui";
 import type { Palette } from "../theme";
 
 export interface PickSaveArgs {
-  source: Pick<WaterSource, "waterFor" | "water">; opener: Pick<WaterOpener, "item" | "tap">;
+  source: Pick<WaterSource, "waterFor" | "water">; opener: Pick<WaterOpener, "item" | "tap" | "outside">;
   /** the Layers sheet closes (the pick starts) */
   closeSheet: () => void;
   palette: Palette;

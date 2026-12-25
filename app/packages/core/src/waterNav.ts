@@ -56,9 +56,6 @@ export interface NavPart {
   readonly hi: string | null;
   /** (T460) A side channel (the release's part with no km). (T750) Said only: the step walks the one line regardless. */
   readonly side?: boolean;
-  /** (T1140) A part of the water outside B.C. (the release's part with no key and no facts, never tidal): named
-   *  "<water> outside B.C." (`partName`). */
-  readonly outside?: boolean;
   /** (T1140, owner 2026-11-25 17:31: "The data's own label (Recommended)") A part with no ends and no area of its own
    *  (side channels only): the release's own words for its runs (`PartFacts.runs`, "Side channel, joining 12 km from the
    *  mouth"), its name where its water has several parts (`partName`). */
@@ -98,7 +95,8 @@ export interface NavMark {
   /** (T517, water/3) the end token the two parts share here (`part_mark.token`, a key of `display.ends`), said by
    *  `markLabel`; null: no named place (a side channel meets, a split lake's areas) — drawn with no words */
   readonly token: string | null;
-  readonly down: number;
+  /** null: the water below is outside B.C., which is no part of the map (T1922); `up` is empty where the water above is */
+  readonly down: number | null;
   readonly up: readonly number[];
   /** T207: the named cut's confidence where it is not high (`part_mark.confidence`). */
   readonly confidence?: Confidence;
@@ -152,10 +150,8 @@ export interface ItemNavRows {
   readonly parts: readonly { readonly partIx: number; readonly label: string;
                               readonly lo: string | null; readonly hi: string | null;
                               readonly side?: boolean; readonly grp: number; readonly run: number;
-                              /** (T1679) its answers key (`NavPart.akeys`); null: none (outside B.C.) */
+                              /** (T1679) its answers key (`NavPart.akeys`) */
                               readonly akey?: number | null;
-                              /** (T1140) outside B.C.: no key, no facts (`NavPart.outside`) */
-                              readonly outside?: boolean;
                               /** (T1140) a part with no ends: the release's words for its runs (`NavPart.said`) */
                               readonly said?: string;
                               /** (T1191) its place facts (`NavPart.place`) */
@@ -164,6 +160,9 @@ export interface ItemNavRows {
                               readonly km?: readonly [number, number] | null }[];
   /** (T278) the item's TIDAL pieces (no key, never listed): left out of `parts`, and a mark reaching one goes with it */
   readonly tidal: readonly number[];
+  /** (T1922, owner 2026-12-24: "should have no outside bc lines or cards for them or way to select them") the item's pieces outside
+   *  B.C. (no key, no facts): left out of `parts`; a mark at the border keeps its place and its side in B.C. */
+  readonly outside?: readonly number[];
   readonly geo: readonly { readonly partIx: number; readonly box: Bbox | null;
                            readonly mid: readonly [number, number] | null }[];
   readonly marks: readonly { readonly lon: number; readonly lat: number; readonly token: string | null;
@@ -226,7 +225,7 @@ export function waterGroup(all: readonly ItemNavRows[], ends: EndsTable, areas?:
       parts.push({ item: i.item, itemName: i.name, kind: i.kind, partIx: p.partIx, pieces: [p.partIx], label: p.label,
                    lo: p.lo, hi: p.hi, grp: p.grp, run: p.run, ...(p.akey !== undefined ? { akeys: p.akey === null ? [] : [p.akey] } : {}),
                    ...(p.side ? { side: true } : {}),
-                   ...(p.outside ? { outside: true } : {}), ...(p.said ? { said: p.said } : {}),
+                   ...(p.said ? { said: p.said } : {}),
                    ...(p.place ? { place: p.place, km: p.km ?? null } : {}),
                    box: g.box, mid: g.mid, sids: [...own].sort((a, b) => a - b) });
     }
@@ -238,12 +237,15 @@ export function waterGroup(all: readonly ItemNavRows[], ends: EndsTable, areas?:
   };
   const marks: NavMark[] = [];
   for (const i of placed) {
-    const tidal = new Set(i.tidal);
+    const tidal = new Set(i.tidal), out = new Set(i.outside ?? []);
     for (const m of i.marks) {
       // (T278) a boundary with a tidal piece goes with the piece (never listed); any other part it names must be here
       if (tidal.has(m.down) || m.up.some((u) => tidal.has(u))) continue;
-      marks.push({ lon: m.lon, lat: m.lat, token: m.token, down: ix(i, m.down, "a part_mark"),
-                   up: m.up.map((u) => ix(i, u, "a part_mark")), ...(m.confidence ? { confidence: m.confidence } : {}) });
+      // (T1922) the border: the side in B.C. alone; a mark between two pieces outside B.C. is no mark
+      const down = out.has(m.down) ? null : ix(i, m.down, "a part_mark");
+      const up = m.up.filter((u) => !out.has(u)).map((u) => ix(i, u, "a part_mark"));
+      if (down === null && !up.length) continue;
+      marks.push({ lon: m.lon, lat: m.lat, token: m.token, down, up, ...(m.confidence ? { confidence: m.confidence } : {}) });
     }
     // a sibling flowing into a sibling: a boundary with no place, from the receiving part to this item's lowest part
     if (i.exit && byOrd.has(i.exit.ord) && i !== placed[0]) {
@@ -254,12 +256,14 @@ export function waterGroup(all: readonly ItemNavRows[], ends: EndsTable, areas?:
     }
   }
   const low = placed[0];
-  const exit = low?.exit && !byOrd.has(low.exit.ord)
+  // (T1922) a water that leaves B.C. below its lowest part here flows into another water only out there: no "Flows into" line
+  const gone = !!low?.outside?.some((x) => x < lowest(low));
+  const exit = low?.exit && !gone && !byOrd.has(low.exit.ord)
     ? { item: low.exit.item, name: low.exit.name, part: low.exit.part, ...(low.exit.tidal ? { tidal: true } : {}),
         ...(low.exit.at ? { at: low.exit.at } : {}) } : null;
   // across waters: only into a water outside the group (a sibling is the same water), from a part this group holds
   const cross = (i: ItemNavRows | undefined, c: ContinueRow | null | undefined): NavCross | null => {
-    if (!i || !c || byOrd.has(c.ord)) return null;
+    if (!i || !c || byOrd.has(c.ord) || i.outside?.includes(c.part)) return null;
     return { item: c.item, name: c.name, part: c.otherPart, at: ix(i, c.part, "its water_continue row") };
   };
   const top = placed.find((i) => i.continuesFrom);
@@ -294,7 +298,7 @@ export function mergeNav(g: WaterGroup, salmonKey: ((sid: number) => string) | n
     const p = g.parts[a]!, q = g.parts[b]!;
     return p.item === q.item && keys[a] === keys[b] && p.grp === q.grp && p.run === q.run;
   };
-  for (const m of g.marks) for (const u of m.up) if (u !== m.down && one(m.down, u)) {
+  for (const m of g.marks) for (const u of m.up) if (m.down !== null && u !== m.down && one(m.down, u)) {
     const a = find(m.down), b = find(u);
     if (a !== b) root[Math.max(a, b)] = Math.min(a, b);
   }
@@ -339,10 +343,11 @@ export function mergeNav(g: WaterGroup, salmonKey: ((sid: number) => string) | n
   const marks: NavMark[] = [];
   const had = new Set<string>();
   for (const m of g.marks) {
-    const down = newIx.get(m.down)!;
+    const down = m.down === null ? null : newIx.get(m.down)!;
     const up = [...new Set(m.up.map((u) => newIx.get(u)!))].filter((u) => u !== down);
     const k = `${m.lon}:${m.lat}:${down}:${up.join(",")}`;
-    if (!up.length || had.has(k)) continue;
+    // a mark inside a joined entry goes; one at the border (T1922: nothing above it on the map, from the start) stays
+    if ((m.up.length > 0 && !up.length) || had.has(k)) continue;
     had.add(k);
     marks.push({ ...m, down, up });
   }
@@ -468,8 +473,6 @@ function placeName(g: WaterGroup, i: number): string | null {
 /** Entry `i`'s own name, composed from its ends (`spanName`): what `partName` says where its water has several parts. */
 function entryName(g: WaterGroup, i: number): string {
   const p = entry(g, i);
-  // (T1140, owner 2026-11-25: "\"<water> outside B.C.\"") a part outside B.C. has no ends and no facts: said where it is
-  if (p.outside) return WATER_MAP_WORDS.outside(p.itemName);
   // (T1140, owner 2026-11-25 17:31: "The data's own label (Recommended)") a part with no ends of its own (side channels
   // only, in no one area): the release's own words for it — never the bare water name, never a number
   if (p.lo === null && p.hi === null && p.pieces.length === 1 && p.said) return p.said;

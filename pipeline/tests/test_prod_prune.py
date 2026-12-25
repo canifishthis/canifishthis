@@ -279,13 +279,14 @@ def test_upload_prunes_releases_after_the_pointer_and_never_drops_v1():
 
 # ── --bucket is compared bare (T865 review): a slash or a remote prefix must not slip past CONFIRM_PROD ─────────────
 
-PROD_SCRIPTS = ("deploy/prod/upload.sh", "deploy/prod/rollback.sh", "deploy/prod/sync-inputs.sh", "deploy/prod/drop-v1.sh")
+PROD_SCRIPTS = ("deploy/prod/upload.sh", "deploy/prod/rollback.sh", "deploy/prod/sync-inputs.sh", "deploy/prod/drop-v1.sh",
+                "deploy/prod/charts.sh")
 
 
 @pytest.fixture
 def stub_tree(tmp_path):
     """The prod scripts in a temp tree; rclone, the venv's python and curl are stubs that log and fail."""
-    for rel in PROD_SCRIPTS + ("deploy/lib/bucket.sh", "deploy/lib/input-formats.sh"):
+    for rel in PROD_SCRIPTS + ("deploy/lib/bucket.sh", "deploy/lib/input-formats.sh", "deploy/lib/charts.sh"):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, tmp_path / rel)
     for tool in ("bin/rclone", "bin/curl", ".venv/bin/python"):

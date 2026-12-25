@@ -72,12 +72,26 @@ describe("(T1140) no part is numbered, anywhere the map says one", () => {
     expect(partName(waterGroup([bare], ENDS), 3)).toBe("Test River");
   });
 
-  it("a part outside B.C. (no key, no facts) is '<water> outside B.C.'", () => {
+  // (T1922, owner 2026-12-24: "should have no outside bc lines or cards for them or way to select them")
+  // MUTATION: leave the piece in `parts`, or drop the mark at the border with it
+  it("a piece outside B.C. is no part: at the top, in the middle and at the mouth; the border keeps its mark, on the side in B.C.", () => {
     const r = river();
-    const out: ItemNavRows = { ...r, parts: [...r.parts.slice(0, 3), { ...r.parts[3]!, lo: null, hi: null, outside: true }] };
-    const g = waterGroup([out], ENDS);
-    expect(partName(g, 3)).toBe("Test River outside B.C.");
-    expect(partName(g, 0)).toBe("Mouth → Sandy Pool sign");
+    const without = (ix: number) => waterGroup([{ ...r, parts: r.parts.filter((p) => p.partIx !== ix), outside: [ix] }], ENDS);
+    for (const ix of r.parts.map((p) => p.partIx)) {
+      const g = without(ix);
+      expect(g.parts.map((p) => p.partIx)).toEqual(r.parts.map((p) => p.partIx).filter((k) => k !== ix));
+      const whole = waterGroup([r], ENDS);
+      const at = (k: number) => g.parts.findIndex((p) => p.partIx === k);
+      expect(g.marks).toEqual(whole.marks.map((m) => ({ ...m, down: m.down === ix ? null : at(m.down!), up: m.up.filter((u) => u !== ix).map(at) }))
+        .filter((m) => m.down !== null || m.up.length));
+      expect(mergeNav(g, () => "").marks.filter((m) => m.down === null || !m.up.length)).toHaveLength(
+        g.marks.filter((m) => m.down === null || !m.up.length).length);
+    }
+  });
+  it("a river that leaves B.C. below its lowest part here has no 'Flows into' line and no step into the water below", () => {
+    const r: ItemNavRows = { ...river(), exit: { ord: 99, part: 0, item: "gnis:99", name: "Big River" } };
+    expect(waterGroup([r], ENDS).exit?.name).toBe("Big River");
+    expect(waterGroup([{ ...r, parts: r.parts.slice(1), outside: [0] }], ENDS).exit).toBeNull();
   });
 });
 
