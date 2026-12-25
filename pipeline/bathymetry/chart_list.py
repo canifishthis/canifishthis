@@ -125,8 +125,11 @@ def region_problems(doc: dict, core: Path) -> List[str]:
     region would miss it. A lake the release has no area for says nothing about its chart."""
     con = sqlite3.connect(f"file:{core}?mode=ro", uri=True)
     try:
-        area = {i: set(r.upper().split(",")) for i, r in con.execute(
-            "SELECT i.item_id, a.regions FROM item i JOIN item_area a USING (ord) WHERE a.regions <> ''")}
+        area: Dict[str, set] = {}
+        for item, whole, r in con.execute(
+                "SELECT i.item_id, i.part_of, a.regions FROM item i JOIN item_area a USING (ord) WHERE a.regions <> ''"):
+            for i in filter(None, (item, whole)):           # a lake in parts (Babine Lake) has its area on the parts alone
+                area.setdefault(i, set()).update(r.upper().split(","))
     finally:
         con.close()
     bad = []

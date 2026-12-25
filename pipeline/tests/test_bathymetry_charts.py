@@ -61,9 +61,9 @@ def test_a_row_out_of_shape_is_refused_and_named():
 
 def _core(path: Path, areas: dict) -> Path:
     con = sqlite3.connect(path)
-    con.executescript("CREATE TABLE item (ord INTEGER, item_id TEXT); CREATE TABLE item_area (ord INTEGER, regions TEXT, mus TEXT)")
+    con.executescript("CREATE TABLE item (ord INTEGER, item_id TEXT, part_of TEXT); CREATE TABLE item_area (ord INTEGER, regions TEXT, mus TEXT)")
     for n, (wbk, regions) in enumerate(areas.items()):
-        con.execute("INSERT INTO item VALUES (?, ?)", (n, f"wbk:{wbk}"))
+        con.execute("INSERT INTO item VALUES (?, ?, ?)", (n, f"wbk:{wbk}", "wbk:14" if wbk.startswith("-") else None))
         con.execute("INSERT INTO item_area VALUES (?, ?, '')", (n, regions))
     con.commit()
     con.close()
@@ -71,11 +71,12 @@ def _core(path: Path, areas: dict) -> Path:
 
 
 def test_a_chart_is_saved_with_every_region_the_release_gives_its_lakes(tmp_path):
-    core = _core(tmp_path / "core.sqlite", {"11": "1", "12": "4,7a", "13": ""})
+    core = _core(tmp_path / "core.sqlite", {"11": "1", "12": "4,7a", "13": "", "14": "", "-1": "6", "-2": "5"})
     at = lambda regions, *lakes: L.region_problems(_doc(s00000001={"regions": regions, "lakes": dict.fromkeys(lakes)}), core)  # noqa: E731
     assert at(["6"], "11") == ["00000001: regions 6; its lakes are in 1"]
     assert at(["4"], "12") == ["00000001: regions 4; its lakes are in 4, 7A"]
     assert at(["1", "4", "7A"], "11", "12") == at(["1"], "11") == []
+    assert at(["7A"], "14") == ["00000001: regions 7A; its lakes are in 5, 6"], "a lake in parts: its parts' regions"
     assert at(["6"], "13") == at(["1", "6"], "11", "99") == [], "a lake with no area says nothing"
 
 
