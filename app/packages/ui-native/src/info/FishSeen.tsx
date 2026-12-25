@@ -22,6 +22,7 @@ import type { FishImages } from "../regs/types";
 import { SPACE, type Palette } from "../theme";
 import { TYPE } from "../type";
 import { Badge, BadgeRow } from "../Badge";
+import { NameValue, useNarrowWindow } from "../NameValue";
 
 export function FishSeenSection({ fish: listed, fishImages, palette, source, item, section, part, loader }: {
   fish: FishSeen; fishImages?: FishImages; palette: Palette;
@@ -29,6 +30,7 @@ export function FishSeenSection({ fish: listed, fishImages, palette, source, ite
   source: WaterSource; item: ItemId | null; section: SectionId | null; part: number | null; loader: ReleaseLoader | null;
 }) {
   const [open, setOpen] = useState<SheetKey | null>(null);
+  const narrow = useNarrowWindow(); // (T1946) the picture gives way there, so the "spawning" tag keeps clear of the arrow
   const page = useFishSheets({ on: true, source, item, section, part, loader });
   const fish = withFishSheets(listed, page?.sheet ?? null);
   return (
@@ -41,8 +43,10 @@ export function FishSeenSection({ fish: listed, fishImages, palette, source, ite
         const art = fishImages?.[r.code]?.[0]?.thumb;
         const body = (
           <>
-            {art ? <Image source={art} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: 44, height: 22 }} /> : null}
-            <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s2, rowGap: SPACE.s1 }}>
+            {art ? <Image source={art} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: narrow ? 28 : 44, height: 22 }} /> : null}
+            <NameValue name={r.name} fontSize={TYPE.bodyStrong.fontSize} gap={SPACE.s2}
+                       value={r.lastYear !== null && <Text style={{ ...TYPE.figure, color: palette.ink }}>{r.lastYear}</Text>}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s2, rowGap: SPACE.s1 }}>
               <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.name}</Text>
               {r.spawning && (
                 <BadgeRow>
@@ -50,7 +54,7 @@ export function FishSeenSection({ fish: listed, fishImages, palette, source, ite
                 </BadgeRow>
               )}
             </View>
-            {r.lastYear !== null && <Text style={{ ...TYPE.figure, color: palette.ink }}>{r.lastYear}</Text>}
+            </NameValue>
             {r.open && <Chevron kind="next" colour={palette.sub} size={16} />}
           </>
         );
