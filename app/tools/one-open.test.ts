@@ -38,8 +38,8 @@ beforeAll(async () => {
   const river = items.find((i) => i.id === RIVER)!;
   expect([river.n > 2, gPart > 0]).toEqual([true, true]);          // or a gauge on the first part would prove nothing
   other = river.n - 1 === gPart ? 0 : river.n - 1;
-  ONE = items.find((i) => i.n === 1 && i.id.startsWith("gnis:"))!.id;
   const lakes = items.filter((i) => i.n === 1 && i.id.startsWith("wbk:")).slice(0, 2);
+  ONE = items.find((i) => i.n === 1 && !lakes.includes(i))!.id;    // a river or a lake: (T1947) every named river of the mini world has parts
   half = lakes[0]!.id;
   store = { ...real, itemOrd: async (i) => (i === SPLIT ? -1 : real.itemOrd(i)), parts: async (o) => (o === -1 ? [] : real.parts(o)),
             siblingOrds: async (o) => (o === -1 ? [-1, ...lakes.map((l) => l.ord)] : real.siblingOrds(o)) };

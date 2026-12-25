@@ -57,6 +57,7 @@ Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #
 | `allsources.ts` | main's `units` (T1945) and our `cited` (the notice's own link) both stay |
 | `page.ts` licence tab | main's `units` (T1948) and our `anglerClosed` both stay |
 | `reads.ts`, `useWaterFacts.ts` | a whole lake gives its item and name (T1910, main); the km outside B.C. (T1869) stay |
+| `one-open.test.ts` (T1794) | its one-part water is now a lake: T1947's national park in the mini world cuts the last one-part river in two |
 | generated files | made again: mini release, style files, licence and source lists |
 
 ## What was run
@@ -70,6 +71,7 @@ Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #
 - Last, on db988b47c (everything): Python 12,505 passed, only the four known failures. App logic and render 12,948 passed on 24aaec7a2, then
   the tests that the later parts touch on db988b47c: 10,268 passed, none failed. Three second readers (5084a9596, 2274f6f1b, db988b47c): nothing lost; their notes are mended.
 - On 4eb329a4d (main with T1793 taken in): the tests it touches, 3,706 Python and 9,920 app, all passed.
+- On the join of main at 864306638: 1,693 Python and 10,598 app tests that it touches passed; one new test file mended after it, and it passes.
 - Not run: the `slow` project, the phone builds, every test that needs built data. The Mac runs them (steps 4 and 7 of its page).
 
 ## For the Mac
