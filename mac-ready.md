@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-25 02:55Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-25 03:45Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -11,16 +11,14 @@ outside the repo, pull, copy them back. Git ignores them there: never add them w
    no store. Do not delete or move release/1.1.0, v1.1.0-rc.1 or its data tag. Ask Dawson before you start the part after the cutoff.
 2. ORDER (no Saturday cutoff any more): job W; the rest of part B; the feeds worker on staging by December 30, in production December 31 (part F); the one data build (C) when its list is
    closed; main into release/1.1.0 and rc.2 with the new data; the two features; the cutoff when both work on staging; rc.3; phone pass; final. Ask Dawson before the data build and before each rc.
-3. LATER, NOT NOW, the cloud writes the steps: make the depth chart files from the Province's PDFs and put them on staging; a feeds worker with the stocking job, after December 31; the stocking match check on the new release; phone tests of charts, stocking and one alert.
+3. LATER, NOT NOW, the cloud writes the steps: a feeds worker with the stocking job, after December 31; the stocking match check on the new release; phone tests of charts, stocking and one alert.
 4. For job W, and if v1.0.0's website is rebuilt on January 1: check the finished build for pages without rules. This must print nothing:
    `find app/dist/seo-prod/water -name index.html.gz -exec sh -c 'gunzip -c "$1" | grep -c "data-testid=\"regs-scroll\"" >/dev/null || echo "$1"' _ {} \;`
-5. On rc.2, still owed: T733 two quiet runs; T1506 result into its ticket; T1594 on iOS; the old-app gate; phone shots (T1206, T1611,
-   T1559, T1633, T1469, T1510). Close T1641 and T1642.
+5. On rc.2, still owed: T733 two quiet runs; T1506 result into its ticket; T1594 on iOS; the old-app gate; phone shots (T1206, T1611, T1559, T1633, T1469, T1510). Close T1641 and T1642.
 6. The zstd data goes to production only once 1.1.0 is live in BOTH stores (Dawson). A BSD notice page for zstd is still owed.
 
 ## B. BEFORE THE DATA BUILD: do these in order, then STOP. Every other part comes after it. STOP LINE: after these jobs start nothing else, no data build, no merge into release/1.1.0, no rc, until Dawson says so in the Mac chat. The merge queue comes first. Arm no pull request this page does not name.
-Done: B1 #1132, B2 #1167, B3 #1168, #1139, #1220, #1202, #1214 (all merged); 4 T1637 (its PR #1236 is armed); 5 the feeds worker on staging; 6 #1132's map
-stripe; the forecast score (#1248, armed); #1195, #1086, #1084. #1205 and #1228 are merged. ORDER NOW: W, 9, 10, 7, 8, and the feeds worker on staging by December 30 (part F). #1177 and #1227 are stuck in the queue; their cloud threads have them.
+Done: B1 #1132, B2 #1167, B3 #1168, #1139, #1220, #1202, #1214 (all merged); 4 T1637 (its PR #1236 is armed); 5 the feeds worker on staging; 6 #1132's map stripe; the forecast score (#1248, armed); #1195, #1086, #1084. #1205 and #1228 are merged. ORDER NOW: W, 9, 10, 7, 8, the feeds worker on staging by December 30 (part F), and 11 once its two pull requests are merged. #1177 and #1227 are stuck in the queue; their cloud threads have them.
 W. STARTED IN A MORNING, nothing heavy beside it: the small website update Dawson said yes to on 12-22. Read its page fresh just before you start, the commit
    to build has changed: `git show origin/notes:mac-website.md`. The Mac builds, checks and rehearses; only Dawson runs the production line.
 9. T1647's new source file, all Indian reserves from the federal map (Dawson's pick "federal", 12-23; #1260, branch claude/project-thread-bb97tz, in its own worktree).
@@ -31,20 +29,22 @@ W. STARTED IN A MORNING, nothing heavy beside it: the small website update Dawso
 7. Pins, once #1140 is merged (the Mac settles its conflict in cloud-mac-checks.md, keeps both sides, pushes when the queue drops it, arms it again): store the big files again, "Store the files that are already pinned" in docs/runbooks/refresh-sources.md.
    In `git diff data/source/pins.json` only `url` and `stored` may move; a moved sha256 = stop. Sizes into T1089, pins.json by PR. Delete no old copy (Dawson, 12-22).
 8. #1136 Reports tab (T558): tested and passed. It is not needed for 1.1.0: arm it LAST, once the queue is short (it has a conflict in cloud-mac-checks.md, keep both lines). After the next feeds deploy that holds it: press Sync once more, it should take seconds.
+11. Depth charts (T1910), only once #1327 and #1330 are both merged; it does not wait for the data build. On main: `scripts/heavy.sh charts 40 -- .venv/bin/python -m pipeline.bathymetry.chart_files` (about 15 minutes, 330 MB),
+   then `deploy/staging/charts.sh --dry-run`, read it, then without `--dry-run`. Then the phone look: line 29 of the Lines.
 
 ## C. The one data build (for 1.1.0)
-What is in it: `git show origin/notes:mac-data-build.md`. The steps, in order: `git show origin/notes:mac-build-steps.md`. It starts only when that page says all three late pieces are ready.
+What is in it: `git show origin/notes:mac-data-build.md`. The steps, in order: `git show origin/notes:mac-build-steps.md`. It starts only when step 2 of the steps page names the finished branch and Dawson says so.
 ## D. Release pass on a phone (blocks no merge, not before the build): its own page: `git show origin/notes:mac-phone-pass.md`.
 
 ## E. No hurry, after the data build
 1. T1380: glossary row boxes, a data step. 2. T1645 step 3 comes as a PR later, with its own Mac test. 3. Delete bench/t1643-profile and bench/t1643-threads once #1205 is merged. Look at the commits first. #916 (docs, T1573 done) is open. The dependency PRs are read once per release (AGENTS W70).
 4. After #1196 merges: the next production website build runs with `--production`; if it stops, run the command it prints, build again. After #1203 merges, on that build: a creek DFO closes to all fishing until August 31 no longer says "Open Jul 1–Nov 30" in its search text.
-5. New code in our own tools: T1713 and T1716 run in 1.1.0 for the first time if they are on main by then (T1716: a wider card check, about a minute longer). #1209 (T1714, T1715: release and deploy tools) merges only AFTER v1.1.0 is tagged; then Dawson runs `deploy/staging/r2-lifecycle.sh` (it adds a rule that deletes pictures in `pr-shots/` after 14 days). T1713: before the next salmon
-   map refresh look in `cu_tiles/`, then empty it; the next FWA and parcel download fetches its zip files once more, as expected.
+5. New code in our own tools: T1713 and T1716 run in 1.1.0 for the first time if they are on main by then (T1716: a wider card check, about a minute longer). #1209 (T1714, T1715: release and deploy tools) merges only AFTER v1.1.0 is tagged; then Dawson runs `deploy/staging/r2-lifecycle.sh` (it adds a rule that deletes pictures in `pr-shots/` after 14 days). T1713: before the next salmon map refresh look in `cu_tiles/`, then empty it; the next FWA and parcel download fetches its zip files once more, as expected.
 
 ## F. Dates and Dawson's own steps
 - **January 1, 2027** (part 4 of the plan): about 1,700 waters close that day. If job W's website (date switches, T1739) or 1.1.0's is live by then, its pages change by themselves: only look at a few of those waters. If not, the production website is built again and deployed: from
   v1.1.0 if its website is live, else from v1.0.0 on the day itself (then A4). Claude builds and rehearses, Dawson deploys.
+- **Before 1.1.0 goes to the stores:** Dawson runs `CONFIRM_PROD=canifishthis.ca deploy/prod/charts.sh` himself (depth charts, copied from staging). Claude rehearses it first with `--bucket <a non-production bucket> --dry-run`.
 - January 12 (a worker with #1261 scores on the 12th, no longer on the 1st): read December's forecast score, lay it beside November's in T178, and ask Dawson again about the weights. Until then they stay equal (Dawson, 12-23).
 - **By December 30, on staging, and in any case before January 1, 2027: the new monthly score (#1261, merged 12-24) runs once for November;** the feed drops November's readings on January 1.
   It needs a feeds worker built from main at 24d5e5ea1 or newer. The one `deploy/staging/feeds.sh` run in the next item, from such a main, covers both; then only this call is left, from the repo root:
