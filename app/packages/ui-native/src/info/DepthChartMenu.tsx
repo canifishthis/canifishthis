@@ -169,7 +169,7 @@ function SquareSwitch({ on, palette }: { on: boolean; palette: Palette }) {
     <View aria-hidden importantForAccessibility="no-hide-descendants"
           style={{ width: 40, height: 24, borderWidth: 1.5, borderColor: on ? palette.accent : palette.ink, backgroundColor: on ? palette.accent : "transparent",
                    padding: SPACE.s1, alignItems: on ? "flex-end" : "flex-start" }}>
-      <View style={{ width: 13, height: 13, backgroundColor: on ? palette.onAccent : palette.ink }} />
+      <View style={{ width: 13, height: 13, backgroundColor: on ? palette.card : palette.ink }} />
     </View>
   );
 }
