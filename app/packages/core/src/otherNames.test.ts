@@ -10,11 +10,11 @@ describe("(T1923) a water's other names: the words, whole", () => {
   });
   it("where a name is written: one record, two, and all of them", () => {
     expect(OTHER_NAME_SOURCES.map((s) => otherNameFrom([s]))).toEqual([
-      "In the fishing rules book", "In the fish stocking records", "In the B.C. lake survey", "In the federal salmon rules",
+      "In the B.C. Synopsis", "In the fish stocking records", "In the B.C. lake survey", "In the federal salmon rules",
       "On the B.C. government’s depth chart"]);
-    expect(otherNameFrom(["regulation", "stocking"])).toBe("In the fishing rules book and in the fish stocking records");
+    expect(otherNameFrom(["regulation", "stocking"])).toBe("In the B.C. Synopsis and in the fish stocking records");
     expect(otherNameFrom(["regulation", "stocking", "bathymetry"]))
-      .toBe("In the fishing rules book, in the fish stocking records and on the B.C. government’s depth chart");
+      .toBe("In the B.C. Synopsis, in the fish stocking records and on the B.C. government’s depth chart");
   });
 });
 
