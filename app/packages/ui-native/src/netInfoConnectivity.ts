@@ -44,6 +44,9 @@ export const hintsFrom = (s: NetInfoStateLike): { online: boolean; cellularGener
 /** No source: the phone never says, and the probe is its only signal. */
 const NO_SOURCE: Connectivity = { watches: false, probeWhileUp: true, online: () => true, subscribe: () => () => {} };
 
+/** (T1109, isbug-r64-two-1) No network at all says nothing of the next one: whatever waits for Wi-Fi keeps the last word, "mobile data" too. */
+const meteredNext = (s: NetInfoStateLike, was: boolean): boolean => (s.isConnected === false || s.type === "none" ? was : meteredFrom(s));
+
 export function netInfoConnectivity(load: () => NetInfoLike): Connectivity {
   let ni: NetInfoLike;
   try { ni = load(); } catch { return NO_SOURCE; }
@@ -55,7 +58,7 @@ export function netInfoConnectivity(load: () => NetInfoLike): Connectivity {
   const track = () => {
     if (tracking) return;
     tracking = true;
-    try { ni.addEventListener((s) => { metered = meteredFrom(s); generation = hintsFrom(s).cellularGeneration; }); }
+    try { ni.addEventListener((s) => { metered = meteredNext(s, metered); generation = hintsFrom(s).cellularGeneration; }); }
     catch { /* no reports: never metered */ }
   };
   return {
@@ -69,7 +72,7 @@ export function netInfoConnectivity(load: () => NetInfoLike): Connectivity {
       let off: (() => void) | null = null, done = false;
       const end = (m: boolean) => { if (done) return; done = true; clearTimeout(t); off?.(); resolve(m); };
       const t = setTimeout(() => end(false), 2000);
-      try { off = ni.addEventListener((s) => end(meteredFrom(s))); if (done) off(); } catch { end(false); }
+      try { off = ni.addEventListener((s) => end(meteredNext(s, metered))); if (done) off(); } catch { end(false); }
     }),
     hints: () => { track(); return { cellularGeneration: generation }; },
     watchHints(on) {
@@ -86,7 +89,7 @@ export function netInfoConnectivity(load: () => NetInfoLike): Connectivity {
       track();
       let was = metered;
       return ni.addEventListener((s) => {
-        const now = meteredFrom(s);
+        const now = meteredNext(s, was);
         if (now === was) return;
         was = now;
         on(now);
