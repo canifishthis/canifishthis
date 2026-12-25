@@ -295,12 +295,15 @@ def test_elf_speaks_only_when_no_flood_model_does_and_says_it_is_a_low_water_mod
     assert (src["models"], src["lowWater"]) == (["ELF"], True)
 
 
-def test_a_stale_flood_run_hands_the_change_to_elf_not_beside_it():
-    """A CLEVER run past 36 h is no forecast: ELF is then the only voice (with its caveat), never mixed with CLEVER."""
+def test_a_stale_flood_run_leaves_no_change_until_its_season_is_over():
+    """A CLEVER run past 36 h is no forecast, and ELF does not speak in its place (T1932, Dawson 2026-12-25: "Yes, say 'no estimate'"): it knows
+    no rain. After 14 days without a new run ELF is the only voice, with its caveat."""
     runs = {"CLEVER": {**hourly_run([10.0, 50.0]), "issuedAt": "2026-10-20T09:00:00"},
             "ELF": daily_run([10.0, 9.0])}
     per, _, s = C.station_change(runs, NOW, 10.0, None)
-    assert sorted(per) == ["ELF"]
+    assert (sorted(per), s) == (["ELF"], None)
+    runs["CLEVER"]["issuedAt"] = "2026-10-01T09:00:00"
+    _, _, s = C.station_change(runs, NOW, 10.0, None)
     assert (s["models"], s.get("lowWater"), s["ratio"]) == (["ELF"], True, 0.9)
 
 

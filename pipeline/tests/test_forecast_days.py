@@ -181,6 +181,19 @@ def test_elf_says_nothing_on_the_flood_forecasts_last_day():
         "from": "2026-09-05", "discharge": [None] * 9 + [0.05], "model": [None] * 9 + ["ELF"], "lowWater": [9]}
 
 
+def test_a_late_flood_forecast_leaves_no_answer_until_its_season_is_over():
+    """(T1932, Dawson 2026-12-25, a flood forecast that is late or missing: "Yes, say 'no estimate'") No day and no change from ELF; after
+    14 days without a new run ELF speaks again."""
+    at = [(datetime(2026, 9, 4) + timedelta(days=d)).date().isoformat() for d in range(31)]
+    elf = {"model": "ELF", "series": {"at": at, "mid": [5.0] * 31, "step": "1d"}}
+    late = {"ELF": elf, "COFFEE": {"issuedAt": (NOW - timedelta(days=13)).isoformat(), "series": {"at": at, "mid": [18.0] * 31, "step": "1d"}}}
+    assert C.forecast_days(late, NOW, 11.0, RANK) is None and C.station_change(late, NOW, 11.0, RANK)[1:] == (None, None)
+    unfiled = {"ELF": elf, "COFFEE": {"issuedAt": NOW.isoformat()}}
+    assert C.forecast_days(unfiled, NOW, 11.0, RANK) is None
+    over = {**late, "COFFEE": {**late["COFFEE"], "issuedAt": (NOW - timedelta(days=15)).isoformat()}}
+    assert C.forecast_days(over, NOW, 11.0, RANK)["model"] == ["ELF"] * 10 and C.station_change(over, NOW, 11.0, RANK)[2]["lowWater"]
+
+
 def test_the_index_carries_every_day(tmp_path, monkeypatch):
     """Through `publish`: the index row's `aheadDays` is `forecast_days` on the station's runs and reading."""
     r = load("08DB013")

@@ -437,6 +437,21 @@ def day_means(series: dict, key: str = "mid") -> dict[str, float]:
     return out
 
 
+FLOOD_GONE_DAYS = 14   # Claude's number (T1932): a flood model whose newest run is older is out of season, not late
+
+
+def flood_here(runs: dict | None, now: datetime) -> bool:
+    """(T1932) A flood model forecasts this gauge: it has a run not older than FLOOD_GONE_DAYS, also one that is overdue or has no series.
+    The worker also keeps the last rows of a model whose list comes back empty (`publish.ts` `keepFlood`); this program keeps no state."""
+    for m in FLOOD_MODELS:
+        if not (run := (runs or {}).get(m)):
+            continue
+        at = instant(run["issuedAt"]) if run.get("issuedAt") else None
+        if bool(run.get("series")) if at is None else now - at <= timedelta(days=FLOOD_GONE_DAYS):
+            return True
+    return False
+
+
 def day_picks(runs: dict | None, now: datetime, observed: float | None,
               quantity: str = "discharge") -> tuple[date, list[tuple[tuple[str, ...], float, bool] | None]]:
     """EVERY FORECAST DAY'S VALUE, ONE QUANTITY (T1278): `(first day, [combine_day's pick or None] * AHEAD_DAYS)`.
@@ -457,14 +472,16 @@ def day_picks(runs: dict | None, now: datetime, observed: float | None,
         if not series or stale(run, now):
             continue
         means[model] = (day_means(series, key), gauge_scale(model, run, now, observed, quantity))
-    flood = any(m in FLOOD_MODELS and days for m, (days, _) in means.items())
     picks = []
     for k in range(AHEAD_DAYS):
         d = (first + timedelta(days=k)).isoformat()
         picks.append(combine_day({m: (v[d] * s if d in v and s is not None else None) for m, (v, s) in means.items()}))
-    # (T1932, Dawson 2026-12-25: "Yes, say 'no estimate' for those days") the low-water model knows no rain: where a flood model has a current run,
-    # a day that model does not reach has no answer, also on the run's own last day; the last of the ten stays (no flood model reaches it)
-    return first, [None if p and p[2] and k < AHEAD_DAYS - 1 and flood else p for k, p in enumerate(picks)]
+    # (T1932, Dawson 2026-12-25: "Yes, say 'no estimate' for those days"; a late or missing one: "Yes, say 'no estimate'") the low-water model knows
+    # no rain, so it never answers for a gauge that has a flood forecast; the last of the ten stays while a flood run is current
+    if quantity == "level" or not flood_here(runs, now):
+        return first, picks
+    current = any((r := (runs or {}).get(m)) and r.get("series") and not stale(r, now) for m in FLOOD_MODELS)
+    return first, [None if p and p[2] and not (current and k == AHEAD_DAYS - 1) else p for k, p in enumerate(picks)]
 
 
 def day_moves(runs: dict | None, now: datetime, observed: float | None) -> list[float | None]:
@@ -557,7 +574,7 @@ def station_change(runs: dict | None, now: datetime, observed: float | None,
             raw[model] = got
             per[model] = _of_run({**run, "model": run.get("model") or model}, got, observed, rank, p0)
     chosen = change_source(raw)
-    if chosen is None:
+    if chosen is None or (chosen["lowWater"] and flood_here(runs, now)):   # (T1932) nor the change of a gauge with a flood forecast
         return per, None, None
     # the station's own days are ratios to today already: measured against a base of 1, and ranked on the gauge's scale
     src = {"models": chosen["models"], "lowWater": chosen["lowWater"], "reach": chosen["reach"],
