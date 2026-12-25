@@ -19,10 +19,10 @@ export function stopRow(rows: readonly Row[], pick: SearchPick, stop: string): n
 }
 
 function stopsAt(rows: readonly Row[], pick: SearchPick): { stop: string; row: number }[] {
-  const stops: { stop: string; row: number }[] = [];
+  const stops: { stop: string; row: number }[] = [], had = new Set<string>();
   rows.forEach((r, row) => {
-    // each stop once: a repeat would share its element id and trap ↓ (`stepStop` finds the first)
-    const add = (stop: string) => { if (!stops.some((s) => s.stop === stop)) stops.push({ stop, row }); };
+    // each stop once: a repeat would share its element id and trap ↓ (`stepStop` finds the first). A set, for the lists of thousands (T1981: "lake")
+    const add = (stop: string) => { if (!had.has(stop)) { had.add(stop); stops.push({ stop, row }); } };
     if (r.t === "head") { if (r.back) add(r.key); }
     else if (r.t === "place" || r.t === "point") add(r.key);
     else if (r.t === "water" || r.t === "near") {

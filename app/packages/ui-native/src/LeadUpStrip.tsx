@@ -8,7 +8,6 @@
  */
 import { View } from "react-native";
 import { Text } from "./Text";
-import { LEAD_UP_WORDS } from "@app/data/spots";
 import type { LeadUpView } from "@app/ui";
 import { TYPE } from "./type";
 import { laid, type Palette } from "./theme";
@@ -25,7 +24,7 @@ export function LeadUpStrip({ view, palette }: { view: LeadUpView; palette: Pale
     <View style={{ gap: 10 }}>
       {view.weather ? (
         <View style={{ gap: 6 }}>
-          <WeatherTable days={view.weather.days} palette={palette} />
+          <WeatherTable days={view.weather.days} rows={view.weather.rows} palette={palette} />
           {view.weather.rain ? note("leadup-rain", view.weather.rain) : null}
           {view.weather.pending ? note("leadup-weather-pending", view.weather.pending) : null}
           {caption("leadup-weather-source", view.weather.source)}
@@ -67,8 +66,7 @@ const LABEL = 54, DAY = 44, ROW = 32, TEMP = 44;
  * left. SEVEN COLUMNS FIT A PHONE: no sideways scroll (on the web it opened scrolled to the end, the first day cut off),
  * each column a seventh of what is left beside the labels, every value a bare number so it fits a 40 px column.
  */
-function WeatherTable({ days, palette }: { days: NonNullable<LeadUpView["weather"]>["days"]; palette: Palette }) {
-  const R = LEAD_UP_WORDS.rows;
+function WeatherTable({ days, rows: R, palette }: Pick<NonNullable<LeadUpView["weather"]>, "days" | "rows"> & { palette: Palette }) {
   const cell = (h: number) => ({ height: h, justifyContent: "center", alignItems: "center" } as const);
   const rowLine = { borderTopWidth: 1, borderTopColor: palette.line } as const;
   const num = { ...TYPE.figureSmall, color: palette.ink } as const;

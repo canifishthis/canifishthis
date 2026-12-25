@@ -12,7 +12,7 @@ import type { MutableRefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { nextRating, parkingHere, rereadVisit, reportFailure, spotPageView, spotSaveFailed, tabsAsRail, useBackLayer, useLayoutClass,
-         useSpotShare, useUnits, visitPageView, type SharePort, type SpotPhotos, type useDayFlow, type useLikeVisit } from "@app/ui";
+         useSpotShare, useUnits, visitPageView, type RefreshNone, type SharePort, type SpotPhotos, type useDayFlow, type useLikeVisit } from "@app/ui";
 import { folderOf, isUntitled, moveSpot, removeVisit, spotLabel, visitSpot, withRereadRecord, withVisit, withVisitOf, type FolderStore, type Spot } from "@app/data/spots";
 import type { AddVisitOptions } from "@app/ui";
 import type { Camera, TileEndpoints } from "@app/map";
@@ -37,7 +37,7 @@ type Point = { lat: number; lon: number };
 const same = (a?: Point | null, b?: Point | null) => (a?.lat ?? null) === (b?.lat ?? null) && (a?.lon ?? null) === (b?.lon ?? null);
 
 export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlow, photos, onSaveSpot, onPatchSpot, onDeleteSpot,
-                           onRefreshSpots, refreshing, show, onAddVisit, tiles, theme, locate, names, folders: folderStore,
+                           onRefreshSpots, refreshing, refreshNone = null, show, onAddVisit, tiles, theme, locate, names, folders: folderStore,
                            onReport, sharePort, visitSources }: {
   viewing: Spot; spotEdit: ReturnType<typeof useSpotEdit>; nav: ShellNav; palette: Palette;
   camera: MutableRefObject<Camera>;
@@ -47,7 +47,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   /** one spot changed as the store holds it now (`useSpots.patch`); absent: a visit is not edited, and no "Read the day again" */
   onPatchSpot?: (id: string, change: (spot: Spot) => Spot) => Promise<void>;
   onDeleteSpot?: (id: string) => void | Promise<void>;
-  onRefreshSpots?: () => void | Promise<void>;
+  onRefreshSpots?: () => void | Promise<void>; refreshNone?: RefreshNone | null;
   refreshing?: boolean;
   /** THE ONE SHOW (the rail's): the Map tab, framed on the spot with its pin. */
   show: (s: Spot) => void;
@@ -246,7 +246,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   const visitPage = openId !== null && shown !== null && (
     <VisitPage palette={palette} theme={theme} vm={visitPageView(viewing, openId, ts, units)} record={shown} names={names}
                photoStore={photos?.store} back={spotLabel(viewing)} onBack={() => setShownVisit(null)}
-               dayFlow={dayFlow} onRefresh={onRefreshSpots && (() => onRefreshSpots())} refreshing={refreshing}
+               dayFlow={dayFlow} onRefresh={onRefreshSpots && (() => onRefreshSpots())} refreshing={refreshing} refreshNone={refreshNone}
                // (T1317 E) the last visit too: the spot stays, with no visit (`removeVisit`)
                onRemove={onSaveSpot ? async () => {
                  if (await saveOr(removeVisit(viewing, openId), "visitDeleted")) setShownVisit(null);

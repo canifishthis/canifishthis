@@ -9,7 +9,7 @@ import { Platform } from "react-native";
 import type { ItemId, SectionId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { carryRoute, frameViews, gaugeHomeOf, loadRegsStore, outsideTap, regsGroupOf, regsPartOf, reportFailure, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
-         useRoute, waterFrame, type BrowseTab, type Route, type WaterAsk } from "@app/ui";
+         useRoute, waterFrame, type BrowseTab, type Opening, type Route, type WaterAsk } from "@app/ui";
 import { backDepth, edgeBackDepth, useBack, useEdgeBack, useViewSwipe, type SystemBack } from "@app/ui";
 import { landWater, placePartOf, placeReads } from "@app/ui/place";
 import { searchPartOf } from "@app/ui/searchPart";
@@ -120,7 +120,9 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   const tellNote = useRef(onPlaceNote);
   tellNote.current = onPlaceNote;
   useEffect(() => { tellNote.current?.(placeNote); }, [placeNote]);
-  const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, gaugeHome });
+  // (T1929) a tapped water still being looked up after half a second: its page with the fish (`WaterOpening`), and the way out of it
+  const [opening, setOpening] = useState<Opening | null>(null);
+  const opener = useOpenWater(source, go, { opening: setOpening, now, group: groupOf, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, gaugeHome });
   /*
    * (T369 D8, owner 2026-11-04) A NEW RELEASE WITH A WATER OPEN is applied at once, and the open stack is CARRIED to the
    * same place on the water in it (`carryRoute`: by item and point, never by the old part index). Until it is, the water
@@ -178,7 +180,9 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
         // (a named water's only: an unnamed reach has no Map)
         ...(frameViews(frame).includes("map") ? { onParts: () => go({ type: "view", view: "map", parts: true }) } : {}) }
     : null;
-  return { route, go, afterClose, browse, tab, frame, item, adding, openSpot, toTab, back, escapeBack, backLayers, edge, opener, mapTab,
+  const stopOpening = useCallback(() => opener.cancel(), [opener]);
+  const openingExit = opening && waterExit(1, TABS.find((t) => t.k === (route.mode === "water" ? route.from.tab : tab))!.t);
+  return { opening: opening && openingExit ? { opening, exit: openingExit, onClose: stopOpening } : null, route, go, afterClose, browse, tab, frame, item, adding, openSpot, toTab, back, escapeBack, backLayers, edge, opener, mapTab,
            waterViews, carrying };
 }
 
