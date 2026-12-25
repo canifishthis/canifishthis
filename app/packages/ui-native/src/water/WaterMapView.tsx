@@ -45,6 +45,7 @@ import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
 import { arrowFocusProps } from "../arrowFocus";
 import { LeaveSheet } from "./LeaveSheet";
 import { usePublishWaterPlace } from "./waterPlace";
+import { useNarrowWindow } from "../NameValue";
 
 /** The map's own props: everything the water map does not decide. */
 export type WaterMapMapProps = Omit<ComponentProps<typeof MapScreen>,
@@ -288,7 +289,9 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
     return { label: st.label, aria: st.aria, disabled: st.disabled, onPress: () => step(dir) };
   };
   // (T1347) a lake has no up or down; (T1483) a lake that flows into a river still has its "Flows into X" step, alone
-  const steps = (v: WaterMapVM, stacked = false) => !v.steps && !v.exit ? null : (
+  // (T2011) in a narrow window (a phone's browser at 200 % page zoom) one above the other: side by side "Downstream" broke in letters
+  const narrow = useNarrowWindow();
+  const steps = (v: WaterMapVM, stacked = narrow) => !v.steps && !v.exit ? null : (
     <View style={{ flexDirection: stacked ? "column" : "row", gap: SPACE.s2, ...(split ? { marginBottom: 12 } : { marginTop: 10 }) }}
           testID="water-map-steps">
       {(v.steps ? ["down", "up"] as const : ["down"] as const).map((dir) => {
