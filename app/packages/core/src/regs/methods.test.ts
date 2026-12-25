@@ -77,7 +77,7 @@ describe("wayChips + waysVM (page v36 gearParts ways, prototype WAYS)", () => {
     expect(v.label).toBe("Ways to fish");
     // (T922) each condition its own item, a capital first and a full stop last
     expect(v.list.map((c) => [c.col, c.items.map((i) => [`${i.mark} ${i.name}`, ...i.notes])])).toEqual([
-      ["ok", [["✓ Spear or bow. Not for trout or other game fish.", "Not for game fish, salmon or protected species.", "Kokanee allowed."],
+      ["ok", [["✓ Spear or bow. For fish that are not game fish, such as carp, suckers and northern pikeminnow.", "Not for game fish, salmon or protected species.", "Kokanee allowed."],
         ["✓ Ice fishing", "Lines: 1.", "Must be attached to your line by a quick-release, tied on.", "Remove your ice hut before breakup.", "Other."],
         ["✓ Crayfish traps", "Release anything in the trap that isn’t a crayfish.", "Set lines only in winter."],
         ["✓ Angling (rod and line)", "With a light: submerged, within 1 m of the hook.", "With a downrigger: attached to your line by a quick-release."],

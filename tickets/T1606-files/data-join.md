@@ -9,8 +9,8 @@ Then `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688 and T1858
 Then
 `fix/T1881-words-for-the-data-build` (T1880, T1881, T1883 to T1885, T1887, T1888; own second review; only the mini release clashed), then main.
 Then the lake names for stocked lakes (T200: 17 lakes, chart links; no clash; own second review; compared row by row: nothing else changed), then main.
-Still to come: T1921 (two park names, through main), the list of classified waters as a checked source with the Deena Creek licence (q-words-97, 99, 100), and the shallow part of about 520 lakes measured from the depth lines (his pick "Yes, in
-1.1.0", q-words-95; the build waits for it, or goes without it if the measuring proves unreliable).
+Then `fix/T1930-shallow-part-from-the-lines` (T1930, T1931; no clash; own second review), then main with #1318 and #1320.
+Still to come: T1921 (two park names, through main), the list of classified waters as a checked source with the Deena Creek licence (q-words-97, 99, 100).
 #1260 needs its source file pinned on the Mac first.
 
 ## How each clash was settled
@@ -35,7 +35,7 @@ Still to come: T1921 (two park names, through main), the list of classified wate
 | `useMapColouring.ts` | closed lake parts (T1801), and main's one line for each missing feed (T1820) |
 | four guard tests after T1857's stack | `basins.py` asks the drawn shape (a line), not the node's kind; the lake surveys file is listed as read by the facts stage, not by the atlas; the region id is written as a named key; the mini test expects each region once (T1688) |
 | `trust.ts`, `forecastGroup` | main's rule (each day from every gauge with a number for it, T1863) over the gauges T1857 lets speak, as the map does |
-| to come, with #1318: `caveats.ts`, `anglerOf` | keep both: `sideCreekLabel(r)`, and after it `closedToVisitors(r) ? LIC.IN_FORCE : ""` |
+| `caveats.ts`, `anglerOf` (#1318) | both kept: `sideCreekLabel(r)`, and after it `closedToVisitors(r) ? LIC.IN_FORCE : ""` |
 | generated files | made again: mini release, style files, licence and source lists |
 
 ## What was run
@@ -49,6 +49,7 @@ Still to come: T1921 (two park names, through main), the list of classified wate
 - Not run: the `slow` project, the phone builds, every test that needs built data. The Mac runs them (steps 4 and 7 of its page).
 
 ## For the Mac
+T1930 needs the depth tiles before the lake facts. The side build does that by itself; a `deliver` step run alone needs `--tiles`. Its ticket has three numbers where the Mac must stop.
 Lake names (T200): new shown names for Colliery Dam Upper and Lower, Rohr, Pushki, Carol, Lake Ida Ann, Wilderness, Allen Meadows, Logger's, Powerline,
 Engstrom's Pond, Tory, Lintz, Lower and Upper Aosta, Float and North Kernaghan; search finds "Ripple Lake" and "Flat Lake"; old names still work.
 T1880 to T1888: `/mnt/project-files/bug-fixes/T1881-mac-check.md`. T1793: `app/tools/both-answers.test.ts` with `RELEASE_DIR` on the new release.

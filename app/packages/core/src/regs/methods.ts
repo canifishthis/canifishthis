@@ -17,6 +17,7 @@ import { closedFoot, gearAnswer, sourceLine, type GearCtx } from "./gear";
 import type { GearAnswer, RegsInputs, RuleView } from "./inputs";
 import type { MethodsVM } from "./model";
 import { cap, clean, expand, lc, lcNames, type SpeciesBook } from "./names";
+import { sideCreekLabel } from "./sideCreek";
 import { ELEM, METHODS, METHODS_TEST, WORDS } from "./words";
 import { yesNo } from "./yesno";
 
@@ -85,7 +86,7 @@ export function wayChips(g: GearAnswer, ctx: GearCtx & { readonly species: Speci
  *  prototype dropped it (it read only the <b>). Glossary ids — keys, never said. */
 const WAY_TERMS: Readonly<Record<string, readonly string[]>> = Object.freeze({ set_lining: Object.freeze(["set_line"]) });
 
-/** prototype WAYS: ✓ ways (name + ". Not for trout or other game fish." when limited; conditions under it), then ✕ ways;
+/** prototype WAYS: ✓ ways (name + ". For fish that are not game fish, such as carp, suckers and northern pikeminnow." when limited; conditions under it), then ✕ ways;
  *  the source line names the ✓ ways' rules, then the ✕ ways'. */
 export function waysVM(chips: readonly WayChip[], ctx: GearCtx): MethodsVM["ways"] {
   const ok = chips.filter((c) => c.allow), no = chips.filter((c) => !c.allow);
@@ -108,7 +109,7 @@ export function boatsVM(g: GearAnswer, ctx: GearCtx): MethodsVM["boats"] {
   const rixs = [...inBoatRules(g, ctx).map((r) => r.rix), ...g.vessel.active, ...g.vessel.timed,
                 ...inPartVessels(g, ctx).map((r) => r.rix)];
   if (!rixs.length) return null;
-  return { label: METHODS.BOATS, items: rixs.map((ix) => clean(ctx.rules.get(ix).export.label)), src: sourceLine("srcs:boats", rixs, ctx) };
+  return { label: METHODS.BOATS, items: rixs.map((ix) => sideCreekLabel(ctx.rules.get(ix))), src: sourceLine("srcs:boats", rixs, ctx) };
 }
 
 /** The static gear moments (`gear.moments`: [moment, [[act, short, long]…]]) as act → its short phrase (page v36 PHRASE). */
