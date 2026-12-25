@@ -215,6 +215,8 @@ NOT_DELIVER_INPUTS = ("review.proposal_overrides", "review.closed",
                       # (T1267) the charts' units: read by `placings --freeze` only. (T1269) The frozen placings are a
                       # deliver input now (the lake facts step asks them which lakes ship lines): in `curated_digest`
                       "bathymetry.sheet_units",
+                      # (T1912) the printed charts the app shows: read by `bathymetry.chart_files` only, never by a stage
+                      "bathymetry.charts",
                       "stocking.matches", "dfo_salmon.closed_areas")
 
 
