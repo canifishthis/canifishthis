@@ -329,10 +329,22 @@ def test_a_camping_park_reaches_every_water_in_or_within_50_m(tmp_path):
     from shapely.geometry import box
     ix, src, park = _park_world(tmp_path)
     got = A.park_waters(ix, src, {"41": park, "42": box(50_000, 50_000, 50_100, 50_100)})
-    assert got == {"41": {"gnis:1", "gnis:2", "wbk:7", "wbk:8"}, "42": set()}
+    # (T1939) and says which are in the park and which only near it
+    assert got == {"41": {"gnis:1": True, "gnis:2": False, "wbk:7": True, "wbk:8": False}, "42": {}}
     rep = A.park_report(got, ix.kind)
     assert rep["parks: camping (park, water) pairs, lake"] == 2 and rep["parks: camping (park, water) pairs, stream"] == 2
+    assert (rep["parks: camping (park, water) pairs, lake only near"], rep["parks: camping (park, water) pairs, stream only near"]) == (1, 1)
     assert rep["parks: camping reaches 4 water(s)"] == 1 and rep["parks: camping reaches 0 water(s)"] == 1
+
+
+def test_a_shore_that_crosses_the_parks_edge_a_little_is_near_it(tmp_path):
+    """(T1939) Two maps' edges never agree to the metre: under 1 % of a lake, or 100 m of a stream, in the park is not "in a park"."""
+    from shapely.geometry import box
+    ix, src, _ = _park_world(tmp_path)
+    # In Lake is 100 m wide from x = 100; In Creek climbs to y = 500
+    said = lambda *b: A.park_waters(ix, src, {"41": box(*b)})["41"]                  # noqa: E731
+    assert (said(0, 0, 100.9, 1000), said(0, 0, 101.1, 1000)) == ({"wbk:7": False}, {"wbk:7": True})
+    assert (said(400, 401, 600, 1000), said(400, 399, 600, 1000)) == ({"gnis:1": False}, {"gnis:1": True})
 
 
 # ---- the real facts stage -----------------------------------------------------------------------------------------

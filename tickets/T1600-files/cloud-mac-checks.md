@@ -247,6 +247,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     "198 km long in B.C." and "Similkameen Falls" at 193.1; Crest Lake, Drum Lake and Harewood Pond (7.6 m) have a depth. Expect about 713 fewer
     coloured river pieces: twice that, stop. T1930: the depth lines' report says a shallow share for about 430 lakes (`shoal.said`);
     under 350 or over 500, stop. Quatse Lake says about 49 %, Humamilt Lake about 31 %.
+32. T1939. Before the data build: `python data/fetch_data.py --layers fish_observations` (a new column; the build stops without it). After the data build and
+    a new run feed, Facts: the lowest part of the Fraser and Skeena lists steelhead and salmon; "Fish seen here" has far fewer "1995"; Robson River shows
+    Emperor Falls and Falls of the Pool as waterfalls, each once; Buntzen Lake has no camping line.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

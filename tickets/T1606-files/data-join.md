@@ -15,6 +15,7 @@ T1921 (park names, #1322) came with main after that.
 Then `fix/T1940-where-the-class-comes-from` (T1940, T1941, T1942; no clash; own second review), then main (#1321, #1326, #1329).
 Then #1224 again at 9aa779317 (T1806 rounds 2 and up, T1807 Weaver Creek, T1808 three sea pieces), then main (#1335, #1332, #1331, #1327, #1324, #1328, #1325).
 Maybe still: q-words-110 to 113 (six lagoons, Kitsilano Pool, two lakes that are gone), from the same thread.
+Then main (#1337) and #1339 (T1939, five facts fixes) at 0957cda4d; #1224 at fd3c17d27 adds only main.
 Still to come: T1923, the other names of a water ("Also called ..."). Dawson, December 24, 8:04 PM: "No we want it in 1.1.0". The build waits for it.
 #1260 needs its source file pinned on the Mac first.
 
@@ -48,6 +49,7 @@ Still to come: T1923, the other names of a water ("Also called ..."). Dawson, De
 | `added_lakes.geojson` | 26 to 29 and 30 to 35: thirteen OpenStreetMap outlines in the licence words |
 | facts stage key in `build.py` | both files: `lake_surveys` (T1648) and `fwa_corrections` (T1807) |
 | `region-8.json`, Okanagan River | the December book's closure July 30-Sept 15 (T1179) now covers the two Oliver loops too: they have the river's rules (E79, T1806) |
+| `barriers.py`, falls | an obstruction has its point (T1686) and the kind its own name says (T1939) |
 | generated files | made again: mini release, style files, licence and source lists |
 
 ## What was run
@@ -61,6 +63,7 @@ Still to come: T1923, the other names of a water ("Also called ..."). Dawson, De
 - Not run: the `slow` project, the phone builds, every test that needs built data. The Mac runs them (steps 4 and 7 of its page).
 
 ## For the Mac
+T1939: fetch the fish records again BEFORE the build (`python data/fetch_data.py --layers fish_observations`); after it, line 32 of `cloud-mac-checks.md`. One run timing feed serves T1859 and T1939.
 #1224: `tickets/T1800-files/mac-checks.md`. All of its new rounds need the new atlas.
 **One stop is expected (T1941):** the bundle check stops on the walks above Deena Creek and the Thompson. `python -m
 pipeline.regs.classified_waters --write-pins BUNDLE`, read the diff, commit: `/mnt/project-files/bug-fixes/T1940-mac-check.md`.

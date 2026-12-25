@@ -92,6 +92,10 @@ describe("info tiles (B+A)", () => {
     expect(words({ kind: "lake", areaHa: null, facts: facts({
       access: { launches: null, launch_type: null, road: null, camp_sites: 12, park_camping: true, dock: null } }) }))
       .toEqual([["Camping", "12 sites", "rec site and BC Park", false]]);
+    // (T1939) the park is only near the water: the page does not say "In", and a rec site's own camp sites stay the rec site's
+    const near = (sites: number | null) => words({ kind: "lake", areaHa: null, facts: facts({
+      access: { launches: null, launch_type: null, road: null, camp_sites: sites, park_camping: false, dock: null } }) });
+    expect([near(null), near(12)]).toEqual([[["Camping", "Near a BC Park with camping", null, false]], [["Camping", "12 sites", "rec site", false]]]);
   });
 
   it("a stream: size and main-stem length, August water ESTIMATE, the sea-run reach (R3), and the reach's note", () => {

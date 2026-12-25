@@ -53,6 +53,16 @@ DEDUPE_M = 150.0
 PART_OF_M = 100.0
 PRIVATE_NEAR_M = 30.0
 PARK_TOUCH_M = 50.0
+#: (T1939) a lake is IN a park with this share of its water inside the park, a stream with this much of its line (m): a shore that only
+#: runs along the park, or two maps' edges that cross a little, is NEAR it
+IN_PARK_SHARE = 0.01
+IN_PARK_M = 100.0
+#: (T1939) lakes that never take a park's camping, and why
+NO_PARK_CAMPING = {
+    # BC Hydro's recreation area allows no camping (cars left at night are towed). The park within 50 m is Indian Arm, and its camp sites are on
+    # the sea side, reached by boat.
+    "wbk:329532437": "Buntzen Lake",
+}
 
 LT = {n: i for i, n in enumerate(S.LAUNCH_TYPE)}
 RD = {n: i for i, n in enumerate(S.ROAD)}
@@ -280,8 +290,9 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
     reached = park_waters(ix, src, {o: g for o, g in zip(park_orcs, park_geom) if o in camp})
     rep.update(park_report(reached, ix.kind))
     for o in sorted(reached):
-        for i in sorted(reached[o]):
-            ogl[i]["park_camping"] = 1
+        for i, inside in sorted(reached[o].items()):
+            if i not in NO_PARK_CAMPING:
+                ogl[i]["park_camping"] = max(int(inside), ogl[i]["park_camping"] or 0)
 
     odb = osm_per_water(osm)
     access_rows, osm_rows, empty = rows_of(ogl, odb)
@@ -496,36 +507,38 @@ def rows_of(ogl: Dict[str, dict], odb: Dict[str, dict]):
     return access_rows, osm_rows, empty
 
 
-def park_report(reached: Dict[str, set], kind: Dict[str, str]) -> Counter:
+def park_report(reached: Dict[str, Dict[str, bool]], kind: Dict[str, str]) -> Counter:
     """The camping tie's counts: (park, water) pairs by water kind, waters reached, parks by how many waters."""
     rep: Counter = Counter()
     for o, ws in sorted(reached.items()):
         rep[f"parks: camping reaches {min(len(ws), 6)}{'+' if len(ws) >= 6 else ''} water(s)"] += 1
         for i in ws:
             rep[f"parks: camping (park, water) pairs, {kind[i]}"] += 1
+            rep[f"parks: camping (park, water) pairs, {kind[i]} only near"] += not ws[i]
     rep["parks: camping waters reached"] = len(set().union(*reached.values())) if reached else 0
     return rep
 
 
-def park_waters(ix: AtlasIndex, src: Sources, parks: Dict[str, object]) -> Dict[str, set]:
-    """{orcs: the atlas lakes and streams the park's polygon (EPSG:3005) holds or comes within PARK_TOUCH_M of}, every
-    park given (an empty set: none). A lake by its FWA polygon; a stream by the FWA lines of its own sections."""
-    out = {o: set() for o in parks}
-    for o, ws in _park_polygon_waters(ix, src, parks).items():
-        out[o] |= ws
-    for o, ws in _park_stream_waters(ix, src, parks).items():
-        out[o] |= ws
+def park_waters(ix: AtlasIndex, src: Sources, parks: Dict[str, object]) -> Dict[str, Dict[str, bool]]:
+    """{orcs: {an atlas lake or stream the park's polygon (EPSG:3005) holds or comes within PARK_TOUCH_M of: is it IN the
+    park, or only near}}, every park given (empty: none). A lake by its FWA polygon; a stream by the FWA lines of its own
+    sections."""
+    out: Dict[str, Dict[str, bool]] = {o: {} for o in parks}
+    for got in (_park_polygon_waters(ix, src, parks), _park_stream_waters(ix, src, parks)):
+        for o, ws in got.items():
+            for i, inside in ws.items():
+                out[o][i] = inside or out[o].get(i, False)
     return out
 
 
-def _park_polygon_waters(ix: AtlasIndex, src: Sources, parks: Dict[str, object]) -> Dict[str, set]:
-    """{orcs: the waters whose FWA polygon (lakes, manmade, wetlands layers: a lake item, or a river owning a `lake:`
-    polygon) comes within PARK_TOUCH_M of the park}."""
+def _park_polygon_waters(ix: AtlasIndex, src: Sources, parks: Dict[str, object]) -> Dict[str, Dict[str, bool]]:
+    """{orcs: {the waters whose FWA polygon (lakes, manmade, wetlands layers: a lake item, or a river owning a `lake:`
+    polygon) comes within PARK_TOUCH_M of the park: do its polygons near the park lie in it by IN_PARK_SHARE}}."""
     from pipeline.atlas.water_facts.access_geo import LAKE_LAYERS, load, wbk_items
     from pipeline.atlas.water_facts.streams_lines import open_ro
     owner = {w: i for w, i in wbk_items(ix).items() if ix.kind[i] in ("lake", "stream")}
     keys = json.dumps(sorted(owner))
-    out: Dict[str, set] = defaultdict(set)
+    area: Dict[str, Dict[str, List[float]]] = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0]))      # in the park, whole
     for key in LAKE_LAYERS:
         con = open_ro(src.path(key))
         try:
@@ -545,8 +558,10 @@ def _park_polygon_waters(ix: AtlasIndex, src: Sources, parks: Dict[str, object])
             for f in fids:
                 lg, r = rows[f]
                 if lg.distance(g) <= PARK_TOUCH_M:
-                    out[o].add(owner[int(r["WATERBODY_KEY"])])
-    return out
+                    a = area[o][owner[int(r["WATERBODY_KEY"])]]
+                    a[0] += lg.intersection(g).area if lg.intersects(g) else 0.0
+                    a[1] += lg.area
+    return {o: {i: held >= IN_PARK_SHARE * whole and held > 0 for i, (held, whole) in ws.items()} for o, ws in area.items()}
 
 
 def owned_pieces(spans: List[tuple], m0: float, m1: float) -> List[tuple]:
@@ -578,9 +593,10 @@ def _one_line(g, fid: int):
     return one
 
 
-def _park_stream_waters(ix: AtlasIndex, src: Sources, parks: Dict[str, object]) -> Dict[str, set]:
-    """{orcs: the waters owning a stream section whose FWA line comes within PARK_TOUCH_M of the park}: each FWA line in
-    the park's box, cut at its owners' section measures (`owned_pieces`), each piece measured against the polygon."""
+def _park_stream_waters(ix: AtlasIndex, src: Sources, parks: Dict[str, object]) -> Dict[str, Dict[str, bool]]:
+    """{orcs: {the waters owning a stream section whose FWA line comes within PARK_TOUCH_M of the park: do IN_PARK_M of its
+    lines lie in it}}: each FWA line in the park's box, cut at its owners' section measures (`owned_pieces`), each piece
+    measured against the polygon."""
     import shapely
     from shapely.ops import substring
 
@@ -616,7 +632,7 @@ def _park_stream_waters(ix: AtlasIndex, src: Sources, parks: Dict[str, object]) 
     finally:
         con.close()
     rows = load(src, "streams", [f for v in cand.values() for f in v], ["BLUE_LINE_KEY"])
-    out: Dict[str, set] = defaultdict(set)
+    held: Dict[str, Dict[str, float]] = defaultdict(dict)
     for o, fids in sorted(cand.items()):
         if not fids:
             continue
@@ -626,9 +642,9 @@ def _park_stream_waters(ix: AtlasIndex, src: Sources, parks: Dict[str, object]) 
             line = rows[f][0]
             blk, m0, m1 = meta[f]
             for iid, lo, hi in owned_pieces(spans[blk], m0, m1):
-                if iid in out[o]:
+                if held[o].get(iid, 0.0) >= IN_PARK_M:
                     continue
                 piece = line if (lo, hi) == (m0, m1) else substring(_one_line(line, f), lo - m0, hi - m0)
                 if shapely.dwithin(piece, g, PARK_TOUCH_M):
-                    out[o].add(iid)
-    return out
+                    held[o][iid] = held[o].get(iid, 0.0) + (piece.intersection(g).length if piece.intersects(g) else 0.0)
+    return {o: {i: m >= IN_PARK_M for i, m in ws.items()} for o, ws in held.items()}
