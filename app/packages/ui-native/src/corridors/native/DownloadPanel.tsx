@@ -1,10 +1,13 @@
 /**
  * (T1549; owner pick A, 2026-12-13: "thin bar") THE SAVE WINDOW'S DOWNLOAD VIEW: the state's icon and title, a thin bar, the
  * bold "42% · 18 of 43 MB" under it, the note, then Cancel download and Close (Done once it is saved). The same four states:
- * running, waiting for Wi-Fi, done, failed. Draws `corridorDownloadVM`; decides nothing.
+ * running, waiting for Wi-Fi, done, failed. Draws `corridorDownloadVM`; decides nothing. (T1997) The phone says a stopped or a finished
+ * one aloud, or a blind angler waits, hears nothing, and leaves home without the map.
  */
 import type { CorridorDownloadVM } from "@app/core/corridor-download";
+import { useEffect } from "react";
 import { View } from "react-native";
+import { announce } from "../../announce";
 import { Button } from "../../Button";
 import { Icon, type IconName } from "../../icons";
 import { Text } from "../../Text";
@@ -15,6 +18,8 @@ const ICON: Record<CorridorDownloadVM["view"], IconName> = { running: "download"
 
 export function DownloadPanel({ vm, palette, onStop, onLeave }: { vm: CorridorDownloadVM; palette: Palette; onStop: () => void; onLeave: () => void }) {
   const tone = vm.view === "failed" ? palette.closed : vm.view === "done" ? palette.open : vm.view === "waiting" ? palette.warning : palette.accent;
+  const ended = vm.view === "failed" || vm.view === "done" ? `${vm.head}. ${vm.note}` : null;
+  useEffect(() => { if (ended) announce(ended); }, [ended]);
   return (
     <View testID="corridor-dl" style={{ gap: SPACE.s2 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>

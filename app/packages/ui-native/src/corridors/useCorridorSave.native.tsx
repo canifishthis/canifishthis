@@ -12,6 +12,7 @@ import { useBackLayer } from "@app/ui";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Linking, Platform, ScrollView, useWindowDimensions, View } from "react-native";
 import { Button } from "../Button";
+import { ErrorState } from "../ErrorState";
 import { Icon } from "../icons";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
@@ -355,7 +356,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
           </View>
         </View>
         <SpaceCard vm={space} fit={fit} palette={palette} />
-        {vm.refused && <Text style={{ ...TYPE.small, color: palette.closed }} testID="corridor-save-refused">{vm.refused}</Text>}
+        {vm.refused && <ErrorState palette={palette} message={vm.refused} testID="corridor-save-refused" />}
         {vm.held && <Text style={{ ...TYPE.small, color: palette.ink }} testID="corridor-save-held">{vm.held}</Text>}
         <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.note}</Text>
       </ScrollView>
