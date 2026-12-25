@@ -16,7 +16,7 @@ describe("the age-closed file (T2008)", () => {
   });
   it("refuses another atlas's file, another format, a cut one and one too long", () => {
     const said = (b: Uint8Array, h = WANT.handles) => { try { decodeAgeClosed(b, h); return "read"; } catch (e) { return e instanceof AgeClosedError ? e.message : String(e); } };
-    expect([said(BIN, "f".repeat(16)), said(BIN.with(4, 2)), said(BIN.subarray(0, BIN.length - 1)), said(new Uint8Array([...BIN, 0]))]).toEqual([
+    expect([said(BIN, "f".repeat(16)), said(BIN.map((x, i) => (i === 4 ? 2 : x))), said(BIN.subarray(0, BIN.length - 1)), said(new Uint8Array([...BIN, 0]))]).toEqual([
       `age-closed: built for handles ${WANT.handles}, not ${"f".repeat(16)}`, "age-closed: not an age-closed/1 file",
       "age-closed: truncated", "age-closed: 1 trailing bytes"]);
   });
