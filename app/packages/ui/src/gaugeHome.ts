@@ -22,9 +22,11 @@ export function gaugeHomeOf(loader: ReleaseLoader, source: Pick<WaterSource, "pa
     const [part, panels, lakes, outside] = await Promise.all([
       // a failed read opens part-less, as a map tap does (each view asks the same `targetFor`), and is reported
       regsPartOf(loader)(item, sid).catch(reported(null)), source.panelsFor([sid]), source.lakeStationsFor([sid]),
-      // (T1922) a gauge on a piece outside B.C. opens no water: its own page stays
+      // (T1922) a gauge on a piece outside B.C. stands on no part of a water here: its own page stays, and a water picked on that page
+      // opens as any other
       loadRegsStore(loader).then((s) => outsideTap(s, item, sid)).catch(reported(false))]);
+    if (outside) return null;
     return { station: station as StationId, item, sid, at: g.at, part: part?.part ?? null,
-             listed: !outside && speaks(speakerFor(panels.get(sid), lakes.get(sid)), station) };
+             listed: speaks(speakerFor(panels.get(sid), lakes.get(sid)), station) };
   };
 }

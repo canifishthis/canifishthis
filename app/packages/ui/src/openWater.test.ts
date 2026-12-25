@@ -282,6 +282,20 @@ describe("(T925) every named water opens with its Map view, however it is opened
     await opener.item(VEDDER, "map", 2);
     expect(sent.slice(1).map((a) => (a as { part?: number | null }).part)).toEqual([1, 2]);
   });
+  // MUTATION: await the outside check first -> the page's own reads start after it (T737)
+  it("(T1922, T737) a tap asks what its page waits on beside the outside check, never after it", async () => {
+    const log: string[] = [];
+    let say!: (b: boolean) => void;
+    const opener = waterOpener(source, () => log.push("open"), { unnamed: () => log.push("unnamed"), partOf: async () => { log.push("part"); return null; },
+      outside: () => new Promise<boolean>((r) => { say = r; }) });
+    for (const sid of [5, 77]) {
+      const tapped = opener.tap(sid as SectionId, null, "regs");
+      await new Promise((r) => setTimeout(r, 0));
+      say(false);
+      expect(await tapped).toBe(true);
+    }
+    expect(log).toEqual(["unnamed", "open", "part", "open"]);
+  });
 
   it("(T1140, owner 2026-12-16 \"B: first part + list\") a PLAIN link: several parts open the Map, list open; one part as asked", async () => {
     const sent: RouteAction[] = [];

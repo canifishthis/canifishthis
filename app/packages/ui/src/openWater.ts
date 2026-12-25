@@ -95,15 +95,17 @@ export async function openTap(source: Pick<WaterSource, "itemForSection">, sid: 
                               outside?: OpenerOptions["outside"]): Promise<RouteAction | null> {
   const item = await waterOfSection(source, sid);
   if (item !== null && item === except) return null;
-  // (T1922, owner 2026-12-24) water outside B.C. opens nothing; a failed read opens it as before, and is reported
-  if (await (outside?.(item, sid).catch(reported(false)) ?? false)) return null;
   // (T737) an unnamed reach: what its page waits on, asked now and together
   if (item === null) unnamed?.(sid);
-  const [group, at2] = await Promise.all([
+  const [gone, group, at2] = await Promise.all([
+    // (T1922, owner 2026-12-24) water outside B.C. opens nothing, asked beside the rest (T737: never before it); a failed read
+    // opens it as before, and is reported
+    outside ? outside(item, sid).catch(reported(false)) : false,
     item !== null && groupOf ? groupOf(item) : undefined,
     // (T369 D3) the tapped water opens AT its part: one frame for it
     // (T368) a failed read opens part-less (each view asks the same `targetFor`), and is reported
     item !== null && partOf ? partOf(item, sid).catch(reported(null)) : null]);
+  if (gone) return null;
   return openWater({ item, tapSid: sid, at, view, group, ...(at2 ? { part: at2.part } : {}) });
 }
 
@@ -162,6 +164,8 @@ export interface WaterOpener {
    * list it was picked from (`from`).
    */
   searched(item: ItemId, at?: StreamPlace | null, from?: FromTown | null): Promise<void>;
+  /** (T1922) Whether a tapped section (`item`: its water, null: unnamed) is outside B.C., where nothing opens; a failed read is reported: no. */
+  outside(item: ItemId | null, sid: SectionId): Promise<boolean>;
   /** (T716) Drop any open still being looked up (a tap's lift whose click never came): it dispatches nothing. */
   cancel(): void;
 }
@@ -333,6 +337,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
       return on === null || on.length === 0 ? openWater({ item })
         : on.length === 1 ? openWater({ item, part: on[0]! }) : openWater({ item, view: "map", whole: true });
     }),
+    outside: async (item, sid) => (o.outside ? o.outside(item, sid).catch(reported(false)) : false),
     cancel: () => { latest += 1; },
     // (T203) a result opens the water's Map, from Conditions or Regs alike — (T925) a water of one part too (T221 had
     // opened that one on its Regulations, with no Map view). (T747, owner 2026-11-14: "it is the section view but it is

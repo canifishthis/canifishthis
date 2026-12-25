@@ -15,6 +15,7 @@ import { loadWaterGroup, openRegsStore, outsideBc, type RegsStore } from "@app/d
 import { openMiniRelease, openRegsFixtureWithLines, sectionNames, type SectionNames } from "@app/data/release/node";
 import type { ItemId, SectionId } from "@app/data";
 import { outsideTap } from "./frameView";
+import { carryFrame } from "./carry";
 import { HOME, reduce, type Route } from "./route";
 import {
   crossAction, exitAction, markTap, partAction, showRegsActions, waterMapStart, waterMapStartIx, waterMapStep, waterMapView, withLabelRoom,
@@ -170,6 +171,17 @@ describe("(T1922) water outside B.C. is never a part", () => {
       });
     }
     expect(seen.length).toBeGreaterThan(1);
+    // a data update never leaves the reader on such a piece: a tap at the border comes back on the side in B.C.
+    for (const id of ["gnis:37414", "gnis:14097"]) {
+      const ord = (await st.itemOrd(id))!, nav = await st.navRows(ord), out = new Set((await st.parts(ord)).filter(outsideBc).map((p) => p.partIx));
+      for (const m of nav.marks.filter((x) => out.has(x.down) || x.up.some((u) => out.has(u)))) {
+        const f = await carryFrame({ item: id as ItemId, part: null, tapSid: null, at: null, view: "map" }, st, st);
+        expect(f!.part).toBeNull();
+        const on = [m.down, ...m.up].filter((ix) => !out.has(ix));
+        const got = (await carryFrame({ item: id as ItemId, part: [...out][0]!, tapSid: null, at: { lon: m.lon, lat: m.lat }, view: "map" }, st, st))!.part!;
+        expect(on).toContain(got);
+      }
+    }
     // the Columbia leaves B.C. below its lowest part here: no "Flows into" from it
     expect((await loadWaterGroup(st, "gnis:37414")).exit).toBeNull();
   });
