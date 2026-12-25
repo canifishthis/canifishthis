@@ -37,7 +37,7 @@ vi.mock("./native/store", async () => {
   return { CORRIDORS, saver: () => ({ save: async (c: Corridor) => { saved.list.push(c); CORRIDORS.put({ ...c, state: "downloading", bytes: 0, progress: 0 }); },
                                      retry: async (id: string) => { retried.list.push(id); }, stop: async () => {} }) };
 });
-import { corridorFit, corridorPiece, riverLine, stretchLines } from "@app/core/corridor-save";
+import { corridorFit, corridorOf, corridorPiece, riverLine, stretchLines } from "@app/core/corridor-save";
 import type { Corridor } from "@app/core/corridors";
 import { CORRIDORS } from "./native/store";
 import { useCorridorSave } from "./useCorridorSave.native";
@@ -269,7 +269,21 @@ describe("(T1411, pick A) the save window under the map", () => {
     expect(vi.mocked(announce).mock.calls.slice(1)).toEqual([[`${text("corridor-dl")!.match(/^.*? is saved/)![0]}. You can use it with no internet.`]]);
   });
 
-  it("(T1997) a save that does not fit says so as an error line, which the phone reads out", () => {
+  it("(T1997) a failed area tried again on the satellite card is said when it ends, not when it is only shown", async () => {
+    const c: Corridor = { ...corridorOf(corridorPiece([[at(0), at(5)]])!, { id: "a1", item: "item-a", name: "River A", kind: "stream", detail: "standard", part: "whole" } as never),
+                          state: "failed", failure: "offline" } as Corridor;
+    CORRIDORS.set([c]);
+    render(<Harness />);
+    fireEvent.click(screen.getByTestId("satellite-home-rail"));
+    fireEvent.click(screen.getByTestId("satellite-block-main"));
+    await waitFor(() => expect(retried.list).toEqual(["a1"]));
+    expect(announce).not.toHaveBeenCalled();
+    act(() => CORRIDORS.put({ ...c, state: "downloading", bytes: 5, progress: 0.5, failure: null } as Corridor));
+    act(() => CORRIDORS.put({ ...c, state: "failed", failure: "offline" } as Corridor));
+    expect(vi.mocked(announce).mock.calls).toEqual([["The download stopped. The connection stopped. Check it, then try again."]]);
+  });
+
+  it("(T1997) a save that does not fit says so as the app's error line", () => {
     const fit = corridorFit({ held: [], adding: null, bytes: 43_000_000, free: 1_000_000 });
     render(<SpaceCard vm={corridorSpaceVM({ total: null, free: null, held: [], adding: null })} fit={fit} palette={LIGHT} />);
     expect(screen.getByRole("alert").textContent).toBe("It does not fit: free some space on this phone.");

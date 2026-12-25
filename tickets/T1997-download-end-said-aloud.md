@@ -13,10 +13,10 @@ Source: the bug hunt of 2026-12-25 (r91-twin-2).
 
 | what was wrong | fix |
 |---|---|
-| a satellite download that stopped said so on screen only: a blind angler hears nothing, and leaves home without the map | the save window says its title and its line aloud, once: "The download stopped. The connection stopped. Check it, then try again." A finished one too |
+| a satellite download that stopped said so on screen only: a blind angler hears nothing, and leaves home without the map | the phone says its title and its line aloud, once: "The download stopped. The connection stopped. Check it, then try again." A finished one too |
 | three red lines were typed out: the save does not fit, too much satellite is saved, and an error on More, Notifications | they are the app's one error line (`ErrorState`), which PR 1383 (T1983) makes the phone say |
 
-A download that ends while its window is closed is not said.
+Said for a download started, or tried again, on the water's page, while that page is open; the window may be closed. After the page is left it is not.
 
 ## Owner
 
