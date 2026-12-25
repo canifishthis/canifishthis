@@ -4,7 +4,7 @@
  * OPENING IS THE COHO. A web export's index.html is an empty `#root` until the app's script (3.8 MB, ~1 MB on the wire)
  * has arrived and run: on a slow line the page sat white for seconds, then the start screen's words without their coho
  * while its sheet (0.9 MB) came down. This puts the coho's frame 0 into the HTML itself, at the start screen's size and
- * place (`COHO_WIDTH` wide, `COHO_GROUND_PAD` of ground, the window's centre: App.tsx `BootScreen`), so the coho is the
+ * place (`COHO_WIDTH` wide, `COHO_GROUND_PAD` of ground, the window's centre: loadingScreen.tsx `BootScreen`), so the coho is the
  * first thing painted — as the phone's launch picture is frame 0 (T843) — and the app's own coho takes over where it stands.
  *
  *   node tools/web-shell.mjs <export dir>     (chained after `expo export --platform web` in apps/mobile's export:web*)
