@@ -290,6 +290,10 @@ describe("(T925) every named water opens with its Map view, however it is opened
       sent.length = 0;
       await waterOpener(source, (a) => sent.push(a), { land: async () => { throw new Error("no store"); } }).ask(plain);
       expect([sent, seen.length]).toEqual([[openWater({ item: VEDDER, view: "regs" })], 1]);
+      // (T1034) and with no part: the one it names could not be checked, and a part the water has not breaks its page
+      sent.length = 0;
+      await waterOpener(source, (a) => sent.push(a), { land: async () => { throw new Error("no store"); } }).ask({ item: VEDDER, view: "map", part: 99 });
+      expect(sent).toEqual([openWater({ item: VEDDER, view: "map" })]);
     } finally { off(); }
   });
 

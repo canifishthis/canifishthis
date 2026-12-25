@@ -132,13 +132,13 @@ export function openAsked(a: OpenAsk, d: AskDeps): void {
   switch (a.to) {
     case "water": {
       const { water, regs, quiet } = a;
-      if (water.item) d.landOn(water.item);
       // the page start is handed over once the open has ROUTED, and to that water's page: a part is looked up first, and the page still on
       // screen never takes it (T1038); an open overtaken or gone stale hands none
       void d.opener.ask(water).then((o) => {
         if (o.missed && !quiet) d.say(placeMissLine(o.missed, water.item !== null));
         if (!o.routed) return;
-        if (o.arrive && o.arrive !== water.item) d.landOn(o.arrive);
+        // the map is framed on it once its page is over the map, never while the reader still looks at the map or has gone elsewhere
+        if (o.arrive) d.landOn(o.arrive);
         if (regs && o.paged) d.setStart(regs, o.arrive);
       }, reportFailure);
       return;

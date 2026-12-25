@@ -18,7 +18,7 @@ import { askOfAlert, askOfGauge, askOfNotice, gaugeHomeOf, HOME, itemOfWaterPage
 import { landWater, placeReads, resolveStartLink, type PlaceReads } from "@app/ui/place";
 import { applyAppLink } from "../apps/mobile/src/appLinkOpen";
 
-const NOW = new Date(2026, 6, 1, 9, 30);
+const NOW = new Date(2026, 6, 1, 9, 30), CHOSEN = new Date(2026, 8, 9, 12);
 const loader = openMiniRelease(), source = makeReleaseSource(loader);
 const homes = gaugeHomeOf(loader, source);
 /** A lake the book splits, which has no part of its own: the mini world has none, so its two one-part lakes stand in as the halves. */
@@ -53,7 +53,7 @@ const said: string[] = [];
 afterEach(() => { setFailureSink(null); said.length = 0; });
 
 /** Where a link lands: all of what the reader then has. `back`: the water or the box the map comes back to. */
-interface Landed { route: Route; day: Date | null; horizon: unknown; start: unknown; line: string | null; back: unknown; theme: string | null; who: unknown }
+interface Landed { route: Route; /** the water the page start is for */ startFor?: unknown; day: Date | null; horizon: unknown; start: unknown; line: string | null; back: unknown; theme: string | null; who: unknown }
 
 async function web(q: string): Promise<Landed> {
   const l0 = parseStartLink(q, NOW);
@@ -65,20 +65,22 @@ async function web(q: string): Promise<Landed> {
 /** The phone's state, moved by the one reader as the Shell moves it (`useOpenAsk`). */
 function phone(from: Route = HOME) {
   let route = from;
-  const at: Landed = { route, day: null, horizon: 0, start: null, line: null, back: null, theme: null, who: null };
+  // a day and a forecast day the reader had chosen: a link that names none goes back to today and Now, an alert leaves them
+  const at: Landed = { route, day: CHOSEN, horizon: 5, start: null, line: null, back: null, theme: null, who: null };
   const go = (a: Parameters<typeof reduce>[1]) => { route = reduce(route, a); };
   const opener = waterOpener(source, go, { now: () => route, gaugeHome: homes, land: (w) => landWater(w, store, source, homes) });
   let last: Promise<unknown> = Promise.resolve();
   const read = (a: OpenAsk) => openAsked(a, {
     opener: { ask: (w) => { const p = opener.ask(w); last = p; return p; } }, go, toTab: (tab) => go({ type: "tab", tab }), closeSearch: () => go({ type: "search", open: false }),
     afterClose: (f) => f(), landOn: (i) => { at.back = i; }, landOnBox: (b) => { at.back = b; }, setDay: (d) => { at.day = d; }, setHorizon: (h) => { at.horizon = h; },
-    setStart: (regs) => { at.start = regs; }, askSpot: () => {}, showAppUpdate: () => {}, say: (l) => { at.line = l; } });
+    setStart: (regs, item) => { at.start = regs; at.startFor = item; }, askSpot: () => {}, showAppUpdate: () => {}, say: (l) => { at.line = l; } });
   return { read, set: (o: Partial<Landed>) => Object.assign(at, o),
            settled: async (): Promise<Landed> => { await last; await Promise.resolve(); return { ...at, route }; } };
 }
 async function tapped(q: string): Promise<Landed> {
   const p = phone(), o = await resolveAppLink(`https://canifishthis.ca/${q}`, async () => { throw new Error("no fetch"); }, NOW);
   if (o) applyAppLink(o, { setTheme: (theme) => p.set({ theme }), setWho: (who) => p.set({ who }), setNotice: (line) => p.set({ line }), setAsk: (a: NumberedAsk) => p.read(a) });
+  else p.set({ day: null, horizon: 0 });   // it opens nothing: what the web's bare start is
   return p.settled();
 }
 
@@ -132,6 +134,9 @@ const DIFFERENT: Record<string, { q: () => string; why: string; web: (l: Landed)
   "a tapped point": { q: () => `?regs=${RIVER}&blk=${mid[1]!.blk}&m=${mid[1]!.m}&view=map&here=52.2,-122.1`,
     why: "the web puts \"you are here\" back on a reload of its own address; a link shared to a phone is another person's place",
     web: (l) => waterFrame(l.route)?.at, phone: (l) => waterFrame(l.route)?.at, is: () => [{ lat: 52.2, lon: -122.1 }, null] },
+  "a tapped point on a water of one part": { q: () => `?regs=${ONE}&view=regs&here=52.2,-122.1`,
+    why: "the same; both open that one part",
+    web: (l) => [waterFrame(l.route)?.part, waterFrame(l.route)?.at], phone: (l) => [waterFrame(l.route)?.part, waterFrame(l.route)?.at], is: () => [[0, { lat: 52.2, lon: -122.1 }], [0, null]] },
 };
 
 describe("(T1794) one list of links: the web and the phone open the same", () => {
@@ -140,7 +145,9 @@ describe("(T1794) one list of links: the web and the phone open the same", () =>
     const q = LINKS[name]!();
     const w = await web(q), webSaid = said.splice(0).filter((s) => s.startsWith("link:"));
     const p = await tapped(q), phoneSaid = said.splice(0).filter((s) => s.startsWith("link:"));
-    expect({ ...p, reported: phoneSaid }).toEqual({ ...w, reported: webSaid });
+    const { startFor, ...at } = p;
+    if (p.start) expect(startFor).toBe(waterFrame(p.route)!.item);
+    expect({ ...at, reported: phoneSaid }).toEqual({ ...w, reported: webSaid });
   });
 
   it("and what they open is what the link names (the two are not wrong together)", async () => {
@@ -164,6 +171,11 @@ describe("(T1794) one list of links: the web and the phone open the same", () =>
   it.each(Object.keys(DIFFERENT))("meant to differ: %s", async (name) => {
     const d = DIFFERENT[name]!;
     expect([d.web(await web(d.q())), d.phone(await tapped(d.q()))], d.why).toEqual(d.is());
+  });
+
+  it.each(["show", "browse", "ix"])("`%s=` is the website's own key: the phone refuses the link by name, never opening something else", async (k) => {
+    const q = { show: `?show=${RIVER}`, browse: "?browse=conditions", ix: `?regs=${RIVER}&ix=1` }[k]!;
+    await expect(tapped(q)).rejects.toThrow(`carries ${k}, which the app does not open yet`);
   });
 
   it("the address the app writes for a water on a gauge, at a place, opens on the phone", async () => {

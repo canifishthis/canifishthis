@@ -139,7 +139,7 @@ export interface WaterOpener {
   item(item: ItemId, view?: View): void;
   /**
    * (T1794) A WATER ASKED FOR from outside its map: a link, an alert, a notice in the bell, the place a restart left. `land` finds where on
-   * the river it opens. A read that fails is reported and the water opens as it was asked for, a place that could not be read said.
+   * the river it opens. A read that fails is reported and the water opens on the view asked for, with no part (it could not be checked); a place that could not be read is said.
    */
   ask(w: WaterAsk): Promise<AskedOpen>;
   /**
@@ -263,7 +263,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
       const find = async (): Promise<RouteAction | null> => {
         try { land = o.land ? await o.land(w) : null; if (land ? land.missed : w.place) missed = "place-gone"; }
         catch (e) { reportFailure(e); if (w.place) missed = "place-unread"; }
-        return land ? land.action : openAsIs(w);
+        return land ? land.action : openAsIs(o.land ? { ...w, part: null } : w);   // (T1034) a part that could not be checked is never opened
       };
       // no release open: nothing to wait on
       let routed: boolean;

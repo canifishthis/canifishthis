@@ -37,8 +37,15 @@ Source: the app structure review of 2026-12-22 (https://claude.ai/artifact/GmE3P
 2. An old link to a lake the book splits opened the lake with no rules on the phone. It opens the list of halves, as on the web (T1703).
 3. A link to an unnamed stream on a tab of its page (`tab=gear`) opened on the first tab. It opens on the tab named, as on the web.
 
-What else an angler can see change: a notice opened from the bell frames the map on its water when the water is closed, as a link does; and a
-notice or link asks about an unsaved spot first (alerts and links did already, the bell did not).
+What else an angler can see change (the second reader's list, 2026-12-24; none is a wrong rule):
+
+- A notice from the bell frames the map on its water when the water is closed, asks about an unsaved spot first, and on a lake the book splits
+  opens the list of halves. Links did the first two already.
+- A phone link that names only a view (`view=map`) waits for the release to be read, as every other link did, so a lake the book splits is seen.
+  A reader who goes elsewhere in that moment is not pulled back, and the map is framed on the water only once its page is open.
+- A link whose part could not be checked (the read failed) opens the water with no part on the phone, as before.
+- Web: a water of one part keeps the gauge its link names, and `ix=` is checked against the water's parts as `part=` is.
+- Phone: a place alone that falls on a named water frames the map on it, and opens on the tab the link names.
 
 ## Not verified
 
