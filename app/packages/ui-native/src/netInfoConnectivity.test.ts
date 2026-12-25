@@ -100,4 +100,22 @@ describe("(T231) metered: cellular or an expensive connection holds a large down
     emit({ isConnected: true, type: "wifi" });
     expect(heard).toEqual([true, false]);
   });
+
+  it("(isbug-r64-two-1) no network at all says nothing of the next one: mobile data, a moment without signal, mobile data again is no change; Wi-Fi is", async () => {
+    const f = fakeNetInfo(), listeners: ((s: NetInfoStateLike) => void)[] = [];
+    let last: NetInfoStateLike = { isConnected: true, type: "cellular" };
+    const ni: NetInfoLike = { ...f.ni, addEventListener(on) { listeners.push(on); on(last); return () => {}; } };   // NetInfo reports the state at once
+    const c = netInfoConnectivity(() => ni);
+    const emit = (s: NetInfoStateLike) => { last = s; listeners.forEach((l) => l(s)); };
+    expect(await c.meteredNow!()).toBe(true);
+    const heard: boolean[] = [];
+    c.watchMetered!((m) => heard.push(m));
+    emit({ isConnected: false, type: "none" });
+    expect([c.metered!(), await c.meteredNow!(), heard]).toEqual([true, true, []]);
+    emit({ isConnected: true, type: "cellular" });
+    emit({ isConnected: false, type: "none" });
+    expect(heard).toEqual([]);
+    emit({ isConnected: true, type: "wifi" });
+    expect([c.metered!(), heard]).toEqual([false, [false]]);
+  });
 });

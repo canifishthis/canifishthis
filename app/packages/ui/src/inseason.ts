@@ -9,7 +9,7 @@
  * Informational only: nothing here touches an answer, a status or the map's colours.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { INBOX_WORDS, INSEASON_FAILURES, inSeasonAbsentWaters, inSeasonBanner, inSeasonOtherDay, inSeasonCover, inSeasonOnTributaries, reportFailure, isoDayOf, joinInSeason,
+import { INBOX_WORDS, INSEASON_FAILURES, INSEASON_WORDS, inSeasonAbsentWaters, inSeasonBanner, inSeasonOtherDay, inSeasonCover, inSeasonOnTributaries, reportFailure, isoDayOf, joinInSeason,
          inboxDetail, inboxEventKind, inboxMark, inboxMerge, inboxObserve, inboxPrompted, inboxRead, inboxReadAll, inboxTarget, inboxText, inboxUnread, inboxUnreadIds,
          inboxVM, inboxWantsOpen, inSeasonUnplaced, parseInbox,
          type InboxArrival, type InboxDetailVM, type InboxState, type InboxVM,
@@ -450,7 +450,9 @@ export function useInSeasonInbox(now: InSeasonNow, store: InSeasonSeenStore | nu
   }, [store]);
   // every feed read (and every change of which waters this release holds) folds into the history
   useEffect(() => {
-    if (!now.data) return;
+    // (T1994, r82-lost-3) not while the file that links notices to waters is still to come: each would read as not on the map, and the list
+    // would open by itself for them
+    if (!now.data || now.data.linksLost) return;
     const was = stateRef.current;
     // (T867) a first read: no history, or one only an update row made
     const first = !was || (was.items.length === 0 && !was.known);
@@ -521,6 +523,7 @@ export function useInSeasonInbox(now: InSeasonNow, store: InSeasonSeenStore | nu
     // (T548 item 4) rows of the feed in use that could not be read: said, as the feed whole is when it cannot be read
     // (T548 L5) refused for its rows: the line says how many of how many
     failure: now.failure ? (now.failureRows ? INBOX_WORDS.failureRows(now.failureRows.unread, now.failureRows.of) : INBOX_WORDS.failure)
+      : now.data?.linksLost && !now.pending ? INSEASON_WORDS.missing     // (T1994) the list does not have them: it says so, never "No notifications"
       : now.data?.feed.unread ? INBOX_WORDS.unreadRows(now.data.feed.unread) : null,
     count, label: count ? INBOX_WORDS.badge(count) : null,
     open: opened, pick, back: () => setDetail(null), shown, close, reads,

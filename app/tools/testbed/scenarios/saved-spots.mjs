@@ -234,37 +234,36 @@ export const savedSpots = {
       fail([labelProblem(head, { screenW: W, what: 'the editor\'s title' }),
             chipProblem(ns, find(ns, 'resource-id="alert-form-above"'), { screenW: W }),
             chipProblem(ns, find(ns, 'resource-id="alert-form-below"'), { screenW: W }),
-            chipProblem(ns, find(ns, 'resource-id="alert-form-line-value"'), { screenW: W }),
-            chipProblem(ns, find(ns, 'resource-id="alert-form-line-percentile"'), { screenW: W }),
+            labelProblem(within(ns, find(ns, 'resource-id="alert-form-line-percentile"')).find((n) => n.text), { screenW: W }),
             labelProblem(find(ns, 'resource-id="alert-form-context"'), { screenW: W }),
             labelProblem(find(ns, 'resource-id="alert-form-line"'), { screenW: W })]);
       const line = find(ns, 'resource-id="alert-form-line"').text;
-      if (!/^You get one notification each time the .* crosses above [\d.,]+ .*\.$/.test(line)) throw new Error(`the value line reads: "${line}"`);
+      if (!/^(You get one notification each time it goes above\.|The (flow|level) is already above this\. .*\.)$/.test(line)) throw new Error(`the value line reads: "${line}"`);
       editor = true;
       return `${head.text} · ${find(ns, 'resource-id="alert-form-context"').text} · ${line}`;
     });
 
-    await ctx.step('the level-for-the-day presets (five and Custom) and the line they make', async () => {
+    await ctx.step('the level-for-the-day presets (five) and the line they make', async () => {
       if (!editor) ctx.skip('the editor was not reached');
       const pick = find(await look(d), 'resource-id="alert-form-line-percentile"');
       tap(d, pick);
-      await ctx.until(() => ctx.hasId('alert-form-p-custom'), { ms: 8000, what: 'the presets (alert-form-p-custom)', soft: true });
+      await ctx.until(() => ctx.hasId('alert-form-p90'), { ms: 8000, what: 'the presets (alert-form-p90)', soft: true });
       let ns = await look(d);
       const why = find(ns, 'resource-id="alert-form-no-percentile"');
-      if (!find(ns, 'resource-id="alert-form-p-custom"')) throw new Error(`no presets${why ? `: "${why.text}"` : ''}`);
+      if (!find(ns, 'resource-id="alert-form-p90"')) throw new Error(`no presets${why ? `: "${why.text}"` : ''}`);
       await scrollTo(d, 'resource-id="alert-form-line"', PANE_BAND);
       ns = await look(d);
-      // core PERCENTILE_PRESETS, then Custom (the id is built from the number: the fixed part is the selector)
-      const chips = ['p10', 'p25', 'p50', 'p75', 'p90', 'p-custom'].map((tail) => find(ns, 'resource-id="alert-form-"', { ends: tail }));
+      // core PERCENTILE_PRESETS (the id is built from the number: the fixed part is the selector)
+      const chips = ['p10', 'p25', 'p50', 'p75', 'p90'].map((tail) => find(ns, 'resource-id="alert-form-"', { ends: tail }));
       fail(chips.map((c, i) => chipProblem(ns, c, { screenW: W, what: `preset ${i + 1}` })));
       const labels = chips.map((c) => c.desc);
       noPercentile(labels, 'a preset');
-      const odd = labels.slice(0, 5).find((l) => !/^((less|more) than \d of 10 days|Middle)$/.test(l));
-      if (odd) throw new Error(`a preset is not the short days-in-10 form: "${odd}" (all: ${labels.join(' | ')})`);
+      const odd = labels.find((l) => !/^(Very low|Low|Middle|High|Very high), [\d.,]+ (m³\/s|m)$/.test(l));
+      if (odd) throw new Error(`a preset is not a plain name with today's number: "${odd}" (all: ${labels.join(' | ')})`);
       const line = find(ns, 'resource-id="alert-form-line"');
       fail([labelProblem(line, { screenW: W })]);
       noPercentile([line.text], 'the alert line');
-      if (!/^You get one notification each time the .* crosses above the level that \d of 10 days are (over|under) at this time of year\. .*\.$/.test(line.text))
+      if (!/^The number changes with the date\. For \w+ \d+ it is [\d.,]+ .*\.$/.test(line.text))
         throw new Error(`the level line reads: "${line.text}"`);
       return `${labels.join(' | ')} · ${line.text}`;
     });
@@ -329,8 +328,8 @@ export const savedSpots = {
       const lines = rows.map((r) => within(ns, r).find((n) => n.text && n.text.length > 8));
       fail(lines.map((l) => labelProblem(l, { screenW: W, what: 'the alert\'s line' })));
       noPercentile(lines.map((l) => l.text), 'the alert\'s line');
-      const mine = lines.find((l) => /crosses above the level that \d of 10 days are (over|under)/.test(l.text));
-      if (!mine) throw new Error(`no alert line in the days-in-10 form (saw: ${lines.map((l) => l.text).join(' / ')})`);
+      const mine = lines.find((l) => / goes above “(Very low|Low|Middle|High|Very high)” for the day$/.test(l.text));
+      if (!mine) throw new Error(`no alert line with a level for the day (saw: ${lines.map((l) => l.text).join(' / ')})`);
       const said = mine.text;
       // remove every alert this scenario (or a run cut short) left: the list ends empty
       for (let i = 0; i < 6; i++) {
