@@ -53,8 +53,8 @@ const ENVELOPE: Band = [10, 20, 40, 60, 80];
  * A fake source for the editor: the 72 h series (the reading now and today's band), the year series (the record, per
  * day) — `record: false` has none, as a gauge with no climatology — the gauge's quantities and the release's gauges.
  */
-function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly string[] } = {}) {
-  const record = o.record ?? true;
+function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly string[]; live?: readonly string[] | null; sends?: readonly ("discharge" | "level")[] } = {}) {
+  const record = o.record ?? true, sends = o.sends ?? ["discharge", "level"];
   const series = vi.fn(async (_st: string, span: "72h" | "year", parameter = "discharge") => {
     if (span === "year") return record ? { fetchedAt: null, value: { parameter, yearBand: Array.from({ length: 366 }, () => ENVELOPE),
                                                                        at: [], values: [], band: [], now: null, step: "1d", from: "2026-01-01",
@@ -66,8 +66,11 @@ function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly stri
     source: {
       gaugeSeries: series,
       // (T1694) `off`: its level is on another zero than its record (the feed leaves it out of `reports`)
-      gaugeNow: vi.fn(async () => ({ fetchedAt: NOW, value: { discharge: 42.5, level: 1.2, parameter: "discharge", percentile: 0.5, standing: null, at: AT,
-                                                            reports: o.off ? ["discharge"] : ["discharge", "level"] } })),
+      gaugeNow: vi.fn(async () => ({ fetchedAt: NOW, value: { discharge: sends.includes("discharge") ? 42.5 : null, level: sends.includes("level") ? 1.2 : null,
+                                                            parameter: "discharge", percentile: 0.5, standing: null, at: AT,
+                                                            reports: o.off ? ["discharge"] : sends } })),
+      realtimeGauges: vi.fn(async () => new Set(["08HA002", "08HA011", "08MH001"])),
+      liveGauges: vi.fn(async () => (o.live === null ? null : new Set(o.live ?? ["08HA002", "08HA011", "08MH001"]))),
       gaugeParameters: vi.fn(async () => o.params ?? ["discharge", "level"]),
       gaugePoints: vi.fn(async () => [{ station: "08HA002", name: "COWICHAN RIVER AT LAKE COWICHAN", lon: 0, lat: 0, mag: 1 },
                                       { station: "08HA011", name: "COWICHAN RIVER NEAR DUNCAN", lon: 0, lat: 0, mag: 1 },
@@ -203,7 +206,7 @@ describe("More → Notifications (T234, T527)", () => {
 
   it("'Add an alert': gauge → condition → value → done", async () => {
     const { c, settings, platform } = controls();
-    const { source } = fakeSource({ params: ["discharge"] });
+    const { source } = fakeSource({ params: ["discharge"], sends: ["discharge"] });
     render(<NotifyRoot controls={c}><Page source={source} /></NotifyRoot>);
     await flush();
     fireEvent.click(screen.getByTestId("notify-add-open"));
@@ -235,7 +238,7 @@ describe("More → Notifications (T234, T527)", () => {
 
   it("a gauge with no flow or level record says so and offers no editor", async () => {
     const { c } = controls();
-    const { source } = fakeSource({ params: [] });
+    const { source } = fakeSource({ params: [], sends: [] });
     render(<NotifyRoot controls={c}><Page source={source} /></NotifyRoot>);
     await flush();
     fireEvent.click(screen.getByTestId("notify-add-open"));
@@ -247,6 +250,54 @@ describe("More → Notifications (T234, T527)", () => {
     expect(screen.queryByTestId("alert-form")).toBeNull();
   });
 
+  const pick = async (source: WaterSource, q: string) => {
+    render(<NotifyRoot controls={controls().c}><Page source={source} /></NotifyRoot>);
+    await flush();
+    fireEvent.click(screen.getByTestId("notify-add-open"));
+    fireEvent.change(screen.getByTestId("notify-add-search"), { target: { value: q } });
+    await flush();
+  };
+  const hits = () => screen.queryAllByTestId(/^notify-add-hit-/).map((h) => h.textContent);
+
+  it("(T1769) a gauge that closed is not listed: an alert on it could never ring", async () => {
+    await pick(fakeSource({ live: ["08HA011"] }).source, "cowichan");
+    expect(hits()).toEqual(["COWICHAN RIVER NEAR DUNCAN08HA011"]);
+  });
+
+  it("(T1769) which gauges report now is not known: said, with Try again, and never the whole list", async () => {
+    const { source } = fakeSource({ live: null });
+    await pick(source, "cowichan");
+    expect([screen.getByTestId("notify-add-failed").textContent, hits()]).toEqual(["The app could not load the gauges", []]);
+    (source.liveGauges as ReturnType<typeof vi.fn>).mockResolvedValueOnce(new Set(["08HA002"]));
+    fireEvent.click(screen.getByTestId("notify-add-retry"));
+    await flush();
+    expect(hits()).toEqual(["COWICHAN RIVER AT LAKE COWICHAN08HA002"]);
+  });
+
+  it.each([
+    ["a record of both, sends its flow alone", { sends: ["discharge"] }, "Flow", null],
+    ["a record of both, sends its level alone", { sends: ["level"] }, "Level", null],
+    ["sends both", {}, "both", ["Flow", "Level"]],
+    ["its level on another zero than its record is still sent", { off: true }, "both", ["Flow", "Level"]],
+  ] as const)("(T1769) %s: only what the gauge sends is offered", async (_what, o, unit, chips) => {
+    await pick(fakeSource(o).source, "08MH");
+    fireEvent.click(screen.getByTestId("notify-add-hit-08MH001"));
+    await flush();
+    const shown = ["discharge", "level"].map((q) => screen.queryByTestId(`alert-form-q-${q}`)?.textContent).filter(Boolean);
+    expect(shown).toEqual(chips ?? []);
+    if (!chips) expect(screen.getByText(unit === "Flow" ? "Value in m³/s" : "Value in m")).toBeTruthy();
+  });
+
+  it.each([["a past record", ["discharge", "level"]], ["none", []]] as const)(
+    "(T1769) a gauge (its record: %s) whose reading is not in hand: the plain sentence and Try again, never a guess", async (_what, params) => {
+    const { source } = fakeSource({ params });
+    (source.gaugeNow as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    await pick(source, "08MH");
+    fireEvent.click(screen.getByTestId("notify-add-hit-08MH001"));
+    await flush();
+    expect([screen.getByTestId("notify-add-failed").textContent, screen.queryByTestId("alert-form")]).toEqual(["The app could not load this gauge", null]);
+  });
+
   it("(T1760) an alert that its gauge can no longer ring says so under its line", async () => {
     const p50 = { kind: "percentile" as const, pct: 50, byDay: Array.from({ length: 366 }, () => 2) };
     const { c } = controls({ on: true, rules: [{ ...RULE, quantity: "level", threshold: p50 }, { ...RULE, id: "r2" }],
@@ -255,6 +306,21 @@ describe("More → Notifications (T234, T527)", () => {
     await flush();
     expect(screen.getByText("This alert cannot ring. This gauge has no past data on its level.")
       .closest('[data-testid^="notify-alert-on-"]')!.getAttribute("data-testid")).toBe("notify-alert-on-r1");
+  });
+
+  it("(T1769) an alert saved on a gauge that closed says so under its line; a quiet gauge, or a list not in hand, says what it said", async () => {
+    const quiet = { past: null, skipped: "missing" as const, skippedSince: Date.parse("2026-11-05T14:05:00-07:00") };
+    const drawn = async (listed: readonly string[] | null) => {
+      const { c } = controls({ on: true, rules: [RULE], ruleState: { r1: quiet } }, "granted", "granted");
+      const { source } = fakeSource();
+      (source.realtimeGauges as ReturnType<typeof vi.fn>).mockResolvedValue(listed && new Set(listed));
+      render(<NotifyRoot controls={c}><Page source={source} /></NotifyRoot>);
+      await flush();
+      const text = screen.getByTestId("notify-alert-r1").textContent!;
+      cleanup();
+      return [text.includes("gauge not reporting since 2026-11-05 at 14:05 PT"), text.includes("This alert cannot ring. This gauge does not report any more.")];
+    };
+    expect([await drawn(["08HA011"]), await drawn([RULE.station]), await drawn(null)]).toEqual([[false, true], [true, false], [true, false]]);
   });
 
   const on = (id: string) => screen.getByTestId(id).getAttribute("aria-checked") === "true";

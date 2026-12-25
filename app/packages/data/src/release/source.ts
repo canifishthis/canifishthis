@@ -71,6 +71,8 @@ export interface SourceOptions {
      * must not read as "not transmitting".
      */
     live?(): Promise<ReadonlySet<string> | null>;
+    /** (T1769) The stations that may report, a quiet one included (`GaugeFeed.realtime`). */
+    realtime?(): Promise<ReadonlySet<string> | null>;
   };
 }
 
@@ -667,6 +669,9 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
         mag: r.mag === null || r.mag === undefined ? null : Number(r.mag),
       }));
     },
+
+    liveGauges: live,
+    async realtimeGauges() { return (await opts.feed?.realtime?.()) ?? null; },
 
     async gaugeNow(station) { return (await opts.feed?.now(station)) ?? null; },
 
