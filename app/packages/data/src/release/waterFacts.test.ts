@@ -14,13 +14,13 @@
  *   - a file read without asking the manifest / a failure turned into null             -> "absent" / "broken"
  */
 import { describe, expect, it } from "vitest";
-import { decodeWaterFacts, decodeWaterFactsValues, WATER_FACTS_FILE, WaterFactsError } from "@app/core";
+import { decodeWaterFacts, decodeWaterFactsValues, WATER_FACTS_FILE, WATER_PARKS_FILE, WaterFactsError } from "@app/core";
 import { openMiniRelease, waterFactsFixture } from "../sql/drivers/releaseDir";
 import type { Db } from "../sql/db";
 import { makeReleaseSource } from "./source";
 
 const FIXTURE = waterFactsFixture();
-const bin = () => FIXTURE.bytes(WATER_FACTS_FILE);
+const bin = () => FIXTURE.bytes(WATER_FACTS_FILE), parks = () => FIXTURE.bytes(WATER_PARKS_FILE);
 const expected = FIXTURE.expected as {
   handles: string; items: string; n_items: number; waters: Record<string, Record<string, unknown>>;
   coding_vectors: { coding: string; n: number; hex: string; values: (number | null)[] }[];
@@ -30,7 +30,7 @@ const hex = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (x) => parseInt
 
 describe("the shared water facts fixture (T1332)", () => {
   it("decodes the fixture to the expected values, every water, every table", () => {
-    const f = decodeWaterFacts(bin(), expect3);
+    const f = decodeWaterFacts(bin(), expect3, parks());
     for (let ord = 0; ord < expected.n_items; ord++) {
       const want = expected.waters[String(ord)] ?? {};
       const got = f.of(ord) as unknown as Record<string, unknown>;
@@ -51,6 +51,12 @@ describe("the shared water facts fixture (T1332)", () => {
     const beta = f.of(1);
     expect([beta.access_osm?.launch_type, beta.species.length, f.of(8).species, f.of(8).lake, f.of(2).fishways.length])
       .toEqual(["gravel", 2, [], null, 2]);
+  });
+  it("(T1939) the names of the parks a water is near are a file of their own: with it the name, without it null", () => {
+    expect([decodeWaterFacts(bin(), expect3, parks()).of(2).park_near, decodeWaterFacts(bin(), expect3).of(2).park_near])
+      .toEqual([{ name: "Gamma Park (Old Gamma Park)" }, null]);
+    expect(() => decodeWaterFacts(bin(), { ...expect3, items: "ffffffffffffffff" }, parks())).toThrow(/another core/);
+    expect(() => decodeWaterFacts(bin(), expect3, parks().subarray(0, 24))).toThrow(/water facts water-parks: truncated/);
   });
   it("(stage C) access_points: each point's place in degrees west negative, by place then kind; (T1354) the flag", () => {
     const f = decodeWaterFacts(bin(), expect3);
@@ -103,6 +109,15 @@ describe("waterFacts() on the mini release (T1332)", () => {
     const loader = openMiniRelease({ manifest: (m) => ({ ...m, files: Object.fromEntries(
       Object.entries(m.files).filter(([k]) => k !== WATER_FACTS_FILE)) }) });
     expect([await loader.waterFacts(), loader.opened()]).toEqual([null, []]);
+  });
+  it("(T1939) the park a lake is near comes from water-parks; a release cut before that file is read without it", async () => {
+    const near = async (loader: ReturnType<typeof openMiniRelease>) =>
+      (await loader.waterFacts())!.of(await ordOf(loader, "Fixture Lake")).park_near;
+    expect(await near(openMiniRelease())).toEqual({ name: "Fixture Park" });
+    expect(await near(openMiniRelease({ manifest: (m) => ({ ...m, files: Object.fromEntries(
+      Object.entries(m.files).filter(([k]) => k !== WATER_PARKS_FILE)) }) }))).toBeNull();
+    await expect(openMiniRelease({ bytes: (n, b) => (n === WATER_PARKS_FILE ? b.subarray(0, b.length - 2) : b) }).waterFacts())
+      .rejects.toThrow(/water facts water-parks/);
   });
   it("broken: a file that does not decode, or core naming other items, REJECTS (never null)", async () => {
     const broken = openMiniRelease({ bytes: (n, b) => (n === WATER_FACTS_FILE ? b.subarray(0, b.length - 2) : b) });

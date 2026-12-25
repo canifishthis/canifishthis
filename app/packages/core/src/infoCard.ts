@@ -85,7 +85,7 @@ const best = (a: AccessRow["launch_type"], b: AccessRow["launch_type"]): AccessR
 interface AccessTiles { readonly tiles: InfoTile[]; readonly caption: string | null; readonly dock: boolean | "osm";
                         readonly marina: boolean | "osm" }
 
-function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readonly AccessPointsRow[]): AccessTiles {
+function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readonly AccessPointsRow[], near: string | null): AccessTiles {
   const T = W.tiles;
   const tiles: InfoTile[] = [];
   const subjects: string[] = [];
@@ -115,7 +115,7 @@ function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readon
     parks ||= a?.park_camping === true;
   } else if (a && a.park_camping !== null) {
     // (T1939) false is an answer here: a park with camping is near, and the water is not in it
-    tiles.push(tile("camping", T.camping, a.park_camping ? T.parkCampground : T.parkCampgroundNear, null));
+    tiles.push(tile("camping", T.camping, a.park_camping ? T.parkCampground : T.parkCampgroundNear(near), null));
     subjects.push(T.accessSubjects.camping);
     parks = true;
   }
@@ -180,7 +180,7 @@ export function infoTiles(w: InfoWater, units: Units = DEFAULT_UNITS): InfoTiles
   const unit: DepthUnit = depthUnitOf(units);
   const f = w.facts;
   if (!f && !(w.kind === "lake" && w.areaHa)) return null;
-  const acc = accessTiles(f?.access ?? null, f?.access_osm ?? null, f?.access_points ?? []);
+  const acc = accessTiles(f?.access ?? null, f?.access_osm ?? null, f?.access_points ?? [], f?.park_near?.name ?? null);
   const captions: string[] = [];
   let tiles: InfoTile[];
   if (w.kind === "lake") {
@@ -335,7 +335,7 @@ export function moreAbout(w: InfoWater, units: Units = DEFAULT_UNITS): MoreFold 
       rows.push(row("shoreline", M.shoreline, `${km} ${mark}`));
       sum.push(S.shoreline(km, mark));
     }
-    const acc = accessTiles(f.access, f.access_osm, f.access_points);
+    const acc = accessTiles(f.access, f.access_osm, f.access_points, f.park_near?.name ?? null);
     if (acc.dock) {
       rows.push(row("dock", M.dock, acc.dock === "osm" ? `${M.yes} ${W.osmMark}` : M.yes, null, null, acc.dock === "osm"));
       sum.push(S.dock);

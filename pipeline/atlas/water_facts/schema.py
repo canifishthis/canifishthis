@@ -36,7 +36,7 @@ from pipeline.deliver.salmon import SPECIES as SALMON_SPECIES
 from pipeline.regs.parsing.catalogue_parts.species import BOOK_SPECIES
 
 #: the sidecar's format (its `meta.format`); a change of any table below is a new number
-SIDECAR_FORMAT = "water-facts-sidecar/3"           # 2: + access_points; 3: + access_points.possibly_private (T1354)
+SIDECAR_FORMAT = "water-facts-sidecar/4"           # 2: + access_points; 3: + its possibly_private (T1354); 4: + park_near (T1939)
 #: the sidecar's file name under `GENERATED.water_facts`
 SIDECAR_NAME = "water_facts.sqlite"
 #: the stage's coverage report beside it (every table's rows and items, every count a builder reports)
@@ -57,6 +57,10 @@ CABD = "CC-BY-NC-SA-4.0"       # Canadian Aquatic Barriers Database (owner 2026-
 #: handled other credits in the past"): the OSM tables stay ODbL and the CABD fishways BY-NC-SA inside it.
 RELEASE_FILES: dict[str, tuple[str, frozenset]] = {
     "water-facts": ("water-facts/1", frozenset({OGL, CC0, ODBL, CABD})),
+    # (T1939, Dawson 2026-12-25 "We want name in 1.1.0") A FILE OF ITS OWN, on purpose: app 1.0.0 refuses `water-facts` with a table it does not
+    # know, and the live release must stay one it reads; a file its contract does not name it leaves alone. Its table moves into the one file with
+    # that file's next number, once 1.0.0 is no longer served.
+    "water-parks": ("water-facts/1", frozenset({OGL})),
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -288,6 +292,11 @@ TABLES: Tuple[Table, ...] = (
             "within 100 m of a launch or marina are not points of their own). ROWS BY LICENCE: source rec is OGL-BC, "
             "source osm is ODbL (\"© OpenStreetMap contributors\"). BC Parks camping (`access.park_camping`) has no "
             "point; OSM campsites are dropped."),
+    Table("park_near", "water-parks", OGL, False, (
+        C("name", "str", required=True, doc="the park, as BC Parks writes it; a second name in square brackets \"[a.k.a. B]\" stands as \"(B)\""),
+    ), ("bc_parks", "provincial_parks", "lakes", "manmade_waterbodies", "wetlands", "streams"), "access",
+        doc="(T1939) The park with active camping a water is only NEAR: a row exactly where `access.park_camping` is 0. Of several, the first "
+            "by name (all are within 50 m)."),
 )
 
 TABLE = {t.name: t for t in TABLES}

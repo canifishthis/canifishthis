@@ -187,7 +187,7 @@ describe("(T1332, M2) a lake's public access points on its pinned map", () => {
 
 describe("(T1332 review) failures said, and the Depth chart fold beside a survey's depth", () => {
   const lakeFacts = (lake: unknown) => ({ species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [],
-    lake, access: null, access_osm: null, falls_osm: [], fishways: [], access_points: [] });
+    lake, access: null, access_osm: null, falls_osm: [], fishways: [], access_points: [], park_near: null });
   it("(W46) a pinned map's failure is reported and said under it", async () => {
     mount(source("lake", [12]));
     fireEvent.click(await screen.findByTestId("mini-map-fail"));

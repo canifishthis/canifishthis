@@ -63,7 +63,8 @@
    ["fixture:beta-lake", "camp", -12013001, 5055002, "Beta Lake West", "rec", 8, null],
    ["fixture:gamma-river", "dock", -12150000, 4950000, "Gamma Wharf", "osm", null, null],
    ["fixture:gamma-river", "marina", -12149000, 4951000, "Gamma Bay Marina", "osm", null, 1]
-  ]
+  ],
+  "park_near": [["fixture:gamma-river", "Gamma Park (Old Gamma Park)"]]
  },
  "coding_vectors": [
   [0, 1, 1, 0, 1, 0, 0, 0, 1],
