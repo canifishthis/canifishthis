@@ -78,6 +78,8 @@ export const UPDATE_WORDS = {
       title: "Data update",
       // (T1310, owner Q2 A: the Wi-Fi wait stays, a line says so) the system holds the download and starts it on Wi-Fi
       waiting: (size: string) => `New regulations waiting for Wi-Fi (${size}). They download by themselves on Wi-Fi, even with the app closed.`,
+      /** (T1992, owner's yes 2026-12-25) the same on an iPhone, which cancels the download when the app is swiped away (T722's words) */
+      waitingIos: (size: string) => `New regulations waiting for Wi-Fi (${size}). They download by themselves on Wi-Fi, unless you swipe the app away from the list of open apps.`,
       // (T1310 review) HELD in the app (a slow line, or no system downloader): nothing is queued, so no "by themselves"
       // (the line before T1310, unchanged)
       held: (size: string) => `New regulations ready to download — waiting for Wi-Fi (${size}).`,
@@ -298,14 +300,15 @@ export const mobileDataAsk = (of: number): MobileDataAsk => {
  * words — waiting for Wi-Fi (Download now, asked first because it spends mobile data), downloading (progress only),
  * or downloaded and waiting for a pause (Apply now). Null for a release in use or none, and for one refused because it
  * needs a newer app: that is the "App update" section's strong prompt (T390, `appUpdateVM`), with its one Update button.
+ * (T1992) `ios`: an iPhone's own words for a download the system holds.
  */
-export function releaseNoticeVM(r: UpdateReleaseInput | null): ReleaseNoticeVM | null {
+export function releaseNoticeVM(r: UpdateReleaseInput | null, ios = false): ReleaseNoticeVM | null {
   const B = UPDATE_WORDS.bell.release;
   if (!r || r.phase === "current" || r.phase === "app-too-old") return null;
   const of = r.progress?.of ?? 0, size = megabytes(of);   // (T1696) the app's one size function: the same download is one size everywhere
   switch (r.phase) {
     case "waiting-wifi":
-      return { phase: r.phase, title: B.title, text: r.queued ? B.waiting(size) : B.held(size), label: B.label.waiting, counts: true,
+      return { phase: r.phase, title: B.title, text: r.queued ? (ios ? B.waitingIos : B.waiting)(size) : B.held(size), label: B.label.waiting, counts: true,
                action: { kind: "download", label: B.download,
                          confirm: mobileDataAsk(of) } };
     case "downloading": {
