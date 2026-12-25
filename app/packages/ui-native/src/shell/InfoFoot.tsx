@@ -13,15 +13,15 @@ import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { tabsAsRail, useLayoutClass } from "@app/ui";
-import { CornerStrip, MAP_CELL } from "../CornerStrip";
 import { RunDayCaption, RunDaySlider, RunSpeciesChips } from "../RunsControls";
 import type { FishImages } from "../regs/types";
 import { legendCard } from "../Chrome";
 import { useCoachTarget } from "../CoachMarks";
-import { LABEL_SCALE, LEGEND_TEXT, TYPE } from "../type";
-import { MAP_EDGE, type Palette } from "../theme";
+import { LABEL_PROPS, LEGEND_TEXT, TYPE } from "../type";
+import { SPACE, MAP_EDGE, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FOOT_ROW_GAP, FootLine, KeyOver } from "./FootLine";
+import { FOOT_TAB_H, FootTabs } from "./FootTabs";
 import { useSidePanel } from "../sidePanel";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
@@ -153,14 +153,12 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
             // (T1189 review P3-9, PROPOSAL) ONE segment is a label, never a radio that does nothing: it says what the map shows;
             // the picker (a radiogroup) is drawn once a second segment exists
             ? <View testID="info-show" accessibilityRole="text" accessibilityLabel={INFO_PICKER.segments[segments[0]!].said}
-                    style={{ minHeight: MAP_CELL + 2, paddingHorizontal: 12, justifyContent: "center", backgroundColor: palette.card,
-                             borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.pill, ...palette.lift }}>
-                <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.micro, fontSize: 13, lineHeight: 17, fontWeight: "600", color: palette.ink }}>
-                  {INFO_PICKER.segments[segments[0]!].chip}
-                </Text>
+                    style={{ minHeight: FOOT_TAB_H, paddingHorizontal: SPACE.s4, justifyContent: "center", backgroundColor: palette.card,
+                             ...(phone ? null : { borderWidth: 1, borderColor: palette.line2, ...palette.lift }) }}>
+                <Text {...LABEL_PROPS} style={{ ...TYPE.regsBodyBold, color: palette.ink }}>{INFO_PICKER.segments[segments[0]!].chip}</Text>
               </View>
-            : <CornerStrip palette={palette} testID="info-show" label={INFO_PICKER.label} radio cellHeight={MAP_CELL}
-                           segments={[
+            : <FootTabs palette={palette} testID="info-show" label={INFO_PICKER.label}
+                        tabs={[
                              ...segments.map((k) => ({ key: k, chip: INFO_PICKER.segments[k].chip, label: INFO_PICKER.segments[k].said,
                                                        on: k === picked, onPress: () => choose(k) })),
                              ...(wait ? [{ key: "depth", chip: INFO_PICKER.segments.depth.chip, label: depthWaitAria(wait),

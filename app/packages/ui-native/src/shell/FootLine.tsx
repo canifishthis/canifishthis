@@ -92,9 +92,10 @@ export function FootLine({ children, onHeight, palette, testID = "foot-line" }: 
   return (
     <View testID={testID} pointerEvents="box-none" collapsable={false}
           onLayout={(e) => onHeight?.(Math.round(e.nativeEvent.layout.height))}
-          style={{ paddingHorizontal: FOOT_EDGE, paddingVertical: FOOT_ROW_GAP, alignItems: "flex-start",
-                   ...(floating ? null : { backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.line2 }) }}>
-      <View pointerEvents="box-none" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 8 }}>
+          style={floating ? { paddingHorizontal: FOOT_EDGE, paddingVertical: FOOT_ROW_GAP, alignItems: "flex-start" }
+                          : { backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.line2 }}>
+      {/* (T2007) docked, the Key and the tabs fill the bar from edge to edge, with nothing between them */}
+      <View pointerEvents="box-none" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", ...(floating ? { columnGap: FOOT_ROW_GAP, rowGap: FOOT_ROW_GAP } : null) }}>
         {children}
       </View>
     </View>
