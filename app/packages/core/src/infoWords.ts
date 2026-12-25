@@ -54,6 +54,8 @@ export const INFO_CARD_WORDS = {
     /** (T1869, Dawson 2026-12-24, r42-along-2) a river whose mouth is outside B.C. */
     lengthInBc: (km: string, mark = "km") => `${km} ${mark} long in B.C.`,
     atMouth: "at the mouth",
+    /** (T1931, Dawson 2026-12-25, q-words-96) in its place on a river whose mouth is outside B.C. */
+    atBorder: "at the B.C. border",
     /** NEW: the warmest reach's modelled August temperature, beside the mouth's */
     warmest: (temp: string) => `warmest ${temp}`,
     publicLaunches: (n: number) => `${grouped(n)} public`,
@@ -171,6 +173,8 @@ export const INFO_CARD_WORDS = {
     /** NEW (T1687) */
     sqMiles: "sq mi",
     atMouth: (h: string) => `${h} at the mouth`,
+    /** (T1931) as the tile's `atBorder` */
+    atBorder: (h: string) => `${h} at the B.C. border`,
     atSource: (h: string) => `${h} at the source`,
     /** NEW */
     rapids: "Rapids",
