@@ -12,7 +12,7 @@ import { loadRegsInputs, openRegsStore, type RegsStore } from "@app/data/regs";
 import { openTroutFixture } from "@app/data/release/node";
 import { DFO_FINFISH, dfoClosing, openFixture, TODAY } from "./fixture";
 import { descriptionOf, factsOf } from "./html";
-import { appPage, buildDayOf, listWaterOrds, waterModel, type BuildDay, type SalmonOf, type WaterModel } from "./model";
+import { partModel, appPage, buildDayOf, listWaterOrds, waterModel, type BuildDay, type SalmonOf, type WaterModel } from "./model";
 import { regionYear } from "./regionYear";
 import { assignSlugs, slugOf } from "./slug";
 import { verifyAgainstApp } from "./verify";
@@ -190,5 +190,12 @@ describe("(T1988) a part of the water is closed", () => {
       }
     }
     expect(warned).toBeGreaterThan(0);
+  }, 60_000);
+  it("who may open a closure is read from the page's banner; none where one of its closures nobody may open", async () => {
+    const { store } = await openFixture(), PARKS = "Closed unless opened by Parks Canada";
+    const m = (await waterModel(store, null, (await listWaterOrds(store))[0]!, TODAY))!, page = await appPage(store, null, m.id, m.parts[0]!.partIx, TODAY);
+    const with_ = (...unless: (string | undefined)[]) => partModel({ ...page, keep: { ...page.keep, banner: {
+      kind: "closed", big: [], paras: [], reopen: null, merged: null, chain: unless.map((u) => ({ text: "x", scope: "", rule: "r" as never, book: [], ...(u ? { unless: u } : {}) })) } } }).opener;
+    expect([with_(PARKS), with_(PARKS, undefined), with_(undefined), with_()]).toEqual([PARKS, null, null, null]);
   }, 60_000);
 });
