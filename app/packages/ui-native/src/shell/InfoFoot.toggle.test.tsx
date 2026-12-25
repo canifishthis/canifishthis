@@ -11,6 +11,7 @@ import { DEPTH_PAST_SHORE } from "@app/core";
 import { resolveTheme } from "@app/map";
 import { LayoutWidthContext } from "@app/ui";
 import { InfoFoot } from "./InfoFoot";
+import { SidePanelContext } from "../sidePanel";
 import { LIGHT } from "../theme";
 
 afterEach(cleanup);
@@ -72,5 +73,25 @@ describe("the Info foot's body", () => {
     const ids = [...container.querySelectorAll("[data-testid=foot-over], [data-testid=info-foot-body], [data-testid=foot-line]")].map((e) => e.getAttribute("data-testid"));
     expect(ids).toEqual(["foot-over", "info-foot-body", "foot-line"]);
     expect(screen.getByTestId("map-key-card").closest("[data-testid=foot-over]")).not.toBeNull();
+  });
+
+  it("(T2004) beside the map: an open key takes the place of the runs and gives it back; Depth, with no days or runs, shows its key at once", () => {
+    const side = (p: "runs" | "depth", col = {}) => render(at(
+      <SidePanelContext.Provider value={true}><InfoFoot col={{ ...(info(p) as object), ...col } as never} palette={LIGHT} theme="light" /></SidePanelContext.Provider>));
+    const seen = () => ["map-key-chip", "map-key-card", "info-foot-runs", "info-depth-fault"].filter((id) => screen.queryByTestId(id) !== null);
+    side("runs");
+    expect(seen()).toEqual(["map-key-chip", "info-foot-runs"]);
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    expect(seen()).toEqual(["map-key-chip", "map-key-card"]);
+    expect(screen.getByTestId("side-panel").contains(screen.getByTestId("foot-line"))).toBe(false);
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    expect(seen()).toEqual(["map-key-chip", "info-foot-runs"]);
+    cleanup();
+    side("depth");
+    expect(seen()).toEqual(["map-key-card"]);
+    cleanup();
+    // a file that could not be read is said, not hidden behind the key
+    side("depth", { depthSegment: { has: false, file: "failed", sheets: 0 } });
+    expect(seen()).toEqual(["map-key-chip", "info-depth-fault"]);
   });
 });

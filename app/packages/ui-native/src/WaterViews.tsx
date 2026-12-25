@@ -22,6 +22,7 @@ import { useContext, useEffect, useMemo, useRef, useState, type ComponentProps }
 import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { useLowWindow } from "./lowWindow";
+import { SIDEWAYS_MIN } from "./sidePanel";
 import { boxWithMarks, infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, DEPTH_CHART_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { LayoutWidthContext, useBcToday, useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
@@ -225,8 +226,6 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
  */
 /** How the pinned lake map frames its lake: no closer than this zoom, and (the wide split's pane) its padding. */
 const PIN_FIT = { maxZoom: 15, pad: 24 } as const;
-/** (T1817) The least width of a low window whose facts and map stand side by side: 320 px each, the narrowest phone. */
-const SIDEWAYS_MIN = 640;
 /** The wide split's right-hand map pane, estimated from the window (the pane fills what the text column leaves; its height is the page's less the header, the name row and the foot) */
 const splitPane = (win: { width: number; height: number }) => ({
   width: Math.max(200, Math.min(win.width, WATER_FRAME.maxWidth) - 2 * WATER_FRAME.gutter - SPLIT_TEXT_WIDTH - 16),

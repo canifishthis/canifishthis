@@ -9,10 +9,11 @@
  * The cells WRAP rather than clip (T1203: nothing cut at a large text size). The line holds no words of its own: the cells' labels only.
  */
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { creditsRowHeight } from "@app/map";
 import { tabsAsRail, useLayoutClass } from "@app/ui";
 import { MIN_HIT } from "../regs/hit";
+import { useSidePanel } from "../sidePanel";
 import { MAP_EDGE, type Palette } from "../theme";
 
 /** the line's edge: `MAP_EDGE` (16 px) in, the search field's, the rail's and the ©'s */
@@ -126,6 +127,13 @@ export function KeyOver({ card, children, besideWidth }: {
   // (T1532) the card closed or gone, the foot has nothing over the rest; beside, the card stands on the credits row: the rest is the bar
   useEffect(() => { if (!card) said.current?.(null); else if (beside) said.current?.(h - creditsRowHeight() - FOOT_ROW_GAP); }, [card, beside, h]);
   useEffect(() => () => said.current?.(null), []);
+  // (T2004) beside the map: an open key takes the place of the days, and what is longer than the panel scrolls over the line of buttons
+  if (useSidePanel())
+    return (
+      <ScrollView testID="side-panel" style={{ flex: 1 }} contentContainerStyle={card ? { padding: FOOT_EDGE } : undefined}>
+        {card ?? children}
+      </ScrollView>
+    );
   return (
     <View pointerEvents="box-none" style={desktop && (card || children) ? { paddingBottom: creditsRowHeight() } : undefined}
           onLayout={(e) => { setW(Math.round(e.nativeEvent.layout.width)); setH(Math.round(e.nativeEvent.layout.height)); }}>

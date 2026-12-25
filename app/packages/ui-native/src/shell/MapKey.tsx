@@ -32,6 +32,7 @@ import { Text } from "../Text";
 import { LegendRows } from "../Chrome";
 import { LABEL_PROPS, LEGEND_TEXT, TYPE } from "../type";
 import { MAP_EDGE, SPACE, type Palette } from "../theme";
+import { useSidePanel } from "../sidePanel";
 import { DESK_KEY_WIDTH, useKeyMax } from "./FootLine";
 
 /** room kept clear at the right for the map's rail (locate, layers, Trout | Salmon), px */
@@ -97,7 +98,7 @@ export function MapKeyCard({ palette, rows = [], groups, lines }: {
   lines?: ReactNode;
 }) {
   const { width } = useWindowDimensions();
-  const desktop = tabsAsRail(useLayoutClass());
+  const desktop = tabsAsRail(useLayoutClass()), side = useSidePanel();
   // (T1532) the foot's room for the card (`keyCardMax`): past it the card keeps its frame and scrolls inside, so the words stay whole
   // and the credits row over it stays under the top controls
   const max = useKeyMax();
@@ -109,7 +110,7 @@ export function MapKeyCard({ palette, rows = [], groups, lines }: {
     </>
   );
   const frame = { backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box,
-                  maxWidth: desktop ? DESK_KEY_WIDTH : Math.max(200, width - RAIL_CLEAR - KEY_EDGE), ...palette.lift } as const;
+                  maxWidth: side ? undefined : desktop ? DESK_KEY_WIDTH : Math.max(200, width - RAIL_CLEAR - KEY_EDGE), ...palette.lift } as const;
   if (max === undefined) {
     return <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label} style={{ ...frame, padding: SPACE.s3, rowGap: SPACE.s2 }}>{body}</View>;
   }

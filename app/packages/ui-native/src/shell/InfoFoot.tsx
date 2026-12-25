@@ -22,6 +22,7 @@ import { LABEL_SCALE, LEGEND_TEXT, TYPE } from "../type";
 import { MAP_EDGE, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FOOT_ROW_GAP, FootLine, KeyOver } from "./FootLine";
+import { useSidePanel } from "../sidePanel";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
 import { infoLead } from "./keyLead";
@@ -112,7 +113,9 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
   const choose = (k: InfoSegment) => col.chooseInfo(k);
   const key = useMapKey(!phone);
   const held = useHeldStep() !== null;   // (T1386) the paused card hides the fish buttons (the species)
-  const keyCard = key.open ? <MapKeyCard palette={palette}
+  // (T2004) beside the map, Depth and Stocked have nothing over their buttons: the key stands there, always open (a fault is said in its place)
+  const keyStands = useSidePanel() && picked !== "runs" && !fault;
+  const keyCard = key.open || keyStands ? <MapKeyCard palette={palette}
                                                groups={<>
                                                  {picked === "depth" ? <DepthKeyGroups col={col} palette={palette} theme={theme} />
                                                                      : picked === "stocked" ? <StockedKeyGroups palette={palette} far={col.stockedFar} />
@@ -144,8 +147,8 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
       </KeyOver>
       {segments.length > 0 && (
         <FootLine onHeight={onLine} palette={palette}>
-          <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle}
-                      lead={infoLead(picked, col, palette, theme)} />
+          {!keyStands && <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle}
+                                     lead={infoLead(picked, col, palette, theme)} />}
           {segments.length === 1 && !wait
             // (T1189 review P3-9, PROPOSAL) ONE segment is a label, never a radio that does nothing: it says what the map shows;
             // the picker (a radiogroup) is drawn once a second segment exists
