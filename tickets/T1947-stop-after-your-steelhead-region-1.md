@@ -31,7 +31,7 @@ stream for the rest of the day."
 - Lakes: none. No lake of Region 1 is steelhead water in the book (S3), so no lake page has a steelhead number the line could name.
 
 ## To look at after the data build
-- Stamp, Cowichan, Somass and Yakoun rivers: the line, with "Federal law" and a link that opens. Quatse River: "kept 1".
+- Stamp, Cowichan and Somass rivers: the line ("keeping 2"), with "Federal law" and a link that opens. Quatse River and Yakoun River (Haida Gwaii): 1.
 - A stream in Pacific Rim or Gwaii Haanas: no such line. Vedder River: its line still cites the book.
 
 ## Owner

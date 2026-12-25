@@ -65,10 +65,12 @@ Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #
 - Python, no-data tier: 12,136 passed. Failures from the join were fixed. Four tests fail here and on main alike, because of the cloud
   machine: three in `test_makefile.py`, one in `test_depth_tiles_z8.py` (an older tippecanoe). Not counted as passed.
 - App: logic and render tests 12,509 passed, one failure fixed; `check:fast` passes. After main was taken in: the website, core and data tests.
+- Last, on db988b47c (everything): Python 12,505 passed, only the four known failures. App logic and render 12,948 passed on 24aaec7a2, then
+  the tests that the later parts touch on db988b47c: 10,268 passed, none failed. Three second readers (5084a9596, 2274f6f1b, db988b47c): nothing lost; their notes are mended.
 - Not run: the `slow` project, the phone builds, every test that needs built data. The Mac runs them (steps 4 and 7 of its page).
 
 ## For the Mac
-T1947, after the build: Stamp, Cowichan, Somass and Yakoun say "after keeping 2, stop fishing this river today" (Quatse River and Haida Gwaii: 1) on a day hatchery
+T1947, after the build: Stamp, Cowichan and Somass say "after keeping 2, stop fishing this river today" (Quatse River and Haida Gwaii with the Yakoun: 1) on a day hatchery
 steelhead may be kept, source "Federal law"; never in a national park, on a lake or on a closed day.
 T1923: the bundle prints the table `other_name` (272 rows, 264 waters) and any name it leaves out; more than ten waters missing stops it. Look at the size of the `core` file (limit 1,650,000 bytes; it was 1,621,868 and grows by about 6 kB).
 T1939: fetch the fish records again BEFORE the build (`PYTHONPATH=. .venv/bin/python data/fetch_data.py --layers fish_observations`, then the count, his yes, the pin: `data-build-order.md`); after it, line 32 of `cloud-mac-checks.md`. The facts stage runs again (sidecar format 4) and measures `water-parks` (limit 10,000 bytes); a camping park with no name in the BC Parks file stops the build. One run timing feed serves T1859 and T1939.
