@@ -572,5 +572,6 @@ function summaryOf(src: Record<string, any>): Record<string, any> {
     ...(e.back ? { back: e.back } : {}),
     ...(src.lowWater ? { lowWater: true } : {}),
     ...(riseFirst ? { thenFalls: true } : {}),
+    ends: srcDays[srcDays.length - 1]![0],   // (T1903) the page says "By Monday", never "In the next 10 days", of a forecast that stops on Monday
   };
 }

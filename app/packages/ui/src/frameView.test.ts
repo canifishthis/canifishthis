@@ -96,7 +96,7 @@ describe("(T369 D8, owner 2026-11-04) a new release with a water open: carried i
     const C = "gnis:990004" as ItemId;
     // Stub Creek's top part, from Mock Range's upper line (km 5) to its source, and the section on it; the unnamed reach is
     // Mock Creek's tributary
-    const upper = await names.part(C, "area:Mock Range [way/970000001]@km5", "source");
+    const upper = await names.part(C, "area:Mock Range [970000001]@km5", "source");
     const onUpper = await names.stream(900000004, 5000) as SectionId;
     const unnamed = await names.stream(900000003, 0) as SectionId;
     const r: WaterRoute = { mode: "water", from: HOME, stack: [
