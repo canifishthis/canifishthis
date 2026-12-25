@@ -29,7 +29,7 @@ import { LandKeyGroup } from "./LandKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { CorridorKeyGroup } from "./CorridorKey";
 import { useHeldStep } from "../heldMap";
-import { DepthKeyGroups, RunsKeyGroups } from "./InfoKey";
+import { DepthKeyGroups, RunsKeyGroups, StockedKeyGroups } from "./InfoKey";
 
 /**
  * (T261, T276) THE RUNS TAB'S FOOT: the day and species line with a "?" that replays the tutorial, and the date slider.
@@ -89,13 +89,13 @@ export function RunsLegend({ col, palette, theme, fishImages }: { col: MapColour
 }
 
 /**
- * The Info foot: the floating line (the picker and the Key chip) and the runs bar; under the Depth segment the line alone.
+ * The Info foot: the floating line (the picker and the Key chip) and the runs bar; under the Depth and Stocked segments the line alone.
  *
  * (T1189 lane ii, T1288) THE DEPTH SEGMENT is the Info tab's OWN state (`col.infoDepth` / `col.chooseInfo`): no Layers choice, nothing kept. It is drawn only from
  * the release carrying depth tint data (`infoSegments`, `depthSegment.has`); while the lake file is being read it is a greyed cell that
  * says "Checking", and when the file is there and unreadable one that says "Could not load" and a line says it is a fault: a segment is
  * never absent for a reason the reader is not told. A release with no lake file draws no Depth segment (the one legitimate no-data).
- * Stocked stays absent: no release carries stocking.
+ * (T200) Stocked is drawn once the stocking feed is read and lists lakes; with no feed it is absent.
  */
 export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
   col: MapColouring; palette: Palette; theme: string; fishImages?: FishImages;
@@ -103,16 +103,19 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
 }) {
   const phone = !tabsAsRail(useLayoutClass());
   const { has, file } = col.depthSegment;
-  const segments = infoSegments({ runs: col.runsOffered, stocked: false, depth: has });
-  const picked: InfoSegment = col.infoDepth ? "depth" : "runs";
+  const segments = infoSegments({ runs: col.runsOffered, stocked: col.hasStocked, depth: has });
+  const picked: InfoSegment = col.infoDepth ? "depth" : col.infoStocked ? "stocked" : "runs";
   // the Depth cell that is not (yet) a segment: asked and not answered, or answered with a fault
   const wait = !has && (file === "loading" || file === "idle") ? "loading" as const : !has && file === "failed" ? "load-failed" as const : null;
+  // the badges' places could not be read: an empty map would say that no lake was stocked
+  const fault = wait === "load-failed" || (picked === "stocked" && col.stockedState === "failed");
   const choose = (k: InfoSegment) => col.chooseInfo(k);
   const key = useMapKey(!phone);
   const held = useHeldStep() !== null;   // (T1386) the paused card hides the fish buttons (the species)
   const keyCard = key.open ? <MapKeyCard palette={palette}
                                                groups={<>
                                                  {picked === "depth" ? <DepthKeyGroups col={col} palette={palette} theme={theme} />
+                                                                     : picked === "stocked" ? <StockedKeyGroups palette={palette} far={col.stockedFar} />
                                                                      : <RunsKeyGroups theme={theme} palette={palette} today={col.runs.pentad === col.runs.today} />}
                                                  {/* (T1302) the Layers sheet's switch has no key of its own now */}
                                                  {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
@@ -124,8 +127,8 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
   // Depth (whose foot is the bar alone), so no room is held for the Runs card any more (T1301)
   return (
     <>
-      <KeyOver card={keyCard} besideWidth={wait === "load-failed" ? Infinity : picked === "runs" && !held ? RUNS_PANEL_MAX.desktop + 28 : 0}>
-        {wait === "load-failed" && (
+      <KeyOver card={keyCard} besideWidth={fault ? Infinity : picked === "runs" && !held ? RUNS_PANEL_MAX.desktop + 28 : 0}>
+        {fault && (
           <View style={{ backgroundColor: palette.card, paddingHorizontal: MAP_EDGE, paddingVertical: 4 }}>
             <Text testID="info-depth-fault" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>
           </View>

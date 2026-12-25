@@ -11,12 +11,13 @@ import type { MarkLabelAnchor } from "../marks";
 import { marksData, marksLayers, pinDotLayer, pinsData } from "../point-marks";
 import { salmonCircleLayers, salmonCirclesData } from "../salmon-circles";
 import { spotsKey } from "../spots";
+import { stockedData, stockedGroupData, stockedGroupLayers, stockedLayers } from "../stocked-marks";
 import { panProbe } from "./panProbe";
 import { spotsData, spotsLayers } from "./spot-marks";
 
 const EMPTY_FC_OBJ = { type: "FeatureCollection" as const, features: [] as unknown[] };
 
-export function useMapMarks(p: Pick<MapProps, "spots" | "marks" | "marker" | "pins" | "salmon" | "modes" | "theme"> & {
+export function useMapMarks(p: Pick<MapProps, "spots" | "marks" | "marker" | "pins" | "salmon" | "stocked" | "modes" | "theme"> & {
   spotsAt: MutableRefObject<{ marks: readonly SpotMarker[]; zoom: number }>;
   scaleAt: { lat: number; zoom: number };
   seenAt: { lon: number; lat: number; zoom: number; width: number; height: number };
@@ -27,7 +28,7 @@ export function useMapMarks(p: Pick<MapProps, "spots" | "marks" | "marker" | "pi
   sent: { gaugeData: unknown; tracePinJson: unknown; traceLines: unknown; copyData: unknown; meJson: unknown; images: unknown;
           shown: unknown };
 }) {
-  const { spots, marks, marker, pins, salmon, modes, theme, spotsAt, scaleAt, seenAt, labelAt, furniture, markBoxName } = p;
+  const { spots, marks, marker, pins, salmon, stocked, modes, theme, spotsAt, scaleAt, seenAt, labelAt, furniture, markBoxName } = p;
   const { gaugeData, tracePinJson, traceLines, copyData, meJson, images, shown } = p.sent;
   const spotColours = spots?.colours;
   const spotColourKey = spotColours ? `${spotColours.mark}|${spotColours.ground}` : "";
@@ -60,8 +61,14 @@ export function useMapMarks(p: Pick<MapProps, "spots" | "marks" | "marker" | "pi
     [salmon?.facts, salmon?.day?.getTime(), salmon?.only, modes?.stream]);  // eslint-disable-line react-hooks/exhaustive-deps
   const circleLook = useMemo(() => salmonCircleLayers(theme), [theme]);
   useEffect(() => { panProbe.src("salmon-circles"); }, [circleJson]);
+  // (T200) the stocked lakes' badges, the Facts map's Stocked segment only
+  const stockedJson = useMemo(() => stockedData(stocked, theme), [stocked, theme]);
+  const stockedLook = useMemo(() => stockedLayers(), []);
+  const stockedGroupJson = useMemo(() => stockedGroupData(stocked), [stocked]);
+  const stockedGroupLook = useMemo(() => stockedGroupLayers(theme), [theme]);
+  useEffect(() => { panProbe.src("stocked"); }, [stockedJson]);
   useEffect(() => { panProbe.src("marks"); }, [markJson]);
   useEffect(() => { panProbe.src("images"); }, [images]);
   useEffect(() => { panProbe.src("style"); }, [shown]);
-  return { spotsSaid, spotJson, spotLook, markJson, markLook, pinJson, pinLook, circleJson, circleLook };
+  return { spotsSaid, spotJson, spotLook, markJson, markLook, pinJson, pinLook, circleJson, circleLook, stockedJson, stockedLook, stockedGroupJson, stockedGroupLook };
 }

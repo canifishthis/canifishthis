@@ -64,11 +64,9 @@ export interface IndexWater {
   mus: readonly string[];
   /** the town it is best described by (`describeBy` over `item_near`), or null */
   near: NearPlace | null;
-  /** (T224) where the shown name came from, when it is not the official one */
-  nameSource?: string | null;
 }
 
-export interface IndexAlias { item: string; alias: string; source: string | null }
+export interface IndexAlias { item: string; alias: string }
 
 export interface IndexPlace { place: string; name: string; kind: string; lat: number; lon: number; pop: number | null; apart?: string }
 
@@ -102,7 +100,7 @@ export interface SearchIndexData<W extends IndexWater = IndexWater, P extends In
 }
 
 /** A water as answered: its facts, and the alias it was found by (null: by its name). */
-export type WaterMatch<W extends IndexWater> = W & { matchedAs: string | null; matchedSource: string | null };
+export type WaterMatch<W extends IndexWater> = W & { matchedAs: string | null };
 
 /** (T927) A boundary place as answered: the place, its water's facts, the other name it was found by (null: its words). */
 export type CutMatch<W extends IndexWater> = IndexCut & { water: W; matchedAs: string | null };
@@ -291,7 +289,7 @@ function parseArea(key: string): Parsed {
 
 // ── the index ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-interface Entry { water: number; key: string; wordKey: string; alias: string | null; source: string | null }
+interface Entry { water: number; key: string; wordKey: string; alias: string | null }
 
 export interface SearchIndex<W extends IndexWater = IndexWater, P extends IndexPlace = IndexPlace> {
   readonly waters: readonly W[];
@@ -339,7 +337,7 @@ export function* searchIndexSteps<W extends IndexWater, P extends IndexPlace>(da
     const w = data.waters[i]!;
     byItem.set(w.item, i);
     const key = foldKey(w.name);
-    entries.push({ water: i, key, wordKey: wordKeyOf(key), alias: null, source: null });
+    entries.push({ water: i, key, wordKey: wordKeyOf(key), alias: null });
     size[i] = sizeSignal(w.kind, w.size, w.areaHa);
     town.push(w.near ? foldKey(w.near.name) : "");
     if (++n % YIELD_EVERY === 0) yield;
@@ -350,7 +348,7 @@ export function* searchIndexSteps<W extends IndexWater, P extends IndexPlace>(da
     if (i === undefined) continue;
     const key = foldKey(a.alias);
     if (!key) continue;
-    entries.push({ water: i, key, wordKey: wordKeyOf(key), alias: a.alias, source: a.source });
+    entries.push({ water: i, key, wordKey: wordKeyOf(key), alias: a.alias });
   }
   const vocab = new Map<string, number[]>();
   for (let ei = 0; ei < entries.length; ei++) {
@@ -515,7 +513,7 @@ function askIndex<W extends IndexWater, P extends IndexPlace>(
     const ranked = [...best.values()].sort((a, b) =>
       a.tier - b.tier || sizeOf[b.w]! - sizeOf[a.w]! || waters[b.w]!.pieces - waters[a.w]!.pieces
       || waters[a.w]!.name.length - waters[b.w]!.name.length || waters[a.w]!.name.localeCompare(waters[b.w]!.name));
-    const hits = ranked.map((r): WaterMatch<W> => ({ ...waters[r.w]!, matchedAs: r.e.alias, matchedSource: r.e.source }));
+    const hits = ranked.map((r): WaterMatch<W> => ({ ...waters[r.w]!, matchedAs: r.e.alias }));
     const all = clusterByName(hits);
     let shown = all.slice(0, limit);
     if (exact.size && all.length > limit) {
@@ -616,7 +614,7 @@ function askIndex<W extends IndexWater, P extends IndexPlace>(
     for (const e of ix._e) {
       const water = waters[e.water]!;
       if (e.alias !== null || e.key !== of || !water.regions.includes(nick.region) || (scoped && !inArea(water))) continue;
-      offer({ ...e, alias: nick.say, source: null }, whole ? 2 : 3);
+      offer({ ...e, alias: nick.say }, whole ? 2 : 3);
       if (whole) exact.add(water.item);
     }
   }

@@ -374,6 +374,23 @@ export function dayMeans(series: Record<string, any>, key = "mid"): Map<string, 
 const without = (means: Map<string, number>, left: ReadonlySet<string>): Map<string, number> => new Map([...means].filter(([d]) => !left.has(d)));
 
 /**
+ * (T1932, Dawson 2026-12-25, r47-map-1: "Yes, say 'no estimate' for those days") THE LOW-WATER MODEL NEVER ANSWERS FOR A GAUGE THAT HAS A FLOOD
+ * FORECAST: it knows no rain, so where a flood model has a current run (`flood`), a day that model does not reach has no answer (a creek read
+ * "far higher than normal" on Monday, COFFEE's last day, and "normal" on Tuesday). Asked of the run, not of an earlier day in this list: on the
+ * run's own last day the list, which starts tomorrow, holds none of its days (r48-deploy-1). The last day of the ten stays: no flood
+ * model reaches it, by design (T177).
+ */
+export function afterFlood(picks: ReadonlyArray<[string[], number, boolean] | null>, flood: boolean): Array<[string[], number, boolean] | null> {
+  return picks.map((p, k) => (p && p[2] && k < AHEAD_DAYS - 1 && flood ? null : p));
+}
+
+/** (T1932) A flood model has a run at this gauge that is not overdue and holds days, also when all of them are past or it can't be scaled. */
+const floodRun = (runs: Runs | null | undefined, now: number, key: string): boolean => FLOOD_MODELS.some((m) => {
+  const run = (runs || {})[m], series = run?.series;
+  return !!series && Object.keys(series).length > 0 && !stale(run, now) && dayMeans(series, key).size > 0;
+});
+
+/**
  * change.day_picks (T1278): THE ONE PLACE A FORECAST DAY IS MADE. Day N is the Centre day N after today (the Centre's
  * PST wall clock); its value is every fresh run's DAILY MEAN for that day (`dayMeans`) on the gauge's scale
  * (`gaugeScale`), joined by `combineDay`. Never one hourly step: a rain pulse swings a forecast several-fold inside a
@@ -382,7 +399,7 @@ const without = (means: Map<string, number>, left: ReadonlySet<string>): Map<str
  */
 export function dayPicks(runs: Runs | null | undefined, now: number, observed: number | null | undefined, quantity = "discharge"): [string, Array<[string[], number, boolean] | null>] {
   const [first, values] = dayValues(runs, now, observed, quantity);
-  return [first, values.map(combineDay)];
+  return [first, afterFlood(values.map(combineDay), floodRun(runs, now, quantity === "level" ? "level_mid" : "mid"))];
 }
 
 /** Each forecast day's value of every fresh run, on the gauge's scale: what `dayPicks` joins, and `daysApart` compares. */
