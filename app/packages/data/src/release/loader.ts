@@ -13,7 +13,7 @@
 import { openProbe } from "../openProbe";
 import { oneShot } from "../sha256";
 import { decodeTileKeys, TILE_KEYS_FILE, type TileKeysMap } from "../tileKeys";
-import { decodeAccessFile, decodeAccessTags, type AccessTagsFile, decodeLakeFacts, decodeWaterFacts, WATER_FACTS_FILE, WATER_PARKS_FILE, type WaterFacts, decodeMethod, decodeMethodAsync, decodePaint, decodePaintAsync, decodeFlowArea, decodeFlowSmall, decodeFlowOwn,
+import { decodeAccessFile, decodeAgeClosed, withAgeClosed, decodeAccessTags, type AccessTagsFile, decodeLakeFacts, decodeWaterFacts, WATER_FACTS_FILE, WATER_PARKS_FILE, type WaterFacts, decodeMethod, decodeMethodAsync, decodePaint, decodePaintAsync, decodeFlowArea, decodeFlowSmall, decodeFlowOwn,
          decodeSalmonHead, decodeSalmonShard, decodeSalmonShardAsync, salmonFacts, type LakeFacts, type MethodFacts, type Paint, type SalmonFacts, type SalmonShard,
          type SectionAccess, now, reportFailure, environmentError, loadOnce, loadOnceBy } from "@app/core";
 import { NetError } from "../net/fetch";
@@ -25,7 +25,7 @@ import { covers, routedDb, sliceKeys, type SliceKeys, type Sliced } from "./focu
 /** (T211) the DFO salmon: a head (`salmon/4`) and one slice per bundle region (`salmon-<r>`, `x`: a section in none —
  *  owner 2026-10-28); (T213) bait ban / fly only per day (`method/1`) */
 export type SalmonSlice = `salmon-${Region}` | "salmon-x";
-type BinName = "salmon" | SalmonSlice | "method" | "water-facts" | "water-parks" | "access-tags" | "tile-keys";
+type BinName = "salmon" | SalmonSlice | "method" | "water-facts" | "water-parks" | "access-tags" | "tile-keys" | "age-closed";
 
 export type FileName = "paint" | "flow-area" | "flow-small" | "flow-own" | "lake-facts" | "access" | "core" | "near" | "water" | `regs-${Region}` | "regs-sid" | "cw-through"
   | `core-${Region}` | `water-${Region}` | "water-shared"
@@ -311,8 +311,12 @@ const WATER_SHARED: DbName = "water-shared";
     });
   };
 
-  const paint = whole("paint", (o?: { sliceMs?: number }) => source.bytes("paint")
-    .then((b) => decoded("decode paint", () => decodePaint(b, handles), () => decodePaintAsync(b, handles, null, o?.sliceMs))));
+  // (T2008) the days some waters are closed to an age ride on the paint's status, so the map has them in its first colours. ONE ANSWER: lost,
+  // the paint is lost too and asked for again with it, so a lake is never drawn as open to all because a second file did not come
+  const ages = whole("age-closed", () => source.bytes("age-closed").then((b) => openProbe.work("decode age closures", () => decodeAgeClosed(b, handles))));
+  const paint = whole("paint", (o?: { sliceMs?: number }) => Promise.all([source.bytes("paint")
+    .then((b) => decoded("decode paint", () => decodePaint(b, handles), () => decodePaintAsync(b, handles, null, o?.sliceMs))),
+    ifHeld("age-closed", ages)]).then(([p, f]) => (f ? { ...p, status: withAgeClosed(p.status, f) } : p)));
   /** A file of one value per section, in paint's section order. */
   const perSection = <T>(name: FileName, decode: (b: Uint8Array, sections: number) => T) =>
     whole(name, () => Promise.all([loader.paint(), source.bytes(name)]).then(([p, b]) => openProbe.work(`decode ${name}`, () => decode(b, p.sectionCount))));

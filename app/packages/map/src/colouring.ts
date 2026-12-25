@@ -36,7 +36,7 @@
  * patched binding's per-tile event (`native/useColouring.ts`, deps.md). Only how a channel's style-borne values reach
  * the style differs: a paint call on the web, a style swap on the phone (`nativeStyle`'s `values`).
  */
-import { readingDayOf, dayProfiles, finfishDayLabels, isolateDay, methodDayProfiles, methodLabel, profileLabel, salmonBankLabels, salmonDayIndex,
+import { ageClosedLabels, readingDayOf, dayProfiles, finfishDayLabels, isolateDay, methodDayProfiles, methodLabel, profileLabel, salmonBankLabels, salmonDayIndex,
          salmonDayProfiles, salmonLabel, statuslessProfiles, stockRecency, type LakeFacts, type SalmonMapStatus, type WaterStatus, type MethodFacts, type RunTimingFacts, type SalmonFacts,
          type StatusIndex } from "@app/core";
 import type { ChannelValues, MapAdapter, MapHandle } from "./contract";
@@ -269,7 +269,10 @@ export function statusInput(s: ProfileStatus, salmon?: SalmonFeed | null): Chann
       // (T1029 Q6) the isolate, said (`isolateDay` hands back a new day only when it isolated): for the book's closed
       // halves, which no day label carries
       const away = only !== null && day !== base ? { alone: [only] as const } : {};
-      return fin.length ? { ...day, ...away, ...(shown ? { finfish: fin } : { finfishNone: fin }) } : { ...day, ...away };
+      // (T2008) never on a water closed to everyone, nor on one a legend tap has greyed: those labels are in no open class now
+      const open = new Set([...day.own, ...day.base]), ages = ageClosedLabels(index, s.day).filter((l) => open.has(l));
+      const aged = ages.length ? { aged: ages } : {};
+      return fin.length ? { ...day, ...away, ...aged, ...(shown ? { finfish: fin } : { finfishNone: fin }) } : { ...day, ...away, ...aged };
     },
   };
 }

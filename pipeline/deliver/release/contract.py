@@ -11,6 +11,7 @@ from pipeline.deliver import lake_facts as LF
 from pipeline.deliver import method as METHOD
 from pipeline.deliver import salmon as SALMON
 from pipeline.deliver import water_facts as WF
+from pipeline.deliver import age_closed as AGE
 from pipeline.deliver.release import access_tags as ACCESS_TAGS
 from pipeline.common import tile_keys as TILE_KEYS
 from pipeline.deliver.release import packed as PACKED
@@ -74,8 +75,10 @@ def region_tables(sections=()) -> dict:
 #: (T1446) `tile-keys` too: a release beside keyed tiles ships it (their key -> this release's handle); one beside tiles
 #: whose ids are handles has none. The app reads it by its presence; `app_gate` holds a release that ships it to an app
 #: that reads it, since an older app would read a key as a handle.
+#: (T2008) `age-closed` too: the days a section is closed to anglers of an age (the Rules map's red stripes); an app before it
+#: passes over the unknown file, one after draws no stripes for a release cut before it, and its key says nothing of them.
 OPTIONAL = frozenset({LF.RELEASE_FILE, "flow-small", "flow-own", "cw-through", *WF.FILES, ACCESS_TAGS.FILE,
-                      TILE_KEYS.RELEASE_FILE})
+                      TILE_KEYS.RELEASE_FILE, AGE.FILE})
 
 #: (T1191 + T1425) THE ADDITIVE TABLES a release cut before them lacks, {file: tables}: every release built from now
 #: carries them (columns exactly as `FILES` says); one cut before (a committed fixture, the live release) is read as it
@@ -111,6 +114,8 @@ FILES = {
     # (T1357, owner 2026-12-01) every page's access tags and tap sentence, written whole by Python: per part, per joined
     # span the map can make, per unnamed section touching land (pipeline/deliver/release/access_tags.py). OPTIONAL
     ACCESS_TAGS.FILE: {"format": ACCESS_TAGS.FORMAT, "kind": "bin", "tables": {}},
+    # (T2008) per section, the days of the year it is closed to anglers of an age (pipeline/deliver/age_closed.py). OPTIONAL
+    AGE.FILE: {"format": AGE.FORMAT, "kind": "bin", "tables": {}},
     # (T1446) the tiles' stable keys -> this release's handles (pipeline/common/tile_keys.py). OPTIONAL
     TILE_KEYS.RELEASE_FILE: {"format": TILE_KEYS.FORMAT, "kind": "bin", "tables": {}},
     # (T1269) the lake modes' values: per lake section, survey state and last stocked day (pipeline/deliver/lake_facts.py)
@@ -344,6 +349,9 @@ UNITS = {
                       "piece, k-1 piece gaps, frame index; every part and every joinable span has a row), sections "
                       "(count, sid gaps column, frame index column: unnamed sections touching land) "
                       "(pipeline/deliver/release/access_tags.py)",
+    AGE.FILE: f"{AGE.FORMAT}: 'BCAG', u8 1, 8 bytes section_handles, then LEB128 profiles (count, then each its span count and "
+              "per span: first day - last end - 1, length - 1; days 1..366, Feb 29 is 60), sections (count, sid gaps - 1 column, "
+              "profile column): the days a closure to an age speaks (pipeline/deliver/age_closed.py)",
     TILE_KEYS.RELEASE_FILE: f"{TILE_KEYS.FORMAT}: 'BCTK', u8 1, 8 bytes section_handles, 8 bytes the key table's digest, "
                             "then LEB128 handles, keys, runs, and per run its length and first handle (0: retired keys); "
                             "key 1 starts the first run, a run's keys name consecutive handles, every handle exactly once; "

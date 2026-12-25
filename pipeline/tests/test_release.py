@@ -300,8 +300,8 @@ def contract_problems(d: Path, tmp: Path, every_file: bool = True) -> list:
     # (T823) `flow-small` and `cw-through`: optional to READ, always built; (T679 #8) `flow-own` while its flag is on.
     # (0.8.5: this test had only errored for want of a bundle, so the last two were never added here)
     from pipeline.deliver.release import packed as _P
-    # (T1357) `access-tags` too: optional to read, always built
-    built = ((set(FILES) - OPTIONAL) | {"flow-small", "cw-through", "access-tags"}
+    # (T1357) `access-tags` too: optional to read, always built; (T2008) and `age-closed`
+    built = ((set(FILES) - OPTIONAL) | {"flow-small", "cw-through", "access-tags", "age-closed"}
              | ({"flow-own"} if _P.SHIP_OWN_GAUGE_FLAG else set()))
     if (set(m["files"]) != built) if every_file else not set(m["files"]) <= set(FILES):
         out.append(f"files {sorted(set(m['files']) ^ built)} differ from the contract's")

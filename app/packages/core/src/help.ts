@@ -27,6 +27,7 @@ import { syncVM, type SyncKind, type SyncVM } from "./more";
 import { RUN_STATES, RUN_WORDS, type RunState } from "./runTiming";
 import { SALMON_MAP_STATUSES, SALMON_WORDS, type SalmonMapStatus } from "./salmon";
 import { WATER_STATUS, WATER_STATUSES, WATER_STATUS_LINE, type WaterStatus } from "./status";
+import { AGE_CLOSED_WORDS } from "./ageClosed";
 import { NOT_FISHING_WORDS } from "./notFishing";
 import { BAND_SHORT_ORDER, bandShort } from "./standing";
 
@@ -164,6 +165,7 @@ export type HelpSwatch =
   | { readonly kind: "status"; readonly status: WaterStatus; readonly dotted: boolean }
   | { readonly kind: "gear"; readonly mark: GearMark; readonly edge: "solid" | "dashed" }
   | { readonly kind: "tidal" }
+  | { readonly kind: "ageclosed" }
   | { readonly kind: "notfishing" }
   | { readonly kind: "salmon"; readonly status: SalmonMapStatus }
   /** (T1838) a colour of the Conditions map: how much water, from very low to very high */
@@ -328,6 +330,8 @@ export function helpVM(platform: "web" | "app" = "app"): readonly HelpSection[] 
       ...GEAR_LEGEND.map((m): HelpRow => ({
         key: `gear-${m}`, swatch: { kind: "gear", mark: m, edge: m === "fly" ? "solid" : "dashed" },
         name: METHOD_WORDS.legend[m], note: HELP_WORDS.gear[m] })),
+      // (T2008) the lakes with red stripes: the key's own words
+      { key: "age-closed", swatch: { kind: "ageclosed" }, name: AGE_CLOSED_WORDS.key, note: null },
       { key: "status-no_access", swatch: { kind: "status", status: "no_access", dotted: WATER_STATUS_LINE.no_access === "dotted" },
         name: ACCESS_WORDS.legend, note: HELP_WORDS.status.no_access },
       { key: "tidal", swatch: { kind: "tidal" }, name: "Tidal water", note: HELP_WORDS.tidal },

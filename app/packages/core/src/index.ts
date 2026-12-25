@@ -20,6 +20,7 @@ export * from "./status";
 export * from "./statusIndex";
 export * from "./access";
 export * from "./accessTags";
+export * from "./ageClosed";
 export * from "./lakeFacts";
 export * from "./stocking";
 export * from "./depthCharts";

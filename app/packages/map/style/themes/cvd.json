@@ -274,6 +274,10 @@
       3
     ],
     "color.cue.closed": "@color.outside",
+    "dash.cue.age": [
+      1.5,
+      1.5
+    ],
     "dash.cue.closed": [
       2,
       3

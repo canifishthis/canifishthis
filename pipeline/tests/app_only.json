@@ -3,6 +3,7 @@
  "files": [
   "pipeline/tests/test_access_tags.py",
   "pipeline/tests/test_added_streams_tributaries.py",
+  "pipeline/tests/test_age_closed.py",
   "pipeline/tests/test_answers_28_live.py",
   "pipeline/tests/test_answers_f0_page_possession.py",
   "pipeline/tests/test_answers_keep_answers_live.py",

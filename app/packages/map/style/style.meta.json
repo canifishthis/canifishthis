@@ -4070,6 +4070,10 @@
         3
       ],
       "color.cue.closed": "#F8F8F2",
+      "dash.cue.age": [
+        1.5,
+        1.5
+      ],
       "dash.cue.closed": [
         2,
         3
@@ -4355,6 +4359,10 @@
         3
       ],
       "color.cue.closed": "#0A0B0D",
+      "dash.cue.age": [
+        1.5,
+        1.5
+      ],
       "dash.cue.closed": [
         2,
         3
@@ -4640,6 +4648,10 @@
         3
       ],
       "color.cue.closed": "#F8F8F2",
+      "dash.cue.age": [
+        1.5,
+        1.5
+      ],
       "dash.cue.closed": [
         2,
         3
@@ -5771,6 +5783,11 @@
       "type": "color",
       "themeable": true,
       "$comment": "(T377) CLOSED'S SECOND CUE, besides its colour: a dashed stripe down the middle of a closed stream (paint.ts `CLOSED_CUE_LAYER`), in the paper's colour, so a closed line reads as a BROKEN line for a reader who cannot tell its red from the other statuses. The paper (`color.outside`) in every theme: it reads as gaps cut into the line, never as a hue of its own."
+    },
+    "dash.cue.age": {
+      "type": "dash",
+      "themeable": true,
+      "$comment": "(T2008, Dawson 2026-12-25: \"Red stripes with a red border\") the stripes across a creek closed to most anglers 16 and over, in the line's own widths: red and the line's own colour in equal lengths, so neither reads as the line's one colour."
     },
     "dash.cue.closed": {
       "type": "dash",

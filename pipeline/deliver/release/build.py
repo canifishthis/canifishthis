@@ -166,7 +166,9 @@ SIZE_GATES = {"paint": 1_000_000, "access": 300_000, "core": 1_650_000, LF.RELEA
               "water-facts": 250_000,
               # (T1939) `water-parks`: at most one park's name per water that is only near a park with camping (64 lakes by our count of
               # 2026-12-25, the streams not counted), so a few KB; the first build measures it
-              "water-parks": 10_000}
+              "water-parks": 10_000,
+              # (T2008) `age-closed`: 49 sections of 22 waters, 180 B on the staging release r-82fc4a03690c (2026-12-25)
+              "age-closed": 2_000}
 
 
 #: (T182) The release total is no longer the web's cap — a web visitor never fetches the whole release (the cold load is
@@ -940,6 +942,10 @@ def build(*, bundle: Path, store: Path, status_index: Path, export_dir: Path, ou
         p = work / "method.bin"
         p.write_bytes(METHOD.encode(METHOD.compute(st)))
         files["method"] = p
+        from pipeline.deliver import age_closed as AGE
+        p = work / "age-closed.bin"
+        p.write_bytes(AGE.encode(AGE.compute(st)))
+        files[AGE.FILE] = p
         if tile_keys is not None:                       # (T1446) the map from the tiles' keys to this release's handles
             p = work / "tile-keys.bin"
             shutil.copyfile(tile_keys, p)

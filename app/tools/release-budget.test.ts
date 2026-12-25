@@ -186,9 +186,9 @@ function price(dir: string, files: readonly string[]): { bytes: number; files: s
 }
 
 const LIVE = liveRelease();
-/** (T1446) a release with keyed tiles ships `tile-keys`, which the web boot reads beside paint. */
-const AT_OPEN = LIVE && "tile-keys" in (JSON.parse(readFileSync(join(LIVE, "manifest.json"), "utf8")) as Manifest).files
-  ? ["tile-keys", "paint"] : ["paint"];
+/** (T1446) a release with keyed tiles ships `tile-keys`, which the web boot reads beside paint; (T2008) and one with `age-closed`, read with paint. */
+const LIVE_FILES = LIVE ? (JSON.parse(readFileSync(join(LIVE, "manifest.json"), "utf8")) as Manifest).files : {};
+const AT_OPEN = [...("tile-keys" in LIVE_FILES ? ["tile-keys"] : []), "paint", ...("age-closed" in LIVE_FILES ? ["age-closed"] : [])];
 const BASE = "https://r2.test/release/";
 const web: ReleasePlatform = {
   releaseOpener: () => nodeOpener(),

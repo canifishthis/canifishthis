@@ -82,15 +82,15 @@ describe("the Help page (T248)", () => {
       ...SALMON_MAP_STATUSES.map((s) => `salmon-${s}`),
       ...RUN_STATES.map((s) => `run-${s}`), "run-none",
       ...SYNC_KINDS.map((k) => `sync-${k}`),
-      "tidal", "not-fishing", "bell",
+      "tidal", "not-fishing", "age-closed", "bell",
     ];
     for (const k of want) expect(keys, k).toContain(k);
     expect(new Set(keys).size).toBe(keys.length);
   });
   it("the owner's list: closed, bait ban, fly only, no access, tidal area are all there, in words", () => {
     const said = (k: string) => rows.find((r) => r.key === k)!.name;
-    expect([said("status-closed"), said("gear-bait"), said("gear-fly"), said("status-no_access"), said("tidal")])
-      .toEqual(["Closed", "Bait ban", "Fly fishing only", "No public access", "Tidal water"]);
+    expect([said("status-closed"), said("gear-bait"), said("gear-fly"), said("status-no_access"), said("tidal"), said("age-closed")])
+      .toEqual(["Closed", "Bait ban", "Fly fishing only", "No public access", "Tidal water", "Closed to most anglers 16 and over"]);
   });
   it("every row has a name; no swatch carries a hex colour (tokens only)", () => {
     for (const r of rows) expect(r.name.length, r.key).toBeGreaterThan(1);
