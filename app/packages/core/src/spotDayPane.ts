@@ -33,7 +33,7 @@ export function factorRow(line: string): { readonly label: string; readonly valu
   return at < 0 ? { label: line, value: "" } : { label: line.slice(0, at), value: line.slice(at + 2) };
 }
 
-/** Which way a factor's value goes, for its arrow: "More water than on your visit" up, "4 hPa lower" down, "the same" level. */
+/** Which way a factor's value goes, for its arrow: "More water for the time of year than on your visit" up, "4 hPa lower" down, "the same" level. */
 export function factorTrend(value: string): "up" | "down" | "same" {
   if (/\b(higher|wetter|warmer|windier|more)\b/i.test(value)) return "up";
   if (/\b(lower|drier|cooler|calmer|less)\b/i.test(value)) return "down";
