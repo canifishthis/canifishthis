@@ -62,7 +62,7 @@ describe("ALL_WORDS", () => {
   });
 
   it("holds the Methods tab's words and fragments (T32)", () => {
-    for (const w of ["Ways to fish", "Boats", "Reference", "Handling fish", " rules that apply everywhere", ". Not for trout or other game fish.",
+    for (const w of ["Ways to fish", "Boats", "Reference", "Handling fish", " rules that apply everywhere", ". For fish that are not game fish, such as carp, suckers and northern pikeminnow.",
       "not for ", " allowed", "must be ", "with a ", ": ", "release anything in the trap that isn’t a crayfish", "When you catch a fish",
       "Never", "Single point only (no trebles)", "up to ", "within ", " m of the hook", "Hook, lure or fly per line"]) expect(ALL_WORDS.has(w), w).toBe(true);
   });

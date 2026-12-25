@@ -168,7 +168,7 @@ describe("(T261, T1189) the Info tab", () => {
       "card on Facts",
       "Steelhead. Coming in from the sea. Winter: Oct. | Coho salmon. In the water Oct 18–22. Run: Oct.",
       "RunComing in from the sea, or counted here|months|Chilliwack River · Seen in this stream (DFO spawner surveys)"
-        + "DFO surveys: 12 years, 2001–2024Total spawners2020–2022Latest count 2,900 (2022)Adult spawners2021–2022Latest count 800 (2022)",
+        + "Total spawners2020–2022Latest count 2,900 (2022)Adult spawners2021–2022Latest count 800 (2022)These dates come from 12 survey years, 2001–2024.",
       "0",
     ]);
   }, 40_000);

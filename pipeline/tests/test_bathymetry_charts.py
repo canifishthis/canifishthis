@@ -73,6 +73,15 @@ def test_the_map_picture_is_ink_with_a_white_edge_on_see_through_paper():
     assert a[5, 5, 3] == 0 and a[20, 40, 3] == 0
 
 
+def test_the_small_page_keeps_a_hairline_black():
+    g = np.full((1200, 2000), 255, np.uint8)
+    g[600, 200:1800] = 0        # one dot high: averaged down by two it would be half grey
+    a = np.asarray(_open(F.far_picture(g)).convert("RGBA"))
+    assert a.shape == (600, 1000, 4) and tuple(a[300, 500]) == (0, 0, 0, 255)
+    assert tuple(a[303, 500]) == (0, 0, 0, 0) or tuple(a[303, 500]) == (255, 255, 255, F.EDGE_ALPHA)
+    assert a[100, 500, 3] == 0
+
+
 def test_the_menu_picture_is_the_lakes_own_part_of_the_page():
     g = np.full((400, 600), 255, np.uint8)
     g[100, 100:300] = g[250, 100:300] = 0          # two shores
@@ -205,8 +214,8 @@ def test_the_index_goes_up_last_and_is_never_kept_by_a_browser(tmp_path, script,
                          env={**os.environ, **env, "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}"})
     assert out.returncode == 0, out.stderr
     copies = [ln for ln in log.read_text().splitlines() if ln.startswith("copy")]
-    assert [ln.split()[2] for ln in copies] == [f"{to}/{d}" for d in ("pdf", "map", "thumb", "lake", "region", "index.json")]
-    assert all("max-age=604800" in ln for ln in copies[:4]) and all("Cache-Control: no-cache" in ln for ln in copies[4:])
+    assert [ln.split()[2] for ln in copies] == [f"{to}/{d}" for d in ("pdf", "map", "far", "thumb", "lake", "region", "index.json")]
+    assert all("max-age=604800" in ln for ln in copies[:5]) and all("Cache-Control: no-cache" in ln for ln in copies[5:])
     if "staging" in script:
         assert log.read_text().startswith("-m pipeline.bathymetry.chart_files --check --out SET")
 
@@ -223,3 +232,9 @@ def test_staging_uploads_nothing_when_the_set_is_not_whole(tmp_path):
     out = subprocess.run(["bash", "deploy/staging/charts.sh"], cwd=tmp_path, capture_output=True, text=True,
                          env={**os.environ, "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}"})
     assert out.returncode != 0 and (tmp_path / "log").read_text() == ".venv/bin/python\n"
+
+
+def test_the_upload_takes_every_folder_the_maker_writes():
+    sh = (ROOT / "deploy/lib/charts.sh").read_text(encoding="utf-8")
+    line = next(x for x in sh.splitlines() if x.startswith("CHART_FOLDERS="))
+    assert {w.split(":")[0] for w in line.split('"')[1].split()} == set(F.FOLDERS)

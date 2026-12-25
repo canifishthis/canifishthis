@@ -139,6 +139,8 @@ CLASSIFIED = {
     "pipeline/bathymetry/propose.py": "generated bathymetry proposals",
     "pipeline/bathymetry/placed_contours.py": "(T1268) READS the frozen placings; writes only generated "
                                               "bathymetry/placed/ (the lines, the lake facts, the report)",
+    "pipeline/bathymetry/chart_files.py": "(T1910) READS the chart list; writes only the app's chart files, in a folder outside the repo "
+                                          "(--out; one inside it is refused)",
     "pipeline/bathymetry/placings.py": "(T1267) curated via the writer (placings.json); its report to generated "
                                        "bathymetry/placings_report.json",
     "pipeline/gauges/matches.py": "write_match refuses a curated path (refuse_curated); a build-dir stamp",
