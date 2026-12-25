@@ -43,6 +43,8 @@ describe("(T1928) the line under the picture on a slow line", () => {
     expect(line()).toEqual(["The connection is slow.", true]);
     win.document.querySelector<HTMLElement>("#boot-slow button")!.click();
     expect([asked.mock.calls.length, line()]).toEqual([1, ["The connection is slow.", false]]);
+    vi.advanceTimersByTime(HUNG_MS * 2);                                         // that request hangs too: the button comes back
+    expect(line()).toEqual(["The connection is slow.", true]);
   });
   it("no connection is said as that; the first thing the app draws takes the line away", () => {
     page(false);
@@ -58,6 +60,11 @@ describe("(T1928) the line under the picture on a slow line", () => {
     win.document.getElementById("too-old")!.style.display = "block";
     vi.advanceTimersByTime(HUNG_MS);
     expect(line()).toBe(null);
+  });
+  it("and its words lie over a line that was there first", () => {
+    page();
+    const z = (id: string) => Number(new RegExp(`#${id}\\{[^}]*z-index:(\\d+)`).exec(win.document.head.innerHTML)![1]);
+    expect(z("too-old")).toBeGreaterThan(z("boot-slow"));
   });
   it("its words are the app's own", () => {
     expect(SLOW_WORDS).toEqual({ slow: INSTALL_WORDS.slow, offline: UPDATE_WORDS.sheet.offline, retry: INSTALL_WORDS.retry });

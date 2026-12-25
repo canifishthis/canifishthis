@@ -1,7 +1,7 @@
 /** (T1928) GL's lost worker file is asked for again, and the page's maps are made anew once it comes. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("maplibre-gl", () => ({ getVersion: () => "6.19.0" }));
-import { DOWN_MS, REMAKES, workerAgain, type Remake } from "./workerAgain";
+import { askWhole, DOWN_MS, REMAKES, workerAgain, type Remake } from "./workerAgain";
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
@@ -36,6 +36,14 @@ describe("GL's lost worker file", () => {
     expect(ask).toHaveBeenCalledTimes(0);
     w.lost(); w.online(); await pass(DOWN_MS);
     expect([ask.mock.calls.length, w.get()]).toEqual([1, { round: 1, down: false }]);
+  });
+  it("has come only when all of it has: a file cut off, refused or never answered is asked for again", async () => {
+    const cut = { ok: true, arrayBuffer: () => Promise.reject(new TypeError("network error")) }, whole = async () => new ArrayBuffer(8);
+    const answer = vi.fn().mockResolvedValueOnce(cut).mockResolvedValueOnce({ ok: false, arrayBuffer: whole }).mockRejectedValueOnce(new DOMException("", "TimeoutError"))
+      .mockResolvedValueOnce({ ok: true, arrayBuffer: whole });
+    vi.stubGlobal("fetch", answer);
+    expect([await askWhole("/w"), await askWhole("/w"), await askWhole("/w"), await askWhole("/w")]).toEqual([false, false, false, true]);
+    vi.unstubAllGlobals();
   });
   it("a worker that fails with its file there is not made for ever", async () => {
     const { w, ask } = page(() => true);
