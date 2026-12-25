@@ -238,7 +238,7 @@ export default function App() {
   // (T552 item 6) the section handles of the tiles this device draws: a capture bound to them is never overwritten by
   // a run-timing set published for another atlas (set from the booted release below)
   const drawnHandles = useRef<string | null>(null);
-  const runTiming = useMemo(() => httpRunTiming(`${ENDPOINTS.base}/runtiming`, openRunTimingStore(), timedFetch(fetch),
+  const runTiming = useMemo(() => httpRunTiming(`${ENDPOINTS.base}/runtiming`, openRunTimingStore(), fetch,
                                                 { handles: () => drawnHandles.current, gate: feedGate }), []);
 
   // THE RELEASE: manifest → (native: install / update) → paint, then the Shell. (T231) The phone's background install
