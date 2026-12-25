@@ -8,6 +8,7 @@
  * WHAT IT NEVER SAYS: a lake that is not in the feed is not "never stocked". It draws nothing (AGENTS 32): its record may be held,
  * or older than the feed reaches. Keyed by the water's durable item id: no release, part or section id.
  */
+import { MONTHS, monthAbbr } from "./flow";
 import { FEED_FORMATS } from "./feedFormats.generated";
 import { grouped } from "./grouped";
 import { dayNumber, stockRecency, type StockRecency } from "./lakeFacts";
@@ -102,7 +103,7 @@ export const STOCKING_WORDS = {
   oldCheck: (day: string) => `Last checked on ${day}.`,
 } as const;
 
-export const STOCK_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+export const STOCK_MONTHS: readonly string[] = MONTHS.map((_, i) => monthAbbr(i));
 const said = (d: string) => `${STOCK_MONTHS[+d.slice(5, 7) - 1]} ${+d.slice(8)}, ${d.slice(0, 4)}`;
 const dateOf = (d: string) => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8));
 const sizeOf = (r: StockRow): FishSize => STOCK_STAGES[r[2]];
