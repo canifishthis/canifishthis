@@ -20,7 +20,7 @@ import ts from "typescript";
 import { skyWord } from "../../packages/data/src/spots/words";
 import { OPEN_METEO_ATTRIBUTION, weatherPlace } from "../../packages/data/src/spots/weather";
 import { crashUrlFor, ORIGINS, REPORT_URLS } from "../../apps/mobile/src/env";
-import { clip, esc, SHARE_FONT, SHARE_GROUND, SHARE_H, SHARE_INK, SHARE_W, type Site } from "./html";
+import { clip, DESCRIPTION_MAX, esc, SHARE_FONT, SHARE_GROUND, SHARE_H, SHARE_INK, SHARE_W, type Site } from "./html";
 import type { GaugeConfig } from "./gaugeClient";
 import { FIND_BODY } from "./regionMap";
 import { gaugeFindForm } from "./gaugeFind";
@@ -262,13 +262,14 @@ export function gaugeTitle(g: Pick<GaugeModel, "name" | "station" | "parameters"
 }
 /** (T1045) the page's one heading */
 export const gaugeHeading = (g: Pick<GaugeModel, "name" | "parameters">): string => `${g.name} ${gaugeSubject(g.parameters)}`;
-/** (T1045) the forecast, said only as what it is: the River Forecast Centre's run, where it runs one, for as many days as that run covers */
-export const FORECAST_WORDS = "where the BC River Forecast Centre runs one";
+/** (T1920, r45-website-6, the owner's pick of 2026-12-24) what Google shows of the page: the gauge's name first, and the whole text before
+ *  Google cuts it (the old one was cut on all 456 pages). A name so long that it does not fit leaves "Free." out. Every gauge page has a water
+ *  with rules (WHICH GAUGES above), so "the fishing rules nearby" is always true. */
 export function gaugeDescription(g: GaugeModel): string {
-  const w = g.close[0]?.name ?? g.rough[0]?.name;
-  const what = gaugeSubject(g.parameters) === "conditions" ? "conditions" : gaugeSubject(g.parameters).replace(" and ", " or ");
-  return clip(`Live ${what}, the flow forecast ${FORECAST_WORDS}, and the weather at the ${g.name} gauge (${g.station}), BC` +
-    `${w ? `, for ${w}` : ""}. Free, from Water Survey of Canada data.`);
+  // a sensor reads the level first; people ask for the flow first
+  const what = gaugeSubject(g.parameters) === "level and flow" ? "flow and level" : gaugeSubject(g.parameters);
+  const text = `${g.name} (${g.station}): ${what} now, the last 7 days, and the weather, with the fishing rules nearby.`;
+  return text.length + 6 <= DESCRIPTION_MAX ? `${text} Free.` : clip(text);
 }
 
 /**
@@ -339,8 +340,8 @@ export function gaugeWordsProblems(g: GaugeModel, title: string, description: st
     const twice = /\b([A-Za-z]{3,})\s+\1\b/i.exec(t);
     if (twice) bad.push(`${what} "${t}" says "${twice[0]}" twice in a row`);
   }
-  if (/forecast/i.test(description) && !description.includes(FORECAST_WORDS) && !description.endsWith("…")) bad.push(`description says forecast without "${FORECAST_WORDS}"`);
-  if (!/forecast/i.test(description) && !description.endsWith("…")) bad.push(`description lacks "forecast"`);
+  if (description.length > DESCRIPTION_MAX || description.endsWith("…")) bad.push(`description is cut off: "${description}"`);
+  if (/forecast/i.test(description)) bad.push("description says forecast, which not every gauge has");
   return bad;
 }
 

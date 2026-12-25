@@ -288,7 +288,6 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     waterTopics.set(m.id, new Map(m.regions.map((r) => [r, new Set(m.parts.filter((p) => p.regions.includes(r)).flatMap((p) => [...parts.get(p.partIx)!]))])));
   }
   const topicWaters = (r: number, k: TopicKey) => inRegion(r).filter((m) => waterTopics.get(m.id)?.get(r)?.has(k));
-  const TOPIC_CAP = 600;
 
   // ── region hubs (T195) ─────────────────────────────────────────────────────────────────────────────────────────────
   // (T1010) every region's box, from its waters' parts in the release; a region with none cannot be framed: the build stops
@@ -362,10 +361,13 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
       const p = `${regionPath(r)}/${t.key}`, nm = regionLabel(r);
       const title = branded(`${t.hub} in ${nm}, B.C.`, site);
       const desc = clip(`${t.hub} in ${nm}: ${watersOf(ws.length)} with a rule on this, each linking to the rule in plain words.`);
-      const ls = ws.slice(0, TOPIC_CAP);
+      // (T1920, r45-website-2, Dawson 2026-12-24: "yes") every name, under its first letter where they are many: the first 600 left the Skeena River out
+      const letters = ws.length > (o.hubSplitAt ?? 400) ? [...groupByLetter(ws)].map(([l, xs]) => ({ id: `waters-${l.toLowerCase()}`, name: l === "0" ? "Other" : l, xs })) : null;
+      const ul = (xs: readonly WaterModel[]) => `<ul class="cols">${xs.map(listItem).join("")}</ul>`;
       const body = `<nav class="crumbs"><a href="/">Home</a> › <a href="${regionPath(r)}">${esc(nm)}</a> › ${esc(t.hub)}</nav><h1>${esc(t.hub)} in ${esc(nm)}, B.C.</h1>` +
-        `<p>${watersOf(ws.length)} in ${esc(nm)}${ws.length > ls.length ? `; the first ${ls.length} by name are listed, every water is on <a href="${regionPath(r)}">the ${esc(nm)} page</a>` : ""}. Each water page has the rule in full.</p>` +
-        mapCard(r) + `<ul class="cols">${ls.map(listItem).join("")}</ul>` +
+        `<p>${watersOf(ws.length)} in ${esc(nm)}. Each water page has the rule in full.</p>` +
+        mapCard(r) + (letters ? `<h2>Waters by first letter</h2><ul class="cols">${letters.map((x) => `<li><a href="#${x.id}">${x.name} (${x.xs.length})</a></li>`).join("")}</ul>` +
+          letters.map((x) => `<h2 id="${x.id}">${x.name}</h2>${ul(x.xs)}`).join("") : ul(ws)) +
         `<p><a href="${ipath}">${esc(t.hub)} in all regions</a></p>` +
         `<div class="legal" data-nosnippet><p>${built()} ${esc(NOT_LEGAL)}</p></div>`;
       unique(titles, title, p); unique(descriptions, desc, p);
