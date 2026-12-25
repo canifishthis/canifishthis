@@ -15,7 +15,10 @@ import { MoreScreen } from "./MoreScreen";
 import { drawPhoneScreensOnWeb } from "../storeShots";
 import { NotificationsPage } from "./NotificationsPage";
 import { AlertMe, type AlertTarget } from "../AlertMe";
+import { announce } from "../announce";
 import { CoachScrollContext, type CoachScroller } from "../coachScroll";
+
+vi.mock("../announce", () => ({ announce: vi.fn() }));
 
 afterEach(() => { cleanup(); drawPhoneScreensOnWeb(false); });
 const NOW = Date.now();
@@ -713,6 +716,25 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
     await flush();
     expect(screen.getByTestId("alert-me-denied").textContent).toBe(NOTIFY_WORDS.permission.denied);
+  });
+
+  it("(T1995) the phone says the line under a saved alert aloud: blocked, saved, not saved", async () => {
+    const said = async (answer: NotifyPermission, broken = false) => {
+      vi.mocked(announce).mockClear();
+      const { c, settings } = controls({}, answer);
+      const undo = setFailureSink(() => {});
+      if (broken) settings.update = () => { throw new Error("The phone's storage is full."); };
+      const r = render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={target} source={fakeSource().source} /></NotifyRoot>);
+      fireEvent.click(screen.getByTestId("alert-me-open"));
+      expect(announce).not.toHaveBeenCalled();
+      await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
+      await flush();
+      r.unmount(); undo();
+      return vi.mocked(announce).mock.calls;
+    };
+    expect(await said("denied")).toEqual([[NOTIFY_WORDS.permission.denied]]);
+    expect(await said("granted")).toEqual([[NOTIFY_WORDS.alertMe.saved]]);
+    expect(await said("granted", true)).toEqual([["The phone's storage is full."]]);
   });
 });
 

@@ -20,7 +20,7 @@ export function StockAlertSwitch({ lake, palette }: { lake: StockAlertLake; pale
     <View style={{ gap: SPACE.s2 }}>
       <SwitchRow palette={palette} testID="stock-alert" first label={W.label} hint={W.hint} on={on}
                  onPress={() => { setPressed(true); void (on ? n.setStockAlertOn(lake.item, false) : n.putStockAlert(lake, lake.feed)); }} />
-      {(n.error || (on && (pressed || n.permission === "denied"))) && <AlertStatus n={n} palette={palette} />}
+      {(n.error || (on && (pressed || n.permission === "denied"))) && <AlertStatus n={n} palette={palette} aloud={pressed} />}
     </View>
   );
 }
