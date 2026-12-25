@@ -1239,9 +1239,10 @@ describe.skipIf(!LIVE || !existsSync(LIVE!))("the Vedder on the live release (Ti
     const b = await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "",
                                   platform: web, fetch: releaseFetch(BASE, LIVE!, log) });
     // (T1446) a release with keyed tiles ships `tile-keys`: the web boot reads it beside paint
-    const keyed = "tile-keys" in (JSON.parse(readFileSync(join(LIVE!, "manifest.json"), "utf8")) as Manifest).files;
-    const atOpen = keyed ? ["tile-keys", "paint"] : ["paint"];
-    expect(log.map((u) => u.split("/").pop()!.split("-")[0])).toEqual(["manifest.json", ...(keyed ? ["tile"] : []), "paint"]);
+    const files = (JSON.parse(readFileSync(join(LIVE!, "manifest.json"), "utf8")) as Manifest).files;
+    const keyed = "tile-keys" in files, aged = "age-closed" in files;   // (T2008) read with paint
+    const atOpen = [...(keyed ? ["tile-keys"] : []), "paint", ...(aged ? ["age-closed"] : [])];
+    expect(log.map((u) => u.split("/").pop()!.split("-")[0])).toEqual(["manifest.json", ...(keyed ? ["tile"] : []), "paint", ...(aged ? ["age"] : [])]);
     // through the source the Shell is handed (`Booted.source`): the read a water's page makes
     expect((await b.source.regulationKeys("gnis:3062" as ItemId)).length).toBeGreaterThan(0);
     expect(b.loader.opened()).toEqual([...atOpen, "core", "water", "regs-2"]);

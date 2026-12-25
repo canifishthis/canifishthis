@@ -280,7 +280,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     `.venv/bin/python -m pipeline.tools.audit.tide_check --live https://data-staging.canifishthis.ca/feeds/live` says "0 missing".
 46. T2008. The data build writes `age-closed` by itself (about 180 bytes; it stops if no angler closure names an age). After the release, on a phone,
     the Rules map: Idlewild Lake (Cranbrook) has red stripes and a red border over its own colour, light and dark; Salmon has none; the Key says
-    "Closed to most anglers 16 and over".
+    "Closed to most anglers 16 and over". The web walk (`tools/request-walk.mjs`) now fetches `age-closed` with paint: cut its pin again on that
+    release, and add the file to `first_paint` and `cold_load` in `contract.WEB_BUDGET` and to the first-paint list in `release-budget.test.ts`.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

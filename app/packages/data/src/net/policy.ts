@@ -97,10 +97,11 @@ export const PRIORITY = { answer: 0, extra: 1, ahead: 2 } as const;
  * key and its "Tributary of …"), and paint, which every map and every page's no-access banner reads. Everything else
  * the web fetches on its own is an extra: it adds to an answer already on screen. (T1747) DFO's salmon files are part of
  * the answer: a "Finfish closure" in them closes the whole page, trout too, so the page waits for them before it says "Open"; and
- * `cw-through`, which the page's inputs wait for (`loadRegsInputs`): as an extra it held the region's rules behind paint.
+ * `cw-through`, which the page's inputs wait for (`loadRegsInputs`): as an extra it held the region's rules behind paint. (T2008) And
+ * `age-closed`, which the paint's status waits for: as an extra it held the map's colours behind every rule file on its way.
  */
 export function isAnswerFile(name: FileName): boolean {
-  return name === "paint" || name === "core" || name === "water" || name === "regs-sid" || name === "down" || name === "salmon" || name === "cw-through"
+  return name === "paint" || name === "core" || name === "water" || name === "regs-sid" || name === "down" || name === "salmon" || name === "cw-through" || name === "age-closed"
     || /^(regs|core|water|salmon)-[0-9a-z]+$/.test(name);            // (T256) + the answer slices core-<r>, water-<r>; (T1747) salmon-<r>
 }
 
@@ -112,7 +113,7 @@ export const priorityOf = (name: FileName): FetchPriority => (isAnswerFile(name)
  * order a low-bandwidth app lets it through.
  */
 export const DEFERRAL_ORDER: readonly { readonly what: string; readonly priority: FetchPriority }[] = [
-  { what: "the tapped water's regulations (paint, core, water or their region's slices, regs-<region>, regs-sid, down, cw-through) and DFO's closures (salmon, salmon-<region>)",
+  { what: "the tapped water's regulations (paint, age-closed, core, water or their region's slices, regs-<region>, regs-sid, down, cw-through) and DFO's closures (salmon, salmon-<region>)",
     priority: 0 },
   { what: "what the page adds: access note, bait & fly, Conditions, history, place names", priority: 1 },
   { what: "anything ahead of need: the idle and background prefetch, the next region", priority: 2 },

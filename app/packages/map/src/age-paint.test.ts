@@ -1,15 +1,14 @@
 /** T2008 — red stripes and a red border on the lakes closed to most anglers 16 and over, on the Rules map only. */
 import { describe, expect, it } from "vitest";
-import { decodeAgeClosed, withAgeClosed, type StatusIndex } from "@app/core";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { withAgeClosed, type AgeClosed, type StatusIndex } from "@app/core";
 import { statusInput } from "./colouring";
 import { generatedImages } from "./images";
 import { AGE_HATCH, AGE_LAYERS, ageCreekPaint, agePaint, markShownIn } from "./paint";
 import { NO_VALUES, resolveTheme, themeNames, type StatusDay } from "./style";
 
 const H = "0123456789abcdef";
-const file = decodeAgeClosed(new Uint8Array(readFileSync(join(__dirname, "../../../fixtures/age-closed/age-closed.bin"))), H);
+/** sections 0 and 4 are closed to an age all year */
+const file: AgeClosed = { handles: H, sections: [0, 4], closedOn: (s) => s === 0 || s === 4, yearOf: (s) => (s === 0 || s === 4 ? 0 : null), yearClosedOn: () => true };
 /** every section has its own rules; section 4's profile is closed to everyone in May */
 const INDEX = withAgeClosed({
   handles: H, reachDigest: H, sections: 2, waters: 0, profiles: 2, profileOf: (s: unknown) => (Number(s) === 4 ? 1 : 0),

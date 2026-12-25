@@ -9,7 +9,7 @@ projection of the same verdicts through the regs store, for every section, so th
 to a residency or a licence (no age) is not here: the page says it as a plain note.
 
 A day is listed when the closure speaks at ANY moment of it (an hours window, some weekdays), as the page's own year does
-(@app/core `closedToAgeYear`). Whether the water is closed to EVERYONE that day is the status index's answer, not this file's.
+(@app/core `closedToAge`, over its days). Whether the water is closed to EVERYONE that day is the status index's answer, not this file's.
 
 THE FORMAT (`age-closed/1`), varints unsigned LEB128 (`pipeline.deliver.binary`):
 
@@ -49,7 +49,7 @@ class AgeClosedError(SystemExit):
 
 
 def names_an_age(rule: dict) -> bool:
-    """Is this stored rule a closure to an age (@app/core `namesAnAge`)?"""
+    """Is this stored rule a closure to an age (@app/core `closedToAge`)?"""
     return rule.get("type") == "angler_closure" and bool(((rule.get("fields") or {}).get("closed_to") or {}).get("age"))
 
 

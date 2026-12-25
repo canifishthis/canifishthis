@@ -1,13 +1,11 @@
 /** T2008 — the waters closed to anglers of an age ride on the paint's status: with the file, without it, and when it is lost. */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ageClosedLabels, profileLabel, type SectionKey } from "@app/core";
-import { openMiniRelease } from "../sql/drivers/releaseDir";
+import { ageClosedFixture, openMiniRelease } from "../sql/drivers/releaseDir";
 
 /** the shared fixture's bytes, cut for the mini release's own atlas; section 0, its only one, is closed to an age on days 122 to 167 */
 const fixture = (handles: string) => {
-  const b = new Uint8Array(readFileSync(join(__dirname, "../../../../fixtures/age-closed/age-closed.bin")));
+  const b = ageClosedFixture().bin;
   for (let i = 0; i < 8; i++) b[5 + i] = parseInt(handles.slice(i * 2, i * 2 + 2), 16);
   return b;
 };

@@ -1,16 +1,9 @@
 /** T2008 — the waters closed to anglers of an age: the file, read from the very bytes the pipeline writes, and its place beside the day's status. */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { AGE_CLOSED_WORDS, AgeClosedError, ageClosedLabels, decodeAgeClosed, withAgeClosed } from "./ageClosed";
-import { dayProfiles, profileLabel } from "./status";
-import type { StatusIndex } from "./statusIndex";
-import type { SectionKey } from "./section";
+import { AGE_CLOSED_WORDS, AgeClosedError, ageClosedLabels, dayProfiles, decodeAgeClosed, profileLabel, withAgeClosed, type SectionKey, type StatusIndex } from "@app/core";
+import { ageClosedFixture } from "./sql/drivers/releaseDir";
 
-const DIR = join(__dirname, "../../../fixtures/age-closed");
-const BIN = new Uint8Array(readFileSync(join(DIR, "age-closed.bin")));
-const WANT = JSON.parse(readFileSync(join(DIR, "expected.json"), "utf8")) as
-  { handles: string; profiles: [number, number][][]; sections: Record<string, number> };
+const { bin: BIN, expected: WANT } = ageClosedFixture();
 const file = decodeAgeClosed(BIN, WANT.handles);
 const key = (s: number) => s as SectionKey;
 
