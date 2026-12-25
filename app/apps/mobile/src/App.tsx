@@ -209,7 +209,8 @@ export default function App() {
   const feedGate = useMemo(() => appFeedGate(APP_VERSION), []);
   const feed = useMemo(() => httpFeed(FEED, liveFetch(SHARED_FETCH), {
     indexHeld: true, history: gaugeHistory(openGaugeHistoryStore()),
-    online: () => !devOffline.on && connectivity.online(), gate: feedGate }), []);
+    online: () => !devOffline.on && connectivity.online(), gate: feedGate,
+    onLate: () => feedMoved("gauges") }), []);   // (T1951) the saved copy stood in on a weak line; the feed's own is in now
   useEffect(() => { void feed.syncObservations?.(); }, [feed]);
   // T211: the live DFO salmon rules, the last capture kept on the device for offline
   const salmonFeed = useMemo(() => httpSalmonFeed(ENDPOINTS.dfoFeed, openSalmonFeedStore(), timedFetch(fetch), { gate: feedGate }), []);

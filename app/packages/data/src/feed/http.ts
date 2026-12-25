@@ -374,11 +374,19 @@ export interface GaugeFeed {
    */
   asked?(answered: boolean): void;
   /**
+   * (T1951) The same feed for a caller that KEEPS what it reads (a saved visit): the saved copy never stands in for a request still on its
+   * way (`SAVED_AFTER_MS`). A page shows it and is told when the feed's own is in; a visit would hold it for good.
+   */
+  toKeep?(): GaugeFeed;
+  /**
    * (T315) Read the publisher's feed-wide newest rows (`obs.json`) into the phone's kept week: every station's, not
    * only the ones viewed. A feed with no history (or offline, or a publisher that does not write it yet) does nothing.
    */
   syncObservations?(): Promise<void>;
 }
+
+/** (T1951, Dawson 2026-12-25, isbug-r58-trip-2) How long a file is waited for before what the phone holds of it is shown, the request going on behind it. */
+export const SAVED_AFTER_MS = 3_000;
 
 type Row = readonly [string, number | null, number | null];
 
@@ -503,6 +511,8 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
                                  history?: GaugeHistory;
                                  /** (T315) the device's online word: offline, no request is made — the kept copy answers */
                                  online?: () => boolean;
+                                 /** (T1951) a file whose saved copy was handed out while it was on its way is in: its readers ask again */
+                                 onLate?: () => void;
                                  /** (T676 item 2) refuses an index newer than this app: what is held answers */
                                  gate?: FeedGate } = {}): GaugeFeed {
   const trimmed = trimTrailingSlashes(base);
@@ -511,6 +521,8 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
   // One in-flight request per URL, and a short-lived result cache. Without the first, a
   // screen that asks three components for the same station opens three connections.
   const inflight = new Map<string, Promise<unknown>>();
+  /** (T1951) when each of them was sent; the requests past `SAVED_AFTER_MS`, and those among them whose saved copy was handed out */
+  const sentAt = new Map<string, number>(), overdue = new Set<string>(), stoodIn = new Set<string>();
   const cache = new Map<string, { at: number; value: unknown }>();
   /** (T254) the last good copy of each file this session read: what a dead line answers with (a refresh keeps it) */
   const good = new Map<string, unknown>();
@@ -526,14 +538,16 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
    * stale when the origin last answered: then the feed had stopped, and its readings grew old with the signal there. An app opened with no
    * signal has had no answer yet and cannot know which it was: it is said as no signal.
    */
-  const noSignal = (idx: IndexFile | null): boolean => {
-    if (!idx || !((opts.online && !opts.online()) || lineDead)) return false;
+  const noSignal = (idx: IndexFile | null, keep: boolean): boolean => {
+    // (T1951) a request that is long past due is the same to a page: nothing comes through
+    if (!idx || !((opts.online && !opts.online()) || lineDead || (!keep && overdue.size))) return false;
     return answeredAt === null || freshness(Date.parse(idx.fetchedAt), answeredAt).state !== "stale";
   };
+
   /** the index as every reader takes it: as of the clock (T1205), and with no signal said as that (T1950) */
-  const indexNow = async (): Promise<IndexFile | null> => {
-    const idx = await load<IndexFile>("index.json");
-    return ageIndex(idx, clockNow(), noSignal(idx));
+  const indexNow = async (keep: boolean): Promise<IndexFile | null> => {
+    const idx = await load<IndexFile>("index.json", keep);
+    return ageIndex(idx, clockNow(), noSignal(idx, keep));
   };
 
   /** (T557) which gauge feed file a path is, for its format check */
@@ -570,7 +584,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
   /** asked within FEED_TTL_MS; (T1762) a time still to come was stamped while the phone's clock was ahead: asked again */
   const justAsked = (at: number) => { const t = clockNow(); return at <= t && t - at < FEED_TTL_MS; };
 
-  async function load<T>(path: string): Promise<T | null> {
+  async function load<T>(path: string, keep: boolean): Promise<T | null> {
     const url = `${trimmed}/${path}`;
     const hit = cache.get(url);
     if (hit && (held(url) || justAsked(hit.at))) return hit.value as T;
@@ -582,6 +596,8 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
 
     let p = inflight.get(url) as Promise<T | null> | undefined;
     if (!p) {
+      sentAt.set(url, clockNow());
+      const timer = setTimeout(() => { overdue.add(url); }, SAVED_AFTER_MS);
       p = (async () => {
         try {
           // (T254) on a bad line a dead request is cut and tried once more (never longer than FEED_LIMITS)
@@ -645,11 +661,31 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           return fallback<T>(path, url);
         } finally {
           inflight.delete(url);
+          clearTimeout(timer);
+          sentAt.delete(url);
+          overdue.delete(url);
+          // only where the feed's own copy is in: told of a failure, the readers would ask again at once, and so on for as long as the page is open
+          if (stoodIn.delete(url) && justAsked(cache.get(url)?.at ?? -Infinity)) opts.onLate?.();
         }
       })();
       inflight.set(url, p);
     }
-    return p;
+    /*
+     * (T1951) A WEAK LINE NEVER HOLDS BACK WHAT THE PHONE HAS: one file could wait 45 s twice, the index and then the station, with
+     * only the loading fish on the page. After `SAVED_AFTER_MS` the saved copy answers and the request goes on; once one is
+     * past due, no other file waits its own three seconds. With nothing saved there is only the request to wait for.
+     */
+    if (keep) return p;
+    const done = p.then((v) => ({ v }));
+    const left = overdue.size ? 0 : SAVED_AFTER_MS - Math.max(0, clockNow() - (sentAt.get(url) ?? 0));
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    const got = await Promise.race([done, new Promise<null>((r) => { wait = setTimeout(() => { r(null); }, left); })]);
+    clearTimeout(wait);
+    if (got) return got.v;
+    const saved = await fallback<T>(path, url);
+    if (saved === null || !inflight.has(url)) return (await done).v;
+    stoodIn.add(url);
+    return stationOf(path) ? { ...saved, kept: true } : saved;
   }
 
   // P02: a file with no fetchedAt, or a malformed one, has an UNKNOWN age (null), never "now".
@@ -658,8 +694,8 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
     return Number.isFinite(t) ? t : null;
   };
 
-  return {
-    index: indexNow,
+  const reader = (keep: boolean): GaugeFeed => ({
+    index: () => indexNow(keep),
 
     // in-flight requests are left to finish: the next ask after them is a fresh fetch
     refresh() {
@@ -701,19 +737,19 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
     },
 
     async lastReport(station) {
-      const f = await load<StationFile>(`${station}.json`);
+      const f = await load<StationFile>(`${station}.json`, keep);
       return f ? lastReportAt(f) : undefined;
     },
 
     async live() {
-      const idx = await load<IndexFile>("index.json");
+      const idx = await load<IndexFile>("index.json", keep);
       // null, not an empty set. "We could not check" and "no gauge in BC is reporting" are
       // different claims, and only one of them has ever been true.
       return idx ? new Set(Object.keys(idx.stations)) : null;
     },
 
     async realtime() {
-      const idx = await load<IndexFile>("index.json");
+      const idx = await load<IndexFile>("index.json", keep);
       return idx?.listed ? new Set([...idx.listed, ...Object.keys(idx.stations)]) : null;
     },
 
@@ -732,15 +768,15 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
      * one failed request would turn a hiccup into an outage.
      */
     async published(station: string): Promise<boolean> {
-      const idx = await load<IndexFile>("index.json");
+      const idx = await load<IndexFile>("index.json", keep);
       return idx ? station in idx.stations : true;
     },
 
     async now(station) {
       // `published`'s test, on the one index read the rank below takes too
-      const idx = await indexNow();   // (T1205) as of the clock, like `index()`
+      const idx = await indexNow(keep);   // (T1205) as of the clock, like `index()`
       if (idx && !(station in idx.stations)) return null;
-      const f = await load<StationFile>(`${station}.json`);
+      const f = await load<StationFile>(`${station}.json`, keep);
       if (!f?.now || (f.now.discharge === null && f.now.level === null)) return null;
       // (T585 F8) ONE RANK FOR ONE READING. The rows, dots, map and estimate rank a station from the INDEX (held by the
       // update service); this file is read on a 5-minute TTL and can be another publisher run's. So the rank is the
@@ -782,7 +818,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
 
     async observations(station) {
       if (!(await this.published(station))) return null;
-      const f = await load<StationFile>(`${station}.json`);
+      const f = await load<StationFile>(`${station}.json`, keep);
       const rows = f?.recent ?? [];
       if (!rows.length) return null;
       return {
@@ -802,5 +838,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
         change: f?.change ?? null,
       };
     },
-  };
+  });
+  const keeps = reader(true);
+  return { ...reader(false), toKeep: () => keeps };
 }

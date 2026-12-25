@@ -215,6 +215,8 @@ export interface WaterSource {
   /** (T1769) The stations that may report, a quiet one included: a gauge not among them closed. Null: not known. */
   realtimeGauges(): Promise<ReadonlySet<string> | null>;
   gaugeNow(station: StationId): Promise<Aged<Reading> | null>;
+  /** (T1951) The same source over the feed's `toKeep`: for a caller that keeps what it reads. Absent: it has no feed that hands out a saved copy early. */
+  toKeep?(): WaterSource;
   /**
    * `parameter` omitted means "whatever this station actually measures" — which the client
    * cannot know and must not guess. Passing one explicitly is the toggle in the sheet.
