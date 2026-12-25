@@ -14,7 +14,7 @@ Source: the owner's note on isbug-r68-bank-1.
 ## Owner
 
 - [x] 2026-12-25 — note on isbug-r68-bank-1, on the findings page: "Also when finding location the bullseye on map should have loading icon"
-- [ ] 2026-12-25 — which look: A the fish swims round the bullseye (recommended, built), B the fish in its place, C a line under the buttons,
+- [x] 2026-12-25 — q-words-125, on the findings page: "The fish swims round the bullseye". Asked: A the fish swims round the bullseye (recommended, built), B the fish in its place, C a line under the buttons,
   "Finding where you are". Pictures: project files `bug-fixes/shots/bullseye-loading.png`.
 
 ## What changed
