@@ -72,6 +72,8 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `stocking-depth-plan.md`.
   three whole looks (A catchable size stands out, recommended / B small squares and words / C numbers far out / keep the old look) →
   "C: Numbers far out" (card, 2026-12-24). Built: before zoom 8 numbers only, a tap zooms in to where the group parts; the key says only what is drawn
   at that zoom; lakes that are only likely are not in the numbers. The words are still proposals.
+- [x] 2026-12-25 — The check after a website deploy fails because the list of stocked lakes is not on the server yet: may it accept that this one file is
+  missing? (findings page q-words-130) → "Yes, only this one file" (2026-12-25). Built in PR 1394.
 - [x] 2026-12-24 — When should depth charts and stocked lakes ship? He had written "Add into 1.1.0 with stocked" on the depth chart plan. →
   "Both in 1.1.0" (card, 2026-12-24).
 - [x] 2026-12-23 — The four lake questions (findings page q-stocked-2 to 5): 15 group-name records → "Only on its own numbered lake"; 32 codes on
