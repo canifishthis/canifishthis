@@ -30,9 +30,10 @@ describe("<SpotDays>", () => {
 
 describe("(T1989) Map, Parking and Share", () => {
   it("side by side at the sizes most people use; one under the other when the largest text needs it; before a layout, side by side", () => {
+    // the room of a phone 320, 360, 390 and 736 wide
     const at = (room: number) => [1, 1.15, 1.3, 2, 3.1].map((scale) => actionsStack(room, scale));
-    expect([at(288), at(328), at(380), at(700)]).toEqual([
-      [false, false, true, true, true], [false, false, false, true, true], [false, false, false, true, true], [false, false, false, false, false]]);
+    expect([at(284), at(324), at(354), at(700)]).toEqual([
+      [false, true, true, true, true], [false, false, true, true, true], [false, false, false, true, true], [false, false, false, false, false]]);
     expect(actionsStack(0, 2)).toBe(false);
   });
 });

@@ -26,6 +26,8 @@ again), T1476 (the day pane), T1840 (plain words), T1932 (the flood forecast: mo
 - [x] 2026-12-25 — "yes" on isbug-r86-ruled-3: "With very big text, the buttons stand in rows, one under the other." His note: "Could limit size
   too"
 - [ ] 2026-12-25 — The cap: how many stars a day with no flow forecast may get at most (pictures on the findings page)
+- [ ] 2026-12-25 — "More water than on your visit" compares how high the river is FOR THAT DATE, on both days. In a dry season a day can say
+  "More water" with less water in the river. Other words, or keep them? (found in the second review)
 
 ## What it does now
 - A day that no river forecast reaches has no flow in its score: the stars, and the per cent of a spot without stars, come from the weather
@@ -34,6 +36,7 @@ again), T1476 (the day pane), T1840 (plain words), T1932 (the flood forecast: mo
   caveat, which this card had lost too, stands in the same place.
 - Flow and cloud say which way they differ in the words above. The arrow and "96% similar" stay.
 - Map, Parking and Share stand one under the other when they do not fit side by side.
+- Words that do not fit beside a factor's name go under it.
 - The words of the five day tiles stop growing at 1.3 times, as in every control of a fixed size: at 200% "5.0★" ran over the next tile.
 - No other limit was added to the text size: there is one already, all text stops at twice the normal size (`CAPPED_SCALE`).
 

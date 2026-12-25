@@ -21,7 +21,7 @@ import { CoachSpot, useCoachTarget } from "../CoachMarks";
 import { Icon } from "../icons";
 import { CAPPED_SCALE, labelMinWidth, TYPE } from "../type";
 import { SectionHead } from "../SectionHead";
-import type { Palette } from "../theme";
+import { SPACE, type Palette } from "../theme";
 import { hitProps } from "../regs/hit";
 import { Confirm } from "./Confirm";
 import { ParkingBlock } from "./Parking";
@@ -72,12 +72,13 @@ export interface SpotPageProps {
   overlay?: React.ReactNode;
 }
 
-/** the gap between the buttons, and what a button holds beside its word: the icon, its gap and the frame */
-const ACTION_GAP = 8, ACTION_FRAME = 24;
+/** the gap between the buttons, a button's side padding, and what it holds beside its word: the icon (16), its gap (6), the padding and the
+ *  border (1.5 a side). 0.54 of the size a letter: the button draws its word at 15, a little over `bodyStrong`. */
+const ACTION_GAP = 8, ACTION_PAD = SPACE.s1, ACTION_FRAME = 16 + 6 + 2 * ACTION_PAD + 3;
 /** (T1989) True when Show on map, Parking and Share do not fit side by side in `room` px at this text size; before the first layout, false. */
 export const actionsStack = (room: number, fontScale: number): boolean => {
   const scale = Math.min(Math.max(fontScale || 1, 1), CAPPED_SCALE);
-  const widest = Math.max(...[W.map, W.parking, W.share].map((w) => labelMinWidth(w, TYPE.bodyStrong, scale, ACTION_FRAME, 0.52)));
+  const widest = Math.max(...[W.map, W.parking, W.share].map((w) => labelMinWidth(w, TYPE.bodyStrong, scale, ACTION_FRAME, 0.54)));
   return room > 0 && 3 * widest + 2 * ACTION_GAP > room;
 };
 
@@ -164,14 +165,14 @@ export function SpotPage(p: SpotPageProps) {
           <View testID="spot-actions" onLayout={(e) => setRoom(e.nativeEvent.layout.width)}
                 style={{ flexDirection: stacked ? "column" : "row", gap: ACTION_GAP }}>
             <CoachSpot k="spot:show" style={cell}>
-              <Button palette={palette} kind="ghost" icon="map" label={W.map} a11yLabel={W.mapLabel} onPress={p.onMap} testID="spot-map" />
+              <Button palette={palette} kind="ghost" style={{ paddingHorizontal: ACTION_PAD }} icon="map" label={W.map} a11yLabel={W.mapLabel} onPress={p.onMap} testID="spot-map" />
             </CoachSpot>
             <View style={cell}>
-              <Button palette={palette} kind="ghost" icon="locate" label={W.parking} testID="spot-parking-button"
+              <Button palette={palette} kind="ghost" style={{ paddingHorizontal: ACTION_PAD }} icon="locate" label={W.parking} testID="spot-parking-button"
                       a11yLabel={p.parking ? W.parkingLabel : W.noParkingLabel} onPress={p.parking ? p.onDirections : undefined} />
             </View>
             <View style={cell}>
-              <Button palette={palette} kind="ghost" icon="share" label={W.share} a11yLabel={W.shareLabel} testID="spot-share"
+              <Button palette={palette} kind="ghost" style={{ paddingHorizontal: ACTION_PAD }} icon="share" label={W.share} a11yLabel={W.shareLabel} testID="spot-share"
                       busy={p.share?.busy} onPress={p.share ? p.share.press : () => setNoShare(true)} />
             </View>
           </View>

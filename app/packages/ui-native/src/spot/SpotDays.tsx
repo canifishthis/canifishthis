@@ -42,10 +42,13 @@ function Similar({ pct, palette }: { pct: number; palette: Palette }) {
 function FactorRow({ f, palette }: { f: string; palette: Palette }) {
   const r = factorRow(f);
   return (
-    <View accessible accessibilityLabel={f} style={{ flexDirection: "row", gap: SPACE.s2, minHeight: 28, alignItems: "center" }}>
-      <Icon name={ARROW[factorTrend(r.value)]} colour={palette.ink} size={16} />
-      <Text style={{ ...TYPE.small, color: palette.sub, flex: 1 }}>{r.label}</Text>
-      <Text style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1, textAlign: "right" }}>{r.value}</Text>
+    // (T1989) words that do not fit beside the name go under it, so the name is never squeezed
+    <View accessible accessibilityLabel={f} style={{ flexDirection: "row", flexWrap: "wrap", columnGap: SPACE.s2, minHeight: 28, alignItems: "center" }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, flexGrow: 1, maxWidth: "100%" }}>
+        <Icon name={ARROW[factorTrend(r.value)]} colour={palette.ink} size={16} />
+        <Text style={{ ...TYPE.small, color: palette.sub, flexShrink: 1 }}>{r.label}</Text>
+      </View>
+      <Text style={{ ...TYPE.bodyStrong, color: palette.ink, maxWidth: "100%", marginLeft: "auto", textAlign: "right" }}>{r.value}</Text>
     </View>
   );
 }
