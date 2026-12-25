@@ -268,7 +268,7 @@ def test_the_decoder_refuses_a_wrong_magic_version_table_or_tail():
     head = WF.encode_file("water-facts", {}, handles=HANDLES, items=REGISTRY, n_items=3)
     assert head[-1] == 0                                           # no table written
     with pytest.raises(ValueError, match="unknown table id"):        # 12 tables: ids 0..11
-        WF.decode_file("water-facts", head[:-1] + bytes([1, len(S.TABLES), 0]))
+        WF.decode_file("water-facts", head[:-1] + bytes([1, len(S.file_tables("water-facts")), 0]))
     with pytest.raises(ValueError, match="unknown coding"):
         WF.decode_values(9, b"", 0, "t")
 
@@ -290,10 +290,12 @@ def test_the_release_refuses_facts_of_another_atlas_or_core():
         B.facts_bytes("water-facts", b[:-3], h["handles"], h["items"], h["n_items"])
 
 
-def test_the_contract_registers_the_one_file_optional_with_a_gate():
+def test_the_contract_registers_each_file_optional_with_a_gate():
     from pipeline.deliver.release import build as B
     from pipeline.deliver.release import contract as C
-    assert list(S.RELEASE_FILES) == ["water-facts"] and S.file_tables("water-facts") == S.TABLES   # owner 2026-11-30
+    # one file (owner 2026-11-30), and T1939's names beside it: the live app 1.0.0 refuses a table it does not know in the first
+    assert list(S.RELEASE_FILES) == ["water-facts", "water-parks"]
+    assert [t.name for t in S.file_tables("water-parks")] == ["park_near"] and len(S.file_tables("water-facts")) == len(S.TABLES) - 1
     for f, (fmt, _) in S.RELEASE_FILES.items():
         assert C.FILES[f] == {"format": fmt, "kind": "bin", "tables": {}}
         assert f in C.OPTIONAL and f in B.SIZE_GATES and f in C.UNITS

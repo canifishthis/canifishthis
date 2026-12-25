@@ -23,7 +23,7 @@ within 200 m of a WRIS crest are already gone in the obstacles dedupe); the rest
 FWA where it names one, and an UNNAMED one is dropped when a WRIS dam stands within `DAM_NEAR_WRIS_M` (600 m) on the
 same stream.
 
-RAPIDS: FWA "Rapids" that carry a name, one per 100 m cluster on one line, and one per name within `SAME_NAME_M` on one
+RAPIDS: FWA "Rapids" that carry a name (one whose name says Falls is a falls, and a falls whose name says Rapids a rapids: `fwa_kind`), one per 100 m cluster on one line, and one per name within `SAME_NAME_M` on one
 stream; a rapids carrying the name of a shipped falls within `SAME_NAME_M` on the same stream is that falls (dropped). FISHWAYS: every CABD fishway (BY-NC-SA, its
 own release file; not a complete list).
 
@@ -92,6 +92,8 @@ _LINE_END = float("inf")
 #: FWA OBSTRUCTION_TYPE -> kind; every other type ("Beaver Dam", "Sinkhole", "Artificial Waterfall", "Deleted
 #: Waterfall") is dropped, counted
 FWA_KINDS = {"Falls": "falls", "Dam": "dam", "Rapids": "rapids"}
+#: a name the gazetteer turned round for its index: "Pool, Falls of the", "Mushbowl, The"
+_TURNED = re.compile(r"(.+), ((?:\w+ of )?the)", re.I)
 #: OSM tags that make an element a waterfall
 OSM_FALLS_TAGS = (("waterway", "waterfall"), ("natural", "waterfall"))
 
@@ -245,6 +247,23 @@ def read_obstacles(src: Sources, rep: Counter) -> Tuple[List[Feature], List[Feat
     return out, wris
 
 
+def fwa_name(v) -> Optional[str]:
+    """An FWA obstruction's name the way people say it: "Falls of the Pool", "The Mushbowl" (T1939)."""
+    name = _name(v)
+    m = _TURNED.fullmatch(name or "")
+    return f"{m[2]} {m[1]}" if m else name
+
+
+def fwa_kind(kind: str, name: Optional[str]) -> str:
+    """(T1939) What an FWA falls or rapids is, by its own name where the name says it: Emperor Falls, typed "Rapids", is a falls, and
+    the Goat River Rapids, typed "Falls", are rapids. FWA types 23 named falls as rapids. The name says it at its end or as "Falls of
+    the ...": the rapids of a Falls Creek stay rapids."""
+    if kind not in ("falls", "rapids") or not name:
+        return kind
+    falls, rapids = (re.search(rf"\b{w}s?(?:$| of\b)", name, re.I) is not None for w in ("fall", "rapid"))
+    return kind if falls == rapids else "falls" if falls else "rapids"
+
+
 def read_fwa_obstructions(src: Sources, rep: Counter) -> List[Feature]:
     """FWA obstructions: falls, dams and rapids, each on its own blue line at its own route measure."""
     path, layer = src.path("fwa_obstructions"), src.layer("fwa_obstructions")
@@ -263,7 +282,10 @@ def read_fwa_obstructions(src: Sources, rep: Counter) -> List[Feature]:
         if blk is None or meas is None:
             rep["fwa: no blue line or measure"] += 1
             continue
-        out.append(Feature("fwa", str(int(oid)), kind, _name(name), None, blk=int(blk), m=float(meas)))
+        said = fwa_name(name)
+        if fwa_kind(kind, said) != kind:
+            rep[f"fwa: {t}, by its name {fwa_kind(kind, said)}"] += 1
+        out.append(Feature("fwa", str(int(oid)), fwa_kind(kind, said), said, None, blk=int(blk), m=float(meas)))
     return out
 
 

@@ -206,6 +206,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 33. T1926, at the release pass, on a phone: open a saved spot, the three dots, "Report a problem": the form comes over the spot at once, and Back
     returns to the spot. The same from a visit of it.
 
+32. T1939. Before the data build: `python data/fetch_data.py --layers fish_observations` (a new column; the build stops without it). After the data build and
+    a new run feed, Facts: the lowest part of the Fraser and Skeena lists steelhead and salmon; "Fish seen here" has far fewer "1995"; Robson River shows
+    Emperor Falls and Falls of the Pool as waterfalls, each once; Buntzen Lake has no camping line.
+
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
 The tests for deliberate breaks (T1041, new test files only): their logic ran in the cloud.

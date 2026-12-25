@@ -29,7 +29,7 @@ afterEach(() => { cleanup(); opened.length = 0; held.stream = { state: "ready", 
 
 const facts = (over: Partial<WaterFactsOf>): WaterFactsOf =>
   ({ species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null,
-     access_osm: null, falls_osm: [], fishways: [], access_points: [], ...over });
+     access_osm: null, falls_osm: [], fishways: [], access_points: [], park_near: null, ...over });
 const LAKE_FACTS = facts({
   lake: { max_depth: 56.4, max_depth_source: "survey", max_depth_year: 1960, mean_depth: 24.5, mean_depth_year: 1960, secchi: 9,
           secchi_year: 1978, shoal_pct: 6, shoal_year: 1978, elevation: 187, shoreline: 16.8, survey_report: 1234 },

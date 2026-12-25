@@ -70,6 +70,9 @@ export const INFO_CARD_WORDS = {
     /** (T1354, owner 2026-12-01) a BC Parks park with camping holds the water or comes within 50 m of it (the feed has
      *  no campground point: the park, not a campground, is near) */
     parkCampground: "In a BC Park with camping",
+    /** (T1939, r51-facts-4, Dawson 2026-12-25) the water is not in the park, only within 50 m of it: 64 lakes said "In".
+     *  The park by its name ("We want name in 1.1.0"); a release without the names says "a BC Park" */
+    parkCampgroundNear: (park: string | null) => (park ? `Near ${park}, which has camping` : "Near a BC Park with camping"),
     /** (T1354, T1401) a BC Park with camping too, beside Rec Sites camp sites */
     recSiteAndPark: "rec site and BC Park",
     /** the caption under an access tile: what was asked, and whose */

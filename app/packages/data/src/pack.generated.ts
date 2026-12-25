@@ -2767,6 +2767,11 @@ export const PACK_FILES: Record<string, PackFile> = {
     "kind": "bin",
     "tables": {}
   },
+  "water-parks": {
+    "format": "water-facts/1",
+    "kind": "bin",
+    "tables": {}
+  },
   "water-shared": {
     "format": "water-shared/1",
     "kind": "sqlite",
@@ -2841,7 +2846,7 @@ export const PACK_FILES: Record<string, PackFile> = {
 };
 
 /** (T403) The files a release may omit (contract OPTIONAL); every other file is in every published release. */
-export const PACK_OPTIONAL: readonly string[] = ["access-tags", "cw-through", "flow-own", "flow-small", "lake-facts", "tile-keys", "water-facts"];
+export const PACK_OPTIONAL: readonly string[] = ["access-tags", "cw-through", "flow-own", "flow-small", "lake-facts", "tile-keys", "water-facts", "water-parks"];
 
 /**
  * (T810 ticket I, trout table contract 2.1) THE OPTIONAL ANSWERS SECTIONS: per section, the `cell` columns and the tables
@@ -2981,6 +2986,7 @@ export const PACK_UNITS: Record<string, string> = {
   "salmon-x": "salmon-shard/1: 'BCSR', u8 1, 8 bytes section_handles, u8 region length + region, LEB128 run count, then per run LEB128 sid gap, count, chain (pipeline/deliver/salmon.py)",
   "tile-keys": "tile-keys/1: 'BCTK', u8 1, 8 bytes section_handles, 8 bytes the key table's digest, then LEB128 handles, keys, runs, and per run its length and first handle (0: retired keys); key 1 starts the first run, a run's keys name consecutive handles, every handle exactly once; its sha256's first 16 hex are the tile version's prefix (pipeline/common/tile_keys.py)",
   "water-facts": "water-facts/1: 'BCWF', u8 1, 8 bytes section_handles, 8 bytes core's meta.items_digest, LEB128 n_items, the string table, then per table (its id in the file) the ord column and every column in its least-gzip coding; the layout and every table's columns and units: pipeline/atlas/water_facts/schema.py (pipeline/deliver/water_facts.py)",
+  "water-parks": "water-facts/1: 'BCWF', u8 1, 8 bytes section_handles, 8 bytes core's meta.items_digest, LEB128 n_items, the string table, then per table (its id in the file) the ord column and every column in its least-gzip coding; the layout and every table's columns and units: pipeline/atlas/water_facts/schema.py (pipeline/deliver/water_facts.py)",
   "water.part_mark.lat": "microdegrees",
   "water.part_mark.lon": "microdegrees",
   "water.water_exit.lat": "microdegrees",
