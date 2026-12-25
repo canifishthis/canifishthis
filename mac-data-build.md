@@ -1,10 +1,10 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-25 04:15Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-25 07:15Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in this build: the two features (depth charts, stocked lakes; they come after it) and findings he has not answered.
-Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). NOT READY on 2026-12-24, no day is set. Still to come into the joined branch: T1923 (the "Also called ..." names). Late ones wait: T1656, T1665, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
+Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). READY since 12-25: the joined branch and its commit are in step 1 of the steps page. It starts only when Dawson says so in the Mac chat. Late ones wait: T1656, T1665, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
 ## 1. PRs that wait for this build (never arm them one by one: they land together, by the steps page)
 - #1135 December book, #1141 three late rulings (both T1179).
-- #1224 (T1653, T1660 to T1664, and since 12-23 T1800 to T1803; new atlas). For all of them, read tickets/T1800-files/mac-checks.md on its branch: it wins over the lines here (not there yet? wait for the push). A reach run on the old atlas stops: wbk:328991062
+- #1224 (T1653, T1660 to T1664, and since 12-23 T1800 to T1803; new atlas). For all of them, read tickets/T1800-files/mac-checks.md on the joined branch: it wins over the lines here. A reach run on the old atlas stops: wbk:328991062
   is only in the new one. Check that the new registry also holds seeley_creek__seeley_lake and south_atnarko_river__tenas_lake.
   Binding diff: 360878501:0 (630 m of the South Atnarko) gains atnarko_bella_coola_rivers.r2 and nothing else gains it; Seeley Creek
   above the lake loses its row; Weaver Lake and Kootenay Lake (Main Body) gain one note each; four lakes swap the Morgan and Little
@@ -50,7 +50,7 @@ Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T
 - T1871 (branch fix/T1871-inches, joined): Adams River "80 cm (31.5 in) or longer". Needs the trout step on the steps page. T1874 (five stored answers) and T1876 (creeks count like their classified river) are joined too, and so are T1881 (seven small rule and word fixes), T1857, T1858, T1869, T1901 and T1913: what to look at is on `git show origin/notes:mac-build-looks.md`.
 
 ## 2. Planned, not ready (Dawson may take any out)
-- T1648 (joined; facts only): 98 lakes get their right depth or none. What line 3 still waits for: its looks follow here.
+- T1648 (joined; facts only): 98 lakes get their right depth or none. 
 - New atlas: T1656 the Creston area's bass and perch rule stops at its edge.
 - T1665 closures of upper creeks go on above the lake: a reach run and a count FIRST. If Dawson has not settled that list, build without it.
 
