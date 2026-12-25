@@ -1,10 +1,10 @@
 # T1953 — Under Level the box is on the day that was pressed
 
-Status: IN PROGRESS — built 2026-12-25
+Status: DONE — merged 2026-12-25 (bbf6792bd, PR 1358)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1953 | Under Level the box is on the day that was pressed | IN PROGRESS | fix(T1953) | merge |
+| T1953 | Under Level the box is on the day that was pressed | DONE | bbf6792bd | — |
 
 Release: this release
 Affects: both apps
