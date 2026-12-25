@@ -55,9 +55,9 @@ water's number at or below it sits inside it; one above it raises that cap for t
   to all streams of Region 1, all year" (p.13)? Built: yes (GOTCHAS, the dated bait ban).
 - Region 4: do the Duncan's exemptions (p.36) reach Glenn, Wilkie and Asher creeks above Trout Lake, whose rows print
   none? Is Mackenzie Creek's MU 4-21 (p.38) a typo for 4-31 (built: yes, GOTCHAS errata)?
-- Region 5: which lake is Frog Lake, MU 5-6 (p.45; no FWA lake of that name in the MU; its words match Hidden and
-  Secret lakes beside it)? Is Redfern Lake's MU 5-15 (p.46) a typo for 7-42, the only Redfern Lake?
-- Region 6: is Squirrel Lake, MU 6-1 (p.53, also p.47), the MU 5-1 lake? May hatchery steelhead be kept on the Kitimat
+- Region 5: is Redfern Lake, MU 5-15 (p.46), the 2.6 ha lake 00193MAHD by Ruth Redfern Creek? Built: yes (owner 2026-12-23, T1832).
+- Region 6: which lake is Squirrel Lake, MU 6-1 (p.53, also p.47), 00898EUCL or 00911EUCL? The Province's fish database gives both the
+  name. Built: both (owner 2026-12-23, T1832). May hatchery steelhead be kept on the Kitimat
   (p.51, "daily quota = 2", undated) Nov 1-Jun 30 under Region 6's release of "Trout of any size from streams" (p.49)?
   Built: no (GOTCHAS, the Kitimat).
 - Region 6, Zymoetz (Copper) River, p.54: at which power line crossing is the Jan 1-June 15 sign, 6.1 km up or 18.3 km up,

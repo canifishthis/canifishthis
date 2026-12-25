@@ -3663,18 +3663,15 @@
  {
   "target": {
    "wbks": [
-    "329098146"
+    "329184498"
    ]
   },
   "names": [
    {
     "name": "KATHERINE LAKE",
     "source": "regulation",
-    "note": "FWA has MU 5-2, regulation has MU 5-15 (boundary issue - lake is close to border); REGION 5 - Cariboo; MU 5-15"
+    "note": "The unnamed 45.1 ha lake between Gotchen and McNeil lakes, lake code 01631HORS: the 1998 survey (EcoCat 32529) calls it Katherine and prints this row's rule, and the Land Use Plan's lakes database names it \"Katherine Lake\". Not the gazetted 3.2 ha Katherine Lake (GNIS 11358, wbk 329098146) in MU 5-2, 111 km away (owner 2026-12-23, T1832: \"Yes\", on the findings page).; REGION 5 - Cariboo; MU 5-15"
    }
-  ],
-  "_gnis": [
-   "11358"
   ]
  },
  {
@@ -73373,6 +73370,50 @@
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00153801.pdf",
     "reviewed_by": "owner",
     "reviewed_at": "2026-11-30"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329021836",
+    "329021863"
+   ]
+  },
+  "names": [
+   {
+    "name": "FROG LAKE",
+    "source": "regulation",
+    "note": "The unnamed lake south of Charlotte Lake, provincial lake code 01504ATNA, drawn as two parts (22.1 and 14.1 ha). The Cariboo Chilcotin Land Use Plan's lakes database (feature CAR_27_23041) names it \"Frog Lake\" with that code, and Crown land file 5406307 licenses a camp about 680 m away \"IN THE VICINITY OF FROG LAKE\" (owner 2026-12-23, T1832: \"Yes\", on the findings page). FWA has no GNIS ID.; REGION 5 - Cariboo; MU 5-6"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329355288"
+   ]
+  },
+  "names": [
+   {
+    "name": "REDFERN LAKE",
+    "source": "regulation",
+    "note": "The unnamed 2.6 ha lake on a small stream into Ruth Redfern Creek, 1.5 km south of Deception Lake, provincial lake code 00193MAHD: the Province's fish database (FIDQ, Single Waterbody Query) gives it the alias names \"6357, REDFERN LAKE\". Not the gazetted Redfern Lake in MU 7-42 (owner 2026-12-23, T1832: \"Yes, use this lake\", on the card in the thread). FWA has no GNIS ID.; REGION 5 - Cariboo; MU 5-15"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329126717",
+    "329126778"
+   ]
+  },
+  "names": [
+   {
+    "name": "SQUIRREL LAKE",
+    "source": "regulation",
+    "note": "Two unnamed lakes on Chipmunk Lake's creek, 0.65 km apart (77.1 and 29.6 ha), provincial lake codes 00898EUCL and 00911EUCL: the Province's fish database (FIDQ, Single Waterbody Query) gives them the alias names \"LAKE #24, SQUIRREL LAKE\" and \"SQUIRREL LAKE\". Which one the book means is not known, so both take the rule (owner 2026-12-23, T1832: \"Both lakes\", on the card in the thread). Not the gazetted Squirrel Lake (the Paddy Lake row) in MU 5-1. FWA has no GNIS ID.; REGION 6 - Skeena; MU 6-1"
    }
   ]
  }

@@ -18,11 +18,10 @@ The four fixed in T89 (curated catalogue, 2026-10-22):
     the copy is the Region 6 row's TWIN (`See`, as the seven MU 6-1 lakes under Region 5): the
     closure shows on every Endako section through `r6:endako_river@6-4`.
 
-Left unresolved, AWAITING A WATER (owner question, T89 ticket): three rows whose printed MU holds no
-registry water of that name — every same-name candidate is 75+ km away in another MU (Frog Lake 5-6, Redfern Lake 5-15, Squirrel Lake 6-1 — Hidden, Secret and Square were named in T708; Squirrel's
-Region 5 twin already points at the Region 6 row). Binding them to a same-name lake elsewhere would
-put a quota on the wrong water; they need the lake located and named in the registry
-(`name_variants.json`, an atlas registry rebuild).
+AWAITING A WATER (owner question, T89 ticket): no row left. Hidden, Secret and Square lakes were named in T708; Frog Lake (5-6),
+Redfern Lake (5-15) and Squirrel Lake (6-1) in T1832: lakes the Atlas leaves unnamed, whose only same-name water was 75+ km away
+in another MU. A new row like them goes in `AWAITING_WATER_ROWS`: binding it to a same-name lake elsewhere would put a quota on
+the wrong water; it needs the lake located and named in the registry (`name_variants.json`, an atlas registry rebuild).
 """
 from __future__ import annotations
 
@@ -62,20 +61,13 @@ BY_DESIGN = frozenset({
 })
 
 #: AWAITING A WATER — the row's printed MU holds no registry water of its name (owner, T89 Q-A).
-AWAITING_WATER_ROWS = {
-    # entry_id: (name as the registry would carry it, printed MU, rule ids)
-    # (owner 2026-10-26: Mackenzie Creek "4-21" is a book typo for 4-31 — it matches gnis:12042 now)
-    "r5:frog_lake@5-6": ("Frog Lake", "5-6", ("frog_lake.r1", "frog_lake.r2", "frog_lake.r3",
-                                             "frog_lake.r4")),
-    "r5:redfern_lake@5-15": ("Redfern Lake", "5-15", ("redfern_lake.r1", "redfern_lake.r2",
-                                                     "redfern_lake.r3")),
-    "r6:squirrel_lake@6-1": ("Squirrel Lake", "6-1", ("squirrel_lake.r1", "squirrel_lake.r2",
-                                                     "squirrel_lake.r3")),
-}
+#: {entry_id: (name as the registry would carry it, printed MU, rule ids)}; empty since T1832.
+#: (owner 2026-10-26: Mackenzie Creek "4-21" is a book typo for 4-31 — it matches gnis:12042 now)
+AWAITING_WATER_ROWS: dict[str, tuple[str, str, tuple[str, ...]]] = {}
 AWAITING_WATER = frozenset((e, r) for e, (_, _, rids) in AWAITING_WATER_ROWS.items() for r in rids)
 
-#: Every rule allowed to end unresolved: 8 by design (the steelhead lake twins, T713; the Tlell's tidal note, T708 (c)) + 10
-#: awaiting a water (T708: Hidden, Secret, Square matched; Gagnon r1 binds its 200 m above the unnamed lake).
+#: Every rule allowed to end unresolved: 8 by design (the steelhead lake twins, T713; the Tlell's tidal note, T708 (c)), none
+#: awaiting a water (T708: Hidden, Secret, Square matched; T1832: Frog, Redfern, Squirrel; Gagnon r1 binds its 200 m above the unnamed lake).
 ALLOWED_UNRESOLVED = BY_DESIGN | AWAITING_WATER
 
 
@@ -110,7 +102,7 @@ def _place(rule: dict) -> dict:
 # The allow-list itself (no data): exact, both ways — the key rule, mutation-pinned
 # ---------------------------------------------------------------------------------------------
 def test_the_allow_list_is_exact():
-    assert len(BY_DESIGN) == 8 and len(AWAITING_WATER) == 10 and len(ALLOWED_UNRESOLVED) == 18
+    assert len(BY_DESIGN) == 8 and len(AWAITING_WATER) == 0 and len(ALLOWED_UNRESOLVED) == 8
     assert unresolved_problems(set(ALLOWED_UNRESOLVED)) == []
 
 
@@ -122,11 +114,11 @@ def test_a_new_rule_binding_nowhere_fails():
 
 
 def test_an_allowed_rule_that_now_binds_makes_the_list_stale():
-    """MUTATION: Frog Lake's quota bound (its lake located) — the list must shrink with it."""
-    found = set(ALLOWED_UNRESOLVED) - {("r5:frog_lake@5-6", "frog_lake.r2")}
+    """MUTATION: the Tlell's tidal note bound — the list must shrink with it."""
+    found = set(ALLOWED_UNRESOLVED) - {("r1:tlell_river@6-13", "tlell_river.r5")}
     assert unresolved_problems(found) == [
         "on the T89 allow-list but now binds — remove it from the list: "
-        "r5:frog_lake@5-6::frog_lake.r2"]
+        "r1:tlell_river@6-13::tlell_river.r5"]
 
 
 # ---------------------------------------------------------------------------------------------
