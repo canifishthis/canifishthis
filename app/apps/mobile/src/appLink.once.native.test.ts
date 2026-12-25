@@ -13,6 +13,7 @@ vi.mock("react-native", () => ({ Linking: {
 } }));
 vi.mock("@app/ui", () => ({
   reportFailure: (e: unknown) => failed(String(e)),
+  linkCanRetry: (e: unknown) => !/refused/.test(String(e)),
   resolveAppLink: async (url: string) => {
     if (!answers.has(url)) throw new Error(`no such water: ${url}`);
     return answers.get(url);
@@ -62,6 +63,49 @@ describe("onAppLink (native)", () => {
     stop();
     await flush();
     expect([open.mock.calls.length, phone.listeners.length]).toEqual([1, 0]);
+  });
+  it("(T1925) a link that did not open is said, with a try that opens it; once open, nothing is said", async () => {
+    const said: unknown[] = [], open = vi.fn();
+    const { onAppLink } = await import("./appLink.native");
+    const stop = onAppLink(open, { resumed: false, onFail: (f) => said.push(f) });
+    phone.listeners[0]!({ url: "link:two" });
+    await flush();
+    const f = said.at(-1) as { again: () => Promise<void>; drop: () => void };
+    expect([typeof f.again, failed.mock.calls.length]).toEqual(["function", 1]);
+    await f.again();                                    // still no answer: said once, reported once
+    expect([said.at(-1), failed.mock.calls.length, open.mock.calls.length]).toEqual([f, 1, 0]);
+    answers.set("link:two", { water: "two" });
+    await f.again();
+    expect([said.at(-1), open.mock.calls]).toEqual([null, [[{ water: "two" }]]]);
+    stop();
+  });
+  it("(T1925) a failed link that was let go, or followed by a newer one, never opens; the start link let go is not read again", async () => {
+    phone.first = "link:one";
+    const said: unknown[] = [], open = vi.fn();
+    const { onAppLink } = await import("./appLink.native");
+    const o = { resumed: false, onFail: (f: unknown) => { said.push(f); } };
+    const stop = onAppLink(open, o);
+    await flush();
+    const f = said.at(-1) as { again: () => Promise<void>; drop: () => void };
+    answers.set("link:one", { water: "one" });
+    const late = f.again();                             // under way as the reader moves on
+    f.drop();
+    await late;
+    expect([said.at(-1), open.mock.calls]).toEqual([null, []]);
+    stop();
+    onAppLink(open, o)();
+    await flush();
+    onAppLink(open, o);
+    await flush();
+    expect(open.mock.calls).toEqual([]);
+    phone.listeners[0]!({ url: "link:three" });
+    await flush();
+    const old = said.at(-1) as { again: () => Promise<void> };
+    answers.set("link:two", { water: "two" }); answers.set("link:three", { water: "three" });
+    phone.listeners[0]!({ url: "link:two" });
+    await flush();
+    await old.again();
+    expect(open.mock.calls).toEqual([[{ water: "two" }]]);
   });
   it("an address that is not a link of ours opens nothing and reports nothing", async () => {
     phone.first = "link:other";

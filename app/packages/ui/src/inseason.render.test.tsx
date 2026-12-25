@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { INBOX_WORDS, INSEASON_FAILURES, INSEASON_LINKS_FORMAT, bcNow, inSeasonUnplaced, isoDayOf, joinInSeason, setFailureSink } from "@app/core";
 import { httpInSeason } from "@app/data";
-import { InSeasonContext, useInSeason, useInSeasonBanners, useInSeasonCovers, useInSeasonInbox, useInSeasonPage, type InboxTrack, type InSeasonInboxState, type InSeasonNow, type InSeasonOnPage } from "./inseason";
+import { InSeasonContext, InSeasonInboxContext, useInSeasonOtherDay, useInSeason, useInSeasonBanners, useInSeasonCovers, useInSeasonInbox, useInSeasonPage, type InboxTrack, type InSeasonInboxState, type InSeasonNow, type InSeasonOnPage } from "./inseason";
 
 // The rows below are dated early Nov 2026; the inbox puts a notice older than 30 days under "Earlier", so the clock
 // is pinned (Date only: timers stay real for waitFor) to keep the test from ageing with the calendar.
@@ -54,6 +54,34 @@ describe("useInSeasonInbox (T700)", () => {
     expect([out.s!.open, out.s!.count]).toEqual([false, 1]);
     expect(store.read()).toBe(saved);
     expect(out.s!.vm.groups.map((g) => [g.title, g.rows.map((r) => r.id)])).toEqual([["New", ["is-b"]]]);
+  });
+
+  it("(T1967) a notice pressed while a later day is picked: its page says its days; not on a day it has, not opened another way", async () => {
+    const OK = row("is-ok", "Okanagan River", { from: "2026-11-01", to: "2026-11-30", change: "No fishing" });
+    let now = nowOf([], {});
+    const out: { s?: InSeasonInboxState; line?: string | null } = {};
+    const later = new Date(2026, 11, 19, 12), inside = new Date(2026, 10, 25, 12);
+    function Line({ item, day }: { item: string; day: Date }) { out.line = useInSeasonOtherDay({ item }, day); return null; }
+    function All({ item, day }: { item: string; day: Date }) {
+      out.s = useInSeasonInbox(now, store, null, () => {});
+      return <InSeasonContext.Provider value={now}><InSeasonInboxContext.Provider value={out.s.reads}><Line item={item} day={day} /></InSeasonInboxContext.Provider></InSeasonContext.Provider>;
+    }
+    const store = mem();
+    const r = render(<All item="gnis:2" day={later} />);
+    now = nowOf([OK], { "is-ok": ["gnis:2"] });
+    r.rerender(<All item="gnis:2" day={later} />);
+    await waitFor(() => expect(out.s!.count).toBe(1));
+    expect(out.line).toBeNull();                       // opened from the map: nothing was asked for
+    act(() => out.s!.pick("is-ok"));                   // the page is already on that water
+    expect(out.line).toBe("This notice is for November 1 to November 30");
+    r.rerender(<All item="gnis:2" day={inside} />);
+    expect(out.line).toBeNull();                       // the notice itself is on the page
+    r.rerender(<All item="gnis:2" day={later} />);
+    expect(out.line).toBe("This notice is for November 1 to November 30");
+    r.rerender(<All item="gnis:9" day={later} />);
+    expect(out.line).toBeNull();
+    r.rerender(<All item="gnis:2" day={later} />);
+    expect(out.line).toBeNull();                       // back on it later, from the map
   });
 
   it("a row with one water opens its page (at the notice); one with none shows its text; opening the sheet reads what it shows", async () => {
@@ -164,6 +192,54 @@ describe("useInSeasonInbox (T700)", () => {
     await step(60_000);
     await step(10);   // the tick's own read lands
     expect([inSeasonUnplaced(now!.data), now!.matched.map((c) => c.id)]).toEqual([false, ["is-a"]]);
+  });
+
+  it("(T1960) on a line that never answers the saved change stands at once; the newest is still awaited", async () => {
+    const feed = { format: "inseason-feed/1", fetchedAt: "2026-11-20T00:00:00Z", source: SRC, removed: [], rows: [A] };
+    const links = { format: INSEASON_LINKS_FORMAT, notices: { "is-a": { waters: { "gnis:1": { all: true } } } } };
+    const never = (() => new Promise(() => {})) as unknown as typeof fetch;
+    const source = httpInSeason("http://x/feeds/inseason", mem(JSON.stringify({ feed, links })), never);
+    let now: InSeasonNow | null = null;
+    function One() { now = useInSeason(source, 0, "r-1", null); return null; }
+    render(<One />);
+    await waitFor(() => expect(now!.matched.map((c) => c.id)).toEqual(["is-a"]));
+    expect(now!.pending).toBe(true);
+  });
+
+  it("(T1960) the newest answer replaces the saved copy that stood first", async () => {
+    const pair = (notices: object) => ({ feed: { format: "inseason-feed/1", fetchedAt: "2026-11-20T00:00:00Z", source: SRC, removed: [], rows: [A] },
+                                         links: { format: INSEASON_LINKS_FORMAT, notices } });
+    const old = pair({}), fresh = pair({ "is-a": { waters: { "gnis:1": { all: true } } } });
+    let go: () => void = () => {};
+    const line = new Promise<void>((r) => { go = r; });
+    const serve = (async (u: string) => { await line; return new Response(JSON.stringify(String(u).endsWith("index.json") ? fresh.feed : fresh.links)); }) as unknown as typeof fetch;
+    const source = httpInSeason("http://x/feeds/inseason", mem(JSON.stringify(old)), serve);
+    let now: InSeasonNow | null = null;
+    function One() { now = useInSeason(source, 0, "r-1", null); return null; }
+    render(<One />);
+    await waitFor(() => expect([now!.data !== null, now!.matched, now!.pending]).toEqual([true, [], true]));
+    go();
+    await waitFor(() => expect([now!.matched.map((c) => c.id), now!.pending]).toEqual([["is-a"], false]));
+  });
+
+  it("(T1960) nothing saved and the first ask lost: asked again within a minute", async () => {
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    let up = false;
+    const feed = { format: "inseason-feed/1", fetchedAt: "2026-11-20T00:00:00Z", source: SRC, removed: [], rows: [A] };
+    const links = { format: INSEASON_LINKS_FORMAT, notices: { "is-a": { waters: { "gnis:1": { all: true } } } } };
+    const serve = (async (u: string) => { if (!up) throw new TypeError("Network request failed");
+      return new Response(JSON.stringify(String(u).endsWith("index.json") ? feed : links)); }) as unknown as typeof fetch;
+    const source = httpInSeason("http://x/feeds/inseason", mem(), serve);
+    let now: InSeasonNow | null = null;
+    function One() { now = useInSeason(source, 0, "r-1", null); return null; }
+    render(<One />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect([now!.data, now!.pending]).toEqual([null, false]);
+    up = true;
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect(now!.matched.map((c) => c.id)).toEqual(["is-a"]);
   });
 
   it("an index in a format this app does not read FAILS LOUDLY: reported, and the inbox says so while the capture answers", async () => {

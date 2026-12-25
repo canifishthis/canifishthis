@@ -29,8 +29,9 @@ export type ShareOutcome = "sent" | "copied" | "dismissed";
 export interface SharePort {
   /** Send the link: resolves how it went (a dismissed sheet resolves "dismissed"); rejects only on a real failure. */
   send(link: { url: string; title: string }): Promise<ShareOutcome>;
-  /** (T624) a water's slug (its page is `/water/<slug>`); null: no page. Absent: this platform cannot say, so the app's link is shared. */
-  slugOf?(item: string): Promise<string | null>;
+  /** (T624) a water's slug (its page is `/water/<slug>`); null: no page; (T1925) undefined: the site did not say. Absent: this platform
+   *  cannot say, so the app's link is shared. */
+  slugOf?(item: string): Promise<string | null | undefined>;
 }
 
 export interface ShareControl {
@@ -40,6 +41,9 @@ export interface ShareControl {
   busy: boolean;
   press(): void;
 }
+
+/** (T1925) How long a link waits for the site to say the water's slug; then the map's link is made, and the page's when the slug comes. */
+export const SLUG_WAIT_MS = 3_000;
 
 /** How long "Link copied" stays under the control. */
 const SAID_MS = 2500;
@@ -170,8 +174,8 @@ export function useShare(port: SharePort | null, loader: ReleaseLoader | null, r
     // a place the release cannot give is reported (as the address bar does) and the link made without it
     // (T624) a water with a page is shared as that page; its slug is asked ahead too (a failed ask is reported by the reader)
     const item = waterFrame(route)?.item ?? null;
-    const slug = item !== null && port.slugOf ? port.slugOf(item).catch((e: unknown) => { reportFailure(e); return null; })
-      : Promise.resolve(null);
+    const slug: Promise<string | null | undefined> = item !== null && port.slugOf
+      ? port.slugOf(item).catch((e: unknown) => { reportFailure(e); return undefined; }) : Promise.resolve(undefined);
     noPage.current = false;
     // (T737, 2026-11-15) an unnamed reach's link needs its place from `lines` (1.3 MB whole): fetched AHEAD first, so
     // on the web it waits in the source's lane until the page's own files are in (asked at the tap, it shared the line
@@ -179,13 +183,25 @@ export function useShare(port: SharePort | null, loader: ReleaseLoader | null, r
     // again and reports it. A phone holds the file: nothing to fetch.
     const lines = item === null && loader?.manifest.files.lines
       ? loader.prefetch("lines").catch(() => { /* shareLink's own read says it */ }) : null;
-    const p = Promise.all([placesOf(loader).catch((e: unknown) => { reportFailure(e); return null; }), slug, lines])
-      .then(([places, s]) => {
-        noPage.current = item !== null && !!port.slugOf && s === null;   // a named water the site has no page for: the map's link, said
-        return shareLink(places, route, extra, reportFailure, undefined, s);
-      });
-    link.current = p;
-    p.then((u) => { if (link.current === p) ready.current = u; }, reportFailure);
+    const places = placesOf(loader).catch((e: unknown) => { reportFailure(e); return null; });
+    const make = (s: string | null | undefined): Promise<string | null> => Promise.all([places, lines]).then(([at]) => {
+      // the site read and naming no page: the map's link, said. (T1925) A site that did not say is not that
+      if (live) noPage.current = item !== null && s === null;
+      return shareLink(at, route, extra, reportFailure, undefined, s ?? null);
+    });
+    let live = true;
+    const hold = (p: Promise<string | null>) => {
+      link.current = p;
+      p.then((u) => { if (link.current === p) ready.current = u; }, reportFailure);
+    };
+    // (T1925) on a weak line the slug may never come: a press waits for it a few seconds only, then sends the link that opens the
+    // same water on the map. A slug that comes later makes the page's link for the next press
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let late = false;
+    const waited = new Promise<undefined>((done) => { timer = setTimeout(() => { late = true; done(undefined); }, SLUG_WAIT_MS); });
+    void slug.then((s) => { clearTimeout(timer); if (live && late && s !== undefined) hold(make(s)); });
+    hold(Promise.race([slug, waited]).then(make));
+    return () => { live = false; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the route and the address, by value
   }, [port, loader, water, route, day, extra.horizon]);
 

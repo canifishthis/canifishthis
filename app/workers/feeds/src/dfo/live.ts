@@ -1264,7 +1264,8 @@ export function pageTexts(html: string, slug: string): string[] {
 }
 
 /** live._read_texts (T320, owner 2026-10-31): a change in the page's general text is for a human — the feed reads no
- *  rule out of it. One URGENT notice per new text, old vs new, with what to do. The first read only stores it. */
+ *  rule out of it. One URGENT notice per change of text, old vs new, with what to do. The first read only stores it. (T1966) The key holds the
+ *  text before, with the time that page came, and the text now: words DFO takes away and puts back are told again. */
 function readTexts(slug: string, html: string, reg: Json, was: Json, notices: Notice[]): void {
   let texts: string[];
   try {
@@ -1277,10 +1278,10 @@ function readTexts(slug: string, html: string, reg: Json, was: Json, notices: No
   if (old.length && JSON.stringify(texts) !== JSON.stringify(old)) {
     const gone = old.filter((t) => !texts.includes(t));
     const fresh = texts.filter((t) => !old.includes(t));
-    const d = sha256(texts.join("\n")).slice(0, 16);
+    const d = sha256(texts.join("\n")).slice(0, 16), from = sha256(`${old.join("\n")}\u0000${was.changed ?? ""}`).slice(0, 16);
     const lines = [...gone.map((t) => `- was: ${t}`), ...fresh.map((t) => `+ now: ${t}`)];
     notices.push({
-      key: `dfo-text:${slug}:${d}`,
+      key: `dfo-text:${slug}:${from}>${d}`,
       text: `DFO Region ${slug}: the page's general text changed — review the header; the feed reads no rule from it (${gone.length} gone, ${fresh.length} new)\n` + lines.join("\n"),
       data: { region: slug, kind: "text", was: gone, now: fresh,
               affects: "the region header / general text: review it (the feed does not read it into rules); the card shows the new words" },

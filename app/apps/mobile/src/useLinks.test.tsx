@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppLinkOpen, StartLink } from "@app/ui";
 import type { NotifyData } from "@app/data";
 
-const h = vi.hoisted(() => ({ link: null as ((o: unknown) => void) | null, resumed: null as unknown, tap: null as ((d: unknown) => void) | null, stops: [] as string[],
+const h = vi.hoisted(() => ({ link: null as ((o: unknown) => void) | null, resumed: null as unknown, fail: null as ((f: unknown) => void) | null, tap: null as ((d: unknown) => void) | null, stops: [] as string[],
                               routed: 0, resolve: null as null | (() => Promise<unknown>), failed: [] as string[] }));
-vi.mock("./appLink", () => ({ onAppLink: (f: (o: unknown) => void, o: { resumed: boolean }) => { h.link = f; h.resumed = o.resumed; return () => { h.stops.push("link"); }; } }));
+vi.mock("./appLink", () => ({ onAppLink: (f: (o: unknown) => void, o: { resumed: boolean; onFail: (f: unknown) => void }) => { h.link = f; h.resumed = o.resumed; h.fail = o.onFail; return () => { h.stops.push("link"); }; } }));
 vi.mock("./notify", () => ({ onTap: (f: (d: unknown) => void) => { h.tap = f; return () => { h.stops.push("tap"); }; } }));
 vi.mock("./startLink", () => ({ resolveStart: () => h.resolve!() }));
 vi.mock("./systemBack", () => ({ routeLinks: () => { h.routed++; } }));
@@ -18,11 +18,11 @@ afterEach(() => { cleanup(); h.stops.length = 0; h.failed.length = 0; h.routed =
 const DATA = { loader: {}, source: {} } as never;
 const link = (o: object = {}): AppLinkOpen => ({ item: "gnis:7", view: "map", part: null, theme: null, day: null, past: false, horizon: null, regs: null, who: null, whole: false, ...o }) as AppLinkOpen;
 const mount = (o: { startLink?: StartLink | null; data?: typeof DATA | null; resume?: AppLinkOpen | null } = {}) => {
-  const setTheme = vi.fn(); let note = o.resume ?? null;
+  const setTheme = vi.fn(), onRoute = vi.fn(); let note = o.resume ?? null;
   const takeResume = () => { const n = note; note = null; return n; };
   const startLink = o.startLink ?? null;   // one object, as the page's own
-  const use = () => renderHook((p: { data: typeof DATA | null }) => useLinks({ startLink, data: p.data, setTheme, resumed: !!o.resume, takeResume }), { initialProps: { data: o.data ?? null } });
-  return { setTheme, use, ...use() };
+  const use = () => renderHook((p: { data: typeof DATA | null }) => useLinks({ startLink, data: p.data, setTheme, resumed: !!o.resume, takeResume, onRoute }), { initialProps: { data: o.data ?? null } });
+  return { setTheme, onRoute, use, ...use() };
 };
 
 describe("(T1795) what opens the app, handed to the Shell", () => {
@@ -71,6 +71,19 @@ describe("(T1795) the one line over the app", () => {
     expect(r.current.notice).toBe(START_NOTICE_WORDS["day-outside"]);
     act(() => h.link!(link()));
     expect(r.current.notice).toBeNull();
+  });
+});
+
+describe("(T1925) a link that did not open", () => {
+  it("is kept for the bar; every move is still handed on, and the first one after it lets the link go", () => {
+    const { result: r, onRoute } = mount();
+    const home = { tab: "map" } as never, spots = { tab: "spots" } as never;
+    act(() => r.current.onRoute(home));
+    const fail = { again: async () => {}, drop: vi.fn(() => h.fail!(null)) };
+    act(() => h.fail!(fail));
+    expect(r.current.fail).toBe(fail);
+    act(() => r.current.onRoute(spots));
+    expect([onRoute.mock.calls, fail.drop.mock.calls.length, r.current.fail]).toEqual([[[home], [spots]], 1, null]);
   });
 });
 

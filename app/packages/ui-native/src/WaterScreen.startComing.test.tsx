@@ -81,6 +81,21 @@ describe("<WaterScreen> (T1049 cold start) the page is told its salmon card is s
     await waitFor(() => expect(screen.queryByTestId("inseason-missing")).toBeNull(), LOADED);
   }, 30_000);
 
+  it("(T1960) no in-season changes on this device: the page says they are still loading, then that they did not load", async () => {
+    const tree = (pending: boolean) => (
+      <InSeasonContext.Provider value={{ matched: [], unmatched: [], ended: [], release: null, data: null, pending }}>
+        <WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} loader={openRegsFixture()} day={new Date(2026, 9, 10, 12)} part={0} />
+      </InSeasonContext.Provider>);
+    const r = render(tree(true));
+    await waitFor(() => expect(screen.getByTestId("inseason-pending").textContent).toBe(
+      "The app is still loading in-season changes (slow connection)"), LOADED);
+    expect(screen.queryByTestId("inseason-missing")).toBeNull();
+    r.rerender(tree(false));
+    await waitFor(() => expect(screen.getByTestId("inseason-missing").textContent).toBe(
+      "⚠In-season changes did not loadThis page may miss a change or a closure. The app will try again soon.SourceB.C. in-season changes ↗"), LOADED);
+    expect(screen.queryByTestId("inseason-pending")).toBeNull();
+  }, 30_000);
+
   it("a release that ships no salmon: never coming", async () => {
     render(<WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT}
                         loader={openRegsFixture()} day={new Date(2026, 9, 10, 12)} part={0} />);

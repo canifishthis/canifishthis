@@ -16,7 +16,7 @@
  * so a typo in a test never opens some other page silently.
  */
 import { HORIZONS, WATER_VIEWS, parseSheetKey, mapHorizon, type Horizon, type SheetKey, type Tab, type Who, bcNow, loadOnceBy, reportFailure, reportOnce } from "@app/core";
-import { isItemId, type ItemId, type StationId } from "@app/data";
+import { isItemId, timedFetch, type ItemId, type StationId } from "@app/data";
 import { openGauge, openWater } from "./openWater";
 import type { StreamPlace } from "@app/data/regs/place";
 import { regionOfTile } from "@app/data/release";
@@ -230,24 +230,43 @@ export function waterPageAddress(query: string, slug: string): string {
   return `/water/${slug}${rest ? `?${rest}` : ""}`;
 }
 
-/** Reads a water's slug (null: the water has no page, or the site cannot say). */
+/** (T1925) How long the site has to answer a small ask about a link (which water a page names, a water's slug). */
+export const LINK_ASK_MS = 10_000;
+
+/** (T1925) The site has no slug list to read: no such file (404), or a page in its place (a development server, a Wi-Fi's log-in page). */
+class NoSlugList extends Error {
+  constructor(message: string, readonly none: boolean) { super(message); }
+}
+
+/** Reads a water's slug. (T1925) null: the list was read and the water has no page; undefined: the site did not say. */
 export interface SlugReader {
   /** a slug already known, synchronously */
   known(item: string): string | null;
   /** record what a page itself said */
   seen(item: string, slug: string): void;
-  of(item: string): Promise<string | null>;
+  of(item: string): Promise<string | null | undefined>;
 }
 
 /**
  * (T624) THE SLUG READER, once for the web and the phone: the shard of the SEO build's slug map that holds the water
  * (`slugShardPath`), fetched from `origin` ("" on the web: its own site; the production site on the phone) and kept. A
- * site with no shards (a development server, a 404, a page served for every path) answers null; a fetch that fails is
- * reported and answers null.
+ * site with no shards (a 404: kept, it stays so), a page served in their place, an error answer, no answer in `LINK_ASK_MS` or a fetch that
+ * fails answers undefined. (T1925) None of these says that the water has no page, and only the 404 is kept: the next ask reads again.
  */
-export function slugReader(origin: string, fetcher: (url: string) => Promise<Response> = (u) => fetch(u)): SlugReader {
-  const shards = loadOnceBy<string, Readonly<Record<string, string>> | null>({ failed: (_, e) => { reportFailure(e); } });
+export function slugReader(origin: string, fetcher: (url: string) => Promise<Response> = timedFetch((u, i) => fetch(u, i), LINK_ASK_MS)): SlugReader {
+  const shards = loadOnceBy<string, Readonly<Record<string, string>>>({
+    keep: (e) => e instanceof NoSlugList && e.none,
+    failed: (_, e) => { if (!(e instanceof NoSlugList)) reportFailure(e); } });
   const known = new Map<string, string>();
+  const read = async (path: string): Promise<Readonly<Record<string, string>>> => {
+    const r = await fetcher(origin + path);
+    if (r.status === 404) throw new NoSlugList(`${path}: this site has no slug list`, true);
+    if (!r.ok) throw new Error(`slug list: ${origin}${path} answered ${r.status}`);
+    // (T716) a site that answers every path with its page (200, text/html) has no shards either; a body that claims JSON and is
+    // not one is still a failure, reported
+    if (/^text\/html\b/i.test(r.headers.get("content-type") ?? "")) throw new NoSlugList(`${path}: a page, not a slug list`, false);
+    return await r.json() as Record<string, string>;
+  };
   return {
     known: (item) => known.get(item) ?? null,
     seen: (item, slug) => { known.set(item, slug); },
@@ -255,15 +274,11 @@ export function slugReader(origin: string, fetcher: (url: string) => Promise<Res
       const hit = known.get(item);
       if (hit) return Promise.resolve(hit);
       const path = slugShardPath(item);
-      // (T716) a site that answers every path with its page (200, text/html: the production site before the new build
-      // is deployed there) has no shards either — answered null, as a 404 is; a body that claims JSON and is not one
-      // is still a failure, reported
-      return shards.get(path, () => fetcher(origin + path).then((r) => (r.ok && !/^text\/html\b/i.test(r.headers.get("content-type") ?? "")
-        ? r.json() as Promise<Record<string, string>> : null))).catch(() => null).then((m) => {
-        const slug = m?.[item] ?? null;
+      return shards.get(path, () => read(path)).then((m) => {
+        const slug = m[item] ?? null;
         if (slug) known.set(item, slug);
         return slug;
-      });
+      }, () => undefined);      // said and reported by `shards` above
     },
   };
 }

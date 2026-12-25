@@ -25,7 +25,7 @@ import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createRe
 import { AppTooOldError, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
 import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
-import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, UpdateToast, ReplacedBanner, setCorridorService, setChartHasher, type ThemeName,
+import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, UpdateToast, ReplacedBanner, LinkFailedBar, setCorridorService, setChartHasher, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, 
          reportFailure, takeResumeNote,
@@ -238,7 +238,7 @@ export default function App() {
   // (T552 item 6) the section handles of the tiles this device draws: a capture bound to them is never overwritten by
   // a run-timing set published for another atlas (set from the booted release below)
   const drawnHandles = useRef<string | null>(null);
-  const runTiming = useMemo(() => httpRunTiming(`${ENDPOINTS.base}/runtiming`, openRunTimingStore(), timedFetch(fetch),
+  const runTiming = useMemo(() => httpRunTiming(`${ENDPOINTS.base}/runtiming`, openRunTimingStore(), fetch,
                                                 { handles: () => drawnHandles.current, gate: feedGate }), []);
 
   // THE RELEASE: manifest → (native: install / update) → paint, then the Shell. (T231) The phone's background install
@@ -297,7 +297,7 @@ export default function App() {
   useEffect(() => { const t = data?.pairing.manifest.tiles.current?.id; drawnHandles.current = t ? tilesHandles(data!.pairing.manifest, t) : null; }, [data]);
 
   // the web's start link, tapped links and notifications, the place a restart left, and the line they say (`useLinks.ts`)
-  const links = useLinks({ startLink: START, data, setTheme, resumed: RESUME !== null, takeResume });
+  const links = useLinks({ startLink: START, data, setTheme, resumed: RESUME !== null, takeResume, onRoute: holdPlace });
   const start = links.start;
   // (T360) Android asking for memory back: the maps drop what they do not draw (native), the databases their page caches
   useEffect(() => (data ? trimOnPressure(data.loader, reportFailure) : undefined), [data]);
@@ -440,6 +440,7 @@ export default function App() {
             {links.notice}
           </Text>
         )}
+        <LinkFailedBar palette={palette} fail={links.fail} />
         {/* (T1016) the page is older than what the server serves: one line, one action */}
         <ReplacedBanner palette={palette} notice={replacedNotice} />
         {rolledBack && (
@@ -463,7 +464,7 @@ export default function App() {
                spots={spotsApp.spots}
                fishImages={FISH_IMAGES}
                systemBack={systemBack}
-               initialRoute={place.route ?? start?.route} onRoute={holdPlace} onPlaceNote={links.showPlaceNote} ask={links.ask} onLinkNotice={links.sayLinkNotice}
+               initialRoute={place.route ?? start?.route} onRoute={links.onRoute} onPlaceNote={links.showPlaceNote} ask={links.ask} onLinkNotice={links.sayLinkNotice}
                initialDay={place.address ? place.address.day : start?.day ?? null}
                // (T1674) a link's day after the regulations' last one opened as today: said in the start notice's line
                onDayOutside={links.sayDayOutside}

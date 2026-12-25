@@ -496,6 +496,12 @@ describe("report a problem", () => {
     expect(whereLines({ part: 0 })).toEqual(["Part: 0"]);
     expect(whereLines({ part: 1, partLabel: "Mouth → Slesse Creek" })).toEqual(["Part: 1 (Mouth → Slesse Creek)"]);
     expect(whereLines({ part: null, partLabel: "Whole water" })).toEqual(["Part: (Whole water)"]);
+    // (T1926) a stream with no name: its link is listed and sent with "Where you were"; the line tapped on this device never is
+    const creek = { place: "Unnamed stream", link: "https://canifishthis.ca/?blk=777&m=1500", tapped: 9 };
+    expect(whereLines(creek)).toEqual(["Water: Unnamed stream", "Place: https://canifishthis.ca/?blk=777&m=1500"]);
+    const sent = (where: boolean) => reportPayload({ id: "r", created: "2026-12-25T20:00:00.000Z", reason: "bug", what: "x", email: "",
+      diagnostics: { appBuild: null, env: null, platform: null, release: null, tiles: null, where: creek, errors: [] }, on: { where } }).context;
+    expect([sent(true), sent(false)]).toEqual([{ place: "Unnamed stream", partLabel: "https://canifishthis.ca/?blk=777&m=1500" }, {}]);
     expect(whereLines({})).toEqual([]);
   });
 
@@ -585,6 +591,8 @@ describe("report a problem, sent (T237)", () => {
     // (T1343, owner 2026-12-04 "A: 'The server'") the app could not reach it; "my server" sat beside the angler's "me"
     expect(MENU_WORDS.report.queuedRetry).toBe("The app could not reach the server. Your report is saved on this device and "
       + "will be sent automatically.");
+    // (T1926, owner 2026-12-25 "We want it to store until back in service") nothing was stored: never "saved on this device"
+    expect(MENU_WORDS.report.queuedOpen).toBe("Your report is not sent yet. Keep the app open until you are back online.");
     expect(emailProblem("")).toBeNull();
     expect(emailProblem("a@b.ca")).toBeNull();
     expect(emailProblem("a b@c.ca")).toBe("That does not look like an email address.");

@@ -153,7 +153,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T1825, T1826, any phone, once: a water's own Map offers only Map, Satellite and Corridors. Private land on and zoomed out: the key says to zoom
   in. A gauged river with no usual range is dashed. Conditions, zoomed far out: the areas have the same colours as the key.
 - T1749: save Cultus Lake (Map tab, "Save satellite for offline"), then airplane mode and the Corridors layer: the satellite fills
-   the whole lake inside one outline, with no plain patch or line in the middle. The same on Harrison Lake, on iPhone and Android.
+   the whole lake inside one outline, with no plain patch or line in the middle. The same on Harrison Lake, on iPhone and Android. One saved with 1.0.0 before the update
+   shows the same, with no new download.
 12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
     once back online. The What happened box stops at 4000 characters.
 - T1688 (colours and words), any phone, once: Facts, Runs, Steelhead: Harrison Lake wears "Passing through", and the key's square for it. A
@@ -258,6 +259,11 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     paper" off; "Open the chart"; Done brings the lake back with no flash of another map; in flight mode a new chart says it did not load.
     T1911, More > Offline maps: save Region 2, close the app half way and open it: it goes on. Then flight mode: a Region 2 lake's charts open, small
     pictures too. "Wi-Fi only" on and mobile data: "Waiting for Wi-Fi". Stop and Remove: "Storage used" goes down.
+32. T1925, on an Android phone at the release pass: on a very weak signal (or the line cut to nothing with the phone still "online"), tap a shared
+    river link in a message. After about 10 seconds the bar "The app could not open this link" stands over the map. With the signal back, the
+    river opens by itself or with "Try again". Open another page first: the river does not open over it.
+33. T1926, at the release pass, on a phone: open a saved spot, the three dots, "Report a problem": the form comes over the spot at once, and Back
+    returns to the spot. The same from a visit of it.
 
 30. The data build, from `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688, T1913). The step `gauges` measures the streams of each area
     that has a dam's gauge and a free one: note its time. The build prints `km_outside_bc`: about 200 streams; ten or none, stop. After the release:

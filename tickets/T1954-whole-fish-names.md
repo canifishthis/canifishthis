@@ -1,10 +1,10 @@
 # T1954 — A fish's name in Fish runs here is never cut in two
 
-Status: IN PROGRESS — built 2026-12-25
+Status: DONE — merged 2026-12-25 (bbf6792bd, PR 1358)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1954 | A fish's name in Fish runs here is never cut in two | IN PROGRESS | fix(T1954) | merge |
+| T1954 | A fish's name in Fish runs here is never cut in two | DONE | bbf6792bd | — |
 
 Release: this release
 Affects: both apps

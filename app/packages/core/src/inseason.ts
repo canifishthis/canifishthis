@@ -24,6 +24,7 @@
  * Every sentence is composed here, whole (AGENTS 33).
  */
 import { MONTHS } from "./calendar.generated";
+import { MONTHS as MONTHS_WHOLE } from "./flow";
 import { SOURCE_AUTHORITIES } from "./sourceNames";
 import { FEED_FORMATS } from "./feedFormats.generated";
 import { inSeasonOn, inSeasonSpan, type InSeasonPhase } from "./inseasonWindow";
@@ -386,9 +387,30 @@ export function inSeasonDates(from: string | null, to: string | null): string | 
   return null;
 }
 
+/** (T1967) "This notice is for July 30 to September 15": a notice's own days, on a page open for a day (`day`) that is not one of them. The
+ *  year where one of them is not the day's. Null: it prints no days. */
+export function inSeasonOtherDay(c: Pick<InSeasonChange, "from" | "to">, day: string): string | null {
+  const y = [c.from, c.to].some((d) => d && d.slice(0, 4) !== day.slice(0, 4));
+  const w = (d: string) => `${MONTHS_WHOLE[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8))}${y ? `, ${d.slice(0, 4)}` : ""}`;   // the owner's words: the whole month
+  const days = c.from && c.to ? (c.from === c.to ? `for ${w(c.from)}` : `for ${w(c.from)} to ${w(c.to)}`)
+    : c.from ? `for ${w(c.from)} and later` : c.to ? `for the days until ${w(c.to)}` : null;
+  return days && INSEASON_WORDS.otherDay(days);
+}
+
 /** (T1658) The feed holds changes and the file that says which waters they are on did not come: no page can show its own. */
 export const inSeasonUnplaced = (d: { readonly feed: InSeasonFeed; readonly links: InSeasonLinks | null } | null): boolean =>
   !!d && !d.links && d.feed.rows.length > 0;
+
+/**
+ * (T1960) What a water page says in place of the changes it does not have: "loading" while the newest is asked and nothing saved can
+ * stand in, "missing" once that ended with none of them, or with changes nobody can place (T1658). Null: it has them. A feed this
+ * app cannot read (`failure`) is said by the bell.
+ */
+export function inSeasonGap(d: { readonly data: { readonly feed: InSeasonFeed; readonly links: InSeasonLinks | null } | null;
+                                 readonly pending?: boolean; readonly failure?: string | null }): "loading" | "missing" | null {
+  if (d.data ? !inSeasonUnplaced(d.data) : d.pending === undefined) return null;   // `pending` not given: no feed here to ask
+  return d.pending ? "loading" : d.data || !d.failure ? "missing" : null;
+}
 
 export const INSEASON_WORDS = {
   /** (T1658, owner 2026-12-22, q-words-4 A) a water page's box while `inSeasonUnplaced`: its head and its line */
@@ -403,6 +425,8 @@ export const INSEASON_WORDS = {
   where: (where: string) => `Where: ${where}`,
   /** (T1767) above the Province's words on a side creek's page: the river they are about (`inSeasonRiver`) */
   river: (water: string) => `${water} and its tributaries`,
+  /** (T1967, owner 2026-12-25, q-words-119 A) at the top of the page a notice in the bell opened, while the picked day is not one of its days */
+  otherDay: (days: string) => `This notice is ${days}`,
   informational: "Shown as posted; the answers on this page do not include it yet.",
   noticeClose: "Got it",
   /** (T694) the mark an unread notice carries on its water's page and in the inbox */

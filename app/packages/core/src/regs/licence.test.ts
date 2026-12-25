@@ -181,6 +181,24 @@ describe("buildLicence", () => {
   it("no paper line without the part's paper_licence rules", () => {
     expect(lines(buildLicence(INP({ paper: [] }), WHO.adult!, { closed: false, glossary: GLOSS })).map((l) => l[0])).toEqual(["needs", "lostlist lopen"]);
   });
+  // (T1970, isbug-r76-hand-1) a creek with no name has no part facts: its duties are read from its rule set and its stored year
+  const creek = (o: { hatchery?: string; reach?: number[]; trib?: number[] } = {}): RegsInputs => {
+    const rules: Record<number, unknown> = {
+      7: { f: { species: ["CH"], life_stage: "adult", record_retention: true }, species: ["CH"] },
+      8: { f: { species: ["ST"], origin: "hatchery", record_retention: true }, species: ["ST"] },
+      9: { f: { species: ["ST"], origin: "hatchery", take: 2 }, species: ["ST"] } };
+    const seg = (status: string) => ({ fish: { ST: { hatchery: { status }, wild: { status: "release" }, lead: null } } });
+    return { ...INP(), item: null, ruleset: { reach: o.reach ?? [9, 8, 7], trib: o.trib ?? [] },
+             rules: { get: (i: number) => rules[i] }, year: { rowsBySeg: [seg("closed"), null, seg(o.hatchery ?? "keep")] } } as unknown as RegsInputs;
+  };
+  const paper = (inp: RegsInputs) => lines(buildLicence(inp, WHO.adult!, { closed: false, glossary: GLOSS })).filter((l) => l[0] === "paper").map((l) => l[1]);
+  it("(T1970) a creek with no name: the same paper line, for a fish that may be kept there on some day", () => {
+    expect(paper(creek({ reach: [9], trib: [8] }))).toEqual(["Keep a hatchery steelhead? Carry your paper licence (16 and over) and record it right away."]);
+  });
+  it("(T1970) no line for a steelhead nobody may keep there all year; the adult chinook, which DFO sets, stays", () => {
+    expect(paper(creek({ hatchery: "release" }))).toEqual(["Keep an adult chinook? Carry your paper licence (16 and over) and record it right away."]);
+    expect(paper(creek({ hatchery: "closed", reach: [9, 8] }))).toEqual([]);
+  });
   it("under 16, non-resident: the youth box words the stored under_16 entry (who, counts, buy names, first price)", () => {
     const vm = buildLicence(INP(), WHO.u16_non!, { closed: false, glossary: GLOSS })!;
     expect(lines(vm).slice(0, 2)).toEqual([
