@@ -15,9 +15,9 @@
  */
 import { useState } from "react";
 import { Platform, TextInput, View } from "react-native";
-import { named, NET_WORDS, alertCannotRing, alertListLine, localStamp, NOTIFY_WORDS, runLine, STOCK_ALERT_WORDS, stockAlertLine, type AlertQuantity, type AlertReading, type GaugeAlertRule } from "@app/core";
-import type { StationId, WaterSource } from "@app/data";
-import { useAlertGauges, useGaugeParameters, type AlertGauge, type NotificationsVM } from "@app/ui";
+import { named, NET_WORDS, alertCannotRing, alertListLine, localStamp, NOTIFY_WORDS, runLine, STOCK_ALERT_WORDS, stockAlertLine, type AlertReading, type GaugeAlertRule } from "@app/core";
+import type { WaterSource } from "@app/data";
+import { useAlertGauges, useAlertQuantities, type AlertGauge, type NotificationsVM } from "@app/ui";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { Button } from "../Button";
@@ -47,13 +47,13 @@ function Kicker({ palette, children }: { palette: Palette; children: string }) {
   return <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{children}</Text>;
 }
 
-/** Step 2–3 for a picked gauge: its quantities (the release's record), then the editor; a gauge with none says so. */
+/** Step 2–3 for a picked gauge: its quantities (those it sends now), then the editor; a gauge with none says so. */
 function PickedGauge({ palette, source, gauge, onSave, onCancel }: {
   palette: Palette; source: WaterSource; gauge: AlertGauge;
   onSave: (r: GaugeAlertRule, seen: AlertReading | null) => Promise<void>; onCancel: () => void;
 }) {
   const [attempt, setAttempt] = useState(0);
-  const params = useGaugeParameters(source, gauge.station as StationId, attempt);
+  const params = useAlertQuantities(source, gauge.station, attempt);
   // (T1698) while it loads and when it fails there is a way out, and a failure is said in plain words (`useAsync` reports it)
   if (params.state !== "ready")
     return (
@@ -65,7 +65,7 @@ function PickedGauge({ palette, source, gauge, onSave, onCancel }: {
         <Button palette={palette} kind="ghost" label={W.add.cancel} testID="notify-add-cancel" onPress={onCancel} />
       </View>
     );
-  const qs = params.value as readonly AlertQuantity[];
+  const qs = params.value;
   if (!qs.length)
     return (
       <View style={{ gap: SPACE.s2 }}>

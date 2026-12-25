@@ -18,13 +18,14 @@
  * (the update service on start, every 3 h while open and on a return to the front; the periodic background check).
  */
 import { createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, createContext, type ReactNode } from "react";
-import { NOTIFY_WORDS, findGauges, hasRecord, now as coreNow, normalRangeOf, refreshAlertLines, reportFailure, reportOnce, type StockingFeed, type AlertNow, type AlertQuantity, type Band,
+import { NOTIFY_WORDS, environmentError, findGauges, hasRecord, now as coreNow, normalRangeOf, refreshAlertLines, reportFailure, reportOnce, type StockingFeed, type AlertNow, type AlertQuantity, type Band,
          type AlertReading, type GaugeAlertRule } from "@app/core";
 import {
   dismissRefused, notifyActive, putRule as put, putStockAlert, removeRule as drop, removeStockAlert, setStockAlertOn, setAppVersionNotice, setNotifyOn, setRuleOn as ruleOn,
   setRuleLines, setUpdateReady as setReady, type NotifySettings, type NotifyState, type PushStatus, type StationId, type WaterSource,
 } from "@app/data";
-import { useSeries, useStationReading } from "./hooks/gauge";
+import { cardParameters } from "./answers";
+import { stationReading, useSeries, useStationReading } from "./hooks/gauge";
 import { useAsync, type Async } from "./async";
 
 /** (T1764) `asks`: not allowed now, and the phone asks when something is turned on. Android 13+ answers so before it was ever
@@ -359,15 +360,37 @@ export interface AlertGauge { readonly station: string; readonly name: string }
 
 /**
  * (T527) "ADD AN ALERT", STEP 1: the release's gauges (`gaugePoints`, read once through the answer path `useAsync`
- * keeps) whose name or number holds every word typed (core `findGauges`); under two letters nothing is listed.
+ * keeps) whose name or number holds every word typed (core `findGauges`); under two letters nothing is listed. (T1769) Only
+ * those that report now: the release also holds every gauge that closed, and an alert on one can never ring. The feed's list
+ * not in hand is a failed read ("Try again"), never the whole list.
  */
 export function useAlertGauges(source: WaterSource, q: string, /** "Try again" pressed this many times */ attempt = 0): Async<readonly AlertGauge[]> {
-  const all = useAsync(() => source.gaugePoints(), `alert-gauge-points#${attempt}`, true);
+  const all = useAsync(async () => {
+    const [points, live] = await Promise.all([source.gaugePoints(), source.liveGauges()]);
+    // the feed reports why it could not be read (offline is no defect), so this is not reported a second time
+    if (!live) throw environmentError(new Error("alert gauges: which gauges report now is not known"));
+    return points.filter((p) => live.has(p.station));
+  }, `alert-gauge-points#${attempt}`, true);
   const t = q.trim();
   return useMemo((): Async<readonly AlertGauge[]> => {
     if (all.state !== "ready") return all;
     return { state: "ready", value: t.length >= 2 ? findGauges(all.value, t, 8) : [], error: null };
   }, [all, t]);
+}
+
+/**
+ * (T1769) STEP 2: THE QUANTITIES AN ALERT CAN WATCH at a picked gauge: the card's own choices (`cardParameters`) that the gauge
+ * sends now. A gauge with a past record of its level that sends only its flow offers Flow. [] is a gauge with neither a record nor
+ * a listed quantity; a reading not in hand is a failed read.
+ */
+export function useAlertQuantities(source: WaterSource, station: string, attempt = 0): Async<readonly AlertQuantity[]> {
+  return useAsync(async () => {
+    const [banded, now] = await Promise.all([source.gaugeParameters(station as StationId), stationReading(source, station as StationId)]);
+    const offered = cardParameters(banded, now.reports);
+    const sent = offered.filter((q) => now[q] !== null || now.reports?.includes(q));
+    if (offered.length && !sent.length) throw environmentError(new Error(`alert gauge ${station}: no reading in hand`));
+    return sent;
+  }, `alert-quantities:${station}#${attempt}`, true);
 }
 
 /**

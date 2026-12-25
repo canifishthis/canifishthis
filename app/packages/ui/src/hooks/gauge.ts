@@ -256,15 +256,13 @@ export function useSeries(
 /** Which quantities this station can be charted in — an empty list means no envelope. */
 export function useGaugeParameters(
   source: Pick<WaterSource, "gaugeParameters">, station: StationId | null,
-  /** "Try again" pressed this many times: a failed read is asked again */
-  attempt = 0,
 ): Async<readonly Parameter[]> {
   // Through the answer store, so a prefetched donor's quantities are known the instant it is picked — otherwise the
   // chart would ask for the station's "auto" series first and its picked quantity a frame later (two loads).
   const key = `params:${station}`;
   return useAsync(
     () => (station ? askOnce(source, key, () => source.gaugeParameters(station)) : Promise.resolve([])),
-    attempt ? `${key}#${attempt}` : key,
+    key,
     station !== null,
     undefined,
     () => peekAnswer<readonly Parameter[]>(source, key),

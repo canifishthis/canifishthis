@@ -668,6 +668,8 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
       }));
     },
 
+    liveGauges: live,
+
     async gaugeNow(station) { return (await opts.feed?.now(station)) ?? null; },
 
     /** The feed's observations over the release's envelope (`seriesOf`; clim/2: float16 bands). */
