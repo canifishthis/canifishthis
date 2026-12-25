@@ -24,6 +24,15 @@ describe("the short sentence of a gauge's change", () => {
       "On Friday the river has the most water: about 2 times as much as today. On Monday the river has the least water: about 60% less than today."],
     ["down first, then up", change("both", end("2026-12-28", 2.4), end("2026-12-25", 0.4)),
       "On Friday the river has the least water: about 60% less than today. On Monday the river has the most water: about 2 times as much as today."],
+    // (T1903) owner's yes of 2026-12-24, the words of the card
+    ["the highest and the lowest on one day", change("both", end("2026-12-26", 12.6), end("2026-12-26", 0.45)),
+      "On Saturday the river changes a lot: from about 55% less to about 13 times as much as today."],
+    ["a day that falls far and also goes over today", change("fall", end("2026-12-26", 1.1), end("2026-12-24", 0.09), { days: [["2026-12-23", 1, 1], ["2026-12-24", 0.09, 1.69]] }),
+      "Tomorrow the river changes a lot: from about 90% less to about 70% more than today."],
+    ["the same later today", change("both", end("2026-12-23", 3), end("2026-12-23", 0.45)), "Later today the river changes a lot: from about 55% less to about 3 times as much as now."],
+    ["a high day, then such a day", change("both", end("2026-12-25", 4), end("2026-12-28", 0.1), { days: [["2026-12-25", 1, 4], ["2026-12-28", 0.1, 1.5]] }),
+      "On Friday the river has the most water: about 4 times as much as today. On Monday the river changes a lot: from about 90% less to about 50% more than today."],
+    ["a day that starts at today's water and falls", fall("2026-12-24", 0.6, {}), "Tomorrow the river has the least water: about 40% less than today."],
   ])("%s", (_n, c, want) => expect(changeBrief(c, TODAY)).toBe(want));
 
   it("(T1862) the headline of a big rise that comes before a big fall", () => {
@@ -56,6 +65,8 @@ describe("what the fold says", () => {
     ["still rising on the last day", rise("2027-01-01", 1.6), "The water is still rising on the last day shown."],
     ["still falling on the last day", fall("2027-01-01", 0.6), "The water is still falling on the last day shown."],
     ["one model, no more to say: whose forecast it is", { ...rise("2026-12-25", 1.05), dir: "steady" }, "This is the CLEVER forecast."],
+    ["(T1903) a day told by both its ends: no one rank and no one way it ends", change("both", end("2027-01-01", 12.6, { percentile: 0.99 }), end("2027-01-01", 0.45, { percentile: 0.1 })),
+      "This is the CLEVER forecast."],
     ["a rise that stays", rise("2026-12-25", 1.6), "The river still has more water than today after that."],
   ])("%s", (_n, c, want) => expect(changeMore(c, [], TODAY)[0]).toBe(want));
 });
@@ -81,6 +92,13 @@ describe("this spot's change, from nearby gauges", () => {
       "In the next 10 days the river can have about 40% less water than today.",
       "In the next 10 days the river can have about 3 times as much water as today.",
       CHANGE_WORDS.little]);
+  });
+  it("(T1903) names the last day of a forecast that stops before the ten days", () => {
+    const line = (r: number, last: string) => spotChange(est(r), undefined, false, { last, today: TODAY }).line;
+    expect([line(0.7, "2026-12-28"), line(1.6, "2026-12-24"), line(0.7, "2026-12-31"), line(0.7, "2027-01-01"), line(1.05, "2026-12-28"), line(0.5, TODAY)]).toEqual([
+      "By Monday the river can have about 30% less water than today.", "By tomorrow the river can have about 60% more water than today.",
+      "By Thursday, December 31, the river can have about 30% less water than today.", "In the next 10 days the river can have about 30% less water than today.",
+      CHANGE_WORDS.little, "Later today the river can have about 50% less water than now."]);
   });
   it("folds its range and how sure it is", () => {
     expect(spotChange(est(1.6), { from: 0.5, to: 0.8 }).more).toEqual([

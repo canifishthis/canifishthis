@@ -114,9 +114,16 @@ const ASK: Record<string, (a: Record<string, any>) => unknown> = {
 
 /**
  * What the worker says beyond the retired program, by function: the cases of the saved calls that carry it. `apart` (T1866, tested in
- * `gauges.apart.test.ts`) is taken off before the comparison, and only there: a case that gains or loses it fails.
+ * `gauges.apart.test.ts`) is taken off before the comparison, and only there: a case that gains or loses it fails. `ends` (T1903, tested in
+ * `gauges.change-ends.test.ts`) is on every change of the index, so it is only taken off.
  */
 const SINCE: Record<string, readonly number[]> = { "change.station_change": [7, 14], "publish.forecast_percentiles": [6] };
+/** What the worker no longer says (T1904): the level of a day where ELF alone gives it, by the cases of the saved calls that have one. */
+const GONE: Record<string, readonly number[]> = { "publish.forecast_percentiles": [9, 10, 11, 21, 23, 24] };
+const withoutElfLevel = (fn: string, v: any): any => (fn !== "publish.forecast_percentiles" || !v ? v
+  : Object.fromEntries(Object.entries<any>(v).map(([n, d]) => [n, "level" in d && (d.levelModel ?? d.model) === "ELF" ? (({ level: _l, levelModel: _m, ...rest }) => rest)(d) : d])
+    .filter(([, d]) => "discharge" in d || "level" in d)));
+const withoutEnds = (v: any): any => (Array.isArray(v) && v.length === 3 && v[2] && typeof v[2] === "object" ? [v[0], v[1], (({ ends: _e, ...rest }) => rest)(v[2])] : v);
 const withoutApart = (v: unknown): unknown => Array.isArray(v) ? v.map(withoutApart)
   : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== "apart").map(([k, x]) => [k, withoutApart(x)])) : v;
 
@@ -126,7 +133,7 @@ describe("the worker gives the retired Python program's saved answers (T1790)", 
     for (const [fn, calls] of Object.entries(SAVED.calls)) expect(calls.length, fn).toBeGreaterThan(0);
   });
   it.each(Object.keys(ASK))("%s", (fn) => {
-    const wrong: string[] = [], since: number[] = [];
+    const wrong: string[] = [], since: number[] = [], gone: number[] = [];
     SAVED.calls[fn]!.map(deref).forEach((c: Call, i) => {
       const { args, out, raises } = { out: c.out, raises: c.raises, args: read(c.args) };
       if (raises !== undefined) {
@@ -137,12 +144,14 @@ describe("the worker gives the retired Python program's saved answers (T1790)", 
         }
         return;
       }
-      const said = plain(ASK[fn]!(args));
+      const answer = plain(ASK[fn]!(args)), said = fn === "change.station_change" ? withoutEnds(answer) : answer;
+      const saved = plain(read(out)), still = withoutElfLevel(fn, saved);
+      if (firstDiff(saved, still)) gone.push(i);
       if (firstDiff(withoutApart(said), said)) since.push(i);
-      const d = firstDiff(plain(read(out)), withoutApart(said));
+      const d = firstDiff(still, withoutApart(said));
       if (d) wrong.push(`#${i} ${JSON.stringify(c.args).slice(0, 160)}: ${d}`);
     });
     expect(wrong).toEqual([]);
-    expect(since).toEqual(SINCE[fn] ?? []);
+    expect([since, gone]).toEqual([SINCE[fn] ?? [], GONE[fn] ?? []]);
   });
 });

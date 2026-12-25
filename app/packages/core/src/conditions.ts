@@ -19,7 +19,7 @@ import { FORECAST_DAYS } from "./gauge-policy.generated";
 import { byWeekdays } from "./staleness";
 import { aboutWord } from "./trace";
 import { READING_MAX_AGE_MS, readingCurrentNow } from "./freshness";
-import { CHANGE_EXPLAINER, CHANGE_MARK, CHANGE_POLICY, changeHeadline, changeRange, changeRatio, changeReads,
+import { CHANGE_EXPLAINER, CHANGE_EXPLAINER_SHORT, CHANGE_MARK, CHANGE_POLICY, changeHeadline, changeRange, changeRatio, changeReads,
          changeSentence } from "./change";
 import { now as clockNow } from "./clock";
 
@@ -352,9 +352,12 @@ export const CONDITIONS_WORDS = {
   /** The marked day under a model's line: its peak, or its lowest day when the run falls. */
   changeMark: CHANGE_MARK,
   /** Under Change, when no run for the charted gauge can say (T52). */
+  /** (T1903) the heading where the forecasts stop before the ten days `HORIZON_LABELS` names */
+  changeShort: "EXPECTED CHANGE",
   changeNone: "There is no forecast for this gauge now.",
   /** Under Change (T52): what the figure is, and that the gauges behind it may peak on different days. */
   changeExplainer: CHANGE_EXPLAINER,
+  changeExplainerShort: CHANGE_EXPLAINER_SHORT,
   explainer: "This estimate comes from nearby gauges. A gauge counts more if its "
     + "river is about the size of this one. A gauge also counts more if it is upstream, or if it has many years of "
     + "data. The % beside each gauge shows how much of the estimate comes from that gauge.",
