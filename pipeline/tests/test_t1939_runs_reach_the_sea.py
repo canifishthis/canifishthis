@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import json
 import pickle
+from dataclasses import replace
 from types import SimpleNamespace as NS
 
 import pipeline.common.section_handles as handles
 from pipeline.runtiming.feed import base as BASE
 from pipeline.runtiming.feed import bind as B
+from pipeline.runtiming.feed import release as R
 from pipeline.runtiming.timing import PENTADS, TimedRun
 from shapely.geometry import box
 
@@ -59,3 +61,29 @@ def test_a_run_passes_the_tidal_part_and_none_spawns_there(tmp_path, monkeypatch
     whole = {7: box(-122.1, 49.0, -121.9, 49.6)}            # the unit's area holds the drawn river too, and the tidal part's stand-in point
     assert dict(B.bind(a, [run], [], creek)[0]) == {3: {(0, B.SPAWNING)}, 2: {(0, B.PASSAGE)}, 1: {(0, B.PASSAGE)}, 4: {(0, B.PASSAGE)}}
     assert dict(B.bind(a, [run], [], whole)[0]) == {3: {(0, B.SPAWNING)}, 2: {(0, B.SPAWNING)}, 1: {(0, B.PASSAGE)}, 4: {(0, B.PASSAGE)}}
+
+
+def test_a_survey_binds_the_drawn_river_only(tmp_path, monkeypatch):
+    a = B.atlas_of(_base(tmp_path, monkeypatch))
+    dfo = TimedRun(key="dfo:9:CHINOOK:1", source="dfo", species="Chinook", slot="Chinook", name="Big River", label=None, curve=[100] * PENTADS,
+                   peak="Sep 20", window=("Sep 1", "Oct 30"), wsc="100", lon=-122.0, lat=49.1, site_kind="Stream")
+    assert dict(B.bind(a, [], [dfo], {})[0]) == {2: {(0, B.OBSERVED)}}
+
+
+def test_a_pond_that_drains_straight_into_tidal_water_spawns_nothing(tmp_path, monkeypatch):
+    a = B.atlas_of(_base(tmp_path, monkeypatch))
+    with_ponds = replace(a, lake=frozenset({8, 9}), down={**a.down, 8: [1], 9: [2]})
+    assert (B.outflow_order(8, with_ponds), B.outflow_order(9, with_ponds)) == (0, 7)
+
+
+def test_a_base_from_before_is_built_again(tmp_path, monkeypatch):
+    """The handles of a map do not change with this: the file on disk has the right name and no tidal part."""
+    new = _base(tmp_path, monkeypatch)
+    old = {**new, "cols": {k: v for k, v in new["cols"].items() if k != "td"}}
+    monkeypatch.setattr(R, "GENERATED", NS(runtiming=tmp_path))
+    built = []
+    monkeypatch.setattr(BASE, "build", lambda *a: built.append(a) or (new, {}))
+    BASE.write(old, tmp_path / "feed")
+    for _ in range(2):
+        assert BASE.read(R.base_for("h", tmp_path, tmp_path, tmp_path))["cols"]["td"] == [1, 0, 0, 1]
+    assert len(built) == 1

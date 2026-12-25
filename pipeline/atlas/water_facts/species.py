@@ -98,7 +98,7 @@ def fold(code: Optional[str]) -> Optional[str]:
 
 #: (T1939) a paper named in `SOURCE_REF` that is a list of released fish, whole: "BC release records database", "RELEASE RECORDS DATABASE, FISH
 #: RELEASES BY LAKES OR STREAMS FOR …", "SUBREGIONAL FISH RELEASE RECORDS DATABASE", "LAKE STOCKING RECORDS". A survey of stocked lakes is none.
-RELEASE_LIST = re.compile(r"(?:bc |subregional fish )?release records database\b.*|lake stocking records\.?", re.I | re.S)
+RELEASE_LIST = re.compile(r"(?:bc |subregional fish )?release records database\b[^;]*|lake stocking records\.?", re.I)
 #: the day each paper of a `SOURCE_REF` opens with ("01-JAN-95 "), after a "; " for every one but the first
 _REF_DAY = re.compile(r"(?:^|;)\s*\d\d-[A-Z]{3}-\d\d\s+")
 

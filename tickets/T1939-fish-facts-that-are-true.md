@@ -14,7 +14,7 @@ Source: the bug hunt, round 51 (r51-facts-1 to -5).
 ## What was wrong, and what changes
 1. **No steelhead run at the river's mouth** (r51-facts-3). The run base dropped every section that the map tiles do not draw, and tidal pieces are
    not drawn (T166). So the lowest part of the Fraser, Skeena, Pitt, Somass, Nanaimo and Campbell had no run. `runtiming/feed/base.py`: a tidal
-   section takes the place of the nearest drawn section above it, and is marked (`td`). `bind.py`: runs pass it; no run spawns there.
+   section takes the place of the nearest drawn section above it, and is marked (`td`). `bind.py`: runs pass it; no run spawns there and no DFO survey binds it. A base from before is made again.
 2. **"1995" that is no year** (r51-facts-1). 9,869 records have the date 1995-01-01, the day the old paper files were typed in. 8,771 of them name no
    year; 487 name 1995. The date now says "no year known" (`species.py`, `NO_DATE`). January 1 of 1993 (3,288) and 1994 (3,725) name reports of
    their own time, so they stay. A true report of January 1, 1995 loses its year.

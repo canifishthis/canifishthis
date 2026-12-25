@@ -65,6 +65,7 @@ def test_release_records_spawning_and_years():
     ("01-JAN-90 LAKE STOCKING RECORDS", True),
     # one other paper, and someone saw the fish
     ("01-JAN-95 BC release records database; 01-JAN-95 Kootenay stocking and creel census card files", False),
+    ("01-JAN-95 BC release records database; Creel survey, 1994", False),
     ("01-JAN-90 SISS Maps; 01-JAN-95 BC release records database", False),
     ("01-JAN-04 Project ID/Name: 26880/Omineca Small Lakes Stocking Assessments - 2004a", False),
     ("01-JAN-93 ASSESSMENT OF A STEELHEAD FRY RELEASE TO THE LITTLE CHILCOTIN RIVER", False),

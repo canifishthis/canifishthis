@@ -256,10 +256,11 @@ def fwa_name(v) -> Optional[str]:
 
 def fwa_kind(kind: str, name: Optional[str]) -> str:
     """(T1939) What an FWA falls or rapids is, by its own name where the name says it: Emperor Falls, typed "Rapids", is a falls, and
-    the Goat River Rapids, typed "Falls", are rapids. FWA types 23 named falls as rapids."""
+    the Goat River Rapids, typed "Falls", are rapids. FWA types 23 named falls as rapids. The name says it at its end or as "Falls of
+    the ...": the rapids of a Falls Creek stay rapids."""
     if kind not in ("falls", "rapids") or not name:
         return kind
-    falls, rapids = (re.search(p, name, re.I) is not None for p in (r"\bfalls?\b", r"\brapids?\b"))
+    falls, rapids = (re.search(rf"\b{w}s?(?:$| of\b)", name, re.I) is not None for w in ("fall", "rapid"))
     return kind if falls == rapids else "falls" if falls else "rapids"
 
 

@@ -122,7 +122,7 @@ def test_a_name_the_gazetteer_turned_round_is_said_the_right_way(name, said):
 @pytest.mark.parametrize("kind, name, is_", [
     ("rapids", "Emperor Falls", "falls"), ("rapids", "Falls of the Pool", "falls"), ("falls", "Goat River Rapids", "rapids"),
     ("rapids", "Hell Rapids", "rapids"), ("rapids", "The Mushbowl", "rapids"), ("falls", "Moyie Falls", "falls"), ("falls", None, "falls"),
-    ("rapids", "Falls Creek Rapids", "rapids"), ("dam", "Stave Falls", "dam"),
+    ("rapids", "Falls Creek Rapids", "rapids"), ("rapids", "Falls Creek Canyon", "rapids"), ("rapids", "Fall of the Waves", "falls"), ("dam", "Stave Falls", "dam"),
 ])
 def test_a_falls_or_rapids_is_what_its_name_says(kind, name, is_):
     assert B.fwa_kind(kind, name) == is_

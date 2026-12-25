@@ -109,11 +109,12 @@ def in_polygons(points: Iterable[Tuple[int, float, float]], polygons: Mapping[in
 
 
 def outflow_order(s: int, a: Atlas) -> int:
-    """The Strahler order of the stream a lake drains by (the largest, through further lakes); 0: it does not drain."""
+    """The Strahler order of the stream a lake drains by (the largest, through further lakes); 0: it does not drain, or
+    straight into tidal water (T1939: a pond beside the lower Fraser is not on a creek of its order)."""
     seen, stack, best = {s}, [s], 0
     while stack:
         for d in a.down.get(stack.pop(), ()):
-            if d in seen:
+            if d in seen or d in a.tidal:
                 continue
             seen.add(d)
             if d in a.lake:
@@ -346,7 +347,7 @@ def bind(a: Atlas, psf: Sequence[TimedRun], dfo: Sequence[TimedRun], polygons: M
     by_wsc_lake: Dict[str, List[int]] = defaultdict(list)
     for s in a.sids:
         c = a.wsc.get(s)
-        if c:
+        if c and s not in a.tidal:              # (T1939) nobody counted spawners there, and its point is a stand-in
             (by_wsc_lake if s in a.lake else by_wsc_stream)[c].append(s)
     seen: Dict[int, Dict[tuple, int]] = {}
     indexed = [(len(psf) + j, r) for j, r in enumerate(dfo)]
