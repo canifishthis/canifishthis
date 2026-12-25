@@ -53,13 +53,34 @@ export interface AlertTarget {
 /** (T674) A block not laid out when first measured after a save is measured once more after this long. */
 const SAVED_LOOK_AGAIN_MS = 250;
 
+/** (T1991) What is on the form of an alert not saved yet. */
+interface FormKept { quantity: AlertQuantity; direction: AlertDirection; lineKind: AlertThreshold["kind"]; text: string; pct: number; typed: boolean }
+/**
+ * (T1991, owner's yes 2026-12-25) AN OPEN FORM OUTLIVES ITS CARD. After a night every reading is too old, and the card goes for the
+ * second (or, with no signal, the minutes) until the new ones are in; the form went with it and nothing said that no alert was saved.
+ * So a form that was not saved or cancelled is kept here, by gauge, and opens again with the card. Only for `FORM_KEPT_MS`: a page
+ * left on purpose is not met by an old form the next day.
+ */
+const forms = new WeakMap<WaterSource, Map<string, { form: FormKept; at: number }>>();
+const FORM_KEPT_MS = 10 * 60_000;
+const formsOf = (source: WaterSource) => forms.get(source) ?? forms.set(source, new Map()).get(source)!;
+function takeForm(source: WaterSource, station: string): FormKept | null {
+  const all = formsOf(source), kept = all.get(station);
+  all.delete(station);
+  return kept && now() - kept.at <= FORM_KEPT_MS ? kept.form : null;
+}
+
 /** A new alert from the editor's draft: its id, time and switch. */
 export const newAlert = (station: string, d: AlertDraft): GaugeAlertRule =>
   ({ ...d, id: `${station}-${now().toString(36)}`, createdAt: now(), on: true });
 
 export function AlertMe({ palette, target, source }: { palette: Palette; target: AlertTarget; source: WaterSource }) {
   const n = useNotifications();
-  const [open, setOpen] = useState(false);
+  const [back] = useState(() => takeForm(source, target.station));
+  const [open, setOpen] = useState(back !== null);
+  const form = useRef<FormKept | null>(back);
+  useEffect(() => () => { if (form.current) formsOf(source).set(target.station, { form: form.current, at: now() }); }, [source, target.station]);
+  const close = () => { form.current = null; setOpen(false); };
   const [saved, setSaved] = useState(false);
   // (T674) SAVING COLLAPSES THE EDITOR, and with Save low on the screen the page was left showing what is under the card:
   // "Saved. …" and the count sat above the fold. After each save the whole block is brought into its page's view (the
@@ -96,11 +117,12 @@ export function AlertMe({ palette, target, source }: { palette: Palette; target:
         </View>
       )}
       {open && (
-        <AlertEditor palette={palette} source={source} gauge={target}
-                     onCancel={() => setOpen(false)}
+        <AlertEditor palette={palette} source={source} gauge={target} kept={form.current} onForm={(f) => { form.current = f; }}
+                     onCancel={close}
                      onSave={async (d, seen) => {
+                       form.current = null;     // saved from here on, also while the phone asks for its permission
                        await n.putRule(newAlert(target.station, d), seen);
-                       setOpen(false);
+                       close();
                        setSaved(true);
                        setSaves((k) => k + 1);
                      }} />
@@ -153,30 +175,33 @@ function recordWhy(rec: AlertRecord, q: AlertQuantity): string | null {
   }
 }
 
-export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
+export function AlertEditor({ palette, source, gauge, onSave, onCancel, kept = null, onForm }: {
   palette: Palette; source: WaterSource;
   gauge: Pick<AlertTarget, "station" | "stationName" | "quantity" | "quantities" | "current" | "water">;
   /** `seen`: the reading the editor showed, with its own time (null: none): the side of the line the alert starts on */
   onSave: (r: AlertDraft, seen: AlertReading | null) => void | Promise<void>; onCancel: () => void;
+  /** (T1991) the form to start from, and each change of it */
+  kept?: FormKept | null; onForm?: (f: FormKept) => void;
 }) {
   useDraft(true);                              // (T1698) no restart onto an update while the form is open
   const quantities = gauge.quantities?.length ? gauge.quantities : [gauge.quantity];
-  const [quantity, setQuantity] = useState<AlertQuantity>(gauge.quantity);
-  const [direction, setDirection] = useState<AlertDirection>("above");
-  const [lineKind, setLineKind] = useState<AlertThreshold["kind"]>("value");
-  const [text, setText] = useState(gauge.current !== null ? figureIn(gauge.current, gauge.quantity) : "");
-  const [pct, setPct] = useState<number>(75);
+  const [quantity, setQuantity] = useState<AlertQuantity>(kept?.quantity ?? gauge.quantity);
+  const [direction, setDirection] = useState<AlertDirection>(kept?.direction ?? "above");
+  const [lineKind, setLineKind] = useState<AlertThreshold["kind"]>(kept?.lineKind ?? "value");
+  const [text, setText] = useState(kept ? kept.text : gauge.current !== null ? figureIn(gauge.current, gauge.quantity) : "");
+  const [pct, setPct] = useState<number>(kept?.pct ?? 75);
   const [bad, setBad] = useState(false);
   const [busy, setBusy] = useState(false);
   const ctx = useAlertContext(source, gauge.station, quantity);
   const rec = useAlertRecord(source, gauge.station, quantity);
   // (T620 G11) ONE "now" for the context line, the summary and the value box, whichever way the editor was opened
   const nowIs = alertNow(quantity, gauge, ctx);
-  const typedByReader = useRef(gauge.current !== null);   // a card's figure is already in the box
+  const typedByReader = useRef(kept ? kept.typed : gauge.current !== null);   // a card's figure is already in the box
   const fill = nowIs ?? ctx.last;   // (T1963) an old reading still fills the box; the line under it says how old
   useEffect(() => {
     if (!typedByReader.current && fill !== null) { typedByReader.current = true; setText(figureIn(fill.value, quantity)); }
   }, [fill]);
+  useEffect(() => { onForm?.({ quantity, direction, lineKind, text, pct, typed: typedByReader.current }); }, [quantity, direction, lineKind, text, pct]);
   const why = recordWhy(rec, quantity);
   // percentile picked but this quantity has no record (another quantity picked): nothing to save, the reason said
   const percentile = lineKind === "percentile" && why === null;

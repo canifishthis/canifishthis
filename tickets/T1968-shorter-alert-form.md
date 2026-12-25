@@ -1,10 +1,10 @@
 # T1968 — A shorter form for a gauge alert, and a clearer list
 
-Status: IN PROGRESS — look A is built on a branch; the owner picks a look on the findings page
+Status: IN PROGRESS — the owner picked look A; the pull request below
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1968 | A shorter form for a gauge alert, and a clearer list | IN PROGRESS | — | the owner's pick, then the pull request |
+| T1968 | A shorter form for a gauge alert, and a clearer list | IN PROGRESS | — | the pull request |
 
 Release: this release
 Affects: mobile app
@@ -21,12 +21,13 @@ Source: the owner's note on r70-ring-1 (T1962).
 ## Owner
 
 - [x] 2026-12-25 — his note with the yes to r70-ring-1: "Improve UI in alert setting please so clunky".
-- [ ] 2026-12-25 — which form? A the short form (recommended), B a list of four choices, C the short form with a bar that shows the water
-  now, the normal range and your line, D today's form.
+- [x] 2026-12-25 — q-words-121, which form do you want for setting an alert? a "Short form": "Above or Below, then one number with − and +. A
+  link changes the number to Very low, Low, Middle, High or Very high for the day."
 
 ## Notes
 
-- All new words are proposals: `NOTIFY_WORDS.editor` (`tell`, `ways`, `less`, `more`, `toDays`, `toValue`), `dayLevelName`,
+- The card he answered also said: the new list, the text at the bottom of the page, no typed level any more, and the words in its pictures.
+- In no picture, so still proposals: "A little lower" and "A little higher" (said aloud on − and +). The words are in `NOTIFY_WORDS.editor` (`tell`, `ways`, `less`, `more`, `toDays`, `toValue`), `dayLevelName`,
   `alertBrief`, `alertRowLines`.
 - Typing a rank from 10 to 90 goes away. An alert saved with one keeps it, and its row says it as before.
 - A saved alert, the check and the notification are the same as before: only the form and the list changed. A screen reader still hears the

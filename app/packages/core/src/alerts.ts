@@ -89,6 +89,8 @@ export interface AlertRuleState {
   readonly seenAt?: string | null;
   /** (T554 item 1) when the reader was told this alert's gauge is silent (epoch ms); cleared when it reports again */
   readonly silentTold?: number | null;
+  /** (T1990) `true` only, while the alert's quantity is silent: the gauge sends its other one now (its level, and no flow for the ice) */
+  readonly other?: true;
 }
 
 const HOUR = 3_600_000;
@@ -190,7 +192,17 @@ function newestSeen(s: AlertRuleState): number | null {
   return t.length ? Math.max(...t) : null;
 }
 
-const isPast = (d: AlertDirection, m: number, line: number) => (d === "above" ? m > line : m < line);
+/**
+ * Past the line? (T1969) A typed line is compared AS THE NUMBERS ARE SHOWN, so no notice says "Now 2.49 m. That is above your line of
+ * 2.49 m.": it rings at 2.50. A line too small to be shown (0.004 is "0") is compared as it is, else an alert below it could never
+ * ring. A level for the day says no number, and is compared as it is.
+ */
+function isPast(r: Rule, m: number, line: number): boolean {
+  const as = (v: number) => Number(figureIn(v, r.quantity));
+  const shown = r.threshold.kind === "value" && !(line !== 0 && as(line) === 0);
+  const [a, b] = shown ? [as(m), as(line)] : [m, line];
+  return r.direction === "above" ? a > b : a < b;
+}
 const isBack = (d: AlertDirection, q: AlertQuantity, m: number, line: number) => {
   const g = rearmMargin(q, line);
   return d === "above" ? m <= line - g : m >= line + g;
@@ -236,9 +248,9 @@ export function evaluateAlert(rule: Rule, state: AlertRuleState | null, reading:
     return { state: prev, due: false, line, skipped: null };
   const m = reading.value;
   const seen = { at: reading.at, value: m, ...(reading.mean ? { mean: true as const } : {}) };
-  if (prev.past === null) return { state: { ...prev, ...seen, past: isPast(rule.direction, m, line) }, due: false, line, skipped: null };
+  if (prev.past === null) return { state: { ...prev, ...seen, past: isPast(rule, m, line) }, due: false, line, skipped: null };
   if (!prev.past) {
-    const past = isPast(rule.direction, m, line);
+    const past = isPast(rule, m, line);
     return { state: { ...prev, ...seen, past }, due: past, line, skipped: null };
   }
   const back = isBack(rule.direction, rule.quantity, m, line);
@@ -265,10 +277,12 @@ export interface AlertsResult {
   readonly silent: readonly GaugeAlertRule[];
 }
 
-/** EVERY ALERT, ONE CHECK: each switched-on alert against its gauge's newest reading. An alert switched off is skipped. */
+/** EVERY ALERT, ONE CHECK: each switched-on alert against its gauge's newest reading. An alert switched off is skipped.
+ *  (T1990) `otherOf`: the newest reading of the gauge's other quantity, asked only where the alert's own is silent. */
 export function evaluateAlerts(rules: readonly GaugeAlertRule[], states: Readonly<Record<string, AlertRuleState>>,
                                readingOf: (r: GaugeAlertRule) => AlertReading | null, nowMs: number,
-                               offRecord: (r: GaugeAlertRule) => boolean = () => false): AlertsResult {
+                               offRecord: (r: GaugeAlertRule) => boolean = () => false,
+                               otherOf: (r: GaugeAlertRule) => AlertReading | null = () => null): AlertsResult {
   const out: Record<string, AlertRuleState> = {};
   const fire: AlertFire[] = [];
   const skipped: AlertSkip[] = [];
@@ -276,7 +290,10 @@ export function evaluateAlerts(rules: readonly GaugeAlertRule[], states: Readonl
   for (const r of rules) {
     if (!r.on) continue;
     const reading = readingOf(r);
-    const e = evaluateAlert(r, states[r.id] ?? null, reading, nowMs, offRecord(r));
+    const { other: _was, ...held } = states[r.id] ?? { past: null };
+    const e0 = evaluateAlert(r, states[r.id] ? held : null, reading, nowMs, offRecord(r));
+    const other = silentGauge(e0.state) ? otherOf(r) : null;
+    const e = other && nowMs - Date.parse(other.at) <= ALERT_STALE_MS ? { ...e0, state: { ...e0.state, other: true as const } } : e0;
     if (e.skipped) skipped.push(e.skipped);
     out[r.id] = e.due ? { ...e.state, firedAt: nowMs } : e.state;
     if (e.due) fire.push({ rule: r, reading: reading!, line: e.line! });
@@ -471,6 +488,8 @@ export const NOTIFY_WORDS = {
     notFired: "not fired yet",
     /** (T554 item 1) the alert's gauge gave no usable reading at the last check */
     silent: (ms: number) => `gauge not reporting since ${localStamp(ms)}`,
+    /** (T1990, owner's yes 2026-12-25 to the first) the same place, while the gauge sends its other quantity */
+    onlyOther: (q: AlertQuantity) => (q === "level" ? "This gauge sends no water level now, only its flow." : "This gauge sends no flow now, only its water level."),
     off: "off",
     /** (T1760, owner 2026-12-22, "Say it in the alert's row") under an alert its gauge can no longer ring (`cannotRing`) */
     cannotRing: "This alert cannot ring. This gauge has no past data on its level.",
@@ -620,7 +639,7 @@ const silentFrom = (s: AlertRuleState): number => newestSeen(s) ?? s.skippedSinc
 export function alertListLine(r: GaugeAlertRule, s: AlertRuleState | null | undefined, closed = false): string {
   const W = NOTIFY_WORDS.alerts;
   const parts = [r.stationName, alertLine(r), !r.on ? W.off : s?.firedAt ? W.lastFired(s.firedAt) : W.notFired];
-  if (r.on && !closed && silentGauge(s)) parts.push(W.silent(silentFrom(s!)));
+  if (r.on && !closed && silentGauge(s)) parts.push(s!.other ? W.onlyOther(r.quantity) : W.silent(silentFrom(s!)));
   return parts.join(" · ");
 }
 
@@ -630,7 +649,8 @@ export function alertRowLines(r: GaugeAlertRule, s: AlertRuleState | null | unde
   const line = r.threshold.kind === "percentile" && PERCENTILE_PRESETS.includes(r.threshold.pct as never)
     ? `“${dayLevelName(r.threshold.pct)}” for the day` : thresholdWords(r);
   const status = !r.on ? W.off : s?.firedAt ? W.lastFired(s.firedAt) : W.notFired;
-  const said = r.on && !closed && silentGauge(s) ? `${s?.firedAt ? `${status} · ` : ""}${W.silent(silentFrom(s!))}` : status;
+  const silent = !(r.on && !closed && silentGauge(s)) ? null : s!.other ? W.onlyOther(r.quantity) : W.silent(silentFrom(s!));
+  const said = silent === null ? status : s?.firedAt ? `${status} · ${silent}` : silent;
   return { gauge: r.stationName, when: `${CONDITIONS_WORDS.quantity[r.quantity]} goes ${r.direction} ${line}`,
            status: said.charAt(0).toUpperCase() + said.slice(1) };
 }
@@ -638,8 +658,11 @@ export function alertRowLines(r: GaugeAlertRule, s: AlertRuleState | null | unde
 /** (T554 item 1) The one notification when an alert's gauge has been silent for ALERT_SILENT_TELL_MS. */
 export function alertSilentNotification(r: GaugeAlertRule, s: AlertRuleState): { title: string; body: string } {
   const where = r.water?.name ?? r.stationName;
+  const title = `${where}: ${quantityWord(r.quantity)} alert`;
+  // (T1990) the gauge works, and sends its other quantity
+  if (s.other) return { title, body: `${NOTIFY_WORDS.alerts.onlyOther(r.quantity)} So this alert cannot be checked. It is checked again as soon as the gauge sends its ${quantityWord(r.quantity)}. ${NOTIFY_WORDS.notice.gauge(r.stationName)}` };
   return {
-    title: `${where}: ${quantityWord(r.quantity)} alert`,
+    title,
     body: `${r.stationName} has not reported since ${localStamp(silentFrom(s))}, so this alert cannot be checked. ` +
       "It is checked again as soon as the gauge reports.",
   };
@@ -678,7 +701,7 @@ export function alertBrief(r: Pick<GaugeAlertRule, "quantity" | "direction" | "t
   if (r.threshold.kind === "percentile")
     parts.push(line !== null && now ? `The number changes with the date. For ${readingDay(now.at)} it is ${figureIn(line, r.quantity)} ${unitOf(r.quantity)}.`
                                     : "The number changes with the date.");
-  parts.push(now && line !== null && isPast(r.direction, now.value, line)
+  parts.push(now && line !== null && isPast(r, now.value, line)
     ? `The ${q} is already ${r.direction} this. You get a notification after it goes ${back} and then ${r.direction} again.`
     : `You get one notification each time it goes ${r.direction}.`);
   return parts.join(" ");
