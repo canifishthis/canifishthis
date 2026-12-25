@@ -41,7 +41,7 @@ describe("the water map's reads", () => {
   it("(T1658) wholeWater: a closure area -> its lake, by name; a whole water -> null; a lake core does not hold: damaged", async () => {
     const r = reads();
     expect(await Promise.all([11, 12, 10, 1].map((o) => r.wholeWater(o)))).toEqual([
-      { ord: 10, name: "Lake" }, { ord: 10, name: "Lake" }, null, null]);
+      { ord: 10, item: "wbk:9", name: "Lake" }, { ord: 10, item: "wbk:9", name: "Lake" }, null, null]);
     const torn = openInMemory("CREATE TABLE item (ord INTEGER PRIMARY KEY, item_id TEXT, name TEXT, part_of TEXT);",
       "INSERT INTO item VALUES (11, 'wbk:-1', 'Lake — North', 'wbk:9');");
     await expect(makeReads({ core: async () => torn } as unknown as ReadBase).wholeWater(11))

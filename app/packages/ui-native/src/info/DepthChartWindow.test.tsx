@@ -5,17 +5,18 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Text } from "react-native";
-import { decodeLakeFacts } from "@app/core";
+import { decodeLakeFacts, depthChartFile } from "@app/core";
 import { makeFixtureSource } from "@app/data/fixture";
 import { LayoutWidthContext } from "@app/ui";
 import { FactsWindowContext, factsWindowStore } from "../shell/factsWindow";
 import { LIGHT } from "../theme";
 
 vi.mock("../MiniMap", () => ({ MiniMap: () => <Text testID="mini-map">map</Text> }));
-vi.mock("@app/ui", async (o) => ({ ...(await o<typeof import("@app/ui")>()), useItemFacts: () => ({ state: "ready", value: null, error: null }) }));
+let factsValue: unknown = null;
+vi.mock("@app/ui", async (o) => ({ ...(await o<typeof import("@app/ui")>()), useItemFacts: () => ({ state: "ready", value: factsValue, error: null }) }));
 const { WaterInfo } = await import("../WaterViews");
 const { WaterViewsContext } = await import("../ViewSwipe");
-afterEach(cleanup);
+afterEach(() => { cleanup(); factsValue = null; });
 
 // the smallest lake file: one section (12) with a drawn chart
 const H = "d768d6e135e62b99", HA = [0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99];
@@ -40,4 +41,20 @@ it("the icon opens the menu on the card's own map, and Done gives the window bac
   expect([store.claimed(), store.get(), store.revealed(), !!screen.queryByTestId("mini-map")]).toEqual([false, null, false, true]);
   await act(async () => { fireEvent.click(screen.getByTestId("depth-charts-done")); });
   expect([store.claimed(), store.revealed(), screen.queryByTestId("mini-map"), !!screen.queryByTestId("info-depth-map-window-cover")]).toEqual([true, false, null, true]);
+});
+
+// MUTATION: look the chart up by the open water's own id -> Babine Lake and Shannon Lake, cut into parts, never show theirs
+it("a part of a lake shows the whole lake's chart, its pictures asked by the lake's own id", async () => {
+  factsValue = { species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null,
+    access_osm: null, falls_osm: [], fishways: [], access_points: [], whole: { item: LAKE, name: "Test Lake" } };
+  const url = vi.fn((f: string) => `https://x/${f}`);
+  render(<LayoutWidthContext.Provider value={390}><WaterViewsContext.Provider value={views as never}><FactsWindowContext.Provider value={factsWindowStore()}>
+    <WaterInfo source={source as never} item={"wbk:-23" as never} tapSid={12 as never} palette={LIGHT} runs={{ facts: null, problem: "failed", loading: false, chosen: [], pentad: 58 } as never} offered
+               lakes={{ file: "ready", facts: FACTS }} depthCharts={{ ...depthCharts, url } as never} tiles={{} as never} lakeFeed={{ facts: FACTS } as never} onView={() => undefined} />
+  </FactsWindowContext.Provider></WaterViewsContext.Provider></LayoutWidthContext.Provider>);
+  await screen.findByTestId("depth-charts-open");
+  await act(async () => { fireEvent.click(screen.getByTestId("depth-charts-open")); });
+  const files = url.mock.calls.map(([f]) => f);
+  expect(files).toContain(depthChartFile.thumb("00000001", LAKE));
+  expect(files.filter((f) => f.includes("-23"))).toEqual([]);
 });

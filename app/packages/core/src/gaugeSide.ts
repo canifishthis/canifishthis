@@ -61,6 +61,8 @@ export const GAUGE_GROUP_WORDS: Readonly<Record<GaugeSide, string>> = {
 export function quietWord(states: readonly DonorState["kind"][], horizon: Horizon = 0): string {
   if (horizon === "change") return "with no forecast now";
   if (horizon) return "not used for this day";
+  // (T1950) the phone could not ask these: never "not reporting"; the word says both where some were quiet before
+  if (states.includes("no-signal")) return states.every((k) => k === "no-signal") ? "with no signal" : "with no signal, or not reporting";
   // "reporting, not ranked" is not "not reporting": the word says both when one is among them
   // (T567) a gauge reporting the other quantity only is reporting too: not ranked in the one asked
   if (states.length && states.every((k) => k === "ice")) return "with ice, not used";
@@ -146,7 +148,8 @@ export const stateAt = (r: DonorReading, ask: DonorAsk = {}): DonorState["kind"]
  */
 export function gaugeCountLine(gs: readonly CountedGauge[], horizon: Horizon = 0,
                                o: { answered?: boolean; unused?: readonly DonorState[] } = {}): string | null {
-  if (!gs.length) return null;
+  // (T1950) with no signal nobody knows which gauges report: no count of them is true
+  if (!gs.length || gs.some((g) => g.state === "no-signal")) return null;
   const reads = (side: GaugeSide) => gs.filter((g) => g.side === side && g.state === "reads").length;
   const ownAll = gs.filter((g) => g.side === "own").length;
   const own = reads("own"), donor = reads("donor");

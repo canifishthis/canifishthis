@@ -92,6 +92,13 @@ export function useGaugeTemperature(feed: PanelFeed | undefined, station: Statio
   return station !== null && got.state === "ready" ? got.value : null;
 }
 
+/** (T1950) No signal, and this gauge's reading grew too old since: when the readings the phone holds were written (ISO); null otherwise. */
+export function useNoSignal(feed: Partial<PanelFeed> | null | undefined, station: StationId | null): Async<string | null> {
+  const v = useFeedVersion("gauges");
+  return useAsync(async () => (await feed!.index!())?.stations[station!]?.noSignal ?? null,
+                  `no-signal:${station ?? ""}#${v}`, !!feed?.index && station !== null, `no-signal:${station ?? ""}`);
+}
+
 /** The Province's forecast attribution, as the live feed carries it (T52); null until it is in, or when absent. */
 export function useForecastAttribution(feed: PanelFeed | undefined): string | null {
   const v = useFeedVersion("gauges");
