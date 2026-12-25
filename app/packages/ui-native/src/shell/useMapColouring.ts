@@ -265,8 +265,6 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T1013) a phone reads the Runs feed ahead, idle after the map is paired: the tab's first open finds it read
   usePrewarmRuns(runTiming, paired);
   usePrewarmRuns(stockingSource, paired);   // (T200) so a phone at a lake with no line has the stocked fish
-  // (T200) the stocked fish: one read for the Facts tab and the Facts map
-  const stocking = useStocking({ source: stockingSource, wanted: mapTab === "runs" || infoAsked, epoch });
   const depthCharts = useDepthCharts({ source: chartSource, wanted: infoAsked, epoch });
   const runsShown = mapTab === "runs" && runs.feed !== null;
   const regsShown: RegsLayer = regsLayer === "salmon" && salmonOffered && salmon.feed !== null ? "salmon" : "standard";
