@@ -4,7 +4,7 @@ Status: IN PROGRESS — built 2026-12-25, waits for the data build and the Mac t
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1808 | The sea drawn as lakes | IN PROGRESS | feat(T1808) | the data build, the Mac test, the owner's answer on the 17 small shapes |
+| T1808 | The sea drawn as lakes | IN PROGRESS | feat(T1808) | the data build, the Mac test |
 
 Release: this release
 Affects: data
@@ -16,7 +16,7 @@ Affects: data
 - [x] 2026-12-24 — q-words-110, Wyclees Lagoon: yes, tidal water, the Docee River keeps its own part above it.
 - [x] 2026-12-24 — q-words-111, Elizabeth Lagoon: yes, tidal water.
 - [x] 2026-12-24 — q-words-112, the four smaller ones: "Yes, all four stay lakes", and his note: "Could you try to look up if this is right? Make sure how lagoons handled "
-- [ ] 2026-12-25 — 17 small shapes that B.C.'s shore map calls a lagoon of the sea: tidal too?
+- [x] 2026-12-24 — q-words-115, 17 small shapes that B.C.'s shore map calls a lagoon of the sea: "All 17 stay lakes". No note. (Suggested was: 16 tidal.)
 
 ## The problem
 The coast rule (E21) walks stream lines only, so no lake shape was ever tested against the sea. A test by map alone does not work: the Freshwater Atlas puts every
@@ -43,7 +43,8 @@ Two small ones come nearest to the sea and cannot be told from the air, so they 
    of a river or stream" (definitions page). So the creek between a lake and the sea makes the lake fresh water. Step 1 wins:
    Wyclees and Elizabeth have a short way out too (261 and 169 m), and it is the sea like the lagoon.
 3. The four that stay lakes are on neither map as sea; each has such a creek (91, 193, 57 and 47 m). No survey of salt or tide was found for them.
-17 small shapes (0.1 to 3.9 ha) have the class "Hanging Lagoon" too and are lakes in the app; the owner is asked.
+17 small shapes (0.1 to 3.9 ha) have the class "Hanging Lagoon" too and are lakes in the app. They stay lakes (owner): the class alone does not make a
+shape the sea.
 
 ## Built
 - A lagoon that was a part of a river (`part_of`, Wyclees and the Docee): the river keeps its water above it, and the short way out to the sea is tidal too. The new cut
