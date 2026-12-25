@@ -14,11 +14,11 @@ more lake names, one taken off a pond, and the OpenStreetMap record of the names
 T1921 (park names, #1322) came with main after that.
 Then `fix/T1940-where-the-class-comes-from` (T1940, T1941, T1942; no clash; own second review), then main (#1321, #1326, #1329).
 Then #1224 again at 9aa779317 (T1806 rounds 2 and up, T1807 Weaver Creek, T1808 three sea pieces), then main (#1335, #1332, #1331, #1327, #1324, #1328, #1325).
-A card on 17 very small lagoons may still come; the build does not wait for it.
+The 17 small lagoons stay lakes (his answer, December 24).
 Then main (#1337) and #1339 (T1939, five facts fixes) and its park names, at d08ad0fd8; #1224 to 1bde02470 (three shapes that are no lakes, `not_water.json`; Wyclees and Elizabeth Lagoons are tidal water, with one new cut on the Docee River).
 The branch carries app version 1.1.0, set by hand on purpose (W48 says never: `app_reads --check` refuses a new file under 1.0.0, and `--cut` is not used again), with its `app_reads.json` row: `water-parks` is a file 1.0.0 passes over. At the recut of release/1.1.0 this row replaces the one rc.1 recorded, and
 the draft notes of 1.1.0 are the same text on both.
-Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #1341). Nothing is still to come.
+Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #1341), #1224 at b7bf93e29 (words only), and main with the depth charts in the app (#1330, #1333). Nothing is still to come.
 #1260 needs its source file pinned on the Mac first.
 
 ## How each clash was settled
@@ -45,6 +45,7 @@ Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #
 | `trust.ts`, `forecastGroup` | main's rule (each day from every gauge with a number for it, T1863) over the gauges T1857 lets speak, as the map does |
 | `caveats.ts`, `anglerOf` (#1318) | both kept: `sideCreekLabel(r)`, and after it `closedToVisitors(r) ? LIC.IN_FORCE : ""` |
 | eight map files (#1329) | the stocked lakes (T200) and the closed lake parts (T1801) both go through to the map |
+| three map files (#1330) | the scanned chart, the stocked lakes and the closed lake parts all go through to the map |
 | `types.ts` | `nameSource` goes (T1889); the lake size words stay T1870's |
 | `cuts.json`, Yakoun's signs | #1224's new place and evidence (T1806), with T1755's written-out name; every other cut as the side that changed it |
 | `RULINGS.md`, second time | #1224 uses E75 to E89 and E96: so #1207's row is E90 and #1247's is E91 |

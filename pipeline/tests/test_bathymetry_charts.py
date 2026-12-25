@@ -2,10 +2,12 @@
 their upload. Synthetic charts only; the one real file read is the committed list."""
 from __future__ import annotations
 
+import gzip
 import io
 import json
 import os
 import re
+import sqlite3
 import stat
 import subprocess
 from pathlib import Path
@@ -23,7 +25,7 @@ PAGE = [[-120.0, 50.01], [-119.98, 50.01], [-119.98, 50.0], [-120.0, 50.0]]
 
 
 def _doc(**rows):
-    base = {"year": 1974, "unit": "feet", "region": "3", "lakes": {"11": PAGE}}
+    base = {"year": 1974, "unit": "feet", "regions": ["3"], "lakes": {"11": PAGE}}
     return {"_about": "test", "format": L.FORMAT, "left_out": {"00000009": "The lake is not sure."},
             "charts": {k.lstrip("s"): {**base, **v} for k, v in (rows or {"s00000001": {}}).items()}}
 
@@ -41,7 +43,7 @@ def test_a_row_out_of_shape_is_refused_and_named():
     assert L.check(_doc())
     mirrored = [PAGE[1], PAGE[0], PAGE[3], PAGE[2]]
     for row, words in (({"year": 74}, "`year` is a year"), ({"unit": "fathoms"}, "`unit` is metres, feet"),
-                       ({"region": "7"}, "`region` is one of"), ({"lakes": {}}, "no lake"),
+                       ({"regions": ["7"]}, "`regions` is one or more of"), ({"regions": ["8", "4"]}, "in this order"), ({"lakes": {}}, "no lake"),
                        ({"lakes": {"x1": None}}, "not a WATERBODY_KEY"), ({"more": 1}, "a row holds"),
                        ({"lakes": {"11": PAGE[:3]}}, "four [lon, lat] corners"),
                        ({"lakes": {"11": mirrored}}, "laid mirrored"),
@@ -55,6 +57,36 @@ def test_a_row_out_of_shape_is_refused_and_named():
         L.check(_doc(s00000009={}))
     with pytest.raises(L.ChartListError, match="written twice"):
         L.check_text('{"format": "x", "format": "y"}')
+
+
+def _core(path: Path, areas: dict) -> Path:
+    con = sqlite3.connect(path)
+    con.executescript("CREATE TABLE item (ord INTEGER, item_id TEXT, part_of TEXT); CREATE TABLE item_area (ord INTEGER, regions TEXT, mus TEXT)")
+    for n, (wbk, regions) in enumerate(areas.items()):
+        con.execute("INSERT INTO item VALUES (?, ?, ?)", (n, f"wbk:{wbk}", "wbk:14" if wbk.startswith("-") else None))
+        con.execute("INSERT INTO item_area VALUES (?, ?, '')", (n, regions))
+    con.commit()
+    con.close()
+    return path
+
+
+def test_a_chart_is_saved_with_every_region_the_release_gives_its_lakes(tmp_path):
+    core = _core(tmp_path / "core.sqlite", {"11": "1", "12": "4,7a", "13": "", "14": "", "-1": "6", "-2": "5"})
+    at = lambda regions, *lakes: L.region_problems(_doc(s00000001={"regions": regions, "lakes": dict.fromkeys(lakes)}), core)  # noqa: E731
+    assert at(["6"], "11") == ["00000001: regions 6; its lakes are in 1"]
+    assert at(["4"], "12") == ["00000001: regions 4; its lakes are in 4, 7A"]
+    assert at(["1", "4", "7A"], "11", "12") == at(["1"], "11") == []
+    assert at(["7A"], "14") == ["00000001: regions 7A; its lakes are in 5, 6"], "a lake in parts: its parts' regions"
+    assert at(["6"], "13") == at(["1", "6"], "11", "99") == [], "a lake with no area says nothing"
+
+
+@pytest.mark.needs_bundle
+def test_the_committed_list_has_the_releases_regions(request, tmp_path):
+    release = under_test.release(request)
+    url = json.loads((release / "manifest.json").read_text())["files"]["core"]["url"]
+    core = tmp_path / "core.sqlite"
+    core.write_bytes(gzip.decompress((release / Path(url).name).read_bytes()))
+    assert L.region_problems(L.load(under_test.curated().bathymetry.charts), core) == []
 
 
 # ---- the pictures ---------------------------------------------------------------------------------------------------
@@ -112,7 +144,7 @@ def test_a_lakes_outline_is_put_on_the_page_by_its_corners():
 
 @pytest.fixture
 def made(tmp_path):
-    """Two charts of two lakes in two regions, one of them with no place, made from scanned pages."""
+    """Two charts of two lakes, the second in two regions and with no place, made from scanned pages."""
     from PIL import Image, ImageDraw
     from pyproj import Transformer
     to = Transformer.from_crs(4326, 3005, always_xy=True)
@@ -123,7 +155,7 @@ def made(tmp_path):
         ImageDraw.Draw(im).ellipse((200, 200, 700, 500), outline=0, width=4)
         im.save(src / f"{s}.pdf", resolution=72)
     ring = np.array([to.transform(-119.99 + .005 * np.cos(t), 50.005 + .002 * np.sin(t)) for t in np.linspace(0, 6.283, 40)])
-    doc = _doc(s00000001={}, s00000002={"region": "7A", "year": None, "unit": None, "lakes": {"11": None, "12": None}})
+    doc = _doc(s00000001={}, s00000002={"regions": ["3", "7A"], "year": None, "unit": None, "lakes": {"11": None, "12": None}})
     return doc, src, tmp_path / "out", {11: [ring], 12: [ring]}
 
 
@@ -133,7 +165,7 @@ def test_the_set_is_whole_and_its_packs_hold_every_file(made):
     ix = json.loads((out / "index.json").read_text())
     assert ix["format"] == "depth-charts/1" and ix["minAppVersion"] == "0.0.0"
     assert ix["charts"] == doc["charts"]
-    assert {r: (x["charts"], x["lakes"]) for r, x in ix["regions"].items()} == {"3": (1, 1), "7A": (1, 2)}
+    assert {r: (x["charts"], x["lakes"]) for r, x in ix["regions"].items()} == {"3": (2, 2), "7A": (1, 2)}, "in both packs"
     assert F.files_of("00000002", doc["charts"]["00000002"]) == [
         "pdf/00000002.pdf", "thumb/00000002-11.webp", "thumb/00000002-12.webp"], "no place: no picture for the map"
     for r, x in ix["regions"].items():

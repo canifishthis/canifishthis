@@ -30,6 +30,8 @@ const HELPER = "packages/core/src/loadOnce.ts";
 /** `file: name` -> why it holds a promise by hand. */
 export const ALLOWED = {
   "packages/core/src/failure.ts: later": "one report's second look; its end is handed to the sink",
+  "packages/data/src/feed/depthCharts.ts: held": "an index read again by age; a failed read answers the device's copy",
+  "packages/data/src/feed/depthCharts.ts: p": "the same",
   "packages/data/src/feed/http.ts: inflight": "requests in the air only, taken out as each ends; the answers are kept by age in `cache`",
   "packages/data/src/feed/inseason.ts: held": "a feed read again by age; a failed read answers the phone's copy",
   "packages/data/src/feed/inseason.ts: p": "the same",
@@ -67,6 +69,8 @@ export const ALLOWED = {
   "packages/ui/src/crashReport.ts: handed": "every send so far, waited for before a reload",
   "packages/ui/src/pressCue.ts: p": "one tap's lookup, gone with the tap",
   "packages/ui/src/share.ts: link": "the link for what is on screen, made again at each move",
+  "packages/data/src/release/chartPacks.ts: line": "a line per region: a stopped download ends before the next one touches its file",
+  "packages/data/src/release/chartPacks.ts: writes": "a line: one write of the record at a time",
   "packages/ui-native/src/corridors/native/saver.ts: started": "also says whether the list was read; let go of when it fails",
   "packages/ui-native/src/corridors/native/saver.ts: saving": "saves under way, each taken out as it ends",
   "packages/ui-native/src/corridors/native/saver.ts: freeing": "a line: one clean-up at a time",

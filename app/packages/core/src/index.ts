@@ -22,6 +22,7 @@ export * from "./access";
 export * from "./accessTags";
 export * from "./lakeFacts";
 export * from "./stocking";
+export * from "./depthCharts";
 export * from "./stockAlerts";
 // (T1332) the water facts: the release's three water-facts files, decoded per water (no UI yet)
 export * from "./waterFacts";

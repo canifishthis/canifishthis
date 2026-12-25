@@ -7,7 +7,10 @@
 import { useSyncExternalStore } from "react";
 import { now } from "@app/core";
 
-export interface PdfView { readonly uri: string; readonly page: number; readonly failed: string | null;
+export interface PdfView { readonly uri: string; readonly page: number;
+  /** (T1910) the heading of another document (a depth chart: "1974, feet"); null: the rule book's own */
+  readonly title: string | null;
+  readonly failed: string | null;
   /** when it was asked for (epoch ms): the viewer logs how long the page took to draw */
   readonly at: number }
 
@@ -15,7 +18,7 @@ let view: PdfView | null = null;
 const subs = new Set<() => void>();
 const set = (v: PdfView | null) => { view = v; subs.forEach((f) => f()); };
 
-export const showPdf = (uri: string, page: number): void => set({ uri, page, failed: null, at: now() });
+export const showPdf = (uri: string, page: number, title: string | null = null): void => set({ uri, page, title, failed: null, at: now() });
 /** the viewer could not draw the file: said on its face, never a silent hand-off */
 export const failPdf = (why: string): void => { if (view) set({ ...view, failed: why }); };
 export const closePdf = (): void => set(null);

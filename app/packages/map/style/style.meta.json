@@ -3832,6 +3832,9 @@
       "color.veil": "#FFFFFF",
       "opacity.here.ring": 0.2,
       "opacity.veil": 0.6,
+      "color.scan.paper": "#FFFFFF",
+      "opacity.scan.veil": 0.7,
+      "opacity.scan.dim": 0,
       "opacity.overlay": 0.55,
       "color.water.route": "#A3AEB4",
       "color.lake.fill": "#94C9E0",
@@ -4110,6 +4113,9 @@
       "color.veil": "#15181B",
       "opacity.here.ring": 0.2,
       "opacity.veil": 0.6,
+      "color.scan.paper": "#FFFFFF",
+      "opacity.scan.veil": 0.7,
+      "opacity.scan.dim": 0.5,
       "opacity.overlay": 0.45,
       "color.status.closed": "#FF3B6D",
       "color.status.own": "#FFD307",
@@ -4396,6 +4402,9 @@
       "color.veil": "#FFFFFF",
       "opacity.here.ring": 0.2,
       "opacity.veil": 0.6,
+      "color.scan.paper": "#FFFFFF",
+      "opacity.scan.veil": 0.7,
+      "opacity.scan.dim": 0,
       "opacity.overlay": 0.55,
       "color.water.route": "#2E62A8",
       "color.lake.fill": "#64B5F6",
@@ -4780,6 +4789,21 @@
       "type": "number",
       "themeable": false,
       "$comment": "T1362: how much of the ground the veil covers (about 60 %). The same share fades every other water on that map (their opacity times 1 - this), so a lake of the same colour as the veil's ground still reads as the one thing left strong."
+    },
+    "color.scan.paper": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "T1910 (owner 2026-12-24 'see entire document with white background'): the page under a scanned depth chart, white in every theme as the paper is."
+    },
+    "opacity.scan.veil": {
+      "type": "number",
+      "themeable": false,
+      "$comment": "T1910 (owner 2026-12-24 'need the contrast better'): how much of the land the sheet of `color.veil` covers under a depth chart drawn without its white paper."
+    },
+    "opacity.scan.dim": {
+      "type": "number",
+      "themeable": true,
+      "$comment": "T1910: how much the depth colours are dimmed under a depth chart drawn without its white paper. Above 0 (the dark theme, whose depth colours are bright) the chart's ink is drawn white; 0: black, as printed."
     },
     "opacity.water.near": {
       "type": "number",
