@@ -80,7 +80,7 @@ describe("<SpotsScreen>", () => {
     expect(screen.getByText("No spots yet")).toBeTruthy();
     // (T819 item 15) two plain lines, and where spots are kept
     expect(screen.getByText("Save the places you fish. A spot keeps the water, the day, the river and weather, your notes "
-                            + "and your photos.\nAdd one below, or press and hold the map.\nSpots are saved on this phone "
+                            + "and your photos.\nTap Add at the top, or press and hold the map.\nSpots are saved on this phone "
                             + "and in the phone's backup. They are not on the website yet.", { normalizer: (t) => t })).toBeTruthy();
     expect(buttons()).toEqual(["Add a spot"]);
     expect([screen.queryByText("At my location"), screen.queryByText("Pick on the map"), screen.queryByTestId("spots-adds")])

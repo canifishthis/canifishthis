@@ -61,7 +61,7 @@ export const SPOTS_MENU = {
   emptyTitle: "No spots yet",
   /** (T819 item 15) two plain lines, and where spots are kept (the web's notice says the same: not on the website yet) */
   emptyBody: "Save the places you fish. A spot keeps the water, the day, the river and weather, your notes and your " +
-             "photos.\nAdd one below, or press and hold the map.\nSpots are saved on this phone and in the phone's backup. " +
+             "photos.\nTap Add at the top, or press and hold the map.\nSpots are saved on this phone and in the phone's backup. " +
              "They are not on the website yet.",
   refresh: "Refresh",
   refreshing: "Refreshing…",

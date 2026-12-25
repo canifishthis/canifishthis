@@ -50,6 +50,7 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
   (T1910 on the Facts map, T1911 saved by region, T1912 where each lies). Neither needs a data build.
 - Added 2026-12-23, from his answers on the findings page: T1830 users' report text out of the public repo, T1831 the saved
   Salmon Foundation pages out of the public repo. Repo only; neither holds the release.
+- Added 2026-12-25, two bugs he confirmed on the findings page: T1924 two dead DFO links, and the empty Spots page's words.
 
 ### What is left of 1.0.0 in production (T1603)
 T1603 the owner's last production steps (Play Production after T1046, the App Store submission, store shot 12),

@@ -38,7 +38,7 @@ The app is fully self-funded. Want to help with the costs? Email support@canifis
 SOURCES
 Government information comes from:
 • Province of BC, Freshwater Fishing Regulations Synopsis and in-season changes: https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations
-• Fisheries and Oceans Canada, salmon sport fishing regulations and NuSEDS salmon counts (run timing): https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/index-eng.html
+• Fisheries and Oceans Canada, salmon sport fishing regulations and NuSEDS salmon counts (run timing): https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/index-eng.html
 • Environment and Climate Change Canada, Water Survey of Canada river flow and level data: https://wateroffice.ec.gc.ca
 • BC River Forecast Centre, river forecasts (used with permission): https://www2.gov.bc.ca/gov/content/environment/air-land-water/water/drought-flooding-dikes-dams/river-forecast-centre
 • Province of BC, Freshwater Atlas (lakes and streams): https://www2.gov.bc.ca/gov/content/data/geographic-data-services/topographic-data/freshwater
