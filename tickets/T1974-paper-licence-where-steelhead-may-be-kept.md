@@ -28,7 +28,7 @@ The old and the new rule were run on its stored verdicts, and every line was hel
 - Hatchery steelhead goes from 2,579 of 6,999 parts that name it, and the Shuswap rainbow from Little River.
 - No line goes where the page lets anyone keep the fish on any day of the year.
 - Shamrock, Kilgard, Marshall and Buckley Creeks keep a line they should not have: there a size limit ("Trout/char 20-30 cm"), not a
-  release, lets nobody keep a steelhead.
+  release, lets nobody keep a steelhead. That is T1978.
 
 ## Checked
 - Tests in `test_answers_ur6.py`. The mini release is cut again.

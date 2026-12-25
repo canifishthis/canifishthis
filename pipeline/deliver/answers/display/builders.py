@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
 from pipeline.deliver.answers.common import AnswersError, when_words
-from pipeline.deliver.answers.display.rule import _num, cut_points, kind_of, rule_facts, size_shape
+from pipeline.deliver.answers.display.rule import INF, _num, bands, cut_points, kind_of, rule_facts, size_shape
 from pipeline.deliver.answers.display.part import (
     AREA_HELD, SIDE_APART, SIDE_AREA, STEM_LICENSING, Water, own_end, part_km, part_label, part_labels, part_place, picker,
     runs_label, side_only, stem_licensing, water_ends_km
@@ -138,6 +138,18 @@ def paper_licence(B, key, kind: Optional[str], store=None) -> List[str]:
     return out
 
 
+def _no_length_kept(rules: List[dict], fish: str) -> bool:
+    """Every length the fish has is released by the take-0 bands of these rules TOGETHER (decision F16, `rows._range_released`):
+    a steelhead is over 50 cm (p.80), so where "Trout/char 20-30 cm" speaks nobody may keep one."""
+    zero = sorted((a, INF if b is None else b) for x in rules if kind_of(x) in ("size", "pool", "sizecap")
+                  for a, b, take in bands(x) if take == 0)
+    at = 50 if fish == "ST" else 0
+    for a, b in zero:
+        if a <= at < b:
+            at = b
+    return at == INF
+
+
 def record_kept(B, store, key_ix: int, rid: str) -> bool:
     """The record rule's fish may be KEPT here on some day: in some stored verdict of the key, for one of the rule's
     fish (and its origin, where the rule names one), a keeping quota SPEAKS — a rule that keeps a fish (`rules.keeps`, the
@@ -147,7 +159,8 @@ def record_kept(B, store, key_ix: int, rid: str) -> bool:
     the fish at all (adult chinook: DFO sets it), the book cannot say it is shut: the duty stays.
     (T1974, owner 2026-12-25) A DAY'S RELEASE OR CLOSURE IS THE DAY'S ANSWER, as in the rows (`rows.eval_sp`: a gate that
     speaks wins over every quota): where one speaks for the fish, a quota beside it keeps none. The province's "10 hatchery
-    steelhead a year" is written for every stream and speaks beside "Release all steelhead" (the Dean)."""
+    steelhead a year" is written for every stream and speaks beside "Release all steelhead" (the Dean).
+    (T1978, owner 2026-12-25) So where the sizes that speak leave no length to keep (`_no_length_kept`)."""
     from pipeline.deliver.bundle.rules import keeps
     x = B.rules[tuple(rid.split("::", 1))]
     fish = set(x.get("species") or [])
@@ -161,7 +174,8 @@ def record_kept(B, store, key_ix: int, rid: str) -> bool:
             continue
         rows = [(B.rules.get(tuple(ids[r].split("::", 1))) or {}, st) for r, st, *_rest in store.rows(v)
                 if ids[r] != rid]
-        released = any(st == SPEAKS and kind_of(y) == "gate" and y.get("origin") in (None, o) for y, st in rows)
+        speaking = [y for y, st in rows if st == SPEAKS and y.get("origin") in (None, o)]
+        released = any(kind_of(y) == "gate" for y in speaking) or _no_length_kept(speaking, f)
         for y, st in rows:
             if keeps(y) and not y.get("while") and not y.get("caught"):
                 if st in T.SPEAKER_CODES and not released:
