@@ -12,6 +12,7 @@ import { bcFields } from "./day";
 import { MONTHS, monthAbbr } from "./flow";
 import { FEED_FORMATS } from "./feedFormats.generated";
 import { grouped } from "./grouped";
+import { DEFAULT_UNITS, fishWeightText, type Units } from "./units";
 import { dayNumber, STOCK_RECENCY, stockRecency, type StockRecency } from "./lakeFacts";
 
 export const STOCKING_FEED_FORMAT = FEED_FORMATS.stockingFeed;
@@ -28,6 +29,10 @@ export const STOCK_STAGES = {
   "Catchable 1yo": "big", "Catchable 2yo": "big", Yearling: "small", Smolt: "small", Juvenile: "small", Fry: "tiny",
 } as const satisfies Readonly<Record<string, FishSize>>;
 export type StockStage = keyof typeof STOCK_STAGES;
+
+/** a fish of this many grams is of catchable size whatever its stage: GoFishBC lists its 700 to 820 g autumn trout as "Yearling". Its other
+ *  yearlings and smolts since 2020 weigh 113 g or less, its catchables mostly 160 to 300 g (PROPOSAL, asked 2026-12-25) */
+const BIG_GRAMS = 150;
 
 /** one stocking: its day, the kind, the life stage, how many fish, grams each, and the day the worker first saw it */
 export type StockRow = readonly [date: string, species: StockSpecies, stage: StockStage, qty: number, grams: number, seen: string];
@@ -111,7 +116,7 @@ export const STOCKING_WORDS = {
   sizeShort: { big: "Catchable size", small: "Small", tiny: "Very small" } as Readonly<Record<FishSize, string>>,
   band: { season: "Last 4 months", year: "4–12 months ago", recent: "1–3 years ago", decade: "3–10 years ago", old: "Over 10 years ago" } as Readonly<Record<StockRecency, string>>,
   fish: (n: number) => `${grouped(n)} fish`,
-  each: (g: number) => (g >= 20 ? `about ${Math.round(g / 10) * 10} g each` : g >= 1 ? `about ${Math.round(g)} g each` : "under 1 g each"),
+  each: (weight: string) => (weight.startsWith("under") ? `${weight} each` : `about ${weight} each`),
   biggest: "The fish shows the biggest size stocked.",
   all: "Show dates and numbers",
   likely: (called: string) => `This is most likely the lake GoFishBC calls ${called}. It is not confirmed.`,
@@ -131,7 +136,7 @@ const said = (d: string) => words(+d.slice(0, 4), +d.slice(5, 7), +d.slice(8));
 /** the B.C. day of a moment */
 const saidAt = (ms: number) => { const f = bcFields(ms); return words(f.year, f.month, f.day); };
 export const stockDate = (d: string) => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8));
-const sizeOf = (r: StockRow): FishSize => STOCK_STAGES[r[2]];
+const sizeOf = (r: StockRow): FishSize => (r[4] >= BIG_GRAMS ? "big" : STOCK_STAGES[r[2]]);
 const biggest = (rs: readonly StockRow[]): FishSize => FISH_SIZES.find((z) => rs.some((r) => sizeOf(r) === z))!;
 
 /** a day to come is no stocking yet */
@@ -161,7 +166,7 @@ export interface Stocking {
 }
 
 /** one line per kind and size of fish: several trucks of one day are one stocking */
-export function stockLines(rows: readonly StockRow[]): StockLine[] {
+export function stockLines(rows: readonly StockRow[], units: Units = DEFAULT_UNITS): StockLine[] {
   const by = new Map<string, StockRow[]>();
   for (const r of rows) {
     const k = `${r[0]}|${r[1]}|${sizeOf(r)}`, at = by.get(k);
@@ -170,13 +175,13 @@ export function stockLines(rows: readonly StockRow[]): StockLine[] {
   return [...by].map(([key, rs]) => {
     const [date, kind] = rs[0]!, name = STOCK_SPECIES[kind], size = STOCKING_WORDS.sizeShort[sizeOf(rs[0]!)];
     const n = rs.reduce((t, r) => t + r[3], 0), grams = rs.reduce((t, r) => t + r[3] * r[4], 0) / n;
-    return { key, date: said(date), name, size, qty: STOCKING_WORDS.fish(n), each: STOCKING_WORDS.each(grams),
+    return { key, date: said(date), name, size, qty: STOCKING_WORDS.fish(n), each: STOCKING_WORDS.each(fishWeightText(grams, units)),
              short: `${grouped(n)} ${name[0]!.toLowerCase()}${name.slice(1)}, ${size.toLowerCase()}` };
   });
 }
 
 /** A water's stocking on `on` (the B.C. day), or null: not in the feed, so nothing is drawn. */
-export function stockingOf(feed: StockingFeed | null, item: string | null, on: Date): Stocking | null {
+export function stockingOf(feed: StockingFeed | null, item: string | null, on: Date, units: Units = DEFAULT_UNITS): Stocking | null {
   const water = item === null || !feed || !Object.hasOwn(feed.lakes, item) ? null : feed.lakes[item]!;
   if (!feed || !water?.rows.length) return null;
   const today = dayNumber(on), rows = past(water.rows, today);
@@ -190,8 +195,8 @@ export function stockingOf(feed: StockingFeed | null, item: string | null, on: D
   const worn = new Set(years.flatMap((y) => y.marks.flatMap((k) => (k ? [k.band] : []))));
   const checked = new Date(feed.checkedAt), stale = (on.getTime() - checked.getTime()) / 86_400_000 > OLD_CHECK_DAYS;
   return {
-    last: STOCKING_WORDS.last(said(newest)), badge: mark(onLast, said(newest))!, lastLines: stockLines(onLast), years,
-    bands: (Object.keys(STOCKING_WORDS.band) as StockRecency[]).filter((b) => worn.has(b)), all: stockLines(rows),
+    last: STOCKING_WORDS.last(said(newest)), badge: mark(onLast, said(newest))!, lastLines: stockLines(onLast, units), years,
+    bands: (Object.keys(STOCKING_WORDS.band) as StockRecency[]).filter((b) => worn.has(b)), all: stockLines(rows, units),
     note: water.called ? STOCKING_WORDS.likely(water.called) : null,
     source: [STOCKING_WORDS.source(said(feed.newest)), ...(stale ? [STOCKING_WORDS.oldCheck(saidAt(checked.getTime()))] : [])].join(" "),
   };

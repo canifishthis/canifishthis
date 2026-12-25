@@ -197,6 +197,20 @@ describe("a lake it is not sure of shows nothing", () => {
   });
 });
 
+describe("releases without a number of fish or a weight", () => {
+  const bare = (n: number) => Array.from({ length: n }, (_, i) => row(7, `2026-06-${String(i + 1).padStart(2, "0")}`, i % 2 ? { qty: null } as never : { sizeG: null } as never));
+  it("ten hide their own lake and are told; the day's read goes on", async () => {
+    const b = bucket(), r = await runStocking(site(() => [row(11, "2026-05-01"), ...bare(10)]).f, r2Store(b, ""), TUE);
+    expect(r.status.ok).toBe(true);
+    expect([dates(b, "wbk:1"), dates(b, "wbk:3")]).toEqual([["2026-05-01"], undefined]);
+    expect(r.events.some((e) => e.title.startsWith("GoFishBC's list has a stocking the app cannot read: "))).toBe(true);
+  });
+  it("eleven are another shape: the year is refused", async () => {
+    const r = await runStocking(site(() => [row(11, "2026-05-01"), ...bare(11)]).f, r2Store(bucket(), ""), TUE);
+    expect(r.status.error).toBe("GoFishBC's list of 2026: 11 rows have no number of fish or no weight");
+  });
+});
+
 describe("a list that is not whole or looks broken changes nothing", () => {
   const many = (n: number, lake: number, from = 0) => Array.from({ length: n }, (_, i) => row(lake, `2026-${String(1 + Math.floor((i + from) / 28)).padStart(2, "0")}-${String(1 + ((i + from) % 28)).padStart(2, "0")}`));
 

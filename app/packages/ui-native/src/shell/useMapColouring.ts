@@ -5,7 +5,7 @@
 import { chooseLayer, DFO_GAP_WORDS, dfoGapMap, dfoGapOfMap, RUN_WORDS, now as clockNow, chooseShow, groundOnly, IMAGERY, PRIVATE_LAND_Z, STOCKED_NEAR_Z, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
          type SectionKey, type WaterStatus } from "@app/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { tilesHandles, type GaugeFeed, type RunTimingSource, type StockingSource, type DepthChartSource, type WaterSource, type SectionId } from "@app/data";
+import { tilesHandles, type GaugeFeed, type RunTimingSource, type DepthChartSource, type WaterSource, type SectionId } from "@app/data";
 import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore, type ViewCover } from "@app/ui";
 import { viewBasinAsk, useForecastRow, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
          useStatusRead, statusFeed, useHorizon, useStandingNotices, flowHorizon, useImageryReach,
@@ -65,7 +65,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   /** (T199) The run-timing feed (its own stream, not the release): read the first time the Runs tab is opened. */
   runTiming?: RunTimingSource | null;
   /** (T200) The stocking feed: read the first time a Facts page or the Facts map is in front. */
-  stocking?: StockingSource | null;
+  stocking?: import("./props").ShellProps["stocking"];
   /** (T1910) The depth charts' index: read the first time a Facts page is in front. */
   depthCharts?: DepthChartSource | null;
   /** (T1411) the map in front: a water's page over the browse map ("water"), else the browse map; each map's corridor

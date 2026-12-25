@@ -46,6 +46,18 @@ describe("(T200) the stocked fish of a lake", () => {
     expect(bands).toEqual(["season", "recent"]);   // the key explains only the colours on this page
   });
 
+  it("a yearling as big as a catchable trout is one, and counts in one number with them; a common yearling is small", () => {
+    const f = parseStockingFeed({ ...RAW, lakes: { [LAKE]: { rows: [
+      ["2026-12-07", "RB", "Yearling", 300, 700, "2026-12-08"], ["2026-12-07", "RB", "Catchable 1yo", 200, 256, "2026-12-08"], ["2026-12-07", "RB", "Yearling", 40, 113, "2026-12-08"]] } } })!;
+    const s = of(LAKE, TODAY, f)!;
+    expect(s.lastLines.map((l) => l.short)).toEqual(["500 rainbow trout, catchable size", "40 rainbow trout, small"]);
+    expect([s.badge.size, stockedLakes(f, TODAY)[0]!.size]).toEqual(["big", "big"]);
+  });
+
+  it("the weight of each fish follows the Units setting", () => {
+    expect(stockingOf(feed, LAKE, TODAY, "imperial")!.all.map((l) => l.each)).toEqual(["about 9 oz each", "about 0.5 oz each", "about 0.7 oz each", "under 0.1 oz each"]);
+  });
+
   it("a stocking ages with the day it is read on, and a new year starts a new row", () => {
     const s = of(LAKE, new Date(2027, 5, 1))!;
     expect(s.years.map((y) => y.year)).toEqual(["2027", "2026", "2025", "2024", "2023", "2022", "2021"]);

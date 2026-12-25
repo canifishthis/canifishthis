@@ -31,6 +31,8 @@ export const MAX_GONE = 10;
 export const MAX_NEW_A_WEEK = 150;
 /** a failed read is told once the last good one is older than this: one bad morning needs nobody */
 export const TELL_AFTER_MS = 47 * 3600_000;
+/** a year may hold this many releases without a number of fish or a weight; none has been seen */
+const MAX_BARE = 10;
 const MAX_PAGES = 60, PAGE_TIMEOUT_MS = 30_000;
 
 /** one release as kept: GoFishBC's lake number, day, kind, life stage, fish, grams each, and the B.C. day first seen */
@@ -98,13 +100,17 @@ export async function readYear(fetch_: Fetch, year: number, today: string): Prom
   }
   if (raw.length !== total || new Set(raw.map((r) => r?.id)).size !== total)
     throw new Error(`GoFishBC's list of ${year}: ${raw.length} rows, ${new Set(raw.map((r) => r?.id)).size} of them different, but it says ${total}`);
+  // one release without a number or a weight hides its own lake (`readable`), never the day's read; many are another shape
+  const bare = raw.filter((r) => typeof r?.qty !== "number" || typeof r.sizeG !== "number").length;
+  if (bare > MAX_BARE) throw new Error(`GoFishBC's list of ${year}: ${bare} rows have no number of fish or no weight`);
+  const amount = (x: unknown) => (typeof x === "number" ? x : 0);
   const rows: KeptRow[] = [], names: Record<string, Named[]> = {};
   for (const r of raw) {
     if (!Number.isInteger(r.waterbodyId) || typeof r.date !== "string" || !DAY.test(r.date) || !r.date.startsWith(`${year}-`) || typeof r.wbid !== "string" || typeof r.water !== "string"
-        || typeof (r.town ?? "") !== "string" || typeof r.speciesCode !== "string" || typeof r.stage !== "string" || typeof r.qty !== "number" || typeof r.sizeG !== "number")
+        || typeof (r.town ?? "") !== "string" || typeof r.speciesCode !== "string" || typeof r.stage !== "string")
       throw new Error(`GoFishBC's list of ${year}: a row is not in the shape the worker knows: ${JSON.stringify(r).slice(0, 300)}`);
     // a day to come is shown from its day on: that is the first day a phone can know of it
-    rows.push([r.waterbodyId, r.date, r.speciesCode, r.stage, r.qty, r.sizeG, r.date > today ? r.date : today]);
+    rows.push([r.waterbodyId, r.date, r.speciesCode, r.stage, amount(r.qty), amount(r.sizeG), r.date > today ? r.date : today]);
     const n: Named = [r.wbid, r.water, r.town ?? ""], had = (names[r.waterbodyId] ??= []);
     if (!had.some((h) => h.join("|") === n.join("|"))) had.push(n);
   }
