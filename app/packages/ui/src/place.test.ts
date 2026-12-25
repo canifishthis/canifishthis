@@ -335,13 +335,16 @@ describe("(T1703) links that opened the wrong part, or nothing", () => {
   it("a link to a lake the book splits, which has no part of its own, opens its first half's Map with the list of halves", async () => {
     const LAKE = "wbk:1" as ItemId, HALF = "wbk:1#n" as ItemId;
     const rel: PlaceReads = { ...release(A, { 0: 10, 1: 11, 2: 12 }),
-      itemOrd: async (id) => (id === LAKE ? 10 : null), siblingOrds: async () => [10, 11, 12],
+      itemOrd: async (id) => (id === LAKE ? 10 : id === HALF ? 11 : null), siblingOrds: async () => [10, 11, 12],
       parts: async (o) => (o === 10 ? [] : [{ partIx: 0, tidal: false }] as unknown as PartRow[]), item: async (o) => ({ id: o === 11 ? HALF : "wbk:1#s" }) as never };
     for (const q of ["", "&view=regs", "&part=0"]) {
       const l = await resolveStartLink(parseStartLink(`?regs=${LAKE}${q}`)!, rel, itemFor(A));
       expect([waterFrame(l.route), l.arrive, l.regs]).toEqual([
         { item: HALF, part: null, tapSid: null, at: null, view: "map", parts: true }, HALF, null]);
     }
+    // (T200) but its Facts, which a stocking alert asks for, are the same on every half: they open
+    const at = await landWater({ item: LAKE, view: "info" }, rel, itemFor(A));
+    expect(waterFrame(reduce(HOME, at.action!))).toEqual({ item: HALF, part: 0, tapSid: null, at: null, view: "info" });
   });
 });
 

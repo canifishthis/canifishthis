@@ -60,13 +60,16 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 
 - T200 (stocked fish, once the feeds server has its first stocking file): open a stocked lake, Facts tab. "Stocked fish" shows the
   calendar, and "Show dates and numbers" opens the list. Then flight mode, close and open the app: the same lake still shows it.
+  Shannon Lake (West Kelowna, a lake in two halves) shows it on both halves. Settings, Units, Imperial: the weights are in oz and lb.
   Before that file is there: the Facts tab has no "Stocked fish" and says nothing about it.
 - T200 (stocked map, same file): map, Facts tab, press Stocked. Zoomed out you see fish with a number. Tap one: the map zooms in and the
-  number splits. Tap a "1": that lake opens. Zoom in close: every stocked lake has a coloured square, and a tap on it opens the lake. Open the
+  number splits. Tap a "1": that lake opens. Zoom in close: every stocked lake has a coloured square, and a tap on it opens the lake,
+  also where two squares touch: the one nearest your finger. Open the
   Key both zoomed out and close. Press Runs: all squares go away. Do it once in light and once in dark, on both phones.
 - T200 (stocked lake alert, same file, both phones): a stocked lake, Facts tab: turn on "Alert me when this lake is stocked". The phone asks once.
   More, Notifications: the lake is in "Stocked lake alerts" with On and Delete. A real notice needs a new stocking in the file: on the test channel,
-  add a row with today's day to that lake, then wait for the next check. The notice names the lake and the fish; a tap opens the lake's Facts.
+  add a row with today's day to that lake, then wait for the next check. The notice names the lake and the fish; a tap opens the lake's Facts
+  with that stocking in it, also when that page was already open.
 
 ### Web app
 10. #1065 (T1100): after the next staging site deploy, `/open-source` opens as a page (not plain text) and every

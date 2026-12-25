@@ -26,6 +26,7 @@ function fakeMap(layers: string[]) {
     addLayer: (l: { id: string }, before?: string) => { layers.splice(before ? layers.indexOf(before) : layers.length, 0, l.id); },
     removeLayer: (id: string) => { layers.splice(layers.indexOf(id), 1); },
     queryRenderedFeatures: () => [{ properties: { cluster_id: 6 }, geometry: { type: "Point", coordinates: [-121, 51] } }],
+    unproject: ([x, y]: [number, number]) => ({ lng: x, lat: y }),
     easeTo: (c: unknown) => { eased.push(c); },
   };
   styledOnce.add(m as never);

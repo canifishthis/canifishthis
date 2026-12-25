@@ -18,14 +18,24 @@ afterEach(() => { cleanup(); h.stops.length = 0; h.failed.length = 0; h.routed =
 const DATA = { loader: {}, source: {} } as never;
 const link = (o: object = {}): AppLinkOpen => ({ item: "gnis:7", view: "map", part: null, theme: null, day: null, past: false, horizon: null, regs: null, who: null, whole: false, ...o }) as AppLinkOpen;
 const mount = (o: { startLink?: StartLink | null; data?: typeof DATA | null; resume?: AppLinkOpen | null } = {}) => {
-  const setTheme = vi.fn(), onRoute = vi.fn(); let note = o.resume ?? null;
+  const setTheme = vi.fn(), onRoute = vi.fn(), onStockingAlert = vi.fn(); let note = o.resume ?? null;
   const takeResume = () => { const n = note; note = null; return n; };
   const startLink = o.startLink ?? null;   // one object, as the page's own
-  const use = () => renderHook((p: { data: typeof DATA | null }) => useLinks({ startLink, data: p.data, setTheme, resumed: !!o.resume, takeResume, onRoute }), { initialProps: { data: o.data ?? null } });
-  return { setTheme, onRoute, use, ...use() };
+  const use = () => renderHook((p: { data: typeof DATA | null }) => useLinks({ startLink, data: p.data, setTheme, resumed: !!o.resume, takeResume, onRoute, onStockingAlert }), { initialProps: { data: o.data ?? null } });
+  return { setTheme, onRoute, onStockingAlert, use, ...use() };
 };
 
 describe("(T1795) what opens the app, handed to the Shell", () => {
+  it("(T200) a stocking alert opens its lake's Facts and has the list looked at again, also when it names several lakes; no other alert does", () => {
+    const { result, onStockingAlert } = mount();
+    act(() => h.tap!({ kind: "update" } as NotifyData));
+    expect(onStockingAlert).not.toHaveBeenCalled();
+    act(() => h.tap!({ kind: "stocking", item: "wbk:1" } as NotifyData));
+    expect(result.current.ask).toMatchObject({ to: "water", water: { item: "wbk:1", view: "info" } });
+    act(() => h.tap!({ kind: "stocking", item: null } as NotifyData));
+    expect(onStockingAlert).toHaveBeenCalledTimes(2);
+  });
+
   it("a tapped link: its water, its theme; the same link again is a new ask; a \"new data\" notification asks nothing", () => {
     const { result, setTheme, unmount } = mount();
     expect([result.current.ask, result.current.notice, h.resumed]).toEqual([null, null, false]);

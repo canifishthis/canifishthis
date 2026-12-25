@@ -5,11 +5,11 @@
  * a need never outlives the run that met it). Here, not in the native file, so a test can hold both: a gate made once at
  * module level, or a kept copy dropped, failed nobody before.
  */
-import { createFeedGate, parseStockingFeed, stockingFeedRefusal, type AppVersion, type FeedGate, type StockingFeed } from "@app/core";
+import { createFeedGate, parseStockingFeed, reportFailure, stockingFeedRefusal, type AppVersion, type FeedGate, type StockingFeed } from "@app/core";
 import { fetchObs } from "../feed/http";
 import { parseManifest } from "../manifest";
 import { timedFetch } from "../net/timeout";
-import { conditionalJson, type HeldCopy } from "./conditional";
+import { conditionalJson, keepCopy, type HeldCopy } from "./conditional";
 
 export interface CheckSourcesOptions {
   fetch: typeof fetch;
@@ -23,8 +23,17 @@ export interface CheckSourcesOptions {
   appVersion: AppVersion | null;
   /** the last copy of each file, with its ETag */
   held: { obs: HeldCopy; manifest: HeldCopy; version: HeldCopy; stocking: HeldCopy };
+  /** (T200) the Facts page's copy of the stocking list: a newer one the check read is put there, so a tapped alert opens a page that has it */
+  stockingPage: HeldCopy;
   /** tests: the gate a run is held to (default `createFeedGate(appVersion)`, a new one each call) */
   gate?: () => FeedGate;
+}
+
+/** when the page's copy of the stocking list was read; "": none, or one that does not parse (said), so it is replaced */
+function pageHas(page: HeldCopy): string {
+  const text = page.read();
+  if (!text) return "";
+  try { return String((JSON.parse(text) as { checkedAt?: unknown } | null)?.checkedAt ?? ""); } catch (e) { reportFailure(e); return ""; }
 }
 
 export function createCheckSources(o: CheckSourcesOptions) {
@@ -37,11 +46,14 @@ export function createCheckSources(o: CheckSourcesOptions) {
     let none = false;
     const ask: typeof fetch = async (u, i) => { const r = await timed(u, i); none = r.status === 404; return r; };
     try {
-      return parseStockingFeed(await conditionalJson(`${o.stockingFeed}/index.json`, ask, o.held.stocking, (v) => {
+      const raw = await conditionalJson(`${o.stockingFeed}/index.json`, ask, o.held.stocking, (v) => {
         g.check(v, "stocking");
         const why = stockingFeedRefusal(v);
         if (why) throw new Error(`stocking index.json: ${why}`);
-      }));
+      });
+      const feed = parseStockingFeed(raw);
+      if (feed && !(pageHas(o.stockingPage) >= feed.checkedAt)) keepCopy(o.stockingPage, "stocking index.json for the Facts page", JSON.stringify(raw));
+      return feed;
     } catch (e) { if (none) return null; throw e; }
   };
   return {
