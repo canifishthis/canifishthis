@@ -17,7 +17,7 @@ import { useState } from "react";
 import { Platform, TextInput, View } from "react-native";
 import { named, NET_WORDS, alertCannotRing, alertListLine, localStamp, NOTIFY_WORDS, runLine, STOCK_ALERT_WORDS, stockAlertLine, type AlertReading, type GaugeAlertRule } from "@app/core";
 import type { WaterSource } from "@app/data";
-import { useAlertGauges, useAlertQuantities, type AlertGauge, type NotificationsVM } from "@app/ui";
+import { useAlertGauges, useAlertQuantities, useClosedGauge, type AlertGauge, type NotificationsVM } from "@app/ui";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { Button } from "../Button";
@@ -126,15 +126,15 @@ function AddAlert({ palette, source, n, onDone, onCancel }: { palette: Palette; 
 }
 
 /** One alert, one line: its gauge, its condition and when it last fired; its own On/Off and Delete. */
-function AlertRow({ n, r, palette, first }: { n: NotificationsVM; r: GaugeAlertRule; palette: Palette; first: boolean }) {
-  const line = alertListLine(r, n.state.ruleState[r.id]);
+function AlertRow({ n, r, palette, first, closed }: { n: NotificationsVM; r: GaugeAlertRule; palette: Palette; first: boolean; closed: boolean }) {
+  const line = alertListLine(r, n.state.ruleState[r.id], closed);
   return (
     <View testID={`notify-alert-${r.id}`}
           style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingTop: first ? 0 : SPACE.s2,
                    borderTopWidth: first ? 0 : 1, borderTopColor: palette.line }}>
       <View style={{ flex: 1 }}>
         <SwitchRow palette={palette} testID={`notify-alert-on-${r.id}`} first label={line} aloud={W.alerts.switchAloud(line)}
-                   hint={alertCannotRing(r, n.state.ruleState[r.id]) ?? undefined}
+                   hint={alertCannotRing(r, n.state.ruleState[r.id], closed) ?? undefined}
                    on={r.on} onPress={() => { void n.setRuleOn(r.id, !r.on); }} />
       </View>
       <Button palette={palette} kind="link" size="meta" label={W.alerts.remove} testID={`notify-remove-${r.id}`}
@@ -216,6 +216,7 @@ export function NotificationsPage({ n, palette, source = null }: {
   const s = n.state;
   const p = n.permission;
   const [adding, setAdding] = useState(false);
+  const closed = useClosedGauge(source, s.rules.length > 0);
   const [saved, setSaved] = useState(false);
   return (
     <View testID="notifications-page" style={{ gap: SPACE.s4 }}>
@@ -246,7 +247,7 @@ export function NotificationsPage({ n, palette, source = null }: {
         <Card palette={palette} testID="notify-alerts">
           {s.rules.length === 0
             ? <Text testID="notify-no-alerts" style={{ ...TYPE.small, color: palette.sub }}>{W.alerts.none}</Text>
-            : s.rules.map((r, i) => <AlertRow key={r.id} n={n} r={r} palette={palette} first={i === 0} />)}
+            : s.rules.map((r, i) => <AlertRow key={r.id} n={n} r={r} palette={palette} first={i === 0} closed={closed(r.station)} />)}
           <Text style={{ ...TYPE.small, color: palette.sub }}>{W.alerts.how}</Text>
         </Card>
         {s.refused.length > 0 && (

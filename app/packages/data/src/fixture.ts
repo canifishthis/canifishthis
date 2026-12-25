@@ -244,6 +244,7 @@ export function makeFixtureSource(now = Date.parse("2026-08-30T12:00:00Z")): Wat
     },
 
     async liveGauges() { return new Set([GAUGE.station]); },
+    async realtimeGauges() { return new Set([GAUGE.station]); },
 
     async gaugeNow(st): Promise<Aged<Reading> | null> {
       if (st !== GAUGE.station) return null;

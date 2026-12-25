@@ -4,7 +4,7 @@ Status: IN PROGRESS — the pull request below
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1769 | "Add an alert" lists only gauges that report now | IN PROGRESS | — | the pull request; words for alerts already saved on a closed gauge |
+| T1769 | "Add an alert" lists only gauges that report now | IN PROGRESS | — | the pull request |
 
 Release: this release
 Affects: mobile app
@@ -20,14 +20,16 @@ Source: the bug hunt of 2026-12-24 (r56-phone-1).
 
 - [x] 2026-12-24 — Is this a bug, with the fix "list only gauges that report now, and offer only flow or level when the gauge sends it"? Yes on the
   All findings page, with no note.
-- [ ] 2026-12-24 — Alerts already saved on a closed gauge (possible since 1.0.0): what should their row say? Asked on the All findings page.
+- [x] 2026-12-24 — Alerts already saved on a closed gauge (possible since 1.0.0): what should their row say? "The new words in the row": under the
+  alert, "This alert cannot ring. This gauge does not report any more.", and no "gauge not reporting since …". No new notification.
 
 ## Notes
 
 - The feed's list or the gauge's reading not in hand (offline, nothing kept): "The app could not load the gauges" or "… this gauge", with
   Try again. The whole list is never shown in its place.
 - A gauge with no past record that sends a level or flow can now take an alert at a value, as on its card (T830).
-- A saved alert on a closed gauge says "gauge not reporting since" the first check that found nothing, not when the gauge closed.
+- Closed = not on the feed's list of real-time gauges and no reading. A gauge that is quiet for a few days is on the list and keeps today's
+  words; so does every alert while the list is not in hand.
 
 ## Test on the Mac
 

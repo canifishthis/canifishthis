@@ -27,6 +27,7 @@ import {
 import { cardParameters } from "./answers";
 import { stationReading, useSeries, useStationReading } from "./hooks/gauge";
 import { useAsync, type Async } from "./async";
+import { useFeedVersion } from "./feedVersion";
 
 /** (T1764) `asks`: not allowed now, and the phone asks when something is turned on. Android 13+ answers so before it was ever
  *  asked, after one refusal, and when notifications were turned off in its settings: it does not tell these apart. */
@@ -391,6 +392,18 @@ export function useAlertQuantities(source: WaterSource, station: string, attempt
     if (!sent.length && (offered.length || !now.reports)) throw environmentError(new Error(`alert gauge ${station}: no reading in hand`));
     return sent;
   }, `alert-quantities:${station}#${attempt}`, true);
+}
+
+const NONE_CLOSED = (): boolean => false;
+/**
+ * (T1769) IS AN ALERT'S GAUGE CLOSED: off the feed's list of stations that may report. Not known (no list in hand yet, offline, a feed
+ * without one) is not closed: the row then says what the last check found.
+ */
+export function useClosedGauge(source: WaterSource | null, asked: boolean): (station: string) => boolean {
+  const v = useFeedVersion("gauges");
+  const got = useAsync(() => source!.realtimeGauges(), `alert-realtime-gauges#${v}`, !!source && asked, "alert-realtime-gauges");
+  const known = got.state === "ready" ? got.value : null;
+  return useMemo(() => (known ? (station: string) => !known.has(station) : NONE_CLOSED), [known]);
 }
 
 /**

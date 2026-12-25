@@ -69,6 +69,7 @@ function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly stri
       gaugeNow: vi.fn(async () => ({ fetchedAt: NOW, value: { discharge: sends.includes("discharge") ? 42.5 : null, level: sends.includes("level") ? 1.2 : null,
                                                             parameter: "discharge", percentile: 0.5, standing: null, at: AT,
                                                             reports: o.off ? ["discharge"] : sends } })),
+      realtimeGauges: vi.fn(async () => new Set(["08HA002", "08HA011", "08MH001"])),
       liveGauges: vi.fn(async () => (o.live === null ? null : new Set(o.live ?? ["08HA002", "08HA011", "08MH001"]))),
       gaugeParameters: vi.fn(async () => o.params ?? ["discharge", "level"]),
       gaugePoints: vi.fn(async () => [{ station: "08HA002", name: "COWICHAN RIVER AT LAKE COWICHAN", lon: 0, lat: 0, mag: 1 },
@@ -305,6 +306,21 @@ describe("More → Notifications (T234, T527)", () => {
     await flush();
     expect(screen.getByText("This alert cannot ring. This gauge has no past data on its level.")
       .closest('[data-testid^="notify-alert-on-"]')!.getAttribute("data-testid")).toBe("notify-alert-on-r1");
+  });
+
+  it("(T1769) an alert saved on a gauge that closed says so under its line; a quiet gauge, or a list not in hand, says what it said", async () => {
+    const quiet = { past: null, skipped: "missing" as const, skippedSince: Date.parse("2026-11-05T14:05:00-07:00") };
+    const drawn = async (listed: readonly string[] | null) => {
+      const { c } = controls({ on: true, rules: [RULE], ruleState: { r1: quiet } }, "granted", "granted");
+      const { source } = fakeSource();
+      (source.realtimeGauges as ReturnType<typeof vi.fn>).mockResolvedValue(listed && new Set(listed));
+      render(<NotifyRoot controls={c}><Page source={source} /></NotifyRoot>);
+      await flush();
+      const text = screen.getByTestId("notify-alert-r1").textContent!;
+      cleanup();
+      return [text.includes("gauge not reporting since 2026-11-05 at 14:05 PT"), text.includes("This alert cannot ring. This gauge does not report any more.")];
+    };
+    expect([await drawn(["08HA011"]), await drawn([RULE.station]), await drawn(null)]).toEqual([[false, true], [true, false], [true, false]]);
   });
 
   const on = (id: string) => screen.getByTestId(id).getAttribute("aria-checked") === "true";
