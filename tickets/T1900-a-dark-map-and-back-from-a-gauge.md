@@ -1,10 +1,10 @@
 # T1900 — The open map turns dark whole, and Back from a gauge comes to the gauge
 
-Status: IN PROGRESS — built, in its pull request
+Status: DONE — merged 2026-12-25 (7bb2357c8, PR 1321)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1900 | The open map turns dark whole, and Back from a gauge comes to the gauge | IN PROGRESS | — | the pull request |
+| T1900 | The open map turns dark whole, and Back from a gauge comes to the gauge | DONE | 7bb2357c8 | — |
 
 Release: this release
 Affects: both apps

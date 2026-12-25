@@ -7,7 +7,7 @@
 //           roster.json (the realtime roster, when `deps.roster` is not passed)
 import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from "../io";
 import { sendDueChecked } from "../notify";
-import { dayMoves, dayPicks, dayValues, daysApart, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, stale, stationChange, type Rank, type Starts } from "./change";
+import { dayMoves, dayPicks, dayValues, daysApart, FLOOD_MODELS, floodRunOf, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, stale, stationChange, type Rank, type Starts } from "./change";
 import { ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
 import { dictRows, pool, pyFloat, pyRound, pyRoundInt, pySum, csvRows, truthy, urlencode } from "./py";
@@ -1036,6 +1036,7 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
           log(`  forecast: ${failedModels.join(", ")} unavailable — their last good runs carried`);
         }
       }
+      for (const m of keepFlood(fcast, fstate?.summary, now)) log(`  forecast: ${m} lists no station — its last runs are kept (T1932)`);
       const have: Record<string, Runs> = {};
       const sts = Object.keys(fcast);
       const prevs = await pool(sts, WORKERS, (st) => stationFile(st));
@@ -1080,6 +1081,18 @@ interface ForecastState {
   summary: Summary;
   /** (T1685) the series the station files do not have: a reuse run asks for them again. Absent = none */
   missing?: Pair[];
+}
+/**
+ * (T1932, Dawson 2026-12-25, q-words-105) A FLOOD MODEL'S LIST THAT COMES BACK EMPTY is not read as "no flood forecast here": its last rows are kept in
+ * `fcast`, as for a list that fails, until they are out of season (`floodRunOf`). Answers the models it kept.
+ */
+export function keepFlood(fcast: Summary, last: Summary | null | undefined, now: number): string[] {
+  return FLOOD_MODELS.filter((m) => {
+    if (Object.values(fcast).some((runs) => runs[m])) return false;
+    const kept = Object.entries(last ?? {}).filter(([, runs]) => floodRunOf(runs[m], now));
+    for (const [st, runs] of kept) (fcast[st] ??= {})[m] = runs[m]!;
+    return kept.length > 0;
+  });
 }
 const LAYERS: Record<string, string> = { CLEVER: "CLM_MapHub_forecast", COFFEE: "coffee_MapHub_forecast", ELF: "MapHub_ELF_Forecast" };
 /** each forecast layer's `editingInfo.dataLastEditDate` (one small request per model); null when any is unreadable */

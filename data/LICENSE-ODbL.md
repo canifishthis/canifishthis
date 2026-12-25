@@ -6,8 +6,7 @@ Some data in this repository was taken from **OpenStreetMap**: © OpenStreetMap 
 
 The repository is public. The OpenStreetMap-derived data listed below is **offered under the ODbL 1.0**. You may copy,
 share and adapt it, but you must credit "© OpenStreetMap contributors", and anything you publish that is derived from it
-must also be under the ODbL. This was the owner's decision on 2026-10-28. It is a record of that decision and is not
-legal advice.
+must also be under the ODbL. This was the owner's decision on 2026-10-28: a record of it, not legal advice.
 
 **Only the files and entries listed here are under the ODbL.** Everything else in the repository has its own terms:
 the code, the curation, and data from other publishers (Province of British Columbia under the OGL-BC, the Government

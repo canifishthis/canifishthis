@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { openInMemory } from "../sql/drivers/node";
 import { markLabel, partName } from "@app/core";
 import { makeReads, type ReadBase } from "./reads";
-import { loadRawWaterGroup, type GroupStore } from "./waterGroup";
+import { loadRawWaterGroup, outsideBc, partInBc, type GroupStore } from "./waterGroup";
 
 const core = openInMemory(`
   CREATE TABLE item (ord INTEGER PRIMARY KEY, item_id TEXT NOT NULL UNIQUE, name TEXT NOT NULL, kind TEXT, part_of TEXT);
@@ -130,9 +130,9 @@ describe("the water map's reads", () => {
   });
 });
 
-// (T1140, owner 2026-11-25: "\"<water> outside B.C.\" (Recommended)") the unkeyed part was said as its bare water
-describe("(T517, T1140) the group's rows: an UNKEYED part is '<water> outside B.C.'", () => {
-  it("a keyed part keeps its end tokens; an unkeyed one (no facts: outside B.C.) is '<water> outside B.C.'; a tidal piece is left out", async () => {
+// (T1922, owner 2026-12-24: "should have no outside bc lines or cards for them or way to select them") it was "<water> outside B.C."
+describe("(T517, T1922) the group's rows: an UNKEYED part is left out", () => {
+  it("a keyed part keeps its end tokens; an unkeyed one (no facts: outside B.C.) and a tidal piece are left out; the border keeps its mark", async () => {
     const facts = (lo: string, hi: string) => ({ order: 0, label: `${lo}-${hi}`, lo, hi, runs: "", place: null, km: 1,
                                                  closed_all_year: false, paper_licence: [] });
     const part = (partIx: number, f: ReturnType<typeof facts> | null, tidal = false) =>
@@ -149,8 +149,15 @@ describe("(T517, T1140) the group's rows: an UNKEYED part is '<water> outside B.
       statics: async () => ({ ends: { bc: ["B.C. border"], bc2: ["B.C. border (km 9)"] } }) as never,
     };
     const g = await loadRawWaterGroup(store, "gnis:1");
-    expect(g.parts.map((_, i) => partName(g, i))).toEqual(["Blanchard River outside B.C.", "B.C. border → B.C. border (km 9)"]);
-    expect(g.marks.map((m) => markLabel(g, m))).toEqual(["B.C. border"]);
+    expect(g.parts.map((_, i) => partName(g, i))).toEqual(["Blanchard River"]);
+    expect(g.marks.map((m) => [markLabel(g, m), m.down, m.up])).toEqual([["B.C. border", null, [0]]]);
+  });
+  it("(T1922) the part to open for a piece outside B.C. is the nearest in B.C., the one above it first", () => {
+    const p = (partIx: number, akey: number | null, tidal = false) => ({ partIx, akey, tidal });
+    const blanchard = [p(0, null), p(1, 5), p(2, null), p(3, 6), p(4, null, true), p(5, null)];
+    expect([0, 1, 2, 3, 4, 5, 6].map((k) => partInBc(blanchard, k))).toEqual([1, 1, 3, 3, 4, 3, null]);
+    expect(partInBc([p(0, null)], 0)).toBeNull();
+    expect(blanchard.map(outsideBc)).toEqual([true, false, true, false, false, true]);
   });
 });
 

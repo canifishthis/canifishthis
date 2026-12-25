@@ -24,10 +24,12 @@ export const BASIN_DAYS_WORDS = {
   verdict: (chip: string, word: string) => `${chip} · ${word.toLowerCase()}`,
   /** (T1311, owner 2026-11-30: "Tap a day") the hint in the forecast row's key slot: each day tile is a button */
   tapDay: "Tap a day",
-  /** a day no gauge in the group reaches */
+  /** now, where no gauge in the group reads */
   none: "No gauge reading",
-  /** the card's foot when a day has no reading: what the dash means */
-  noneKey: "— no gauge in this watershed has a reading for that day",
+  /** (T1935, Dawson 2026-12-25, r48-deploy-3) a coming day without an answer: a forecast ends there, no gauge "reads" next Tuesday */
+  noneAhead: "No forecast",
+  /** the card's foot: what the dash means, now and on a coming day */
+  noneKey: "— no reading or forecast for that day",
   /** the group itself cannot be had */
   noGroup: { browse: "No watershed group is on the map", water: "This water is in no watershed group" },
   /** what is loading or failed, for core's part line (`partLine`) */
@@ -37,7 +39,7 @@ export const BASIN_DAYS_WORDS = {
   /**
    * (T872, owner 2026-11-18: "These section should be collapsed in conditions I think unless someone expands") THE FOLDED
    * CARD'S ONE LINE: the first day, then only the days the standing CHANGES ("Now: Normal · Much above normal from Wed 25
-   * · No gauge reading from Sat 28"); one standing all the way is said as such; past `SUMMARY_CHANGES` changes the rest
+   * · No forecast from Sat 28"); one standing all the way is said as such; past `SUMMARY_CHANGES` changes the rest
    * are counted, never listed.
    */
   summary: {
@@ -99,7 +101,7 @@ export function basinDaysVM(name: string, standings: ReadonlyMap<DayHorizon, num
     const p = standings.get(d);
     const has = typeof p === "number" && Number.isFinite(p);
     const s = has ? standing(p) : null;
-    const word = s ? bandWord(s) : BASIN_DAYS_WORDS.none;
+    const word = s ? bandWord(s) : d === 0 ? BASIN_DAYS_WORDS.none : BASIN_DAYS_WORDS.noneAhead;
     const lit = d === on;
     return { day: d, chip: horizonDateChip(d, now), standing: s, percentile: has ? p : null, word,
              label: `${HORIZON_LABELS[d].accessible}: ${word.toLowerCase()}${lit ? ", showing" : ""}`, on: lit };
@@ -113,7 +115,7 @@ export function basinDaysVM(name: string, standings: ReadonlyMap<DayHorizon, num
 }
 
 /**
- * (T872) THE FOLDED LINE: the days as RUNS of one word (a band, or no reading — a day no gauge reads is a change like any
+ * (T872) THE FOLDED LINE: the days as RUNS of one word (a band, or no answer — a day without one is a change like any
  * other, never skipped). The first run is said with its day ("Now: Normal"); each later run by the day it starts
  * ("Much above normal from Wed 25"); a single run says it holds to the last day; past `SUMMARY_CHANGES` changes the rest
  * are counted.

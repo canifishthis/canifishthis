@@ -64,6 +64,10 @@ export const nextAsk = (): number => ++asks;
 export const tapRequest = (d: Extract<NotifyData, { kind: "gauge" }>, n: number): OpenRequest =>
   d.item === null ? { item: null, gauge: d.station, n } : { item: d.item, rang: d.station, n };
 
+/** (T200) A tapped stocked lake alert opens that lake's Facts; one that names several lakes opens the app alone (null). */
+export const stockedRequest = (d: Extract<NotifyData, { kind: "stocking" }>, n: number): OpenRequest | null =>
+  (d.item === null ? null : { item: d.item, view: "info", n });
+
 export function applyAppLink(o: AppLinkOpen, d: AppLinkDeps): void {
   if ("item" in o && o.theme) d.setTheme(o.theme);
   if ("item" in o && o.who) d.setWho(o.who);

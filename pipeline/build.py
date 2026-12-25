@@ -218,6 +218,8 @@ NOT_DELIVER_INPUTS = ("review.proposal_overrides", "review.closed",
                       "bathymetry.sheet_units",
                       # (T1648) read by the facts stage, which holds it in its key; deliver keys that stage's output
                       "bathymetry.lake_surveys",
+                      # (T1912) the printed charts the app shows: read by `bathymetry.chart_files` only, never by a stage
+                      "bathymetry.charts",
                       "stocking.matches", "dfo_salmon.closed_areas")
 
 

@@ -7,9 +7,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { setFailureSink, STOCKING_FEED_FORMAT } from "@app/core";
-import { httpStocking, type ItemId, type SectionId } from "@app/data";
+import { createNotifySettings, httpStocking, type ItemId, type SectionId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
-import { useStocking } from "@app/ui";
+import { NotifyRoot, useStocking, type NotifyControls, type NotifyPermission } from "@app/ui";
 import { PaneReadyContext } from "./shell/paneReveal";
 import { LIGHT } from "./theme";
 
@@ -92,5 +92,46 @@ describe("(T200) the stocked fish on the Facts page", () => {
   it("with no line the copy on the device is drawn", async () => {
     await page(NO_LINE, FEED());
     expect((await screen.findByTestId("info-stocked-last")).textContent).toBe("Last stocked: Dec 7, 2026");
+  });
+});
+
+describe("(T200) the alert switch in Stocked fish", () => {
+  function phone(answer: NotifyPermission, perm: NotifyPermission = "undetermined", text: string | null = null) {
+    const settings = createNotifySettings({ read: () => text, write: (t) => { text = t; } });
+    const c: NotifyControls = { settings, platform: { permission: async () => perm, ask: async () => (perm = answer), openSettings: () => {}, schedule: async () => {}, onResume: () => () => {} } };
+    render(<NotifyRoot controls={c}><Page source={httpStocking("https://x.test", { read: () => null, write: () => {} }, (async () => new Response(FEED())) as unknown as typeof fetch)} /></NotifyRoot>);
+    return settings;
+  }
+  const flip = async () => { const s = await screen.findByTestId("stock-alert"); await act(async () => { fireEvent.click(s); }); };
+
+  it("the web has no notifications, so no switch", async () => {
+    await page(async () => new Response(FEED()));
+    await screen.findByTestId("info-stocked");
+    expect(screen.queryByTestId("stock-alert")).toBe(null);
+  });
+
+  it("on: the phone asks, the lake is kept with what the page shows as known, and it says where to find it; off again", async () => {
+    const settings = phone("granted");
+    const s = await screen.findByTestId("stock-alert");
+    expect([s.textContent, s.getAttribute("aria-checked")]).toEqual(
+      ["Alert me when this lake is stockedThe soonest is the next morning. Some records are posted days later.Off", "false"]);
+    await flip();
+    expect(settings.read()).toMatchObject({ on: true, stocking: [{ item: LAKE, name: "Test Lake", on: true, since: "2026-12-24", known: [["2026-12-07", "RB", "Catchable 1yo", 845]] }] });
+    expect(screen.getByTestId("stock-alert").getAttribute("aria-checked")).toBe("true");
+    expect((await screen.findByTestId("alert-me-saved")).textContent).toBe("Saved. Manage alerts in More → Notifications.");
+    await flip();
+    expect(settings.read().stocking.map((a) => a.on)).toEqual([false]);
+    expect(screen.queryByTestId("alert-me-saved")).toBe(null);
+  });
+
+  it("an alert that is on, and a phone that blocks it since: said when the page opens, with no press", async () => {
+    phone("denied", "denied", JSON.stringify({ v: 3, on: true, stocking: [{ item: LAKE, name: "Test Lake", on: true, since: "2026-12-01", known: [] }] }));
+    expect(await screen.findByTestId("alert-me-denied")).toBeTruthy();
+  });
+
+  it("the phone refuses: said at the switch", async () => {
+    phone("denied");
+    await flip();
+    expect((await screen.findByTestId("alert-me-denied")).textContent).toBe("Notifications are blocked for this app in the phone's settings, so none can be shown.");
   });
 });

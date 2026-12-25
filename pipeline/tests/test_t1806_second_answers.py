@@ -38,7 +38,7 @@ LOOPS = {"wbk:329461445", "wbk:329461320"}
     (WHITE_SIGNS, [-122.7682, 49.01462], "two white triangular fishing boundary signs"),
     ("kasiks_river__signs_below_the_kasiks_upper_pool_foot_of_the_canyon_falls", [-129.53263, 54.35007], "signs below the Kasiks Upper Pool"),
     (QUINSAM, [-125.30162, 50.01949], "fishing boundary signs near the Cold Creek Bridge"),
-    ("yakoun_river__signs_13_km_below_yakoun_lake", [-132.2754, 53.43524], "fishing boundary signs ~13 km below Yakoun Lake"),
+    ("yakoun_river__signs_13_km_below_yakoun_lake", [-132.2754, 53.43524], "fishing boundary signs about 13 km below Yakoun Lake"),
     (NASS_TIDE, [-129.90641, 54.98142], "tidal boundary (line from Fort Point across the river)"),
     ("atnarko_river__signs_near_tweedsmuir_park_lodge_stuie", [-126.072323, 52.366177], "signs near Tweedsmuir Park Lodge (Stuie)"),
     (GORGE[0], [-126.47546, 51.1715], "the falls at the foot of the gorge"),
@@ -122,7 +122,7 @@ def test_two_oliver_loops_have_the_rivers_rules_and_not_the_oxbow_row():
     """RULINGS E79. The river's own exemption from the spring closure (r4) is not on that stretch, so the loops are not in it."""
     river = _raw(RIVER)
     on = {r["rule_id"]: {x.get("item_id") for x in r["extents"]} & LOOPS for r in river["rules"]}
-    assert on == {**{f"okanagan_river.r{i}": LOOPS for i in (1, 2, 3, 5, 6)}, "okanagan_river.r4": set()}
+    assert on == {**{f"okanagan_river.r{i}": LOOPS for i in (1, 2, 3, 5, 6, 7)}, "okanagan_river.r4": set()}
     assert {x.get("item_id") for x in river["extents"]} == {None, *LOOPS}       # or the row's scope would clip them away
     links = json.loads(under_test.curated().regulations.book_name_links.read_text(encoding="utf-8"))
     rows = [x for x in links if (x.get("criteria") or {}).get("name_verbatim") == "OKANAGAN RIVER OXBOWS"]

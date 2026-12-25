@@ -43,6 +43,7 @@ function harness(state: Partial<NotifyState>, o: { obs?: () => Promise<ObsFile>;
   const deps: CheckDeps = {
     settings,
     obs: o.obs ?? (async () => obs(40)),
+    stocking: async () => null,
     manifest: o.manifest ?? (async () => manifest("r-1")),
     notify: o.notify ?? (async (n) => { told.push(n); }),
     latestApp: o.latestApp ?? null,
