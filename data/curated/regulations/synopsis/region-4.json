@@ -6524,7 +6524,16 @@
    ],
    "extents": [
     {
-     "op": "whole"
+     "op": "whole",
+     "item_id": "wbk:328961702"
+    },
+    {
+     "op": "between",
+     "item_id": "gnis:14097",
+     "splits": [
+      "border:356570348:1",
+      "kootenay_river__kootenay_koocanusa"
+     ]
     }
    ],
    "rules": [
@@ -6549,7 +6558,16 @@
      "may_target": true,
      "extents": [
       {
-       "op": "whole"
+       "op": "whole",
+       "item_id": "wbk:328961702"
+      },
+      {
+       "op": "between",
+       "item_id": "gnis:14097",
+       "splits": [
+        "border:356570348:1",
+        "kootenay_river__kootenay_koocanusa"
+       ]
       }
      ]
     },
@@ -6568,7 +6586,16 @@
      ],
      "extents": [
       {
-       "op": "whole"
+       "op": "whole",
+       "item_id": "wbk:328961702"
+      },
+      {
+       "op": "between",
+       "item_id": "gnis:14097",
+       "splits": [
+        "border:356570348:1",
+        "kootenay_river__kootenay_koocanusa"
+       ]
       }
      ]
     },
@@ -6596,7 +6623,16 @@
      },
      "extents": [
       {
-       "op": "whole"
+       "op": "whole",
+       "item_id": "wbk:328961702"
+      },
+      {
+       "op": "between",
+       "item_id": "gnis:14097",
+       "splits": [
+        "border:356570348:1",
+        "kootenay_river__kootenay_koocanusa"
+       ]
       }
      ]
     },
@@ -6611,7 +6647,16 @@
      "may_target": true,
      "extents": [
       {
-       "op": "whole"
+       "op": "whole",
+       "item_id": "wbk:328961702"
+      },
+      {
+       "op": "between",
+       "item_id": "gnis:14097",
+       "splits": [
+        "border:356570348:1",
+        "kootenay_river__kootenay_koocanusa"
+       ]
       }
      ]
     },
@@ -6622,7 +6667,16 @@
      "obligation": "should",
      "extents": [
       {
-       "op": "whole"
+       "op": "whole",
+       "item_id": "wbk:328961702"
+      },
+      {
+       "op": "between",
+       "item_id": "gnis:14097",
+       "splits": [
+        "border:356570348:1",
+        "kootenay_river__kootenay_koocanusa"
+       ]
       }
      ]
     }

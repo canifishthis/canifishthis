@@ -144,6 +144,9 @@ def _others_most(g: dict) -> float:
     return most(g["tree"][0]["children"])
 
 
+#: (T1880, owner 2026-12-24 "a") the closed row says a number only where one limit covers the trout. False = the pin (the
+#: Vedder's "2 or 4 a day" with every wild trout going back, "2 a day" where only hatchery fish may be kept)
+A_FOLD_NUMBER_ONLY_WHERE_ONE_LIMIT = True
 #: T810 L (the review's finding 1): each covered keep row's kept-elsewhere sentence and worked lines lead the table's
 #: `elsewhere`. False = only the groups' worked lines, as before (740 cells said nothing of fish kept elsewhere)
 A_ROW_ELSEWHERE_SAID = True
@@ -375,15 +378,15 @@ def elsewhere_lines(rows: Sequence[dict], groups: Sequence[dict], rows_said: boo
     """THE TABLE'S `elsewhere`, from the covered rows `rows` (each keep row's kept-elsewhere sentence and worked lines,
     `Row.elsewhere`; T810 L) and the groups `groups` (their worked lines about fish kept elsewhere, not "here"): in that
     order, each text once per subject. (Owner 2026-11-17 23:29, "Yes, name the fish") where the lines speak of more
-    than one subject — a row's or group's one fish, else the pool, `words.elsewhere_subject` — every line starts with
-    its subject, and each subject's lines stay together, in that order; one subject: no labels."""
+    than one subject — a row's or group's one fish, the fish of a water's own count, else the pool,
+    `words.elsewhere_subject` — every line starts with its subject, and each subject's lines stay together, in that order; one subject: no labels."""
     items: List[Tuple[str, str]] = []
     if rows_said:
         for r in rows:
             e = r.get("elsewhere")
             if e is None:
                 continue
-            sub = W.elsewhere_subject(r.get("members") or r.get("all_members") or ())
+            sub = W.row_subject(r)
             items.append((sub, W.elsewhere_says(e["says"])))
             items += [(sub, W.elsewhere_line(q, a)) for q, a in e.get("ask") or ()]
     for item in groups:
@@ -394,7 +397,8 @@ def elsewhere_lines(rows: Sequence[dict], groups: Sequence[dict], rows_said: boo
         if A_GROUP_LINES_SAY_THEIR_ROWS_SUBJECT and home:
             # the subject of the covered keep row the group is the card's group of: the box's own fish, as J reads
             # them, never the group's whole pool (Kitimat in winter: "Rainbow trout", "Lake trout", never "Trout and char")
-            sub = W.elsewhere_subject(home)
+            sub = next((W.row_subject(r) for r in rows if (r.get("members") or r.get("all_members")) == home),
+                       W.elsewhere_subject(home))
         items += [(sub, W.elsewhere_line(w["q"], w["a"])) for w in g.get("worked") or () if w["at"] != "here"]
     items = list(dict.fromkeys(items))
     subjects = list(dict.fromkeys(sub for sub, _t in items))
@@ -614,6 +618,15 @@ def _row_src(fa: dict, key: str, extra: Iterable = ()) -> List[int]:
         out += [k for k, role, _by in d.get("roles") or () if role in ("possession", "possession_cap")]
     out += list(extra)
     return list(dict.fromkeys(out))
+
+
+def _least_said(b: dict, i: int) -> float:
+    """(T1880) The smallest count a keep box says of its row `i`: its band's, a nested band's, or a line of its own. A
+    count over a length ("only 1 over 50 cm") and a possession count are not one: the number a day still holds."""
+    said = [W.parse_band(x["text"])[1] for x in (*b["bands"], *(b.get("nested") or ()))
+            if x["kind"] in ("own", "shared") and x["from"] <= i <= x["to"]]
+    said += [x[1] for x in map(W.parse_row_line, b["rows"][i].lines) if x[0] in ("only", "count", "wild")]
+    return min(said, default=INF)
 
 
 class Body:
@@ -1776,8 +1789,30 @@ class Body:
         fold = W.fold_apart([(n_of(b), W.short_fish(fish(b)[0])) for b in named], n_of(others[0]) if others else None)
         return lead, {"value": fold, "tone": "keep"}
 
+    def _folded(self, fold: dict) -> dict:
+        """(T1880, owner 2026-12-24, q-words-89 "a") WHEN THE CLOSED ROW SAYS A NUMBER: the top line's, where one limit
+        covers the trout ("5 a day"), with "hatchery only" where the box says it of every fish. No number, "open to
+        see", where the limits differ by fish (more than one keep box, or a second number) or where a rainbow or
+        cutthroat trout must go back, or has a smaller limit of its own or with others inside the number (Kamloops
+        Lake: 5, only 2 rainbow): whoever reads only this row must not keep too many. Another fish that goes back (bull
+        trout, steelhead) leaves the number (his pick over the stricter "b")."""
+        if not A_FOLD_NUMBER_ONLY_WHERE_ONE_LIMIT or fold["tone"] != "keep":
+            return fold
+        keep = [b for b in self.boxes if b["kind"] == "keep"]
+        rows = [r for b in keep for r in b["rows"]]
+        hatchery = len(keep) == 1 and keep[0]["label"] == W.HATCHERY_ONLY
+        back = {r.fish for b in self.boxes if b["kind"] != "keep" for r in b["rows"]}
+        if not hatchery:
+            back |= {r.fish for r in rows if r.label or r.origin}          # its wild (or hatchery) fish go back
+        form, nums = W.parse_fold(fold["value"])
+        if form != "up_to" or len(nums) != 1 or back & {"RB", "CT"} \
+                or any(_least_said(b, i) < nums[0] for b in keep for i, r in enumerate(b["rows"]) if r.fish in ("RB", "CT")):
+            return {**fold, "value": W.FOLD_OPEN}
+        return {**fold, "value": W.fold_up_to(nums[0], hatchery=hatchery)}
+
     def _table(self) -> dict:
         lead, fold = self._top()
+        fold = self._folded(fold)
         sub = None
         if A_TOP_SUBLINE:
             lead, sub = W.split_top(lead)

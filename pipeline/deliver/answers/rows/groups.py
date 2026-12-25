@@ -364,7 +364,13 @@ A_LAKE_LINE_NAMES_THE_LIFTED_FISH = True
 def scope_words(s: str) -> str:
     """(T810 L) a scope's entry name as a sentence carries it: a qualifier the book writes after a comma or as "waters
     other than" goes in brackets — "Region 1, excluding Haida Gwaii" -> "Region 1 (excluding Haida Gwaii)", "BOWRON LAKE
-    Park waters other than Bowron Lake" -> "BOWRON LAKE Park (other than Bowron Lake)"; any other name as it is."""
+    Park waters other than Bowron Lake" -> "BOWRON LAKE Park (other than Bowron Lake)"; a watershed's row heading is
+    said as a place, its map page kept for the app to link (T1881, owner 2026-12-24 "yes": `core regs/trout.ts
+    mapPageLine`) — "LIARD RIVER WATERSHED (see map on page 63)" -> "the Liard River watershed (map p.63)"; any other name as it is."""
+    m = re.fullmatch(r"(.+?) WATERSHED(?: \(see map on page (\d+)\))?", s)
+    if m:
+        from pipeline.deliver.bundle.place_names import display_case
+        return f"the {display_case(m[1])} watershed" + (f" (map p.{m[2]})" if m[2] else "")
     m = re.fullmatch(r"(.+?), (excluding .+)", s)
     if m:
         return f"{m[1]} ({m[2]})"

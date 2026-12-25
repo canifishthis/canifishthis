@@ -374,29 +374,32 @@ describe("T801 item 2: the class box says the book's separate-licence line for n
 });
 
 describe("T789 G8 (owner 2026-11-17 'Yes, ship it'): the closures to the non-resident alien this part's rule set holds", () => {
-  const SEDAN = "Angling closed to non-guided non-resident aliens, Jul 1-Dec 31, on Saturdays and Sundays — between the Shegunia River confluence and the Sedan Creek confluence";
+  const SEDAN = "People from outside Canada may not fish here on Saturdays and Sundays, Jul 1–Dec 31, without a licensed guide — between the Shegunia River confluence and the Sedan Creek confluence";
   // (G8 final shape) on a tributary part Python composes the whole line into `says`; `of` is data only and never drawn
-  const GLACIER = "Lakelse River and its tributaries: Angling closed to non-guided non-resident aliens, all year — between Lakelse Lake and power line crossing";
+  const GLACIER = "Lakelse River and its tributaries: People from outside Canada may not fish here all year without a licensed guide — between Lakelse Lake and power line crossing";
   const TWO: LicenceValue["alien_closures"] = [{ rule: 41, of: null, says: SEDAN }, { rule: 7, of: "Lakelse River", says: GLACIER }];
   const ALIEN = "non_resident_alien/16_plus/non_guided/none";
-  const vmOf = (who: Who, alien_closures?: LicenceValue["alien_closures"]) => {
+  const vmOf = (who: Who, alien_closures?: LicenceValue["alien_closures"], anglerClosed?: ReadonlySet<number>) => {
     const f = frame({ adult_alien: ADULT_NON });
-    return buildLicence(INP({ licence: alien_closures === undefined ? f : { ...f, alien_closures }, paper: [] }), who, { closed: false, glossary: GLOSS })!;
+    return buildLicence(INP({ licence: alien_closures === undefined ? f : { ...f, alien_closures }, paper: [] }), who, { closed: false, glossary: GLOSS, ...(anglerClosed ? { anglerClosed } : {}) })!;
   };
   const notes = (vm: ReturnType<typeof buildLicence>) => vm!.blocks.filter((b) => b.cls === "scopenote").map((b) => licenceBlockLines(b));
   it("from outside Canada: each its own note, the stored words unchanged, in stored order, before the 'You need' list", () => {
     expect(PROFILES.indexOf(ALIEN)).toBe(40);
     const vm = vmOf(WHO.adult_alien!, TWO);
-    expect(notes(vm)).toEqual([[SEDAN], [GLACIER]]);
+    expect(notes(vm)).toEqual([[`${SEDAN}.`], [`${GLACIER}.`]]);
     expect(lines(vm).map((l) => l[0])).toEqual(["scopenote", "scopenote", "needs", "lostlist lopen"]);
     // under 16 from outside Canada: the same part, the same closures
-    expect(notes(vmOf(WHO.u16_alien!, TWO))).toEqual([[SEDAN], [GLACIER]]);
+    expect(notes(vmOf(WHO.u16_alien!, TWO))).toEqual([[`${SEDAN}.`], [`${GLACIER}.`]]);
+  });
+  it("(T1885, owner 2026-12-24) the one that holds on the page's day says so", () => {
+    expect(notes(vmOf(WHO.adult_alien!, TWO, new Set([41])))).toEqual([[`${SEDAN} (applies {day}).`], [`${GLACIER}.`]]);
   });
   it("a B.C. resident or a Canadian from another province: no note, whatever the part holds", () => {
     for (const w of [WHO.adult!, WHO.adult_non!, WHO.u16_res!, WHO.u16_non!]) {
       const vm = vmOf(w, TWO);
       expect(notes(vm)).toEqual([]);
-      expect(JSON.stringify(vm)).not.toContain("non-resident aliens");
+      expect(JSON.stringify(vm)).not.toContain("People from outside Canada");
     }
   });
   it("a part that holds none (null, absent, empty): no note, the tab as before", () => {

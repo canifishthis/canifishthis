@@ -448,7 +448,28 @@ def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
             setr(r, "falls", p)
         elif r.k in ("size", "subcap", "sizecap", "annual", "possession_cap", "duty"):
             setr(r, "moot", win.key)
+    if A_STRICTER_REGIONS_POSSESSION_REPLACES:
+        _one_possession(A, roles)
     return res
+
+
+#: (T1887, r34-fish-5) RULINGS Z4 for possession: on a water in two regions, the stricter region's days of quota is the fish's; the other
+#: region's is replaced by it. False = the mutation pin (Kinbasket's lake trout listed both as if both held)
+A_STRICTER_REGIONS_POSSESSION_REPLACES = True
+
+
+def _one_possession(A, roles: dict) -> None:
+    """Two regions' base multipliers for one fish ("2 daily quotas" in Region 4, "1 daily quota for lake trout" in Zone A): the fewest
+    days hold, every other region's looser one is `replaced` by it, so the sheet lists it under the rules that don't
+    apply. Equal ones, and one region's own, are left as they are (the ladder reads those)."""
+    per = [r for r in A if r.k == "possession" and r.rank == 3 and r.f.get("per_daily")
+           and roles.get(r.key, {}).get("role") == "possession"]
+    if len(per) < 2:
+        return
+    strict = min(per, key=lambda r: (float(r.f["per_daily"]), r.key))
+    for r in per:
+        if float(r.f["per_daily"]) > float(strict.f["per_daily"]) and r.entry_id != strict.entry_id:
+            roles[r.key] = {"role": "replaced", "by": strict.key}
 
 
 _SAME_FIELDS = ("species", "species_except", "take", "unlimited", "when", "lengths", "origin", "water",

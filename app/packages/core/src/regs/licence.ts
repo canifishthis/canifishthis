@@ -176,7 +176,7 @@ export const isHolds = (h: LicenceValue["holds"]): h is Holds => !("tidal" in h)
  *  the answer for:", the under-16 residency list, the "Rules for other anglers" fold, "All licence sources" — are the
  *  prototype's removals; so is the "Where each one comes from" fold and its sheet, owner 2026-11-04). */
 function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: Who, P: ProfileAnswer,
-                      gloss: ReadonlySet<string>, carried: Carried | null = null, noStamps = false): LicenceBlockVM[] {
+                      gloss: ReadonlySet<string>, carried: Carried | null = null, noStamps = false, today: ReadonlySet<number> = new Set()): LicenceBlockVM[] {
   const sp = inp.statics.exportSpecies, H = F.holds, DOC = (d: string) => docName(inp, d);
   const gi = (id: string): string[] => gloss.has(id) ? [id] : [];
   // the B.C. resident adult's reduced-fee sentence lives on the DISABLED resident adult's answer (the app does not ask)
@@ -212,8 +212,9 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
   // T09 does not load yet (no item carries one in the current release) — not drawn
   if (P.exempt) out.push({ cls: "scopenote", text: LIC.EXEMPT_FROM(P.exempt.from.map(DOC).join(LIC.SEP)) });
   // (T789 G8, owner 2026-11-17 "Yes, ship it") "From outside Canada": each closure to the non-resident alien THIS part's
-  // rule set holds (`alien_closures`, only on those parts; never province-wide), its own note in the rule's own words
-  if (who.residency === "non_resident_alien") for (const c of F.alien_closures ?? []) out.push({ cls: "scopenote", text: c.says });
+  // rule set holds (`alien_closures`, only on those parts; never province-wide), its own note in the rule's own words;
+  // (T1885) one that holds on the page's day says so, as the stamp's dates do
+  if (who.residency === "non_resident_alien") for (const c of F.alien_closures ?? []) out.push({ cls: "scopenote", text: c.says + (today.has(c.rule) ? LIC.IN_FORCE : "") + LIC.STOP });
   const U = who.age === "u16" ? (F.under_16 ?? []).find((u) => u.residency === who.residency) : undefined;
   if (P.none_needed) out.push({ cls: "classbox", head: LIC.NONE_HEAD, terms: [],
     // (T1672) the stored sentence: "No licence or stamp needed, and you don't have to fish with a licence holder. ..."
@@ -378,7 +379,9 @@ const EMPTY: LicenceVM = Object.freeze({ question: null, questionTerms: [], axes
  * disappear"; it was the prototype's empty section, D16 (a)). A tidal key, page v36's "Tidal water" box with the stored
  * tidal licence words (decisions D33 (b)).
  */
-export function buildLicence(inp: RegsInputs, who: Who, ctx: { readonly closed: boolean; readonly glossary: ReadonlySet<string> }): LicenceVM | null {
+export function buildLicence(inp: RegsInputs, who: Who, ctx: { readonly closed: boolean; readonly glossary: ReadonlySet<string>;
+  /** the rules (rix) that close the water to some anglers on the page's day (`settled.anglerclosed`) */
+  readonly anglerClosed?: ReadonlySet<number> }): LicenceVM | null {
   if (!inp.key || ctx.closed) return null;
   if (!inp.frames) return EMPTY;
   const F0 = inp.frames.licence, pix = profileOf(who, inp.statics);
@@ -405,7 +408,7 @@ export function buildLicence(inp: RegsInputs, who: Who, ctx: { readonly closed: 
     x.paths.some((p) => p.need?.includes(doc)) && lx(inp, x.req).label.includes(LIC.NOT_KOKANEE)));
   const bare = (it: NeedItemVM): NeedItemVM => ({ name: it.name, terms: it.terms, when: it.when, price: it.price, book: it.book,
                                                    ...(it.why ? { why: it.why } : {}) });
-  const blocks = asNeeds(answerBlocks(inp, FH, who, P, ctx.glossary, carried, noStamps), adult).map((b): LicenceBlockVM => {
+  const blocks = asNeeds(answerBlocks(inp, FH, who, P, ctx.glossary, carried, noStamps, ctx.anglerClosed), adult).map((b): LicenceBlockVM => {
     if (b.cls !== "needs") return b;
     const items = b.items as readonly Item[], mine = items.filter((it) => it.own);
     // (T1672) a visiting child's own limit: its documents are the 16+ answer's of their residency, its labels with them

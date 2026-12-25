@@ -58,7 +58,7 @@ export function KeepTab({ keep, palette, actions, images, glance = null, salmonS
   if (trout && !troutSources) throw new Error("KeepTab: the page draws a trout table but its host gave no troutSources");
   const troutCard = (kicker: boolean) => trout && troutSources && (
     <TroutCard t={trout} palette={palette} actions={actions} images={images} kicker={kicker}
-               todayAt={keep.strip?.todayAt ?? null} months={keep.strip?.months ?? []} sources={troutSources} />
+               todayAt={keep.strip?.todayAt ?? null} months={keep.strip?.months ?? []} sources={troutSources} away={keep.troutAway} />
   );
   const folds: GlanceFold[] = !glance ? [] : [
     // (T1052) the closed banner says the salmon's closure too (core `closedWithSalmon`): no Salmon row under it; (T1820, owner 2026-12-22

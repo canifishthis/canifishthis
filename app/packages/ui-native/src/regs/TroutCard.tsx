@@ -18,12 +18,12 @@
  */
 import { useState } from "react";
 import { PixelRatio, View, useWindowDimensions } from "react-native";
-import { OPEN, TROUT_NAV, WORDS, type TabSourcesVM, type TroutBoxVM, type TroutRowVM, type TroutVM } from "@app/core";
+import { OPEN, TROUT_NAV, WORDS, text, type Line, type TabSourcesVM, type TroutBoxVM, type TroutRowVM, type TroutVM } from "@app/core";
 import { Text } from "../Text";
 import { TYPE } from "../type";
 import { GUTTER, type Palette } from "../theme";
 import { KeepBox, ShutGroup, type KeepRowVM } from "./KeepBox";
-import type { KeepActions } from "./LineText";
+import { LineText, type KeepActions } from "./LineText";
 import { RegsPress } from "./RegsPress";
 import { TroutYearBar } from "./TroutYearBar";
 import { SourceRow } from "../SourceRow";
@@ -60,7 +60,7 @@ function Box({ b, i, palette, actions, images, hatch = null }: { b: TroutBoxVM; 
   return <ShutGroup testID={`trout-${b.kind}`} kind={b.kind} head={b.head} date={b.date} rows={rows} palette={palette} />;
 }
 
-export function TroutCard({ t, palette, actions, images, kicker = false, todayAt = null, months = [], sources }: {
+export function TroutCard({ t, palette, actions, images, kicker = false, todayAt = null, months = [], sources, away: awayLines }: {
   t: TroutVM; palette: Palette; actions: KeepActions; images?: FishImages;
   /** the entry's name over the table: only where no folded row heads it (the at-a-glance table off) */
   kicker?: boolean;
@@ -68,6 +68,9 @@ export function TroutCard({ t, palette, actions, images, kicker = false, todayAt
   todayAt?: number | null; months?: readonly string[];
   /** (T1031 item 3) the table's Source line (core `troutSourcesOf(page)`, computed by the host with the foot row) */
   sources: TabSourcesVM;
+  /** (T1881) the kept-elsewhere sentences with a map page linked to the book (`KeepVM.troutAway`); absent: none names a page,
+   *  `t.elsewhere` is drawn as it is */
+  away?: readonly Line[];
 }) {
   useWindowDimensions();
   const big = (PixelRatio.getFontScale() || 1) >= BIG_AT;
@@ -106,7 +109,7 @@ export function TroutCard({ t, palette, actions, images, kicker = false, todayAt
       )}
       {t.elsewhereLink && away && (
         <View testID="trout-elsewhere-lines" style={{ rowGap: 4, paddingBottom: 4 }}>
-          {t.elsewhere.map((l) => <Text selectable key={l} testID="trout-elsewhere-line" style={[TYPE.meta, { color: palette.ink }]}>{l}</Text>)}
+          {(awayLines ?? t.elsewhere.map((l) => [text(l)])).map((l, i) => <LineText key={i} line={l} testID="trout-elsewhere-line" style={TYPE.meta} color={palette.ink} palette={palette} actions={actions} />)}
         </View>
       )}
       {/* (T1031 item 3) the table's last line: the one Source line, its rules' pages then "Who says so ›" (the every-rule

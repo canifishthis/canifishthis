@@ -368,8 +368,8 @@ QUALIFIED = {
         "Your own limit, counted across every water in Haida Gwaii (MUs 6-12, 6-13) you fish today, lakes and streams "
         "alike."),
     "LIARD RIVER WATERSHED (see map on page 63)": (
-        "Your own limit, counted across every stream in LIARD RIVER WATERSHED (see map on page 63) you fish today.",
-        "Your own limit, counted across every water in LIARD RIVER WATERSHED (see map on page 63) you fish today, lakes "
+        "Your own limit, counted across every stream in the Liard River watershed (map p.63) you fish today.",
+        "Your own limit, counted across every water in the Liard River watershed (map p.63) you fish today, lakes "
         "and streams alike."),
     "BOWRON LAKE Park waters other than Bowron Lake": (
         "Your own limit, counted across every stream in BOWRON LAKE Park (other than Bowron Lake) you fish today.",
@@ -467,6 +467,29 @@ def test_a_list_of_two_subjects_labels_every_line_and_keeps_each_together(monkey
     assert TT.elsewhere_lines([pool], [pool["group"]])[0].startswith("Your own limit")      # one subject: none
     monkeypatch.setattr(TT, "A_ELSEWHERE_SUBJECT_NAMED", False)
     assert not any(W.split_subject(t)[0] for t in TT.elsewhere_lines([pool, brook], [pool["group"]]))
+
+
+def test_a_waters_own_count_of_some_fish_names_them_in_the_kept_elsewhere_list():
+    """(T1884, r37-eyes-3) Mara and Shuswap Lakes (p.32): "Char daily quota = 1" beside Region 3's 5 said "Trout and char: This
+    lake’s rule: 1 a day here", and three lines on "Trout and char: … Keep 3 more here"."""
+    from pipeline.deliver.answers.trout import table as TT
+    pool = {"kind": "keep", "daily": 5, "members": ["CT", "GB", "RB"], "all_members": ["CT", "GB", "RB"], "scope": {"of": "region"}, "elsewhere": {
+        "says": "Your own limit, counted across every water in Region 3 you fish, lakes and streams alike.",
+        "ask": [["Kept 2 elsewhere today?", "Keep 3 more here"]]}}
+    char = {"kind": "keep", "daily": 1, "members": ["DV", "EB"], "all_members": ["DV", "EB"], "scope": {"of": "water"}, "elsewhere": {
+        "says": "This lake’s rule: 1 a day here. Brook trout or Dolly Varden/bull trout you kept anywhere else today count toward that 1.",
+        "ask": []}}
+    got = TT.elsewhere_lines([pool, char], [])
+    assert got == [
+        "Trout and char: Your own limit, counted across every water in Region 3 you fish, lakes and streams alike.",
+        "Trout and char: Kept 2 elsewhere? Keep 3 more here.",
+        "Brook trout or Dolly Varden/bull trout: This lake’s rule: 1 a day here. Brook trout or Dolly Varden/bull trout you kept "
+        "anywhere else count toward that 1."]
+    assert W.split_subject(got[2])[0] == "Brook trout or Dolly Varden/bull trout"
+    assert W.subject_fish("Brook trout or Dolly Varden/bull trout") == ("DV", "EB")
+    whole = {**char, "members": ["DV", "EB", "LT"], "all_members": ["DV", "EB", "LT"]}
+    assert W.row_subject(whole) == "Char" and W.subject_fish("Char") == ("DV", "EB", "LT")
+    assert W.subject_fish("Trout and char") is None and W.subject_fish(None) is None
 
 
 def test_mutation_j_fails_a_label_where_the_list_has_one_subject(chain):

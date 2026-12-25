@@ -96,8 +96,9 @@ def test_angler_closure_needs_who_it_closes_to_and_it_must_match_the_sentence():
     ok = CatalogueRule(rule_id="k.r1", type=RuleType.angler_closure, verbatim=v,
                        closed_to=NRA_NON_GUIDED,
                        when={"weekdays": ["Saturday", "Sunday"]})
-    assert label(ok) == ("Angling closed to non-guided non-resident aliens, on Saturdays and "
-                         "Sundays")
+    # (T1885, owner 2026-12-24) this one kind of angler is said in plain words, the days inside the sentence
+    assert label(ok) == ("People from outside Canada may not fish here on Saturdays and Sundays without a licensed "
+                         "guide")
     with pytest.raises(ValueError, match="needs closed_to"):
         CatalogueRule(rule_id="k.r1", type=RuleType.angler_closure, verbatim=v)
     with pytest.raises(ValueError, match="not what the sentence says"):
