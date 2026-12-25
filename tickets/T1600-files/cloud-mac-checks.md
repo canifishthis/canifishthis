@@ -203,6 +203,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 32. T1925, on an Android phone at the release pass: on a very weak signal (or the line cut to nothing with the phone still "online"), tap a shared
     river link in a message. After about 10 seconds the bar "The app could not open this link" stands over the map. With the signal back, the
     river opens by itself or with "Try again". Open another page first: the river does not open over it.
+38. T1958, on a phone: save the satellite of the Similkameen (any part): the two pictures come and Download works. On the Stamp River save one part and
+    open the next: no tick, "Nothing saved for this part." and the name of the saved one; save it too, and More > Offline maps lists both. Save
+    Kawkawa Lake, then the Coquihalla beside it: "0 MB, uses pictures you already have", and with no internet its satellite shows.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

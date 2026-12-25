@@ -6,6 +6,7 @@
  * written by `mvt.fixture.ts`.
  */
 import { describe, expect, it } from "vitest";
+import { setFailureSink } from "@app/core";
 import { encodeTile, type FixtureFeature } from "../mvt.fixture";
 import { newTraceCache, project, type ArchiveSource } from "../trace-geometry";
 import { corridorLinesFrom, tilesAlong } from "./corridorLines";
@@ -58,6 +59,37 @@ describe("(T1411 review) a corridor's lines", () => {
     const [w2, n2] = project(9, 82, 175, 1, [0, 0]), [e2, s2] = project(9, 82, 175, 1, [1, 1]);
     const { src } = archive(coarse);
     await expect(corridorLinesFrom(src, newTraceCache(), [ID], [w2, s2, e2, n2])).rejects.toThrow(/were not in the z12 tiles along them/);
+  });
+
+  // (T1958, isbug-r72-saved-1) the river at every zoom from z9; its side channel in the z12 tiles alone, as the archive holds small ones
+  const SIDE = ID + 1, GONE = ID + 2;
+  const [w9, n9] = project(9, 82, 175, 1, [0, 0]), [e9, s9] = project(9, 82, 175, 1, [1, 1]);
+  const wide: [number, number, number, number] = [w9, s9, e9, n9];
+  const side: FixtureFeature = { id: SIDE, type: 2, parts: [[[100, 2000], [900, 2300]]] };
+  const channel = { ...coarse, "12/660/1404": [...bend["12/660/1404"], side] };
+  const [, sideLat] = project(12, 660, 1404, 1, [900 / 4096, 2300 / 4096]);
+
+  it("a side channel that only the deepest tiles hold is read along the river, not refused after the first look", async () => {
+    const { src } = archive(channel);
+    const got = await corridorLinesFrom(src, newTraceCache(), [ID, SIDE], wide);
+    expect([got.length, got.some((l) => l.some((p) => p[1].toFixed(4) === sideLat.toFixed(4)))]).toEqual([2, true]);
+  });
+
+  it("a section that no tile of the whole box holds is not on the map: the rest is saved, and the section is reported by name", async () => {
+    const reported: string[] = [], undo = setFailureSink((e) => { reported.push((e as Error).message); });
+    try {
+      const got = await corridorLinesFrom(archive(channel).src, newTraceCache(), [ID, SIDE, GONE], wide);
+      expect([got.length, reported]).toEqual([2, [`corridor: section ${GONE} is not in the atlas; the other 2 are saved`]]);
+    } finally { undo(); }
+  });
+
+  it("a tile that did not come is no proof of that: refused, never saved short", async () => {
+    const undo = setFailureSink(() => {});
+    try {
+      const { src } = archive(channel);
+      const cut: ArchiveSource = { ...src, tile: (z, x, y) => (z === 12 && x === 656 ? Promise.reject(new TypeError("Load failed")) : src.tile(z, x, y)) };
+      await expect(corridorLinesFrom(cut, newTraceCache(), [ID, GONE], wide)).rejects.toThrow(/^corridor: 1 of 2 sections were not in the \d+ z12 tiles of the box$/);
+    } finally { undo(); }
   });
 
   it("the tiles along a line: every tile within the pad, none far off", () => {

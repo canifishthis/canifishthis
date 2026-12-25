@@ -315,6 +315,8 @@ export const newTraceCache = (): TraceCache =>
 /* -------------------------------------------------------------------- the read ---- */
 
 export interface TraceRead {
+  /** (T1958) every tile asked for came: a section missing then is in none of them */
+  whole: boolean;
   /** Shapes by section id, for every wanted id that was found. */
   shapes: Map<number, SectionShape>;
   /** Wanted ids found nowhere within the budget. */
@@ -398,7 +400,7 @@ function shapeReader(wanted: ReadonlySet<number>, src: TileSource, cache: TraceC
       const next = on.get(id);   // none: it came from the cache, whole
       if (!next || [...next].every((k) => seen.has(k))) cache.sections.set(id, sh);
     }
-    return { shapes, missing: missingNow(), fetched: reader.fetched(), asked };
+    return { shapes, missing: missingNow(), fetched: reader.fetched(), asked, whole: !holed };
   };
   return { read, missingNow, seen, done };
 }
