@@ -54,7 +54,9 @@ describe("the federal law's steelhead duty", () => {
     const step = sheet.blocks.flatMap((b) => steps(b)).filter((x) => x.rule === LAW);
     expect(step.map((x) => x.kicker)).toEqual(["Federal law"]);
   });
-  it("is never drawn as a place's own rules", async () => {
-    expect((await pages()).flatMap((p) => p.keep.caveats.map((c) => c.title)).filter((t) => /steelhead/i.test(t ?? ""))).toEqual([]);
+  it("is never drawn as a place's own rules, and its own sheet names the law", async () => {
+    const all = await pages();
+    expect(all.flatMap((p) => p.keep.caveats).filter((c) => c.items.some((i) => i.rule === LAW))).toEqual([]);
+    expect(all.find((p) => p.header.name === "Fixture River")!.sheet(`rule:${LAW}`)?.sub).toBe("Federal law");
   });
 });

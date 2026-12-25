@@ -644,6 +644,8 @@ def test_the_mini_release_says_the_laws_duty_on_streams_and_closes_nothing_by_it
     (f,) = [f for f in _facts({k: v for k, v in wire.items() if k != "schemas"}) if (f.get("cited") or {}).get("place") == "federal_law"]
     assert (f["kind"], f.get("closure"), f["book"], f["applies"], f["cited"]["link"]) == (
         "duty", None, [], "A rule of the Mini Government: Mini Sport Fishing Regulations, section 5(2).", "example.org")
-    said = set(re.findall(r"Once you have kept \d+ steelhead here, stop fishing this river for the rest of the day",
+    said = set(re.findall(r"Once you have kept \d+ steelhead here, stop fishing this \w+ for the rest of the day",
                           json.dumps({k: v for k, v in wire.items() if k != "schemas"})))
-    assert said == {"Once you have kept 1 steelhead here, stop fishing this river for the rest of the day"}
+    # 4 on the creek whose big rainbow is no steelhead (the general count, as the engine says it in Regions 2 and 6 too)
+    assert said == {f"Once you have kept {n} steelhead here, stop fishing this {w} for the rest of the day"
+                    for n, w in ((1, "river"), (1, "creek"), (1, "water"), (4, "creek"))}
