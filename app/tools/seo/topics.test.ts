@@ -22,6 +22,13 @@ describe("sentenceTopics: steelhead, trout and boats by the page's words", () =>
     expect([...sentenceTopics([section("Gear", "Lines: 1 line (2 while alone in a boat)"), section("Part of this lake closes at times", "Where: north of the boat launch")])]).toEqual([]);
     expect([...sentenceTopics([section("Methods", "Boats less than 20 m in length must not impede the passage of commercial vessels")])]).toEqual(["boat"]);
     expect([...sentenceTopics([section("Boats", "Speed limit 8 km/h")])]).toEqual(["boat"]);
+    // (T1920) steelhead named only to leave it out
+    const steelhead = (t: string) => sentenceTopics([section("Trout and char", t)]).has("steelhead");
+    expect(["This lake’s rule: 2 a day here. Trout and char other than steelhead you kept anywhere else count toward those 2.",
+      "Trout and char other than rainbow trout or steelhead you kept anywhere else count toward those 2.", "only 1 over 50 cm (20 in), not counting steelhead",
+      "Steelhead have been recorded here, but no steelhead rule applies: treat any rainbow, however big, as a rainbow trout."].map(steelhead)).toEqual([false, false, false, false]);
+    expect(["Steelhead rules apply here; steelhead may not be present in this water.", "until May 14, then closed for steelhead", "Keep 2 in all, or 1 if they’re rainbow trout or steelhead",
+      "at most 1 over 50 cm (20 in) a day in all — only 1 of them may be anything other than a hatchery steelhead."].map(steelhead)).toEqual([true, true, true, true]);
     expect([...sentenceTopics([section("Methods", "Boats", "Unlimited lines (rods) per angler (from a boat)"), section("Boats", "Unlimited lines (rods) per angler (from a boat)")])]).toEqual([]);
   });
   it("reads no heading, no licence and no possession line, and never makes a salmon, closure, bait or fly list from words", () => {
