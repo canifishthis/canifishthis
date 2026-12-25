@@ -63,8 +63,6 @@ export type Slot = React.ReactNode | ((actions: KeepActions) => React.ReactNode)
 export interface RegsScreenProps {
   page: RegsPage;
   palette: Palette;
-  /** (T224) where the water's name came from when it is not the official one ("City of Abbotsford stream layer") */
-  nameSource?: string | null;
   images?: FishImages;
   /** what a Keep link does (the tab links are this screen's: they scroll to the section) */
   actions: Omit<KeepActions, "onTab">;
@@ -166,7 +164,7 @@ const NO_PLACE_CHIPS: readonly PlaceChip[] = [];
 export function RegsScreen({ page, palette, images, actions, onDate,
                              gear, methods, licence, referenceOpen = false, footer, salmon, store: injected, layout = "phone", start = null, onStarted,
                              lapsed = null, access = NO_ACCESS_DRAW, placeChips = NO_PLACE_CHIPS, inSeason = [], inSeasonMissing = null, dfoGap = null, glance = null, salmonStrip = null,
-                             nameSource = null, asOf = null, scrollKey = null, sun = null, daylight = null, sources, troutSources, salmonCard = null,
+                             asOf = null, scrollKey = null, sun = null, daylight = null, sources, troutSources, salmonCard = null,
                              coming = false, onParts }: RegsScreenProps) {
   // (T286) the open probe (test bed only): the page's first render, and its first layout (mounted, before paint)
   openProbe.mark("regsRender");
@@ -351,7 +349,7 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   const windowClass = useWindowClass();
   const hg = { ground: windowClass === "desktop" ? palette.card : palette.tint, rule: palette.line };
   const head = <RegsHeader ground={hg.ground} header={header} palette={palette} tabs={store} onDate={onDate} onTab={toTab} onTerm={(id) => openSheet(OPEN.terms([id]))}
-                           side={layout === "desktop"} nameSource={nameSource} sun={sun} onParts={onParts} />;
+                           side={layout === "desktop"} sun={sun} onParts={onParts} />;
   const sec = (tab: "gear" | "methods" | "licence", slot: Slot) => {
     const node = typeof slot === "function" ? slot(keepActions) : slot;
     if (!node) return null;
