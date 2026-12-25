@@ -246,6 +246,17 @@ describe("timedOf: the day reads differently by moment", () => {
       ["Angling closed (weekends)", "Sat–Sun", angler.key, null, "B.C. Synopsis p.9 ↗"]]);
     expect(timedOf(inputs({ rows: [same, same] }), settled({ s: 1 }), at([L([]), L([12])]), NONE)).toBeNull();   // speaks on the card's own moment
   });
+  // MUTATION: say the stored label again -> "downstream of the Limonite Creek confluence" on a creek that has no such place
+  it("(T1882) on a river's side creek the line names the river, in the same words as the 'some anglers' note", () => {
+    const zym = ruleView(12, { entry_id: "r6:zymoetz_river@6-1", rule_id: "r1", type: "angler_closure", family: "access", verbatim: "", fields: {},
+      label: "Angling closed to some — downstream of the Limonite Creek confluence",
+      parts: { what: "Angling closed to some", where: "downstream of the Limonite Creek confluence" }, prov: { rank: 0, entry_name: "Zymoetz River" } } as unknown as ExportRule,
+      { kind: "anglerclosure", title: "", book: [], applies: "" } as unknown as RuleFacts, BOOK, "trib");
+    const same = rows("release", 11, null), inp = { ...inputs({ rows: [same, same] }), rules: indexOf([ko, rel, zym, closer]) } as RegsInputs;
+    const said = "Angling closed to some: Zymoetz River’s side creeks, downstream of the Limonite Creek confluence";
+    const timed = timedOf(inp, settled({ s: 0 }), at([L([]), L([12])]), NONE)!, some = anglerOf(settled({ anglerclosed: [zym] }))!;
+    expect([timed, some].map((c) => c.items.map((i) => plain(i.what)))).toEqual([[said], [said]]);
+  });
   it("(a) a closed moment while the card's is open: its stored closure, unless the card's moment has it too", () => {
     const shut = { status: "closed", closing: [[13, ["KO", "RB"]]], strip: 1 } as unknown as DisplayFrame;
     const same = rows("release", 11, null);
