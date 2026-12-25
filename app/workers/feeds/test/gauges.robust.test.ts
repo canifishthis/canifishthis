@@ -397,6 +397,30 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     for (const st of only) expect(after[st]!.entry.ahead, st).toEqual({});
   });
 
+  // MUTATION: `withoutFlowOf` or `offReading` not asked for -> the second gauge keeps CLEVER's days, worked out from a flow of long ago
+  it("(T1903) a gauge that still sends its level and no flow: its flood forecast stays for some days, and goes when no flow came for long", async () => {
+    const layers = withLayers({ v: 1 });
+    const noFlow: Fetch = async (url, init) => {
+      const r = await layers(url, init);
+      if (!url.includes("_hourly_hydrometric.csv") || !r.ok) return r;
+      return new Response((await r.text()).split("\n").map((l, i) => (i === 0 || !l ? l : l.split(",").map((c, k) => (k === 6 ? "" : c)).join(","))).join("\n"));
+    };
+    const dir = seeded();
+    const before = await told((await runOn(dir, layers)).feed);
+    const on = Object.keys(before).filter((st) => before[st]!.entry.reports.length === 2 && Object.values<any>(before[st]!.entry.ahead ?? {}).some((d) => String(d.model).includes("CLEVER")));
+    expect(on.length).toBeGreaterThan(0);
+    const models = (s: any) => [...new Set(Object.values<any>(s.entry.ahead ?? {}).filter((d) => "discharge" in d).map((d) => String(d.model)))];
+    const soon = await told((await runOn(dir, noFlow, { now: later(1) })).feed);
+    for (const st of on) expect(models(soon[st]), st).toContain("CLEVER");
+    // the same gauges with no record at all of a flow: the feed is new, and knows no last flow
+    const none = mkdtempSync(join(tmpdir(), "gauges-no-flow-"));
+    cpSync(join(dir, "priv"), join(none, "priv"), { recursive: true });
+    cpSync(join(FIX, "seed/feed/clim.json"), join(none, "feed/clim.json"));
+    for (const f of [STATION_CACHE, FORECAST_STATE]) rmSync(join(none, "priv", f));
+    const late = await told((await runOn(none, noFlow, { now: later(1) })).feed);
+    for (const st of on) expect([models(late[st]), late[st]!.entry.aheadDays?.model.filter((m: string | null) => m?.includes("CLEVER")) ?? [], late[st]!.entry.change && "percentile" in late[st]!.entry.change], st).toEqual([[], [], false]);
+  });
+
   it("(T1845) ice that comes or goes while the CSV is the same is in the station's file one run later", async () => {
     let warm = true;
     const dir = seeded(), fetch = with304(risenBy(withLayers({ v: 1 }), 20), () => warm);

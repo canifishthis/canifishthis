@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { runOffered } from "./change";
 import { CHANGE_LEGEND, CHANGE_POLICY, CHANGE_STOP_RATIOS, changeDay, changeDotLabel, changeModelsNote, changeShort, changeSparkWords, changeHeadline,
          changeLine, changeRange, changeRatio, changeReachNote, changeReads, changeSentence, changeSourceLine,
-         changeSourceName, CHANGE_LOW_WATER, changeLowWaterNote, codedChange, ratioShort, ratioWords, type SourceChange,
+         changeSourceName, CHANGE_LOW_WATER, lowWaterCaveat, changeLowWaterNote, codedChange, ratioShort, ratioWords, type SourceChange,
          type RunChange } from "./change";
 import { CONDITIONS_WORDS, donorReads, donorReason, estimateHeadline, estimateRange, estimateSentence, forecastRunLine,
          HORIZON_LABELS, isAhead, aheadDays, silentLine, type DonorFacts } from "./conditions";
@@ -266,7 +266,7 @@ describe("a gauge dot under Change (T126)", () => {
   it("marks a gauge whose change is ELF's alone, and the legend says what the mark means (T157)", () => {
     // mutation: `lowWater` ignored -> the first fails; the legend line not naming the mark -> the second fails
     expect(changeDotLabel(0.88, true)).toBe("0.9× today · low-water model");
-    expect(CHANGE_LEGEND.lowWater).toBe('"low-water model": only ELF made this forecast. ELF does not use rain. ELF cannot predict a rise.');
+    expect(CHANGE_LEGEND.lowWater).toBe('"low-water model": only ELF made this forecast. ELF does not know about rain or snow melt, so the app is not sure of a rise.');
   });
 });
 
@@ -276,6 +276,11 @@ describe("the section's low-water caveat (T157)", () => {
     expect(changeLowWaterNote(["08MG013", "08MG005", "08MF040"], true)).toBe("This change comes from ELF alone "
       + "(08MG013, 08MG005 and 08MF040). ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's recent fall. ELF does not use rain or snow melt.");
     expect(changeLowWaterNote([], true)).toBeNull();
+    // (T1903) under a rise: never "ELF cannot predict a rise"
+    expect([changeLowWaterNote(["08EF006"], true, true), changeLowWaterNote(["08MG013", "08MG005"], false, true), changeLowWaterNote([], true, true)]).toEqual([
+      "This forecast comes from ELF alone. ELF does not know about rain or snow melt, so the app is not sure of this rise.",
+      "Part of this forecast comes from ELF alone (08MG013 and 08MG005). ELF does not know about rain or snow melt.", null]);
+    expect([1.5, 1, 0.5].map((r) => lowWaterCaveat(r) === CHANGE_LOW_WATER)).toEqual([false, true, true]);
   });
 });
 

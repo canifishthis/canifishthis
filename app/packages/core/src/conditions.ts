@@ -352,6 +352,8 @@ export const CONDITIONS_WORDS = {
   /** The marked day under a model's line: its peak, or its lowest day when the run falls. */
   changeMark: CHANGE_MARK,
   /** Under Change, when no run for the charted gauge can say (T52). */
+  /** (T1903) the heading where the forecasts stop before the ten days `HORIZON_LABELS` names */
+  changeShort: "EXPECTED CHANGE",
   changeNone: "There is no forecast for this gauge now.",
   /** Under Change (T52): what the figure is, and that the gauges behind it may peak on different days. */
   changeExplainer: CHANGE_EXPLAINER,

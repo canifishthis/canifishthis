@@ -3,7 +3,7 @@ import { type DonorRow, type Horizon, type PanelAnswer, type Quantity, type Wate
          type StationId } from "@app/data";
 import { changeLowWaterNote, donorState, CONDITIONS_WORDS, disagreeNote, donorBecause, donorCounted, donorDetailLine, donorFacts, donorRelation, donorLastReport,
          donorPinTitle, donorReads, donorReason, donorRowLabel, donorSilent, donorVotes, donorWeightLine,
-         CHANGE_LOW_WATER, estimateHeadline, forecastDoubt, estimateRange, estimateRank, type EstimateRankRow, spotChange, estimateSentence, gaugeChoiceLabel, HORIZON_LABELS, isAhead, metresApart, rankedOnWords, changeKind, changeRatio, riseThenFall, wallIso,
+         changeStopsShort, lowWaterCaveat, rises, estimateHeadline, forecastDoubt, estimateRange, estimateRank, type EstimateRankRow, spotChange, estimateSentence, gaugeChoiceLabel, HORIZON_LABELS, isAhead, metresApart, rankedOnWords, changeKind, changeRatio, riseThenFall, wallIso,
          panelCamera, ROUTE_MARK_PX, refusalIsAboutTheDay, regulatedNote, SAME_PLACE_M, shortRecordNote, silentLine, sizeApart, tidalNote,
          throughLakeNote, interval,
          backwaterNote, diversionNote, unplacedNote, type DonorAsk, type SectionKey } from "@app/core";
@@ -245,7 +245,7 @@ export interface DonorViewOptions {
 
 /** (T1866) "Browns River near Courtenay: A big rise expected. The app is not sure of this forecast.": a gauge's own forecast, with what to know before trusting it. */
 const ownForecastLine = (r: DonorRow, said: string): string =>
-  [`${r.route?.name || r.station}: ${said}.`, forecastDoubt(r), r.lowWater ? CHANGE_LOW_WATER : null].filter(Boolean).join(" ");
+  [`${r.route?.name || r.station}: ${said}.`, forecastDoubt(r), r.lowWater && r.percentile !== null ? lowWaterCaveat(changeRatio(r.percentile)) : null].filter(Boolean).join(" ");
 
 /** (T1866) Refused though a gauge here has a forecast: that gauge has no share of an estimate, and its own forecast stands under its own name. */
 export const standsAlone = (a: PanelAnswer["answer"]): boolean => !a.ok && a.why === "forecast-elsewhere";
@@ -423,22 +423,29 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
   const half = (mark: "far" | "apart") => rows.reduce((a, r) => a + (r[mark] ? r.weight : 0), 0) >= 0.5;
   const doubt = forecastDoubt({ far: half("far"), apart: half("apart") });
 
+  // (T1903) a rise that ELF alone gives for half of the answer or more is not one the app is sure of (`CHANGE_LOW_WATER_RISE`)
+  const rise = o.horizon === "change" && rises(changeRatio(e.percentile));
+  const unsure = doubt !== null || (rise && rows.reduce((a, r) => a + (r.lowWater ? r.weight : 0), 0) >= 0.5);
+  // the last day any gauge of the answer reaches; an older feed does not say it
+  const ends = rows.filter((r) => r.weight > 0).map((r) => r.forecastEnds);
+  const by = o.horizon === "change" && ends.length && ends.every((d) => d !== undefined) ? { last: ends.sort().at(-1)!, today: wallIso(o.day) } : undefined;
+
   // (T1862) a big rise and then a big fall is said where such gauges make half of the answer or more, by the last of their days
-  const rises = rows.filter((r) => r.riseThenFall !== undefined);
-  const riseBy = o.horizon === "change" && changeKind(changeRatio(e.percentile)) === "big-rise" && rises.reduce((a, r) => a + r.weight, 0) >= 0.5
-    ? rises.map((r) => r.riseThenFall!).sort().at(-1)! : null;
+  const risers = rows.filter((r) => r.riseThenFall !== undefined);
+  const riseBy = o.horizon === "change" && changeKind(changeRatio(e.percentile)) === "big-rise" && risers.reduce((a, r) => a + r.weight, 0) >= 0.5
+    ? risers.map((r) => r.riseThenFall!).sort().at(-1)! : null;
 
   return {
     ok: true,
-    heading: HORIZON_LABELS[o.horizon].heading,
+    heading: by && changeStopsShort(by.last, by.today) ? CONDITIONS_WORDS.changeShort : HORIZON_LABELS[o.horizon].heading,
     rankedNote: o.quantity && o.rankedIn && o.rankedIn !== o.quantity ? rankedOnWords(o.rankedIn) : null,
     headline: riseBy ? riseThenFall(riseBy, wallIso(o.day)) : estimateHeadline(e, o.horizon),
     // "by then" is about a DAY; Change spans the window and its heading says so
     headlineSuffix: isAhead(o.horizon) && o.horizon !== "change" ? CONDITIONS_WORDS.byThen : null,
-    sentence: estimateSentence(e, o.horizon, value.changeEnds, doubt !== null),
+    sentence: estimateSentence(e, o.horizon, value.changeEnds, unsure),
     range: estimateRange(e, o.day, o.horizon),
     rank: o.horizon === "change" ? null : estimateRank(e, doubt !== null),
-    change: o.horizon === "change" ? spotChange(e, value.changeEnds, doubt !== null) : null,
+    change: o.horizon === "change" ? spotChange(e, value.changeEnds, unsure, by) : null,
     scale: { at: e.percentile, lo: interval(e)[0] / 100, hi: interval(e)[1] / 100,
              ramp: o.horizon === "change" ? "change" : "flow" },
     horizons: horizonChips(o.horizon, o.rankedIn ?? o.quantity),
@@ -459,7 +466,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     throughLake: throughLakeNote(rows),
     disagree: disagreeNote(e, o.horizon),
     far: doubt,
-    lowWater: o.horizon === "change" ? lowWaterNote(shown) : null,
+    lowWater: o.horizon === "change" ? lowWaterNote(shown, rise) : null,
     explainer: o.horizon === "change" ? `${CONDITIONS_WORDS.changeExplainer} ${CONDITIONS_WORDS.explainer}`
       : CONDITIONS_WORDS.explainer,
   };
@@ -469,10 +476,10 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
  * The members voting in the answer whose change is ELF's alone (`DonorRow.lowWater`), said by core (T157). Voting, not
  * merely reading (core `donorVotes`): a reserve member that stood back is not part of "this change".
  */
-function lowWaterNote(rows: readonly DonorRow[]): string | null {
+function lowWaterNote(rows: readonly DonorRow[], rise: boolean): string | null {
   const counted = rows.filter(donorVotes);
   const low = counted.filter((r) => r.lowWater).map((r) => r.station);
-  return changeLowWaterNote(low, low.length === counted.length);
+  return changeLowWaterNote(low, low.length === counted.length, rise);
 }
 
 /** One choice in the chart's gauge switcher (owner 2026-10-21: the switch sits by the plot it controls). */
