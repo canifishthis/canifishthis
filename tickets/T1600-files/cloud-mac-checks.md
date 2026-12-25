@@ -205,6 +205,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     river opens by itself or with "Try again". Open another page first: the river does not open over it.
 33. T1926, at the release pass, on a phone: open a saved spot, the three dots, "Report a problem": the form comes over the spot at once, and Back
     returns to the spot. The same from a visit of it.
+34. T1927, at the release pass, on a phone and on a day the rivers move: add a visit for this morning in the evening. The flow at the top is the
+    one the table shows for the visit's hour. A visit saved that way with 1.0.0 shows the same after the update.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

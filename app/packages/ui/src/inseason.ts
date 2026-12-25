@@ -9,7 +9,7 @@
  * Informational only: nothing here touches an answer, a status or the map's colours.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { INBOX_WORDS, INSEASON_FAILURES, inSeasonAbsentWaters, inSeasonBanner, inSeasonCover, inSeasonOnTributaries, reportFailure, isoDayOf, joinInSeason,
+import { INBOX_WORDS, INSEASON_FAILURES, inSeasonAbsentWaters, inSeasonBanner, inSeasonOtherDay, inSeasonCover, inSeasonOnTributaries, reportFailure, isoDayOf, joinInSeason,
          inboxDetail, inboxEventKind, inboxMark, inboxMerge, inboxObserve, inboxPrompted, inboxRead, inboxReadAll, inboxTarget, inboxText, inboxUnread, inboxUnreadIds,
          inboxVM, inboxWantsOpen, inSeasonUnplaced, parseInbox,
          type InboxArrival, type InboxDetailVM, type InboxState, type InboxVM,
@@ -329,6 +329,25 @@ export function useInSeasonFocus(ids: readonly string[]): boolean {
   return on;
 }
 
+/**
+ * (T1967) THE NOTICE THE BELL OPENED THIS PAGE AT, when the picked day is not one of its days: the page keeps the day, shows no such notice,
+ * and says why (core `inSeasonOtherDay`). Null: opened another way, or the day has the notice. Kept while the page stays on that water, so
+ * the line is there again when the reader comes back to such a day.
+ */
+export function useInSeasonOtherDay(page: Pick<InSeasonPage, "item"> | null, day: Date | null): string | null {
+  const now = useContext(InSeasonContext), inbox = useContext(InSeasonInboxContext);
+  const item = page?.item ?? null, iso = isoDayOf(day ?? bcNow());
+  const [asked, setAsked] = useState<{ readonly item: string; readonly id: string } | null>(null);
+  const here = useMemo(() => new Set((now.data ? joinInSeason(now.data.feed, now.data.links, iso).matched : []).map((c) => c.id)), [now.data, iso]);
+  useEffect(() => {
+    if (item === null) return;
+    const id = now.matched.find((c) => c.waters?.[item] && !here.has(c.id) && inbox?.takeFocus([c.id]))?.id;
+    setAsked((a) => (id ? { item, id } : a && a.item !== item ? null : a));
+  }, [item, now.matched, here, inbox]);
+  const c = asked && asked.item === item && !here.has(asked.id) ? now.matched.find((x) => x.id === asked.id) : undefined;
+  return c ? inSeasonOtherDay(c, iso) : null;
+}
+
 /** (T518) The sections the water's map outlines for the changes on it today: each change's own sections, or (`all`,
  *  or a failure) every section of the water (`all`). */
 export function inSeasonSections(covers: readonly InSeasonOnPage[], all: readonly number[]): number[] {
@@ -417,6 +436,8 @@ export function useInSeasonInbox(now: InSeasonNow, store: InSeasonSeenStore | nu
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   /** the notice a row opened its water's page at, and the mark it had: the page shows it once though it is read now */
   const focus = useRef<{ id: string; mark: InboxArrival | null } | null>(null);
+  /** (T1967) a row pressed again: `reads` is told anew, so a page already open on that water looks for its notice */
+  const [picks, setPicks] = useState(0);
   const today = isoDayOf(bcNow());
   // the latest history, ahead of the render: two changes in one press (read, then prompted) build on each other
   const stateRef = useRef(state);
@@ -480,6 +501,7 @@ export function useInSeasonInbox(now: InSeasonNow, store: InSeasonSeenStore | nu
     // (T1698) the notices are not read (yet): no page can show it, nor its part be found, so the bell shows its text
     if (!to || !matchedNow.current.has(id)) { setDetail(id); return; }
     focus.current = { id, mark: inboxMark(s, id) };
+    setPicks((n) => n + 1);
     close();
     onOpenWater(to.item, id);
   }, [update, close, onOpenWater, onOpenUpdate]);
@@ -491,7 +513,7 @@ export function useInSeasonInbox(now: InSeasonNow, store: InSeasonSeenStore | nu
       focus.current = null;
       return true;
     },
-  }), [update]);
+  }), [update, picks]);   // eslint-disable-line react-hooks/exhaustive-deps -- `picks`: see its own line
   const vm = useMemo(() => inboxVM(state, today, fresh), [state, today, fresh]);
   const count = inboxUnread(state);
   return {

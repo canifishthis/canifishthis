@@ -110,6 +110,8 @@ export interface AskDeps {
   readonly go: (a: RouteAction) => void;
   readonly toTab: (t: BrowseTab) => void;
   readonly closeSearch: () => void;
+  /** (T1964) every page and sheet the Shell holds open over its screens (a page of More, the bell, Layers, "Which day?") */
+  readonly closeSheets: () => void;
   /** after a close that waits for the map to be drawn */
   readonly afterClose: (f: () => void) => void;
   /** (T989) leaving the water opened frames the map on it */
@@ -132,6 +134,8 @@ export const creekBox = (at: LatLon): FitBox => boxOfSpot({ ...at, zoom: 13 });
 export function openAsked(a: OpenAsk, d: AskDeps): void {
   if (a.to === "spot") return d.askSpot(a.spot);
   if (a.to === "appUpdate") return d.showAppUpdate();
+  // (T1964) what was asked for opens in front: under an open page the tap looked dead
+  d.closeSheets();
   d.closeSearch();
   if (a.day !== undefined) d.setDay(a.day);
   if (a.horizon !== undefined) d.setHorizon(a.horizon);

@@ -71,7 +71,7 @@ function phone(from: Route = HOME) {
   const opener = waterOpener(source, go, { now: () => route, gaugeHome: homes, land: (w) => landWater(w, store, source, homes) });
   let last: Promise<unknown> = Promise.resolve();
   const read = (a: OpenAsk) => openAsked(a, {
-    opener: { ask: (w) => { const p = opener.ask(w); last = p; return p; } }, go, toTab: (tab) => go({ type: "tab", tab }), closeSearch: () => go({ type: "search", open: false }),
+    opener: { ask: (w) => { const p = opener.ask(w); last = p; return p; } }, go, toTab: (tab) => go({ type: "tab", tab }), closeSearch: () => go({ type: "search", open: false }), closeSheets: () => {},
     afterClose: (f) => f(), landOn: (i) => { at.back = i; }, landOnBox: (b) => { at.back = b; }, setDay: (d) => { at.day = d; }, setHorizon: (h) => { at.horizon = h; },
     setStart: (regs, item) => { at.start = regs; at.startFor = item; }, askSpot: () => {}, showAppUpdate: () => {}, say: (l) => { at.line = l; } });
   return { read, set: (o: Partial<Landed>) => Object.assign(at, o),
