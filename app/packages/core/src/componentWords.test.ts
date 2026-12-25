@@ -17,7 +17,7 @@ describe("(T180) words moved from components to core, composed whole", () => {
       "Forecast data provided by the BC River Forecast Centre, Province of British Columbia, and used under the "
         + "Province's copyright terms (https://www2.gov.bc.ca/gov/content/home/copyright). Users should use the "
         + "information on this website with caution and at their own risk.",
-      "Stocking: Province of British Columbia, Fisheries Inventory Data Queries",
+      "Stocking records: GoFishBC (Freshwater Fisheries Society of BC)",
       "Weather from Open-Meteo.com (CC BY 4.0)",
     ]);
   });

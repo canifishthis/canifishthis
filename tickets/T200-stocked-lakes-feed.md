@@ -4,7 +4,7 @@ Status: OPEN, being built for 1.1.0 (owner 2026-12-24).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T200 | stocked lakes: feed the prepared Stocked mode (plan: T200-files/plan-2026-12-22.md) | OPEN | — | after the match file: Facts part, map colour and squares, alerts, the worker's daily read; Credits and NOTICE name GoFishBC (his permission, 2026-11-26) |
+| T200 | stocked lakes: feed the prepared Stocked mode (plan: T200-files/plan-2026-12-22.md) | OPEN | — | match file and Facts part are built (words are proposals); next: map colour and squares, alerts, the worker's daily read |
 
 Release: this release
 Affects: data, both apps
@@ -68,6 +68,9 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `stocking-depth-plan.md`.
 
 ## Owner
 
+- [x] 2026-12-24 — The look of the Stocked map. First pictures → "For stocked lakes I'm not sure could we also get fresh eyes on it". A new helper built
+  three whole looks (A catchable size stands out, recommended / B small squares and words / C numbers far out / keep the old look) →
+  "C: Numbers far out" (card, 2026-12-24). The words are still proposals.
 - [x] 2026-12-24 — When should depth charts and stocked lakes ship? He had written "Add into 1.1.0 with stocked" on the depth chart plan. →
   "Both in 1.1.0" (card, 2026-12-24).
 - [x] 2026-12-23 — The four lake questions (findings page q-stocked-2 to 5): 15 group-name records → "Only on its own numbered lake"; 32 codes on
