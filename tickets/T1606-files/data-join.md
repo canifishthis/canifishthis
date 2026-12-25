@@ -5,7 +5,8 @@ One branch holds every data-build pull request, so the Mac only builds. One merg
 `fix/T1874-stored-answers` (T1874, five sentences; no clash, built on this branch with its own second review), then
 `fix/T1871-inches` (T1871, Dawson's yes of December 24 on the list of inches), then `fix/T1876-creeks-count-like-their-river` (T1876, his yes too), then
 `fix/T1913-chart-ponds` (T1913: three charted ponds get their names; the atlas already draws all four; no added lake; own second review).
-Still to come: T1648 (98 lake depths), T1880, T1921 (two park names, through main), and in one stack with T1648: T1857, T1688, T1901, T1869. #1260 needs its source file pinned on the Mac first.
+Then `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688 and T1858; no clash; own second review).
+Still to come: T1880, and T1921 (two park names, through main). T1901 is inside T1648 (its check takes false shallow shares away). #1260 needs its source file pinned on the Mac first.
 
 ## How each clash was settled
 | file | settled |
@@ -27,6 +28,7 @@ Still to come: T1648 (98 lake depths), T1880, T1921 (two park names, through mai
 | five test files | their sizes say one digit more (T1871) |
 | `climatology.py` | every level keeps millimetres (T1686), and the odd first year is cut (T1827, main) |
 | `useMapColouring.ts` | closed lake parts (T1801), and main's one line for each missing feed (T1820) |
+| four guard tests after T1857's stack | `basins.py` asks the drawn shape (a line), not the node's kind; the lake surveys file is listed as read by the facts stage, not by the atlas; the region id is written as a named key; the mini test expects each region once (T1688) |
 | generated files | made again: mini release, style files, licence and source lists |
 
 ## What was run
@@ -39,6 +41,7 @@ Still to come: T1648 (98 lake depths), T1880, T1921 (two park names, through mai
 - Not run: the `slow` project, the phone builds, every test that needs built data. The Mac runs them (steps 4 and 7 of its page).
 
 ## For the Mac
+T1857, T1869, T1648, T1688, T1913: item 28 of `tickets/T1600-files/cloud-mac-checks.md`, with its two "stop" numbers. T1858: its ticket.
 T1913: `wbk` 329676604 is "Shaw Lake", 329676763 "Kingswood Pond" (both 1-1), 329533184 "Marie Lake" (2-6): found by search, with their region's
 general rules. 329676629 stays "Sherwood Pond", 329101341 stays "Shaw Lake"; the other three Marie lakes keep names and rules.
 After the build: `scripts/trout-refresh.sh --release <the side release>` (T1871).

@@ -131,6 +131,8 @@ NOT_ATLAS_INPUTS: dict[str, str] = {
     "curated:waters.added_stream_calls": "(T679 #13) read only by the added-streams GENERATOR (`added_streams.clean."
                                          "calls`), never by the atlas build: its reviewed output, added_streams.json, "
                                          "is the atlas input",
+    "curated:bathymetry.lake_surveys": "(T1648) read only by the facts stage (`atlas.water_facts.lakes`), which holds it in "
+                                       "its own key (`pipeline.build`, stage `facts`); the graph build never opens it",
     "curated:waters.manual_streams": "(T1382) the hand-drawn lines, read only by the added-streams GENERATOR "
                                      "(`added_streams.clean`), never by the atlas build: added_streams.json is the input",
 }

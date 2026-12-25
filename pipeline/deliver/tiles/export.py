@@ -1361,7 +1361,7 @@ def export_admin(out_dir: Path, source=None) -> dict:
             if lname == "region":
                 # P18: the region layer is keyed by `region_id` (the style's feature id and label). These nine came
                 # from areas.json with a name only; give them the id the dissolved units carry ("7A", not "7a").
-                props["region_id"] = region_id_of(name)
+                props |= {"region_id": region_id_of(name)}
             props.update({k: v for k, v in (extra.get(name) or {}).items() if v is not None})
             # A CLOSURE EARNS FEWER PIXELS BEFORE IT MUST BE SHOWN.
             #

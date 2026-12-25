@@ -135,14 +135,14 @@ def gauged_groups(stations, frame) -> dict[str, list[tuple[str, float]]]:
 
 def sections_in_groups(graph, geoms, frame) -> tuple[dict[str, str], dict[str, float]]:
     """(`{stream section: the group its middle lies in}` for the groups of `frame`, `{every stream section: its metres}`).
-    A lake has no length on a line and counts in neither, and so does a piece that nobody drew: the Chilliwack's top piece
+    A section drawn as an area (a lake, a river's own wide water) has no length on a line and counts in neither, and so does a piece that nobody drew: the Chilliwack's top piece
     begins where its line ends, so its shape is a point and its measure is 22 km (`splits/border.py`)."""
     import geopandas as gpd
 
     from pipeline.atlas.splits.border import midpoint
 
     length = {s: max(0.0, float(n.length_m or (n.up_m - n.down_m) or 0.0)) for s, n in graph.nodes.items()
-              if n.kind.value != "lake" and geoms.get(s) is not None and geoms[s].length > 0}
+              if geoms.get(s) is not None and "Line" in geoms[s].geom_type and geoms[s].length > 0}
     if frame.empty:
         return {}, length
     secs = sorted(length)
