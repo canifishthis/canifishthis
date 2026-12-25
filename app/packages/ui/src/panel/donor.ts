@@ -245,7 +245,7 @@ export interface DonorViewOptions {
 
 /** (T1866) "Browns River near Courtenay: A big rise expected. The app is not sure of this forecast.": a gauge's own forecast, with what to know before trusting it. */
 const ownForecastLine = (r: DonorRow, said: string): string =>
-  [`${r.route?.name || r.station}: ${said}.`, forecastDoubt(r), r.lowWater && r.percentile !== null ? lowWaterCaveat(changeRatio(r.percentile)) : null].filter(Boolean).join(" ");
+  [`${r.route?.name || r.station}: ${said}.`, forecastDoubt(r), r.lowWater ? lowWaterCaveat(changeRatio(r.percentile!)) : null].filter(Boolean).join(" ");
 
 /** (T1866) Refused though a gauge here has a forecast: that gauge has no share of an estimate, and its own forecast stands under its own name. */
 export const standsAlone = (a: PanelAnswer["answer"]): boolean => !a.ok && a.why === "forecast-elsewhere";
