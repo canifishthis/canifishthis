@@ -205,6 +205,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     river opens by itself or with "Try again". Open another page first: the river does not open over it.
 33. T1926, at the release pass, on a phone: open a saved spot, the three dots, "Report a problem": the form comes over the spot at once, and Back
     returns to the spot. The same from a visit of it.
+34. T1927, at the release pass, on a phone and on a day the rivers move: add a visit for this morning in the evening. The flow at the top is the
+    one the table shows for the visit's hour. A visit saved that way with 1.0.0 shows the same after the update.
 37. T1956, on a phone: open Conditions on a river with a forecast, press Change, then turn the network off and set the phone's date one day ahead. The
     big answer says "than on" and the day it was made. Ten days ahead it says there is no forecast. Pick a day two days ahead, set the date one day
     on, and open the app again: the same date is still picked.
