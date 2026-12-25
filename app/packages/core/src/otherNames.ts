@@ -8,11 +8,12 @@
 export const OTHER_NAME_SOURCES = ["regulation", "stocking", "lake_survey", "dfo", "bathymetry"] as const;
 export type OtherNameSource = (typeof OTHER_NAME_SOURCES)[number];
 
-/** Another name of a water, the records that say it, and the address of B.C.'s depth chart that carries it. */
+/** Another name of a water, the records that say it, and the addresses of B.C.'s depth chart and lake survey report that print it. */
 export interface OtherName {
   name: string;
   sources: readonly OtherNameSource[];
   chart: string | null;
+  survey: string | null;
 }
 
 export const OTHER_NAMES_WORDS = {
@@ -21,6 +22,7 @@ export const OTHER_NAMES_WORDS = {
   spoken: (name: string) => `Also called ${name}. Open the list of other names`,
   title: (water: string) => `Other names of ${water}`,
   openChart: "Open the depth chart (PDF)",
+  openSurvey: "Open the lake survey (PDF)",
   from: {
     regulation: "in the fishing rules book",
     stocking: "in the fish stocking records",

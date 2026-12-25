@@ -16,8 +16,9 @@ import { LIGHT } from "./theme";
 afterEach(() => { cleanup(); opened.length = 0; });
 
 const CHART = "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=99999901.pdf";
-const NAMES: readonly OtherName[] = [{ name: "Jones Lake", sources: ["regulation", "stocking"], chart: null },
-                                     { name: "Pretend Lake", sources: ["bathymetry"], chart: CHART }];
+const SURVEY = "https://a100.gov.bc.ca/pub/acat/documents/r1/pretend.pdf";
+const NAMES: readonly OtherName[] = [{ name: "Jones Lake", sources: ["regulation", "stocking"], chart: null, survey: null },
+                                     { name: "Pretend Lake", sources: ["lake_survey", "bathymetry"], chart: CHART, survey: SURVEY }];
 const title = (name: string | null, names: readonly OtherName[]) => (
   <OtherNamesContext.Provider value={names}><WaterTitle name={name} palette={LIGHT} /></OtherNamesContext.Provider>);
 
@@ -30,14 +31,15 @@ describe("(T1923) a water's other names beside its name", () => {
     r.rerender(title("Wahleach Lake", []));
     expect(screen.getByTestId("water-title").textContent).toBe("Wahleach Lake");
   });
-  it("a tap lists every name, where it is written, and opens B.C.'s chart", () => {
+  it("a tap lists every name, where it is written, and opens B.C.'s lake survey and chart", () => {
     render(title("Wahleach Lake", NAMES));
     fireEvent.click(screen.getByTestId("other-names-open"));
     expect(screen.getByText("Other names of Wahleach Lake")).toBeTruthy();
     expect(screen.getByTestId("other-names").textContent).toBe("Jones LakeIn the fishing rules book and in the fish stocking records"
-      + "Pretend LakeOn the B.C. government’s depth chartOpen the depth chart (PDF)");
+      + "Pretend LakeIn the B.C. lake survey and on the B.C. government’s depth chartOpen the lake survey (PDF)Open the depth chart (PDF)");
+    fireEvent.click(screen.getByTestId("other-name-survey"));
     fireEvent.click(screen.getByTestId("other-name-chart"));
-    expect(opened).toEqual([CHART]);
+    expect(opened).toEqual([SURVEY, CHART]);
   });
   it("nothing beside a name that is not read yet", () => {
     render(title(null, NAMES));

@@ -525,7 +525,7 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
           if (!code) throw new Error(`release ${loader.release}: other_name ${found[0]} says a source this app does not know: ${s}`);
           return code;
         });
-        return { name: str(r.name), sources, chart: r.url == null ? null : str(r.url) };
+        return { name: str(r.name), sources, chart: r.url == null ? null : str(r.url), survey: r.survey == null ? null : str(r.survey) };
       });
     },
 

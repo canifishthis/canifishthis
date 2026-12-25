@@ -29,7 +29,8 @@
      "name": "Pretend Lake",
      "sources": [
       "lake_survey"
-     ]
+     ],
+     "survey": "https://a100.gov.bc.ca/pub/acat/documents/r1/pretend.pdf"
     }
    ]
   }

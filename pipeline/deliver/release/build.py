@@ -292,7 +292,7 @@ def _core_flags(con: sqlite3.Connection) -> None:
 SECTION_NOTE_DDL = "CREATE TABLE section_note (sid INTEGER PRIMARY KEY, note TEXT NOT NULL) WITHOUT ROWID"
 #: (T1923) `bundle.other_names`: a water's other names as its page says them
 OTHER_NAME_DDL = ("CREATE TABLE other_name (item_id TEXT NOT NULL, ix INTEGER NOT NULL, name TEXT NOT NULL, "
-                  "srcs TEXT NOT NULL, url TEXT, PRIMARY KEY (item_id, ix)) WITHOUT ROWID")
+                  "srcs TEXT NOT NULL, url TEXT, survey TEXT, PRIMARY KEY (item_id, ix)) WITHOUT ROWID")
 NAME_SOURCE_DDL = ("CREATE TABLE name_source (item_id TEXT NOT NULL, name TEXT NOT NULL, src TEXT NOT NULL, "
                    "label TEXT NOT NULL, PRIMARY KEY (item_id, name)) WITHOUT ROWID")
 

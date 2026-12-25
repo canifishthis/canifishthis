@@ -9,6 +9,7 @@ import pytest
 from pipeline.deliver.bundle import other_names as ON
 
 CHART = ON.CHART + "99999901.pdf"
+SURVEY = ON.SURVEY + "r1/pretend.pdf"
 
 
 def _water(item="wbk:1", water="Fixture Lake", **name) -> dict:
@@ -20,7 +21,7 @@ def _db(items, absorbed=(), aliases=()) -> sqlite3.Connection:
     db.execute("CREATE TABLE item (item_id TEXT, name TEXT)")
     db.execute("CREATE TABLE item_alias (alias TEXT PRIMARY KEY, item_id TEXT)")
     db.execute("CREATE TABLE alias (item_id TEXT, alias TEXT, alias_key TEXT)")
-    db.execute("CREATE TABLE other_name (item_id TEXT, ix INTEGER, name TEXT, srcs TEXT, url TEXT, PRIMARY KEY (item_id, ix))")
+    db.execute("CREATE TABLE other_name (item_id TEXT, ix INTEGER, name TEXT, srcs TEXT, url TEXT, survey TEXT, PRIMARY KEY (item_id, ix))")
     db.executemany("INSERT INTO item VALUES (?, ?)", items)
     db.executemany("INSERT INTO item_alias VALUES (?, ?)", absorbed)
     db.executemany("INSERT INTO alias VALUES (?, ?, NULL)", aliases)
@@ -39,6 +40,8 @@ def test_the_curated_list_is_well_formed():
     (_water(sources=["bathymetry", "stocking"]), "in that order"),
     (_water(chart=CHART), "has a chart but not the source `bathymetry`"),
     (_water(sources=["bathymetry"], chart="https://example.org/a.pdf"), "the chart is not a PDF at"),
+    (_water(survey=SURVEY), "has a survey but not the source `lake_survey`"),
+    (_water(sources=["lake_survey"], survey="https://example.org/a.pdf"), "the survey is not a PDF at"),
     (_water(note="x"), "has an unknown key: ['note']"),
     ({"item": "wbk:1", "water": "Fixture Lake", "names": []}, "no `names`"),
 ])
@@ -54,10 +57,11 @@ def test_a_water_listed_twice_is_said():
 def test_write_fills_the_table_and_adds_the_names_search_lacks():
     db = _db([("wbk:1", "Fixture Lake"), ("wbk:2", "Sample Lake")], absorbed=[("wbk:old", "wbk:2")],
              aliases=[("wbk:1", "PRETEND LAKE")])
-    ON.write(db, waters=[_water(), _water("wbk:old", "Sample Lake", name="Mockingbird Lake", sources=["stocking", "bathymetry"],
-                                          chart=CHART)])
+    ON.write(db, waters=[_water(), _water("wbk:old", "Sample Lake", name="Mockingbird Lake", sources=["lake_survey", "bathymetry"],
+                                          chart=CHART, survey=SURVEY)])
     assert db.execute("SELECT * FROM other_name ORDER BY item_id").fetchall() == [
-        ("wbk:1", 0, "Pretend Lake", "stocking", None), ("wbk:2", 0, "Mockingbird Lake", "stocking,bathymetry", CHART)]
+        ("wbk:1", 0, "Pretend Lake", "stocking", None, None),
+        ("wbk:2", 0, "Mockingbird Lake", "lake_survey,bathymetry", CHART, SURVEY)]
     # "PRETEND LAKE" is there in another case already; the name of the absorbed water is new
     assert db.execute("SELECT item_id, alias FROM alias").fetchall() == [("wbk:1", "PRETEND LAKE"), ("wbk:2", "Mockingbird Lake")]
 
