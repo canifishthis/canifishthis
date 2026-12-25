@@ -16,13 +16,17 @@ in a storm was "far higher than normal" on Monday and "normal" on Tuesday. Nobod
 
 - [x] 2026-12-25 — "Stop saying 'Normal' on Tuesday when the flood forecast ends Monday?" → **"Yes, say 'no estimate' for those days"** (a decision card).
   The card said: it goes into the same feed worker deploy as his two other yeses, and about 49 waters lose their answer from Tuesday on.
+- [x] 2026-12-25 — q-words-105, "The River Forecast Centre’s file can be late, or its list of rivers can be empty. [...] Say “no estimate” then
+  too?" → **"Yes, say “no estimate”"** (the findings page).
 
 ## What changed
 - `afterFlood` in the feeds worker (`change.ts`): where COFFEE or CLEVER has a current run at a gauge, ELF gives no day there. The app then says
   "NO ESTIMATE", as it does for every day without a forecast. The map leaves the river grey on that day.
 - Asked of the run, not of an earlier day in the list (bug hunt r48-deploy-1): on the flood forecast's own last day the list, which starts
   tomorrow, holds none of its days, and "Normal" came back. The same when the gauge has no reading to scale COFFEE by.
-- Still open: a flood forecast that is overdue, or a COFFEE station list that comes back empty, leaves ELF alone, as before.
+- A flood forecast that is late, or has no file: no answer for any of the ten days, and no "change" sentence. A list of rivers that comes back
+  empty: the last rows are kept (`keepFlood`), as for a list that fails.
+- After 14 days without a new run the flood season is over and ELF speaks again. 14 is Claude's number.
 - The tenth day stays: no flood model reaches it, so ELF alone was always meant to give it (T177).
 - A gauge that no flood model forecasts keeps all its ELF days.
 - It only works together with T1904 (no level from ELF): without it, Tuesday would be "Lower than normal", by water level.

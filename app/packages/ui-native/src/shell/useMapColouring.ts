@@ -6,7 +6,7 @@ import { chooseLayer, DFO_GAP_WORDS, dfoGapMap, dfoGapOfMap, RUN_WORDS, now as c
          type SectionKey, type WaterStatus } from "@app/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { tilesHandles, type GaugeFeed, type RunTimingSource, type StockingSource, type WaterSource, type SectionId } from "@app/data";
-import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore, type MapCover } from "@app/ui";
+import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore, type ViewCover } from "@app/ui";
 import { viewBasinAsk, useForecastRow, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
          useStatusRead, statusFeed, useHorizon, useStandingNotices, flowHorizon, useImageryReach,
          useBookHalves, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, useStockedMap, useStocking, useSalmonHead, type PairingInput, type RegsLayer, type RunSpeciesStore,
@@ -37,7 +37,7 @@ const SURFACE = { ...(SPOTS_HERE ? {} : { spots: false as const }), ...(HAS_CORR
 
 export const HANDOVER_Z = FIELD_HANDOVER_Z;
 /** (T1934) nothing over the map */
-const BARE: MapCover = { top: 0, bottom: 0, height: 0 };
+const BARE: ViewCover = { top: 0, bottom: 0, width: 0, height: 0 };
 
 export function useMapColouring({ source, feed, status, pairing, tiles, layerStore, attribution, mapTab, mapDay,
                                   epoch, settled = true, gearSettled = settled, salmonOnDemand = false,
@@ -45,7 +45,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   /** (T1852) Where the browse map starts (the address's place, a kept camera): read once, until the map first comes to rest. */
   startsAt?: Camera;
   /** (T1934) what stands over the browse map (`useViewBasin`) */
-  cover?: MapCover;
+  cover?: ViewCover;
   /** (T369 D10) the Conditions horizon it opens on (the address's, a recreated activity's); Now when absent. */
   initialHorizon?: Horizon;
   source: WaterSource; feed?: GaugeFeed; status: StatusSource | null; pairing: PairingInput | null;
