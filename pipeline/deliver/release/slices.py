@@ -11,7 +11,7 @@ what it COVERS, and the app reads a slice only for keys it covers (`app/packages
   waters    (ords) every water holding a covered sid, + the waters those flow into or go on as (`water_exit`,
             `water_continue` both ways: the water map names them), + the parts of a covered water (`item.part_of`: a
             lake cut into closure areas finds its parts) and the other parts of a covered part (T1686). A covered water has EVERY row of its own in every table:
-            core item / item_section / item_near / item_area / name_source; water item / part (+ its xpart) /
+            core item / item_section / item_near / item_area / name_source / other_name; water item / part (+ its xpart) /
             part_section / part_line (T388) / part_mark / water_exit / water_continue (either end) / picker.
   ids       water `str`: every string a kept row names (no blob names a str: every str id is a column's, checked
             below); core `place`: the towns the kept `item_near` rows name (a place_id present is that town's row).
@@ -50,7 +50,8 @@ WATER_SHARED = "water-shared"
 
 #: core tables a slice carries; keyed by ord (`ord`) or by item_id (`item_id`), `None` = whole
 CORE_SLICE_TABLES: Dict[str, str | None] = {"item": "ord", "item_section": "ord", "item_near": "ord",
-                                            "item_area": "ord", "name_source": "item_id", "place": "place_id",
+                                            "item_area": "ord", "name_source": "item_id", "other_name": "item_id",
+                                            "place": "place_id",
                                             # (T796) a few rows: whole in every slice (module doc)
                                             "section_note": None}
 #: water tables a slice carries; the column a covered water is keyed by, "*" = special (below)

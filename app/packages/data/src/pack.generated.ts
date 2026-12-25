@@ -163,6 +163,13 @@ export const PACK_FILES: Record<string, PackFile> = {
         "src",
         "label"
       ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url"
+      ],
       "place": [
         "place_id",
         "osm",
@@ -231,6 +238,13 @@ export const PACK_FILES: Record<string, PackFile> = {
         "src",
         "label"
       ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url"
+      ],
       "place": [
         "place_id",
         "osm",
@@ -290,6 +304,13 @@ export const PACK_FILES: Record<string, PackFile> = {
         "name",
         "src",
         "label"
+      ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url"
       ],
       "place": [
         "place_id",
@@ -351,6 +372,13 @@ export const PACK_FILES: Record<string, PackFile> = {
         "src",
         "label"
       ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url"
+      ],
       "place": [
         "place_id",
         "osm",
@@ -410,6 +438,13 @@ export const PACK_FILES: Record<string, PackFile> = {
         "name",
         "src",
         "label"
+      ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url"
       ],
       "place": [
         "place_id",
@@ -471,6 +506,13 @@ export const PACK_FILES: Record<string, PackFile> = {
         "src",
         "label"
       ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url"
+      ],
       "place": [
         "place_id",
         "osm",
@@ -530,6 +572,13 @@ export const PACK_FILES: Record<string, PackFile> = {
         "name",
         "src",
         "label"
+      ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url"
       ],
       "place": [
         "place_id",
@@ -591,6 +640,13 @@ export const PACK_FILES: Record<string, PackFile> = {
         "src",
         "label"
       ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url"
+      ],
       "place": [
         "place_id",
         "osm",
@@ -651,6 +707,13 @@ export const PACK_FILES: Record<string, PackFile> = {
         "src",
         "label"
       ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url"
+      ],
       "place": [
         "place_id",
         "osm",
@@ -710,6 +773,13 @@ export const PACK_FILES: Record<string, PackFile> = {
         "name",
         "src",
         "label"
+      ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url"
       ],
       "place": [
         "place_id",

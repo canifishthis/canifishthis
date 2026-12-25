@@ -30,6 +30,7 @@ from pathlib import Path
 
 from pipeline.gauges.consume import bundle_tables as _gauge_tables
 from pipeline.common.curated import CURATED, GENERATED, REPO_ROOT, SOURCE
+from pipeline.deliver.bundle import other_names as _other_names
 from pipeline.deliver.bundle import rules as _rules
 from pipeline.common.registry_kinds import is_water
 from pipeline.common.search_key import search_key, stored_key
@@ -267,6 +268,8 @@ def _items(db: sqlite3.Connection, build_dir: Path, registry_items: list[dict],
     absorbed = sorted((a, i["id"]) for i in items for a in i.get("aliases", []))
     db.executemany("INSERT INTO item_alias (alias, item_id) VALUES (?,?)", absorbed)
     cov.filled("item_alias", len(absorbed))
+    # (T1923) the other names a page says, and each findable by search
+    _other_names.write(db, cov)
 
     # Clustered by item so one water's sections land together: `regsForItem` should be one
     # or two range reads, and that is a property of the write order, not of the format.

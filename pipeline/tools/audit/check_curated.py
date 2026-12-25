@@ -326,6 +326,13 @@ def check_waters(waters=None, registry: Path | None = None) -> tuple[list[str], 
             from pipeline.atlas.graph.prune import exemption_problems
             err += exemption_problems(le)
 
+    # other_names (T1923): the other names a page says; the bundle stops on the same problems
+    if getattr(w, "other_names", None) is not None:
+        on = load("other_names")
+        if on is not None:
+            from pipeline.deliver.bundle.other_names import problems as _on_problems
+            err += _on_problems(on)
+
     # area_closures: {areas: [{id, cut, tile_layer, layer | file …}]}
     ac = load("area_closures")
     if ac is not None:

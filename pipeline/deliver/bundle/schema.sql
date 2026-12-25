@@ -77,6 +77,11 @@ CREATE TABLE name_source (item_id TEXT NOT NULL, name TEXT NOT NULL, src TEXT NO
 -- permanent record, so a link or a favourite saved under the old id still opens its water. No
 -- row of this bundle carries an absorbed id (the corpus is read through `flowing.canonical_ids`).
 CREATE TABLE item_alias (alias TEXT PRIMARY KEY, item_id TEXT NOT NULL) WITHOUT ROWID;
+-- (T1923, owner 2026-12-24) A WATER'S OTHER NAMES, as its page says them ("Also called Jones Lake"): a reviewed list
+-- (`bundle.other_names`, `waters/other_names.json`), never the raw aliases. `ix`: its place in the water's list; `srcs`:
+-- the records that say it, comma-joined codes (`other_names.SOURCES`); `url`: B.C.'s depth chart that carries it.
+CREATE TABLE other_name (item_id TEXT NOT NULL, ix INTEGER NOT NULL, name TEXT NOT NULL, srcs TEXT NOT NULL, url TEXT,
+                         PRIMARY KEY (item_id, ix)) WITHOUT ROWID;
 -- `ord` and `sid` are HANDLES, not ids — item.ord and the section handle table. See
 -- pipeline/common/section_handles for who owns the section one and why it may never leave
 -- the bundle.

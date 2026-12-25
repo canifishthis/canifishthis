@@ -173,7 +173,8 @@ SIZE_GATES = {"paint": 1_000_000, "access": 300_000, "core": 1_650_000, LF.RELEA
 OFFLINE_GATE = 20_000_000
 
 #: (T796) `section_note` (`bundle.outside_note`): a water's note said once on its page, e.g. "Mostly outside <reserve>"
-CORE_TABLES = ("item", "alias", "item_alias", "item_section", "place", "see_pointer", "name_source", "section_note")
+CORE_TABLES = ("item", "alias", "item_alias", "item_section", "place", "see_pointer", "name_source", "section_note",
+               "other_name")
 NEAR_TABLES = ("place_water",)
 COND_TABLES = ("gauge", "section_gauge", "lake_gauge", "basin", "basin_frame", "basin_grid")
 DOWN_TABLES = ("section_down",)
@@ -286,6 +287,9 @@ def _core_flags(con: sqlite3.Connection) -> None:
 
 
 SECTION_NOTE_DDL = "CREATE TABLE section_note (sid INTEGER PRIMARY KEY, note TEXT NOT NULL) WITHOUT ROWID"
+#: (T1923) `bundle.other_names`: a water's other names as its page says them
+OTHER_NAME_DDL = ("CREATE TABLE other_name (item_id TEXT NOT NULL, ix INTEGER NOT NULL, name TEXT NOT NULL, "
+                  "srcs TEXT NOT NULL, url TEXT, PRIMARY KEY (item_id, ix)) WITHOUT ROWID")
 NAME_SOURCE_DDL = ("CREATE TABLE name_source (item_id TEXT NOT NULL, name TEXT NOT NULL, src TEXT NOT NULL, "
                    "label TEXT NOT NULL, PRIMARY KEY (item_id, name)) WITHOUT ROWID")
 
@@ -1001,6 +1005,8 @@ def bundle_files(work: Path, bundle: Path, b: sqlite3.Connection, base: Dict[str
         _has_ns = _b.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='name_source'").fetchone()
         # (T796) `section_note` is additive too: a bundle built before it ships an empty table (no page has a note)
         _has_sn = _b.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='section_note'").fetchone()
+        # (T1923) and `other_name`: a bundle built before it ships an empty table (no page names another name)
+        _has_on = _b.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='other_name'").fetchone()
     _flags = _core_flags if _has_ns else _core_flags_empty_name_source
 
     def _core_extra(con: sqlite3.Connection) -> None:
@@ -1009,6 +1015,8 @@ def bundle_files(work: Path, bundle: Path, b: sqlite3.Connection, base: Dict[str
         _flags(con)
         if not _has_sn:
             con.execute(SECTION_NOTE_DDL)
+        if not _has_on:
+            con.execute(OTHER_NAME_DDL)
         if ends is not None:
             core_cut_place(con, ends, part_lines)
         # (T1425) the point of every search water whose name another shares (answers/place/facts.py): ADDITIVE
@@ -1016,7 +1024,8 @@ def bundle_files(work: Path, bundle: Path, b: sqlite3.Connection, base: Dict[str
         PLACE.write_item_place(con, "b")
     files["core"] = copy_file(work / "core.sqlite", {"b": bundle},
                               [("b", t, None) for t in CORE_TABLES
-                               if (t != "name_source" or _has_ns) and (t != "section_note" or _has_sn)],
+                               if (t != "name_source" or _has_ns) and (t != "section_note" or _has_sn)
+                               and (t != "other_name" or _has_on)],
                               # (T1332) `items_digest`: which items its ords number, so a facts file cut against
                               # another core is refused (water_facts.items_digest)
                               # (T1869) `km_outside_bc`: ADDITIVE, a river's km below the B.C. border
