@@ -18,7 +18,8 @@ white and the tapped river (isbug-r62-web-2, -5) are T1929.
 - [x] 2026-12-25 — "yes" on isbug-r62-web-3: "Ask again after 5, 15 and 45 seconds, and when a person presses a button. The small box “Could not
   check for updates” stays as long as the page does not work."
 - [x] 2026-12-25 — "yes" on isbug-r62-web-4: "After 20 to 30 seconds: words that the connection is slow, and the button “Try again”."
-- [ ] 2026-12-25 — The words "The connection is slow." and "No connection" on the start (proposal).
+- [x] 2026-12-25 — The words "The connection is slow." and "No connection" on the start: he chose "Use them all" on the card "Use these new
+  words for a weak signal on the website?"
 
 ## What was wrong
 The page asked for the app's file once. When it was lost, the home page stayed a picture of a fish for ever, and a river's page from Google looked
