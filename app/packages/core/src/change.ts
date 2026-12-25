@@ -267,9 +267,9 @@ export function changeSourceName(models: readonly string[]): string {
 }
 
 /** The station's change as the Change block's first line: "CLEVER and COFFEE together: rises to about 160× …". */
-export function changeSourceLine(c: SourceChange, today: string, named = true): string {
+export function changeSourceLine(c: SourceChange, today: string, named = true, than: string | null = null): string {
   const stops = (day: string) => c.models.filter((m) => c.reach[m] === day).join(" and ");
-  return changeLine(named ? changeSourceName(c.models) : null, c, today, stops);
+  return changeLine(named ? changeSourceName(c.models) : null, c, today, stops, than);
 }
 
 /**
@@ -291,18 +291,21 @@ export const lowWaterCaveat = (ratio: number): string => (rises(ratio) ? CHANGE_
 /** The same for a gauge's whole change: a rise that is told (`saidDir`), never one the page leaves out. */
 export const lowWaterCaveatOf = (c: RunChange): string => lowWaterCaveat(/rise|both/.test(saidDir(c)) ? c.peak.ratio : c.trough.ratio);
 
+const FORECAST_UNSURE = "The app is not sure of this forecast.";
 /**
  * (T1841) A forecast that starts far from the gauge's reading (owner 2026-12-23 "mark", 2026-12-03 "Mark low-confidence (Recommended)"): said of a
  * gauge's own change, and of a spot's forecast where such gauges make half of it or more. In place of "The app is fairly sure", never beside it.
  */
-export const FORECAST_FAR = "The app is not sure of this forecast. It starts far from today's reading.";
+export const FORECAST_FAR = forecastFar("today's reading");
+/** (T1956) `than` (`comparedDay`): a forecast of an earlier day started far from that day's reading, not today's */
+function forecastFar(reading: string): string { return `${FORECAST_UNSURE} It starts far from ${reading}.`; }
 
 /** (T1866, owner 2026-12-24) The same where the two flood forecasts of the day speak against each other: the app said "fairly sure" there. */
-export const FORECAST_APART = "The app is not sure of this forecast.";
+export const FORECAST_APART = FORECAST_UNSURE;
 
 /** The one line on how far a forecast may be trusted, from the two marks; null: neither. */
-export const forecastDoubt = (m: { readonly far?: boolean; readonly apart?: boolean }): string | null =>
-  m.far ? FORECAST_FAR : m.apart ? FORECAST_APART : null;
+export const forecastDoubt = (m: { readonly far?: boolean; readonly apart?: boolean }, than: string | null = null): string | null =>
+  m.far ? (than ? forecastFar(`the reading ${than}`) : FORECAST_FAR) : m.apart ? FORECAST_APART : null;
 
 /**
  * THE SECTION'S LOW-WATER CAVEAT (T157; T144 said it only on the charted gauge's Change block): the gauges whose change
@@ -358,17 +361,17 @@ type Stops = (day: string) => string;
 const stillOn = (rise: boolean, until: string, stops: Stops) =>
   `still ${rise ? "up" : "down"} when ${stops(until)}'s forecast ends`;
 
-function riseWords(e: ChangeEnd, today: string, last: string | undefined, tail = true, stops?: Stops): string {
-  if (e.back) return `rises to ${ratioWords(e.ratio)} ${on(e.day, today)}${forTheDate(e)}, back down ${by(e.back, today)}`;
-  const head = `rises to ${ratioWords(e.ratio)} ${by(e.day, today)}${forTheDate(e)}`;
+function riseWords(e: ChangeEnd, today: string, last: string | undefined, tail = true, stops?: Stops, than: string | null = null): string {
+  if (e.back) return `rises to ${ratioWords(e.ratio, than)} ${on(e.day, today)}${forTheDate(e)}, back down ${by(e.back, today)}`;
+  const head = `rises to ${ratioWords(e.ratio, than)} ${by(e.day, today)}${forTheDate(e)}`;
   if (!tail) return head;
   if (e.until && stops) return `${head}, ${stillOn(true, e.until, stops)}`;
   return e.day === last ? `${head}, ${LAST_SHOWN.rise}` : `${head} and stays up`;
 }
 
-function fallWords(e: ChangeEnd, today: string, last: string | undefined, tail = true, stops?: Stops): string {
-  if (e.back) return `falls to ${ratioWords(e.ratio)} ${on(e.day, today)}${forTheDate(e)}, back up ${by(e.back, today)}`;
-  const head = `falls to ${ratioWords(e.ratio)} ${by(e.day, today)}${forTheDate(e)}`;
+function fallWords(e: ChangeEnd, today: string, last: string | undefined, tail = true, stops?: Stops, than: string | null = null): string {
+  if (e.back) return `falls to ${ratioWords(e.ratio, than)} ${on(e.day, today)}${forTheDate(e)}, back up ${by(e.back, today)}`;
+  const head = `falls to ${ratioWords(e.ratio, than)} ${by(e.day, today)}${forTheDate(e)}`;
   if (tail && e.until && stops) return `${head}, ${stillOn(false, e.until, stops)}`;
   return tail && e.day === last ? `${head}, ${LAST_SHOWN.fall}` : head;
 }
@@ -391,15 +394,15 @@ export function saidDir(c: RunChange): RunChange["dir"] {
  *   "COFFEE: little change expected."
  * `today` is the reader's calendar day ("YYYY-MM-DD"); the run's days are the Centre's (Pacific).
  */
-export function changeLine(model: string | null, c: RunChange, today: string, stops?: Stops): string {
+export function changeLine(model: string | null, c: RunChange, today: string, stops?: Stops, than: string | null = null): string {
   const dir = saidDir(c);
   const last = c.days.length ? c.days[c.days.length - 1]![0] : undefined;
-  const said = dir === "rise" ? riseWords(c.peak, today, last, true, stops)
-    : dir === "fall" ? fallWords(c.trough, today, last, true, stops)
+  const said = dir === "rise" ? riseWords(c.peak, today, last, true, stops, than)
+    : dir === "fall" ? fallWords(c.trough, today, last, true, stops, than)
     : dir === "both"
       ? (isoDayNumber(c.peak.day) <= isoDayNumber(c.trough.day)
-        ? `${riseWords({ ...c.peak, back: null }, today, last, false)}, then ${fallWords(c.trough, today, last, true, stops)}`
-        : `${fallWords({ ...c.trough, back: null }, today, last, false)}, then ${riseWords(c.peak, today, last, true, stops)}`)
+        ? `${riseWords({ ...c.peak, back: null }, today, last, false, undefined, than)}, then ${fallWords(c.trough, today, last, true, stops, than)}`
+        : `${fallWords({ ...c.trough, back: null }, today, last, false, undefined, than)}, then ${riseWords(c.peak, today, last, true, stops, than)}`)
       : "little change expected";
   // (T367) unnamed: the station's own line, the models behind it said once in the note under it (`changeModelsNote`)
   return model === null ? `${said[0]!.toUpperCase()}${said.slice(1)}.` : `${model}: ${said}.`;
@@ -505,9 +508,12 @@ export function changeMarkWords(at: number): string {
  * THE CAVEAT the owner's own words imply (a spike, "then drop"): each gauge is read for its own largest move, so the
  * gauges behind a spot may peak on different days. Said once, under the answer.
  */
-const explainer = (span: string) => `For each gauge, the app finds the biggest rise or fall in ${span}. `
-  + "The app compares each day with that gauge's forecast for today. The number for this spot combines the gauges, "
+const explainer = (span: string, day = "today") => `For each gauge, the app finds the biggest rise or fall in ${span}. `
+  + `The app compares each day with that gauge's forecast for ${day}. The number for this spot combines the gauges, `
   + "like every estimate here. The gauges may peak on different days.";
-export const CHANGE_EXPLAINER = explainer(`the next ${CHANGE_POLICY.days} days`);
+/** `short`: the forecasts stop before the ten days (T1903). `than` (T1956): the day an older forecast compares with. */
+export const changeExplainer = (short: boolean, than: string | null = null): string =>
+  explainer(short || than ? "its forecast" : `the next ${CHANGE_POLICY.days} days`, than ? than.replace("on ", "") : undefined);
+export const CHANGE_EXPLAINER = changeExplainer(false);
 /** (T1903) the same where the forecasts stop before those days */
-export const CHANGE_EXPLAINER_SHORT = explainer("its forecast");
+export const CHANGE_EXPLAINER_SHORT = changeExplainer(true);

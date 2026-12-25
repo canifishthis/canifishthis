@@ -26,13 +26,17 @@ Source: bug hunt r61-night-1, r65-open-1, r63-dawn-2, r63-dawn-1. All four are i
 - **Picked day.** The app keeps the day of the pick. Over midnight "Sun 27" stays "Sun 27", and on Sunday it is "Now". "Change" stays as it is.
 - **Three buttons.** Flow, Level and Change are drawn whatever the card cannot answer. Only the row of days goes.
 - **Visit of an earlier day.** The daily flow of a past day from our own server has the same 2.5 seconds as the other asks. These asks come one after
-  another, so once our server has missed one, the next ones of that save get half a second each. The refresh fills the visit in later, as before.
+  another, so once our server has missed one, the next ones of that save get half a second each. The refresh fills the visit in later. A flow record that
+  missed its time was stored as "not published" and could stay so; now the day waits for the refresh.
 
 ## Not changed
+- A gauge told as "a big rise, then a fall": when the day of the rise is past, the map and the estimate say nothing of it, though the gauge's own block
+  still tells the fall. The feed's list holds one day per gauge.
 - A feed too old to say when it was written says "today", as before.
 - The weather comes from another server: when it is slow, our own asks keep their full time.
 
 ## Checked
+- One independent review. Its findings are corrected: a late flow record was settled, three lines still said "today", the day near midnight.
 - Whole-string tests of the words, the feed read on each later day, the pick over three midnights, the buttons, and the time limits.
 - Not looked at on a phone or in a browser with a real old forecast.
 

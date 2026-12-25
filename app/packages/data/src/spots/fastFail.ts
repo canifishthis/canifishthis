@@ -66,8 +66,9 @@ export function fastPorts<F extends { index(): Promise<any> }, H extends { hydat
       // (T1317 review, W46) a series that missed the deadline is REPORTED, not a silent null: the capture keeps what it
       // could not read empty for a refresh (the week's days, the visit's flow hours), and the report says why
       if (key === "gaugeSeries") return (...a: unknown[]) => ours(() => v.apply(target, a), (why, limit) => {
-        if (why === "deadline") reportFailure(new Error(`The gauge series for ${String(a[0])} did not answer in ${limit} ms`));
-        return null;
+        if (why !== "deadline") return null;
+        reportFailure(new Error(`The gauge series for ${String(a[0])} did not answer in ${limit} ms`));
+        return refuse();   // (T1956) not read, which is not an empty record: a null settled a past day as "not published" for good
       });
       if (key === "gaugeParameters") return (...a: unknown[]) => ours(() => v.apply(target, a), refuse);
       return v.bind(target);

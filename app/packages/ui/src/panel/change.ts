@@ -90,7 +90,7 @@ export function changeChart(lead: { model: string; change: RunChange }, parts: r
   return {
     series, grid,
     days: [0, mid, days.length - 1].map((i) => ({ x: x(i), label: changeDay(days[i]!, today) })),
-    mark: dir !== "steady" && mi >= 0 && lr !== undefined ? { x: x(mi), y: y(Math.log(lr)), label: words.mark } : null,
+    mark: dir !== "steady" && markDay >= today && mi >= 0 && lr !== undefined ? { x: x(mi), y: y(Math.log(lr)), label: words.mark } : null,
     handovers: stops.map((s) => ({ x: Math.round(((x(s.at) + x(s.at + 1)) / 2) * 10) / 10, model: s.model })),
     label: words.label + stops.map((s) => `; ${s.model}'s forecast ends ${changeDay(s.day, today)}`).join(""),
   };
@@ -129,15 +129,15 @@ export function changeView(runs: readonly { model: string; change?: RunChange | 
     .sort((a, b) => order(a.model) - order(b.model));
   // (T367) the station's line says what will happen; who says it is the note under it, so it opens on the words
   const lines: ChangeRunVM[] = source
-    ? [{ model: changeSourceName(source.models), line: changeSourceLine(source, day, source.models.length < 2),
+    ? [{ model: changeSourceName(source.models), line: changeSourceLine(source, day, source.models.length < 2, comparedDay(from, day)),
          brief: changeBrief(source, day, from), more: changeMore(source, said, day, from), part: false }]
-    : said.map((r) => ({ model: r.model, line: changeLine(r.model, r.change, day), part: false }));
+    : said.map((r) => ({ model: r.model, line: changeLine(r.model, r.change, day, undefined, comparedDay(from, day)), part: false }));
   const lead = source ? { model: changeSourceName(source.models), change: source as RunChange }
     : said[0] ? { model: said[0].model, change: said[0].change } : null;
   const parts = said.filter((r) => !lead || r.model !== lead.model).map((r) => ({ model: r.model, change: r.change }));
   return {
     runs: lines,
-    caveat: [source ? forecastDoubt(source) : null, source?.lowWater ? lowWaterCaveatOf(source) : null].filter((t) => t !== null).join(" ") || null,
+    caveat: [source ? forecastDoubt(source, comparedDay(from, day)) : null, source?.lowWater ? lowWaterCaveatOf(source) : null].filter((t) => t !== null).join(" ") || null,
     note: source ? changeReachNote(source, day) : null,
     none: lines.length ? null : CONDITIONS_WORDS.changeNone,
     attribution: lines.length ? attribution : null,

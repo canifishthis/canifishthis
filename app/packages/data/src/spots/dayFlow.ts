@@ -116,7 +116,8 @@ export async function flowOnDay(station: string, date: string, ports: DayFlowPor
   // only the line being down reads as "offline"
   try { params = await source.gaugeParameters(id); } catch (e) { if (isEnvironment(e)) return { kind: "offline" }; throw e; }
   if (!params.includes("discharge")) return { kind: "no-discharge" };
-  const got = await source.gaugeSeries(id, "year", "discharge").catch(offlineAs(null));   // offline: the envelope unknown
+  let unread = false;
+  const got = await source.gaugeSeries(id, "year", "discharge").catch((e) => { unread = true; return offlineAs(null)(e); });   // offline: the envelope unknown
   const series = got?.value ?? null;
   const day = dayIn(series, date);                     // the envelope for the day, whether or not the feed was read
   const ranked = (v: number, from: "feed" | "hydat"): DayFlowAnswer =>
@@ -133,7 +134,7 @@ export async function flowOnDay(station: string, date: string, ports: DayFlowPor
   let h: HydatDay;
   try { h = await ports.hydat.day(station, date); } catch (e) { if (isEnvironment(e)) return { kind: "offline" }; throw e; }
   // (T1701) neither has it, but the feed itself was not read: asked again, never settled as a day nobody has published
-  if (h.kind === "none") return got?.kept ? { kind: "offline" } : { kind: "not-published" };
+  if (h.kind === "none") return unread || got?.kept ? { kind: "offline" } : { kind: "not-published" };
   if (h.kind === "later") return { kind: "no-record" };
   if (h.discharge !== null) return ranked(h.discharge, "hydat");
   return h.level !== null ? { kind: "no-discharge" } : { kind: "no-record" };

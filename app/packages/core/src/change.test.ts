@@ -3,7 +3,7 @@
  * (the same runs are among the publisher's saved answers, app/workers/feeds/test/gauges.saved.test.ts). Today is Thu 22 Oct 2026.
  */
 import { describe, expect, it } from "vitest";
-import { comparedDay, runOffered } from "./change";
+import { changeExplainer, comparedDay, forecastDoubt, runOffered } from "./change";
 import { CHANGE_LEGEND, CHANGE_POLICY, CHANGE_STOP_RATIOS, changeDay, changeDotLabel, changeModelsNote, changeShort, changeSparkWords, changeHeadline,
          changeLine, changeRange, changeRatio, changeReachNote, changeReads, changeSentence, changeSourceLine,
          changeSourceName, CHANGE_LOW_WATER, lowWaterCaveat, lowWaterCaveatOf, changeLowWaterNote, codedChange, ratioShort, ratioWords, type SourceChange,
@@ -361,4 +361,9 @@ it("(T1956) a forecast of an earlier day names that day in every form", () => {
     "about 60% of the flow on 25 Dec", "almost none of the flow on 25 Dec"]);
   expect([changeDotLabel(0.3, false, "on 25 Dec"), changeDotLabel(0.3)]).toEqual(["0.3× 25 Dec", "0.3× today"]);
   expect(changeReads(3, "on 25 Dec")).toBe("Expects about 3× the flow on 25 Dec at its highest.");
+  expect([forecastDoubt({ far: true }, "on 25 Dec"), forecastDoubt({ far: true }), forecastDoubt({ apart: true }, "on 25 Dec")]).toEqual([
+    "The app is not sure of this forecast. It starts far from the reading on 25 Dec.", "The app is not sure of this forecast. It starts far from today's reading.",
+    "The app is not sure of this forecast."]);
+  expect(changeExplainer(false, "on 25 Dec")).toBe("For each gauge, the app finds the biggest rise or fall in its forecast. The app compares each day with that gauge's "
+    + "forecast for 25 Dec. The number for this spot combines the gauges, like every estimate here. The gauges may peak on different days.");
 });

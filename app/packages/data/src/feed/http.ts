@@ -205,6 +205,8 @@ const centreDay = (iso: string | null | undefined): number | null => {
   const t = iso ? Date.parse(iso) : NaN;
   return Number.isFinite(t) ? Math.floor((t - 8 * 3_600_000) / 86_400_000) : null;
 };
+/** The same day as "YYYY-MM-DD": the day a file's forecasts and changes compare with (T1956: the chart and the map must name one day). */
+export const centreIso = (at: number): string => new Date(at - 8 * 3_600_000).toISOString().slice(0, 10);
 /**
  * (T1689) One station's `ahead` keyed by days after `today`. The day it was written for is the day before `aheadDays.from`; an entry
  * without that list (no flow record) goes by when it was read. An unknown day, or the same one, leaves it as it is. The block stays, empty,
