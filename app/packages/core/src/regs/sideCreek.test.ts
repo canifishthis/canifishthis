@@ -15,8 +15,13 @@ describe("(T1882) a river's rule on its side creek", () => {
   it("names the river before the river's place", () => {
     expect(sideCreekLabel(rule({}, "trib"))).toBe("No angling (from a boat): Babine River’s side creeks, downstream of adult counting fence");
     expect(sideCreekLabel(rule({ label: "Angling closed to some, Sep 1-Oct 31 — between A and B (see map)",
-      parts: { what: "Angling closed to some", when: "Sep 1-Oct 31", where: "between A and B" }, prov: { rank: 0, entry_name: "Twin Lakes" } }, "trib")))
+      parts: { what: "Angling closed to some", when: "Sep 1-Oct 31", where: "between A and B" }, entry_id: "r8:twin_lakes@8-1", prov: { rank: 0, entry_name: "Twin Lakes" } }, "trib")))
       .toBe("Angling closed to some, Sep 1-Oct 31: Twin Lakes’ side creeks, between A and B (see map)");
+  });
+  it("keeps its words where the book's row starts with another river: the rule may be that one's", () => {
+    const said = "No powered boats — downstream of the Goat Creek confluence";      // the Atnarko's rule (p.43)
+    expect(sideCreekLabel(rule({ entry_id: "r5:atnarko_bella_coola_rivers@5-1", label: said, parts: { what: "No powered boats",
+      where: "downstream of the Goat Creek confluence" }, prov: { rank: 0, entry_name: "Bella Coola River" } }, "trib"))).toBe(said);
   });
   it("on the river itself, and for a rule that names no place, the label as it is", () => {
     expect(sideCreekLabel(rule({}, "reach"))).toBe(FENCE.label);

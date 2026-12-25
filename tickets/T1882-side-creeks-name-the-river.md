@@ -20,6 +20,8 @@ downstream of adult counting fence". The creek has no fence, and no river was na
   at the top, under Methods, "Boats", and in the note "Closed to some anglers".
 - Not changed: a rule that names no place ("No powered boats"), a rule on the river itself, and the rule's own sheet, which
   already says the river.
+- Also not changed: 12 creeks of the Atnarko River. Their boat rule stands in the book's row "Atnarko/Bella Coola Rivers", and the
+  data does not say which of the two rivers it is about. Found by the second review. The words there stay as they were.
 - No data build is needed.
 
 ## Owner
