@@ -3,7 +3,7 @@ BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged bef
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 
 1. THE BRANCH IS READY: `claude/project-thread-w6ola3` at 38f728a8b (joined, reviewed and tested in the cloud, 12-25). It holds #1135, #1141, #1224, #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, #1339,
-   T1759, T1870, T1871, T1874, T1876, T1648, T1688, T1857, T1858, T1869, T1880 to T1888, T1901, T1913, T1921, T1923, T1930, T1931, T1940 to T1942, T1947, and main up to #1333. How: tickets/T1606-files/data-join.md on it.
+   T1759, T1870, T1871, T1874, T1876, T1648, T1688, T1857, T1858, T1869, T1880, T1881, T1883 to T1885, T1887, T1888, T1901, T1913, T1921, T1923, T1930, T1931, T1940 to T1942, T1947, and main up to #1333. How: tickets/T1606-files/data-join.md on it.
    NOT in it: #1260 (T1647, the federal reserves). Leave it out, unless this page names a newer commit that holds it.
 2. DO NOT JOIN ANY BRANCH YOURSELF. `git fetch origin claude/project-thread-w6ola3 && git switch -c data/1-1-0 38f728a8b`. Has the cloud's branch moved past that commit? Build 38f728a8b all the same, unless this page names another.
    It carries app version 1.1.0 on purpose: do not change it.
