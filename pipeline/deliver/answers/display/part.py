@@ -526,7 +526,7 @@ def runs_label(doc: dict, part: dict, w_km: Tuple[Optional[float], Optional[floa
     if not rs:
         return ""
     main0 = sorted((r for r in rs if not r.get("branch")),
-                   key=lambda r: -(r.get("km_from") if r.get("km_from") is not None else 0))
+                   key=lambda r: -_low_end(r))
     side = [r for r in rs if r.get("branch")]
     main: List[dict] = []
     for r in main0:
@@ -784,6 +784,14 @@ def end_words(doc: dict, e: Optional[str], side: str) -> str:
     return t
 
 
+def _low_end(r: dict) -> float:
+    """(T1883, r42-along-4) How low a run reaches: its lower end's km, not its top's. The Eve River's upper part holds a wide
+    piece with no length on the main line (km 21.2) inside its own stretch from the South Main Bridge (km 12.4): by their
+    tops the piece came first, and the part read "km 21.2 → Source", 9 km short of the bridge. A lower end with no
+    km: the top's."""
+    return r["km_to"] if r.get("km_to") is not None else r.get("km_from") or 0
+
+
 def run_ends(doc: dict, part: dict) -> Optional[tuple]:
     """T517 THE ONE NAME OF A PART: (lower end, upper end) in words, mouth first — its lowest main-stem run's
     downstream end and its highest run's upstream end. None: no main-stem run (a lake, side channels only) — the app says
@@ -793,7 +801,7 @@ def run_ends(doc: dict, part: dict) -> Optional[tuple]:
     if not main:
         return None
     km = [(r.get("km_from") if r.get("km_from") is not None else 0) for r in main]
-    lo, hi = main[km.index(min(km))], main[km.index(max(km))]
+    lo, hi = min(main, key=_low_end), main[km.index(max(km))]
     return end_words(doc, lo.get("to"), "to"), end_words(doc, hi.get("from"), "from")
 
 
@@ -808,7 +816,7 @@ def end_tokens(doc: dict, part: dict) -> Optional[tuple]:
         return None
     if any(r.get("km_from") is None for r in main):
         raise AnswersError(f"part runs {[(r.get('from'), r.get('to')) for r in main]}: a main-stem run with no km")
-    lo = min(main, key=lambda r: r["km_from"])
+    lo = min(main, key=_low_end)
     hi = max(main, key=lambda r: r["km_from"])
     if not lo.get("to") or not hi.get("from"):
         raise AnswersError(f"part runs {[(r.get('from'), r.get('to')) for r in main]}: a main-stem end with no token")
