@@ -236,6 +236,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     on top. With the phone's largest text the Key stands on its own line. Turned sideways nothing is cut.
 47. T2009, on a phone: open the app and at once search a town far away. When the phone finds you, the map stays at the town and only the dot is put. On a
     phone that updates from 1.0.0 with a saved part of the Fraser or the Coquihalla, that part's page says it is saved.
+50. T2020, on a phone: tap My location twice (the map follows you), then switch off "Precise Location" for the app or walk deep into a building. The map stays,
+    the dot turns grey and a line says when you were here. Switch it on or go out: the dot is blue again and the line goes.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

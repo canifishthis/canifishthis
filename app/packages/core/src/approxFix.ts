@@ -5,6 +5,9 @@
  * `requiredAccuracy: 100`, metres); a fix reported worse than that gets one sentence on the capture and the reader goes on
  * (never blocked: the pin is theirs to judge, and the map under it is in front of them).
  */
+import { bcClockWords } from "./day";
+import { distanceKm, type LatLon } from "./searchGeometry";
+
 /** Metres: a fix whose reported accuracy is worse than this is "rough". */
 export const ROUGH_FIX_M = 100;
 
@@ -28,6 +31,19 @@ export function roughFixLine(accuracyM: number | null | undefined): string | nul
 export function roughPlaceLine(accuracyM: number | null | undefined): string | null {
   return isRoughFix(accuracyM) ? `Your phone placed you only to ${about(accuracyM)}.` : null;
 }
+
+/** (T2020, proposal) the phone lost its exact place: the dot stays, grey, where it last was sure, with the time of that (`bcClockWords`). */
+export const lostPlaceLine = (sureAtMs: number): string => `Weak signal. You were here at ${bcClockWords(sureAtMs)}.`;
+
+/** How many times its own accuracy a rough place may be off: a phone's figure is a two-in-three one, twice it 19 in 20. */
+const SURE_OF = 2;
+
+/**
+ * (T2020) A rough reading after a sure one: does it say no more than "somewhere round the sure place"? Then the sure place is still the best one
+ * known, and stays. Else the reader has gone away from it, and the rough reading is the truer one.
+ */
+export const stillRound = (sure: LatLon, rough: LatLon & { accuracy?: number | null }): boolean =>
+  isRoughFix(rough.accuracy) && distanceKm(sure, rough) * 1000 <= SURE_OF * rough.accuracy;
 
 /** px: the circle's radius that fits, with a margin, across the narrowest phone (320) */
 const CIRCLE_PX = 144;

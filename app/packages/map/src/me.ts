@@ -40,7 +40,8 @@ const MAX_ACCURACY_PX = 4000;
 /** Metres per pixel at a latitude and zoom (512 px tiles). */
 const metresPerPixel = (lat: number, zoom: number): number => 78271.51696 * Math.cos((lat * Math.PI) / 180) / 2 ** zoom;
 
-type Fix = { lat: number; lon: number; accuracy?: number };
+/** `old`: (T2020) the last place the phone was sure of, and it is not sure now: drawn grey */
+type Fix = { lat: number; lon: number; accuracy?: number; old?: boolean };
 
 /** The source's data: the fix as one point, or nothing (the dot is off). */
 export function meData(fix: Fix | null): string {
@@ -63,7 +64,7 @@ export function accuracyRadius(fix: Fix): unknown[] | number {
 
 /** The two layers' paint, accuracy first (under the dot), from the theme's `color.ui.me` / `me-ring`. */
 export function mePaint(theme: string, fix: Fix | null) {
-  const blue = colour(theme, "color.ui.me"), ring = colour(theme, "color.ui.me-ring");
+  const blue = colour(theme, fix?.old ? "color.ui.quiet" : "color.ui.me"), ring = colour(theme, "color.ui.me-ring");
   return {
     accuracy: {
       "circle-radius": fix ? accuracyRadius(fix) : 0,
