@@ -160,6 +160,10 @@ export type AlertDraft = Omit<GaugeAlertRule, "id" | "createdAt" | "on">;
 /** the number's box and the two buttons beside it */
 const STEP = 48;
 
+/** the five levels' ids, written out: the test bed looks for them (`tools/testbed-static.test.ts`) */
+const LEVEL_ID: Readonly<Record<number, string>> =
+  { 10: "alert-form-p10", 25: "alert-form-p25", 50: "alert-form-p50", 75: "alert-form-p75", 90: "alert-form-p90" };
+
 /** One step down or up from the number (`alertStepped`); off while the box holds no number. */
 function StepButton({ palette, way, off, onPress }: { palette: Palette; way: 1 | -1; off: boolean; onPress: () => void }) {
   return (
@@ -292,7 +296,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel, kept = n
             {PERCENTILE_PRESETS.map((x) => {
               const l = lineOn(percentileByDay(rec.yearBand, x), x);
               return (
-                <Chip key={x} palette={palette} look="choice" grow on={pct === x} testID={`alert-form-p${x}`}
+                <Chip key={x} palette={palette} look="choice" grow on={pct === x} testID={LEVEL_ID[x]}
                       label={l === null ? dayLevelName(x) : `${dayLevelName(x)} · ${figureIn(l, quantity)}`}
                       a11yLabel={l === null ? dayLevelName(x) : `${dayLevelName(x)}, ${figureIn(l, quantity)} ${CONDITIONS_WORDS.unit[quantity]}`}
                       onPress={() => { setPct(x); setBad(false); }} />
