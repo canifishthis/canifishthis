@@ -1,4 +1,4 @@
-# mac-after-build: fixes that merge without the data build and show after it (cloud, updated 2026-12-25 19:25Z; goes with mac-data-build.md)
+# mac-after-build: fixes that merge without the data build and show after it (cloud, updated 2026-12-25 20:40Z; goes with mac-data-build.md)
 Look at each on the new build. #1175, #1177 and #1178 wait for Dawson's answers before they merge.
 
 - #1175 Edmond and Wilkie Creeks: no "Open" sentence. Grady Creek: no "all year". Iron River: still "Open Jul 15–Aug 31".
@@ -47,3 +47,7 @@ Must not show:
 - **Stamp River** and **Vedder River**: the line still names hatchery steelhead.
 - **Shuswap Lake** and **Kootenay Lake**: the line still names their rainbow.
 - How many: On the old staging release about 2,579 of 6,999 parts lose "hatchery steelhead". No part may lose it where a hatchery steelhead may be kept on any day.
+- T1978: **Marshall**, **Shamrock**, **Kilgard** and **Buckley Creek**: that line names no steelhead.
+
+## T1986, IN the data build: eleven lakes called by a stocking number show their real names (the table in tickets/T1986-real-names-of-number-lakes.md on the joined branch)
+- Look at the eleven names, such as "Stoney Lake" (was "Lake 2518"). Search "2518" and "stoney lake": both find it first. Read any new line in `shown_name_report.json`.
