@@ -441,7 +441,7 @@ export function Shell(p: ShellProps) {
   // (T1794) WHAT IS ASKED FOR FROM OUTSIDE A SCREEN: a tapped link or notification, the bell's notice, a gauge's dot: one reader
   const { open: openAsk, linkedSpot, closeSpot, updateAsk } = useOpenAsk(p.ask ?? null, spotEdit.leaveGate, {
     opener: nav.opener, go, toTab: nav.toTab, afterClose: nav.afterClose, landOn: search.landOn, landOnBox: search.landOnBox,
-    closeSearch: () => { if (searching) go({ type: "search", open: false }); },
+    closeSearch: () => { if (searching) go({ type: "search", open: false }); }, closeSheets: () => closeSheets(),
     setDay: setMapDay, setHorizon: col.setHorizon, setStart: (regs, item) => { setStart(regs); setStartFor(item); },
     showAppUpdate: () => setBellOpen(true), say: (line) => p.onLinkNotice?.(line),
   });
@@ -624,10 +624,12 @@ export function Shell(p: ShellProps) {
    */
   const screen = (name: ScreenName, key: string, node: React.ReactNode, goBack?: () => void, placing?: "top" | "bottom") => (
     <ScreenBoundary screen={name} resetKey={key} palette={palette} goBack={goBack} placing={placing}>{node}</ScreenBoundary>);
-  /** (T1164) the sheet block's Close, when a sheet's own fault is shown: every sheet the Shell holds open is put away */
+  /** (T1164) the sheet block's Close, when a sheet's own fault is shown: every sheet the Shell holds open is put away. (T1964)
+   *  So they are before a tapped alert, link or notice opens */
   const closeSheets = () => {
     setLayersOpen(false); setDayOpen(false); setObstacle(null); setNotFishing(undefined);
-    setSyncErrorOpen(false); setBellOpen(false); inbox.close(); menu.closePage(); rail.cancelDrop();
+    setSyncErrorOpen(false); setBellOpen(false); menu.closePage(); rail.cancelDrop();
+    if (bellUp) inbox.close();   // one that waits to open by itself (the first run, the walkthrough) still does
   };
   useEffect(() => { browseShown.current = browseNow; });
   /** (T1378) THE ONE LAYERS SHEET, for every screen the Shell returns (browse, a water, an open spot, the add page's map pick): `layered` mounts it */

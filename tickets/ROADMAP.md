@@ -54,6 +54,7 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
 - Added 2026-12-25, two bugs he confirmed on the findings page: T1924 two dead DFO links, and the empty Spots page's words.
 - Added 2026-12-25, three more he confirmed: T1925 a tapped link, Share and a spot's days on a weak signal.
   T1926 problem reports: kept until they are sent.
+  T1927 a visit of the morning keeps the flow of the morning.
   T1929 a page that is still loading shows the swimming fish.
 
 ### What is left of 1.0.0 in production (T1603)

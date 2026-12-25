@@ -5,9 +5,9 @@
  * gauge with no record); saved alerts that could not be kept said until dismissed; nothing drawn without the app's
  * notifications (the web).
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { localStamp, MENU_WORDS, NOTIFY_WORDS, setFailureSink, type Band, type DataInput, type GaugeAlertRule } from "@app/core";
+import { localStamp, now as clockNow, shortMoment, MENU_WORDS, NOTIFY_WORDS, setFailureSink, type Band, type DataInput, type GaugeAlertRule } from "@app/core";
 import { createNotifySettings, createPushRegistrar, NOTIFY_DEFAULT, type NotifyState, type PushStatus, type WaterSource } from "@app/data";
 import { LayoutWidthContext, notifyPermissionOf, NotifyRoot, permissionShown, pushWanted, useNotifications, type NotifyControls, type NotifyPermission } from "@app/ui";
 import { LIGHT } from "../theme";
@@ -53,13 +53,13 @@ const ENVELOPE: Band = [10, 20, 40, 60, 80];
  * A fake source for the editor: the 72 h series (the reading now and today's band), the year series (the record, per
  * day) — `record: false` has none, as a gauge with no climatology — the gauge's quantities and the release's gauges.
  */
-function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly string[]; live?: readonly string[] | null; sends?: readonly ("discharge" | "level")[] } = {}) {
+function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly string[]; live?: readonly string[] | null; sends?: readonly ("discharge" | "level")[]; readAt?: string } = {}) {
   const record = o.record ?? true, sends = o.sends ?? ["discharge", "level"];
   const series = vi.fn(async (_st: string, span: "72h" | "year", parameter = "discharge") => {
     if (span === "year") return record ? { fetchedAt: null, value: { parameter, yearBand: Array.from({ length: 366 }, () => ENVELOPE),
                                                                        at: [], values: [], band: [], now: null, step: "1d", from: "2026-01-01",
                                                                        forecast: null, forecasts: [], priorYears: [] } } : null;
-    return { fetchedAt: NOW, value: { parameter, at: [AT], values: [42.5], band: [ENVELOPE], now: { index: 0, value: 42.5 },
+    return { fetchedAt: NOW, value: { parameter, at: [o.readAt ?? AT], values: [42.5], band: [ENVELOPE], now: { index: 0, value: 42.5 },
                                       step: "1h", from: AT, forecast: null, forecasts: [], priorYears: [] } };
   });
   return {
@@ -468,6 +468,9 @@ describe("More → Notifications (T234, T527)", () => {
 });
 
 describe("Alert me on a gauge's card, and the editor (T527)", () => {
+  // half an hour after the chart's reading (T1963: hours later it is no longer "now"); the timers stay real
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(Date.parse(AT) + 30 * 60_000); });
+  afterEach(() => { vi.useRealTimers(); });
   const target: AlertTarget = { station: "08MH001", stationName: "Vedder Crossing", quantity: "discharge", current: 42.5,
                                 quantities: ["discharge", "level"], water: { item: "w1", name: "Chilliwack River" } };
 
@@ -496,6 +499,19 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     expect(screen.getByTestId("alert-form-context").textContent).toContain("Now 42.5 m³/s");
     fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "40" } });
     expect(line()).toContain("The flow is above the line now (42.5 m³/s)");
+  });
+
+  it("(T1963) a silent gauge, or no signal: the old reading fills the box, and the form says when it was, never 'Now'", async () => {
+    const { c } = controls();
+    const day = new Date(clockNow() - 36 * 3_600_000);
+    const { source } = fakeSource({ readAt: day.toISOString() });
+    render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={{ ...target, current: null }} source={source} /></NotifyRoot>);
+    fireEvent.click(screen.getByTestId("alert-me-open"));
+    await flush();
+    expect((screen.getByTestId("alert-form-value") as HTMLInputElement).value).toBe("42.5");
+    expect(screen.getByTestId("alert-form-context").textContent).toBe(`Last reading 42.5 m³/s, ${shortMoment(day.getTime(), clockNow()).replace(",", "")}`);
+    fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "40" } });
+    expect(line()).not.toContain("now");
   });
 
   it("opens on this gauge, prefilled with the reading now; the summary says what will happen", async () => {
