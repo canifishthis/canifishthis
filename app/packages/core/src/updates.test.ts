@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { spaceLine } from "./install";
 import { syncVM } from "./more";
 import { updateLogText, updateLogVM } from "./updateLog";
-import { bellLabel, dataUpdatePopupVM, failedSources, failureWords, syncErrorVM, updatedToast, updateSourcesVM, UPDATE_WORDS,
+import { bellLabel, dataUpdatePopupVM, failedSources, failureWords, keptRulesLine, syncErrorVM, updatedToast, updateSourcesVM, UPDATE_WORDS,
          type UpdateSourceInput } from "./updates";
 
 const NOW = Date.parse("2026-10-28T20:00:00Z");
@@ -163,5 +163,21 @@ describe("the downloaded-data popup (T1330)", () => {
   it("the stuck restart's line, whole", () => {
     expect(UPDATE_WORDS.restartStuck).toBe("The app could not restart by itself. Close and reopen it to use the new data.");
     expect(UPDATE_WORDS.restartStuckChoice).toBe("The app could not restart by itself. Close and reopen it to use your new choice.");
+  });
+});
+
+describe("(T1980) the website opened the rules it kept", () => {
+  const noon = (d: number) => Date.UTC(2026, 11, d, 20), at = noon(20);
+  const line = (r: Parameters<typeof keptRulesLine>[1], nowMs: number) => keptRulesLine(at, r, noon(25), nowMs);
+  it("says the day and how old they are, counted in B.C. days", () => {
+    expect([line(null, noon(20) + 60_000), line(null, noon(21)), line({ phase: "downloading", checkedAt: noon(25) + 1 }, noon(25))].map((x) => x?.line)).toEqual([
+      "Rules saved today. The app looks for newer rules.",
+      "Rules saved yesterday. The app looks for newer rules.",
+      "Rules saved on Dec 20, 5 days ago. The app looks for newer rules."]);
+  });
+  it("newer ones are here: a button; still the newest, or none kept: no line; a check from before this visit proves nothing", () => {
+    expect([line({ phase: "ready", checkedAt: 1 }, noon(25)), line({ phase: "current", checkedAt: noon(25) + 1 }, noon(25)), keptRulesLine(null, null, 0, 0),
+            line({ phase: "current", checkedAt: noon(24) }, noon(25))?.load]).toEqual([
+      { line: "New data has been downloaded.", load: "Apply now" }, null, null, null]);
   });
 });

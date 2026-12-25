@@ -54,6 +54,7 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
 - Added 2026-12-25, two bugs he confirmed on the findings page: T1924 two dead DFO links, and the empty Spots page's words.
 - Added 2026-12-25, three more he confirmed: T1925 a tapped link, Share and a spot's days on a weak signal.
   T1928 the website starts by itself again when a file is lost.
+  T1980 on a slow line the website opens the rules it kept.
 
 ### What is left of 1.0.0 in production (T1603)
 T1603 the owner's last production steps (Play Production after T1046, the App Store submission, store shot 12),

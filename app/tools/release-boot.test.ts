@@ -86,8 +86,48 @@ describe("web: a cold start is the manifest and paint, then each file on first n
       keys: async () => [...kept.keys()].map((u) => new Request(u)), delete: async (r: Request) => kept.delete(r.url) }) });
     try {
       await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: web, fetch: releaseFetch(BASE, fx.dir, []) });
-      await vi.waitFor(() => expect([...kept.keys()]).toEqual([`${BASE}${m.files.paint!.url}`]));
+      await vi.waitFor(() => expect([...kept.keys()]).toEqual([`${BASE}${m.files.paint!.url}`, `${BASE}kept-manifest.json`]));
     } finally { vi.unstubAllGlobals(); }
+  });
+
+  it("(T1980) no answer in time: the rules this browser kept open, with the day the server gave them; its late answer is handed on", async () => {
+    const fx = fixtureRelease("plain"), log: string[] = [], net = releaseFetch(BASE, fx.dir, log), cache = await releaseCache();
+    const kept: ReleasePlatform = { ...web, releaseCache: async () => cache };
+    let answer: () => void = () => {};
+    let how: "at once" | "held" | "refused" = "held";
+    const f = (async (u: RequestInfo | URL, i?: RequestInit) => {
+      if (String(u).endsWith("/manifest.json")) { if (how === "refused") return new Response("", { status: 500 }); if (how === "held") await new Promise<void>((ok) => { answer = ok; }); }
+      return net(u, i);
+    }) as typeof fetch;
+    const boot = (o: object = {}) => bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: kept, fetch: f, keptAfterMs: 5, ...o });
+    const waits = async (p: Promise<unknown>) => Promise.race([p.then(() => "open"), new Promise((ok) => { setTimeout(() => ok("waits"), 60); })]);
+    // a first visit has nothing kept: it goes on waiting, and opens on the answer
+    const first = boot();
+    expect(await waits(first)).toBe("waits");
+    const before = Date.now();
+    answer();
+    const one = await first;
+    expect([one.kept, one.latest === one.manifest]).toEqual([null, true]);
+    // the next visit opens what it kept, and asks for no file
+    log.length = 0;
+    const two = await boot();
+    expect([two.manifest.data_release, two.latest, two.kept!.at >= before - 1000, log]).toEqual([one.manifest.data_release, null, true, []]);
+    answer();
+    expect((await two.kept!.fresh).data_release).toBe(one.manifest.data_release);
+    // a start on a water's own page has rules on screen already: it waits
+    expect(await waits(boot({ paintFirst: false }))).toBe("waits");
+    // a release this page is too old for is not opened from what is kept, either
+    await cache.put(`${BASE}kept-manifest.json`, new TextEncoder().encode(JSON.stringify({ at: 1, manifest: { ...one.manifest, minAppVersion: "9.0.0" } })));
+    expect(await waits(boot({ appVersion: { version: "1.0.0", build: null, sha: null, date: null } }))).toBe("waits");
+    await cache.put(`${BASE}kept-manifest.json`, new TextEncoder().encode(JSON.stringify({ at: 1, manifest: one.manifest })));
+    // an answer that fails opens them at once, and is reported
+    how = "refused";
+    const said: string[] = [];
+    setFailureSink((e) => { said.push(String((e as Error).message ?? e)); });
+    const three = await boot({ keptAfterMs: 60_000 });
+    await expect(three.kept!.fresh).rejects.toThrow("HTTP 500");
+    setFailureSink(null);
+    expect([three.kept!.at, said.length, said[0]!.includes("HTTP 500")]).toEqual([1, 1, true]);
   });
 
   it("(T1465) the web's boot is gated: a release asking for a newer app than this page is refused with the app-too-old words, and nothing is fetched past the manifest", async () => {

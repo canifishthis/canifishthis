@@ -9,9 +9,9 @@
  * one in use (verified) and (T1330) put in use by restarting the app, asked or on a return from the background, with
  * "Updated to …" on the launch that opens it.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { AppState } from "react-native";
-import { failuresSent, inExternalFlow, now as clockNow, updatedToast, UPDATE_WORDS } from "@app/core";
+import { failuresSent, inExternalFlow, keptRulesLine, now as clockNow, updatedToast, UPDATE_WORDS } from "@app/core";
 import { createUpdateLog, createUpdateService, manifestDate, phoneNetwork, type Manifest, type UpdateService } from "@app/data";
 import { bootSaid } from "@app/data/release";
 import { openUpdateLogStore, openUpdateStore } from "@app/data/spots";
@@ -106,8 +106,13 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
     if (!booted || started.current) return;
     started.current = true;
     if (booted.latest) updates.seedRelease(booted.latest);
-    updates.start();
+    // (T1980) kept rules are open: the boot's own ask for the newest goes on, and seeds it when it answers; one that failed is asked again here
+    if (booted.kept) void booted.kept.fresh.then((m) => updates.seedRelease(m), () => {}).then(() => updates.start());
+    else updates.start();
   }, [booted, updates]);
+  const [openedAt] = useState(clockNow);
+  const release = useSyncExternalStore(updates.subscribe, () => updates.snapshot().release);
+  const keptRules = keptRulesLine(booted?.kept?.at ?? null, release, openedAt, clockNow());
   useEffect(() => () => updates.stop(), [updates]);
   // (T739) a push wake-up checks through this service (it starts a newer release's download when the setting allows)
   useEffect(() => { setWakeUpdates(updates); return () => setWakeUpdates(null); }, [updates]);
@@ -198,5 +203,5 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
   const updatesLog = useMemo(() => updateLog && updatesLogControls({ web, log: updateLog, updates, release: () => heldRef.current, devOffline, apply: restartForUpdate }),
                              [updateLog, updates, restartForUpdate]);
 
-  return { updates, updateLog, updatesLog, restartForUpdate, toast, clearToast, replacedNotice };
+  return { updates, updateLog, updatesLog, restartForUpdate, toast, clearToast, replacedNotice, keptRules };
 }
