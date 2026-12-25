@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-25 03:45Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-25 04:00Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -57,4 +57,4 @@ What is in it: `git show origin/notes:mac-data-build.md`. The steps, in order: `
   `offRecord` in obs.json names 1 to 3 gauges, not about 40: the 40 was a wrong count (38 of them send their level some minutes after their flow; two that are really off are missed, the cloud has it). Then production,
   the same two in deploy/prod/: Dawson runs them on December 31, not before, and WITHOUT the stocking job (T200; its pull request merges only after that deploy; if it is on main already, stop and tell the cloud): from v1.1.0, or from a green main if there is no final tag (then
   `deploy/staging/feeds.sh` from that same commit first). Store phones are on 1.0.0: check that they still read its feeds.
-  READY, Dawson's own step, by December 28 if he can: a small fix for production's feeds worker as it is now (San Juan flood forecast and two more: T1864, T1904, T1932), branch fix/T1864-on-v1.0.0 at 25248d2b6. He has the command. Only from its own worktree at that commit, never from main (deploy/prod/feeds.sh does not check the branch); never merge the branch.
+  READY, Dawson's own step, by December 28 if he can: a small fix for production's feeds worker as it is now (San Juan flood forecast and two more: T1864, T1904, T1932), branch fix/T1864-on-v1.0.0 at 32c51ad91 (not 25248d2b6, that one is old). He has the command. Only from its own worktree at that commit, never from main (deploy/prod/feeds.sh does not check the branch); never merge the branch.
