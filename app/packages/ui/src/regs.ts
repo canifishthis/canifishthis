@@ -16,7 +16,7 @@
  * default to T09's two functions (T21 bound them when it drew the page).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { accessNeedsWeights, buildRegsPage, imperialDeep, offlineAs, reported, headerOf, methodClassOn, pageAccessNotices as coreAccessNotices, partAccess, reportFailure, NO_ACCESS_DRAW, ACCESS_FAILED_DRAW, type AccessDraw,
+import { accessNeedsWeights, buildRegsPage, imperialDeep, offlineAs, reported, headerOf, methodClassOn, pageAccessNotices as coreAccessNotices, partAccess, reportFailure, NO_ACCESS_DRAW, ACCESS_FAILED_DRAW, ACCESS_LOST_DRAW, type AccessDraw,
          salmonCardLive, tapDay, type AccessNotice, type Day, type RegsInputs,
          type PartPlaces, type RegsPage, type RegsTarget, type SalmonCardLiveVM,
          type Weekday, type Who, bcNow, now as clockNow, pagePlaceChips, placeDrainIds, type PlaceChip,
@@ -303,7 +303,7 @@ export async function regsAccessDraw(loader: Pick<ReleaseLoader, "paint" | "acce
     file = await loader.accessTags();
   } catch (e) {
     reportFailure(e);
-    return ACCESS_FAILED_DRAW;
+    return ACCESS_LOST_DRAW;
   }
   if (file === null) return { kind: "banner", notices: await regsAccessNotices(loader, store, subject) };
   try {
@@ -496,6 +496,9 @@ export function useSalmonHold(page: RegsPage | null, rules: RuleIndex | null, co
  * (T1816, owner 2026-12-23) THE FILE IS ASKED WITH THE PAGE'S OWN FILES, not after them: "Open, trout 4 a day" stood alone for
  * 1 to 3 s on a first visit to Coquitlam Lake before "No public access" came above it. A failure is not kept (the loader
  * forgets it): the page's own read asks again and says it.
+ * (T1976, owner 2026-12-25 on r81-twin-5) A FILE THAT DID NOT COME IS ASKED FOR AGAIN, by the reader's "Try again" and by itself
+ * (`useRetried`): the line stayed for good, with "Open" under it, on a lake the public may not go to. The line stays until the
+ * answer is in. A file that is here and holds no row for the page is not asked again: it would say the same.
  */
 export function useAccessNotices(loader: Pick<ReleaseLoader, "paint" | "access" | "accessTags"> | null,
                                  store: Pick<RegsStore, "navRows" | "partLengths"> | null,
@@ -509,8 +512,12 @@ export function useAccessNotices(loader: Pick<ReleaseLoader, "paint" | "access" 
   const pieces = subject?.kind === "part" ? entries?.pieces.get(subject.partIx) ?? [subject.partIx] : null;
   const page = `access:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${pageSubjectKey(subject)}`;
   // `sameAs` = the page: a join changing the pieces is a REFRESH, the row on screen stays until the new one is in
-  return useAsync(async () => (asks ? regsAccessDraw(loader!, store!, subject!, pieces) : NO_ACCESS_DRAW),
-                  `${page}:${pieces?.join(",") ?? ""}`, asks, page);
+  const ask = useAskAgain();
+  const read = useAsync(async () => (asks ? regsAccessDraw(loader!, store!, subject!, pieces) : NO_ACCESS_DRAW),
+                        `${page}:${pieces?.join(",") ?? ""}${ask.n ? `:r${ask.n}` : ""}`, asks, page);
+  const lost = read.value?.kind === "failed" && !!read.value.lost;
+  useRetried(ask, lost ? "failed" : read.state, page);
+  return useMemo(() => (lost ? { ...read, value: { ...ACCESS_LOST_DRAW, again: ask.again } } as typeof read : read), [read, lost, ask.again]);
 }
 
 /**
