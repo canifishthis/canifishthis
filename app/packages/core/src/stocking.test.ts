@@ -97,6 +97,11 @@ describe("(T200) the lakes for the Facts map", () => {
     expect(stockedLakes({ ...feed, lakes }, TODAY).map(({ item, band, size }) => [item, band, size])).toEqual([["wbk:7", "season", "big"]]);
   });
 
+  it("the size is that of the last stocking alone, not of a bigger one before it", () => {
+    const lakes = { "wbk:7": { rows: [["2026-12-01", "RB", "Fry", 9, 1, "2026-12-08"], ["2026-10-01", "RB", "Catchable 1yo", 9, 200, "2026-12-08"]] } } as unknown as StockingFeed["lakes"];
+    expect(stockedLakes({ ...feed, lakes }, TODAY).map((l) => [l.size, l.counted])).toEqual([["tiny", true]]);
+  });
+
   it("the numbers far out count catchable size in the last 12 months, whatever came after it, and never a lake that is only likely", () => {
     const back = (days: number) => { const d = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() - days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
     const lake = (...r: [number, string][]) => ({ rows: r.map(([ago, stage]) => [back(ago), "RB", stage, 9, 9, "2026-12-08"]) });
@@ -135,7 +140,7 @@ it("(T200) the words of the picture (proposals)", () => {
   const { size, sizeShort, band, title, biggest, all, mapKey, mapLikely, mapCount, mapFar } = STOCKING_WORDS;
   expect({ title, size, sizeShort, band, biggest, all, mapKey, mapLikely, mapCount, mapFar }).toEqual({
     mapKey: "Last stocked:", mapLikely: "Most likely this lake, not confirmed",
-    mapCount: "Number of lakes stocked with catchable size in the last 12 months. Tap to zoom in.", mapFar: "Zoom in to see all stocked lakes.",
+    mapCount: "Number of lakes stocked with fish of catchable size in the last 12 months. Tap to zoom in.", mapFar: "Zoom in to see all stocked lakes.",
     title: "Stocked fish",
     size: { big: "Catchable size when stocked", small: "Small when stocked", tiny: "Very small when stocked" },
     sizeShort: { big: "Catchable size", small: "Small", tiny: "Very small" },

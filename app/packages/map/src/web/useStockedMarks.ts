@@ -1,15 +1,24 @@
-/** (T200) THE STOCKED LAKES' BADGES on the web map (`../stocked-marks.ts`), over every layer; added again when a style change dropped them. */
+/**
+ * (T200) THE STOCKED LAKES' BADGES on the web map (`../stocked-marks.ts`), over the map's layers and under the reader's own marks and location, as on
+ * the phone (`../native/mapbox/View.tsx`); added again when a style change dropped them.
+ */
 import { useEffect, useRef } from "react";
 import type * as maplibregl from "maplibre-gl";
 import type { MapProps } from "../map-props";
 import { STOCKED_CLUSTER, STOCKED_GROUP_SOURCE, STOCKED_LAYER_IDS, STOCKED_SOURCE, stockedData, stockedGroupData, stockedGroupLayers, stockedGroupZoom, stockedHit,
          stockedImages, stockedLayers } from "../stocked-marks";
 import { tapBox } from "../sections";
+import { MARK_LABEL, MARK_RING, PIN_ICON } from "../point-marks";
+import { ME_ACCURACY } from "./useMe";
 import { afterLoad, styledOnce } from "./ready";
 import type { WebMapRefs } from "./refs";
 
 type Layer = Parameters<maplibregl.Map["addLayer"]>[0];
 type Source = { setData?: (d: unknown) => void } | undefined;
+
+/** the first of the reader's own layers drawn now (the web has no spots): the badges go under it (none: on top) */
+const OVER = new Set<string>([ME_ACCURACY, PIN_ICON, MARK_RING, MARK_LABEL]);
+const under = (m: maplibregl.Map) => m.getLayersOrder().find((id) => OVER.has(id));
 
 export function useStockedMarks({ map }: WebMapRefs, marks: MapProps["stocked"], theme: string) {
   const on = !!marks?.length;
@@ -19,12 +28,13 @@ export function useStockedMarks({ map }: WebMapRefs, marks: MapProps["stocked"],
     const m = map.current;
     if (!m || !on) return;
     let alive = true;
+    const images = stockedImages(theme);   // drawn once: `styledata` comes often
     const ensure = () => {
       if (!alive || !styledOnce.has(m)) return;
-      for (const g of stockedImages(theme)) if (!m.hasImage(g.id)) m.addImage(g.id, g as unknown as ImageData, { pixelRatio: g.pixelRatio });
+      for (const g of images) if (!m.hasImage(g.id)) m.addImage(g.id, g as unknown as ImageData, { pixelRatio: g.pixelRatio });
       if (!m.getSource(STOCKED_SOURCE)) m.addSource(STOCKED_SOURCE, { type: "geojson", data: stockedData(now.current, theme) as never });
       if (!m.getSource(STOCKED_GROUP_SOURCE)) m.addSource(STOCKED_GROUP_SOURCE, { type: "geojson", data: stockedGroupData(now.current) as never, ...STOCKED_CLUSTER });
-      for (const l of [...stockedLayers(), ...stockedGroupLayers(theme)] as Layer[]) if (!m.getLayer(l.id)) m.addLayer(l);
+      for (const l of [...stockedLayers(), ...stockedGroupLayers(theme)] as Layer[]) if (!m.getLayer(l.id)) m.addLayer(l, under(m));
     };
     const undo = afterLoad(m, ensure);
     m.on("styledata", ensure);

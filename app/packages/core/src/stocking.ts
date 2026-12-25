@@ -118,7 +118,7 @@ export const STOCKING_WORDS = {
   /** the Facts map's key */
   mapKey: "Last stocked:",
   mapLikely: "Most likely this lake, not confirmed",
-  mapCount: "Number of lakes stocked with catchable size in the last 12 months. Tap to zoom in.",
+  mapCount: "Number of lakes stocked with fish of catchable size in the last 12 months. Tap to zoom in.",
   mapFar: "Zoom in to see all stocked lakes.",
   source: (newest: string) => `Source: GoFishBC (Freshwater Fisheries Society of BC). Records to ${newest}. The fish may be gone now.`,
   oldCheck: (day: string) => `Last checked on ${day}.`,

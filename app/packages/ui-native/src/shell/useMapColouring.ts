@@ -356,7 +356,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   ]);
   const halvesFeed = useBookHalves({ head: salmonHead, paired, mapTab: mapTab === "map" });
   // (T1038) `setHorizon`: the horizon set as a start sets it (`initialHorizon`), not a chip's pick (which may move the quantity)
-  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, landFar, setLandFar, stockedFar, setStockedFar, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed: stocked.lakes, depthSegment, infoDepth, infoStocked, hasStocked, stockedMarks: infoStocked && mapTab === "runs" ? stocked.marks : null, chooseInfo: setInfoPick, imagery, layers, sheetLayers, waterLayers, groundLayers,
+  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, landFar, setLandFar, stockedFar, setStockedFar, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed: stocked.lakes, depthSegment, infoDepth, infoStocked, hasStocked, stockedState: stocked.state, stockedMarks: infoStocked && mapTab === "runs" ? stocked.marks : null, chooseInfo: setInfoPick, imagery, layers, sheetLayers, waterLayers, groundLayers,
            flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, gearMarked,
            // (T1748, T1820) what the map draws without: DFO's closures, the gear marks, the run timing

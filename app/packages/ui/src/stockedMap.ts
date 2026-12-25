@@ -31,7 +31,8 @@ export function useStockedMap(i: { source: WaterSource; feed: StockingFeed | nul
   const marks = useMemo(() => (at ? lakes.flatMap((l): StockedMark[] => { const p = at.get(l.item)?.at; return p ? [{ ...l, ...p }] : []; }) : null), [at, lakes]);
   const withStocked = useMemo((): LakeFeedVM | null => {
     if (!at) return i.lakes;
-    const days = new Map(lakes.flatMap((l) => (at.get(l.item)?.sections ?? []).map((s) => [Number(s), l.day] as const)));
+    // a lake that is only likely keeps its own colour: its badge says "?", a colour cannot
+    const days = new Map(lakes.filter((l) => !l.likely).flatMap((l) => (at.get(l.item)?.sections ?? []).map((s) => [Number(s), l.day] as const)));
     const facts: LakeFacts = { ...(i.lakes?.facts ?? NO_FACTS), stocked: days.size, stockedDay: (s) => days.get(s) ?? null };
     return { facts, day };
   }, [at, lakes, i.lakes, day]);

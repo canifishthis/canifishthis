@@ -107,6 +107,8 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
   const picked: InfoSegment = col.infoDepth ? "depth" : col.infoStocked ? "stocked" : "runs";
   // the Depth cell that is not (yet) a segment: asked and not answered, or answered with a fault
   const wait = !has && (file === "loading" || file === "idle") ? "loading" as const : !has && file === "failed" ? "load-failed" as const : null;
+  // the badges' places could not be read: an empty map would say that no lake was stocked
+  const fault = wait === "load-failed" || (picked === "stocked" && col.stockedState === "failed");
   const choose = (k: InfoSegment) => col.chooseInfo(k);
   const key = useMapKey(!phone);
   const held = useHeldStep() !== null;   // (T1386) the paused card hides the fish buttons (the species)
@@ -125,8 +127,8 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
   // Depth (whose foot is the bar alone), so no room is held for the Runs card any more (T1301)
   return (
     <>
-      <KeyOver card={keyCard} besideWidth={wait === "load-failed" ? Infinity : picked === "runs" && !held ? RUNS_PANEL_MAX.desktop + 28 : 0}>
-        {wait === "load-failed" && (
+      <KeyOver card={keyCard} besideWidth={fault ? Infinity : picked === "runs" && !held ? RUNS_PANEL_MAX.desktop + 28 : 0}>
+        {fault && (
           <View style={{ backgroundColor: palette.card, paddingHorizontal: MAP_EDGE, paddingVertical: 4 }}>
             <Text testID="info-depth-fault" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>
           </View>

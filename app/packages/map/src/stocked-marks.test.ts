@@ -45,10 +45,20 @@ describe("(T200) the stocked lakes' badges", () => {
   });
 
   it("far out the groups alone, close up the lakes alone: they change over at one zoom, by which every group has parted", () => {
-    expect(stockedLayers().map((l) => [l.id, l.minzoom])).toEqual([["t200-stocked-dot", STOCKED_NEAR_Z], ["t200-stocked-badge", STOCKED_NEAR_Z]]);
+    expect(stockedLayers().map((l) => [l.id, l.minzoom])).toEqual([
+      ["t200-stocked-dot", STOCKED_NEAR_Z], ["t200-stocked-likely", STOCKED_NEAR_Z], ["t200-stocked-badge", STOCKED_NEAR_Z]]);
     expect(stockedGroupLayers("light").map((l) => [l.id, l.maxzoom])).toEqual([["t200-stocked-group", STOCKED_NEAR_Z]]);
     expect([STOCKED_CLUSTER.clusterMaxZoom, stockedGroupZoom(STOCKED_CLUSTER.clusterMaxZoom + 1) > STOCKED_NEAR_Z]).toEqual([STOCKED_NEAR_Z - 1, true]);
     expect([...STOCKED_LAYER_IDS].sort()).toEqual([...stockedLayers(), ...stockedGroupLayers("light")].map((l) => l.id).sort());
+  });
+
+  it("a lake that is only likely never stands as a plain square: its badge with the ? always shows, and nothing else marks it", () => {
+    const of = Object.fromEntries(stockedLayers().map((l) => [l.id, l]));
+    const likely = ["==", ["get", "likely"], true];
+    expect([of["t200-stocked-dot"]!.filter, of["t200-stocked-badge"]!.filter, of["t200-stocked-likely"]!.filter]).toEqual([["!", likely], ["!", likely], likely]);
+    expect([of["t200-stocked-likely"]!.layout["icon-allow-overlap"], (of["t200-stocked-badge"]!.layout as Record<string, unknown>)["icon-allow-overlap"]]).toEqual([true, undefined]);
+    // the newest is drawn last among the squares (on top), and takes the room first among the badges
+    expect([of["t200-stocked-dot"]!.layout["symbol-sort-key"], of["t200-stocked-badge"]!.layout["symbol-sort-key"]]).toEqual([["-", 0, ["get", "order"]], ["get", "order"]]);
   });
 
   it("only the lakes that count are in the numbers", () => {

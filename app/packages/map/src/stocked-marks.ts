@@ -2,7 +2,7 @@
  * (T200) THE STOCKED LAKES' BADGES ON THE FACTS MAP (`MapProps.stocked`): the square a lake wears on its Facts tab, on the lake. Zoomed out
  * the map says how many lakes (owner 2026-12-25, "C: Numbers far out"): a badge with a number is a group, and a tap on it zooms in to where it
  * parts. From `STOCKED_NEAR_Z` a small square stands on every stocked lake, and the badges show where they have room, over the squares.
- * A lake that is only most likely the right one says "?" in its corner.
+ * A lake that is only most likely the right one says "?" in its corner: that badge always shows, for a small square cannot say it.
  *
  * Platform-free (both maps read it): the source's data, the layer specs, the images as RGBA, what a tap hit.
  */
@@ -18,7 +18,8 @@ export const STOCKED_DOT = "t200-stocked-dot";
 export const STOCKED_BADGE = "t200-stocked-badge";
 export const STOCKED_GROUP_SOURCE = "t200-stocked-groups";
 export const STOCKED_GROUP = "t200-stocked-group";
-export const STOCKED_LAYER_IDS: readonly string[] = [STOCKED_GROUP, STOCKED_BADGE, STOCKED_DOT];
+export const STOCKED_LIKELY = "t200-stocked-likely";
+export const STOCKED_LAYER_IDS: readonly string[] = [STOCKED_GROUP, STOCKED_BADGE, STOCKED_LIKELY, STOCKED_DOT];
 /** The groups' source: every group has parted by `STOCKED_NEAR_Z`, where the lakes' own badges take over. */
 export const STOCKED_CLUSTER = { cluster: true, clusterRadius: 46, clusterMaxZoom: STOCKED_NEAR_Z - 1 };
 const GROUP_W = 46, GROUP_H = 24;
@@ -36,7 +37,7 @@ export function stockedData(marks: readonly StockedMapMark[] | null | undefined,
   if (!marks?.length) return NONE;
   return { type: "FeatureCollection", features: marks.map((m, order) => ({
     type: "Feature", geometry: { type: "Point", coordinates: [m.lon, m.lat] },
-    properties: { sid: m.sid, lon: m.lon, lat: m.lat, order, dot: dotName(theme, m.band), badge: badgeName(theme, m.band, m.size, m.likely) } })) };
+    properties: { sid: m.sid, lon: m.lon, lat: m.lat, order, likely: m.likely, dot: dotName(theme, m.band), badge: badgeName(theme, m.band, m.size, m.likely) } })) };
 }
 
 /** The groups' source: a point per lake in the numbers (`StockedLake.counted`). */
@@ -54,10 +55,13 @@ export const stockedGroupLayers = (theme: string) => [
     paint: { "text-color": colour(theme, "color.ui.ink") } },
 ];
 
+const LIKELY = ["==", ["get", "likely"], true];
 export const stockedLayers = () => [
-  { id: STOCKED_DOT, type: "symbol" as const, source: STOCKED_SOURCE, minzoom: STOCKED_NEAR_Z,
+  { id: STOCKED_DOT, type: "symbol" as const, source: STOCKED_SOURCE, minzoom: STOCKED_NEAR_Z, filter: ["!", LIKELY],
     layout: { "icon-image": ["get", "dot"], "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["-", 0, ["get", "order"]] } },
-  { id: STOCKED_BADGE, type: "symbol" as const, source: STOCKED_SOURCE, minzoom: STOCKED_NEAR_Z,
+  { id: STOCKED_LIKELY, type: "symbol" as const, source: STOCKED_SOURCE, minzoom: STOCKED_NEAR_Z, filter: LIKELY,
+    layout: { "icon-image": ["get", "badge"], "icon-allow-overlap": true, "symbol-sort-key": ["-", 0, ["get", "order"]] } },
+  { id: STOCKED_BADGE, type: "symbol" as const, source: STOCKED_SOURCE, minzoom: STOCKED_NEAR_Z, filter: ["!", LIKELY],
     layout: { "icon-image": ["get", "badge"], "icon-padding": 3, "symbol-sort-key": ["get", "order"] } },
 ];
 

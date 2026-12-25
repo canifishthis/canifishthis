@@ -82,9 +82,9 @@ const STOCKED = parseStockingFeed({ format: STOCKING_FEED_FORMAT, checkedAt: "20
   "wbk:2": { called: "Allen Meadows", rows: [["2024-05-02", "RB", "Fry", 500, 1, "2026-12-22"]] } } });
 const settle = () => act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
 
-async function mount(feed: StockingFeed | null) {
+async function mount(feed: StockingFeed | null, broken = false) {
   const asked = { places: 0 };
-  const source = { ...makeFixtureSource(), lakeFacts: async () => FILE, waterPlaces: async () => { asked.places += 1; return new Map([
+  const source = { ...makeFixtureSource(), lakeFacts: async () => FILE, waterPlaces: async () => { asked.places += 1; if (broken) throw new Error("no such table"); return new Map([
     ["wbk:1", { sections: [12, 13], at: { lat: 50.5, lon: -120.5, sid: 12 } }], ["wbk:2", { sections: [15], at: { lat: 49, lon: -123, sid: 15 } }]]) as never; } };
   render(
     <GestureHandlerRootView>
@@ -110,7 +110,7 @@ describe("(T200) the Stocked segment of the Facts map", () => {
     const asked = await mount(STOCKED);
     expect([names(), asked.places]).toEqual([["Runs", "Stocked", "Depth"], 0]);   // the places are read when Stocked is chosen
     act(() => { fireEvent.click(screen.getByRole("radio", { name: "Stocked: when a lake was last stocked" })); });
-    await waitFor(() => expect([text("map-modes"), text("map-lakes")]).toEqual(["plain stocked", "2 surveyed, 3 stocked"]));
+    await waitFor(() => expect([text("map-modes"), text("map-lakes")]).toEqual(["plain stocked", "2 surveyed, 2 stocked"]));
     act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom out" })); });
     expect(text("map-modes")).toBe("plain plain");
     act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom in" })); });
@@ -120,11 +120,30 @@ describe("(T200) the Stocked segment of the Facts map", () => {
     if (!screen.queryByTestId("info-stocked-key-card")) act(() => { fireEvent.click(screen.getByRole("button", { name: /key/i })); });
     // far out the key explains the numbers alone; close up the badges alone
     act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom out" })); });
-    expect(text("info-stocked-key-card")).toBe("3Number of lakes stocked with catchable size in the last 12 months. Tap to zoom in.Zoom in to see all stocked lakes.");
+    expect(text("info-stocked-key-card")).toBe("3Number of lakes stocked with fish of catchable size in the last 12 months. Tap to zoom in.Zoom in to see all stocked lakes.");
     act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom in" })); });
     expect(text("info-stocked-key-card")).toBe("Last stocked:Last 4 months4–12 months ago1–3 years ago3–10 years agoCatchable size when stockedSmall when stocked"
       + "Very small when stocked?Most likely this lake, not confirmed");
     act(() => { fireEvent.click(screen.getByRole("radio", { name: "Runs: when fish are in the water" })); });
     await waitFor(() => expect([text("map-modes"), text("map-stocked")]).toEqual(["runs runs", "null"]));
+  });
+
+  it("a feed with no lakes offers no Stocked; places that cannot be read are said, never an empty map alone", async () => {
+    await mount({ ...STOCKED!, lakes: {} });
+    expect(names()).toEqual(["Runs", "Depth"]);
+    cleanup();
+    await mount(STOCKED, true);
+    expect(screen.queryByTestId("info-depth-fault")).toBeNull();
+    act(() => { fireEvent.click(screen.getByRole("radio", { name: "Stocked: when a lake was last stocked" })); });
+    await waitFor(() => expect(text("info-depth-fault")).toBe("This layer is off. The app could not load the lake data. This is an error in the app. The data is not missing."));
+    expect(text("map-stocked")).toBe("null");
+  });
+
+  it("the badges stay on the Facts map: the other tabs are handed none", async () => {
+    await mount(STOCKED);
+    act(() => { fireEvent.click(screen.getByRole("radio", { name: "Stocked: when a lake was last stocked" })); });
+    await waitFor(() => expect(text("map-stocked")).not.toBe("null"));
+    act(() => { fireEvent.click(screen.getByRole("tab", { name: "Rules" })); });
+    await waitFor(() => expect(text("map-stocked")).toBe("null"));
   });
 });

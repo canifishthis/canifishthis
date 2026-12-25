@@ -505,9 +505,14 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
     },
 
     async waterPlaces(items): Promise<ReadonlyMap<string, WaterPlace>> {
-      const rows = [...await chunked(items, (c) => all(CROSS.GEO_ORDS_FOR_ITEMS(c.length), ...c)),
-                    ...await chunked(items, (c) => all(CROSS.PART_ORDS_FOR_ITEMS(c.length), ...c))];
-      const ofOrd = new Map(rows.map((r) => [Number(r.ord), str(r.of)]));
+      const ask = async (ids: readonly string[]) => [...await chunked(ids, (c) => all(CROSS.GEO_ORDS_FOR_ITEMS(c.length), ...c)),
+                                                     ...await chunked(ids, (c) => all(CROSS.PART_ORDS_FOR_ITEMS(c.length), ...c))];
+      const own = await ask(items), held = new Set(own.map((r) => str(r.of)));
+      // (T555) an id the release no longer holds follows `item_alias`, and answers under the name it was asked by
+      const asked = new Map<string, string>();
+      for (const id of items) if (!held.has(id)) { const now = await aliasOf(id as ItemId); if (now && !held.has(now)) asked.set(now, id); }
+      const ofOrd = new Map([...own.map((r) => [Number(r.ord), str(r.of)] as const),
+                             ...(asked.size ? await ask([...asked.keys()]) : []).map((r) => [Number(r.ord), asked.get(str(r.of))!] as const)]);
       const ords = [...ofOrd.keys()];
       const byItem = (got: readonly Row[]) => {
         const out = new Map<string, Row[]>();
