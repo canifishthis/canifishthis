@@ -26,9 +26,9 @@ import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createRe
 import { AppTooOldError, bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
 import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
-import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, FirstDownload, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, setChartHasher, type ThemeName,
+import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, FirstDownload, THEMES, UpdateToast, ReplacedBanner, LinkFailedBar, setLinkFailedSink, setCorridorService, setChartHasher, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
-import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
+import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useLinkFail, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
          loadRegsStore, reportFailure, resumeNoteOf, resumeNoteText, START_NOTICE_WORDS, startNeedsRelease, startNoticeLine, takeResumeNote,
          type AddressState, type PairingInput, type Route, type StartLink, type StatusSource,
          draftOpen, feedMoved, useAppUpdate } from "@app/ui";
@@ -415,9 +415,11 @@ export default function App() {
   // (T1658) a dam or bridge picked in search that could not be found on its water: said in the same line
   const [placeNote, setPlaceNote] = useState<string | null>(null);
   const showPlaceNote = useCallback((l: string | null) => { setPlaceNote(l); if (l) setNoticeShut(false); }, []);
+  // (T1925) a link that did not open is said over the map, with Try again, until it opens or the reader moves on
+  const linkFail = useLinkFail(holdPlace);
   useEffect(() => onAppLink((o) => applyAppLink(o, { setTheme, setOpenRequest, setWho: setAnglerProfile,
                                                      setNotice: (l) => { setLinkNotice(l); setDayNotice(null); setNoticeShut(false); } }),
-                             { resumed: RESUME !== null }), []);
+                             { resumed: RESUME !== null, onFail: linkFail.onFail }), []);
   // (T1330) the place the restart left from (the resume note): opened once, through the same link path
   useEffect(() => {
     const o = resumeOpen;
@@ -798,6 +800,7 @@ export default function App() {
             {startNotice}
           </Text>
         )}
+        <LinkFailedBar palette={palette} fail={linkFail.fail} />
         {/* (T1016) the page is older than what the server serves: one line, one action */}
         <ReplacedBanner palette={palette} notice={replacedNotice} />
         {rolledBack && (
@@ -821,7 +824,7 @@ export default function App() {
                spots={spotsApp.spots}
                fishImages={FISH_IMAGES}
                systemBack={systemBack}
-               initialRoute={place.route ?? start?.route} onRoute={holdPlace} onPlaceNote={showPlaceNote} openRequest={openRequest} onLinkNotice={(l) => { setLinkNotice(l); setNoticeShut(false); }} openUpdate={openUpdate}
+               initialRoute={place.route ?? start?.route} onRoute={linkFail.onRoute} onPlaceNote={showPlaceNote} openRequest={openRequest} onLinkNotice={(l) => { setLinkNotice(l); setNoticeShut(false); }} openUpdate={openUpdate}
                initialDay={place.address ? place.address.day : start?.day ?? null}
                // (T1674) a link's day after the regulations' last one opened as today: said in the start notice's line
                onDayOutside={() => { setDayNotice(START_NOTICE_WORDS["day-outside"]); setNoticeShut(false); }}
