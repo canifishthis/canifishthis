@@ -373,6 +373,16 @@ function commonDay(d: number): readonly [number, number] {
   return [m, d + 1];
 }
 
+const dayLabel = (d: number): string => { const [m, n] = commonDay(d); return `${SHORT[m]} ${n}`; };
+
+/** The pentad of a feed's own date ("Apr 15"). */
+function pentadOfLabel(day: string): number {
+  const [m, n] = day.split(" ") as [string, string];
+  const month = SHORT.indexOf(m);
+  if (month < 0) throw new Error(`run timing: not a date: ${day}`);
+  return Math.min(72, Math.floor((MONTH_DAYS.slice(0, month).reduce((a, b) => a + b, 0) + Math.min(+n, MONTH_DAYS[month]!) - 1) / 5));
+}
+
 /** A pentad's five days, as the slider and the sheet say them: "Aug 11–15", "Feb 28–Mar 4", "Dec 26–31". */
 export function pentadLabel(p: number): string {
   const q = Math.max(0, Math.min(72, Math.round(p)));
@@ -462,6 +472,10 @@ export const RUN_WORDS = {
   none: (species: readonly string[]) =>
     `No ${speciesList(species).toLowerCase()} run is recorded on this water. No record does not mean no fish.`,
   inWater: (p: number) => `In the water ${pentadLabel(p)}`,
+  /** (T1868, owner 2026-12-24, r41-runs-1) DFO saw them on this day in some of the years, outside the dates of most years */
+  inWaterSome: "In the water some years",
+  mostYears: (from: string, to: string) => `Most years ${from === to ? from : `${from} – ${to}`}`,
+  someYears: (from: string | null, to: string | null) => `some years ${[from && `from ${from}`, to && `to ${to}`].filter(Boolean).join(" ")}`,
   notInWater: (p: number) => `Not in the water ${pentadLabel(p)}`,
   /** (T1861, owner 2026-12-24, r22-fish-2) the Foundation's dates are the days fish leave the sea, so on them no page says "in the water" */
   entering: "Coming in from the sea",
@@ -469,14 +483,17 @@ export const RUN_WORDS = {
   riverEntry: "Pacific Salmon Foundation (PSF) dates are when fish enter fresh water.",
   /** (T1861, owner 2026-12-24) beside those dates, on a water far from the sea */
   later: (n: number) => `This water is about ${n} km from the sea. Fish get here later.`,
-  surveyed: (y: readonly [number, number, number]) => `DFO surveys: ${y[0]} years, ${y[1]}–${y[2]}`,
+  /** (T1868, owner 2026-12-24, r41-runs-2) under the newer counts: these are the years of the dates, not of DFO's last visit */
+  surveyed: (y: readonly [number, number, number]) => `These dates come from ${y[0]} survey years, ${y[1]}–${y[2]}.`,
   noCounts: "No counts",
   /** the two series' labels: DFO's total and its adult-only estimate, side by side, never added */
   series: { total: "Total spawners", adult: "Adult spawners" },
   latest: (year: number, n: number) => `Latest count ${countWords(n)} (${year})`,
   trend: { up: "Recent counts are higher than the years before",
            down: "Recent counts are lower than the years before",
-           flat: "Recent counts are about the same as the years before" },
+           flat: "Recent counts are about the same as the years before",
+           /** (T1868, owner 2026-12-24, r41-runs-4) */
+           none: (n: number, from: number, to: number) => `DFO found none in its last ${n} counts (${from}–${to})` },
   countsNote: "Counts are DFO's estimates of spawning fish in this stream. Total spawners and adult spawners are two "
     + "separate estimates. The app shows the two estimates apart. PSF runs have no counts here.",
   captured: (built: string) => `You are offline. The app shows the run timing saved on this device, from ${built.slice(0, 10)}.`,
@@ -496,13 +513,45 @@ export function runTitle(r: Pick<RunRecord, "sp" | "label">): string {
   return r.label ? `${r.sp} — ${r.label}` : r.sp;
 }
 
-/** A run's dates line, in its source's terms: PSF river entry, DFO in the stream. */
-export function runDates(r: Pick<RunRecord, "src" | "window" | "peak">): string | null {
+/** Is a pentad inside a run's own dates (a span over New Year too)? */
+export function inDates(window: readonly [string, string], p: number): boolean {
+  const a = pentadOfLabel(window[0]), b = pentadOfLabel(window[1]);
+  return a <= b ? p >= a && p <= b : p >= a || p <= b;
+}
+
+/**
+ * (T1868) THE DAYS ONLY SOME YEARS HAD FISH, on each side of a DFO run's dates: its first and last day in the water outside them;
+ * null: none on that side. The dates are the middle first and last day of the surveyed years, the mark needs a quarter of the
+ * years, so the Birkenhead's chinook are marked to September beside "Apr 15 – Jun 15". Where the days outside come in several
+ * pieces, the longest time without fish parts the end of one season from the start of the next.
+ */
+function someYears(window: readonly [string, string], pentads: string): { from: string | null; to: string | null } {
+  const first = pentadOfLabel(window[0]), last = pentadOfLabel(window[1]);
+  const out: number[] = [];                               // the pentads after the dates, in order round the year, back to their start
+  for (let p = (last + 1) % PENTADS; p !== first && !inDates(window, p); p = (p + 1) % PENTADS) out.push(p);
+  let gap = 0, end = 0, start = 0;                        // the longest time without fish: out[end] up to out[start - 1]
+  for (let i = 0; i < out.length;) {
+    let j = i;
+    while (j < out.length && !inWaterAt({ pentads }, out[j]!)) j++;
+    if (j - i > gap) { gap = j - i; end = i; start = j; }
+    i = j + 1;
+  }
+  if (gap === 0) end = start = out.length;                // fish in every pentad of the year: one season, that ends where it starts
+  return { from: start < out.length ? dayLabel(out[start]! * 5) : null,
+           to: end > 0 ? dayLabel(Math.min(364, out[end - 1]! * 5 + 4)) : null };
+}
+
+/** A run's dates line, in its source's terms: PSF the days of river entry; DFO the days of most surveyed years, and of some (T1868). */
+export function runDates(r: Pick<RunRecord, "src" | "window" | "peak" | "pentads">): string | null {
   const w = r.window ? `${r.window[0]} – ${r.window[1]}` : null;
-  const pk = r.peak ? `peak ${r.peak}` : null;
-  if (!w && !pk) return null;
-  const lead = r.src === "psf" ? "Enters fresh water" : "In the stream";
-  return `${lead} ${[w, pk].filter(Boolean).join(", ")}`;
+  if (r.src === "psf" || !r.window) {
+    const pk = r.peak ? `peak ${r.peak}` : null;
+    if (!w && !pk) return null;
+    return `${r.src === "psf" ? "Enters fresh water" : "In the stream"} ${[w, pk].filter(Boolean).join(", ")}`;
+  }
+  const some = someYears(r.window, r.pentads);
+  const days = [RUN_WORDS.mostYears(...r.window), some.from || some.to ? RUN_WORDS.someYears(some.from, some.to) : null].filter(Boolean).join(", ");
+  return r.peak ? `${days}. Peak ${r.peak}` : days;
 }
 
 /** One year's count as a bar: its height on the log scale the legend keys (10 → 0.2 … 100k → 1). */
@@ -534,15 +583,20 @@ const median = (xs: readonly number[]) => {
  * THE RUN'S SIZE, from DFO's counts only (never a PSF number, never guessed): every counted year as a bar, the latest,
  * and with six counted years or more a trend — the median of the last three against the median of up to six before. (T1846) Only where those
  * three are of the last `RECENT_YEARS` years before `year`: the Nanaimo's "Recent counts are lower" spoke of 1992 to 1994.
+ * (T1868) Where the last `NONE_COUNTS` counts or more are all 0 the line says that, with their years (the feed takes the mark away:
+ * `gone` in pipeline/runtiming/feed/build.py).
  */
-const RECENT_YEARS = 10;
+const RECENT_YEARS = 10, NONE_COUNTS = 8;
 export function runCounts(r: Pick<RunRecord, "n"> & { readonly na?: RunRecord["na"] }, year: number): RunCountsVM | null {
   const one = (n: RunRecord["n"], label: string): CountSeriesVM | null => {
     if (!n || n.length === 0) return null;
     const bars = n.map(([year, c]) => ({ year, n: c, h: countHeight(c), label: `${year}: ${countWords(c)}` }));
     const [ly, lc] = n[n.length - 1]!;
     let trend: string | null = null;
-    if (n.length >= 6 && n[n.length - 3]![0] >= year - RECENT_YEARS) {
+    let none = n.length;
+    while (none > 0 && n[none - 1]![1] === 0) none--;
+    if (n.length - none >= NONE_COUNTS) trend = RUN_WORDS.trend.none(n.length - none, n[none]![0], ly);
+    else if (n.length >= 6 && n[n.length - 3]![0] >= year - RECENT_YEARS) {
       const recent = median(n.slice(-3).map((x) => x[1]));
       const before = median(n.slice(-9, -3).map((x) => x[1]));
       trend = before === 0 ? (recent === 0 ? RUN_WORDS.trend.flat : RUN_WORDS.trend.up)
@@ -568,6 +622,8 @@ export interface RunRowVM {
   /** (T1861) its dates are the days fish come in from the sea (PSF), not the days they are in this water (DFO) */
   readonly entry: boolean;
   readonly now: boolean;
+  /** (T1868) in the water on the day shown in some surveyed years only: a DFO run outside its own dates */
+  readonly someYears: boolean;
   readonly nowWords: string;
   /** (T1688) the years its line comes back in; null or absent: every year */
   readonly brood?: "odd" | "even" | null;
@@ -598,9 +654,11 @@ export interface RunSheetVM {
 /** (T1688) The years a brood line comes back in, from its slot's name ("Pink (odd)"); null: every year. */
 const broodOf = (slot: string | undefined): "odd" | "even" | null => (slot?.endsWith("(odd)") ? "odd" : slot?.endsWith("(even)") ? "even" : null);
 
-/** (T1861) What a run does on the days shown: a PSF run comes in from the sea or not, a DFO run is in this water or not. */
-export const runNowWords = (entry: boolean, now: boolean, p: number): string =>
-  entry ? (now ? RUN_WORDS.entering : RUN_WORDS.notEntering) : now ? RUN_WORDS.inWater(p) : RUN_WORDS.notInWater(p);
+/** (T1861) What a run does on the days shown: a PSF run comes in from the sea or not, a DFO run is in this water or not, or (T1868)
+ *  in some years only. */
+export const runNowWords = (r: { readonly entry: boolean; readonly now: boolean; readonly someYears: boolean }, p: number): string =>
+  r.entry ? (r.now ? RUN_WORDS.entering : RUN_WORDS.notEntering)
+    : !r.now ? RUN_WORDS.notInWater(p) : r.someYears ? RUN_WORDS.inWaterSome : RUN_WORDS.inWater(p);
 
 /**
  * The sheet for a tapped section: the chosen species' runs first, then the others; on the pentad shown, in `year`. (T1682) Pink of
@@ -616,10 +674,11 @@ export function runSheet(f: RunTimingFacts, sid: number, chosen: readonly RunSpe
   const rows = ordered.map(({ run, index, relation }) => {
     const bits = f.inWater(index);
     const now = bits[pentad] === 1 && thisYear.has(run.slot);
+    const does = { entry: run.src === "psf", now, someYears: now && run.src === "dfo" && !!run.window && !inDates(run.window, pentad) };
     return { key: `${run.id}:${relation}`, title: runTitle(run), code: RUN_SPECIES_CODE[run.sp] ?? null,
              population: run.name, relation: f.relationWords[relation] ?? relation,
              kind: relation === "passage" ? "pass" as const : "spawn" as const, dates: runDates(run),
-             entry: run.src === "psf", now, nowWords: runNowWords(run.src === "psf", now, pentad),
+             ...does, nowWords: runNowWords(does, pentad),
              brood: broodOf(f.slots[run.slot]),
              year: Array.from(bits, (b) => b === 1),
              survey: run.years ? RUN_WORDS.surveyed(run.years) : null, counts: runCounts(run, year),

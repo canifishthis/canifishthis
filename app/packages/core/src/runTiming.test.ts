@@ -1,7 +1,7 @@
 import { runsTable } from "./infoRuns";
 import { describe, expect, it } from "vitest";
 import { checkRunTiming, countHeight, inWaterOn, MONTH_PENTADS, parseRunTimingIndex, pentadDay, pentadLabel, pentadOf,
-         restoreRunSpecies, runCounts, sliderKey, runSheet, runSpecies, RunTimingFacts, saveRunSpecies, slotFor, slotsFor,
+         restoreRunSpecies, runCounts, runDates, sliderKey, runSheet, runSpecies, RunTimingFacts, saveRunSpecies, slotFor, slotsFor,
          RUN_WORDS, seasonPeak, speciesList, type PaintDoc, type RunsDoc } from "./runTiming";
 
 const SLOTS = ["Chinook", "Chum", "Coho", "Pink (even)", "Pink (odd)", "Sockeye", "Steelhead"];
@@ -131,6 +131,35 @@ describe("run timing", () => {
     expect(runCounts({ n: n(1994) }, 2026)!.series[0]!.latest).toBe("Latest count 300 (1994)");      // the count itself stays, with its year
   });
 
+  it("(T1868) says that DFO found none in its last eight counts or more, with their years, and not at seven", () => {
+    const zeros = (from: number, k: number) => Array.from({ length: k }, (_, i) => [from + i, 0] as const);
+    const trend = (n: readonly (readonly [number, number])[]) => runCounts({ n }, 2026)!.series[0]!.trend;
+    expect([trend(zeros(2013, 12)), trend([[2009, 4], [2010, 7], ...zeros(2015, 8)]), trend([[2009, 4], [2010, 7], ...zeros(2017, 7)]), trend([...zeros(2008, 12), [2022, 3]])])
+      .toEqual(["DFO found none in its last 12 counts (2013–2024)", "DFO found none in its last 8 counts (2015–2022)",
+                "Recent counts are about the same as the years before", "Recent counts are about the same as the years before"]);
+  });
+
+  it("(T1868) words the days most surveyed years had fish, and the days only some had", () => {
+    const span = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    const dfo = (window: [string, string], pentads: number[], peak?: string) => runDates({ src: "dfo", window, peak, pentads: hex(pentads) });
+    // the Birkenhead's chinook; a run that starts early; both; one over New Year; one year-round; a run with no more days
+    expect(dfo(["Apr 15", "Jun 15"], span(20, 51), "May 15")).toBe("Most years Apr 15 – Jun 15, some years to Sep 17. Peak May 15");
+    expect(dfo(["Oct 5", "Nov 15"], span(53, 63))).toBe("Most years Oct 5 – Nov 15, some years from Sep 23");
+    expect(dfo(["Sep 17", "Oct 18"], [...span(48, 60), 0])).toBe("Most years Sep 17 – Oct 18, some years from Aug 29 to Jan 5");
+    expect(dfo(["Nov 20", "Jan 10"], [...span(64, 72), ...span(0, 4)])).toBe("Most years Nov 20 – Jan 10, some years to Jan 25");
+    expect(dfo(["Apr 15", "Jun 15"], span(0, 72))).toBe("Most years Apr 15 – Jun 15, some years to Apr 10");
+    expect(dfo(["Apr 15", "Jun 15"], span(20, 33))).toBe("Most years Apr 15 – Jun 15");
+    expect(dfo(["Apr 15", "Jun 15"], [])).toBe("Most years Apr 15 – Jun 15");                   // DFO found none lately
+  });
+
+  it("(T1868) marks a DFO run \"some years\" outside its dates; a run dated at the sea never", () => {
+    const f = new RunTimingFacts(index, { ...runs, runs: runs.runs.map((r) => ({ ...r, window: ["Oct 1", "Oct 18"] as const, pentads: hex([57, 60]) })) }, paint);
+    const at = (p: number) => runSheet(f, 15, runSpecies(f), p, 2026).rows.map((r) => [r.title, r.someYears, r.nowWords]);
+    expect([at(57), at(60)]).toEqual([
+      [["Steelhead — summer", false, "Coming in from the sea"], ["Coho", false, "In the water Oct 13–17"]],
+      [["Steelhead — summer", false, "Coming in from the sea"], ["Coho", true, "In the water some years"]]]);
+  });
+
   it("keeps DFO's total and adult spawners as two labelled series, total first, adults alone when no total", () => {
     const both = runCounts({ n: [[2020, 500], [2021, 600]], na: [[2020, 300], [2021, 20]] }, 2026)!;
     expect(both.series.map((s) => [s.label, s.latest])).toEqual([
@@ -156,8 +185,8 @@ describe("run timing", () => {
                                r.counts?.series.map((x) => `${x.label}: ${x.latest}`).join("; ") ?? "No counts"])).toEqual([
       ["Steelhead — summer", "ST", "Skeena Summer", "Passes through here", "pass",
        "Enters fresh water Jul 2 – Sep 20, peak Aug 11", "Coming in from the sea", null, "No counts"],
-      ["Coho", "CO", "Kitwanga River", "Seen in this stream (DFO spawner surveys)", "spawn", "In the stream Oct 1 – Nov 30",
-       "Not in the water Jul 5–9", "DFO surveys: 12 years, 2001–2024", "Total spawners: Latest count 2,900 (2022); Adult spawners: Latest count 410 (2022)"],
+      ["Coho", "CO", "Kitwanga River", "Seen in this stream (DFO spawner surveys)", "spawn", "Most years Oct 1 – Nov 30",
+       "Not in the water Jul 5–9", "These dates come from 12 survey years, 2001–2024.", "Total spawners: Latest count 2,900 (2022); Adult spawners: Latest count 410 (2022)"],
     ]);
     expect(vm.rows[0]!.year.filter(Boolean).length).toBe(3);
     expect([vm.mine, vm.moreWords]).toEqual([1, "1 run of another species here"]);

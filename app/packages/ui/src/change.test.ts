@@ -279,19 +279,33 @@ describe("the donor panel under Change", () => {
    * fail; `all` always false -> the second fails; the note said under every horizon -> the last fails.
    */
   it("says where the change comes from ELF alone, for the spot's own answer (T157)", () => {
-    const low = (s: Record<string, true>) => ({ stations: {
-      A: { percentile: 0.2, discharge: 0.2, parameter: "discharge", change: { discharge: codedChange(3), ...(s.A ? { lowWater: true } : {}) } },
-      B: { percentile: 0.6, discharge: 0.6, parameter: "discharge", change: { discharge: codedChange(1.5), ...(s.B ? { lowWater: true } : {}) } },
+    const low = (s: Record<string, true>, times = 1.5) => ({ stations: {
+      A: { percentile: 0.2, discharge: 0.2, parameter: "discharge", change: { discharge: codedChange(2 * times), ...(s.A ? { lowWater: true } : {}) } },
+      B: { percentile: 0.6, discharge: 0.6, parameter: "discharge", change: { discharge: codedChange(times), ...(s.B ? { lowWater: true } : {}) } },
     } }) as never;
     const said = (idx: never) => { const vm = view(idx); if (!vm.ok) throw new Error("expected an answer"); return vm.lowWater; };
     const CAVEAT = "ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's recent fall. ELF does not use rain or snow melt.";
-    expect(said(low({ B: true }))).toBe(`Part of this change comes from ELF alone (B). ${CAVEAT}`);
-    expect(said(low({ A: true, B: true }))).toBe(`This change comes from ELF alone (A and B). ${CAVEAT}`);
+    expect(said(low({ B: true }, 0.5))).toBe(`Part of this change comes from ELF alone (B). ${CAVEAT}`);
+    expect(said(low({ A: true, B: true }, 0.5))).toBe(`This change comes from ELF alone (A and B). ${CAVEAT}`);
+    // (T1903) under a rise the app says what ELF does not know, and never that it is fairly sure
+    const all = view(low({ A: true, B: true }));
+    if (!all.ok) throw new Error("expected an answer");
+    expect([all.headline, all.lowWater, all.change!.more.at(-1)]).toEqual(["A big rise expected",
+      "This forecast comes from ELF alone. ELF does not know about rain or snow melt, so the app is not sure of this rise.", "The forecast comes from 2 nearby gauges."]);
     expect(said(IDX)).toBeNull();
     const now = donorView(answerFrom(PANEL, low({ A: true, B: true }), "discharge", 0),
                           { day: TODAY, horizon: 0, from: null, size: { width: 300, height: 200 }, selected: null,
                             pickable: false, quantity: "discharge" });
     expect(now.ok && now.lowWater).toBeNull();
+  });
+
+  it("(T1903) says the last day of forecasts that stop before the ten days; an older feed, or one long forecast, keeps the ten", () => {
+    const at = (a?: string, b?: string) => ({ stations: Object.fromEntries([["A", a], ["B", b]].map(([k, ends]) =>
+      [k, { percentile: 0.5, discharge: 0.5, parameter: "discharge", change: { discharge: codedChange(0.7), ...(ends ? { ends } : {}) } }])) }) as never;
+    const said = (i: never) => { const vm = view(i); if (!vm.ok) throw new Error("expected an answer"); return [vm.heading, vm.change!.line, vm.explainer.includes("in the next 10 days")]; };
+    const ten = ["EXPECTED CHANGE · NEXT 10 DAYS", "In the next 10 days the river can have about 30% less water than today.", true];
+    expect(said(at("2026-10-25", "2026-10-26"))).toEqual(["EXPECTED CHANGE", "By Monday the river can have about 30% less water than today.", false]);
+    expect([said(at("2026-10-25", "2026-11-01")), said(at("2026-10-25")), said(at())]).toEqual([ten, ten, ten]);
   });
 
   it("(T1862) says the rise first where a big rise comes before a big fall, for gauges that make half of the answer or more", () => {
