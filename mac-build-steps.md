@@ -1,11 +1,11 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-25 09:40Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-25 17:25Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. STOP: do not start before Dawson says so in the Mac chat.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 
-1. THE BRANCH IS READY: `claude/project-thread-w6ola3` at e5297a27f (it replaces 05347dba8 and 38f728a8b; joined, reviewed and tested in the cloud, 12-25). It holds #1135, #1141, #1224, #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, #1339,
-   T1759, T1870, T1871, T1874, T1876, T1648, T1688, T1857, T1858, T1869, T1880, T1881, T1883 to T1885, T1887, T1888, T1901, T1913, T1921, T1923, T1930, T1931, T1940 to T1942, T1947, and main up to #1359 (the structure fixes #1319, #1351, #1354, #1356, #1359 too). How: tickets/T1606-files/data-join.md on it.
+1. THE BRANCH IS READY: `claude/project-thread-w6ola3` at c64f01cd0 (it replaces e5297a27f and every older one; joined, reviewed and tested in the cloud, 12-25). It holds #1135, #1141, #1224, #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, #1339,
+   T1759, T1870, T1871, T1874, T1876, T1648, T1688, T1857, T1858, T1869, T1880, T1881, T1883 to T1885, T1887, T1888, T1901, T1913, T1921, T1923, T1930, T1931, T1940 to T1942, T1947, and main up to #1359 (the structure fixes #1319, #1351, #1354, #1356, #1359 too), and #1366. How: tickets/T1606-files/data-join.md on it.
    NOT in it: #1260 (T1647, the federal reserves). Leave it out, unless this page names a newer commit that holds it.
-2. DO NOT JOIN ANY BRANCH YOURSELF. `git fetch origin claude/project-thread-w6ola3 && git switch -c data/1-1-0 e5297a27f`. Has the cloud's branch moved past that commit? Build e5297a27f all the same, unless this page names another.
+2. DO NOT JOIN ANY BRANCH YOURSELF. `git fetch origin claude/project-thread-w6ola3 && git switch -c data/1-1-0 c64f01cd0`. Has the cloud's branch moved past that commit? Build c64f01cd0 all the same, unless this page names another.
    It carries app version 1.1.0 on purpose: do not change it.
 3. Only what the cloud cannot do, because it needs the Mac's data (`P=.venv/bin/python`):
    - `$P -m pipeline.tools.mini_release --check` passes.
@@ -22,7 +22,8 @@ What each pull request changes, and what to look at: `git show origin/notes:mac-
    ONE STOP IS EXPECTED (T1940): the bundle check stops on two pins that are 0 today, the walks above Deena Creek and the Thompson River. Run
    `.venv/bin/python -m pipeline.regs.classified_waters --write-pins <bundle.sqlite>` and READ the diff: only counts of creeks that B.C.'s law adds may move, and `to_cut` becomes empty (T1876).
    Then commit it and go on. A drop to 0 for any other river is a fault: stop, tell the cloud. A stop for any other reason: the same.
-   Read three sizes and write them down: the `core` file (limit 1,650,000 bytes; it was 1,621,868), `water-parks` (limit 10,000 bytes), and the table `other_name` (T1923: 272 rows, 264 waters; more than ten missing stops the build).
+   FIRST THING AFTER THE RELEASE STEP: read the size of the `core` file. The limit is 1,650,000 bytes and a trial in the cloud came to 1,648,669, so it is very close. Over the limit: STOP and tell the cloud, never raise the limit.
+   Then write down the size of `water-parks` (limit 10,000 bytes) and the table `other_name` (T1923: 272 rows, 264 waters; more than ten missing stops the build).
 6. `.venv/bin/python -m pipeline.atlas.reach.binding_diff data/generated/reaches/full <the run in data/generated/side/next/reaches/>`.
    Read it against the expected changes of ALL joined pull requests together: each list was written for its own branch alone, and one water can move for two reasons.
    Every water that moved must be in one of the pull requests' Lines. #1141: the log says "marshes read as lakes (P9): N", 45 plus the
