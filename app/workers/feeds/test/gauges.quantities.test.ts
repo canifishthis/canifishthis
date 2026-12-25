@@ -116,7 +116,7 @@ describe("a forecast series that was not read", () => {
     }
     throw new Error("the recording has no station forecast by CLEVER and not COFFEE: give this test another way to lose a forecast");
   }
-  /** whose forecast the index gives for tomorrow's flow (ELF's stands in where CLEVER's is not held) */
+  /** whose forecast the index gives for tomorrow's flow (nobody's where CLEVER's is not held: ELF never stands in for a flood model, T1932) */
   const tomorrowFrom = (r: { index: Record<string, { ahead?: Record<string, { model?: string }> }> }, st: string) => r.index[st]?.ahead?.["1"]?.model;
 
   it("is asked for again on the next run, though the Centre issued nothing new, and said to be missing till then", async () => {
@@ -124,7 +124,7 @@ describe("a forecast series that was not read", () => {
     const run = bed();
     const down = (u: string) => (u === url ? new Response("", { status: 503 }) : null);
     const first = await run(0, down);
-    expect(tomorrowFrom(first, st)).toBe("ELF");
+    expect(tomorrowFrom(first, st)).toBeUndefined();
     expect(first.s.seriesFailed).toEqual([`${st} CLEVER`]);
     const second = await run(0.25, down);
     expect(second.s.forecastReused).toBe(true);

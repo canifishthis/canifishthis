@@ -5,7 +5,7 @@
  * a need never outlives the run that met it). Here, not in the native file, so a test can hold both: a gate made once at
  * module level, or a kept copy dropped, failed nobody before.
  */
-import { createFeedGate, type AppVersion, type FeedGate } from "@app/core";
+import { createFeedGate, parseStockingFeed, stockingFeedRefusal, type AppVersion, type FeedGate, type StockingFeed } from "@app/core";
 import { fetchObs } from "../feed/http";
 import { parseManifest } from "../manifest";
 import { timedFetch } from "../net/timeout";
@@ -15,12 +15,14 @@ export interface CheckSourcesOptions {
   fetch: typeof fetch;
   /** the gauges' feed base (`<base>/obs.json`) */
   alertFeed: string;
+  /** (T200) the stocking feed's base (`<base>/index.json`) */
+  stockingFeed: string;
   manifestUrl: string;
   /** this build's version file, or null (no channel: no new-version notice) */
   versionFile: string | null;
   appVersion: AppVersion | null;
   /** the last copy of each file, with its ETag */
-  held: { obs: HeldCopy; manifest: HeldCopy; version: HeldCopy };
+  held: { obs: HeldCopy; manifest: HeldCopy; version: HeldCopy; stocking: HeldCopy };
   /** tests: the gate a run is held to (default `createFeedGate(appVersion)`, a new one each call) */
   gate?: () => FeedGate;
 }
@@ -29,7 +31,21 @@ export function createCheckSources(o: CheckSourcesOptions) {
   const gate = o.gate ?? (() => createFeedGate(o.appVersion));
   // (T1694) one check waits for another (`runBackgroundCheck`), so no read may hang (`fetchObs` has limits of its own)
   const timed = timedFetch(o.fetch);
+  /** (T200) the stocking list; null: there is no file (not published yet, or taken back), which is no failure */
+  const stocking = async (): Promise<StockingFeed | null> => {
+    const g = gate();
+    let none = false;
+    const ask: typeof fetch = async (u, i) => { const r = await timed(u, i); none = r.status === 404; return r; };
+    try {
+      return parseStockingFeed(await conditionalJson(`${o.stockingFeed}/index.json`, ask, o.held.stocking, (v) => {
+        g.check(v, "stocking");
+        const why = stockingFeedRefusal(v);
+        if (why) throw new Error(`stocking index.json: ${why}`);
+      }));
+    } catch (e) { if (none) return null; throw e; }
+  };
   return {
+    stocking,
     obs: () => fetchObs(o.alertFeed, o.fetch, undefined, o.held.obs, gate()),
     latestApp: o.versionFile ? () => conditionalJson(o.versionFile!, timed, o.held.version) : null,
     // the kept copy is held to the same reader as a fresh one (`parseManifest` throws on a manifest it refuses)

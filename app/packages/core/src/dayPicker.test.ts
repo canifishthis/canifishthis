@@ -35,6 +35,20 @@ describe("the range the data covers: one calendar year, cut at the release's las
   });
 });
 
+describe("(T1943) from January 1 the regulations still end on March 31: no note says they are for one calendar year", () => {
+  it("each month's note, from New Year to the last day and after it", () => {
+    const notes = (now: Date) => {
+      const r = dayRange(now, "2027-03-31");
+      return [0, 1, 2, 3].map((mo) => monthVM(2027, mo, null, now, r).reason);
+    };
+    const before = "You cannot choose days before January 1, 2027.";
+    const after = "You cannot choose days after March 31. These regulations end on March 31.";
+    expect(notes(new Date(2027, 0, 1, 9))).toEqual([before, null, after, after]);
+    expect(notes(new Date(2027, 2, 31, 9))).toEqual([before, null, after, after]);
+    expect(notes(new Date(2027, 3, 5, 9))).toEqual([before, null, null, "You cannot choose later days. These regulations ended on March 31, 2027."]);
+  });
+});
+
 describe("(T1652) a release whose last day has passed: no day after today", () => {
   const APR5 = new Date(2027, 3, 5, 9, 30), R = dayRange(APR5, "2027-03-31");
   it("today is the last day offered, and the note says when the regulations ended", () => {
@@ -146,7 +160,7 @@ describe("T915 (owner 2026-11-19: \"calendar still jumpy in size from january\")
   it("a cut in January: both reasons in one month, so the room holds both", () => {
     const r = dayRange(new Date(2026, 0, 10), "2026-01-20");
     const m = monthVM(2026, 0, null, new Date(2026, 0, 10), r);
-    expect(m.reason).toBe("You can choose only days in 2026. The regulations here are for one calendar year. You cannot choose days after January 20. These regulations end on January 20.");
+    expect(m.reason).toBe("You cannot choose days before January 1, 2026. You cannot choose days after January 20. These regulations end on January 20.");
     expect(m.reasonRoom).toBe(m.reason);
   });
 });

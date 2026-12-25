@@ -44,9 +44,9 @@ describe("useBasinDays", () => {
     await waitFor(() => expect(h.result.current.state).toBe("ready"));
     const s = h.result.current as Extract<BasinDaysState, { state: "ready" }>;
     expect(s.vm.title).toBe("Chilliwack River watershed");
-    expect(words(s)).toEqual(["Far lower than normal", "Far higher than normal", "No gauge reading"]);
+    expect(words(s)).toEqual(["Far lower than normal", "Far higher than normal", "No forecast"]);
     expect(s.vm.days[1]!.label).toBe("Forecast 1 day ahead: far higher than normal, showing");
-    expect(s.vm.days[2]!.label).toBe("Forecast 2 days ahead: no gauge reading");
+    expect(s.vm.days[2]!.label).toBe("Forecast 2 days ahead: no forecast");
   });
 
   it("a water: its own group (its own point), never the map's centre", async () => {
@@ -58,7 +58,7 @@ describe("useBasinDays", () => {
     await waitFor(() => expect(h.result.current.state).toBe("ready"));
     const s = h.result.current as Extract<BasinDaysState, { state: "ready" }>;
     expect(s.vm.title).toBe("Lower Fraser watershed");
-    expect(words(s)).toEqual(["Normal", "No gauge reading", "Normal"]);
+    expect(words(s)).toEqual(["Normal", "No forecast", "Normal"]);
   });
 
   it("failures are a failed state: the centre's group, the water's group, the feed", async () => {
@@ -104,19 +104,19 @@ describe("useBasinDays", () => {
     h.rerender({ b: LFRA });
     // the Lower Fraser's days are not in yet: the Chilliwack's stay up, as the Chilliwack's
     expect(h.result.current).toMatchObject({ state: "ready", basin: CHWK, vm: { title: "Chilliwack River watershed" } });
-    expect(words(h.result.current)).toEqual(["Far lower than normal", "Far higher than normal", "No gauge reading"]);
+    expect(words(h.result.current)).toEqual(["Far lower than normal", "Far higher than normal", "No forecast"]);
     release!();
     await waitFor(() => expect((h.result.current as { basin?: Basin }).basin).toEqual(LFRA));
     const s = h.result.current as Extract<BasinDaysState, { state: "ready" }>;
     expect(s.vm.title).toBe("Lower Fraser watershed");
-    expect(words(s)).toEqual(["Normal", "No gauge reading", "Normal"]);
+    expect(words(s)).toEqual(["Normal", "No forecast", "Normal"]);
     // from the first ready render on: never a loading/empty frame, and each render's days are its OWN group's
     for (const x of seen.slice(firstReady)) {
       expect(x.got.state).toBe("ready");
       const r = x.got as Extract<BasinDaysState, { state: "ready" }>;
       expect(r.vm.title).toBe(`${r.basin.name} watershed`);
-      expect(words(r)).toEqual(r.basin.id === "CHWK" ? ["Far lower than normal", "Far higher than normal", "No gauge reading"]
-                                                     : ["Normal", "No gauge reading", "Normal"]);
+      expect(words(r)).toEqual(r.basin.id === "CHWK" ? ["Far lower than normal", "Far higher than normal", "No forecast"]
+                                                     : ["Normal", "No forecast", "Normal"]);
     }
   });
 

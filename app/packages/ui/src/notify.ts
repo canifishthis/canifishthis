@@ -18,10 +18,10 @@
  * (the update service on start, every 3 h while open and on a return to the front; the periodic background check).
  */
 import { createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, createContext, type ReactNode } from "react";
-import { NOTIFY_WORDS, findGauges, hasRecord, now as coreNow, normalRangeOf, refreshAlertLines, reportFailure, reportOnce, type AlertNow, type AlertQuantity, type Band,
+import { NOTIFY_WORDS, findGauges, hasRecord, now as coreNow, normalRangeOf, refreshAlertLines, reportFailure, reportOnce, type StockingFeed, type AlertNow, type AlertQuantity, type Band,
          type AlertReading, type GaugeAlertRule } from "@app/core";
 import {
-  dismissRefused, notifyActive, putRule as put, removeRule as drop, setAppVersionNotice, setNotifyOn, setRuleOn as ruleOn,
+  dismissRefused, notifyActive, putRule as put, putStockAlert, removeRule as drop, removeStockAlert, setStockAlertOn, setAppVersionNotice, setNotifyOn, setRuleOn as ruleOn,
   setRuleLines, setUpdateReady as setReady, type NotifySettings, type NotifyState, type PushStatus, type StationId, type WaterSource,
 } from "@app/data";
 import { useSeries, useStationReading } from "./hooks/gauge";
@@ -168,6 +168,11 @@ export interface NotificationsVM {
   /** (v1.1) one alert's own switch */
   setRuleOn(id: string, on: boolean): Promise<void>;
   removeRule(id: string): void;
+  /** (T200) tell me when this lake is stocked; `feed`: what the page shows, which is not told */
+  putStockAlert(lake: { readonly item: string; readonly name: string }, feed: StockingFeed | null): Promise<void>;
+  /** its switch in the list */
+  setStockAlertOn(item: string, on: boolean): Promise<void>;
+  removeStockAlert(item: string): void;
   /** (T527) the note on saved alerts this version could not keep has been read */
   dismissRefused(): void;
   openSettings(): void;
@@ -251,6 +256,9 @@ export function useNotifications(): NotificationsVM | null {
     putRule: async (r, seen = null) => { write(put(r, seen)); await allow(); },
     setRuleOn: async (id, on) => { if (on) await turnOn(ruleOn(id, true)); else write(ruleOn(id, false)); },
     removeRule: (id) => write(drop(id)),
+    putStockAlert: async (lake, feed) => { write(putStockAlert(lake, feed, coreNow())); await allow(); },
+    setStockAlertOn: async (item, on) => { const go = setStockAlertOn(item, on, coreNow()); if (on) await turnOn(go); else write(go); },
+    removeStockAlert: (item) => write(removeStockAlert(item)),
     dismissRefused: () => write(dismissRefused),
     openSettings: () => c.platform.openSettings(),
     ask,

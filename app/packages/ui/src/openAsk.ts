@@ -88,6 +88,8 @@ export function askOfAlert(d: NotifyData): OpenAsk | null {
       : { to: "water", water: { item: d.item as ItemId, view: "conditions", gauge: d.station as StationId, rang: true } };
     case "app": return { to: "appUpdate" };
     case "update": return null;
+    // (T200) a stocked lake's Facts; an alert that names several lakes opens the app alone
+    case "stocking": return d.item === null ? null : { to: "water", water: { item: d.item as ItemId, view: "info" } };
   }
 }
 

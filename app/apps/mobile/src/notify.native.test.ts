@@ -68,7 +68,7 @@ type Check = { notify: (n: unknown) => Promise<void>; allowed: () => Promise<boo
 const NOTICE = { title: "River up", body: "Now", channel: "gauges", data: { kind: "gauge", water: "w" } };
 
 /** a river alert interrupts; the others do not */
-const CHANNELS = ["channel gauges high", "channel updates default", "channel app default"];
+const CHANNELS = ["channel gauges high", "channel updates default", "channel stocking high", "channel app default"];
 
 afterEach(() => vi.unstubAllEnvs());
 beforeEach(() => {
@@ -99,7 +99,7 @@ describe("the periodic check", () => {
     phone.permission = "denied";
     expect(await c.allowed()).toBe(false);
     c.makeRoom();
-    expect(phone.log).toEqual(["dropped", "dropped", "dropped"]);
+    expect(phone.log).toEqual(["dropped", "dropped", "dropped", "dropped"]);
   });
 });
 
@@ -217,7 +217,8 @@ describe("a tap on a notification", () => {
     const { onTap } = await load({ lastTap: tap({ kind: "gauge", water: "a" }) });
     const on = vi.fn(), stop = onTap(on);
     phone.taps[0]!(tap({ kind: "update" }));
-    expect(on.mock.calls).toEqual([[{ kind: "gauge", water: "a" }], [{ kind: "update" }]]);
+    phone.taps[0]!(tap({ kind: "stocking", item: "wbk:1" }));
+    expect(on.mock.calls).toEqual([[{ kind: "gauge", water: "a" }], [{ kind: "update" }], [{ kind: "stocking", item: "wbk:1" }]]);
     stop();
     expect(phone.taps).toEqual([]);
   });
