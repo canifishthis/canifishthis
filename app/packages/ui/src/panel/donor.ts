@@ -134,7 +134,7 @@ export type DonorVM =
        * the tile keeps its place and offers Flow. A flow's rank stood there under Level, beside today's rank of the LEVEL: the Skagit
        * read "Higher than normal" now and "Far lower than normal" on Saturday, with nothing forecast to change.
        */
-      flowOnly: { heading: string; headline: string; line: string; button: string } | null;
+      flowOnly?: { heading: string; headline: string; line: string; button: string };
     }
   | {
       ok: true;
@@ -400,7 +400,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
              flowOnly: { heading: HORIZON_LABELS[o.horizon].heading, headline: W.headline, line: W.line, button: W.flow } };
   }
   if (!answer.ok)
-    return { flowOnly: null, ok: false, heading: CONDITIONS_WORDS.noEstimate, reason: donorReason(answer.why, o.horizon, o.rankedIn ?? o.quantity, o.noun),
+    return { ok: false, heading: CONDITIONS_WORDS.noEstimate, reason: donorReason(answer.why, o.horizon, o.rankedIn ?? o.quantity, o.noun),
              horizons: refusalIsAboutTheDay(answer.why) ? horizonChips(o.horizon, o.rankedIn ?? o.quantity) : null,
              // T143: under a flow-only forecast the members are not without one — "No forecast this far ahead: …" under
              // the reason that says the forecast is there, in flow, would contradict it
