@@ -106,7 +106,7 @@ describe.skipIf(!at.dir)("(T1194) every dot, through the tap path", () => {
  * of them that page said open where the river at the gauge was closed. The card opened is about the section the gauge stands on, in the
  * part that holds it, and lists the gauge. The few no card of their own section lists stay on their own page: named here.
  */
-const NO_CARD = ["07FC008", "08GC006", "08GC007", "08HDX05", "08MH032", "08ND017", "08NK031"];
+const NO_CARD = ["07FC008", "08GC006", "08GC007", "08HDX05", "08MH029", "08MH032", "08ND017", "08NK031"];
 describe.skipIf(!at.dir)("(T1683) every gauge on a water opens the stretch it stands on", () => {
   it("its card is that section's and lists it; the ones no card lists keep their own page", async () => {
     const loader = openReleaseDir(at.dir!), source = makeReleaseSource(loader), store = await openRegsStore(loader);
@@ -114,7 +114,9 @@ describe.skipIf(!at.dir)("(T1683) every gauge on a water opens the stretch it st
     const stands = await (await loader.db("conditions")).all("SELECT station, item_id, sid FROM gauge WHERE sid IS NOT NULL AND item_id <> '' ORDER BY station");
     const own: string[] = [], wrong: string[] = [];
     for (const g of stands) {
-      const station = String(g.station), sid = Number(g.sid), h = (await home(station))!;
+      const station = String(g.station), sid = Number(g.sid), h = await home(station);
+      // (T1922) the Sumas at Huntingdon stands outside B.C.: no water here
+      if (!h) { own.push(station); continue; }
       const r = reduce(HOME, openGaugeHome(h)), f = waterFrame(r);
       if (!f) { own.push(station); continue; }
       const ord = (await store.itemOrd(h.item))!, nav = await store.navRows(ord);

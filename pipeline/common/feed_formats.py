@@ -42,6 +42,8 @@ FEEDS = {
                                            "it; never served"),
     "stocking_feed": ("stocking-feed/1", "feeds/stocking/index.json (T200): the feeds worker writes (stocking.ts), the app "
                                          "reads (core stocking.ts)"),
+    "depth_charts": ("depth-charts/1", "charts/index.json (T1910): bathymetry/chart_files.py writes it with the files it "
+                                       "names, the app reads (core depthCharts.ts)"),
     "runtiming_index": ("runtiming-index/1", "runtiming/index.json: runtiming/feed/build.py writes, the app reads "
                                              "(core runTiming.ts)"),
     "runtiming_runs": ("runtiming-runs/1", "runtiming/runs: runtiming/feed/build.py writes, the app reads"),
@@ -64,6 +66,7 @@ FEED_MIN_APP = {
     "inseason_feed": "0.0.0",
     "gauge_feed": "0.0.0",
     "stocking_feed": "0.0.0",
+    "depth_charts": "0.0.0",
     "runtiming_index": "0.0.0",
 }
 

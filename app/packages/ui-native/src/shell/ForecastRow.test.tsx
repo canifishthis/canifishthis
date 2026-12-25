@@ -133,6 +133,20 @@ describe("a day no gauge forecasts is an empty dashed tile, and its reason is th
   });
 });
 
+describe("(T1933) a watershed with no flow forecast keeps the map's days", () => {
+  // MUTATION: `inPlace = vm.note` -> only Now has a tile, and no day of the map can be picked
+  it("each day is an empty tile that can be tapped, and the note stands under them", () => {
+    const picked: unknown[] = [];
+    show(ready(week([null, null, null, null, null, null, null, null], [], {}), "discharge", 0, "Tahsis"), (d) => picked.push(d));
+    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Tahsis: no reading now");
+    expect([1, 2, 3, 4, 5, 6, 7].map((d) => box(d).textContent)).toEqual(Array(7).fill("–"));
+    fireEvent.click(screen.getByTestId("forecast-row-day-3"));
+    expect(picked).toEqual([3]);
+    expect(screen.queryByTestId("forecast-row-note-cell")).toBeNull();
+    expect(screen.getByTestId("forecast-pale-slot").textContent).toBe("Tap a dayNo forecast for flow");
+  });
+});
+
 describe("(T1499) the Now box and the note's box are one box line", () => {
   // jsdom has no layout engine, so this pins what makes the layout one line: the same frame and name slot above the box, the box growing to
   // the cell, and the row stretching both cells (a per-state offset would show here as a different number)

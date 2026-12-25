@@ -25,6 +25,8 @@ export const FEED_FORMATS = {
   stockingState: "stocking-state/1",
   /** feeds/stocking/index.json (T200): the feeds worker writes (stocking.ts), the app reads (core stocking.ts) */
   stockingFeed: "stocking-feed/1",
+  /** charts/index.json (T1910): bathymetry/chart_files.py writes it with the files it names, the app reads (core depthCharts.ts) */
+  depthCharts: "depth-charts/1",
   /** runtiming/index.json: runtiming/feed/build.py writes, the app reads (core runTiming.ts) */
   runtimingIndex: "runtiming-index/1",
   /** runtiming/runs: runtiming/feed/build.py writes, the app reads */
@@ -41,6 +43,7 @@ export const FEED_MIN_APP = {
   inseasonFeed: "0.0.0",
   gaugeFeed: "0.0.0",
   stockingFeed: "0.0.0",
+  depthCharts: "0.0.0",
   runtimingIndex: "0.0.0",
 } as const;
 
