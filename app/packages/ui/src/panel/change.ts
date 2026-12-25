@@ -1,4 +1,4 @@
-import { lowWaterCaveatOf, forecastDoubt, CHANGE_POLICY, changeBrief, changeMore, changeDay, changeLine, changeModelsNote, changeReachNote, changeSourceLine,
+import { changePast, comparedDay, lowWaterCaveatOf, forecastDoubt, CHANGE_POLICY, changeBrief, changeMore, changeDay, changeLine, changeModelsNote, changeReachNote, changeSourceLine,
          changeSourceName, changeSparkWords, CONDITIONS_WORDS, ratioShort, saidDir, type RunChange, type SourceChange } from "@app/core";
 import type { Horizon } from "@app/data";
 
@@ -56,7 +56,7 @@ export interface ChangeChartVM {
 
 /** The chart over a lead change (bold) and the models' own (thin); the days are the lead's. */
 export function changeChart(lead: { model: string; change: RunChange }, parts: readonly { model: string; change: RunChange }[],
-                            today: string, w: number, h: number): ChangeChartVM | null {
+                            today: string, w: number, h: number, from?: string | null): ChangeChartVM | null {
   const c = lead.change;
   const dir = saidDir(c), fall = dir === "fall";      // (T1824) the way the words say it goes
   const days = c.days.map(([d]) => d);
@@ -85,12 +85,12 @@ export function changeChart(lead: { model: string; change: RunChange }, parts: r
   const markDay = fall ? c.trough.day : c.peak.day;
   const mi = days.indexOf(markDay);
   const lr = all[0]!.at.get(markDay);
-  const words = changeSparkWords(fall, markDay, days[0]!, days[days.length - 1]!, today);
+  const words = changeSparkWords(fall, markDay, days[0]!, days[days.length - 1]!, today, comparedDay(from, today));
   const mid = Math.floor((days.length - 1) / 2);
   return {
     series, grid,
     days: [0, mid, days.length - 1].map((i) => ({ x: x(i), label: changeDay(days[i]!, today) })),
-    mark: dir !== "steady" && mi >= 0 && lr !== undefined ? { x: x(mi), y: y(Math.log(lr)), label: words.mark } : null,
+    mark: dir !== "steady" && markDay >= today && mi >= 0 && lr !== undefined ? { x: x(mi), y: y(Math.log(lr)), label: words.mark } : null,
     handovers: stops.map((s) => ({ x: Math.round(((x(s.at) + x(s.at + 1)) / 2) * 10) / 10, model: s.model })),
     label: words.label + stops.map((s) => `; ${s.model}'s forecast ends ${changeDay(s.day, today)}`).join(""),
   };
@@ -116,31 +116,33 @@ export { forecastDrawn, NO_MODEL_PICK, pickModel, realtimeOnly, type ModelPick }
  * WHICH MODELS SPEAK IS THE PUBLISHER'S (T144, `source`, the station file's `change`): its line first, with its days
  * as the line; then, where it combines CLEVER and COFFEE, each one's own line (no day line) so the reader sees what was
  * joined; ELF only when it is the source, and then with the low-water caveat. A feed from before T144 has no `source`:
- * every run is listed as it stands, as it was.
+ * every run is listed as it stands, as it was. `from` (T1956): the day the station's file was written, which every ratio in it compares with.
  */
 export function changeView(runs: readonly { model: string; change?: RunChange | null; series?: unknown }[],
                            today: Date, attribution: string | null, size = { width: 280, height: 44 },
-                           source: SourceChange | null = null): ChangeVM {
+                           given: SourceChange | null = null, from?: string | null): ChangeVM {
   const day = isoDay(today);
-  const said = runs.filter((r): r is typeof r & { change: RunChange } => !!r.change)
+  // (T1956) a forecast with nothing still to come is not told: `none` says there is none now
+  const over = given !== null && changePast(given, day), source = over ? null : given;
+  const said = over ? [] : runs.filter((r): r is typeof r & { change: RunChange } => !!r.change && !changePast(r.change, day))
     .filter((r) => !source || (source.models.length > 1 && source.models.includes(r.model)))
     .sort((a, b) => order(a.model) - order(b.model));
   // (T367) the station's line says what will happen; who says it is the note under it, so it opens on the words
   const lines: ChangeRunVM[] = source
-    ? [{ model: changeSourceName(source.models), line: changeSourceLine(source, day, source.models.length < 2),
-         brief: changeBrief(source, day), more: changeMore(source, said, day), part: false }]
-    : said.map((r) => ({ model: r.model, line: changeLine(r.model, r.change, day), part: false }));
+    ? [{ model: changeSourceName(source.models), line: changeSourceLine(source, day, source.models.length < 2, comparedDay(from, day)),
+         brief: changeBrief(source, day, from), more: changeMore(source, said, day, from), part: false }]
+    : said.map((r) => ({ model: r.model, line: changeLine(r.model, r.change, day, undefined, comparedDay(from, day)), part: false }));
   const lead = source ? { model: changeSourceName(source.models), change: source as RunChange }
     : said[0] ? { model: said[0].model, change: said[0].change } : null;
   const parts = said.filter((r) => !lead || r.model !== lead.model).map((r) => ({ model: r.model, change: r.change }));
   return {
     runs: lines,
-    caveat: [source ? forecastDoubt(source) : null, source?.lowWater ? lowWaterCaveatOf(source) : null].filter((t) => t !== null).join(" ") || null,
+    caveat: [source ? forecastDoubt(source, comparedDay(from, day)) : null, source?.lowWater ? lowWaterCaveatOf(source) : null].filter((t) => t !== null).join(" ") || null,
     note: source ? changeReachNote(source, day) : null,
     none: lines.length ? null : CONDITIONS_WORDS.changeNone,
     attribution: lines.length ? attribution : null,
     models: source ? changeModelsNote(said.map((r) => ({ model: r.model, change: r.change })), day) : null,
-    chart: lead ? changeChart(lead, source ? parts : [], day, size.width, size.height) : null,
+    chart: lead ? changeChart(lead, source ? parts : [], day, size.width, size.height, from) : null,
   };
 }
 
