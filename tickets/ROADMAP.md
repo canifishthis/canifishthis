@@ -67,6 +67,7 @@ need to look to see." So no audit finding is built before he has gone through it
   T1622, T1623, T1616, T1620, T1624, T1617.
 - Riding the same data build (Claude's proposal): T1406 every Classified Water part drawn, T795 the reserve check, T1248
   Kinbasket tributaries, T1191 naming model; and one basemap change, not two: T1119 boat launches, T1615 zstd basemap.
+- T1923 "Also called Jones Lake": a water's other names beside its name (owner 2026-12-24, card q-words-102); its link rides the data build.
 - T1153 the web offers the store app (a new feature; needs both store apps public).
 - Web: T1152 the site says what the app is today (the owner reads the words first). Phone: T1543 small gaps in saved satellite
   areas (a proposal).
