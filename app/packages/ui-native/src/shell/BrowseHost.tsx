@@ -8,7 +8,7 @@ import { Platform, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { folderPage, mapPointTap, placedSpots, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
-         mapError, openGauge, gaugeTapOn, LatestTap, GAUGE_LIT_MS, useGaugeLit, litGaugeJSON, type GaugeLitStore, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
+         mapError, gaugeTapOn, LatestTap, GAUGE_LIT_MS, useGaugeLit, litGaugeJSON, type GaugeLitStore, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
 import type { Spot } from "@app/data/spots";
 import { searchCover } from "../SearchSheet";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
@@ -42,7 +42,7 @@ const NONE_PINS: readonly never[] = [];
 export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, onCamera, insetTop, insetBottom, creditsBottom,
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, refreshNone = null, me = null,
                              photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, appLine = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
-                             onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
+                             onDay, onOpenDay, onObstacle, onNotFishing, onGauge, regsPrefetch = null,
                              lookKey, look, railOver = false, cue, gaugeLit, tap, factsWin = null, onRestoreDrawn }: {
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
   themeName: ThemeName; onTheme: (t: ThemeName) => void; tiles: TileEndpoints; camera: MutableRefObject<Camera>; onCamera?: (c: Camera) => void;
@@ -75,6 +75,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   /** (T166) A tap on tidal water (no water under it) on the Map tab: the Shell raises the tidal sheet. */
   /** (T292) A tap on a sewage lagoon / tailings pond / dump (no water under it): its kind, for the not-fishing sheet. */
   onNotFishing?: (kind: NotFishingKind | null) => void;
+  /** (T1794) A gauge's dot tapped: its own page, opened as a link to it is (the Shell's one reader). */
+  onGauge: (station: StationId) => void;
   /** (T186) The region under the map's centre, for the web prefetch (`useReleasePrefetch`); absent on a phone. */
   onRegion?: (regionId: string | null, from?: "tap") => void;
   /** (T286) The regulations of the waters on screen, read while the map is still (`useRegsPrefetch`); null: none. */
@@ -165,8 +167,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     regsPrefetch?.stop();
     const token = gaugeTap.begin();
     gaugeLit.light(station);
-    setTimeout(() => { if (gaugeTap.live(token)) go(openGauge(station as StationId)); else gaugeLit.drop(); }, GAUGE_LIT_MS);
-  }, [go, regsPrefetch, gaugeLit, gaugeTap]);
+    setTimeout(() => { if (gaugeTap.live(token)) onGauge(station as StationId); else gaugeLit.drop(); }, GAUGE_LIT_MS);
+  }, [onGauge, regsPrefetch, gaugeLit, gaugeTap]);
   const onPressFeature = useCallback(async (_layer: string, featureId: SectionKey, lat?: number, lon?: number) => {
     // (T199, T261) on Info (Runs) a tap answers "which runs, when" for the section — since T1189 on the water's own card, on its
     // Info view; below the handover it is the watershed groups, where nothing is tapped (as on Conditions)

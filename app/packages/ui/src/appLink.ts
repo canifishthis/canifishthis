@@ -179,8 +179,9 @@ export function parseAppLink(url: string, now: Date = bcNow()): AppLink | null {
   if (gaugeS !== undefined && !/^[0-9A-Za-z]{3,12}$/.test(gaugeS)) throw new Error(`app link: gauge=${gaugeS} is not a station id`);
   if (gaugeS !== undefined && fitS !== undefined) throw new Error(`app link: ${url} names a gauge beside a water or a box (a link opens one place)`);
   if (gaugeS !== undefined && water) {
-    const pick = linkGauge(sp, view, place !== null, bad)!;
-    return { slug, item: regs as ItemId | null, view, part, theme, days, page, problems, pick };
+    // (T1794) beside a water's place it is the address the app itself writes (`routeSearch`): the phone refused it, and it opened nothing
+    const pick = linkGauge(sp, view, slug === null && regs === null, bad)!;
+    return { slug, item: regs as ItemId | null, view, part, theme, days, page, problems, ...(place ? { place } : {}), pick };
   }
   if (gaugeS !== undefined) return { slug, item: null, view, part, theme, days, page, problems, gauge: gaugeS as StationId };
   // (T1140) the web's reading of a plain link (its `NOT_PLAIN_KEYS`, which since T1609 holds `part` too)

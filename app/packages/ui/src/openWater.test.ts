@@ -5,7 +5,9 @@
 import { setFailureSink } from "@app/core";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ItemId, WaterSource, SectionId } from "@app/data";
+import type { WaterAsk } from "./openAsk";
 import { openTap, openWater, waterOpener } from "./openWater";
+import { landWater, type PlaceReads } from "./place";
 import { HOME, frameViews, reduce, waterFrame, type Route, type RouteAction } from "./route";
 
 const VEDDER = "gnis:3062" as ItemId;
@@ -13,6 +15,12 @@ const AT = { lat: 49.1, lon: -121.9 };
 const source = { itemForSection: async (s: SectionId) => (s === (77 as SectionId) ? VEDDER : null) };
 const condMap: Route = reduce(HOME, { type: "tab", tab: "conditions" });
 const mapTab: Route = HOME;
+/** The open release's landing rule over a release that holds VEDDER in `n` parts (null: it does not hold it). */
+const landIn = (n: number | null) => {
+  const store = { itemOrd: async () => (n === null ? null : 7), parts: async () => Array.from({ length: n ?? 0 }, (_, partIx) => ({ partIx, tidal: false })),
+                  siblingOrds: async (o: number) => [o], entriesShown: async () => n ?? 0 } as unknown as PlaceReads;
+  return (w: WaterAsk) => landWater(w, store, source);
+};
 
 describe("openTap: a map tap, resolved in one place", () => {
   it("the same tap from either map: equal routes but for `view` and the tab each returns to", async () => {
@@ -181,7 +189,7 @@ describe("(T1698) a notice pressed in the bell opens the water where the notice 
     setFailureSink((e) => { said.push(String(e)); });
     const open = async (parts: () => Promise<readonly number[] | null>) => {
       let r: Route = HOME;
-      const routed = await waterOpener(source, (a) => { r = reduce(r, a); }, { now: () => r }).covered(VEDDER, parts);
+      const { routed } = await waterOpener(source, (a) => { r = reduce(r, a); }, { now: () => r, land: landIn(3) }).ask({ item: VEDDER, view: "regs", covers: parts });
       const f = waterFrame(r)!;
       return [routed, f.view, f.part, f.whole ?? false];
     };
@@ -231,22 +239,22 @@ describe("(T925) every named water opens with its Map view, however it is opened
     expect(sent.some((a) => "solo" in a)).toBe(false);
   });
 
-  it("(T1034) an open by id carries the part a link names; none asked: the water's own part", () => {
+  it("(T1034) with no release open, an ask carries the part a link names, at once; none asked: the water's own part", () => {
     const sent: RouteAction[] = [];
     const opener = waterOpener(source, (a) => sent.push(a));
-    opener.item(VEDDER, "map", 1);
+    void opener.ask({ item: VEDDER, view: "map", part: 1 });
     opener.item(VEDDER, "map");
     expect(sent.map((a) => (a as { part?: number | null }).part)).toEqual([1, null]);
   });
 
-  it("(T1038) an open by id says when it has routed: at once, after the part check, or false when overtaken", async () => {
+  it("(T1038) an ask says when it has routed: at once, after the part check, or not when overtaken", async () => {
     const sent: RouteAction[] = [];
-    expect(await waterOpener(source, (a) => sent.push(a)).item(VEDDER, "map")).toBe(true);
-    const opener = waterOpener(source, (a) => sent.push(a), { partCount: async () => 3 });
-    expect(await opener.item(VEDDER, "map", 2)).toBe(true);
-    const slow = opener.item(VEDDER, "map", 1);
-    void opener.item(VEDDER, "regs");                                       // overtakes the one still checking its part
-    expect(await slow).toBe(false);
+    expect((await waterOpener(source, (a) => sent.push(a)).ask({ item: VEDDER, view: "map" })).routed).toBe(true);
+    const opener = waterOpener(source, (a) => sent.push(a), { land: landIn(3) });
+    expect((await opener.ask({ item: VEDDER, view: "map", part: 2 })).routed).toBe(true);
+    const slow = opener.ask({ item: VEDDER, view: "map", part: 1 });
+    opener.item(VEDDER, "regs");                                       // overtakes the one still checking its part
+    expect((await slow).routed).toBe(false);
   });
 
   it("(T1034) a link's part is checked against the water's parts: in range it opens there; out of range it is reported and the water opens without it", async () => {
@@ -254,39 +262,33 @@ describe("(T925) every named water opens with its Map view, however it is opened
     const off = setFailureSink((e) => seen.push(String((e as Error).message)));
     try {
       const sent: RouteAction[] = [];
-      const opener = waterOpener(source, (a) => sent.push(a), { partCount: async () => 3 });
-      opener.item(VEDDER, "map", 2);
-      await new Promise((r) => setTimeout(r, 0));
-      opener.item(VEDDER, "map", 99);
-      await new Promise((r) => setTimeout(r, 0));
+      const opener = waterOpener(source, (a) => sent.push(a), { land: landIn(3) });
+      await opener.ask({ item: VEDDER, view: "map", part: 2 });
+      await opener.ask({ item: VEDDER, view: "map", part: 99 });
       expect(sent.map((a) => (a as { part?: number | null }).part)).toEqual([2, null]);
-      expect(seen).toEqual([`app link: part=99 but ${VEDDER} has 3 part(s): opened without a part`]);
+      expect(seen).toEqual([`link: part=99 but ${VEDDER} has 3 part(s): opened without a part`]);
       // a water the release does not know: the same
       seen.length = 0; sent.length = 0;
-      waterOpener(source, (a) => sent.push(a), { partCount: async () => null }).item(VEDDER, "map", 0);
-      await new Promise((r) => setTimeout(r, 0));
-      expect([sent.map((a) => (a as { part?: number | null }).part), seen.length]).toEqual([[null], 1]);
+      await waterOpener(source, (a) => sent.push(a), { land: landIn(null) }).ask({ item: VEDDER, view: "map", part: 0 });
+      expect([sent.map((a) => (a as { part?: number | null }).part), seen]).toEqual([[null], [`link: part=0 but ${VEDDER} has no part(s): opened without a part`]]);
     } finally { off(); }
   });
 
-  it("(T1140, owner 2026-12-16 \"B: first part + list\") a PLAIN link: several parts open the Map, list open; one part as asked", async () => {
+  it("(T1140, owner 2026-12-16 \"B: first part + list\") a PLAIN link: several parts open the Map, list open; one part, its page", async () => {
     const sent: RouteAction[] = [];
-    const several = waterOpener(source, (a) => sent.push(a), { plainMap: async () => true });
-    expect(await several.item(VEDDER, "regs", null, false, undefined, true)).toBe("map");   // no page start to hand
-    const one = waterOpener(source, (a) => sent.push(a), { plainMap: async () => false });
-    expect(await one.item(VEDDER, "regs", null, false, undefined, true)).toBe(true);
-    // not plain (a link naming its view): never asked, opens as it asks
-    expect(await several.item(VEDDER, "regs")).toBe(true);
-    expect(sent).toEqual([openWater({ item: VEDDER, view: "map", parts: true }), openWater({ item: VEDDER, view: "regs" }),
+    const several = waterOpener(source, (a) => sent.push(a), { land: landIn(3) }), one = waterOpener(source, (a) => sent.push(a), { land: landIn(1) });
+    const plain = { item: VEDDER, view: "regs", plain: true } as const;
+    expect([(await several.ask(plain)).paged, (await one.ask(plain)).paged]).toEqual([false, true]);   // the list of parts takes no page start
+    // not plain (a link naming its view): opens as it asks
+    expect((await several.ask({ item: VEDDER, view: "regs" })).paged).toBe(true);
+    expect(sent).toEqual([openWater({ item: VEDDER, view: "map", parts: true }), openWater({ item: VEDDER, view: "regs", part: 0 }),
                           openWater({ item: VEDDER, view: "regs" })]);
-    expect(sent[0]).toMatchObject({ type: "openWater", view: "map", parts: true, part: null });
     // a read that fails is reported and the link opens as it asks
     const seen: unknown[] = [];
     const off = setFailureSink((e) => seen.push(e));
     try {
       sent.length = 0;
-      await waterOpener(source, (a) => sent.push(a), { plainMap: async () => { throw new Error("no store"); } })
-        .item(VEDDER, "regs", null, false, undefined, true);
+      await waterOpener(source, (a) => sent.push(a), { land: async () => { throw new Error("no store"); } }).ask(plain);
       expect([sent, seen.length]).toEqual([[openWater({ item: VEDDER, view: "regs" })], 1]);
     } finally { off(); }
   });

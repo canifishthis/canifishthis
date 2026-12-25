@@ -36,10 +36,10 @@ function setup({ opened = true as boolean | "throws", held = false } = {}) {
     water: async (item: string) => ({ item, name: NAMES[Number(item.split(":")[1])] ?? "?", kind: "stream", sections: [] }),
   } as never;
   const opener = {
-    item: async (item: string, view?: string) => {
+    // (T1794) a named water opens at once: it opens, or it throws
+    item: (item: string, view?: string) => {
       log.push(`open ${item} ${view}`);
       if (opened === "throws") throw new Error("open failed");
-      return opened;
     },
     // the plain tap's own opener (an unnamed section: its page, on the Map)
     tap: async (sid: number, at: unknown, view: string) => { log.push(`tap ${sid} ${view} ${JSON.stringify(at)}`); return opened === "throws" ? Promise.reject(new Error("open failed")) : opened; },
@@ -162,9 +162,9 @@ describe("(T1545) pick on the map: the map's own tap finds the stream, its save 
   });
   it("the ask never outlives an open that did not happen or failed, and goes on Cancel and on a new pick", async () => {
     const a = setup({ opened: false });
-    pick(); await tap(2);
-    expect(SATELLITE_ASK.take("gnis:2")).toBe(false);
-    cleanup(); void a;
+    pick(); await tap(9);   // an unnamed reach's open waits on a lookup: it can be overtaken
+    expect([a.log.at(-1), SATELLITE_ASK.take("place:777:1500")]).toEqual([`tap 9 map ${JSON.stringify(AT)}`, false]);
+    cleanup();
     vi.spyOn(console, "error").mockImplementation(() => {});
     setup({ opened: "throws" });
     pick(); await tap(2);

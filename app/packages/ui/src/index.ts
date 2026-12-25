@@ -44,6 +44,7 @@ export * from "./spotShare";
 export * from "./dayFlow";
 export * from "./route";
 export * from "./openWater";
+export * from "./openAsk";
 export { gaugeHomeOf } from "./gaugeHome";
 export * from "./pressCue";
 // (T369) NOT `./place`: links are web-only (`@app/ui/place`, imported by the app's .web.ts modules alone)
