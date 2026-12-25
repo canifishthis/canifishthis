@@ -18,7 +18,7 @@
  * (the update service on start, every 3 h while open and on a return to the front; the periodic background check).
  */
 import { createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, createContext, type ReactNode } from "react";
-import { NOTIFY_WORDS, environmentError, findGauges, hasRecord, now as coreNow, normalRangeOf, readingCurrentNow, refreshAlertLines, reportFailure, reportOnce, type StockingFeed, type AlertNow, type AlertQuantity, type Band,
+import { NOTIFY_WORDS, environmentError, gaugeSearch, hasRecord, now as coreNow, normalRangeOf, readingCurrentNow, refreshAlertLines, reportFailure, reportOnce, type StockingFeed, type AlertNow, type AlertQuantity, type Band,
          type AlertReading, type GaugeAlertRule } from "@app/core";
 import {
   dismissRefused, notifyActive, putRule as put, putStockAlert, removeRule as drop, removeStockAlert, setStockAlertOn, setAppVersionNotice, setNotifyOn, setRuleOn as ruleOn,
@@ -326,7 +326,7 @@ export function alertNowValue(quantity: AlertQuantity, card: { quantity: AlertQu
 }
 
 /**
- * (T620 G11) THE ONE "NOW" OF THE ALERT EDITOR, as `alertSummary` wants it: the value `alertNowValue` chose and the
+ * (T620 G11) THE ONE "NOW" OF THE ALERT EDITOR, as `alertBrief` wants it: the value `alertNowValue` chose and the
  * time of the series' last point. The context line ("Now …"), the summary ("It is above that now …") and the value box's
  * prefill all read THIS, so no two of them can print two readings, and the editor opened from More (no card figure) and
  * from a gauge card agree once the series is in. Null: no reading at all.
@@ -366,7 +366,7 @@ export interface AlertGauge { readonly station: string; readonly name: string }
 
 /**
  * (T527) "ADD AN ALERT", STEP 1: the release's gauges (`gaugePoints`, read once through the answer path `useAsync`
- * keeps) whose name or number holds every word typed (core `findGauges`); under two letters nothing is listed. (T1769) Only
+ * keeps) that the words typed find (core `gaugeSearch`: the name or number, by the main search's name rules, T1993); under two letters nothing is listed. (T1769) Only
  * those that report now: the release also holds every gauge that closed, and an alert on one can never ring. The feed's list
  * not in hand is a failed read ("Try again"), never the whole list.
  */
@@ -378,10 +378,11 @@ export function useAlertGauges(source: WaterSource, q: string, /** "Try again" p
     return points.filter((p) => live.has(p.station));
   }, `alert-gauge-points#${attempt}`, true);
   const t = q.trim();
+  const find = useMemo(() => (all.state === "ready" ? gaugeSearch(all.value) : null), [all]);
   return useMemo((): Async<readonly AlertGauge[]> => {
-    if (all.state !== "ready") return all;
-    return { state: "ready", value: t.length >= 2 ? findGauges(all.value, t, 8) : [], error: null };
-  }, [all, t]);
+    if (all.state !== "ready" || !find) return all;
+    return { state: "ready", value: t.length >= 2 ? find(t, 8) : [], error: null };
+  }, [all, find, t]);
 }
 
 /**

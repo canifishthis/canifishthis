@@ -47,6 +47,9 @@ export const hintsFrom = (s: NetInfoStateLike): { online: boolean; cellularGener
 /** No source: the phone never says, and the probe is its only signal. */
 const NO_SOURCE: Connectivity = { watches: false, probeWhileUp: true, online: () => true, subscribe: () => () => {} };
 
+/** (T1109, isbug-r64-two-1) No network at all says nothing of the next one: whatever waits for Wi-Fi keeps the last word, "mobile data" too. */
+const meteredNext = (s: NetInfoStateLike, was: boolean): boolean => (s.isConnected === false || s.type === "none" ? was : meteredFrom(s));
+
 export function netInfoConnectivity(load: () => NetInfoLike): Connectivity {
   let ni: NetInfoLike;
   try { ni = load(); } catch { return NO_SOURCE; }
@@ -61,7 +64,7 @@ export function netInfoConnectivity(load: () => NetInfoLike): Connectivity {
     tracking = true;
     const cost = networkCost();
     if (cost) { cost.watch((c) => { costs = c; }); costs = cost.costsData(); }
-    try { ni.addEventListener((s) => { said = meteredFrom(s); generation = hintsFrom(s).cellularGeneration; }); }
+    try { ni.addEventListener((s) => { said = meteredNext(s, said); generation = hintsFrom(s).cellularGeneration; }); }
     catch { /* no reports: never metered */ }
   };
   return {
@@ -75,7 +78,7 @@ export function netInfoConnectivity(load: () => NetInfoLike): Connectivity {
       let off: (() => void) | null = null, done = false;
       const end = (m: boolean) => { if (done) return; done = true; clearTimeout(t); off?.(); resolve(m); };
       const t = setTimeout(() => end(networkCost()?.costsData() === true), 2000);
-      try { off = ni.addEventListener((s) => end(meteredFrom(s) || networkCost()?.costsData() === true)); if (done) off(); } catch { end(networkCost()?.costsData() === true); }
+      try { off = ni.addEventListener((s) => end(meteredNext(s, said) || networkCost()?.costsData() === true)); if (done) off(); } catch { end(networkCost()?.costsData() === true); }
     }),
     hints: () => { track(); return { cellularGeneration: generation }; },
     watchHints(on) {
@@ -98,7 +101,7 @@ export function netInfoConnectivity(load: () => NetInfoLike): Connectivity {
         was = now;
         on(now);
       };
-      const offNet = ni.addEventListener((s) => { mine = meteredFrom(s); tell(); });
+      const offNet = ni.addEventListener((s) => { mine = meteredNext(s, mine); tell(); });
       const offCost = networkCost()?.watch((c) => { dear = c; tell(); });
       return () => { offNet(); offCost?.(); };
     },
