@@ -10,10 +10,10 @@ import { LIGHT } from "../theme";
 vi.mock("../MiniMap", () => ({
   MiniMap: (p: Record<string, unknown>) => <Text testID="mini-map">{JSON.stringify({ scan: p.scan ?? null, fit: p.fit ?? null, lock: p.lockTo, info: !!p.info, height: p.height })}</Text>,
 }));
-const open = vi.fn();
-vi.mock("./openDepthChart", () => ({ openDepthChart: (c: unknown) => open(c) }));
+const open = vi.fn(), had = vi.fn();
+vi.mock("./chartFile", () => ({ openDepthChart: (c: unknown) => open(c), chartFile: (name: string, url: string) => had(name, url) }));
 const { DepthMap } = await import("../InfoPanels");
-beforeEach(() => { open.mockReset().mockResolvedValue(undefined); });
+beforeEach(() => { open.mockReset().mockResolvedValue(undefined); had.mockReset().mockImplementation(async (name: string) => `here/${name}`); });
 afterEach(cleanup);
 
 const Q = [[-120, 50.01], [-119.98, 50.01], [-119.98, 50], [-120, 50]] as const;
@@ -57,7 +57,7 @@ describe("the depth charts' menu", () => {
     await press("open");
     await press("00000002");
     expect(screen.getByTestId("depth-charts-00000002").getAttribute("aria-checked")).toBe("true");
-    expect(map()).toMatchObject({ info: false, scan: { key: "00000002", image: "https://x/charts/map/00000002.webp", far: "https://x/charts/far/00000002.webp", corners: Q, paper: true },
+    expect(map()).toMatchObject({ info: false, scan: { key: "00000002", image: "here/map/00000002.webp", far: "here/far/00000002.webp", corners: Q, paper: true },
                                   fit: { bbox: [-120, 50, -119.98, 50.01] } });
     await press("paper");
     expect(map()).toMatchObject({ info: true, scan: { paper: false } });
@@ -77,6 +77,42 @@ describe("the depth charts' menu", () => {
     open.mockRejectedValue(new Error("no line"));
     await press("read");
     expect(screen.getByTestId("depth-charts-failed").textContent).toContain("The chart did not load. Check your connection and try again.");
+  });
+
+  it("a chart's pictures that do not come: the map stays as it is and the menu says so; a tap tries again", async () => {
+    mount();
+    await press("open");
+    had.mockRejectedValue(new Error("no line"));
+    await press("00000002");
+    expect(map()).toMatchObject({ scan: null, info: true });
+    expect(screen.getByTestId("depth-charts-failed").textContent).toContain("The chart did not load. Check your connection and try again.");
+    had.mockImplementation(async (name: string) => `here/${name}`);
+    await press("00000002");
+    expect([map().scan.key, screen.queryByTestId("depth-charts-failed")]).toEqual(["00000002", null]);
+  });
+
+  it("what comes late is dropped when the reader has moved on", async () => {
+    let come = () => {};
+    had.mockImplementation((name: string) => new Promise((r) => { come = () => r(`here/${name}`); }));
+    mount();
+    await press("open");
+    await press("00000002");
+    expect(screen.getByTestId("depth-charts-00000002").textContent).toBe("1987opening");
+    await press("none");
+    await act(async () => { come(); });
+    expect(map().scan).toBeNull();
+    expect(screen.getByTestId("depth-charts-00000002").textContent).toBe("1987metres");
+  });
+
+  it("the camera is sent once per thing shown: opening and shutting the menu leaves the reader's own zoom", async () => {
+    mount();
+    await press("open");
+    await press("00000002");
+    const key = map().fit.key;
+    await press("done");
+    expect([map().fit.key, map().height]).toEqual([key, 540]);
+    await press("open");
+    expect([map().fit.key, map().height]).toEqual([key, 600]);
   });
 
   it("a chart with no sure place is never laid on the map: a tap opens it as a file", async () => {

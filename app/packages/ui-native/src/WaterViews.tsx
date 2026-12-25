@@ -336,7 +336,9 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   // (T1332) and the water's facts and its stream map card, so neither moves the page in after it is shown
   // (an unnamed reach, item null, asks no facts: its read never starts, so it is not waited on)
   usePaneReady(section === null ? !waiting
-    : !runs.loading && !(waterKind === "lake" && (stocking?.loading || depthCharts?.loading)) && (item === null || factsRead.state !== "loading") && streamMap.state !== "loading" && !(item !== null && sheet.state === "loading")
+    : !runs.loading && !(waterKind === "lake" && (stocking?.loading
+      // (T1910) only a lake with no map of its own yet: its charts would give it one, and the page would move down
+      || (depthCharts?.loading && !lakeGetsPinnedMap({ charted: chart !== null, access })))) && (item === null || factsRead.state !== "loading") && streamMap.state !== "loading" && !(item !== null && sheet.state === "loading")
       // (T1535) a lake's map: the lake file and the lake's box are in, so the map's place is held in the first frame shown
       && !(waterKind === "lake" && lakes && (lakes.file === "loading" || lakes.file === "idle")) && !(lakeMap && boxRead.state === "loading"));
   const line = (words: string, testID: string) => <Text testID={testID} style={{ ...TYPE.body, color: palette.ink }}>{words}</Text>;
@@ -389,7 +391,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const chipped = (!!pinned && !split && frame !== null) || (streamPinned && !split);
   const depthMap = pinned && (
     <DepthMap key={item} testID="info-depth-map" at={tiles} theme={theme ?? "light"} palette={palette} camera={mapCamera}
-              label={chart ? W.map : charts ? DEPTH_CHART_WORDS.map : lakeAccessMapLabel(access)} charts={charts} page={pageHeight}
+              label={chart ? W.map : !charts ? lakeAccessMapLabel(access) : access?.length ? DEPTH_CHART_WORDS.mapToo(lakeAccessMapLabel(access)) : DEPTH_CHART_WORDS.map} charts={charts} page={pageHeight}
               sections={sheet.value!.sections as readonly SectionKey[]} basemap={basemap} lakes={lakeFeed} access={access}
               box={box} lockTo={mapLock} fill={!!splitMap} height={frame?.height}
               name={chipped ? name ?? "" : null}
@@ -418,6 +420,11 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   // and the facts' scroll below it has its own ground (the frame lays none)
   const held = !!mapSpace || streamUnknown || (item !== null && sheet.state === "loading");
   const windowed = useFactsWindowClaimed();   // the slot's own `on` (a lake's, or a stream's), not a guess from the store, the pin map and the split
+  // (T1910) a page once drawn round a window keeps that shape when the slot stops being one (the depth charts are open): another shape
+  // would mount the page again and shut them
+  const [shaped, setShaped] = useState(false);
+  if (windowed && !shaped) setShaped(true);
+  const round = windowed || shaped;
   // in the split the text column is the gutter's (as the Map tab's bar): no inset of the view's own
   const Inset = splitMap ? View : WaterInset;
   // (T1535) test bed only: each step of this Facts open, once per mount, as it is first true
@@ -442,7 +449,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
     openProbe.stampOnFrame("pinned-drawn");
   }, [pinnedNow]);
   const factsPane = (
-      <PageScroll testID="water-info" style={splitMap ? { flex: 1 } : windowed ? { backgroundColor: palette.card } : undefined} contentContainerStyle={{ flexGrow: 1 }}>
+      <PageScroll testID="water-info" style={splitMap ? { flex: 1 } : round ? { backgroundColor: palette.card } : undefined} contentContainerStyle={{ flexGrow: 1 }}>
         {low && pinMap}
         {/* the frame's own gutter (`WaterInset`): a view never sets one (tools/water-frame.test.ts) */}
         <Inset style={{ paddingTop: 12, paddingBottom: 32, gap: 12 }}>
@@ -521,12 +528,12 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
       {/* (T1297, owner 2026-11-29: "pinned to top for lakes ... only needed for lakes with charts") the map stays; the facts scroll under it; (T1817) not in a low window, where it took all the room */}
       {!low && pinMap}
       {/* (T1506) the slot is a window onto the browse map: the swipe between views is the facts' own, not over the window (the map pans there) */}
-      {windowed && bodySwipe ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{factsPane}</ViewSwipe> : factsPane}
+      {round && bodySwipe ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{factsPane}</ViewSwipe> : factsPane}
     </View>
   );
   return (
     <WaterFrame palette={palette} face="info" title={chipped ? undefined : <WaterTitle name={name} palette={palette} />}>
-      {bodySwipe && !windowed ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{page}</ViewSwipe> : page}
+      {bodySwipe && !round ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{page}</ViewSwipe> : page}
     </WaterFrame>
   );
 }

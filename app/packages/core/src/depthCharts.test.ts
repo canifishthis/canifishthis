@@ -31,11 +31,12 @@ describe("a chart's name", () => {
 });
 
 it("the words, whole", () => {
-  const { letter, ...words } = DEPTH_CHART_WORDS;
+  const { letter, mapToo, ...words } = DEPTH_CHART_WORDS;
   expect(letter(1)).toBe("(B)");
+  expect(mapToo("Map of this lake")).toBe("Map of this lake. It has depth charts.");
   expect(words).toEqual({ title: "Depth charts", none: "Map only", noneSub: "no scan", chart: "Chart", unit: { metres: "metres", feet: "feet" },
     open: "Open the chart", fileOnly: "file only", paper: "White paper", done: "Done", remove: "Remove the chart",
-    map: "Map of this lake, with its depth charts", failed: "The chart did not load. Check your connection and try again.", loading: "Opening the chart" });
+    map: "Map of this lake, with its depth charts", failed: "The chart did not load. Check your connection and try again.", loading: "Opening the chart", opening: "opening" });
 });
 
 it("the files, the sheet's box and the hold", () => {
@@ -62,6 +63,6 @@ describe("the map's room while the menu or a chart is on", () => {
     const c = chartCover(600, 200);
     expect(c.top).toBe(44);
     expect(Math.round((600 - c.top) * c.sheet)).toBe(200);
-    expect(chartCover(0, 200)).toEqual({ top: 44, sheet: 0 });
+    expect([chartCover(0, 200), chartCover(290, 217)]).toEqual([{ top: 0, sheet: 0 }, { top: 0, sheet: 0 }]);   // no room left clear: the whole map
   });
 });

@@ -127,7 +127,7 @@ createServer((req, res) => {
           ? `${repo}data/generated/stocking/feed/${route.split("/").pop()}` : undefined)
     // (T1910) THE DEPTH CHARTS, as `python -m pipeline.bathymetry.chart_files` last made them outside git (R2 `charts/` in prod);
     // none: a 404, and the app shows none
-    ?? (/^\/charts\/(?:index\.json|(?:pdf|map|thumb|lake|region)\/[\w-]+\.(?:pdf|webp|json|pack))$/.test(route)
+    ?? (/^\/charts\/(?:index\.json|(?:pdf|map|far|thumb|lake|region)\/[\w-]+\.(?:pdf|webp|json|pack))$/.test(route)
           ? `${CHARTS_DIR}${route.slice("/charts".length)}` : undefined)
     // (T199) THE RUN TIMING: index.json + its content-named files, as `python -m pipeline.runtiming.feed.release --local`
     // last wrote them for the local tiles (T412: R2 `runtiming/` is the workflow's alone)

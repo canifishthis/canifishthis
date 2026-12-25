@@ -1,10 +1,10 @@
 # T1910 — the Province's depth charts on a lake's Facts page
 
-Status: IN PROGRESS — left (Claude): the chart files, the menu and the chart on the map, web and phone.
+Status: IN PROGRESS — left: the Mac makes and uploads the files, then a look on a real phone.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1910 | the Province's depth charts on a lake's Facts page | IN PROGRESS | — | left (Claude): the chart files, the menu and the chart on the map, web and phone; then the Mac makes and uploads the files |
+| T1910 | the Province's depth charts on a lake's Facts page | IN PROGRESS | — | left: the Mac makes and uploads the files, then a look on a real phone |
 
 Release: this release
 Affects: both apps, data
@@ -45,4 +45,4 @@ About 330 MB in all, 15 minutes with 4 workers. A chart that fails is named and 
 - [x] 2026-12-24 — the menu: "A: a row of small pictures"; on wide screens "Or actually a grid for desktop instead ofr more just to avoid having to scroll",
   "So only A then", "Only need a grid if there is enough" (one row while the pictures fit the width).
 - [x] 2026-12-25 — the 86 charts the Province has not marked open: "Keep everything as it is" (they are in the app).
-- [ ] 2026-12-25 — the words are proposals: Depth charts, Map only, no scan, White paper, Open the chart, Remove the chart, Done.
+- [ ] 2026-12-25 — the words are proposals: Depth charts, Map only, no scan, White paper, Open the chart, Remove the chart, Done, file only, opening.

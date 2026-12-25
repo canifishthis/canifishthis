@@ -17,6 +17,7 @@ import { Chevron } from "../Chevron";
 import { ErrorState } from "../ErrorState";
 import { Icon } from "../icons";
 import { Pressable } from "../Pressable";
+import { useSwipeShield } from "../ViewSwipe";
 import { SHEET_TITLE } from "../Sheet";
 import { Text } from "../Text";
 import { hitProps, MIN_HIT } from "../regs/hit";
@@ -39,6 +40,7 @@ export function DepthChartMenu({ chart, palette, raised, testID }: {
   raised: boolean; testID: string;
 }) {
   const [width, setWidth] = useState(0);
+  const shield = useSwipeShield();                       // the row of pictures moves sideways: that drag is not the page's
   const scale = useScaleUpTo(LABEL_SCALE);
   const wide = useWindowClass() !== "phone";
   const { charts, open, on, paper, file } = chart;
@@ -51,13 +53,15 @@ export function DepthChartMenu({ chart, palette, raised, testID }: {
   const lay = chartTiles({ count: list.length + 1, width: room, tile, gap: GAP, wide });
   const tiles = [null, ...list].map((c) => (
     <Tile key={c?.sheet ?? "none"} testID={`${testID}-${c?.sheet ?? "none"}`} chart={c} list={list} picked={(on?.sheet ?? null) === (c?.sheet ?? null)}
+          opening={!!c && file?.state === "opening" && file.sheet === c.sheet && (file.what === "map" || !c.corners)}
           width={tile} picture={url(c ? depthChartFile.thumb(c.sheet, item) : depthChartFile.lake(item))} palette={palette} onPress={() => chart.pick(c)} />
   ));
   const name = on && depthChartName(list, on);
   const stacked = width > 0 && width < 300 * scale;      // large text on a narrow phone: the two controls under each other
+  const reading = file?.state === "opening" && file.what === "read" && file.sheet === on?.sheet;
   return (
-    <View testID={`${testID}-menu`} onLayout={(e) => { chart.onMenuHeight(Math.round(e.nativeEvent.layout.height)); setWidth(e.nativeEvent.layout.width); }}
-          style={{ position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.ink }}>
+    <View testID={`${testID}-menu`} {...shield} onLayout={(e) => { chart.onMenuHeight(Math.round(e.nativeEvent.layout.height)); setWidth(e.nativeEvent.layout.width); }}
+          style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "100%", backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.ink }}>
       <View style={{ flexDirection: "row", alignItems: "center", minHeight: 48, paddingHorizontal: MAP_EDGE }}>
         <Text accessibilityRole="header" style={{ ...SHEET_TITLE, color: palette.ink, flex: 1 }}>{W.title}</Text>
         <Pressable testID={`${testID}-done`} accessibilityRole="button" accessibilityLabel={W.done} onPress={chart.close} {...hitProps({ w: MIN_HIT, h: MIN_HIT })}
@@ -65,6 +69,8 @@ export function DepthChartMenu({ chart, palette, raised, testID }: {
           <Text {...LABEL_PROPS} style={{ ...TYPE.bodyStrong, color: palette.accent }}>{W.done}</Text>
         </Pressable>
       </View>
+      {/* a low window: the pictures move up under the heading, "Done" stays */}
+      <ScrollView style={{ flexGrow: 0, flexShrink: 1 }}>
       <View accessibilityRole="radiogroup" accessibilityLabel={W.title}>
         {lay === "grid"
           ? <View testID={`${testID}-grid`} style={{ flexDirection: "row", flexWrap: "wrap", gap: GAP, paddingHorizontal: MAP_EDGE, paddingBottom: SPACE.s3 }}>{tiles}</View>
@@ -78,10 +84,10 @@ export function DepthChartMenu({ chart, palette, raised, testID }: {
       )}
       {on && name && (
         <View style={{ flexDirection: stacked ? "column" : "row", borderTopWidth: 1, borderTopColor: palette.line, paddingHorizontal: MAP_EDGE }}>
-          <Pressable testID={`${testID}-read`} accessibilityRole="button" accessibilityLabel={`${W.open}: ${name.line}`} aria-busy={file?.state === "opening"}
+          <Pressable testID={`${testID}-read`} accessibilityRole="button" accessibilityLabel={`${W.open}: ${name.line}`} aria-busy={reading}
                      onPress={() => chart.read(on)} {...hitProps({ w: 140, h: 48 })}
                      style={{ ...(stacked ? null : { flex: 1 }), minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingRight: stacked ? 0 : SPACE.s3 }}>
-            <Text {...LABEL_PROPS} style={{ ...TYPE.bodyStrong, color: palette.accent }}>{file?.state === "opening" ? W.loading : W.open}</Text>
+            <Text {...LABEL_PROPS} style={{ ...TYPE.bodyStrong, color: palette.accent }}>{reading ? W.loading : W.open}</Text>
             <Chevron kind={READS_OUTSIDE ? "external" : "next"} colour={palette.accent} size={20} />
           </Pressable>
           <View style={stacked ? { height: 1, backgroundColor: palette.line } : { width: 1, backgroundColor: palette.line, marginRight: SPACE.s3 }} />
@@ -93,6 +99,7 @@ export function DepthChartMenu({ chart, palette, raised, testID }: {
           </Pressable>
         </View>
       )}
+      </ScrollView>
     </View>
   );
 }
@@ -130,21 +137,22 @@ function ShutBar({ chart, palette, raised, testID }: { chart: ChartOnMap; palett
 }
 
 /** one chart of the menu: the lake as the sheet draws it, its year, its unit; the lake's own shape for no chart */
-function Tile({ chart, list, picked, width, picture, palette, onPress, testID }: {
-  chart: DepthChart | null; list: readonly DepthChart[]; picked: boolean; width: number; picture: string; palette: Palette; onPress: () => void; testID: string;
+function Tile({ chart, list, picked, opening, width, picture, palette, onPress, testID }: {
+  chart: DepthChart | null; list: readonly DepthChart[]; picked: boolean; /** its file is being had */ opening: boolean; width: number; picture: string; palette: Palette; onPress: () => void; testID: string;
 }) {
   const name = chart ? depthChartName(list, chart) : null;
   const fileOnly = !!chart && !chart.corners;
-  const sub = !name ? W.noneSub : fileOnly ? W.fileOnly : name.unit ?? "";
+  const [lost, setLost] = useState(false);              // its small picture did not come: the charts' icon stands for it
+  const sub = opening ? W.opening : !name ? W.noneSub : fileOnly ? W.fileOnly : name.unit ?? "";
   const w = width - 4, h = Math.round(w * PICTURE.h / PICTURE.w);
   return (
-    <Pressable testID={testID} accessibilityRole={fileOnly ? "button" : "radio"} {...(fileOnly ? {} : { "aria-checked": picked })}
+    <Pressable testID={testID} aria-busy={opening} accessibilityRole={fileOnly ? "button" : "radio"} {...(fileOnly ? {} : { "aria-checked": picked })}
                accessibilityLabel={!name ? W.none : fileOnly ? `${name.line}, ${W.fileOnly}` : name.line} onPress={onPress} {...hitProps({ w: width, h: 100 })}
                style={{ width, borderWidth: picked ? 2 : 1, padding: picked ? 0 : 1, borderColor: picked ? palette.accent : palette.line2, borderRadius: palette.r.box,
                         backgroundColor: picked ? palette.tint : palette.card }}>
       {/* a sheet is black on white in every theme; the lake's own shape is the map's water on the page's ground */}
       <View style={{ width: w, height: h, backgroundColor: chart ? CHART_PAPER : palette.wash, alignItems: "center", justifyContent: "center" }}>
-        <Image source={{ uri: picture }} resizeMode="contain" accessible={false} tintColor={chart ? undefined : palette.water[0]} style={{ width: w - 8, height: h - 6 }} />
+        {lost ? <Icon name="chart" colour={palette.faint} size={24} /> : <Image source={{ uri: picture }} onError={() => setLost(true)} resizeMode="contain" accessible={false} tintColor={chart ? undefined : palette.water[0]} style={{ width: w - 8, height: h - 6 }} />}
       </View>
       <View style={{ borderTopWidth: 1, borderTopColor: palette.line, padding: SPACE.s1 }}>
         <Text {...LABEL_PROPS} style={{ ...TYPE.metaBold, color: picked ? palette.accent : palette.ink }}>{name?.title ?? W.none}</Text>

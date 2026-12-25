@@ -83,6 +83,10 @@ export const DEPTH_CHART_WORDS = {
   /** a chart's file or picture did not come */
   failed: "The chart did not load. Check your connection and try again.",
   loading: "Opening the chart",
+  /** the same, small, under a chart's picture */
+  opening: "opening",
+  /** after what a lake map's marks are, for a screen reader */
+  mapToo: (map: string) => `${map}. It has depth charts.`,
 } as const;
 
 export interface ChartName {
@@ -134,6 +138,8 @@ export function chartMapHeight(o: { readonly rest: number; readonly page: number
 }
 /** What stands over the map while a sheet is framed: the name box at its top, and `foot` px of the menu or the chart's bar. */
 const NAME_ROOM = 44;
+/** Less clear room than this (a phone held sideways) frames nothing a reader can see: the whole map is used, and the menu shut shows it. */
+const LEAST_ROOM = 150;
 export function chartCover(height: number, foot: number): { top: number; sheet: number } {
-  return { top: NAME_ROOM, sheet: height > NAME_ROOM ? Math.min(0.9, foot / (height - NAME_ROOM)) : 0 };
+  return height - NAME_ROOM - foot < LEAST_ROOM ? { top: 0, sheet: 0 } : { top: NAME_ROOM, sheet: foot / (height - NAME_ROOM) };
 }

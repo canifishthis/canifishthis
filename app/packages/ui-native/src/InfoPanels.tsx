@@ -149,7 +149,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   /** (T1910) the height the map may grow to while a chart is read (the page's own); null: not known yet */
   page?: number | null;
 }) {
-  const chart = useChartOnMap({ charts, rest, page: fill ? null : page, box, camera });
+  const chart = useChartOnMap({ charts, rest, page, fill, box, camera });
   const height = chart.height;
   // (T1401, T1372 item 10; owner T1212 "definitely drop +/-") no + / - on a phone-width window: a phone pinches and double-taps; wide windows keep them
   const zoomControls = zoomButtonsShown(useWindowClass());
