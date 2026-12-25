@@ -289,6 +289,8 @@ export interface AlertContext {
   readonly normal: { readonly lo: number; readonly hi: number } | null;
   /** (T1850) core's line where the tide moves this level (the alert goes by an average); null otherwise */
   readonly tidal: string | null;
+  /** (T1999) the gauge is in ice (T1845): an alert on a level for the day waits */
+  readonly ice: boolean;
 }
 
 /**
@@ -302,17 +304,18 @@ export function useAlertContext(source: WaterSource, station: string, quantity: 
   const off = useOffRecord(source, station, quantity) === true;
   const reading = useStationReading(source, station as StationId);
   const tidal = quantity === "level" && reading.state === "ready" && reading.value.tidal ? NOTIFY_WORDS.editor.tidal : null;
+  const ice = reading.state === "ready" && !!reading.value.ice;
   return useMemo(() => {
-    if (s.state !== "ready") return { loading: s.state === "loading", current: null, last: null, normal: null, tidal };
+    if (s.state !== "ready") return { loading: s.state === "loading", current: null, last: null, normal: null, tidal, ice };
     const v = s.value;
-    if (!v || v.parameter !== quantity || !v.now) return { loading: false, current: null, last: null, normal: null, tidal };
+    if (!v || v.parameter !== quantity || !v.now) return { loading: false, current: null, last: null, normal: null, tidal, ice };
     const at = v.at[v.now.index];
     const read = at ? { value: v.now.value, at } : null;
     // (T1963) the card's own rule for "now": by the clock, the last point of a silent gauge, or of a phone long without signal, is an old reading
     const is = !!at && readingCurrentNow(at, coreNow());
     return { loading: false, current: is ? read : null, last: is ? null : read,
-             normal: off ? null : normalRangeOf(v.band[v.now.index] ?? null), tidal };
-  }, [s, quantity, off, tidal]);
+             normal: off ? null : normalRangeOf(v.band[v.now.index] ?? null), tidal, ice };
+  }, [s, quantity, off, tidal, ice]);
 }
 
 /**
