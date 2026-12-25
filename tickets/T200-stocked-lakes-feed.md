@@ -68,6 +68,9 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `stocking-depth-plan.md`.
 
 ## Owner
 
+- [x] 2026-12-24 — The look of the Stocked map. First pictures → "For stocked lakes I'm not sure could we also get fresh eyes on it". A new helper built
+  three whole looks (A catchable size stands out, recommended / B small squares and words / C numbers far out / keep the old look) →
+  "C: Numbers far out" (card, 2026-12-24). The words are still proposals.
 - [x] 2026-12-24 — When should depth charts and stocked lakes ship? He had written "Add into 1.1.0 with stocked" on the depth chart plan. →
   "Both in 1.1.0" (card, 2026-12-24).
 - [x] 2026-12-23 — The four lake questions (findings page q-stocked-2 to 5): 15 group-name records → "Only on its own numbered lake"; 32 codes on
