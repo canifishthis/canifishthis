@@ -1,4 +1,4 @@
-# mac-after-build: fixes that merge without the data build and show after it (cloud, updated 2026-12-25 00:35Z; goes with mac-data-build.md)
+# mac-after-build: fixes that merge without the data build and show after it (cloud, updated 2026-12-25 03:50Z; goes with mac-data-build.md)
 Look at each on the new build. #1175, #1177 and #1178 wait for Dawson's answers before they merge.
 
 - #1175 Edmond and Wilkie Creeks: no "Open" sentence. Grady Creek: no "all year". Iron River: still "Open Jul 15–Aug 31".
@@ -13,4 +13,16 @@ Look at each on the new build. #1175, #1177 and #1178 wait for Dawson's answers 
 - #1187 Adsett Creek, July 15: the bull trout row says its possession limit of 1.
 - #1271 (T1846), Facts: Quesnel Lake (6.7 m, clear), Keith River coho, Fleming Lake (no "1901"), the Goldstream River near Revelstoke (no salmon). Needs the run timing step on the steps page.
 
-The looks for T1874 and T1876 are on their own page: `git show origin/notes:mac-build-looks.md`.
+The looks for T1874, T1876, T1881 and later fixes are on their own page: `git show origin/notes:mac-build-looks.md`.
+
+## T1940, T1941, T1942: IN the data build once step 2 of the steps page says so. The one expected stop is in step 5 there.
+Must show:
+- **Deena Creek**: creeks that flow in with no line of their own say "Class II water" at the top, all year.
+- **Endako River, Gosnell Creek, Deadman River, Nicola River** and the other creeks whose own line has no class: the class line at the TOP of the page (Dawson: "Why does this creek not have a cw license badge at top?? That is bad... ").
+- On the Licence tab of those creeks, a closed line **"Where the class comes from"**. A tap opens the words and two links (the book's page, B.C.'s law). It is there only when the class applies on the day.
+- **Bighorn (Ram) Creek**: Class II, and NO such closed line (its own row says "see Wigwam River").
+- **McKinley Creek**: "The book does not say it for this creek. B.C.’s law does."
+- The Sources screen has a new row, "B.C. fishing law, Schedule A".
+Must not move:
+- Horsefly's Moffat Creek and Little Horsefly River: no class.
+- Every classified river itself: same words, no closed line.
