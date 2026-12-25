@@ -18,8 +18,9 @@ def leave_out(wbks: Iterable[str], graph, rows: Mapping[str, Mapping], *, strict
     """`wbks` without the listed polygons. Refused: one the source does not hold (`strict`; a test box holds few), and one
     the graph has already, as a named water or on a stream line."""
     out = set(wbks)
+    crossed = {str(m) for n in graph.nodes.values() for m in n.member_wbks} if rows else set()   # a wetland a line crosses has no node
     for w in sorted(rows):
-        if graph.nodes.get(f"lake:{w}") is not None:
+        if graph.nodes.get(f"lake:{w}") is not None or w in crossed:
             raise SystemExit(f"not water: lake:{w} ({rows[w]['place']}) has a name or a stream line through it: only a "
                              "nameless polygon that stands alone is left out here")
         if w not in out and strict:

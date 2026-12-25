@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import pickle
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import orjson
@@ -116,14 +117,18 @@ def test_a_polygon_that_is_no_water_is_left_out_and_one_on_a_creek_or_gone_is_re
         W.leave_out({"1", "2"}, _g(), {"2": {**ROW, "place": "a pool"}})
     assert str(e.value) == ("not water: lake:2 (a pool) has a name or a stream line through it: only a nameless polygon that "
                             "stands alone is left out here")
+    g = _g()
+    g.nodes["88:0"] = replace(g.nodes["88:0"], member_wbks=("5",))       # a wetland the creek runs through: no node of its own
+    with pytest.raises(SystemExit, match="lake:5 .a marsh. has a name or a stream line through it"):
+        W.leave_out({"1", "5"}, g, {"5": {**ROW, "place": "a marsh"}})
 
 
 def test_the_real_list_of_no_water_reads():
-    from pipeline.common.curated import CURATED
-    rows = S.load(CURATED.waters.not_water, W.FORMAT, "not water")
+    cur = under_test.curated()
+    rows = S.load(cur.waters.not_water, W.FORMAT, "not water")
     assert [r["place"] for r in rows.values()] == ["Kitsilano Pool, Vancouver", "Houses in Tsawwassen, Delta",
                                                    "A port yard near Prince Rupert"]
-    assert not set(rows) & set(S.load(CURATED.waters.sea_shapes))
+    assert not set(rows) & set(S.load(cur.waters.sea_shapes))
 
 
 def test_the_real_atlas_build_leaves_it_out(tmp_path, monkeypatch):

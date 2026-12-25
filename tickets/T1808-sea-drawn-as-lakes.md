@@ -40,7 +40,7 @@ Two small ones come nearest to the sea and cannot be told from the air, so they 
 - The build stops when a shape is gone, has a name, or belongs to a water with a page.
 - A lake's own shape joins the tidal area alone, without the 25 m strip along the line through it (`tiles/export.py`).
 - `data/curated/waters/not_water.json` and `pipeline/atlas/waters/not_water.py`: the three of q-words-113 are no water to fish, so the atlas leaves their
-  shapes out: no rules, nothing drawn, in no list. The build stops when such a shape has a name, has a creek through it, or is gone from the source.
+  shapes out: no rules, no lake drawn, in no list. DFO's "Tidal water" colour, which covers the Tsawwassen houses today, is not changed. The build stops when such a shape has a name, has a creek through it, or is gone from the source.
 - RULINGS E96 and E97.
 
 ## Not changed
