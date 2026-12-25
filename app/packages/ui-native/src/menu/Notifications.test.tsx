@@ -227,7 +227,7 @@ describe("More → Notifications (T234, T527)", () => {
     // 2. the condition, 3. the value
     fireEvent.click(screen.getByTestId("alert-form-below"));
     fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "12" } });
-    expect(line()).toBe("You get a notification when it goes below. The alert is then quiet for 12 hours.");
+    expect(line()).toBe("You get a notification when it goes below. If it goes below again in the next 12 hours, you do not get one.");
     await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
     await flush();
     expect(settings.read().rules).toMatchObject([{ station: "08HA002", stationName: "COWICHAN RIVER AT LAKE COWICHAN",
@@ -514,7 +514,7 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     expect((screen.getByTestId("alert-form-value") as HTMLInputElement).value).toBe("42.5");
     expect(screen.getByTestId("alert-form-context").textContent).toBe(`Last reading 42.5 m³/s, ${shortMoment(day.getTime(), clockNow()).replace(",", "")}`);
     fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "40" } });
-    expect(line()).toBe("You get a notification when it goes above. The alert is then quiet for 12 hours, unless the water rises a lot.");
+    expect(line()).toBe("You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
   });
 
   it("opens on this gauge, prefilled with the reading now; the summary says what will happen", async () => {
@@ -568,7 +568,7 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     expect([10, 25, 50, 75, 90].map((p) => screen.getByTestId(`alert-form-p${p}`).textContent))
       .toEqual(["Very low · 10", "Low · 20", "Middle · 40", "High · 60", "Very high · 80"]);
     expect([screen.getByRole("radio", { name: "High, 60 m³/s" }).getAttribute("aria-checked"), screen.queryByTestId("alert-form-value")]).toEqual(["true", null]);
-    expect(line()).toBe("The number changes with the date. For Nov 9 it is 60 m³/s. You get a notification when it goes above. The alert is then quiet for 12 hours, unless the water rises a lot.");
+    expect(line()).toBe("The number changes with the date. For Nov 9 it is 60 m³/s. You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
     fireEvent.click(screen.getByTestId("alert-form-p50"));
     expect(line()).toBe("The number changes with the date. For Nov 9 it is 40 m³/s. The flow is already above this. You get a notification after "
       + "it goes below and then above again.");

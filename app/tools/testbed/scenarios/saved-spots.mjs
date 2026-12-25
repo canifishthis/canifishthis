@@ -238,7 +238,7 @@ export const savedSpots = {
             labelProblem(find(ns, 'resource-id="alert-form-context"'), { screenW: W }),
             labelProblem(find(ns, 'resource-id="alert-form-line"'), { screenW: W })]);
       const line = find(ns, 'resource-id="alert-form-line"').text;
-      if (!/^(You get a notification when it goes above\. The alert is then quiet for 12 hours, unless the water rises a lot\.|The (flow|level) is already above this\. .*\.)$/.test(line)) throw new Error(`the value line reads: "${line}"`);
+      if (!/^(You get a notification when it goes above\. If it goes above again in the next 12 hours, you get one only if the water rose a lot\.|The (flow|level) is already above this\. .*\.)$/.test(line)) throw new Error(`the value line reads: "${line}"`);
       editor = true;
       return `${head.text} · ${find(ns, 'resource-id="alert-form-context"').text} · ${line}`;
     });

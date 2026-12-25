@@ -42,9 +42,10 @@ Source: the bug hunt of 2026-12-25 (r90-seasons-1).
 - A crossing that was not told is kept: a big rise after the 12 hours, before the water goes back, rings too. The end of the 12 hours by
   itself rings nothing.
 - An alert for water going below has no exception. Water that never went back over the line rings no more, as before, however high it goes.
-- Proposed words. More, Notifications: "An alert tells you when the gauge crosses its line. Then it is quiet for 12 hours, unless the water
-  rises a lot. To tell you again, the reading must first go back across the line." On the form: "You get a notification when it goes above.
-  The alert is then quiet for 12 hours, unless the water rises a lot." (below: "… is then quiet for 12 hours.")
+- Not told either: a second crossing in the 12 hours that then stays over the line, below twice the flow.
+- Proposed words. More, Notifications: "An alert tells you when the gauge crosses its line. It is ready again after the reading crosses
+  back. In the next 12 hours it tells you again only if the water rose a lot." On the form: "You get a notification when it goes above. If
+  it goes above again in the next 12 hours, you get one only if the water rose a lot." For below: "… you do not get one."
 
 ## Test on the Mac
 

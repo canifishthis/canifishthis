@@ -418,6 +418,14 @@ describe("(T1694) an alert rings once per crossing, for a crossing that happened
     }
   });
 
+  it("(T1996) a crossing while the phone blocks notifications starts no quiet hours, and leaves those of the last ring", async () => {
+    const h = harness({ on: true, rules: [rule], ruleState: { r1: { past: false, at: stamp(-60), value: 30, firedAt: T0 - 13 * 3_600_000, rang: 51 } } },
+                      { obs: async () => obs(80) });
+    await runBackgroundCheck({ ...h.deps, allowed: async () => false });
+    expect(h.told).toEqual([]);
+    expect(h.settings.read().ruleState.r1).toMatchObject({ past: true, value: 80, firedAt: T0 - 13 * 3_600_000, rang: 51 });
+  });
+
   it("blocked in the phone's settings: nothing is raised, the release is not marked as told, the run says why; allowed again, it is told", async () => {
     let allowed = false;
     const h = harness({ on: true, rules: [rule], ruleState: { r1: { past: false, at: stamp(-60), value: 30 } }, updateReady: true, held: "r-1" },

@@ -488,14 +488,14 @@ describe("the words (whole strings, AGENTS 33)", () => {
 
   it("(T1968) the short form's last line: what happens, a number that moves with the date, already past", () => {
     const v = rule({ stationName: "Vedder Crossing" });
-    expect(alertBrief(v)).toBe("You get a notification when it goes above. The alert is then quiet for 12 hours, unless the water rises a lot.");
+    expect(alertBrief(v)).toBe("You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
     expect(alertBrief(v, { value: 62, at: iso(0) })).toBe("The flow is already above this. You get a notification after it goes below and then above again.");
-    expect(alertBrief(v, { value: 40, at: iso(0) })).toBe("You get a notification when it goes above. The alert is then quiet for 12 hours, unless the water rises a lot.");
+    expect(alertBrief(v, { value: 40, at: iso(0) })).toBe("You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
     const p = pct(50, "below");
-    expect(alertBrief(p, { value: 50, at: "2026-11-09T07:00:00-08:00" })).toBe("The number changes with the date. For Nov 9 it is 40 m³/s. You get a notification when it goes below. The alert is then quiet for 12 hours.");
+    expect(alertBrief(p, { value: 50, at: "2026-11-09T07:00:00-08:00" })).toBe("The number changes with the date. For Nov 9 it is 40 m³/s. You get a notification when it goes below. If it goes below again in the next 12 hours, you do not get one.");
     expect(alertBrief(p, { value: 30, at: "2026-11-09T07:00:00-08:00" })).toBe("The number changes with the date. For Nov 9 it is 40 m³/s. The flow is already below this. "
       + "You get a notification after it goes above and then below again.");
-    expect(alertBrief(p)).toBe("The number changes with the date. You get a notification when it goes below. The alert is then quiet for 12 hours.");
+    expect(alertBrief(p)).toBe("The number changes with the date. You get a notification when it goes below. If it goes below again in the next 12 hours, you do not get one.");
   });
 
   it("(T1969) a typed line rings only when the number shown is past it: 2.49 on a line of 2.49 is quiet, 2.50 rings", () => {
@@ -506,7 +506,7 @@ describe("the words (whole strings, AGENTS 33)", () => {
     // the notice of the ring says two numbers that fit together
     expect(alertNotification(at249, { at: iso(0), value: 2.495 }).body).toContain("Now 2.50 m");
     // set on the number the form fills in, with the exact reading a little over it: not past yet, so the first rise rings
-    expect(alertBrief(at249, { value: 2.4921, at: iso(0) })).toBe("You get a notification when it goes above. The alert is then quiet for 12 hours, unless the water rises a lot.");
+    expect(alertBrief(at249, { value: 2.4921, at: iso(0) })).toBe("You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
   });
 
   it("(T1969) a line too small to be shown still rings; a level for the day, which says no number, is compared as it is", () => {

@@ -511,8 +511,8 @@ export const NOTIFY_WORDS = {
   alerts: {
     none: "No gauge alerts yet. Add one here, or from a gauge's chart on a water's Conditions: \"Alert me\".",
     /** (T1996) the quiet hours and the big rise. PROPOSED WORDS until the owner agrees, and `alertBrief`'s last line with them */
-    how: "An alert tells you when the gauge crosses its line. Then it is quiet for 12 hours, unless the water rises a lot. "
-      + "To tell you again, the reading must first go back across the line.",
+    how: "An alert tells you when the gauge crosses its line. It is ready again after the reading crosses back. "
+      + "In the next 12 hours it tells you again only if the water rose a lot.",
     add: "Add an alert",
     remove: "Delete",
     removeAloud: (line: string) => `Delete the alert: ${line}`,
@@ -739,7 +739,8 @@ export function alertBrief(r: Pick<GaugeAlertRule, "quantity" | "direction" | "t
                                     : "The number changes with the date.");
   parts.push(now && line !== null && isPast(r, now.value, line)
     ? `The ${q} is already ${r.direction} this. You get a notification after it goes ${back} and then ${r.direction} again.`
-    : `You get a notification when it goes ${r.direction}. The alert is then quiet for 12 hours${r.direction === "above" ? ", unless the water rises a lot" : ""}.`);
+    : `You get a notification when it goes ${r.direction}. If it goes ${r.direction} again in the next 12 hours, `
+      + (r.direction === "above" ? "you get one only if the water rose a lot." : "you do not get one."));
   return parts.join(" ");
 }
 
