@@ -6,7 +6,7 @@ import { chooseLayer, DFO_GAP_WORDS, dfoGapMap, dfoGapOfMap, RUN_WORDS, now as c
          type SectionKey, type WaterStatus } from "@app/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { tilesHandles, type GaugeFeed, type RunTimingSource, type WaterSource, type SectionId } from "@app/data";
-import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore } from "@app/ui";
+import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore, type MapCover } from "@app/ui";
 import { viewBasinAsk, useForecastRow, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
          useStatusRead, statusFeed, useHorizon, useStandingNotices, flowHorizon, useImageryReach,
          useBookHalves, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, useSalmonHead, type PairingInput, type RegsLayer, type RunSpeciesStore,
@@ -36,12 +36,16 @@ export const HOME: Camera = { lon: -121.85, lat: 49.15, zoom: 10 };
 const SURFACE = { ...(SPOTS_HERE ? {} : { spots: false as const }), ...(HAS_CORRIDORS ? {} : { offline: false as const }) };
 
 export const HANDOVER_Z = FIELD_HANDOVER_Z;
+/** (T1934) nothing over the map */
+const BARE: MapCover = { top: 0, bottom: 0, height: 0 };
 
 export function useMapColouring({ source, feed, status, pairing, tiles, layerStore, attribution, mapTab, mapDay,
                                   epoch, settled = true, gearSettled = settled, salmonOnDemand = false,
-                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, frontMap = "browse", searching = false, startsAt = HOME }: {
+                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, frontMap = "browse", searching = false, startsAt = HOME, cover = BARE }: {
   /** (T1852) Where the browse map starts (the address's place, a kept camera): read once, until the map first comes to rest. */
   startsAt?: Camera;
+  /** (T1934) what stands over the browse map (`useViewBasin`) */
+  cover?: MapCover;
   /** (T369 D10) the Conditions horizon it opens on (the address's, a recreated activity's); Now when absent. */
   initialHorizon?: Horizon;
   source: WaterSource; feed?: GaugeFeed; status: StatusSource | null; pairing: PairingInput | null;
@@ -293,7 +297,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    * water's Conditions view asks its OWN group (`useWaterBasin`), never this one. Asked on a proven pair only, as the
    * standings are: the conditions file it reads is then already being opened for them, so it adds no fetch of its own.
    */
-  const view = useViewBasin(source, mm.onConditions && paired, startsAt);
+  const view = useViewBasin(source, mm.onConditions && paired, startsAt, cover);
   /*
    * (T1189) THE MAP GROUP'S FORECAST ROW, for the Conditions foot (the sentence, a tile per day, the key): its standing on Now and
    * each forecast day, from the gauge feed the map already holds (no second fetch). A tap on a tile is `pickDay`, the day
