@@ -82,7 +82,7 @@ export function cohoFacts() {
  */
 export const TOO_OLD_WORDS = "This browser is too old for this site. Update it, or open the site on a newer phone or computer.";
 const tooOld = (f) => ({
-  css: `#too-old{display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:2;padding:40vh 24px 0;text-align:center;` +
+  css: `#too-old{display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:3;padding:40vh 24px 0;text-align:center;` +
     `font:18px/1.5 sans-serif;color:${f.ink.light};background:${f.card.light}}` +
     `@media (prefers-color-scheme:dark){#too-old{color:${f.ink.dark};background:${f.card.dark}}}`,
   body: `<p id="too-old" role="alert"></p>` +
@@ -108,7 +108,7 @@ const slowStart = (f, below) => ({
     `const say=again=>{if(document.getElementById("too-old").style.display)return;b.hidden=false;s.textContent=navigator.onLine===false?${JSON.stringify(SLOW_WORDS.offline)}:${JSON.stringify(SLOW_WORDS.slow)};k.hidden=!again};` +
     `const T=[setTimeout(()=>say(!k.hidden),${SLOW_MS}),setTimeout(()=>say(true),${HUNG_MS})];` +
     `addEventListener("cift:no-app",()=>{if(!b.isConnected)return;lost=true;say(true)});` +
-    `k.onclick=()=>{if(!lost)return location.reload();lost=false;k.hidden=true;dispatchEvent(new Event("cift:ask-app"))};` +
+    `k.onclick=()=>{if(!lost)return location.reload();lost=false;k.hidden=true;T.push(setTimeout(()=>say(true),${HUNG_MS}));dispatchEvent(new Event("cift:ask-app"))};` +
     `const o=new MutationObserver(()=>{if(!r.querySelector("[data-testid]"))return;o.disconnect();T.forEach(clearTimeout);b.remove()});o.observe(r,{childList:true,subtree:true})}</script>`,
 });
 

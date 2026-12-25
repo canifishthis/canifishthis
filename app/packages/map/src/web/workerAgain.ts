@@ -42,9 +42,15 @@ export function workerAgain(o: { url: () => string; ask: (url: string) => Promis
   };
 }
 
+/** Longer than this and the request hangs: it is given up and asked for again. */
+export const ASK_MS = 120_000;
+/** Whether the file came WHOLE: on a weak line its first bytes arrive and the rest is lost, and maps made anew on that would fail again. */
+export const askWhole = (url: string): Promise<boolean> =>
+  fetch(url, { signal: AbortSignal.timeout(ASK_MS) }).then(async (r) => { await r.arrayBuffer(); return r.ok; }).catch(() => false);
+
 /** The page's own: one for all its maps. A file that does not come was reported by the map that missed it (`reportWorkerOnce`). */
 export const pageWorker = workerAgain({
   url: () => glWorkerUrl(maplibregl.getVersion()),
-  ask: (url) => fetch(url).then((r) => r.ok, () => false),
+  ask: askWhole,
 });
 globalThis.addEventListener?.("online", pageWorker.online);
