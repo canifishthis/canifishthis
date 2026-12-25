@@ -620,20 +620,27 @@ export function salmonDayProfiles(f: SalmonFacts, on: Date): SalmonDay {
 }
 
 /**
+ * (T796 A6, T1793) DFO'S CLOSURE OF ALL FISHING ON A CHAIN THAT DAY, in DFO's words: every species verdict carrying `f`, a "Finfish
+ * closure". [] none. The one place it is read: the map, the search rows, the page, its fish and the website all come here.
+ */
+function finfishWords(f: SalmonFacts, chain: number, day: number): string[] {
+  const P = f.payload, ch = P.chains[chain];
+  // (T549 item 11) a missing chain is said, as `salmonChainStatus` says it
+  if (!ch) throw new SalmonError(`salmon: chain ${chain} is not in the salmon file`);
+  return ch.sp.flatMap((runs) => {
+    const v = P.verdicts[at(runs, day)];
+    return v?.f ? [v.n && !v.t.includes(v.n) ? `${v.t} · ${v.n}` : v.t] : [];
+  });
+}
+
+/**
  * (T796 A6, owner 2026-11-16: "Closes the whole page") THE DAY'S FINFISH CLOSURES ON THE MAP: the chain label (`s<chain>`,
  * `salmonLabel`) of every chain with any species verdict carrying `f` that day — DFO's "Finfish closure", all fishing
- * closed, trout included. The Standard map paints these closed ahead of their status profile (map `statusInput`). Read
- * from the same per-species verdicts and day index as the card's `finfishToday` (the release's, or the live feed's
- * composition); [] when none.
+ * closed, trout included. The Standard map paints these closed ahead of their status profile (map `statusInput`); [] when none.
  */
 export function finfishDayLabels(f: SalmonFacts, on: Date): string[] {
-  const P = f.payload, day = salmonDayIndex(on), out: string[] = [];
-  for (let c = 0; c < f.chains; c++) {
-    const ch = P.chains[c];
-    // (T549 item 11) a missing chain is said, as `salmonChainStatus` says it
-    if (!ch) throw new SalmonError(`salmon: chain ${c} is not in the salmon file`);
-    if (ch.sp.some((runs) => P.verdicts[at(runs, day)]?.f)) out.push(`s${c}`);
-  }
+  const day = salmonDayIndex(on), out: string[] = [];
+  for (let c = 0; c < f.chains; c++) if (finfishWords(f, c, day).length) out.push(`s${c}`);
   return out;
 }
 
@@ -1629,13 +1636,8 @@ function adultHereOf(P: Payload, regions: readonly string[], item: string | null
  * day carrying `f` — a "Finfish closure": all fishing closed, trout included. Read from the same per-species verdicts
  * the card reads (the release's, or the live feed's composition); [] when none.
  */
-function finfishToday(f: SalmonFacts, chains: readonly number[], day: number): string[] {
-  const P = f.payload;
-  return [...new Set(chains.flatMap((c) => P.chains[c]!.sp.flatMap((runs) => {
-    const v = P.verdicts[at(runs, day)]!;
-    return v.f ? [v.n && !v.t.includes(v.n) ? `${v.t} · ${v.n}` : v.t] : [];
-  })))];
-}
+const finfishToday = (f: SalmonFacts, chains: readonly number[], day: number): string[] =>
+  [...new Set(chains.flatMap((c) => finfishWords(f, c, day)))];
 
 /** (T1658) `finfishToday` over the book's year (`SalmonCardVM.finfishYear`); nothing where no day has one. */
 function finfishYear(f: SalmonFacts, chains: readonly number[]): { finfishYear?: FinfishYear } {
