@@ -24,12 +24,12 @@
  * The Shell holds only the state more than one of these needs (the camera, the day, which sheet is open) and hands it
  * down. Every answer on every screen comes from a hook (rule 25).
  */
-import { WATER_SCREEN_WORDS, appTooOld, appVersionNeeded, bellLabel, releaseNoticeVM, afterRange, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, type SharedSpot, bcNow, now as clockNow, regsLapsedMap, reportFailure, type ScreenName } from "@app/core";
+import { WATER_SCREEN_WORDS, appTooOld, appVersionNeeded, bellLabel, releaseNoticeVM, afterRange, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, bcNow, now as clockNow, regsLapsedMap, type ScreenName } from "@app/core";
 import { openProbe, type ItemId, type SectionId, type StationId } from "@app/data";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLikeVisit, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
-         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, placeMissLine, noticeParts, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
+         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, noticeParts, askOfNotice, askOfGauge, type OpenAsk, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, scaleFoot, type Camera, type MapSpots } from "@app/map";
 import { hasSameSpot, openFolders, spotFromSharedLink, visitSpot } from "@app/data/spots";
 import { openLineReads } from "@app/data/regs/place";
@@ -76,6 +76,7 @@ import { afterLoadQuiet } from "./shell/settle";
 import type { ShellProps } from "./shell/props";
 import { HOME, useMapColouring } from "./shell/useMapColouring";
 import { useShellNav } from "./shell/useShellNav";
+import { useOpenAsk } from "./shell/useOpenAsk";
 import { useResumed } from "./shell/useResumed";
 import { useEscapeBack } from "./escapeBack";
 import { useInert } from "./inert";
@@ -116,9 +117,6 @@ const keptStyle = (tabsH: number) => ({ ...BEHIND, bottom: tabsH }) as const;
 
 /** (T293) The room the bottom tab bar takes, kept clear by the walkthrough's card docked at the foot. */
 const TAB_BAR_ROOM = 64;
-
-/** (T234) The last notification tap opened, outside React: it outlives a remount of the Shell. */
-const openedTap = { n: 0, update: 0 };
 
 /** (T254) How long low-bandwidth mode waits with nothing downloading before the map's bait & fly marks are fetched. */
 const GEAR_QUIET_MS = 15_000;
@@ -195,6 +193,7 @@ export function Shell(p: ShellProps) {
   // (T275) the foot block's height, for the credits and scale above it
   const [footH, setFootH] = useState(0);
   const [areaH, setAreaH] = useState(0);
+  const [areaW, setAreaW] = useState(0);
   /** (T508) the tab bar's height, last measured: the row a held pane will grow into once shown (`heldStyle`) */
   const [tabsRowH, setTabsH] = useState(0);
   /** (T839) at the desktop breakpoint the four tabs are a left rail (`NavRail`), not a bottom bar: no row under the body */
@@ -290,10 +289,10 @@ export function Shell(p: ShellProps) {
                                 layerStore: p.layerStore, attribution: p.attribution, mapTab: nav.mapTab, mapDay,
                                 searching, epoch: syncState.epoch, settled: settled || ownMapDrawn, gearSettled: settled && quietLine,
                                 salmonOnDemand: !!(p.prefetch && loader),
-                                runTiming: p.runTiming ?? null, stocking: p.stocking ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
+                                runTiming: p.runTiming ?? null, stocking: p.stocking ?? null, depthCharts: p.depthCharts ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0, startsAt: camera.current,
                                 // (T1934) a desktop's search panel and Conditions card stand beside the map's middle, not across it
-                                cover: { top: tabsRail ? 0 : topBarBottom(), bottom: footInset, height: areaH },
+                                cover: { top: tabsRail ? 0 : topBarBottom(), bottom: footInset, width: areaW, height: areaH },
                                 // (T1189) the card's Info view asks the run timing the Info map asks: one load path
                                 infoAsked: frame?.view === "info",
                                 // (T1411) the corridors' scene follows the map in front (a water's page over the browse map)
@@ -387,13 +386,14 @@ export function Shell(p: ShellProps) {
   // (T693) a notice matched to a water this release does not hold goes to the bell, reported (the store is the page's, shared)
   const holdsWater = useMemo(() => (loader ? async (item: string) => (await (await loadRegsStore(loader)).itemOrd(item)) !== null : null), [loader]);
   const inSeason = useInSeason(p.inSeason ?? null, syncState.inSeasonEpoch, loader?.manifest?.data_release ?? null, holdsWater);
+  /** (T1794) the one reader (`useOpenAsk`, below), for what is read above it */
+  const openNow = useRef<(a: OpenAsk) => void>(() => {});
   // (T1698) ...at the part the notice covers: the water's first part said "open" and did not show the notice
   const inboxOpensWater = useCallback((item: string, id: string) => {
     setBellOpen(false);
-    if (searching) go({ type: "search", open: false });
-    void nav.opener.covered(item as ItemId, async () => (loader
-      ? noticeParts(await loadRegsStore(loader), openLineReads(loader), inSeason.matched.find((c) => c.id === id), item) : null));
-  }, [searching, go, nav.opener, loader, inSeason.matched]);
+    openNow.current(askOfNotice(item, async () => (loader
+      ? noticeParts(await loadRegsStore(loader), openLineReads(loader), inSeason.matched.find((c) => c.id === id), item) : null)));
+  }, [loader, inSeason.matched]);
   // (T867) the release in use and the app's version, for the inbox's data / app update rows; a row opens the More tab
   // (its Data block) or What's new. (T1030) `changed`: how many waters the release says it changed, and `changedFrom`
   // the release it counted against — absent: null, and the row says nothing of it (rule 32; core says it only when this
@@ -437,66 +437,15 @@ export function Shell(p: ShellProps) {
     wasOnMapTab.current = onMapTab;
     if (returned && !searching && searchMemory.q === "") setPlaceholder((last) => nextPlaceholder(last, Math.random() * 1e6));
   }, [onMapTab]);   // eslint-disable-line react-hooks/exhaustive-deps -- only the edge matters, not the query
-  // (T234) A NOTIFICATION'S TAP: a gauge alert opens its water's Conditions (an unnamed reach's: the Conditions map)
-  const openReq = p.openRequest ?? null;
-  const [linkedSpot, setLinkedSpot] = useState<{ spot: SharedSpot | null; n: number } | null>(null);
-  /** Opens what was tapped; the latest render's, for one held behind a spot's question. */
-  const openTapped = useRef<(r: NonNullable<typeof openReq>) => void>(() => {});
-  openTapped.current = (openReq) => {
-    if (searching) go({ type: "search", open: false });
-    // (T1038) a link's day and horizon set the Shell's one day and horizon, as the web start link's `initialDay` /
-    // `initialHorizon` do at a page's start (absent: a notification's tap leaves them)
-    if (openReq.day !== undefined) setMapDay(openReq.day);
-    if (openReq.horizon !== undefined) col.setHorizon(openReq.horizon);
-    // (T989) a water a link or tap opened is a LANDING like a start link's: leaving it frames the map on that water
-    // (T1698) ...and a link that names a place on it: its part is found in the open release first
-    if (openReq.place) {
-      const item = openReq.item as ItemId | null, regs = openReq.regs, resumed = openReq.resumed;
-      if (item) search.landOn(item);
-      void nav.opener.place(item, openReq.place, openReq.view ?? "regs", openReq.whole ?? false, resumed ? "map" : undefined).then((opened) => {
-        if (!opened) return;
-        if (regs && item) { setStart(regs); setStartFor(item); }
-        if (opened !== true && !resumed) p.onLinkNotice?.(placeMissLine(opened, item !== null));
-      }, reportFailure);
-    } else if (openReq.item && openReq.rang) {
-      search.landOn(openReq.item as ItemId);
-      void nav.opener.rang(openReq.rang as StationId, openReq.item as ItemId).catch(reportFailure);
-    } else if (openReq.item) {
-      const item = openReq.item as ItemId, regs = openReq.regs;
-      search.landOn(item);
-      // (T1038) ...and its page start, handed to THAT water's page (`startFor`) as `regsStart` is, once the open has
-      // ROUTED (a link's part is checked first: the page still on screen, another part, never takes it); a new start per
-      // request, so a link to the water already open applies it again. An open overtaken or gone stale hands none.
-      void nav.opener.item(item, openReq.view ?? "conditions", openReq.part ?? null, openReq.whole ?? false, openReq.pick as StationId | undefined,
-                           openReq.plain ?? false)
-        // (T1140) a plain link landed on the Map (`"map"`): no page start, as the web's landing (`resolveStartLink`) hands none
-        .then((opened) => { if (opened === true && regs) { setStart(regs); setStartFor(item); } }, reportFailure);
-    }
-    // (T1572) a shared spot's link: asked about over the screen the reader is on (null: a link that could not be read, said plainly)
-    else if (openReq.spot !== undefined) setLinkedSpot({ spot: openReq.spot, n: openReq.n });
-    // (T605) a region page's `/?fit=` tapped on the phone: the browse map, framed on the region's box
-    else if (openReq.fit) { go({ type: "close" }); nav.toTab("map"); const box = openReq.fit; nav.afterClose(() => search.landOnBox(box)); }
-    // (T1194) a gauge's page link: the Conditions map, that gauge's own page over it (Back is the map), as the web's `?gauge=` opens
-    else if (openReq.gauge) { go({ type: "close" }); nav.toTab("conditions"); go(openGauge(openReq.gauge as StationId)); }
-    // (T1038) a `/?date=` link: the browse map (on the day set above), as the web's browse start opens
-    else if (openReq.home) { go({ type: "close" }); nav.toTab("map"); }
-    else { go({ type: "close" }); nav.toTab("conditions"); }
-  };
-  useEffect(() => {
-    // a remount (an applied update, a recreated activity) does not open the same tap again
-    if (!openReq || openReq.n <= openedTap.n) return;
-    openedTap.n = openReq.n;
-    // (T1709, T1731) a spot's unsaved edit, or a new spot half filled in, is asked about before what was tapped opens over it (a shared spot is itself a question over the page)
-    if (openReq.spot === undefined && spotEdit.leaveGate.current?.(() => openTapped.current(openReq))) return;
-    openTapped.current(openReq);
-  }, [openReq?.n]);   // eslint-disable-line react-hooks/exhaustive-deps -- once per tap
-  // (T234 v1.1) A NEW-APP-VERSION TAP: the bell opens on its "App update" (with what's new), the version asked now
-  useEffect(() => {
-    const n = p.openUpdate ?? 0;
-    if (n <= openedTap.update) return;
-    openedTap.update = n;
-    setBellOpen(true);
-  }, [p.openUpdate]);
+  // (T1794) WHAT IS ASKED FOR FROM OUTSIDE A SCREEN: a tapped link or notification, the bell's notice, a gauge's dot: one reader
+  const { open: openAsk, linkedSpot, closeSpot, updateAsk } = useOpenAsk(p.ask ?? null, spotEdit.leaveGate, {
+    opener: nav.opener, go, toTab: nav.toTab, afterClose: nav.afterClose, landOn: search.landOn, landOnBox: search.landOnBox,
+    closeSearch: () => { if (searching) go({ type: "search", open: false }); }, closeSheets: () => closeSheets(),
+    setDay: setMapDay, setHorizon: col.setHorizon, setStart: (regs, item) => { setStart(regs); setStartFor(item); },
+    showAppUpdate: () => setBellOpen(true), say: (line) => p.onLinkNotice?.(line),
+  });
+  openNow.current = openAsk;
+  const openDot = useCallback((station: StationId) => openAsk(askOfGauge(station)), [openAsk]);
   const guide = useGuide(p.walkthrough ?? null, firstRun.open || !onMapTab);
   /** (T230, T700) the bell's sheet is up: from the bell, or by itself once for an in-season notice not on the map yet
    *  (the same expression as `InSeasonNotice`'s `open`, below) */
@@ -520,7 +469,7 @@ export function Shell(p: ShellProps) {
                                  // (T676 item 2) a release or a live feed this app is too old for: the same prompt
                                  { offline: netState.mode.offline, tooOld: appTooOld(syncState.updates),
                                    needs: appVersionNeeded(syncState.updates),
-                                   ask: p.openUpdate ?? 0, resume: resumed, held: popupsHeld, bell: bellUp });
+                                   ask: updateAsk, resume: resumed, held: popupsHeld, bell: bellUp });
   // (T1330) the downloaded-data popup: held back as the app-update popup is, and behind it while it is up
   const dataPopup = useDataUpdatePopup(syncState.updates?.release ?? null, popupsHeld || !!appUpdate?.popup);
   const appVM = appUpdate?.vm ?? null;
@@ -548,16 +497,16 @@ export function Shell(p: ShellProps) {
     linkedSpot && screen("sheet", "spot-link", (
         // (T1700) each link opened is a fresh question: one link's "Spot added" is never said of the next
         <SpotLinkSheet key={linkedSpot.n} spot={linkedSpot.spot} duplicate={linkedSpot.spot !== null && hasSameSpot(spots, linkedSpot.spot)} palette={palette} tiles={tiles} theme={theme}
-                       onClose={() => setLinkedSpot(null)} stay={!!(adding || spotEdit.edit || spotEdit.visitEdit)}
+                       onClose={closeSpot} stay={!!(adding || spotEdit.edit || spotEdit.visitEdit)}
                        onAdd={async () => {
                          if (!linkedSpot.spot || !onSaveSpot) return;
                          const saved = spotFromSharedLink(linkedSpot.spot);
                          await onSaveSpot(saved);
                          // (T1572 review, P01) the reader's own work is open (a new spot, an edit): it stays; the sheet says "Spot added"
                          if (adding || spotEdit.edit || spotEdit.visitEdit) return;
-                         setLinkedSpot(null);
+                         closeSpot();
                          go({ type: "savedSpot", id: saved.id });
-                       }} />), () => setLinkedSpot(null))
+                       }} />), () => closeSpot())
   );
   const withGuide = (n: React.ReactNode) => coached(<View style={{ flex: 1 }}>{n}{guideCard}</View>);
 
@@ -667,10 +616,12 @@ export function Shell(p: ShellProps) {
    */
   const screen = (name: ScreenName, key: string, node: React.ReactNode, goBack?: () => void, placing?: "top" | "bottom") => (
     <ScreenBoundary screen={name} resetKey={key} palette={palette} goBack={goBack} placing={placing}>{node}</ScreenBoundary>);
-  /** (T1164) the sheet block's Close, when a sheet's own fault is shown: every sheet the Shell holds open is put away */
+  /** (T1164) the sheet block's Close, when a sheet's own fault is shown: every sheet the Shell holds open is put away. (T1964)
+   *  So they are before a tapped alert, link or notice opens */
   const closeSheets = () => {
     setLayersOpen(false); setDayOpen(false); setObstacle(null); setNotFishing(undefined);
-    setSyncErrorOpen(false); setBellOpen(false); inbox.close(); menu.closePage(); rail.cancelDrop();
+    setSyncErrorOpen(false); setBellOpen(false); menu.closePage(); rail.cancelDrop();
+    if (bellUp) inbox.close();   // one that waits to open by itself (the first run, the walkthrough) still does
   };
   useEffect(() => { browseShown.current = browseNow; });
   /** (T1378) THE ONE LAYERS SHEET, for every screen the Shell returns (browse, a water, an open spot, the add page's map pick): `layered` mounts it */
@@ -683,9 +634,19 @@ export function Shell(p: ShellProps) {
                    // (T293) while the sheet is up the walkthrough's card is drawn in its window (a Modal is on top)
                    overlay={layersOpen && guide.open ? guideCard : undefined} onPick={pickSave.onPick} />
   ));
+  /** THE MENU'S PAGES, for the browse screens, a water and (T1926) an open spot, whose "Report a problem" opened nothing until the reader went back */
+  const menuSheets = () => screen("sheet", "menu", (
+    <ShellSheets nav={nav} col={col} rail={rail} menu={menu} palette={palette} loader={loader} menuInfo={menuInfo} source={source} depthCharts={p.depthCharts}
+                 mapDay={mapDay} theme={theme} onWalkthrough={replayTour} sync={syncState}
+                 // (T466) the drop sheet is its own window: the walk's card is drawn in it while it is up
+                 dropOverlay={dropUp && guide.open ? guideCard : undefined}
+                 // (T352) where the map was looking, read at this render (a report freezes it when it opens): the water's
+                 // own map while it is in front, else the browse map's
+                 camera={reportCamera(frame?.view === "map" ? waterCamera.current : null, camera.current, browsed.current)} />
+  ), closeSheets, "bottom");
   if (viewing && !adding)
-    return layered(withGuide(
-      screen("spot", viewing.id, <SpotHost viewing={viewing} spotEdit={spotEdit} nav={nav} palette={palette} camera={camera} like={like}
+    return layered(withGuide(<>
+      {screen("spot", viewing.id, <SpotHost viewing={viewing} spotEdit={spotEdit} nav={nav} palette={palette} camera={camera} like={like}
                 dayFlow={dayFlow} photos={photos} onSaveSpot={onSaveSpot} onPatchSpot={p.onPatchSpot} onDeleteSpot={p.onDeleteSpot}
                 onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} show={rail.show}
                 tiles={tiles} theme={theme} locate={locate} names={stationNames}
@@ -693,7 +654,8 @@ export function Shell(p: ShellProps) {
                 // a visit's changed day reads the record again the way adding a spot reads the water
                 visitSources={{ source, weather, feed,
                                 history: { ...(hydat ? { hydat } : {}),
-                                           ...(connectivity.watches ? { online: connectivity.online } : {}) } }} />, back)));
+                                           ...(connectivity.watches ? { online: connectivity.online } : {}) } }} />, back)}
+      {menuSheets()}</>));
 
   if (adding && onSaveSpot)
     return layered(withGuide(
@@ -767,7 +729,7 @@ export function Shell(p: ShellProps) {
                   loader={loader} syncState={syncState} dfoCheckedAt={dfoCheckedAt} sync={sync} appLine={appVM?.strength === "strong" ? appVM.text : null} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
                   onDay={setMapDay} onOpenDay={() => setDayOpen(true)}
                   onSaveSpot={onSaveSpot} onLayers={() => { setSheetKind("browse"); setLayersOpen(true); }} onRegion={onRegion}
-                  onObstacle={setObstacle} onNotFishing={setNotFishing}
+                  onObstacle={setObstacle} onNotFishing={setNotFishing} onGauge={openDot}
                   lookKey={look.lookKey} look={lookStore as HeldLookStore<unknown>} cue={tapCue} gaugeLit={gaugeLit} tap={tapOpen} factsWin={factsWin.win}
                   onRestoreDrawn={factsWin.restoring ? factsWin.restoreDrawn : undefined}
                   // (T856) the map kept under a page keeps the inset it was left with (T717), so Back moves nothing
@@ -888,7 +850,7 @@ export function Shell(p: ShellProps) {
       {/* (T254) a slow or missing line, said once over everything: "Slow connection — showing what we have" */}
       {!topBar && <View style={railOver ? { marginLeft: NAV_RAIL.width } : undefined}><NetBanner palette={palette} onPress={() => nav.toTab("more")} /></View>}
       {/* (T1532) the map's area: its height under the credits' ceiling (`creditsCeiling`), measured on the browse screen only, as `footH` is */}
-      <View style={{ flex: 1 }} onLayout={(e) => { if (!pageOpen) setAreaH(Math.round(e.nativeEvent.layout.height)); }}>
+      <View style={{ flex: 1 }} onLayout={(e) => { if (!pageOpen) { setAreaH(Math.round(e.nativeEvent.layout.height)); setAreaW(Math.round(e.nativeEvent.layout.width)); } }}>
         {topBar && <MapNotices col={col} lapsed={regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow())}
                                 palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={railOver ? NAV_RAIL.width : 0} onHeight={setNoticesH} onNet={() => nav.toTab("more")} />}
         <EdgeBack drag={nav.edge}>
@@ -945,13 +907,7 @@ export function Shell(p: ShellProps) {
       {/* (T292) a tap on a sewage lagoon / tailings pond / dump: what it is, and that it is not a fishing water */}
       <NotFishingSheet kind={route.mode === "browse" ? notFishing : undefined} palette={palette}
                        onClose={() => setNotFishing(undefined)} />
-      <ShellSheets nav={nav} col={col} rail={rail} menu={menu} palette={palette} loader={loader} menuInfo={menuInfo} source={source}
-                   mapDay={mapDay} theme={theme} onWalkthrough={replayTour} sync={syncState}
-                   // (T466) the drop sheet is its own window: the walk's card is drawn in it while it is up
-                   dropOverlay={dropUp && guide.open ? guideCard : undefined}
-                   // (T352) where the map was looking, read at this render (a report freezes it when it opens): the water's
-                   // own map while it is in front, else the browse map's
-                   camera={reportCamera(frame?.view === "map" ? waterCamera.current : null, camera.current, browsed.current)} />
+      {menuSheets()}
       {/* (T230, T700) the bell's sheet: from the bell, and by itself once for an in-season notice not on the map yet */}
       {/* (`bellUp` above is this same expression: the popup's `bell`; spelled out here for tools/back-layers.test.ts) */}
       <InSeasonNotice open={(inbox.open && !firstRun.open && !guide.open && !guide.pending) || bellOpen} dfo={dfoNotice}

@@ -20,6 +20,7 @@
 import { bcHour, bcNow, recordOfOtherDay, reported, DAY_HORIZONS, LIKE_RAIN_DAYS, shiftDay, wallIso, type LikeConditions } from "@app/core";
 import { spotReadingFigure } from "./words";
 import { dayFlowOf, dayFlowStation, readingIsTheDays } from "./dayFlow";
+import { atItsHour } from "./hourFlow";
 import { reading } from "../panel";
 import type { VisitSpot } from "./model";
 
@@ -67,9 +68,11 @@ export function visitHour(spot: Pick<VisitSpot, "visitedAt">): string {
 }
 
 /** The visit's conditions, from the frozen record only. */
-export function visitConditions(spot: VisitSpot): LikeConditions {
+export function visitConditions(visit: VisitSpot): LikeConditions {
+  const spot = atItsHour(visit);   // (T1927)
   const station = likeStation(spot);
-  const row = station ? spot.panel?.rows.find((r) => r.station === station) : undefined;
+  // (T1927) never a panel of another time than the reading: the evening's, or one filled in later as the whole day's mean
+  const row = station && !spot.panelLate && spot.panelDay?.state !== "day" ? spot.panel?.rows.find((r) => r.station === station) : undefined;
   const r = spot.reading;
   // the panel was asked in discharge (capture.ts `panelFor`); a bare reading's percentile is a flow only when the
   // reading shows a discharge (core `shownParameter` through `spotReadingFigure`, T106) — a legacy spot that declares
@@ -166,7 +169,8 @@ export function comingConditions(f: LikeFetched, days: readonly string[], hour: 
 /** The ports a fetch needs. Both optional: a missing one leaves its half as last fetched. */
 export interface LikeSources {
   weather?: { ahead?(lat: number, lon: number): Promise<WeatherAhead | null> };
-  feed?: { index(): Promise<LikeIndex | null> };
+  /** `toKeep` (T1951): the forecast is kept as fetched now, so a saved index never stands in */
+  feed?: { index(): Promise<LikeIndex | null>; toKeep?(): { index(): Promise<LikeIndex | null> } };
 }
 
 /**
@@ -178,7 +182,7 @@ export async function fetchLike(spot: VisitSpot, had: LikeFetched, src: LikeSour
   const station = likeStation(spot);
   const [w, idx] = await Promise.all([
     src.weather?.ahead ? src.weather.ahead(spot.lat, spot.lon).catch(reported(null)) : Promise.resolve(null),
-    station && src.feed ? src.feed.index().catch(reported(null)) : Promise.resolve(null),   // (T368) shown offline; reported unless offline
+    station && src.feed ? (src.feed.toKeep?.() ?? src.feed).index().catch(reported(null)) : Promise.resolve(null),   // (T368) shown offline; reported unless offline
   ]);
   const flowAsked = !!(station && src.feed);
   const ahead = idx && station ? flowAhead(idx, station, now) : undefined;

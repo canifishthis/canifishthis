@@ -34,6 +34,7 @@ import type { WaterPlace } from "../source";
 import type { Aged, BasinMember, BundleCounts, BundleInfo, GaugeLink, ItemId, NameHit, NearHit, Panel, PanelMember,
               PlaceHit, PlaceId, PointerHit, Reading, WaterSource, SectionId, StationId, Water } from "../index";
 import type { DbName, ReleaseLoader } from "./loader";
+import type { SalmonOnDevice } from "../feed/salmon";
 import { buildStandingClasses, type StandingClasses } from "../standing";
 import { decodeBasinGrid, type BasinGrid } from "../basinGrid";
 import { parseItemPoint } from "../regs/placeFacts";
@@ -56,22 +57,27 @@ const binary = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 /** What a source is handed beside its data. */
 export interface SourceOptions {
   /** The live feed. Absent means conditions render as "we could not check", never as a number. */
-  feed?: {
-    now(station: StationId): Promise<Aged<Reading> | null>;
-    /** Raw observations, with no envelope — this source supplies the other half. */
-    observations?(station: StationId): Promise<Observations | null>;
-    /**
-     * The stations transmitting right now — membership IS the answer.
-     *
-     * The release deliberately holds no liveness column: any boolean it baked in would be right the week it was cut
-     * and wrong months later. This is the resident index the map already loads to colour its dots, so asking it costs
-     * a set lookup.
-     *
-     * Absent means we could not check. Then nothing is preferred over anything else, which is correct — an unknown
-     * must not read as "not transmitting".
-     */
-    live?(): Promise<ReadonlySet<string> | null>;
-  };
+  feed?: LiveReads & { toKeep?(): LiveReads };
+}
+
+/** What the source asks the live feed. */
+interface LiveReads {
+  now(station: StationId): Promise<Aged<Reading> | null>;
+  /** Raw observations, with no envelope — this source supplies the other half. */
+  observations?(station: StationId): Promise<Observations | null>;
+  /**
+   * The stations transmitting right now — membership IS the answer.
+   *
+   * The release deliberately holds no liveness column: any boolean it baked in would be right the week it was cut
+   * and wrong months later. This is the resident index the map already loads to colour its dots, so asking it costs
+   * a set lookup.
+   *
+   * Absent means we could not check. Then nothing is preferred over anything else, which is correct — an unknown
+   * must not read as "not transmitting".
+   */
+  live?(): Promise<ReadonlySet<string> | null>;
+  /** (T1769) The stations that may report, a quiet one included (`GaugeFeed.realtime`). */
+  realtime?(): Promise<ReadonlySet<string> | null>;
 }
 
 /** (T1578) `f` over `rows`, the event loop offered its turn every `SLICE_MS` of work (a phone's JS thread is never held long). */
@@ -88,7 +94,7 @@ async function mapSliced<R, T>(rows: readonly R[], f: (r: R) => T): Promise<T[]>
   return out;
 }
 
-export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {}): WaterSource {
+export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice>, opts: SourceOptions = {}): WaterSource {
   // (T256) core and water are read routed: each read from the whole file or the focus region's answer slice covering it
   const db = (n: DbName): Promise<Db> =>
     (n === "core" || n === "water") && loader.routed ? Promise.resolve(loader.routed(n)) : loader.db(n);
@@ -404,7 +410,21 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
     return got;
   };
 
-  return {
+  /** the reads that go to the live feed: the page's, and those of a caller that keeps what it reads (T1951, `toKeep`) */
+  const liveReads = (feed: LiveReads | undefined): Pick<WaterSource, "gaugeNow" | "gaugeSeries"> => ({
+    async gaugeNow(station) { return (await feed?.now(station)) ?? null; },
+
+    /** The feed's observations over the release's envelope (`seriesOf`; clim/2: float16 bands). */
+    async gaugeSeries(station, span, parameter, model) {
+      const obs = (await feed?.observations?.(station)) ?? null;
+      const param = parameter ?? shownParameter(obs ?? {});
+      const clim = await all(R.CLIMATOLOGY!, station, param);
+      // (T686) a climate/2 file carries clim/3 (T975: the only codec read; a release cut before T182: in conditions)
+      return climSeries(clim[0]?.bands as Uint8Array | null | undefined, obs, span, param, model);
+    },
+  });
+
+  const source: WaterSource = {
     ...(loader.handles ? { handles: loader.handles } : {}),
     async info(): Promise<BundleInfo> {
       const meta = new Map((await all(META)).map((r) => [str(r.k), str(r.v)]));
@@ -653,6 +673,9 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
       return loader.salmon([]);
     },
 
+    // (T1949) both with the DFO closures saved on this device, for a map that cannot wait for a weak line
+    ...(loader.salmonOnDevice ? { salmonSaved: { facts: () => loader.salmonOnDevice!(), head: () => loader.salmonOnDevice!([]) } } : {}),
+
     methodFacts() {
       return loader.method();
     },
@@ -668,16 +691,11 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
       }));
     },
 
-    async gaugeNow(station) { return (await opts.feed?.now(station)) ?? null; },
+    liveGauges: live,
+    async realtimeGauges() { return (await opts.feed?.realtime?.()) ?? null; },
 
-    /** The feed's observations over the release's envelope (`seriesOf`; clim/2: float16 bands). */
-    async gaugeSeries(station, span, parameter, model) {
-      const obs = (await opts.feed?.observations?.(station)) ?? null;
-      const param = parameter ?? shownParameter(obs ?? {});
-      const clim = await all(R.CLIMATOLOGY!, station, param);
-      // (T686) a climate/2 file carries clim/3 (T975: the only codec read; a release cut before T182: in conditions)
-      return climSeries(clim[0]?.bands as Uint8Array | null | undefined, obs, span, param, model);
-    },
+    ...liveReads(opts.feed),
+    toKeep: () => ({ ...source, ...liveReads(opts.feed?.toKeep?.() ?? opts.feed) }),
 
     async gaugeParameters(station) {
       return parametersOf(await all(R.CLIM_PARAMETERS!, station));
@@ -748,4 +766,5 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
       return akeys;
     },
   };
+  return source;
 }

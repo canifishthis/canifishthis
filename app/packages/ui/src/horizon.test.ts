@@ -35,6 +35,14 @@ describe("forecast horizons", () => {
       .toEqual({ ok: false, why: "no-forecast" });
   });
 
+  it("(T1952) says that the flood forecast is late or missing where a gauge is marked so, under Change alone, and never over an answer", () => {
+    const late = { stations: { "08A": { ...idx(0.2).stations["08A"], floodLate: true } } } as never;
+    expect(answerFrom(PANEL, late, "discharge", "change").answer).toEqual({ ok: false, why: "flood-late" });
+    expect(answerFrom(PANEL, late, "discharge", 3).answer).toEqual({ ok: false, why: "no-forecast" });
+    const has = { stations: { "08A": { ...idx(0.2).stations["08A"], change: { discharge: 0.8 }, floodLate: true } } } as never;
+    expect(answerFrom(PANEL, has, "discharge", "change").answer.ok).toBe(true);
+  });
+
   it("reads ten days ahead by its own key, not by position", () => {
     const { answer } = answerFrom(PANEL, idx(0.2, { "5": { discharge: 0.3 },
                                                     "10": { discharge: 0.9 } }), "discharge", 10);

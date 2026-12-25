@@ -1,6 +1,7 @@
 // T1932 (r47-map-1): COFFEE's flood forecast ends on Monday, and Tuesday was "Normal" from ELF, which knows no rain.
 import { describe, expect, it } from "vitest";
-import { dayMoves, dayPicks, forecastDays } from "../src/gauges/change";
+import { dayMoves, dayPicks, floodLate, forecastDays, stationChange } from "../src/gauges/change";
+import { keepFlood } from "../src/gauges/publish";
 
 const NOW = Date.parse("2026-12-24T20:00:00Z");   // 12:00 on the Centre's clock
 const day = (k: number) => new Date(Date.UTC(2026, 11, 24 + k)).toISOString().slice(0, 10);
@@ -39,7 +40,41 @@ describe("T1932: the days after the flood forecast ends", () => {
   it("COFFEE without a gauge reading to scale it by: no answer, not the low-water model's", () => {
     expect(dayPicks({ COFFEE, ELF } as any, NOW, null)[1].map((p) => p && p[0].join("+"))).toEqual([...Array<null>(9).fill(null), "ELF"]);
   });
-  it("a flood run that is overdue is gone, and the low-water model speaks alone, as before", () => {
-    expect(models({ COFFEE: { ...COFFEE, issuedAt: "2026-12-10T08:00:00-08:00" }, ELF })).toEqual(Array<string>(10).fill("ELF"));
+  // Dawson 2026-12-25, q-words-105: "When the flood forecast is late or missing" -> "Yes, say 'no estimate'"
+  const issued = (at: string) => ({ ...COFFEE, issuedAt: at });
+  it("a flood forecast that is late: no day has an answer, and no change is told", () => {
+    const runs = { COFFEE: issued("2026-12-12T08:00:00-08:00"), ELF };
+    expect(models(runs)).toEqual(Array<null>(10).fill(null));
+    expect(forecastDays(runs as any, NOW, 200, () => 0.4)).toBeNull();
+    expect(stationChange(runs as any, NOW, 200, () => 0.4).slice(1)).toEqual([null, null]);
+    // bug hunt r57-eve-1: "no estimate" stood over the low-water model's own "rises to about 100% more"
+    expect(stationChange(runs as any, NOW, 200, () => 0.4)[0]).not.toHaveProperty("ELF");
+    expect(stationChange({ ELF } as any, NOW, 200, () => 0.4)[0]).toHaveProperty("ELF");
+  });
+  it("a flood model that lists the gauge but has no file for it: the same", () => {
+    const { series: _s, ...row } = COFFEE;
+    expect(models({ COFFEE: row, ELF })).toEqual(Array<null>(10).fill(null));
+  });
+  it("(T1952) is said to be late or missing: overdue, or with no file; not while one runs, nor out of season, nor where no flood model looks", () => {
+    const { series: _s, ...noFile } = COFFEE, late = issued("2026-12-12T08:00:00-08:00"), CLEVER = run("CLEVER", [200, 210, 220]);
+    const said = (runs: any) => floodLate(runs, NOW);
+    expect([{ COFFEE: late, ELF }, { COFFEE: noFile, ELF }, { COFFEE: late }].map(said)).toEqual([true, true, true]);
+    expect([{ COFFEE, ELF }, { COFFEE: late, CLEVER }, { COFFEE: issued("2026-12-10T11:00:00-08:00"), ELF }, { ELF }, {}, null].map(said))
+      .toEqual([false, false, false, false, false, false]);
+  });
+  it("after 14 days without a new one the flood season is over: the low-water model speaks again", () => {
+    const runs = { COFFEE: issued("2026-12-10T11:00:00-08:00"), ELF };
+    expect(models(runs)).toEqual(Array<string>(10).fill("ELF"));
+    expect(stationChange(runs as any, NOW, 200, () => 0.4)[2]).toMatchObject({ models: ["ELF"], lowWater: true });
+  });
+  it("a flood model whose list comes back empty keeps its last rows, for 14 days; one that lists any gauge does not", () => {
+    const row = issued("2026-12-24T08:00:00-08:00"), last = { A: { COFFEE: row, ELF }, B: { COFFEE: issued("2026-12-01T08:00:00-08:00") } } as any;
+    const empty: any = { A: { ELF } };
+    expect(keepFlood(empty, last, NOW)).toEqual(["COFFEE"]);
+    expect(empty).toEqual({ A: { ELF, COFFEE: row } });
+    const some: any = { C: { COFFEE: row } };
+    expect(keepFlood(some, last, NOW)).toEqual([]);
+    expect(some).toEqual({ C: { COFFEE: row } });
+    expect(keepFlood({}, null, NOW)).toEqual([]);
   });
 });

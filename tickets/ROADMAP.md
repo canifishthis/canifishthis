@@ -48,8 +48,13 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
   have ended (owner 2026-12-22: "All 3 items sounds good").
 - Added 2026-12-24 (owner: "Both in 1.1.0"): T200 stocked lakes, with the depth charts in the app
   (T1910 on the Facts map, T1911 saved by region, T1912 where each lies). Neither needs a data build.
+- Added 2026-12-24 (owner: "No we want it in 1.1.0"): T1923 "Also called Jones Lake", a water's other names. It rides the data build.
 - Added 2026-12-23, from his answers on the findings page: T1830 users' report text out of the public repo, T1831 the saved
   Salmon Foundation pages out of the public repo. Repo only; neither holds the release.
+- Added 2026-12-25, two bugs he confirmed on the findings page: T1924 two dead DFO links, and the empty Spots page's words.
+- Added 2026-12-25, three more he confirmed: T1925 a tapped link, Share and a spot's days on a weak signal.
+  T1926 problem reports: kept until they are sent.
+  T1927 a visit of the morning keeps the flow of the morning.
 
 ### What is left of 1.0.0 in production (T1603)
 T1603 the owner's last production steps (Play Production after T1046, the App Store submission, store shot 12),
@@ -68,7 +73,6 @@ need to look to see." So no audit finding is built before he has gone through it
   T1622, T1623, T1616, T1620, T1624, T1617.
 - Riding the same data build (Claude's proposal): T1406 every Classified Water part drawn, T795 the reserve check, T1248
   Kinbasket tributaries, T1191 naming model; and one basemap change, not two: T1119 boat launches, T1615 zstd basemap.
-- T1923 "Also called Jones Lake": a water's other names beside its name (owner 2026-12-24, card q-words-102); its link rides the data build.
 - T1153 the web offers the store app (a new feature; needs both store apps public).
 - Web: T1152 the site says what the app is today (the owner reads the words first). Phone: T1543 small gaps in saved satellite
   areas (a proposal).

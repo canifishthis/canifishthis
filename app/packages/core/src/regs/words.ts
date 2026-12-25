@@ -66,6 +66,8 @@ export const WORDS = Object.freeze({
   MISSING_DATA: (ix: number) => `Missing from the page’s data: rule ${ix}`,
   // T13 the year strip's status line (page v36 waterStrip0; prototype buildKeep "Closed from" → span rewrite)
   STRIP_OPEN: "Open", STRIP_OPEN_EXCEPT: "Open, except some parts", STRIP_CLOSED: "Closed",
+  /** (T1944) by the game fish's answer, on an open day from November to April, where the book bans ice fishing */
+  NO_ICE_FISHING: "No ice fishing",
   TODAY_LC: "today",
   ON_DAY: (md: string) => `on ${md}`,
   WEEKDAY_TAG: (wd3: string) => ` (${wd3})`,
@@ -260,6 +262,14 @@ export const WORDS = Object.freeze({
   // ── T36 sheets (sheets.ts: prototype sheetHtml / glossBody / head; page v36 openRule, adiposeHtml, openSheet titles) ──
   SHEET_RULE: "Rule", SHEET_EXACT: "The exact words", SHEET_TECH: "Technical detail", SHEET_NOTE: "⚑ ",
   SHEET_BOOK_WORDS: "In the book’s words", SHEET_RULE_BOOK_WORDS: `In the ${RULE_BOOK}’s words`, SHEET_FOR_EXAMPLE: "For example:",
+  /** (T1971, isbug-r76-hand-2 yes) the example from this water's trout and char total: the pipeline's own sentences
+   *  (`card.possession_of`), "With 4 trout and char a day you may have 8: 2 days’ fish." */
+  POSSESSION_EXAMPLE: (total: number, n: number, days: number) =>
+    `With ${total} trout and char a day you may have ${n}: ${days === 1 ? "1 day’s" : `${days} days’`} fish.`,
+  POSSESSION_DOUBLES: (days: number, total: number, share: number) =>
+    `Possession ${days === 1 ? "is" : days === 2 ? "doubles" : days === 3 ? "triples" : `is ${days} times`} the ${total} a day, not the ${share} from streams.`,
+  /** (T1971, q-words-120, owner 2026-12-25 "Yes, add this line"; the book, p.9: "Quotas are not cumulative: …") */
+  POSSESSION_TWO_REGIONS: "Fished in two regions? You can’t have a full quota from each.",
   SHEET_SOURCE_LINK: SOURCE_LINE.WHO,   // (T1031 item 3) a sheet's source block is drawn as the one Source line
   SHEET_HATCH_TITLE: "Hatchery or wild?", SHEET_HATCH_SUB: "The adipose fin",
   SHEET_HATCH_WILD: "Wild", SHEET_HATCH_WILD_CAP: " · adipose fin there",

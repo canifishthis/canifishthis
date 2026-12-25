@@ -197,6 +197,14 @@ export interface WaterSource {
    */
   salmonHead?(): Promise<import("@app/core").SalmonFacts | null>;
   /**
+   * (T1949) The same two answers with no word from the network: the release's files under the DFO closures last saved on this
+   * device. What the map paints while DFO's live file is on its way. Absent where no live feed is laid over the release.
+   */
+  readonly salmonSaved?: {
+    facts(): Promise<import("@app/core").SalmonFacts | null>;
+    head(): Promise<import("@app/core").SalmonFacts | null>;
+  };
+  /**
    * (T213) BAIT BAN AND FLY FISHING ONLY per section and day (`method`, @app/core `decodeMethod`) — what the map's
    * "Bait & fly" colouring reads. Optional, and null where the release ships none (an older release, the fixture): the
    * choice is then not offered.
@@ -209,7 +217,14 @@ export interface WaterSource {
                                      *  null when the node never got one. Drives the zoom
                                      *  the dot appears at. */
                                     mag: number | null }[]>;
+  /** (T1769) The stations that report now: the feed's own list, never the release's (it still holds gauges that closed long ago).
+   *  Null: it could not be read, which is not "none". */
+  liveGauges(): Promise<ReadonlySet<string> | null>;
+  /** (T1769) The stations that may report, a quiet one included: a gauge not among them closed. Null: not known. */
+  realtimeGauges(): Promise<ReadonlySet<string> | null>;
   gaugeNow(station: StationId): Promise<Aged<Reading> | null>;
+  /** (T1951) The same source over the feed's `toKeep`: for a caller that keeps what it reads. Absent: it has no feed that hands out a saved copy early. */
+  toKeep?(): WaterSource;
   /**
    * `parameter` omitted means "whatever this station actually measures" — which the client
    * cannot know and must not guess. Passing one explicitly is the toggle in the sheet.

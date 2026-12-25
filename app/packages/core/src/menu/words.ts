@@ -184,6 +184,8 @@ export const MENU_WORDS = {
     sent: "Thank you — your report was sent.",
     queued: "You are offline. Your report is saved on this device and will be sent when you are back online.",
     queuedRetry: "The app could not reach the server. Your report is saved on this device and will be sent automatically.",
+    /** (T1926) neither sent nor stored: the device has no room, or the browser stores nothing */
+    queuedOpen: "Your report is not sent yet. Keep the app open until you are back online.",
     refused: (why: string) => `The report was not accepted: ${why}`,
     another: "Report something else",
     /** the privacy line under the form */
@@ -215,6 +217,8 @@ export const MENU_WORDS = {
       tab: (t: string) => `Tab: ${t}`,
       water: (w: string) => `Water: ${w}`,
       part: (p: string) => `Part: ${p}`,
+      /** (T1926) a stream with no name: the link to the place on it */
+      link: (l: string) => `Place: ${l}`,
       /** (T352) the tapped section's handle, meaningful only beside the data release */
       section: (n: number) => `Section: ${n}`,
       mode: (m: string) => `Map colours: ${m}`,

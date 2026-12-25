@@ -22,6 +22,7 @@ export * from "./access";
 export * from "./accessTags";
 export * from "./lakeFacts";
 export * from "./stocking";
+export * from "./depthCharts";
 export * from "./stockAlerts";
 // (T1332) the water facts: the release's three water-facts files, decoded per water (no UI yet)
 export * from "./waterFacts";
@@ -116,7 +117,7 @@ export * from "./spotVisits";
 export * from "./gestures";
 export * from "./waterViews";
 export * from "./tabs";
-export * from "./rowStatus";
+export * from "./answers";
 export * from "./spotWords";
 // (T1317) the spot page and a visit's page: their words, the one table and the summary card
 export * from "./spotLink";

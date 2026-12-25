@@ -27,7 +27,7 @@ import type { ReleaseLoader } from "@app/data/release";
 type Region = Awaited<ReturnType<ReleaseLoader["regionsOf"]>>[number];
 import { itemsOfSections, loadRegsInputs, openRegsStore, RegsStoreError, siblingItems, targetFor, warmRegsStore, type RegsExpect,
          type RegsLoader, type RegsStore } from "@app/data/regs";
-import { answerFor, askedFor, useAsync, useAsyncQuiet, type Async } from "./async";
+import { answerFor, askedFor, useAsync, useAsyncQuiet, useBoundedHold, type Async } from "./async";
 import { askOnce, peekAnswer } from "./answers";
 import { useAskAgain, useRetried } from "./askAgain";
 
@@ -361,9 +361,20 @@ export function useSalmonCard(loader: SalmonLoader | null, store: Pick<RegsStore
   const dayKey = `${on.getFullYear()}-${on.getMonth() + 1}-${on.getDate()}${sameDate(on, today) ? "" : ":picked"}`;
   // (owner 2026-10-29) a DFO feed the update service took redraws the open page's card in place: a refresh
   const dfo = useFeedVersion("dfo");
-  const key = `salmon:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${pageSubjectKey(page?.subject ?? null)}:`
-    + `${page?.akey ?? ""}:${dayKey}` + (retry ? `:r${retry}` : "");
-  const card = useAsync(async () => (asks ? salmonCardFor(loader!, store!, page!, on, today) : null), `${key}#${dfo}`, asks, key);
+  const at = `salmon:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${pageSubjectKey(page?.subject ?? null)}:${page?.akey ?? ""}`;
+  const key = `${at}:${dayKey}` + (retry ? `:r${retry}` : "");
+  const live = useAsync(async () => (asks ? salmonCardFor(loader!, store!, page!, on, today) : null), `${key}#${dfo}`, asks, key);
+  // (T1949, owner 2026-12-25: "The page comes after 3 seconds.") a slow feed: the card from the DFO closures saved on this device
+  // stands in, as the page's finfish closure does (`useFinfishClosure`), so a closed page that waits for its card is not empty
+  const coming = asks && live.state === "loading";
+  // waited for once per page (`waited`): a step to another day while the feed is still out does not wait again
+  const [waited, setWaited] = useState<string | null>(null);
+  const over = !useBoundedHold(coming, FINFISH_FEED_MS, at);
+  const slow = coming && (over || waited === at);
+  useEffect(() => { if (slow) setWaited(at); else if (live.state === "ready" && asks) setWaited(null); }, [slow, at, live.state, asks]);
+  const saved = useAsync(askedFor(key, () => salmonCardFor({ ...onDevice(loader!), ...(loader!.method ? { method: () => loader!.method!() } : {}) },
+                                                           store!, page!, on, today)), `device:${key}`, slow);
+  const card = useMemo(() => { const s = answerFor(saved, key); return slow && s.state === "ready" ? s : live; }, [saved, key, slow, live]);
   const units = useUnits();   // (T1458) the card's size limits, as the page's: "50 cm (19.7 in)" under Imperial
   return useMemo(() => (units === "metric" || !card.value ? card : { ...card, value: imperialDeep(card.value, units) } as typeof card), [card, units]);
 }
@@ -461,18 +472,6 @@ export const FINFISH_HOLD_MAX_MS = 10_000;
  */
 export function useFinfishHold(page: RegsPage | null, closure: Pick<FinfishClosure, "coming">): boolean {
   return useBoundedHold(closure.coming && page?.status === "open", FINFISH_HOLD_MAX_MS, page ? regsTargetKey(page.target) : "");
-}
-
-/** True while `could`, for at most `maxMs`; `of`: what is waited for (another one starts a new wait). */
-function useBoundedHold(could: boolean, maxMs: number, of = ""): boolean {
-  const [over, setOver] = useState<string | null>(null);
-  useEffect(() => {
-    setOver(null);
-    if (!could) return;
-    const t = setTimeout(() => setOver(of), maxMs);
-    return () => clearTimeout(t);
-  }, [could, maxMs, of]);
-  return could && over !== of;
 }
 
 /**

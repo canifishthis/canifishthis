@@ -119,8 +119,10 @@ const ASK: Record<string, (a: Record<string, any>) => unknown> = {
  */
 const SINCE: Record<string, readonly number[]> = { "change.station_change": [7, 14], "publish.forecast_percentiles": [6] };
 /** What the worker no longer says, by the cases of the saved calls that have one: the level of a day where ELF alone gives it (T1904), and T1932's days. */
+/** The saved call of `station_change` with a CLEVER run that is overdue: ELF told the change; now nobody does (T1932, q-words-105). */
+const LATE = 19;
 const GONE: Record<string, readonly number[]> = { "publish.forecast_percentiles": [9, 10, 11, 21, 23, 24, 27], "change.day_picks": [22, 23, 31, 33, 64, 66],
-  "change.forecast_days": [13, 20], "change.day_moves": [6, 9, 21] };
+  "change.forecast_days": [13, 20], "change.station_change": [LATE], "change.day_moves": [6, 9, 21] };
 const withoutElfLevel = (fn: string, v: any): any => (fn !== "publish.forecast_percentiles" || !v ? v
   : Object.fromEntries(Object.entries<any>(v).map(([n, d]) => [n, "level" in d && (d.levelModel ?? d.model) === "ELF" ? (({ level: _l, levelModel: _m, ...rest }) => rest)(d) : d])
     .filter(([, d]) => "discharge" in d || "level" in d)));
@@ -136,6 +138,11 @@ function withoutElfAfterFlood(fn: string, v: any, i: number): any {
   if (!v) return v;
   const cut = (xs: any[], ks: readonly number[]) => xs.map((x, k) => (ks.includes(k) ? null : x));
   if (fn === "change.day_picks") return [v[0], cut(v[1], i === UNSCALED ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : ended(v[1].map((p: any) => p && p[0].join("+"))))];
+  if (fn === "change.station_change") {
+    if (i !== LATE) return v;
+    const { ELF: _elf, ...flood } = v[0];     // nor does the page list ELF's own change there (r57-eve-1)
+    return [flood, null, null];
+  }
   if (fn === "change.day_moves") return cut(v, MOVES_GONE[i] ?? []);
   if (fn === "change.forecast_days") {
     const ks = ended(v.model), low = (v.lowWater ?? []).filter((k: number) => !ks.includes(k));

@@ -101,6 +101,30 @@ describe("withLiveSalmon", () => {
     expect([await at(mem(JSON.stringify(FEED))), await at(mem())]).toEqual([FEED.at, null]);
   });
 
+  // MUTATION: no `sameFeed` -> the map is handed a second object for the same closures and labels every tile twice
+  it("(T1949) saved closures, then a live answer: the same object when it says the same, a new one when DFO changed something", async () => {
+    const one = rel(), loader = { salmon: async () => one }, saved = mem(JSON.stringify({ ...FEED, unplaced: 0, unplacedRows: [] }));
+    const newer = { ...FEED, unplaced: 0, at: "2099-01-01T00:00:00Z" };
+    const both = async (feed: object) => {
+      const live = withLiveSalmon(loader, httpSalmonFeed("http://x", saved, (async () => new Response(JSON.stringify(feed))) as unknown as typeof fetch));
+      const first = await live.salmonOnDevice!(), then = await live.salmon();
+      return { first: salmonFeedOf(first)?.at, then: salmonFeedOf(then)?.at, same: first === then };
+    };
+    expect(await both({ ...FEED, unplaced: 0 })).toEqual({ first: FEED.at, then: FEED.at, same: true });
+    expect(await both(newer)).toEqual({ first: FEED.at, then: newer.at, same: false });
+  });
+
+  // MUTATION: keep the saved answer in the live one's place -> the next update hands the map another object for the same closures
+  it("(T1949) the saved closures never take the place of the live answer the map holds", async () => {
+    const one = rel(), newer = { ...FEED, at: "2099-01-01T00:00:00Z" };
+    let version = 1;
+    const live = withLiveSalmon({ salmon: async () => one },
+      { latest: async () => newer, captured: () => FEED, version: () => version } as unknown as Parameters<typeof withLiveSalmon>[1]);
+    const now = await live.salmon(), saved = await live.salmonOnDevice!();
+    version = 2;
+    expect([salmonFeedOf(now)?.at, salmonFeedOf(saved)?.at, await live.salmon() === now]).toEqual([newer.at, FEED.at, true]);
+  });
+
   it("(T1651) the loader's `shippedSalmon` stays the release's own: a feed that never answers does not hold it", async () => {
     const live = withLiveSalmon(openMiniRelease(), { latest: () => new Promise(() => undefined) });
     const f = await live.shippedSalmon(["2"]);

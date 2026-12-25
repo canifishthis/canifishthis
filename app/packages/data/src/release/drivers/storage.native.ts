@@ -60,12 +60,13 @@ export const readPhoneStorage: (() => PhoneStorage) | null = () => {
     }
   }
   const book = sum(children(docs).filter((e) => e instanceof File && /^synopsis-.*\.pdf$/.test(named(e))));
+  const charts = sum(ofRelease.filter((e) => named(e) === "charts"));
   // Mapbox keeps its own store: beside the app's files on Android, in Application Support on the iPhone
   const mapbox = [new Directory(docs, ".mapbox"), new Directory(root, "Library", "Application Support", ".mapbox")]
     .filter((d) => d.exists);
   const inMapbox = (name: string) => sum(mapbox.map((d) => new Directory(d, name)));
   const reading: PhoneStorage = {
-    total: totalOf(root, iphone), regs, tiles, basemap, pictures, book,
+    total: totalOf(root, iphone), regs, tiles, basemap, pictures, book, charts,
     // (T1584) kept gzipped; the plain file is what an older app left until the next fetch
     runTiming: bytesOf(new File(docs, "feeds", "runtiming.json.gz")) + bytesOf(new File(docs, "feeds", "runtiming.json")),
     gauges: bytesOf(new File(docs, "spots", "gauge-history.json")),
@@ -73,7 +74,7 @@ export const readPhoneStorage: (() => PhoneStorage) | null = () => {
   };
   // a folder counted twice, or the files changing while they are walked: said, never trimmed to fit
   const parts = reading.regs + reading.tiles + reading.basemap + reading.pictures + reading.book + reading.runTiming
-    + reading.gauges + reading.mapCache + reading.satellite;
+    + reading.gauges + reading.charts + reading.mapCache + reading.satellite;
   if (parts > reading.total) throw new Error(`the parts hold ${parts} bytes, more than the ${reading.total} the phone holds`);
   return reading;
 };

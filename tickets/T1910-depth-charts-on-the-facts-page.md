@@ -1,10 +1,10 @@
 # T1910 — the Province's depth charts on a lake's Facts page
 
-Status: IN PROGRESS — left (Claude): the chart files, the menu and the chart on the map, web and phone.
+Status: IN PROGRESS — left: the Mac makes and uploads the files, then a look on a real phone.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1910 | the Province's depth charts on a lake's Facts page | IN PROGRESS | — | left (Claude): the chart files, the menu and the chart on the map, web and phone; then the Mac makes and uploads the files |
+| T1910 | the Province's depth charts on a lake's Facts page | IN PROGRESS | — | left: the Mac makes and uploads the files, then a look on a real phone |
 
 Release: this release
 Affects: both apps, data
@@ -18,6 +18,8 @@ files `depth-charts/`). Offline by region is T1911; where each chart lies on the
 - A chosen chart lies on the map at its place, whole sheet, north up. "White paper" turns its white ground on or off.
 - "Open the chart" shows the whole chart full screen: the phone's own PDF viewer, a browser tab on the web.
 - A chart with no sure place on the map opens as a file only. An unknown year or unit is not said.
+- A lake cut into parts (Babine, Shannon) shows the whole lake's charts on every part. 45 lakes in charts.json are not waters in the app, so
+  their charts are made but nothing opens them.
 - A lake with a chart but no depth lines in the app gets a Facts map too (its outline and the chart).
 
 ## Files
@@ -45,4 +47,4 @@ About 330 MB in all, 15 minutes with 4 workers. A chart that fails is named and 
 - [x] 2026-12-24 — the menu: "A: a row of small pictures"; on wide screens "Or actually a grid for desktop instead ofr more just to avoid having to scroll",
   "So only A then", "Only need a grid if there is enough" (one row while the pictures fit the width).
 - [x] 2026-12-25 — the 86 charts the Province has not marked open: "Keep everything as it is" (they are in the app).
-- [ ] 2026-12-25 — the words are proposals: Depth charts, Map only, no scan, White paper, Open the chart, Remove the chart, Done.
+- [x] 2026-12-25 — the words, shown with the pictures of the built screens? "Yes they look good." (Depth charts, Map only, no scan, White paper, Open the chart, Remove the chart, Done, file only, opening)

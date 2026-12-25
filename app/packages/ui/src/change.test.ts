@@ -35,23 +35,28 @@ describe("the day chips (T1189: Change is dropped for now; the days are the foot
   afterEach(() => { vi.useRealTimers(); });
 
   it("are Now and the seven days of the row, and no Change: the one horizon state can never hold a day with no tile", () => {
-    const chips = horizonChips(3, "discharge");
+    const chips = horizonChips(3);
     expect(chips.map((c) => c.day)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(chips.map((c) => c.chip)).toEqual(["Now", "Wed 4", "Thu 5", "Fri 6", "Sat 7", "Sun 8", "Mon 9", "Tue 10"]);
     expect(chips.filter((c) => c.on).map((c) => c.day)).toEqual([3]);
     expect(chips[3]).toEqual({ day: 3, chip: "Fri 6", label: "Forecast 3 days ahead, showing", on: true });
   });
 
-  it("Level and Temperature have no forecast: a held day answers as Now, so Now is the one lit; Flow returns the day", () => {
-    for (const q of ["level", "temperature"] as const) {
-      expect([flowHorizon(5, q), horizonChips(5, q).filter((c) => c.on).map((c) => c.day)]).toEqual([0, [0]]);
-    }
-    expect([flowHorizon(5, "discharge"), horizonChips(5, "discharge").filter((c) => c.on).map((c) => c.day)]).toEqual([5, [5]]);
+  it("the map has no forecast of Level or Temperature: a held day paints Now there; Flow returns the day", () => {
+    expect((["level", "temperature", "discharge"] as const).map((q) => flowHorizon(5, q))).toEqual([0, 0, 5]);
+  });
+  it("(T1953) the panel's box is on the day that was pressed, under Level too, with an answer or without", () => {
+    const at = (quantity: "discharge" | "level", why: "no-forecast" | "flow-forecast-only") => {
+      const vm = donorView({ answer: { ok: false, why }, rows: [], areaKm2: 50, routesReady: true } as never,
+                           { horizon: 5, quantity, rankedIn: quantity, day: new Date(2026, 11, 30) } as never);
+      return vm.horizons!.filter((c) => c.on).map((c) => c.day);
+    };
+    expect([at("discharge", "no-forecast"), at("level", "no-forecast"), at("level", "flow-forecast-only")]).toEqual([[5], [5], [5]]);
   });
 
   it("NO CONTROL offers a day outside Now..+7 but the foot's Change cell: the panel header's chips, the water card's list and the foot's tiles are all within ROW_HORIZONS (the water card never lists Change)", () => {
     const offered = new Set<unknown>([
-      ...horizonChips(0, "discharge").map((c) => c.day),
+      ...horizonChips(0).map((c) => c.day),
       ...basinDaysVM("X", new Map(), 0, "discharge", NOW).days.map((d) => d.day),
       ...basinDaysVM("X", new Map(), 0, "level", NOW).days.map((d) => d.day),
       ...forecastRowVM("X", null, 0, "discharge", NOW).tiles.map((t) => t.day),
@@ -409,7 +414,7 @@ describe("the donor panel under Change", () => {
       ok: false, elsewhere: [], heading: "NO ESTIMATE",
       reason: "The app cannot show an expected change now. The gauges here have no forecast running. "
         + "The River Forecast Centre makes forecasts only in some months.",
-      horizons: horizonChips("change", "discharge"),
+      horizons: horizonChips("change"),
       silent: "No forecast now: A (last report date unknown) · B (last report date unknown)", map: null });
   });
 });

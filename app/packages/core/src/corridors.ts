@@ -244,6 +244,18 @@ export function corridorShape(lines: readonly (readonly LonLat[])[], { half = CO
   return { shape, box: [w, s, e, n] };
 }
 
+/**
+ * (T1749) A lake's outline as app 1.0.0 saved it (the band along its shore, with the lake's middle a hole) read as it is
+ * saved now: outer edges only, and none that lies inside another (an island's band). The joined parts never cross, so a
+ * part is inside when most of its corners are; nothing is clipped, so no saved outline can be refused.
+ */
+export function filledOutline(shape: MultiPolygonCoords): MultiPolygonCoords {
+  if (shape.every((poly) => poly.length === 1)) return shape;
+  const outer = shape.map((poly) => poly[0]!);
+  const inside = (ring: readonly LonLat[], of: readonly LonLat[]) => ring.filter((p) => pointIn(p, [of])).length > ring.length / 2;
+  return outer.filter((ring, i) => !shape.some((poly, j) => j !== i && poly.length > 1 && inside(ring, outer[j]!))).map((ring) => [ring]);
+}
+
 /** (T1501) A corridor's dot: a point of its outline (on the band round the river, never in a bend's empty middle). */
 export function corridorDot(c: Pick<Corridor, "shape" | "box">): LonLat {
   const ring = c.shape[0]?.[0];

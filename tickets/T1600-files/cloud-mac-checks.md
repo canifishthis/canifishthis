@@ -96,7 +96,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T1825, T1826, any phone, once: a water's own Map offers only Map, Satellite and Corridors. Private land on and zoomed out: the key says to zoom
   in. A gauged river with no usual range is dashed. Conditions, zoomed far out: the areas have the same colours as the key.
 - T1749: save Cultus Lake (Map tab, "Save satellite for offline"), then airplane mode and the Corridors layer: the satellite fills
-   the whole lake inside one outline, with no plain patch or line in the middle. The same on Harrison Lake, on iPhone and Android.
+   the whole lake inside one outline, with no plain patch or line in the middle. The same on Harrison Lake, on iPhone and Android. One saved with 1.0.0 before the update
+   shows the same, with no new download.
 12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
     once back online. The What happened box stops at 4000 characters.
 - T1688 (colours and words), any phone, once: Facts, Runs, Steelhead: Harrison Lake wears "Passing through", and the key's square for it. A
@@ -174,6 +175,20 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     temperature: "Water ... °C, measured at ... PT", in °F with Imperial. The Depth map's key has no row for depth lines.
 29. T1934, with the phone pass: Conditions, zoom out until all of B.C. is on the screen, drag a little. The watershed that the line of days
     names is on the screen, not under the line.
+30. T1937, with the phone pass: Skagit River, Conditions, Level, a coming day. The box says "No level forecast"; the button changes to Flow on the same
+    day, and nothing above the big words moves.
+
+31. T1938, with the phone pass: any river with a gauge, Conditions. Flow | Level | Change are tabs; Now and seven days stand in one row. On a narrow phone
+    the row slides, and the page's tab does not change with it. At the biggest system text no word is cut. "72 h | 1 week | Year" looks the same way.
+
+33. T1950, with the phone pass: Vedder River, Conditions, with signal. Then airplane mode, and the phone's clock 10 hours ahead. "No signal since ...", the
+    last figure with its time and no coloured dot; a coming day still has its forecast. Never "not reporting". Set the clock back after.
+
+34. T1794, with the phone pass, both phones: open a shared link to a river's Conditions that names its gauge, and one to a tab of an unnamed stream: each
+    opens on the place and tab it names. Tap a flow alert (the gauge's section opens) and a notice in the bell (the page that has it opens).
+
+35. T1795, with the phone pass: one new install on Wi-Fi and one on mobile data: the question with its size, the download, then the map. Tap a link while
+    it downloads: it opens after. With an update ready, leave the app and come back: it restarts where you were and says "Updated to ...".
 
 27. T1859, T1868 (after Dawson's one run of `feeds-runtiming`, release pass): Facts of the Birkenhead River: Chinook dates say "Most years ..., some
     years to ...". The Quesnel lists no "North Thompson" coho. Orford River: chum in November.
@@ -183,6 +198,17 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 
 29. T1910, before the app that shows depth charts goes to staging: make the chart files (`scripts/heavy.sh charts 40 -- .venv/bin/python -m
     pipeline.bathymetry.chart_files`, about 15 minutes), then `deploy/staging/charts.sh --dry-run`, then without `--dry-run`.
+    Then the app on a phone (Lillooet Lake, Facts): the small scroll icon opens "Depth charts" from the Map tab's own card; a chart lies on the lake; "White
+    paper" off; "Open the chart"; Done brings the lake back with no flash of another map; in flight mode a new chart says it did not load.
+    T1911, More > Offline maps: save Region 2, close the app half way and open it: it goes on. Then flight mode: a Region 2 lake's charts open, small
+    pictures too. "Wi-Fi only" on and mobile data: "Waiting for Wi-Fi". Stop and Remove: "Storage used" goes down.
+32. T1925, on an Android phone at the release pass: on a very weak signal (or the line cut to nothing with the phone still "online"), tap a shared
+    river link in a message. After about 10 seconds the bar "The app could not open this link" stands over the map. With the signal back, the
+    river opens by itself or with "Try again". Open another page first: the river does not open over it.
+33. T1926, at the release pass, on a phone: open a saved spot, the three dots, "Report a problem": the form comes over the spot at once, and Back
+    returns to the spot. The same from a visit of it.
+34. T1927, at the release pass, on a phone and on a day the rivers move: add a visit for this morning in the evening. The flow at the top is the
+    one the table shows for the visit's hour. A visit saved that way with 1.0.0 shows the same after the update.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

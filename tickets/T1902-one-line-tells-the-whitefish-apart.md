@@ -1,10 +1,10 @@
 # T1902 — One line tells the two whitefish apart
 
-Status: IN PROGRESS — built, in the pull request of T1900
+Status: DONE — merged 2026-12-25 (b682f7e7a, PR 1321)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1902 | One line tells the two whitefish apart | IN PROGRESS | — | the pull request |
+| T1902 | One line tells the two whitefish apart | DONE | b682f7e7a | — |
 
 Release: this release
 Affects: both apps

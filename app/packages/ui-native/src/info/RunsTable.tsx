@@ -12,6 +12,7 @@
  */
 import { useState } from "react";
 import { Divider } from "../Divider";
+import { NameValue } from "../NameValue";
 import { Image, View } from "react-native";
 import { runsNowLine, runsHowLine, runsSeriesLabel, INFO_CARD_WORDS, MONTH_PENTADS, PENTADS, RUN_WORDS, type RunCountsVM, type RunFish, type RunLane, type RunsTable, type Season } from "@app/core";
 import { Text } from "../Text";
@@ -91,12 +92,13 @@ function FishRow({ fish, table, open, onPress, art, palette }: {
                  onPress={onPress} style={{ minHeight: MIN_HIT, paddingVertical: SPACE.s2, gap: SPACE.s1 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
           {art ? <Image source={art} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: 44, height: 22 }} /> : null}
-          <View style={{ flexShrink: 1, flexGrow: 1 }}>
+          {/* (T1954) with no room beside it, the note goes under the name: "Steelhead" broke in two at 320 px */}
+          <NameValue name={fish.name} fontSize={TYPE.bodyStrong.fontSize} gap={SPACE.s2}
+                     value={fish.now && <Text testID="runs-now" style={{ ...TYPE.small, color: palette.ink, fontWeight: "600" }}>
+                       {runsNowLine(fish.nowWords)}</Text>}>
             <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{fish.name}</Text>
             {fish.years && <Text testID="runs-years" style={{ ...TYPE.small, color: palette.sub }}>{fish.years}</Text>}
-          </View>
-          {fish.now && <Text testID="runs-now" style={{ ...TYPE.small, color: palette.ink, fontWeight: "600", flexShrink: 1, textAlign: "right" }}>
-            {runsNowLine(fish.nowWords)}</Text>}
+          </NameValue>
           <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />
         </View>
         <View testID="runs-cells" style={{ flexDirection: "row", gap: 2 }}>

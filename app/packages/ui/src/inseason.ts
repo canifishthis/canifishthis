@@ -9,7 +9,7 @@
  * Informational only: nothing here touches an answer, a status or the map's colours.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { INBOX_WORDS, INSEASON_FAILURES, inSeasonAbsentWaters, inSeasonBanner, inSeasonCover, inSeasonOnTributaries, reportFailure, isoDayOf, joinInSeason,
+import { INBOX_WORDS, INSEASON_FAILURES, inSeasonAbsentWaters, inSeasonBanner, inSeasonOtherDay, inSeasonCover, inSeasonOnTributaries, reportFailure, isoDayOf, joinInSeason,
          inboxDetail, inboxEventKind, inboxMark, inboxMerge, inboxObserve, inboxPrompted, inboxRead, inboxReadAll, inboxTarget, inboxText, inboxUnread, inboxUnreadIds,
          inboxVM, inboxWantsOpen, inSeasonUnplaced, parseInbox,
          type InboxArrival, type InboxDetailVM, type InboxState, type InboxVM,
@@ -65,17 +65,22 @@ export function useInSeason(source: InSeasonSource | null | undefined, epoch = 0
   const tick = usePoll(INSEASON_POLL_MS, !!source);
   const [data, setData] = useState<InSeasonData | null>(null);
   // (T1658) changes with no links: asked again soon (the source's own wait decides whether it fetches), not in an hour
-  const soon = usePoll(INSEASON_RETRY_MS, !!source && inSeasonUnplaced(data));
+  // (T1960) and with none at all once the first ask ended. (T1049 review) `answered`: the first answer of this source is in (a later
+  // re-ask never makes the page "coming" again)
+  const [answered, setAnswered] = useState(false);
+  const soon = usePoll(INSEASON_RETRY_MS, !!source && (inSeasonUnplaced(data) || (answered && !data)));
   const [failure, setFailure] = useState<string | null>(null);
   const [failureRows, setFailureRows] = useState<InSeasonNow["failureRows"]>(null);
-  // (T1049 review) the first answer of this source is in (a later re-ask never makes the page "coming" again)
-  const [answered, setAnswered] = useState(false);
   // (T520) the device's release changed (a data update applied): the links are asked again (T673: the same file is
   // read on any release, but which waters it holds and their section lines are the new release's)
   const heldRelease = useRef(release);
   useEffect(() => {
     let live = true;
     if (heldRelease.current !== release) { heldRelease.current = release; source?.refresh?.(); }
+    // (T1960) the copy saved on this device stands at once: on a weak line the answer takes 30 s, and a closed creek read "Open"
+    // meanwhile. The newest replaces it when it comes; `pending` still says that it may
+    const kept = source?.saved?.() ?? null;
+    if (kept) setData((d) => d ?? kept);
     // (T368) a failure is reported (shown by the update service's own check of this feed, the sync badge); the last
     // read stays — offline is not a failure here (the source answers its capture)
     if (source) void source.latest().then((d) => {
@@ -189,7 +194,7 @@ async function waterLines(store: Pick<RegsStore, "navRows">, lines: Pick<LineRea
 /**
  * (T1698) THE PARTS OF `item` THAT NOTICE `c` COVERS, so a notice pressed in the bell opens a page that has it (`openWater.ts`
  * `covered`). Placed by the pages' own rule (`inSeasonCover`). Null: all of them, or it could not be placed (each page then
- * shows it, and reports why).
+ * shows it, and reports why). (T1768) A tidal piece is no listed part: it is named only when the notice covers nothing else.
  */
 export async function noticeParts(store: Pick<RegsStore, "navRows" | "itemOrd" | "parts">, lines: Pick<LineReads, "hasLines" | "sectionLine">,
                                   c: InSeasonChange | undefined, item: string): Promise<readonly number[] | null> {
@@ -200,10 +205,13 @@ export async function noticeParts(store: Pick<RegsStore, "navRows" | "itemOrd" |
   const on = inSeasonCover(c, item, w.water, null, null)?.sections ?? null;
   if (on === null) return null;
   // (T1922) a piece outside B.C. is no part to open
-  const out = new Set((await store.parts(ord)).filter(outsideBc).map((p) => p.partIx));
+  const held = await store.parts(ord);
+  const out = new Set(held.filter(outsideBc).map((p) => p.partIx)), tidal = new Set(held.filter((p) => p.tidal).map((p) => p.partIx));
   const here = (ixs: Iterable<number>) => [...new Set(ixs)].filter((ix) => !out.has(ix)).sort((a, b) => a - b);
   const parts = here(on.map((sid) => w.partOf.get(sid)!));
-  return parts.length === here(w.partOf.values()).length ? null : parts;
+  if (parts.length === here(w.partOf.values()).length) return null;
+  const listed = parts.filter((ix) => !tidal.has(ix));
+  return listed.length ? listed : parts;
 }
 
 /** (no silent fallbacks) what was reported, once per app run: a change shown whole because it could not be placed. */
@@ -321,6 +329,25 @@ export function useInSeasonFocus(ids: readonly string[]): boolean {
   return on;
 }
 
+/**
+ * (T1967) THE NOTICE THE BELL OPENED THIS PAGE AT, when the picked day is not one of its days: the page keeps the day, shows no such notice,
+ * and says why (core `inSeasonOtherDay`). Null: opened another way, or the day has the notice. Kept while the page stays on that water, so
+ * the line is there again when the reader comes back to such a day.
+ */
+export function useInSeasonOtherDay(page: Pick<InSeasonPage, "item"> | null, day: Date | null): string | null {
+  const now = useContext(InSeasonContext), inbox = useContext(InSeasonInboxContext);
+  const item = page?.item ?? null, iso = isoDayOf(day ?? bcNow());
+  const [asked, setAsked] = useState<{ readonly item: string; readonly id: string } | null>(null);
+  const here = useMemo(() => new Set((now.data ? joinInSeason(now.data.feed, now.data.links, iso).matched : []).map((c) => c.id)), [now.data, iso]);
+  useEffect(() => {
+    if (item === null) return;
+    const id = now.matched.find((c) => c.waters?.[item] && !here.has(c.id) && inbox?.takeFocus([c.id]))?.id;
+    setAsked((a) => (id ? { item, id } : a && a.item !== item ? null : a));
+  }, [item, now.matched, here, inbox]);
+  const c = asked && asked.item === item && !here.has(asked.id) ? now.matched.find((x) => x.id === asked.id) : undefined;
+  return c ? inSeasonOtherDay(c, iso) : null;
+}
+
 /** (T518) The sections the water's map outlines for the changes on it today: each change's own sections, or (`all`,
  *  or a failure) every section of the water (`all`). */
 export function inSeasonSections(covers: readonly InSeasonOnPage[], all: readonly number[]): number[] {
@@ -409,6 +436,8 @@ export function useInSeasonInbox(now: InSeasonNow, store: InSeasonSeenStore | nu
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   /** the notice a row opened its water's page at, and the mark it had: the page shows it once though it is read now */
   const focus = useRef<{ id: string; mark: InboxArrival | null } | null>(null);
+  /** (T1967) a row pressed again: `reads` is told anew, so a page already open on that water looks for its notice */
+  const [picks, setPicks] = useState(0);
   const today = isoDayOf(bcNow());
   // the latest history, ahead of the render: two changes in one press (read, then prompted) build on each other
   const stateRef = useRef(state);
@@ -472,6 +501,7 @@ export function useInSeasonInbox(now: InSeasonNow, store: InSeasonSeenStore | nu
     // (T1698) the notices are not read (yet): no page can show it, nor its part be found, so the bell shows its text
     if (!to || !matchedNow.current.has(id)) { setDetail(id); return; }
     focus.current = { id, mark: inboxMark(s, id) };
+    setPicks((n) => n + 1);
     close();
     onOpenWater(to.item, id);
   }, [update, close, onOpenWater, onOpenUpdate]);
@@ -483,7 +513,7 @@ export function useInSeasonInbox(now: InSeasonNow, store: InSeasonSeenStore | nu
       focus.current = null;
       return true;
     },
-  }), [update]);
+  }), [update, picks]);   // eslint-disable-line react-hooks/exhaustive-deps -- `picks`: see its own line
   const vm = useMemo(() => inboxVM(state, today, fresh), [state, today, fresh]);
   const count = inboxUnread(state);
   return {

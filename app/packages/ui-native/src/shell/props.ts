@@ -1,10 +1,10 @@
 /**
  * THE SHELL'S INPUTS: everything the app hands the Shell (T62 3.4: the props type, out of Shell.tsx unchanged).
  */
-import type { Horizon, SharedSpot, UpdateEvent, WaterView } from "@app/core";
+import type { Horizon, UpdateEvent } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import type { LayerStore, Locate, PairingInput, RegsStart, Route, SpotPhotos, StatusSource, SystemBack } from "@app/ui";
+import type { LayerStore, Locate, NumberedAsk, PairingInput, RegsStart, Route, SpotPhotos, StatusSource, SystemBack } from "@app/ui";
 import type { DayFlowAnswer, HydatDaily, LikeStore, Spot, VisitSpot, WeatherSource } from "@app/data/spots";
 import type { Camera, TileEndpoints } from "@app/map";
 import type { MutableRefObject } from "react";
@@ -79,6 +79,8 @@ export interface ShellProps {
   runTiming?: import("@app/data").RunTimingSource | null;
   /** (T200) the stocked fish of the Facts tab and the Facts map */
   stocking?: import("@app/data").StockingSource | null;
+  /** (T1910) the Province's depth charts: the index and where its files are; read the first time a Facts page is in front */
+  depthCharts?: import("@app/data").DepthChartSource | null;
   /** (T261) where the Runs tab's species are kept between visits (`openRunSpeciesStore`). Absent: kept for this run. */
   runSpeciesStore?: import("@app/ui").RunSpeciesStore | null;
   refreshing?: boolean;
@@ -97,43 +99,12 @@ export interface ShellProps {
   /** Where the app opens (a deep link, a test); the map tab when absent. Read once, on mount. */
   initialRoute?: Route;
   /**
-   * (T234) Open a water's Conditions now — a notification's tap (a gauge alert): `item` its durable id, null an unnamed
-   * reach's alert (the Conditions map); `n` counts taps, so the same water asked again opens again.
+   * (T234, T1794) WHAT TO OPEN NOW, asked from outside the screens: a tapped link, a tapped notification, the place a restart left. `n` is
+   * the ask's number, so the same water asked again opens again.
    */
-  openRequest?: { item: string | null; n: number; view?: WaterView;
-                  /** (T1034) a link's part of the water */
-                  part?: number | null;
-                  /** (T1698) a link's place on a stream: it says the part (`item` null: an unnamed reach); `resumed`: the app's own
-                   *  note asked, so a place that is not there is no broken link and nothing is said */
-                  place?: { readonly blk: number; readonly m: number };
-                  resumed?: boolean;
-                  /** (T605) a region page's link on the phone: the map framed on this box (`item` null) */
-                  fit?: readonly [number, number, number, number];
-                  /** (T1516) a water's Conditions link's gauge: its card's picker opens on it, when the water lists it */
-                  pick?: string;
-                  /** (T1698) the gauge of a tapped flow alert that was set on `item`: its own section of that water, else its own page */
-                  rang?: string;
-                  /** (T1194) a link's gauge page (`/?gauge=<station>`): the Conditions map with that gauge's own page over it (`item` null) */
-                  gauge?: string;
-                  /** (T1038) a link's day (the Shell's one day, null today), as `initialDay`; absent: left as it is */
-                  day?: Date | null;
-                  /** (T1038) a link's Conditions horizon, as `initialHorizon`; absent: left as it is */
-                  horizon?: Horizon;
-                  /** (T1038) where the linked water's Regulations page starts, as `regsStart` */
-                  regs?: RegsStart;
-                  /** (T1038) the linked water's Map framed on the whole water (`whole=1`) */
-                  whole?: boolean;
-                  /** (T1140) a plain link (no view, part or page start): a water of several parts opens on its Map, the list of parts open */
-                  plain?: boolean;
-                  /** (T1038) a link with a day and no water or box (`/?date=`): the map, as the web's browse start */
-                  home?: boolean;
-                  /** (T1572) a shared spot's link: the spot to ask "Add this spot to your spots?" about, null when the link could not be read (`item` null) */
-                  spot?: SharedSpot | null;
-                  } | null;
+  ask?: NumberedAsk | null;
   /** (T1698) a link's place is not on this map, or could not be read: the line to say (`placeMissLine`) */
   onLinkNotice?: (line: string) => void;
-  /** (T234 v1.1) a new-app-version notification was tapped (a count): the bell opens on its "App update", checked now */
-  openUpdate?: number;
   /** (T50) every route the Shell moves to, for an app that must put the reader back after Android recreates the
    *  activity (a font-size or display change) — the JS outlives the React tree, so the app holds the last one. */
   onRoute?: (r: Route) => void;

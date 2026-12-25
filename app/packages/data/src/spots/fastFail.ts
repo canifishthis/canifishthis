@@ -28,16 +28,27 @@ export function fastFail<T>(p: () => Promise<T>, online: (() => boolean) | undef
   });
 }
 
+/**
+ * (T1951) The source and the feed for a caller that KEEPS what it reads. On a weak line a page is handed the phone's saved copy after three
+ * seconds; a visit that took it would hold an old reading as its own for good.
+ */
+export function toKeep<F>(source: WaterSource, feed: F): { source: WaterSource; feed: F } {
+  const own = feed as { toKeep?(): F } | undefined;
+  return { source: source.toKeep?.() ?? source, feed: own?.toKeep?.() ?? feed };
+}
+
 /** The ports for a capture: the same, with the network asks failing fast. Absent ports stay absent. */
 export function fastPorts<F extends { index(): Promise<any> }>(
   ports: { source: WaterSource; weather?: WeatherSource; feed?: F }, online?: () => boolean, ms = DEADLINE_MS):
   { source: WaterSource; weather: WeatherSource | undefined; feed: F | undefined } {
-  const { source, weather, feed } = ports;
+  const { weather } = ports, { source, feed } = toKeep(ports.source, ports.feed);
   const refuse = () => Promise.reject(environmentError(new Error("offline")));   // (T368) the device offline: never reported
   const fast: WaterSource = new Proxy(source, {
     get(target, key, recv) {
       const v = Reflect.get(target, key, recv);
       if (typeof v !== "function") return v;
+      // (T1951) it reads by `toKeep` already: asked again further in (`fillDayFlow`), the limited source answers, never the plain one under it
+      if (key === "toKeep") return () => fast;
       if (key === "gaugeNow") return (...a: unknown[]) => fastFail(() => v.apply(target, a), online, () => null, ms);
       // (T1317 review, W46) a series that missed the deadline is REPORTED, not a silent null: the capture keeps what it
       // could not read empty for a refresh (the week's days, the visit's flow hours), and the report says why

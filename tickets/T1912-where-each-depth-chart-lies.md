@@ -11,7 +11,7 @@ Affects: data
 
 Source: owner 2026-12-24 (T1910): "geolocate them too (matched the pdf onto the lake they match …)".
 
-`data/curated/bathymetry/charts.json` (`depth-chart-list/1`): per sheet its year, unit, fishing region, and per lake the four corners of the sheet
+`data/curated/bathymetry/charts.json` (`depth-chart-list/1`): per sheet its year, unit, the fishing regions of its lakes (as the release has them; a test compares), and per lake the four corners of the sheet
 (lon, lat) of the page as a viewer shows it, or null. Every place was made by a program (the drawn shore laid on our lake's shore) and the 702 that did not pass the
 measure were each looked at. A place that looked wrong was made again by a second program and looked at again; what was still wrong is null.
 The proof pictures and scripts: project files `depth-charts/`.

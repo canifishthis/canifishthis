@@ -48,6 +48,7 @@ export { ScreenBoundary } from "./ScreenBoundary";
 export { UpdateToast } from "./UpdateToast";
 // (T1016) this page older than what the server serves: the line and its one action
 export { ReplacedBanner } from "./ReplacedBanner";
+export { LinkFailedBar } from "./LinkFailedBar";
 export { connectivity } from "./connectivity";
 export { MenuContext } from "./menu/MenuContext";
 export type { MenuInfo } from "./menu/MenuHost";
@@ -56,6 +57,7 @@ export { ReportLink, WaterReportLink } from "./menu/ReportLink";
 export * from "./theme";
 export { preloadParts } from "./part";
 export { openLinkShown, setLinkFailedSink } from "./openLink";
+export { setChartHasher } from "./info/chartHasher";
 export { setCorridorService } from "./corridors/corridorService";
 export type { DownloadService, ServiceNotice } from "./corridors/corridorService";
 export { platformLine } from "./platformLine";

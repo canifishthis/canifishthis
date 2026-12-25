@@ -620,20 +620,27 @@ export function salmonDayProfiles(f: SalmonFacts, on: Date): SalmonDay {
 }
 
 /**
+ * (T796 A6, T1793) DFO'S CLOSURE OF ALL FISHING ON A CHAIN THAT DAY, in DFO's words: every species verdict carrying `f`, a "Finfish
+ * closure". [] none. The one place it is read: the map, the search rows, the page, its fish and the website all come here.
+ */
+function finfishWords(f: SalmonFacts, chain: number, day: number): string[] {
+  const P = f.payload, ch = P.chains[chain];
+  // (T549 item 11) a missing chain is said, as `salmonChainStatus` says it
+  if (!ch) throw new SalmonError(`salmon: chain ${chain} is not in the salmon file`);
+  return ch.sp.flatMap((runs) => {
+    const v = P.verdicts[at(runs, day)];
+    return v?.f ? [v.n && !v.t.includes(v.n) ? `${v.t} · ${v.n}` : v.t] : [];
+  });
+}
+
+/**
  * (T796 A6, owner 2026-11-16: "Closes the whole page") THE DAY'S FINFISH CLOSURES ON THE MAP: the chain label (`s<chain>`,
  * `salmonLabel`) of every chain with any species verdict carrying `f` that day — DFO's "Finfish closure", all fishing
- * closed, trout included. The Standard map paints these closed ahead of their status profile (map `statusInput`). Read
- * from the same per-species verdicts and day index as the card's `finfishToday` (the release's, or the live feed's
- * composition); [] when none.
+ * closed, trout included. The Standard map paints these closed ahead of their status profile (map `statusInput`); [] when none.
  */
 export function finfishDayLabels(f: SalmonFacts, on: Date): string[] {
-  const P = f.payload, day = salmonDayIndex(on), out: string[] = [];
-  for (let c = 0; c < f.chains; c++) {
-    const ch = P.chains[c];
-    // (T549 item 11) a missing chain is said, as `salmonChainStatus` says it
-    if (!ch) throw new SalmonError(`salmon: chain ${c} is not in the salmon file`);
-    if (ch.sp.some((runs) => P.verdicts[at(runs, day)]?.f)) out.push(`s${c}`);
-  }
+  const day = salmonDayIndex(on), out: string[] = [];
+  for (let c = 0; c < f.chains; c++) if (finfishWords(f, c, day).length) out.push(`s${c}`);
   return out;
 }
 
@@ -1144,30 +1151,59 @@ const FILE_DAYS: readonly Md[] = DAYS_BEFORE_MONTH.flatMap((from, m) =>
   Array.from({ length: (DAYS_BEFORE_MONTH[m + 1] ?? CALENDAR_DAYS) - from }, (_, d) => (m + 1) * 100 + d + 1));
 const FILE_DAY_WORDS: readonly string[] = FILE_DAYS.map(fmtMd);
 
-/** The closed words end in DFO's whole year ("(Apr 1–Mar 31)": the day after its last day is its first) */
-function saysAllYear(words: string): boolean {
-  const m = /\(([A-Z][a-z]{2} \d{1,2})[–-]([A-Z][a-z]{2} \d{1,2})\)\.?$/.exec(words), from = m ? FILE_DAY_WORDS.indexOf(m[1]!) : -1;
-  return from >= 0 && FILE_DAY_WORDS[(from + CALENDAR_DAYS - 1) % CALENDAR_DAYS] === m![2];
+/** the dates a verdict's words end in: "4 per day (Apr 1–Mar 31)" */
+const PRINTED_DATES = /\(([A-Z][a-z]{2} \d{1,2})[–-]([A-Z][a-z]{2} \d{1,2})\)\.?$/;
+/** those dates as the file's day indices; null where the words end in none */
+function printedDates(words: string): { from: number; to: number } | null {
+  const m = PRINTED_DATES.exec(words), from = m ? FILE_DAY_WORDS.indexOf(m[1]!) : -1, to = m ? FILE_DAY_WORDS.indexOf(m[2]!) : -1;
+  return from >= 0 && to >= 0 ? { from, to } : null;
+}
+/** The days from `day` to `other`, over the year's end */
+const daysTo = (day: number, other: number): number => (other - day + CALENDAR_DAYS) % CALENDAR_DAYS;
+
+/** The closed words deny an opening `ahead` days after `day`: they say DFO's whole year ("(Apr 1–Mar 31)": the day after its
+ *  last day is its first), or (T1973) dates that run past it ("No retention of coho (Jan 1–Oct 31)", coho opens on April 1) */
+function deniesOpening(words: string, day: number, ahead: number): boolean {
+  const w = printedDates(words);
+  return !!w && ((w.to + 1) % CALENDAR_DAYS === w.from || ahead <= daysTo(day, w.to));
 }
 
 /**
  * (T1878, owner 2026-12-24 on r41-eyes-1) A FISH CLOSED TODAY BY ITS AREA'S WHOLE-YEAR ROW, ON A WATER WHOSE OWN ROW OPENS IT
  * LATER: DFO closes coho in all of B(ii), "Apr 1 to Mar 31", and opens it in the Kitsumkalum from September 1. The area's
  * row answers on every other day, and its printed dates say the whole year. This is the water's own next opening on chain
- * `c` after `day`: its first and last day in the file (indices), or null where the words do not say the whole year, the
+ * `c` after `day`: its first and last day in the file (indices), or null where the words do not deny it (`deniesOpening`), the
  * fish never opens here, or only a one-year notice opened it (`n`: not promised again, as the bar does not, T1678).
  */
 function opensLater(P: Payload, c: number, k: number, day: number): { from: number; until: number } | null {
   const ch = P.chains[c]!, on = (d: number) => P.verdicts[at(ch.sp[k]!, d % CALENDAR_DAYS)]!;
   const now = on(day), opens = (v: Verdict) => v.s === "open" && !v.n;
-  if (now.s !== "closed" || now.n || !ch.a || !saysAllYear(now.t)) return null;
+  if (now.s !== "closed" || now.n || !ch.a) return null;
   for (let i = 1; i < CALENDAR_DAYS; i++) {
     if (!opens(on(day + i))) continue;
+    if (!deniesOpening(now.t, day, i)) return null;
     let end = i;
     while (opens(on(day + end + 1))) end++;            // ends: today is closed
     return { from: (day + i) % CALENDAR_DAYS, until: (day + end) % CALENDAR_DAYS };
   }
   return null;
+}
+
+/**
+ * (T1973, owner 2026-12-25 on r81-twin-2) AN OPEN FISH THAT CLOSES BEFORE ITS PRINTED END: DFO's area row says coho "4 per day (Apr
+ * 1–Mar 31)" and another row closes them on November 1. The last day of this limit on chain `c`, in the trout lines' words
+ * ("until Oct 31, then closed"; `regs/others.untilOf`). Null where the printed end is right, the words print none, the fish
+ * stays open with another limit, or only a one-year notice ends it (`n`, as `opensLater`).
+ */
+function closesEarly(P: Payload, c: number, k: number, day: number): string | null {
+  const on = (d: number) => at(P.chains[c]!.sp[k]!, d % CALENDAR_DAYS), ix = on(day), now = P.verdicts[ix]!;
+  const w = now.s === "open" ? printedDates(now.t) : null;
+  if (!w) return null;
+  let i = 1;
+  while (i <= CALENDAR_DAYS && on(day + i) === ix) i++;
+  const next = P.verdicts[on(day + i)]!, last = (day + i - 1) % CALENDAR_DAYS;
+  if (i > daysTo(day, w.to) || next.n || (next.s !== "closed" && next.s !== "release")) return null;
+  return WORDS.UNTIL_THEN(FILE_DAY_WORDS[last]! + (last < day ? WORDS.NEXT_YEAR : ""), next.s === "closed" ? WORDS.CLOSED_LC : WORDS.RELEASE_LC);
 }
 
 /** (T770) another fish's closure lines on the chains that day (their `o`), each said once, the chains' order */
@@ -1199,10 +1235,16 @@ export function salmonBlock(f: SalmonFacts, chains: readonly number[], day: numb
     const w = runs ? lineText(runs) : "";
     return w && !v.t.toLowerCase().includes(w.toLowerCase()) ? w : null;
   };
-  const notesOf = (ixs: readonly number[], treeWords = false) => [...new Set(ixs.map((ix) => {
+  // (T1973) a limit that ends before its printed dates says its own last day in their place
+  // (every place it prints them: "4 per day, only 2 over 50 cm (Apr 1–Mar 31); 4 per day, only 1 over 50 cm (Apr 1–Mar 31)")
+  const saidOf = (v: Verdict, until: string | null): string => {
+    const dates = until && PRINTED_DATES.exec(v.t);
+    return dates ? v.t.replaceAll(`(${dates[1]}–${dates[2]})`, `(${until})`).replace(PRINTED_DATES, `(${until})`) : v.t;
+  };
+  const notesOf = (ixs: readonly number[], treeWords = false, until: string | null = null) => [...new Set(ixs.map((ix) => {
     const v = verdictOf(ix);
     const w = treeWords ? treeWordsOf(v) : null;
-    const t = w ? `${v.t} · ${w}` : v.t;
+    const t = w ? `${saidOf(v, until)} · ${w}` : saidOf(v, until);
     return v.n && !v.t.includes(v.n) ? `${t} · ${v.n}` : t;
   }))];
   // (T1878) the words of the closed species `ks`: one its water opens later says that opening, not its area's whole year. DFO's
@@ -1221,12 +1263,12 @@ export function salmonBlock(f: SalmonFacts, chains: readonly number[], day: numb
   // (T502) the notes the rows already say: a closed row's "not opened by DFO" (`d`, the pipeline's NOT_LISTED) and an
   // open row's verdict words whose numbers its quota line reads (`read`: every species' quota a tree, nothing unread),
   // neither carrying a notice; the dates such words end in stay, on the quota line
-  const repeatsOf = (ixs: readonly number[], read: boolean): { repeats: string[]; window: string | null } => {
+  const repeatsOf = (ixs: readonly number[], read: boolean, until: string | null = null): { repeats: string[]; window: string | null } => {
     const vs = [...new Set(ixs)].map(verdictOf);
     const rep = vs.filter((v) => !v.n && (v.s === "closed" ? !!v.d : v.s === "open" && read && !!v.tree && !v.u));
     if (rep.length !== vs.length) return { repeats: [], window: null };
     const ws = [...new Set(rep.map((v) => (v.s === "open" ? /\(([^()]+)\)\s*\.?$/.exec(v.t)?.[1] ?? "" : "")))];
-    return { repeats: rep.map((v) => v.t), window: ws.length === 1 && ws[0] ? ws[0] : null };
+    return { repeats: rep.map((v) => saidOf(v, until)), window: until ?? (ws.length === 1 && ws[0] ? ws[0] : null) };
   };
   if (per.every((ixs) => statusOf(ixs) === "closed")) {
     const all = [...new Set(per.flat())];
@@ -1234,11 +1276,17 @@ export function salmonBlock(f: SalmonFacts, chains: readonly number[], day: numb
              rows: [{ key: "all", species: SALMON_SPECIES, label: SALMON_WORDS.all, status: "closed", statusLabel: SALMON_WORDS.status.closed,
                       notes: closedNotes(SALMON_SPECIES.map((_, k) => k)), ...repeatsOf(all, false) }] };
   }
-  const groups = new Map<string, { sp: SalmonSpecies[]; ixs: number[] }>();
+  // (T1973) one last day for the species on every one of these chains, else the printed dates stand
+  const untilOf = (k: number): string | null => {
+    const us = [...new Set(chains.map((c) => closesEarly(P, c, k, day)))];
+    return us.length === 1 ? us[0]! : null;
+  };
+  const groups = new Map<string, { sp: SalmonSpecies[]; ixs: number[]; until: string | null }>();
   SALMON_SPECIES.forEach((sp, k) => {
     const st = statusOf(per[k]!);
-    const key = st === "varies" ? "varies" : per[k]!.join(",");
-    const g = groups.get(key) ?? { sp: [], ixs: per[k]! };
+    const until = st === "open" ? untilOf(k) : null;
+    const key = st === "varies" ? "varies" : [per[k]!.join(","), ...(until ? [until] : [])].join("|");
+    const g = groups.get(key) ?? { sp: [], ixs: per[k]!, until };
     g.sp.push(sp);
     groups.set(key, g);
   });
@@ -1256,8 +1304,8 @@ export function salmonBlock(f: SalmonFacts, chains: readonly number[], day: numb
     return { key, species: g.sp, label: cap(g.sp.map((s) => SPECIES_NAME[s]).join(" · ")), status: st,
              statusLabel: st === "check" && chains.every((c) => g.sp.every((sp) => tbdOn(P, c, SALMON_SPECIES.indexOf(sp), day)))
                ? SALMON_WORDS.tbd.status : SALMON_WORDS.status[st],
-             notes: st === "varies" ? [SALMON_WORDS.varies] : st === "closed" ? closedNotes(g.sp.map((sp) => SALMON_SPECIES.indexOf(sp))) : notesOf(g.ixs, g.sp.some((sp) => quota[sp] === null)), quota,
-             ...(st === "varies" ? {} : repeatsOf(g.ixs, g.sp.every((sp) => !!quota[sp]?.tree && !quota[sp]?.u))) };
+             notes: st === "varies" ? [SALMON_WORDS.varies] : st === "closed" ? closedNotes(g.sp.map((sp) => SALMON_SPECIES.indexOf(sp))) : notesOf(g.ixs, g.sp.some((sp) => quota[sp] === null), g.until), quota,
+             ...(st === "varies" ? {} : repeatsOf(g.ixs, g.sp.every((sp) => !!quota[sp]?.tree && !quota[sp]?.u), g.until)) };
   });
   return { allClosed: false, gear, closures, rows };
 }
@@ -1629,13 +1677,8 @@ function adultHereOf(P: Payload, regions: readonly string[], item: string | null
  * day carrying `f` — a "Finfish closure": all fishing closed, trout included. Read from the same per-species verdicts
  * the card reads (the release's, or the live feed's composition); [] when none.
  */
-function finfishToday(f: SalmonFacts, chains: readonly number[], day: number): string[] {
-  const P = f.payload;
-  return [...new Set(chains.flatMap((c) => P.chains[c]!.sp.flatMap((runs) => {
-    const v = P.verdicts[at(runs, day)]!;
-    return v.f ? [v.n && !v.t.includes(v.n) ? `${v.t} · ${v.n}` : v.t] : [];
-  })))];
-}
+const finfishToday = (f: SalmonFacts, chains: readonly number[], day: number): string[] =>
+  [...new Set(chains.flatMap((c) => finfishWords(f, c, day)))];
 
 /** (T1658) `finfishToday` over the book's year (`SalmonCardVM.finfishYear`); nothing where no day has one. */
 function finfishYear(f: SalmonFacts, chains: readonly number[]): { finfishYear?: FinfishYear } {

@@ -66,6 +66,8 @@ export interface DonorRow {
   aheadWhy?: AheadWhy;
   /** Today, the other quantity is the only one it reports (`otherOnly`, T567): which; absent otherwise. */
   otherOnly?: Quantity;
+  /** (T1950) The phone has no signal and this member's reading grew too old since: when the readings it holds were written (the index's `noSignal`). */
+  noSignal?: string;
   /** (T1845) Today, ice can make its reading too high, so it is not ranked (the index's `ice`); absent otherwise. */
   ice?: true;
   /**
@@ -193,6 +195,10 @@ type Index = { stations: Record<string, { percentile: number | null;
                                           reports?: readonly ("discharge" | "level")[];
                                           /** (T1845) Ice can make this reading too high: nothing of it is ranked (publish `iceLifts`). */
                                           ice?: true;
+                                          /** (T1950) No signal, and its reading grew too old since: when this index was written (`ageIndex`; never in a published file). */
+                                          noSignal?: string;
+                                          /** (T1952) The flood forecast of this gauge is late or missing, so it has no `change` (the publisher's `floodLate`). Absent otherwise. */
+                                          floodLate?: true;
                                           /** The station's last observation (ISO), from the feed. */
                                           observedAt?: string | null;
                                           /** (T1855) The gauge's own water temperature and when it was read (ISO); a reading too old is taken out. */
@@ -325,6 +331,7 @@ export function answerFrom(panel: Panel | undefined, index: Index,
                ...(listed && !listed.has(m.station) ? { realtime: false as const } : {}),
                ...(why ? { aheadWhy: why } : {}),
                ...(other ? { otherOnly: other } : {}),
+               ...(horizon === 0 && row?.noSignal ? { noSignal: row.noSignal } : {}),
                ...(horizon === 0 && row?.ice ? { ice: true as const } : {}),
                // (T157 review) only a member the answer counts: a reserve member that stood back is not part of "this change"
                ...(own !== null && !back && horizon === "change" && row?.change?.lowWater ? { lowWater: true as const } : {}),
@@ -430,14 +437,18 @@ export function throughLakeStations(routes: readonly PanelRoute[] | null): Reado
  *                        flow. Change is flow only (T52), so under Level it is no-forecast too.
  */
 export function silentWhy(panel: Panel, index: NonNullable<Index>, quantity: Quantity, horizon: Horizon):
-    "no-record" | "no-forecast" | "flow-forecast-only" | "forecast-unranked" | "level-only" | "flow-only" | "ice" {
+    "no-record" | "no-forecast" | "flow-forecast-only" | "forecast-unranked" | "level-only" | "flow-only" | "ice" | "no-signal" | "flood-late" {
   if (!isAhead(horizon)) {
+    // (T1950) the phone could not ask: nothing is said of the gauges
+    if (horizon === 0 && panel.members.some((m) => index.stations[m.station]?.noSignal)) return "no-signal";
     // (T1845) none is ranked, and at one of them ice is why: the refusal says so before anything else
     if (panel.members.some((m) => index.stations[m.station]?.ice)) return "ice";
     // (T567) today, and a member reports the other quantity: the refusal names it instead of "no reading"
     const has = new Set(panel.members.map((m) => otherOnly(index.stations[m.station], quantity, horizon)));
     return has.has("level") ? "level-only" : has.has("discharge") ? "flow-only" : "no-record";
   }
+  // (T1952) a gauge here has a flood forecast, and it did not come: not "only in some months"
+  if (horizon === "change" && panel.members.some((m) => index.stations[m.station]?.floodLate)) return "flood-late";
   const why = new Set(panel.members.map((m) => aheadWhy(index.stations[m.station], quantity, horizon)));
   return why.has("flow-only") ? "flow-forecast-only" : why.has("no-record") ? "forecast-unranked" : "no-forecast";
 }

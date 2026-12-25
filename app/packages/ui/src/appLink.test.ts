@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { WATER_VIEWS, mintSpotLink, setFailureSink } from "@app/core";
-import { itemOfWaterPage, parseAppLink, resolveAppLink } from "./appLink";
+import { itemOfWaterPage, linkCanRetry, parseAppLink, resolveAppLink } from "./appLink";
 import { parseStartLink, startForFrame } from "./startLink";
 import { HOME, waterFrame } from "./route";
 
@@ -149,12 +149,21 @@ describe("(T625) a shared link opened by the installed app", () => {
     expect(at("blk=356363114&m=2000&view=map&here=49.1,-122.0&tap=1")).toEqual({ slug: "x", item: null, view: "map", part: null, theme: null,
       days: D0, page: PN, problems: [], place: { blk: 356363114, m: 2000 } });
     for (const [q, why] of [["blk=1", "blk without m"], ["m=1", "m without blk"], ["blk=a&m=1", "blk=a is not a stream key"], ["blk=1&m=-1", "m=-1 is not a distance in metres"],
-                            ["blk=1&m=1&part=2", "names a part beside a place"], ["blk=1&m=1&view=conditions&gauge=08MH024", "gauge=08MH024 is not a station"]] as const)
+                            ["blk=1&m=1&part=2", "names a part beside a place"]] as const)
       expect(() => at(q), q).toThrow(why);
+    // (T1794) a gauge beside a water's place is the address the app itself writes (`routeSearch`), as on the web; beside a place with no water, refused
+    expect(at("blk=1&m=1&view=conditions&gauge=08MH024")).toMatchObject({ slug: "x", place: { blk: 1, m: 1 }, pick: "08MH024", problems: [] });
+    expect(() => parseAppLink("https://canifishthis.ca/?blk=1&m=1&view=conditions&gauge=08MH024", NOW)).toThrow("gauge=08MH024 is not a station");
   });
 
   it("a page that cannot be read throws, never opening some other water", async () => {
     await expect(resolveAppLink("https://canifishthis.ca/water/gone", async () => new Response("", { status: 404 }))).rejects.toThrow(/answered 404/);
+    // (T1925) which failures asking again can help: never an address the app does not read, nor a page the site does not have
+    const why = async (url: string, f: () => Promise<Response>) => linkCanRetry(await resolveAppLink(url, f, NOW).catch((e: unknown) => e));
+    const at = "https://canifishthis.ca/water/x";
+    expect([await why(at, async () => new Response("", { status: 404 })), await why(at, async () => new Response("", { status: 410 })), await why(`${at}?view=nope`, async () => new Response("")),
+            await why(at, async () => new Response("", { status: 500 })), await why(at, async () => { throw new Error("no line"); }), await why(at, async () => new Response("<html>Log in</html>"))])
+      .toEqual([false, false, false, true, true, true]);
   });
 });
 

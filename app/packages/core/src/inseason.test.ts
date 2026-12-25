@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  INSEASON_FAILURES, INSEASON_LINKS_FORMAT, INSEASON_WORDS, inSeasonRiver, inSeasonAbsentWaters, inSeasonBanner, inSeasonCover, inSeasonDates,
+  INSEASON_FAILURES, INSEASON_LINKS_FORMAT, INSEASON_WORDS, inSeasonGap, inSeasonOtherDay, inSeasonRiver, inSeasonAbsentWaters, inSeasonBanner, inSeasonCover, inSeasonDates,
   inSeasonLineTone, inSeasonOnTributaries, inSeasonSummary, inSeasonUnplaced, inSeasonWhere, joinInSeason, parseInSeasonFeed, parseInSeasonLinks, type InSeasonChange, type InSeasonFeed, type InSeasonRow,
   type InSeasonRun, type InSeasonSection,
 } from "./inseason";
@@ -370,6 +370,34 @@ describe("in-season: waters this release does not hold (T693)", () => {
   });
 });
 
+
+describe("inSeasonOtherDay (T1967)", () => {
+  it.each([
+    ["2026-07-30", "2026-09-15", "2026-09-19", "This notice is for July 30 to September 15"],
+    ["2026-07-30", "2026-09-15", "2027-07-01", "This notice is for July 30, 2026 to September 15, 2026"],
+    ["2026-11-01", "2027-03-31", "2027-05-01", "This notice is for November 1, 2026 to March 31, 2027"],
+    ["2026-07-30", "2026-07-30", "2026-09-19", "This notice is for July 30"],
+    ["2026-07-30", null, "2026-07-01", "This notice is for July 30 and later"],
+    [null, "2026-09-15", "2026-09-19", "This notice is for the days until September 15"],
+    [null, null, "2026-09-19", null],
+  ] as const)("%s to %s, on %s", (from, to, day, want) => expect(inSeasonOtherDay({ from, to }, day)).toBe(want));
+});
+
+describe("inSeasonGap (T1960)", () => {
+  const feed = (n: number) => ({ rows: Array.from({ length: n }, (_, i) => ({ id: `r${i}` })) }) as unknown as InSeasonFeed;
+  const links = { format: INSEASON_LINKS_FORMAT, notices: {} };
+  const placed = { feed: feed(1), links }, unplaced = { feed: feed(1), links: null };
+  it.each([
+    ["not asked (no feed in this app)", { data: null }, null],
+    ["asked, nothing saved", { data: null, pending: true }, "loading"],
+    ["asked, the saved changes stand", { data: placed, pending: true }, null],
+    ["asked, the saved changes have no waters", { data: unplaced, pending: true }, "loading"],
+    ["it ended with nothing", { data: null, pending: false }, "missing"],
+    ["it ended with changes nobody can place", { data: unplaced, pending: false }, "missing"],
+    ["it ended with a feed this app cannot read, the bell's to say", { data: null, pending: false, failure: "x" }, null],
+    ["it ended well", { data: placed, pending: false }, null],
+  ] as const)("%s", (_what, now, want) => expect(inSeasonGap(now)).toBe(want));
+});
 
 describe("inSeasonUnplaced (T1658)", () => {
   const feed = (rows: number) => ({ format: "inseason-feed/1" as const, fetchedAt: "x", source: "s", removed: [],

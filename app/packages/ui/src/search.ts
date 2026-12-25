@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import {
   NEAR_KM, SEARCH_BAR, SEARCH_FIND, boxAround, duplicateNames, extentOf, searchKey, rankNear, seeLine, townBox, waterCaption,
-  finfishOn, salmonDotsOn, waterStatusOn, waterStatusWithDfo, watersNear, pointResult,
+  finfishOn, waterAnswers, waterStatusOn, watersNear, pointResult,
   type AreaAsk, type PointResult, type Bbox, type Extent, type LatLon, type SalmonDot, type SalmonFacts, type StatusIndex, type WaterStatus } from "@app/core";
 import type { ItemId, NameHit, NearHit, PlaceHit, PointerHit, WaterSource, SectionId } from "@app/data";
 import { useAsync, type Async } from "./async";
@@ -469,6 +469,6 @@ export function useRowDots(item: ItemId, r: DotReads): RowDots {
   if (!asks) return r.salmon ? { status: null, salmon: [] } : { status: book, salmon: null };
   // a read that failed is reported by `useAsync`; a water this release does not hold has no sections to ask about
   const sections = water.state === "ready" ? (water.value?.sections ?? []).map(Number) : null;
-  if (r.salmon) return { status: null, salmon: sections && r.facts ? salmonDotsOn(r.index, sections, r.facts, r.on) : [] };
-  return { status: sections ? waterStatusWithDfo(r.index, item, sections, r.facts, r.on) : null, salmon: null };
+  const both = sections && waterAnswers(r.index, item, sections, r.facts, r.on);
+  return r.salmon ? { status: null, salmon: both ? both.salmon : [] } : { status: both && both.gameFish, salmon: null };
 }

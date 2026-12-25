@@ -77,20 +77,21 @@ function drawnPerBlock(page: RegsPage): Record<string, number[]> {
   return out;
 }
 
-/** The base branch's pages per block (feat/T991-sources-per-tab 40b90ba94, `citedPerBlock` run there over the fixture release). */
+/** The base branch’s pages per block (feat/T991-sources-per-tab 40b90ba94, `citedPerBlock` run there over the fixture release).
+ *  (T1971) The Possession sheet has one line more before its Source line: its index is 7, its pages are the same. */
 const PINNED: Record<string, Record<string, number[]>> = {
-  glenn_501: { "gear": [8, 34, 36], "ways": [8], "reference": [8, 10], "sheet:pos:pos#6": [34], "trout": [] },
-  glenn_615: { "gear": [8, 34, 36], "ways": [8], "reference": [8, 10], "sheet:pos:pos#6": [34], "trout": [] },
-  klwa_1010: { "gear": [8], "ways": [8], "reference": [8, 10], "sheet:pos:pos#6": [34], "trout": [] },
-  klwa_1012: { "gear": [8], "ways": [8], "reference": [8, 10], "sheet:pos:pos#6": [34], "trout": [] },
-  vedder_1010: { "gear": [8, 21, 22], "ways": [8], "reference": [8, 10], "sheet:pos:pos#6": [21], "trout": [] },
-  vedder_515: { "gear": [8, 21, 22], "ways": [22], "reference": [8, 10], "sheet:pos:pos#6": [21], "trout": [] },
+  glenn_501: { "gear": [8, 34, 36], "ways": [8], "reference": [8, 10], "sheet:pos:pos#7": [34], "trout": [] },
+  glenn_615: { "gear": [8, 34, 36], "ways": [8], "reference": [8, 10], "sheet:pos:pos#7": [34], "trout": [] },
+  klwa_1010: { "gear": [8], "ways": [8], "reference": [8, 10], "sheet:pos:pos#7": [34], "trout": [] },
+  klwa_1012: { "gear": [8], "ways": [8], "reference": [8, 10], "sheet:pos:pos#7": [34], "trout": [] },
+  vedder_1010: { "gear": [8, 21, 22], "ways": [8], "reference": [8, 10], "sheet:pos:pos#7": [21], "trout": [] },
+  vedder_515: { "gear": [8, 21, 22], "ways": [22], "reference": [8, 10], "sheet:pos:pos#7": [21], "trout": [] },
   vedder_615: { "banner:0": [22] },
-  x15p2_1010: { "gear": [8, 21, 23], "ways": [8], "boats": [23], "reference": [8, 10], "sheet:pos:pos#6": [21], "trout": [] },
+  x15p2_1010: { "gear": [8, 21, 23], "ways": [8], "boats": [23], "reference": [8, 10], "sheet:pos:pos#7": [21], "trout": [] },
   x31p_1010: {  },
   // (T1096, c0de1fa52) a way's Source line cites every rule behind what it prints: Bennett Lake's "Set lines" way prints
   // Region 6's set-lining lines (z6:set_lining r1-r3, printed p.49) beside the province's (p.8)
-  x35p_1010: { "gear": [8], "ways": [8, 49], "reference": [8, 10], "sheet:pos:pos#6": [49], "trout": [] },
+  x35p_1010: { "gear": [8], "ways": [8, 49], "reference": [8, 10], "sheet:pos:pos#7": [49], "trout": [] },
 };
 
 /**
