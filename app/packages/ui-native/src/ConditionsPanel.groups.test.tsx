@@ -6,10 +6,11 @@
  * Mutation (run 2026-10-24, failed both tests and was reverted): `useGaugeSides` answering no waters instead of asking
  * `source.gaugeWaters` — every station a donor, the count line and the groups wrong.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createNotifySettings, NOTIFY_DEFAULT, type Panel, type WaterSource, type SectionId } from "@app/data";
 import { clearPanelCache, NotifyRoot, type NotifyControls } from "@app/ui";
+import { AlertMe } from "./AlertMe";
 import { ConditionsPanel } from "./ConditionsPanel";
 import { LIGHT } from "./theme";
 
@@ -104,5 +105,58 @@ describe("(T1694) the open alert editor belongs to its gauge", () => {
     await waitFor(() => expect(document.body.textContent).toContain("380"));
     fireEvent.click(screen.getByTestId("alert-me-open"));
     await waitFor(() => expect(box()).toBe("380"));
+  });
+});
+
+describe("(T1991) an alert not saved yet outlives the card's empty moment", () => {
+  const ui = (controls: NotifyControls, src: WaterSource, quantity: "discharge" | "level" = "discharge") => (
+    <NotifyRoot controls={controls}><AlertMe palette={LIGHT} source={src} target={{ station: "OWN", stationName: "OWN", quantity, current: 54, water: null }} /></NotifyRoot>);
+  const setup = () => {
+    let text: string | null = JSON.stringify({ ...NOTIFY_DEFAULT });
+    return { settings: createNotifySettings({ read: () => text, write: (t) => { text = t; } }),
+      platform: { permission: async () => "granted", ask: async () => "granted", openSettings: () => {}, schedule: async () => {}, onResume: () => () => {} } } as NotifyControls;
+  };
+  const src = source({ panel: PANEL });
+  const fill = () => {
+    fireEvent.click(screen.getByTestId("alert-me-open"));
+    fireEvent.click(screen.getByTestId("alert-form-below"));
+    fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "38" } });
+  };
+  const shown = () => [screen.queryByTestId("alert-form") !== null, screen.queryByTestId<HTMLInputElement>("alert-form-value")?.value ?? null,
+                       screen.queryByTestId("alert-form-below")?.getAttribute("aria-checked") ?? null];
+
+  it("the card goes and comes back: the form is open with what was typed; after Cancel, or after ten minutes, it is not", async () => {
+    const c = setup();
+    let view = render(ui(c, src));
+    fill();
+    view.unmount();
+    view = render(ui(c, src));
+    expect(shown()).toEqual([true, "38", "true"]);
+    fireEvent.click(screen.getByTestId("alert-form-cancel"));
+    view.unmount();
+    view = render(ui(c, src));
+    expect(shown()).toEqual([false, null, null]);
+    fill();
+    view.unmount();
+    const later = Date.now() + 10 * 60_000 + 1000;
+    const clock = vi.spyOn(Date, "now").mockReturnValue(later);
+    try { render(ui(c, src)); expect(shown()).toEqual([false, null, null]); } finally { clock.mockRestore(); }
+  });
+  it("the gauge sends only its level now: a form on its flow does not come back", () => {
+    const c = setup();
+    const view = render(ui(c, src));
+    fill();
+    view.unmount();
+    render(ui(c, src, "level"));
+    expect(shown()).toEqual([false, null, null]);
+  });
+  it("saved: it does not open again", async () => {
+    const c = setup();
+    const view = render(ui(c, src));
+    fill();
+    await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
+    view.unmount();
+    render(ui(c, src));
+    expect([shown(), c.settings.read().rules.length]).toEqual([[false, null, null], 1]);
   });
 });
