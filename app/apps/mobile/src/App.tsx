@@ -29,20 +29,19 @@ import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGa
 import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, FirstDownload, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
-         loadRegsStore, reportFailure, resumeNoteOf, resumeNoteText, START_NOTICE_WORDS, startNeedsRelease, startNoticeLine, takeResumeNote,
-         type AddressState, type PairingInput, type Route, type StartLink, type StatusSource,
-         askOfAlert, type NumberedAsk, draftOpen, feedMoved, useAppUpdate } from "@app/ui";
-import { onAppLink } from "./appLink";
+         reportFailure, resumeNoteOf, resumeNoteText, takeResumeNote,
+         type AddressState, type PairingInput, type Route, type StatusSource,
+         draftOpen, feedMoved, useAppUpdate } from "@app/ui";
 import { keepTheme, readTheme } from "./themeChoice";
-import { applyAppLink, numbered, shownNotice } from "./appLinkOpen";
+import { useLinks } from "./useLinks";
 import { useSpotsApp } from "./spotsApp";
-import { routeAddress, routeCamera, routeLinks, routeUrl, systemBack } from "./systemBack";
+import { routeAddress, routeCamera, routeUrl, systemBack } from "./systemBack";
 import { locate } from "./locate";
 import { returnedFromBackground } from "./returnedFromBackground";
 import { share } from "./share";
 // (T390) the platform's way to a newer app: Play's in-app update, the App Store page, the staging APK page; none on the web
 import { makeAppUpdater } from "./appUpdater";
-import { resolveStart, startCamera, startLink } from "./startLink";
+import { startCamera, startLink } from "./startLink";
 import { exitSource } from "./exitInfo";
 import { trimOnPressure } from "./memoryTrim";
 import { autoReload, dataReload, installReplaced, reloadPage } from "./replaced";
@@ -56,7 +55,7 @@ import { clearMapCacheOnce } from "./mapCache";
 import { releaseSplash } from "./splash";
 import { addPrintStyle } from "./printStyle";
 // (T234) the phone's local notifications (gauge alerts, new data ready) and their background check; none on the web
-import { notifications, onTap, setWakeUpdates } from "./notify";
+import { notifications, setWakeUpdates } from "./notify";
 
 import { MapGuardRoot } from "./mapGuardRoot";
 import { appFeedGate, bootGate } from "./gates";
@@ -159,6 +158,7 @@ if (CRASH_URL) {
  */
 const RESUME = takeResumeNote(resumeStore);
 let resumeOpen = RESUME?.open ?? null;
+const takeResume = () => { const o = resumeOpen; resumeOpen = null; return o; };
 let resumeBefore = RESUME ? { before: RESUME.before, at: RESUME.at } : null;
 /** (T251) the Updates log's "simulate offline": the update service is told the network is down while on */
 const devOffline = { on: false };
@@ -394,30 +394,6 @@ export default function App() {
     if (!heldRelease || !notifications) return;
     try { notifications.settings.update(noteHeld(heldRelease)); } catch (e) { reportFailure(e); }
   }, [heldRelease]);
-  // (T234, T1794) what a tapped notification or link opens, handed to the Shell's one reader
-  const [ask, setAsk] = useState<NumberedAsk | null>(null);
-  useEffect(() => onTap((d) => { const a = askOfAlert(d); if (a) setAsk(numbered(a)); }), []);
-  // (T625) a tapped share link (Android App Links) opens its water through the same request, on the view the link names
-  // (T605) and a region page's `/?fit=` opens the map framed on its box
-  // (T1035) the link's `theme` is applied as the web's start link's is; (T1034) its `part` opens that part
-  // (T1038) its day, horizon, page start, angler and `whole` as the web's start link hands them; a past day is said
-  const [noticeShut, setNoticeShut] = useState(false);
-  const [linkNotice, setLinkNotice] = useState<string | null>(null);
-  const [dayNotice, setDayNotice] = useState<string | null>(null);   // (T1674) the link's day was past the regulations' last one
-  // (T1658) a dam or bridge picked in search that could not be found on its water: said in the same line
-  const [placeNote, setPlaceNote] = useState<string | null>(null);
-  const showPlaceNote = useCallback((l: string | null) => { setPlaceNote(l); if (l) setNoticeShut(false); }, []);
-  useEffect(() => onAppLink((o) => applyAppLink(o, { setTheme, setAsk, setWho: setAnglerProfile,
-                                                     setNotice: (l) => { setLinkNotice(l); setDayNotice(null); setNoticeShut(false); } }),
-                             { resumed: RESUME !== null }), []);
-  // (T1330) the place the restart left from (the resume note): opened once, through the same link path
-  useEffect(() => {
-    const o = resumeOpen;
-    resumeOpen = null;
-    if (o) applyAppLink(o, { setTheme, setAsk, setWho: setAnglerProfile,
-                             setNotice: (l) => { setLinkNotice(l); setDayNotice(null); setNoticeShut(false); } });
-  }, []);
-
   /*
    * (T231) THE UPDATE SERVICE (owner 2026-10-28: "check the data origin for new updates and download them"): the three
    * feeds and the release, checked on start, on the way back to the foreground, on an interval and on the sync icon;
@@ -626,29 +602,11 @@ export default function App() {
   }, [boot]);
   useEffect(() => { const t = data?.pairing.manifest.tiles.current?.id; drawnHandles.current = t ? tilesHandles(data!.pairing.manifest, t) : null; }, [data]);
 
-  // (T369) THE START LINK, resolved in the release now open (web-only: `./startLink` `resolveStart`: a place → the section of the
-  // stream that spans it → its water and part HERE; a water of one part named alone → that part) before the Shell
-  // opens on it, so the first frame drawn is the resolved one; and the address bar makes its places from the same
-  // release (`routeLinks`)
-  const [start, setStart] = useState<StartLink | null | undefined>(() => (startNeedsRelease(START) ? undefined : START));
-  useEffect(() => {
-    if (!data) return;
-    let live = true;
-    // the regs store opens when the address first needs a place (a water on screen), never on a first paint of the map
-    routeLinks(() => loadRegsStore(data.loader), data.loader);
-    if (START && startNeedsRelease(START)) {
-      const link = START;
-      loadRegsStore(data.loader).then((st) => resolveStart(link, st, data.loader, data.source))
-        .then((l) => { if (live) setStart(l); },
-              // (T369 D9) a place that could not be READ (offline, a failed fetch) is said as that, never "not on this map"
-              (e: unknown) => { reportFailure(e); if (live) setStart({ ...link, place: null, tap: null, notice: link.place ? "place-unread" : link.notice }); });
-    }
-    return () => { live = false; };
-  }, [data]);
+  // the web's start link, tapped links and notifications, the place a restart left, and the line they say (`useLinks.ts`)
+  const links = useLinks({ startLink: START, data, setTheme, resumed: RESUME !== null, takeResume });
+  const start = links.start;
   // (T360) Android asking for memory back: the maps drop what they do not draw (native), the databases their page caches
   useEffect(() => (data ? trimOnPressure(data.loader, reportFailure) : undefined), [data]);
-  // (T1038) a phone link's notice (the web's start notice, same words) is said in the same line
-  const startNotice = shownNotice(placeNote ?? startNoticeLine(start ?? null), linkNotice, noticeShut, dayNotice);
 
   const dataSource = data?.source ?? null;
   // (T1423) the spots (phone only; the web's is empty): store, photos, writes, refresh, follow, the day's flow
@@ -784,10 +742,10 @@ export default function App() {
       ) : ready && data && start !== undefined ? (
         <View style={{ flex: 1 }}>
         {/* (T369) a start that opened less than its link named says so (a place this release does not hold) */}
-        {startNotice && (
-          <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="start-notice" accessibilityRole="button" onPress={() => setNoticeShut(true)}
+        {links.notice && (
+          <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="start-notice" accessibilityRole="button" onPress={links.shutNotice}
                 style={{ color: palette.sub, fontSize: 12, paddingVertical: 6, paddingHorizontal: 12 }}>
-            {startNotice}
+            {links.notice}
           </Text>
         )}
         {/* (T1016) the page is older than what the server serves: one line, one action */}
@@ -813,10 +771,10 @@ export default function App() {
                spots={spotsApp.spots}
                fishImages={FISH_IMAGES}
                systemBack={systemBack}
-               initialRoute={place.route ?? start?.route} onRoute={holdPlace} onPlaceNote={showPlaceNote} ask={ask} onLinkNotice={(l) => { setLinkNotice(l); setNoticeShut(false); }}
+               initialRoute={place.route ?? start?.route} onRoute={holdPlace} onPlaceNote={links.showPlaceNote} ask={links.ask} onLinkNotice={links.sayLinkNotice}
                initialDay={place.address ? place.address.day : start?.day ?? null}
                // (T1674) a link's day after the regulations' last one opened as today: said in the start notice's line
-               onDayOutside={() => { setDayNotice(START_NOTICE_WORDS["day-outside"]); setNoticeShut(false); }}
+               onDayOutside={links.sayDayOutside}
                initialHorizon={place.address ? place.address.horizon : start?.horizon ?? null} onAddress={holdAddress}
                cameraHold={place.cameras} onCamera={routeCamera} regsStart={start?.regs ?? null} arriveAt={start?.arrive ?? null} fitAt={start?.fit ?? null}
                locate={locate} locationAsk={locationAsk} share={share}
