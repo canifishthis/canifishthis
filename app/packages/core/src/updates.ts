@@ -322,7 +322,7 @@ export function releaseNoticeVM(r: UpdateReleaseInput | null): ReleaseNoticeVM |
 
 /**
  * (T1980, Dawson 2026-12-25 on q-words-118: "Yes, and say how old they are") THE WEBSITE OPENED THE RULES IT KEPT, because the newest ones did
- * not come in a few seconds. PROPOSED words, until he says yes.
+ * not come in a few seconds. Dawson 2026-12-25 on the words: "Use them all".
  */
 export const KEPT_RULES_WORDS = {
   old: (day: string, days: number) => `Rules saved ${days === 0 ? "today" : days === 1 ? "yesterday" : `on ${day}, ${days} days ago`}.`,

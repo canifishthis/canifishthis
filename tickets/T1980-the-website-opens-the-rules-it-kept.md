@@ -14,7 +14,7 @@ Source: card q-words-118 of the All findings page.
 ## Owner
 - [x] 2026-12-25 — picked a on q-words-118: "Yes, and say how old they are" ("The person can read the rules at the river, and sees how old they
   are.")
-- [ ] 2026-12-25 — the new words: "Rules saved on Dec 20, 5 days ago. The app looks for newer rules." (also "saved today", "saved yesterday")
+- [x] 2026-12-25 — he chose "Use them all" on the card "Use these new words for a weak signal on the website?": "Rules saved on Dec 20, 5 days ago. The app looks for newer rules." (also "saved today", "saved yesterday")
 
 ## What it does
 - Each time the website opens, the browser keeps which release it opened and the day (`boot.ts` `kept-manifest.json`, in the same browser store as
