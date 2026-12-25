@@ -10,7 +10,8 @@ THE DATA FLOW (IMPLEMENT.md "the clean way", the obstacles layer's pattern):
     data/fetch_data.py  ->  SOURCE/<topic>/...          RAW, one file per source with its *.source.json (`SOURCES`)
     facts stage         ->  GENERATED.water_facts/      LINKED: the raw files + the atlas registry -> one sidecar,
                             water_facts.sqlite           keyed by item_id (durable, AGENTS 5), values QUANTISED here
-    deliver water_facts ->  bundle dir / water-facts.bin PACKED: item_id -> core's `item.ord`, ONE file
+    deliver water_facts ->  bundle dir / water-facts.bin PACKED: item_id -> core's `item.ord`, ONE file; a lake's chart depth
+                            and its measured shallow share (T1930) come in here, from the tiles' placed depth set
     release             ->  water-facts                  registered in `release/contract.FILES` (OPTIONAL)
     app                 ->  core/src/waterFacts.ts       decoded, `WaterSource.waterFacts()`, a `@app/ui` hook; no UI
 
@@ -224,13 +225,14 @@ TABLES: Tuple[Table, ...] = (
         C("max_depth_year", "uint", "year - 1900"),
         C("mean_depth", "uint", "0.1 m"), C("mean_depth_year", "uint", "year - 1900"),
         C("secchi", "uint", "0.1 m", doc="water clarity"), C("secchi_year", "uint", "year - 1900"),
-        C("shoal_pct", "uint", "1 %", doc="littoral share"), C("shoal_year", "uint", "year - 1900"),
+        C("shoal_pct", "uint", "1 %", doc="the part shallower than 6 m; deliver puts the share measured from the drawn depth "
+          "lines in place of the survey's where a chart says one (T1930)"), C("shoal_year", "uint", "year - 1900"),
         C("elevation", "int", "1 m", doc="FWA: the Z of the lake's streams at its outlet (the polygons carry no Z)"),
         C("shoreline", "uint", "0.1 km", doc="FWA GEOMETRY_Length"),
         C("survey_report", "uint", "ACAT reportId (the app holds the URL prefix)"),
     ), ("lake_surveys", "lakes", "manmade_waterbodies", "streams"), "lakes", kinds=("lake",),
         doc="Max depth (rank 1), mean depth and elevation (2), Secchi (3), shoal %, shoreline, report link (4). "
-            "Each survey value is the LATEST survey holding it, with that survey's year. Sentinels dropped: max "
+            "Each survey value is the LATEST survey holding it, with that survey's year (the shoal %: see its column). Sentinels dropped: max "
             "> 520 m, mean >= 9999 or > max, Secchi >= 99.9 or > 40 m. Area ships already (item.area_ha)."),
 
     # ---- access (Build B): two tables by licence, combined only at display --------------------------------------

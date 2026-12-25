@@ -35,6 +35,7 @@ from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 from pipeline.atlas.water_facts import schema as S
 from pipeline.deliver.binary import read_varint, varint
+from pipeline.deliver.lake_facts import Shoal
 
 #: {release file name: its format} (the contract's, `schema.RELEASE_FILES`)
 FORMATS: Dict[str, str] = {f: v[0] for f, v in S.RELEASE_FILES.items()}
@@ -211,19 +212,33 @@ def fill_depth_source(rows: List[Row], charts: Mapping[int, Tuple[int, Optional[
     return sort_rows(t, out), n
 
 
-def fill_shoal(rows: List[Row], shares: Mapping[int, Tuple[int, Optional[int]]]) -> Tuple[List[Row], Dict[str, int]]:
+#: (T1930) a chart is drawn in its survey's year or up to this many years later: 370 of 405 charts are within two
+CHART_AFTER_SURVEY_YEARS = 3
+
+
+def fill_shoal(rows: List[Row], shares: Mapping[int, Shoal]) -> Tuple[List[Row], Dict[str, int]]:
     """(T1930, owner 2026-12-24: "Yes, in 1.1.0") The `lake` rows with the shallow share measured from the depth lines the map draws, where the
-    lake's chart says one: it stands in place of the survey table's, which holds the deep share, or another lake's, on some lakes."""
+    lake's chart says one: it stands in place of the survey table's, which holds the deep share, or another lake's, on some lakes. Its year is the
+    SURVEY's (the app prints "1981 survey"): a digitised lake's own; on a chart that prints only when it was drawn, the first survey year the lake's
+    row holds (share, mean depth, surveyed max depth) that fits the drawing (`CHART_AFTER_SURVEY_YEARS`), else none."""
     t = S.TABLE["lake"]
     ix = {c.name: i for i, c in enumerate(t.columns, 1)}
+    survey = S.DEPTH_SOURCE.index("survey")
     by = {r[0]: list(r) for r in rows}
-    n = {"shoal_measured": len(shares), "shoal_new": 0, "shoal_over_10_from_the_survey": 0}
-    for o, (pct, yr) in sorted(shares.items()):
+    n = {"shoal_measured": len(shares), "shoal_new": 0, "shoal_over_10_from_the_survey": 0, "shoal_no_year": 0}
+    for o, sh in sorted(shares.items()):
         v = by.setdefault(o, [o] + [None] * len(t.columns))
         had = v[ix["shoal_pct"]]
         n["shoal_new"] += had is None
-        n["shoal_over_10_from_the_survey"] += had is not None and abs(had - pct) > 10
-        v[ix["shoal_pct"]], v[ix["shoal_year"]] = pct, _year(yr)
+        n["shoal_over_10_from_the_survey"] += had is not None and abs(had - sh.pct) > 10
+        drawn = _year(sh.year)
+        if sh.surveyed:
+            year = drawn
+        else:
+            known = [v[ix["shoal_year"]], v[ix["mean_depth_year"]], v[ix["max_depth_year"]] if v[ix["max_depth_source"]] == survey else None]
+            year = next((y for y in known if y is not None and drawn is not None and 0 <= drawn - y <= CHART_AFTER_SURVEY_YEARS), None)
+        n["shoal_no_year"] += year is None
+        v[ix["shoal_pct"]], v[ix["shoal_year"]] = sh.pct, year
     return sort_rows(t, [tuple(v) for v in by.values()]), n
 
 
@@ -566,9 +581,9 @@ def decode_file(file: str, b: bytes) -> Dict[str, object]:
 
 # ---- the one writer --------------------------------------------------------------------------------------------------
 
-def make(*, bundle: Path, sidecar: Path, lake_facts: Path, shoal: Mapping[str, Tuple[int, Optional[int]]]) -> Tuple[Dict[str, bytes], dict]:
+def make(*, bundle: Path, sidecar: Path, lake_facts: Path, shoal: Mapping[str, Shoal]) -> Tuple[Dict[str, bytes], dict]:
     """({release file: its bytes}, a report) for a release cut from `bundle`, from the facts stage's `sidecar` and the
-    same release's `lake_facts` (lakes/2). `shoal`: {item_id: (percent, year)} from the tiles' placed depth lines
+    same release's `lake_facts` (lakes/2). `shoal`: {item_id: `lake_facts.Shoal`} from the tiles' placed depth lines
     (`lake_facts.shoal_shares`, T1930); one on a water the bundle does not hold as a lake is counted and not used. Every refusal of the module's head raises `WaterFactsError`."""
     b = sqlite3.connect(f"file:{bundle}?mode=ro", uri=True)
     try:

@@ -224,12 +224,27 @@ class LakeFactsInputError(RuntimeError):
     """An input the writer cannot read honestly: named, with the command that fixes it."""
 
 
-def shoal_shares(placed: Path, *, inputs: Optional[dict] = None, placings: Optional[Path] = None) -> Dict[str, Tuple[int, Optional[int]]]:
-    """(T1930) {item_id of a lake that draws its depth lines: (percent of it shallower than 6 m, the chart's year or None)}, from the same
-    per-lake file; a lake whose chart cannot say (`placed_contours.shoal`) is not in it."""
-    rows = placed_rows(placed, inputs=inputs, placings=placings)
-    return {r["item"]: (int(r["shoal_pct"]), int(r["survey_year"]) if r["survey_year"] else None)
-            for r in rows if r["contours"] > 0 and r["shoal_pct"] is not None}
+class Shoal(NamedTuple):
+    """(T1930) One lake's measured shallow share, and its chart's year: the year of the survey on a digitised lake (`surveyed`), the year the
+    map was DRAWN on a vector chart, most often one or two years after the survey."""
+    pct: int
+    year: Optional[int]
+    surveyed: bool
+
+
+def shoal_shares(placed: Path, *, inputs: Optional[dict] = None, placings: Optional[Path] = None) -> Dict[str, Shoal]:
+    """(T1930) {item_id of a lake that draws its depth lines: its `Shoal`}, from the same per-lake file; a lake whose chart cannot say
+    (`placed_contours.shoal`) is not in it. RAISES on two rows of one item: the share of one basin is not the lake's."""
+    from pipeline.bathymetry.placed_contours import FACTS_DIGITISED
+    out: Dict[str, Shoal] = {}
+    for r in placed_rows(placed, inputs=inputs, placings=placings):
+        if r["contours"] <= 0 or r["shoal_pct"] is None:
+            continue
+        if r["item"] in out:
+            raise LakeFactsInputError(f"{r['item']}: two charts measure its shallow share; say which one speaks")
+        year = int(r["survey_year"]) if r["survey_year"] else None
+        out[r["item"]] = Shoal(int(r["shoal_pct"]), year, r["source"] == FACTS_DIGITISED)
+    return out
 
 
 def placed_rows(placed: Path, *, inputs: Optional[dict] = None, placings: Optional[Path] = None) -> List[dict]:

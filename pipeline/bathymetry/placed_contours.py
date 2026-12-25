@@ -757,7 +757,8 @@ def write(directory: Path, pieces: list, facts: dict, report: dict, bands: list 
                                "sounding), the sheet's draft year, the chart number and its units with the evidence. "
                                "`source` says which: 'vector chart' (a frozen placing's sheet, zip and coverage) or "
                                "'digitised layer' (sheet 'digitised:<survey id>', no zip or coverage, the deepest slice "
-                               "as deepest_m, the layer's survey date as draft_date, metres). One producer (AGENTS 56).")
+                               "as deepest_m, the layer's survey date as draft_date, metres). `shoal_pct` (T1930): the percent of the lake inside its "
+                               "6 m line, or None with the reason in `shoal_why`. One producer (AGENTS 56).")
     atomic_write(d / "lake_facts.json", json.dumps(facts, indent=1, ensure_ascii=False) + "\n")
     atomic_write(rep, json.dumps(report, indent=1, ensure_ascii=False) + "\n")
 

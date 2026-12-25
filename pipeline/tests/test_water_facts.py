@@ -12,6 +12,7 @@ import pytest
 from pipeline.atlas.water_facts import schema as S
 from pipeline.deliver import lake_facts as LF
 from pipeline.deliver import water_facts as WF
+from pipeline.deliver.lake_facts import Shoal
 from pipeline.tools.emit import water_facts as EMIT
 
 HANDLES = "00112233aabbccdd"
@@ -203,21 +204,37 @@ def test_the_chart_fills_only_a_lake_with_no_surveyed_depth(world):
     assert rep["chart_not_on_a_lake"] == 2 and rep["chart_depth"] == 1 and rep["survey_depth"] == 1
 
 
-def test_the_share_measured_from_the_depth_lines_wins_and_a_lake_without_one_keeps_the_surveys(world):
+def _shoal_world(tmp_path, world, shoal, **lake_a):
+    """{lake ord: (shallow share, its year)} and the report, with lake A's row holding `lake_a`."""
+    side = _sidecar(tmp_path / "shoal.sqlite", {**TABLES, "lake": [_lake("t:lake-a", 455, max_depth_year=98, **lake_a)]})
+    out, rep = WF.make(**{**world, "sidecar": side, "shoal": shoal})
     ix = {c.name: i for i, c in enumerate(S.TABLE["lake"].columns, 1)}
+    rows = WF.decode_file("water-facts", out["water-facts"])["tables"]["lake"]
+    side.unlink()
+    return {r[0]: (r[ix["shoal_pct"]], r[ix["shoal_year"]]) for r in rows}, rep
 
-    def lakes(shoal):
-        out, rep = WF.make(**{**world, "shoal": shoal})
-        rows = {r[0]: r for r in WF.decode_file("water-facts", out["water-facts"])["tables"]["lake"]}
-        return {o: (r[ix["shoal_pct"]], r[ix["shoal_year"]]) for o, r in rows.items()}, rep
 
-    survey, rep = lakes({})
-    assert rep["shoal_measured"] == 0
-    got, rep = lakes({"t:lake-b": (40, 1977), "t:river": (9, None)})      # lake B has no row in the sidecar; a river is no lake
-    assert got == {1: survey[1], 3: (40, 77)}
-    assert (rep["shoal_measured"], rep["shoal_new"], rep["shoal_not_on_a_lake"]) == (1, 1, 1)
-    got, _rep = lakes({"t:lake-a": (31, None)})                           # the chart prints no year: none is said
-    assert got[1] == (31, None)
+def test_the_share_measured_from_the_depth_lines_wins_and_a_lake_without_one_keeps_the_surveys(tmp_path, world):
+    survey = {"shoal_pct": 71, "shoal_year": 81}
+    got, rep = _shoal_world(tmp_path, world, {}, **survey)
+    assert got == {1: (71, 81), 3: (None, None)} and rep["shoal_measured"] == 0
+    # lake A's chart was drawn the year after its survey: the survey's year stays. Lake B has no row in the sidecar; a river is no lake
+    got, rep = _shoal_world(tmp_path, world, {"t:lake-a": Shoal(31, 1982, False), "t:lake-b": Shoal(40, 1977, True),
+                                              "t:river": Shoal(9, None, False)}, **survey)
+    assert got == {1: (31, 81), 3: (40, 77)}
+    assert {k: rep[k] for k in rep if k.startswith("shoal")} == {
+        "shoal_measured": 2, "shoal_new": 1, "shoal_over_10_from_the_survey": 1, "shoal_no_year": 0, "shoal_not_on_a_lake": 1}
+
+
+def test_a_measured_share_never_says_the_year_its_map_was_drawn(tmp_path, world):
+    def year(drawn, **lake_a):
+        return _shoal_world(tmp_path, world, {"t:lake-a": Shoal(31, drawn, False)}, **lake_a)[0][1]
+
+    assert year(1982, mean_depth=20, mean_depth_year=80) == (31, 80)       # no share before: the mean depth's survey, two years older
+    assert year(1999) == (31, 98)                                          # else the surveyed deepest point's
+    assert year(1982, shoal_pct=71, shoal_year=99) == (31, None)           # a later survey is another one
+    assert year(1982, shoal_pct=71, shoal_year=60) == (31, None)           # so is one 22 years older
+    assert year(None, shoal_pct=71, shoal_year=81) == (31, None)           # a chart with no date
 
 
 def test_two_runs_write_the_same_bytes(world):
