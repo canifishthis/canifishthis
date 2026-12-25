@@ -1,4 +1,4 @@
-# mac-build-looks: what to look at on the finished data build, for three groups of rule fixes (cloud, updated 2026-12-25 00:35Z; goes with mac-data-build.md)
+# mac-build-looks: what to look at on the finished data build, for the later groups of fixes (cloud, updated 2026-12-25 00:45Z; goes with mac-data-build.md)
 A thing under "Must change" that did not change, or one under "Must not change" that did: push nothing, tell the cloud.
 
 ## T1874, five stored answers: IN the data build (branch fix/T1874-stored-answers, inside the joined branch). No extra command.
@@ -35,7 +35,7 @@ Must not change:
 - Any limit, size, gear rule or closed day.
 - Crag Creek: it is closed all year, so its licence line is not important (written in the ticket under "Left").
 
-## T1881 with T1880, T1883, T1884, T1885, T1887, T1888: joins the joined branch next (branch fix/T1881-words-for-the-data-build)
+## T1881 with T1880, T1883, T1884, T1885, T1887, T1888: joined (branch fix/T1881-words-for-the-data-build)
 Each ticket has the full detail. The cloud saw all of it only on stored tables and the mini release.
 Must change:
 - **Closed "Trout and char" row (T1880).** A number only where one limit holds: "5 a day". Hatchery fish only: "2 a day, hatchery only". "open to see": Vedder River, and also Kamloops Lake, Shuswap Lake, Cowichan Lake, Adams River, Bella Coola River (a smaller rainbow or cutthroat limit inside the number, about 70 waters). Over all waters on December 24: number about 72 %, open 7 %, release or closed 21 %.
@@ -50,3 +50,9 @@ Must not change:
 - Lake Koocanusa itself: every rule and limit as before.
 - Waters in one region only: the possession lines.
 - Any closure for other anglers (youth and disabled waters): the same words.
+
+## T1857, T1869, T1648, T1688, T1913 (gauges, river km, lake depths, region tiles) and T1858: joined
+- Read item 28 of tickets/T1600-files/cloud-mac-checks.md on the joined branch. Two numbers are a STOP: `km_outside_bc` is about 200 streams (ten or none: stop); about 713 fewer coloured river pieces (twice that: stop).
+- T1913: 329676604 is "Shaw Lake", 329676763 is "Kingswood Pond", 329533184 is "Marie Lake".
+- T1858: "What the Mac must look at" in tickets/T1858-small-true-facts-from-the-next-data-build.md. A river with its mouth in B.C. on the border list, or a named area with no name: tell the cloud. Never take the check out.
+- T1793 (#1319, once merged; comes by main): in app/, `RELEASE_DIR=<the new release> pnpm exec vitest run tools/both-answers.test.ts`. It must pass: every screen gives a water the same two answers.
