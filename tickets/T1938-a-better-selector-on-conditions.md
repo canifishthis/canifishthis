@@ -1,10 +1,10 @@
 # T1938 — Conditions card: tabs, and the whole week in one row
 
-Status: IN PROGRESS — built 2026-12-25
+Status: DONE — merged 2026-12-25 (1e0cab6f6, PR 1338)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1938 | Conditions card: tabs, and the whole week in one row | IN PROGRESS | feat(T1938) | merge, with T1937 |
+| T1938 | Conditions card: tabs, and the whole week in one row | DONE | 1e0cab6f6 | — |
 
 Release: this release
 Affects: both apps
