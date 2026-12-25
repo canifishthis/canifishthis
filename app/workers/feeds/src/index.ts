@@ -896,18 +896,19 @@ async function stockingCheck(env: Env, now = new Date(), opts: { accept?: boolea
     console.log(JSON.stringify({ job: "stocking", ok: true, off: true }));
     return { ok: true, off: true };
   }
-  const errors: string[] = [];
+  const errors: string[] = [], logErr = (s: string) => { console.error(JSON.stringify({ job: "stocking", error: s })); errors.push(s); };
+  let statusLost = false;
   const r = await runStocking((u, i) => fetch(u, i), r2Store(env.BUCKET, ""), now, opts);
   try {   // the next run reads it: what was served last, and since when the job is stopped
     await env.BUCKET.put(STOCKING_STATUS_KEY, JSON.stringify(r.status), { httpMetadata: { contentType: "application/json", cacheControl: "no-store" } });
-  } catch (e) { errors.push(`the status was not written: ${String((e as Error)?.message ?? e)}`); }
+  } catch (e) { statusLost = true; logErr(`the status was not written: ${String((e as Error)?.message ?? e)}`); }
   const told = await tell("stocking", env, now, r.events);
   let push: unknown = null;
   if (r.wake) {
-    const w = await wakePhones(env, (u, i) => fetch(u, i), now, "stocking", null, (s) => errors.push(s));
+    const w = await wakePhones(env, (u, i) => fetch(u, i), now, "stocking", null, logErr);
     push = w.push;
   }
-  const out = { ...r.status, events: r.events.map((e) => e.key), told, push, ...(errors.length ? { errors } : {}) };
+  const out = { ...r.status, ok: r.status.ok && !statusLost, events: r.events.map((e) => e.key), told, push, ...(errors.length ? { errors } : {}) };
   (out.ok ? console.log : console.error)(JSON.stringify({ job: "stocking", ...out }));
   return out;
 }

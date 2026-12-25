@@ -353,6 +353,14 @@ describe("the switch and the routes", () => {
     expect([bad.status, ((await bad.json()) as { error: string }).error]).toEqual([502, "GoFishBC's list of 2026, page 1: HTTP 403"]);
   });
 
+  it("a status that cannot be written fails the run, and says so", async () => {
+    vi.useFakeTimers({ now: TUE, toFake: ["Date"] });
+    const b = bucket(); b.failPut.add(STOCKING_STATUS_KEY);
+    vi.stubGlobal("fetch", site(() => [row(11, "2026-05-01")]).f);
+    const r = await post("/run/stocking", { BUCKET: b, STOCKING_LIVE: "on" });
+    expect([r.status, ((await r.json()) as { errors: string[] }).errors]).toEqual([502, [`the status was not written: R2 PUT ${STOCKING_STATUS_KEY} 500`]]);
+  });
+
   it("by hand it needs the token, and passes on accept and whole", async () => {
     const b = bucket(), asked = vi.fn(); vi.stubGlobal("fetch", asked);
     expect((await post("/run/stocking", { BUCKET: b, STOCKING_LIVE: "on" }, "no")).status).toBe(403);
