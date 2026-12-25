@@ -50,9 +50,9 @@ describe("resolveEnv", () => {
 describe("endpointsFor", () => {
   it("hangs every URL the app reads off one origin", () => {
     const e = endpointsFor(STAGING);
-    expect([e.manifest, e.release, e.tiles.atlas, e.feed, e.dfoFeed, e.inSeason, e.stocking, e.sqlWasm]).toEqual([
+    expect([e.manifest, e.release, e.tiles.atlas, e.feed, e.dfoFeed, e.inSeason, e.stocking, e.charts, e.sqlWasm]).toEqual([
       `${STAGING}/release/manifest.json`, `${STAGING}/release/`, `${STAGING}/atlas.pmtiles`, `${STAGING}/feeds/live`,
-      `${STAGING}/feeds/dfo`, `${STAGING}/feeds/inseason`, `${STAGING}/feeds/stocking`, `${STAGING}/`]);
+      `${STAGING}/feeds/dfo`, `${STAGING}/feeds/inseason`, `${STAGING}/feeds/stocking`, `${STAGING}/charts`, `${STAGING}/`]);
   });
 });
 

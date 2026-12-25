@@ -58,6 +58,25 @@ describe("<KeepTab> over the frozen pages", () => {
     expect([at(1), at(1.3), at(2)]).toEqual([["row", "-"], ["row", "-"], ["column", "right"]]);
   });
 
+  it("(T1946) in a window as narrow as a phone's at 200 % page zoom: the picture gives way, the possession value goes under its label", () => {
+    const at = (width: number) => {
+      Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: width });
+      fireEvent(window, new Event("resize"));
+      mount(keepOf(vedder1010));
+      const line = screen.getByTestId("keep-possession-line") as HTMLElement;
+      const pictures = [...new Set([...document.querySelectorAll<HTMLElement>("[data-testid='species-rows'] [data-testid^='pic:']")].map((e) => e.style.width))];
+      const out = [line.style.flexDirection || "column", pictures];
+      cleanup();
+      return out;
+    };
+    try {
+      expect([at(195), at(320), at(390)]).toEqual([["column", ["44px"]], ["row", ["64px"]], ["row", ["64px"]]]);
+    } finally {
+      Reflect.deleteProperty(document.documentElement, "clientWidth");
+      fireEvent(window, new Event("resize"));
+    }
+  });
+
   it("vedder_1010 (rows 32): the white sturgeon row's stored stamp drawn under it, its document a link to the Licence tab", () => {
     const tabs: string[] = [];
     render(<KeepTab troutSources={TEST_TROUT_SOURCES} keep={keepOf(vedder1010)} palette={LIGHT}

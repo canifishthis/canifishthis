@@ -129,6 +129,12 @@ export type DonorVM =
        * count (its state, in `donorMapLabel`'s words). Same frame (camera, key) the answering sheet has.
        */
       map: DonorMapVM | null;
+      /**
+       * (T1937, Dawson 2026-12-25, q-words-104 "No level forecast, with a button to Flow") Under Level, a coming day the gauges forecast only in flow:
+       * the tile keeps its place and offers Flow. A flow's rank stood there under Level, beside today's rank of the LEVEL: the Skagit
+       * read "Higher than normal" now and "Far lower than normal" on Saturday, with nothing forecast to change.
+       */
+      flowOnly?: { heading: string; headline: string; line: string; button: string };
     }
   | {
       ok: true;
@@ -387,6 +393,12 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     liveRow: own?.live ? 0 : null,
   } : null;
 
+  const aheadDay = isAhead(o.horizon) && o.horizon !== "change";
+  if (aheadDay && o.quantity === "level" && (answer.ok ? o.rankedIn === "discharge" : answer.why === "flow-forecast-only")) {
+    const W = CONDITIONS_WORDS.noLevelForecast;
+    return { ok: false, heading: CONDITIONS_WORDS.noEstimate, reason: W.line, horizons: horizonChips(o.horizon), silent: null, elsewhere: [], map,
+             flowOnly: { heading: HORIZON_LABELS[o.horizon].heading, headline: W.headline, line: W.line, button: W.flow } };
+  }
   if (!answer.ok)
     return { ok: false, heading: CONDITIONS_WORDS.noEstimate, reason: donorReason(answer.why, o.horizon, o.rankedIn ?? o.quantity, o.noun),
              horizons: refusalIsAboutTheDay(answer.why) ? horizonChips(o.horizon, o.rankedIn ?? o.quantity) : null,
@@ -442,7 +454,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     rankedNote: o.quantity && o.rankedIn && o.rankedIn !== o.quantity ? rankedOnWords(o.rankedIn) : null,
     headline: riseBy ? riseThenFall(riseBy, wallIso(o.day)) : estimateHeadline(e, o.horizon),
     // "by then" is about a DAY; Change spans the window and its heading says so
-    headlineSuffix: isAhead(o.horizon) && o.horizon !== "change" ? CONDITIONS_WORDS.byThen : null,
+    headlineSuffix: aheadDay ? CONDITIONS_WORDS.byThen : null,
     sentence: estimateSentence(e, o.horizon, value.changeEnds, unsure),
     range: estimateRange(e, o.day, o.horizon),
     rank: o.horizon === "change" ? null : estimateRank(e, doubt !== null),

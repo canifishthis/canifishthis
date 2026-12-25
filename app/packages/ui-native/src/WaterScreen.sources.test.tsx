@@ -17,6 +17,7 @@ import { drawnRegsOf, gearTabsFor, reachableSheets, regsSourcesOf, type RegsPage
 import { WaterScreen } from "./WaterScreen";
 import { WaterFrame } from "./WaterFrame";
 import { RegsScreen } from "./regs/RegsScreen";
+import { UnitsRoot } from "@app/ui";
 import { GearTab } from "./regs/GearTab";
 import { MethodsTab } from "./regs/MethodsTab";
 import { LicenceTab } from "./regs/LicenceTab";
@@ -33,6 +34,8 @@ const handed = vi.hoisted(() => ({ drawn: null as unknown, rules: null as unknow
   sheet: null as unknown as (k: string) => never,
   /** (review of PR 126) the salmon card handed beside them (its rows open sp: sheets) */
   salmon: null as unknown,
+  /** (T1945) the units handed to the every-source sheet */
+  units: null as unknown,
   /** the sheets the screen itself reads to draw an open sheet (RegsScreen's host page: `withSalmonSheets`), and the keys
    *  it was asked for since the last press (the press oracle, `pressedSheets`) */
   host: null as unknown as (k: string) => never, opened: { keys: [] as string[] } }));
@@ -42,7 +45,7 @@ vi.mock("@app/core", async (orig) => {
     handed.drawn = a[0]; handed.rules = a[1].rules;
     return m.regsSourcesOf(...a);
   }, withDrawnSources: (...a: Parameters<typeof m.withDrawnSources>) => {
-    handed.sheet = a[0].sheet as never; handed.salmon = a[4] ?? null;
+    handed.sheet = a[0].sheet as never; handed.salmon = a[5] ?? null; handed.units = a[3];
     return m.withDrawnSources(...a);
   }, withSalmonSheets: (...a: Parameters<typeof m.withSalmonSheets>) => {
     const f = m.withSalmonSheets(...a);
@@ -175,6 +178,18 @@ describe("the trout table's Source line on a real page (T1031 item 3)", () => {
     expect(sheet.other).toEqual(expectedOtherKeys(pressedSheets({ act, fireEvent, screen }, () => document.body, handed.opened),
                                                   handed.host, handed.rules as ProbeIndex, sheet.keys));
   }, 40_000);
+});
+
+describe("(T1945) the every-source sheet is written in the chosen units", () => {
+  it.each(["imperial", "metric"] as const)("%s", async (units) => {
+    const loader = openRegsFixture(), c = CASES[0]!;
+    render(<UnitsRoot setting={{ get: () => units, set() {}, subscribe: () => () => {} }}>
+             <WaterScreen source={makeReleaseSource(loader)} item={c.item as ItemId} palette={LIGHT} part={c.part} loader={loader}
+                          day={new Date(2026, c.day[0], c.day[1], 12)} />
+           </UnitsRoot>);
+    await waitFor(() => expect(screen.getByTestId("keep-tab")).toBeTruthy(), LOADED);
+    expect(handed.units).toBe(units);
+  });
 });
 
 /**

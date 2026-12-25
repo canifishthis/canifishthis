@@ -289,7 +289,7 @@ export function Shell(p: ShellProps) {
                                 layerStore: p.layerStore, attribution: p.attribution, mapTab: nav.mapTab, mapDay,
                                 searching, epoch: syncState.epoch, settled: settled || ownMapDrawn, gearSettled: settled && quietLine,
                                 salmonOnDemand: !!(p.prefetch && loader),
-                                runTiming: p.runTiming ?? null, stocking: p.stocking ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
+                                runTiming: p.runTiming ?? null, stocking: p.stocking ?? null, depthCharts: p.depthCharts ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0, startsAt: camera.current,
                                 // (T1934) a desktop's search panel and Conditions card stand beside the map's middle, not across it
                                 cover: { top: tabsRail ? 0 : topBarBottom(), bottom: footInset, width: areaW, height: areaH },
@@ -894,7 +894,7 @@ export function Shell(p: ShellProps) {
       {/* (T292) a tap on a sewage lagoon / tailings pond / dump: what it is, and that it is not a fishing water */}
       <NotFishingSheet kind={route.mode === "browse" ? notFishing : undefined} palette={palette}
                        onClose={() => setNotFishing(undefined)} />
-      <ShellSheets nav={nav} col={col} rail={rail} menu={menu} palette={palette} loader={loader} menuInfo={menuInfo} source={source}
+      <ShellSheets nav={nav} col={col} rail={rail} menu={menu} palette={palette} loader={loader} menuInfo={menuInfo} source={source} depthCharts={p.depthCharts}
                    mapDay={mapDay} theme={theme} onWalkthrough={replayTour} sync={syncState}
                    // (T466) the drop sheet is its own window: the walk's card is drawn in it while it is up
                    dropOverlay={dropUp && guide.open ? guideCard : undefined}

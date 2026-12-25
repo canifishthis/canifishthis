@@ -109,6 +109,10 @@ export function openInSeasonStore(): { read(): string | null; write(text: string
 export function openStockingStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.stockingFeed.v1");
 }
+/** (T1910) none on the web: the index is some 400 KB, more than the browser's small store should hold; its own cache keeps the file */
+export function openDepthChartStore(): { read(): string | null; write(text: string): void } | null {
+  return null;
+}
 export function openInSeasonSeenStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.inseasonSeen.v1");
 }
