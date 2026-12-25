@@ -127,6 +127,16 @@ def test_a_lagoon_that_was_part_of_a_river_goes_to_the_sea_and_the_river_keeps_i
         S.owners(g, reg, {"2": {**row, "lines": ["77"]}})
 
 
+def test_each_lagoon_that_was_part_of_a_river_has_a_cut_that_names_the_end_of_the_river():
+    """Without the cut the page of the Docee River ends at "a river polygon": the fold drops the lagoon's own edge."""
+    curated = under_test.curated().waters
+    named = {(s["anchor"]["wbk"], s["label"]) for w in json.loads(Path(curated.cuts).read_text())["waterbodies"]
+             for s in w["splits"] if s["anchor"]["type"] == "lake" and s["anchor"].get("edge") == "inlet"}
+    rows = [r for r in S.load(curated.sea_shapes).values() if r.get("part_of")]
+    assert rows
+    assert [r["place"] for r in rows if not any(w == r["wbk"] and r["place"].startswith(n) for w, n in named)] == []
+
+
 def test_a_polygon_that_is_no_water_is_left_out_and_one_on_a_creek_or_gone_is_refused():
     rows = {"9": {**ROW, "wbk": "9", "place": "a pool"}}
     assert W.leave_out({"1", "8", "9"}, _g(), rows) == {"1", "8"}

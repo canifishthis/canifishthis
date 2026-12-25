@@ -59,7 +59,8 @@ def owners(graph, registry, shapes: Mapping[str, Mapping], *, strict: bool = Tru
     """`{section: "sea:<wbk>"}`: each shape's own node and the pieces of the lines its row names (`_lines`; the build may
     have pruned a short outlet, so an absent line is no error). Refused: a shape the graph does not hold (`strict`; a test
     box holds few), and one that has a name or that a water item holds (its page would lose water in silence), unless the
-    row says whose water it was (`part_of`, the river's name) and that river keeps a piece above it."""
+    row says whose water it was (`part_of`, the river's name) and that river keeps a piece above it (a cut at the shape's
+    `inlet` in `waters/cuts.json` names that end; without one the page calls it "a river polygon")."""
     out: dict[str, str] = {}
     by_blk: dict[str, list[str]] = {}
     wanted = {b for r in shapes.values() for b, _m in _lines(r)}
@@ -81,10 +82,9 @@ def owners(graph, registry, shapes: Mapping[str, Mapping], *, strict: bool = Tru
                 raise SystemExit(f"sea shapes: {s} ({shapes[w]['place']}) has a name, "
                                  f"{graph.nodes[s].display_name!r}: only a nameless shape is taken off here")
             out[s] = f"{OWNER}{w}"
-    rivers = {str(r["part_of"]) for r in shapes.values() if r.get("part_of")}
     held = sorted((i, s) for i, it in registry.items() if it.kind in ("stream", "lake", "wetland")
                   for s in it.section_ids if s in out
-                  and not (it.name in rivers and shapes[out[s][len(OWNER):]].get("part_of") == it.name
+                  and not (shapes[out[s][len(OWNER):]].get("part_of") == it.name
                            and any(x not in out for x in it.section_ids)))
     if held:
         raise SystemExit(f"sea shapes: a water item holds {held[:5]}: its page would lose this water")
