@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CHART_MAP_LOCK, chartCover, chartMapHeight, chartTiles, DEPTH_CHART_WORDS, depthChartFile, depthChartName, depthChartsRefusal, parseDepthCharts, sheetBox, type SheetCorners } from "./depthCharts";
 
 const Q: SheetCorners = [[-120, 50.01], [-119.98, 50.01], [-119.98, 50], [-120, 50]];
-const row = (o: object = {}) => ({ year: 1974, unit: "feet", region: "3", lakes: { 11: Q }, ...o });
+const row = (o: object = {}) => ({ year: 1974, unit: "feet", regions: ["3"], lakes: { 11: Q }, ...o });
 const index = (charts: object) => ({ format: "depth-charts/1", minAppVersion: "0.0.0", regions: {}, charts });
 
 describe("the depth charts' index (T1910)", () => {
@@ -17,7 +17,7 @@ describe("the depth charts' index (T1910)", () => {
     expect(depthChartsRefusal(null)).toBe("not a readable depth-charts/1 index (not an object)");
     expect(depthChartsRefusal({ format: "depth-charts/2" })).toBe("not a readable depth-charts/1 index (format depth-charts/2)");
     expect(depthChartsRefusal({ format: "depth-charts/1" })).toBe("not a readable depth-charts/1 index (no charts)");
-    for (const bad of [{ year: "1974" }, { unit: "fathoms" }, { lakes: { 11: Q.slice(1) } }, { lakes: { x: null } }])
+    for (const bad of [{ year: "1974" }, { unit: "fathoms" }, { regions: "3" }, { regions: [] }, { lakes: { 11: Q.slice(1) } }, { lakes: { x: null } }])
       expect(depthChartsRefusal(index({ "00000001": row(bad) }))).toBe("not a readable depth-charts/1 index (chart 00000001)");
     const pack = { charts: 2, lakes: 1, bytes: 9, sha256: "a".repeat(64), table: "b".repeat(64) };
     const of = (regions: unknown) => depthChartsRefusal({ ...index({}), regions });

@@ -13,7 +13,7 @@ Source: owner 2026-12-24: "In general this works when online but users should ha
 Phone only: the web app keeps no maps (owner 2026-12-05).
 
 `charts/index.json` names one pack per region (`region/<r>.pack`: every chart file of the region's lakes, one after the other, with
-their places in the index). A saved region answers from its pack; a lake of a region that is not saved asks the network.
+their places in the index). A chart whose lakes lie in two regions (5 sheets) is in both packs. A saved region answers from its pack; a lake of a region that is not saved asks the network.
 
 How it works (`chartPacks.ts`): one action per region (Save, Stop, Remove, Update, Try again). A pack is held to the index's sha256; a newer
 copy takes the old one's place only when it is whole. "Wi-Fi only" holds it. The app itself downloads, not the phone's own downloader (that

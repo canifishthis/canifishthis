@@ -18,8 +18,8 @@ afterEach(cleanup);
 
 const Q = [[-120, 50.01], [-119.98, 50.01], [-119.98, 50], [-120, 50]] as const;
 const LIST: DepthChart[] = [
-  { sheet: "00000002", year: 1987, unit: "metres", region: "3", corners: Q },
-  { sheet: "00000001", year: 1960, unit: "feet", region: "3", corners: null },
+  { sheet: "00000002", year: 1987, unit: "metres", regions: ["3"], corners: Q },
+  { sheet: "00000001", year: 1960, unit: "feet", regions: ["3"], corners: null },
 ];
 const ACCESS: AccessPoint[] = [{ kind: "launch", lon: -119.99, lat: 50.005, name: "Launch", source: "rec", camp_sites: null, possibly_private: null }];
 const LOCK = { box: [-120.1, 49.9, -119.9, 50.1], minZoom: 9 } as const;

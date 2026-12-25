@@ -22,7 +22,7 @@ const H = "d768d6e135e62b99", HA = [0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x
 const FACTS = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, ...HA, 0, 2, 12, 2, 0, 0xd0, 0x2f, 0xb3, 0x0f, 2, 1, 1, 0, 0, 0, 0]), H);
 const LAKE = "gnis:lake", Q = [[-122.5, 49.4], [-122.3, 49.4], [-122.3, 49.3], [-122.5, 49.3]];
 const source = { ...makeFixtureSource(), water: async () => ({ item: LAKE, name: "Test Lake", kind: "lake", sections: [12], areaHa: 1234 }), waterBox: async () => [-122.5, 49.3, -122.3, 49.4] };
-const depthCharts = { loading: false, url: (f: string) => `https://x/${f}`, index: { lakes: new Map([[LAKE, [{ sheet: "00000001", year: 1974, unit: "feet", region: "3", corners: Q }]]]) } };
+const depthCharts = { loading: false, url: (f: string) => `https://x/${f}`, index: { lakes: new Map([[LAKE, [{ sheet: "00000001", year: 1974, unit: "feet", regions: ["3"], corners: Q }]]]) } };
 const views = { views: ["regs", "conditions", "info", "map"], on: "info", onView() {}, onBack() {}, backLabel: "Map", close() {}, closeLabel: "Map", swipe: null, bodySwipe: { enabled: true, onSwipe() {} } };
 
 it("the icon opens the menu on the card's own map, and Done gives the window back, covered until it is drawn", async () => {

@@ -18,7 +18,8 @@ export interface DepthChart {
   readonly sheet: string;
   readonly year: number | null;
   readonly unit: ChartUnit | null;
-  readonly region: string;
+  /** the book's regions its sheet is saved with; two when its lakes lie in two */
+  readonly regions: readonly string[];
   /** null: no sure place, so it is opened as a file and never drawn on the map */
   readonly corners: SheetCorners | null;
 }
@@ -51,7 +52,8 @@ export function depthChartsRefusal(x: unknown): string | null {
   for (const [sheet, raw] of Object.entries(f.charts)) {
     const r = raw as Record<string, unknown> | null;
     if (!/^\d{8}$/.test(sheet) || !r || typeof r !== "object" || !(r.year === null || Number.isInteger(r.year))
-        || !(r.unit === null || r.unit === "metres" || r.unit === "feet") || typeof r.region !== "string"
+        || !(r.unit === null || r.unit === "metres" || r.unit === "feet") 
+        || !Array.isArray(r.regions) || !r.regions.length || !r.regions.every((g) => typeof g === "string")
         || !r.lakes || typeof r.lakes !== "object" || !Object.entries(r.lakes).every(([w, q]) => /^\d+$/.test(w) && (q === null || isCorners(q))))
       return `${not} (chart ${sheet})`;
   }
@@ -68,11 +70,11 @@ export function depthChartsRefusal(x: unknown): string | null {
 /** The index as the app reads it, or null when it is not one. */
 export function parseDepthCharts(x: unknown): DepthChartIndex | null {
   if (depthChartsRefusal(x)) return null;
-  const charts = (x as { charts: Record<string, { year: number | null; unit: ChartUnit | null; region: string; lakes: Record<string, SheetCorners | null> }> }).charts;
+  const charts = (x as { charts: Record<string, { year: number | null; unit: ChartUnit | null; regions: readonly string[]; lakes: Record<string, SheetCorners | null> }> }).charts;
   const lakes = new Map<string, DepthChart[]>();
   for (const [sheet, r] of Object.entries(charts)) for (const [wbk, corners] of Object.entries(r.lakes)) {
     const item = `wbk:${wbk}`, list = lakes.get(item) ?? [];
-    list.push({ sheet, year: r.year, unit: r.unit, region: r.region, corners });
+    list.push({ sheet, year: r.year, unit: r.unit, regions: r.regions, corners });
     lakes.set(item, list);
   }
   for (const l of lakes.values()) l.sort((a, b) => (b.year ?? 0) - (a.year ?? 0) || (a.sheet < b.sheet ? -1 : 1));

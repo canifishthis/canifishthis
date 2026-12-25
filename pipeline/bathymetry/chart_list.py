@@ -4,11 +4,12 @@
 
 One row per printed chart (its 8-digit sheet number, the PDF's name):
 
-    "00054901": {"year": 1974, "unit": "feet", "region": "3", "lakes": {"329519736": [[-120.4, 50.7], …4 corners]}}
+    "00054901": {"year": 1974, "unit": "feet", "regions": ["3"], "lakes": {"329519736": [[-120.4, 50.7], …4 corners]}}
 
 `year`    the year of the survey as printed; null: none is printed
 `unit`    "metres" | "feet", the unit of the numbers on the chart; null: not known
-`region`  the fishing region its lake is in ("1" … "8", "7A", "7B"): the region it is saved with
+`regions` the fishing regions its lakes are in ("1" … "8", "7A", "7B"), in the book's order: it is saved with each of them.
+          As the release has them (`region_problems`)
 `lakes`   the app's lakes on the sheet (FWA WATERBODY_KEY) -> where the SHEET lies for that lake: the corners of the page,
           top left, top right, bottom right, bottom left, as a viewer shows it (the PDF's CropBox), [lon, lat]. null: no sure place, so the chart
           is opened as a file and never laid on the map
@@ -22,8 +23,9 @@ from __future__ import annotations
 import json
 import math
 import re
+import sqlite3
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 FORMAT = "depth-chart-list/1"
 UNITS = ("metres", "feet")
@@ -76,14 +78,14 @@ def check(doc: object, where: str = "the chart list") -> dict:
             if not _SHEET.fullmatch(sheet):
                 raise ChartListError(f"{sheet}: not a sheet number")
     for sheet, r in doc["charts"].items():
-        if not isinstance(r, dict) or set(r) != {"year", "unit", "region", "lakes"}:
-            raise ChartListError(f"{sheet}: a row holds year, unit, region, lakes")
+        if not isinstance(r, dict) or set(r) != {"year", "unit", "regions", "lakes"}:
+            raise ChartListError(f"{sheet}: a row holds year, unit, regions, lakes")
         if r["year"] is not None and (type(r["year"]) is not int or not 1900 <= r["year"] <= 2100):
             raise ChartListError(f"{sheet}: `year` is a year, or null")
         if r["unit"] is not None and r["unit"] not in UNITS:
             raise ChartListError(f"{sheet}: `unit` is {', '.join(UNITS)}, or null")
-        if r["region"] not in REGIONS:
-            raise ChartListError(f"{sheet}: `region` is one of {', '.join(REGIONS)}")
+        if not isinstance(r["regions"], list) or not r["regions"] or r["regions"] != [x for x in REGIONS if x in r["regions"]]:
+            raise ChartListError(f"{sheet}: `regions` is one or more of {', '.join(REGIONS)}, in this order")
         if not isinstance(r["lakes"], dict) or not r["lakes"]:
             raise ChartListError(f"{sheet}: no lake")
         for wbk, q in r["lakes"].items():
@@ -116,6 +118,24 @@ def load(path: Optional[Path] = None) -> dict:
     from pipeline.common.curated import CURATED
     p = Path(path or CURATED.bathymetry.charts)
     return check_text(p.read_text(encoding="utf-8"), str(p))
+
+
+def region_problems(doc: dict, core: Path) -> List[str]:
+    """Where a chart's regions are not those the release's core file (`item_area`) gives its lakes: a reader who saves a
+    region would miss it. A lake the release has no area for says nothing about its chart."""
+    con = sqlite3.connect(f"file:{core}?mode=ro", uri=True)
+    try:
+        area = {i: set(r.upper().split(",")) for i, r in con.execute(
+            "SELECT i.item_id, a.regions FROM item i JOIN item_area a USING (ord) WHERE a.regions <> ''")}
+    finally:
+        con.close()
+    bad = []
+    for sheet, r in doc["charts"].items():
+        known = [area.get(f"wbk:{w}") for w in r["lakes"]]
+        have, want = set(r["regions"]), set().union(*(k for k in known if k))
+        if want - have or (all(known) and have != want):
+            bad.append(f"{sheet}: regions {', '.join(r['regions'])}; its lakes are in {', '.join(x for x in REGIONS if x in want)}")
+    return bad
 
 
 def dumps(doc: dict) -> str:

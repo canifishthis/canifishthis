@@ -3,7 +3,7 @@ import { createFeedGate, DEPTH_CHARTS_FORMAT, resolveAppVersion, setFailureSink 
 import { httpDepthCharts } from "./depthCharts";
 
 const index = (year: number, more: object = {}) => JSON.stringify({ format: DEPTH_CHARTS_FORMAT, minAppVersion: "0.0.0", regions: {},
-  charts: { "00000001": { year, unit: "feet", region: "3", lakes: { 1: null } } }, ...more });
+  charts: { "00000001": { year, unit: "feet", regions: ["3"], lakes: { 1: null } } }, ...more });
 const OLD = index(1960), NEW = index(1970);
 const store = (text: string | null = null) => { const s = { text, read: () => s.text, write: (t: string) => { s.text = t; } }; return s; };
 const answers = (...rs: Response[]) => vi.fn(async () => (rs.length > 1 ? rs.shift()! : rs[0]!).clone()) as unknown as typeof fetch;
