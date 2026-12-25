@@ -386,6 +386,9 @@ export function floodRunOf(run: Run | null | undefined, now: number): boolean {
   const at = run.issuedAt ? instant(run.issuedAt) : null;
   return at === null ? hasDays(run) : now - at.ms <= FLOOD_GONE_DAYS * 24 * HOUR;
 }
+/** (T1952) A flood model forecasts this gauge and none has a run to use: the newest is too old, or its file is missing. */
+export const floodLate = (runs: Runs | null | undefined, now: number): boolean => floodHere(runs, now) && !floodCurrent(runs, now);
+const floodCurrent = (runs: Runs | null | undefined, now: number): boolean => FLOOD_MODELS.some((m) => hasDays((runs || {})[m]) && !stale((runs || {})[m], now));
 const hasDays = (run: Run | null | undefined): boolean => !!run?.series && Object.keys(run.series).length > 0;
 
 /**
@@ -397,7 +400,7 @@ const hasDays = (run: Run | null | undefined): boolean => !!run?.series && Objec
  */
 export function afterFlood(picks: ReadonlyArray<[string[], number, boolean] | null>, runs: Runs | null | undefined, now: number): Array<[string[], number, boolean] | null> {
   if (!floodHere(runs, now)) return [...picks];
-  const current = FLOOD_MODELS.some((m) => hasDays((runs || {})[m]) && !stale((runs || {})[m], now));
+  const current = floodCurrent(runs, now);
   return picks.map((p, k) => (p && p[2] && !(current && k === AHEAD_DAYS - 1) ? null : p));
 }
 

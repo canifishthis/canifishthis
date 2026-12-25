@@ -197,6 +197,8 @@ type Index = { stations: Record<string, { percentile: number | null;
                                           ice?: true;
                                           /** (T1950) No signal, and its reading grew too old since: when this index was written (`ageIndex`; never in a published file). */
                                           noSignal?: string;
+                                          /** (T1952) The flood forecast of this gauge is late or missing, so it has no `change` (the publisher's `floodLate`). Absent otherwise. */
+                                          floodLate?: true;
                                           /** The station's last observation (ISO), from the feed. */
                                           observedAt?: string | null;
                                           /** (T1855) The gauge's own water temperature and when it was read (ISO); a reading too old is taken out. */
@@ -435,7 +437,7 @@ export function throughLakeStations(routes: readonly PanelRoute[] | null): Reado
  *                        flow. Change is flow only (T52), so under Level it is no-forecast too.
  */
 export function silentWhy(panel: Panel, index: NonNullable<Index>, quantity: Quantity, horizon: Horizon):
-    "no-record" | "no-forecast" | "flow-forecast-only" | "forecast-unranked" | "level-only" | "flow-only" | "ice" | "no-signal" {
+    "no-record" | "no-forecast" | "flow-forecast-only" | "forecast-unranked" | "level-only" | "flow-only" | "ice" | "no-signal" | "flood-late" {
   if (!isAhead(horizon)) {
     // (T1950) the phone could not ask: nothing is said of the gauges
     if (horizon === 0 && panel.members.some((m) => index.stations[m.station]?.noSignal)) return "no-signal";
@@ -445,6 +447,8 @@ export function silentWhy(panel: Panel, index: NonNullable<Index>, quantity: Qua
     const has = new Set(panel.members.map((m) => otherOnly(index.stations[m.station], quantity, horizon)));
     return has.has("level") ? "level-only" : has.has("discharge") ? "flow-only" : "no-record";
   }
+  // (T1952) a gauge here has a flood forecast, and it did not come: not "only in some months"
+  if (horizon === "change" && panel.members.some((m) => index.stations[m.station]?.floodLate)) return "flood-late";
   const why = new Set(panel.members.map((m) => aheadWhy(index.stations[m.station], quantity, horizon)));
   return why.has("flow-only") ? "flow-forecast-only" : why.has("no-record") ? "forecast-unranked" : "no-forecast";
 }
