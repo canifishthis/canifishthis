@@ -461,7 +461,10 @@ def day_picks(runs: dict | None, now: datetime, observed: float | None,
     for k in range(AHEAD_DAYS):
         d = (first + timedelta(days=k)).isoformat()
         picks.append(combine_day({m: (v[d] * s if d in v and s is not None else None) for m, (v, s) in means.items()}))
-    return first, picks
+    # (T1932, Dawson 2026-12-25: "Yes, say 'no estimate' for those days") the low-water model knows no rain: it never ends a flood. Once a flood
+    # model has made a day here, the days after the flood models end have no answer; the last of the ten stays (no flood model reaches it)
+    return first, [None if p and p[2] and k < AHEAD_DAYS - 1 and any(b and not b[2] for b in picks[:k]) else p
+                   for k, p in enumerate(picks)]
 
 
 def day_moves(runs: dict | None, now: datetime, observed: float | None) -> list[float | None]:

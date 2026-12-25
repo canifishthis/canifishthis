@@ -355,6 +355,15 @@ export function dayMeans(series: Record<string, any>, key = "mid"): Map<string, 
 const without = (means: Map<string, number>, left: ReadonlySet<string>): Map<string, number> => new Map([...means].filter(([d]) => !left.has(d)));
 
 /**
+ * (T1932, Dawson 2026-12-25, r47-map-1: "Yes, say 'no estimate' for those days") THE LOW-WATER MODEL NEVER ENDS A FLOOD: it knows no rain, so once
+ * a flood model has made a day at this gauge, the days after the flood models end have no answer from it (a creek read "far higher than
+ * normal" on Monday, COFFEE's last day, and "normal" on Tuesday). The last day of the ten stays: no flood model reaches it, by design (T177).
+ */
+export function afterFlood(picks: ReadonlyArray<[string[], number, boolean] | null>): Array<[string[], number, boolean] | null> {
+  return picks.map((p, k) => (p && p[2] && k < AHEAD_DAYS - 1 && picks.slice(0, k).some((b) => b && !b[2]) ? null : p));
+}
+
+/**
  * change.day_picks (T1278): THE ONE PLACE A FORECAST DAY IS MADE. Day N is the Centre day N after today (the Centre's
  * PST wall clock); its value is every fresh run's DAILY MEAN for that day (`dayMeans`) on the gauge's scale
  * (`gaugeScale`), joined by `combineDay`. Never one hourly step: a rain pulse swings a forecast several-fold inside a
@@ -379,7 +388,7 @@ export function dayPicks(runs: Runs | null | undefined, now: number, observed: n
     for (const [m, [v, s]] of means) vals[m] = v.has(d) && s !== null ? v.get(d)! * s : null;
     picks.push(combineDay(vals));
   }
-  return [first, picks];
+  return [first, afterFlood(picks)];
 }
 
 /**
