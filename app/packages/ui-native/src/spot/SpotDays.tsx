@@ -16,7 +16,7 @@ import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import { hitProps, MIN_HIT } from "../regs/hit";
 import { SPACE, type Palette } from "../theme";
-import { TYPE } from "../type";
+import { LABEL_PROPS, TYPE } from "../type";
 
 const dayWords = (d: LikeDayVM) => (d.sub ? `${d.top}, ${d.sub}` : d.top);
 const chip = (d: LikeDayVM) => (d.top === LIKE_WORDS.today ? d.top : weekdayAbbr(new Date(`${d.date}T12:00:00`).getDay()));
@@ -106,6 +106,7 @@ export function SpotDays({ like, picked, onPick, palette }: {
   return (
     <View testID="spot-days" style={{ gap: SPACE.s2 }}>
       <Text style={{ ...TYPE.caption, color: palette.sub }}>{SPOT_DAY_WORDS.tapWhy}</Text>
+      {/* (T1989) five tiles share one row, so their words stop growing at the size a control's label may have */}
       <View role="group" style={{ flexDirection: "row", gap: SPACE.s1, alignItems: "flex-end" }}>
         {days.map((d, i) => {
           const on = i === at;
@@ -114,12 +115,12 @@ export function SpotDays({ like, picked, onPick, palette }: {
                        accessibilityLabel={SPOT_DAY_WORDS.rowLabel(dayWords(d), d.read, d.score, d.best)}
                        {...hitProps({ w: 40, h: MIN_HIT })}
                        style={{ flex: 1, alignItems: "stretch", gap: SPACE.s1, borderWidth: 2, borderColor: on ? palette.ink : "transparent" }}>
-              <Text numberOfLines={1} style={{ ...TYPE.caption, textAlign: "center", color: on ? palette.ink : palette.sub }}>{chip(d)}</Text>
+              <Text {...LABEL_PROPS} style={{ ...TYPE.caption, textAlign: "center", color: on ? palette.ink : palette.sub }}>{chip(d)}</Text>
               <View style={{ minHeight: 40, alignItems: "center", justifyContent: "center", borderWidth: 1.5,
                              borderColor: d.best ? palette.accent : palette.line2, backgroundColor: d.best ? palette.tint : palette.card }}>
-                <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{d.score}</Text>
+                <Text {...LABEL_PROPS} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{d.score}</Text>
               </View>
-              <Text numberOfLines={1} style={{ ...TYPE.caption, textAlign: "center", color: palette.ink }}>
+              <Text {...LABEL_PROPS} style={{ ...TYPE.caption, textAlign: "center", color: palette.ink }}>
                 {d.best ? SPOT_DAY_WORDS.best : " "}
               </Text>
             </Pressable>

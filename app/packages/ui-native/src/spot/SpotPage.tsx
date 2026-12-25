@@ -77,7 +77,7 @@ const ACTION_GAP = 8, ACTION_FRAME = 24;
 /** (T1989) True when Show on map, Parking and Share do not fit side by side in `room` px at this text size; before the first layout, false. */
 export const actionsStack = (room: number, fontScale: number): boolean => {
   const scale = Math.min(Math.max(fontScale || 1, 1), CAPPED_SCALE);
-  const widest = Math.max(...[W.map, W.parking, W.share].map((w) => labelMinWidth(w, { fontSize: 15 }, scale, ACTION_FRAME, 0.52)));
+  const widest = Math.max(...[W.map, W.parking, W.share].map((w) => labelMinWidth(w, TYPE.bodyStrong, scale, ACTION_FRAME, 0.52)));
   return room > 0 && 3 * widest + 2 * ACTION_GAP > room;
 };
 
