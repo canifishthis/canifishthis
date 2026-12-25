@@ -16650,9 +16650,10 @@
     "note": ""
    },
    {
-    "name": "LAKE IN THE GAP",
+    "name": "Lake in the Gap",
     "source": "stocking",
-    "note": ""
+    "note": "Shown instead of its stocking number, which stays a search name (T1986, owner 2026-12-25, yes on isbug-r85-ruled-2).",
+    "display": true
    }
   ]
  },
@@ -26809,7 +26810,8 @@
    {
     "name": "TASHA LAKE",
     "source": "stocking",
-    "note": ""
+    "note": "Shown instead of its stocking number, which stays a search name (T1986, owner 2026-12-25, yes on isbug-r85-ruled-2).",
+    "display": true
    }
   ]
  },
@@ -41472,7 +41474,8 @@
    {
     "name": "LITTLE MILDRED",
     "source": "stocking",
-    "note": ""
+    "note": "Shown instead of its stocking number, which stays a search name (T1986, owner 2026-12-25, yes on isbug-r85-ruled-2).",
+    "display": true
    }
   ]
  },
@@ -41532,7 +41535,8 @@
    {
     "name": "LOWER SECOND",
     "source": "stocking",
-    "note": ""
+    "note": "Shown instead of its stocking number, which stays a search name (T1986, owner 2026-12-25, yes on isbug-r85-ruled-2).",
+    "display": true
    },
    {
     "name": "SECOND LOWER",
@@ -41680,7 +41684,8 @@
    {
     "name": "LITTLE HARMON",
     "source": "stocking",
-    "note": ""
+    "note": "Shown instead of its stocking number, which stays a search name (T1986, owner 2026-12-25, yes on isbug-r85-ruled-2).",
+    "display": true
    }
   ]
  },
@@ -43528,7 +43533,8 @@
    {
     "name": "WINEHOLT LAKE",
     "source": "stocking",
-    "note": ""
+    "note": "Shown instead of its stocking number, which stays a search name (T1986, owner 2026-12-25, yes on isbug-r85-ruled-2).",
+    "display": true
    }
   ]
  },
@@ -49922,7 +49928,8 @@
    {
     "name": "STONEY LAKE",
     "source": "stocking",
-    "note": ""
+    "note": "Shown instead of its stocking number, which stays a search name (T1986, owner 2026-12-25, yes on isbug-r85-ruled-2).",
+    "display": true
    }
   ]
  },
@@ -50505,7 +50512,8 @@
    {
     "name": "LITTLE BLUE",
     "source": "stocking",
-    "note": ""
+    "note": "Shown instead of its stocking number, which stays a search name (T1986, owner 2026-12-25, yes on isbug-r85-ruled-2).",
+    "display": true
    },
    {
     "name": "LK# 2084",
@@ -59378,7 +59386,8 @@
    {
     "name": "LALUWISSIN LAKE",
     "source": "stocking",
-    "note": ""
+    "note": "Shown instead of its stocking number, which stays a search name (T1986, owner 2026-12-25, yes on isbug-r85-ruled-2).",
+    "display": true
    },
    {
     "name": "RUDDOCK LAKE",
@@ -71711,7 +71720,8 @@
    {
     "name": "LITTLE ANGUS HORNE",
     "source": "stocking",
-    "note": ""
+    "note": "Shown instead of its stocking number, which stays a search name (T1986, owner 2026-12-25, yes on isbug-r85-ruled-2).",
+    "display": true
    }
   ]
  },
@@ -71844,7 +71854,8 @@
    {
     "name": "TWIN LAKE #1",
     "source": "stocking",
-    "note": ""
+    "note": "Shown instead of its stocking number, which stays a search name (T1986, owner 2026-12-25, yes on isbug-r85-ruled-2).",
+    "display": true
    }
   ]
  },
