@@ -138,11 +138,11 @@ export function AlertMe({ palette, target, source }: { palette: Palette; target:
 
 /**
  * After a save: where to manage it, or why nothing can be shown (the phone refused, a write failed). (T1995, r84-said-2) The phone says the
- * line aloud too, or a blind angler hears only that the alert is on. `aloud` false: the line stands there with nothing pressed.
+ * line aloud too, once for each save, or a blind angler hears only that the alert is on. `aloud` false: nothing was saved (yet).
  */
 export function AlertStatus({ n, palette, aloud = true }: { n: NotificationsVM; palette: Palette; aloud?: boolean }) {
   const line = n.error ?? (n.permission === "denied" ? NOTIFY_WORDS.permission.denied : W.saved);
-  useEffect(() => { if (aloud) announce(line); }, [line, aloud]);
+  useEffect(() => { if (aloud) announce(line); }, [aloud]);   // eslint-disable-line react-hooks/exhaustive-deps -- a line that changes later is no save
   if (n.error) return <Text testID="alert-me-error" style={{ ...TYPE.small, color: palette.closed }}>{n.error}</Text>;
   if (n.permission === "denied")
     return (

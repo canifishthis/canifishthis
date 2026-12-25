@@ -64,14 +64,14 @@ export function httpInSeason(base: string, store?: InSeasonStore, fetchImpl: typ
   /** (T1692) the index the update service handed over, until one is fetched here: it has already reached this phone */
   let offered: unknown = null;
   const pair = (feed: InSeasonFeed, links: InSeasonLinks | null, lost: boolean): InSeasonData =>
-    ({ feed, links, ...(!links && lost ? { linksLost: true as const } : {}) });
+    ({ feed, links, ...(!links && lost && feed.rows.length ? { linksLost: true as const } : {}) });
   const captured = (): InSeasonData | null => {
     try {
       const t = store?.read();
       if (!t) return null;
-      const j = JSON.parse(t) as { feed?: unknown; links?: unknown };
+      const j = JSON.parse(t) as { feed?: unknown; links?: unknown; linksUnread?: unknown };
       const feed = parseInSeasonFeed(j.feed);
-      return feed ? pair(feed, parseInSeasonLinks(j.links), j.links == null) : null;
+      return feed ? pair(feed, parseInSeasonLinks(j.links), j.links == null && !j.linksUnread) : null;
     } catch { return null; }
   };
   // (T368) OFFLINE reads as "nothing new": the captured copy below answers, its age with it. An HTTP refusal or a body
@@ -117,7 +117,7 @@ export function httpInSeason(base: string, store?: InSeasonStore, fetchImpl: typ
     const read = parseInSeasonLinks(l);
     if (l !== null && !read) reported(null)(new Error(INSEASON_FAILURES.unreadableLinks((l as { format?: unknown } | null)?.format)));
     const links = read ?? was?.links ?? null;
-    try { store?.write(JSON.stringify({ feed: f, links: links })); } catch { /* a cache: costs only the next offline open */ }
+    try { store?.write(JSON.stringify({ feed: f, links, ...(!links && l !== null ? { linksUnread: true } : {}) })); } catch { /* a cache: costs only the next offline open */ }
     return pair(feed, links, l === null);
   };
   return {
