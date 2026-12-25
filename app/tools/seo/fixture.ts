@@ -20,7 +20,7 @@ export const DFO_FINFISH = "Finfish closure (Jun 1–Aug 31)";
  *  sections `finfish` names are closed to all fishing, every other one to salmon alone. */
 export function dfoClosing(finfish: (sid: number) => boolean): NonNullable<SalmonOf> {
   const five = <T>(x: T) => [x, x, x, x, x], HANDLES = "0123456789abcdef";
-  const chain = (verdict: number) => ({ r: ["2"], w: "A river", l: ["dfo:a"], sp: five([0, 0, 152, verdict, 244, 0]), g: [0, -1], m: [0, 2], a: five([0, 0]) });
+  const chain = (verdict: number) => ({ r: ["2"], w: "A river", l: ["dfo:a"], sp: five([0, 0, 152, verdict, 244, 0]), g: [0, -1], m: [0, 3], a: five([0, 0]) });
   const json = new TextEncoder().encode(JSON.stringify({
     format: "salmon/4", credit: "Fisheries and Oceans Canada (DFO), freshwater salmon sport fishing regulations", default: 0,
     regions: { "2": { name: "R2", asof: null, url: "https://www.pac.dfo-mpo.gc.ca/", notes: [], shared: [], sizes: [] } }, scopes: {}, unmapped: [], gears: [],

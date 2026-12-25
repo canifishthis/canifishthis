@@ -48,3 +48,12 @@ it("(T1698) the parts a notice covers: its own; null for the whole water, for ra
   expect(await noticeParts(border, lines, at([[7, 0, 90]]), WATER.id)).toEqual([]);
   expect(await noticeParts(border, lines, at([[7, 210, 390]]), WATER.id)).toBeNull();
 });
+
+it("(T1768) a tidal piece the notice also covers is not the part to open, unless it covers nothing else", async () => {
+  // three parts, the lowest one tidal: section 1, section 2, sections 3-4
+  const river = { ...(store as object), itemOrd: async () => WATER.ord,
+                  navRows: async () => ({ sections: [1, 2, 3, 4].map((sid) => ({ sid, partIx: Math.min(sid - 1, 2) })) }),
+                  parts: async () => [0, 1, 2].map((partIx) => ({ partIx, akey: partIx ? 1 : null, tidal: partIx === 0 })) } as never;
+  const on = (from: number, to: number) => noticeParts(river, lines, { ...row("x"), waters: { [WATER.id]: { runs: [[7, from, to]] } } } as never, WATER.id);
+  expect(await Promise.all([on(0, 190), on(0, 90), on(110, 390)])).toEqual([[1], [0], [1, 2]]);
+});

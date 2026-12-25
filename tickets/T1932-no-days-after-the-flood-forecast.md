@@ -27,6 +27,8 @@ in a storm was "far higher than normal" on Monday and "normal" on Tuesday. Nobod
   tomorrow, holds none of its days, and "Normal" came back. The same when the gauge has no reading to scale COFFEE by.
 - A flood forecast that is late, or has no file: no answer for any of the ten days, and no "change" sentence. A list of rivers that comes back
   empty: the last rows are kept (`keepFlood`), as for a list that fails.
+- ELF's own change goes too on such a gauge (bug hunt r57-eve-1). It stood under "NO ESTIMATE" as "ELF: rises to about 100% more than today's
+  flow", without its warning. Only on main: the copy for the live feed (32c51ad91) does not have this one.
 - After 14 days without a new run the flood season is over and ELF speaks again. 14 is Claude's number.
 - The tenth day stays: no flood model reaches it, so ELF alone was always meant to give it (T177).
 - A gauge that no flood model forecasts keeps all its ELF days.

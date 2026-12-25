@@ -1,0 +1,75 @@
+/**
+ * (T1793) A water's two answers from its stretches' (`waterAnswers`), on invented waters: what a search row's dots say where stretches differ,
+ * in tidal water, in no-access land and beside a one-bank place. That every other place says the same: tools/both-answers.test.ts.
+ */
+import { describe, expect, it } from "vitest";
+import { sectionAnswers, waterAnswers } from "./answers";
+import type { SalmonFacts } from "./salmon";
+import type { StatusIndex } from "./statusIndex";
+
+const JUL = new Date(2026, 6, 15, 12), OCT = new Date(2026, 9, 15, 12);
+/** a stretch is 10 × its book profile + its salmon chain; +100 is in no-access land, +200 has a one-bank place open to salmon */
+const OWN = 0, CLOSED = 1, TIDAL = 2, SHUT = 1, OPEN = 2, NO_ACCESS = 100, BANK = 200;
+const at = (book: number, chain: number, more = 0) => 10 * book + chain + more;
+type Code = ReturnType<StatusIndex["codeOn"]>;
+const CODES: readonly Code[] = ["own", "closed", "tidal"];
+const profileOf = (s: number) => Math.floor((s % 100) / 10);
+const book = (roll: Code): StatusIndex => ({
+  handles: "0".repeat(16), reachDigest: "0".repeat(16), sections: 300, waters: 1, profiles: 3, profileOf,
+  profileCodeOn: (p: number) => CODES[p]!, codeOn: (s: number) => CODES[profileOf(s)]!, waterCodeOn: () => roll,
+  access: { mostly: (s: number) => s >= NO_ACCESS && s < BANK },
+}) as unknown as StatusIndex;
+/** chain 0 is closed to salmon alone, 1 to all fishing in July, 2 is open; the bank place (chain 2) is on every stretch from 200 */
+const facts = {
+  handles: "0".repeat(16), chains: 3, chainOf: (s: number) => s % 10,
+  payload: {
+    p: { bank: { side: "north", bk: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [BANK + i, 0])) } }, unmapped: [{ chain: 2 }],
+    verdicts: [{ s: "closed", t: "" }, { s: "closed", t: "", f: 1 }],
+    chains: [{ sp: [[0, 0]], m: [0, 3] }, { sp: [[0, 0, 183, 1, 214, 0]], m: [0, 3] }, { l: ["bank"], sp: [[0, 0]], m: [0, 1] }],
+  },
+} as unknown as SalmonFacts;
+const says = (roll: Code, sections: number[], on = JUL) => {
+  const a = waterAnswers(book(roll), "gnis:1", sections, facts, on);
+  return [a.gameFish, a.salmon.join(" and ")];
+};
+
+describe("a water's two answers", () => {
+  it("game fish and salmon follow their own rules: closed to salmon alone leaves game fish open", () => {
+    expect([says("own", [at(OWN, 0)]), says("own", [at(OWN, OPEN)]), says("closed", [at(CLOSED, 0)])])
+      .toEqual([["own", "closed"], ["own", "open"], ["closed", "closed"]]);
+  });
+
+  // MUTATION: `every` -> `some`: the half-open river says "closed"
+  it("DFO's closure of all fishing closes the water only when each stretch is closed, by it or by the book", () => {
+    expect([says("own", [at(OWN, SHUT)]), says("own", [at(OWN, SHUT)], OCT), says("own", [at(OWN, SHUT), at(CLOSED, 0)]), says("own", [at(OWN, SHUT), at(OWN, 0)])])
+      .toEqual([["closed", "closed"], ["own", "closed"], ["closed", "closed"], ["own", "closed"]]);
+  });
+
+  // MUTATION: no `decide` filter: the tidal end or the no-access stretch keeps a closed river "own"
+  it("a tidal end or a no-access stretch DFO leaves alone does not keep the row open; one DFO shuts in no-access land counts", () => {
+    expect([says("own", [at(OWN, SHUT), at(TIDAL, SHUT)]), says("own", [at(OWN, SHUT), at(OWN, 0, NO_ACCESS)]), says("own", [at(OWN, SHUT, NO_ACCESS)])])
+      .toEqual([["closed", "closed"], ["closed", "closed"], ["closed", "closed"]]);
+  });
+
+  it("tidal water has neither answer, on a day DFO closes all fishing there too", () => {
+    expect(says("tidal", [at(TIDAL, SHUT)])).toEqual([null, ""]);
+    expect(sectionAnswers(book("tidal"), facts, at(TIDAL, SHUT), JUL)).toEqual({ gameFish: null, book: null, byDfo: false, salmon: [] });
+  });
+
+  // MUTATION: the filter where the book gives the water no answer: the no-access stretch is left out and the row says "closed"
+  it("a water the book gives no answer for is closed only when every stretch is", () => {
+    expect([says("tidal", [at(OWN, SHUT), at(OWN, 0, NO_ACCESS)]), says("tidal", [at(OWN, SHUT)])]).toEqual([[null, "closed"], ["closed", "closed"]]);
+  });
+
+  // MUTATION: the first answer alone, or no-access whenever some stretch is
+  it("salmon: each answer its stretches have, a bank's own among them; no public access only when the whole water is so", () => {
+    expect([says("own", [at(OWN, 0), at(OWN, OPEN)]), says("own", [at(OWN, 0, BANK)]), says("own", [at(OWN, 0, NO_ACCESS), at(OWN, OPEN)]),
+      says("own", [at(OWN, 0, NO_ACCESS)]), says("own", [at(OWN, 0, NO_ACCESS), at(TIDAL, 0)])].map((x) => x[1]))
+      .toEqual(["open and closed", "open and closed", "open", "no_access", ""]);
+  });
+
+  it("with no salmon file there is no salmon answer and the book's stands; with no status file, no game fish answer", () => {
+    expect([waterAnswers(book("own"), "gnis:1", [at(OWN, SHUT)], null, JUL), waterAnswers(null, "gnis:1", [at(OWN, SHUT)], facts, JUL)])
+      .toEqual([{ gameFish: "own", salmon: [] }, { gameFish: null, salmon: ["closed"] }]);
+  });
+});

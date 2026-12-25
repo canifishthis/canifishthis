@@ -66,7 +66,7 @@ describe("spotsMenu", () => {
             spotsMenu([spot()], { canAdd: false, canRefresh: false }).add]).toEqual([
       { title: "No spots yet",
         body: "Save the places you fish. A spot keeps the water, the day, the river and weather, your notes and your photos."
-          + "\nAdd one below, or press and hold the map.\nSpots are saved on this phone and in the phone's backup. "
+          + "\nTap Add at the top, or press and hold the map.\nSpots are saved on this phone and in the phone's backup. "
           + "They are not on the website yet." },
       { title: "Spots", error: "The saved spots could not be read.", empty: null, rows: [], count: 0, stale: null,
         add: { label: "Add", a11yLabel: "Add a spot" }, folders: null },
