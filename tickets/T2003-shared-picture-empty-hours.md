@@ -1,10 +1,10 @@
 # T2003 — The shared picture of a gauge leaves the hours empty that nobody measured
 
-Status: IN PROGRESS — on `fix/T2002-runs-saved-first`
+Status: DONE — merged 2026-12-25 (2c3b232c7, PR 1392)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2003 | The shared picture of a gauge leaves the hours empty that nobody measured | IN PROGRESS | — | merge; live with the next feed worker |
+| T2003 | The shared picture of a gauge leaves the hours empty that nobody measured | DONE | 2c3b232c7 | — |
 
 Release: this release
 Affects: web app

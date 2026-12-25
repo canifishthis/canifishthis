@@ -1,10 +1,10 @@
 # T1958 — Every river's satellite can be saved, and the page says which part is
 
-Status: IN PROGRESS — on `fix/T1958-saved-satellite`
+Status: DONE — merged 2026-12-25 (198588a14, PR 1376)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1958 | Every river's satellite can be saved, and the page says which part is | IN PROGRESS | — | merge; a look on a phone |
+| T1958 | Every river's satellite can be saved, and the page says which part is | DONE | 198588a14 | — |
 
 Release: this release
 Affects: mobile app
