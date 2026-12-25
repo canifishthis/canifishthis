@@ -1,12 +1,12 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-25 20:45Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-25 22:40Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. STOP: do not start before Dawson says so in the Mac chat.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 
-1. THE BRANCH IS READY: `claude/project-thread-w6ola3` at 9c3a4f43f (it replaces 94d424b17 and every older one; joined, reviewed and tested in the cloud, 12-25). It holds #1135, #1141, #1224, #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, #1339,
-   T1759, T1870, T1871, T1874, T1876, T1648, T1688, T1857, T1858, T1869, T1880, T1881, T1883 to T1885, T1887, T1888, T1901, T1913, T1921, T1923, T1930, T1931, T1940 to T1942, T1947, and main up to #1372 (the structure fixes #1319, #1351, #1354, #1356, #1359 too), #1366, #1368 (T1959), T1974, T1978 and T1986. Started from an older commit already? Stop and tell the cloud. How: tickets/T1606-files/data-join.md on it.
+1. THE BRANCH IS READY: `claude/project-thread-w6ola3` at 211109326 (it replaces 9c3a4f43f and every older one; joined, reviewed and tested in the cloud, 12-25). It holds #1135, #1141, #1224, #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, #1339,
+   T1759, T1870, T1871, T1874, T1876, T1648, T1688, T1857, T1858, T1869, T1880, T1881, T1883 to T1885, T1887, T1888, T1901, T1913, T1921, T1923, T1930, T1931, T1940 to T1942, T1947, and main up to #1372 (the structure fixes #1319, #1351, #1354, #1356, #1359 too), #1366, #1368 (T1959), T1974, T1978, T1986, T2008 (#1399) and #1398. Started from an older commit already? Stop and tell the cloud. How: tickets/T1606-files/data-join.md on it.
    NOT in it: #1260 (T1647, the federal reserves). Leave it out, unless this page names a newer commit that holds it.
-2. DO NOT JOIN ANY BRANCH YOURSELF. `git fetch origin claude/project-thread-w6ola3 && git switch -c data/1-1-0 9c3a4f43f`. Has the cloud's branch moved past that commit? Build 9c3a4f43f all the same, unless this page names another.
-   Before Dawson starts the build, after job W, you may do: the fish records fetch and the count of step 3 (#1339; from a worktree at 9c3a4f43f, main's code lacks the column; the pin waits for Dawson's yes, its commit
+2. DO NOT JOIN ANY BRANCH YOURSELF. `git fetch origin claude/project-thread-w6ola3 && git switch -c data/1-1-0 211109326`. Has the cloud's branch moved past that commit? Build 211109326 all the same, unless this page names another.
+   Before Dawson starts the build, after job W, you may do: the fish records fetch and the count of step 3 (#1339; from a worktree at 211109326, main's code lacks the column; the pin waits for Dawson's yes, its commit
    goes on data/1-1-0), and the chart files (job 11 in part B of mac-ready.md).
    It carries app version 1.1.0 on purpose: do not change it.
 3. Only what the cloud cannot do, because it needs the Mac's data (`P=.venv/bin/python`):
@@ -26,6 +26,7 @@ What each pull request changes, and what to look at: `git show origin/notes:mac-
    `.venv/bin/python -m pipeline.regs.classified_waters --write-pins <bundle.sqlite>` and READ the diff: only counts of creeks that B.C.'s law adds may move, and `to_cut` becomes empty (T1876).
    Then commit it and go on. A drop to 0 for any other river is a fault: stop, tell the cloud. A stop for any other reason: the same. A stop that says "water runs down" (T1959) is a finding: tell the cloud the creek it names.
    FIRST THING AFTER THE RELEASE STEP: read the size of the `core` file. The limit is 1,650,000 bytes and a trial in the cloud came to 1,648,669, so it is very close. Over the limit: STOP and tell the cloud, never raise the limit.
+   The release step also writes one new small file, `age-closed` (T2008, about 180 bytes); the build stops if no angler closure names an age: tell the cloud. After the release the web walk's pin is cut again: line 46 of the Lines.
    Then write down the size of `water-parks` (limit 10,000 bytes) and the table `other_name` (T1923: 272 rows, 264 waters; more than ten missing stops the build).
 6. `.venv/bin/python -m pipeline.atlas.reach.binding_diff data/generated/reaches/full <the run in data/generated/side/next/reaches/>`.
    Read it against the expected changes of ALL joined pull requests together: each list was written for its own branch alone, and one water can move for two reasons.
