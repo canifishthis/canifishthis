@@ -49,6 +49,7 @@ import type { MapProps, TileEndpoints } from "@app/map";
 import type { StationId } from "@app/data";
 import { useDonorView, useHeldHeight, type DonorRowVM, type DonorViewOptions, type GaugeSides, type Horizon, type HorizonChipVM, type PanelAnswer,
          type Quantity } from "@app/ui";
+import { Button } from "./Button";
 import { DonorMap, routeMapHeight } from "./DonorMap";
 import { CardPicker } from "./CardPicker";
 import { useCoachTarget } from "./CoachMarks";
@@ -225,11 +226,22 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
     // run), so the reader can step back from it here.
     return (
       <View style={{ gap: SPACE.s4 }} onLayout={onLayout}>
-        {onHorizon && vm.horizons && (
+        {onHorizon && vm.horizons && !vm.flowOnly && (
           <HorizonHeader palette={palette} chips={vm.horizons} horizon={horizon} quantity={quantity} onQuantity={onQuantity} onPick={onHorizon} />
         )}
         <View {...topProps}>
-        <Block palette={palette} first>
+        {vm.flowOnly ? (
+          <Tile palette={palette} coach="cond:headline">
+            {/* the answering tile's own top row, so the picker stays where the reader pressed it */}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: SPACE.s2 }}>
+              <View style={{ minHeight: 36, justifyContent: "center" }}><Kicker palette={palette} oneLine>{vm.flowOnly.heading}</Kicker></View>
+              {onHorizon && vm.horizons && <HorizonHeader palette={palette} chips={vm.horizons} horizon={horizon} quantity={quantity} onQuantity={onQuantity} onPick={onHorizon} />}
+            </View>
+            <Text testID="no-level-forecast" style={{ ...TYPE.name, color: palette.ink }}>{vm.flowOnly.headline}</Text>
+            <Text style={{ ...TYPE.meta, color: palette.ink }}>{vm.flowOnly.line}</Text>
+            {onQuantity && <Button palette={palette} kind="ghost" grow={false} label={vm.flowOnly.button} testID="see-flow-forecast" onPress={() => onQuantity("discharge")} style={{ alignSelf: "flex-start" }} />}
+          </Tile>
+        ) : <Block palette={palette} first>
           <Kicker palette={palette}>{vm.heading}</Kicker>
           <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.reason}</Text>
           {vm.elsewhere.map((line) => <Text key={line} testID="forecast-elsewhere" style={{ ...TYPE.meta, color: palette.ink }}>{line}</Text>)}
@@ -237,7 +249,7 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           {/* EVERY MEMBER SILENT: the same line the table carries, naming them all (owner 2026-10-22). */}
           {vm.silent ? <Silent palette={palette}>{vm.silent}</Silent> : null}
           {detail}
-        </Block>
+        </Block>}
         </View>
         {chart}
         {mapBlock}

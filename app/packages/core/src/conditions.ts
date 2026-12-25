@@ -277,6 +277,8 @@ export const CONDITIONS_WORDS = {
   /** after a forecast run past `STALE_AFTER.forecast` — the Data block's "Likely out of date", in a line */
   runOld: "likely out of date",
   noEstimate: "NO ESTIMATE",
+  /** (T1937, Dawson 2026-12-25, q-words-104) under Level, a coming day: only flow is forecast; the button shows the same day under Flow */
+  noLevelForecast: { headline: "No level forecast", line: "The forecast here is for flow, not water level.", flow: "See the flow forecast" },
   donorList: "Gauges used for this estimate",
   /**
    * (T920, a tester via the owner 2026-11-19: most people do not need it, so fold it away) the gauge legend's fold, closed by default: how many gauges stand behind the estimate

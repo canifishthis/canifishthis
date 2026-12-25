@@ -181,6 +181,29 @@ describe("the donor panel", () => {
     expect(onHorizon).toHaveBeenCalledWith(0);
   });
 
+  it("(T1937) under Level a coming day forecast only in flow says there is no level forecast, and its button goes to Flow on the same day", () => {
+    // the Skagit, 2026-12-24: "Higher than normal" now (its level) and "Far lower than normal" on Saturday (its flow), with nothing forecast to change
+    const said = (p: Partial<Props>) => { const onQuantity = vi.fn(), onHorizon = vi.fn();
+      draw({ value: answer(), onQuantity, onHorizon, ...p } as Props);
+      return { out: [screen.queryByTestId("no-level-forecast")?.textContent ?? null, screen.queryAllByTestId("estimate-rank-row").length > 0], onQuantity, onHorizon }; };
+    const W = CONDITIONS_WORDS.noLevelForecast;
+    const level = said({ quantity: "level", rankedIn: "discharge", horizon: 3 });
+    expect(level.out).toEqual(["No level forecast", false]);
+    expect(screen.getByText("The forecast here is for flow, not water level.")).toBeTruthy();
+    expect(screen.getByLabelText("Forecast 3 days ahead, showing")).toBeTruthy();   // the picked day stays lit
+    fireEvent.click(screen.getByRole("button", { name: "See the flow forecast" }));
+    expect([level.onQuantity.mock.calls, level.onHorizon.mock.calls]).toEqual([[["discharge"]], []]);
+    cleanup();
+    const refused = said({ quantity: "level", rankedIn: "level", horizon: 3, value: { answer: { ok: false, why: "flow-forecast-only" }, rows: [], areaKm2: 50, routesReady: true } });
+    expect(refused.out).toEqual([W.headline, false]);
+    // now, Change, Flow, and a day that has a level forecast answer as before
+    for (const p of [{ quantity: "level", rankedIn: "discharge", horizon: 0 }, { quantity: "level", rankedIn: "discharge", horizon: "change" },
+                     { quantity: "discharge", rankedIn: "discharge", horizon: 3 }, { quantity: "level", rankedIn: "level", horizon: 3 }] as const) {
+      cleanup();
+      expect([p, said(p).out[0]]).toEqual([p, null]);
+    }
+  });
+
   it("under Level at +3 with a flow-only forecast, says so, keeps the chips, and names no member as forecastless (T143)",
      () => {
     const onHorizon = vi.fn();

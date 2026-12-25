@@ -166,6 +166,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     temperature: "Water ... °C, measured at ... PT", in °F with Imperial. The Depth map's key has no row for depth lines.
 29. T1934, with the phone pass: Conditions, zoom out until all of B.C. is on the screen, drag a little. The watershed that the line of days
     names is on the screen, not under the line.
+30. T1937, with the phone pass: Skagit River, Conditions, Level, a coming day. The box says "No level forecast"; the button changes to Flow on the same
+    day, and nothing above the big words moves.
 
 27. T1859, T1868 (after Dawson's one run of `feeds-runtiming`, release pass): Facts of the Birkenhead River: Chinook dates say "Most years ..., some
     years to ...". The Quesnel lists no "North Thompson" coho. Orford River: chum in November.
