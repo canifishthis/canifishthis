@@ -21,7 +21,8 @@
  */
 import { isFeedTooNew, reportFailure, checkRunTiming, parseRunTimingIndex, RunTimingFacts, type FeedGate,
          type RunTimingIndex } from "@app/core";
-import { FEED_READ_MS, timedFetch } from "../net/timeout";
+import { timedFetch } from "../net/timeout";
+import { SAVED_AFTER_MS } from "./http";
 import { fetchVerifiedResilient } from "../net/verified";
 
 /** Whole text under one name — async, because a few MB does not belong in localStorage. */
@@ -31,6 +32,8 @@ export interface RunTimingData {
   readonly facts: RunTimingFacts;
   /** "live": fetched now; "capture": the last capture (offline, or the origin failed) */
   readonly from: "live" | "capture";
+  /** (T2002) the capture answered because the line is slow: the ask goes on, and this is its answer (never a rejection) */
+  readonly coming?: Promise<RunTimingData | null>;
 }
 export interface RunTimingSource {
   /** The newest whole set: fetched now, else the last captured, else null. */
@@ -56,7 +59,7 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
   const timed = timedFetch(fetchImpl);   // the index is small: 30 s for all of it
   const root = base.replace(/\/$/, "");
   const ttl = opts.ttlMs ?? RUN_TIMING_TTL_MS, now = opts.now ?? Date.now;
-  let held: { at: number; p: Promise<RunTimingData | null>; handles: string | null } | null = null;
+  let held: { at: number; p: Promise<RunTimingData | null>; handles: string | null; /** (T2002) its slow answer is still coming */ coming: boolean } | null = null;
   /** (T733 review) the last live answer and the index files it came from: a re-read that finds the feed unchanged answers this
    *  same object, so a check behind the shown answer (`useRunTiming`'s recheck) moves nothing on the map */
   let lastLive: { files: string; handles: string | null; v: RunTimingData } | null = null;
@@ -89,12 +92,8 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
   };
   const json = async (url: string, f: RunTimingIndex["files"]["runs"]): Promise<unknown> =>
     JSON.parse(decoder.decode(await fetchVerifiedResilient(`${root}/${url}`, f, { fetchImpl, sleep: opts.sleep })));
-  const get = async (mine: string | null): Promise<RunTimingData | null> => {
-    // (T1013) the capture is read WHILE the index is asked for, not before it: the two waits overlap
-    // (T733 review) an answer already in memory stands in for the capture: reading back and parsing the few-MB capture held
-    // the JS thread ~300 ms on n1_pixel_b, which a re-read behind the shown answer (useRunTiming's recheck) must not cost
-    const inMemory = lastLive;
-    const wasP = inMemory ? Promise.resolve(null) : captured();
+  type Kept = Awaited<ReturnType<typeof captured>>;
+  const get = async (mine: string | null, inMemory: RunTimingData | null, wasP: Promise<Kept>): Promise<RunTimingData | null> => {
     let index: RunTimingIndex | null = null;
     let rawIndex: unknown = null;
     try {
@@ -110,7 +109,7 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
       if (!isFeedTooNew(e)) reportFailure(e);
     }
     const read = await wasP;
-    const was = inMemory ? { facts: inMemory.v.facts, raw: null } : read;
+    const was = inMemory ? { facts: inMemory.facts, raw: null } : read;
     if (!index) return was ? { facts: was.facts, from: "capture" } : null;
     // (T552 item 6) a capture of the device's own atlas is kept over a set bound to another
     if (mine !== null && was && was.facts.handles === mine && index.section_handles !== mine) {
@@ -120,7 +119,7 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
     if (lastLive && lastLive.files === files && lastLive.handles === mine) return lastLive.v;
     const same = !!read && JSON.stringify(parseRunTimingIndex(read.raw.index)?.files) === files;
     if (same) return live(files, mine, { facts: read!.facts, from: "live" });
-    const fetched = async (): Promise<RunTimingData | null> => { try {
+    try {
       const [runs, paint] = await Promise.all([json(index.files.runs.url, index.files.runs),
                                                json(index.files.paint.url, index.files.paint)]);
       const raw: Captured = { index: rawIndex, runs, paint };
@@ -133,26 +132,44 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
     } catch (e) {
       reportFailure(e);   // (T368) the capture answers, said as captured; reported unless offline
       return was ? { facts: was.facts, from: "capture" } : null;
-    } };
-    const all = fetched();
-    if (!was) return all;
-    // (T1955) a capture waits no longer for a slow file than it did; the file comes behind it, and the next ask takes it
+    }
+  };
+  /**
+   * (T2002, owner 2026-12-25: "The copy shows after 3 seconds. The new one takes its place when it comes.") The capture answers
+   * once the ask has taken `SAVED_AFTER_MS`, as the gauges' and the salmon's does; the ask goes on (`coming`). With no
+   * capture, or with one of another atlas than the device draws (it paints nothing), the ask is waited for.
+   */
+  const soon = async (mine: string | null): Promise<RunTimingData | null> => {
+    // (T1013) the capture is read WHILE the index is asked for, not before it: the two waits overlap
+    // (T733 review) an answer already in memory stands in for the capture: reading back and parsing the few-MB capture held
+    // the JS thread ~300 ms on n1_pixel_b, which a re-read behind the shown answer (useRunTiming's recheck) must not cost
+    const inMemory = lastLive?.v ?? null;
+    const wasP: Promise<Kept> = inMemory ? Promise.resolve(null) : captured();
+    const all = get(mine, inMemory, wasP);
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const first = await Promise.race([all, new Promise<"late">((r) => { timer = setTimeout(() => { r("late"); }, FEED_READ_MS); })]);
+    const first = await Promise.race([all, new Promise<"late">((r) => { timer = setTimeout(() => { r("late"); }, SAVED_AFTER_MS); })]);
     clearTimeout(timer);
     if (first !== "late") return first;
-    void all.then((v) => { if (v?.from === "live") held = null; });
-    return { facts: was.facts, from: "capture" };
+    const was = inMemory?.facts ?? (await wasP)?.facts;
+    return was && (mine === null || was.handles === mine) ? { facts: was, from: "capture", coming: all } : all;
   };
   return {
     latest(ask) {
       // (T552 item 5) the device took another release (its tiles' handles moved): the hour's hold is for the old atlas
       const handles = ask?.handles !== undefined ? ask.handles : opts.handles?.() ?? null;
+      // (T2002) one is on its way down a slow line: a second ask would only take half of that line
+      if (held?.coming && held.handles === handles) return held.p;
       const t = now();   // (T1762) `held.at > t`: read while the phone's clock was ahead, which is put right
       if (!held || ask?.fresh || t - held.at > ttl || held.at > t || held.handles !== handles) {
-        const p = get(handles);
-        const h = { at: t, p, handles };
+        const p = soon(handles);
+        const h = { at: t, p, handles, coming: false };
         held = h;
+        // (T2002) the slow answer is in: the hour's hold is its
+        void p.then((v) => {
+          if (!v?.coming) return;
+          h.coming = true;
+          void v.coming.then((next) => { h.coming = false; if (next) h.p = Promise.resolve(next); });
+        });
         // (T552 item 5) a null answer is never held: the next ask tries again
         void p.then((v) => { if (v === null && held === h) held = null; });
       }

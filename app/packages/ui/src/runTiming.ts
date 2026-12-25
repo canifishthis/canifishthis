@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pentadOf, restoreRunSpecies, runSpecies, saveRunSpecies, slotsFor, type RunSpecies,
          type RunTimingFacts, bcNow, now as clockNow } from "@app/core";
-import type { RunTimingSource } from "@app/data";
+import type { RunTimingData, RunTimingSource } from "@app/data";
 import { useAskAgain } from "./askAgain";
 import { useAsync } from "./async";
 import { frontInterval } from "./frontTimer";
@@ -96,7 +96,15 @@ export function useRunTiming(i: { source: RunTimingSource | null | undefined; wa
     recheckAsked.current = true;
     setRecheck(true);
   }, [got.state]);
-  const data = got.state === "ready" ? got.value : null;
+  // (T2002) the saved copy stands while a slow line brings the new one, which then takes its place
+  const shown = got.state === "ready" ? got.value : null;
+  const [late, setLate] = useState<{ after: RunTimingData; v: RunTimingData } | null>(null);
+  useEffect(() => {
+    let live = true;
+    void shown?.coming?.then((v) => { if (live && v) setLate({ after: shown, v }); });
+    return () => { live = false; };
+  }, [shown]);
+  const data = late !== null && late.after === shown ? late.v : shown;
   const facts = data?.facts ?? null;
   const species = useMemo(() => (facts ? runSpecies(facts) : []), [facts]);
   // the reader's choice this session, else what the store kept (read once), else the default
