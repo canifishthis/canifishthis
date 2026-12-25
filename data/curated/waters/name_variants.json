@@ -38007,6 +38007,16 @@
   },
   "names": [
    {
+    "name": "Grizzly Lake",
+    "source": "override",
+    "note": "owner 2026-12-24 (findings page q-words-101): \"Yes, all six\". Province depth chart 00017901, the lake survey of 1984 and the recreation site.",
+    "source_label": "BC lake bathymetry map",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00017901.pdf",
+    "display": true,
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-24"
+   },
+   {
     "name": "Grizzly West",
     "source": "marker",
     "note": "",
@@ -56618,20 +56628,6 @@
     "source": "bathymetry",
     "note": "",
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00231801.pdf"
-   }
-  ]
- },
- {
-  "target": {
-   "wbks": [
-    "329482842"
-   ]
-  },
-  "names": [
-   {
-    "name": "Sardine",
-    "source": "marker",
-    "note": ""
    }
   ]
  },
@@ -76252,9 +76248,17 @@
   },
   "names": [
    {
+    "name": "Allan Lake",
+    "source": "override",
+    "note": "owner 2026-12-24 (findings page q-words-101): \"Yes, all six\". Province lake survey 215 (1993), \"Lake Management Sheet for Allan (#576) Lake\".",
+    "source_label": "BC lake survey",
+    "display": true,
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-24"
+   },
+   {
     "name": "Alan Lake",
     "source": "lake_survey",
-    "display": true,
     "note": "Name from the annual BC manual lake survey; read off the survey and matched to this FWA polygon by hand, not by the importer. The FWA polygon is ungazetted (no GNIS_NAME_1/2/3), so this is the only name it has. wbk 329321407, 2.86 ha.",
     "reviewed_by": "hand",
     "reviewed_at": "2026-09-03"
@@ -76320,9 +76324,17 @@
   },
   "names": [
    {
+    "name": "Cameron Lake",
+    "source": "override",
+    "note": "owner 2026-12-24 (findings page q-words-101): \"Yes, all six\". Province lake survey 203 (1993), \"A Reconnaissance Survey of Cameron Lake\", and recreation site REC1995.",
+    "source_label": "BC lake survey",
+    "display": true,
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-24"
+   },
+   {
     "name": "Camer Lake",
     "source": "lake_survey",
-    "display": true,
     "note": "Name from the annual BC manual lake survey; read off the survey and matched to this FWA polygon by hand, not by the importer. The FWA polygon is ungazetted (no GNIS_NAME_1/2/3), so this is the only name it has. wbk 329321137, 5.64 ha.",
     "reviewed_by": "hand",
     "reviewed_at": "2026-09-03"
@@ -76337,9 +76349,17 @@
   },
   "names": [
    {
+    "name": "Two Mile Lake",
+    "source": "override",
+    "note": "owner 2026-12-24 (findings page q-words-101): \"Yes, all six\". Province lake survey 5292 (1974) says \"Two Mile (#944) Lake\".",
+    "source_label": "BC lake survey",
+    "display": true,
+    "reviewed_by": "owner",
+    "reviewed_at": "2026-12-24"
+   },
+   {
     "name": "Two Middle Lake",
     "source": "lake_survey",
-    "display": true,
     "note": "Name from the annual BC manual lake survey; read off the survey and matched to this FWA polygon by hand, not by the importer. The FWA polygon is ungazetted (no GNIS_NAME_1/2/3), so this is the only name it has. wbk 329355004, 5.17 ha.",
     "reviewed_by": "hand",
     "reviewed_at": "2026-09-03"

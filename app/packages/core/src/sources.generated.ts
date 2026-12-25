@@ -458,6 +458,10 @@ export const CREDITS = {
       },
       {
         "label": null,
+        "path": "data/curated/waters/name_variants.json"
+      },
+      {
+        "label": null,
         "path": "data/curated/waters/cuts.json"
       },
       {

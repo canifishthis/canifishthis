@@ -216,6 +216,11 @@ ODBL_COMMITTED: Tuple[OdbFile, ...] = (
             "data/curated/waters/found_names.json",  # path-label: a repo path printed in LICENSE-ODbL.md
             "each `entries[].names[]` record with `source: \"osm\"` (182 names). The `municipal` and `gauge` records "
             "are not OSM data.", "mined from the Protomaps basemap, which is OSM (T224)", "osm", "some local water names"),
+    OdbFile("name_variants",
+            "data/curated/waters/name_variants.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
+            "each `names[]` record with `source_label: \"OpenStreetMap\"` (12 lake names). The file is a plain list, so "
+            "each record says it itself, and there is no `_licence` key. The other records are not OSM data.",
+            "OpenStreetMap, by hand (T200); each record's `source_ref` is the way it was read from", "osm"),
     OdbFile("cuts",
             "data/curated/waters/cuts.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
             "the anchor `coord` of the 56 splits listed in `_licence.ids`. Each was placed on an OSM bridge, dam, weir, "
