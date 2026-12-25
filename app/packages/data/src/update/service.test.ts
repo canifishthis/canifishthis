@@ -131,6 +131,16 @@ describe("feeds", () => {
     expect(s.snapshot().feeds.find((f) => f.id === "dfo")!.updatedAt).toBe(c.now());
   });
 
+  it("(T1950) tells a feed what a check with nothing new was: answered, or a dead line; an HTTP error is neither", async () => {
+    const o = origin({ [G]: "g1" }), said: boolean[] = [];
+    const s = createUpdateService({ feeds: [{ ...feedsWith({})[0]!, asked: (answered) => { said.push(answered); } }], fetch: o.fetch });
+    await s.check();                       // a new index: its loader is handed it instead
+    await s.check();
+    o.set("offline"); await s.check();
+    o.set(500); await s.check();
+    expect(said).toEqual([true, false]);
+  });
+
   it("PARTIAL: one feed fails, the others land; the manual check says not ok and names the failure", async () => {
     const o = origin({ [G]: "g1", [I]: "i1" }), applied: Record<string, string[]> = {};
     const s = createUpdateService({ feeds: feedsWith(applied), fetch: o.fetch });

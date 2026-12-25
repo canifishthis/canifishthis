@@ -1,10 +1,10 @@
 # T1817 — The Facts tab shows its facts on a phone held sideways
 
-Status: IN PROGRESS — built, in its pull request
+Status: DONE — merged 2026-12-25 (61a8dec6e, PR 1344)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1817 | The Facts tab shows its facts on a phone held sideways | IN PROGRESS | — | the pull request |
+| T1817 | The Facts tab shows its facts on a phone held sideways | DONE | 61a8dec6e | — |
 
 Release: this release
 Affects: web app

@@ -46,6 +46,8 @@ export interface FeedSpec {
   /** Hand a changed index to its loader, whole (its text, and its bytes); throw to refuse it (not a feed): nothing of
    *  it is kept. */
   apply?(text: string, bytes: Uint8Array): void | Promise<void>;
+  /** (T1950) A check that brought nothing new: the origin answered (true), or the line was dead (false). An HTTP error is neither. */
+  asked?(answered: boolean): void;
 }
 
 export interface ReleaseSpec {
@@ -433,10 +435,12 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
     const r = await checkObject(spec.url, refusedWas ? { etag: refusedWas.etag, sha256: refusedWas.sha256 } : kept.seen[spec.id] ?? null, f);
     if (r.kind === "failed") {
       feeds.set(spec.id, failSource(feeds.get(spec.id)!, r.error, r.offline));
+      if (r.offline) spec.asked?.(false);
       emit({ source: spec.id, kind: "failed", status: r.status, bytes: 0, ms: now() - t0, error: r.error,
              errorClass: errorClassOf(r.error, r.offline), before });
       return false;
     }
+    if (r.kind === "unchanged") spec.asked?.(true);
     if (r.kind === "unchanged" && refusedWas) {
       // (T676 item 2) the same index this app is too old for: still refused, the need held (a restart's gate too)
       if (r.etag) kept.refused![spec.id] = { ...refusedWas, etag: r.etag };
