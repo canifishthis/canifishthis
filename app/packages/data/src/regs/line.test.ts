@@ -11,7 +11,7 @@ import { openLineReads } from "./place";
 const COQ = 356364584;   // a stream key, for the block round trip (no release)
 // (T667 slice 8) the mini world's invented stream keys and lake (pipeline/tests/fixtures/mini/world.json); section
 // NUMBERS are never typed: `sectionNames` finds them by key + start metre
-const FIX = 900000001, MOCK = 900000002, TRIB = 900000003, FIX_LAKE = "wbk:800000001";
+const FIX = 900000001, MOCK = 900000002, TRIB = 900000003, SIDE = 900000005, FIX_LAKE = "wbk:800000001";
 
 describe("section_line (T369)", () => {
   it("a block round-trips through the writer and the reader; slotAt finds the section that spans a measure", () => {
@@ -40,8 +40,10 @@ describe("section_line (T369)", () => {
     const [above, below] = await Promise.all([st.sectionAt(MOCK, 6000), st.sectionAt(MOCK, 5998)]);
     expect([await st.sectionLine(below!), await st.sectionLine(above!)])
       .toEqual([{ blk: MOCK, from: 4500, to: 5999 }, { blk: MOCK, from: 5999, to: 7000 }]);
-    const u = (await st.sectionAt(TRIB, 2500))!;
-    expect(await st.sectionLine(u)).toEqual({ blk: TRIB, from: 0, to: LINE_OPEN });
+    // the unnamed creek is cut once, at the national park's edge (T1947); a side channel of one section is open
+    const [out, park, side] = await Promise.all([st.sectionAt(TRIB, 500), st.sectionAt(TRIB, 2500), st.sectionAt(SIDE, 500)]);
+    expect([await st.sectionLine(out!), await st.sectionLine(park!), await st.sectionLine(side!)])
+      .toEqual([{ blk: TRIB, from: 0, to: 1500 }, { blk: TRIB, from: 1500, to: 3000 }, { blk: SIDE, from: 0, to: LINE_OPEN }]);
     // a lake's handle has no line
     expect(await st.sectionLine(await names.lake(FIX_LAKE, 0))).toBeNull();
   }, 30_000);

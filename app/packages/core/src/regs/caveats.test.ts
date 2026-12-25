@@ -302,6 +302,11 @@ describe("(T1722) placeRulesOf: the rules of an area another authority runs, lis
   it("none where only a closure, or only the book, speaks; none with no rule set", () => {
     expect([placeRulesOf(inp(3, 4)), placeRulesOf({ ...inp(), ruleset: null })]).toEqual([[], []]);
   });
+  it("(T1947) a federal law's duty is no area's rule: no block (the fish's own line says it)", () => {
+    const law = view(6, 529, { entry_id: "z1:steelhead_stop_law", prov: { rank: 3, entry_name: "Steelhead" }, parts: { what: "Stop" } }, {},
+                     { cited: { ...cited, place: "federal_law" }, closure: undefined });
+    expect(placeRulesOf({ rules: indexOf([law]), ruleset: { reach: [6], trib: [] } } as unknown as RegsInputs)).toEqual([]);
+  });
   it("two areas on one part: a block each, under its own name with its own link", () => {
     const other = view(5, 529, { entry_id: "r2:park_local@2-8", prov: { rank: -1, entry_name: "Swan Park" }, parts: { what: "No boats" } }, {},
                        { cited: { ...cited, link: "swan.ca", url: "https://swan.ca/x", place: "city_park" }, closure: undefined });

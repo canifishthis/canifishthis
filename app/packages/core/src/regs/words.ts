@@ -536,6 +536,8 @@ export const LOCAL_WORDS = Object.freeze({
     nature_sanctuary: { LEVEL: "Nature sanctuary", CLOSES: areaCloses },
     // (T1723) a wharf, dock or beach of an open water: said under "Where you can't fish", never as the water's closure
     shore_place: { LEVEL: "Local rule", CLOSES: areaCloses },
+    // (T1947) a federal law's own duty: it closes no water, so its line is never drawn; the level word names it where a list does
+    federal_law: { LEVEL: "Federal law", CLOSES: areaCloses },
   },
 } as const satisfies { TAG: string; PLACE: Record<Cited["place"], { LEVEL: string; CLOSES: (body: string, water: string, quote: string) => string }> });
 
@@ -547,7 +549,7 @@ export const ALL_SOURCES = Object.freeze({
   // (T1031 item 3) the group heads name each authority as every Source line does (`SOURCE_AUTHORITIES`); an in-season
   // change's own row links its page by the same name
   BOOK: SOURCE_AUTHORITIES.synopsis.name, INSEASON: SOURCE_AUTHORITIES.inseason.name, DFO: SOURCE_AUTHORITIES.dfo.name,
-  LOCAL: "Local authority", PROVINCE_SITE: SOURCE_AUTHORITIES.inseason.name,
+  LOCAL: "Local authority", LAW: "Federal law", PROVINCE_SITE: SOURCE_AUTHORITIES.inseason.name,
   /** (T1036, owner 2026-11-24 "Add back but maybe have them separate?") the head of the second group: the rules the page's
    *  fish and Possession sheets cite that no drawn line does (proposal; the other candidate: "Other rules for this water") */
   OTHER: "Also in the fish and possession sheets",

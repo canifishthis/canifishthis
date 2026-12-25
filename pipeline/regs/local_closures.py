@@ -10,7 +10,7 @@ binds its entries and the bundle writes them with no other change. Only the owne
 `everything-added-is-a-proposal`); the inventory of the others is in the ticket and in
 `data/generated/review/t981_local_closures_proposals.json` (read by nothing; removed from git 2026-11-27, in history at 9337319f7).
 
-FOUR SHAPES, held by `check_entry`. The first two are a water row (`r<n>:<slug>_local@<mu>`, see below) with no synopsis page, its
+FIVE SHAPES, held by `check_entry`. The first two are a water row (`r<n>:<slug>_local@<mu>`, see below) with no synopsis page, its
 `authority` cited (`LocalAuthority`), and ONE rule: "No Fishing" (`retention_limit`, every game fish, take 0, not to be
 fished for), `authority: superior`. A superior authority sits outside the ladder (`bundle.read.source`, rank -1): nothing
 in the book reopens what the city closed, the way a national park's closure stands (`zp:superior_closures`).
@@ -30,6 +30,10 @@ in the book reopens what the city closed, the way a national park's closure stan
     town bans fishing while the water stays open. The shape of the book's own fishway line (`zp:no_fishing_buffers`): every
     rule `standing`, its place (and its dates, `when`) in our short words (`extent_text`) and the document's in `verbatim`. A standing rule never
     competes (`bundle.read.ladder`): it closes no water and is one line under "Where you can't fish".
+  - ONE REGION'S LAW (T1947, owner 2026-12-24 on q-words-114: "Yes, with the federal law as the source"): a duty the federal
+    regulation sets for all of B.C. and the book prints for some regions only. One entry, `LAW_DUTY`: after the day's steelhead,
+    stop fishing that river, on the streams of Region 1 outside the national parks (section 3(2)). A zone line (`z<n>:<slug>_law`), so it says what the book's own line says in
+    Regions 2 and 6. `authority: superior`, so every page names it "Federal law", never Region 1's own rule; a duty closes nothing.
 
 THE ENTRY ID: a water row's (`r<n>:`), slug ending `_local`. The water kind is what every reader already treats as "this
 water's own row" (the reach binding, the ladder's scope, the export's kind) — a new kind would have every one of the ~70
@@ -56,6 +60,13 @@ from pipeline.common import entry_id as EID
 SOURCE = "local_closures"
 #: the slug suffix of every entry id here (see the module note)
 SLUG_SUFFIX = "_local"
+#: (T1947) the `authority.place` of a law's duty, its slug suffix, and the one duty accepted, field by field
+LAW_KIND = "federal_law"
+LAW_SUFFIX = "_law"
+LAW_DUTY = {"type": "stop_fishing_after_quota", "species": ["ST"], "origin": "hatchery", "authority": "superior"}
+LAW_REGIONS = ("1",)
+#: section 3(2): "These Regulations do not apply in respect of fishing in waters to which the National Parks of Canada Fishing Regulations apply."
+LAW_NOT_IN = {"outside_area_kind": "national_parks"}
 #: the one rule an entry holds, field by field (`rule_id`, `verbatim` and `extents` checked apart)
 CLOSURE = {"type": "retention_limit", "species": ["ALL_GAME_FISH"], "take": 0, "may_target": False,
            "authority": "superior"}
@@ -104,6 +115,8 @@ def check_entry(e: dict, region: str) -> None:
 
     ce = CatalogueEntry.model_validate(e)          # the corpus model first (`authority` and pages: `_authority_cites`)
     head = EID.head_of(eid)
+    if is_law(e):
+        return _check_law(e, region, bad)
     if not EID.is_water_row(head) or EID.region_of(head) != region:
         bad(f"its id must be a Region {region} water row (r{region}:<slug>{SLUG_SUFFIX}@<mu>)")
     if not EID.parse(eid).slug.endswith(SLUG_SUFFIX):
@@ -142,6 +155,26 @@ def check_entry(e: dict, region: str) -> None:
             f"({wrong or {'verbatim': r.get('verbatim'), 'extents': r.get('extents')}})")
     if e.get("regs_verbatim") != VERBATIM:
         bad(f"regs_verbatim must be {VERBATIM!r}")
+
+
+def is_law(e: dict) -> bool:
+    """(T1947) Is the entry a LAW'S DUTY on a region's waters, not a closed water?"""
+    return (e.get("authority") or {}).get("place") == LAW_KIND
+
+
+def _check_law(e: dict, region: str, bad) -> None:
+    """(T1947) The fifth shape (the module note): the one accepted duty, on the streams of its region, in the law's own words."""
+    if region not in LAW_REGIONS or e.get("region") != region or not re.fullmatch(rf"z{region}:\w+{LAW_SUFFIX}", e["entry_id"]):
+        bad(f"a law's duty is a zone line (z<n>:<slug>{LAW_SUFFIX}) of a region the owner accepted {LAW_REGIONS}")
+    here = {"op": "within", "area_id": f"area:region:{region}"}
+    want = {**LAW_DUTY, "extents": [{**here, "feature_types": ["stream"], **LAW_NOT_IN}], "verbatim": e["authority"]["quote"]}
+    rules = e.get("rules") or []
+    if len(rules) != 1 or {k: v for k, v in rules[0].items() if k != "rule_id"} != want:
+        bad(f"a law's duty is one rule, {want}, and nothing else ({rules})")
+    if e.get("extents") != [here] or e.get("matched") or e.get("licensing") or e.get("see") or e.get("includes_tributaries"):
+        bad("a law's duty holds in its whole region, and matches no water of its own")
+    if e.get("regs_verbatim") != e["authority"]["quote"] or not e["authority"].get("section"):
+        bad("a law's duty prints the law's words, and names their section")
 
 
 def is_places(e: dict) -> bool:
@@ -341,7 +374,7 @@ def main(argv=None) -> int:
         ap.error("--check or --outside")
     got = load()
     for eid, e in got.items():
-        print(f"  {eid}  {closes(e)}  {'a place ruled' if is_places(e) else 'ruled' if _is_area(e) and not _closes_whole(e) else 'closed'} by {e['authority']['body']} ({e['authority']['instrument']})")
+        print(f"  {eid}  {closes(e)}  {'a duty of the law' if is_law(e) else 'a place ruled' if is_places(e) else 'ruled' if _is_area(e) and not _closes_whole(e) else 'closed'} by {e['authority']['body']} ({e['authority']['instrument']})")
     print(f"ok: {len(got)} local closure(s)")
     return 0
 

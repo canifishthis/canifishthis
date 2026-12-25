@@ -21,6 +21,7 @@
  * rule is in both groups; a card the screen does not draw (a closed day's) opens no sheet, so nothing of it is listed.
  */
 import { ruleBook } from "../book";
+import { authorityOf } from "./breakdown";
 import type { RuleIndex, RuleView } from "../inputs";
 import type { InSeasonBannerVM } from "../../inseason";
 import { reportFailure } from "../../failure";
@@ -197,13 +198,12 @@ export function inSeasonRows(banners: readonly InSeasonBannerVM[]): SourceRowVM[
     ({ key: null, title: b.head, quote: b.text, role: "", book: [{ t: "web", s: ALL_SOURCES.PROVINCE_SITE, url: b.url }] }));
 }
 
-/** `rules` (and `more`, rows that are no rule of this page) by source (the synopsis, DFO, a local authority); empty groups
+/** `rules` (and `more`, rows that are no rule of this page) by source (the synopsis, DFO, the federal law, a local authority); empty groups
  *  are not drawn. */
 function groupsOf(rules: readonly RuleView[], more: readonly SourceRowVM[] = []): Group[] {
-  const local = rules.filter((r) => !!r.facts?.cited);
-  const dfo = rules.filter((r) => r.f.source === "dfo" && !local.includes(r));
-  const book = rules.filter((r) => !dfo.includes(r) && !local.includes(r));
-  const all: [string, SourceRowVM[]][] = [[ALL_SOURCES.BOOK, [...book.map(rowOf), ...more]], [ALL_SOURCES.DFO, dfo.map(rowOf)], [ALL_SOURCES.LOCAL, local.map(rowOf)]];
+  const of = (a: ReturnType<typeof authorityOf>) => rules.filter((r) => authorityOf(r) === a);
+  const [book, dfo, law, local] = [of("synopsis"), of("dfo"), of("law"), of("local")];
+  const all: [string, SourceRowVM[]][] = [[ALL_SOURCES.BOOK, [...book.map(rowOf), ...more]], [ALL_SOURCES.DFO, dfo.map(rowOf)], [ALL_SOURCES.LAW, law.map(rowOf)], [ALL_SOURCES.LOCAL, local.map(rowOf)]];
   return all.filter(([, rows]) => rows.length).map(([where, rows]) => ({ where, rows }));
 }
 

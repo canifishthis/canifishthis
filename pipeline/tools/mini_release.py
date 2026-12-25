@@ -270,6 +270,9 @@ def write_inputs(out_dir: Path, world: dict | None = None) -> Path:
     write("restricted_access_areas", [[a["osm_id"], "way", a["name"], "no", a.get("landuse"),
                                  a["restriction_level"]] for a in world["land_access"]],
           [_box(world, a["box"]) for a in world["land_access"]], la_cols)
+    # (T1947) the national park a federal duty stops at
+    write("national_parks", [[a["name"]] for a in world["national_parks"]],
+          [_box(world, a["box"]) for a in world["national_parks"]], {"ENGLISH_NAME": "object"})
     al_cols = {"osm_id": "object", "name": "object", "boundary": "object", "type": "object"}
     write("aboriginal_lands", [[a["osm_id"], a["name"], "aboriginal_lands", "boundary"]
                                     for a in world["aboriginal_lands"]],

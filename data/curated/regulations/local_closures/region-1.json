@@ -1,5 +1,5 @@
 {
- "_about": "T1720: waters a local authority closes to fishing, Region 1. AUTHORED, ACCEPTED ROWS ONLY (owner 2026-12-22, \"yes\", \"Make sure proper source is there\"). One area's whole closure, its authority cited. Written by pipeline.regs.local_closures.write_region. T1722 (owner 2026-12-22, \"we want them in this release\"): the National Wildlife Areas here. T1723 (owner 2026-12-22, \"yes\" to each card on the findings page): the city closures of Allen Lake, Hamilton Lake, Stevens Lake, Henderson Lake, No. 2 Reservoir, Swan Lake, Stocking Lake.",
+ "_about": "T1720: waters a local authority closes to fishing, Region 1. AUTHORED, ACCEPTED ROWS ONLY (owner 2026-12-22, \"yes\", \"Make sure proper source is there\"). One area's whole closure, its authority cited. Written by pipeline.regs.local_closures.write_region. T1722 (owner 2026-12-22, \"we want them in this release\"): the National Wildlife Areas here. T1723 (owner 2026-12-22, \"yes\" to each card on the findings page): the city closures of Allen Lake, Hamilton Lake, Stevens Lake, Henderson Lake, No. 2 Reservoir, Swan Lake, Stocking Lake. T1947 (owner 2026-12-24, q-words-114, \"Yes, with the federal law as the source\"): the federal duty to stop fishing a river after the day's steelhead, on the streams of Region 1. Its words are section 56(2), read in the regulation's PDF that the owner sent on 2026-12-24 (current to December 7, 2026; printed page 18). Section 3(2) leaves the national parks out. The law's own number is 1 steelhead a day (Schedule VII, section 57(b)); the number stays the book's (the card said so).",
  "region": "1",
  "entries": [
   {
@@ -478,6 +478,50 @@
     "url": "https://www.ladysmith.ca/docs/default-source/2018-parks-rec/2023-01-04-park-trail-brochure.pdf?sfvrsn=3ff4f6db_0",
     "quote": "This is the community water supply; no camping, swimming, fishing or boating permitted.",
     "place": "water_supply"
+   }
+  },
+  {
+   "entry_id": "z1:steelhead_stop_law",
+   "name": "Steelhead: stop fishing after the daily quota",
+   "display_name": "Region 1",
+   "region": "1",
+   "regs_verbatim": "A person who, in a day, has caught and retained the daily quota for steelhead in a lake or stream shall cease fishing in that lake or stream for the rest of the day.",
+   "extents": [
+    {
+     "op": "within",
+     "area_id": "area:region:1"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "steelhead_stop_law.r1",
+     "type": "stop_fishing_after_quota",
+     "verbatim": "A person who, in a day, has caught and retained the daily quota for steelhead in a lake or stream shall cease fishing in that lake or stream for the rest of the day.",
+     "species": [
+      "ST"
+     ],
+     "origin": "hatchery",
+     "authority": "superior",
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:region:1",
+       "feature_types": [
+        "stream"
+       ],
+       "outside_area_kind": "national_parks"
+      }
+     ]
+    }
+   ],
+   "authority": {
+    "body": "the Government of Canada",
+    "short": "Government of Canada",
+    "instrument": "British Columbia Sport Fishing Regulations, 1996 (SOR/96-137)",
+    "section": "section 56(2)",
+    "url": "https://laws-lois.justice.gc.ca/eng/regulations/SOR-96-137/page-3.html",
+    "quote": "A person who, in a day, has caught and retained the daily quota for steelhead in a lake or stream shall cease fishing in that lake or stream for the rest of the day.",
+    "place": "federal_law"
    }
   }
  ]

@@ -14,6 +14,8 @@ from pipeline.regs import local_closures as LC
 from pipeline.tests import under_test
 
 LOST_LAGOON = "r2:lost_lagoon_local@2-8"
+#: (T1947) the federal duty the book leaves out for Region 1
+LAW = "z1:steelhead_stop_law"
 
 
 #: (T1723) the city closures the owner said yes to, one card each: water, who, place, document, section, link, words
@@ -359,7 +361,7 @@ def test_the_accepted_rows_are_the_ones_the_owner_said_yes_to():
     areas = {"r1:greater_victoria_water_supply_area_local@1-2", "r2:capilano_water_supply_area_local@2-8",
              "r2:seymour_water_supply_area_local@2-8", "r2:coquitlam_water_supply_area_local@2-8", "r2:cornett_lakes_local@2-8"}
     wildlife = {k for k, _s in SECTIONS}
-    assert set(got) == {LOST_LAGOON} | areas | wildlife | set(CITY) | set(NATURE) | set(PLACES)
+    assert set(got) == {LOST_LAGOON} | areas | wildlife | set(CITY) | set(NATURE) | set(PLACES) | {LAW}
     assert {k: LC.closes(got[k]) for k in NATURE} == NATURE
     assert {tuple(got[k]["authority"].get(f) for f in ("short", "place", "instrument", "section", "url", "quote")) for k in NATURE} == {
         ("City of Chilliwack", "city_park", "Parks, Recreation and Culture Bylaw 2006, No. 3290", "section 26(2)",
@@ -468,8 +470,9 @@ def test_the_mini_release_answers_bylaw_pond_closed_with_its_citation():
     cited = [f for f in _facts({k: v for k, v in wire.items() if k != "schemas"}) if f.get("cited")]
     supply = [f for f in cited if f["cited"]["place"] == "water_supply"]
     wild = [f for f in cited if f["cited"]["place"] == "wildlife_area"]
+    law = [f for f in cited if f["cited"]["place"] == "federal_law"]          # the test of the law's duty, below
     places = [f for f in cited if f["cited"]["place"] == "shore_place"]
-    assert [f for f in cited if f not in supply + wild + places] == [{"kind": "gate", "title": "No fishing", "closure": True, "plain": "No fishing.", "book": [],
+    assert [f for f in cited if f not in supply + wild + places + law] == [{"kind": "gate", "title": "No fishing", "closure": True, "plain": "No fishing.", "book": [],
                       "applies": "Closed to fishing by the Mini East Parks Board: Parks Bylaw No. 1, as example.org "
                                  "gives it, s.4.",
                       "cited": {"link": "example.org", "url": "https://example.org/mini-east/parks-bylaw",
@@ -584,3 +587,63 @@ def _facts(node):
     elif isinstance(node, list):
         for v in node:
             yield from _facts(v)
+
+
+# --- (T1947) the federal law's duty on the streams of Region 1 -----------------------------------------------------------
+
+def test_the_laws_duty_says_the_law_and_binds_the_streams_of_region_1():
+    """Owner 2026-12-24 (q-words-114, "Yes, with the federal law as the source"): one duty, the streams of the whole region (Haida
+    Gwaii too), the law's own words, its section and link; the same rule the book prints for Regions 2 and 6 but for its words and who made it."""
+    e = LC.load()[LAW]
+    (r,) = e["rules"]
+    assert r == {"rule_id": "steelhead_stop_law.r1", "type": "stop_fishing_after_quota", "species": ["ST"], "origin": "hatchery", "authority": "superior",
+                 "verbatim": "A person who, in a day, has caught and retained the daily quota for steelhead in a lake or stream shall "
+                             "cease fishing in that lake or stream for the rest of the day.",
+                 "extents": [{"op": "within", "area_id": "area:region:1", "feature_types": ["stream"],
+                              "outside_area_kind": "national_parks"}]}
+    a = e["authority"]
+    assert (a["short"], a["instrument"], a["section"], a["url"], a["quote"]) == (
+        "Government of Canada", "British Columbia Sport Fishing Regulations, 1996 (SOR/96-137)", "section 56(2)",
+        "https://laws-lois.justice.gc.ca/eng/regulations/SOR-96-137/page-3.html", r["verbatim"])
+    from pipeline.regs.parsing.catalogue import CatalogueEntry
+    from pipeline.tests.curated_reader import rule
+    law, book = (x.model_dump(exclude={"rule_id", "verbatim", "extents", "review_reason", "authority"}) for x in (
+        CatalogueEntry.model_validate(e).rules[0], rule("z2:hatchery_steelhead_stop", "hatchery_steelhead_stop.r1")))
+    assert law == book
+
+
+@pytest.mark.parametrize("change, said", [
+    (lambda e: e.update(entry_id="z2:steelhead_stop_law"), "a region the owner accepted"),
+    (lambda e: e.update(entry_id="z1:steelhead_stop"), "a region the owner accepted"),
+    (lambda e: e["rules"][0].update(type="retention_limit", take=0, may_target=False), "is one rule"),
+    (lambda e: e["rules"][0].pop("authority"), "is one rule"),
+    (lambda e: e["rules"][0]["extents"][0].pop("feature_types"), "is one rule"),
+    (lambda e: e["rules"][0]["extents"][0].pop("outside_area_kind"), "is one rule"),
+    (lambda e: e["rules"].append(dict(e["rules"][0], rule_id="steelhead_stop_law.r2")), "is one rule"),
+    (lambda e: e.pop("extents"), "whole region"),
+    (lambda e: e.update(matched=["gnis:1"]), "whole region"),
+    (lambda e: e["authority"].pop("section"), "names their section"),
+])
+def test_a_laws_duty_out_of_its_shape_is_refused(change, said):
+    e = json.loads(json.dumps(LC.load()[LAW]))
+    LC.check_entry(e, "1")
+    change(e)
+    with pytest.raises(LC.LocalClosureError, match=said):
+        LC.check_entry(e, "1")
+
+
+def test_the_mini_release_says_the_laws_duty_on_streams_and_closes_nothing_by_it():
+    """END TO END on the mini release: the duty is a fact with the law as its source, and the words of its trout tables name this
+    water's own number."""
+    from pipeline.tools.water_map.release import Release
+    rel = Release(under_test.mini())
+    try:
+        wire, _ = rel.answers()
+    finally:
+        rel.close()
+    (f,) = [f for f in _facts({k: v for k, v in wire.items() if k != "schemas"}) if (f.get("cited") or {}).get("place") == "federal_law"]
+    assert (f["kind"], f.get("closure"), f["book"], f["applies"], f["cited"]["link"]) == (
+        "duty", None, [], "A rule of the Mini Government: Mini Sport Fishing Regulations, section 5(2).", "example.org")
+    said = set(re.findall(r"Once you have kept \d+ steelhead here, stop fishing this river for the rest of the day",
+                          json.dumps({k: v for k, v in wire.items() if k != "schemas"})))
+    assert said == {"Once you have kept 1 steelhead here, stop fishing this river for the rest of the day"}
