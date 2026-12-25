@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ALERT_SILENT_TELL_MS, ALERT_STALE_MS, alertCannotRing, alertContextLine, alertBrief, alertLine, alertListLine, alertNotification, alertRowLines, alertSilentNotification, alertStepped, dayLevelName, evaluateAlert,
-  evaluateAlerts, findGauges, hasRecord, migrateAlertRule, newestReading, normalRangeOf, parseAlertValue,
+  evaluateAlerts, gaugeSearch, hasRecord, migrateAlertRule, newestReading, normalRangeOf, parseAlertValue,
   PERCENTILE_PRESETS, percentileByDay, percentileOk, rearmMargin, refreshAlertLines, readingDay, runLine, silentGauge, thresholdAt, NOTIFY_WORDS, UPDATE_DOWNLOAD_NOTE, UPDATE_READY_NOTE,
   type AlertReading, type AlertRuleState, type AlertThreshold, type GaugeAlertRule,
 } from "./alerts";
@@ -516,13 +516,23 @@ describe("the words (whole strings, AGENTS 33)", () => {
 describe("finding a gauge (Add an alert, step 1)", () => {
   const pts = [{ station: "08HA011", name: "COWICHAN RIVER NEAR DUNCAN" }, { station: "08HA002", name: "COWICHAN RIVER AT LAKE COWICHAN" },
                { station: "08MH001", name: "CHILLIWACK RIVER AT VEDDER CROSSING" }, { station: "08HA003", name: "KOKSILAH RIVER AT COWICHAN STATION" }];
+  const find = gaugeSearch(pts);
 
   it("every word typed, in the name or the number; names starting with it first", () => {
-    expect(findGauges(pts, "cowichan", 8).map((p) => p.station)).toEqual(["08HA002", "08HA011", "08HA003"]);
-    expect(findGauges(pts, "cowichan lake", 8).map((p) => p.station)).toEqual(["08HA002"]);
-    expect(findGauges(pts, "08mh", 8).map((p) => p.station)).toEqual(["08MH001"]);
-    expect(findGauges(pts, "  ", 8)).toEqual([]);
-    expect(findGauges(pts, "river", 2)).toHaveLength(2);
+    expect(find("cowichan", 8).map((p) => p.station)).toEqual(["08HA002", "08HA011", "08HA003"]);
+    expect(find("cowichan lake", 8).map((p) => p.station)).toEqual(["08HA002"]);
+    expect(find("08mh", 8).map((p) => p.station)).toEqual(["08MH001"]);
+    expect(find("  ", 8)).toEqual([]);
+    expect(find("river", 2)).toHaveLength(2);
+  });
+  it("(T1993) the main search's name rules after them: a slip of a letter, a short word, \"saint\", marks left out", () => {
+    const more = gaugeSearch([...pts, { station: "08NG012", name: "ST. MARY RIVER AT WYCLIFFE" }, { station: "08MG005", name: "LILLOOET RIVER NEAR PEMBERTON" }, { station: "08MG012", name: "HARRISON LAKE NEAR HARRISON HOT SPRINGS" }]);
+    const names = (q: string) => more(q, 8).map((p) => p.name);
+    for (const q of ["st marys river", "st mary river", "saint mary river"]) expect(names(q), q).toEqual(["ST. MARY RIVER AT WYCLIFFE"]);
+    expect(names("chiliwack river")).toEqual(["CHILLIWACK RIVER AT VEDDER CROSSING"]);
+    expect(names("lilloet river")).toEqual(["LILLOOET RIVER NEAR PEMBERTON"]);
+    expect(names("harrison lk")).toEqual(["HARRISON LAKE NEAR HARRISON HOT SPRINGS"]);
+    expect(names("no such water")).toEqual([]);
   });
 });
 

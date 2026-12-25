@@ -33,6 +33,7 @@
 import { CONDITIONS_WORDS } from "./conditions";
 import { daysOn, figure, figureIn, levelName } from "./standing";
 import { bcClockTime } from "./clock";
+import { buildSearchIndex, queryIndex } from "./searchIndex";
 import { calendarDayOfYear, localStamp, shortMoment } from "./day";
 import { monthAbbr, valueAtPercentile, type Band } from "./flow";
 
@@ -753,17 +754,27 @@ export function alertNotification(r: GaugeAlertRule, reading: AlertReading): { t
   };
 }
 
-/** "Add an alert": the gauges whose name or number holds every word typed, best first (name starts, then number). */
-export function findGauges<T extends { readonly station: string; readonly name: string }>(
-  points: readonly T[], q: string, limit: number): T[] {
-  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return [];
-  const hay = (p: T) => `${p.name} ${p.station}`.toLowerCase();
-  const first = words[0]!;
-  const rank = (p: T) => (p.name.toLowerCase().startsWith(first) ? 0 : p.station.toLowerCase().startsWith(first) ? 1 : 2);
-  return points.filter((p) => words.every((w) => hay(p).includes(w)))
-    .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name) || a.station.localeCompare(b.station))
-    .slice(0, limit);
+/**
+ * "Add an alert": the gauges whose name or number holds every word typed, best first (name starts, then number). (T1993, r80-twin-4) After
+ * them, those the main search's name rules find (`queryIndex`): a slip of a letter, "lk", "saint". Built once per list, asked per letter typed.
+ */
+export function gaugeSearch<T extends { readonly station: string; readonly name: string }>(points: readonly T[]): (q: string, limit: number) => T[] {
+  const byStation = new Map(points.map((p) => [p.station, p]));
+  const index = buildSearchIndex({
+    waters: points.map((p) => ({ item: p.station, name: p.name, kind: "stream", size: null, areaHa: null, pieces: 1, regions: [], mus: [], near: null })),
+    aliases: [], places: [],
+  });
+  return (q, limit) => {
+    const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const hay = (p: T) => `${p.name} ${p.station}`.toLowerCase();
+    const first = words[0]!;
+    const rank = (p: T) => (p.name.toLowerCase().startsWith(first) ? 0 : p.station.toLowerCase().startsWith(first) ? 1 : 2);
+    const typed = points.filter((p) => words.every((w) => hay(p).includes(w)))
+      .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name) || a.station.localeCompare(b.station));
+    if (typed.length >= limit) return typed.slice(0, limit);
+    return [...new Set([...typed, ...queryIndex(index, q, limit).waters.map((w) => byStation.get(w.item)!)])].slice(0, limit);
+  };
 }
 
 /** The update-ready notification. */
