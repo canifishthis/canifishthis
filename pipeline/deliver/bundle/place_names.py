@@ -84,6 +84,22 @@ _CUT_OFF = {"RESER": "RESERVE", "Reser": "Reserve"}
 _OSM_ID = re.compile(r"\s*\[\d+\]\s*$")
 
 
+#: (T1921, q-words-90, Dawson 2026-12-24: "As B.C. Parks writes it") THE PARKS WHOSE NAME THE PROVINCE'S LAYER BREAKS, as the park's own page on
+#: bcparks.ca writes them (read 2026-12-24): a letter the layer could not store ("Ts'il?os"), an accent it dropped, a second name it cut off
+#: at 50 characters. Keyed by the layer's name after the steps below, in lower case.
+PARK_NAMES = {
+    "ts'il?os park": "Ts’ilʔos Park",
+    "ta ch'ila park (boya lake park)": "Tā Ch’ilā Park (Boya Lake Park)",
+    "hathayim marine park (von donop marine park)": "Háthayim Marine Park (Von Donop Marine Park)",
+    "khutzeymateen park (khutzeymateen/k'tzim-a-)":
+        "Khutzeymateen Park (Khutzeymateen/K’tzim-a-deen Grizzly Sanctuary)",
+}
+#: The layer's second name of a park, whole or cut off: "… Park [A.K.A. Indian Arm Park]" is "… Park (Indian Arm Park)".
+_AKA = re.compile(r"\s*\[\s*a\.k\.a\.?\s*([^\]]*)\]?\s*$", re.I)
+#: What no shown name holds: a "?" where a letter was lost, a square bracket of the source's notes.
+_BROKEN = re.compile(r"[?\[\]]")
+
+
 _SPACES = re.compile(r"\s+")
 
 
@@ -92,12 +108,14 @@ def area_display(name: str) -> str:
     layers carry it as `name` (the map label), the bundle's access rows read that tile name and the
     boundary labels call this, so the map and the card cannot differ. No OpenStreetMap id, no word
     cut off by the source layer's 50-character limit ("… ECOLOGICAL RESER"), whitespace runs as one
-    space (as `tiles.names.display`), then `display_case`. Idempotent."""
+    space (as `tiles.names.display`), a park's second name in round brackets (`_AKA`), then `display_case`, and a name
+    the layer breaks as B.C. Parks writes it (`PARK_NAMES`). Idempotent."""
     name = _SPACES.sub(" ", _OSM_ID.sub("", name or "")).strip()
     head, _, last = name.rpartition(" ")
     if head and last in _CUT_OFF:
         name = f"{head} {_CUT_OFF[last]}"
-    return display_case(name)
+    name = display_case(_AKA.sub(lambda m: f" ({m[1].strip()})", name))
+    return PARK_NAMES.get(name.lower(), name)
 
 
 def case_core_names(con) -> list[tuple[str, str, str]]:
@@ -133,8 +151,9 @@ def case_core_names(con) -> list[tuple[str, str, str]]:
 
 def area_name_uncleaned(name: str) -> bool:
     """Whether a shown area name skipped `area_display`: its OpenStreetMap id still on, or the
-    source's cut-off last word not restored. The tile export and the access rows refuse one."""
-    return bool(_OSM_ID.search(name or "")) or (name or "").rpartition(" ")[2] in _CUT_OFF
+    source's cut-off last word not restored; or (T1921) holds a "?" or a square bracket: a letter the source lost, for which
+    `PARK_NAMES` needs the park's real name. The tile export and the access rows refuse one."""
+    return bool(_OSM_ID.search(name or "") or _BROKEN.search(name or "")) or (name or "").rpartition(" ")[2] in _CUT_OFF
 
 
 def display_case(name: str) -> str:

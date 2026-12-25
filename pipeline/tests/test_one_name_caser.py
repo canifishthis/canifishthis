@@ -88,11 +88,33 @@ def test_ordinals_lower_and_digit_inside_a_word_kept():
     ("VLADIMIR J. KRAJINA (PORT CHANAL) ECOLOGICAL RESER", "Vladimir J. Krajina (Port Chanal) Ecological Reserve"),
     ("SHUSWAP LAKE MARINE PARK -  BUGHOUSE BAY SITE", "Shuswap Lake Marine Park - Bughouse Bay Site"),
     ("Capilano 5", "Capilano 5"),
+    # T1921: as B.C. Parks writes it
+    ("TS'IL?OS PARK", "Ts’ilʔos Park"),
+    ("TA CH'ILA PARK [A.K.A. BOYA LAKE PARK]", "Tā Ch’ilā Park (Boya Lake Park)"),
+    ("HATHAYIM MARINE PARK [A.K.A. VON DONOP MARINE PARK", "Háthayim Marine Park (Von Donop Marine Park)"),
+    ("KHUTZEYMATEEN PARK [A.K.A. KHUTZEYMATEEN/K'TZIM-A-", "Khutzeymateen Park (Khutzeymateen/K’tzim-a-deen Grizzly Sanctuary)"),
+    ("SAY NUTH KHAW YUM PARK [A.K.A. INDIAN ARM PARK]", "Say Nuth Khaw Yum Park (Indian Arm Park)"),
+    ("DUNE ZA KEYIH PARK [A.K.A. FROG-GATAGA PARK]", "Dune Za Keyih Park (Frog-Gataga Park)"),
 ])
 def test_an_area_name_is_cleaned_by_one_function(raw, shown):
-    from pipeline.deliver.bundle.place_names import area_display
+    from pipeline.deliver.bundle.place_names import area_display, area_name_uncleaned
     assert area_display(raw) == shown
     assert area_display(area_display(raw)) == shown          # cleaning a clean name changes nothing
+    assert not area_name_uncleaned(shown)
+
+
+@pytest.mark.parametrize("shown", ["S?ec Park", "Ts'il?Os Park", "Green Park [A.K.A. Blue Park", "Green Park]"])
+def test_a_name_its_source_broke_stops_the_build(shown):
+    """T1921: a "?" or a square bracket in a shown name is refused by name, in the map's areas and in `display.areas`."""
+    import sqlite3
+    from pipeline.deliver.answers.place.facts import check_part_place
+    from pipeline.deliver.bundle.place_names import area_name_uncleaned
+    assert area_name_uncleaned(shown)
+    con = sqlite3.connect(":memory:")
+    con.execute("CREATE TABLE part (item_ord, part_ix)")
+    assert check_part_place(con, [], {"area:park:x": {"kind": "provincial_park", "long": shown, "short": "Green Park"}}) == [
+        f"area_name: area:park:x is shown as {shown!r}, a name its source broke (`place_names.PARK_NAMES`, T1921)"]
+    assert check_part_place(con, [], {"area:park:x": {"kind": "provincial_park", "long": "Green Park", "short": "Green Park"}}) == []
 
 
 @pytest.mark.parametrize("name", ["CFB Comox [12332677]", "Vladimir J. Krajina (Port Chanal) Ecological Reser"])
