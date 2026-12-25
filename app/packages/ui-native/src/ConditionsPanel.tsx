@@ -139,7 +139,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const vm = useConditionsView(source, section, day, horizon,
                                { feed, quantity: parameter ?? "discharge", start: gauge, retry: ask.n });
   // (T2005) and by itself while the app is open: a weak line loses the gauges' file and never says "offline"
-  const gaugesLost = useRetried(ask, vm.failed ? "failed" : vm.settled ? "ready" : "loading", section ?? "");
+  const gaugesLost = useRetried(ask, vm.failed ? "failed" : vm.settled ? "ready" : "loading", String(section ?? ""));
   const station = vm.lead;
   // (T530) Share on the card: the charted gauge's public page, offered once the site is known to have one for the station
   // (a title that is only the station number is no name: the address is not made from it)
