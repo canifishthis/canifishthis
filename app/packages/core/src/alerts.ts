@@ -115,7 +115,7 @@ export const ALERT_QUIET_MS = 12 * HOUR;
 /**
  * (T1996, owner: "Maybe could make exceptions to big rises ? Like if it is significant.") THE RISE THAT STILL RINGS, over the line and over
  * the reading it last rang on: twice the FLOW, or 30 cm of LEVEL. From the readings of 424 gauges in the storm of 2026-12-22 to 25: the
- * Stellako swayed 1.7 times and Adams Lake 12 cm from lowest to highest, and twice the flow was about 20 cm of level. A PROPOSAL.
+ * Stellako swayed 1.7 times and Adams Lake 12 cm from lowest to highest, and twice the flow was about 20 cm of level. (Owner, the same day: this size.)
  */
 export const BIG_RISE_FLOW = 2;
 export const BIG_RISE_LEVEL_M = 0.3;
@@ -510,7 +510,7 @@ export const NOTIFY_WORDS = {
   sections: { alerts: "Gauge alerts", other: "Other notifications" },
   alerts: {
     none: "No gauge alerts yet. Add one here, or from a gauge's chart on a water's Conditions: \"Alert me\".",
-    /** (T1996) the quiet hours and the big rise. PROPOSED WORDS until the owner agrees, and `alertBrief`'s last line with them */
+    /** (T1996) the quiet hours and the big rise, as `alertBrief`'s last line; the owner's yes 2026-12-25 (q-words-134) */
     how: "An alert tells you when the gauge crosses its line. It is ready again after the reading crosses back. "
       + "In the next 12 hours it tells you again only if the water rose a lot.",
     add: "Add an alert",
@@ -728,16 +728,17 @@ export function alertStepped(v: number, q: AlertQuantity, way: 1 | -1): number {
 
 /**
  * (T1968) THE SHORT FORM'S LAST LINE: what will happen, in as few words as are true. The gauge, the quantity, the way and the
- * number are all on the form above it, so they are not said again.
+ * number are all on the form above it, so they are not said again. (T1998) `tidal`: the alert goes by the day's average there, and `now` is one
+ * moment of the tide, which says nothing of the average's side: "already" is left out.
  */
-export function alertBrief(r: Pick<GaugeAlertRule, "quantity" | "direction" | "threshold">, now: AlertNow | null = null): string {
+export function alertBrief(r: Pick<GaugeAlertRule, "quantity" | "direction" | "threshold">, now: AlertNow | null = null, tidal = false): string {
   const q = quantityWord(r.quantity), back = r.direction === "above" ? "below" : "above";
   const line = now ? thresholdAt(r.threshold, now.at) : null;
   const parts: string[] = [];
   if (r.threshold.kind === "percentile")
     parts.push(line !== null && now ? `The number changes with the date. For ${readingDay(now.at)} it is ${figureIn(line, r.quantity)} ${unitOf(r.quantity)}.`
                                     : "The number changes with the date.");
-  parts.push(now && line !== null && isPast(r, now.value, line)
+  parts.push(!tidal && now && line !== null && isPast(r, now.value, line)
     ? `The ${q} is already ${r.direction} this. You get a notification after it goes ${back} and then ${r.direction} again.`
     : `You get a notification when it goes ${r.direction}. If it goes ${r.direction} again in the next 12 hours, `
       + (r.direction === "above" ? "you get one only if the water rose a lot." : "you do not get one."));

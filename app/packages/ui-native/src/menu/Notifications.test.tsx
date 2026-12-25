@@ -56,7 +56,7 @@ const ENVELOPE: Band = [10, 20, 40, 60, 80];
  * A fake source for the editor: the 72 h series (the reading now and today's band), the year series (the record, per
  * day) — `record: false` has none, as a gauge with no climatology — the gauge's quantities and the release's gauges.
  */
-function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly string[]; live?: readonly string[] | null; sends?: readonly ("discharge" | "level")[]; readAt?: string } = {}) {
+function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly string[]; live?: readonly string[] | null; sends?: readonly ("discharge" | "level")[]; readAt?: string; tidal?: boolean } = {}) {
   const record = o.record ?? true, sends = o.sends ?? ["discharge", "level"];
   const series = vi.fn(async (_st: string, span: "72h" | "year", parameter = "discharge") => {
     if (span === "year") return record ? { fetchedAt: null, value: { parameter, yearBand: Array.from({ length: 366 }, () => ENVELOPE),
@@ -71,7 +71,7 @@ function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly stri
       // (T1694) `off`: its level is on another zero than its record (the feed leaves it out of `reports`)
       gaugeNow: vi.fn(async () => ({ fetchedAt: NOW, value: { discharge: sends.includes("discharge") ? 42.5 : null, level: sends.includes("level") ? 1.2 : null,
                                                             parameter: "discharge", percentile: 0.5, standing: null, at: AT,
-                                                            reports: o.off ? ["discharge"] : sends } })),
+                                                            reports: o.off ? ["discharge"] : sends, ...(o.tidal ? { tidal: true } : {}) } })),
       realtimeGauges: vi.fn(async () => new Set(["08HA002", "08HA011", "08MH001"])),
       liveGauges: vi.fn(async () => (o.live === null ? null : new Set(o.live ?? ["08HA002", "08HA011", "08MH001"]))),
       gaugeParameters: vi.fn(async () => o.params ?? ["discharge", "level"]),
@@ -556,6 +556,32 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
     await flush();
     expect(settings.read().rules[0]!.threshold).toEqual({ kind: "value", value: 46 });
+  });
+
+  it("(T1998) the phone says the new number aloud after − or +, and nothing when it is typed", async () => {
+    vi.mocked(announce).mockClear();
+    render(<NotifyRoot controls={controls().c}><AlertMe palette={LIGHT} target={target} source={fakeSource().source} /></NotifyRoot>);
+    fireEvent.click(screen.getByTestId("alert-me-open"));
+    await flush();
+    fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "45" } });
+    fireEvent.click(screen.getByTestId("alert-form-more"));
+    fireEvent.click(screen.getByTestId("alert-form-less"));
+    expect(vi.mocked(announce).mock.calls).toEqual([["46 m³/s"], ["44 m³/s"]]);
+  });
+
+  it("(T1998) where the tide moves the level the last line never says 'already above': the alert goes by the average", async () => {
+    const level = async (tidal: boolean) => {
+      const r = render(<NotifyRoot controls={controls().c}>
+        <AlertMe palette={LIGHT} target={{ ...target, quantity: "level", current: null }} source={fakeSource({ tidal }).source} /></NotifyRoot>);
+      fireEvent.click(screen.getByTestId("alert-me-open"));
+      await flush();
+      fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "1" } });
+      const [said, why] = [line(), screen.queryByTestId("alert-form-tidal") !== null];
+      r.unmount();
+      return [said, why];
+    };
+    expect(await level(false)).toEqual(["The level is already above this. You get a notification after it goes below and then above again.", false]);
+    expect(await level(true)).toEqual(["You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.", true]);
   });
 
   it("(T1968) a level for the day: five plain names with today's number, saved with its line for every day; the link goes back to a number", async () => {
