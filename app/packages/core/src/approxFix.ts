@@ -15,8 +15,25 @@ function about(m: number): string {
   return `about ${km < 10 ? (Math.round(km * 10) / 10).toString() : Math.round(km).toString()} km`;
 }
 
+/** Is a fix of this accuracy too rough to stand a pin or a street-scale map on? Not known: no. */
+export const isRoughFix = (accuracyM: number | null | undefined): accuracyM is number => accuracyM != null && accuracyM > ROUGH_FIX_M;
+
 /** The sentence for a rough fix, or null when the fix is good (or its accuracy is not known). */
 export function roughFixLine(accuracyM: number | null | undefined): string | null {
-  if (accuracyM == null || !(accuracyM > ROUGH_FIX_M)) return null;
+  if (!isRoughFix(accuracyM)) return null;
   return `Your phone placed you only to ${about(accuracyM)}, so this pin may not be where you are.`;
+}
+
+/** (T1957) The same where no pin is placed: My location on the map, whose circle shows how far. */
+export function roughPlaceLine(accuracyM: number | null | undefined): string | null {
+  return isRoughFix(accuracyM) ? `Your phone placed you only to ${about(accuracyM)}.` : null;
+}
+
+/** px: the circle's radius that fits, with a margin, across the narrowest phone (320) */
+const CIRCLE_PX = 144;
+
+/** (T1957) The nearest zoom (512 px tiles) at which a rough fix's whole circle is on the screen; null for a good fix. */
+export function roughFixZoom(fix: { lat: number; accuracy?: number | null }): number | null {
+  if (!isRoughFix(fix.accuracy)) return null;
+  return Math.log2((78271.51696 * Math.cos((fix.lat * Math.PI) / 180) * CIRCLE_PX) / fix.accuracy);
 }

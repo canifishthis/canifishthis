@@ -203,6 +203,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 32. T1925, on an Android phone at the release pass: on a very weak signal (or the line cut to nothing with the phone still "online"), tap a shared
     river link in a message. After about 10 seconds the bar "The app could not open this link" stands over the map. With the signal back, the
     river opens by itself or with "Try again". Open another page first: the river does not open over it.
+39. T1957, on a phone: allow location, close the app fully and open it: the map opens where you are, not at Chilliwack. Turn on "Approximate" location
+    (iPhone: "Precise Location" off) and tap My location: the whole circle shows, with "Your phone placed you only to about ...". Turn the exact place on
+    again: the map goes to it and the line goes. Move the map with a finger first: it stays.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
