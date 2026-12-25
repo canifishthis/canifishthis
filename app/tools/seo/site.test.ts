@@ -452,6 +452,15 @@ describe("T195 hubs and dated pages", () => {
       const path = `/water/${split.build.slugMap.waters[m.id]!.slug}`;
       expect([...letters, ...hubs].some((l) => l.html.includes(`href="${path}"`)), path).toBe(true);
     }
+    // (T1920) a long topic list holds every water of its count, under letters its first links open: it stopped at 600 names
+    const long = split.build.pages.filter((p) => p.kind === "topic" && p.html.includes("<h2>Waters by first letter</h2>"));
+    expect(long.length).toBeGreaterThan(0);
+    for (const p of long) {
+      const items = [...p.html.matchAll(/<li><a href="\/water\//g)].length;
+      expect(p.html, p.path).toContain(`<p>${items} waters in `);
+      for (const [, id, n] of p.html.matchAll(/<li><a href="#(waters-[a-z0-9])">[^<]* \((\d+)\)<\/a>/g))
+        expect([...p.html.split(`<h2 id="${id}">`)[1]!.split("</ul>")[0]!.matchAll(/<li>/g)].length, `${p.path}#${id}`).toBe(Number(n));
+    }
     expect(split.problems).toEqual([]);
     const listed = [...split.files.get("sitemap-1.xml")!.matchAll(/<loc>/g)].length - 1;
     expect(listed).toBe(split.build.pages.length);

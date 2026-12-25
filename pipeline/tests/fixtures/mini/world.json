@@ -46,7 +46,7 @@
  ],
  "coast_rivers": [{"wbk": 800000099, "blk": 900000001, "box": [30500, -60, 32000, 60]}],
  "land_access": [
-  {"osm_id": "way/970000001", "name": "Mock Range", "restriction_level": "closed", "landuse": "military",
+  {"osm_id": "970000001", "name": "Mock Range", "restriction_level": "closed", "landuse": "military",
    "box": [29000, -5000, 31000, -3000]}
  ],
  "aboriginal_lands": [
