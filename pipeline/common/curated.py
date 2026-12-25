@@ -250,6 +250,9 @@ class Waters(_Tree):
     #: mouth braids): the atlas names them to that water (`graph.names.apply_line_owners`, the name-variant mechanism
     #: with validation) and checks they landed there (`check_line_owners`).
     line_owners: Annotated[FilePath, At("waters/line_owners.json")]
+    #: AUTHORED (T1807): creeks the Freshwater Atlas draws in the wrong place, put right on its stream rows before the
+    #: graph is built, each with the owner's words and the evidence (`graph.fwa_corrections`; first: Weaver Creek).
+    fwa_corrections: Annotated[FilePath, At("waters/fwa_corrections.json")]
     #: AUTHORED: the owner's calls on single found-name candidates (accept / hold, a stored name, display),
     #: by candidate id — was `names.OWNER` in code. Read by `pipeline.regs.review.names`; an input to `mined_names`.
     found_name_calls: Annotated[FilePath, At("waters/found_name_calls.json")]
@@ -264,6 +267,12 @@ class Waters(_Tree):
     #: The owner's rulings on single lines for the coast cut (cut at a measure / whole / fresh, each row
     #: `decided`), applied as written. Hand-written only; read by the ATLAS only (`build.cut_shores`).
     shore_held: Annotated[FilePath, At("waters/shore_held.json")]
+    #: Pieces of the sea the Freshwater Atlas draws as unnamed lakes, each with its evidence and the owner's words
+    #: (T1808). Hand-written only; read by the ATLAS only (`splits.sea_shapes`), which marks them tidal.
+    sea_shapes: Annotated[FilePath, At("waters/sea_shapes.json")]
+    #: Lake polygons of the Freshwater Atlas that are no water to fish (a swimming pool, a filled pond), each with its
+    #: evidence and the owner's words (T1808). Hand-written only; read by the ATLAS only (`waters.not_water`).
+    not_water: Annotated[FilePath, At("waters/not_water.json")]
     #: One row per `split` row of `tidal_limits`: is the boundary DFO-written (quoted from the
     #: cached DFO copies)? Only DFO-written splits have authority over the tidal cut; the rest are listed for the owner,
     #: never dropped. A sidecar because `tidal_limits` is rewritten from the marks with its own fields only. Read by the
@@ -533,6 +542,10 @@ class Bathymetry(_Tree):
     #: PROMOTED: contour-map -> lake matches the owner accepted (`accept --set contours`). A plain `Path`: the file MAY
     #: BE ABSENT until the first accept writes it.
     contour_matches: Annotated[Path, At("bathymetry/contour_matches.json")]
+    #: PROMOTED (T1912): the printed charts the app shows, each with its year, its unit and where its sheet lies on each of
+    #: its lakes (`pipeline.bathymetry.chart_list`). A plain `Path`: the mini world's curated tree has none (no build stage
+    #: reads it); the loader raises on a missing file.
+    charts: Annotated[Path, At("bathymetry/charts.json")]
 
     _abs = field_validator("*", mode="before")(_under("curated"))
 
@@ -1582,6 +1595,11 @@ class _SourceTree(_Lazy):
             raise FileNotFoundError(f"source layer {layer!r}: {path} holds no such layer (it holds {', '.join(sorted(held))}); "
                               f"fetch it: {fetch}")
         return path, layer
+
+    @property
+    def is_configured(self) -> bool:
+        """Is this the configured source root itself (`SOURCE`), and no scratch tree (`under`)?"""
+        return self._root is None
 
     @property
     def outline_dir(self) -> Path:

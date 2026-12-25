@@ -34,7 +34,7 @@ import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, release
          draftOpen, feedMoved, useAppUpdate } from "@app/ui";
 import { onAppLink } from "./appLink";
 import { keepTheme, readTheme } from "./themeChoice";
-import { applyAppLink, nextAsk, shownNotice, tapRequest, type OpenRequest } from "./appLinkOpen";
+import { applyAppLink, nextAsk, shownNotice, stockedRequest, tapRequest, type OpenRequest } from "./appLinkOpen";
 import { useSpotsApp } from "./spotsApp";
 import { routeAddress, routeCamera, routeLinks, routeUrl, systemBack } from "./systemBack";
 import { locate } from "./locate";
@@ -401,6 +401,7 @@ export default function App() {
   useEffect(() => onTap((d) => {
     if (d.kind === "gauge") setOpenRequest(tapRequest(d, nextAsk()));
     if (d.kind === "app") setOpenUpdate(nextAsk());
+    if (d.kind === "stocking") setOpenRequest((was) => stockedRequest(d, nextAsk()) ?? was);
   }), []);
   // (T625) a tapped share link (Android App Links) opens its water through the same request, on the view the link names
   // (T605) and a region page's `/?fit=` opens the map framed on its box

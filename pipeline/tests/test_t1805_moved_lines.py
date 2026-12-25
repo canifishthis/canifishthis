@@ -66,8 +66,7 @@ def test_the_columbias_boat_rules_end_at_the_federal_donald():
         ("r12", "r13", "r14"), "columbia_river__donald")
 
 
-@pytest.mark.parametrize("cut", ["gold_river__muchalat_river_into_gold_river", "nass_river__tidal_boundary_dfo_subarea_3_12",
-                                 "dutch_creek__dutch_creek_into_columbia_river"])
+@pytest.mark.parametrize("cut", ["gold_river__muchalat_river_into_gold_river", "dutch_creek__dutch_creek_into_columbia_river"])
 def test_a_line_the_owner_kept_says_so(cut):
     note = _cuts()[cut]["_note"]
     assert note.startswith("T1805. OWNER 2026-12-24 (findings page, ") and "The point stays." in note

@@ -37,6 +37,7 @@ Pages are the PDF's, 2 more than the printed ones.
 | Stamp, Girl Guide Falls (p.20) | 4,018 to 4,131 | 113 m takes the lower river's bait dates | medium |
 | Okanagan oxbows, two hillside ends (p.76) | 1,542 to 1,378; 685 to 252 | 597 m of hillside streams close Apr 1-June 30 | medium |
 
+- The two oxbow lines' names end at the new cuts too (`name_variants.json`), else the hill streams would have kept the row.
 - The Sooke's fly fishing row ends at the cut the closed 100 m already uses; `sooke_river__sooke_river_falls` is gone, so no two cuts share a place.
 - Kept, with the evidence in the cut: the Gold at the Muchalat, the Nass tidal line, Dutch Creek at Columbia Lake.
 - His Trinity note: our map draws the old bridge, because OpenStreetMap does; the bridge is not drawn by us. His oxbow note is checked in the
@@ -47,5 +48,5 @@ Pages are the PDF's, 2 more than the printed ones.
 Nobody has seen the signs on the ground. The Kootenay Canal ("river") is a row for T1659, PR 1207. Lines that wait for his next answer stay.
 
 ## Done when
-- `test_t1805_moved_lines.py` passes.
+- `test_t1805_moved_lines.py` and `test_t1806_second_answers.py` pass.
 - The data build's binding diff shows only the changes in `tickets/T1800-files/mac-checks.md`.

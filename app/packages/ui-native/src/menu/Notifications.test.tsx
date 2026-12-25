@@ -782,3 +782,31 @@ describe("(T1116 review) a return to the front re-sends the token once it is due
     expect(posts).toEqual(["register", "register"]);            // 8 days on: one register
   });
 });
+
+describe("(T200) More → Notifications: the stocked lakes", () => {
+  const lake = { item: "wbk:1", name: "Stake Lake", on: true, since: "2026-06-01", known: [], last: "2026-06-12", missing: false };
+  function Host() { const n = useNotifications(); return n ? <NotificationsPage n={n} palette={LIGHT} /> : null; }
+  it("none: no section. One: its last alert, its own switch and Delete", async () => {
+    const none = controls({ on: true }, "granted", "granted");
+    const { unmount } = render(<NotifyRoot controls={none.c}><Host /></NotifyRoot>);
+    expect(screen.queryByTestId("notify-stocking")).toBe(null);
+    unmount();
+    const { c, settings } = controls({ on: true, stocking: [lake, { ...lake, item: "wbk:2", name: "Roche Lake", missing: true }] }, "granted", "granted");
+    render(<NotifyRoot controls={c}><Host /></NotifyRoot>);
+    const sw = screen.getByTestId("notify-stocking-on-wbk:1");
+    expect([sw.textContent, sw.getAttribute("aria-label")]).toEqual(["Stake LakeLast alert: stocked on Jun 12, 2026On", "Alert when Stake Lake is stocked"]);
+    expect(screen.getByTestId("notify-stocking-on-wbk:2").textContent).toBe("Roche LakeThe app has no stocking records for this lake now, so this alert cannot be checked.On");
+    await act(async () => { fireEvent.click(sw); });
+    expect(settings.read().stocking.map((a) => a.on)).toEqual([false, true]);
+    await act(async () => { fireEvent.click(screen.getByTestId("notify-stocking-remove-wbk:1")); });
+    expect(settings.read().stocking.map((a) => a.item)).toEqual(["wbk:2"]);
+  });
+  it("turned on while all notifications are off: asked first, as a gauge alert's switch", async () => {
+    const { c, settings } = controls({ on: false, stocking: [{ ...lake, on: false }] }, "granted", "granted");
+    render(<NotifyRoot controls={c}><Host /></NotifyRoot>);
+    await act(async () => { fireEvent.click(screen.getByTestId("notify-stocking-on-wbk:1")); });
+    expect(settings.read().on).toBe(false);
+    await act(async () => { fireEvent.click(await screen.findByTestId("notify-ask-yes")); });
+    expect([settings.read().on, settings.read().stocking[0]!.on]).toEqual([true, true]);
+  });
+});

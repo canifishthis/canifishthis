@@ -121,7 +121,7 @@ Paper Mill Dam Pool no longer reads as fresh water with "2 hatchery trout": DFO 
   small streams come through a water in Montana (2 km). The same rule (T22) gives the Similkameen nine more creeks whose lines end just inside B.C.,
   up to 47 km (FWA lines 356531258, 356524002 and 356565465 are the biggest). The build drops short nameless ones, so expect fewer. **They open in spring**, as Snehumption Creek did.
 - **Hays Creek** (Region 6, p.51): the 135 m below the culvert, a buried pipe, is tidal.
-- **Nass River** (Region 6, p.53): `nass_river.r2b`, a note from the Meziadin down to the Kitsault Bridge.
+- **Nass River** (Region 6, p.53): a note below the Meziadin; the line is at the signs since T1806.
 - **Ash River** (Region 1, p.14): the line is at 5,384 m, 173 m farther down.
 
 **Answers of 11:21 PM to 12:22 AM Vancouver, 2026-12-22 to 23** (RULINGS E57 to E66, S16)

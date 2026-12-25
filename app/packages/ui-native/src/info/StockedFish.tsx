@@ -7,6 +7,7 @@ import { View } from "react-native";
 import Svg, { G, Path } from "react-native-svg";
 import { FISH_AT, FISH_PATH, FISH_SIZES, STOCK_MONTHS, STOCK_RECENCY, STOCKING_WORDS as W, type FishSize, type Stocking, type StockLine,
          type StockRecency } from "@app/core";
+import { StockAlertSwitch, type StockAlertLake } from "./StockAlert";
 import { Text } from "../Text";
 import { Button } from "../Button";
 import { Divider } from "../Divider";
@@ -65,7 +66,7 @@ function Line({ line, palette }: { line: StockLine; palette: Palette }) {
   );
 }
 
-export function StockedFish({ stocking: s, palette }: { stocking: Stocking; palette: Palette }) {
+export function StockedFish({ stocking: s, alert, palette }: { stocking: Stocking; /** the lake to tell of; null: it has no name to tell */ alert: StockAlertLake | null; palette: Palette }) {
   const [all, setAll] = useState(false);
   const small = (words: string, testID?: string) => <Text testID={testID} style={{ ...TYPE.small, color: palette.sub }}>{words}</Text>;
   return (
@@ -78,6 +79,7 @@ export function StockedFish({ stocking: s, palette }: { stocking: Stocking; pale
           {s.lastLines.map((l) => <Text key={l.key} style={{ ...TYPE.small, color: palette.sub }}>{l.short}</Text>)}
         </View>
       </View>
+      {alert && <StockAlertSwitch lake={alert} palette={palette} />}
       <View testID="info-stocked-grid" style={{ gap: GAP }}>
         <View style={{ flexDirection: "row", gap: GAP }} aria-hidden>
           <View style={{ width: YEAR_W }} />

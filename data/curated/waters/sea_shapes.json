@@ -1,0 +1,66 @@
+{
+ "_about": "T1808. Pieces of the SEA that the Freshwater Atlas draws as unnamed lakes. Each row's shape (and the lines it names) is tidal water in the atlas's tidal record: no rule binds there, it is no lake on the map, and it joins the \"Tidal water\" area. Only a shape that is SURELY the sea has a row, each looked at by itself; a big lagoon behind a narrow outlet is the owner's call, one by one, and a pond or small lagoon that can be fresh stays a lake. How the 228 candidates were read: tickets/T1808-sea-drawn-as-lakes.md. Hand-written from a recorded owner answer only. Read by the atlas build (`splits.sea_shapes`); an atlas input (`atlas.inputs.ATLAS_INPUTS`).",
+ "format": "sea_shapes/1",
+ "shapes": [
+  {
+   "wbk": "329532776",
+   "place": "False Creek at David Lam Park, Vancouver",
+   "at": [
+    49.27142,
+    -123.12412
+   ],
+   "area_ha": 1.48,
+   "why": "It is the open north shore of False Creek: no bank, dam or bar stands between this shape and the salt water south of it.",
+   "evidence": [
+    "air picture (Esri World Imagery, looked at 2026-12-25): boats and the ferry dock lie on the same open water; the shape's south side is no shore, only a drawn line",
+    "the app's own base map (OpenStreetMap) draws this water as ocean",
+    "Freshwater Atlas: a lake of its own (FWA_LAKES_POLY), height 1 m, 18 m from the coastline, no creek in or out"
+   ],
+   "against": "The Freshwater Atlas draws it as a lake on its land. No other map read does.",
+   "owner": "isbug-r50-ponds-1 (2026-12-24): \"Yes, fix it\", and his note \"Just remove it ??\"",
+   "decided": "2026-12-24",
+   "ticket": "T1808"
+  },
+  {
+   "wbk": "329467950",
+   "place": "The Swy-a-Lana lagoon, a man-made sea pool in Maffeo Sutton Park, Nanaimo",
+   "at": [
+    49.17106,
+    -123.93758
+   ],
+   "area_ha": 0.61,
+   "lines": [
+    "354140138"
+   ],
+   "why": "It is a swimming pool of sea water built into the sea wall, filled by the tide. No creek feeds it.",
+   "evidence": [
+    "air picture (Esri World Imagery, looked at 2026-12-25): a walled basin with one opening, straight into Nanaimo Harbour, under a foot bridge",
+    "the app's own base map (OpenStreetMap) draws this water as ocean",
+    "web pages on the park call it a salt water tidal pool built about 1980 (waymarking.com WM165WR) that the ocean reaches at the highest tides (nanaimoinformation.com); read as search results, the pages themselves could not be opened",
+    "Freshwater Atlas: the only line on it (354140138) starts in the pool and ends in the sea after 26 m"
+   ],
+   "against": "The Freshwater Atlas gives it a height of 9 m, which cannot be right for a pool the harbour fills. Only 8% of it lies inside DFO's tidal shape, which is shading and not the shoreline (RULINGS E21).",
+   "owner": "q-words-107 (2026-12-24): \"The sure ones become tidal, big lagoons come to you\", and his note \"Remove them?\"",
+   "decided": "2026-12-24",
+   "ticket": "T1808"
+  },
+  {
+   "wbk": "329064448",
+   "place": "A hollow on a wave-washed rock off northwest Vancouver Island",
+   "at": [
+    50.05765,
+    -127.5875
+   ],
+   "area_ha": 0.03,
+   "why": "It is a gap in a bare rock in the open ocean. Waves run through it, so it can hold no fresh water.",
+   "evidence": [
+    "air picture (Esri World Imagery, looked at 2026-12-25): surf covers the shape; no plant grows on the rock",
+    "Freshwater Atlas: height 4 m, 12 m from the coastline, no creek in or out"
+   ],
+   "against": "The base map is too coarse to show it. The height is the rock's.",
+   "owner": "q-words-107 (2026-12-24): \"The sure ones become tidal, big lagoons come to you\", and his note \"Remove them?\"",
+   "decided": "2026-12-24",
+   "ticket": "T1808"
+  }
+ ]
+}

@@ -73,7 +73,31 @@ class FidRow:
 
 
 def load_stream_fids(source, bbox: Optional[tuple] = None,
-                     streams_layer: str = "streams", where: Optional[str] = None) -> list[FidRow]:
+                     streams_layer: str = "streams", where: Optional[str] = None, *, corrections=None) -> list[FidRow]:
+    """The stream rows as the atlas uses them: the source's (`_read_stream_fids`), with the corrected government lines in
+    place of the wrong ones (T1807, `fwa_corrections`; `corrections`: other entries than the curated ones, for a test).
+    An entry is applied when any of its blue lines is in the load; the rest of their rows are then read too, so a small
+    box never gets half a correction. A whole-province load of the configured source without them raises there."""
+    from pipeline.atlas.graph import fwa_corrections
+    rows = _read_stream_fids(source, bbox, streams_layer, where)
+    entries = fwa_corrections.live() if corrections is None else corrections
+    whole = bbox is None and where is None
+    for e in entries:
+        blks = fwa_corrections.touched([e])
+        if not any(str(r.blk) in blks for r in rows):
+            if whole and source.is_configured:
+                raise ValueError(f"FWA correction {e['id']}: none of its blue lines ({', '.join(sorted(blks))}) is in the "
+                                 "source's streams")
+            continue
+        if not whole:
+            rows = [r for r in rows if str(r.blk) not in blks] + _read_stream_fids(
+                source, None, streams_layer, f"BLUE_LINE_KEY IN ({', '.join(sorted(blks))})")
+        rows = fwa_corrections.apply(rows, [e])
+    return rows
+
+
+def _read_stream_fids(source, bbox: Optional[tuple] = None,
+                      streams_layer: str = "streams", where: Optional[str] = None) -> list[FidRow]:
     """Read stream fids into FidRow records. Skips sentinel WSC and degenerate geometry. `where`: an
     attribute filter (T355: the review app's split preview loads one water's lines, not a bbox's). `source`: the
     source tree the layer is read from (`SOURCE`, `SOURCE.under(dir)`; T1333)."""

@@ -269,6 +269,34 @@ describe("(T925) every named water opens with its Map view, however it is opened
     } finally { off(); }
   });
 
+  // MUTATION: open the piece outside B.C.
+  it("(T1922) a tap on water outside B.C. opens nothing, named or not; a link to such a part opens the nearest one in B.C.", async () => {
+    const sent: RouteAction[] = [];
+    const out = new Set<number>([77]);
+    const opener = waterOpener(source, (a) => sent.push(a), { outside: async (_i, sid) => out.has(sid), partCount: async () => 3, partInBc: async (_i, p) => (p === 0 ? 1 : p) });
+    expect(await opener.tap((77 as SectionId), null, "regs")).toBe(false);
+    expect(sent).toEqual([]);
+    out.clear();
+    expect(await opener.tap((77 as SectionId), null, "regs")).toBe(true);
+    await opener.item(VEDDER, "map", 0);
+    await opener.item(VEDDER, "map", 2);
+    expect(sent.slice(1).map((a) => (a as { part?: number | null }).part)).toEqual([1, 2]);
+  });
+  // MUTATION: await the outside check first -> the page's own reads start after it (T737)
+  it("(T1922, T737) a tap asks what its page waits on beside the outside check, never after it", async () => {
+    const log: string[] = [];
+    let say!: (b: boolean) => void;
+    const opener = waterOpener(source, () => log.push("open"), { unnamed: () => log.push("unnamed"), partOf: async () => { log.push("part"); return null; },
+      outside: () => new Promise<boolean>((r) => { say = r; }) });
+    for (const sid of [5, 77]) {
+      const tapped = opener.tap(sid as SectionId, null, "regs");
+      await new Promise((r) => setTimeout(r, 0));
+      say(false);
+      expect(await tapped).toBe(true);
+    }
+    expect(log).toEqual(["unnamed", "open", "part", "open"]);
+  });
+
   it("(T1140, owner 2026-12-16 \"B: first part + list\") a PLAIN link: several parts open the Map, list open; one part as asked", async () => {
     const sent: RouteAction[] = [];
     const several = waterOpener(source, (a) => sent.push(a), { plainMap: async () => true });

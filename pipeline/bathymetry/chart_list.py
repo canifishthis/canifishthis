@@ -1,0 +1,139 @@
+"""THE LIST OF DEPTH CHARTS THE APP SHOWS (T1912): `data/curated/bathymetry/charts.json`, its shape and its reader.
+
+    python -m pipeline.bathymetry.chart_list          # check the file
+
+One row per printed chart (its 8-digit sheet number, the PDF's name):
+
+    "00054901": {"year": 1974, "unit": "feet", "region": "3", "lakes": {"329519736": [[-120.4, 50.7], …4 corners]}}
+
+`year`    the year of the survey as printed; null: none is printed
+`unit`    "metres" | "feet", the unit of the numbers on the chart; null: not known
+`region`  the fishing region its lake is in ("1" … "8", "7A", "7B"): the region it is saved with
+`lakes`   the app's lakes on the sheet (FWA WATERBODY_KEY) -> where the SHEET lies for that lake: the corners of the page,
+          top left, top right, bottom right, bottom left, as a viewer shows it (the PDF's CropBox), [lon, lat]. null: no sure place, so the chart
+          is opened as a file and never laid on the map
+
+`left_out` names the charts not shown, with the reason (surveyed before a dam changed the lake; the lake is not sure).
+The places were made by a program and looked at by hand (`tickets/T1912-…`): never re-made; a row is edited through
+`pipeline.common.curated_write`.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+from pathlib import Path
+from typing import Dict, Optional
+
+FORMAT = "depth-chart-list/1"
+UNITS = ("metres", "feet")
+REGIONS = ("1", "2", "3", "4", "5", "6", "7A", "7B", "8")
+_SHEET = re.compile(r"^[0-9]{8}$")
+#: British Columbia with a margin for a sheet's empty paper: a corner outside it is a wrong place, never a big sheet
+_BOX = (-142.0, 47.0, -112.0, 61.5)
+#: a page is a rectangle: opposite sides may differ by this share (the map's projection is not the chart's)
+_SKEW = 0.04
+#: and a corner may be off square by this (the cosine of its angle)
+_LEAN = 0.05
+
+
+class ChartListError(ValueError):
+    """The chart list, or one row of it, out of shape."""
+
+
+def _side(a, b) -> float:
+    k = math.cos(math.radians((a[1] + b[1]) / 2))
+    return math.hypot((a[0] - b[0]) * k, a[1] - b[1])
+
+
+def check_corners(who: str, q: object) -> None:
+    """Four [lon, lat] corners of a page: inside B.C., a rectangle, read clockwise (a mirrored page is a wrong place)."""
+    if not isinstance(q, list) or len(q) != 4 or any(
+            not isinstance(p, list) or len(p) != 2 or any(type(v) is not float or not math.isfinite(v) for v in p) for p in q):
+        raise ChartListError(f"{who}: a place is four [lon, lat] corners")
+    if any(not (_BOX[0] <= x <= _BOX[2] and _BOX[1] <= y <= _BOX[3]) for x, y in q):
+        raise ChartListError(f"{who}: a corner outside British Columbia")
+    sides = [_side(q[i], q[(i + 1) % 4]) for i in range(4)]
+    if min(sides) <= 0 or any(abs(a / b - 1) > _SKEW for a, b in ((sides[0], sides[2]), (sides[1], sides[3]))):
+        raise ChartListError(f"{who}: the four corners are not a page")
+    k = math.cos(math.radians(q[0][1]))
+    (ax, ay), (bx, by) = (((p[0] - q[0][0]) * k, p[1] - q[0][1]) for p in (q[1], q[3]))
+    if abs(ax * bx + ay * by) > _LEAN * math.hypot(ax, ay) * math.hypot(bx, by):
+        raise ChartListError(f"{who}: the page leans: its corners are not square")
+    if sum(q[i][0] * q[(i + 1) % 4][1] - q[(i + 1) % 4][0] * q[i][1] for i in range(4)) >= 0:
+        raise ChartListError(f"{who}: the page is laid mirrored")
+
+
+def check(doc: object, where: str = "the chart list") -> dict:
+    """The whole document, checked; -> it."""
+    if not isinstance(doc, dict) or doc.get("format") != FORMAT or not isinstance(doc.get("charts"), dict) \
+            or not isinstance(doc.get("left_out"), dict) or not doc["charts"]:
+        raise ChartListError(f"{where}: not a {FORMAT} file")
+    for block in ("charts", "left_out"):
+        if list(doc[block]) != sorted(doc[block]):
+            raise ChartListError(f"{where}: `{block}` is not in sheet order")
+        for sheet in doc[block]:
+            if not _SHEET.fullmatch(sheet):
+                raise ChartListError(f"{sheet}: not a sheet number")
+    for sheet, r in doc["charts"].items():
+        if not isinstance(r, dict) or set(r) != {"year", "unit", "region", "lakes"}:
+            raise ChartListError(f"{sheet}: a row holds year, unit, region, lakes")
+        if r["year"] is not None and (type(r["year"]) is not int or not 1900 <= r["year"] <= 2100):
+            raise ChartListError(f"{sheet}: `year` is a year, or null")
+        if r["unit"] is not None and r["unit"] not in UNITS:
+            raise ChartListError(f"{sheet}: `unit` is {', '.join(UNITS)}, or null")
+        if r["region"] not in REGIONS:
+            raise ChartListError(f"{sheet}: `region` is one of {', '.join(REGIONS)}")
+        if not isinstance(r["lakes"], dict) or not r["lakes"]:
+            raise ChartListError(f"{sheet}: no lake")
+        for wbk, q in r["lakes"].items():
+            if not wbk.isdecimal():
+                raise ChartListError(f"{sheet}: {wbk} is not a WATERBODY_KEY")
+            if q is not None:
+                check_corners(f"{sheet} on {wbk}", q)
+    for sheet, why in doc["left_out"].items():
+        if sheet in doc["charts"] or not isinstance(why, str) or not why.strip():
+            raise ChartListError(f"{sheet}: left out with a reason, and not shown")
+    return doc
+
+
+def _once(pairs) -> dict:
+    out: dict = {}
+    for k, v in pairs:
+        if k in out:
+            raise ChartListError(f"{k} is written twice")
+        out[k] = v
+    return out
+
+
+def check_text(text: str, where: str = "the chart list") -> dict:
+    """The `validate` of `curated_write.write`; -> the document."""
+    return check(json.loads(text, object_pairs_hook=_once), where)
+
+
+def load(path: Optional[Path] = None) -> dict:
+    """The chart list, checked. A missing or malformed file raises (never "no charts")."""
+    from pipeline.common.curated import CURATED
+    p = Path(path or CURATED.bathymetry.charts)
+    return check_text(p.read_text(encoding="utf-8"), str(p))
+
+
+def dumps(doc: dict) -> str:
+    """The file's text: one chart a line, so a change is one line of a diff."""
+    def rows(block: Dict[str, object]) -> str:
+        return ",\n".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in block.items())
+    return (f'{{\n "_about": {json.dumps(doc["_about"], ensure_ascii=False)},\n "format": {json.dumps(doc["format"])},\n'
+            f' "left_out": {{\n{rows(doc["left_out"])}\n }},\n "charts": {{\n{rows(doc["charts"])}\n }}\n}}\n')
+
+
+def main() -> int:
+    doc = load()
+    places = [q for r in doc["charts"].values() for q in r["lakes"].values()]
+    print(f"{len(doc['charts'])} depth charts on {len({w for r in doc['charts'].values() for w in r['lakes']})} lakes: "
+          f"{sum(q is not None for q in places)} places on the map, {sum(q is None for q in places)} opened as a file only; "
+          f"{len(doc['left_out'])} left out")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
