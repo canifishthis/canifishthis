@@ -109,8 +109,10 @@ export function FootLine({ children, onHeight, palette, testID = "foot-line" }: 
  * (T1655, owner 2026-12-19 "could we not have key being skinnier on desktop then ?") ON A DESKTOP THE KEY IS NARROW (`DESK_KEY_WIDTH`) AND
  * STANDS BESIDE the centred card at the bottom right, on the credits row over the bar, where there is room (`DESK_KEY_LEAST`); else over it.
  */
-export function KeyOver({ card, children, besideWidth }: {
+export function KeyOver({ card, children, fault, besideWidth }: {
   card?: ReactNode; children?: ReactNode;
+  /** (T2004) the fault among the children: beside the map an open key takes their place, never this one's */
+  fault?: ReactNode;
   /** (T1655) the widest the centred card under the key can be (the day tiles, the runs card); absent: no card under it */
   besideWidth?: number;
 }) {
@@ -131,8 +133,8 @@ export function KeyOver({ card, children, besideWidth }: {
   // (T2004) beside the map: an open key takes the place of the days, and what is longer than the panel scrolls over the line of buttons
   if (useSidePanel())
     return (
-      <ScrollView testID="side-panel" style={{ flex: 1 }} contentContainerStyle={card ? { padding: FOOT_EDGE } : undefined}>
-        {card ?? children}
+      <ScrollView key={card ? "key" : "body"} testID="side-panel" style={{ flex: 1 }}>
+        {card ? <>{fault}<View style={{ padding: FOOT_EDGE }}>{card}</View></> : children}
       </ScrollView>
     );
   return (

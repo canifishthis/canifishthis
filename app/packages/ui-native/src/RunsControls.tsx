@@ -9,7 +9,7 @@ import { labelled, DAY_LABELS, FISH, MONTH_PENTADS, RUN_SPECIES_CODE, RUN_WORDS,
 import { runStateColour } from "@app/map/colours";
 import { useLayoutClass } from "@app/ui";
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { Image, PanResponder, ScrollView, View } from "react-native";
+import { Image, PanResponder, Platform, ScrollView, View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { useCoachTarget } from "./CoachMarks";
@@ -98,6 +98,9 @@ const PEAK = 8;
 /** the scrubber date label's width: the longest pentad label fits whole at 1x */
 const SCRUB_W = 112;
 
+/** (T2004) in a browser a finger moves the day across; only up and down scrolls the panel the slider may stand in */
+const DRAG_ACROSS = Platform.select({ web: { touchAction: "pan-y" }, default: {} }) as object;
+
 /**
  * THE DATE SLIDER: 73 pentads on one track. A press or a drag anywhere on it moves the day; the arrow keys and a
  * screen reader's adjust step it by one. Today is a mark on the track and a button back to it.
@@ -167,7 +170,7 @@ export function RunDaySlider({ pentad, today, playing, onPentad, onPlay, season,
               accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
               onAccessibilityAction={(e) => step(e.nativeEvent.actionName === "increment" ? 1 : -1)}
               onLayout={(e) => { width.current = e.nativeEvent.layout.width; setW(e.nativeEvent.layout.width); }}
-              style={{ height: TRACK_H, justifyContent: "center", cursor: "pointer" } as object}>
+              style={{ ...DRAG_ACROSS, height: TRACK_H, justifyContent: "center", cursor: "pointer" } as object}>
           {/* the season behind the track: spawning up from the line, passing above it, both at the map's colours,
               scaled to the busiest pentad */}
           <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: TRACK_H / 2 - 2, height: 20,

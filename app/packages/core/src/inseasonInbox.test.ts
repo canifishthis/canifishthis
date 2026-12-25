@@ -149,6 +149,42 @@ describe("in-season inbox (T700)", () => {
   });
 });
 
+describe("(T1965) a notice that left the page and is put back is a new notice", () => {
+  const A = (o: Partial<InSeasonRow> = {}) => row({ id: "is-a", water: "Cowichan River", effective: "July 10, 2026", from: "2026-07-10", firstSeen: "2026-07-10T16:00:00Z", status: "new", ...o });
+  const L = links({ "is-a": ["gnis:1"] });
+  const s0 = read(null, feed([]), L, "2026-07-09");
+  const met = inboxReadAll(read(s0, feed([A()]), L, "2026-07-10"));
+  const back = A({ effective: "July 30, 2026", from: "2026-07-30", firstSeen: "2026-07-30T16:00:00Z", changedAt: "2026-07-30T16:00:00Z" });
+  const told = (s: InboxState) => [s.items.map((i) => [i.id, i.arrived, i.at, i.read, i.ended]), inboxUnread(s)];
+
+  it("this phone read the page without it: unread again, with its new day, once", () => {
+    const gone = read(met, feed([], [{ id: "is-a", removedAt: "2026-07-20T16:00:00Z" }]), L, "2026-07-20");
+    expect(told(gone)).toEqual([[["is-a", "new", "2026-07-10", true, "2026-07-20"]], 0]);
+    const s = read(gone, feed([back]), L, "2026-07-30");
+    expect(told(s)).toEqual([[["is-a", "new", "2026-07-30", false, null]], 1]);
+    // later the page moved on: still put back, and once read it stays read
+    expect(told(read(gone, feed([{ ...back, status: "unchanged" }]), L, "2026-08-02"))).toEqual([[["is-a", "new", "2026-07-30", false, null]], 1]);
+    expect(told(read(inboxReadAll(s), feed([back]), L, "2026-07-31"))).toEqual([[["is-a", "new", "2026-07-30", true, null]], 0]);
+  });
+
+  it("this phone did not look while it was away: the same; and for a notice met before this device began counting", () => {
+    expect(told(read(met, feed([back]), L, "2026-07-30"))).toEqual([[["is-a", "new", "2026-07-30", false, null]], 1]);
+    const quiet = read(null, feed([A({ status: "unchanged" })]), L, "2026-07-11");
+    expect(told(quiet)).toEqual([[], 0]);
+    expect(told(read(quiet, feed([back]), L, "2026-07-30"))).toEqual([[["is-a", "new", "2026-07-30", false, null]], 1]);
+  });
+
+  it("away and back between two reads, and the page changed again since (the feed says 'unchanged'): still told", () => {
+    const other = row({ id: "is-o", water: "Slocan River", firstSeen: "2026-06-01T16:00:00Z" });
+    const s = read(met, feed([other, { ...back, status: "unchanged" }]), L, "2026-08-02");
+    expect(s.items.map((i) => [i.id, i.arrived, i.at, i.read])).toContainEqual(["is-a", "new", "2026-07-30", false]);
+  });
+
+  it("a feed written anew (every row first seen now, none new) is no news", () => {
+    expect(told(read(met, feed([A({ status: "unchanged", firstSeen: "2026-07-30T16:00:00Z" })]), L, "2026-07-30"))[1]).toBe(0);
+  });
+});
+
 describe("(T983) a notice this device met begun is never news again", () => {
   // the production feed's row (2026-11-21): 0.8.3 ended it on Sept 15 from its printed window; 0.8.4 (T548) stopped
   // inferring that end, so it came back into force and showed as "New · Nov 19" (the feeds worker's firstSeen)

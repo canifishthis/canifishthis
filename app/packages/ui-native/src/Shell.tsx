@@ -26,11 +26,11 @@
  */
 import { WATER_SCREEN_WORDS, appTooOld, appVersionNeeded, bellLabel, releaseNoticeVM, afterRange, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, bcNow, now as clockNow, regsLapsedMap, type ScreenName } from "@app/core";
 import { openProbe, type ItemId, type SectionId, type StationId } from "@app/data";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { useLowWindow } from "./lowWindow";
-import { AreaWidthContext, SIDE_PANEL, SidePanelContext, sidePanelOn } from "./sidePanel";
-import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLikeVisit, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
+import { AreaWidthContext, SIDE_PANEL, SidePanelContext, sidePanelOn, SIDEWAYS_MIN } from "./sidePanel";
+import { bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
          BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, noticeParts, askOfNotice, askOfGauge, type OpenAsk, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, scaleFoot, type Camera, type MapSpots } from "@app/map";
 import { hasSameSpot, openFolders, spotFromSharedLink, visitSpot } from "@app/data/spots";
@@ -235,7 +235,8 @@ export function Shell(p: ShellProps) {
   const { searching, session, searchMemory, field } = search;
   // (T2004) held sideways, the foot of the Conditions and Facts maps is a panel beside the map; search has the whole window
   const winW = useWindowDimensions().width;
-  const side = sidePanelOn({ low: useLowWindow(), width: winW, tabsRail, browse: route.mode === "browse" && !searching, tab });
+  const low = useLowWindow(), layoutWidth = useContext(LayoutWidthContext);
+  const side = sidePanelOn({ low, width: winW, tabsRail, browse: route.mode === "browse" && !searching, tab });
   /**
    * (T904, owner 2026-11-19) the Conditions key is a CARD floating over the map at the desktop class (`LegendStrip` `card`),
    * centred and narrow: the map's scale bar, attribution and the gauge-only chip stay at the map's own bottom corners, beside
@@ -448,7 +449,7 @@ export function Shell(p: ShellProps) {
   // (T1794) WHAT IS ASKED FOR FROM OUTSIDE A SCREEN: a tapped link or notification, the bell's notice, a gauge's dot: one reader
   const { open: openAsk, linkedSpot, closeSpot, updateAsk } = useOpenAsk(p.ask ?? null, spotEdit.leaveGate, {
     opener: nav.opener, go, toTab: nav.toTab, afterClose: nav.afterClose, landOn: search.landOn, landOnBox: search.landOnBox,
-    closeSearch: () => { if (searching) go({ type: "search", open: false }); },
+    closeSearch: () => { if (searching) go({ type: "search", open: false }); }, closeSheets: () => closeSheets(),
     setDay: setMapDay, setHorizon: col.setHorizon, setStart: (regs, item) => { setStart(regs); setStartFor(item); },
     showAppUpdate: () => setBellOpen(true), say: (line) => p.onLinkNotice?.(line),
   });
@@ -624,10 +625,12 @@ export function Shell(p: ShellProps) {
    */
   const screen = (name: ScreenName, key: string, node: React.ReactNode, goBack?: () => void, placing?: "top" | "bottom") => (
     <ScreenBoundary screen={name} resetKey={key} palette={palette} goBack={goBack} placing={placing}>{node}</ScreenBoundary>);
-  /** (T1164) the sheet block's Close, when a sheet's own fault is shown: every sheet the Shell holds open is put away */
+  /** (T1164) the sheet block's Close, when a sheet's own fault is shown: every sheet the Shell holds open is put away. (T1964)
+   *  So they are before a tapped alert, link or notice opens */
   const closeSheets = () => {
     setLayersOpen(false); setDayOpen(false); setObstacle(null); setNotFishing(undefined);
-    setSyncErrorOpen(false); setBellOpen(false); inbox.close(); menu.closePage(); rail.cancelDrop();
+    setSyncErrorOpen(false); setBellOpen(false); menu.closePage(); rail.cancelDrop();
+    if (bellUp) inbox.close();   // one that waits to open by itself (the first run, the walkthrough) still does
   };
   useEffect(() => { browseShown.current = browseNow; });
   /** (T1378) THE ONE LAYERS SHEET, for every screen the Shell returns (browse, a water, an open spot, the add page's map pick): `layered` mounts it */
@@ -816,8 +819,8 @@ export function Shell(p: ShellProps) {
     // (Fabric): a layout-only wrapper is flattened away, and the hold's pointerEvents made it a real view — the map was
     // re-parented into it, its surface torn down: black, then grey, for every hold (emulator)
     <View key="browse" ref={browseRef} collapsable={false}
-          // (T2004) a map kept under a page keeps the room it had beside its panel
-          style={!pageOpen || pane.holding ? { flex: 1, marginLeft: sideDrawn ? SIDE_PANEL : 0 } : winOpen ? { ...keptStyle(lastBrowse.current?.tabs ? tabsH : 0), opacity: 1, backgroundColor: palette.tint } : { ...keptStyle(lastBrowse.current?.tabs ? tabsH : 0), ...(lastBrowse.current?.side ? { marginLeft: SIDE_PANEL } : null) }}
+          // (T2004) a map kept under a page keeps the room it had beside its panel, until the phone is turned upright
+          style={!pageOpen || pane.holding ? { flex: 1, marginLeft: sideDrawn ? SIDE_PANEL : 0 } : winOpen ? { ...keptStyle(lastBrowse.current?.tabs ? tabsH : 0), opacity: 1, backgroundColor: palette.tint } : { ...keptStyle(lastBrowse.current?.tabs ? tabsH : 0), ...(lastBrowse.current?.side && low && winW >= SIDEWAYS_MIN ? { marginLeft: SIDE_PANEL } : null) }}
           // (T716) …except while a lift's open waits for its click: a second tap (a double tap: MapLibre's zoom) must
           // still reach the map, or the detector, seeing none, confirms the first as a click and the water opens
           pointerEvents={!pageOpen || tapAwaiting || winOpen ? "auto" : "none"} aria-hidden={pageOpen && !pane.holding && !winOpen}>
@@ -894,7 +897,10 @@ export function Shell(p: ShellProps) {
               onLayout={(e) => { if (!pageOpen) setFootH(Math.round(e.nativeEvent.layout.height)); }}>
           <SidePanelContext.Provider value={sideDrawn}>
             <AreaWidthContext.Provider value={sideDrawn ? SIDE_PANEL : null}>
-              <KeyRoomContext.Provider value={sideDrawn ? OWN_ROOM : keyRoom}>{chrome.foot}</KeyRoomContext.Provider>
+              {/* what stands in the panel is laid out as on a phone that wide, however wide the window is */}
+              <LayoutWidthContext.Provider value={sideDrawn ? SIDE_PANEL : layoutWidth}>
+                <KeyRoomContext.Provider value={sideDrawn ? OWN_ROOM : keyRoom}>{chrome.foot}</KeyRoomContext.Provider>
+              </LayoutWidthContext.Provider>
             </AreaWidthContext.Provider>
           </SidePanelContext.Provider>
         </View>

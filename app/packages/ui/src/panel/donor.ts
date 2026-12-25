@@ -6,7 +6,7 @@ import { changeLowWaterNote, donorState, CONDITIONS_WORDS, disagreeNote, donorBe
          changeStopsShort, lowWaterCaveat, rises, estimateHeadline, forecastDoubt, estimateRange, estimateRank, type EstimateRankRow, spotChange, estimateSentence, gaugeChoiceLabel, HORIZON_LABELS, isAhead, metresApart, rankedOnWords, changeKind, changeRatio, riseThenFall, wallIso,
          panelCamera, ROUTE_MARK_PX, refusalIsAboutTheDay, regulatedNote, SAME_PLACE_M, shortRecordNote, silentLine, sizeApart, tidalNote,
          throughLakeNote, interval,
-         backwaterNote, diversionNote, unplacedNote, type DonorAsk, type SectionKey } from "@app/core";
+         backwaterNote, diversionNote, unplacedNote, type DonorAsk, type SectionKey, type Units } from "@app/core";
 import { donorMapKey, donorMapLabel, hereMapLabel, joinMapLabel, routeLegend } from "@app/core";
 import { gaugeSides, groupGauges, isDonorSide, stateAt, type GaugeGroup, type GaugeSide } from "@app/core";
 import { useAsync } from "../async";
@@ -230,6 +230,8 @@ export interface DonorViewOptions {
    * lead's, in Flow, whatever the gauge card shows). It decides the horizon chips (Change is Flow only); left out, `quantity`.
    */
   rankedIn?: Quantity;
+  /** (T2001) the units chosen: the land that drains to a gauge; left out, metric */
+  units?: Units;
   /** (T1866) What the water is called ("river", "lake"), where the page knows. */
   noun?: string;
   /** (T168) Each member's side; null or absent: one run, as before. */
@@ -415,7 +417,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     const on = o.selected != null && r.station === o.selected;
     const reads = donorReads(r, { ref, ...nowOf, horizon: o.horizon });
     const lastReport = !donorCounted(r) ? donorLastReport(r.observedAt, o.zone) : null;
-    const facts = donorFacts(r);
+    const facts = donorFacts(r, o.units);
     return {
       station: r.station, row: toneOf(r), name: r.route?.name ?? null, quiet: !donorCounted(r), on,
       bar: `${Math.max(1, Math.round(r.weight * 100))}%`,
@@ -567,7 +569,7 @@ export function useGaugeSides(source: WaterSource, section: SectionId | null,
 
 /** `donorView`, memoised for a component. */
 export function useDonorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
-  const { day, ref, now, horizon, from, size, selected, pickable, quantity, rankedIn, noun, sides, place, own } = o;
+  const { day, ref, now, horizon, from, size, selected, pickable, quantity, rankedIn, noun, units, sides, place, own } = o;
   const t = day.getTime();
   const lat = from?.lat;
   const lon = from?.lon;
@@ -578,8 +580,8 @@ export function useDonorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     () => donorView(value, { day: new Date(t), ...(ref !== undefined ? { ref } : {}), ...(now !== undefined ? { now } : {}), horizon,
                              from: lat != null && lon != null ? { lat, lon } : null,
                              size: { width, height }, selected, pickable,
-                             ...(quantity ? { quantity } : {}), ...(rankedIn ? { rankedIn } : {}), ...(noun ? { noun } : {}), sides: sides ?? null,
+                             ...(quantity ? { quantity } : {}), ...(rankedIn ? { rankedIn } : {}), ...(noun ? { noun } : {}), ...(units ? { units } : {}), sides: sides ?? null,
                              place: placeKey ? place ?? null : null, own: ownKey ? own ?? null : null }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the box and the lake's own gauge by value
-    [value, t, ref, now, horizon, lat, lon, width, height, selected, pickable, quantity, rankedIn, noun, sides, placeKey, ownKey]);
+    [value, t, ref, now, horizon, lat, lon, width, height, selected, pickable, quantity, rankedIn, noun, units, sides, placeKey, ownKey]);
 }

@@ -17,6 +17,11 @@ vi.mock("./MapScreen", async () => {
   return { MapScreen: (p: { lookKey?: string; onLookDrawn?: (k: string) => void; insetBottom?: number }) =>
     <View testID="map-stub"><Drawn k={p.lookKey} on={p.onLookDrawn} /><Text testID="stub-bottom">{String(p.insetBottom)}</Text></View> };
 });
+vi.mock("./shell/MapFoot", async (orig) => {
+  const real = await orig<typeof import("./shell/MapFoot")>(), { useLayoutClass } = await import("@app/ui");
+  const Class = () => <Text testID="foot-class">{useLayoutClass()}</Text>;
+  return { MapFoot: (p: React.ComponentProps<typeof real.MapFoot>) => <><real.MapFoot {...p} /><Class /></> };
+});
 vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
 const { Shell } = await import("./Shell");
@@ -72,6 +77,15 @@ describe("the panel beside the map", () => {
     size(360, 740);
     await settle();
     expect(layout()).toMatchObject({ panel: false, beside: false, field: "0px" });
+  }, 20_000);
+  it("a wide phone lays the panel out as a narrow one: the fish stay in one row that scrolls", async () => {
+    size(915, 412);
+    await mount(915);
+    await tab("Facts");
+    expect(screen.getByTestId("foot-class").textContent).toBe("phone");
+    size(1000, 800);
+    await settle();
+    expect(screen.getByTestId("foot-class").textContent).toBe("tablet");
   }, 20_000);
   it("search has the whole window", async () => {
     size(740, 360);
