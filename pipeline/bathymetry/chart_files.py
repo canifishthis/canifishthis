@@ -8,6 +8,7 @@ Into a folder OUTSIDE git (default `~/data-offgit/bc-depth-charts/`), laid out a
     index.json                  `depth-charts/1`: per chart its year, unit, region and its place on each lake; per region its pack
     pdf/<sheet>.pdf             the whole chart, 1-bit, its long side PDF_PX dots (`compress.compress_one`): what "Open the chart" shows
     map/<sheet>.webp            the page as the map lays it down: black ink with a thin white edge, the paper see-through
+    far/<sheet>.webp            the same page small and bold, for a map that shows the whole sheet: thin ink averaged down is grey or gone
     thumb/<sheet>-<wbk>.webp    the menu's small picture: the lake's own part of the page, black on white
     lake/<wbk>.webp             the lake's shape (one colour, see-through round it), the menu's "Map only"
     region/<r>.pack, <r>.json   every file above of one region's charts, one after the other, and where each stands (T1911)
@@ -35,13 +36,15 @@ from pipeline.common.safe_write import atomic_write
 FORMAT = FEED_FORMATS["depth_charts"]
 #: the long side, in dots: a sounding's smallest digits read at PDF_PX; the map's picture stays under a phone's texture limit
 PDF_PX, MAP_PX = 3600, 2000
+#: the long side of the small bold page, and how much its averaged ink is strengthened
+FAR_PX, FAR_GAIN = 1000, 1.8
 #: grey level below which a dot of the map's picture is ink (0 black, 255 white), and the smallest speck kept, in dots
 INK, SPECK = 165, 5
 #: the white edge round the ink, dots, and how solid it is (0..255): the ink reads on the lake's darkest blue
 EDGE, EDGE_ALPHA = 2, 215
 THUMB = (264, 176)
 #: the folders that are uploaded (`deploy/lib/charts.sh`)
-FOLDERS = ("pdf", "map", "thumb", "lake", "region")
+FOLDERS = ("pdf", "map", "far", "thumb", "lake", "region")
 #: how far a placed page's proportions may be from the page's own
 SAME_PAGE = 0.005
 #: the FWA layers a chart's lake is in (six charted lakes are filed as wetlands: `placed_contours.LAKE_LAYERS` has two)
@@ -84,17 +87,41 @@ def _webp(rgba) -> bytes:
     return buf.getvalue()
 
 
-def map_picture(grey) -> bytes:
-    """The page for the map: ink black, a white edge round it, the paper see-through."""
+def _ink(grey):
+    """The page's ink, its dust gone."""
     import numpy as np
     from scipy import ndimage
     ink = grey < INK
     lab, n = ndimage.label(ink, structure=np.ones((3, 3), bool))
     if n:
         ink &= (np.bincount(lab.ravel()) >= SPECK)[lab]
+    return ink
+
+
+def map_picture(grey) -> bytes:
+    """The page for the map: ink black, a white edge round it, the paper see-through."""
+    import numpy as np
+    from scipy import ndimage
+    ink = _ink(grey)
     edge = ndimage.binary_dilation(ink, structure=_disc(EDGE))
     level = edge.astype(np.uint8) + ink
     return _webp(np.array([[255, 255, 255, 0], [255, 255, 255, EDGE_ALPHA], [0, 0, 0, 255]], np.uint8)[level])
+
+
+def far_picture(grey) -> bytes:
+    """The same page FAR_PX long: every line made wider first, then averaged down and strengthened, so a hairline is still black."""
+    import numpy as np
+    from PIL import Image
+    from scipy import ndimage
+    ink = ndimage.binary_dilation(_ink(grey), structure=_disc(1))
+    k = FAR_PX / max(ink.shape)
+    size = (round(ink.shape[1] * k), round(ink.shape[0] * k))
+    small = np.asarray(Image.fromarray((ink * 255).astype(np.uint8)).resize(size, Image.Resampling.BOX), np.float32) / 255
+    a = np.round(np.clip(small * FAR_GAIN, 0, 1) * 4) / 4                        # five levels: a smaller file
+    edge = ndimage.binary_dilation(a >= 0.5, structure=_disc(EDGE)) * (EDGE_ALPHA / 255)
+    alpha = a + (1 - a) * edge                                                   # black ink over its white edge
+    white = np.where(alpha > 0, (1 - a) * edge / np.maximum(alpha, 1e-6), 0)
+    return _webp(np.round(np.dstack([white] * 3 + [alpha]) * 255).astype(np.uint8))
 
 
 def _fit(lo, hi, size: Tuple[int, int], room: float):
@@ -184,7 +211,7 @@ def files_of(sheet: str, row: dict) -> List[str]:
     """The files of one chart, by their names under `charts/`."""
     out = [f"pdf/{sheet}.pdf"]
     if any(q is not None for q in row["lakes"].values()):
-        out.append(f"map/{sheet}.webp")
+        out += [f"map/{sheet}.webp", f"far/{sheet}.webp"]
     return out + [f"thumb/{sheet}-{w}.webp" for w in sorted(row["lakes"], key=int)]
 
 
@@ -209,6 +236,8 @@ def make_chart(sheet: str, row: dict, src: Path, out: Path, lakes: Dict[int, Lis
     for f in todo:
         if f.startswith("map/"):
             atomic_write(out / f, map_picture(grey))
+        elif f.startswith("far/"):
+            atomic_write(out / f, far_picture(grey))
         else:
             wbk = f[:-len(".webp")].split("-")[1]
             q = row["lakes"][wbk]

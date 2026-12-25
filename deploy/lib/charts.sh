@@ -2,7 +2,7 @@
 # They are no part of a release: no manifest names them, both releases' clears leave them alone. The index goes LAST, so it
 # never names a file that is not there. A file keeps its name when it is made again: 7 days in a browser's cache, never "immutable";
 # a region's pack is checked against the index's sha256, so a cached old one would be refused: it is asked for again each time.
-CHART_FOLDERS="pdf:application/pdf map:image/webp thumb:image/webp lake:image/webp region:"
+CHART_FOLDERS="pdf:application/pdf map:image/webp far:image/webp thumb:image/webp lake:image/webp region:"
 
 # charts_copy <from> <to> [rclone flags…]: <from> and <to> each hold (or will hold) index.json and the folders above
 charts_copy() {

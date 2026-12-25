@@ -23,11 +23,12 @@ files `depth-charts/`). Offline by region is T1911; where each chart lies on the
 ## Files
 `pipeline/bathymetry/chart_files.py` makes them from `data/curated/bathymetry/charts.json` and the chart PDFs, outside git:
 `index.json` (`depth-charts/1`), `pdf/<sheet>.pdf` (1-bit, about 48 KB), `map/<sheet>.webp` (black ink with a white edge, about 50 KB),
+`far/<sheet>.webp` (the same small and bold, about 20 KB, for the whole sheet on a small map),
 `thumb/<sheet>-<wbk>.webp`, `lake/<wbk>.webp`, and `region/<r>.pack` for T1911. They live in the data bucket under `charts/`, beside the
 release and never part of it. Both upload scripts leave `charts/` alone.
 
 ## The Mac makes and uploads the files (once, and again when charts.json changes)
-About 270 MB in all, 15 minutes with 4 workers. A chart that fails is named and then no index is written, so nothing can go up.
+About 330 MB in all, 15 minutes with 4 workers. A chart that fails is named and then no index is written, so nothing can go up.
 1. `scripts/heavy.sh charts 40 -- .venv/bin/python -m pipeline.bathymetry.chart_files`
 2. `deploy/staging/charts.sh` puts them on staging. Production is the owner's: `deploy/prod/charts.sh` copies staging's.
 
