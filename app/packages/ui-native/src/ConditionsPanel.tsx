@@ -20,6 +20,7 @@ import { chartMarkLine, gaugeTempLine, CHANGE_LEGEND, CHANGE_WORDS, figureIn, CO
          regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, NET_WORDS, pathPieces, soleModel } from "@app/core";
 import { openProbe, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
+import { useEscapeClosesFirst } from "./escapeCloses";
 import { changeView, currentFigure, memberMap, useAskAgain, useConditionsView, useForecastAttribution, useGaugeTemperature, useStationChart, useUnits,
          noRecordLine, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
          type AskAgain, type PanelFeed } from "@app/ui";
@@ -443,6 +444,7 @@ export function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
   groups?: readonly GaugeGroupVM<GaugeChoiceVM>[] | null;
 }) {
   const [open, setOpen] = useState(false);
+  useEscapeClosesFirst(open, () => setOpen(false));
   // (T1487) at a large text size the name takes the field's whole width and "2 gauges" and the chevron go under it, so the name wraps only between words
   const grown = useCappedScale() > LABEL_SCALE;
   const head = <Text testID="gauge-title" style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1 }}>{title}</Text>;

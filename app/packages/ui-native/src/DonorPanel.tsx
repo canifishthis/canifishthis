@@ -47,7 +47,7 @@ import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import type { MapProps, TileEndpoints } from "@app/map";
 import type { StationId } from "@app/data";
-import { useDonorView, useHeldHeight, type DonorRowVM, type DonorViewOptions, type GaugeSides, type Horizon, type PanelAnswer,
+import { useDonorView, useHeldHeight, useUnits, type DonorRowVM, type DonorViewOptions, type GaugeSides, type Horizon, type PanelAnswer,
          type Quantity } from "@app/ui";
 import { Button } from "./Button";
 import { DonorMap, routeMapHeight } from "./DonorMap";
@@ -181,11 +181,12 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
   const top = useHeldHeight(holdKey ?? "");
   const topProps = { style: { gap: SPACE.s4, minHeight: top.min },
                      onLayout: (e: LayoutChangeEvent) => top.hold(e.nativeEvent.layout.height) } as const;
+  const units = useUnits();
   const vm = useDonorView(value, { day, ...(askedAt !== undefined ? { ref: askedAt, now: Math.floor(now() / 60_000) * 60_000 } : {}), horizon, from: from ?? null,
                                    size: { width: mapWidth, height: mapH },
                                    selected: selected ?? null, pickable: false,   // (T920) the list is a legend; the gauge card's title picks the chart
                                    ...(quantity ? { quantity } : {}), ...(rankedIn ? { rankedIn } : {}), sides: sides ?? null, place: place ?? null,
-                                   own: own ?? null, ...(noun ? { noun } : {}) });
+                                   own: own ?? null, units, ...(noun ? { noun } : {}) });
 
   /**
    * A donor's colour — GREY WHEN IT IS QUIET. A station that is not reporting contributes nothing, and a live tone would
