@@ -594,7 +594,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
 
     let p = inflight.get(url) as Promise<T | null> | undefined;
     if (!p) {
-      sentAt.set(url, Date.now());
+      sentAt.set(url, clockNow());
       const timer = setTimeout(() => { overdue.add(url); }, SAVED_AFTER_MS);
       p = (async () => {
         try {
@@ -675,7 +675,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
      */
     if (keep) return p;
     const done = p.then((v) => ({ v }));
-    const left = overdue.size ? 0 : SAVED_AFTER_MS - Math.max(0, Date.now() - (sentAt.get(url) ?? 0));
+    const left = overdue.size ? 0 : SAVED_AFTER_MS - Math.max(0, clockNow() - (sentAt.get(url) ?? 0));
     let wait: ReturnType<typeof setTimeout> | undefined;
     const got = await Promise.race([done, new Promise<null>((r) => { wait = setTimeout(() => { r(null); }, left); })]);
     clearTimeout(wait);
