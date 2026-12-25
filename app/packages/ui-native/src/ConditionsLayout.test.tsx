@@ -14,13 +14,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { CONDITIONS_WORDS, donorReason, forecastRunLine, horizonDateChip, bcNow, localStamp, noGaugeSentence,
-         type Horizon } from "@app/core";
+import { CONDITIONS_WORDS, donorReason, forecastRunLine, localStamp, noGaugeSentence } from "@app/core";
 
-/** (T367) a forecast day's chip: its date, from the device's today */
-const chipOf = (d: number) => horizonDateChip(d as Horizon, bcNow());
-/** (T367) the forecast days sit in the header's drop-down: open it */
-const openDays = () => fireEvent.click(screen.getByLabelText("Choose a forecast day"));
 /** (T920) the gauge legend sits in its own fold, closed by default: open it as a reader would (absent: nothing to open) */
 const openGauges = () => {
   const fold = screen.queryByTestId("gauges-fold");
@@ -154,7 +149,6 @@ const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
     "From",
     "2 gauges nearby",
     "Now",
-    "Forecast",
     "2 gauges used for this estimate",                      // (T920) the gauge legend's fold, opened by `draw`
     "LEAD",
     "Lead Creek near Town",
@@ -219,11 +213,11 @@ describe("P16: the same content", () => {
 });
 
 describe("P16: one reading order", () => {
-  it("runs headline → horizon → gauge card (title, reading, chart) → donors → fold", async () => {
+  it("runs picker → headline → gauge card (title, reading, chart) → donors → fold", async () => {
     await draw("estimate");
     const order = [
-      screen.getByText("ESTIMATE FOR THIS SPOT"),                   // the headline's kicker (T367: the tile's top row …
-      screen.getByLabelText("Choose a forecast day"),              // … holds the horizon control, after it)
+      screen.getByTestId("panel-horizons"),                         // (T1938) the picker is the tile's top …
+      screen.getByText("ESTIMATE FOR THIS SPOT"),                   // … over the headline's kicker
       screen.getByTestId("gauge-title"),                            // the gauge card: its title …
       screen.getByTestId("reading-figure"),                         // the reading (this scene has no series to chart),
       screen.getByLabelText(CONDITIONS_WORDS.controls.span),        // (T920) the chart's toggles, on the row over the chart
@@ -298,15 +292,13 @@ describe("P16: one reading order", () => {
   // has this one in its header, and both set ONE horizon state (HorizonShared.test.tsx).
   it("has one set of horizon chips in its header, the row's seven days (T1189: Now .. +7, no Change)", async () => {
     await draw("estimate");
-    expect(screen.queryByText(chipOf(1))).toBeNull();               // (T367) the days wait in the drop-down
-    openDays();
-    for (const chip of ["Now", ...[1, 2, 3, 4, 5, 6, 7].map(chipOf)])
-      expect(screen.getAllByText(chip)).toHaveLength(1);
+    // (T1938) all of them in one row, nothing to open first
+    expect([...screen.getByTestId("panel-horizons-list").children].map((e) => e.getAttribute("aria-label")))
+      .toEqual(["Conditions now, showing", "Forecast 1 day ahead", ...[2, 3, 4, 5, 6, 7].map((d) => `Forecast ${d} days ahead`)]);
   });
 
   it("hands the tapped horizon to the caller from the header", async () => {
     const { onHorizon } = await draw("estimate");
-    openDays();
     fireEvent.click(screen.getByLabelText("Forecast 3 days ahead"));
     expect(onHorizon).toHaveBeenCalledWith(3);
   });
@@ -334,6 +326,6 @@ describe("P16: one reading order", () => {
                    screen.getByRole("button", { name: CONDITIONS_WORDS.fold })];
     for (let i = 1; i < order.length; i++) expect(precedes(order[i - 1]!, order[i]!)).toBe(true);
     // No horizon control where there is no estimate to move.
-    expect(screen.queryByText(chipOf(1))).toBeNull();
+    expect(screen.queryByTestId("panel-horizons")).toBeNull();
   });
 });
