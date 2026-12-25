@@ -1,10 +1,10 @@
 # T1944 — "No ice fishing" stands at the top of the page in winter
 
-Status: IN PROGRESS — built; the look waits for the owner's pick
+Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1944 | "No ice fishing" stands at the top of the page in winter | IN PROGRESS | — | the owner's pick of the look, then the pull request |
+| T1944 | "No ice fishing" stands at the top of the page in winter | IN PROGRESS | — | the pull request |
 
 Release: this release
 Affects: both apps
@@ -27,4 +27,5 @@ A under the answer (built), B under the block's name, C a red box beside the nam
 
 ## Owner
 - [x] 2026-12-24 — q-words-103, "Say “No ice fishing” at the top of these 88 lakes?": a, "Yes, from November to April".
-- [ ] 2026-12-24 — the look: A, B or C. Default: A.
+- [x] 2026-12-24 — q-words-109, where the words stand: a, under "Open". His note: "But bigger ". So the words are as big as the name "Game
+  fish" (17 px, before 12.5), on one line at 320 px wide.

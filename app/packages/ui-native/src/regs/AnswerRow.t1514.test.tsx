@@ -37,9 +37,11 @@ describe("(T1944) No ice fishing, under the game fish's answer", () => {
     it(beside ? "beside the bar: in the answer's column, and the bar stays level with its answer" : "above the bar: between the answer and the bar", () => {
       render(block({ ...MIXED, ice: "No ice fishing" }, col(beside)));
       const words = screen.getByTestId("keep-ice"), answer = screen.getByTestId("st:open"), bar = screen.getByTestId("strip-bar");
-      expect(words.textContent).toBe("✕No ice fishing");
-      // a screen reader hears the words, never the mark
-      expect([...words.querySelectorAll("[aria-hidden=true]")].map((e) => e.textContent)).toEqual(["✕"]);
+      // a screen reader hears the words once: never the mark, nor the twin that measures them
+      expect([...words.children].map((e) => [e.textContent, e.getAttribute("aria-hidden")]))
+        .toEqual([["✕", "true"], ["No ice fishing", null], ["No ice fishing", "true"]]);
+      // (owner 2026-12-24: "But bigger") as big as the block's name
+      expect((words.children[1] as HTMLElement).style.fontSize).toBe(screen.getByTestId("keep-strip-title").style.fontSize);
       expect(!!(answer.compareDocumentPosition(words) & Node.DOCUMENT_POSITION_FOLLOWING)
         && !!(words.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
       expect(words.parentElement!.style.position === "absolute").toBe(beside);

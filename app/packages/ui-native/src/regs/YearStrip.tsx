@@ -166,13 +166,24 @@ function AnswerRow({ answer, bar, under = null }: { answer: ReactNode; bar: Reac
   );
 }
 
-/** (T1944) "✕ No ice fishing" under the game fish's answer, on an open winter day; the mark is drawn, the words say it */
+/** (T1944) "✕ No ice fishing" under the game fish's answer, on an open winter day; the mark is drawn, the words say it. As big
+ *  as the block's name (owner 2026-12-24: "But bigger"), on one line: its width counts for the block's answer column. */
 function IceBan({ words, palette }: { words: string; palette: Palette }) {
+  const ctx = useContext(AnswerColumn);
   const markW = MARK_W * useCappedScale();
   return (
     <View testID="keep-ice" style={{ flexDirection: "row" }}>
-      <Text aria-hidden style={[TYPE.metaBold, { color: palette.closed, width: markW, textAlign: "center" }]}>{answerMark("closed")}</Text>
-      <Text style={[TYPE.metaBold, { color: palette.ink, flexShrink: 1 }]}>{words}</Text>
+      <Text aria-hidden style={[TYPE.value, { color: palette.closed, width: markW, textAlign: "center" }]}>{answerMark("closed")}</Text>
+      <Text style={[TYPE.value, { color: palette.ink, flexShrink: 1 }]}>{words}</Text>
+      {ctx && (
+        // the words' own width, whatever room the column has now: a wide row, cut to nothing (a phone wraps a text to its parent)
+        <View aria-hidden importantForAccessibility="no-hide-descendants" pointerEvents="none"
+              style={{ position: "absolute", left: 0, right: 0, top: 0, height: 0, overflow: "hidden" }}>
+          <View style={{ flexDirection: "row", width: 1000 }}>
+            <Text testID="keep-ice:measure" onLayout={(e) => ctx.report("ice", markW + e.nativeEvent.layout.width)} style={TYPE.value}>{words}</Text>
+          </View>
+        </View>
+      )}
     </View>
   );
 }
