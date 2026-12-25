@@ -364,6 +364,11 @@ export interface GaugeFeed {
    */
   offer?(index: unknown): void;
   /**
+   * (T1950) The update service asked the origin for the index and took no new one: `answered`, it is the same (or one this app cannot use);
+   * else the line was dead. What the index's age means turns on it: a feed that stopped, or a phone with no signal.
+   */
+  asked?(answered: boolean): void;
+  /**
    * (T315) Read the publisher's feed-wide newest rows (`obs.json`) into the phone's kept week: every station's, not
    * only the ones viewed. A feed with no history (or offline, or a publisher that does not write it yet) does nothing.
    */
@@ -509,14 +514,16 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
 
   /** (T1950) the last request died on the line (no answer at all): a phone can call itself online with no signal that carries anything */
   let lineDead = false;
+  /** (T1950) when the origin last answered for the index (null: not in this session) */
+  let answeredAt: number | null = null;
   /**
    * (T1950) NO SIGNAL since the index this holds: the device says it is offline, or the line is dead. Not where the index was already
-   * stale when this session took it: then the feed had stopped, and its readings grew old with the signal there.
+   * stale when the origin last answered: then the feed had stopped, and its readings grew old with the signal there. An app opened with no
+   * signal has had no answer yet and cannot know which it was: it is said as no signal.
    */
   const noSignal = (idx: IndexFile | null): boolean => {
     if (!idx || !((opts.online && !opts.online()) || lineDead)) return false;
-    const hit = cache.get(`${trimmed}/index.json`);
-    return !hit || hit.value !== idx || freshness(Date.parse(idx.fetchedAt), hit.at).state !== "stale";
+    return answeredAt === null || freshness(Date.parse(idx.fetchedAt), answeredAt).state !== "stale";
   };
   /** the index as every reader takes it: as of the clock (T1205), and with no signal said as that (T1950) */
   const indexNow = async (): Promise<IndexFile | null> => {
@@ -580,6 +587,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
                                                           ...(held(url) ? { cache: "no-store" as const } : {}),
                                                           ...(rem?.etag ? { headers: { "If-None-Match": rem.etag.replace(/^W\//, "") } } : {}) });
           lineDead = false;
+          if (path === "index.json") answeredAt = clockNow();
           if (!got.ok && got.status === 304 && rem) {
             // (T676 L2) the same file this app is too old for: still refused, its need held again; nothing downloaded
             rem.at = clockNow();
@@ -676,9 +684,15 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
       const why = gaugeFeedRefusal(i, "index");      // (T557) the same check a read makes
       if (why) throw new Error(why);
       lineDead = false;
+      answeredAt = clockNow();
       cache.clear();
       cache.set(`${trimmed}/index.json`, { at: clockNow(), value: i });
       try { opts.history?.noteIndex(i); } catch { /* a cache */ }
+    },
+
+    asked(answered) {
+      lineDead = !answered;
+      if (answered) answeredAt = clockNow();
     },
 
     async lastReport(station) {

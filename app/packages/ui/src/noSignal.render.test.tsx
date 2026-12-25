@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
-import { donorMapLabel, donorReads, donorRowLabel, GAUGE_FEED_FORMAT, setFailureSink } from "@app/core";
+import { donorMapLabel, donorReads, donorRowLabel, GAUGE_FEED_FORMAT, quietWord, setFailureSink } from "@app/core";
 import { answerFrom, httpFeed, type Panel, type SectionId, type StationId, type WaterSource } from "@app/data";
 import { clearAnswers } from "./answers";
 import { gaugeReadingVM } from "./gaugePage";
@@ -27,13 +27,13 @@ const file = (station: string) => ({ format: GAUGE_FEED_FORMAT, fetchedAt: new D
   now: { discharge: 56, level: 2.09, at: station === "LIVE" ? READ : LONG_AGO, percentile: 0.6, parameter: "discharge" } });
 
 /** A phone that read the feed at `at`; `line` is its signal: up, off by the device's own word, or dead while the device says online. */
-function phone() {
+function phone(indexHeld = false) {
   const s = { line: "up" as "up" | "off" | "dead" };
   const feed = httpFeed("http://x/g", (async (u: string) => {
     if (s.line === "dead") throw new TypeError("Failed to fetch");
     const name = u.split("/").pop()!;
     return { ok: true, status: 200, headers: new Headers(), json: async () => (name === "index.json" ? index() : file(name.slice(0, -5))) };
-  }) as never, { online: () => s.line !== "off" });
+  }) as never, { indexHeld, online: () => s.line !== "off" });
   return { s, feed };
 }
 const readAll = async (feed: ReturnType<typeof phone>["feed"]) => { await feed.index(); await feed.now("LIVE" as StationId); await feed.now("QUIET" as StationId); };
@@ -126,7 +126,38 @@ describe("no signal since the readings were written", () => {
   });
 });
 
+describe("the lines that count gauges", () => {
+  it("no line says how many report; the picker's fold says why, with the quiet ones", async () => {
+    const { s, feed } = phone();
+    await readAll(feed);
+    s.line = "off";
+    vi.setSystemTime(MORNING);
+    const sided = waterOf(feed, { gaugeWaters: async () => ({ waters: ["w"], gauges: new Map(), own: new Set(["LIVE", "QUIET"]) }) });
+    const { result } = renderHook(() => useConditionsView(sided, SEC, null, 0, { feed, quantity: "discharge", start: "LIVE" as StationId }));
+    await waitFor(() => expect(result.current.settled && result.current.sides).toBeTruthy());
+    expect(result.current.count).toBeNull();
+    expect(result.current.gauges.map((g) => [g.station, g.share])).toEqual([["LIVE", "no signal"], ["QUIET", "not reporting"]]);
+    expect(quietWord(["no-signal", "no-signal"])).toBe("with no signal");
+    expect(quietWord(["no-signal", "quiet"])).toBe("with no signal, or not reporting");
+  });
+});
+
 describe("where it is not the signal", () => {
+  it("the feed stopped while the update service still got answers, then the signal went: quiet, as before", async () => {
+    const { s, feed } = phone();
+    await readAll(feed);
+    vi.setSystemTime(MORNING);
+    feed.asked!(true);                            // asked, the same index: ten hours old
+    s.line = "off";
+    expect(answerFrom(PANEL, await feed.index()).answer).toEqual({ ok: false, why: "no-record" });
+  });
+  it("the update service's own dead request is enough: no other has to fail first", async () => {
+    const { feed } = phone(true);
+    await readAll(feed);
+    vi.setSystemTime(MORNING);
+    feed.asked!(false);
+    expect((await feed.index())!.stations.LIVE!.noSignal).toBe(new Date(WRITTEN).toISOString());
+  });
   it("a feed that stopped while the phone could ask: the gauges are quiet, as before", async () => {
     vi.setSystemTime(MORNING);
     const { feed } = phone();

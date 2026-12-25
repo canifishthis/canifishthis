@@ -296,14 +296,16 @@ export function useConditionsView(
   const got = useStationReading(source, lead);
   const c = got.state === "ready" ? got.value : null;
   // (T1950) the lead's reading grew too old with no signal: since when
-  const lost = useNoSignal(feed, lead), noSignal = lost.state === "ready" ? lost.value : null;
+  const lost = useNoSignal(feed, lead);
+  const noSignal = panel.rows.find((r) => r.station === lead)?.noSignal ?? (lost.state === "ready" ? lost.value : null);
   // (T168) on this water or a donor: every station that speaks for the section — the panel's members, a lake's own
   const stationKey = speaker?.kind === "panel" ? speaker.panel.members.map((m) => m.station).join(",")
     : speaker?.kind === "lake" ? speaker.station : "";
   const stations = useMemo(() => (stationKey ? stationKey.split(",") as StationId[] : []), [stationKey]);
   const sides = useGaugeSides(source, section, stations);
   const ask = { ref, now: now(), horizon };
-  const listed = (r: DonorRow) => donorSilent(r, ask) || (donorState(r, ask).kind === "reads" && r.weight > 0);
+  // (T1950) one with no signal is counted too: the line then says nothing, as nobody knows the count
+  const listed = (r: DonorRow) => donorSilent(r, ask) || stateAt(r, ask) === "no-signal" || (donorState(r, ask).kind === "reads" && r.weight > 0);
   const count = !sides ? null
     : speaker?.kind === "lake"
       ? (got.state === "ready" ? gaugeCountLine([{ side: sides.get(speaker.station) ?? "donor",
@@ -357,8 +359,8 @@ export function useConditionsView(
         : readingStanding({ percentile: c.percentile, standing: c.standing as Standing | null,
                                   ...(c.rankedAt !== undefined ? { rankedAt: c.rankedAt } : {}), observedAt: c.observedAt }),
       percentile: noSignal ? null : c.percentile ?? null,
-      others: Object.fromEntries(Object.entries(c.ranks ?? {}).filter(([q]) => q !== shown).map(([q, p]) => [q, { standing: standingLong(p), percentile: p }])),
-      levelApart: levelApartLine(c.ranks, readingAt(c, "level")),
+      others: noSignal ? {} : Object.fromEntries(Object.entries(c.ranks ?? {}).filter(([q]) => q !== shown).map(([q, p]) => [q, { standing: standingLong(p), percentile: p }])),
+      levelApart: noSignal ? null : levelApartLine(c.ranks, readingAt(c, "level")),
       age: ageOf(shown),
       ...(c.dischargeAt || c.levelAt ? { ages: { discharge: ageOf("discharge"), level: ageOf("level") } } : {}),
     };
