@@ -1,11 +1,11 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-25 07:15Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-25 07:45Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. STOP: do not start before Dawson says so in the Mac chat.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 
-1. THE BRANCH IS READY: `claude/project-thread-w6ola3` at 38f728a8b (joined, reviewed and tested in the cloud, 12-25). It holds #1135, #1141, #1224, #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, #1339,
-   T1759, T1870, T1871, T1874, T1876, T1648, T1688, T1857, T1858, T1869, T1880, T1881, T1883 to T1885, T1887, T1888, T1901, T1913, T1921, T1923, T1930, T1931, T1940 to T1942, T1947, and main up to #1333. How: tickets/T1606-files/data-join.md on it.
+1. THE BRANCH IS READY: `claude/project-thread-w6ola3` at 05347dba8 (it replaces 38f728a8b; joined, reviewed and tested in the cloud, 12-25). It holds #1135, #1141, #1224, #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, #1339,
+   T1759, T1870, T1871, T1874, T1876, T1648, T1688, T1857, T1858, T1869, T1880, T1881, T1883 to T1885, T1887, T1888, T1901, T1913, T1921, T1923, T1930, T1931, T1940 to T1942, T1947, and main up to #1349 (#1319, #1344 to #1347 too). How: tickets/T1606-files/data-join.md on it.
    NOT in it: #1260 (T1647, the federal reserves). Leave it out, unless this page names a newer commit that holds it.
-2. DO NOT JOIN ANY BRANCH YOURSELF. `git fetch origin claude/project-thread-w6ola3 && git switch -c data/1-1-0 38f728a8b`. Has the cloud's branch moved past that commit? Build 38f728a8b all the same, unless this page names another.
+2. DO NOT JOIN ANY BRANCH YOURSELF. `git fetch origin claude/project-thread-w6ola3 && git switch -c data/1-1-0 05347dba8`. Has the cloud's branch moved past that commit? Build 05347dba8 all the same, unless this page names another.
    It carries app version 1.1.0 on purpose: do not change it.
 3. Only what the cloud cannot do, because it needs the Mac's data (`P=.venv/bin/python`):
    - `$P -m pipeline.tools.mini_release --check` passes.
@@ -16,7 +16,8 @@ What each pull request changes, and what to look at: `git show origin/notes:mac-
    - #1339 (T1939): get the Province's fish records again, with a new column; the build stops without it: `PYTHONPATH=. $P data/fetch_data.py --layers fish_observations`.
      The file is then not the pinned one (`$P -m pipeline.tools.source_pins check` lists it; 382,527 rows before: far fewer now, stop). Pinning uploads about 134 MB: ask Dawson first, then docs/runbooks/refresh-sources.md, and commit pins.json. Never build on the unpinned file.
 4. `scripts/fast-fail.sh`, then the full suites, Python and app: each pull request was only tested alone.
-5. Build beside the live one, atlas and tiles too:
+5. Just before the build: `git fetch origin main && git diff --stat HEAD...origin/main -- pipeline data scripts project_config.py`. It must print nothing. It prints a file? Merge main in first, make the mini release again
+   (`$P -m pipeline.tools.mini_release --write`, then `--check`), commit, run step 4 again: so one atlas build is enough. Then build beside the live one, atlas and tiles too:
    `scripts/heavy.sh next-build 50 -- .venv/bin/python -m pipeline build --side data/generated/side/next --atlas`
    ONE STOP IS EXPECTED (T1940): the bundle check stops on two pins that are 0 today, the walks above Deena Creek and the Thompson River. Run
    `.venv/bin/python -m pipeline.regs.classified_waters --write-pins <bundle.sqlite>` and READ the diff: only counts of creeks that B.C.'s law adds may move, and `to_cut` becomes empty (T1876).
@@ -32,11 +33,11 @@ What each pull request changes, and what to look at: `git show origin/notes:mac-
    card and map. #1135: `extract_synopsis --check-against pipeline/regs/extraction/baseline/2025-27.json`. #1181:
    `.venv/bin/python -m pipeline.regs.local_closures --outside <bundle.sqlite>`, and the salmon size gate passes.
    T1940: `.venv/bin/python -m pytest -q -m needs_bundle pipeline/tests/test_phase3_rulings.py`, and `.venv/bin/python -m pipeline.regs.classified_waters --check` ends "B.C.'s own list (current to December 22, 2026) agrees".
+   T1793: in app/, `RELEASE_DIR=<the new release> pnpm exec vitest run tools/both-answers.test.ts`.
    T1871: `scripts/heavy.sh trout-refresh 50 -- scripts/trout-refresh.sh --release <the side release of step 5>` (no LLM parser in it), and commit the trout fixture it writes.
 8. Something is wrong with one of them: it is fixed on its OWN branch, that is merged into data/1-1-0, and you build again. Or make the
    branch again without it, and build again.
-9. Clean: `git fetch origin main && git log --oneline HEAD..origin/main -- pipeline data`: nothing there, or only what the cloud says is safe, then merge main in (app changes such as #1319, #1344 and #1345 are fine; then run
-   `RELEASE_DIR=<the new release> pnpm exec vitest run tools/both-answers.test.ts` in app/, T1793). Push `data/1-1-0` and open it as the ONE pull request that merges, then `scripts/before_pr.sh --enqueue` on it. Do not arm the others: the
+9. Clean: run the check at the start of step 5 again. It prints nothing: merge main in (app changes only). It prints a file: ask the cloud before you merge main, it can make the atlas old. Push `data/1-1-0` and open it as the ONE pull request that merges, then `scripts/before_pr.sh --enqueue` on it. Do not arm the others: the
    queue makes a merge commit, so GitHub marks each of them merged. What lands is then what was built.
 10. After the merge, on main, promote the atlas that was built. No second atlas build:
     `.venv/bin/python -m pipeline.atlas.inputs --build data/generated/side/next/atlas/full_next` must say it "is current". Then
