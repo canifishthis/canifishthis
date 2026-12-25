@@ -64,6 +64,7 @@ import { ShellSheets } from "./shell/ShellSheets";
 import { reportCamera } from "./shell/reportCamera";
 import { useSpotEdit } from "./shell/useSpotEdit";
 import { WaterModeHost } from "./shell/WaterModeHost";
+import { WaterOpening } from "./shell/WaterOpening";
 import { MapGroundProvider, type MapGround, type MapGroundKind } from "./shell/MapGround";
 import { GaugeScreen } from "./GaugeScreen";
 import { PaneReadyContext, useBrowseKept, usePaneHold } from "./shell/paneReveal";
@@ -870,6 +871,7 @@ export function Shell(p: ShellProps) {
         </View>
       </View>
       </View>
+      {nav.opening && <WaterOpening {...nav.opening} palette={palette} />}
       {/* A tab change is a change of subject: the remembered reach goes with it. Hidden in water mode (P13/P14). */}
       {chrome.tabs && !tabsRail && <View collapsable={false} pointerEvents={held ? "none" : "auto"}
                             onLayout={(e) => setTabsH(Math.round(e.nativeEvent.layout.height))}>{chrome.tabs}</View>}

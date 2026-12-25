@@ -3,10 +3,10 @@
  * Map tab produce routes that are equal except `view` (and the tab underneath, which is where each came from).
  */
 import { setFailureSink } from "@app/core";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ItemId, WaterSource, SectionId } from "@app/data";
 import type { WaterAsk } from "./openAsk";
-import { openTap, openWater, waterOpener } from "./openWater";
+import { OPENING_AFTER_MS, openTap, openWater, waterOpener } from "./openWater";
 import { landWater, type PlaceReads } from "./place";
 import { HOME, frameViews, reduce, waterFrame, type Route, type RouteAction } from "./route";
 
@@ -333,5 +333,59 @@ describe("(T925) every named water opens with its Map view, however it is opened
     opener.item(VEDDER, "map");
     // warmed first, then dispatched: the same order T221's solo question gave
     expect(warmed).toEqual([VEDDER, "|", VEDDER, "|"]);
+  });
+});
+
+describe("(T1929) a tapped water still being looked up after half a second: its page opens with the fish", () => {
+  const at = () => {
+    vi.useFakeTimers();
+    let come!: (i: ItemId | null) => void, r: Route = HOME;
+    const seen: (string | null)[] = [], sent: RouteAction[] = [];
+    const src = { itemForSection: () => new Promise<ItemId | null>((f) => { come = f; }) };
+    const o = waterOpener(src, (a) => { sent.push(a); r = reduce(r, a); }, { now: () => r, opening: (x) => { seen.push(x && x.view); } });
+    return { o, seen, sent, come: (i: ItemId | null) => { come(i); return vi.advanceTimersByTimeAsync(0); }, leave: () => { r = reduce(r, { type: "tab", tab: "more" }); } };
+  };
+  afterEach(() => { vi.useRealTimers(); });
+  const SID = 5 as SectionId;
+  it("after half a second, until the water opens", async () => {
+    const t = at();
+    void t.o.tap(SID, null, "conditions");
+    await vi.advanceTimersByTimeAsync(OPENING_AFTER_MS - 1);
+    expect(t.seen).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect([t.seen, t.sent.length]).toEqual([["conditions"], 0]);
+    await t.come(VEDDER);
+    expect([t.seen, t.sent.map((a) => a.type)]).toEqual([["conditions", null], ["openWater"]]);
+  });
+  it("a quick look-up shows none", async () => {
+    const t = at();
+    void t.o.tap(SID, null, "regs");
+    await t.come(VEDDER);
+    await vi.advanceTimersByTimeAsync(OPENING_AFTER_MS * 2);
+    expect([t.seen, t.sent.length]).toEqual([[], 1]);
+  });
+  it("closed by the reader: the page goes, and the late answer opens nothing", async () => {
+    const t = at();
+    void t.o.tap(SID, null, "regs");
+    await vi.advanceTimersByTimeAsync(OPENING_AFTER_MS);
+    t.o.cancel();
+    await t.come(VEDDER);
+    expect([t.seen, t.sent]).toEqual([["regs", null], []]);
+  });
+  it("the reader went elsewhere before it: none", async () => {
+    const t = at();
+    void t.o.tap(SID, null, "regs");
+    t.leave();
+    await vi.advanceTimersByTimeAsync(OPENING_AFTER_MS);
+    expect(t.seen).toEqual([]);
+  });
+  it("a second tap overtakes the first: one page, taken away once", async () => {
+    const t = at();
+    void t.o.tap(SID, null, "regs");
+    await vi.advanceTimersByTimeAsync(OPENING_AFTER_MS);
+    void t.o.tap(6 as SectionId, null, "conditions");
+    await vi.advanceTimersByTimeAsync(OPENING_AFTER_MS);
+    await t.come(VEDDER);
+    expect([t.seen, t.sent.length]).toEqual([["regs", null, "conditions", null], 1]);
   });
 });

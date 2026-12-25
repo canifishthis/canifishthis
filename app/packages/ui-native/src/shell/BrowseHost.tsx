@@ -21,6 +21,7 @@ import { HANDOVER_Z, HOME, type MapColouring } from "./useMapColouring";
 import type { ShellNav } from "./useShellNav";
 import type { ShellSearch } from "./useShellSearch";
 import { part } from "../part";
+import { TabLoading } from "../WaterPageLoading";
 import { pickMark } from "../corridors/pickMark";
 import { PICK_SAVE } from "../corridors/pickWait";
 
@@ -32,8 +33,8 @@ import { nextRestoreHold, type FactsWindowState, type RestoreHold } from "./useF
 import { noteMapTap } from "./MapKey";
 
 // (T282) loaded later on the web (`part`): not on the first screen's path
-const SpotsScreen = part(() => import("../later").then((m) => m.SpotsScreen));
-const MoreScreen = part(() => import("../later").then((m) => m.MoreScreen));
+const SpotsScreen = part(() => import("../later").then((m) => m.SpotsScreen), undefined, TabLoading);
+const MoreScreen = part(() => import("../later").then((m) => m.MoreScreen), undefined, TabLoading);
 
 /** No highlight — one frozen empty list, so the map's effect is not re-run every render. */
 const NONE: readonly SectionKey[] = [];
