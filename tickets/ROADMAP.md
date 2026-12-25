@@ -53,8 +53,15 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
   Salmon Foundation pages out of the public repo. Repo only; neither holds the release.
 - Added 2026-12-25, two bugs he confirmed on the findings page: T1924 two dead DFO links, and the empty Spots page's words.
 - Added 2026-12-25, three more he confirmed: T1925 a tapped link, Share and a spot's days on a weak signal.
+- Added 2026-12-25, three more he confirmed: T1983 errors and the chosen day are said aloud, a long shared name scrolls.
   T1926 problem reports: kept until they are sent.
+  T1927 a visit of the morning keeps the flow of the morning.
+  T1929 a page that is still loading shows the swimming fish.
+- Added 2026-12-25, three more he confirmed: T1981 search lists every water, a link to a creek with no name, the book's bar in the Glossary.
+- Added 2026-12-25, three more he confirmed: T1982 the visit's page: "Today", Imperial and "Refresh".
   T1928 the website starts by itself again when a file is lost.
+- Added 2026-12-25, bug hunt round 85: T1985 the text for Google says first that a water is closed to most adults.
+- Added 2026-12-25, bug hunt round 87: T1987 the website can be built again: a very long list has a page per letter.
   T1980 on a slow line the website opens the rules it kept.
 
 ### What is left of 1.0.0 in production (T1603)
@@ -78,6 +85,7 @@ need to look to see." So no audit finding is built before he has gone through it
 - Web: T1152 the site says what the app is today (the owner reads the words first). Phone: T1543 small gaps in saved satellite
   areas (a proposal).
 - Tooling: T1327 the credit-saving picks (A to F), T560, T603, T667, T1089, T1141, T1455, T1539, T1158, T178, T240 (with T404).
+- T1984 add a new spot by the name of a water near it (owner 2026-12-25: "Yes, after 1.1.0"; pictures first).
 
 ## Future work (no release; pulled in by the owner's word)
 - Regulation correctness, the rest. Rules and places: T797, T840, T880, T885, T1178, T1257, T1259, T1279, T1359,

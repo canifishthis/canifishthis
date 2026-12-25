@@ -8,7 +8,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildRegsPage, type RegsPage } from "@app/core";
-import { loadRegsInputs, type RegsStore } from "@app/data/regs";
+import { loadRegsInputs, openRegsStore, type RegsStore } from "@app/data/regs";
+import { openTroutFixture } from "@app/data/release/node";
 import { DFO_FINFISH, dfoClosing, openFixture, TODAY } from "./fixture";
 import { descriptionOf, factsOf } from "./html";
 import { appPage, buildDayOf, listWaterOrds, waterModel, type BuildDay, type SalmonOf, type WaterModel } from "./model";
@@ -160,5 +161,18 @@ describe("(T1780) DFO's closures to all fishing are in the website's year (owner
       return;
     }
     throw new Error("the fixture has no open water of two parts");
+  }, 60_000);
+});
+
+describe("(T1985) the days a water is closed to anglers 16 and over", () => {
+  it("come from the stored closure, and the text for search engines says it first; a water without one has none", async () => {
+    const store = await openRegsStore(openTroutFixture()), got: [string, string][] = [];
+    for (const ord of await listWaterOrds(store)) {
+      const m = (await waterModel(store, null, ord, TODAY))!;
+      if (!m.parts.some((p) => p.adultsClosed)) { expect(descriptionOf(m), m.name).not.toContain("16 and over"); continue; }
+      expect(m.parts.map((p) => p.adultsClosed), m.name).toEqual([[{ closed: true, days: 365 }]]);
+      got.push([m.name, factsOf(m)[0]!]);
+    }
+    expect(got.sort()).toEqual(["Kilgard Creek", "Marshall Creek", "Shamrock Creek"].map((n) => [n, "Closed to most anglers 16 and over"]));
   }, 60_000);
 });

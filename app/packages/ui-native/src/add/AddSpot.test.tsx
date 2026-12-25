@@ -9,7 +9,7 @@
  */
 import { createElement, forwardRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource, FIXTURE_SECTIONS } from "@app/data/fixture";
@@ -345,12 +345,12 @@ describe("step 3, This visit", () => {
     await mountAt({ palette, at: { lat: 49.1, lon: -121.9 } });
     press("Next");
     expect([step(), screen.getByText("When were you there?").textContent,
-            screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")).filter((n) => ["Today", "Yesterday", "2 days ago", "Pick a day…"].includes(n!)),
+            within(screen.getByRole("radiogroup", { name: "When were you there?" })).getAllByRole("radio").map((b) => [b.getAttribute("aria-label"), b.getAttribute("aria-checked")]),
             screen.getByText(/Arrived about/).textContent, screen.getByText("How good was the day?").textContent,
             screen.getByText("Water clarity").textContent, screen.getByText("What happened this day").textContent,
             screen.getByTestId("add-save").textContent, screen.getByTestId("add-skip").textContent,
             screen.getByLabelText("Skip this visit and save the spot only").textContent]).toEqual([
-      3, "When were you there?", ["Today", "Yesterday", "2 days ago", "Pick a day…"], expect.stringMatching(/^Arrived about \d/),
+      3, "When were you there?", [["Today", "true"], ["Yesterday", "false"], ["2 days ago", "false"], ["Pick a day…", "false"]], expect.stringMatching(/^Arrived about \d/),
       "How good was the day?", "Water clarity", "What happened this day", "Save spot and visit", "Save spot only", "Save spot only"]);
   });
 

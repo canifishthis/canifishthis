@@ -12,7 +12,8 @@ import { LABEL_SCALE, TYPE } from "../type";
 import { useScaleUpTo } from "../textScale";
 import type { Palette } from "../theme";
 
-const NAME_W = 74;
+/** the row's name and its unit ("Pressure hPa", the longest, T1982) */
+const NAME_W = 96;
 const CELL_W = 56;
 const ROW_H = 30;
 /** (T1317 review) the cells grow with the system text size, up to the app's label cap, so a larger figure is whole, never cut */
@@ -30,7 +31,9 @@ export function VisitTableView({ table, palette }: { table: VisitTable; palette:
           <View style={{ height: ROW }} />
           {table.rows.map((r) => (
             <View key={r.key} style={{ height: ROW, justifyContent: "center" }}>
-              <Text aria-hidden numberOfLines={1} style={{ ...TYPE.small, color: palette.ink }}>{`${r.label}`}</Text>
+              <Text aria-hidden numberOfLines={1} style={{ ...TYPE.small, color: palette.ink }}>
+                {r.label}{" "}<Text style={{ ...TYPE.caption, color: palette.sub }}>{r.unit}</Text>
+              </Text>
             </View>
           ))}
         </View>

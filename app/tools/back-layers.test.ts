@@ -312,6 +312,8 @@ describe("back, everywhere: every surface registers a back layer", () => {
       // (T1189) the map key's open state is the `useMapKey` hook's now (it calls useBackLayer itself, pinned in T1211.map-key.test.tsx),
       // not a component's: the net lists components, so its line is gone; the hook is pinned by name below ("the hooks that own an open state")
       "packages/ui-native/src/shell/LostMarksBar.tsx#LostMarksBar: takes onClose",
+      // (T1929) a tapped water still being looked up, over everything: registered (back drops the look-up)
+      "packages/ui-native/src/shell/WaterOpening.tsx#WaterOpening: takes onClose",
       "packages/ui-native/src/spot/Confirm.tsx#Confirm: takes onCancel",
       // (T1334) a folder's page (the open folder is the shell's state, not a route: it registers, so back closes it to the list),
       // its name form, its Move spots in pick and its delete question: each registers (useBackLayer)
