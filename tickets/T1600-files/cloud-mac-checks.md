@@ -61,6 +61,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T200 (stocked fish, once the feeds server has its first stocking file): open a stocked lake, Facts tab. "Stocked fish" shows the
   calendar, and "Show dates and numbers" opens the list. Then flight mode, close and open the app: the same lake still shows it.
   Before that file is there: the Facts tab has no "Stocked fish" and says nothing about it.
+- T200 (stocked map, same file): map, Facts tab, press Stocked. Zoomed out you see fish with a number. Tap one: the map zooms in and the
+  number splits. Tap a "1": that lake opens. Zoom in close: every stocked lake has a coloured square, and a tap on it opens the lake. Open the
+  Key both zoomed out and close. Press Runs: all squares go away. Do it once in light and once in dark, on both phones.
 
 ### Web app
 10. #1065 (T1100): after the next staging site deploy, `/open-source` opens as a page (not plain text) and every
@@ -164,6 +167,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 26. T1851 to T1862, on a phone at the release pass: tap where a small creek meets a big river: the river opens. Wakeman River, Conditions,
     Change (or any river that rises and then falls that week): "A big rise by ..., then a fall", and blue on the map. A gauge with a water
     temperature: "Water ... °C, measured at ... PT", in °F with Imperial. The Depth map's key has no row for depth lines.
+29. T1934, with the phone pass: Conditions, zoom out until all of B.C. is on the screen, drag a little. The watershed that the line of days
+    names is on the screen, not under the line.
 
 27. T1859, T1868 (after Dawson's one run of `feeds-runtiming`, release pass): Facts of the Birkenhead River: Chinook dates say "Most years ..., some
     years to ...". The Quesnel lists no "North Thompson" coho. Orford River: chum in November.

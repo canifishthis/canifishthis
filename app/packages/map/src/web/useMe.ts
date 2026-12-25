@@ -12,7 +12,8 @@ import { ME_SOURCE, meCamera, meData, mePaint } from "../me";
 import { afterLoad } from "./ready";
 import type { WebMapRefs } from "./refs";
 
-const ME_ACCURACY = "me-accuracy", ME_DOT = "me-dot";
+export const ME_ACCURACY = "me-accuracy";
+const ME_DOT = "me-dot";
 
 export function useMe({ map }: WebMapRefs, me: MapProps["me"], theme: string) {
   const own = useRef(0);

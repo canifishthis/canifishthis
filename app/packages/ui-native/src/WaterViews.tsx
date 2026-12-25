@@ -549,14 +549,13 @@ export function WaterMap({ source, item, tapSid = null, loader = null, palette, 
   const store = useRegsStore(loader);
   const unnamed = useUnnamedName(store.value ?? null, item, tapSid);
   const name = (sheet.state === "ready" ? sheet.value?.name ?? null : null) ?? (unnamed.value ?? null);
-  const nameSource = sheet.state === "ready" ? sheet.value?.nameSource ?? null : null;
   // the canvas goes full-bleed under the frame's header (the one difference the frame allows); the name row stays on it.
   // (T752) from the tablet breakpoint up it is a split inside the column instead: text left, map right
   const split = useWaterMapSplit();
   const report = <WaterReportLink where={waterReportWhere({ view: "map", water: item, place: name })} palette={palette}
                                   testID="report-link-water-map" />;
   return (
-    <WaterFrame palette={palette} face="regulations" title={<WaterTitle name={name} palette={palette} source={nameSource} />} bleed={!split}>
+    <WaterFrame palette={palette} face="regulations" title={<WaterTitle name={name} palette={palette} />} bleed={!split}>
       {/* (T342) the map and its chrome are never selectable text */}
       <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>

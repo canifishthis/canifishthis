@@ -39,6 +39,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { CAMERA_BOUNDS, CAMERA_MAX_ZOOM, MIN_ZOOM, now } from "@app/core";
 import { Camera, CircleLayer, Images, MapView, ShapeSource, VectorSource, type MapState } from "@rnmapbox/maps";
 import { mapboxMapGestures } from "../gestures";
+import { STOCKED_GROUP_SOURCE, STOCKED_SOURCE } from "../../stocked-marks";
 import { SALMON_CIRCLE_BEFORE, SALMON_CIRCLE_SOURCE } from "../../salmon-circles";
 import { SPOT_SOURCE } from "../spot-marks";
 import { MARK_SOURCE, PIN_SOURCE } from "../../point-marks";
@@ -100,7 +101,7 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
                              onPress, onLongPress, onRegionWillChange, onRegionIsChanging, onRegionDidChange,
                              onFrame, onFrameFull, onStyleLoaded, onRenderedFully, onFail, logoAt, attributionAt,
                              held: { store: hold, ids: adopted, now: heldNow }, images, gauges: gaugeData, trace, tracePins,
-                             copy: copyData, circles: { data: circleJson, layers: circleLook },
+                             copy: copyData, circles: { data: circleJson, layers: circleLook }, stocked,
                              me: { data: meJson, look: meLook }, pins: { data: pinJson, layer: pinLook },
                              spots: { data: spotJson, layers: spotLook }, marks: { data: markJson, layers: markLook },
                              info, lockTo, stretch, lit }: MapboxViewProps) {
@@ -231,6 +232,15 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
       {/* (T812) THE CLOSED-AREA CIRCLES, under the streams */}
       <ShapeSource id={SALMON_CIRCLE_SOURCE} existing={has(SALMON_CIRCLE_SOURCE)} shape={shape(SALMON_CIRCLE_SOURCE, circleJson)}>
         {circleLook.map((l) => <SpecLayer key={l.id} spec={spec(l)} below={SALMON_CIRCLE_BEFORE} />)}
+      </ShapeSource>
+      {/* (T200) THE STOCKED LAKES' BADGES, over the map's layers and under the reader's own marks */}
+      <ShapeSource id={STOCKED_SOURCE} existing={has(STOCKED_SOURCE)} shape={shape(STOCKED_SOURCE, stocked.data)}>
+        {stocked.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
+      </ShapeSource>
+      <ShapeSource ref={clustered(stocked.groups.source)} id={STOCKED_GROUP_SOURCE} existing={has(STOCKED_GROUP_SOURCE)}
+                   shape={shape(STOCKED_GROUP_SOURCE, stocked.groups.data)} cluster={stocked.groups.cluster.cluster}
+                   clusterRadius={stocked.groups.cluster.clusterRadius} clusterMaxZoomLevel={stocked.groups.cluster.clusterMaxZoom}>
+        {stocked.groups.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
       </ShapeSource>
       {/* (T303) your location: the accuracy circle, then the dot over it, above every map layer */}
       <ShapeSource id={ME_SOURCE} existing={has(ME_SOURCE)} shape={shape(ME_SOURCE, meJson)}>

@@ -17,8 +17,6 @@ export const SPINNER_WORDS = { loading: "Loading" } as const;
 /** (T1739) A website water page before the app has loaded: it is checking for newer data, it could not, and the rules of a day it was not made for. */
 export const STILL_PAGE_WORDS = { checking: "Checking for updates", failed: "Could not check for updates", today: "Checking today’s rules" } as const;
 
-/** (T224) The water title's line under a name that is not the official one: where it came from. */
-export const WATER_TITLE_WORDS = { nameSource: (source: string) => `Name from ${source}` } as const;
 
 /**
  * (T244, owner 2026-10-29) THE SPLASH'S LINE: the short pun under the loading fish while the app opens. One line per
