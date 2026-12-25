@@ -1,6 +1,9 @@
 {
  "_about": "AUTHORED (T78, audit N20). Level gauges the tide or a tidal river's backwater moves, which the HYDAT record does not already say are tidal (pipeline/gauges/consume/tidal.py reads the record's STN_REMARKS for that: 08MH024 Fraser River at Mission and 08MH126 Fraser River at Port Mann come from there). Each row carries why. The bundle writes gauge.tidal = 1 for the union; the app says one sentence in the Level view. Add a station here only with a reason a reader could check.",
  "stations": {
+  "08HB083": "Courtenay River at 5th Street Bridge: just above the river's mouth on Comox Harbour; its live level goes up and down twice a day with the tide (1.30 m at 1:30 on 2026-12-23, 3.88 m at 7:00 and 2.66 m at 12:00 on 2026-12-24).",
+  "08HB087": "Comox Harbour at Goose Spit: the gauge stands in the sea; its live level is the tide (from 1.57 m to 6.88 m, 2026-12-23 to 25).",
+  "08HD022": "Campbell River at Campbell River Lodge: the river's lowest stretch, above Argonaut Wharf; its live level follows the tide (1.87 m at 5:30 and 1.27 m at 10:00 on 2026-12-24, 0.34 m at the lowest that night).",
   "08HD024": "Campbell River at Argonaut Wharf: the river's mouth on Discovery Passage; its live level follows the tide (4.33 m at 12:30 on 2026-12-20, 1.06 m nine hours later, 4.13 m again late on the 21st).",
   "08MH028": "Fraser River at Steveston: the Fraser estuary at the river mouth, below Mission (the tidal reach of the lower Fraser; own-gauge REPORT 2026-10-22).",
   "08MH032": "North Arm Fraser River at Vancouver: the Fraser estuary's North Arm, below Mission (the tidal reach of the lower Fraser).",
