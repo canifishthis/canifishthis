@@ -1,4 +1,4 @@
-# mac-after-build: fixes that merge without the data build and show after it (cloud, updated 2026-12-25 18:10Z; goes with mac-data-build.md)
+# mac-after-build: fixes that merge without the data build and show after it (cloud, updated 2026-12-25 19:25Z; goes with mac-data-build.md)
 Look at each on the new build. #1175, #1177 and #1178 wait for Dawson's answers before they merge.
 
 - #1175 Edmond and Wilkie Creeks: no "Open" sentence. Grady Creek: no "all year". Iron River: still "Open Jul 15–Aug 31".
@@ -40,3 +40,10 @@ Must not show:
 - No such line on a stream inside Pacific Rim or Gwaii Haanas, on any lake, or on a closed day.
 - No block "Rules in Region 1".
 - Vedder River: its line still cites the book.
+
+## T1974, IN the data build: the paper licence line names hatchery steelhead only where one may be kept
+- Licence tab, **Dean River** and **Thompson River** below Kamloops Lake: "Keep an adult chinook? Carry your paper licence", with no steelhead in it.
+- **Little River** (between Little Shuswap and Shuswap Lakes): no Shuswap rainbow in that line.
+- **Stamp River** and **Vedder River**: the line still names hatchery steelhead.
+- **Shuswap Lake** and **Kootenay Lake**: the line still names their rainbow.
+- How many: On the old staging release about 2,579 of 6,999 parts lose "hatchery steelhead". No part may lose it where a hatchery steelhead may be kept on any day.
