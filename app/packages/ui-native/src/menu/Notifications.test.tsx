@@ -287,8 +287,9 @@ describe("More → Notifications (T234, T527)", () => {
     if (!chips) expect(screen.getByText(unit === "Flow" ? "Value in m³/s" : "Value in m")).toBeTruthy();
   });
 
-  it("(T1769) a gauge whose reading is not in hand: the plain sentence and Try again, never an editor for a guess", async () => {
-    const { source } = fakeSource();
+  it.each([["a past record", ["discharge", "level"]], ["none", []]] as const)(
+    "(T1769) a gauge (its record: %s) whose reading is not in hand: the plain sentence and Try again, never a guess", async (_what, params) => {
+    const { source } = fakeSource({ params });
     (source.gaugeNow as ReturnType<typeof vi.fn>).mockResolvedValue(null);
     await pick(source, "08MH");
     fireEvent.click(screen.getByTestId("notify-add-hit-08MH001"));

@@ -388,7 +388,7 @@ export function useAlertQuantities(source: WaterSource, station: string, attempt
     const [banded, now] = await Promise.all([source.gaugeParameters(station as StationId), stationReading(source, station as StationId)]);
     const offered = cardParameters(banded, now.reports);
     const sent = offered.filter((q) => now[q] !== null || now.reports?.includes(q));
-    if (offered.length && !sent.length) throw environmentError(new Error(`alert gauge ${station}: no reading in hand`));
+    if (!sent.length && (offered.length || !now.reports)) throw environmentError(new Error(`alert gauge ${station}: no reading in hand`));
     return sent;
   }, `alert-quantities:${station}#${attempt}`, true);
 }
