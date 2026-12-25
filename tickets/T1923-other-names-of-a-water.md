@@ -44,8 +44,9 @@ Source: Dawson's notes on cards q-words-91 and q-words-93 of the All findings pa
 5. The build prints a listed water the registry lacks and a listed name that became the shown one, and leaves it out. More than ten lacking waters
    stop it.
 6. The survey itself (2026-12-25): 13 names come from the Province's lake survey table, which holds no link for them. Each lake was looked up by its number on
-   the Province's report site (EcoCat); 11 have a report whose pages print the name (`survey` in the list, `other_name.survey`). None was found for
-   Anah Lake and Lost Girl Guide Lake: they keep the words without a link. A lake with several surveys has the fullest one that prints the name.
+   the Province's report site (EcoCat); 11 have a report whose pages print the name (`survey` in the list, `other_name.survey`). Two keep the words
+   without a link: Anah Lake's report (55567) prints an offensive name for it, and the sheet of Lost Girl Guide Lake (29163) prints only "Loch Ness".
+   Of several surveys of a lake, a typed one that prints the name was taken. A second review read all 11 and found each to be the right lake.
 
 ## Acceptance
 - The page top has the same height with and without the line: 390 and 320 px wide, a short name, a long name, a river with a part (Rules and Map).
