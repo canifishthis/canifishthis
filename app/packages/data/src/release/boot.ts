@@ -126,6 +126,8 @@ export interface BootOptions {
    * wrong region costs bytes, never a different answer. Native ignores it (a phone holds no slices).
    */
   focus?: Region | null;
+  /** (T1980) Web: the page itself shows a water's rules, built into it, until the app takes over: no kept, maybe older, ones go over them. */
+  rulesOnPage?: boolean;
   /** (T1980) Web: `KEPT_AFTER_MS`, or a test's own. */
   keptAfterMs?: number;
   /** How long a launch waits for the manifest before going on with the held set (native). */
@@ -396,10 +398,10 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     const asked = o.net ? resilientManifest(o.manifestUrl, f, o.net) : loadManifest(o.manifestUrl, undefined, f);
     const opening = o.platform.releaseCache();
     // (T1980, Dawson 2026-12-25 on q-words-118 "Yes, and say how old they are") no answer after a few seconds, or a failed one: the rules this
-    // browser kept, when it has them. A start on a water's own page (`paintFirst` false) has that page's rules on screen already, and waits
+    // browser kept, when it has them. A water's own page has its rules on screen already (`rulesOnPage`), and waits
     const reads = (x: Manifest) => gate(x).ok && readsRelease(x, "web").ok;
     let kept: Awaited<ReturnType<typeof keptRelease>> = null;
-    if (o.paintFirst !== false) {
+    if (!o.rulesOnPage) {
       let clock: ReturnType<typeof setTimeout> | undefined;
       const answered = await Promise.race([asked.then(() => true, () => false),
                                            new Promise<boolean>((ok) => { clock = setTimeout(() => ok(false), o.keptAfterMs ?? KEPT_AFTER_MS); })]);

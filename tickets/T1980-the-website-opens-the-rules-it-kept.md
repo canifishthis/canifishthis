@@ -25,7 +25,7 @@ Source: card q-words-118 of the All findings page.
 - The question to the server goes on. Same rules: the bar goes. Newer ones: they are downloaded and kept in place of the
   older ones, and the bar says "New data has been downloaded." with "Apply now", the words of the app's own popup. The page does not load itself again: on a weak signal that could leave the
   person with an empty page at the river.
-- A page of one water is left out: its rules are in the page itself, and it says "Could not check for updates" (T1928).
+- A page that has a water's rules built into it is left out: they are on screen already, and it says "Could not check for updates" (T1928).
 
 ## Limits
 - The browser keeps only what was opened before. A river in a region never opened still needs the signal.

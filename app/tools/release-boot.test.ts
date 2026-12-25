@@ -115,7 +115,9 @@ describe("web: a cold start is the manifest and paint, then each file on first n
     answer();
     expect((await two.kept!.fresh).data_release).toBe(one.manifest.data_release);
     // a start on a water's own page has rules on screen already: it waits
-    expect(await waits(boot({ paintFirst: false }))).toBe("waits");
+    expect(await waits(boot({ rulesOnPage: true }))).toBe("waits");
+    // …and a water opened by a link that has none does not
+    expect(await waits(boot({ paintFirst: false }))).toBe("open");
     // a release this page is too old for is not opened from what is kept, either
     await cache.put(`${BASE}kept-manifest.json`, new TextEncoder().encode(JSON.stringify({ at: 1, manifest: { ...one.manifest, minAppVersion: "9.0.0" } })));
     expect(await waits(boot({ appVersion: { version: "1.0.0", build: null, sha: null, date: null } }))).toBe("waits");
