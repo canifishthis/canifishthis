@@ -439,8 +439,9 @@ describe("the words (whole strings, AGENTS 33)", () => {
     expect(alertContextLine("level", null, null)).toBe("No reading now · no range of past years for today");
     // (T1963) a reading too old to be now: its own time, and no range (the one in hand is that day's)
     const last = { value: 3.4, at: "2026-12-23T19:15:00Z" }, ref = Date.parse("2026-12-25T08:00:00Z");
-    expect(alertContextLine("discharge", null, { lo: 12, hi: 25 }, last, ref, "America/Vancouver")).toBe("Last reading 3.4 m³/s, 23 Dec 12:15");
-    expect(alertContextLine("discharge", null, null, last, Date.parse("2027-01-02T08:00:00Z"), "America/Vancouver")).toBe("Last reading 3.4 m³/s, 23 Dec 2026 12:15");
+    const zone = "America/Phoenix";   // UTC-7 all year in every time zone table; British Columbia's winter hour differs between old and new ones
+    expect(alertContextLine("discharge", null, { lo: 12, hi: 25 }, last, ref, zone)).toBe("Last reading 3.4 m³/s, 23 Dec 12:15");
+    expect(alertContextLine("discharge", null, null, last, Date.parse("2027-01-02T08:00:00Z"), zone)).toBe("Last reading 3.4 m³/s, 23 Dec 2026 12:15");
     expect(normalRangeOf(BAND)).toEqual({ lo: 20, hi: 60 });
     expect(normalRangeOf(null)).toBeNull();
   });
