@@ -26,7 +26,7 @@
  * `store/common.py` `BLOCK_BITS = 12`.
  */
 import type {
-  AkeyRow, AnswersPlace, CellIds, Confidence, ContinueRow, DateSet, DisplayFrame, ExportRule, FishSheet, GearValue,
+  AkeyRow, AnswersPlace, ByLaw, CellIds, Confidence, ContinueRow, DateSet, DisplayFrame, ExportRule, FishSheet, GearValue,
   LadderFrameWire, LicenceValue, Moment, OptionalSectionName, PartFacts, Picker, RowsValue, RuleFacts, RuleWhen, Statics, TroutFrameWire,
   TroutTableWire, TroutValue, VerdictWire,
 } from "@app/core";
@@ -131,6 +131,9 @@ export interface RegsReads {
    *  read whole once. Empty: none — or a release without the file (OPTIONAL: said by the manifest, never by a failed
    *  read). Sections sharing a note share one object. */
   carriedUnits(): Promise<ReadonlyMap<number, CarriedNote>>;
+  /** (T1940) Every section whose class is the law's word, not its own book line's (release `cw-through` `section_law`,
+   *  T1876), read whole once. Empty: none, or a release cut before the tables. Sections sharing a note share one object. */
+  lawNotes(): Promise<ReadonlyMap<number, ByLaw>>;
   /** An unnamed section's whole name ("Unnamed stream · Region 5"); null outside B.C. */
   unnamedName(handle: number): Promise<string | null>;
   /** The part of item `itemOrd` section `sid` belongs to (water `part_section`, P09; its `ord` is the item_ord);
@@ -674,6 +677,23 @@ export function makeReads(base: ReadBase): RegsReads & { clear(): void } {
         let c = shared.get(k);
         if (!c) shared.set(k, c = { ...note, year });
         return [n(r.sid), c] as const;
+      }));
+    }),
+
+    lawNotes: () => once("lawNotes", 0, async () => {
+      const d = base.cw ? await base.cw() : null;
+      if (!d || !(await d.get(CROSS.HAS_SECTION_LAW.sql))) return new Map<number, ByLaw>();
+      const notes = new Map<number, ByLaw>();
+      for (const r of await d.all("SELECT lx, unit_name, through FROM law_note ORDER BY lx")) {
+        const through = json<[string, string][]>(r.through);
+        if (typeof r.unit_name !== "string" || !r.unit_name || !Array.isArray(through) || through.some((w) => !w[0] || !w[1]))
+          throw damaged(`cw-through law note ${String(r.lx)} is incomplete`);
+        notes.set(n(r.lx), { unitName: r.unit_name, through });
+      }
+      return new Map((await d.all("SELECT sid, lx FROM section_law ORDER BY sid")).map((r) => {
+        const note = notes.get(n(r.lx));
+        if (!note) throw damaged(`cw-through section ${String(r.sid)} names no law note ${String(r.lx)}`);
+        return [n(r.sid), note] as const;
       }));
     }),
 

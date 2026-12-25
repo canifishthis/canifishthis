@@ -463,9 +463,12 @@ export interface NeedItemVM { readonly name: string; readonly terms: readonly st
   readonly book: readonly string[];
   /** (T973, owner 2026-11-20 13:22) a Classified Waters unit carried through a water whose own line prints none: why it
    *  may not apply, behind a fold; absent on every other row */
-  readonly why?: string }
+  readonly why?: string;
+  /** (T1940, owner 2026-12-24, q-words-97) where the class comes from, when the law says it and the water's own book line
+   *  does not: the words behind a closed line, the law's page under them (`tabSources.classLawSourcesOf`) */
+  readonly law?: string }
 export type LicenceBlockVM =
-  | { cls: "classbox"; head: string; terms: readonly string[]; body: string; why?: string }
+  | { cls: "classbox"; head: string; terms: readonly string[]; body: string; why?: string; law?: string }
   | { cls: "classbox youth"; head: string; terms: readonly string[]; body: string }
   | { cls: "flag"; text: string } | { cls: "scopenote"; text: string }
   | { cls: "needs"; label: string; items: readonly NeedItemVM[]; onlyIf: { label: string; items: readonly NeedItemVM[] } | null; priceNote: string | null }

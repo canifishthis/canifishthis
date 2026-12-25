@@ -82,6 +82,10 @@ export interface RegsInputs {
    *  as an ordinary Classified Waters answer with the why behind an expand (owner 13:22). Absent or []: none (a release
    *  without the file says nothing new). */
   readonly mayNeed?: readonly MayNeed[];
+  /** (T1940, owner 2026-12-24, q-words-97) the tapped section's or part's class is the law's word, not its own book line's
+   *  (release `cw-through` `section_law`, Python's answer; the first of a part's): the licence card says where the class
+   *  comes from, behind a closed line. Absent or null: its own line says the class, or the release does not say. */
+  readonly byLaw?: ByLaw | null;
   /** (T810 M, S) today's trout and char table (the cell's `trout` frame, decoded): null = the cell has none (contract
    *  Q-D3: the banner or the tidal page speaks, or no trout or char fish here); ABSENT = the tap has no cell (outside
    *  B.C., a tidal piece). Kept apart (AGENTS 32). From rows 34 the section is required (`SECTION_NAMES`): a tap with a
@@ -98,6 +102,11 @@ export interface MayNeed {
   readonly unitName: string; readonly classified: string; readonly when: RuleWhen | null;
   readonly through: readonly string[]; readonly part: boolean; readonly licence: LicenceValue;
 }
+
+/** (T1940) The classified water's licence unit that holds here by the law, and the waters whose own book line says no class
+ *  ([item id, name], up from the classified water); none where the book says the class for the river alone (the Thompson,
+ *  Deena Creek). */
+export interface ByLaw { readonly unitName: string; readonly through: readonly (readonly [string, string])[] }
 
 export interface AkeyRow { akey: number; ruleset: number; licensingSet: number | null; steelheadWater: boolean; steelhead: 1 | 2 | null; steelheadRules: boolean; kind: string; tidal: boolean; seg: number; mom: number | null; nseg: number }
 

@@ -850,3 +850,13 @@ def test_the_corpus_s_licence_duties_presume_the_basic_licence():
                     got[f"{e.entry_id}#{x.id}"] = [d.value for d in x.presumes]
     assert got["zp:licence_administration#produce_licence"] == ["basic_licence"]
     assert got["zp:licence_administration#carry_paper_licence"] == ["basic_licence"]
+
+
+def test_every_field_a_licensing_record_can_carry_is_explained():
+    """(T1940) The export refuses a shipped field it has no words for (`export.checks`), and only a data build runs it:
+    T1876's `law` would have stopped the build there. Here it is held with no bundle."""
+    from pipeline.deliver.export.guide import _fields, _licensing_models
+    from pipeline.deliver.export.guide_words import LICENSING_FIELD_TEXT
+    own = {"id", "kind", "verbatim"}                                         # the record's keys, explained there
+    carried = {f for m in _licensing_models().values() for f in _fields(m)} - own
+    assert sorted(f for f in carried if not LICENSING_FIELD_TEXT.get(f)) == []

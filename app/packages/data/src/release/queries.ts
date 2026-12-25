@@ -139,6 +139,8 @@ export const CROSS = {
   HAS_NAME_SOURCE: { file: "core", sql: "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'name_source'" },
   /** (T796) core: whether this release carries `section_note` (ADDITIVE in core/1: a core cut before it has no notes). */
   HAS_SECTION_NOTE: { file: "core", sql: "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'section_note'" },
+  /** (T1940) cw-through: whether this release says which classes are the law's word (ADDITIVE in cw-through/1, T1876). */
+  HAS_SECTION_LAW: { file: "cw-through", sql: "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'section_law'" },
   /** (T796) core: every section's note, Python's own sentence (`bundle.outside_note`); a few rows, read whole once. */
   SECTION_NOTES: { file: "core", sql: "SELECT sid, note FROM section_note ORDER BY sid" },
   /** (T1425) core: whether this release carries `item_place` (ADDITIVE in core/1: a core cut before it has no points). */

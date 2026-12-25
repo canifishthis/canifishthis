@@ -67,6 +67,13 @@ describe("look A (in period only)", () => {
   });
 });
 
+describe("(T1940, owner 2026-12-24: \"Why does this creek not have a cw license badge at top??\") a class that is the law's word", () => {
+  it("the line under the name, as on every classified water: the creek holds its river's designation plainly", () => {
+    const law = { byLaw: { unitName: "Stellako River", through: [["gnis:1", "Endako River"]] } };
+    expect(classBadgeOf({ ...inputs([77], [77, 89]), ...law } as unknown as RegsInputs)?.line).toBe("Class II water · Classified Waters Licence · Jul 1–Dec 31");
+  });
+});
+
 describe("(T1879) a licence that is not needed until steelhead fishing reopens (the Bella Coola, p.43)", () => {
   const NOTE = "NOTE: Classified Waters Licence or Steelhead Stamp not required until reopened to steelhead fishing";
   const sleeper = { ...dated("II", "Atnarko/Bella Coola Rivers", 3, 1, 5, 31),

@@ -274,6 +274,23 @@ describe("<LicenceTab>", () => {
     expect(within(box).getByTestId("licence-why").textContent).toBe(WHY);
   });
 
+  it("(T1940, q-words-97) where the class comes from: a closed line on its row; a tap opens the words and the law's link", () => {
+    const LAW = "The book’s line for this river has no class. B.C.’s law counts creeks and rivers that flow into a classified river.";
+    const vm = LIC_X5P1["adult|resident"]!;
+    const needs = vm.blocks.find((b) => b.cls === "needs") as Extract<Block, { cls: "needs" }>;
+    const items = [{ ...needs.items[0]!, law: LAW }, ...needs.items.slice(1)];
+    mountLicence({ ...vm, blocks: vm.blocks.map((b) => b === needs ? { ...needs, items } : b) });
+    const box = screen.getByTestId("licence-answer");
+    expect(within(box).getAllByTestId("licence-law-fold")).toHaveLength(1);
+    expect(within(box).queryByTestId("licence-law")).toBeNull();
+    const fold = within(box).getByRole("button", { name: "Where the class comes from" });
+    expect(fold.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(fold);
+    expect(within(box).getByTestId("licence-law").textContent).toBe(LAW);
+    expect(domLines(within(box).getByTestId("licence-law-source"))).toEqual(["Source B.C. fishing law, Schedule A ↗"]);
+    expect(within(box).getByRole("link", { name: "B.C. fishing law, Schedule A ↗" })).toBeTruthy();
+  });
+
   it("vedder_615 (closed): no Licence section at all (owner 2026-11-04; the prototype drew only its heading, D16 a)", () => {
     expect((vedder615 as unknown as RegsPage).licence).toBeNull();
   });
