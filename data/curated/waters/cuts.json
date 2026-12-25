@@ -6014,7 +6014,7 @@
       "edge": "inlet"
      },
      "note": "",
-     "_note": "Split authored in splits.json: 'kootenay_koocanusa' (lake). — authored split: kootenay_koocanusa [curated 2026-08-10 signs/other batch] [reservoir u/s end = Montana border ~49.0,-115.18; matches burbot-boundary] [T179 2026-10-25 owner-accepted] re-anchored on Lake Koocanusa (wbk 328961702) outlet; the point stood 0.0 m from that edge. [T1755 2026-12-23: named \"Koocanusa Reservoir u/s end\" until now; written out for the reader, the place did not move.]",
+     "_note": "Split authored in splits.json: 'kootenay_koocanusa' (lake). — authored split: kootenay_koocanusa [curated 2026-08-10 signs/other batch] [reservoir u/s end = Montana border ~49.0,-115.18; matches burbot-boundary] [T179 2026-10-25 owner-accepted] re-anchored on Lake Koocanusa (wbk 328961702) outlet; the point stood 0.0 m from that edge. [T1755 2026-12-23: named \"Koocanusa Reservoir u/s end\" until now; written out for the reader, the place did not move.] [T1888 2026-12-24] The river's line keeps 47 m between the U.S. border (split border:356570348:1) and the drawn edge of the lake (marks 431.76 to 431.81 km of blue line 356570348). They now hold Lake Koocanusa's row (region-4.json, the row's second extent; the pattern of Nilkitkwa Lake and Upper Arrow Lake). Owner 2026-12-24 on q-answers-24: yes, with the note: Maybe just drop this piece of stream? It is under lake? Evidence: book p.37 releases burbot in the reservoir and in the river upstream of the Montana border, so no reading allows 2 a day there. Not dropped: the 47 m join the lake to the river in Montana, and the line goes on into Idaho. Against: none found. Sure: high.",
      "_coord": [
       -115.18181,
       49.00001
