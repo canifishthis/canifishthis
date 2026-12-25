@@ -44,6 +44,7 @@ import { useCappedScale } from "./textScale";
 import { CAPPED_SCALE, TYPE } from "./type";
 import { SPACE, WATER_FRAME, type Palette } from "./theme";
 import { WithOtherNames } from "./OtherNames";
+import { OtherNamesContext } from "./otherNamesContext";
 import { WaterWhereContext } from "./waterWhere";
 import { useFactsWindowOpen } from "./shell/factsWindow";
 import { useWaterPlace, WaterPlaceShownContext } from "./water/waterPlace";
@@ -137,23 +138,30 @@ export function WaterTitle({ name, palette, children }: {
   const room = place === null ? WATER_FRAME.titleHeight
     : Math.max(WATER_FRAME.titleHeight, (TYPE.headerName.lineHeight + 2 * TYPE.metaSemi.lineHeight) * scale);
   const under = place !== null || !!where;
+  // (T1923) the water has other names to say beside it
+  const others = useContext(OtherNamesContext).length > 0;
   return (
     <View testID="water-title"
           style={{ minHeight: room, paddingLeft: WATER_FRAME.gutter, paddingRight: 8, gap: 8, flexDirection: "row", alignItems: "center" }}>
-      <View style={{ flex: 1 }}>
-        <WithOtherNames water={name ?? ""} palette={palette} room={room} nameLine={TYPE.headerName.lineHeight * scale} linesUnder={under}>
-          <Text selectable accessibilityRole={name ? "header" : undefined} numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
-                style={[TYPE.headerName, { color: palette.ink }]}>{name ?? ""}</Text>
-        </WithOtherNames>
-        {place !== null && name && (
-          <Text testID="water-place" maxFontSizeMultiplier={CAPPED_SCALE}
-                style={[TYPE.metaSemi, { color: palette.sub }]}>{place}</Text>
-        )}
-        {where && name && (
-          <Text testID="water-same-name" maxFontSizeMultiplier={CAPPED_SCALE}
-                style={[TYPE.metaSemi, { color: palette.sub }]}>{where}</Text>
-        )}
-      </View>
+      {(under || others) && name ? (
+        <View style={{ flex: 1 }}>
+          <WithOtherNames water={name} palette={palette} room={room} nameLine={TYPE.headerName.lineHeight * scale} linesUnder={under}>
+            <Text selectable accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
+                  style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
+          </WithOtherNames>
+          {place !== null && (
+            <Text testID="water-place" maxFontSizeMultiplier={CAPPED_SCALE}
+                  style={[TYPE.metaSemi, { color: palette.sub }]}>{place}</Text>
+          )}
+          {where && (
+            <Text testID="water-same-name" maxFontSizeMultiplier={CAPPED_SCALE}
+                  style={[TYPE.metaSemi, { color: palette.sub }]}>{where}</Text>
+          )}
+        </View>
+      ) : (
+        <Text selectable accessibilityRole={name ? "header" : undefined} numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
+              style={[TYPE.headerName, { flex: 1, color: palette.ink }]}>{name ?? ""}</Text>
+      )}
       {children}
     </View>
   );

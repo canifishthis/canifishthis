@@ -23,18 +23,21 @@ Source: Dawson's notes on cards q-words-91 and q-words-93 of the All findings pa
 1. The line, in the app's `WaterTitle` (every tab): "Also called Jones Lake" with the `v` chevron, in the accent.
    - On the same line as the name when both fit whole.
    - Else under the name, in the room the name's row already holds (48 px: a one-line name and this line fit).
-   - Where neither fits without a taller page top (a name on two lines, or a part's place line on the Map tab), only the chevron beside the name.
+   - Where neither fits without a taller page top (a name on two lines, or a part's place line on the Map tab), only the chevron beside the name; nothing where even the
+     chevron would push the name onto a second line.
    - Nothing when the water has no truly different name.
 2. A tap opens a sheet, "Other names of Wahleach Lake": one row per name, where it is from ("In the fishing rules book and in the fish stocking
    records", "On the B.C. government’s depth chart"), and for a chart "Open the depth chart (PDF) ↗". Most words were on the card he picked from;
    "In the B.C. lake survey" and "In the federal salmon rules" are new, a proposal.
-3. Data: a reviewed list, `data/curated/waters/other_names.json`: 295 names on 286 waters, 82 with B.C.'s depth chart, read one by one from the
+3. Data: a reviewed list, `data/curated/waters/other_names.json`: 272 names on 264 waters, 63 with B.C.'s depth chart, read one by one from the
    atlas's name records on 2026-12-24. The bundle (`pipeline/deliver/bundle/other_names.py`) writes it to the new table `other_name`, which the
    release ships in `core` and its region slices. A release without the table shows nothing.
 4. Which names are on the list: only a truly different, whole name that a record gives this water. Left out:
    - the same name written another way ("WAHLEACH L."), codes and numbers ("LAKE #5009"), short forms ("GREEN L."), misspellings kept for search;
    - a place on the lake ("HIGHWAY 97 OSYOOS BRIDGE"), names of part of a water, a chart's title for several lakes;
-   - offensive names; names from OpenStreetMap; a name the records give to two lakes beside each other (Five Mile Lake).
+   - likely misprints of the shown name ("Foot Lake" for Boot Lake); offensive names; names from OpenStreetMap; a name the records give to two
+     lakes beside each other (Five Mile Lake), or that a lake close by has too ("Blind Lake" for Barsby Lake).
+   A second review (2026-12-25) took 23 names off. A depth chart is named only where the chart itself prints the name.
    Search keeps finding every name, said or not, and now also each listed name the records write another way ("Six Mile Lake", which the records write "6 MILE").
 5. The build prints a listed water the registry lacks and a listed name that became the shown one, and leaves it out. More than ten lacking waters
    stop it.

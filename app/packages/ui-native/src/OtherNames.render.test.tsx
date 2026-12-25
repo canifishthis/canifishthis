@@ -1,6 +1,6 @@
 /**
  * (T1923) "Also called Jones Lake" beside a water's name, and the list a tap opens. The heights are the browser's: jsdom lays
- * nothing out, so the sizes here are handed to `onLayout`'s ResizeObserver, and which look fits is core's (`alsoFits`).
+ * nothing out, so here the words always stand; which look fits is core's (`alsoLook`), and its sizes were tried in a browser.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -21,12 +21,12 @@ const NAMES: readonly OtherName[] = [{ name: "Jones Lake", sources: ["regulation
 const title = (name: string | null, names: readonly OtherName[]) => (
   <OtherNamesContext.Provider value={names}><WaterTitle name={name} palette={LIGHT} /></OtherNamesContext.Provider>);
 
-// MUTATION (run 2026-12-25): the context read replaced by [] -> the first and second fail; `!water` dropped -> the third fails
+// MUTATION (run 2026-12-25): the context read replaced by [] -> the first and second fail; `&& name` dropped in `WaterTitle` -> the third fails
 describe("(T1923) a water's other names beside its name", () => {
   it("says the first one; a water with none has its name alone", () => {
     const r = render(title("Wahleach Lake", NAMES));
     expect(screen.getByTestId("water-title").textContent).toBe("Wahleach LakeAlso called Jones Lake");
-    expect(screen.getByTestId("other-names-open").getAttribute("aria-label")).toBe("Also called Jones Lake. Show all other names");
+    expect(screen.getByTestId("other-names-open").getAttribute("aria-label")).toBe("Also called Jones Lake. Open the list of other names");
     r.rerender(title("Wahleach Lake", []));
     expect(screen.getByTestId("water-title").textContent).toBe("Wahleach Lake");
   });
