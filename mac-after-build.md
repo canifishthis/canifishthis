@@ -1,4 +1,4 @@
-# mac-after-build: fixes that merge without the data build and show after it (cloud, updated 2026-12-25 03:50Z; goes with mac-data-build.md)
+# mac-after-build: fixes that merge without the data build and show after it (cloud, updated 2026-12-25 04:15Z; goes with mac-data-build.md)
 Look at each on the new build. #1175, #1177 and #1178 wait for Dawson's answers before they merge.
 
 - #1175 Edmond and Wilkie Creeks: no "Open" sentence. Grady Creek: no "all year". Iron River: still "Open Jul 15–Aug 31".
@@ -15,7 +15,7 @@ Look at each on the new build. #1175, #1177 and #1178 wait for Dawson's answers 
 
 The looks for T1874, T1876, T1881 and later fixes are on their own page: `git show origin/notes:mac-build-looks.md`.
 
-## T1940, T1941, T1942: IN the data build once step 2 of the steps page says so. The one expected stop is in step 5 there.
+## T1940, T1941, T1942: IN the data build (inside the joined branch). The one expected stop is in step 5 there.
 Must show:
 - **Deena Creek**: creeks that flow in with no line of their own say "Class II water" at the top, all year.
 - **Endako River, Gosnell Creek, Deadman River, Nicola River** and the other creeks whose own line has no class: the class line at the TOP of the page (Dawson: "Why does this creek not have a cw license badge at top?? That is bad... ").
