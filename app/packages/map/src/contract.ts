@@ -16,7 +16,7 @@ import {
   MAP_STYLE, NO_VALUES, STYLE_META, followerMode, followersOf, isRuntimeLayer, profileChannel,
   IMAGERY_WATER_LAYERS, onImageryTokens, resolveTheme, type ChannelValues, type Tokens,
 } from "./style";
-import { AGE_LAYERS, agePaint, BANK_CUE_LAYERS, BANK_LAYERS, BANK_MODES, bankCuePaint, bankHalfPaint, GEAR_BANK_LAYERS, gearBankPaint, SALMON_CASING_LAYER, salmonCasingPaint, ISSUE_LAYERS, issuePaint, CLOSED_CUE_LAYER, closedCuePaint, casingPaint, glowPaint, focusTheOthers, hideTheOthers, veilTheOthers, VEIL_LAYER, veilPaint, copyFillPaint, copyLinePaint, GEAR_LAYERS, gearPaint, NOACCESS_LAYER, noaccessPaint, NOBASELINE_LAYER, nobaselineOpacity, RUNS_PASS_LAYER, runsPassPaint,
+import { AGE_LAYERS, ageCreekPaint, agePaint, BANK_CUE_LAYERS, BANK_LAYERS, BANK_MODES, bankCuePaint, bankHalfPaint, GEAR_BANK_LAYERS, gearBankPaint, SALMON_CASING_LAYER, salmonCasingPaint, ISSUE_LAYERS, issuePaint, CLOSED_CUE_LAYER, closedCuePaint, casingPaint, glowPaint, focusTheOthers, hideTheOthers, veilTheOthers, VEIL_LAYER, veilPaint, copyFillPaint, copyLinePaint, GEAR_LAYERS, gearPaint, NOACCESS_LAYER, noaccessPaint, NOBASELINE_LAYER, nobaselineOpacity, RUNS_PASS_LAYER, runsPassPaint,
          paintFor, ringPaint, SELECTION_CASING, SELECTION_GLOW, SELECTION_RINGS, type SelectionCue,
          markShownIn, markWidth, splitStream, STREAM_HEAVY, streamWidths, takesAccessFromStatus } from "./paint";
 import { landOutline, openedPaint, waterOnImagery } from "./on-imagery";
@@ -276,6 +276,11 @@ export function baseAdapter(): MapAdapter {
       const cue = quiet(closedCuePaint(mode, tokens, values, cw));
       for (const [prop, value] of Object.entries(onGround(cue, cw, tokens, true, cw)))
         h.setPaint(CLOSED_CUE_LAYER, prop, value);
+      // (T2008) the red stripes of a creek closed to most anglers 16 and over: the stream's mode, its day and width; over imagery as closed's
+      const aw = markWidth("age", mode, sw);
+      h.setVisibility(AGE_LAYERS.creek, markShownIn("age", mode));
+      for (const [prop, value] of Object.entries(onGround(quiet(ageCreekPaint(mode, tokens, values, aw)), aw, tokens, true, aw)))
+        h.setPaint(AGE_LAYERS.creek, prop, value);
       // (T759) the issue stripe: the stream's mode (Salmon only) and width — over imagery, like closed's stripe, it breaks the
       // edges themselves (drawn at the stream's own width, opened)
       const iw = markWidth("issue", mode, sw);

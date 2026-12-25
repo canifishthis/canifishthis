@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { statusInput } from "./colouring";
 import { generatedImages } from "./images";
-import { AGE_HATCH, AGE_LAYERS, agePaint, markShownIn } from "./paint";
+import { AGE_HATCH, AGE_LAYERS, ageCreekPaint, agePaint, markShownIn } from "./paint";
 import { NO_VALUES, resolveTheme, themeNames, type StatusDay } from "./style";
 
 const H = "0123456789abcdef";
@@ -34,13 +34,22 @@ describe("the lakes closed to most anglers 16 and over (T2008)", () => {
   it("nowhere on the Salmon, Conditions and Facts maps, nor with no day read", () => {
     expect([paint(day(6), "salmon"), paint(day(6), "standing"), paint(day(6), "runs"), agePaint("edge", "profile", t)["line-opacity"]]).toEqual([0, 0, 0, 0]);
     expect(["profile", "salmon", "standing", "runs", "plain"].filter((m) => markShownIn("age", m, "lake"))).toEqual(["profile"]);
-    expect(markShownIn("age", "profile", "stream")).toBe(false);
+  });
+  it("a creek: red stripes across its line on the same labels, never on one with no access, and on the Rules map only", () => {
+    const d = day(6), op = (mode: string) => ageCreekPaint(mode, t, { ...NO_VALUES, status: d })["line-opacity"];
+    expect(op("profile")).toEqual(["case", ["in", ["coalesce", ["feature-state", "p"], ""], ["literal", d.aged]], 1, 0]);
+    expect([op("salmon"), op("standing"), op("runs")]).toEqual([0, 0, 0]);
+    for (const th of themeNames()) {
+      const tk = resolveTheme(th), p = ageCreekPaint("profile", tk);
+      expect([p["line-color"], p["line-dasharray"]]).toEqual([tk["color.status.closed"], [1.5, 1.5]]);
+      expect(tk["dash.cue.age"]).not.toEqual(tk["dash.cue.closed"]);
+    }
   });
   it("the stripes' image is made in every theme, and the border is that theme's closed colour", () => {
     for (const th of themeNames()) {
       expect([th, generatedImages(th).some((g) => g.id === AGE_HATCH)]).toEqual([th, true]);
       expect(agePaint("edge", "profile", resolveTheme(th))["line-color"]).toBe(resolveTheme(th)["color.status.closed"]);
     }
-    expect(AGE_LAYERS).toEqual({ stripes: "lake-age-stripes", edge: "lake-age-edge" });
+    expect(AGE_LAYERS).toEqual({ stripes: "lake-age-stripes", edge: "lake-age-edge", creek: "stream-age" });
   });
 });

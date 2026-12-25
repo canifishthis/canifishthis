@@ -14,12 +14,13 @@ fill type or broder? ".
 
 ## Owner
 - [x] 2026-12-25 — how those lakes look on the Rules map: "Red stripes with a red border" (his pick on the All findings page, of looks with
-  pictures of Dorothy Lake and Idlewild Lake).
+  pictures of Dorothy Lake and Idlewild Lake). The same card said: "A creek gets the same colours as stripes along its line."
 
 ## What it does
 - The book's Youth/Disabled Accompanied Waters (p.4): a lake where most anglers 16 and over may not fish keeps its colour (some people may
   still fish it) and gets red stripes and a red border, on the days that closure stands. The Rules map with Game fish only.
-- A closure to everyone (solid red), and DFO's closure of all finfish, win over the stripes. Creeks get none: his pick was for lakes.
+- A closure to everyone (solid red), and DFO's closure of all finfish, win over the stripes.
+- A creek gets red stripes across its line, with its own colour between them (Norbury Creek).
 - The Key says "Closed to most anglers 16 and over", the same words as the text Google shows, only where the release holds the file.
   The Help page has the same row.
 - Not made: the Salmon map (another licence and other rules), and the small dots of lakes seen from far away.
