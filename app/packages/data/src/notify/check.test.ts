@@ -57,20 +57,21 @@ describe("the background check (T234)", () => {
   it("fires a gauge alert once per crossing, re-armed past the margin, and logs every run", async () => {
     let v = 40;
     const h = harness({ on: true, rules: [rule] }, { obs: async () => obs(v, (h.deps.now() - T0) / 60_000) });
-    for (const next of [40, 55, 60, 49.5, 52, 30, 56]) {
+    for (const [next, min] of [[40, 15], [55, 15], [60, 15], [49.5, 15], [52, 15], [30, 15], [57, 15], [30, 630], [56, 15]] as const) {
       v = next;
       await runBackgroundCheck(h.deps);
-      h.tick(15 * 60_000);
+      h.tick(min * 60_000);
     }
-    // 55 crosses; 60 stays above; 49.5 is inside the 1 m³/s margin, so 52 is no crossing; 30 re-arms; 56 crosses again
+    // 55 crosses; 60 stays above; 49.5 is inside the 1 m³/s margin, so 52 is no crossing; 30 re-arms; (T1996) 57 crosses in the 12 quiet
+    // hours; 56, 12 hours after the first, crosses again
     expect(h.told.map((n) => [n.title, n.body])).toEqual([
       ["Chilliwack River: flow went up", "Now 55 m³/s (12:15 PT). That is above your line of 50 m³/s. Gauge: Vedder Crossing."],
-      ["Chilliwack River: flow went up", "Now 56 m³/s (13:30 PT). That is above your line of 50 m³/s. Gauge: Vedder Crossing."],
+      ["Chilliwack River: flow went up", "Now 56 m³/s (00:15 PT). That is above your line of 50 m³/s. Gauge: Vedder Crossing."],
     ]);
     expect(h.told[0]!.data).toEqual({ kind: "gauge", rule: "r1", station: "08MH001", item: "w1" });
     expect(h.settings.read().runs.map((r) => r.result))
-      .toEqual(["nothing to tell", "1 alert", "nothing to tell", "nothing to tell", "nothing to tell", "nothing to tell", "1 alert"]);
-    expect(h.settings.read().ruleState.r1).toMatchObject({ past: true, value: 56, firedAt: T0 + 90 * 60_000 });
+      .toEqual(["nothing to tell", "1 alert", "nothing to tell", "nothing to tell", "nothing to tell", "nothing to tell", "nothing to tell", "nothing to tell", "1 alert"]);
+    expect(h.settings.read().ruleState.r1).toMatchObject({ past: true, value: 56, firedAt: T0 + 735 * 60_000, rang: 56 });
   });
 
   it("two alerts on one water each fire on their own crossing (no shared cadence)", async () => {
@@ -424,7 +425,7 @@ describe("(T1694) an alert rings once per crossing, for a crossing that happened
     const deps = { ...h.deps, allowed: async () => allowed };
     const r = await runBackgroundCheck(deps);
     expect([h.told, r.line, h.settings.read().toldRelease]).toEqual([[], NOTIFY_WORDS.permission.denied, null]);
-    expect(h.settings.read().ruleState.r1).toMatchObject({ past: true, firedAt: null });   // a blocked crossing is dropped
+    expect(h.settings.read().ruleState.r1).toMatchObject({ past: true, firedAt: null, rang: null });   // a blocked crossing is dropped
     allowed = true;
     await runBackgroundCheck(deps);
     expect(h.told.map((n) => n.title)).toEqual(["New regulations data is ready"]);

@@ -140,7 +140,11 @@ async function check(d: CheckDeps): Promise<BgResult> {
                                (r) => newestReading(obs.stations[r.station], r.quantity === "level" ? "discharge" : "level"));
       const states = { ...e.states };
       for (const f of e.fire) {
-        if (!allowed) { states[f.rule.id] = { ...states[f.rule.id]!, firedAt: stateNow[f.rule.id]?.firedAt ?? null }; continue; }
+        if (!allowed) {
+          const { firedAt = null, rang = null } = stateNow[f.rule.id] ?? {};   // nothing rang: no quiet hours start
+          states[f.rule.id] = { ...states[f.rule.id]!, firedAt, rang };
+          continue;
+        }
         try {
           await d.notify({ channel: "gauges", ...alertNotification(f.rule, f.reading),
                            data: { kind: "gauge", rule: f.rule.id, station: f.rule.station, item: f.rule.water?.item ?? null } });
