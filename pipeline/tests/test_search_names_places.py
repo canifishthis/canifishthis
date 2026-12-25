@@ -231,13 +231,13 @@ def test_t926_a_number_is_never_the_shown_name_when_a_lettered_one_exists():
 
 def test_t926_a_number_with_a_letter_on_it_is_a_number_name_a_word_is_not():
     """(T926, owner 2026-11-20 09:39: "#14A" -> "Show Floatplane Lake") A number with at most two letters stuck to it
-    counts, (T1986) also after "Lake", "Unnamed" or "No."; a name with a word of its own in it never does."""
+    counts, (T1986) also after "Lake" or "No."; a name with a word of its own in it never does."""
     from pipeline.atlas.registry.build import is_number_name, show_lettered_names
     for n in ("#14A", "14A", "UL22", "#15", "5566-2", "# 14A", "A14", "Lake 3", "No. 5", "Lake 14A", "Lake 2518",
-              "LAKE #5458", "LK# 2084", "Lake No.1", "UNNAMED #5360", "Unnamed 3-20", "Unnamed Lake #6"):
+              "LAKE #5458", "LK# 2084", "Lake No.1"):
         assert is_number_name(n), n
     for n in ("L3 Pond", "14A Lake", "180 Lake", "No. 2 Lake", "Floatplane Lake", "ABC12", "Pigeon Lake #2", "Kettle Lake 2", "TWIN LAKE #1",
-              "Lake Nine", "Lakes", "UNNAMED RUTHERFORD #5"):
+              "Lake Nine", "Lakes", "Unnamed 3-20", "UNNAMED RUTHERFORD #5"):
         assert not is_number_name(n), n
     reg = {"wbk:329021840": _lake("wbk:329021840", "#14A", ["#14A", "FLOATPLANE LAKE"])}
     rep: list = []
@@ -252,7 +252,7 @@ def test_t1986_a_lake_called_by_a_number_shows_its_real_name():
     from pipeline.atlas.registry.build import show_lettered_names
     from pipeline.regs.matching.matcher import build_name_index
     reg = {"wbk:1": _lake("wbk:1", "Lake 2518", ["LAKE 2518", "STONEY LAKE"]),
-           "wbk:2": _lake("wbk:2", "Unnamed Lake #6", ["UNNAMED RUTHERFORD #5", "UNNAMED RUTHERFORD C"])}
+           "wbk:2": _lake("wbk:2", "Lake #6", ["UNNAMED RUTHERFORD #5", "UNNAMED RUTHERFORD C"])}
     before, rep = build_name_index(reg), []
     out = show_lettered_names(dict(reg), rep)
     assert out["wbk:1"].name == "STONEY LAKE" and {"Lake 2518", "LAKE 2518"} <= set(out["wbk:1"].variants)
@@ -261,15 +261,15 @@ def test_t1986_a_lake_called_by_a_number_shows_its_real_name():
     assert {k: set(v) for k, v in build_name_index(out).items()} == {k: set(v) for k, v in before.items()}
 
 
-def test_t1986_the_twelve_lakes_names_are_chosen_by_hand():
+def test_t1986_the_eleven_lakes_names_are_chosen_by_hand():
     """(T1986) The records give some of these lakes several names, so the one the owner said yes to is marked as the shown one in
     `name_variants.json`; and no entry marks a number."""
     from pipeline.atlas.registry.build import is_number_name
     from pipeline.common.curated import CURATED
     entries = json.loads(CURATED.waters.name_variants.read_text(encoding="utf-8"))
     said = [n["name"] for e in entries for n in e["names"] if "T1986" in n.get("note", "") and n.get("display")]
-    assert sorted(said) == ["LAKE IN THE GAP", "LALUWISSIN LAKE", "LITTLE ANGUS HORNE", "LITTLE BLUE", "LITTLE HARMON", "LITTLE MILDRED",
-                            "LOWER SECOND", "STONEY LAKE", "TASHA LAKE", "TWIN LAKE #1", "UPPER RICHMOND LAKE", "WINEHOLT LAKE"]
+    assert sorted(said) == ["LALUWISSIN LAKE", "LITTLE ANGUS HORNE", "LITTLE BLUE", "LITTLE HARMON", "LITTLE MILDRED",
+                            "LOWER SECOND", "STONEY LAKE", "TASHA LAKE", "TWIN LAKE #1", "WINEHOLT LAKE", "Lake in the Gap"]
     assert not [n["name"] for e in entries for n in e["names"] if n.get("display") and is_number_name(n["name"])]
 
 

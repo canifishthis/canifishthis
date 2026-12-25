@@ -250,6 +250,7 @@
   {"item": "wbk:329291951", "water": "Twin Lakes", "names": [{"name": "West Twin Lake", "sources": ["stocking", "bathymetry"], "chart": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00170501.pdf"}]},
   {"item": "wbk:329291976", "water": "Twin Lakes", "names": [{"name": "East Twin Lake", "sources": ["stocking", "bathymetry"], "chart": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00170301.pdf"}]},
   {"item": "wbk:329505197", "water": "Tyaughton Lake", "names": [{"name": "Tyax Lake", "sources": ["stocking"]}]},
+  {"item": "wbk:329524233", "water": "Unnamed 3-20", "names": [{"name": "Upper Richmond Lake", "sources": ["stocking"]}]},
   {"item": "wbk:329177886", "water": "Wahleach Lake", "names": [{"name": "Jones Lake", "sources": ["regulation", "stocking", "bathymetry"], "chart": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00152201.pdf"}]},
   {"item": "wbk:329197080", "water": "Waugh Lake", "names": [{"name": "Worm Lake", "sources": ["regulation", "stocking"]}]},
   {"item": "wbk:329113137", "water": "Wheeler Lake", "names": [{"name": "Dot Lake", "sources": ["bathymetry"], "chart": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00242501.pdf"}]},

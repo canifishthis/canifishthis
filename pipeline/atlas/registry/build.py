@@ -816,9 +816,9 @@ def attach_wbk_variants(registry: dict[str, RegistryItem], name_variants: list[d
 
 #: (T926, owner 2026-11-20 09:39: "#14A" -> "Show Floatplane Lake") a number with at most two letters stuck to it, before
 #: or after, optionally after "#": "#14A", "14A", "UL22", "#15", "5566-2". One token, no space between letters and digits.
-#: (T1986, owner 2026-12-25) "Lake", "Lk", "Unnamed" and "No." before it make no name of it: "Lake 2518", "LK# 2084", "Lake
-#: No.1", "Unnamed 3-20". A word of its own does ("L3 Pond", "Kettle Lake 2"), and so does the type word after ("180 Lake").
-_NUMBER_TAG = re.compile(r"(?:(?:unnamed|lakes?|lk)\b\.?\s*)*(?:no\b\.?\s*)?#?\s*[A-Za-z]{0,2}\d+(?:[-./]\d+)*[A-Za-z]{0,2}", re.I)
+#: (T1986, owner 2026-12-25) "Lake", "Lk" and "No." before it make no name of it: "Lake 2518", "LK# 2084", "Lake No.1".
+#: "Unnamed 3-20" stays as it is: no outside source proves its other name (`stocking/matches.json`, "held"). A word of its own does ("L3 Pond", "Kettle Lake 2"), and so does the type word after ("180 Lake").
+_NUMBER_TAG = re.compile(r"(?:(?:lakes?|lk)\b\.?\s*)?(?:no\b\.?\s*)?#?\s*[A-Za-z]{0,2}\d+(?:[-./]\d+)*[A-Za-z]{0,2}", re.I)
 #: "UNNAMED RUTHERFORD #5": a record's own word for a lake without a name, never one to show instead of a number
 _UNNAMED = re.compile(r"\s*unnamed\b", re.I)
 
@@ -826,7 +826,7 @@ _UNNAMED = re.compile(r"\s*unnamed\b", re.I)
 def is_number_name(name: str) -> bool:
     """(T926, owner 2026-11-20 ~06:55: "Never show a number name"; 09:39: a number with a letter on it counts too) A
     stocking record's lake number: a name with no letter in it ("5566", "#5566", "5566-2"), or a number with at most two
-    letters stuck to it (`_NUMBER_TAG`: "#14A", "14A"), also after "Lake", "Unnamed" or "No." ("Lake 5567"; T1986). A name
+    letters stuck to it (`_NUMBER_TAG`: "#14A", "14A"), also after "Lake" or "No." ("Lake 5567"; T1986). A name
     with a word of its own in it ("Pigeon Lake #2", "L3 Pond") is a name."""
     s = (name or "").strip()
     return bool(s) and (not any(c.isalpha() for c in s) or _NUMBER_TAG.fullmatch(s) is not None)

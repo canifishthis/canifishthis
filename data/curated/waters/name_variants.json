@@ -16650,7 +16650,7 @@
     "note": ""
    },
    {
-    "name": "LAKE IN THE GAP",
+    "name": "Lake in the Gap",
     "source": "stocking",
     "note": "Shown instead of its stocking number, which stays a search name (T1986, owner 2026-12-25, yes on isbug-r85-ruled-2).",
     "display": true
@@ -63718,8 +63718,7 @@
    {
     "name": "UPPER RICHMOND LAKE",
     "source": "stocking",
-    "note": "Shown instead of its stocking number, which stays a search name (T1986, owner 2026-12-25, yes on isbug-r85-ruled-2).",
-    "display": true
+    "note": ""
    }
   ]
  },
