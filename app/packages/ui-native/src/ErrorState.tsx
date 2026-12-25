@@ -1,10 +1,13 @@
 /**
- * (T257) THE ERROR LINE: what went wrong, in `closed` (the app's error red), announced (`alert`), and — where asking again
+ * (T257) THE ERROR LINE: what went wrong, in `closed` (the app's error red), announced (`alert` in a browser, a live region on Android,
+ * `announceAppeared` on an iPhone: T1983), and — where asking again
  * can help — "Try again" beside it as the link kind of the one `Button`. Extracted unchanged from the copies the screens
  * had typed out (a page's: body words; a block's: small words), so a screen's error reads like every other screen's.
  * `tools/one-button.test.ts` refuses an error line or a retry link typed out again.
  */
+import { useEffect } from "react";
 import { type TextStyle } from "react-native";
+import { announceAppeared } from "./announce";
 import { Text } from "./Text";
 import { Button } from "./Button";
 import { TYPE } from "./type";
@@ -25,9 +28,11 @@ export function ErrorState({ palette, message, size = "small", align = "start", 
   style?: TextStyle;
   testID?: string;
 }) {
+  useEffect(() => { announceAppeared(message); }, [message]);
   const line = (
-    <Text testID={testID} accessibilityRole="alert" style={{ ...(size === "body" ? TYPE.body : TYPE.small), color: palette.closed,
-                                                        ...(align === "center" ? { textAlign: "center" as const } : null), ...style }}>
+    <Text testID={testID} accessibilityRole="alert" accessibilityLiveRegion="assertive"
+          style={{ ...(size === "body" ? TYPE.body : TYPE.small), color: palette.closed,
+                   ...(align === "center" ? { textAlign: "center" as const } : null), ...style }}>
       {message}
     </Text>
   );

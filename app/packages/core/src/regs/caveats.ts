@@ -17,7 +17,7 @@
  * book link after each rule button).
  */
 import type { Moment } from "../answers.generated";
-import { WEEKDAYS } from "../calendar.generated";
+import { readingDay, WEEKDAYS } from "../calendar.generated";
 import { inPartVessels } from "./boats";
 import { mainRes, rowsAt, type HydRes } from "./card";
 import { closedGate, describe } from "./describe";
@@ -26,9 +26,9 @@ import { text, type Line } from "./line";
 import type { CaveatItemVM, CaveatVM, Day } from "./model";
 import { cap, clean, gameFish, spName, type SpeciesBook } from "./names";
 import { makePlace } from "./place";
-import type { Settled } from "./settle";
+import { settleAt, type Settled } from "./settle";
 import { daySegments, tapDay } from "./tap";
-import { dayPhrase } from "./strip";
+import { BOOK_DAYS, dayPhrase } from "./strip";
 import { sideCreekLabel } from "./sideCreek";
 import { timeCond, winTxt } from "./time";
 import { ruleBook } from "./book";
@@ -180,6 +180,13 @@ export function partClosedOf(s: Settled, inp: RegsInputs, today: Day): CaveatVM 
   };
 }
 
+/** (T1988) A closure of an undrawn part of the water, on any day of the year: the closures `partClosedOf` warns of, on whatever day it is asked. */
+export const partClosedInYear = (inp: RegsInputs): boolean =>
+  !!inp.year && settleAt(inp, makePlace(inp), 0, inp.day).inpart.some((x) => closedGate(x.rule));
+/** (T1988) such a rule, asked of the rule before a page is made: a closure held on a part no map draws */
+export const closesUndrawnPart = (r: Pick<RuleView, "export" | "facts">): boolean =>
+  !!r.export.not_yet_mapped && !!(r.facts as { closure?: unknown } | null)?.closure;
+
 /** page v36 sideHtml: rules that hold on one side of the channel only. */
 export function sideOf(s: Settled, fams: readonly string[]): CaveatVM | null {
   const u = s.side.filter((r) => fams.includes(family(r)));
@@ -191,7 +198,9 @@ export function sideOf(s: Settled, fams: readonly string[]): CaveatVM | null {
 
 /** (T1750) A closure to an age: the book's Youth/Disabled Accompanied Waters (p.4), closed to every adult who is not a disabled
  *  resident or a companion. Read from the rule's stored `closed_to`, never its words. */
-const closedToAge = (r: RuleView): boolean => !!(r.f.closed_to as { age?: readonly string[] | null } | null | undefined)?.age?.length;
+const closedToAge = (r: RuleView): boolean => namesAnAge(r.f.closed_to);
+/** (T1985) the same, asked of a rule's stored fields before a page is made */
+export const namesAnAge = (closedTo: unknown): boolean => !!(closedTo as { age?: readonly string[] | null } | null | undefined)?.age?.length;
 
 /** page v36 anglerClosures: the day's angler closures that speak (some anglers may not fish here). (T1750) `hot`: one of
  *  them closes the water to an age, so the note is drawn as a red warning. */
@@ -199,6 +208,22 @@ export function anglerOf(s: Settled): CaveatVM | null {
   if (!s.anglerclosed.length) return null;
   return { kind: "angler", hot: s.anglerclosed.some(closedToAge), title: WORDS.ANGLER_TITLE, calm: null, later: null,
     items: s.anglerclosed.map((r) => item([text(sideCreekLabel(r))], null, r)) };
+}
+
+/**
+ * (T1985) Which of the 365 book days a closure to an age speaks on (`closedToAge`), run-length from Jan 1; a day it speaks at only
+ * some moments of counts. Null: it speaks on none. Read from the stored verdicts, as the page's red warning is (`anglerOf`).
+ */
+export function closedToAgeYear(inp: RegsInputs): { closed: boolean; days: number }[] | null {
+  if (!inp.year) return null;
+  const starts = inp.year.segStarts, place = makePlace(inp), out: { closed: boolean; days: number }[] = [];
+  const spoken = starts.map((_, s) => settleAt(inp, place, s, inp.day).anglerclosed.some(closedToAge));
+  for (const d of BOOK_DAYS) {
+    const closed = daySegments(starts, readingDay(d.month, d.day)).some((s) => spoken[s]);
+    const l = out[out.length - 1];
+    if (l && l.closed === closed) l.days++; else out.push({ closed, days: 1 });
+  }
+  return out.some((r) => r.closed) ? out : null;
 }
 
 const describeShort = (r: RuleView, inp: RegsInputs) => cap(describe(r, sp(inp)).replace(/ \(.*\)$/, ""));
