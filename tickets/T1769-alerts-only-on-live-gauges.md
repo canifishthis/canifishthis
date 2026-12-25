@@ -20,7 +20,7 @@ Source: the bug hunt of 2026-12-24 (r56-phone-1).
 
 - [x] 2026-12-24 — Is this a bug, with the fix "list only gauges that report now, and offer only flow or level when the gauge sends it"? Yes on the
   All findings page, with no note.
-- [ ] Alerts already saved on a closed gauge (possible since 1.0.0): what should their row say? Asked on the All findings page.
+- [ ] 2026-12-24 — Alerts already saved on a closed gauge (possible since 1.0.0): what should their row say? Asked on the All findings page.
 
 ## Notes
 
