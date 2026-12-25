@@ -18,7 +18,7 @@ const pngSize = (p: string) => { const b = readFileSync(at(p)); return [b.readUI
 
 describe("the native splash is the boot loader's frame 0 (T843)", () => {
   it("the boot screen draws the coho at COHO_WIDTH", () => {
-    const app = readFileSync(at("apps/mobile/src/App.tsx"), "utf8");
+    const app = readFileSync(at("apps/mobile/src/loadingScreen.tsx"), "utf8");
     expect(app).toMatch(/<LoadingState[^>]*size=\{COHO_WIDTH\}[^>]*\bcoho\b/);
   });
   it("the splash plugin's imageWidth is COHO_WIDTH", () => {
