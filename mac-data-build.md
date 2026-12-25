@@ -1,6 +1,6 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-25 00:45Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-25 03:25Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in this build: the two features (depth charts, stocked lakes; they come after it) and findings he has not answered.
-Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). NOT READY on 2026-12-24, no day is set. Still to come into the joined branch: T1921 (two park names, through main), and the shallow part of about 520 lakes measured from their depth lines (Dawson: "Yes, in 1.1.0"; the build waits for it). Late ones wait: T1656, T1665, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
+Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). NOT READY on 2026-12-24, no day is set. Still to come into the joined branch: the classified waters check with Deena Creek. Late ones wait: T1656, T1665, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
 ## 1. PRs that wait for this build (never arm them one by one: they land together, by the steps page)
 - #1135 December book, #1141 three late rulings (both T1179).
