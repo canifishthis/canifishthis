@@ -439,6 +439,10 @@ SHEET_RELEASE, SHEET_CLOSED = "Put it back", "Closed · do not fish for it"
 #: species table's own case, as its other rows say them (the app's `WORDS.RELEASE_LC` / `CLOSED_LC`, "15 a day")
 FOLD_RELEASE, FOLD_CLOSED, FOLD_NONE = "release", "closed", "none to keep"
 FOLD_UP_TO = "up to"
+#: (T1880, owner 2026-12-24, q-words-89 "a": "2 a day, hatchery only", "open to see") the closed row where every fish kept
+#: must be a hatchery fish, and where one number would mislead
+FOLD_HATCHERY = ", hatchery\u00a0only"
+FOLD_OPEN = "open to see"
 #: (owner 2026-11-17 23:35, "Keep 2 trout and char today (Recommended)": "Up to 2 is just confusing … up to 2 what") every
 #: top line names the fish and the action
 TOP_FISH = "trout and char"
@@ -542,12 +546,13 @@ def top_apart(named, others_n: Optional[float]) -> str:
     return f"Keep {common.join(parts)} {DAY_SLOT}"
 
 
-def fold_up_to(n, alsos=()) -> str:
+def fold_up_to(n, alsos=(), hatchery: bool = False) -> str:
     """The folded entry's value (owner 23:35, "Make it match other rows in table"): one number in the Other fish rows'
     form, "2 a day" (the app's `others.ts` `shortValue`); several (", or 10 if they’re brook trout") keep "Up to 5 or 10"
-    — the Other fish rows have no two-number form (asked of the owner, not invented)."""
+    — the Other fish rows have no two-number form (asked of the owner, not invented). `hatchery` (T1880): every fish of
+    it must be a hatchery fish, "2 a day, hatchery only" (the last two words never part at a line's end)."""
     if not alsos:
-        return f"{_n(n)} a day"
+        return f"{_n(n)} a day" + (FOLD_HATCHERY if hatchery else "")
     # (owner 2026-11-18, "Make it match other rows in table", the app chat's finals) two numbers the same way: "2 or 4 a
     # day" (the Vedder), "4 or 6 a day" (Lois)
     return common.join([_n(k) for k in [n, *alsos]], " or ") + " a day"
@@ -913,13 +918,42 @@ def is_elsewhere_line(text: str) -> bool:
 POOL_SUBJECT = "Trout and char"
 
 
-def elsewhere_subject(codes) -> str:
+def _several(codes) -> str:
+    """Several fish as a label: "Brook trout or Dolly Varden/bull trout", a closed group by its name ("Char"); one order
+    for one set, so the label is read back."""
+    return common.cap(common.lc_names(sorted(codes, key=common.sp_name), " or "))
+
+
+def elsewhere_subject(codes, own: bool = False) -> str:
     """The subject a kept-elsewhere line speaks of: the one fish of its row or group by the row's name (`fish_name`),
-    else the pool, "Trout and char"."""
+    else the pool, "Trout and char". `own` (T1884): a row that holds a water's own rule for some of the fish names them,
+    never the pool ("Char: This lake’s rule: 1 a day here", beside a pool of 5: Shuswap and Mara Lakes, p.32)."""
     got = list(dict.fromkeys(codes))
     if not got:
         raise WordsError("trout words: a kept-elsewhere line of no fish")
-    return fish_name(got[0]) if len(got) == 1 else POOL_SUBJECT
+    if len(got) == 1:
+        return fish_name(got[0])
+    return _several(got) if own and set(got) != set(common.trout_char()) else POOL_SUBJECT
+
+
+def row_subject(row: dict) -> str:
+    """A keep row's subject in the kept-elsewhere list; (T1884) a row of a water's own count names its fish."""
+    sc = row.get("scope") or {}
+    return elsewhere_subject(row.get("members") or row.get("all_members") or (),
+                             own=sc.get("of") == "water" and not sc.get("share"))
+
+
+@lru_cache(maxsize=1)
+def _several_fish() -> Dict[str, Tuple[str, ...]]:
+    """Every label of two fish or more, but not all of them -> its fish."""
+    tc = sorted(common.trout_char())
+    return {_several(c): c for n in range(2, len(tc)) for c in combinations(tc, n)}
+
+
+def subject_fish(label: Optional[str]) -> Optional[Tuple[str, ...]]:
+    """The fish a label names; None for the pool, and for no label."""
+    one = {fish_name(S): (S,) for S in common.trout_char()}
+    return one.get(label or "") or _several_fish().get(label or "")
 
 
 def elsewhere_labeled(subject: str, text: str) -> str:
@@ -930,8 +964,9 @@ def elsewhere_labeled(subject: str, text: str) -> str:
     return _now(f"{subject}: {text}")
 
 
+@lru_cache(maxsize=1)
 def _subjects() -> Tuple[str, ...]:
-    return (POOL_SUBJECT, *sorted({common.sp_name(S) for S in common.trout_char()}, key=len, reverse=True))
+    return (POOL_SUBJECT, *sorted([*(common.sp_name(S) for S in common.trout_char()), *_several_fish()], key=len, reverse=True))
 
 
 def split_subject(text: str) -> Tuple[Optional[str], str]:
@@ -1462,13 +1497,13 @@ def parse_quiet(text: str) -> tuple:
 
 def parse_fold(text: str) -> Tuple[str, Tuple]:
     """The folded entry's value -> (form, numbers): ("up_to", (2, 5)), ("apart", (6, 4)), ("release" | "closed" |
-    "none", ())."""
-    fixed = {FOLD_RELEASE: "release", FOLD_CLOSED: "closed", FOLD_NONE: "none"}
+    "none", ()) | ("hatchery", (2,)) | ("open", ())."""
+    fixed = {FOLD_RELEASE: "release", FOLD_CLOSED: "closed", FOLD_NONE: "none", FOLD_OPEN: "open"}
     if text in fixed:
         return fixed[text], ()
-    m = re.fullmatch(rf"{_NUM} a day", text)
+    m = re.fullmatch(rf"{_NUM} a day({FOLD_HATCHERY})?", text)
     if m:
-        return "up_to", (_num(m[1]),)
+        return ("hatchery" if m[2] else "up_to"), (_num(m[1]),)
     m = re.fullmatch(rf"{_NUM}((?:, {_NUM})*) or {_NUM} a day", text)
     if m:
         return "up_to", (_num(m[1]), *(_num(x) for x in re.findall(_NUM, m[2] or "")), _num(m[m.lastindex]))

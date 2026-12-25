@@ -812,6 +812,22 @@ def one_day_problems(T: Table, P, st_water: bool) -> List[str]:
 
 # -- the top line and the fold -----------------------------------------------------------------------------
 
+def fold_expected(T: Table, top_nums: Tuple) -> Tuple[str, Tuple]:
+    """(T1880) What the closed row over a keep box must say, from the table's own rows: the top line's number where there is one
+    number, one keep box and no rainbow or cutthroat trout that goes back (`hatchery`: the box says every fish of it
+    must be a hatchery fish), else "open"."""
+    keep = [b for b in T.t["boxes"] if b["kind"] == "keep"]
+    hatchery = keep[0]["label"] == W.HATCHERY_ONLY
+    for b in T.t["boxes"]:
+        for r in b["rows"]:
+            goes_back = b["kind"] != "keep" or (not hatchery and (r["label"] is not None or r["origin"] is not None))
+            if r["fish"] in ("RB", "CT") and goes_back:
+                return "open", ()
+    if len(keep) != 1 or len(top_nums) != 1:
+        return "open", ()
+    return ("hatchery" if hatchery else "up_to"), top_nums
+
+
 def top_problems(c: Cell, T: Table) -> List[str]:
     probs: List[str] = []
     kinds = [b["kind"] for b in T.boxes]
@@ -854,14 +870,15 @@ def top_problems(c: Cell, T: Table) -> List[str]:
             got = E.most(E.fish(fish), cap=int(sum(nums)) + 1)
             if got != sum(nums):
                 probs.append(f"the boxes counted apart come to {sum(nums)}; the engine keeps {got} of {fish} here")
-        if fold[0] != "apart" or fold[1] != nums:
-            probs.append(f"the fold {T.t['fold']['value']!r} is not the top line's numbers {nums}")
+        if fold != fold_expected(T, nums):
+            probs.append(f"the fold {T.t['fold']['value']!r} over boxes counted apart, not {fold_expected(T, nums)}")
     elif form == "up_to":
         _f, n, alsos, more, plus = top
         if len(keep) != 1:
             probs.append(f"an 'Up to' top line over {len(keep)} keep boxes")
-        if fold[0] != "up_to" or fold[1] != (n, *(a[0] for a in alsos)):
-            probs.append(f"the fold {T.t['fold']['value']!r} is not the top line's numbers")
+        want = fold_expected(T, (n, *(a[0] for a in alsos)))
+        if fold != want:
+            probs.append(f"the fold {T.t['fold']['value']!r} is not the top line's {want}")
         if c.P is not None:
             E = _engine(c.P)
             if E is not None:
@@ -885,7 +902,8 @@ def top_problems(c: Cell, T: Table) -> List[str]:
                         probs.append(f"the top line says {k} of {fs}; the engine keeps {got} here")
     else:
         probs.append(f"the top line reads {form} over a keep box")
-    tone = {"up_to": "keep", "apart": "keep", "release": "release", "closed": "closed", "none": "none"}[fold[0]]
+    tone = {"up_to": "keep", "hatchery": "keep", "open": "keep", "release": "release", "closed": "closed",
+            "none": "none"}.get(fold[0])
     if T.t["fold"]["tone"] != tone:
         probs.append(f"the fold's tone {T.t['fold']['tone']!r} is not {tone!r}")
     return probs
@@ -1298,7 +1316,7 @@ def elsewhere_said_problems(c: Cell, T: Table) -> List[str]:
     probs: List[str] = []
     # (owner 2026-11-17 23:29, "Yes, name the fish") the list's subjects: one per covered keep row's fish (its one fish,
     # else the pool); more than one -> every line labelled with one of them, each subject's lines together; one -> none
-    subjects = list(dict.fromkeys(W.elsewhere_subject(r.get("members") or r.get("all_members") or ()) for r in keep))
+    subjects = list(dict.fromkeys(W.row_subject(r) for r in keep))
     labels = [W.split_subject(t)[0] for t in c.cell["table"]["elsewhere"]]
     if len(subjects) > 1:
         bad = [t for t, lb in zip(c.cell["table"]["elsewhere"], labels) if lb not in subjects]
@@ -1341,7 +1359,6 @@ def elsewhere_problems(c: Cell, T: Table) -> List[str]:
     away = "lake" if c.P.kind == "stream" else "stream"
     tc = sorted(TC)
     named = {(q[1], q[2]): set(q[3]) for _t, (q, _a) in T.elsewhere if q[0] == "kept" and q[3] not in (None, "other")}
-    by_name = {W.fish_name(S): S for S in tc}
     # (T1874) the fish a water's own rule lifts past the share of this kind of water, as the card's share holds them
     lifted = sorted({(S, c.rule(L["by"]).get("origin")) for r in c.today.get("rows") or () if r.get("group")
                      for x in r["group"]["subcaps"] if x.get("water") == c.P.kind
@@ -1352,14 +1369,14 @@ def elsewhere_problems(c: Cell, T: Table) -> List[str]:
             # its sibling line does not name; its subject label's one fish ("Brook trout: Kept 2 …"); a line about the
             # other kind of water ("Kept 1 at a lake?") every trout and char, EVERY one holding the answer; any other
             # line the box's own kinds, as the card's worked line keeps them (SOME one, `_elsewhere_holds` every=False)
-            sub = by_name.get(W.split_subject(text)[0] or "")
+            sub = W.subject_fish(W.split_subject(text)[0])
             every = True
             if q[3] == "other":
                 covered = sorted(set(tc) - named.get((q[1], q[2]), set()))
             elif q[3] is not None:
                 covered = list(q[3])
             elif sub is not None:
-                covered = [sub]
+                covered = list(sub)
             elif q[2] in ("stream", "lake") and q[2] != c.P.kind and a[0] in ("more_tally", "more_or") \
                     or A_ELSEWHERE_EVERY_LINE:
                 covered = tc
@@ -1857,7 +1874,7 @@ def page_possession_expected(frame: dict, ids: Sequence[str], rule: Callable) ->
     also-lines (every other multiplier of another number of days, then every count, less the trout- and char-only ones,
     `card.trout_only`). The same choice functions; the inputs are the shipped bytes and the bundle."""
     import types
-    from pipeline.deliver.answers.card import possession_lead, trout_only
+    from pipeline.deliver.answers.card import may_be_held, possession_lead, trout_only
     from pipeline.deliver.answers.display.rule import possession_value, rule_facts
     per: Dict[int, object] = {}
     caps: Dict[int, object] = {}
@@ -1879,7 +1896,10 @@ def page_possession_expected(frame: dict, ids: Sequence[str], rule: Callable) ->
         return w
     also = [r for r in per.values() if r is not lead and float(r.f.get("per_daily") or 0) != float(lead.f["per_daily"])] \
         if lead is not None else []
-    also = [{"says": says(r), "src": r.ix} for r in also + list(caps.values()) if not trout_only(r)]
+    def status_of(S):
+        fa = (frame.get("fish") or {}).get(S) or {}
+        return [fa[o]["status"] for o in ("hatchery", "wild") if fa.get(o)]
+    also = [{"says": says(r), "src": r.ix} for r in also + list(caps.values()) if not trout_only(r) and may_be_held(r, status_of)]
     out_lead = None if lead is None else {"says": says(lead), "value": possession_value(lead.f), "src": lead.ix}
     if out_lead is None and not also:
         return None
