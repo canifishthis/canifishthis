@@ -167,6 +167,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 26. T1851 to T1862, on a phone at the release pass: tap where a small creek meets a big river: the river opens. Wakeman River, Conditions,
     Change (or any river that rises and then falls that week): "A big rise by ..., then a fall", and blue on the map. A gauge with a water
     temperature: "Water ... °C, measured at ... PT", in °F with Imperial. The Depth map's key has no row for depth lines.
+29. T1934, with the phone pass: Conditions, zoom out until all of B.C. is on the screen, drag a little. The watershed that the line of days
+    names is on the screen, not under the line.
 
 27. T1859, T1868 (after Dawson's one run of `feeds-runtiming`, release pass): Facts of the Birkenhead River: Chinook dates say "Most years ..., some
     years to ...". The Quesnel lists no "North Thompson" coho. Orford River: chum in November.
