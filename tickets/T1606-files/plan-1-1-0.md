@@ -25,7 +25,7 @@ Seen on GitHub December 24, 4 PM. Look again before each step. The cloud thread 
 | Group | What | Waits for |
 |---|---|---|
 | On main | every fix merged since rc.1 was cut | nothing |
-| **Depth charts in the app** | the chart on the Facts page (T1910), download by region (T1911), the chart on the map (T1912) | building; his pick of the look; the chart files on staging (Mac); a phone test |
+| **Depth charts in the app** | the chart on the Facts page (T1910), download by region (T1911), the chart on the map (T1912) | #1327, then #1330, then T1911; the chart files on staging (`deploy/staging/charts.sh`, Mac); a phone test |
 | **Stocked lakes** (T200) | match file, daily job in the feeds worker, Facts section, map, alerts | building; his picks; a phone test; a feeds worker deploy after the one of December 31 |
 | **Code structure fixes 1, 2 and 5** (T1793, T1794, T1795) | one place that answers salmon and game fish apart; one way to open a link, alert or gauge; the two big files split | building; the merge order in part 3; the phone pass |
 | A Mac test first | #1270 (the update waits while you type) | the Mac builds both phone apps once from its branch |
@@ -84,7 +84,7 @@ Then, before the push:
 | all along | the structure fixes merge in the order below | cloud | now |
 | **6** | **The cutoff: both features and the three structure fixes are on main and work on staging. After it, only repairs** | everyone | the last one is in |
 | 7 | main into release/1.1.0 again, rc.3; store builds; phone pass with charts, stocking and an alert | Mac, owner | after 6 |
-| 8 | `release --final 1.1.0` on his word, the store submissions, the website and feeds worker of 1.1.0 | Mac, owner | he is happy with rc.3 |
+| 8 | `release --final 1.1.0` on his word, the chart files in production (`deploy/prod/charts.sh`, he runs it) before the store submissions, the website and feeds worker of 1.1.0 | Mac, owner | he is happy with rc.3 |
 
 **What decides the cutoff:** the slower of the two features. Likely the chart on the map (each chart laid on its lake and looked at) or the
 stocking alert, which needs a phone test. His picks of the looks come before both. The data build does not decide it and does not wait for them.
