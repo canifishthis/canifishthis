@@ -75,6 +75,16 @@ describe("(T1411 review) a corridor's lines", () => {
     expect([got.length, got.some((l) => l.some((p) => p[1].toFixed(4) === sideLat.toFixed(4)))]).toEqual([2, true]);
   });
 
+  it("a side channel that leaves the river's tiles is read to its end, never saved cut short", async () => {
+    // from the river down through the tiles 1404 to 1407, each piece running past its tile's edge as the archive cuts them
+    const piece = (from: number, to: number): FixtureFeature => ({ id: SIDE, type: 2, parts: [[[600, from], [600, to]]] });
+    const far = { ...channel, "12/660/1404": [...bend["12/660/1404"], piece(2000, 4160)], "12/660/1405": [piece(-64, 4160)], "12/660/1406": [piece(-64, 4160)],
+                  "12/660/1407": [piece(-64, 3000)] };
+    const [, end] = project(12, 660, 1407, 1, [600 / 4096, 3000 / 4096]);
+    const got = await corridorLinesFrom(archive(far).src, newTraceCache(), [ID, SIDE], wide);
+    expect(Math.min(...got.flat().map((p) => p[1])).toFixed(4)).toBe(end.toFixed(4));
+  });
+
   it("a section that no tile of the whole box holds is not on the map: the rest is saved, and the section is reported by name", async () => {
     const reported: string[] = [], undo = setFailureSink((e) => { reported.push((e as Error).message); });
     try {

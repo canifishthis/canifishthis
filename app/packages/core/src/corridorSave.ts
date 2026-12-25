@@ -25,7 +25,7 @@ import { waterNoun } from "./regs/words";
 import type { ImageryRegion } from "./offline";
 import { stretchWords, type Stretch } from "./corridorStretch";
 export * from "./corridorStretch";
-import { CORRIDOR_ZOOMS, corridorHolds, corridorOnScreen, corridorShape, filledOutline, type Bbox, type Corridor, type CorridorDetail, type CorridorPart,
+import { CORRIDOR_HALF_WIDTH_M, CORRIDOR_ZOOMS, corridorHolds, corridorOnScreen, corridorShape, filledOutline, type Bbox, type Corridor, type CorridorDetail, type CorridorPart,
          type CorridorStretch, type LonLat, type MultiPolygonCoords } from "./corridors";
 
 // ---- the words ------------------------------------------------------------------------------------------------------
@@ -116,7 +116,8 @@ export const wholeKm = (km: number): number => Math.max(1, Math.round(km));
 /** A corridor's part in words: "whole river", "lowest 12 km", "part of the lake". */
 export function corridorPartWords(c: Pick<Corridor, "noun" | "part" | "km" | "area" | "stretch">): string {
   const W = CORRIDOR_SAVE_WORDS.partWords;
-  if (c.area?.name && !c.stretch) return c.area.name;       // (T1958) a whole part of a river, by its name: "4 km part" did not say which
+  // (T1958) a part of a river by its name: "4 km part" did not say which
+  if (c.area?.name) return c.stretch && c.km !== null ? `${c.area.name}, ${W.middle(c.km)}` : c.area.name;
   if (c.part === "whole") return W.whole(c.noun);
   if (c.km === null) return W.lake(c.noun);
   return W[c.part](c.km);
@@ -189,16 +190,17 @@ export interface CorridorHere extends Pick<CorridorScope, "key" | "box" | "part"
 
 /**
  * (T1958, Dawson 2026-12-25, isbug-r72-saved-3) IS THIS CORRIDOR OF THE PART OPEN? One part of the Stamp saved, every other part of it showed the tick.
- * By the part it was saved from: its key, or its name (a release may number the sections anew). One saved before that was kept: where its outline's
- * box holds the part's.
+ * By the part it was saved from: its key, or its name (a release may number the sections anew). One saved before that was kept: the whole water, or
+ * where its outline's box is the part's own, widened by the outline.
  */
 export function corridorIsHere(c: Corridor, here: CorridorHere | null): boolean {
   if (!here?.part) return true;
   const key = c.area?.key ?? c.stretch?.of;
   if (key !== undefined && (key === here.key || (!!c.area?.name && c.area.name === here.name))) return true;
   if (key !== undefined && key !== "whole") return false;
-  const [w, s, e, n] = c.box, [pw, ps, pe, pn] = here.box;
-  return w <= pw && s <= ps && e >= pe && n >= pn;
+  if (c.part === "whole") return true;
+  const up = (2 * CORRIDOR_HALF_WIDTH_M) / M_LAT, over = up / Math.cos((here.box[1] * Math.PI) / 180);
+  return !c.stretch && c.box.every((v, i) => Math.abs(v - here.box[i]!) <= (i % 2 ? up : over));
 }
 
 /** Where the rings open in this scope: the saved stretch if it was cut in this scope, else the whole of it (null). */
@@ -329,17 +331,19 @@ export interface CorridorEstimate {
   readonly bytes: number;
   /** past `PACK_LIMIT` with this one: the engine would refuse it */
   readonly full: boolean;
+  /** (T1958) some of its pictures belong to an area that waits for Wi-Fi, and are not on the phone yet */
+  readonly coming?: true;
 }
 
 /** The estimate for `c` beside the corridors already on the phone (kept or still coming: a failed one holds only what
- *  came, and its packs are left out of what is held). (T1958) One that waits for Wi-Fi has nothing yet: its packs count to the limit, and are
- *  not "pictures you already have". */
+ *  came, and its packs are left out of what is held). (T1958) `coming`: some
+ *  of its pictures are only those of an area that waits for Wi-Fi, so they are not "pictures you already have". */
 export function corridorEstimate(c: Pick<Corridor, "shape" | "box" | "detail">, held: readonly Corridor[]): CorridorEstimate {
-  const have = new Set<PackId>(), counted = new Set<PackId>();
-  for (const h of held) if (h.state !== "failed") for (const p of corridorPacks(h)) { counted.add(p); if (h.state !== "waiting-wifi") have.add(p); }
+  const have = new Set<PackId>(), here = new Set<PackId>();
+  for (const h of held) if (h.state !== "failed") for (const p of corridorPacks(h)) { have.add(p); if (h.state !== "waiting-wifi") here.add(p); }
   const mine = [...corridorPacks(c)], fresh = mine.filter((p) => !have.has(p));
-  for (const p of mine) counted.add(p);
-  return { packs: fresh.length, bytes: fresh.reduce((n, p) => n + packBytes(p), 0), full: counted.size > PACK_LIMIT };
+  return { packs: fresh.length, bytes: fresh.reduce((n, p) => n + packBytes(p), 0), full: have.size + fresh.length > PACK_LIMIT,
+           ...(mine.some((p) => have.has(p) && !here.has(p)) ? { coming: true as const } : {}) };
 }
 
 /**
@@ -348,7 +352,8 @@ export function corridorEstimate(c: Pick<Corridor, "shape" | "box" | "detail">, 
  */
 export function corridorCovered(c: { readonly item: string; readonly detail: CorridorDetail; readonly lines: readonly (readonly LonLat[])[] },
                                 held: readonly Corridor[]): boolean {
-  const all = c.lines.flat(), every = Math.max(1, Math.floor(all.length / COVER_POINTS)), points = all.filter((_, i) => i % every === 0);
+  const all = c.lines.flat(), every = Math.max(1, Math.floor(all.length / COVER_POINTS));
+  const points = [...all.filter((_, i) => i % every === 0), ...c.lines.flatMap((l) => l.slice(-1))];
   return points.length > 0 && held.some((h) => h.item === c.item && h.state !== "failed" && !h.unread && (h.detail === c.detail || h.detail === "closeup")
     && points.every((p) => corridorHolds(h, p)));
 }
@@ -419,7 +424,7 @@ export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
   const all = i.estimate === "unread" ? null : i.estimate;
   const est = all?.[i.detail] ?? null;
   // (T1958) nothing to fetch is not saved: only its own save is
-  const covered = i.covered === true, free = est?.packs === 0 && !est.full ? (covered ? W.held : W.shares) : null;
+  const covered = i.covered === true, free = est?.packs === 0 && !est.full ? (covered ? W.held : est.coming ? null : W.shares) : null;
   const about = (d: CorridorDetail) => {
     const e = all?.[d];
     return e ? W.about(megabytes(e.bytes)) : "";
@@ -441,7 +446,7 @@ export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
                                                               label: W.detailLabel(W.details[k].name, about(k), W.details[k].note) })),
     size: i.estimate === "unread" ? { line: W.unread, sub: null }
       : est === null ? { line: W.sizing, sub: null }
-      : est.packs === 0 ? { line: covered ? W.held : W.shares, sub: null }
+      : free !== null ? { line: free, sub: null }
       : { line: W.size(megabytes(est.bytes)), sub: W.shared },
     pictureWait: i.estimate === "unread" ? W.unread : W.finding,
     note: W.note,
@@ -653,7 +658,7 @@ export function corridorBlockVM(corridors: readonly Corridor[], item: string, no
   const base = { title: W.title, room };
   const others = c ? [] : mine.filter((x) => x.state === "kept").map((x) => (x.area?.name && x.stretch ? `${x.area.name}, ${savedWords(x)}` : savedWords(x)));
   if (others.length) return { ...base, state: "none", line: W.nonePart, sub: W.otherPart(others), progress: null, main: W.saveAnother, second: null, id: null };
-  if (!c) return { ...base, state: "none", line: W.none(noun), sub: W.noneSub, progress: null, main: W.save, second: null, id: null };
+  if (!c) return { ...base, state: "none", line: here?.part ? W.nonePart : W.none(noun), sub: W.noneSub, progress: null, main: W.save, second: null, id: null };
   const what = savedWords(c);
   const bytes = c.state === "kept" ? c.bytes : c.of;
   const sub = W.sub(CORRIDOR_SAVE_WORDS.details[c.detail].name, bytes ? megabytes(bytes) : null);

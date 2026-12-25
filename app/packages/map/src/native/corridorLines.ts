@@ -72,6 +72,7 @@ export async function corridorLinesFrom(src: ArchiveSource, cache: TraceCache, s
   const z = await src.maxZoom(), whole = tilesCovering([...box] as TraceBox, z);
   if (whole.length <= DEEP_BUDGET.max) {
     const all = await readSectionsIn(sections, whole, src, cache);
+    if (all.shapes.size && all.whole && all.runsOn.length) return fineAlong(src, cache, sections, all.shapes);   // the box was tighter than its water
     if (!all.shapes.size || !all.whole) throw new Error(`corridor: ${all.missing.length} of ${sections.length} sections were not in the ${whole.length} z${z} tiles of the box`);
     if (all.missing.length) reportFailure(new Error(`corridor: section ${all.missing.join(", ")} is not in the atlas; the other ${all.shapes.size} are saved`));
     return linesOf(all.shapes.values());
@@ -83,13 +84,20 @@ export async function corridorLinesFrom(src: ArchiveSource, cache: TraceCache, s
 
 type Shapes = Awaited<ReturnType<typeof readSections>>["shapes"];
 
-/** The sections in the archive's top tiles along these rough shapes. */
+/**
+ * The sections in the archive's top tiles along these rough shapes, and on into every tile one of them runs on to: a side channel the first read did not
+ * have can leave the river's tiles, and a piece of it is not the whole of it.
+ */
 async function readAlong(src: ArchiveSource, cache: TraceCache, sections: readonly number[], rough: Shapes) {
   const z = await src.maxZoom();
   const tiles = tilesAlong(linesOf(rough.values()), z);
-  if (tiles.length > MAX_CORRIDOR_TILES)
-    throw new Error(`corridor: ${tiles.length} tiles at z${z} along ${sections.length} sections (most ${MAX_CORRIDOR_TILES}): save a part of it`);
-  return { fine: await readSectionsIn(sections, tiles, src, cache), z, tiles: tiles.length };
+  for (;;) {
+    if (tiles.length > MAX_CORRIDOR_TILES)
+      throw new Error(`corridor: ${tiles.length} tiles at z${z} along ${sections.length} sections (most ${MAX_CORRIDOR_TILES}): save a part of it`);
+    const fine = await readSectionsIn(sections, tiles, src, cache);
+    if (!fine.runsOn.length) return { fine, z, tiles: tiles.length };
+    tiles.push(...fine.runsOn.map((k) => k.split("/").map(Number) as [number, number, number]));
+  }
 }
 
 /** ...and all of them there, or refused by name. */

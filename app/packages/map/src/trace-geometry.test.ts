@@ -119,7 +119,7 @@ describe("reading a route out of the tiles", () => {
     await readTrace(r, src, cache);
     const again = await readTrace(r, src, cache);
     expect(calls).toEqual(["12/660/1404"]);
-    expect(again).toEqual({ shapes: again.shapes, missing: [], fetched: 0, asked: [] });
+    expect(again).toEqual({ shapes: again.shapes, missing: [], fetched: 0, asked: [], whole: true, runsOn: [] });
     expect([...again.shapes.keys()]).toEqual([11]);
   });
 

@@ -25,9 +25,9 @@ Source: bug hunt r72-saved-1 to -5.
 ## What changed
 - **188 rivers.** The first look finds where the river runs, the fine read along it finds the small side channels. A section still missing has the whole
   box read at the top zoom. All 199 parts now read. Two of them (Beaver Creek, Vermilion River) hold one sliver that is in no tile of the map; the rest is
-  saved and the sliver is reported. A tile that did not come still refuses the save.
-- **Beside a saved water.** "It is already on this device" stands only where this very water is saved. Else it can be saved at 0 MB. The pictures of a
-  save that waits for Wi-Fi are not counted as on the phone.
+  saved and the sliver is reported. A tile that did not come still refuses the save. A side channel that leaves the river's tiles is followed to its end.
+- **Beside a saved water.** "It is already on this device" stands only where this very water is saved. Else it can be saved at 0 MB. Where
+  its pictures belong to a save that waits for Wi-Fi, the words are the plain size.
 - **Which part.** A saved area keeps the part it was saved from (key and name). Another part says "Nothing saved for this part." and "Saved on another
   part: <name>". The window's last words and the list name the part.
 - **Another part.** Saving on another part of the river keeps the first. Within one part the new stretch replaces the old, as the line there says.
@@ -37,8 +37,9 @@ Source: bug hunt r72-saved-1 to -5.
 "Nothing saved for this part." and "Saved on another part: …" (the card gave their meaning, not the words).
 
 ## Checked
-- All 12,998 parts of rivers in the staging release read with the app's own code: 199 parts missed the first look, as the bug hunt counted, and all 199 read
-  now, the longest with 288 tiles.
+- All 12,998 parts of rivers in the staging release, read with the app's own code: 199 missed the first look, as the bug hunt counted. All of them read now,
+  and the length of every part's lines is that of a read of its whole box and 3 km around it.
+- One independent review; what it found is corrected (a side channel cut short, the count of an area that waits for Wi-Fi, an old record on the wrong part).
 - Not on a phone.
 
 ## Test on the Mac
