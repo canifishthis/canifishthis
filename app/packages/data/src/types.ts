@@ -370,6 +370,8 @@ export interface Series {
    * ELF marked low-water — decided by the publisher. Absent on a feed from before T144 or when no fresh run can say.
    */
   change?: SourceChange | null;
+  /** (T1956) The B.C. day `change` and each forecast's own change compare with: the day the feed wrote them, on a kept copy not today. */
+  changeFrom?: string;
   /**
    * The last complete years of the daily record, on this series' own day index — each the WHOLE year, not cut to
    * `values` (a chart cuts it to its frame; a spot's lead-up reads last December out of it in January, S1). Last

@@ -6,7 +6,7 @@ import { changeLowWaterNote, donorState, CONDITIONS_WORDS, disagreeNote, donorBe
          changeStopsShort, lowWaterCaveat, rises, estimateHeadline, forecastDoubt, estimateRange, estimateRank, type EstimateRankRow, spotChange, estimateSentence, gaugeChoiceLabel, HORIZON_LABELS, isAhead, metresApart, rankedOnWords, changeKind, changeRatio, riseThenFall, wallIso,
          panelCamera, ROUTE_MARK_PX, refusalIsAboutTheDay, regulatedNote, SAME_PLACE_M, shortRecordNote, silentLine, sizeApart, tidalNote,
          throughLakeNote, interval,
-         backwaterNote, diversionNote, unplacedNote, type DonorAsk, type SectionKey } from "@app/core";
+         backwaterNote, comparedDay, changeExplainer, diversionNote, unplacedNote, type DonorAsk, type SectionKey } from "@app/core";
 import { donorMapKey, donorMapLabel, hereMapLabel, joinMapLabel, routeLegend } from "@app/core";
 import { gaugeSides, groupGauges, isDonorSide, stateAt, type GaugeGroup, type GaugeSide } from "@app/core";
 import { useAsync } from "../async";
@@ -251,7 +251,7 @@ export interface DonorViewOptions {
 
 /** (T1866) "Browns River near Courtenay: A big rise expected. The app is not sure of this forecast.": a gauge's own forecast, with what to know before trusting it. */
 const ownForecastLine = (r: DonorRow, said: string): string =>
-  [`${r.route?.name || r.station}: ${said}.`, forecastDoubt(r), r.lowWater ? lowWaterCaveat(changeRatio(r.percentile!)) : null].filter(Boolean).join(" ");
+  [`${r.route?.name || r.station}: ${said}.`, forecastDoubt(r, comparedDay(r.changeFrom)), r.lowWater ? lowWaterCaveat(changeRatio(r.percentile!)) : null].filter(Boolean).join(" ");
 
 /** (T1866) Refused though a gauge here has a forecast: that gauge has no share of an estimate, and its own forecast stands under its own name. */
 export const standsAlone = (a: PanelAnswer["answer"]): boolean => !a.ok && a.why === "forecast-elsewhere";
@@ -436,7 +436,9 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
 
   // (T1841, T1866) said of the spot where gauges with such a forecast make half of its answer or more
   const half = (mark: "far" | "apart") => rows.reduce((a, r) => a + (r[mark] ? r.weight : 0), 0) >= 0.5;
-  const doubt = forecastDoubt({ far: half("far"), apart: half("apart") });
+  // (T1956) the day that gives most of the answer its forecast; gauges of today beside one old one: today
+  const than = o.horizon === "change" ? comparedDay(mostWeight(rows, wallIso(o.day)), wallIso(o.day)) : null;
+  const doubt = forecastDoubt({ far: half("far"), apart: half("apart") }, than);
 
   // (T1903) a rise that ELF alone gives for half of the answer or more is not one the app is sure of (`CHANGE_LOW_WATER_RISE`)
   const rise = o.horizon === "change" && rises(changeRatio(e.percentile));
@@ -461,7 +463,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     sentence: estimateSentence(e, o.horizon, value.changeEnds, unsure),
     range: estimateRange(e, o.day, o.horizon),
     rank: o.horizon === "change" ? null : estimateRank(e, doubt !== null),
-    change: o.horizon === "change" ? spotChange(e, value.changeEnds, unsure, by) : null,
+    change: o.horizon === "change" ? spotChange(e, value.changeEnds, unsure, by, than) : null,
     scale: { at: e.percentile, lo: interval(e)[0] / 100, hi: interval(e)[1] / 100,
              ramp: o.horizon === "change" ? "change" : "flow" },
     horizons: horizonChips(o.horizon),
@@ -483,7 +485,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     disagree: disagreeNote(e, o.horizon),
     far: doubt,
     lowWater: o.horizon === "change" ? lowWaterNote(shown, rise) : null,
-    explainer: o.horizon === "change" ? `${short ? CONDITIONS_WORDS.changeExplainerShort : CONDITIONS_WORDS.changeExplainer} ${CONDITIONS_WORDS.explainer}`
+    explainer: o.horizon === "change" ? `${changeExplainer(short, than)} ${CONDITIONS_WORDS.explainer}`
       : CONDITIONS_WORDS.explainer,
   };
 }
@@ -492,6 +494,13 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
  * The members voting in the answer whose change is ELF's alone (`DonorRow.lowWater`), said by core (T157). Voting, not
  * merely reading (core `donorVotes`): a reserve member that stood back is not part of "this change".
  */
+/** (T1956) The day that the gauges with most of the weight compare their forecasts with. */
+function mostWeight(rows: readonly DonorRow[], today: string): string {
+  const by = new Map<string, number>([[today, 0]]);
+  for (const r of rows) by.set(r.changeFrom ?? today, (by.get(r.changeFrom ?? today) ?? 0) + r.weight);
+  return [...by].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+}
+
 function lowWaterNote(rows: readonly DonorRow[], rise: boolean): string | null {
   const counted = rows.filter(donorVotes);
   const low = counted.filter((r) => r.lowWater).map((r) => r.station);
