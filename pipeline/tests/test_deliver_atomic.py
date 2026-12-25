@@ -35,6 +35,8 @@ def _fake_steps(monkeypatch, fail_at=None, vintage_ok=True):
         ran.append(name)
         if name == fail_at:
             raise subprocess.CalledProcessError(1, args)
+        if name in ("lake_facts", "water_facts"):   # (T1930) both read the same tile set's placed depth lines, never the default's unsaid
+            assert "--tiles" in args, args
         if name == "release":                       # a folder, under --out-root
             # (T1269) the lake facts the chain's lake_facts step wrote ride into the release (shipped as `lake-facts`)
             assert args[args.index("--lake-facts") + 1].endswith("lake-facts.bin"), args

@@ -98,7 +98,8 @@ def test_every_banded_lake_has_a_facts_row_a_digitised_lake_s_from_its_slices(tm
                              "zip": None, "coverage": None, "title": "Free Lake", "draft_date": "1981-07-14",
                              "survey_year": 1981, "units": "metres",
                              "units_evidence": {"from": "digitised layer", "words": "CONTOUR_DEPTH_M, metres"},
-                             "two_lake_sheet": False, "accepted_as": None, "source": PC.FACTS_DIGITISED}
+                             "two_lake_sheet": False, "accepted_as": None, "source": PC.FACTS_DIGITISED,
+                             "shoal_pct": None, "shoal_why": "no line near 6 m"}
     # the split pair: each half its own deepest slice, both one key's two lakes
     assert [(rows[w]["deepest_m"], rows[w]["sheet"], rows[w]["two_lake_sheet"]) for w in ("wbk:1", "wbk:2")] == [
         (10.0, "digitised:60", True), (20.0, "digitised:60", True)]

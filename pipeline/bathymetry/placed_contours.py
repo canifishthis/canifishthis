@@ -55,8 +55,16 @@ from pipeline.common.safe_write import atomic_write
 #: line, a chart's as a digitised lake's; `_about` says what a digitised row and `source` are
 #: 13 (T1686): a sheet filed on another scale than its chart is read at the printed levels (`placings.SHEET_LEVELS`), and no
 #: depth passes `DEEPEST_LAKE_M`
-VERSION = 13
+#: 14 (T1930): each lake's row says how much of its charted water is shallower than 6 m (`shoal`)
+VERSION = 14
 FEET = 0.3048
+#: (T1930, owner 2026-12-24 "Could we calculate the shallow shoal ourself?") the Province's "shoal": the part of a lake to this depth ...
+SHOAL_M = 6.0
+#: ... read off the chart's own line there: 6 m, or 20 ft (6.096 m). A chart with no line this near to it says nothing
+SHOAL_LINE_OFF_M = 0.5
+#: a chart whose bands cover less of the lake's FWA outline than the first, or are larger than the second times it, is of another part or another level of
+#: the water, and says nothing (Campbell Lake's chart holds 5 % of it)
+SHOAL_COVER = (0.9, 1.25)
 #: B.C.'s deepest lake (Quesnel Lake) is 511 m; a deeper line is a fault in the file (Donnely Lake read 641 m)
 DEEPEST_LAKE_M = 520.0
 #: (named minimum) a contour line shorter than this (placed, metres on the ground, after its arcs are joined) is dropped
@@ -104,7 +112,8 @@ def policy() -> dict:
             "ATTRIBUTION": ATTRIBUTION,
             "MAX_VERTICES": MAX_VERTICES, "THIN_TOLERANCE_M": THIN_TOLERANCE_M, "ROUND": ROUND,
             "DEPTH_DECIMALS": DEPTH_DECIMALS, "DIGITISED_NEST_TRIM_MAX_M2": _nest_trim(), "RECODE": {k: dict(v) for k, v in sorted(_recode().items())},
-            "SHEET_LEVELS": _sheet_levels(), "DEEPEST_LAKE_M": DEEPEST_LAKE_M, "RECODE_GAP_MAX": _recode_gap(), "LEVEL_RULINGS": _level_rulings(), "LAKE_LAYERS": list(LAKE_LAYERS), "NICE_STEPS": list(ladder.NICE_STEPS),
+            "SHEET_LEVELS": _sheet_levels(), "DEEPEST_LAKE_M": DEEPEST_LAKE_M,
+            "SHOAL_M": SHOAL_M, "SHOAL_LINE_OFF_M": SHOAL_LINE_OFF_M, "SHOAL_COVER": list(SHOAL_COVER), "RECODE_GAP_MAX": _recode_gap(), "LEVEL_RULINGS": _level_rulings(), "LAKE_LAYERS": list(LAKE_LAYERS), "NICE_STEPS": list(ladder.NICE_STEPS),
             "INDEX_LINES_MIN": ladder.INDEX_LINES_MIN, "INDEX_LINES_MAX": ladder.INDEX_LINES_MAX,
             "MIDDLE_LINES_FACTOR": ladder.MIDDLE_LINES_FACTOR, "DEPTH_ON_TOLERANCE": ladder.DEPTH_ON_TOLERANCE,
             "DEPTH_INDEX_ZOOM": ladder.DEPTH_INDEX_ZOOM, "DEPTH_MIDDLE_ZOOM": ladder.DEPTH_MIDDLE_ZOOM,
@@ -487,6 +496,28 @@ def band_digitised(wbk: str, lake: Mapping) -> Tuple[List[dict], dict]:
     return out, info
 
 
+def shoal(bands: Iterable[Mapping], outline) -> dict:
+    """(T1930) `{"shoal_pct": whole percent}` of one lake's charted water that lies inside its 6 m line, from its own colour bands (`shallow_m`,
+    `deep_m`, `geom`, placed); `{"shoal_pct": None, "shoal_why": ...}` where the chart cannot say: `no bands`, `no line near 6 m`, or
+    `covers N % of the lake`. The bands are cut to the lake's own `outline`: they are drawn 2 m past it (`depth_bands._fill_thin_gaps`), a rim
+    that is all shallow. On release r-82fc4a03690c, 192 lakes under 150 ha whose number of the Province is near ours are half within 1 point
+    of it cut, and 1.5 uncut; uncut, the smallest lakes read 2 to 3 points too shallow."""
+    bs = [(b["deep_m"], b["geom"].area, b["geom"].intersection(outline).area) for b in bands]
+    water, lake = sum(a for _d, _a, a in bs), outline.area
+    if not bs:
+        return {"shoal_pct": None, "shoal_why": "no bands"}
+    if water < SHOAL_COVER[0] * lake:
+        return {"shoal_pct": None, "shoal_why": f"covers {round(100 * water / lake)} % of the lake"}
+    whole = sum(a for _d, a, _i in bs)
+    if whole > SHOAL_COVER[1] * lake:
+        return {"shoal_pct": None, "shoal_why": f"covers {round(100 * whole / lake)} % of the lake"}
+    near = sorted((abs(d - SHOAL_M), d) for d in {d for d, _a, _i in bs if d is not None} if abs(d - SHOAL_M) <= SHOAL_LINE_OFF_M)
+    if not near:
+        return {"shoal_pct": None, "shoal_why": f"no line near {SHOAL_M:g} m"}
+    line = near[0][1]
+    return {"shoal_pct": round(100 * sum(a for d, _a, a in bs if d is not None and d <= line) / water)}
+
+
 def facts_row(row: Mapping, pieces: List[dict], item: str, wbk: str) -> dict:
     mine = [p for p in pieces if p["item"] == item]
     dd = row.get("draft_date")
@@ -537,6 +568,7 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
         contours = list(read_contours(row))
         ps, st = place_sheet(row, contours, outlines)
         pieces += ps
+        bs: List[dict] = []
         try:
             # (T1296) a ruled wall is banded at its deeper level only (`placings.band_contours`); its lines keep both
             bs, info = depth_bands.place_bands(row, band_contours(row["sheet"], contours),
@@ -561,7 +593,8 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
             for p in ps:
                 p["banded"] = True
         for lk in row["lakes"]:
-            facts.append(facts_row(row, ps, lk["item"], lk["wbk"]))
+            facts.append(dict(facts_row(row, ps, lk["item"], lk["wbk"]),
+                              **shoal([b for b in bs if b["item"] == lk["item"]], outlines[int(lk["wbk"].split(":")[1])])))
             s = st[lk["item"]]
             per_lake[lk["item"]] = {"sheet": row["sheet"], "title": row.get("title"),
                                     "total_m": round(s["total_m"], 1), "kept_m": round(s["kept_m"], 1),
@@ -588,8 +621,8 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
             ps = place_digitised(w, lake)
             unthinned = sum(p.pop("unthinned") for p in ps)
             bs, info = band_digitised(w, lake)
-            facts.append(digitised_facts_row(w, lake, ps, two_lakes=sum(
-                1 for x in (digitised or {}).values() if x.get("id") == lake.get("id")) > 1))
+            facts.append(dict(digitised_facts_row(w, lake, ps, two_lakes=sum(
+                1 for x in (digitised or {}).values() if x.get("id") == lake.get("id")) > 1), **shoal(bs, lake["outline"])))
             for p in ps:
                 p["banded"] = True
             pieces += ps
@@ -614,6 +647,9 @@ def build(frozen: Mapping, *, read_contours, outlines: Mapping[int, object], inp
                   reverse=True)
     report = {"inputs": inputs, "rows": len(rows), "withdrawn_not_drawn": len(frozen["placings"]) - len(rows),
               "lakes": len(facts), "pieces": len(pieces),
+              # (T1930) the lakes that say how much of them is shallow, and why the others do not
+              "shoal": {"said": sum(f["shoal_pct"] is not None for f in facts),
+                        "not_said": {f["item"]: f["shoal_why"] for f in facts if f["shoal_pct"] is None}},
               "vertices": vertices,
               # (T1296) the lines' vertices before `thin`, and the gate's headroom after it
               "vertices_unthinned": (sum(v["vertices_unthinned"] for v in per_lake.values())
@@ -721,7 +757,8 @@ def write(directory: Path, pieces: list, facts: dict, report: dict, bands: list 
                                "sounding), the sheet's draft year, the chart number and its units with the evidence. "
                                "`source` says which: 'vector chart' (a frozen placing's sheet, zip and coverage) or "
                                "'digitised layer' (sheet 'digitised:<survey id>', no zip or coverage, the deepest slice "
-                               "as deepest_m, the layer's survey date as draft_date, metres). One producer (AGENTS 56).")
+                               "as deepest_m, the layer's survey date as draft_date, metres). `shoal_pct` (T1930): the percent of the lake inside its "
+                               "6 m line, or None with the reason in `shoal_why`. One producer (AGENTS 56).")
     atomic_write(d / "lake_facts.json", json.dumps(facts, indent=1, ensure_ascii=False) + "\n")
     atomic_write(rep, json.dumps(report, indent=1, ensure_ascii=False) + "\n")
 
