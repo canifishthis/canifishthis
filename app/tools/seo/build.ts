@@ -123,6 +123,8 @@ export interface BuildArgs {
   /** the v1 site's indexed paths and the items that hold them (legacy-crosswalk.json); none = no v1 redirects */
   readonly crosswalk?: Crosswalk;
   readonly hubSplitAt?: number;
+  /** (T1987) a topic's list with more waters than this has a page per letter; a test makes it small */
+  readonly listSplitAt?: number;
   /** (T269) the app the water pages are: its web export (template, faces, pictures); absent → a bare page (tests) */
   readonly app?: AppExport;
   readonly images?: { readonly fish: FishImages };
@@ -239,7 +241,7 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
     try {
       build = await buildSite({
         store, access, salmon: a.loader, site: config, release: { id: store.meta.release, validUntil: a.loader.manifest.regulations.valid_until },
-        on: a.on, slugMap: a.slugMap ?? EMPTY_SLUG_MAP, ...(a.moved ? { moved: a.moved } : {}), previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}),
+        on: a.on, slugMap: a.slugMap ?? EMPTY_SLUG_MAP, ...(a.moved ? { moved: a.moved } : {}), previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}), ...(a.listSplitAt ? { listSplitAt: a.listSplitAt } : {}),
         waterPage, ...(pool ? { drawAhead: (id: string) => pool!.draw(id), early } : {}), ...(a.only ? { only: a.only } : {}), gauges: gaugeRows, gaugeClim, gaugeSearch, gaugeFonts: fonts.css || null, sameNames,
       });
       parts = await cssParts();
@@ -269,9 +271,9 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   // (T1100) the open-source licence texts, served by us at /licences/<slug>.txt (the Sources page links them; `pnpm notices` keeps them current)
   const NOTICE_DIR = join(APP, "LICENSES/packages");
   for (const f of readdirSync(NOTICE_DIR)) files.set(`licences/${f}`, readFileSync(join(NOTICE_DIR, f), "utf8"));
-  files.set("_redirects", redirectsFile(build.removed, build.regions, build.moved));
+  files.set("_redirects", redirectsFile(build.removed, build.regions, build.moved, build.noList));
   files.set("redirects.json", `${JSON.stringify(hostRules(config, config.alsoHosts), null, 1)}\n`);
-  files.set("host-worker.js", hostWorker(config, build.removed, build.regions, build.moved));
+  files.set("host-worker.js", hostWorker(config, build.removed, build.regions, build.moved, build.noList));
   let legacy: LegacyBuilt | null = null;
   if (a.crosswalk) {
     const pathOfItem = new Map(build.models.map((m) => [m.id, `/water/${build.slugMap.waters[m.id]!.slug}`]));

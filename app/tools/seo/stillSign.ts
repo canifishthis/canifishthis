@@ -5,7 +5,9 @@
  *
  *   it ends   with the still page, when the app takes over (it stands inside `#prerender`)
  *   it stops  when the device is offline, when the app's script did not come, or after `GIVE_UP_MS`: it says it could not check, with no
- *             fish, for `SAID_MS`, then goes. Back online it checks again. It never turns for ever.
+ *             fish, and stays so while the page does not work (T1928, Dawson 2026-12-25 "yes": "The small box “Could not check for updates”
+ *             stays as long as the page does not work."). Back online, or when the script is asked for again, it checks again.
+ *   a press   on the still page while the script is lost asks for the script at once (the links are real links and need no script).
  *
  * Made by the script, so a page read with scripts off never says that it is checking.
  */
@@ -13,8 +15,8 @@ import { createHash } from "node:crypto";
 import { STILL_PAGE_WORDS } from "@app/core";
 import { FISH_SPRITE } from "../../packages/ui-native/src/fish-sprite.generated";
 
-/** the longest it says it is checking (a slow phone line takes tens of seconds for the app), and how long it then says it could not */
-export const GIVE_UP_MS = 60_000, SAID_MS = 10_000;
+/** the longest it says it is checking (a slow phone line takes tens of seconds for the app) */
+export const GIVE_UP_MS = 60_000;
 /** the app's shared wait before a loading sign shows (ui-native LoadingState `SPINNER_TIMING.showAfterMs`): a quick load flashes none */
 const SHOW_AFTER_MS = 300;
 
@@ -43,6 +45,7 @@ export const SIGN_SCRIPT = `{const p=document.getElementById("prerender"),c=docu
   `c.innerHTML='<i aria-hidden="true"><b></b></i>';c.append(x);let t,lost=false;` +
   `const say=ok=>{clearTimeout(t);if(!c.isConnected)p.append(c);c.toggleAttribute("data-off",!ok);x.textContent=ok?${JSON.stringify(STILL_PAGE_WORDS.checking)}:${JSON.stringify(STILL_PAGE_WORDS.failed)};` +
   `for(const e of p.querySelectorAll(".old-day"))e.textContent=ok?${JSON.stringify(STILL_PAGE_WORDS.today)}:${JSON.stringify(STILL_PAGE_WORDS.failed)};` +
-  `t=ok?setTimeout(()=>say(false),${GIVE_UP_MS}):setTimeout(()=>c.remove(),${SAID_MS})};` +
+  `if(ok)t=setTimeout(()=>say(false),${GIVE_UP_MS})},on=()=>navigator.onLine!==false;` +
   `addEventListener("offline",()=>say(false));addEventListener("${NO_APP}",()=>{lost=true;say(false)});` +
-  `addEventListener("online",()=>{say(true);if(lost){lost=false;dispatchEvent(new Event("${ASK_APP}"))}});say(navigator.onLine!==false)}`;
+  `addEventListener("${ASK_APP}",()=>{lost=false;say(on())});p.addEventListener("click",()=>{if(lost)dispatchEvent(new Event("${ASK_APP}"))});` +
+  `addEventListener("online",()=>{if(lost)dispatchEvent(new Event("${ASK_APP}"));else say(true)});say(on())}`;

@@ -209,6 +209,13 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     returns to the spot. The same from a visit of it.
 34. T1927, at the release pass, on a phone and on a day the rivers move: add a visit for this morning in the evening. The flow at the top is the
     one the table shows for the visit's hour. A visit saved that way with 1.0.0 shows the same after the update.
+36. T1982, at the release pass, on a phone with Units on Imperial: a visit's page: the table names °F, in and mph, and "Source and notes" > "The
+    week before" has the same numbers. In flight mode a visit saved with no signal: "Refresh" says "You have no connection now."
+37. T1983, at the release pass, on an iPhone with VoiceOver and an Android phone with TalkBack: Spots, a new folder with a name that is already there:
+    the red line is said once. Add a visit: the chosen day is said as selected or checked.
+38. T1989, at the release pass, on a phone: a saved spot with a rated visit on a river. A day with no flow forecast says "No flow forecast for this
+    day. The score uses weather only, so it gives 4 stars at most." at the top of its card. With the largest text of the phone, Map, Parking and Share stand one under the other,
+    and each word is whole.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

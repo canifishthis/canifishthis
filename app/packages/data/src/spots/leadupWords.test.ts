@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { CONDITIONS_WORDS, placeInBand } from "@app/core";
 import type { DailyGauge, DailyWeather } from "./model";
 import { LEAD_UP_WORDS, leadUpDayLabel, leadUpGaugeCells, leadUpGaugeMeta, leadUpGaugePending, leadUpGaugeSentence,
-         leadUpGaugeTrend, leadUpQuantity, leadUpUnit, leadUpRainLine, leadUpWeatherCells, leadUpWeatherPending,
+         leadUpGaugeTrend, leadUpQuantity, leadUpUnit, leadUpRainLine, leadUpRows, leadUpWeatherCells, leadUpWeatherPending,
          leadUpWeatherSentence,
          photoFailed, PHOTO_WORDS, removePhotoLabel, skyWord, staleSpotsLine } from "./words";
 
@@ -21,26 +21,26 @@ describe("a lead-up weather day", () => {
   });
 
   it("is drawn as whole cells: high over low, the units in the row labels (T819 item 8)", () => {
-    expect(leadUpWeatherCells(w("2026-08-23"))).toEqual(
+    expect(leadUpWeatherCells(w("2026-08-23"), "metric")).toEqual(
       { day: "Sun 23 Aug", weekday: "Sun", date: "23 Aug", sky: "Rain", high: "18°", low: "9°", rain: "4.2", wind: "22",
         icon: "cloudRain", band: 2 });
-    expect(LEAD_UP_WORDS.rows).toEqual({ day: "Day", sky: "Sky", temp: "High / low °C", rain: "Rain mm", wind: "Wind km/h" });
+    expect(leadUpRows("metric")).toEqual({ day: "Day", sky: "Sky", temp: "High / low °C", rain: "Rain mm", wind: "Wind km/h" });
   });
 
   it("draws a day with nothing recorded as dashes, never as a neighbour's values", () => {
     expect(leadUpWeatherCells({ date: "2026-08-26", maxC: null, minC: null, precipMm: null, windMaxKph: null,
-                                code: null })).toEqual(
+                                code: null }, "metric")).toEqual(
       { day: "Wed 26 Aug", weekday: "Wed", date: "26 Aug", sky: "—", high: "—", low: "—", rain: "—", wind: "—",
         icon: null, band: 0 });
   });
 
   it("is said whole, for a screen reader", () => {
-    expect(leadUpWeatherSentence(w("2026-08-23")))
+    expect(leadUpWeatherSentence(w("2026-08-23"), "metric"))
       .toBe("Sun 23 Aug: rain, high 18°C, low 9°C, 4.2 mm of rain, wind up to 22 km/h");
-    expect(leadUpWeatherSentence(w("2026-08-24", { precipMm: 0, code: 0, minC: null })))
+    expect(leadUpWeatherSentence(w("2026-08-24", { precipMm: 0, code: 0, minC: null }), "metric"))
       .toBe("Mon 24 Aug: clear, high 18°C, no rain, wind up to 22 km/h");
     expect(leadUpWeatherSentence({ date: "2026-08-26", maxC: null, minC: null, precipMm: null,
-                                   windMaxKph: null, code: null }))
+                                   windMaxKph: null, code: null }, "metric"))
       // a day with nothing at all is one the service had not sent yet: a refresh asks for it again
       .toBe("Wed 26 Aug: no weather for this day yet");
   });
@@ -55,29 +55,29 @@ describe("a lead-up weather day", () => {
 describe("the week's rain", () => {
   it("totals what was recorded and counts the wet days (1 mm or more)", () => {
     expect(leadUpRainLine([w("2026-08-23", { precipMm: 4.2 }), w("2026-08-24", { precipMm: 0.4 }),
-                           w("2026-08-25", { precipMm: 12 })]))
+                           w("2026-08-25", { precipMm: 12 })], "metric"))
       .toBe("16.6 mm of rain in the week before, on 2 days.");
   });
 
   it("says a dry week is a dry week", () => {
-    expect(leadUpRainLine([w("2026-08-23", { precipMm: 0 }), w("2026-08-24", { precipMm: 0 })]))
+    expect(leadUpRainLine([w("2026-08-23", { precipMm: 0 }), w("2026-08-24", { precipMm: 0 })], "metric"))
       .toBe("No rain in the week before.");
   });
 
   it("(T1674) drizzle that made no day wet says so; a trace under 0.05 mm in all is no rain", () => {
-    expect(leadUpRainLine([w("2026-08-23", { precipMm: 0.1 }), w("2026-08-24", { precipMm: 0.3 }), w("2026-08-25", { precipMm: null })]))
+    expect(leadUpRainLine([w("2026-08-23", { precipMm: 0.1 }), w("2026-08-24", { precipMm: 0.3 }), w("2026-08-25", { precipMm: null })], "metric"))
       .toBe("0.4 mm of rain in the week before, less than 1 mm on any day (1 day not recorded).");
-    expect(leadUpRainLine([w("2026-08-23", { precipMm: 0.04 })])).toBe("No rain in the week before.");
+    expect(leadUpRainLine([w("2026-08-23", { precipMm: 0.04 })], "metric")).toBe("No rain in the week before.");
   });
 
   it("says how many days it could not count", () => {
     expect(leadUpRainLine([w("2026-08-23", { precipMm: 1 }), w("2026-08-24", { precipMm: null }),
-                           w("2026-08-25", { precipMm: null })]))
+                           w("2026-08-25", { precipMm: null })], "metric"))
       .toBe("1 mm of rain in the week before, on 1 day (2 days not recorded).");
   });
 
   it("says nothing when no day was recorded", () => {
-    expect(leadUpRainLine([w("2026-08-23", { precipMm: null })])).toBeNull();
+    expect(leadUpRainLine([w("2026-08-23", { precipMm: null })], "metric")).toBeNull();
   });
 });
 
@@ -181,7 +181,6 @@ describe("the fixed words", () => {
       gaugeEmpty: "The station has no daily means for that week.",
       weatherFilledIn: "Weather from Open-Meteo.com (CC BY 4.0) · filled in afterwards",
       weatherSource: "Weather from Open-Meteo.com (CC BY 4.0)",
-      rows: { day: "Day", sky: "Sky", temp: "High / low °C", rain: "Rain mm", wind: "Wind km/h" },
       notRecorded: "The week before this visit was not recorded — it can be filled in from the days themselves.",
       someDaysPending:
         "Some days of the week before were not available yet when this was saved — they'll fill in once published.",
@@ -214,5 +213,18 @@ describe("the fixed words", () => {
   it("says a failed photo whole", () => {
     expect(photoFailed(new Error("camera permission refused")))
       .toBe("The photo was not added (camera permission refused). Nothing else changed.");
+  });
+});
+
+describe("(T1982, r77-choices-4) the week in imperial units", () => {
+  it("the cells, the row names, the day said whole and the rain line are all °F, in and mph", () => {
+    const day = w("2026-08-23");
+    const { high, low, rain, wind, band } = leadUpWeatherCells(day, "imperial");
+    expect([high, low, rain, wind, band]).toEqual(["65°", "47°", "0.17", "13", 2]);
+    expect(leadUpRows("imperial")).toEqual({ day: "Day", sky: "Sky", temp: "High / low °F", rain: "Rain in", wind: "Wind mph" });
+    expect(leadUpWeatherSentence(day, "imperial")).toBe("Sun 23 Aug: rain, high 65°F, low 47°F, 0.17 in of rain, wind up to 13 mph");
+    expect(leadUpRainLine([day], "imperial")).toBe("0.17 in of rain in the week before, on 1 day.");
+    expect(leadUpRainLine([w("2026-08-23", { precipMm: 0.6 })], "imperial"))
+      .toBe("0.02 in of rain in the week before, less than 0.04 in on any day.");
   });
 });

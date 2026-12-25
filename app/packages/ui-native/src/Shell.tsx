@@ -29,7 +29,7 @@ import { openProbe, type ItemId, type SectionId, type StationId } from "@app/dat
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLikeVisit, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
-         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, noticeParts, askOfNotice, askOfGauge, type OpenAsk, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
+         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, noticeParts, askOfNotice, askOfGauge, creekBox, type OpenAsk, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, scaleFoot, type Camera, type MapSpots } from "@app/map";
 import { hasSameSpot, openFolders, spotFromSharedLink, visitSpot } from "@app/data/spots";
 import { openLineReads } from "@app/data/regs/place";
@@ -64,6 +64,7 @@ import { ShellSheets } from "./shell/ShellSheets";
 import { reportCamera } from "./shell/reportCamera";
 import { useSpotEdit } from "./shell/useSpotEdit";
 import { WaterModeHost } from "./shell/WaterModeHost";
+import { WaterOpening } from "./shell/WaterOpening";
 import { MapGroundProvider, type MapGround, type MapGroundKind } from "./shell/MapGround";
 import { GaugeScreen } from "./GaugeScreen";
 import { PaneReadyContext, useBrowseKept, usePaneHold } from "./shell/paneReveal";
@@ -226,6 +227,8 @@ export function Shell(p: ShellProps) {
   const ownCamera = useRef<Camera>(HOME);
   /** The water's map view keeps its own camera (P15), across waters, so the browse map's is left where it was. */
   const ownWaterCamera = useRef<Camera | null>(null);
+  /** (T1957) was a camera held from before THIS mount: read before the line below puts this mount's own there, or every open says yes */
+  const [heldCamera] = useState(() => !!p.cameraHold?.browse);
   // (T369 D12) held by the app when it asks (`cameraHold`): the refs outlive a recreated activity's remount
   const camera = p.cameraHold ? (p.cameraHold.browse ??= ownCamera) : ownCamera;
   const waterCamera = p.cameraHold ? (p.cameraHold.water ??= ownWaterCamera) : ownWaterCamera;
@@ -244,6 +247,11 @@ export function Shell(p: ShellProps) {
   useEffect(() => {
     if (p.arriveAt) search.landOn(p.arriveAt);
     else if (p.fitAt) search.landOnBox(p.fitAt);
+    else if (p.initialRoute?.mode === "water" && camera.current === HOME) {
+      // (T1981) a page started on a creek with no name (a link, a reload): the map behind it at the point in its link
+      const f = p.initialRoute.stack.at(-1);
+      if (f?.item === null && f.at) search.landOnBox(creekBox(f.at));
+    }
     else if (p.initialRoute?.mode === "gauge" && camera.current === HOME) search.landOnGauge(p.initialRoute.station);
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- once, on mount
   useEscapeBack(nav.back, nav.escapeBack && !searching);   // T214 item 2: on the desktop web Escape is Back (a no-op on a phone)
@@ -255,9 +263,9 @@ export function Shell(p: ShellProps) {
    */
   const rail = useMapRail(go, route);
   /** (T303) my location on the browse maps: asked on the button's tap, never before */
-  const me = useMyLocation(locate);
+  const me = useMyLocation(locate, () => camera.current);
   /** (T384) a plain open (no start link took it anywhere, no camera held from before) goes to the reader: read once */
-  const [opensHere] = useState(() => opensAtMe(p.initialRoute, p.arriveAt ?? p.fitAt ?? p.regsStart ?? null, !!p.cameraHold?.browse));
+  const [opensHere] = useState(() => opensAtMe(p.initialRoute, p.arriveAt ?? p.fitAt ?? p.regsStart ?? null, heldCamera));
   /** THE MENU (owner 2026-10-21): its pages, listed by the More tab (T48), mounted below as back layers (menu/MenuHost). */
   const menu = useMenu();
   /** the folders' file, opened once */
@@ -362,7 +370,7 @@ export function Shell(p: ShellProps) {
    * (T263) THE BELL'S "DATA UPDATE" ROW: the release's state (waiting for Wi-Fi, downloading, ready).
    * "Download now" turns on large updates over mobile data (the sheet asked first); "Apply now" restarts the app onto it.
    */
-  const releaseVM = releaseNoticeVM(syncState.updates?.release ?? null);
+  const releaseVM = releaseNoticeVM(syncState.updates?.release ?? null, Platform.select({ ios: true, default: false }));
   /*
    * (T390) THE BELL'S "APP UPDATE" SECTION: a newer app (gentle), or a release refused because it needs one (strong:
    * "New data needs the latest app"), with one Update button — Play's in-app update, the App Store page, or the staging
@@ -533,7 +541,9 @@ export function Shell(p: ShellProps) {
   // (T1194, review 2026-11-27) a PAGE IS OPEN OVER THE BROWSE MAP: a water's (the frame) or a gauge's own page. Either keeps the map mounted under it
   // (unseen), so Back shows it as it was, never rebuilt (tiles, colours, a new GL context)
   const pageOpen = frame !== null || route.mode === "gauge";
-  const pane = usePaneHold(frame !== null && !nav.carrying, browseShown.current && !!frame && holdsView(frame.view));
+  // (T1929) a water whose loading page was up opens in its place: held, the map would come back between the two
+  const openingUp = useRef(false);
+  const pane = usePaneHold(frame !== null && !nav.carrying, browseShown.current && !openingUp.current && !!frame && holdsView(frame.view));
   // (T717) and the browse map it was opened over stays mounted under it (hidden), so Back shows that map, drawn
   const browseKept = useBrowseKept(pageOpen, browseShown.current);
   // (T1506) on a phone the card's Facts map slot is a window onto this kept map (`shell/factsWindow.ts`)
@@ -580,9 +590,14 @@ export function Shell(p: ShellProps) {
     stillOpen: (sid) => { const r = tapNav.current.route; return r.mode === "water" && r.stack.length === 1 && r.stack[0]!.tapSid === Number(sid); },
   }), [tapCue]);
   const tapAwaiting = useTapAwaiting(tapOpen);
+  // (T1929) the page of a water still being looked up; not before the click: a double tap zooms and opens nothing
+  const opening = tapAwaiting ? null : nav.opening;
+  openingUp.current = opening !== null;
+  const closeOpening = nav.opening?.onClose;
+  const stopOpening = useCallback(() => { closeOpening?.(); tapCue.drop(); }, [closeOpening, tapCue]);
   // (T1687, web) the controls of the map kept under an open page are out of the keyboard's and a screen reader's way too: Tab
   // went through seven unseen map buttons before "Back". Never while a tap or the Facts window still needs the map
-  useInert(browseRef, pageOpen && !pane.holding && !winOpen && !tapAwaiting);
+  useInert(browseRef, opening !== null || (pageOpen && !pane.holding && !winOpen && !tapAwaiting));
   // (T1556) a gauge tap rings its dot; the ring goes out when the gauge page is not on top (Back / close)
   const gaugeLit = useMemo(() => gaugeLitStore(), []);
   useEffect(() => { if (route.mode !== "gauge") gaugeLit.drop(); }, [route.mode === "gauge", gaugeLit]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -648,7 +663,7 @@ export function Shell(p: ShellProps) {
     return layered(withGuide(<>
       {screen("spot", viewing.id, <SpotHost viewing={viewing} spotEdit={spotEdit} nav={nav} palette={palette} camera={camera} like={like}
                 dayFlow={dayFlow} photos={photos} onSaveSpot={onSaveSpot} onPatchSpot={p.onPatchSpot} onDeleteSpot={p.onDeleteSpot}
-                onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} show={rail.show}
+                onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} refreshNone={p.refreshNone} show={rail.show}
                 tiles={tiles} theme={theme} locate={locate} names={stationNames}
                 onAddVisit={rail.addVisit} onReport={(w) => menu.report(w, null)} sharePort={p.share ?? null} folders={folderStore}
                 // a visit's changed day reads the record again the way adding a spot reads the water
@@ -883,6 +898,7 @@ export function Shell(p: ShellProps) {
         </View>
       </View>
       </View>
+      {opening && <WaterOpening {...opening} onClose={stopOpening} palette={palette} />}
       {/* A tab change is a change of subject: the remembered reach goes with it. Hidden in water mode (P13/P14). */}
       {chrome.tabs && !tabsRail && <View collapsable={false} pointerEvents={held ? "none" : "auto"}
                             onLayout={(e) => setTabsH(Math.round(e.nativeEvent.layout.height))}>{chrome.tabs}</View>}

@@ -76,6 +76,7 @@ Node scripts and their tests for the app workspace, run from `app/`. Every top-l
 |---|---|
 | `smoke-staging.mjs` | the staging smoke test after every staging deploy |
 | `smoke-rulebook.mjs` | the smoke's rule-book step, split out so it is testable without a browser |
+| `smoke-missing.mjs` | the one file the smoke accepts as missing (the stocking list), by name, and only as a 404 |
 | `request-walk.mjs` | what a web visitor fetches, moment by moment, checked against `request-walk.pin.json` |
 | `map-tap.mjs` | shared tap targets for the tools that tap the map on a first view |
 | `first-tap-slow.mjs` | the time from one first map tap to its water card on a throttled line (T1266) |

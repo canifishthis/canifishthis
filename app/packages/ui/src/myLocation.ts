@@ -20,16 +20,38 @@
  * no dot, no centring (the camera would be pinned against `CAMERA_BOUNDS` over a blank screen) — the map stays where it
  * is, on B.C., and the notice says so once (`MY_LOCATION.far`), per press, or per open for the open's centring. While the
  * dot is on, a far reading from the watch (a GPS glitch) is dropped and the dot stays at the last good one.
+ *
+ * (T1957) A ROUGH FIX (over `ROUGH_FIX_M`: a phone's first answer indoors is a cell tower's, kilometres off) is shown as
+ * one: the map goes out until its whole circle shows, and a line says how far. When the watch then finds a much better
+ * place, the map goes there too, as long as it still stands where the rough one put it (`mapAt`): once the reader, a
+ * search or a water has moved it, only the dot moves.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isLocationSettingsOff, MY_LOCATION, nearBC, reportFailure, reportOnce, type LatLon } from "@app/core";
+import { isLocationSettingsOff, isRoughFix, MY_LOCATION, nearBC, reportFailure, reportOnce, roughFixZoom, roughPlaceLine, type LatLon } from "@app/core";
 import type { Locate } from "./mapRail";
 import type { Route } from "./route";
 
 /** (T384) The zoom the open's centre goes to: a town and the waters around it (HOME is 10; a press goes to 15). */
 export const OPEN_ZOOM = 12;
 
+/** a press's zoom: street scale (`@app/map` `meCamera` goes to it when it is asked for none) */
+const PRESS_ZOOM = 15;
+
 export type Fix = LatLon & { accuracy?: number };
+
+/** (T1957) The zoom to centre a fix at: the one asked for, or further out so a rough fix's whole circle shows. */
+const zoomFor = (f: Fix, asked: number | null): number | null => {
+  const whole = roughFixZoom(f);
+  return whole === null ? asked : Math.min(whole, asked ?? PRESS_ZOOM);
+};
+
+/** (T1957) Does the map still stand where this centring put it? To a hundredth of a zoom, and to 2 px of its place. */
+const stillAt = (map: MapAt, c: { fix: Fix; zoom: number }): boolean => {
+  const px = (512 * 2 ** c.zoom) / 360;
+  return Math.abs(map.zoom - c.zoom) < 0.01 && Math.abs(map.lat - c.fix.lat) * px * 1.6 < 2 && Math.abs(map.lon - c.fix.lon) * px < 2;
+};
+/** where the map is: its middle and zoom */
+export type MapAt = LatLon & { zoom: number };
 
 export interface MyLocation {
   /** the dot is shown */
@@ -57,7 +79,7 @@ export interface MyLocation {
   offered: boolean;
   /** (T982) put the offer up (`useOpenAtMe`, when the open could not centre on the reader) */
   offer(): void;
-  /** the reader moved the map by hand: following stops (the dot stays) */
+  /** the reader moved the map by hand: following stops (the dot stays), and a better fix no longer moves the map (T1957) */
   release(): void;
   dismiss(): void;
 }
@@ -67,7 +89,8 @@ export const refusedLine = (e: unknown): string =>
   : typeof e === "object" && e !== null && (e as { code?: number }).code === 1 ? MY_LOCATION.denied
   : MY_LOCATION.noFix;
 
-export function useMyLocation(locate: Locate | null): MyLocation | null {
+/** `mapAt`: where the browse map is now (T1957); absent, the map is never moved by a better fix. */
+export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt): MyLocation | null {
   const [fix, setFix] = useState<Fix | null>(null);
   const [on, setOn] = useState(false);
   const [following, setFollowing] = useState(false);
@@ -81,10 +104,35 @@ export function useMyLocation(locate: Locate | null): MyLocation | null {
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; stop.current?.(); }, []);
 
+  /** (T1957) the rough fix the map was last centred on, how it was asked for, and the line said of it; null once a good one is had */
+  const rough = useRef<{ fix: Fix; zoom: number; asked: number | null; line: string | null; from: MapAt | null; byHand: boolean } | null>(null);
+  const whereNow = useRef(mapAt);
+  whereNow.current = mapAt;
+
+  /** centre on `f`: at the zoom asked for, or out to its whole circle, with the line that says how far */
+  const centreOn = (f: Fix, asked: number | null) => {
+    const z = zoomFor(f, asked), line = roughPlaceLine(f.accuracy);
+    rough.current = isRoughFix(f.accuracy) ? { fix: f, zoom: z!, asked, line, from: whereNow.current?.() ?? null, byHand: false } : null;
+    setZoom(z); setCentre((n) => n + 1); setNotice(line);
+  };
+  /** (T1957) a reading of the watch after a rough centring: a much better one takes the line away, and the map with it */
+  const better = (f: Fix) => {
+    const was = rough.current;
+    if (!was || f.accuracy === undefined || f.accuracy > was.fix.accuracy! / 2) return;
+    const map = whereNow.current?.();
+    // a map tells its place at rest only: one still told where the centring found it is on its way there
+    const onItsWay = map && was.from && map.lat === was.from.lat && map.lon === was.from.lon && map.zoom === was.from.zoom;
+    if (map && !was.byHand && (onItsWay || stillAt(map, was))) { centreOn(f, was.asked); return; }
+    // the map was moved since: the dot alone moves, and the line about the old place goes (one put up since stays)
+    const line = roughPlaceLine(f.accuracy);
+    rough.current = line === null ? null : { ...was, fix: f, line };
+    setNotice((n) => (n !== null && n === was.line ? line : n));
+  };
+
   const unwatch = () => { stop.current?.(); stop.current = null; };
   const watchNow = () => {
     unwatch();
-    stop.current = locate?.watch?.((f) => { if (alive.current && nearBC(f)) setFix(f); },
+    stop.current = locate?.watch?.((f) => { if (alive.current && nearBC(f)) { setFix(f); better(f); } },
                                    // a missed reading while following is not worth a line (the dot stays at the last one); a refusal, or
                                    // Location switched off (T1093), is said in the existing lines; any other failure is reported, once (W46)
                                    (e) => {
@@ -103,7 +151,7 @@ export function useMyLocation(locate: Locate | null): MyLocation | null {
       if (!alive.current) return;
       // (T864) nowhere this app can show: said, and nothing moves (the dot stays off, the button can try again)
       if (!nearBC(f)) { setOn(false); setFollowing(false); setBusy(false); setNotice(MY_LOCATION.far); return; }
-      setFix(f); setOn(true); setZoom(z); setCentre((n) => n + 1); setBusy(false);
+      setFix(f); setOn(true); centreOn(f, z); setBusy(false);
       watchNow(); // (T308) the dot keeps moving with every fix while shown, following or not
     }, (e) => {
       if (!alive.current) return;
@@ -116,11 +164,11 @@ export function useMyLocation(locate: Locate | null): MyLocation | null {
   const press = useCallback(() => {
     if (!locate || busy) return;
     setNotice(null); setOffered(false);
-    if (on && !following) { setFollowing(true); setZoom(null); setCentre((n) => n + 1); return; }
+    if (on && !following) { setFollowing(true); if (fix) centreOn(fix, null); return; }
     if (on && following) { setFollowing(false); return; }
     start(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locate, busy, on, following]);
+  }, [locate, busy, on, following, fix]);
 
   const open = useCallback(() => {
     if (!locate || busy || on) return;
@@ -129,7 +177,7 @@ export function useMyLocation(locate: Locate | null): MyLocation | null {
   }, [locate, busy, on]);
 
   const offer = useCallback(() => setOffered(true), []);
-  const release = useCallback(() => { setFollowing(false); }, []);
+  const release = useCallback(() => { setFollowing(false); if (rough.current) rough.current.byHand = true; }, []);
   const dismiss = useCallback(() => setNotice(null), []);
   return locate ? { on, following, fix, centre, centred, zoom, notice, busy, offered: offered && !on, offer, press, open, release, dismiss } : null;
 }
