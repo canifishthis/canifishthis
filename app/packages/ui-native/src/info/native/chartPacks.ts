@@ -3,10 +3,11 @@
  * saved region (`savedChartFile`), so a lake of that region needs no line. Imported only by `*.native.ts` files.
  */
 import { File, FileMode, Paths } from "expo-file-system";
-import { depthChartFile, reportFailure, type ChartPack } from "@app/core";
+import { depthChartFile, reportOnce, type ChartPack } from "@app/core";
 import { fetchResilient, type DepthChartSource } from "@app/data";
 import { chartSaver, packPath, tablePath, type ChartSaver } from "@app/data/release";
 import { device } from "@app/data/release/platform";
+import { chartHasher } from "../chartHasher";
 import { connectivity } from "../../connectivity";
 
 let one: ChartSaver | null = null;
@@ -16,7 +17,7 @@ export const savedCharts = { subscribe(f: () => void): () => void { subs.add(f);
 /** the saver, made and started at the first ask: with the app, so what was not finished goes on */
 export function startChartSaver(source: DepthChartSource): ChartSaver {
   if (one) return one;
-  const dev = device()!;                                      // a phone always has one
+  const dev = device(fetch, chartHasher())!;                  // a phone always has one; the native module hashes, off the screen's thread
   one = chartSaver({
     dev, fetchBytes: (url) => fetchResilient(url, { attempts: 3 }),
     url: (region, what) => source.url(depthChartFile[what](region)),
@@ -59,7 +60,7 @@ export function savedChartFile(name: string): string | null {
         f.writeSync(bytes);
       } finally { from.close(); }
       return f.uri;
-    } catch (e) { reportFailure(e); }                         // then it comes over the line, as for a region not saved
+    } catch (e) { reportOnce(`charts ${s.had.sha256}`, e); }                         // then it comes over the line, as for a region not saved
   }
   return null;
 }

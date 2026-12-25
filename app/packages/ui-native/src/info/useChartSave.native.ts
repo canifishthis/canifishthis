@@ -11,7 +11,8 @@ const NO_SAVES: ReadonlyMap<string, ChartSave> = new Map();
 export function useChartSave({ source, open, wifiOnly }: { source: DepthChartSource | null; open: boolean; wifiOnly: boolean | null }): KeptCharts | null {
   const saver = useMemo(() => (source ? startChartSaver(source) : null), [source]);
   const saves = useSyncExternalStore(savedCharts.subscribe, () => saver?.get() ?? NO_SAVES);
+  const freed = useSyncExternalStore(savedCharts.subscribe, () => saver?.freed() ?? 0);
   useEffect(() => { saver?.setWifiOnly(wifiOnly); }, [saver, wifiOnly]);
   const packs = useDepthCharts({ source, wanted: open }).index?.packs ?? NONE;
-  return useMemo(() => (saver ? { packs, saves, act: (region, action) => { void saver.act(region, action, packs.get(region) ?? null); } } : null), [saver, packs, saves]);
+  return useMemo(() => (saver ? { packs, saves, freed, act: (region, action) => { void saver.act(region, action, packs.get(region) ?? null); } } : null), [saver, packs, saves, freed]);
 }

@@ -1,10 +1,10 @@
 # T1911 — save the depth charts of a region on the phone
 
-Status: IN PROGRESS — left: the owner's pick of the look, then a look on a real phone.
+Status: IN PROGRESS — left: a look on a real phone.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1911 | save the depth charts of a region on the phone | IN PROGRESS | — | the owner's pick of the look; a look on a real phone |
+| T1911 | save the depth charts of a region on the phone | IN PROGRESS | — | a look on a real phone |
 
 Release: this release
 Affects: mobile app
@@ -17,7 +17,7 @@ their places in the index). A saved region answers from its pack; a lake of a re
 
 How it works (`chartPacks.ts`): one action per region (Save, Stop, Remove, Update, Try again). A pack is held to the index's sha256; a newer
 copy takes the old one's place only when it is whole. "Wi-Fi only" holds it. The app itself downloads, not the phone's own downloader (that
-one removes every file that is not a release's), so a download stops when the app is closed and goes on when it is opened again.
+one removes every file that is not a release's), so a download stops when the app is closed and goes on, from the last whole 8 MB, when it is opened again.
 
 ## Owner
-- [ ] 2026-12-25 — asked with pictures: A, the chart rows in place of "Map by region" (built, recommended), or B, both lists. The words are proposals.
+- [x] 2026-12-24 — asked with pictures; he chose "A: one list of regions": the depth chart rows take the place of "Map by region". The words are still proposals.

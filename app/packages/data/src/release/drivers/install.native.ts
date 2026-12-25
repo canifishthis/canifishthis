@@ -10,6 +10,7 @@
  * and resumed) and `big-update`.
  */
 import { Directory, DownloadTask, File, FileMode, Paths } from "expo-file-system";
+import { environmentError } from "@app/core";
 import { VerifyError } from "../../fetchVerified";
 import { fetchVerifiedResilient } from "../../net/verified";
 import { partDownload, type PartFill, type PartFs, type ReleaseFs } from "../install";
@@ -122,12 +123,11 @@ function appendFile(from: string, to: string): void {
  * the whole file instead replaces the `.part`). A dropped line or a DNS miss is tried again (from what is on disk)
  * before it is thrown; the `.part` stays for the next launch either way.
  */
-const nativeFill = (tries = 4, signal?: AbortSignal): PartFill => async (url, part, _have, total, onBytes, onRewrite) => {
+const nativeFill = (tries = 4): PartFill => async (url, part, _have, total, onBytes, onRewrite) => {
   let last: unknown = null;
   for (let i = 0; i < tries; i++) {
     // (T272) a retry: the hash that followed the `.part` is not trusted (it is hashed off disk once it is whole)
     if (i > 0) { onRewrite?.(); await wait(1500 * 2 ** (i - 1)); }
-    if (signal?.aborted) throw new Error(`${url}: stopped`);
     ensureParent(part);
     const f = fileAt(part);
     const have = f.exists ? f.size : 0;
@@ -140,7 +140,7 @@ const nativeFill = (tries = 4, signal?: AbortSignal): PartFill => async (url, pa
     // (T313) iOS: a FOREGROUND URLSession. expo's default there is a background session, which downloads out of process
     // to a temp file moved into place only at the end (no `.part` to resume from), and whose JS side is lost when the
     // app is killed. Android ignores the option.
-    const task = new DownloadTask(url, to, { headers: { Range: `bytes=${have}-` }, sessionType: "foreground", signal,
+    const task = new DownloadTask(url, to, { headers: { Range: `bytes=${have}-` }, sessionType: "foreground",
                                              // (T722, T718) iOS hands `bytesWritten` as an Int64, a BigInt in JS:
                                              // `have + BigInt` threw on every tick and the bar never moved there.
                                              // Number() of Android's number is the number.
@@ -157,7 +157,7 @@ const nativeFill = (tries = 4, signal?: AbortSignal): PartFill => async (url, pa
       console.info(`[download] ${url}: done, ${fileAt(part).size} bytes`);
       return;
     } catch (err) {
-      if (err instanceof VerifyError || signal?.aborted) throw err;
+      if (err instanceof VerifyError) throw err;
       console.warn(`[download] ${url}: attempt ${i + 1} failed: ${err instanceof Error ? err.message : String(err)}`);
       last = err;
     } finally {
@@ -165,6 +165,50 @@ const nativeFill = (tries = 4, signal?: AbortSignal): PartFill => async (url, pa
     }
   }
   throw last instanceof Error ? last : new Error(String(last));
+};
+
+/** (T1911) how much `piecesFill` asks for at a time: what a stop, a closed app or a lost line costs at most */
+const PIECE = 8 << 20;
+/**
+ * (T1911) A FILE THE READER MAY STOP (`Device.stoppable`): asked for a piece at a time, each appended to the `.part` when it is whole. An iPhone
+ * gives a download's file only at its end, and a piece cut short is not kept, so a whole file in one ask would start from nothing each time.
+ * A stop PAUSES the piece: on Android a cancelled download may never answer (its reader returns without a word), a paused one always does.
+ */
+const piecesFill = (signal: AbortSignal, tries = 4): PartFill => async (url, part, _have, total, onBytes, onRewrite) => {
+  ensureParent(part);
+  const f = fileAt(part), tail = fileAt(`${part}.tail`);
+  const stopped = () => new Error(`${url}: stopped`);
+  for (let failed = 0; ;) {
+    const have = f.exists ? f.size : 0;
+    if (have >= total) return;
+    if (signal.aborted) throw stopped();
+    if (tail.exists) tail.delete();
+    const end = Math.min(have + PIECE, total);
+    const task = new DownloadTask(url, tail, { headers: { Range: `bytes=${have}-${end - 1}` }, sessionType: "foreground",
+                                               onProgress: (p) => onBytes?.(Math.min(total, have + Number(p.bytesWritten))) });
+    const pause = () => { if (task.state === "active") task.pause(); };
+    signal.addEventListener("abort", pause);
+    try {
+      const done = await task.downloadAsync();
+      if (signal.aborted) throw stopped();
+      if (!done) throw new Error(`${url}: the download stopped`);
+      const got = tail.size;
+      if (got === total && have > 0) { onRewrite?.(); f.delete(); await tail.move(f); }            // the server sent it whole
+      else if (got === end - have) { if (have === 0) await tail.move(f); else appendFile(`${part}.tail`, part); }
+      else throw new Error(`${url}: ${got} bytes for ${end - have} after ${have}`);
+      failed = 0;
+    } catch (err) {
+      if (signal.aborted) throw stopped();
+      const e = err instanceof Error ? err : new Error(String(err));
+      // the server's refusal is a failure to report; a line that dropped is not the app's
+      if (++failed >= tries || /HTTP \d{3}/.test(e.message)) throw /HTTP \d{3}| bytes for /.test(e.message) ? e : environmentError(e);
+      console.warn(`[download] ${url}: from ${have}, try ${failed} failed: ${e.message}`);
+      await wait(1500 * 2 ** (failed - 1));
+    } finally {
+      signal.removeEventListener("abort", pause);
+      try { task.release(); } catch { /* already released */ }
+    }
+  }
 };
 
 /**
@@ -197,7 +241,7 @@ export function device(fetchImpl: typeof fetch = fetch, bg?: BackgroundNative | 
                                                     job: jobs.find((j) => j.url === f.url) ?? null })));
     },
     // (T1911) in the app, never the system's downloader: that one is a release's (`background.queue` removes any other file)
-    stoppable: (signal) => partDownload(partFs, nativeFill(4, signal)),
+    stoppable: (signal) => partDownload(partFs, piecesFill(signal)),
     dirUri: (path) => dirAt(path).uri,
     fileUri: (path) => fileAt(path).uri,
     // (T722 F9) the volume's free bytes (iOS: systemFreeSize; Android: usableSpace; null when it will not say) and what

@@ -141,6 +141,8 @@ export interface KeptCharts {
   /** what the server offers now, by region */
   readonly packs: ReadonlyMap<string, ChartPack>;
   readonly saves: ReadonlyMap<string, ChartSave>;
+  /** how often deleting files has ended this run: the phone's folders are read again when it moves */
+  readonly freed?: number;
   act(region: string, action: ChartAction): void;
 }
 
@@ -229,7 +231,11 @@ export interface OfflineRowVM {
 }
 interface RowAct<A> { readonly id: string; readonly action: A; readonly label: string; readonly aloud: string }
 /** (T1911) A region's depth charts: its action is one of its own. */
-export interface ChartRowVM extends Omit<OfflineRowVM, "act"> { readonly act: RowAct<ChartAction> }
+export interface ChartRowVM extends Omit<OfflineRowVM, "act"> {
+  readonly act: RowAct<ChartAction>;
+  /** the way to give its room back while `act` is another: a newer copy waits, or a download failed */
+  readonly also?: RowAct<ChartAction>;
+}
 
 export interface OfflineVM {
   readonly title: string;
@@ -285,9 +291,10 @@ function chartRow(region: string, offered: ChartPack | null, s: ChartSave | null
   const state = done !== null ? W.downloading(`${Math.floor(done * 100)}%`, bytes)
     : `${!s ? W.lakes(pack.lakes) : s.state === "kept" ? (old ? W.old : W.kept) : W.state[s.state as keyof typeof W.state]} · ${bytes}`;
   const action: ChartAction = !s ? "save" : going ? "stop" : s.state !== "kept" ? "retry" : old ? "update" : "remove";
+  const act = (a: ChartAction) => ({ id: region, action: a, label: W.act[a], aloud: W.actAloud(W.act[a], name) });
   return { k: `charts-${region}`, name, size: null, state, kept: s?.state === "kept", aloud: `${name}: ${state}.`,
            ...(done !== null ? { progress: done } : {}),
-           act: { id: region, action, label: W.act[action], aloud: W.actAloud(W.act[action], name) } };
+           act: act(action), ...(action === "retry" || action === "update" ? { also: act("remove") } : {}) };
 }
 
 const pct = (bytes: number, of: number) => (of > 0 ? Math.min(100, Math.floor((bytes / of) * 100)) : 0);

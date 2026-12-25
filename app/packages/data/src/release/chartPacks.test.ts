@@ -146,3 +146,53 @@ it("a saved file that is gone is said and forgotten; what no record names is del
   const again = await begun();
   expect([[...again.get().keys()], files(), reported]).toEqual([["2"], both(B), ["depth charts of region 1: the saved file is gone or cut short"]]);
 });
+
+it("after a restart nothing old is asked for before the server has said what it holds", async () => {
+  const s = await begun(); hold = true;
+  await s.act("1", "save", A.p);
+  await vi.waitFor(() => expect(gate.length).toBe(1));
+  server.set("1", A2); hold = false;
+  const next = make(), started = next.start();
+  next.setWifiOnly(false);                                         // the setting is read in the middle of it
+  await started;
+  await vi.waitFor(() => expect(state(next)).toBe("kept"));
+  expect([next.get().get("1")!.had, reported]).toEqual([A2.p, []]);
+});
+
+it("the app killed while the record was put in its place: the new one beside it is read", async () => {
+  const s = await begun();
+  await s.act("1", "save", A.p);
+  await vi.waitFor(() => expect(state(s)).toBe("kept"));
+  await vi.waitFor(() => expect(files()).toEqual(both(A)));
+  disk.set("release/charts/saved.json.part", disk.get("release/charts/saved.json")!); disk.delete("release/charts/saved.json");
+  expect([(await begun()).get().get("1")!.had, disk.has("release/charts/saved.json")]).toEqual([A.p, true]);
+});
+
+it("a record that will not read is reported, no file is deleted, and saving still works", async () => {
+  disk.set("release/charts/saved.json", enc("{")); disk.set("release/charts/x.pack", enc("x"));
+  const s = await begun();
+  expect([reported.length, files()]).toEqual([1, ["release/charts/x.pack"]]);
+  metered = true;
+  await s.act("1", "save", A.p);
+  metered = false; watcher();
+  await vi.waitFor(() => expect(state(s)).toBe("kept"));
+});
+
+it("says when files have been deleted, after the row has changed", async () => {
+  const s = await begun();
+  await s.act("1", "save", A.p);
+  await vi.waitFor(() => expect(state(s)).toBe("kept"));
+  const was = s.freed();
+  let left = -1; s.subscribe(() => { if (s.freed() > was) left = files().length; });
+  await s.act("1", "remove", A.p);
+  expect(left).toBe(0);
+});
+
+it("regions saved together are counted together for room", async () => {
+  const s = await begun(); hold = true; free = 30_000_000 + A.p.bytes + 5;
+  await s.act("1", "save", A.p);
+  await vi.waitFor(() => expect(gate.length).toBe(1));
+  await s.act("2", "save", B.p);
+  await vi.waitFor(() => expect(state(s, "2")).toBe("no-room"));
+  expect(state(s)).toBe("downloading");
+});

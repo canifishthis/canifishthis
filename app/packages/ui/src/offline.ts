@@ -53,6 +53,7 @@ export function useOfflineMaps(o: {
   const areas = useMemo(() => (o.imagery?.regions ?? []).map((r) => `${r.id}:${r.state}`).join(","), [o.imagery?.regions]);
   const freed = o.imagery?.freed ?? 0;
   const charts = useMemo(() => [...o.charts?.saves ?? []].map(([r, s]) => `${r}:${s.state}`).join(","), [o.charts?.saves]);
+  const cleared = o.charts?.freed ?? 0;
   useEffect(() => {
     if (web || !o.open || !readPhoneStorage) return;
     const read = readPhoneStorage;
@@ -60,7 +61,7 @@ export function useOfflineMaps(o: {
       try { setStored(read()); } catch (e) { reportFailure(e); setStored("failed"); }
     }, 0);
     return () => clearTimeout(t);
-  }, [web, o.open, areas, freed, charts]);
+  }, [web, o.open, areas, freed, charts, cleared]);
   if (!loader) return null;
   const sizes = offlineSizes(loader.manifest);
   const regions = Object.keys(loader.manifest.files).filter((f) => /^regs-(?!sid$)/.test(f)).map((f) => f.slice(5)).sort();

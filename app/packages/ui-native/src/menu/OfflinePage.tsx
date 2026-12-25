@@ -39,12 +39,14 @@ function ShareBar({ share, palette }: { share: number; palette: Palette }) {
   );
 }
 
-function Row({ r, palette, first, strong, calm, onAct }: {
+function Row({ r, palette, first, strong, calm, onAct, onAlso }: {
   r: OfflineRowVM | ChartRowVM; palette: Palette; first: boolean; strong?: boolean;
   /** (T1411) the row's one action pressed (a row with `act`) */
   onAct?: () => void;
   /** (T1911) a list of like rows: every button one width, and Remove as quiet as the rest (what it deletes can be had again) */
   calm?: boolean;
+  /** (T1911) its second action pressed (`also`) */
+  onAlso?: () => void;
 }) {
   const words = (
     <View testID={`offline-row-${r.k}`} accessible accessibilityLabel={r.aloud} style={{ flex: 1, gap: 2 }}>
@@ -66,8 +68,13 @@ function Row({ r, palette, first, strong, calm, onAct }: {
       {words}
       {/* (T1411) Remove is the danger kind (it deletes what is kept); Stop the way out of a download */}
       {r.act && onAct && (
+        <View style={{ alignItems: "center", gap: SPACE.s1 }}>
         <Button palette={palette} label={r.act.label} a11yLabel={r.act.aloud} onPress={onAct} grow={false}
                 kind={r.act.action === "remove" && !calm ? "danger" : "ghost"} {...(calm ? { style: { minWidth: 104 } } : {})} testID={`offline-act-${r.k}`} />
+        {"also" in r && r.also && onAlso && (
+          <Button palette={palette} kind="link" size="meta" label={r.also.label} a11yLabel={r.also.aloud} onPress={onAlso} testID={`offline-also-${r.k}`} />
+        )}
+        </View>
       )}
     </View>
   );
@@ -141,7 +148,8 @@ export function OfflinePage({ c, palette }: { c: OfflineControls; palette: Palet
           <Kicker palette={palette}>{v.charts.head}</Kicker>
           <Text style={{ ...TYPE.small, color: palette.sub }}>{v.charts.intro}</Text>
           <View>
-            {v.charts.rows.map((r, i) => <Row key={r.k} r={r} palette={palette} first={i === 0} calm onAct={() => c.charts(r.act.id, r.act.action)} />)}
+            {v.charts.rows.map((r, i) => <Row key={r.k} r={r} palette={palette} first={i === 0} calm
+                                                    onAct={() => c.charts(r.act.id, r.act.action)} onAlso={r.also && (() => c.charts(r.also!.id, r.also!.action))} />)}
           </View>
         </View>
       )}

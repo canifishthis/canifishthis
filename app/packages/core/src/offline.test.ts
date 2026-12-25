@@ -173,6 +173,7 @@ describe("(T1911) the depth charts by region", () => {
       ["Region 4 · Kootenay: Not enough free space · 50.0 MB.", false, null, "retry", "Try again"],
       ["Region 7A · Omineca: On this phone · 50.0 MB.", true, null, "remove", "Remove"],
       ["Region 8 · Okanagan: On this phone · new copy · 50.0 MB.", true, null, "update", "Update"]]);
+    expect(v.rows.map((r) => r.also?.aloud ?? null)).toEqual([null, null, null, "Remove: depth charts, Region 4 · Kootenay", null, "Remove: depth charts, Region 8 · Okanagan"]);
     expect(v.rows[0]!.act.aloud).toBe("Save: depth charts, Region 1 · Vancouver Island");
     expect(OFFLINE_WORDS.charts.state.failed).toBe("Download failed");
   });

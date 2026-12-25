@@ -6,7 +6,7 @@
  *                  `had`, and the one being downloaded, `want`). Not a release's: its sweeps name neither this folder nor these files.
  *   download       the table, then the pack, each held to the index's sha256, then the record names it `had`; only then is an older copy deleted.
  *                  So a newer copy that fails, or is stopped, leaves the one a reader has.
- *   app closed     the download stops with the app; what came stays, and it goes on at the next start (`start`).
+ *   app closed     the download stops with the app; what came stays (to the last whole piece, 8 MB), and it goes on at the next start (`start`).
  *   Wi-Fi only     the reader's "Download large updates on Wi-Fi only" holds it too; until that is known (null) it is held.
  *   failure        the row says so and it is reported (W46); it goes on by itself when the line is back, or when the reader presses "Try again".
  */
@@ -30,6 +30,8 @@ export interface ChartSaverNet {
 export interface ChartSaver {
   get(): ReadonlyMap<string, ChartSave>;
   subscribe(on: () => void): () => void;
+  /** how often files have been deleted this run: the phone's folders are read again when it moves (the rows change first) */
+  freed(): number;
   /** read the record, and go on with what was not finished (once) */
   start(): Promise<void>;
   setWifiOnly(on: boolean | null): void;
@@ -50,6 +52,9 @@ export function chartSaver(d: {
   const { fs } = d.dev, tick = d.tick ?? TICK_MS;
   let saves: ReadonlyMap<string, ChartSave> = new Map();
   let wifiOnly: boolean | null = null;
+  let freed = 0;
+  /** the server's files are asked for after a restart: until they are known nothing old goes on */
+  let asking = true;
   const subs = new Set<() => void>();
   /** the download of a region that runs, to stop it */
   const running = new Map<string, AbortController>();
@@ -57,11 +62,12 @@ export function chartSaver(d: {
   const line = new Map<string, Promise<void>>();
   let writes: Promise<void> = Promise.resolve();
 
+  const told = () => { for (const f of subs) f(); };
   const put = (region: string, s: ChartSave | null) => {
     const next = new Map(saves);
     if (s) next.set(region, s); else next.delete(region);
     saves = next;
-    for (const f of subs) f();
+    told();
   };
   /** the record as it stands now, whole beside the old one, then in its place */
   const record = (): Promise<void> => {
@@ -83,6 +89,7 @@ export function chartSaver(d: {
     if (!p) return;
     if (p.sha256 !== keep?.sha256) for (const x of ["", ".part", ".part.tail"]) await fs.remove(`${packPath(p)}${x}`);
     if (p.table !== keep?.table) await fs.remove(tablePath(p));
+    freed += 1; told();
   };
   const held = () => wifiOnly !== false && d.net.metered();
   const inLine = (region: string, work: () => Promise<void>): Promise<void> => {
@@ -100,9 +107,10 @@ export function chartSaver(d: {
       if (ctl.signal.aborted || !s || !want) return;
       const say = (x: Partial<ChartSave>) => { const c = saves.get(region); if (c && !ctl.signal.aborted) put(region, { ...c, ...x }); };
       try {
+        const others = [...running.keys()].reduce((n, r) => { const o = r === region ? null : saves.get(r); return n + (o?.want ? o.want.bytes - o.bytes : 0); }, 0);
         const free = await d.dev.space?.free() ?? null, came = d.dev.space ? await d.dev.space.size(`${packPath(want)}.part`) : 0;
-        // room for the resumed end beside what came, and a little more
-        if (free !== null && free < (want.bytes - came) * 2 + 20_000_000) { say({ state: "no-room" }); return; }
+        // room for it beside the others under way, and a little more
+        if (free !== null && free < want.bytes - came + others + 30_000_000) { say({ state: "no-room" }); return; }
         say({ state: "downloading", bytes: came });
         if (!await fs.exists(tablePath(want))) {
           const table = await d.fetchBytes(d.url(region, "table"));
@@ -132,6 +140,7 @@ export function chartSaver(d: {
   };
   /** every unfinished region as the line allows: held on mobile data, else going */
   const follow = () => {
+    if (asking) return;
     for (const [region, s] of saves) {
       if (!s.want) continue;
       if (held()) {
@@ -151,45 +160,57 @@ export function chartSaver(d: {
 
   const want = async (region: string, pack: ChartPack) => {
     const s = saves.get(region) ?? null, was = s?.want ?? null;
+    if (was && was.sha256 !== pack.sha256) running.get(region)?.abort();
     if (was && was.sha256 !== pack.sha256) await inLine(region, () => drop(was, s!.had));
     put(region, { state: "waiting-wifi", had: s?.had ?? null, want: pack, bytes: was?.sha256 === pack.sha256 ? s!.bytes : 0 });
-    await record();
+    await record().catch((e: unknown) => {
+      put(region, { ...saves.get(region)!, state: "failed" });
+      throw e;
+    });
     go(region);
   };
 
   /** once; again only after a failed one */
   const start = loadOnce(async () => {
-    if (!await fs.exists(RECORD)) { d.net.watch(follow); return; }
-    const said = JSON.parse(utf8(await fs.read(RECORD))) as Record<string, { had: ChartPack | null; want: ChartPack | null }>;
-    const size = d.dev.space?.size ?? (async () => 0);
-    const read = new Map<string, ChartSave>();
-    let lost = false;
-    for (const [region, r] of Object.entries(said)) {
-      let had = r.had;
-      if (had && !(await size(packPath(had)) === had.bytes && await fs.exists(tablePath(had)))) {
-        reportFailure(new Error(`depth charts of region ${region}: the saved file is gone or cut short`));
-        had = null; lost = true;
+    try {
+      // its rename deletes the old one first: killed in between, the new one stands beside it
+      const at = await fs.exists(RECORD) ? RECORD : await fs.exists(`${RECORD}.part`) ? `${RECORD}.part` : null;
+      if (!at) return;
+      const said = JSON.parse(utf8(await fs.read(at))) as Record<string, { had: ChartPack | null; want: ChartPack | null }>;
+      const size = d.dev.space?.size ?? (async () => 0);
+      const read = new Map<string, ChartSave>();
+      let lost = at !== RECORD;
+      for (const [region, r] of Object.entries(said)) {
+        let had = r.had;
+        if (had && !(await size(packPath(had)) === had.bytes && await fs.exists(tablePath(had)))) {
+          reportFailure(new Error(`depth charts of region ${region}: the saved file is gone or cut short`));
+          had = null; lost = true;
+        }
+        if (had || r.want) read.set(region, { state: r.want ? "waiting-wifi" : "kept", had, want: r.want, bytes: r.want ? await size(`${packPath(r.want)}.part`) : 0 });
       }
-      if (had || r.want) read.set(region, { state: r.want ? "waiting-wifi" : "kept", had, want: r.want, bytes: r.want ? await size(`${packPath(r.want)}.part`) : 0 });
-    }
-    saves = new Map([...read, ...saves]);                   // a press while this was read stands
-    for (const f of subs) f();
-    if (lost) await record();
-    await sweep();
-    d.net.watch(follow);
-    const open = [...read].filter(([, s]) => s.want).map(([region]) => region);
-    if (open.length === 0) return;
-    // the server may hold a newer file under the same name: that one is asked for
-    const offered = await d.offered();
-    for (const region of open) {
-      const w = saves.get(region)?.want, n = offered?.get(region);
-      if (!w) continue;
-      if (n && n.sha256 !== w.sha256) await want(region, n); else go(region);
+      saves = new Map([...read, ...saves]);                   // a press while this was read stands
+      told();
+      if (lost) await record();
+      await sweep().catch((e: unknown) => { reportFailure(e); });
+      const open = [...read].filter(([, s]) => s.want).map(([region]) => region);
+      if (open.length === 0) return;
+      // the server may hold a newer file under the same name: that one is asked for
+      const offered = await d.offered();
+      for (const region of open) {
+        const w = saves.get(region)?.want, n = offered?.get(region);
+        if (w && n && n.sha256 !== w.sha256) await want(region, n);
+      }
+    } finally {
+      // whatever came of it, what waits goes on with the line and the setting from here
+      asking = false;
+      d.net.watch(follow);
+      follow();
     }
   });
 
   return {
     get: () => saves,
+    freed: () => freed,
     subscribe: (f) => { subs.add(f); return () => { subs.delete(f); }; },
     start: () => start().catch((e: unknown) => { reportFailure(e); }),
     setWifiOnly: (on) => { if (on !== wifiOnly) { wifiOnly = on; follow(); } },

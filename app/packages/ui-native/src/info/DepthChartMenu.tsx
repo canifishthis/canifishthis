@@ -8,7 +8,7 @@
  *                       chart that is on, "Open the chart" and "White paper"
  * It draws `useChartOnMap`'s state and decides nothing.
  */
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Image, Platform, ScrollView, View } from "react-native";
 import { chartTiles, DEPTH_CHART_WORDS as W, depthChartFile, depthChartName, type DepthChart } from "@app/core";
 import { smallKeyBottom } from "@app/map";
@@ -45,17 +45,22 @@ export function DepthChartMenu({ chart, palette, raised, testID }: {
   const scale = useScaleUpTo(LABEL_SCALE);
   const wide = useWindowClass() !== "phone";
   const { charts, open, on, paper, file } = chart;
+  // once per opening, not at each drawing: a saved region's pictures are read out of its file
+  const pictures = useMemo(() => new Map(!charts || !open ? [] : [null, ...charts.list].map((c) => {
+    const file = c ? depthChartFile.thumb(c.sheet, charts.item) : depthChartFile.lake(charts.item);
+    return [c?.sheet ?? "", chartPicture(file, charts.url(file))] as const;
+  })), [charts, open]);
   // the phone's Back shuts the menu before it leaves the page
   useBackLayer(open && !!charts, chart.close);
   if (!charts) return null;
-  const { list, item, url } = charts, pictureOf = (file: string) => chartPicture(file, url(file));
+  const { list } = charts;
   if (!open) return <ShutBar chart={chart} palette={palette} raised={raised} testID={testID} />;
   const tile = Math.round(TILE * scale), room = width - 2 * MAP_EDGE;
   const lay = chartTiles({ count: list.length + 1, width: room, tile, gap: GAP, wide });
   const tiles = [null, ...list].map((c) => (
     <Tile key={c?.sheet ?? "none"} testID={`${testID}-${c?.sheet ?? "none"}`} chart={c} list={list} picked={(on?.sheet ?? null) === (c?.sheet ?? null)}
           opening={!!c && file?.state === "opening" && file.sheet === c.sheet && (file.what === "map" || !c.corners)}
-          width={tile} picture={pictureOf(c ? depthChartFile.thumb(c.sheet, item) : depthChartFile.lake(item))} palette={palette} onPress={() => chart.pick(c)} />
+          width={tile} picture={pictures.get(c?.sheet ?? "")!} palette={palette} onPress={() => chart.pick(c)} />
   ));
   const name = on && depthChartName(list, on);
   const stacked = width > 0 && width < 300 * scale;      // large text on a narrow phone: the two controls under each other
