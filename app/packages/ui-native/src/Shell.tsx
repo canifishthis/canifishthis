@@ -195,6 +195,7 @@ export function Shell(p: ShellProps) {
   // (T275) the foot block's height, for the credits and scale above it
   const [footH, setFootH] = useState(0);
   const [areaH, setAreaH] = useState(0);
+  const [areaW, setAreaW] = useState(0);
   /** (T508) the tab bar's height, last measured: the row a held pane will grow into once shown (`heldStyle`) */
   const [tabsRowH, setTabsH] = useState(0);
   /** (T839) at the desktop breakpoint the four tabs are a left rail (`NavRail`), not a bottom bar: no row under the body */
@@ -293,7 +294,7 @@ export function Shell(p: ShellProps) {
                                 runTiming: p.runTiming ?? null, stocking: p.stocking ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0, startsAt: camera.current,
                                 // (T1934) a desktop's search panel and Conditions card stand beside the map's middle, not across it
-                                cover: { top: tabsRail ? 0 : topBarBottom(), bottom: footInset, height: areaH },
+                                cover: { top: tabsRail ? 0 : topBarBottom(), bottom: footInset, width: areaW, height: areaH },
                                 // (T1189) the card's Info view asks the run timing the Info map asks: one load path
                                 infoAsked: frame?.view === "info",
                                 // (T1411) the corridors' scene follows the map in front (a water's page over the browse map)
@@ -888,7 +889,7 @@ export function Shell(p: ShellProps) {
       {/* (T254) a slow or missing line, said once over everything: "Slow connection — showing what we have" */}
       {!topBar && <View style={railOver ? { marginLeft: NAV_RAIL.width } : undefined}><NetBanner palette={palette} onPress={() => nav.toTab("more")} /></View>}
       {/* (T1532) the map's area: its height under the credits' ceiling (`creditsCeiling`), measured on the browse screen only, as `footH` is */}
-      <View style={{ flex: 1 }} onLayout={(e) => { if (!pageOpen) setAreaH(Math.round(e.nativeEvent.layout.height)); }}>
+      <View style={{ flex: 1 }} onLayout={(e) => { if (!pageOpen) { setAreaH(Math.round(e.nativeEvent.layout.height)); setAreaW(Math.round(e.nativeEvent.layout.width)); } }}>
         {topBar && <MapNotices col={col} lapsed={regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow())}
                                 palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={railOver ? NAV_RAIL.width : 0} onHeight={setNoticesH} onNet={() => nav.toTab("more")} />}
         <EdgeBack drag={nav.edge}>
