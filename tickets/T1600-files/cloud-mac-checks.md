@@ -94,7 +94,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T1825, T1826, any phone, once: a water's own Map offers only Map, Satellite and Corridors. Private land on and zoomed out: the key says to zoom
   in. A gauged river with no usual range is dashed. Conditions, zoomed far out: the areas have the same colours as the key.
 - T1749: save Cultus Lake (Map tab, "Save satellite for offline"), then airplane mode and the Corridors layer: the satellite fills
-   the whole lake inside one outline, with no plain patch or line in the middle. The same on Harrison Lake, on iPhone and Android.
+   the whole lake inside one outline, with no plain patch or line in the middle. The same on Harrison Lake, on iPhone and Android. One saved with 1.0.0 before the update
+   shows the same, with no new download.
 12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
     once back online. The What happened box stops at 4000 characters.
 - T1688 (colours and words), any phone, once: Facts, Runs, Steelhead: Harrison Lake wears "Passing through", and the key's square for it. A

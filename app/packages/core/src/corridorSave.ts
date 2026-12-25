@@ -25,7 +25,7 @@ import { waterNoun } from "./regs/words";
 import type { ImageryRegion } from "./offline";
 import { stretchWords, type Stretch } from "./corridorStretch";
 export * from "./corridorStretch";
-import { CORRIDOR_ZOOMS, corridorOnScreen, corridorShape, type Bbox, type Corridor, type CorridorDetail, type CorridorPart,
+import { CORRIDOR_ZOOMS, corridorOnScreen, corridorShape, filledOutline, type Bbox, type Corridor, type CorridorDetail, type CorridorPart,
          type CorridorStretch, type LonLat, type MultiPolygonCoords } from "./corridors";
 
 // ---- the words ------------------------------------------------------------------------------------------------------
@@ -445,8 +445,10 @@ export function corridorFromRecord(id: string, rec: unknown,
   if (st != null && !(isNum(st.from) && isNum(st.to) && isNum(st.total) && (st.of === undefined || typeof st.of === "string")))
     throw bad(`has stretch ${JSON.stringify(stretch)}`);
   if (replaces != null && typeof replaces !== "string") throw bad(`replaces ${String(replaces)}`);
+  // (T1749) a lake (no length) saved by app 1.0.0 left its middle out, though its pictures are on the phone
+  const outline = km === null ? filledOutline(shape as MultiPolygonCoords) : shape as MultiPolygonCoords;
   return { id, item, name, detail, noun, part: part as CorridorPart, km: km as number | null, of: of as number | null,
-           box: box as unknown as Bbox, shape: shape as MultiPolygonCoords, stretch: (st as CorridorStretch | null) ?? null,
+           box: box as unknown as Bbox, shape: outline, stretch: (st as CorridorStretch | null) ?? null,
            replaces: (replaces as string | null) ?? null, ...now };
 }
 
