@@ -56,8 +56,8 @@ describe("the web's opening is the coho (T844)", () => {
     expect(css).toContain(`#boot-coho .b{position:absolute;left:50%;top:50%;width:${COHO_WIDTH}px;height:${h}px;margin:${-h / 2}px 0 0 ${-COHO_WIDTH / 2}px}`);
     expect(css).toContain(`#boot-coho .g{position:absolute;inset:${-COHO_GROUND_PAD}px}`);
     expect(css).toContain("#boot-coho .f0{position:absolute;inset:0;background-size:100% 100%}");
-    // the start screen (App.tsx) puts its coho at the window's centre, under the testIDs the hand-over looks for
-    expect(readFileSync(at("apps/mobile/src/App.tsx"), "utf8")).toMatch(/testID="boot-screen"[\s\S]{0,400}top: "50%", marginTop: -BOOT_LOADER_H \/ 2/);
+    // the start screen (loadingScreen.tsx) puts its coho at the window's centre, under the testIDs the hand-over looks for
+    expect(readFileSync(at("apps/mobile/src/loadingScreen.tsx"), "utf8")).toMatch(/testID="boot-screen"[\s\S]{0,400}top: "50%", marginTop: -BOOT_LOADER_H \/ 2/);
     expect(readFileSync(at("packages/ui-native/src/CohoLoader.web.tsx"), "utf8")).toMatch(/<Image testID="coho-sheet"/);
   });
 
