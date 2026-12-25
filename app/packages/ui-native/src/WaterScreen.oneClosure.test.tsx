@@ -145,7 +145,8 @@ describe("(T1949) a closed river while DFO's live file does not answer", () => {
     rerender(page(new Date(2026, 10, 25, 12)));
     await waitFor(() => expect(drawnBanners.length > before && said().block).toEqual(ONE_SCHEDULE), LOADED);
     await waitFor(() => expect(screen.getByTestId("regs-date").textContent).toContain("Nov 25"), LOADED);
-    expect([Date.now() - stepped < FINFISH_FEED_MS - 500, [...new Set(drawnBanners)]]).toEqual([true, [true]]);
+    const waitedAgain = Date.now() - stepped > FINFISH_FEED_MS - 500;
+    expect([waitedAgain, [...new Set(drawnBanners)]]).toEqual([false, [true]]);
     await act(async () => { answer(DFO_ONLY); await live; });
     await waitFor(() => expect(said().calendars).toEqual([true, true]), LOADED);
   }, 30_000);
