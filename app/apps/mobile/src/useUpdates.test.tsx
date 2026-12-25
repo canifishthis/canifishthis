@@ -123,6 +123,15 @@ describe("(T1330) a downloaded release is put in use by the one restart", () => 
     await back();
     expect(h.restarts.length).toBe(1);
   });
+  it("(T1926) nor while a problem report is in memory only; once the device has stored it, it does", async () => {
+    let unsaved = true;
+    setup(ready(), { reportOutbox: { pending: () => 1, flush: async () => 0, unsaved: () => unsaved } });
+    await back();
+    const first = h.restarts.length;
+    unsaved = false;
+    await back();
+    expect([first, h.restarts.length]).toEqual([0, 1]);
+  });
 });
 
 describe("the launch that applied a set, said once", () => {

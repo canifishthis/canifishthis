@@ -48,6 +48,8 @@ export interface ReportOutbox {
   refused(): readonly RefusedReport[];
   dismiss(id: string): void;
   subscribe(on: () => void): () => void;
+  /** (T1926) Is a report held in memory only, so that a restart of the app would lose it? */
+  unsaved(): boolean;
 }
 
 /** Kept at most: the oldest are dropped past this (a device that never comes back online must not grow forever). */
@@ -253,6 +255,7 @@ export function createReportOutbox(o: {
       refused.edit((now) => now.filter((x) => x.report.id !== id));
       tell();
     },
+    unsaved: () => queue.get().some((p) => !queue.saved(p.id)),
     subscribe(on) { listeners.add(on); return () => { listeners.delete(on); }; },
   };
 }

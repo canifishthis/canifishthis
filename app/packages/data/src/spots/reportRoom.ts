@@ -16,7 +16,8 @@ export interface SpareStore extends TextStore { drop(): void }
 export function withRoom(store: TextStore, room: SpareStore, caches: readonly { drop(): void }[] = []): TextStore {
   const lay = () => {
     try { if (room.read()?.length !== ROOM_CHARS) room.write("0".repeat(ROOM_CHARS)); }
-    catch { /* the device is full already: laid down at the next chance, and a report still tries the caches */ }
+    // the device is full already: what was written of it goes, and it is laid down at the next chance
+    catch { try { room.drop(); } catch (e) { reportFailure(e); } }
   };
   lay();
   return {

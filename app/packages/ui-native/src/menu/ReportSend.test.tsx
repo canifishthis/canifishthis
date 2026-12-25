@@ -6,7 +6,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { ReportPayload } from "@app/core";
+import { spotReportWhere, type ReportPayload } from "@app/core";
 import type { ReportSendResult } from "@app/data";
 import { ERROR_LOG, draftOpen, useMenu, type ReportSender, type Route } from "@app/ui";
 import { LIGHT } from "../theme";
@@ -229,6 +229,17 @@ describe("Send report (T237)", () => {
     click("open-other"); const second = what(); escape();
     click("open");
     expect([second, what(), screen.getByTestId("report-preview").textContent!.includes("tapped")]).toEqual(["", "First creek", false]);
+  });
+
+  it("(T1926) a saved spot opened over a water: the report names the spot, and nothing of the water below it", async () => {
+    const { s, sent } = sender({ kind: "sent" });
+    const over = { mode: "water", stack: [{ item: null, view: "map", part: null, tapSid: 812345 }] } as unknown as Route;
+    render(<Host info={{ appBuild: null, contact: null, report: s }} route={over} map={MAP} where={spotReportWhere("spot_ab12") as typeof WHERE} />);
+    click("open");
+    type("report-what", "x");
+    act(() => { fireEvent.click(screen.getByLabelText("Send report")); });
+    await flush();
+    expect(sent[0]!.context).toEqual({ platform: "web", tiles: "10cbcb72e9f907cf.edc12ab96087", screen: "spot", place: "Spot spot_ab12" });
   });
 
   it("refused: says why and keeps the form", async () => {

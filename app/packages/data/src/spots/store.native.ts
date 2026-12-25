@@ -126,7 +126,10 @@ export function openUpdateLogStore(): { read(): string | null; write(text: strin
 
 /** (T237) Problem reports waiting to be sent (offline), as whole text (a JSON list). */
 export function openReportOutboxStore(): { read(): string | null; write(text: string): void } {
-  const drop = (name: string) => () => { const f = new File(new Directory(Paths.document, "spots"), name); if (f.exists) f.delete(); };
+  // with what a write cut short by a full phone left beside it (`fileStore` writes the `.part` first)
+  const drop = (name: string) => () => {
+    for (const n of [name, `${name}.part`]) { const f = new File(new Directory(Paths.document, "spots"), n); if (f.exists) f.delete(); }
+  };
   return withRoom(fileStore("report-outbox.json"), { ...fileStore("report-room.txt"), drop: drop("report-room.txt") }, [{ drop: drop(LIKE_FILE) }]);
 }
 

@@ -33,6 +33,7 @@ Source: bug hunt round 77, cards isbug-r77-choices-1, -2, -3 and -6 of the All f
   then the saved forecast of "days like your visit", which the app reads again. The room comes back when no report waits.
 - A report that still could not be stored is tried again at each check. Until then the app says "Your report is not sent yet. Keep the app open
   until you are back online.", and does not restart by itself onto an update.
+- A saved spot can stand open over a water. Its report used to carry that water's id, part and section number; now it names the spot only.
 
 ## Tried
 - In a browser on staging data: the report from an unnamed creek's Conditions listed and sent its link. With the browser's storage really full and

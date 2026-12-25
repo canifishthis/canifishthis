@@ -66,10 +66,11 @@ describe("the report outbox (T237)", () => {
     const box = createReportOutbox({ url: URL_, fetch: e.fetch,
       store: { read: store.read, write: (t) => { if (full) throw new Error("QuotaExceededError"); store.write(t); } } });
     expect(await box.send(p("a"))).toEqual({ kind: "queued", offline: true, kept: false });
-    expect(store.text).toBeNull();
+    expect([store.text, box.unsaved()]).toEqual([null, true]);
     full = false;
     await box.flush();
     expect((JSON.parse(store.text!) as { id: string }[]).map((x) => x.id)).toEqual(["a"]);
+    expect(box.unsaved()).toBe(false);
     e.set("ok");
     await box.flush();
     expect([e.got.map((x) => x.id), store.text]).toEqual([["a"], "[]"]);
