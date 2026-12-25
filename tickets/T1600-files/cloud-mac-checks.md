@@ -278,6 +278,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Cultus Creek" opens the part "Mouth → Laib Creek confluence", closed all year. `water_exit`: against staging, `down_part` changes for the 18 creeks
     in the ticket (and T1686's lakes, T1759's order). Courtenay River, Conditions, Level: the tide sentence. After the feed worker's next clim:
     `.venv/bin/python -m pipeline.tools.audit.tide_check --live https://data-staging.canifishthis.ca/feeds/live` says "0 missing".
+46. T2008. The data build writes `age-closed` by itself (about 180 bytes; it stops if no angler closure names an age). After the release, on a phone,
+    the Rules map: Idlewild Lake (Cranbrook) has red stripes and a red border over its own colour, light and dark; Salmon has none; the Key says
+    "Closed to most anglers 16 and over".
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

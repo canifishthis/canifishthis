@@ -15,7 +15,7 @@ import style from "../packages/map/style/style.json";
 /** every layer `runtimeStyle` builds that `style.json` (the build of `layers.source.json`) does not hold, the basemap's aside */
 const RUNTIME_LAYERS = [
   "background", "basemap-wash", "credit-depth", "credit-obstacles", "credit-runs", "credit-salmon", "credit-stocking",
-  "lake-gear-bait", "lake-gear-fly", "lake-names", "lake-veil", "outside", "outside-bc", "region-band", "region-names",
+  "lake-age-edge", "lake-age-stripes", "lake-gear-bait", "lake-gear-fly", "lake-names", "lake-veil", "outside", "outside-bc", "region-band", "region-names",
   "selection-casing", "selection-glow", "selection-ring-lake", "selection-ring-wetland",
   "stream-bank-cue-l", "stream-bank-cue-r", "stream-bank-l", "stream-bank-r", "stream-closed", "stream-gear-bait",
   "stream-gear-bait-bank", "stream-gear-fly", "stream-gear-fly-bank", "stream-heavy", "stream-issue-casing",

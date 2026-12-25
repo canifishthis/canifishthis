@@ -319,6 +319,32 @@ export function gearShown(layerId: "stream" | "lake", mode: string, mark: GearMa
     : marked));
 }
 
+/**
+ * (T2008) A LAKE CLOSED TO MOST ANGLERS 16 AND OVER, on the Rules map: red stripes and a red border over the lake's own colour (Dawson's
+ * pick, 2026-12-25: "Red stripes with a red border"). The red says something is closed, the lake's colour that some people may fish. Two
+ * runtime layers over the lake: they read the status label (`p`) and the day's `aged` labels, so a new day is a paint change.
+ */
+export const AGE_LAYERS = { stripes: "lake-age-stripes", edge: "lake-age-edge" } as const;
+/** The stripes' image (`images.ts`), in the closed colour of the theme. */
+export const AGE_HATCH = "lake-age-hatch";
+/** Its weave: whole red stripes on nothing, 2.1 px wide, 8 px apart. */
+export const AGE_WEAVE = { spacing: 8, weight: 2.1 } as const;
+
+/** Where the stripes are shown on the lakes in `mode`, as a boolean expression; null: nowhere. */
+export function ageShown(mode: string, values: ChannelValues | null = NO_VALUES): unknown | null {
+  const v = values ?? NO_VALUES, m = STYLE_META.colorModes.lake?.[mode];
+  if (!markShownIn("age", mode, "lake") || !m || m.scale !== "profile" || !v.status?.aged?.length) return null;
+  return offFinfish(m, v, ["in", ["coalesce", ["feature-state", m.property], ""], ["literal", [...v.status.aged]]]);
+}
+
+export function agePaint(part: keyof typeof AGE_LAYERS, mode: string, tokens: Tokens,
+                         values: ChannelValues | null = NO_VALUES): Record<string, unknown> {
+  const shown = ageShown(mode, values), opacity = shown === null ? 0 : ["case", shown, 1, 0];
+  return part === "stripes" ? { "fill-pattern": AGE_HATCH, "fill-opacity": opacity }
+    : { "line-color": tokens["color.status.closed"], "line-opacity": opacity,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 2, 14, 2.5] };
+}
+
 /** One mark's paint on a stream (an edge round the line, `streamWidth` its own) or a lake (a ring). */
 export function gearPaint(layerId: "stream" | "lake", mode: string, mark: GearMark, tokens: Tokens,
                           values: ChannelValues | null = NO_VALUES, streamWidth?: unknown): Record<string, unknown> {
@@ -795,7 +821,7 @@ export function markWidth(mark: StreamMark, mode: string, sw: StreamWidths): unk
  * layer's visibility: that re-lays out every tile). A mark outside them is `visibility: none`: no bucket, no
  * feature-state work. `nobaseline` / `noaccess` / `runs` / `issue` / `gear` / `closed` as their paint functions read them.
  */
-export type ModalMark = "nobaseline" | "noaccess" | "gear" | "closed" | "runs" | "issue" | "salmonCasing";
+export type ModalMark = "nobaseline" | "noaccess" | "gear" | "age" | "closed" | "runs" | "issue" | "salmonCasing";
 export function markShownIn(mark: ModalMark, mode: string, layerId: "stream" | "lake" = "stream"): boolean {
   const m = STYLE_META.colorModes[layerId]?.[mode];
   const cats = m && "categories" in m ? m.categories : {};
@@ -803,6 +829,7 @@ export function markShownIn(mark: ModalMark, mode: string, layerId: "stream" | "
     case "nobaseline": return mode === "standing";
     case "noaccess": return accessMode(layerId, mode) !== null;
     case "gear": return GEAR_MODES.includes(mode) && m?.scale === "profile";
+    case "age": return layerId === "lake" && mode === "profile" && m?.scale === "profile";
     case "closed": return cats["closed"] !== undefined && (m?.scale === "profile" || m?.scale === "categorical");
     case "runs": return mode === "runs";
     case "issue": return issueShown(mode) !== null;
