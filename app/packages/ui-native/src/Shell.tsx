@@ -241,7 +241,12 @@ export function Shell(p: ShellProps) {
   const warm = useIdleOnce(landed && frame !== null && start === null);
   // (T269) a page started on (or at) a water: the map comes back framed on it
   // (T1010) a page started on a box (`?fit=`, a region page's link): the map opens framed on it
-  useEffect(() => { if (p.arriveAt) search.landOn(p.arriveAt); else if (p.fitAt) search.landOnBox(p.fitAt); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- once, on mount
+  // (T1900) a page started on a gauge's own page: the map behind it at that gauge, unless a camera is held from before (a remount)
+  useEffect(() => {
+    if (p.arriveAt) search.landOn(p.arriveAt);
+    else if (p.fitAt) search.landOnBox(p.fitAt);
+    else if (p.initialRoute?.mode === "gauge" && camera.current === HOME) search.landOnGauge(p.initialRoute.station);
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- once, on mount
   useEscapeBack(nav.back, nav.escapeBack && !searching);   // T214 item 2: on the desktop web Escape is Back (a no-op on a phone)
   /** One placeholder line, never cycled while on screen; a new one each return to the Map tab (T1401, below). */
   const [placeholder, setPlaceholder] = useState(() => placeholderFor(Math.random() * 1e6));

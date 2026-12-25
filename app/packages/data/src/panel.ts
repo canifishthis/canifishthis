@@ -79,6 +79,8 @@ export interface DonorRow {
   apart?: true;
   /** (T1862) Under Change: the day by which this member rises a lot before it falls a lot (the feed's `change.thenFalls`); absent otherwise. */
   riseThenFall?: string;
+  /** (T1903) Under Change: the last day this member's forecast reaches (the feed's `change.ends`); absent otherwise, and on an older feed. */
+  forecastEnds?: string;
 }
 
 export interface PanelAnswer {
@@ -154,6 +156,8 @@ export interface StationChange {
   dir: "rise" | "fall" | "both" | "steady";
   /** (T1862) `ratio` and `day` are a big rise's, and a big fall comes after it. */
   thenFalls?: true;
+  /** (T1903) The last day of the forecasts it is read from: COFFEE's fifth, CLEVER's tenth. Absent in an older feed. */
+  ends?: string;
   ratio: number;
   day: string;
   /**
@@ -326,7 +330,8 @@ export function answerFrom(panel: Panel | undefined, index: Index,
                ...(own !== null && !back && horizon === "change" && row?.change?.lowWater ? { lowWater: true as const } : {}),
                ...(own !== null && !back && marked("far", row, chosen, horizon) ? { far: true as const } : {}),
                ...(own !== null && !back && marked("apart", row, chosen, horizon) ? { apart: true as const } : {}),
-               ...(own !== null && !back && horizon === "change" && row?.change?.thenFalls ? { riseThenFall: row.change.day } : {}) });
+               ...(own !== null && !back && horizon === "change" && row?.change?.thenFalls ? { riseThenFall: row.change.day } : {}),
+               ...(own !== null && !back && horizon === "change" && row?.change?.ends ? { forecastEnds: row.change.ends } : {}) });
   }
   /*
    * A DAY AHEAD THAT NO RUN REACHES is said as that. With no donor reading at the horizon
