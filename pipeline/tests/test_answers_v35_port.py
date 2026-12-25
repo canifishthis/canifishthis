@@ -343,6 +343,15 @@ def frozen():
     return H.load()
 
 
+def test_a_looser_regions_possession_is_the_one_documented_difference():
+    """T1887: only the role of the looser multiplier may differ, and only where the stricter one holds in both."""
+    page = {"winner": "w", "lines": [], "roles": {"two": ["possession", None], "one": ["possession", None]}}
+    ours = {**page, "roles": {"two": ["replaced", "one"], "one": ["possession", None]}}
+    assert H.classify_answer(page, ours) == {"T1887"}
+    assert H.classify_answer(page, {**ours, "winner": "x"}) == {"unexplained"}
+    assert H.classify_answer(page, {**ours, "roles": {"two": ["replaced", "one"], "one": ["moot", "w"]}}) == {"unexplained"}
+
+
 def test_port_on_the_pages_own_ladder(frozen):
     """THE PORT, ISOLATED (was test_answers_reference's slow data test): rows.py on the page's own golden
     ladder reproduces the page's card on every frozen card, answer and row, except where a documented
@@ -366,4 +375,5 @@ def test_port_on_the_pages_own_ladder(frozen):
     assert {k.split()[1] for k in classes} <= set(H.PAGE_BUGS), classes
     # every documented class the live port saw over EVERY golden card is still exercised here
     live = {k.split()[1] for k in frozen["about"]["live_port"]["classes"]}
-    assert {k.split()[1] for k in classes} == live, (classes, live)
+    # (T1887 is younger than the frozen run)
+    assert {k.split()[1] for k in classes} == live | {"T1887"}, (classes, live)
