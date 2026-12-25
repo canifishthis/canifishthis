@@ -287,6 +287,9 @@ class Waters(_Tree):
     #: registry's widening fold leaves them (`registry.flowing.load_pond_calls`); and (T1659) the ones he called the
     #: river, each joined to the stream it names (`load_river_calls`). Hand-written only.
     pond_calls: Annotated[FilePath, At("waters/pond_calls.json")]
+    #: AUTHORED (T1923): the other names a water's page says ("Also called Jones Lake"), each read by a person, with the
+    #: records that say it and B.C.'s depth chart where one does. `pipeline.deliver.bundle.other_names`.
+    other_names: Annotated[FilePath, At("waters/other_names.json")]
     #: The retired slough review page's database — the owner's verdicts and free-text notes
     #: (`pipeline.regs.review.slough.page_note`). Was the slough page's dated marks file under `sloughs/`.
     slough_page_calls: Annotated[FilePath, At("waters/slough_page_calls.json")]

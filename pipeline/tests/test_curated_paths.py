@@ -327,7 +327,7 @@ class TestTheWholeFileIsStrict:
                 blob = blob[k]
             return True
         got = {".".join(k): (bool(at), has(stated, k)) for k, at in walk(C.Config) if k[0] in C.TREES}
-        assert len(got) == 146 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
+        assert len(got) == 147 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
         assert {k for k, (a, s) in got.items() if s} == set()      # (T1333 step 5) the file states no path but roots
         assert not [k for k, (a, s) in got.items() if a == s], "a path named in both places, or in neither"
 
@@ -480,7 +480,7 @@ class TestOneRootPerTree:
             for k in keys[1:]:
                 got = getattr(got, k)
             assert got == C.ROOT / roots[keys[0]] / _at(blob, keys), keys
-        assert len(leaves) == 146                    # +1 T1912: bathymetry/charts.json; +2 T1808: waters/sea_shapes.json, waters/not_water.json; +1 T1807: waters/fwa_corrections.json; +1 T1942: B.C.'s list of classified waters; +1 T1858: gauges/own_level_parts.json; +1 T1648: bathymetry/lake_surveys.json; +1 T1722: waters/wildlife_areas.geojson; +1 T1645: dfo_salmon/notice_places.json; +1 T1801: the closed lake parts; +1 T1645: dfo_salmon/notices.json; +2 T1383: the synopsis extraction and its row boxes; -2 T1333 step 5: the one-file gpkg and fwa_coast.gpkg; +9 T1332: the water facts' source files; +1 T1332: generated/water_facts; +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json; +17 T1333: the per-dataset source files; +1 T1296: bc/lake_depth_slices.gpkg; +20 T1382: the loose source files get Source fields and the curated manual streams
+        assert len(leaves) == 147                    # +1 T1923: waters/other_names.json; +1 T1912: bathymetry/charts.json; +2 T1808: waters/sea_shapes.json, waters/not_water.json; +1 T1807: waters/fwa_corrections.json; +1 T1942: B.C.'s list of classified waters; +1 T1858: gauges/own_level_parts.json; +1 T1648: bathymetry/lake_surveys.json; +1 T1722: waters/wildlife_areas.geojson; +1 T1645: dfo_salmon/notice_places.json; +1 T1801: the closed lake parts; +1 T1645: dfo_salmon/notices.json; +2 T1383: the synopsis extraction and its row boxes; -2 T1333 step 5: the one-file gpkg and fwa_coast.gpkg; +9 T1332: the water facts' source files; +1 T1332: generated/water_facts; +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json; +17 T1333: the per-dataset source files; +1 T1296: bc/lake_depth_slices.gpkg; +20 T1382: the loose source files get Source fields and the curated manual streams
         assert set(roots) == set(C.Roots.model_fields) == {*C.TREES, "release"}
 
     @pytest.mark.parametrize("at", [("curated", "waters", "cuts"), ("curated", "review", "marks"),
@@ -841,6 +841,7 @@ FROZEN_NAMES = {
     "curated.waters.tidal_split_authority": "waters/tidal_split_authority.json",
     "curated.waters.slough_calls": "waters/slough_calls.json",
     "curated.waters.pond_calls": "waters/pond_calls.json",
+    "curated.waters.other_names": "waters/other_names.json",
     "curated.waters.slough_page_calls": "waters/slough_page_calls.json",
     "curated.waters.steelhead_waters": "waters/steelhead_waters.json",
     "curated.waters.steelhead_barriers": "waters/steelhead_barriers.json",

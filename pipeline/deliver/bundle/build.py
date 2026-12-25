@@ -30,6 +30,7 @@ from pathlib import Path
 
 from pipeline.gauges.consume import bundle_tables as _gauge_tables
 from pipeline.common.curated import CURATED, GENERATED, REPO_ROOT, SOURCE
+from pipeline.deliver.bundle import other_names as _other_names
 from pipeline.deliver.bundle import rules as _rules
 from pipeline.common.registry_kinds import is_water
 from pipeline.common.search_key import search_key, stored_key
@@ -638,6 +639,8 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     import pickle
     registry_items = json.loads(registry.read_text())["items"]
     _items(db, build_dir, registry_items, cov)
+    # (T1923) the other names a page says, and each findable by search
+    _other_names.write(db, cov)
     _lake_areas(db, build_dir, registry_items, cov)
     # (T1199, E30) the sections each cut area's CUT puts inside it, for the inside measure (`side_channels.inside_rows`)
     _lap("registry, items, lake areas")

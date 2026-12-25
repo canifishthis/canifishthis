@@ -43,6 +43,8 @@ import { SwipeFollow, SwipeOffsetContext, ViewSwipe, WaterViewsContext } from ".
 import { useCappedScale } from "./textScale";
 import { CAPPED_SCALE, TYPE } from "./type";
 import { SPACE, WATER_FRAME, type Palette } from "./theme";
+import { WithOtherNames } from "./OtherNames";
+import { OtherNamesContext } from "./otherNamesContext";
 import { WaterWhereContext } from "./waterWhere";
 import { useFactsWindowOpen } from "./shell/factsWindow";
 import { useWaterPlace, WaterPlaceShownContext } from "./water/waterPlace";
@@ -131,17 +133,22 @@ export function WaterTitle({ name, palette, children }: {
   // (T1483) the Map tab's part place ("From A to B"), under the name
   const published = useWaterPlace();
   const place = useContext(WaterPlaceShownContext) ? published : null;
+  // (T1483) with a place line the bar holds the room of a one-line name and a two-line place at this text size, so a part
+  // whose place wraps moves nothing below it (the T875 steps), and no word is cut
+  const room = place === null ? WATER_FRAME.titleHeight
+    : Math.max(WATER_FRAME.titleHeight, (TYPE.headerName.lineHeight + 2 * TYPE.metaSemi.lineHeight) * scale);
+  const under = place !== null || !!where;
+  // (T1923) the water has other names to say beside it
+  const others = useContext(OtherNamesContext).length > 0;
   return (
-    // (T1483) with a place line the bar holds the room of a one-line name and a two-line place at this text size, so a part
-    // whose place wraps moves nothing below it (the T875 steps), and no word is cut
     <View testID="water-title"
-          style={{ minHeight: place === null ? WATER_FRAME.titleHeight
-                     : Math.max(WATER_FRAME.titleHeight, (TYPE.headerName.lineHeight + 2 * TYPE.metaSemi.lineHeight) * scale), paddingLeft: WATER_FRAME.gutter, paddingRight: 8, gap: 8,
-                   flexDirection: "row", alignItems: "center" }}>
-      {(where || place !== null) && name ? (
+          style={{ minHeight: room, paddingLeft: WATER_FRAME.gutter, paddingRight: 8, gap: 8, flexDirection: "row", alignItems: "center" }}>
+      {(under || others) && name ? (
         <View style={{ flex: 1 }}>
-          <Text selectable accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
-                style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
+          <WithOtherNames water={name} palette={palette} room={room} nameLine={TYPE.headerName.lineHeight * scale} linesUnder={under}>
+            <Text selectable accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
+                  style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
+          </WithOtherNames>
           {place !== null && (
             <Text testID="water-place" maxFontSizeMultiplier={CAPPED_SCALE}
                   style={[TYPE.metaSemi, { color: palette.sub }]}>{place}</Text>

@@ -7,7 +7,7 @@ the Mac's page, `mac-data-build.md` on the `notes` branch. This page is the orde
 READY means: the code is written, its second review is done, `ci ok` is green on its last commit, main is merged in by its own thread, and
 it waits for no answer from the owner.
 
-**December 24, night:** everything is joined but T1923 ([data-join.md](data-join.md) is the newest list). So the cloud did steps 1 and 2: the Mac starts at 3.
+**December 24, night:** everything is joined ([data-join.md](data-join.md) is the newest list). So the cloud did steps 1 and 2: the Mac starts at 3.
 
 **First, on the Mac (T1939):** `python data/fetch_data.py --layers fish_observations`. The build needs its new column, and stops without it.
 

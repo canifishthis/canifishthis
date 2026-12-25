@@ -24,7 +24,7 @@
  * T182 holds down / climate / geo's tables in their old files and has no `item_near` / `lake_section`: each read then
  * goes the old way (`fileFor`; the two has-table checks below).
  */
-import { describeBy, nextTurn, now, shownParameter, SLICE_MS, SMALL_WATER_TEXT_KEY, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix, loadOnce, loadOnceBy } from "@app/core";
+import { describeBy, nextTurn, now, shownParameter, SLICE_MS, SMALL_WATER_TEXT_KEY, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix, OTHER_NAME_SOURCES, type OtherName, loadOnce, loadOnceBy } from "@app/core";
 import { num, str, type Db, type Row } from "../sql/db";
 import * as BQ from "../sql/queries";
 import { boxOfGeoRows, climSeries, pointOfGeoRows, continuedOrds, gaugeWatersOf, link, nearHit, ownStations, parametersOf, placesOf, pointerHits, rankNameHits, routesOf, sid,
@@ -137,6 +137,7 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
   const hasCutPlace = has(CROSS.HAS_CUT_PLACE);
   /** (T1425) the shared-name waters' points; none from a core cut before `item_place`. */
   const hasItemPlace = has(CROSS.HAS_ITEM_PLACE);
+  const hasOtherName = has(CROSS.HAS_OTHER_NAME);
   /**
    * (T686) down/2: the pointers in blocks of 4096 sids, each block read and decoded once (a walk stays in a few blocks).
    * (T975) the only form read: a release cut before T182 holds the same blocks in conditions (`fileFor`).
@@ -493,6 +494,20 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
     async itemPoints(): Promise<ReadonlyMap<string, readonly [number, number]>> {
       if (!(await hasItemPlace())) return new Map();
       return new Map((await all(CROSS.INDEX_ITEM_PLACE)).map((r) => [str(r.item_id), parseItemPoint(r.j, `item_place ${str(r.item_id)}`)] as const));
+    },
+
+    async otherNames(item): Promise<readonly OtherName[]> {
+      if (!(await hasOtherName())) return [];
+      const found = await currentItem(item, (i) => get(R.ITEM!, i));
+      if (!found) return [];
+      return (await all(CROSS.OTHER_NAMES, found[0])).map((r) => {
+        const sources = str(r.srcs).split(",").map((s) => {
+          const code = OTHER_NAME_SOURCES.find((k) => k === s);
+          if (!code) throw new Error(`release ${loader.release}: other_name ${found[0]} says a source this app does not know: ${s}`);
+          return code;
+        });
+        return { name: str(r.name), sources, chart: r.url == null ? null : str(r.url) };
+      });
     },
 
     async waterPlaces(items): Promise<ReadonlyMap<string, WaterPlace>> {

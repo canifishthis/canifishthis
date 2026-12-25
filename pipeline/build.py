@@ -522,6 +522,8 @@ NOT_CONTENT_KEYED: dict[str, dict[str, str]] = {
               "regulations.local_closures": "(T1241) read by `regs.parsing.io.read_all_entries` to check the entries "
                                             "(`local_closures.check_source`); the entries `tiles.calm.own_closures` "
                                             "uses are held to the reach run's `entry_digests`",
+              "waters.other_names": "(T1923) imported with the `deliver.bundle` package (`build`): only the bundle's "
+                                    "`other_names.write` reads it, no tile holds an other name",
               "dfo_salmon.tidal_calls": "(T1241) named by `atlas.reach.dfo_salmon` (`load_tidal_calls`, the reach run's): "
                                         "the tiles call only its `read` of the run's placements",
               "dfo_salmon.notice_places": "(T1645) named by `atlas.reach.dfo_salmon` (`entries_digest`, the reach run's "

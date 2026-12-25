@@ -146,6 +146,10 @@ FILES = {
         # (T224) where a non-official shown name / alias came from (a city layer, OSM, an ECCC station…). ADDITIVE,
         # so still core/1: a core without it shows no source (the app asks `HAS_NAME_SOURCE` first)
         "name_source": ["item_id", "name", "src", "label"],
+        # (T1923) a water's other names as its page says them ("Also called Jones Lake", `bundle.other_names`): `ix` the
+        # order, `srcs` the records that say it, `url` B.C.'s depth chart. ADDITIVE, so still core/1: a core without it
+        # names none (the app asks `HAS_OTHER_NAME` first)
+        "other_name": ["item_id", "ix", "name", "srcs", "url"],
         # (T182) each water's "near X" town(s) (build.core_near): a search's result line reads core alone. ADDITIVE,
         # so still core/1: a core without it is read the old way (near's place_water)
         "item_near": ["ord", "place_id", "ckm"],
@@ -260,6 +264,8 @@ FILES = {
                  "pieces"],
         "item_area": ["ord", "regions", "mus"], "item_near": ["ord", "place_id", "ckm"],
         "item_section": ["sid", "ord"], "meta": ["k", "v"], "name_source": ["item_id", "name", "src", "label"],
+        # (T1923) ADDITIVE, still core-slice/1: the covered waters' other names
+        "other_name": ["item_id", "ix", "name", "srcs", "url"],
         "place": ["place_id", "osm", "name", "kind", "pop", "lat", "lon"],
         # (T796) ADDITIVE, still core-slice/1: the whole core's `section_note`, in every slice (slices.py)
         "section_note": ["sid", "note"]}} for r in SH.REGIONS},
