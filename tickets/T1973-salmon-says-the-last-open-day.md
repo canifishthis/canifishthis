@@ -25,6 +25,10 @@ Source: findings page, `isbug-r81-twin-2` and `isbug-r81-twin-3` (bug hunt round
 - No data build. The salmon file of release r-82fc4a03690c was read on every water for all 366 days: no open line prints an end that its
   water does not keep, and no closed line denies an opening, but for openings that only a one-year notice gave.
 
+- Second-agent review, one round: no wrong answer against main. In that release no page joins stretches with two salmon answers, so
+  "two last days" is a guard for later. Its one new find (a catch and release line on the Cowichan, chinook "Sep 1–Jul 14", closed from
+  July 6) is not in this ticket: it goes to the owner first.
+
 ## Owner
 - [x] 2026-12-25 — isbug-r81-twin-2: yes ("“until Oct 31, then closed”, the same words as on the trout rows.").
 - [x] 2026-12-25 — isbug-r81-twin-3: yes ("“Coho: closed today. Opens Apr 1”.").
