@@ -40,6 +40,14 @@ describe("the Conditions key card's rows (whole strings)", () => {
     expect(screen.getByTestId("change-key").getAttribute("aria-label")).toBe("Expected change, next 10 days: colours from falling to rising; steady is little change");
     expect(screen.queryByTestId("conditions-key-bands")).toBeNull();
   });
+
+  it("(T2001) the map's grey is named under every quantity", () => {
+    for (const f of [{}, { temperature: true, moves: false, ring: null }, { change: true }]) {
+      show(f);
+      expect(screen.getByTestId("conditions-key-none").textContent).toBe("No estimate");
+      cleanup();
+    }
+  });
 });
 
 describe("the Conditions foot: one Key chip, no key in the foot", () => {

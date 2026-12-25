@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { mercLat, mercY, reportFailure } from "@app/core";
 import type { Basin, ItemId, SectionId, WaterSource } from "@app/data";
+import { faultState, releaseFault, useAskAgain, useRetried } from "./askAgain";
 import { useAsync, type Async } from "./async";
 import type { LatLon } from "./route";
 
@@ -24,7 +25,7 @@ export type { Basin };
 
 /** `source.basinAt`, or a thrown "cannot say" for a source that has no groups (the fixture) — never null. */
 export function basinAt(source: WaterSource, at: LatLon): Promise<Basin | null> {
-  if (!source.basinAt) return Promise.reject(new Error("basins: this source carries no watershed groups"));
+  if (!source.basinAt) return Promise.reject(releaseFault(new Error("basins: this source carries no watershed groups")));
   return source.basinAt(at);
 }
 
@@ -73,7 +74,7 @@ const COVER_MOVED = 40;
 
 /** `source.basinIn` over the view's box, or a thrown "cannot say" for a source that has no groups — never null. */
 function basinIn(source: WaterSource, v: MapView, cover: ViewCover): Promise<Basin | null> {
-  if (!source.basinIn) return Promise.reject(new Error("basins: this source carries no watershed groups"));
+  if (!source.basinIn) return Promise.reject(releaseFault(new Error("basins: this source carries no watershed groups")));
   const bounds = v.bounds ?? startBounds(v, cover);
   return source.basinIn(viewBox(bounds ? { ...v, bounds: uncovered(bounds, cover) } : v));
 }
@@ -93,11 +94,11 @@ export interface WaterBasinAsk {
  */
 export async function waterBasin(source: WaterSource, w: WaterBasinAsk): Promise<Basin | null> {
   if (w.at) return basinAt(source, w.at);
-  if (w.tapSid !== null) throw new Error("basins: the reach was opened without the point it was tapped at");
-  if (w.item === null) throw new Error("basins: no water and no reach to find a watershed group for");
-  if (!source.waterPoint) throw new Error("basins: this source has no water geometry to find a watershed group by");
+  if (w.tapSid !== null) throw releaseFault(new Error("basins: the reach was opened without the point it was tapped at"));
+  if (w.item === null) throw releaseFault(new Error("basins: no water and no reach to find a watershed group for"));
+  if (!source.waterPoint) throw releaseFault(new Error("basins: this source has no water geometry to find a watershed group by"));
   const p = await source.waterPoint(w.item);
-  if (!p) throw new Error(`basins: ${w.item} has no geometry to find its watershed group by`);
+  if (!p) throw releaseFault(new Error(`basins: ${w.item} has no geometry to find its watershed group by`));
   return basinAt(source, p);
 }
 
@@ -122,6 +123,8 @@ export interface ViewBasinVM {
   viewBasin: Basin | null | undefined;
   /** Why the view's group could not be read (a release without groups, a source without them); null otherwise. */
   viewBasinError: Error | null;
+  /** (T2005) Read the view's group again now. */
+  again(): void;
   /** Hand it the camera each time the map comes to rest (`MapProps.onMoved`). Cheap: a ref, plus a lookup while asked. */
   noteView(at: MapView): void;
 }
@@ -162,6 +165,10 @@ export function useViewBasin(source: WaterSource, enabled: boolean, initial: Map
         setVm(held.current);
       });
   }, [source]);
+  // (T2005) a lost file is asked again by itself, and on Try again; the error stands until an answer is in
+  const retry = useAskAgain();
+  useRetried(retry, vm.error ? faultState(vm.error) : vm.basin === undefined ? "loading" : "ready");
+  useEffect(() => { if (retry.n > 0 && on.current) ask(at.current); }, [retry.n, ask]);
   useEffect(() => {
     if (enabled) ask(at.current);
     else {
@@ -182,5 +189,5 @@ export function useViewBasin(source: WaterSource, enabled: boolean, initial: Map
     at.current = { lon: p.lon, lat: p.lat, ...(p.bounds ? { bounds: p.bounds } : {}) };
     if (on.current) ask(at.current);
   }, [ask]);
-  return { viewBasin: vm.basin, viewBasinError: vm.error, noteView };
+  return { viewBasin: vm.basin, viewBasinError: vm.error, again: retry.again, noteView };
 }

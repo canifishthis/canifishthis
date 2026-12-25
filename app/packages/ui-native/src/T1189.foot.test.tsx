@@ -81,9 +81,9 @@ describe("the Info foot's line: a segment from its data", () => {
 });
 
 describe("FootLine", () => {
-  it("(T1431, T1534 A) keeps no room for a ©: the grid's 16 px edge at both sides, the © stands in the row over the foot", () => {
+  it("(T1431, T1534 A) (T2007) keeps no room for a ©: from edge to edge, the © stands in the row over the foot", () => {
     render(<FootLine palette={LIGHT}><span>cell</span></FootLine>);
-    expect([screen.getByTestId("foot-line").style.paddingLeft, screen.getByTestId("foot-line").style.paddingRight]).toEqual(["16px", "16px"]);
+    expect([screen.getByTestId("foot-line").style.paddingLeft, screen.getByTestId("foot-line").style.paddingRight]).toEqual(["", ""]);
   });
   it("tells its height when laid out and 0 when it goes, so the map never keeps a gone line's height", () => {
     const told: number[] = [];

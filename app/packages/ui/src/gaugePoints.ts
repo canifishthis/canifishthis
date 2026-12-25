@@ -10,7 +10,7 @@
  * Stations with no reading today are DROPPED rather than drawn bare. A dot with no number
  * invites the reader to assume the map failed rather than that the station is quiet.
  */
-import { changeDotLabel, changeRatio, daysInTen, figureIn, readingIn, shownParameter,
+import { changeDotLabel, changeRatio, comparedDay, daysInTen, figureIn, readingIn, shownParameter,
          gaugeTempText, zoomForMagnitude, type Units } from "@app/core";
 import { otherOnly, reading, reportsLevel, type GaugeFeed, type Horizon, type Parameter } from "@app/data";
 import { toRamp } from "./routeColour";
@@ -115,7 +115,7 @@ export function gaugeGeoJSON(points: readonly GaugePoint[], index: Index,
     if (quantity === "temperature" ? tC === null : pct === null) continue;
     // under Change the label is the station's own ratio (the coded number the colour rides is clamped)
     const label = quantity !== "temperature" && horizon === "change" && pct !== null
-      ? changeDotLabel(row.change?.ratio ?? changeRatio(pct), row.change?.lowWater === true)
+      ? changeDotLabel(row.change?.ratio ?? changeRatio(pct), row.change?.lowWater === true, comparedDay(row.change?.from))
       : gaugeLabel(undefined, pct, tC, units);
     if (!label) continue;                   // quiet station: a bare dot would read as a bug
     features.push({

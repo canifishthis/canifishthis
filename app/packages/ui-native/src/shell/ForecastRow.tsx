@@ -22,7 +22,7 @@
  */
 import { BASIN_DAYS_WORDS, FORECAST_ROW_WORDS, temperatureFootVM, type DayHorizon, type ForecastRowVM, type ForecastTile, type Horizon } from "@app/core";
 import { useUnits, type ForecastRowState } from "@app/ui";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { PartPending } from "../regs/NetWaiting";
@@ -32,6 +32,7 @@ import { LegendCount } from "../Chrome";
 import { FORECAST_PALE_ALPHA, inkOn, laid, round, SPACE, type Palette, type StandingBand } from "../theme";
 import { TYPE } from "../type";
 import { useCappedScale } from "../textScale";
+import { useAreaWidth } from "../sidePanel";
 
 /** how far the row bleeds into the foot bar's side padding (`LegendStrip`, full: 14 px), so nine cells share 356 px of a 360 px phone */
 const ROW_BLEED = 12;
@@ -131,7 +132,7 @@ function DayTile({ tile, palette, onPick, testID, width, selectable }: {
 /** (T1401) the band key and the arrows' key moved into the map's one Key card (`MapKey`); this is what stays under the tiles: the tap hint, the pale line, the ring note */
 function Foot({ vm, palette, gaugeNote, tapHint, note }: { vm: ForecastRowVM; palette: Palette; gaugeNote: GaugeNote | null; tapHint: boolean; note: string | null }) {
   const fontScale = useCappedScale();
-  const rowWidth = useWindowDimensions().width - 2 * LEGEND_PAD;
+  const rowWidth = useAreaWidth() - 2 * LEGEND_PAD;
   return (
     <View style={{ gap: 4 }}>
       {/* the key line's slot (T1283, T1284): the pale line and the gauge note live in it side by side, or wrapped inside it; the slot is
@@ -173,7 +174,7 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
 }) {
   // the row's own box is there in every state (the states below are inside it), so the foot is findable while it waits or fails
   if (state.state === "loading" || state.state === "failed")
-    return <View testID={testID}><PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state={state.state} testID={`${testID}-${state.state}`} /></View>;
+    return <View testID={testID}><PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state={state.state} onRetry={state.state === "failed" ? state.again : undefined} testID={`${testID}-${state.state}`} /></View>;
   if (state.state === "none")
     return <View testID={testID}><Text testID={`${testID}-none`} style={{ ...TYPE.small, color: palette.sub }}>{state.line}</Text></View>;
   const { vm } = state;

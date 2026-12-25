@@ -463,8 +463,8 @@ export const RUN_WORDS = {
   field: "Each watershed group is coloured by its runs. Zoom in to see the streams.",
   slider: { label: "Day of the year", today: "Today", play: "Play through the year", pause: "Pause",
             value: (p: number, today: boolean) => (today ? `${pentadLabel(p)} (today)` : pentadLabel(p)),
-            /** (T377) a peak marker on the histogram: when most watershed groups have that run in the water */
-            peak: (name: string | null, p: number) => `${name ? `${name} peak` : "Peak"}, ${pentadLabel(p)}. Most watershed groups have this run in the water then.` },
+            /** (T377) a peak marker on the histogram: when that run comes in from the sea in most watershed groups */
+            peak: (name: string | null, p: number) => `${name ? `${name} peak` : "Peak"}, ${pentadLabel(p)}. In most watershed groups this run comes in from the sea then.` },
   /** the run-size key: the sheet's bars are on this scale */
   scale: { title: "Spawning fish counted by DFO. Total, or adults if no total. Tap a stream.", ticks: ["10", "100", "1k", "10k", "100k"] as const,
            none: "No counts. The app never guesses a count." },

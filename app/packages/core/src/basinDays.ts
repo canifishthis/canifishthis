@@ -32,6 +32,8 @@ export const BASIN_DAYS_WORDS = {
   noneKey: "— no reading or forecast for that day",
   /** the group itself cannot be had */
   noGroup: { browse: "No watershed group is on the map", water: "This water is in no watershed group" },
+  /** (T2005) the live readings could not be read: the gauge box's own words (`NO_ESTIMATE` "offline") */
+  unread: (name: string) => `${name} watershed. The app could not get the live readings.`,
   /** what is loading or failed, for core's part line (`partLine`) */
   part: "Watershed days",
   /** the row's name aloud */

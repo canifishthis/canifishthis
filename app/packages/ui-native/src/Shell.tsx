@@ -26,9 +26,11 @@
  */
 import { WATER_SCREEN_WORDS, appTooOld, appVersionNeeded, bellLabel, releaseNoticeVM, afterRange, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, bcNow, now as clockNow, regsLapsedMap, type ScreenName } from "@app/core";
 import { openProbe, type ItemId, type SectionId, type StationId } from "@app/data";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
-import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLikeVisit, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
+import { useLowWindow } from "./lowWindow";
+import { AreaWidthContext, SIDE_PANEL, SidePanelContext, sidePanelOn, SIDEWAYS_MIN } from "./sidePanel";
+import { bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
          BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, noticeParts, askOfNotice, askOfGauge, creekBox, type OpenAsk, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, scaleFoot, type Camera, type MapSpots } from "@app/map";
 import { hasSameSpot, openFolders, spotFromSharedLink, visitSpot } from "@app/data/spots";
@@ -122,6 +124,9 @@ const TAB_BAR_ROOM = 64;
 /** (T254) How long low-bandwidth mode waits with nothing downloading before the map's bait & fly marks are fetched. */
 const GEAR_QUIET_MS = 15_000;
 
+/** (T2004) the key beside the map scrolls in its panel: nothing on the map caps it */
+const OWN_ROOM = {};
+
 export function Shell(p: ShellProps) {
   const { source, palette, theme, tiles, spots = [], onSaveSpot, weather, feed, photos, loader = null, locate = null,
           menuInfo, checkRelease = null, releaseNamed = null, hydat, updates = null } = p;
@@ -208,12 +213,6 @@ export function Shell(p: ShellProps) {
   const railOverLive = Platform.select({ web: true, default: false }) && tabsRail && bottomBarShown(route)
     && (tab === "map" || tab === "conditions" || tab === "runs");
   const tabsH = tabsRail ? 0 : tabsRowH;
-  /**
-   * (T904, owner 2026-11-19) the Conditions key is a CARD floating over the map at the desktop class (`LegendStrip` `card`),
-   * centred and narrow: the map's scale bar, attribution and the gauge-only chip stay at the map's own bottom corners, beside
-   * it, not lifted over it. Elsewhere the foot is a bar across the window and they sit above it.
-   */
-  const footInset = mapFootInset(tabsRail, tab, footH);
   // (T1189) the floating line's own height, told by the line: the © stands level with its last cell
   const [lineH, setLineH] = useState(0);
   /**
@@ -237,6 +236,16 @@ export function Shell(p: ShellProps) {
   if (route.mode === "browse") browsed.current = true;
   const search = useShellSearch({ source, nav, recentStore: p.recentSearches ?? null });
   const { searching, session, searchMemory, field } = search;
+  // (T2004) held sideways, the foot of the Conditions and Facts maps is a panel beside the map; search has the whole window
+  const winW = useWindowDimensions().width;
+  const low = useLowWindow(), layoutWidth = useContext(LayoutWidthContext);
+  const side = sidePanelOn({ low, width: winW, tabsRail, browse: route.mode === "browse" && !searching, tab });
+  /**
+   * (T904, owner 2026-11-19) the Conditions key is a CARD floating over the map at the desktop class (`LegendStrip` `card`),
+   * centred and narrow: the map's scale bar, attribution and the gauge-only chip stay at the map's own bottom corners, beside
+   * it, not lifted over it. Elsewhere the foot is a bar across the window and they sit above it.
+   */
+  const footInset = side ? 0 : mapFootInset(tabsRail, tab, footH);
   /** (owner 2026-10-29) the page started ON a water (a landing): the map is readied behind it once idle (below) */
   const [landed] = useState(() => !!p.arriveAt && p.initialRoute?.mode === "water");
   // ...and only once the water's own page is up (its start applied, `start` null): the map must not race the page's files
@@ -263,7 +272,7 @@ export function Shell(p: ShellProps) {
    */
   const rail = useMapRail(go, route);
   /** (T303) my location on the browse maps: asked on the button's tap, never before */
-  const me = useMyLocation(locate, () => camera.current);
+  const me = useMyLocation(locate, () => camera.current, searching || route.mode !== "browse");
   /** (T384) a plain open (no start link took it anywhere, no camera held from before) goes to the reader: read once */
   const [opensHere] = useState(() => opensAtMe(p.initialRoute, p.arriveAt ?? p.fitAt ?? p.regsStart ?? null, heldCamera));
   /** THE MENU (owner 2026-10-21): its pages, listed by the More tab (T48), mounted below as back layers (menu/MenuHost). */
@@ -300,7 +309,7 @@ export function Shell(p: ShellProps) {
                                 runTiming: p.runTiming ?? null, stocking: p.stocking ?? null, depthCharts: p.depthCharts ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0, startsAt: camera.current,
                                 // (T1934) a desktop's search panel and Conditions card stand beside the map's middle, not across it
-                                cover: { top: tabsRail ? 0 : topBarBottom(), bottom: footInset, width: areaW, height: areaH },
+                                cover: { top: tabsRail ? 0 : topBarBottom(), bottom: footInset, width: side ? areaW - SIDE_PANEL : areaW, height: areaH },
                                 // (T1189) the card's Info view asks the run timing the Info map asks: one load path
                                 infoAsked: frame?.view === "info",
                                 // (T1411) the corridors' scene follows the map in front (a water's page over the browse map)
@@ -573,7 +582,7 @@ export function Shell(p: ShellProps) {
   const keyRoom = useMemo(() => ({ max: keyCardMax(ceiling, footH, overH), onOver: setOverH }), [ceiling, footH, overH]);
   const onTop = useCallback((part: MapTopPart, px: number) => { if (pageOpen) return; if (part === "corner") setCornerH(px); else setRailFoot(px); }, [pageOpen]);
   if (!pageOpen) {
-    const lift = creditsBottom(tabsRail, footH, lineH);
+    const lift = side ? 0 : creditsBottom(tabsRail, footH, lineH);
     creditsHeld.current = ceiling === undefined ? lift : Math.min(lift, ceiling);
   }
   // (T716) the tap's cue (`@app/ui` pressCue.ts): lit by the browse map's host, out once the map is back in front
@@ -622,7 +631,7 @@ export function Shell(p: ShellProps) {
   // consumed, the water's fit, the bars a water hides) reaches none of them under the hold — the screen changes once
   // (T856) with whether the rail floated over that render's map: the held map keeps its box and its left inset
   const lastBrowse = useRef<{ map: React.ReactNode; top: React.ReactNode; foot: React.ReactNode; tabs: React.ReactNode;
-                              railOver: boolean } | null>(null);
+                              railOver: boolean; side: boolean } | null>(null);
   const browseNow = !pageOpen && !viewing && !(adding && onSaveSpot);
   /**
    * (T1164) EVERY SCREEN IS MOUNTED THROUGH THIS: a fault while one is drawn ends that screen only (its own line, Try again,
@@ -811,11 +820,12 @@ export function Shell(p: ShellProps) {
                   : <TabBar active={tab} palette={palette} onChange={nav.toTab} />)
       : null,
   };
-  if (!pageOpen) lastBrowse.current = { map: browseLive, ...chromeLive, railOver: railOverLive };
+  if (!pageOpen) lastBrowse.current = { map: browseLive, ...chromeLive, railOver: railOverLive, side };
   const held = pane.holding ? lastBrowse.current : null;
   // (T856) the rail floats as the chrome DRAWN says: held, the last browse render's (its rail over its map, which keeps
   // its box and its left inset), not the live route's — a water's route has no bar, and the held map shrank by the rail
   const railOver = held ? held.railOver : railOverLive;
+  const sideDrawn = held ? held.side : side;
   // (T717) held: the last browse render's map element (the same map, kept mounted; its props as they were)
   const browse = held ? held.map : browseLive;
   const chrome = held ?? chromeLive;
@@ -824,7 +834,8 @@ export function Shell(p: ShellProps) {
     // (Fabric): a layout-only wrapper is flattened away, and the hold's pointerEvents made it a real view — the map was
     // re-parented into it, its surface torn down: black, then grey, for every hold (emulator)
     <View key="browse" ref={browseRef} collapsable={false}
-          style={!pageOpen || pane.holding ? { flex: 1 } : winOpen ? { ...keptStyle(lastBrowse.current?.tabs ? tabsH : 0), opacity: 1, backgroundColor: palette.tint } : keptStyle(lastBrowse.current?.tabs ? tabsH : 0)}
+          // (T2004) a map kept under a page keeps the room it had beside its panel, until the phone is turned upright
+          style={!pageOpen || pane.holding ? { flex: 1, marginLeft: sideDrawn ? SIDE_PANEL : 0 } : winOpen ? { ...keptStyle(lastBrowse.current?.tabs ? tabsH : 0), opacity: 1, backgroundColor: palette.tint } : { ...keptStyle(lastBrowse.current?.tabs ? tabsH : 0), ...(lastBrowse.current?.side && low && winW >= SIDEWAYS_MIN ? { marginLeft: SIDE_PANEL } : null) }}
           // (T716) …except while a lift's open waits for its click: a second tap (a double tap: MapLibre's zoom) must
           // still reach the map, or the detector, seeing none, confirms the first as a click and the water opens
           pointerEvents={!pageOpen || tapAwaiting || winOpen ? "auto" : "none"} aria-hidden={pageOpen && !pane.holding && !winOpen}>
@@ -849,6 +860,7 @@ export function Shell(p: ShellProps) {
                 onOpenHome={() => nav.opener.gauge(route.station)} />, back)}
     </View>
   );
+  const topLeft = railOver ? NAV_RAIL.width : sideDrawn ? SIDE_PANEL : 0;
   const body = <View style={{ flex: 1 }}>{browseView}{waterView}{gaugeView}</View>;
   return layered(withInSeason(coached(<>
     {/* a regulations tab's "Report a problem with this page" reads the menu from here (menu/ReportLink) */}
@@ -867,7 +879,7 @@ export function Shell(p: ShellProps) {
       {/* (T1532) the map's area: its height under the credits' ceiling (`creditsCeiling`), measured on the browse screen only, as `footH` is */}
       <View style={{ flex: 1 }} onLayout={(e) => { if (!pageOpen) { setAreaH(Math.round(e.nativeEvent.layout.height)); setAreaW(Math.round(e.nativeEvent.layout.width)); } }}>
         {topBar && <MapNotices col={col} lapsed={regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow())}
-                                palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={railOver ? NAV_RAIL.width : 0} onHeight={setNoticesH} onNet={() => nav.toTab("more")} />}
+                                palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={topLeft} onHeight={setNoticesH} onNet={() => nav.toTab("more")} />}
         <EdgeBack drag={nav.edge}>
           <WaterViewsContext.Provider value={nav.waterViews && share ? { ...nav.waterViews, share } : nav.waterViews}>
             {/* Regulations and Conditions take the swipe anywhere on them (the Conditions maps and chart shielded),
@@ -883,18 +895,29 @@ export function Shell(p: ShellProps) {
           */}
         {/* (T498) held, the frozen bars take no press (their handlers are the last browse render's); one wrapper always,
             so the hold neither mounts nor remounts them */}
-        <View collapsable={false} style={{ position: "absolute", left: railOver ? NAV_RAIL.width : 0, right: 0, top: 0, bottom: 0, zIndex: 2 }}
-              pointerEvents={held ? "none" : "box-none"}>{chrome.top}</View>
+        <View collapsable={false} style={{ position: "absolute", left: topLeft, right: 0, top: 0, bottom: 0, zIndex: 2 }}
+              pointerEvents={held ? "none" : "box-none"}>
+          <AreaWidthContext.Provider value={topLeft === SIDE_PANEL ? winW - SIDE_PANEL : null}>{chrome.top}</AreaWidthContext.Provider>
+        </View>
         {/* (T275) THE FOOT OVERLAYS THE MAP: a block at the bottom of the map area that hangs up over the map. Its height
             changes with the mode (Standard / Salmon / Runs / Conditions) and as a flex sibling it resized the map each
             time; now the map keeps its size and camera, and only the block changes. (T397) It is INSIDE the map area,
             not hung from a zero-height row: Android delivers a native drag only within the parent's bounds, so the Runs
             species row (a native horizontal ScrollView) never scrolled, while taps (hit-tested in JS) still worked. */}
-        <View testID="map-foot" style={{ position: "absolute", left: railOver ? NAV_RAIL.width : 0, right: 0, bottom: 0, zIndex: 1 }} pointerEvents="box-none"
+        <View testID="map-foot" pointerEvents="box-none"
+              style={sideDrawn ? { position: "absolute", left: 0, width: SIDE_PANEL, top: 0, bottom: 0, zIndex: 1, backgroundColor: palette.card, borderRightWidth: 1, borderRightColor: palette.line2 }
+                               : { position: "absolute", left: railOver ? NAV_RAIL.width : 0, right: 0, bottom: 0, zIndex: 1 }}
               // (T717) measured on the browse screen only: a water's page empties the foot, and a 0 kept from there put the
               // Conditions map's card at the bottom edge (and moved the kept map's insets) for a frame after Back
               onLayout={(e) => { if (!pageOpen) setFootH(Math.round(e.nativeEvent.layout.height)); }}>
-          <KeyRoomContext.Provider value={keyRoom}>{chrome.foot}</KeyRoomContext.Provider>
+          <SidePanelContext.Provider value={sideDrawn}>
+            <AreaWidthContext.Provider value={sideDrawn ? SIDE_PANEL : null}>
+              {/* what stands in the panel is laid out as on a phone that wide, however wide the window is */}
+              <LayoutWidthContext.Provider value={sideDrawn ? SIDE_PANEL : layoutWidth}>
+                <KeyRoomContext.Provider value={sideDrawn ? OWN_ROOM : keyRoom}>{chrome.foot}</KeyRoomContext.Provider>
+              </LayoutWidthContext.Provider>
+            </AreaWidthContext.Provider>
+          </SidePanelContext.Provider>
         </View>
       </View>
       </View>

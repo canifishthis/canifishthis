@@ -3,7 +3,7 @@
  * never over a reading taken on the day; discharge only; offline waits. Whole values, LOCAL timestamps.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { percentileInBand, type Band } from "@app/core";
+import { percentileInBand, setFailureSink, type Band } from "@app/core";
 import { dayFlowAskable, fillDayFlow, fillDayPanel, flowOnDay, storedHydat, needsDayFlow, needsDayPanel, panelOnDay, readingIsTheDays, savedGauges,
          type HydatDaily, type HydatDay } from "./dayFlow";
 import { fastPorts } from "./fastFail";
@@ -220,6 +220,18 @@ describe("the visit day's flow on a spot", () => {
                                        percentile: 0.375, place: 0.375, source: "feed", filledAt: SAVED });
     expect(dayFlowLine(got.spot.dayFlow)).toBe("30 m³/s, less water than on 6 of 10 days at this time of year — filled in from the day's "
       + "record (ECCC's daily mean, provisional, Tue 20 Oct 2026).");
+  });
+
+  it("(T1956) a series that missed its time is not an empty record: the day waits, and the next refresh fills it", async () => {
+    const day = new Date(2026, 9, 20, 9).getTime();
+    const s = backdated({ visitedAt: day, createdAt: day, updatedAt: day,
+                          reading: { station: "08MH001", discharge: null, level: null, percentile: null, at: null } });
+    const slow = { ...source(), gaugeSeries: () => new Promise<never>(() => {}) } as WaterSource;
+    const undo = setFailureSink(() => {});
+    const ports = fastPorts({ source: slow, history: { hydat: hydat({ kind: "none" }) } }, () => true, 5);
+    const got = await fillDayFlow(s, { source: ports.source, ...ports.history }, SAVED);
+    undo();
+    expect([got.spot, got.answer, needsDayFlow(got.spot)]).toEqual([s, { kind: "offline" }, true]);
   });
 
   it("a level-only station settles as no flow, said; the strip compares no flow", async () => {

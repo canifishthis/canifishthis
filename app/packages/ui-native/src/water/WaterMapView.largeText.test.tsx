@@ -49,6 +49,17 @@ describe("<WaterMapView> at a large text size (T1418 C)", () => {
     }).toEqual({ more: null, parts: true, gone: [null, null, null], pane: null });
   });
 
+  // MUTATION: keep them side by side -> "Downstream" one letter under another in a window of 195 px
+  it("(T2011) in a phone's browser at 200 % page zoom the steps stand one above the other, their words never cut", async () => {
+    const wide = (w: number) => Object.defineProperty(document.documentElement, "clientWidth", { value: w, configurable: true });
+    try {
+      wide(195); window.dispatchEvent(new Event("resize"));
+      mount(1, await coqMouth());
+      await ready();
+      expect([screen.getByTestId("water-map-steps").style.flexDirection, screen.getByTestId("water-map-step-up").style.webkitLineClamp]).toEqual(["column", ""]);
+    } finally { cleanup(); wide(390); window.dispatchEvent(new Event("resize")); }
+  });
+
   it("at 2x: the map keeps its share, the card holds the steps stacked whole, Show regulations, More (no name)", async () => {
     mount(2, await coqMouth());
     await ready();
