@@ -207,7 +207,7 @@ export const INFO_CARD_WORDS = {
     /** NEW: a lane in every month */
     allYear: "all year",
     /** NEW (screen reader): the fish row */
-    label: (name: string, now: string, lanes: readonly string[]) => `${name}. ${now}. ${lanes.join("; ")}.`,
+    label: (name: string, now: string, lanes: readonly string[]) => `${name}. ${now}.${lanes.length ? ` ${lanes.join("; ")}.` : ""}`,
     lane: (name: string, months: string) => `${name}: ${months}`,
     /** NEW: the day the table's line marks, said under the table ("Sep 13–17") */
     dayMark: (days: string) => `The line marks ${days}`,
