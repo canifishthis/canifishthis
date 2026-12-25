@@ -13,36 +13,37 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState, Platform, Share, StatusBar, Text, View, useColorScheme, useWindowDimensions } from "react-native";
-import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useFonts } from "expo-font";
 // (T741, T910) the faces per platform: the phone's TTF, each from its own weight's folder (`fonts.native.ts`); the web's
 // WOFF2 from our own /assets/fonts/ (`fonts.web.ts`). `tools/font-imports.test.ts` holds both to the faces drawn.
 import { FONT_SOURCES } from "./fonts";
 import "./highContrast";
-import { applyLine, DOWNLOAD_NOTE_WORDS, downloadFraction, failedStartLine, restartsByItself, INSTALL_WORDS, WEB_RELOAD_WORDS, stillLine, MAP_CREDITS, MOBILE_DATA_WORDS, mobileDataDecision, installLine, SETUP_WORDS, setupFraction, setupLine, netBanner, progressWords, rolledBackLine, splashLineFor, startStage, updatedToast, UPDATE_LOG_WORDS, UPDATE_WORDS, versionHeaders,
-         versionLine, duringExternalFlow, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
+import { applyLine, failedStartLine, restartsByItself, INSTALL_WORDS, WEB_RELOAD_WORDS, MAP_CREDITS, SETUP_WORDS, rolledBackLine, splashLineFor, startStage, updatedToast, UPDATE_LOG_WORDS, UPDATE_WORDS, versionHeaders,
+         versionLine, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
 import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpStocking, httpDepthCharts, httpSalmonFeed, manifestDate, noteHeld, openRunTimingStore,
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
-import { AppTooOldError, bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
+import { AppTooOldError, bootSaid, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
 import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
-import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, FirstDownload, THEMES, UpdateToast, ReplacedBanner, LinkFailedBar, setLinkFailedSink, setCorridorService, setChartHasher, type ThemeName,
+import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, UpdateToast, ReplacedBanner, LinkFailedBar, setLinkFailedSink, setCorridorService, setChartHasher, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
-import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useLinkFail, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
-         loadRegsStore, reportFailure, resumeNoteOf, resumeNoteText, START_NOTICE_WORDS, startNeedsRelease, startNoticeLine, takeResumeNote,
-         type AddressState, type PairingInput, type Route, type StartLink, type StatusSource,
+import { LayoutWidthContext, liveFetch, NetRoot, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
+         reportFailure, resumeNoteOf, resumeNoteText, takeResumeNote,
+         type AddressState, type PairingInput, type Route, type StatusSource,
          draftOpen, feedMoved, useAppUpdate } from "@app/ui";
-import { onAppLink } from "./appLink";
 import { keepTheme, readTheme } from "./themeChoice";
-import { applyAppLink, nextAsk, shownNotice, stockedRequest, tapRequest, type OpenRequest } from "./appLinkOpen";
+import { useLinks } from "./useLinks";
+import { useFirstDownload } from "./useFirstDownload";
+import { LoadingScreen } from "./loadingScreen";
 import { useSpotsApp } from "./spotsApp";
-import { routeAddress, routeCamera, routeLinks, routeUrl, systemBack } from "./systemBack";
+import { routeAddress, routeCamera, routeUrl, systemBack } from "./systemBack";
 import { locate } from "./locate";
 import { returnedFromBackground } from "./returnedFromBackground";
 import { share } from "./share";
 // (T390) the platform's way to a newer app: Play's in-app update, the App Store page, the staging APK page; none on the web
 import { makeAppUpdater } from "./appUpdater";
-import { resolveStart, startCamera, startLink } from "./startLink";
+import { startCamera, startLink } from "./startLink";
 import { exitSource } from "./exitInfo";
 import { trimOnPressure } from "./memoryTrim";
 import { autoReload, dataReload, installReplaced, reloadPage } from "./replaced";
@@ -56,7 +57,7 @@ import { clearMapCacheOnce } from "./mapCache";
 import { releaseSplash } from "./splash";
 import { addPrintStyle } from "./printStyle";
 // (T234) the phone's local notifications (gauge alerts, new data ready) and their background check; none on the web
-import { notifications, onTap, setWakeUpdates } from "./notify";
+import { notifications, setWakeUpdates } from "./notify";
 
 import { MapGuardRoot } from "./mapGuardRoot";
 import { appFeedGate, bootGate } from "./gates";
@@ -159,6 +160,7 @@ if (CRASH_URL) {
  */
 const RESUME = takeResumeNote(resumeStore);
 let resumeOpen = RESUME?.open ?? null;
+const takeResume = () => { const o = resumeOpen; resumeOpen = null; return o; };
 let resumeBefore = RESUME ? { before: RESUME.before, at: RESUME.at } : null;
 /** (T251) the Updates log's "simulate offline": the update service is told the network is down while on */
 const devOffline = { on: false };
@@ -182,78 +184,6 @@ setSynopsisNet({ low: () => NET.mode().low, bps: () => NET.meter.bps(), meter: N
 
 /** (T254) How long the app, its data open, waits for its type faces before it draws in the system face. */
 const FONT_WAIT_MS = 4000;
-
-/** (T254) Under the start spinner on a slow or missing line: said, and how far the map's first file has come. */
-function BootNetLine({ colour }: { colour: string }) {
-  const { mode } = useNet();
-  const now = useNetActivity(NET);
-  const said = netBanner(mode);
-  if (!said && !now.downloads.length) return null;
-  const loaded = now.downloads.reduce((a, d) => a + d.loaded, 0);
-  const total = now.downloads.every((d) => d.total !== null) ? now.downloads.reduce((a, d) => a + (d.total ?? 0), 0) : null;
-  return (
-    <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-slow" style={{ color: colour, fontSize: 12, textAlign: "center", paddingHorizontal: 24 }}>
-      {[said, progressWords(loaded, total)].filter(Boolean).join(" · ")}
-    </Text>
-  );
-}
-
-/**
- * (T760) Under the first install's bar: said once the byte count has not moved for a minute (`useDownloadStill`), gone
- * when it moves. `bytes` null: not downloading (no line). (T738) The count is the bytes had as they are (`Progress.had`),
- * not the bar's held-up figure: a file queued again from zero is moving while the bar holds.
- */
-function BootStillLine({ bytes, colour }: { bytes: number | null; colour: string }) {
-  const { mode } = useNet();
-  if (!useDownloadStill(bytes)) return null;
-  return (
-    <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-still" style={{ color: colour, fontSize: 13, textAlign: "center", paddingHorizontal: 24 }}>
-      {stillLine(mode.offline)}
-    </Text>
-  );
-}
-
-/** The loader's height (its width is `COHO_WIDTH`): what the words hang below. */
-const BOOT_LOADER_H = cohoHeight(COHO_WIDTH);
-/** (T1603) the coho over the first download's page: smaller, so the page fits a small phone */
-const FIRST_ASK_FISH = 120;
-/**
- * (T244) THE LOADING SCREEN: the loader at the centre of the WINDOW, its pun beneath, then the step and the progress.
- * (T814, owner 2026-11-17) the loader is the owner's linocut coho (`LoadingState coho`, `COHO_WIDTH` wide), no longer the
- * circling fish; (T843) the native splash picture (`pnpm splash`) is the coho's first frame at this size, so the hand-off
- * is the same picture. The loader is drawn at once (`immediate`: no 300 ms hold) at the
- * centre of the window, not of the safe area (the native splash is centred in the window), so the insets' difference is
- * taken back out. Everything else hangs below it, so what arrives late (the step, a download bar) never moves it. The
- * native splash is let go once the loader is laid out.
- */
-function BootScreen({ palette, line, words, saying = false, children }: {
-  palette: (typeof THEMES)[ThemeName]; line: string; words: string; saying?: boolean; children?: React.ReactNode;
-}) {
-  const insets = useSafeAreaInsets();
-  const onLayout = useCallback(() => {
-    // two frames: the loader's sheet is drawn on the first one after layout
-    requestAnimationFrame(() => requestAnimationFrame(releaseSplash));
-  }, []);
-  return (
-    <View testID="boot-screen" style={{ flex: 1, transform: [{ translateY: (insets.bottom - insets.top) / 2 }] }}>
-      <View style={{ position: "absolute", top: "50%", marginTop: -BOOT_LOADER_H / 2, left: 0, right: 0, alignItems: "center" }}
-            onLayout={onLayout}>
-        <LoadingState palette={palette} size={COHO_WIDTH} label={words} immediate coho />
-      </View>
-      <View style={{ position: "absolute", top: "50%", marginTop: BOOT_LOADER_H / 2 + 8, left: 0, right: 0, alignItems: "center", gap: 10 }}>
-        {/* (T852) the line under the coho: the red rule, then the line small and muted */}
-        <LoaderLine palette={palette}>
-          {saying
-            ? <SayingLine style={{ ...loaderLineText(palette), paddingHorizontal: 24 }} />
-            : <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-line" style={{ ...loaderLineText(palette), paddingHorizontal: 24 }}>{line}</Text>}
-        </LoaderLine>
-        {/* (T852) the step beneath, a step quieter than the line above it (as in the owner's pick B) */}
-        <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-words" style={{ ...TYPE.small, color: palette.sub, textAlign: "center", paddingHorizontal: 24 }}>{words}</Text>
-        {children}
-      </View>
-    </View>
-  );
-}
 
 export default function App() {
   const scheme = useColorScheme();
@@ -319,70 +249,18 @@ export default function App() {
   // (T760) one try at a time, and a connection's failure also once a minute by itself behind its words (`useBootTries`)
   const tries = useBootTries();
   const [autoTries, setAutoTries] = useState(0);
-  /*
-   * (T1603) A NEW INSTALL is asked on its own page (`firstAsk`), on Wi-Fi too; on mobile data its answer is the setting below.
-   * (T298) A LARGE DOWNLOAD ON MOBILE DATA after that (the phone left Wi-Fi, or a set this app cannot read): the reader's setting (the update service keeps it: Always / Ask / Wi-Fi
-   * only) decides; on Ask the boot screen asks once — "Download now" / "Wait for Wi-Fi" — and the answer is SAVED as
-   * the setting (owner 2026-10-29), said in one line with where to change it. Held for Wi-Fi, the screen offers
-   * "Download now" (this time only); the system's downloader starts by itself on Wi-Fi, the app open or not.
-   */
   const updatesRef = useRef<UpdateService | null>(null);
-  const [mobileAsk, setMobileAsk] = useState<{ bytes: number; answer: (a: "now" | "wifi") => void } | null>(null);
-  // (T1603) a new install: the download asked for with its size, on Wi-Fi too, and what the app sends said first
-  const [firstAsk, setFirstAsk] = useState<{ bytes: number; metered: boolean; answer: (a: "now" | "wifi") => void } | null>(null);
+  const download = useFirstDownload({ phone: !WEB, firstStart, updates: updatesRef });
   useEffect(() => { firstStart.reportLoadFailure(); }, []);
-  const [mobileSaved, setMobileSaved] = useState(false);
-  const [wifiWait, setWifiWait] = useState<(() => void) | null>(null);
-  // (T298) Android 13+: the system's download notification needs the app's leave to notify — asked once, with why
-  const [askingNotify, setAskingNotify] = useState(false);
-  const beforeBackground = useCallback(async () => {
-    const bg = backgroundDownloads;
-    if (!bg?.notificationsAllowed || !bg.askNotifications || await bg.notificationsAllowed()) return;
-    setAskingNotify(true);
-    try { await duringExternalFlow(() => bg.askNotifications!()); } finally { setAskingNotify(false); }
-  }, []);
-  const mobileGate = useMemo((): MobileDataGate | null => WEB ? null : {
-    decide: async (bytes) => {
-      const u = updatesRef.current;
-      let metered = (await connectivity.meteredNow?.()) ?? false;
-      if (!firstStart.answered()) {
-        const a = await new Promise<"now" | "wifi">((answer) => setFirstAsk({ bytes, metered, answer }));
-        setFirstAsk(null);
-        firstStart.answer();
-        if (metered) {   // the page said so: its answer is the mobile-data one too
-          u?.setMobileData(a === "now" ? "always" : "wifi");
-          setMobileSaved(true);
-          return a === "now" ? "go" : "wifi";
-        }
-        metered = (await connectivity.meteredNow?.()) ?? false;   // asked on Wi-Fi: has the phone left it since?
-      }
-      const d = mobileDataDecision(u?.snapshot().mobileData ?? "ask", metered, bytes);
-      if (d !== "ask") return d === "go" ? "go" : "wifi";
-      const a = await new Promise<"now" | "wifi">((answer) => setMobileAsk({ bytes, answer }));
-      setMobileAsk(null);
-      u?.setMobileData(a === "now" ? "always" : "wifi");
-      setMobileSaved(true);
-      return a === "now" ? "go" : "wifi";
-    },
-    untilAllowed: async () => {
-      if (!((await connectivity.meteredNow?.()) ?? false)) return "wifi";
-      return new Promise<"wifi" | "now">((resolve) => {
-        let off: (() => void) | undefined;
-        const end = (r: "wifi" | "now") => { off?.(); setWifiWait(null); resolve(r); };
-        off = connectivity.watchMetered?.((m) => { if (!m) end("wifi"); });
-        setWifiWait(() => () => end("now"));
-      });
-    },
-  }, []);
   const boot = useReleaseBoot(useMemo(() => ({
     manifestUrl: ENDPOINTS.manifest, releaseBase: ENDPOINTS.release, wasmBase: ENDPOINTS.sqlWasm, platform, feed,
-    salmonFeed, deferUpdate: true, net: NET, background: backgroundDownloads, mobileData: mobileGate, beforeBackground,
+    salmonFeed, deferUpdate: true, net: NET, background: backgroundDownloads, mobileData: download.gate, beforeBackground: download.beforeBackground,
     // (T722 F6) iOS: the release is kept out of the device's backup (null on Android and the web)
     noBackup: excludeFromBackup,
     // (T251) a phone's requests name the app; the first install, and the web's boot (T1465: the data can be ahead of the
     // site), are gated by the release's minAppVersion
     ...bootGate(APP_VERSION, WEB ? null : DATA_FETCH),
-  }), [feed, salmonFeed, mobileGate, beforeBackground]), tries.attempt, tries.quiet);
+  }), [feed, salmonFeed, download.gate, download.beforeBackground]), tries.attempt, tries.quiet);
   const settleTries = tries.settle;
   useEffect(() => settleTries(boot), [boot, settleTries]);
   const booted = boot.state === "ready" ? boot.booted : null;
@@ -396,38 +274,6 @@ export default function App() {
     if (!heldRelease || !notifications) return;
     try { notifications.settings.update(noteHeld(heldRelease)); } catch (e) { reportFailure(e); }
   }, [heldRelease]);
-  // (T234) a notification's tap: a gauge alert opens its water's Conditions (the one that started the app too)
-  const [openRequest, setOpenRequest] = useState<OpenRequest | null>(null);
-  // (T234 v1.1) a new-app-version tap: the bell opens on its App update, the version asked now
-  const [openUpdate, setOpenUpdate] = useState(0);
-  useEffect(() => onTap((d) => {
-    if (d.kind === "gauge") setOpenRequest(tapRequest(d, nextAsk()));
-    if (d.kind === "app") setOpenUpdate(nextAsk());
-    if (d.kind === "stocking") setOpenRequest((was) => stockedRequest(d, nextAsk()) ?? was);
-  }), []);
-  // (T625) a tapped share link (Android App Links) opens its water through the same request, on the view the link names
-  // (T605) and a region page's `/?fit=` opens the map framed on its box
-  // (T1035) the link's `theme` is applied as the web's start link's is; (T1034) its `part` opens that part
-  // (T1038) its day, horizon, page start, angler and `whole` as the web's start link hands them; a past day is said
-  const [noticeShut, setNoticeShut] = useState(false);
-  const [linkNotice, setLinkNotice] = useState<string | null>(null);
-  const [dayNotice, setDayNotice] = useState<string | null>(null);   // (T1674) the link's day was past the regulations' last one
-  // (T1658) a dam or bridge picked in search that could not be found on its water: said in the same line
-  const [placeNote, setPlaceNote] = useState<string | null>(null);
-  const showPlaceNote = useCallback((l: string | null) => { setPlaceNote(l); if (l) setNoticeShut(false); }, []);
-  // (T1925) a link that did not open is said over the map, with Try again, until it opens or the reader moves on
-  const linkFail = useLinkFail(holdPlace);
-  useEffect(() => onAppLink((o) => applyAppLink(o, { setTheme, setOpenRequest, setWho: setAnglerProfile,
-                                                     setNotice: (l) => { setLinkNotice(l); setDayNotice(null); setNoticeShut(false); } }),
-                             { resumed: RESUME !== null, onFail: linkFail.onFail }), []);
-  // (T1330) the place the restart left from (the resume note): opened once, through the same link path
-  useEffect(() => {
-    const o = resumeOpen;
-    resumeOpen = null;
-    if (o) applyAppLink(o, { setTheme, setOpenRequest, setWho: setAnglerProfile,
-                             setNotice: (l) => { setLinkNotice(l); setDayNotice(null); setNoticeShut(false); } });
-  }, []);
-
   /*
    * (T231) THE UPDATE SERVICE (owner 2026-10-28: "check the data origin for new updates and download them"): the three
    * feeds and the release, checked on start, on the way back to the foreground, on an interval and on the sync icon;
@@ -451,7 +297,7 @@ export default function App() {
     feedGate,
     feeds: [
       { id: "gauges", url: ENDPOINTS.checks.gauges,
-        apply: (text) => { feed.offer!(JSON.parse(text)); void feed.syncObservations?.(); } },
+        apply: (text) => { feed.offer!(JSON.parse(text)); void feed.syncObservations?.(); }, asked: (answered) => feed.asked?.(answered) },
       { id: "dfo", url: ENDPOINTS.checks.dfo, apply: (text) => salmonFeed.offer!(text) },
       // (T548) a feed this app cannot read throws: shown and reported, never recorded as updated
       { id: "inseason", url: ENDPOINTS.checks.inseason, apply: (text) => inSeason.offer!(text) },
@@ -636,29 +482,11 @@ export default function App() {
   }, [boot]);
   useEffect(() => { const t = data?.pairing.manifest.tiles.current?.id; drawnHandles.current = t ? tilesHandles(data!.pairing.manifest, t) : null; }, [data]);
 
-  // (T369) THE START LINK, resolved in the release now open (web-only: `./startLink` `resolveStart`: a place → the section of the
-  // stream that spans it → its water and part HERE; a water of one part named alone → that part) before the Shell
-  // opens on it, so the first frame drawn is the resolved one; and the address bar makes its places from the same
-  // release (`routeLinks`)
-  const [start, setStart] = useState<StartLink | null | undefined>(() => (startNeedsRelease(START) ? undefined : START));
-  useEffect(() => {
-    if (!data) return;
-    let live = true;
-    // the regs store opens when the address first needs a place (a water on screen), never on a first paint of the map
-    routeLinks(() => loadRegsStore(data.loader), data.loader);
-    if (START && startNeedsRelease(START)) {
-      const link = START;
-      loadRegsStore(data.loader).then((st) => resolveStart(link, st, data.loader, data.source))
-        .then((l) => { if (live) setStart(l); },
-              // (T369 D9) a place that could not be READ (offline, a failed fetch) is said as that, never "not on this map"
-              (e: unknown) => { reportFailure(e); if (live) setStart({ ...link, place: null, tap: null, notice: link.place ? "place-unread" : link.notice }); });
-    }
-    return () => { live = false; };
-  }, [data]);
+  // the web's start link, tapped links and notifications, the place a restart left, and the line they say (`useLinks.ts`)
+  const links = useLinks({ startLink: START, data, setTheme, resumed: RESUME !== null, takeResume, onRoute: holdPlace });
+  const start = links.start;
   // (T360) Android asking for memory back: the maps drop what they do not draw (native), the databases their page caches
   useEffect(() => (data ? trimOnPressure(data.loader, reportFailure) : undefined), [data]);
-  // (T1038) a phone link's notice (the web's start notice, same words) is said in the same line
-  const startNotice = shownNotice(placeNote ?? startNoticeLine(start ?? null), linkNotice, noticeShut, dayNotice);
 
   const dataSource = data?.source ?? null;
   // (T1423) the spots (phone only; the web's is empty): store, photos, writes, refresh, follow, the day's flow
@@ -676,7 +504,7 @@ export default function App() {
   }, [boot, tooOld, shownAtOnce, autoTries, tries.again]);
   // (T760) the reader is asked something by a try of the app's own (the first download, mobile data, the notification's leave): the loading
   // screen shows the question; the failure would hide it
-  const failed = boot.state === "failed" && (tooOld || shownAtOnce || autoTries >= 2) && !firstAsk && !mobileAsk && !askingNotify
+  const failed = boot.state === "failed" && (tooOld || shownAtOnce || autoTries >= 2) && !download.asking
     ? boot.error.message : null;
   // (T760, owner 2026-11-15 "keep trying by itself") a failure that is the connection's, on screen with its words and Try
   // again, is also tried again by the app once a minute (in the foreground, one try at a time), so the install finishes
@@ -704,8 +532,6 @@ export default function App() {
   const retryBoot = tries.tap;
   const stage = boot.state === "loading" ? boot.stage : boot.state === "failed" ? "manifest" : "paint";
   const progress = boot.state === "loading" ? boot.progress : null;
-  // (T272) a first install's second stage: everything is down, and it is being set up on the device
-  const setup = progress?.setup ?? null;
   // T215: our copy of the synopsis PDF (the release names it; fetched on the first highlighted open, from the release
   // base on web and phone alike — it is not part of the installed set). None: "open the PDF" stays the plain link.
   const synopsis = boot.state === "ready" ? boot.booted.manifest.synopsis : null;
@@ -744,7 +570,7 @@ export default function App() {
   const ready = fontsIn || !!fontError || fontWaitOver;
   // (T244) the native splash is let go when the boot screen's fish is up (BootScreen); a start that skips that screen lets it go here
   useEffect(() => { if (failed || (ready && data)) releaseSplash(); }, [failed, ready, data]);
-  const bootWords = setup ? SETUP_WORDS.title : (stage === "apply" ? applyLine(boot.state === "loading" ? boot.release : null) : startStage(!ready && data ? "fonts" : stage));
+  const bootWords = progress?.setup ? SETUP_WORDS.title : (stage === "apply" ? applyLine(boot.state === "loading" ? boot.release : null) : startStage(!ready && data ? "fonts" : stage));
 
   // (T45) THE WINDOW'S WIDTH, read here and nowhere else in the app: every screen takes its layout class from it
   // (@app/ui `useLayoutClass`), so a component arranges itself for a phone, a tablet or a desktop without reading the window
@@ -794,13 +620,13 @@ export default function App() {
       ) : ready && data && start !== undefined ? (
         <View style={{ flex: 1 }}>
         {/* (T369) a start that opened less than its link named says so (a place this release does not hold) */}
-        {startNotice && (
-          <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="start-notice" accessibilityRole="button" onPress={() => setNoticeShut(true)}
+        {links.notice && (
+          <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="start-notice" accessibilityRole="button" onPress={links.shutNotice}
                 style={{ color: palette.sub, fontSize: 12, paddingVertical: 6, paddingHorizontal: 12 }}>
-            {startNotice}
+            {links.notice}
           </Text>
         )}
-        <LinkFailedBar palette={palette} fail={linkFail.fail} />
+        <LinkFailedBar palette={palette} fail={links.fail} />
         {/* (T1016) the page is older than what the server serves: one line, one action */}
         <ReplacedBanner palette={palette} notice={replacedNotice} />
         {rolledBack && (
@@ -824,10 +650,10 @@ export default function App() {
                spots={spotsApp.spots}
                fishImages={FISH_IMAGES}
                systemBack={systemBack}
-               initialRoute={place.route ?? start?.route} onRoute={linkFail.onRoute} onPlaceNote={showPlaceNote} openRequest={openRequest} onLinkNotice={(l) => { setLinkNotice(l); setNoticeShut(false); }} openUpdate={openUpdate}
+               initialRoute={place.route ?? start?.route} onRoute={links.onRoute} onPlaceNote={links.showPlaceNote} ask={links.ask} onLinkNotice={links.sayLinkNotice}
                initialDay={place.address ? place.address.day : start?.day ?? null}
                // (T1674) a link's day after the regulations' last one opened as today: said in the start notice's line
-               onDayOutside={() => { setDayNotice(START_NOTICE_WORDS["day-outside"]); setNoticeShut(false); }}
+               onDayOutside={links.sayDayOutside}
                initialHorizon={place.address ? place.address.horizon : start?.horizon ?? null} onAddress={holdAddress}
                cameraHold={place.cameras} onCamera={routeCamera} regsStart={start?.regs ?? null} arriveAt={start?.arrive ?? null} fitAt={start?.fit ?? null}
                locate={locate} locationAsk={locationAsk} share={share}
@@ -849,64 +675,8 @@ export default function App() {
         {/* (T231) a downloaded update was put in use (T1330: by the restart before this launch): said */}
         <UpdateToast text={toast} palette={palette} onDone={clearToast} />
         </View>
-      ) : firstAsk ? (
-        <FirstDownload palette={palette} bytes={firstAsk.bytes} metered={firstAsk.metered} onAnswer={firstAsk.answer}
-                       fish={<LoadingState palette={palette} size={FIRST_ASK_FISH} label="" immediate coho />} />
       ) : (
-        // THE LOADING SCREEN, and on a phone's first run the download screen: which step, and how much is down
-        <BootScreen palette={palette} line={splashLine} words={bootWords}
-                    // (T298) the fish sayings take turns while the first install downloads or waits
-                    saying={(stage === "install" || stage === "wifi") && !setup}>
-          {/* (T298) on mobile data, asked once before the first download; the answer is kept as the setting */}
-          {mobileAsk && (
-            <View testID="boot-mobile-ask" style={{ alignItems: "center", gap: 10, paddingHorizontal: 24 }}>
-              <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.ink, fontSize: 15, textAlign: "center" }}>{MOBILE_DATA_WORDS.prompt(mobileAsk.bytes)}</Text>
-              <View style={{ flexDirection: "row", gap: 10 }}>
-                <Button palette={palette} label={MOBILE_DATA_WORDS.now} testID="boot-mobile-now" grow={false}
-                        onPress={() => mobileAsk.answer("now")} />
-                <Button palette={palette} label={MOBILE_DATA_WORDS.wait} kind="ghost" testID="boot-mobile-wait" grow={false}
-                        onPress={() => mobileAsk.answer("wifi")} />
-              </View>
-            </View>
-          )}
-          {askingNotify && (
-            <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-notify-why" style={{ color: palette.sub, fontSize: 13, textAlign: "center", paddingHorizontal: 24 }}>
-              {DOWNLOAD_NOTE_WORDS.why}</Text>
-          )}
-          {stage === "wifi" && (
-            <View testID="boot-wifi-wait" style={{ alignItems: "center", gap: 10, paddingHorizontal: 24 }}>
-              <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.sub, fontSize: 13, textAlign: "center" }}>{
-                Platform.select({ ios: MOBILE_DATA_WORDS.waitingIos, default: MOBILE_DATA_WORDS.waiting })}</Text>
-              {wifiWait && <Button palette={palette} label={MOBILE_DATA_WORDS.now} kind="ghost" grow={false}
-                                   testID="boot-wifi-now" onPress={wifiWait} />}
-            </View>
-          )}
-          {mobileSaved && !setup && (
-            <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-mobile-saved" style={{ color: palette.faint, fontSize: 12, textAlign: "center" }}>{MOBILE_DATA_WORDS.saved}</Text>
-          )}
-          {/* (T254) on a slow or missing line: said, and how far the map's first file has come */}
-          {stage !== "install" && !setup && <BootNetLine colour={palette.faint} />}
-          {/* (T272) the first bar: the download; it stays (full) under the second stage's bar */}
-          {(stage === "install" || setup) && progress && progress.of > 0 && (
-            <>
-              <StageBar palette={palette} value={downloadFraction(progress)} testID="boot-download-bar" />
-              <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.sub, fontSize: 13 }}>{installLine(progress)}</Text>
-              {/* (T298) with the system's downloader the download carries on with the app closed: said; (T722) iOS
-                  says what its background session does not survive (a swipe away in the app switcher) */}
-              {!setup && <Text maxFontSizeMultiplier={CAPPED_SCALE} testID="boot-close-ok" style={{ color: palette.faint, fontSize: 12, textAlign: "center", paddingHorizontal: 24 }}>
-                {backgroundDownloads ? Platform.select({ ios: MOBILE_DATA_WORDS.closeOkIos, default: MOBILE_DATA_WORDS.closeOk })
-                  : INSTALL_WORDS.wifi}</Text>}
-            </>
-          )}
-          {/* (T760) the download not moving for a minute: said (a start that never reported counts from 0 bytes) */}
-          <BootStillLine bytes={stage === "install" && !setup ? progress?.had ?? progress?.bytes ?? 0 : null} colour={palette.sub} />
-          {setup && (
-            <>
-              <StageBar palette={palette} value={setupFraction(setup)} testID="boot-setup-bar" />
-              <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.sub, fontSize: 13 }}>{setupLine(setup)}</Text>
-            </>
-          )}
-        </BootScreen>
+        <LoadingScreen palette={palette} net={NET} line={splashLine} words={bootWords} stage={stage} progress={progress} download={download} />
       )}
     </SafeAreaView>
     </NotifyRoot>

@@ -189,7 +189,7 @@ async function waterLines(store: Pick<RegsStore, "navRows">, lines: Pick<LineRea
 /**
  * (T1698) THE PARTS OF `item` THAT NOTICE `c` COVERS, so a notice pressed in the bell opens a page that has it (`openWater.ts`
  * `covered`). Placed by the pages' own rule (`inSeasonCover`). Null: all of them, or it could not be placed (each page then
- * shows it, and reports why).
+ * shows it, and reports why). (T1768) A tidal piece is no listed part: it is named only when the notice covers nothing else.
  */
 export async function noticeParts(store: Pick<RegsStore, "navRows" | "itemOrd" | "parts">, lines: Pick<LineReads, "hasLines" | "sectionLine">,
                                   c: InSeasonChange | undefined, item: string): Promise<readonly number[] | null> {
@@ -200,10 +200,13 @@ export async function noticeParts(store: Pick<RegsStore, "navRows" | "itemOrd" |
   const on = inSeasonCover(c, item, w.water, null, null)?.sections ?? null;
   if (on === null) return null;
   // (T1922) a piece outside B.C. is no part to open
-  const out = new Set((await store.parts(ord)).filter(outsideBc).map((p) => p.partIx));
+  const held = await store.parts(ord);
+  const out = new Set(held.filter(outsideBc).map((p) => p.partIx)), tidal = new Set(held.filter((p) => p.tidal).map((p) => p.partIx));
   const here = (ixs: Iterable<number>) => [...new Set(ixs)].filter((ix) => !out.has(ix)).sort((a, b) => a - b);
   const parts = here(on.map((sid) => w.partOf.get(sid)!));
-  return parts.length === here(w.partOf.values()).length ? null : parts;
+  if (parts.length === here(w.partOf.values()).length) return null;
+  const listed = parts.filter((ix) => !tidal.has(ix));
+  return listed.length ? listed : parts;
 }
 
 /** (no silent fallbacks) what was reported, once per app run: a change shown whole because it could not be placed. */

@@ -63,7 +63,7 @@ export function usePickSave({ source, opener, closeSheet, bottom, palette, route
         // (T1922) a stream's stretch outside B.C. is no part of it: the wait goes on
         if (await opener.outside((w?.item ?? null) as ItemId | null, sid as SectionId)) { taking.current = false; return; }
         if (wait.current !== mine) return;
-        if (w) { pickMark("named-save"); save(w.item, () => opener.item(w.item as ItemId, "map", null, false).then(Boolean)); return; }
+        if (w) { pickMark("named-save"); save(w.item, async () => { opener.item(w.item as ItemId, "map"); return true; }); return; }
         // an unnamed section: kept under its durable PLACE (AGENTS rule 5), its page opened on its Map by the same tap
         if (!at || !reachOf) { taking.current = false; return; }   // no point to frame on: the wait goes on
         const r = await reachOf(sid as SectionId);

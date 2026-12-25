@@ -77,6 +77,7 @@ describe("donorReason: why there is no estimate, per reason", () => {
     "too-uncertain": "The app cannot show the flow here. The nearby gauges do not agree.",
     "poor-match": "The app cannot show the flow here. The nearby gauges are not a good enough match.",
     "offline": "The app cannot show the flow here now. The app could not get the live readings.",
+    "no-signal": "No signal. The app cannot tell the flow now.",
     "own-gauge": "This lake has its own gauge. The app shows the gauge's real reading. Nothing is estimated.",
     // The chosen day is past every forecast run for these gauges (the owner's +10 day often
     // is). Said as that, not as "no gauge close enough", which would be false.

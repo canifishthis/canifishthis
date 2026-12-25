@@ -569,8 +569,13 @@ export function stationChange(runs: Runs | null | undefined, now: number, observ
     }
   }
   const chosen = changeSource(raw);
-  // (T1932) nor does it tell the change of a gauge that has a flood forecast
-  if (chosen === null || (chosen.lowWater && floodHere(runs, now))) return [per, null, null];
+  if (chosen === null) return [per, null, null];
+  // (T1932) nor does it tell the change of a gauge that has a flood forecast; its own change goes too: with no joined change the page lists each
+  // model's, and "no estimate" would stand over "ELF: rises to about 100% more"
+  if (chosen.lowWater && floodHere(runs, now)) {
+    const { [LOW_WATER_MODEL]: _elf, ...flood } = per;
+    return [flood, null, null];
+  }
   const lastDay = chosen.days[chosen.days.length - 1]![0];
   const stops = [...new Set(Object.values(chosen.reach).filter((d) => d < lastDay))].sort();
   const src: Record<string, any> = {

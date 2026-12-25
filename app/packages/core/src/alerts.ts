@@ -475,6 +475,8 @@ export const NOTIFY_WORDS = {
     off: "off",
     /** (T1760, owner 2026-12-22, "Say it in the alert's row") under an alert its gauge can no longer ring (`cannotRing`) */
     cannotRing: "This alert cannot ring. This gauge has no past data on its level.",
+    /** (T1769, owner 2026-12-24, "The new words in the row") the same place, for a gauge that closed */
+    closedGauge: "This alert cannot ring. This gauge does not report any more.",
   },
   /**
    * (T1575, owner 2026-12-14, pick A) THE CROSSING NOTICE, in short sentences: what happened, the reading now, how it
@@ -605,19 +607,21 @@ export function alertLine(r: Pick<GaugeAlertRule, "quantity" | "direction" | "th
 export const silentGauge = (s: AlertRuleState | null | undefined): boolean =>
   !!s && (s.skipped === "missing" || s.skipped === "stale") && typeof s.skippedSince === "number";
 
-/** (T1760) What an alert that is on and can never ring says under its line, or null. Known from the last check. */
-export const alertCannotRing = (r: Pick<GaugeAlertRule, "on">, s: AlertRuleState | null | undefined): string | null =>
-  (r.on && s?.skipped === "off-record" ? NOTIFY_WORDS.alerts.cannotRing : null);
+/** (T1760) What an alert that is on and can never ring says under its line, or null. Known from the last check; (T1769) `closed`: its
+ *  gauge is known to be off the real-time list. */
+export const alertCannotRing = (r: Pick<GaugeAlertRule, "on">, s: AlertRuleState | null | undefined, closed = false): string | null =>
+  (!r.on ? null : closed ? NOTIFY_WORDS.alerts.closedGauge : s?.skipped === "off-record" ? NOTIFY_WORDS.alerts.cannotRing : null);
 
 /** Since when a silent alert's gauge has not reported: its newest reading's time, else the first silent check. */
 const silentFrom = (s: AlertRuleState): number => newestSeen(s) ?? s.skippedSince!;
 
 /** The list's one line: "Vedder Crossing · Flow crosses above 30 m³/s · last fired 2026-11-05 at 14:05 PT", and
- *  (T554 item 1) "· gauge not reporting since …" while its gauge is silent. */
-export function alertListLine(r: GaugeAlertRule, s: AlertRuleState | null | undefined): string {
+ *  (T554 item 1) "· gauge not reporting since …" while its gauge is silent. (T1769) Not for a `closed` gauge: that time would be
+ *  the app's first look, long after it closed (`alertCannotRing` says it). */
+export function alertListLine(r: GaugeAlertRule, s: AlertRuleState | null | undefined, closed = false): string {
   const W = NOTIFY_WORDS.alerts;
   const parts = [r.stationName, alertLine(r), !r.on ? W.off : s?.firedAt ? W.lastFired(s.firedAt) : W.notFired];
-  if (r.on && silentGauge(s)) parts.push(W.silent(silentFrom(s!)));
+  if (r.on && !closed && silentGauge(s)) parts.push(W.silent(silentFrom(s!)));
   return parts.join(" · ");
 }
 

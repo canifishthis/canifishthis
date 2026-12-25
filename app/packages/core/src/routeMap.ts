@@ -56,6 +56,7 @@ export function donorMapLabel(r: MapFacts, o: DonorAsk = {}): string {
     case "forecast-unranked": return ROUTE_MAP_WORDS.noRecord;
     case "no-forecast": return ROUTE_MAP_WORDS.noForecast;
     case "other-quantity": return OTHER_QUANTITY_WORDS[s.has].map;
+    case "no-signal": return CONDITIONS_WORDS.noSignal.short;
     case "ice": return ROUTE_MAP_WORDS.ice;
     case "unranked": { const h = lateHours(r.observedAt, o); return h === null ? ROUTE_MAP_WORDS.unranked : ROUTE_MAP_WORDS.late(h); }
     case "quiet": return ROUTE_MAP_WORDS.quiet;

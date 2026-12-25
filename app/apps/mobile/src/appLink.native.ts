@@ -2,7 +2,7 @@
  * (T625) THE PHONE'S SHARED LINKS: Android opens the app on a tapped site `/water/<slug>` link (intent filter
  * in app.json, verified by the site's assetlinks.json). The address arrives as the launch URL (a cold start) or a `url`
  * event (the app already open); `@app/ui` `resolveAppLink` reads it and the water opens through the Shell's one request
- * path (`openRequest`, the same one a notification's tap uses). A link the phone cannot read is reported, not guessed,
+ * path (the Shell's `ask`, the same one a notification's tap uses). A link the phone cannot read is reported, not guessed,
  * and (T1925) said on screen (`onFail`).
  */
 import { Linking } from "react-native";

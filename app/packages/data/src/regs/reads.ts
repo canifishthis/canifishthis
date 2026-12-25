@@ -175,7 +175,7 @@ export interface RegsReads {
   siblingOrds(itemOrd: number): Promise<readonly number[]>;
   /** (T1658) The water `itemOrd` is a part of (a split lake's closure area -> the lake), its ord and name; null: it is a
    *  whole water. The lake a part names and core does not hold: damaged. */
-  wholeWater(itemOrd: number): Promise<{ readonly ord: number; readonly name: string } | null>;
+  wholeWater(itemOrd: number): Promise<{ readonly ord: number; readonly item: string; readonly name: string } | null>;
 }
 
 /** `navRows`: what the water map reads of one item beyond its `item` / `part` rows. */
@@ -770,7 +770,7 @@ export function makeReads(base: ReadBase): RegsReads & { clear(): void } {
       if (!part || part.part_of === null || part.part_of === undefined) return null;
       const lake = await core.get("SELECT ord, name FROM item WHERE item_id = ?", String(part.part_of));
       if (!lake) throw damaged(`item ${ord} is a part of ${part.part_of}, which core does not hold`);
-      return { ord: n(lake.ord), name: String(lake.name) };
+      return { ord: n(lake.ord), item: String(part.part_of), name: String(lake.name) };
     }),
 
     async unnamedName(h) {

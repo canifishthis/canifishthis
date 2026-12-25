@@ -82,7 +82,7 @@ export function parseDepthCharts(x: unknown): DepthChartIndex | null {
   return { format: DEPTH_CHARTS_FORMAT, packs, lakes };
 }
 
-/** (PROPOSAL, T1910: every word waits for the owner's yes) */
+/** (T1910, owner 2026-12-25, shown the built screens: "Yes they look good.") */
 export const DEPTH_CHART_WORDS = {
   title: "Depth charts",
   none: "Map only",

@@ -30,14 +30,16 @@ const port = (version: string | null = "0.8.2", check?: AppUpdatePort["check"]):
   start: async () => "downloading",
 });
 
+const SOURCE = makeFixtureSource(), TILES = { atlas: "a", basemap: "b" } as never;
+const tree = (extra: Record<string, unknown>) => (<LayoutWidthContext.Provider value={390}><GestureHandlerRootView>
+    <Shell source={SOURCE} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+           tiles={TILES} initialRoute={HOME} spots={[]} onSaveSpot={() => {}}
+           locate={null} {...extra} />
+  </GestureHandlerRootView></LayoutWidthContext.Provider>);
 function mount(extra: Record<string, unknown>) {
   Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 390 });
   Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 844 });
-  return render(<LayoutWidthContext.Provider value={390}><GestureHandlerRootView>
-    <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
-           tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME} spots={[]} onSaveSpot={() => {}}
-           locate={null} {...extra} />
-  </GestureHandlerRootView></LayoutWidthContext.Provider>);
+  return render(tree(extra));
 }
 /** a closed sheet slides out on react-native-web and is gone at the end of its animation, which jsdom never plays */
 const slidOut = () => act(() => {
@@ -124,7 +126,7 @@ describe("(T888) the popup on opening", () => {
 
   it("(finding 3) opened from the new-version notification: the bell shows it, and closing the bell pops nothing", async () => {
     const store = memory();
-    mount({ appUpdater: port(), appUpdateStore: store, openUpdate: 1 });
+    mount({ appUpdater: port(), appUpdateStore: store, ask: { to: "appUpdate", n: 1 } });
     await settle();
     // the bell is up on its App update; the popup is held behind it, and the version is read there
     expect(screen.getByTestId("notice-app")).toBeTruthy();
@@ -134,6 +136,20 @@ describe("(T888) the popup on opening", () => {
     await settle();
     expect(screen.queryByTestId("notice-app")).toBeNull();
     expect(popup()).toBeNull();
+  });
+
+  it("(T234, T1794) the notification tapped with the app open asks for the version again, and shows the bell", async () => {
+    const check = vi.fn(async () => ({ available: true, version: "0.8.2", notes: NOTES }));
+    const extra = { appUpdater: port("0.8.2", check), appUpdateStore: memory(), spots: [], onSaveSpot: () => {}, onTheme: () => {} };
+    const { rerender } = mount(extra);
+    await settle();
+    press("app-update-popup-later");
+    await settle();
+    const before = check.mock.calls.length;
+    rerender(tree({ ...extra, ask: { to: "appUpdate", n: 2 } }));
+    await settle();
+    expect([before, check.mock.calls.length]).toEqual([1, 2]);
+    expect(screen.getByTestId("notice-app")).toBeTruthy();
   });
 
   it("(finding 4) a late check never stacks the popup over an open sheet (Layers): it waits until the sheet is closed", async () => {

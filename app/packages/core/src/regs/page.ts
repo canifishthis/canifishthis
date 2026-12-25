@@ -95,21 +95,24 @@ export function buildRegsPage(given: RegsInputs, opts: RegsPageOpts): RegsPage {
  * (T227, owner 2026-10-28) THE GEAR AND METHODS TABS ON A DAY THE GAME-FISH RULES CLOSE: the day's book gear rules as if
  * the water were open — they apply to salmon fishing there (owner: "bait and fly rules also apply to salmon"). Null
  * outside B.C., on tidal water, or where the day has no gear answer. `gearTabsFor` decides whether they are shown.
+ * (T1948) In the angler's `units`, as the page is: required, so no caller can leave feet and inches out.
  */
-export function gearIfFished(inp: RegsInputs, today: Day): { readonly gear: RegsPage["gear"]; readonly methods: RegsPage["methods"] } | null {
+export function gearIfFished(inp: RegsInputs, today: Day, units: Units): { readonly gear: RegsPage["gear"]; readonly methods: RegsPage["methods"] } | null {
   const edge = edgeKind(inp);
   if (edge === "outside" || edge === "tidal" || !gearAnswer(inp)) return null;
   const gctx = gearCtxOf(inp, { today, banner: null });
-  return sayPageDay({ gear: gearOf(inp, gctx, true), methods: buildMethods(inp, gctx, true) }, dayPhrase(inp.day, today, inp.calendarYear));
+  return imperialDeep(sayPageDay({ gear: gearOf(inp, gctx, true), methods: buildMethods(inp, gctx, true) },
+                                 dayPhrase(inp.day, today, inp.calendarYear)), units);
 }
 
 /**
  * (T670 G5, owner 2026-11-12) THE LICENCE TAB ON A DAY THE GAME-FISH RULES CLOSE BUT SALMON IS OPEN: you need the licence
  * to fish salmon, so the tab is the open day's. Null outside B.C. (no key). `licenceTabFor` decides whether it is shown.
+ * (T1948) In the angler's `units`, as above.
  */
-export function licenceIfFished(inp: RegsInputs, who: Who, today: Day): RegsPage["licence"] {
-  return sayPageDay(buildLicence(inp, who, { closed: false, glossary: new Set(inp.statics.glossary.terms.map((t) => t.id)) }),
-    dayPhrase(inp.day, today, inp.calendarYear));
+export function licenceIfFished(inp: RegsInputs, who: Who, today: Day, units: Units): RegsPage["licence"] {
+  return imperialDeep(sayPageDay(buildLicence(inp, who, { closed: false, glossary: new Set(inp.statics.glossary.terms.map((t) => t.id)) }),
+    dayPhrase(inp.day, today, inp.calendarYear)), units);
 }
 
 /**

@@ -178,6 +178,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 31. T1938, with the phone pass: any river with a gauge, Conditions. Flow | Level | Change are tabs; Now and seven days stand in one row. On a narrow phone
     the row slides, and the page's tab does not change with it. At the biggest system text no word is cut. "72 h | 1 week | Year" looks the same way.
 
+33. T1950, with the phone pass: Vedder River, Conditions, with signal. Then airplane mode, and the phone's clock 10 hours ahead. "No signal since ...", the
+    last figure with its time and no coloured dot; a coming day still has its forecast. Never "not reporting". Set the clock back after.
+
 27. T1859, T1868 (after Dawson's one run of `feeds-runtiming`, release pass): Facts of the Birkenhead River: Chinook dates say "Most years ..., some
     years to ...". The Quesnel lists no "North Thompson" coho. Orford River: chum in November.
 

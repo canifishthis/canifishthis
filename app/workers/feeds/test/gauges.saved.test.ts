@@ -138,7 +138,11 @@ function withoutElfAfterFlood(fn: string, v: any, i: number): any {
   if (!v) return v;
   const cut = (xs: any[], ks: readonly number[]) => xs.map((x, k) => (ks.includes(k) ? null : x));
   if (fn === "change.day_picks") return [v[0], cut(v[1], i === UNSCALED ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : ended(v[1].map((p: any) => p && p[0].join("+"))))];
-  if (fn === "change.station_change") return i === LATE ? [v[0], null, null] : v;
+  if (fn === "change.station_change") {
+    if (i !== LATE) return v;
+    const { ELF: _elf, ...flood } = v[0];     // nor does the page list ELF's own change there (r57-eve-1)
+    return [flood, null, null];
+  }
   if (fn === "change.day_moves") return cut(v, MOVES_GONE[i] ?? []);
   if (fn === "change.forecast_days") {
     const ks = ended(v.model), low = (v.lowWater ?? []).filter((k: number) => !ks.includes(k));

@@ -167,9 +167,6 @@ export interface StartLink {
   route: Route;
   /** the Shell's one day (null = today) */
   day: Date | null;
-  /** (T1609) a part the link named with `part=` (0-based), still to be checked against the water's parts in the release
-   *  (`resolveStartLink`). Absent: none named that way. */
-  partKey?: number;
   /** (T1049) null: none — a link to a water's Map or Conditions carries no page start (it would wait for the next
    *  Regulations page and land there, unasked); its tab / sheet / scroll are said in `dropped` */
   regs: RegsStart | null;
@@ -490,7 +487,7 @@ export function parseStartLink(search: string, now: Date = bcNow()): StartLink |
   const start = pageStartOn(view, regs, (k) => q.has(k), "start link");
   // (T1140) a PLAIN link names the water alone: nothing in it says which view, part or place of the page to open
   const plain = item !== null && where === null && !NOT_PLAIN_KEYS.some((k) => q.has(k));
-  const link: StartLink = { route, day, ...(partKey !== null && where === null ? { partKey } : {}), regs: start.regs, who, theme, arrive: item as ItemId | null, place,
+  const link: StartLink = { route, day, regs: start.regs, who, theme, arrive: item as ItemId | null, place,
                             notice: past ? "day-past" : null, horizon, tap, ...(start.dropped.length ? { dropped: start.dropped } : {}),
                             ...(plain ? { plain: true as const } : {}) };
   return link;
