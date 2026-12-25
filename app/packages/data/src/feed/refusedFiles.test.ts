@@ -87,8 +87,8 @@ describe("(T676 L2) the background run: a refused obs.json is remembered by its 
   it("through the check's sources factory (HELD.obs): the same 304", async () => {
     vi.spyOn(console, "info").mockImplementation(() => {});
     const o = origin({ "obs.json": bump(OBS) });
-    const held = { obs: memHeld(), manifest: memHeld(), version: memHeld() };
-    const s = createCheckSources({ fetch: o.fetch, alertFeed: BASE, manifestUrl: `${BASE}/m.json`, versionFile: null, appVersion: APP, held });
+    const held = { obs: memHeld(), manifest: memHeld(), version: memHeld(), stocking: memHeld() };
+    const s = createCheckSources({ fetch: o.fetch, alertFeed: BASE, stockingFeed: BASE, manifestUrl: `${BASE}/m.json`, versionFile: null, appVersion: APP, held });
     await expect(s.obs()).rejects.toThrow(FeedNeedsNewerApp);
     await expect(s.obs()).rejects.toThrow(FeedNeedsNewerApp);
     expect(o.log).toEqual(["obs.json 200", "obs.json 304"]);

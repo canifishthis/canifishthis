@@ -4,10 +4,11 @@
  * GET with ITS OWN kept copy (T741: dropping one costs a whole read every run, and nobody noticed).
  */
 import { describe, expect, it, vi } from "vitest";
-import { createFeedGate, GAUGE_FEED_FORMAT, resolveAppVersion } from "@app/core";
+import { createFeedGate, GAUGE_FEED_FORMAT, resolveAppVersion, STOCKING_FEED_FORMAT } from "@app/core";
 import { createCheckSources } from "./sources";
 
 const BASE = "http://x/feeds/live";
+const STOCKING = "http://x/feeds/stocking";
 const OBS = { format: GAUGE_FEED_FORMAT, stations: { "08MH001": { t: "2026-11-14T12:00:00Z", d: 15.7 } } };
 const MANIFEST = {
   format: "app-manifest/2", data_release: "r-2",
@@ -43,8 +44,8 @@ describe("the background check's sources (createCheckSources)", () => {
     const srv = origin();
     const gates: ReturnType<typeof createFeedGate>[] = [];
     const gate = vi.fn(() => { const g = createFeedGate(null); gates.push(g); return g; });
-    const s = createCheckSources({ fetch: srv.f, alertFeed: BASE, manifestUrl: "http://x/release/manifest.json", versionFile: null,
-                                   appVersion: null, held: { obs: memHeld(), manifest: memHeld(), version: memHeld() }, gate });
+    const s = createCheckSources({ fetch: srv.f, alertFeed: BASE, stockingFeed: STOCKING, manifestUrl: "http://x/release/manifest.json", versionFile: null,
+                                   appVersion: null, held: { obs: memHeld(), manifest: memHeld(), version: memHeld(), stocking: memHeld() }, gate });
     await s.obs();
     await s.obs();
     await s.obs();
@@ -55,8 +56,8 @@ describe("the background check's sources (createCheckSources)", () => {
 
   it("each file keeps its own copy and asks with its validator on the next run (obs, manifest, version)", async () => {
     const srv = origin();
-    const held = { obs: memHeld(), manifest: memHeld(), version: memHeld() };
-    const s = createCheckSources({ fetch: srv.f, alertFeed: BASE, manifestUrl: "http://x/release/manifest.json",
+    const held = { obs: memHeld(), manifest: memHeld(), version: memHeld(), stocking: memHeld() };
+    const s = createCheckSources({ fetch: srv.f, alertFeed: BASE, stockingFeed: STOCKING, manifestUrl: "http://x/release/manifest.json",
                                    versionFile: "http://x/app/latest.json", appVersion: null, held });
     expect(await s.obs()).toEqual(OBS);
     expect((await s.manifest()).data_release).toBe("r-2");
@@ -76,8 +77,31 @@ describe("the background check's sources (createCheckSources)", () => {
     const newer = { ...OBS, minAppVersion: "99.0.0" };
     const f = (async () => ({ ok: true, status: 200, headers: new Headers(), json: async () => newer })) as unknown as typeof fetch;
     vi.spyOn(console, "info").mockImplementation(() => {});
-    const s = createCheckSources({ fetch: f, alertFeed: BASE, manifestUrl: "http://x/m", versionFile: null,
-                                   appVersion: resolveAppVersion({ version: "0.9.0" }), held: { obs: memHeld(), manifest: memHeld(), version: memHeld() } });
+    const s = createCheckSources({ fetch: f, alertFeed: BASE, stockingFeed: STOCKING, manifestUrl: "http://x/m", versionFile: null,
+                                   appVersion: resolveAppVersion({ version: "0.9.0" }), held: { obs: memHeld(), manifest: memHeld(), version: memHeld(), stocking: memHeld() } });
     await expect(s.obs()).rejects.toThrow(/99\.0\.0/);
+  });
+
+  describe("(T200) the stocking list", () => {
+    const LIST = { format: STOCKING_FEED_FORMAT, minAppVersion: "0.0.0", checkedAt: "2026-12-24T15:05:00Z", newest: "2026-12-07",
+                   lakes: { "wbk:1": { rows: [["2026-12-07", "RB", "Yearling", 500, 20, "2026-12-08"]] } } };
+    const source = (answer: () => Response, held = memHeld()) => ({ held, ask: vi.fn(async (_u: string, _i?: RequestInit) => answer()) });
+    const read = (o: ReturnType<typeof source>) => createCheckSources({ fetch: o.ask as unknown as typeof fetch, alertFeed: BASE, stockingFeed: STOCKING,
+      manifestUrl: "http://x/m", versionFile: null, appVersion: resolveAppVersion({ version: "0.9.0" }),
+      held: { obs: memHeld(), manifest: memHeld(), version: memHeld(), stocking: o.held } }).stocking();
+
+    it("is read once and then asked with its validator; a 304 answers the kept copy", async () => {
+      const first = source(() => new Response(JSON.stringify(LIST), { headers: { ETag: '"s1"' } }));
+      expect((await read(first))!.lakes).toEqual(LIST.lakes);
+      const again = source(() => new Response(null, { status: 304 }), first.held);
+      expect((await read(again))!.lakes).toEqual(LIST.lakes);
+      expect(again.ask.mock.calls.map(([u, i]) => [u, (i!.headers as Record<string, string>)["If-None-Match"]])).toEqual([[`${STOCKING}/index.json`, '"s1"']]);
+    });
+    it("no file is no failure; a server's fault, another file and one for a newer app are", async () => {
+      expect(await read(source(() => new Response("", { status: 404 })))).toBe(null);
+      await expect(read(source(() => new Response("", { status: 500 })))).rejects.toThrow("http://x/feeds/stocking/index.json: HTTP 500");
+      await expect(read(source(() => new Response("{}")))).rejects.toThrow("stocking index.json: not a readable stocking-feed/1 feed (no format)");
+      await expect(read(source(() => new Response(JSON.stringify({ ...LIST, minAppVersion: "99.0.0" }))))).rejects.toThrow(/99\.0\.0/);
+    });
   });
 });

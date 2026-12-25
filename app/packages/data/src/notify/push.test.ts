@@ -188,7 +188,7 @@ describe("a push wake-up (T739)", () => {
       check: async (o?: unknown) => { checks.push(o); },
       snapshot: () => ({ release: { phase, target: "r-2" } }) as never,
     };
-    return { settings, told, checks, deps: { settings, updates, obs: async () => ({ fetchedAt: "", stations: {} }), manifest: async () => manifest("r-2"),
+    return { settings, told, checks, deps: { settings, updates, obs: async () => ({ fetchedAt: "", stations: {} }), stocking: async () => null, manifest: async () => manifest("r-2"),
       notify: async (n: Notice) => { told.push(n); }, latestApp: null, appVersion: null, now: () => 0 } };
   }
 
