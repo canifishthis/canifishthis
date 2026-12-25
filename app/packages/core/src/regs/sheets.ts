@@ -89,16 +89,28 @@ const TROUT_CHAR = "TROUT_CHAR";
  * (T1971) The trout and char example from THIS water's numbers. The trout row carries its total's rule (`pool`: the daily
  * quota that possession multiplies, p.80) and the number kept here (`daily`). Where the region gives fewer of the total
  * from streams, the example says which number is doubled (the pipeline's own sentence, `card.possession_of`). Null: no trout
- * or char is kept on this day, or no one total stands behind the row; never a number of another water.
+ * or char is kept on this day; no one total stands behind the row; one of them has another possession limit (Region 7's
+ * lake and bull trout: 1 day's fish) or a daily limit above the total (Kootenay Lake's 10 rainbow). One sentence about
+ * "trout and char" would be wrong for that fish. Never a number of another water.
  */
 function troutPossession(inp: RegsInputs, by: RuleView | null): { example: string; doubles: string | null } | null {
   const perDaily = by?.f.per_daily;
   if (!by || typeof perDaily !== "number") return null;
   const isGroup = (x: RuleView): boolean => ((x.f.species ?? []) as readonly string[]).includes(TROUT_CHAR);
-  const row = (inp.frames?.rows.rows ?? []).find((r) => r.kind === "keep" && r.pool !== null && isGroup(inp.rules.get(r.pool)));
-  if (!row || row.pool === null || row.daily === null || !row.members.every((m) => by.species.includes(m))) return null;
+  const kept = (inp.frames?.rows.rows ?? []).filter((r) => r.kind === "keep" || r.kind === "no_limit");
+  const row = kept.find((r) => r.kind === "keep" && r.pool !== null && isGroup(inp.rules.get(r.pool)));
+  if (!row || row.pool === null || row.daily === null) return null;
   const pool = inp.rules.get(row.pool), total = pool.f.take;
   if (typeof total !== "number") return null;
+  const others = kept.filter((r) => r.members.some((m) => pool.species.includes(m)));
+  if (others.some((r) => r.daily === null || r.daily > total)) return null;
+  const daysOf = (fish: string): unknown[] => {
+    const f = inp.frames?.rows.fish[fish];
+    return [f?.hatchery, f?.wild].flatMap((x) => (x?.roles ?? []).filter(([, role]) => role === "possession")
+      .map(([rix]) => inp.rules.get(rix).f.per_daily).filter((n) => n !== undefined));
+  };
+  const days = others.flatMap((r) => r.members).filter((m) => pool.species.includes(m)).map(daysOf);
+  if (!days.every((d) => d.length && d.every((n) => n === perDaily))) return null;
   const example = WORDS.POSSESSION_EXAMPLE(total, total * perDaily, perDaily);
   if (row.daily === total) return { example, doubles: null };
   const fromStreams = [...(inp.ruleset?.reach ?? []), ...(inp.ruleset?.trib ?? [])].map((rix) => inp.rules.get(rix)).some((r) =>

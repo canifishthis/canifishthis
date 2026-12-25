@@ -40,7 +40,10 @@ const stored = new Map<number, { export: ExportRule; facts: RuleFacts | null }>(
   // (T1971) Region 2's trout and char total, its share from streams, and a river's own limit
   ...([[21, "z2:daily_quotas", "trout_char_quota.r1", { take: 4 }],
        [22, "z2:daily_quotas", "trout_char_quota.r4", { take: 2, within: "trout_char_quota.r1", water: "stream" }],
-       [23, "r2:some_river", "some_river.r2", { take: 1 }]] as const).map(([rix, entry_id, rule_id, f]) => [rix, { facts: null, export: {
+       [23, "r2:some_river", "some_river.r2", { take: 1 }],
+       // Region 7: possession is 1 day's quota for lake trout; a general rule of 2 days holds the rest
+       [31, "z7a:possession", "possession.r1", { period: "possession", per_daily: 2 }],
+       [32, "z7a:possession", "possession.r2", { period: "possession", per_daily: 1 }]] as const).map(([rix, entry_id, rule_id, f]) => [rix, { facts: null, export: {
     entry_id, rule_id, type: "retention_limit", family: "quota", label: "", verbatim: "", prov: { rank: 3 },
     fields: { species: ["TROUT_CHAR"], period: "daily", ...f } } }] as const),
 ]);
@@ -58,12 +61,15 @@ const HOOK_SRC: SourceLineVM = { who: "This water’s · B.C. ›", aria: "", op
   keys: ["r2:chilliwack_vedder_rivers_does_not_include_sumas_river_see_ma@2-4::chilliwack_vedder_rivers.r8", "zp:conduct::conduct.r1", "z9:gone::gone.r1"] };
 
 function ctx(o: { terms?: GlossaryTerm[]; pdf?: Record<number, number>; own?: GroupPossession[]; pos?: PossessionVM | null; hook?: SourceLineVM | null;
-  trout?: { kind?: string; pool: number | null; daily: number | null } } = {}): SheetCtx {
+  trout?: { kind?: string; pool: number | null; daily: number | null }; lakeTrout?: { daily: number; possession: number } } = {}): SheetCtx {
+  const roles = (rix: number) => ({ hatchery: { roles: [[21, "governs", null], [rix, "possession", null]] }, wild: null, lead: null });
   const inp = {
     rules: ruleIndex(stored, new Map(), BOOK),
     statics: { glossary: { version: 5, terms: o.terms ?? [BAIT_BAN, SBH, POSQ, HW] }, pdfPages: o.pdf ?? { 4: 6, 8: 10, 13: 15, 80: 86 }, exportSpecies: BOOK },
     ruleset: { reach: [21, 22, 23], trib: [] },
-    frames: { rows: { rows: [...(o.trout ? [{ kind: "keep", members: ["RB", "CT"], ...o.trout }] : []),
+    frames: { rows: { fish: { RB: roles(31), CT: roles(31), LT: roles(o.lakeTrout?.possession ?? 31) }, rows: [
+                             ...(o.lakeTrout ? [{ kind: "keep", members: ["LT"], pool: null, daily: o.lakeTrout.daily }] : []),
+                             ...(o.trout ? [{ kind: "keep", members: ["RB", "CT"], ...o.trout }] : []),
                              ...(o.own ?? OWN).map((p) => ({ group: { possession: p } })), { group: null }] } },
   } as unknown as RegsInputs;
   const gear = { mode: null, lines: [{ k: "hook", src: o.hook === undefined ? HOOK_SRC : o.hook }], bait: null };
@@ -157,6 +163,13 @@ describe("pos: (prototype sheetHtml pos branch, rows 25 own examples)", () => {
     expect(exampleOf({ own: [], trout: { kind: "release", pool: null, daily: null } })).toEqual([]);
     expect(exampleOf({ own: [], trout: { pool: 21, daily: 3 } })).toEqual([]);
     expect(exampleOf({ own: [] })).toEqual([]);
+  });
+  it("7e. one of the fish has another possession limit (Region 7: 1 day of lake trout), or a daily limit above the total: no example", () => {
+    const trout = { pool: 21, daily: 4 };
+    const says = ["For example:", "With 4 trout and char a day you may have 8: 2 days’ fish."];
+    expect(exampleOf({ own: [], trout, lakeTrout: { daily: 2, possession: 31 } })).toEqual(says);
+    expect(exampleOf({ own: [], trout, lakeTrout: { daily: 2, possession: 32 } })).toEqual([]);
+    expect(exampleOf({ own: [], trout, lakeTrout: { daily: 10, possession: 31 } })).toEqual([]);
   });
   it("7d. first trout and char, then the rows' own; a stored one is not said twice", () => {
     expect(exampleOf({ own: [OWN[1]!], trout: { pool: 21, daily: 4 } })).toEqual(["For example:",

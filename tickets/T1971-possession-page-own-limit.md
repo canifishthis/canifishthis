@@ -20,7 +20,9 @@ example of the glossary, used where no row of the page stored an example of its 
   possession rule's number of days. "With 4 trout and char a day you may have 8: 2 days’ fish."
 - Where the region gives fewer from streams, possession still counts the total (RULINGS, ROUND20h 3), so the page adds the sentence the
   pipeline already has for it: "Possession doubles the 4 a day, not the 2 from streams."
-- No trout or char may be kept, or no one total stands behind the number: no trout example. The fixed example is no longer used here.
+- No trout example where none may be kept, where no one total stands behind the number, where one of the fish has another possession
+  limit (Region 7: 1 day of lake trout and bull trout; found by the second review) or a daily limit above the total (Kootenay Lake). The
+  fixed example is no longer used here.
 - It comes first; the other fish (whitefish, bass) keep their stored examples after it.
 - One new line on every Possession page: "Fished in two regions? You can’t have a full quota from each." (the book, page 9: "Quotas are
   not cumulative: you cannot possess a quota from each region that you fish.")

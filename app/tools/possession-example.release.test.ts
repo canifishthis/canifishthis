@@ -14,7 +14,7 @@ const DAY = { month: 7, day: 10, year: 2026 };
 describe("the Possession page", () => {
   it("counts with the water's own trout and char limit", async () => {
     const store = await openRegsStore(openMiniRelease());
-    const said = new Map<string, readonly string[]>();
+    const said = new Map<string, Set<string>>();
     for (const row of await (await store.core()).all("SELECT item_id FROM item ORDER BY ord")) {
       const item = String(row.item_id), ord = await store.itemOrd(item);
       if (ord === null) continue;
@@ -24,14 +24,15 @@ describe("the Possession page", () => {
         const page = buildRegsPage(inp, { today: DAY, who: WHO });
         const sheet = sheetOf({ inp, page, today: DAY }, "pos:pos");
         if (!sheet) continue;
-        said.set(inp.trout?.table.top.lead ?? "", sheetLines(sheet).lines.filter((l) => /^(With|Fished) /.test(l)));
+        const lead = inp.trout?.table.top.lead ?? "", lines = sheetLines(sheet).lines.filter((l) => /^(With|Fished) /.test(l));
+        said.set(lead, (said.get(lead) ?? new Set()).add(lines.join(" | ")));
       }
     }
     const regions = "Fished in two regions? You can’t have a full quota from each.";
-    expect(Object.fromEntries(said)).toEqual({
-      "Keep 4 trout and char {day}": ["With 4 trout and char a day you may have 8: 2 days’ fish.", regions],
-      "Keep 2 trout and char {day}": ["With 2 trout and char a day you may have 4: 2 days’ fish.", regions],
-      "Keep 1 trout and char {day}": ["With 1 trout and char a day you may have 2: 2 days’ fish.", regions],
+    expect(Object.fromEntries([...said].map(([lead, lines]) => [lead, [...lines]]))).toEqual({
+      "Keep 4 trout and char {day}": [`With 4 trout and char a day you may have 8: 2 days’ fish. | ${regions}`],
+      "Keep 2 trout and char {day}": [`With 2 trout and char a day you may have 4: 2 days’ fish. | ${regions}`],
+      "Keep 1 trout and char {day}": [`With 1 trout and char a day you may have 2: 2 days’ fish. | ${regions}`],
       "Release every trout and char {day}": [regions],
     });
   }, 60_000);
