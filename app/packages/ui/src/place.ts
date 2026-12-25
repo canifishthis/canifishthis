@@ -29,7 +29,7 @@
  */
 import { bcNow, mergeNav, reported, reportFailure } from "@app/core";
 import type { ItemId, SectionId, WaterSource } from "@app/data";
-import { loadRawWaterGroup, type GroupStore, type PartLine, type RegsReads } from "@app/data/regs";
+import { loadRawWaterGroup, outsideBc, partInBc, type GroupStore, type PartLine, type RegsReads } from "@app/data/regs";
 import type { ReleaseLoader } from "@app/data/release";
 import { CUT_PLACE_NEAR_M, lineMid, openLineReads, type LineReads, type StreamPlace } from "@app/data/regs/place";
 import { waterOfStart, type WaterAsk } from "./openAsk";
@@ -131,6 +131,9 @@ export async function resolvePlace(store: PlaceReads, itemFor: ItemFor, p: Strea
   if (item === null) return { sid, item: null, part: null };
   const ord = await store.itemOrd(item);
   const part = ord === null ? null : await store.sectionPart(ord, h);
+  // (T1922) on a piece outside B.C.: the nearest part in B.C.
+  const own = ord === null || part === null ? part : partInBc(await store.parts(ord), part);
+  if (own !== part && own !== null) return { sid: await midSidOf(store, item, ord!, own), item, part: own };
   return { sid, item, part };
 }
 
@@ -144,9 +147,16 @@ export async function resolvePartPlace(store: PlaceReads, item: ItemId, ord: num
                                        p: StreamPlace): Promise<PlaceAt | null> {
   const run = runs.find((r) => r.blk === p.blk && r.m0 <= p.m && p.m < r.m1);
   if (!run) return null;
-  const mid = (await store.navRows(ord)).geo.find((g) => g.partIx === run.partIx)?.midSid;
-  if (mid === undefined) throw new Error(`place: ${item}'s part ${run.partIx} has no part_geo row`);
-  return { sid: mid as SectionId, item, part: run.partIx };
+  // (T1922) an old link to a piece outside B.C. opens the nearest part in B.C.
+  const part = partInBc(await store.parts(ord), run.partIx) ?? run.partIx;
+  return { sid: await midSidOf(store, item, ord, part), item, part };
+}
+
+/** The midpoint section of part `part`. */
+async function midSidOf(store: PlaceReads, item: ItemId, ord: number, part: number): Promise<SectionId> {
+  const mid = (await store.navRows(ord)).geo.find((g) => g.partIx === part)?.midSid;
+  if (mid === undefined) throw new Error(`place: ${item}'s part ${part} has no part_geo row`);
+  return mid as SectionId;
 }
 
 /**
@@ -176,7 +186,9 @@ export function placePartOf(reads: () => Promise<PlaceReads>): (item: ItemId, p:
     const store = await reads();
     const ord = await store.itemOrd(item);
     if (ord !== null && (await store.navRows(ord)).geo.length <= 1) return { part: null, missed: false };
-    const part = ord === null ? null : runAtPlace(await store.partLines(ord), p)?.partIx ?? null;
+    // (T1922) at the border, the part in B.C.
+    const near = ord === null ? null : runAtPlace(await store.partLines(ord), p)?.partIx ?? null;
+    const part = ord === null || near === null ? null : partInBc(await store.parts(ord), near);
     // (T927 review) the miss is REPORTED, as a failed read is: a boundary place search found is on its water in the
     // release it came from. (T1658) And said on screen (`OpenerOptions.placeMissed`): the water opens whole
     if (part === null)
@@ -277,8 +289,9 @@ export async function landWater(w: WaterAsk, store: PlaceReads, itemFor: ItemFor
   }
   const ord = await store.itemOrd(item);
   if (typeof w.part === "number") {
-    const n = ord === null ? null : (await store.parts(ord)).length;
-    if (n !== null && w.part < n) return asked(w.part);
+    const all = ord === null ? null : await store.parts(ord), n = all?.length ?? null;
+    // (T1922) an old link to a piece outside B.C. opens the nearest part in B.C.
+    if (all && n !== null && w.part < n) return asked(partInBc(all, w.part) ?? w.part);
     reportFailure(new Error(`link: part=${w.part} but ${item} has ${n ?? "no"} part(s): opened without a part`));
     return asked();
   }
@@ -311,9 +324,10 @@ async function halvesOf(store: PlaceReads, item: ItemId): Promise<ItemId | null>
   return null;
 }
 
-/** The parts of a water an angler picks from (its tidal parts are not the book's): the one reading of "how many parts". */
+/** The parts of a water an angler picks from (its tidal parts are not the book's, T1922: nor its pieces outside B.C.): the one reading
+ *  of "how many parts". */
 export async function liveParts(store: Pick<PlaceReads, "parts">, ord: number) {
-  return (await store.parts(ord)).filter((p) => !p.tidal);
+  return (await store.parts(ord)).filter((p) => !p.tidal && !outsideBc(p));
 }
 
 /**

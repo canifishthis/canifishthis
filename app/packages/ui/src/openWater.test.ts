@@ -16,8 +16,9 @@ const source = { itemForSection: async (s: SectionId) => (s === (77 as SectionId
 const condMap: Route = reduce(HOME, { type: "tab", tab: "conditions" });
 const mapTab: Route = HOME;
 /** The open release's landing rule over a release that holds VEDDER in `n` parts (null: it does not hold it). */
-const landIn = (n: number | null) => {
-  const store = { itemOrd: async () => (n === null ? null : 7), parts: async () => Array.from({ length: n ?? 0 }, (_, partIx) => ({ partIx, tidal: false })),
+/** `out`: (T1922) a part outside B.C. */
+const landIn = (n: number | null, out = -1) => {
+  const store = { itemOrd: async () => (n === null ? null : 7), parts: async () => Array.from({ length: n ?? 0 }, (_, partIx) => ({ partIx, tidal: false, akey: partIx === out ? null : partIx })),
                   siblingOrds: async (o: number) => [o], entriesShown: async () => n ?? 0 } as unknown as PlaceReads;
   return (w: WaterAsk) => landWater(w, store, source);
 };
@@ -272,6 +273,34 @@ describe("(T925) every named water opens with its Map view, however it is opened
       await waterOpener(source, (a) => sent.push(a), { land: landIn(null) }).ask({ item: VEDDER, view: "map", part: 0 });
       expect([sent.map((a) => (a as { part?: number | null }).part), seen]).toEqual([[null], [`link: part=0 but ${VEDDER} has no part(s): opened without a part`]]);
     } finally { off(); }
+  });
+
+  // MUTATION: open the piece outside B.C.
+  it("(T1922) a tap on water outside B.C. opens nothing, named or not; a link to such a part opens the nearest one in B.C.", async () => {
+    const sent: RouteAction[] = [];
+    const out = new Set<number>([77]);
+    const opener = waterOpener(source, (a) => sent.push(a), { outside: async (_i, sid) => out.has(sid), land: landIn(3, 0) });
+    expect(await opener.tap((77 as SectionId), null, "regs")).toBe(false);
+    expect(sent).toEqual([]);
+    out.clear();
+    expect(await opener.tap((77 as SectionId), null, "regs")).toBe(true);
+    await opener.ask({ item: VEDDER, view: "map", part: 0 });
+    await opener.ask({ item: VEDDER, view: "map", part: 2 });
+    expect(sent.slice(1).map((a) => (a as { part?: number | null }).part)).toEqual([1, 2]);
+  });
+  // MUTATION: await the outside check first -> the page's own reads start after it (T737)
+  it("(T1922, T737) a tap asks what its page waits on beside the outside check, never after it", async () => {
+    const log: string[] = [];
+    let say!: (b: boolean) => void;
+    const opener = waterOpener(source, () => log.push("open"), { unnamed: () => log.push("unnamed"), partOf: async () => { log.push("part"); return null; },
+      outside: () => new Promise<boolean>((r) => { say = r; }) });
+    for (const sid of [5, 77]) {
+      const tapped = opener.tap(sid as SectionId, null, "regs");
+      await new Promise((r) => setTimeout(r, 0));
+      say(false);
+      expect(await tapped).toBe(true);
+    }
+    expect(log).toEqual(["unnamed", "open", "part", "open"]);
   });
 
   it("(T1140, owner 2026-12-16 \"B: first part + list\") a PLAIN link: several parts open the Map, list open; one part, its page", async () => {
