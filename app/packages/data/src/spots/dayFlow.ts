@@ -350,6 +350,12 @@ export function livePanel(members: Panel, idx: Parameters<typeof answerFrom>[1])
   return got.answer.ok || got.rows.length ? stripRoutes(got) : null;
 }
 
+/** A visit whose pending panel was read (T314): the panel, no longer pending. */
+export function panelFilled(spot: VisitSpot, panel: PanelAnswer): VisitSpot {
+  const { panelDay: _, ...rest } = spot;
+  return { ...rest, panel };
+}
+
 /** The section's panel, its index unreadable (offline): its members kept to read again, never an empty answer. */
 export const pendingPanel = (members: Panel | undefined, date: string): Pick<VisitSpot, "panel" | "panelDay"> =>
   members && members.members.length ? { panel: null, panelDay: { state: "pending", date, members } } : { panel: null };

@@ -5,10 +5,10 @@
  * later (`fillDayFlow`), as for a visit saved with no signal. A visit saved before this is put right from the hour its table holds
  * (`settleHour`), and drawn right until then (`atItsHour`).
  */
-import { localDate, now as clockNow, percentileInBand, reported } from "@app/core";
+import { localDate, now as clockNow, percentileInBand, reported, shownParameter } from "@app/core";
 import type { Panel, Parameter, Series, StationId, WaterSource } from "../index";
 import type { answerFrom, PanelAnswer } from "../panel";
-import { livePanel, liveFillable, panelOfAnswer, readingIsTheDays, visitDay, type LiveIndex } from "./dayFlow";
+import { livePanel, liveFillable, panelFilled, panelOfAnswer, readingIsTheDays, visitDay, type LiveIndex } from "./dayFlow";
 import { dayIn, declaredQuantity } from "./leadup";
 import type { SpotReading, VisitSpot } from "./model";
 
@@ -42,7 +42,7 @@ export function nearestTo(series: Pick<Series, "at" | "values" | "fineFrom"> | n
   return best && { at: (best as { at: string }).at, value: (best as { value: number }).value };
 }
 
-type HourValue = { at: string; value: number; percentile: number | null };
+type HourValue = { at: string; value: number; rank: number | null };
 /** `unread`: the feed did not answer, so it is asked again; `none`: it answered, and holds nothing near the visit. */
 type HourRead = HourValue | "unread" | "none";
 
@@ -59,7 +59,7 @@ function gaugeAt(source: WaterSource, station: string, q: Parameter, visitedAt: 
     const got = await source.gaugeSeries(station as StationId, "72h", q);
     if (!got || got.fetchedAt === null) return "unread";          // no answer in time, or the feed not reached
     const near = got.value.parameter === q ? nearestTo(got.value, visitedAt) : null;
-    return near ? { ...near, percentile: await rankOn(source, station, q, localDate(visitedAt), near.value) } : "none";
+    return near ? { ...near, rank: await rankOn(source, station, q, localDate(visitedAt), near.value) } : "none";
   };
   return read().catch(reported("unread" as const));
 }
@@ -69,7 +69,7 @@ export async function readingAtHour(source: WaterSource, station: string, visite
   const q = await declaredQuantity(source, station);
   const got = q ? await gaugeAt(source, station, q, visitedAt) : "unread";
   return typeof got === "string" ? noReading(station)
-    : { station, discharge: null, level: null, [q!]: got.value, parameter: q, percentile: got.percentile, at: got.at };
+    : { station, discharge: null, level: null, [q!]: got.value, parameter: q, percentile: got.rank, at: got.at };
 }
 
 /**
@@ -84,7 +84,7 @@ export async function panelAtHour(panel: Panel, source: WaterSource, visitedAt: 
   const stations: Record<string, { percentile: number; discharge: number; parameter: "discharge" }> = {};
   panel.members.forEach((m, i) => {
     const r = read[i]!;
-    if (typeof r !== "string" && r.percentile !== null) stations[m.station] = { percentile: r.percentile, discharge: r.percentile, parameter: "discharge" };
+    if (typeof r !== "string" && r.rank !== null) stations[m.station] = { percentile: r.rank, discharge: r.rank, parameter: "discharge" };
   });
   return read.every((r) => r === "none") ? "none" : livePanel(panel, { stations } as Parameters<typeof answerFrom>[1]) ?? "none";
 }
@@ -95,7 +95,7 @@ export async function panelAtHour(panel: Panel, source: WaterSource, visitedAt: 
  */
 function hourHeld(v: VisitSpot): { at: string; discharge: number } | null {
   const r = v.reading, h = v.flowHours?.at;
-  if (!r || !h || r.discharge === null || (r.parameter ?? "discharge") !== "discharge" || v.flowHours!.station !== r.station) return null;
+  if (!r || !h || shownParameter(r) !== "discharge" || r.discharge === null || v.flowHours!.station !== r.station) return null;
   const t = r.at ? Date.parse(r.at) : NaN;
   return readingIsTheDays(v) && Math.abs(t - v.visitedAt) > LATE_MS && Math.abs(Date.parse(h.at) - v.visitedAt) <= FLOW_SAMPLE_SLACK_MS ? h : null;
 }
@@ -141,7 +141,7 @@ export async function fillLive(spot: VisitSpot, source: WaterSource, feed: LiveI
     const { members } = spot.panelDay;
     const idx = late ? null : await feed!.index().catch(() => null);
     const panel = late ? await panelAtHour(members, source, spot.visitedAt) : idx ? livePanel(members, idx) : null;
-    if (panel && typeof panel !== "string") { const { panelDay: _, ...rest } = next; next = { ...rest, panel }; }
+    if (panel && typeof panel !== "string") next = panelFilled(next, panel);
   }
   const station = spot.reading?.station;
   if (station && !readingIsTheDays(spot)) {
