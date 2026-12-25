@@ -7,11 +7,12 @@
  * page's closure by its rule, as a release's places do (T796 A5; Nelson Creek's `r2:nelson_creek@2-8::nelson_creek.r1`).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { inSeasonBanner, type SalmonFacts } from "@app/core";
 import type { ItemId } from "@app/data";
 import { makeReleaseSource, type ReleaseLoader } from "@app/data/release";
 import { openRegsFixture, sectionNames } from "@app/data/release/node";
+import { FINFISH_FEED_MS } from "@app/ui";
 import type { RegsScreenProps } from "./regs/RegsScreen";
 
 /** (the in-season case) a B.C. notice the screen is handed for the water, drawn first on the page */
@@ -122,6 +123,33 @@ function bookAndDfoDays(rule: string, water: string, page: number): SalmonFacts 
   return f;
 }
 const JUN_15 = new Date(2027, 5, 15, 12);
+
+/**
+ * (T1949, owner 2026-12-25: "The page comes after 3 seconds.") A CLOSED RIVER ON A WEAK LINE: DFO's live file is asked and does not
+ * answer. The page waits for its Salmon card, which stands on the closures saved on the device after three seconds.
+ * MUTATIONS: no saved card (the page stays empty); the saved card asked at once, or kept over the live one.
+ */
+describe("(T1949) a closed river while DFO's live file does not answer", () => {
+  it("is drawn after three seconds from the saved closures, said once, and the live answer takes over", async () => {
+    let answer: (f: SalmonFacts) => void = () => {}, askedAt = 0, savedAt = 0;
+    const live = new Promise<SalmonFacts>((ok) => { answer = ok; }), loader = Object.assign(withSalmon(DFO_ONLY), {
+      salmon: () => { askedAt ||= Date.now(); return live; },
+      salmonOnDevice: async () => { savedAt ||= Date.now(); return bookFacts(WILKIE, "Wilkie Creek", 40); } });
+    const source = makeReleaseSource(openRegsFixture());
+    const page = (day: Date) => <WaterScreen source={source} item={"gnis:27735" as ItemId} palette={LIGHT} part={0} glance loader={loader} day={day} />;
+    const { rerender } = render(page(NOV_24));
+    await waitFor(() => expect(screen.getByTestId("keep-banner")).toBeTruthy(), LOADED);
+    expect([savedAt - askedAt >= FINFISH_FEED_MS - 50, [...new Set(drawnBanners)], said().block]).toEqual([true, [true], ONE_SCHEDULE]);
+    // the next day, the feed still out: no second wait
+    const stepped = Date.now(), before = drawnBanners.length;
+    rerender(page(new Date(2026, 10, 25, 12)));
+    await waitFor(() => expect(drawnBanners.length > before && said().block).toEqual(ONE_SCHEDULE), LOADED);
+    await waitFor(() => expect(screen.getByTestId("regs-date").textContent).toContain("Nov 25"), LOADED);
+    expect([Date.now() - stepped < FINFISH_FEED_MS - 500, [...new Set(drawnBanners)]]).toEqual([true, [true]]);
+    await act(async () => { answer(DFO_ONLY); await live; });
+    await waitFor(() => expect(said().calendars).toEqual([true, true]), LOADED);
+  }, 30_000);
+});
 
 describe("<WaterScreen> (T1052) a water closed to all fishing says it once", () => {
   it("one closure, all year, salmon included (Wilkie Creek, its own row \"No Fishing\"): one block, no Salmon row, ONE schedule (one status block, one bar)", async () => {

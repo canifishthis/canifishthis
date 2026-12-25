@@ -52,6 +52,18 @@ describe("(T1748) a lost file is asked again", () => {
     });
   }
 
+  // MUTATION (T1949): the saved closures asked only at the first read -> after one lost file a weak line leaves the map without them
+  it("(T1949) the saved closures are asked again with each try, and drawn while DFO's live file is on its way", async () => {
+    let live = 0, saved = 0;
+    const facts = async () => { if (++saved === 1) throw cut(); return {}; };
+    const source = { salmonFacts: async () => { if (++live === 1) throw cut(); return new Promise(() => {}); }, salmonSaved: { facts, head: facts } } as unknown as WaterSource;
+    const { result } = renderHook(() => useSalmonColour({ source, ...COMMON, day: DAY }).facts !== null);
+    await pass(0);
+    const lost = result.current;
+    await pass(RETRY_WAITS_MS[0]!);
+    expect([lost, live, saved, result.current]).toEqual([false, 2, 2, true]);
+  });
+
   it("still missing while a try is on its way; the last wait is the one kept", async () => {
     let asks = 0, hang = false;
     const { result } = renderHook(HOOKS.gear(async () => { asks++; if (hang) return new Promise(() => {}); throw cut(); }));

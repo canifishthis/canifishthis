@@ -202,6 +202,18 @@ export function useKeptWhilePending<T>(value: T, pending: boolean, limitMs: numb
   return last.current && !over ? { value: last.current.v, kept: true } : { value, kept: false };
 }
 
+/** True while `could`, for at most `maxMs`; `of`: what is waited for (another one starts a new wait). */
+export function useBoundedHold(could: boolean, maxMs: number, of = ""): boolean {
+  const [over, setOver] = useState<string | null>(null);
+  useEffect(() => {
+    setOver(null);
+    if (!could) return;
+    const t = setTimeout(() => setOver(of), maxMs);
+    return () => clearTimeout(t);
+  }, [could, maxMs, of]);
+  return could && over !== of;
+}
+
 /** Debounce a fast-changing value — a search box, mostly. */
 export function useDebounced<T>(value: T, ms: number): T {
   const [held, setHeld] = useState(value);

@@ -14,7 +14,8 @@ import { useMemo, useState } from "react";
 import { bookHalves, finfishDayLabels, salmonIssueItems, type MethodFacts, type SalmonFacts } from "@app/core";
 import type { WaterSource } from "@app/data";
 import { useAskAgain, useRetried } from "./askAgain";
-import { useAsync, type Async } from "./async";
+import { answerFor, askedFor, useAsync, useBoundedHold, type Async } from "./async";
+import { FINFISH_FEED_MS } from "./regs";
 import { useFeedVersion } from "./feedVersion";
 import { sameFacts, sourceKey } from "./conditionsColour";
 import { wallIso } from "@app/core";
@@ -27,12 +28,12 @@ const triesOf = (n: number): string => (n ? `:r${n}` : "");
  * (T1949, owner 2026-12-25: "The river is red at once, from the closures saved on the phone.") THE MAP'S SALMON WHILE DFO'S LIVE
  * FILE IS ON ITS WAY. On a weak line that file takes up to 30 seconds to give up, and the map painted a river DFO closed as open
  * all that time. The saved closures (`source.salmonSaved`) paint first, and the live answer takes their place when it is in.
- * Null: neither is in. A live read that failed is null too: the same files are behind both.
+ * So too while a read that failed is tried again (`tries`: each try asks the saved ones again, as the same files are behind both).
  */
 function useLiveOrSaved(live: Async<SalmonFacts | null>, saved: (() => Promise<SalmonFacts | null>) | undefined, key: string,
-                        asked: boolean): { readonly state: "loading" | "ready" | "failed"; readonly value: SalmonFacts | null } {
-  const waits = asked && live.state === "loading" && !!saved;
-  const kept = useAsync(() => saved!(), `saved:${key}`, waits);
+                        tries: number, asked: boolean): { readonly state: "loading" | "ready" | "failed"; readonly value: SalmonFacts | null } {
+  const waits = asked && live.state !== "ready" && !!saved;
+  const kept = answerFor(useAsync(askedFor(key, () => saved!()), `saved:${key}${triesOf(tries)}`, waits, key), key);
   return waits && kept.state === "ready" ? kept : live;
 }
 
@@ -73,7 +74,7 @@ export function useSalmonColour(i: { source: WaterSource; paired: boolean; statu
   const ask = useAskAgain();
   const facts = useAsync(() => i.source.salmonFacts(), `${key}#${dfo}${triesOf(ask.n)}`, asked === key, sameFacts("salmonfacts", i.source) ?? key);
   const missing = useRetried(ask, facts.state) && asked === key;
-  const now = useLiveOrSaved(facts, i.source.salmonSaved?.facts, key, asked === key);
+  const now = useLiveOrSaved(facts, i.source.salmonSaved?.facts, key, ask.n, asked === key);
   const f = now.state === "ready" ? now.value : null;
   // (T551) no day picked = B.C.'s today, which rolls over at midnight (`useBcToday`), so the key carries it
   const today = useBcToday();
@@ -170,8 +171,8 @@ export function useIssueColour(i: { source: WaterSource; facts: SalmonFacts | nu
 export function useSalmonHead(i: { source: WaterSource; paired: boolean; statusOk: boolean; mapTab: boolean;
                                    settled?: boolean }):
     { head: SalmonFacts | null;
-      /** (T1949) the head once DFO was asked: null while `head` is the saved one. What the map says about the closures' age is
-       *  about this one, so a good line never shows "not checked" for a moment */ asked: SalmonFacts | null;
+      /** (T1949) the head whose age the map speaks of: DFO's live answer, or the saved one once the live one is slow. Null until
+       *  then, so a good line never shows "last checked" or "did not load" for a moment */ spoken: SalmonFacts | null;
       /** (T1748) as `useSalmonColour`'s */ missing: boolean } {
   const on = i.paired && i.statusOk && i.mapTab && i.settled !== false && !!i.source.salmonHead;
   const [asked, setAsked] = useState<string | null>(null);
@@ -182,8 +183,11 @@ export function useSalmonHead(i: { source: WaterSource; paired: boolean; statusO
   const head = useAsync(() => i.source.salmonHead?.() ?? Promise.resolve(null), `${key}#${dfo}${triesOf(ask.n)}`, asked === key,
                         sameFacts("salmonhead", i.source) ?? key);
   const missing = useRetried(ask, head.state) && asked === key;
-  const now = useLiveOrSaved(head, i.source.salmonSaved?.head, key, asked === key);
-  return { head: now.state === "ready" ? now.value : null, asked: head.state === "ready" ? head.value : null, missing };
+  const now = useLiveOrSaved(head, i.source.salmonSaved?.head, key, ask.n, asked === key);
+  // the page's own wait (`useFinfishClosure`): past it the saved closures are what the map stands on, and it says how old they are
+  const coming = asked === key && head.state === "loading";
+  const slow = !useBoundedHold(coming, FINFISH_FEED_MS, key) && coming;
+  return { head: now.state === "ready" ? now.value : null, spoken: head.state === "ready" ? head.value : slow && now.state === "ready" ? now.value : null, missing };
 }
 
 /**

@@ -12,7 +12,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { DFO_GAP_WORDS, pickSalmon, finfishDayLabels, salmonDayIndex, wallIso, type SalmonFacts, type StatusIndex } from "@app/core";
 import { parseManifest } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
-import type { PairingInput, StatusSource } from "@app/ui";
+import { FINFISH_FEED_MS, type PairingInput, type StatusSource } from "@app/ui";
 import { runsBannerProblem, useMapColouring } from "./useMapColouring";
 import { useResumed } from "./useResumed";
 
@@ -205,6 +205,19 @@ describe("(T1949) a closed river while DFO's live file is on its way", () => {
     await waitFor(() => expect(closed(result.current)).toEqual(["s1"]));
     expect([[...asked].sort(), result.current.salmonLoading, result.current.salmonOffered]).toEqual([["facts", "head"], false, true]);
     expect(result.current.standing.map).toEqual([]);
+  });
+
+  // MUTATION: speak of the live answer alone -> an old closure list is drawn for 30 seconds with no word about its age
+  it("past the page's own wait the bar speaks of the saved closures", async () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = mount({ saved: facts(true), phone: true });
+      await settle();
+      await act(async () => { await vi.advanceTimersByTimeAsync(FINFISH_FEED_MS - 500); });
+      const before = result.current.standing.map;
+      await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+      expect([before, result.current.standing.map]).toEqual([[], [{ id: "dfo", text: DFO_GAP_WORDS.map.missing }]]);
+    } finally { vi.useRealTimers(); }
   });
 
   it("the live answer takes its place, both ways", async () => {

@@ -246,7 +246,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   // (T1029 Q6, T1091) the salmon head, read once for both: the book's halves and this cue
   const salmonTab = mapTab === "map" || searching;
-  const { head: salmonHead, asked: salmonAsked, missing: headMissing } = useSalmonHead({ source, paired, statusOk, mapTab: salmonTab, settled });
+  const { head: salmonHead, spoken: salmonSpoken, missing: headMissing } = useSalmonHead({ source, paired, statusOk, mapTab: salmonTab, settled });
   const finfishCue = useFinfishCue({ head: salmonHead, day: mapDay,
                                      enabled: salmonOnDemand && (searching || (mapTab === "map" && layers.effective.water === "regulations")) });
   const salmon = useSalmonColour({ source, paired, statusOk, mapTab: salmonTab, day: mapDay, settled,
@@ -353,11 +353,11 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const issueFeed = useIssueColour({ source, facts: salmon.facts, mapTab: mapTab === "map" });
   // (T1029 Q6) the rule book's one-half closures: the salmon head alone, so a cold Standard map draws them (no slice read)
   // (T1820) each fault the map stands with now: its line, null once it is fixed (on any tab), undefined where this tab does not draw it or it is still loading
-  const gap = dfoGapOfMap(salmonAsked, headMissing || salmon.missing, clockNow());
+  const gap = dfoGapOfMap(salmonSpoken, headMissing || salmon.missing, clockNow());
   // (T367) on the Runs tab, why nothing is painted; (T1401) only while Runs is the picked segment: the Depth segment draws no run timing
   const runsProblem = runsBannerProblem(mapTab, infoDepth || infoStocked, runs.problem);
   const standing = useStandingNotices([
-    { id: "dfo", text: gap ? (regsDrawn ? dfoGapMap(gap) : undefined) : salmonAsked ? null : undefined },
+    { id: "dfo", text: gap ? (regsDrawn ? dfoGapMap(gap) : undefined) : salmonSpoken ? null : undefined },
     { id: "gear", text: method.missing ? (regsDrawn ? DFO_GAP_WORDS.map.gear : undefined) : method.feed ? null : undefined },
     { id: "runs", text: runsProblem ? RUN_WORDS[runsProblem] : !runs.problem && runs.feed ? null : undefined },
   ]);
