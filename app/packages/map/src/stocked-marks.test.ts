@@ -46,7 +46,7 @@ describe("(T200) the stocked lakes' badges", () => {
 
   it("far out the groups alone, close up the lakes alone: they change over at one zoom, by which every group has parted", () => {
     expect(stockedLayers().map((l) => [l.id, l.minzoom])).toEqual([
-      ["t200-stocked-dot", STOCKED_NEAR_Z], ["t200-stocked-likely", STOCKED_NEAR_Z], ["t200-stocked-badge", STOCKED_NEAR_Z]]);
+      ["t200-stocked-dot", STOCKED_NEAR_Z], ["t200-stocked-badge", STOCKED_NEAR_Z], ["t200-stocked-likely", STOCKED_NEAR_Z]]);
     expect(stockedGroupLayers("light").map((l) => [l.id, l.maxzoom])).toEqual([["t200-stocked-group", STOCKED_NEAR_Z]]);
     expect([STOCKED_CLUSTER.clusterMaxZoom, stockedGroupZoom(STOCKED_CLUSTER.clusterMaxZoom + 1) > STOCKED_NEAR_Z]).toEqual([STOCKED_NEAR_Z - 1, true]);
     expect([...STOCKED_LAYER_IDS].sort()).toEqual([...stockedLayers(), ...stockedGroupLayers("light")].map((l) => l.id).sort());

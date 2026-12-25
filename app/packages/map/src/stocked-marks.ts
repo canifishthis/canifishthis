@@ -19,7 +19,7 @@ export const STOCKED_BADGE = "t200-stocked-badge";
 export const STOCKED_GROUP_SOURCE = "t200-stocked-groups";
 export const STOCKED_GROUP = "t200-stocked-group";
 export const STOCKED_LIKELY = "t200-stocked-likely";
-export const STOCKED_LAYER_IDS: readonly string[] = [STOCKED_GROUP, STOCKED_BADGE, STOCKED_LIKELY, STOCKED_DOT];
+export const STOCKED_LAYER_IDS: readonly string[] = [STOCKED_GROUP, STOCKED_LIKELY, STOCKED_BADGE, STOCKED_DOT];
 /** The groups' source: every group has parted by `STOCKED_NEAR_Z`, where the lakes' own badges take over. */
 export const STOCKED_CLUSTER = { cluster: true, clusterRadius: 46, clusterMaxZoom: STOCKED_NEAR_Z - 1 };
 const GROUP_W = 46, GROUP_H = 24;
@@ -59,10 +59,10 @@ const LIKELY = ["==", ["get", "likely"], true];
 export const stockedLayers = () => [
   { id: STOCKED_DOT, type: "symbol" as const, source: STOCKED_SOURCE, minzoom: STOCKED_NEAR_Z, filter: ["!", LIKELY],
     layout: { "icon-image": ["get", "dot"], "icon-allow-overlap": true, "icon-ignore-placement": true, "symbol-sort-key": ["-", 0, ["get", "order"]] } },
-  { id: STOCKED_LIKELY, type: "symbol" as const, source: STOCKED_SOURCE, minzoom: STOCKED_NEAR_Z, filter: LIKELY,
-    layout: { "icon-image": ["get", "badge"], "icon-allow-overlap": true, "symbol-sort-key": ["-", 0, ["get", "order"]] } },
   { id: STOCKED_BADGE, type: "symbol" as const, source: STOCKED_SOURCE, minzoom: STOCKED_NEAR_Z, filter: ["!", LIKELY],
     layout: { "icon-image": ["get", "badge"], "icon-padding": 3, "symbol-sort-key": ["get", "order"] } },
+  { id: STOCKED_LIKELY, type: "symbol" as const, source: STOCKED_SOURCE, minzoom: STOCKED_NEAR_Z, filter: LIKELY,
+    layout: { "icon-image": ["get", "badge"], "icon-allow-overlap": true, "symbol-sort-key": ["-", 0, ["get", "order"]] } },
 ];
 
 /** What a tap on the marks found: a lake and the point on it, or a group and where it stands. */
