@@ -67,6 +67,7 @@ Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #
 - App: logic and render tests 12,509 passed, one failure fixed; `check:fast` passes. After main was taken in: the website, core and data tests.
 - Last, on db988b47c (everything): Python 12,505 passed, only the four known failures. App logic and render 12,948 passed on 24aaec7a2, then
   the tests that the later parts touch on db988b47c: 10,268 passed, none failed. Three second readers (5084a9596, 2274f6f1b, db988b47c): nothing lost; their notes are mended.
+- On 4eb329a4d (main with T1793 taken in): the tests it touches, 3,706 Python and 9,920 app, all passed.
 - Not run: the `slow` project, the phone builds, every test that needs built data. The Mac runs them (steps 4 and 7 of its page).
 
 ## For the Mac
