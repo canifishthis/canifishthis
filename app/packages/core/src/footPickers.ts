@@ -50,7 +50,7 @@ export function conditionsOptionPress(key: ConditionsOption, at: ConditionsPicke
 export const INFO_PICKER = {
   label: "Facts on the map",
   segments: {
-    runs: { chip: "Runs", said: "Runs: when fish are in the water" },
+    runs: { chip: "Runs", said: "Runs: when fish come in from the sea" },
     stocked: { chip: "Stocked", said: "Stocked: when a lake was last stocked" },
     depth: { chip: "Depth", said: "Depth: lakes with a depth survey" },
   },

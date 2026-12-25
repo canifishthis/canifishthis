@@ -10,6 +10,7 @@ describe("the foot pickers", () => {
     expect(CONDITIONS_PICKER.options.map((o) => [o.key, o.chip])).toEqual([["discharge", "Flow"], ["level", "Level"], ["temperature", "Temp"], ["change", "Change"]]);
     // (T2006, Dawson 2026-12-25) heard as it opens ("Expected change, next 10 days"), never as the days' own arrows
     expect(CONDITIONS_PICKER.options.map((o) => o.said).at(-1)).toBe("Change: how much the flow is expected to rise or fall in the next 10 days");
+    expect(INFO_PICKER.segments.runs.said).toBe("Runs: when fish come in from the sea");
     expect(Object.entries(INFO_PICKER.segments).map(([k, v]) => [k, v.chip])).toEqual([["runs", "Runs"], ["stocked", "Stocked"], ["depth", "Depth"]]);
     expect([SALMON_WORDS.toggle.rail.standard, SALMON_WORDS.toggle.rail.salmon]).toEqual(["Game fish", "Salmon"]);
   });
