@@ -10,7 +10,7 @@ import type { UpdatesArgs } from "./useUpdates";
 type Opts = Parameters<typeof import("@app/data").createUpdateService>[0];
 const h = vi.hoisted(() => ({ opts: [] as unknown[], log: [] as string[], phase: "ready" as string | null, app: null as ((s: string) => void) | null,
   restarts: [] as { asked?: () => void; stuck: (e: Error) => void }[], notes: [] as string[], stuckSink: null as ((l: string) => void) | null,
-  linkSink: null as ((l: string) => void) | null, state: null as { raise(r: unknown): void } | null, refreshed: [] as unknown[], place: null as null | (() => void) }));
+  linkSink: null as ((l: string) => void) | null, state: null as { raise(r: unknown): void } | null, refreshed: [] as unknown[], fetch: null as unknown, place: null as null | (() => void) }));
 vi.mock("@app/data", async (o) => ({ ...(await o<object>()), createUpdateService: (opts: unknown) => {
   h.opts.push(opts);
   const say = (n: string) => (...a: unknown[]) => { h.log.push([n, ...a.map((x) => JSON.stringify(x))].join(" ")); };
@@ -24,14 +24,14 @@ vi.mock("./restartStuck", () => ({ setRestartStuckSink: (s: typeof h.stuckSink) 
 vi.mock("./resumeNote", () => ({ RESUME_OPENS: true, resumePlace: async () => { h.place?.(); return null; },
   resumeStore: { put: (n: string) => { h.notes.push(n); }, take: () => { h.notes.push("taken back"); return null; } } }));
 vi.mock("./replaced", () => ({ reloadPage: () => {}, autoReload: () => { h.refreshed.push("code"); return null; },
-  dataReload: (r: string | null, restart: () => void) => { h.refreshed.push(r); restart(); return null; }, installReplaced: (o: { state: typeof h.state }) => { h.state = o.state; return () => {}; } }));
+  dataReload: (r: string | null, restart: () => void) => { h.refreshed.push(r); restart(); return null; }, installReplaced: (o: { state: typeof h.state; fetch: unknown }) => { h.state = o.state; h.fetch = o.fetch; return () => {}; } }));
 const { useUpdates } = await import("./useUpdates");
 
 const held = { release: "r2" } as never, stage = vi.fn(async () => {}), remeter = vi.fn(async () => {});
 const ready = (o: object = {}) => ({ state: "ready", booted: { manifest: { data_release: "r2", generated_at: "2026-12-20T00:00:00Z" }, held, loader: null, latest: { data_release: "r3" }, rolledBack: null, applied: null, stage, remeter, ...o } }) as unknown as BootState;
 const LOADING = { state: "loading", stage: "manifest", progress: null } as BootState;
 const feed = { offer: vi.fn(), syncObservations: vi.fn() }, dfo = { offer: vi.fn() }, inSeason = { offer: vi.fn() };
-const checkFetch = (() => {}) as never, dataFetch = (() => {}) as never;
+const checkFetch = (() => 1) as never, dataFetch = (() => 2) as never;
 
 function setup(boot: BootState = ready(), o: Partial<UpdatesArgs> = {}) {
   const updatesRef = { current: null }, place = { route: null, address: null };
@@ -59,9 +59,18 @@ describe("(T231) the service it makes", () => {
   });
   it("each feed's news goes to its own reader; checks go by the fetch with a time limit", async () => {
     const { opts } = setup();
-    expect(opts.fetch).toBe(checkFetch);
+    expect([opts.fetch, h.fetch]).toEqual([checkFetch, dataFetch]);
     for (const f of opts.feeds) await f.apply!('{"a":1}', new Uint8Array());
     expect([feed.offer.mock.calls, feed.syncObservations.mock.calls.length, dfo.offer.mock.calls, inSeason.offer.mock.calls]).toEqual([[[{ a: 1 }]], 1, [['{"a":1}']], [['{"a":1}']]]);
+  });
+  it("\"simulate offline\" is the service's network down; it looks again on a return to the app", () => {
+    const devOffline = { on: false }, { opts } = setup(ready(), { devOffline }), looked = vi.fn();
+    const was = opts.network!.online();
+    devOffline.on = true;
+    expect([was, opts.network!.online()]).toEqual([true, false]);
+    opts.lifecycle!.subscribe(looked);
+    act(() => { h.app!("background"); h.app!("active"); h.app!("active"); });
+    expect(looked).toHaveBeenCalledTimes(1);
   });
   it("a release is staged by the open one, with its rule for mobile data; none open is said", async () => {
     const t = setup(LOADING), on = vi.fn(), m = { data_release: "r3" } as never, rule = {} as never;
