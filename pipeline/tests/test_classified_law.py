@@ -9,6 +9,7 @@ import pytest
 
 from pipeline.regs import classified_law as CL
 from pipeline.regs import classified_waters as CW
+from pipeline.tests import under_test
 
 CORPUS = CW.load_corpus()
 LAW = CL.load()
@@ -151,7 +152,7 @@ def test_the_laws_page_is_read_by_its_table():
          "stamp": "Exempt"}]
     assert CL.law_days(got["items"][0]["periods"]) == CL.ALL_YEAR == CL.corpus_days(None)
     assert json.loads(CL.text_of(got)) == got
-    assert CL.moved(got, {**got, "items": [got["items"][0], {**got["items"][1], "star": False}]}) == [
+    assert CL.what_moved(got, {**got, "items": [got["items"][0], {**got["items"][1], "star": False}]}) == [
         "item 49: star was True, is False"]
 
 
@@ -165,5 +166,4 @@ def test_a_page_it_cannot_read_stops_it():
 
 
 def test_the_committed_copy_is_written_as_the_tool_writes_it():
-    from pipeline.common.curated import CURATED
-    assert CURATED.regulations.classified_waters_law.read_text(encoding="utf-8") == CL.text_of(LAW)
+    assert under_test.curated().regulations.classified_waters_law.read_text(encoding="utf-8") == CL.text_of(LAW)

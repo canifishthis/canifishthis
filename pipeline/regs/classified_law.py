@@ -31,6 +31,8 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Mapping, Optional, Sequence
 
+from pipeline.common import calendar_spec
+
 #: One corpus row -> the law's items of each of its designations, in print order. Two items on one designation: the law
 #: cuts the stretch in two for its guides, with one class and one period.
 ITEMS: dict[tuple[str, str], tuple[tuple[str, ...], ...]] = {
@@ -133,7 +135,7 @@ DIFFERS: dict[tuple[str, str, str], tuple[str, str, str]] = {
 #: 2026-12-24, twice (T1942 and its review).
 WORDS_READ = "fec76f7750fdfb76"
 
-_MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+_MONTHS = tuple(m[:3].lower() for m in calendar_spec.MONTHS)
 #: The words of the table's head that make a tributary count, or not.
 HEAD = "Waters (includes unspecified tributaries unless indicated by an * before the name)"
 EXEMPT = "Exempt"
@@ -334,7 +336,7 @@ def text_of(got: Mapping) -> str:
     return json.dumps(top, ensure_ascii=False, indent=1)[:-2] + ',\n "items": [\n' + lines + "\n ]\n}\n"
 
 
-def moved(old: Mapping, new: Mapping) -> list[str]:
+def what_moved(old: Mapping, new: Mapping) -> list[str]:
     a, b = ({x["item"]: x for x in g["items"]} for g in (old, new))
     return ([f"item {n} is gone: {a[n]['waters']}" for n in a if n not in b]
             + [f"item {n} is new: {b[n]['waters']}" for n in b if n not in a]
@@ -349,7 +351,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     from pipeline.common.curated import CURATED
     path = CURATED.regulations.classified_waters_law
     new = read_page(a.read.read_text(encoding="utf-8"), date.today().isoformat())
-    for m in moved(load(path), new) or ["nothing moved"]:
+    for m in what_moved(load(path), new) or ["nothing moved"]:
         print(m)
     curated_write.write(path, text_of(new), source=f"B.C. Reg. 125/90, current to {new['current_to']}")
     print(f"{len(new['items'])} items, current to {new['current_to']} -> {path}\nNow: python -m pipeline.regs.classified_waters --check")
