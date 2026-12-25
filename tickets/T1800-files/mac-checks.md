@@ -66,12 +66,12 @@ no other water.
    only these: `nass_river.r2` gains 188,725 to 189,239 m and the creek 360856734, never a creek above Meziadin Lake (Hanna, Tintina, Strohn), and DFO's two
    active Nass places meet at the signs (its dormant one names the confluence and stays there; the side channel 360233024 straddles the signs); DFO's three Skeena sockeye places end at 335,400 m, not at the gauge (337,741); the Skeena 2 licence, its stamp waiver and DFO's Kitsumkalum
    place go up from 123,961 to 125,460 m, the river only, with the side channels there (360235002, 360237772, 360238936, 360238609, 360241422; E17 cuts the ones that straddle an end);
-   `campbell_river.r3` and DFO's place gain 957 to 1,647 m with the creek 356136026; the two Oliver loops leave `okanagan_river_oxbows.r1` and gain `okanagan_river.r1`, `.r2`, `.r3`, `.r5`, `.r6`,
-   and read closed Apr 1-June 30 and Oct 1-Nov 15. If a loop is not a stream, stop: it would read open. T1805's two oxbow names end at 1,378 and 252 m. `test_one_water_kind.py` counts 44 polygons (38 and the nine below, less the three of round four).
+   `campbell_river.r3` and DFO's place gain 957 to 1,647 m with the creek 356136026; the two Oliver loops leave `okanagan_river_oxbows.r1` and gain `okanagan_river.r1`, `.r2`, `.r3`, `.r5`, `.r6`, `.r7`,
+   and read closed Apr 1-June 30, July 30-Sept 15 and Oct 1-Nov 15. `okanagan_river_oxbows.r2` (July 30-Sept 15, the December book) moves with `.r1` in every line below. If a loop is not a stream, stop: it would read open. T1805's two oxbow names end at 1,378 and 252 m. `test_one_water_kind.py` counts 44 polygons (38 and the nine below, less the three of round four).
 - T1806, fourth round. Lost from the oxbows' one water: `wbk:329459219`, `wbk:329459234`, the lines 356548176, 356522958 and 356455105. `wbk:329460316` is absorbed by Park Rill (`fold_confirmed_sloughs`),
    which then reads closed Apr 1-June 30 to its mouth.
 - T1807. The build prints no error of `FWA correction weaver-creek`. Weaver Creek runs under bridge No. 3 (-121.8746, 49.32813); the Sakwi cut stands at 2,212.5 m on 356303490, within 5 m; Weaver above it is closed all year with
-   356328559 and its side creeks; Sakwi Creek stays closed, its new last 446 m and 356150807 (open before) close too; Weaver below keeps its season. The gauges 08MG009 and 08MG010 stay on Weaver Creek. No loop, and no line at -121.8763, 49.3300.
+   356328559 and its side creeks; Sakwi Creek with its new last 446 m and its side creek 356150807 reads OPEN under Region 2's rules (T28: a creek named only as the end of a rule is left out); Weaver below keeps its season. The gauges 08MG009 and 08MG010 stay on Weaver Creek. No loop, and no line at -121.8763, 49.3300.
 - T1806, third round. New cuts: `wahpeeto_creek__falls_at_the_foot_of_the_gorge` (3,575 m), `wahpeeto_creek__100_m_below_falls_at_the_foot_of_the_gorge` (3,475 m),
    `okanagan_river_oxbows__461418_upper_end_of_the_ditch` (2,359 m), `okanagan_river_oxbows__558447_foot_of_west_slope` (2,431 m); moved: Kasiks 17,200, Quinsam 3,035,
    Yakoun 45,765, Nass tidal 4,732 m, each within 20 m. Binding diff, only these: DFO's two Kasiks places meet at 17,200 m, with the creek 360872425 and the side channel 360232397, which straddles the line;
@@ -88,4 +88,7 @@ no other water.
    360471530 (joins at 2,350 m), and the place above it loses them. Nothing else moves.
 - T1808. The atlas build prints `sea shapes: 3 section(s)` or 4 (4 when the 26 m outlet line 354140138 in Nanaimo is in the graph). `tidal_sections.json` has the owners `sea:329532776`, `sea:329467950` and `sea:329064448`.
    On the map, web, iPhone and Android: no lake at David Lam Park in False Creek (49.27142, -123.12412) and in Nanaimo's Maffeo Sutton Park (49.17106, -123.93758); the "Tidal water" colour stands there and a tap
-   opens nothing. Lost Lagoon (49.2956, -123.1411) still opens as a lake. The count of lakes drops by three. The tidal area's edge by Ewen Slough (329291987) may lose a 25 m strip on the shore; nothing else moves.
+   opens nothing. Lost Lagoon (49.2956, -123.1411) still opens as a lake. The count of lakes drops by six (three sea shapes, three below). The tidal area's edge by Ewen Slough (329291987) may lose a 25 m strip on the shore; nothing else moves.
+   The build also prints `not water: 3 polygon(s) of the Freshwater Atlas left out`. No lake at Kitsilano Pool (49.27355, -123.15825), the houses in Tsawwassen (49.00916, -123.03916) and
+   the port yard near Prince Rupert (54.23714, -130.32086); a tap there opens no lake. The "Tidal water" colour can stand there as before (all of the Tsawwassen one): it is DFO's own shape.
+   A real pond 50 m from the port yard (329680683) stays an "Unnamed lake".

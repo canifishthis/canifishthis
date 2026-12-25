@@ -22,6 +22,7 @@ the map only after the next atlas build (`pipeline build --atlas --promote`).
 | `tidal_split_authority.json` | classified (Claude, cited; owner may correct) | hand, T678 2026-11-11 | the atlas tidal cut (T678 step 10, not wired yet) |
 | `shore_held.json` | the owner's rulings on single lines for the coast cut (every row `decided`) | by hand, from a recorded owner answer | atlas (`build.cut_shores`, `coast_owner.json`) |
 | `sea_shapes.json` | authored (T1808: pieces of the sea the Freshwater Atlas draws as lakes, each with its evidence and the owner's words) | hand, from a recorded owner answer | atlas (`splits.sea_shapes`, into the tidal record) |
+| `not_water.json` | authored (T1808: lake polygons that are no water to fish, a swimming pool or a filled pond, with the evidence and the owner's words) | hand, from a recorded owner answer | atlas (`waters.not_water`, before the nameless lakes get their nodes) |
 | `slough_calls.json` | applied | `pipeline.tools.slough_calls` / write-through (slough marks) | atlas registry |
 | `pond_calls.json` | authored (owner calls on unnamed ponds: kept as lakes, owner 2026-11-13 Gagnon; or the river, owner 2026-12-22 T1659) | hand, from a recorded owner answer | atlas registry (`registry.flowing.load_pond_calls`: the D1 widening fold leaves them; `load_river_calls`: `fold_river_calls` joins them to their river) |
 | `slough_page_calls.json` | frozen | the retired slough page (2026-10-28) | review app (old notes) |

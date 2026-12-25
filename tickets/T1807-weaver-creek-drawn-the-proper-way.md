@@ -33,7 +33,8 @@ stream rows. The fetched file is pinned by its bytes and is not edited. The grap
 | Side creek 356150807 | joins Weaver Creek | joins Sakwi Creek, with a code under Sakwi's |
 
 - **The closure's cut did not change:** it is anchored on Sakwi Creek's mouth, so it follows to 2,212.5 m. The creek from the east then joins inside the
-  closed part, so it reads closed as well. So does the side creek 356150807 (311 m, open before): it joins Sakwi Creek now, above the cut.
+  closed part, so it reads closed as well. The side creek 356150807 (311 m) joins Sakwi Creek now, and both read open: since T1752 (RULINGS T28,
+  owner 2026-12-22, "No, leave these creeks out") Sakwi Creek, named only as the closure's end, is not in it. So the 446 m still read open, as Sakwi Creek.
 - **The water facts** (gradient, barriers, fish records, launches) read the Province's own rows. `AtlasIndex` gives them the sections in the Province's numbers.
   Its
   length, size, main stem and distances from its mouth are read on the corrected line (`AtlasIndex.corrected_spans_by_item`, `streams_lines.corrected`).

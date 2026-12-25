@@ -77236,7 +77236,7 @@
     "name": "Nemes Oxbow",
     "source": "alias",
     "display": true,
-    "note": "T1806 (owner 2026-12-24, q-closures-oliver: \"Yes, use the rules of the river\"): Nemes Oxbow, a loop of the Okanagan River at Oliver, joined to the river again in 2009 (B.C. report 21289, PDF p.3). FWA draws it as a lake with no name. It has the river's rules (`okanagan_river` r1, r2, r3, r5, r6) and not the oxbow row. The name is from the air photo plates of 1999 (B.C. report 2534)."
+    "note": "T1806 (owner 2026-12-24, q-closures-oliver: \"Yes, use the rules of the river\"): Nemes Oxbow, a loop of the Okanagan River at Oliver, joined to the river again in 2009 (B.C. report 21289, PDF p.3). FWA draws it as a lake with no name. It has the river's rules (`okanagan_river` r1, r2, r3, r5, r6, r7) and not the oxbow row. The name is from the air photo plates of 1999 (B.C. report 2534)."
    }
   ]
  },
@@ -77251,7 +77251,7 @@
     "name": "Lougheed Oxbow",
     "source": "alias",
     "display": true,
-    "note": "T1806 (owner 2026-12-24, q-closures-oliver: \"Yes, use the rules of the river\"): Lougheed Oxbow, a loop of the Okanagan River at Oliver, joined to the river again in 2009 (B.C. report 21289, PDF p.3). FWA draws it as a lake with no name. It has the river's rules (`okanagan_river` r1, r2, r3, r5, r6) and not the oxbow row. The name is from the air photo plates of 1999 (B.C. report 2534)."
+    "note": "T1806 (owner 2026-12-24, q-closures-oliver: \"Yes, use the rules of the river\"): Lougheed Oxbow, a loop of the Okanagan River at Oliver, joined to the river again in 2009 (B.C. report 21289, PDF p.3). FWA draws it as a lake with no name. It has the river's rules (`okanagan_river` r1, r2, r3, r5, r6, r7) and not the oxbow row. The name is from the air photo plates of 1999 (B.C. report 2534)."
    }
   ]
  }

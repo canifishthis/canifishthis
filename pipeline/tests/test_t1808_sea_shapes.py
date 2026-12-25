@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import pickle
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import orjson
@@ -18,6 +19,7 @@ from pipeline.atlas.reach.build import build_reach
 from pipeline.atlas.reach.models import Outcome, Reason
 from pipeline.atlas.splits import coast as C
 from pipeline.atlas.splits import sea_shapes as S
+from pipeline.atlas.waters import not_water as W
 from pipeline.common.models import NodeKind, StreamGraph, StreamNode
 from pipeline.common.models.registry import RegistryItem
 from pipeline.tests import under_test
@@ -102,6 +104,56 @@ def test_the_map_draws_it_as_tidal_water_whole_and_once(tmp_path):
     assert [f["properties"]["section_id"] for f in lakes] == [1]
     # the polygon alone joins the area: the strip along the lake's route would reach 15 m onto the shore
     assert [x.equals(sea) for x in area_features(None, geoms)] == [True]
+
+
+def test_a_polygon_that_is_no_water_is_left_out_and_one_on_a_creek_or_gone_is_refused():
+    rows = {"9": {**ROW, "wbk": "9", "place": "a pool"}}
+    assert W.leave_out({"1", "8", "9"}, _g(), rows) == {"1", "8"}
+    with pytest.raises(SystemExit) as e:
+        W.leave_out({"1", "8"}, _g(), rows)
+    assert str(e.value) == "not water: 9 (a pool) is not in the source: re-read waters/not_water.json"
+    assert W.leave_out({"1", "8"}, _g(), rows, strict=False) == {"1", "8"}
+    with pytest.raises(SystemExit) as e:
+        W.leave_out({"1", "2"}, _g(), {"2": {**ROW, "place": "a pool"}})
+    assert str(e.value) == ("not water: lake:2 (a pool) has a name or a stream line through it: only a nameless polygon that "
+                            "stands alone is left out here")
+    g = _g()
+    g.nodes["88:0"] = replace(g.nodes["88:0"], member_wbks=("5",))       # a wetland the creek runs through: no node of its own
+    with pytest.raises(SystemExit, match="lake:5 .a marsh. has a name or a stream line through it"):
+        W.leave_out({"1", "5"}, g, {"5": {**ROW, "place": "a marsh"}})
+
+
+def test_the_real_list_of_no_water_reads():
+    cur = under_test.curated()
+    rows = S.load(cur.waters.not_water, W.FORMAT, "not water")
+    assert [r["place"] for r in rows.values()] == ["Kitsilano Pool, Vancouver", "Houses in Tsawwassen, Delta",
+                                                   "A port yard near Prince Rupert"]
+    assert not set(rows) & set(S.load(cur.waters.sea_shapes))
+
+
+def test_the_real_atlas_build_leaves_it_out(tmp_path, monkeypatch):
+    """The build's own call: a nameless lake of the invented world that stands alone, listed as no water."""
+    from pipeline.tools import mini_release as M
+    tree = tmp_path / "curated"
+    shutil.copytree(M.CURATED_TREE, tree)
+    monkeypatch.setattr(M, "CURATED_TREE", tree)
+
+    def built(name):
+        M.build(tmp_path / name, stop_after="atlas")
+        at = tmp_path / name / "atlas"
+        reg = json.loads((at / "registry.json").read_text())
+        return (pickle.loads((at / "graph.pkl").read_bytes()), set(pickle.loads((at / "waterbody_polys.pkl").read_bytes())),
+                {s for i in reg["items"] for s in i["section_ids"]})
+    g, polys, held = built("a")
+    joined = {x for e in g.edges for x in (e.from_node, e.to_node)}
+    lake = min(n.node_id for n in g.nodes.values()
+               if n.kind == NodeKind.lake and not n.display_name and n.node_id not in joined)
+    wbk = lake.split(":")[1]
+    assert lake in polys and lake in held
+    (tree / "waters" / "not_water.json").write_text(json.dumps({"format": W.FORMAT, "shapes": [{**ROW, "wbk": wbk}]}))
+    g2, polys2, held2 = built("b")
+    assert set(g.nodes) - set(g2.nodes) == {lake} and polys - polys2 == {lake} and held - held2 == {lake}
+    assert not (set(g2.nodes) - set(g.nodes) or polys2 - polys or held2 - held)
 
 
 def test_the_real_atlas_build_writes_it_in_its_tidal_record(tmp_path, monkeypatch):

@@ -23,23 +23,23 @@ OWNER = "sea:"
 REQUIRED = ("wbk", "place", "at", "area_ha", "why", "evidence", "owner", "decided", "ticket")
 
 
-def load(path) -> dict[str, dict]:
-    """`{wbk: row}` from the curated list. A missing file, another format, a row twice or a row without its evidence and
+def load(path, fmt: str = FORMAT, what: str = "sea shapes") -> dict[str, dict]:
+    """`{wbk: row}` from the curated list (`fmt`, `what`: the like list of `waters.not_water`). A missing file, another format, a row twice or a row without its evidence and
     the owner's dated words is refused."""
     p = Path(path)
     if not p.exists():
-        raise SystemExit(f"sea shapes: {p} is missing (curated, hand-written; `git checkout` it)")
+        raise SystemExit(f"{what}: {p} is missing (curated, hand-written; `git checkout` it)")
     d = json.loads(p.read_text(encoding="utf-8"))
-    if d.get("format") != FORMAT:
-        raise SystemExit(f"sea shapes: {p} is format {d.get('format')!r}, not {FORMAT!r}")
+    if d.get("format") != fmt:
+        raise SystemExit(f"{what}: {p} is format {d.get('format')!r}, not {fmt!r}")
     out: dict[str, dict] = {}
     for r in d["shapes"]:
         lacks = [k for k in REQUIRED if not r.get(k)]
         if lacks:
-            raise SystemExit(f"sea shapes: {p}: the row of {r.get('wbk')!r} has no {', '.join(lacks)}")
+            raise SystemExit(f"{what}: {p}: the row of {r.get('wbk')!r} has no {', '.join(lacks)}")
         w = str(r["wbk"])
         if w in out:
-            raise SystemExit(f"sea shapes: {p}: {w} twice")
+            raise SystemExit(f"{what}: {p}: {w} twice")
         out[w] = r
     return out
 

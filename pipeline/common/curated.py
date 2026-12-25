@@ -270,6 +270,9 @@ class Waters(_Tree):
     #: Pieces of the sea the Freshwater Atlas draws as unnamed lakes, each with its evidence and the owner's words
     #: (T1808). Hand-written only; read by the ATLAS only (`splits.sea_shapes`), which marks them tidal.
     sea_shapes: Annotated[FilePath, At("waters/sea_shapes.json")]
+    #: Lake polygons of the Freshwater Atlas that are no water to fish (a swimming pool, a filled pond), each with its
+    #: evidence and the owner's words (T1808). Hand-written only; read by the ATLAS only (`waters.not_water`).
+    not_water: Annotated[FilePath, At("waters/not_water.json")]
     #: One row per `split` row of `tidal_limits`: is the boundary DFO-written (quoted from the
     #: cached DFO copies)? Only DFO-written splits have authority over the tidal cut; the rest are listed for the owner,
     #: never dropped. A sidecar because `tidal_limits` is rewritten from the marks with its own fields only. Read by the
