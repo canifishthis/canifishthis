@@ -196,6 +196,16 @@ export function useWaterMapSplit(): boolean {
 export const SplitReportContext = createContext<React.ReactNode>(null);
 export const useSplitReport = () => useContext(SplitReportContext);
 
+/** (T1817, owner 2026-12-25: "Sideways could create 2 column? ") The same two sides on a phone held sideways: half each, edge to edge, no frame round the map. */
+export function SidewaysSplit({ palette, text, map, testID }: { palette: Palette; text: React.ReactNode; map: React.ReactNode; testID?: string }) {
+  return (
+    <View testID={testID} style={[COLUMN, { flex: 1, flexDirection: "row", backgroundColor: palette.card }]}>
+      <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>{text}</View>
+      <View style={{ flex: 1, minWidth: 0, borderLeftWidth: 1, borderLeftColor: palette.line2 }}>{map}</View>
+    </View>
+  );
+}
+
 /** The split's two sides on the frame's column and gutter: `text` first in the tree (tab order: tabs, text, map). */
 export function WaterSplit({ palette, text, map, testID }: {
   palette: Palette; text: React.ReactNode; map: React.ReactNode; testID?: string;

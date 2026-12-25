@@ -154,7 +154,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   // (T1555) every row of this key stands its swatch in the same cell: the widest mark's, so no icon is under its words
   const keyCell = accessKeyCell(theme, [...key.map((k) => ({ icons: [k.icon] })), ...(privateKey ? [{ icons: privateIcons, maybe: true }] : [])]);
   const lines = Math.ceil(2 * useCappedScale());   // the name keeps its words at larger text, as the title row's did (T40)
-  const framed = name !== null && !fill;
+  const framed = name !== null;
   // (W46) a map failure is reported AND said under the map, never a map quietly missing its marks
   const { failed, onError, onWhole } = useMapFault();
   // (T1506) a window onto the browse map: this slot draws no map of its own, it asks the Shell for one
