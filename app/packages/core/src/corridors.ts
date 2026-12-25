@@ -101,6 +101,9 @@ export interface Corridor {
   /** (T1411, owner 2026-12-06) the corridor of the same water this one takes the place of: removed once this one is kept
    *  (the saver), never before, so the reader is never left with neither. Absent: none */
   readonly replaces?: string | null;
+  /** (T1958) of a river of several parts, the part it was saved from: its scope's key and the name the page gives it. Absent: the whole water, or
+   *  saved before it was kept */
+  readonly area?: { readonly key: string; readonly name: string } | null;
 }
 
 /** A saved stretch: from and to, km from the mouth (or from one end, `RiverLine.fromMouth`), and the river's km then. */
@@ -362,6 +365,12 @@ function pointIn([x, y]: LonLat, poly: readonly (readonly LonLat[])[]): boolean 
       if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
     }
   return inside;
+}
+
+/** (T1958) A point inside a corridor's outline: where its satellite is drawn. */
+export function corridorHolds(c: Pick<Corridor, "shape" | "box">, p: LonLat): boolean {
+  const [w, s, e, n] = c.box;
+  return p[0] >= w && p[0] <= e && p[1] >= s && p[1] <= n && c.shape.some((poly) => pointIn(p, poly));
 }
 
 /**

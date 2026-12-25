@@ -334,6 +334,8 @@ export interface Visit {
   flowHours?: FlowHours;
   /** WHICH DAY `panel` IS OF, for a visit recorded after its day (Q161). Absent: `panel` was read live on the day. */
   panelDay?: PanelDay | null;
+  /** (T1927) `panel` was read more than an hour after the visit and could not be read again: kept for its list of gauges, never shown. */
+  panelLate?: true;
   /** How good the day was: 1 … core `RATING.max`; null: not rated. */
   rating: number | null;
   /** (T1317 F) How clear the water was: 1 … core `CLARITY.max` (five drops, core's words); null: not said. */
