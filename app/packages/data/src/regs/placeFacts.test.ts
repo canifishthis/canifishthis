@@ -116,3 +116,28 @@ describe("(T1425) itemPoints: core item_place", () => {
     expect(parseItemPoint({ v: 1, pt: [1, 2] })).toEqual([1, 2]);
   });
 });
+
+describe("(T1923) otherNames: core other_name", () => {
+  const withNames = (rows: Row[] | null) => makeReleaseSource(releaseLoader(manifest(), { bytes: async () => new Uint8Array() }, async () => {
+    const all = async (sql: string, ...p: unknown[]): Promise<Row[]> =>
+      sql.startsWith("SELECT k, v FROM meta") ? [{ k: "format", v: "core/1" }, { k: "section_handles", v: H }] :
+      sql.includes("sqlite_master") ? (rows ? [{ x: 1 }] : [])
+      : sql.includes("FROM other_name") ? (rows ?? []).filter(() => p[0] === "wbk:1")
+      : sql.includes("FROM item_alias") ? (p[0] === "wbk:old" ? [{ item_id: "wbk:1" }] : [])
+      : sql.includes("FROM item ") ? (p[0] === "wbk:1" ? [{ item_id: "wbk:1", name: "Wahleach Lake", kind: "lake" }] : []) : [];
+    return { all, get: async (sql: string, ...p: unknown[]) => (await all(sql, ...p))[0] } as never;
+  }));
+  const row = { name: "Jones Lake", srcs: "regulation,bathymetry", url: "https://example.org/1.pdf" };
+  it("a water's names in the list's order, under its id now and one it had before", async () => {
+    const want = [{ name: "Jones Lake", sources: ["regulation", "bathymetry"], chart: "https://example.org/1.pdf" },
+                  { name: "Pretend Lake", sources: ["stocking"], chart: null }];
+    const s = withNames([row, { name: "Pretend Lake", srcs: "stocking", url: null }]);
+    expect(await s.otherNames("wbk:1" as never)).toEqual(want);
+    expect(await s.otherNames("wbk:old" as never)).toEqual(want);
+    expect(await s.otherNames("wbk:2" as never)).toEqual([]);
+  });
+  it("a core cut before the table names none; a source this app does not know is refused, said", async () => {
+    expect(await withNames(null).otherNames("wbk:1" as never)).toEqual([]);
+    await expect(withNames([{ ...row, srcs: "rumour" }]).otherNames("wbk:1" as never)).rejects.toThrow(/source this app does not know: rumour/);
+  });
+});

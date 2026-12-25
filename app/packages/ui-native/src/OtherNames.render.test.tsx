@@ -1,0 +1,46 @@
+/**
+ * (T1923) "Also called Jones Lake" beside a water's name, and the list a tap opens. The heights are the browser's: jsdom lays
+ * nothing out, so the sizes here are handed to `onLayout`'s ResizeObserver, and which look fits is core's (`alsoFits`).
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { OtherName } from "@app/core";
+
+const opened: string[] = [];
+vi.mock("./openLink", () => ({ openLink: async (url: string) => { opened.push(url); } }));
+
+import { OtherNamesContext } from "./otherNamesContext";
+import { WaterTitle } from "./WaterFrame";
+import { LIGHT } from "./theme";
+
+afterEach(() => { cleanup(); opened.length = 0; });
+
+const CHART = "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=99999901.pdf";
+const NAMES: readonly OtherName[] = [{ name: "Jones Lake", sources: ["regulation", "stocking"], chart: null },
+                                     { name: "Pretend Lake", sources: ["bathymetry"], chart: CHART }];
+const title = (name: string | null, names: readonly OtherName[]) => (
+  <OtherNamesContext.Provider value={names}><WaterTitle name={name} palette={LIGHT} /></OtherNamesContext.Provider>);
+
+// MUTATION (run 2026-12-25): the context read replaced by [] -> the first and second fail; `!water` dropped -> the third fails
+describe("(T1923) a water's other names beside its name", () => {
+  it("says the first one; a water with none has its name alone", () => {
+    const r = render(title("Wahleach Lake", NAMES));
+    expect(screen.getByTestId("water-title").textContent).toBe("Wahleach LakeAlso called Jones Lake");
+    expect(screen.getByTestId("other-names-open").getAttribute("aria-label")).toBe("Also called Jones Lake. Show all other names");
+    r.rerender(title("Wahleach Lake", []));
+    expect(screen.getByTestId("water-title").textContent).toBe("Wahleach Lake");
+  });
+  it("a tap lists every name, where it is written, and opens B.C.'s chart", () => {
+    render(title("Wahleach Lake", NAMES));
+    fireEvent.click(screen.getByTestId("other-names-open"));
+    expect(screen.getByText("Other names of Wahleach Lake")).toBeTruthy();
+    expect(screen.getByTestId("other-names").textContent).toBe("Jones LakeIn the fishing rules book and in the fish stocking records"
+      + "Pretend LakeOn the B.C. government’s depth chartOpen the depth chart (PDF)");
+    fireEvent.click(screen.getByTestId("other-name-chart"));
+    expect(opened).toEqual([CHART]);
+  });
+  it("nothing beside a name that is not read yet", () => {
+    render(title(null, NAMES));
+    expect(screen.getByTestId("water-title").textContent).toBe("");
+  });
+});

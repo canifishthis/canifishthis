@@ -146,6 +146,10 @@ export const CROSS = {
   HAS_SECTION_LAW: { file: "cw-through", sql: "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'section_law'" },
   /** (T796) core: every section's note, Python's own sentence (`bundle.outside_note`); a few rows, read whole once. */
   SECTION_NOTES: { file: "core", sql: "SELECT sid, note FROM section_note ORDER BY sid" },
+  /** (T1923) core: whether this release carries `other_name` (ADDITIVE in core/1: a core cut before it names none). */
+  HAS_OTHER_NAME: { file: "core", sql: "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'other_name'" },
+  /** (T1923) core: one water's other names in the list's order (`bundle.other_names`; param: item id). */
+  OTHER_NAMES: { file: "core", sql: "SELECT name, srcs, url FROM other_name WHERE item_id = ? ORDER BY ix" },
   /** (T1425) core: whether this release carries `item_place` (ADDITIVE in core/1: a core cut before it has no points). */
   HAS_ITEM_PLACE: { file: "core", sql: "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'item_place'" },
   /** (T1425) core, whole: the point of every search water whose name another shares (`answers/place/facts.py`). */
