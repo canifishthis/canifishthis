@@ -23,6 +23,7 @@
 import { trimTrailingSlashes, isEnvironment, lakeDamped, offlineAs, localDate, percentileInBand, placeInBand, now as clockNow, loadOnceBy } from "@app/core";
 import type { Panel, PanelMember, WaterSource, StationId } from "../index";
 import { answerFrom, type PanelAnswer } from "../panel";
+import { toKeep } from "./fastFail";
 import { dayIn } from "./leadup";
 import { stripRoutes } from "./migrate";
 import type { DayFlow, VisitSpot } from "./model";
@@ -204,7 +205,7 @@ export async function fillDayFlow(spot: VisitSpot, ports: DayFlowPorts, now: num
   const station = dayFlowStation(spot);
   if (!station || !dayFlowAskable(spot)) return { spot, answer: null };
   const date = visitDay(spot);
-  const answer = await flowOnDay(station, date, ports);
+  const answer = await flowOnDay(station, date, { ...ports, source: toKeep(ports.source, undefined).source });   // (T1951)
   const rec: DayFlow | null =
     answer.kind === "flow" ? { state: "filled", station, date, discharge: answer.discharge,
                                percentile: answer.percentile, place: answer.place, source: answer.source,
