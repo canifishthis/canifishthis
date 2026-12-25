@@ -77,6 +77,8 @@ export interface ShellProps {
   walkthrough?: import("../Walkthrough").WalkthroughStore | null;
   /** (T199) the run-timing feed (`httpRunTiming`; its own stream, not the release). Absent: no Run timing mode. */
   runTiming?: import("@app/data").RunTimingSource | null;
+  /** (T200) the stocked fish of the Facts tab and the Facts map */
+  stocking?: import("@app/data").StockingSource | null;
   /** (T261) where the Runs tab's species are kept between visits (`openRunSpeciesStore`). Absent: kept for this run. */
   runSpeciesStore?: import("@app/ui").RunSpeciesStore | null;
   refreshing?: boolean;

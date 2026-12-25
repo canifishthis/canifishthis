@@ -30,8 +30,8 @@ export const NOW_KEYS = ["discharge", "level", "at", "dischargeAt", "levelAt", "
 /** obs.json (`ObsFile`); `offRecord` (T1694) names the stations whose level does not fit their record, read by the alert check; so are
  *  `ice` (T1845: ice can make the reading too high) and `tidal` (T1850: the level's average over the last tidal day, null without a whole one). */
 export const OBS_KEYS = ["format", "minAppVersion", "fetchedAt", "windowHours", "stations", "offRecord", "ice", "tidal"] as const;
-/** One forecast day (`ahead[N]`); `move` (T1299) is the day's flow over the day before, read by the forecast row's arrows; `far` (T1841) that its flow starts far from the reading. */
-const AHEAD_KEYS = ["discharge", "level", "model", "levelModel", "move", "far"];
+/** One forecast day (`ahead[N]`); `move` (T1299) is the day's flow over the day before, read by the forecast row's arrows; `far` (T1841) that its flow starts far from the reading; `apart` (T1866) that the two flood forecasts of its flow stand far apart. */
+const AHEAD_KEYS = ["discharge", "level", "model", "levelModel", "move", "far", "apart"];
 
 /** "{blk}:{measure}", the shape a section id takes: it never leaves the bundle. */
 const SECTION_ID = /^\d{6,}:\d+$/;
@@ -85,7 +85,8 @@ export function gaugeFeedContract(files: Record<string, unknown>): string[] {
               if (q in at && !isRank(at[q])) bad.push(`${name} ${st}: ahead ${day} ${q} is not a percentile`);
             if ("move" in at && !(typeof at.move === "number" && Number.isFinite(at.move) && at.move > 0))
               bad.push(`${name} ${st}: ahead ${day} move is not a positive ratio`);
-            if ("far" in at && !(at.far === true && "discharge" in at)) bad.push(`${name} ${st}: ahead ${day} far is not true beside a flow`);
+            for (const k of ["far", "apart"])
+              if (k in at && !(at[k] === true && "discharge" in at)) bad.push(`${name} ${st}: ahead ${day} ${k} is not true beside a flow`);
             if ("move" in at && !("discharge" in at)) bad.push(`${name} ${st}: ahead ${day} has a move but no flow`);
           }
         }

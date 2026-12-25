@@ -196,6 +196,22 @@ describe("the conditions panel", () => {
     expect(screen.queryByTestId("reading-figure")).toBeNull();
   });
 
+  it("(T1867) under Level the gauge is said by its level's own rank, under Flow by its flow's: never one box far lower and the next far higher by flow", async () => {
+    // the Stikine at Telegraph Creek, 2026-12-24
+    const stikine = sourceWith({ discharge: 182, level: 1.176, percentile: 0.95, standing: "much-above", at: "2026-09-04T06:00:00Z", parameter: "discharge",
+                                 ranks: { discharge: 0.95, level: 0.05 } }, PANEL);
+    const index = { index: async () => ({ stations: { LEAD: { percentile: 0.95, parameter: "discharge" as const, discharge: 0.95, level: 0.05 } } }) };
+    const said = async (parameter: "discharge" | "level") => {
+      clearPanelCache();
+      render(<ConditionsPanel source={stikine} section={SEC} palette={LIGHT} theme="light" feed={index} parameter={parameter} scroll={false} day={new Date(2026, 8, 4, 12)} />);
+      await waitFor(() => expect(screen.getByTestId("reading-dot")).toBeTruthy());
+      const out = [screen.getByTestId("reading-figure").textContent, screen.queryByText(standingLong(0.05)) !== null, screen.queryByText(standingLong(0.95)) !== null, screen.queryByText(/compared by/), screen.queryByTestId("reading-level-apart")?.textContent ?? null];
+      cleanup();
+      return out;
+    };
+    expect([await said("level"), await said("discharge")]).toEqual([["1.18", true, false, null, "The flow at this gauge is far higher than normal."], ["182", false, true, null, null]]);
+  });
+
   it("(T830) offers Level for a station that reads a level live with no band, and shows it unranked in Python's words", async () => {
     // Capilano at Canyon (08GA031): a flow band only in the bundle; the index says it reports flow AND level (0.998 m)
     const capilano = (reports: readonly string[] | undefined) => ({

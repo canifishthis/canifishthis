@@ -240,6 +240,8 @@ export interface SourceChange extends RunChange {
   lowWater: boolean;
   /** (T1841) `true` only: a model behind it stands far from the gauge's reading now, so the words say the app is not sure (`FORECAST_FAR`). */
   far?: true;
+  /** (T1866) `true` only: the two flood forecasts speak against each other on the day it is told by (`FORECAST_APART`). */
+  apart?: true;
   /** Each model's last day in the window: COFFEE runs five days, CLEVER ten. */
   reach: Readonly<Record<string, string>>;
 }
@@ -270,6 +272,13 @@ export const CHANGE_LOW_WATER = "ELF cannot predict a rise. ELF is a low-water m
  * gauge's own change, and of a spot's forecast where such gauges make half of it or more. In place of "The app is fairly sure", never beside it.
  */
 export const FORECAST_FAR = "The app is not sure of this forecast. It starts far from today's reading.";
+
+/** (T1866, owner 2026-12-24) The same where the two flood forecasts of the day speak against each other: the app said "fairly sure" there. */
+export const FORECAST_APART = "The app is not sure of this forecast.";
+
+/** The one line on how far a forecast may be trusted, from the two marks; null: neither. */
+export const forecastDoubt = (m: { readonly far?: boolean; readonly apart?: boolean }): string | null =>
+  m.far ? FORECAST_FAR : m.apart ? FORECAST_APART : null;
 
 /**
  * THE SECTION'S LOW-WATER CAVEAT (T157; T144 said it only on the charted gauge's Change block): the gauges whose change
@@ -369,13 +378,15 @@ export function changeLine(model: string | null, c: RunChange, today: string, st
   return model === null ? `${said[0]!.toUpperCase()}${said.slice(1)}.` : `${model}: ${said}.`;
 }
 
-/** (T367) One model's change in a few words for the note: "rises to 4× (Tue)", "falls to 0.6× (Sun 1 Nov)", "little change". */
+/** (T367) One model's change in a few words for the note: "rises to 4× (Tue)", "falls to 0.6× (Sun 1 Nov)", "rises then falls", "falls, then rises to 9× (Tue)", "little change". */
 export function changeShort(c: RunChange, today: string): string {
   const dir = saidDir(c);
   if (dir === "steady") return "little change";
   const end = dir === "fall" ? c.trough : c.peak;
-  const verb = dir === "both" ? "rises then falls" : dir === "rise" ? "rises to" : "falls to";
-  return dir === "both" ? verb : `${verb} ${ratioShort(end.ratio)} (${changeDay(end.day, today)})`;
+  const to = `${ratioShort(end.ratio)} (${changeDay(end.day, today)})`;
+  // (T1865) which comes first, as `changeLine` says it: a creek that drops and then floods never "rises then falls"
+  if (dir === "both") return isoDayNumber(c.peak.day) <= isoDayNumber(c.trough.day) ? "rises then falls" : `falls, then rises to ${to}`;
+  return `${dir === "rise" ? "rises to" : "falls to"} ${to}`;
 }
 
 /**

@@ -7,7 +7,7 @@ import { speaks, speakerFit, leadOver, usualShares, smallWaterText, throughLakeS
          type WaterSource, type SectionId, type StationId } from "@app/data";
 import { ICE_LINE, aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forecastDayMark, forecastDayName,
          forecastFigureLine, gaugeElsewhereSentence, donorCounted, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence,
-         ownGaugeMap, readingAgeLine, readingHeading, readingIn, readingStanding, shownParameter, stageLine, stateAt,
+         ownGaugeMap, readingAgeLine, readingHeading, readingIn, levelApartLine, readingStanding, standingLong, shownParameter, stageLine, stateAt,
          type ConditionsFit, type SectionKey, type Standing, bcMidnight, readingCurrentNow, shiftDay, wallIso, now } from "@app/core";
 import { readingAt, READING_REUSE_MS, stationReading, useGaugeTrace, useStationReading, type Conditions } from "../hooks";
 import { askOnce, cardParameters } from "../answers";
@@ -16,7 +16,7 @@ import { useBcToday } from "../today";
 import { routeLabels, routeValues, type RouteColourVM } from "../routeColour";
 import { useGaugesElsewhere, useLastReports, type PanelFeed } from "./feed";
 import { useJoinedRoutes, usePanelAsk, usePanelStandings, useRoutes, useSpeaker } from "./standings";
-import { gaugeChoiceGroups, gaugeChoices, useGaugeSides, type GaugeChoiceVM, type GaugeGroupVM,
+import { gaugeChoiceGroups, gaugeChoices, standsAlone, useGaugeSides, type GaugeChoiceVM, type GaugeGroupVM,
          type GaugeSides } from "./donor";
 
 /** The lead station's own reading, finished. */
@@ -45,6 +45,10 @@ export interface ReadingVM {
   standing: string;
   /** (T367) the reading's percentile, 0–1, for the standing's dot in the map's colour; null without a record */
   percentile: number | null;
+  /** (T1867) the same two for the OTHER quantity the station reads, where the feed ranks that one by its own past years */
+  others: Readonly<Partial<Record<Parameter, { standing: string; percentile: number }>>>;
+  /** (T1867) Under Level: the flow stands far from the level, and why; null where the two agree or one has no rank. */
+  levelApart: string | null;
   age: string;
   /** (T1685) the same for each quantity: the card shows the one the chart is about, which can be read at another time */
   ages?: Readonly<Record<Parameter, string>>;
@@ -343,6 +347,8 @@ export function useConditionsView(
       standing: readingStanding({ percentile: c.percentile, standing: c.standing as Standing | null,
                                   ...(c.rankedAt !== undefined ? { rankedAt: c.rankedAt } : {}), observedAt: c.observedAt }),
       percentile: c.percentile ?? null,
+      others: Object.fromEntries(Object.entries(c.ranks ?? {}).filter(([q]) => q !== shown).map(([q, p]) => [q, { standing: standingLong(p), percentile: p }])),
+      levelApart: levelApartLine(c.ranks, readingAt(c, "level")),
       age: ageOf(shown),
       ...(c.dischargeAt || c.levelAt ? { ages: { discharge: ageOf("discharge"), level: ageOf("level") } } : {}),
     };
@@ -391,8 +397,8 @@ export function useConditionsView(
     // (T568, shot 2026-11-10) ONLY where the panel has no gauges to draw (`no-station`, `offline`): a refusal that is about
     // the day or quantity asked has its donor map, and this trace's own map stood above it, moving it down the page.
     members,
-    gauges: gaugeChoices(panel.rows, lead, { ref, now: now(), horizon }),
-    gaugeGroups: gaugeChoiceGroups(panel.rows, lead, ask, sides),
+    gauges: gaugeChoices(panel.rows, lead, { ...ask, alone: standsAlone(panel.answer) }),
+    gaugeGroups: gaugeChoiceGroups(panel.rows, lead, { ...ask, alone: standsAlone(panel.answer) }, sides),
     // (T1043) "No gauge here reports flow today" is false where the lead reports a live flow it has no record to rank
     // against (Gun Creek, 08ME030): the card's own line says that, so the note is not drawn
     ahead, sides, count, leadNote: levelOnly && !reading?.reports?.includes("discharge") ? LEVEL_ONLY_LEAD : null,

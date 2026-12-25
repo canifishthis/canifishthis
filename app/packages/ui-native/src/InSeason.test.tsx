@@ -38,6 +38,18 @@ describe("in-season", () => {
     render(<InSeasonBanners banners={[inSeasonBanner(change, { where: null })]} palette={LIGHT} />);
     expect(screen.getAllByTestId("inseason-banner")).toHaveLength(1);
   });
+  it("(T1767) on a side creek the river is named above the Province's words; on the river's own page it is not", () => {
+    const salmon = { ...change, water: "Salmon River", text: "No fishing July 30 to September 15, including tributaries." };
+    const note = "Shown as posted; the answers on this page do not include it yet.SourceB.C. in-season changes ↗";
+    const drawn = (page: string) => {
+      render(<InSeasonBanners banners={[inSeasonBanner(salmon, { where: null }, null, page)]} palette={LIGHT} />);
+      const text = screen.getByTestId("inseason-banner").textContent;
+      cleanup();
+      return text;
+    };
+    expect([drawn("Ivor Creek"), drawn("Salmon River")]).toEqual([
+      `Salmon River and its tributaries${salmon.text}${note}`, `${salmon.text}${note}`]);
+  });
   it("(T1167, owner 2026-11-26) in force: the warning amber and the caution mark, hidden from a screen reader; upcoming: grey, no mark", () => {
     const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
     // (T1513) one box: the header and its notices share the box's ground and bar
