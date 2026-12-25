@@ -13,11 +13,14 @@ locally (`parity/gauges/dev-feed.ts`).
   per UTC month; the hourly cron (`20 * * * *`) tells the owner at 25 / 50 / 75 % of Mapbox's free 25,000; the owner's switch
   needs no release: `curl -sS -X POST -H "Authorization: Bearer $RUN_TOKEN" "<worker>/run/mapguard?step=N"` (0 on, 1 satellite and
   offline saves off, 2 new installs get no map, 3 all phone maps paused; no `step` only reads the count).
+- Stocked lakes (T200, `src/stocking.ts`, `30 15 * * *`): GoFishBC's list of stockings to `feeds/stocking/index.json`. OFF until the owner sets
+  `STOCKING_LIVE = "on"` in both wrangler files and deploys; upload the feed inputs first (`private/feeds/stocking/lakes.json`). By hand:
+  `POST /run/stocking` (`?whole=1` every year since 2020; `?accept=1` takes a list the job stopped at because too many rows were new or gone).
 - Entry: `src/index.ts` (fetch handler: `POST /run/gauges|dfo|inseason` with the bearer run token; scheduled handler: the
   `[triggers]` crons in `wrangler.toml`). Dev: `pnpm exec wrangler dev -c wrangler.toml` (`package.json` `dev`).
 - Reads: R2 (`BUCKET`, the staging or production bucket) for `private/feeds/*` state and `feeds/live/clim.json`; the upstream
   sites (ECCC, DFO, BC in-season pages).
-- Writes: R2 `feeds/live/`, `feeds/dfo/`, `feeds/inseason/` (published; served by the data worker) and
+- Writes: R2 `feeds/live/`, `feeds/dfo/`, `feeds/inseason/`, `feeds/stocking/` (published; served by the data worker) and
   `private/feeds/`, `private/reports/` (private).
 - Config: `wrangler.toml` (staging) and `wrangler.prod.toml` (production); `test/config.test.ts` holds the two to the
   same bindings and crons. Deploy: `deploy/staging/feeds.sh`; production is `deploy/prod/feeds.sh` (owner only, AGENTS A7).

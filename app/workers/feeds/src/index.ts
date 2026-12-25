@@ -39,6 +39,7 @@ import { checkMapGuard, handleMapStart, purgeMapGuard, runMapGuard } from "./map
 import { checkToken, dispatchOnce, OVERDUE_MS, unfinished, type Dispatch, type DispatchEnv } from "./dispatch";
 import { checkRunTiming, checkSourceRefresh } from "./runtiming";
 import { checkSynopsis, weekOf } from "./synopsis";
+import { runStocking, STOCKING_STATUS_KEY, type StockingStatus } from "./stocking";
 import { dfoAnswersChanged, handlePush, newRelease, purgePushTokens, PUSH_TOKEN_MAX_AGE_DAYS, pushMissing, PUSH_CARRY_KEY, PUSH_STATUS_KEY, sendWake, wakePhones, wakeReason, writePushFailure, type PushEnv } from "./push";
 import { capEvents, CORS as REPORT_CORS, handleReport, listReportsCounted, purgeLimits, purgeReports, purgeTestReports, reportEvents, RETENTION_DAYS, RETENTION_STATUS_KEY, type ReportEnv } from "./reports";
 
@@ -70,6 +71,8 @@ export interface Env extends ReportEnv, DispatchEnv, PushEnv {
   BACKUP?: DstBucket;
   /** (T487) the site whose gauge pages the share cards are for: its /gauge/stations.json names them (var) */
   SITE_ORIGIN?: string;
+  /** (T200) "on": the daily read of GoFishBC's stocking list. Anything else: no read at all. The OWNER turns it on (var) */
+  STOCKING_LIVE?: string;
   /** the deployed version ([version_metadata] in wrangler.toml): every job's reuse key carries it (`rev`, io.ts) */
   CF_VERSION_METADATA?: { id: string };
 }
@@ -729,7 +732,8 @@ export const DAILY_JOB_LATE_MS = 36 * 3600_000;
  */
 export async function lateJobEvents(bucket: R2BucketLike, now: Date, at: string): Promise<FeedEvent[]> {
   const out: FeedEvent[] = [];
-  for (const [name, key, retry] of [["backup", BACKUP_STATUS_KEY, "/run/backup"], ["report purge", RETENTION_STATUS_KEY, "/run/purge-reports"]] as const) {
+  for (const [name, key, retry] of [["backup", BACKUP_STATUS_KEY, "/run/backup"], ["report purge", RETENTION_STATUS_KEY, "/run/purge-reports"],
+                                    ["stocking list", STOCKING_STATUS_KEY, "/run/stocking"]] as const) {
     const j = await readStored<{ at?: string }>(r2Store(bucket, ""), key);
     const last = Date.parse(j?.at ?? "");
     if (!j || !Number.isFinite(last) || now.getTime() - last <= DAILY_JOB_LATE_MS) continue;
@@ -883,13 +887,37 @@ async function synopsisCheck(env: Env, now = new Date()): Promise<{ ok: boolean;
   return error ? { ok: false, error, told } : { ok: true, events: evs.map((e) => e.key), told };
 }
 
+/** (T200) the daily stocking read (src/stocking.ts): the feed, the owner's messages, and a wake when a lake has new fish. Off unless STOCKING_LIVE is "on". */
+async function stockingCheck(env: Env, now = new Date(), opts: { accept?: boolean; whole?: boolean } = {}): Promise<
+  { ok: boolean; off?: true; events?: string[]; told?: { failed: number; error?: string }; push?: unknown; errors?: string[] } & Partial<StockingStatus>> {
+  if (env.STOCKING_LIVE !== "on") {
+    console.log(JSON.stringify({ job: "stocking", ok: true, off: true }));
+    return { ok: true, off: true };
+  }
+  const errors: string[] = [];
+  const r = await runStocking((u, i) => fetch(u, i), r2Store(env.BUCKET, ""), now, opts);
+  try {
+    await env.BUCKET.put(STOCKING_STATUS_KEY, JSON.stringify(r.status), { httpMetadata: { contentType: "application/json", cacheControl: "no-store" } });
+  } catch (e) { errors.push(`the status was not written: ${String((e as Error)?.message ?? e)}`); }
+  const told = await tell("stocking", env, now, r.events);
+  let push: unknown = null;
+  if (r.wake) {
+    const w = await wakePhones(env, (u, i) => fetch(u, i), now, "stocking", null, (s) => errors.push(s));
+    push = w.push;
+  }
+  const out = { ...r.status, events: r.events.map((e) => e.key), told, push, ...(errors.length ? { errors } : {}) };
+  (out.ok ? console.log : console.error)(JSON.stringify({ job: "stocking", ...out }));
+  return out;
+}
+
 /** (T431) which job a cron string starts: its minute field names it (wrangler.toml [triggers]; test/scheduled.test.ts). */
-export function cronJob(cron: string): Job | "backup" | "skill" | "runtiming" | "dfo-retry" | "mapguard" | "synopsis" {
+export function cronJob(cron: string): Job | "backup" | "skill" | "runtiming" | "dfo-retry" | "mapguard" | "synopsis" | "stocking" {
   if (cron.startsWith("25 ")) return "backup";   // + the report purge
   if (cron.startsWith("50 ")) return "dfo-retry"; // (T851) hourly: a failed DFO run's regions again, only when one is due
   if (cron.startsWith("55 ")) return "skill";
   if (cron.startsWith("40 ")) return "runtiming";
   if (cron.startsWith("10 ")) return "synopsis"; // (T1166) daily: the weekly synopsis check's result read, this week's started
+  if (cron.startsWith("30 ")) return "stocking"; // (T200) daily: GoFishBC's stocking list, when STOCKING_LIVE is "on"
   if (cron.startsWith("20 ")) return "mapguard"; // (T1386) hourly: the month's Mapbox phone users counted, the marks told
   return cron.startsWith("15 ") ? "dfo" : cron.startsWith("45 ") ? "inseason" : "gauges";
 }
@@ -1053,6 +1081,12 @@ async function route(req: Request, env: Env): Promise<Response> {
       const r = await synopsisCheck(env);
       return Response.json(r, { status: r.ok ? 200 : 500 });
     }
+    if (url.pathname === "/run/stocking" && req.method === "POST") {
+      // (T200) the stocking list by hand; ?accept=1 takes a list the job stopped at, ?whole=1 reads every year
+      if (!authed(req, env)) return new Response("Forbidden", { status: 403 });
+      const r = await stockingCheck(env, new Date(), { accept: url.searchParams.get("accept") === "1", whole: url.searchParams.get("whole") === "1" });
+      return Response.json(r, { status: r.ok ? 200 : 502 });
+    }
     if (url.pathname === "/run/forget-report" && req.method === "POST") {
       // (T559) a report deleted on request (privacy page: "within 30 days"): the live object and every backup copy
       if (!authed(req, env)) return new Response("Forbidden", { status: 403 });
@@ -1091,13 +1125,14 @@ export default {
     setDeployId(env.CF_VERSION_METADATA?.id);
     // cron strings are in wrangler.toml [triggers]: the minute field names the job
     //   "15 …" DFO, "45 …" in-season, "25 …" the daily backup (T246) + report purge (T271), "55 …" the monthly model
-    //   score (T178), "40 …" the weekly run-timing source check (T412), "10 …" the daily synopsis look (T1166), anything
-    //   else the gauges
+    //   score (T178), "40 …" the weekly run-timing source check (T412), "10 …" the daily synopsis look (T1166),
+    //   "30 …" the daily stocking list (T200), anything else the gauges
     const job = cronJob(ev.cron);
     if (job === "backup") { ctx.waitUntil(Promise.allSettled([backup(env), purge(env)])); return; }
     if (job === "skill") { ctx.waitUntil(skill(env)); return; }
     if (job === "runtiming") { ctx.waitUntil(runTimingCheck(env)); return; }
     if (job === "synopsis") { ctx.waitUntil(synopsisCheck(env)); return; }
+    if (job === "stocking") { ctx.waitUntil(stockingCheck(env)); return; }
     if (job === "mapguard") { ctx.waitUntil(mapGuard(env)); return; }
     if (job === "dfo-retry") {
       ctx.waitUntil(dfoRetry(env).then((r) => console.log(JSON.stringify({ job: "dfo-retry", ...r })),

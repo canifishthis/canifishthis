@@ -4,7 +4,7 @@ Status: OPEN, being built for 1.1.0 (owner 2026-12-24).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T200 | stocked lakes: feed the prepared Stocked mode (plan: T200-files/plan-2026-12-22.md) | OPEN | — | match file, Facts part, lake names and the map (look C) are built (words are proposals); next: alerts, the worker's daily read |
+| T200 | stocked lakes: feed the prepared Stocked mode (plan: T200-files/plan-2026-12-22.md) | OPEN | — | match file, Facts part, lake names and the map (look C) are built (words are proposals); alerts and the worker's daily read are built, the read is off (`STOCKING_LIVE`) until the owner turns it on |
 
 Release: this release
 Affects: data, both apps
