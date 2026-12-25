@@ -33,7 +33,7 @@
 import { CONDITIONS_WORDS } from "./conditions";
 import { daysOn, figure, figureIn, levelChip, levelName, levelSpan } from "./standing";
 import { bcClockTime } from "./clock";
-import { calendarDayOfYear, localStamp } from "./day";
+import { calendarDayOfYear, localStamp, shortMoment } from "./day";
 import { monthAbbr, valueAtPercentile, type Band } from "./flow";
 
 export type AlertQuantity = "discharge" | "level";
@@ -96,10 +96,9 @@ const HOUR = 3_600_000;
 export const ALERT_STALE_MS = 6 * HOUR;
 /** (T554 item 1) An alert whose gauge has given no usable reading for this long is told once: it cannot be checked. */
 export const ALERT_SILENT_TELL_MS = 24 * HOUR;
-/** FLOW is back across the line by this fraction of the line before it can fire again (the hysteresis), and never by
- *  less than `REARM_FLOW_MIN` m³/s (a line at 0 still needs a step back). */
+/** FLOW is back across the line by this fraction of the line before it can fire again (the hysteresis). (T1962) No least step in m³/s:
+ *  it was 0.05, most of a small creek's water, so an alert there rang once and then never, even in a flood. */
 export const REARM_FRACTION = 0.02;
-const REARM_FLOW_MIN = 0.05;
 /** (T1694) LEVEL, in m: never a share of the line. A lake's level is its height above the sea (Kootenay Lake, 532 m), and
  *  2 % of that is more than the lake moves in a year, so its alert rang once and never again. */
 export const REARM_LEVEL_M = 0.03;
@@ -183,7 +182,7 @@ export function thresholdAt(t: AlertThreshold, at: string): number | null {
 
 /** The re-arm margin around a line, in the quantity's units. */
 export const rearmMargin = (q: AlertQuantity, line: number): number =>
-  q === "level" ? REARM_LEVEL_M : Math.max(Math.abs(line) * REARM_FRACTION, REARM_FLOW_MIN);
+  q === "level" ? REARM_LEVEL_M : Math.abs(line) * REARM_FRACTION;
 
 /** The later of an alert's last evaluated reading and the last one it only saw (epoch ms), or null: no reading yet. */
 function newestSeen(s: AlertRuleState): number | null {
@@ -529,6 +528,8 @@ export const NOTIFY_WORDS = {
     badPct: `Type a whole number from ${PERCENTILE_MIN} to ${PERCENTILE_MAX}: 10 is very low for the day, 90 very high.`,
     now: (q: AlertQuantity, v: number) => `Now ${figureIn(v, q)} ${unitOf(q)}`,
     nowUnknown: "No reading now",
+    /** (T1963, owner 2026-12-25) a reading too old to be "now", with its own time */
+    last: (q: AlertQuantity, v: number, at: string) => `Last reading ${figureIn(v, q)} ${unitOf(q)}, ${at}`,
     normal: (q: AlertQuantity, lo: number, hi: number) => `normal today ${figureIn(lo, q)}–${figureIn(hi, q)} ${unitOf(q)}`,
     normalUnknown: "no range of past years for today",
     loading: "Reading the gauge…",
@@ -665,9 +666,12 @@ export function normalRangeOf(band: Band | null | undefined): { lo: number; hi: 
   return band ? { lo: band[1], hi: band[3] } : null;
 }
 
-/** Beside the editor's value: "Now 31.2 m³/s · normal today 12–25 m³/s". */
-export function alertContextLine(q: AlertQuantity, current: number | null, normal: { lo: number; hi: number } | null): string {
+/** Beside the editor's value: "Now 31.2 m³/s · normal today 12–25 m³/s". (T1963) `last`: with no reading now, the newest one in hand and
+ *  its own time, "Last reading 3.4 m³/s, 23 Dec 12:15"; `ref`: now, for the year. No range beside it: the range in hand is that day's. */
+export function alertContextLine(q: AlertQuantity, current: number | null, normal: { lo: number; hi: number } | null,
+                                 last: AlertNow | null = null, ref = 0, zone?: string): string {
   const W = NOTIFY_WORDS.editor;
+  if (current === null && last) return W.last(q, last.value, shortMoment(Date.parse(last.at), ref, zone).replace(",", ""));
   return [current !== null ? W.now(q, current) : W.nowUnknown,
           normal ? W.normal(q, normal.lo, normal.hi) : W.normalUnknown].join(" · ");
 }
