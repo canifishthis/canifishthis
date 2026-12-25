@@ -25,13 +25,16 @@ export function httpStocking(base: string, store?: StockingStore, fetchImpl: typ
   let held: { at: number; p: Promise<StockingFeed | null> } | null = null;
   /** the feed in hand and its text: an unchanged file answers the same object, so nothing on screen moves */
   let mine: { text: string; feed: StockingFeed } | null = null;
+  let looked = false;
   const kept = (): StockingFeed | null => {
-    if (mine) return mine.feed;
+    if (mine || looked) return mine?.feed ?? null;
+    looked = true;                                    // a damaged copy is said once, not at every ask
     const text = store?.read();
     if (!text) return null;
     try {
-      const feed = parseStockingFeed(JSON.parse(text));
-      if (feed) mine = { text, feed };
+      const raw: unknown = JSON.parse(text), feed = parseStockingFeed(raw);
+      if (!feed) throw new Error(`the kept stocking index: ${stockingFeedRefusal(raw)}`);
+      mine = { text, feed };
     } catch (e) { reportFailure(e); }
     return mine?.feed ?? null;
   };

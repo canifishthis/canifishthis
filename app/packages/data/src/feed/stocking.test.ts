@@ -38,6 +38,23 @@ describe("(T200) the stocking feed over HTTP", () => {
     expect(qty(await src.latest())).toBe(200);
   });
 
+  it("a damaged copy, or one of another shape, is said once and nothing of it is shown", () => {
+    for (const [text, why] of [["{", /JSON/], [index("2026-12-24T15:05:00Z", 1, { format: "stocking-feed/9" }), /^the kept stocking index: not a readable stocking-feed\/1 feed \(format stocking-feed\/9\)$/]] as const) {
+      reported = [];
+      const src = httpStocking("https://x", store(text), answers(new Response(NEW)));
+      expect([src.kept(), src.kept(), reported.length]).toEqual([null, null, 1]);
+      expect(reported[0]).toMatch(why);
+    }
+  });
+
+  it("rows it cannot read are reported; a copy that cannot be kept is reported and the feed still answers", async () => {
+    const row = (d: string, kind: string) => [d, kind, "Yearling", 200, 20, "2026-12-08"];
+    const odd = index("2026-12-24T15:05:00Z", 200, { lakes: { "wbk:1": { rows: [row("2026-12-07", "RB"), row("2025-12-07", "XX")] } } });
+    const full = { read: () => null, write: () => { throw new Error("no room"); } };
+    expect(qty(await httpStocking("https://x", full, answers(new Response(odd))).latest())).toBe(200);
+    expect(reported).toEqual(["stocking index.json: 1 rows unreadable, dropped", "no room"]);
+  });
+
   it("another format never replaces the copy", async () => {
     const s = store(OLD), src = httpStocking("https://x", s, answers(new Response(index("2026-12-24T15:05:00Z", 200, { format: "stocking-feed/9" }))));
     expect(qty(await src.latest())).toBe(100);

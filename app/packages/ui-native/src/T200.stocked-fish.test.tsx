@@ -5,11 +5,12 @@
  *   - a likely lake carries its note; a copy on the device is drawn with no line.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { setFailureSink, STOCKING_FEED_FORMAT } from "@app/core";
 import { httpStocking, type ItemId, type SectionId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
 import { useStocking } from "@app/ui";
+import { PaneReadyContext } from "./shell/paneReveal";
 import { LIGHT } from "./theme";
 
 vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
@@ -69,8 +70,23 @@ describe("(T200) the stocked fish on the Facts page", () => {
 
   it("a likely lake says whose name it most likely is", async () => {
     await page(async () => new Response(FEED({ called: "Allen Meadows" })));
-    expect((await screen.findByTestId("info-stocked-note")).textContent).toBe(
-      "This is most likely the lake GoFishBC calls Allen Meadows. It is not confirmed.");
+    const note = "This is most likely the lake GoFishBC calls Allen Meadows. It is not confirmed.";
+    expect((await screen.findByTestId("info-stocked-note")).textContent).toBe(note);
+    fireEvent.click(screen.getByTestId("info-stocked-toggle"));
+    expect(section()!.textContent).toBe(`Stocked fish${note}`);   // folded, it still says so
+  });
+
+  it("the pane is held for the first stocking file, so nothing moves in later, and no longer than a moment", async () => {
+    let waits = 0;
+    const hold = { wait: () => { waits += 1; return () => { waits -= 1; }; } };
+    render(<PaneReadyContext.Provider value={hold}>
+      <Page source={httpStocking("https://x.test", { read: () => null, write: () => {} }, (() => new Promise(() => {})) as unknown as typeof fetch)} />
+    </PaneReadyContext.Provider>);
+    await screen.findByTestId("info-runs");
+    await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+    expect(waits).toBe(1);
+    await waitFor(() => expect(waits).toBe(0), { timeout: 3000 });
+    expect([section(), reported]).toEqual([null, []]);
   });
 
   it("with no line the copy on the device is drawn", async () => {

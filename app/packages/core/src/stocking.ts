@@ -8,6 +8,7 @@
  * WHAT IT NEVER SAYS: a lake that is not in the feed is not "never stocked". It draws nothing (AGENTS 32): its record may be held,
  * or older than the feed reaches. Keyed by the water's durable item id: no release, part or section id.
  */
+import { bcFields } from "./day";
 import { MONTHS, monthAbbr } from "./flow";
 import { FEED_FORMATS } from "./feedFormats.generated";
 import { grouped } from "./grouped";
@@ -48,7 +49,7 @@ export interface StockingFeed {
 }
 
 const DAY = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
-const isDay = (x: unknown): x is string => typeof x === "string" && DAY.test(x);
+const isDay = (x: unknown): x is string => typeof x === "string" && DAY.test(x) && dateOf(x).getDate() === +x.slice(8);   // Feb 31 is no day
 const isRow = (r: unknown): r is StockRow => Array.isArray(r) && r.length >= 6 && isDay(r[0]) && Object.hasOwn(STOCK_SPECIES, String(r[1]))
   && Object.hasOwn(STOCK_STAGES, String(r[2])) && Number.isInteger(r[3]) && (r[3] as number) > 0
   && Number.isFinite(r[4]) && (r[4] as number) > 0 && isDay(r[5]);
@@ -67,7 +68,10 @@ export function stockingFeedRefusal(x: unknown): string | null {
   return unread * 2 > rows.length ? `${not} (${unread} of ${rows.length} rows unreadable)` : null;
 }
 
-/** The feed as the app reads it, or null when it is not one. A row it cannot read is dropped and counted, never guessed. */
+/**
+ * The feed as the app reads it, or null when it is not one. A row it cannot read is dropped and counted, never guessed; a lake whose
+ * dropped row is, or may be, as new as its newest is dropped whole: "Last stocked" would name an older stocking as the last.
+ */
 export function parseStockingFeed(x: unknown): StockingFeed | null {
   if (stockingFeedRefusal(x)) return null;
   const f = x as StockingFeed;
@@ -75,8 +79,9 @@ export function parseStockingFeed(x: unknown): StockingFeed | null {
   const lakes: Record<string, StockedWater> = {};
   for (const [item, l] of Object.entries(f.lakes)) {
     const rows = l.rows.filter(isRow).sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0));
-    unread += l.rows.length - rows.length;
-    if (rows.length) lakes[item] = { ...(l.called ? { called: l.called } : {}), rows };
+    const lost = (l.rows as readonly unknown[]).filter((r) => !isRow(r)).map((r) => (Array.isArray(r) ? (r as unknown[])[0] : null));
+    unread += lost.length;
+    if (rows.length && lost.every((d) => isDay(d) && d < rows[0]![0])) lakes[item] = { ...(l.called ? { called: l.called } : {}), rows };
   }
   return { format: STOCKING_FEED_FORMAT, checkedAt: f.checkedAt, newest: f.newest, lakes, unread };
 }
@@ -104,12 +109,15 @@ export const STOCKING_WORDS = {
 } as const;
 
 export const STOCK_MONTHS: readonly string[] = MONTHS.map((_, i) => monthAbbr(i));
-const said = (d: string) => `${STOCK_MONTHS[+d.slice(5, 7) - 1]} ${+d.slice(8)}, ${d.slice(0, 4)}`;
+const words = (y: number, month: number, d: number) => `${STOCK_MONTHS[month - 1]} ${d}, ${y}`;
+const said = (d: string) => words(+d.slice(0, 4), +d.slice(5, 7), +d.slice(8));
+/** the B.C. day of a moment */
+const saidAt = (ms: number) => { const f = bcFields(ms); return words(f.year, f.month, f.day); };
 const dateOf = (d: string) => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8));
 const sizeOf = (r: StockRow): FishSize => STOCK_STAGES[r[2]];
 const biggest = (rs: readonly StockRow[]): FishSize => FISH_SIZES.find((z) => rs.some((r) => sizeOf(r) === z))!;
 
-/** the calendar's rows: this year and the six before it. The feed starts in 2020 */
+/** the calendar's rows: this year and the six before it, and back to the lake's oldest row. The feed starts in 2020 */
 const YEARS = 7, FIRST_YEAR = 2020;
 /** a list checked longer ago than this says when it was checked: "Records to" alone would read as today's */
 const OLD_CHECK_DAYS = 7;
@@ -149,12 +157,13 @@ function lines(rows: readonly StockRow[]): StockLine[] {
 export function stockingOf(feed: StockingFeed | null, item: string | null, on: Date): Stocking | null {
   const water = item === null || !feed || !Object.hasOwn(feed.lakes, item) ? null : feed.lakes[item]!;
   if (!feed || !water?.rows.length) return null;
-  const rows = water.rows, today = dayNumber(on);
+  const today = dayNumber(on), rows = water.rows.filter((r) => dayNumber(dateOf(r[0])) <= today);   // a day to come is no stocking yet
+  if (!rows.length) return null;
   const mark = (rs: readonly StockRow[], when: string): StockMark | null => rs.length === 0 ? null
     : { band: stockRecency(dayNumber(dateOf(rs[0]![0])), today)!, size: biggest(rs), said: `${when}: ${lines(rs).map((l) => l.short).join("; ")}` };
   const newest = rows[0]![0], onLast = rows.filter((r) => r[0] === newest);
-  const top = Math.max(on.getFullYear(), +newest.slice(0, 4));
-  const years = Array.from({ length: YEARS }, (_, i) => top - i).filter((y) => y >= FIRST_YEAR).map(String).map((year) => ({
+  const top = on.getFullYear(), oldest = +rows[rows.length - 1]![0].slice(0, 4);
+  const years = Array.from({ length: Math.max(YEARS, top - oldest + 1) }, (_, i) => top - i).filter((y) => y >= FIRST_YEAR).map(String).map((year) => ({
     year, marks: STOCK_MONTHS.map((m, i) => mark(rows.filter((r) => r[0].startsWith(`${year}-${String(i + 1).padStart(2, "0")}`)), `${m} ${year}`)) }));
   const worn = new Set(years.flatMap((y) => y.marks.flatMap((k) => (k ? [k.band] : []))));
   const checked = new Date(feed.checkedAt), stale = (on.getTime() - checked.getTime()) / 86_400_000 > OLD_CHECK_DAYS;
@@ -162,6 +171,6 @@ export function stockingOf(feed: StockingFeed | null, item: string | null, on: D
     last: STOCKING_WORDS.last(said(newest)), badge: mark(onLast, said(newest))!, lastLines: lines(onLast), years,
     bands: (Object.keys(STOCKING_WORDS.band) as StockRecency[]).filter((b) => worn.has(b)), all: lines(rows),
     note: water.called ? STOCKING_WORDS.likely(water.called) : null,
-    source: [STOCKING_WORDS.source(said(feed.newest)), ...(stale ? [STOCKING_WORDS.oldCheck(said(feed.checkedAt.slice(0, 10)))] : [])].join(" "),
+    source: [STOCKING_WORDS.source(said(feed.newest)), ...(stale ? [STOCKING_WORDS.oldCheck(saidAt(checked.getTime()))] : [])].join(" "),
   };
 }

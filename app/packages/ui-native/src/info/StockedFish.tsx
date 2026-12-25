@@ -56,7 +56,7 @@ export function StockedFish({ stocking: s, palette }: { stocking: Stocking; pale
   const [all, setAll] = useState(false);
   const small = (words: string, testID?: string) => <Text testID={testID} style={{ ...TYPE.small, color: palette.sub }}>{words}</Text>;
   return (
-    <InfoSection testID="info-stocked" title={W.title} summary={s.last} palette={palette}>
+    <InfoSection testID="info-stocked" title={W.title} summary={s.note ?? s.last} palette={palette}>
       {s.note && <Text testID="info-stocked-note" style={{ ...TYPE.body, color: palette.ink }}>{s.note}</Text>}
       <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s3 }}>
         <StockBadge band={s.badge.band} size={s.badge.size} w={48} palette={palette} />

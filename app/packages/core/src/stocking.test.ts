@@ -52,6 +52,17 @@ describe("(T200) the stocked fish of a lake", () => {
     expect(s.badge.band).toBe("year");
   });
 
+  it("in a later year the calendar still goes back to the lake's oldest stocking, and the key names its colour", () => {
+    const s = of(LIKELY, new Date(2027, 0, 5))!;
+    expect(s.years.map((y) => y.year)).toEqual(["2027", "2026", "2025", "2024", "2023", "2022", "2021", "2020"]);
+    expect([s.badge.band, s.bands]).toEqual(["decade", ["decade"]]);
+  });
+
+  it("a day to come is not a stocking yet", () => {
+    expect(of(LAKE, new Date(2026, 11, 6))!.last).toBe("Last stocked: Sep 1, 2026");
+    expect(of(LIKELY, new Date(2020, 1, 1))).toBeNull();
+  });
+
   it("a likely lake says so; a proven one says nothing of it", () => {
     expect(of(LIKELY)!.note).toBe("This is most likely the lake GoFishBC calls Allen Meadows. It is not confirmed.");
     expect(of(LAKE)!.note).toBeNull();
@@ -61,6 +72,8 @@ describe("(T200) the stocked fish of a lake", () => {
     const words = "Source: GoFishBC (Freshwater Fisheries Society of BC). Records to Dec 7, 2026. The fish may be gone now.";
     expect(of(LAKE)!.source).toBe(words);
     expect(of(LAKE, new Date(2027, 0, 20))!.source).toBe(`${words} Last checked on Dec 24, 2026.`);
+    const evening = parseStockingFeed({ ...RAW, checkedAt: "2026-12-25T04:00:00Z" })!;   // 8 PM of the 24th in B.C.
+    expect(of(LAKE, new Date(2027, 0, 20), evening)!.source).toBe(`${words} Last checked on Dec 24, 2026.`);
   });
 
   it("a lake the feed does not list, no feed and an unnamed water show nothing: never 'not stocked'", () => {
@@ -75,10 +88,16 @@ describe("(T200) reading the feed", () => {
   const rows = (...r: unknown[]) => ({ ...RAW, lakes: { [LAKE]: { rows: r } } });
   const good = RAW.lakes[LAKE]!.rows[1]!;
   it("a row it cannot read is dropped and counted: an unknown kind or stage, no such day, no fish", () => {
-    const f = parseStockingFeed(rows(good, good, good, good, ["2026-12-07", "XX", "Fry", 5, 1, "2026-12-08"], ["2026-12-07", "RB", "Egg", 5, 1, "2026-12-08"],
-                                     ["2026-13-07", "RB", "Fry", 5, 1, "2026-12-08"], ["2026-12-07", "RB", "Fry", 0, 1, "2026-12-08"]))!;
-    expect([f.unread, f.lakes[LAKE]!.rows.length]).toEqual([4, 4]);
+    const f = parseStockingFeed(rows(good, good, good, ["2025-12-07", "XX", "Fry", 5, 1, "2026-12-08"], ["2025-12-07", "RB", "Egg", 5, 1, "2026-12-08"],
+                                     ["2025-12-07", "RB", "Fry", 0, 1, "2026-12-08"]))!;
+    expect([f.unread, f.lakes[LAKE]!.rows.length]).toEqual([3, 3]);
   });
+  it.each([["a later day", ["2026-12-20", "LT", "Fry", 5, 1, "2026-12-21"]], ["the same day", ["2026-12-07", "LT", "Fry", 5, 1, "2026-12-08"]],
+           ["no such day", ["2026-02-31", "RB", "Fry", 5, 1, "2026-12-08"]], ["not a row", null]])(
+    "an unreadable row that may be the newest (%s) takes its lake out: an older stocking is never called the last", (_why, row) => {
+      const f = parseStockingFeed(rows(good, good, row))!;
+      expect([f.unread, f.lakes]).toEqual([1, {}]);
+    });
   it.each([
     [null, "not an object"], [{ ...RAW, format: "stocking-feed/9" }, "format stocking-feed/9"], [{ ...RAW, checkedAt: "soon" }, "no dates"],
     [{ ...RAW, lakes: [] }, "no lakes"], [{ ...RAW, lakes: { [LAKE]: {} } }, "wbk:1 has no rows"],
