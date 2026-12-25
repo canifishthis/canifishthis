@@ -1,4 +1,4 @@
-# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-25 07:25Z; section D of mac-ready.md)
+# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-25 09:30Z; section D of mac-ready.md)
 Blocks no merge, and nothing here is needed before the data build. Do them on the first build or staging deploy that holds the change. "Lines" = tickets/T1600-files/cloud-mac-checks.md.
 A failed line becomes a new ticket.
 
@@ -21,7 +21,8 @@ A failed line becomes a new ticket.
      needs the latest app." or "New data needs a newer app."
    - Downloads and signal: #1171 Refresh after airplane mode; #1180 (T1681) Satellite on a slow line: a first open until rivers have colours
      (over about 3 s: a ticket), and "Zoom buttons" before the pictures are in; #1188 satellite Try again and Storage used;
-     #1191 an update cut short; #1200 "Slow connection" goes away.
+     #1191 an update cut short; #1200 "Slow connection" goes away. #1363 (merged), on a very bad network: T1960 open the app once on a good line, go to the bad one, restart, open a water closed by a notice: the notice is there at once.
+     T1961 send a problem report, close the app while it says Sending, go back to a good line, open the app: the report arrives, once.
    - Layout (#1226, T1687; #1219, T1684, the gauge chart): a sheet with a long title at the largest text on the smallest phone; the Stamp River
      mark card; a phone browser held sideways; a saved spot opened from the Spots tab, then Back.
    - T1740 a lake with no name (18 ha at 49.0565, -124.1323): it shows its map, Share gives a link, and a saved satellite area still says
@@ -53,8 +54,7 @@ A failed line becomes a new ticket.
      the "ā" must show as letters, not as an empty box.
    - #1330 (T1910), after job 11 and with an app that holds it: Lillooet Lake, Facts: the small scroll icon opens "Depth charts" and a chart lies on the lake. The rest, with T1911 (charts saved by region): the T1910 line of the Lines.
    - #1338, once merged, on Conditions: the T1937 and T1938 lines of the Lines (Skagit River, Level, a coming day says "No level forecast"; Flow, Level and Change are tabs; seven days in one row).
-   - Notices and alerts (merged): T1767 a side creek of a river with an "including tributaries" notice: a line such as "Salmon River and its tributaries" stands above the Province's words. T1768 press a Fraser River steelhead notice in the bell: the Rules page that opens has its full words. T1769 More, Notifications, Add an alert, type "bella coola river": only the gauge that still reports is listed.
-   - Settings: #1196 Colour-blind stays after a restart.
+   - Notices and alerts (merged): T1767 a side creek of a river with an "including tributaries" notice: a line such as "Salmon River and its tributaries" stands above the Province's words. T1768 press a Fraser River steelhead notice in the bell: the Rules page that opens has its full words. T1769 More, Notifications, Add an alert, type "bella coola river": only the gauge that still reports is listed. Settings: #1196 Colour-blind stays after a restart.
 3. Dawson's phone pass: tickets/T1600-phone-pass-checklist-0-12-0.md.
 4. 21 suspected bugs to try on a real phone, tab Bugs of Dawson's findings page: https://claude.ai/artifact/2cVBQabdgwAMJ2utwAP55N
    Many are being fixed now: look for a merged fix first.
