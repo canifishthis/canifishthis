@@ -176,3 +176,19 @@ describe("(T1985) the days a water is closed to anglers 16 and over", () => {
     expect(got.sort()).toEqual(["Kilgard Creek", "Marshall Creek", "Shamrock Creek"].map((n) => [n, "Closed to most anglers 16 and over"]));
   }, 60_000);
 });
+
+describe("(T1988) a part of the water is closed", () => {
+  it("is known exactly where the page of an open day warns of it", async () => {
+    const { store } = await openFixture(); let warned = 0;
+    for (const ord of await listWaterOrds(store)) {
+      const m = (await waterModel(store, null, ord, TODAY))!;
+      for (const p of m.parts) {
+        if (p.status !== "open") continue;
+        const page = (await appPage(store, null, m.id, p.partIx, TODAY)).keep.caveats.some((c) => c.kind === "partclosed");
+        expect(p.someClosed, `${m.name} ${p.partIx}`).toBe(page);
+        if (page) warned++;
+      }
+    }
+    expect(warned).toBeGreaterThan(0);
+  }, 60_000);
+});

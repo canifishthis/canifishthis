@@ -180,6 +180,13 @@ export function partClosedOf(s: Settled, inp: RegsInputs, today: Day): CaveatVM 
   };
 }
 
+/** (T1988) A closure of an undrawn part of the water, on any day of the year: the closures `partClosedOf` warns of, on whatever day it is asked. */
+export const partClosedInYear = (inp: RegsInputs): boolean =>
+  !!inp.year && settleAt(inp, makePlace(inp), 0, inp.day).inpart.some((x) => closedGate(x.rule));
+/** (T1988) such a rule, asked of the rule before a page is made: a closure held on a part no map draws */
+export const closesUndrawnPart = (r: Pick<RuleView, "export" | "facts">): boolean =>
+  !!r.export.not_yet_mapped && !!(r.facts as { closure?: unknown } | null)?.closure;
+
 /** page v36 sideHtml: rules that hold on one side of the channel only. */
 export function sideOf(s: Settled, fams: readonly string[]): CaveatVM | null {
   const u = s.side.filter((r) => fams.includes(family(r)));

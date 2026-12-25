@@ -73,4 +73,6 @@ export const SEARCH_RESULT_WORDS = {
   inSeason: "See in-season changes in the app.",
   /** (T1812, owner 2026-12-23) part of the water is on land the public may not enter */
   someBarred: "Some parts have no public access.",
+  /** (T1988, owner 2026-12-25) after the open days, when a part of the water is closed on some day of the year */
+  someClosed: "Some parts are closed.",
 } as const;

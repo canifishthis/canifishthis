@@ -63,6 +63,7 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
 - Added 2026-12-25, three more he confirmed: T1983 errors and the chosen day are said aloud, a long shared name scrolls.
 - Added 2026-12-25, bug hunt round 85: T1985 the text for Google says first that a water is closed to most adults.
 - Added 2026-12-25, bug hunt round 87: T1987 the website can be built again: a very long list has a page per letter.
+- Added 2026-12-25, bug hunt round 87: T1988 the text for Google says that some parts are closed, and who may open a park's water.
 
 ### What is left of 1.0.0 in production (T1603)
 T1603 the owner's last production steps (Play Production after T1046, the App Store submission, store shot 12),
