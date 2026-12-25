@@ -29,6 +29,8 @@ Source: the bug hunt of 2026-12-23, round 19 (phone tests 34 and 36).
   itself at an opening: an install that keeps failing would then restart the app each time.
 - Left: home Wi-Fi with iOS's Low Data Mode on. The app still counts it as Wi-Fi, but iOS holds a big update there, so the bell
   can stay at "Downloading… 0%". Counting it as mobile data would make the app say "You are on mobile data", which is not so.
+- (Bug hunt, r89) No signal for a moment on a hotspot: the iPhone's half keeps the last network's word, as T1109's point does for
+  mobile data, so a download that waits for Wi-Fi goes on waiting. What iOS itself says with no network was not tried.
 - The patch of `expo-in-app-updates` is checked by `app/tools/in-app-updates-patch.test.ts` in the installed package.
 
 ## Test on the Mac
