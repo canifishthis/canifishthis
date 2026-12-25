@@ -25,12 +25,18 @@ Source: the bug hunt, round 51 (r51-facts-1 to -5).
 5. **Falls called rapids** (r51-facts-5). An obstacle is what its own name says (23 named falls were typed "Rapids"; Goat River Rapids and
    White Mud Rapids were typed "Falls", so it works both ways). "Pool, Falls of the" reads "Falls of the Pool".
 
-## Not the same as his card
-The card said "Near Indian Arm Park, which has camping". The park's name cannot come in 1.1.0: the live app 1.0.0 refuses a facts file with a new
-column. `false` it can read, and it then says nothing. The name can come once 1.0.0 is no longer served.
+## The park's name, in a small file of its own
+- The words are "Near <park>, which has camping", as on his card. The app 1.0.0 refuses `water-facts` with a new table, but passes over a file it does
+  not know. So the names ship as `water-parks` (table `park_near`: one name per water that is only near a park with camping). It breaks "a single
+  release file" (2026-11-30) on purpose: the table moves into `water-facts` once 1.0.0 is no longer served.
+- The name is BC Parks' own. "Say Nuth Khaw Yum Park [a.k.a. Indian Arm Park]" reads "Say Nuth Khaw Yum Park (Indian Arm Park)". Of two parks, the
+  first by name. A release without the file says "Near a BC Park with camping".
+- Each app version's reads are recorded (`app_reads.json`), so this needs the version 1.1.0 and its row in the same branch.
 
 ## Before and after the data build (the Mac)
 - Before: `python data/fetch_data.py --layers fish_observations` (the new column).
+- The new file no longer matches `data/source/pins.json` (382,527 rows, sha256 8c84e7ae…). Check the row count, then pin it by
+  `docs/runbooks/refresh-sources.md`: an upload, so Dawson's step. A release is built from the pinned file, not from an unpinned one.
 - After, with the run feed made again (`feeds-runtiming`): line 32 of `tickets/T1600-files/cloud-mac-checks.md`.
 
 ## Checked
@@ -39,4 +45,5 @@ column. `false` it can read, and it then says nothing. The name can come once 1.
 
 ## Owner
 - [x] 2026-12-25 — The five facts bugs of round 51: "Yes, fix all 5".
-- [ ] 2026-12-25 — The words "Near a BC Park with camping" (the card had the park's name).
+- [x] 2026-12-25 — The words "Near a BC Park with camping", without the park's name: "Yes, without the name for now"; and in his own words, in the
+  same minute: "We want name in 1.1.0". So the name comes now.

@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from typing import Dict, List, Optional
 
@@ -221,6 +222,41 @@ def camping_parks(doc: dict) -> set:
             if x.get("isActive") and isinstance(x.get("protectedArea"), dict) and x["protectedArea"].get("orcs")}
 
 
+def park_names(doc: dict) -> Dict[str, str]:
+    """{ORCS: the protected area's name} (T1939), clean of invisible characters; its second name "A [a.k.a. B]" stands as "A (B)"."""
+    rows = doc.get("protected-areas") if isinstance(doc, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("water facts: bc_parks has no `protected-areas` list")
+    out = {}
+    for x in rows:
+        o = orcs_key(x.get("orcs"))
+        seen = "".join(c for c in unicodedata.normalize("NFC", x.get("protectedAreaName") or "") if unicodedata.category(c) not in ("Cf", "Cc"))
+        name = re.sub(r"\[\s*a\.?k\.?a\.?\s*([^\]]+?)\s*\]", r"(\1)", " ".join(seen.split()), flags=re.I)
+        if o is not None and name:
+            out[o] = name
+    return out
+
+
+def parks_near(reached: Dict[str, Dict[str, bool]], names: Dict[str, str]) -> List[tuple]:
+    """`park_near`'s rows `(item_id, name)`: per water in none of the camping parks that reach it, the first of them by name (T1939)."""
+    unnamed = sorted(o for o, ws in reached.items() if o not in names and not all(ws.values()))
+    if unnamed:
+        raise ValueError(f"water facts: bc_parks names no protected area for camping park(s) {unnamed[:10]}")
+    near: Dict[str, List[str]] = defaultdict(list)
+    held = {i for ws in reached.values() for i, inside in ws.items() if inside}
+    for o, ws in reached.items():
+        for i in ws:
+            if i not in held and i not in NO_PARK_CAMPING:
+                near[i].append(names[o])
+    return [(i, min(v)) for i, v in sorted(near.items())]
+
+
+def near_problems(access_rows: List[tuple], near_rows: List[tuple]) -> List[str]:
+    """A `park_near` row stands exactly where `access.park_camping` is 0 (T1939): the waters where the two disagree."""
+    at = [c.name for c in S.TABLE["access"].columns].index("park_camping") + 1
+    return sorted(f"{i}: park_near" for i in {r[0] for r in access_rows if r[at] == 0} ^ {r[0] for r in near_rows})
+
+
 def build(ix: AtlasIndex, src: Sources) -> Built:
     import pyogrio
     from pyproj import Transformer
@@ -284,7 +320,8 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
     ogl = rec_per_water(rec)
 
     # ---- BC Parks camping: every water the park holds or comes within PARK_TOUCH_M of (T1354) --------------------
-    camp = camping_parks(json.loads(src.path("bc_parks").read_text(encoding="utf-8")))
+    parks_doc = json.loads(src.path("bc_parks").read_text(encoding="utf-8"))
+    camp = camping_parks(parks_doc)
     rep["parks: with active camping"] = len(camp)
     rep["parks: with active camping, no polygon"] = len(camp - set(park_orcs))
     reached = park_waters(ix, src, {o: g for o, g in zip(park_orcs, park_geom) if o in camp})
@@ -293,6 +330,9 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
         for i, inside in sorted(reached[o].items()):
             if i not in NO_PARK_CAMPING:
                 ogl[i]["park_camping"] = max(int(inside), ogl[i]["park_camping"] or 0)
+
+    near_rows = parks_near(reached, park_names(parks_doc))
+    rep["park_near: waters"] = len(near_rows)
 
     odb = osm_per_water(osm)
     access_rows, osm_rows, empty = rows_of(ogl, odb)
@@ -304,14 +344,14 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
                 rep[f"{name}.{c}.{kind}"] = sum(1 for r in rows if r[i + 1] is not None and ix.kind[r[0]] == kind)
     point_rows, merged = points_of(rec, osm)
     rep["access_points: same kind, place and name merged"] = merged
-    bad = agreement_problems(access_rows, osm_rows, point_rows)
+    bad = agreement_problems(access_rows, osm_rows, point_rows) + near_problems(access_rows, near_rows)
     if bad:
         raise ValueError(f"water facts: access: {len(bad)} water(s) whose counts and points disagree: {bad[:10]}")
     for r in point_rows:
         rep[f"access_points.{S.ACCESS_KIND[r[1]]}.{S.ACCESS_SOURCE[r[5]]}.{ix.kind[r[0]]}"
             + (".possibly_private" if r[7] else "")] += 1
     rep["access_points: possibly private, waters"] = len({r[0] for r in point_rows if r[7]})
-    return Built(tables={"access": access_rows, "access_osm": osm_rows, "access_points": point_rows},
+    return Built(tables={"access": access_rows, "access_osm": osm_rows, "access_points": point_rows, "park_near": near_rows},
                  report=dict(sorted(rep.items())))
 
 

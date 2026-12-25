@@ -163,7 +163,10 @@ SIZE_GATES = {"paint": 1_000_000, "access": 300_000, "core": 1_650_000, LF.RELEA
               # size/report.md; two facts since dropped); the gate ~15 % over until a release built by the step measures it.
               # Stage C's access_points made it 238,869 B (216,301 before): the owner kept the names and raised the gate
               # to 250,000 (2026-11-30, "Keep names, gate 250,000")
-              "water-facts": 250_000}
+              "water-facts": 250_000,
+              # (T1939) `water-parks`: at most one park's name per water that is only near a park with camping (64 lakes by our count of
+              # 2026-12-25, the streams not counted), so a few KB; the first build measures it
+              "water-parks": 10_000}
 
 
 #: (T182) The release total is no longer the web's cap — a web visitor never fetches the whole release (the cold load is

@@ -15,7 +15,9 @@ T1921 (park names, #1322) came with main after that.
 Then `fix/T1940-where-the-class-comes-from` (T1940, T1941, T1942; no clash; own second review), then main (#1321, #1326, #1329).
 Then #1224 again at 9aa779317 (T1806 rounds 2 and up, T1807 Weaver Creek, T1808 three sea pieces), then main (#1335, #1332, #1331, #1327, #1324, #1328, #1325).
 Maybe still: q-words-110 to 113 (six lagoons, Kitsilano Pool, two lakes that are gone), from the same thread.
-Then main (#1337) and #1339 (T1939, five facts fixes) at 0957cda4d; #1224 at fd3c17d27 adds only main.
+Then main (#1337) and #1339 (T1939, five facts fixes) and its park names, at d08ad0fd8; #1224 to 56b681cef (three shapes that are no lakes, `not_water.json`).
+The branch carries app version 1.1.0 with its `app_reads.json` row: `water-parks` is a file 1.0.0 passes over. At the recut of release/1.1.0 this row replaces the one rc.1 recorded, and
+the draft notes of 1.1.0 are the same text on both.
 Still to come: T1923, the other names of a water ("Also called ..."). Dawson, December 24, 8:04 PM: "No we want it in 1.1.0". The build waits for it.
 #1260 needs its source file pinned on the Mac first.
 
@@ -33,7 +35,7 @@ Still to come: T1923, the other names of a water ("Also called ..."). Dawson, De
 | `KeepTab.tsx`, `salmon.ts`, `words.ts` | the red adults warning (T1750) and an area's own rules (T1722) both stand under the bar |
 | `check-no-render-throw.mjs` | the same throw, now in `ownScope` (T1759 moved it) |
 | `BOOK-QUESTIONS.md` | #1224's lines; the Frog Lake question is answered and gone |
-| tests that count | 145 curated paths; corpus severities 133 / 358 / 1025, measured again |
+| tests that count | 146 curated paths; corpus severities 133 / 358 / 1025, measured again |
 | `places.test.ts` | gives `appPage` the DFO argument main's #1250 added |
 | `trout_g2_keys.json.gz` | T1871's inches on every line, and #1256's one new sentence for Canuck Lake |
 | five test files | their sizes say one digit more (T1871) |
@@ -48,6 +50,7 @@ Still to come: T1923, the other names of a water ("Also called ..."). Dawson, De
 | `RULINGS.md`, second time | #1224 uses E75 to E89 and E96: so #1207's row is E90 and #1247's is E91 |
 | `added_lakes.geojson` | 26 to 29 and 30 to 35: thirteen OpenStreetMap outlines in the licence words |
 | facts stage key in `build.py` | both files: `lake_surveys` (T1648) and `fwa_corrections` (T1807) |
+| Sakwi Creek | T28 (left out, reads open) over T1807's text that it closes; the ruling, the ticket and the Mac list say so now |
 | `region-8.json`, Okanagan River | the December book's closure July 30-Sept 15 (T1179) now covers the two Oliver loops too: they have the river's rules (E79, T1806) |
 | `barriers.py`, falls | an obstruction has its point (T1686) and the kind its own name says (T1939) |
 | generated files | made again: mini release, style files, licence and source lists |
@@ -63,7 +66,7 @@ Still to come: T1923, the other names of a water ("Also called ..."). Dawson, De
 - Not run: the `slow` project, the phone builds, every test that needs built data. The Mac runs them (steps 4 and 7 of its page).
 
 ## For the Mac
-T1939: fetch the fish records again BEFORE the build (`python data/fetch_data.py --layers fish_observations`); after it, line 32 of `cloud-mac-checks.md`. One run timing feed serves T1859 and T1939.
+T1939: fetch the fish records again BEFORE the build (`python data/fetch_data.py --layers fish_observations`); after it, line 32 of `cloud-mac-checks.md`. The facts stage runs again (sidecar format 4) and measures `water-parks` (limit 10,000 bytes); a camping park with no name in the BC Parks file stops the build. One run timing feed serves T1859 and T1939.
 #1224: `tickets/T1800-files/mac-checks.md`. All of its new rounds need the new atlas.
 **One stop is expected (T1941):** the bundle check stops on the walks above Deena Creek and the Thompson. `python -m
 pipeline.regs.classified_waters --write-pins BUNDLE`, read the diff, commit: `/mnt/project-files/bug-fixes/T1940-mac-check.md`.

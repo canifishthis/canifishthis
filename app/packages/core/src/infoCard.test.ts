@@ -12,7 +12,7 @@ import type { WaterFactsOf } from "./waterFacts";
 /** A water with no facts in any table; a test fills the ones it needs. */
 function facts(over: Partial<WaterFactsOf> = {}): WaterFactsOf {
   return { species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null,
-           access: null, access_osm: null, falls_osm: [], fishways: [], access_points: [], ...over };
+           access: null, access_osm: null, falls_osm: [], fishways: [], access_points: [], park_near: null, ...over };
 }
 const lakeRow = (o: Partial<NonNullable<WaterFactsOf["lake"]>>): NonNullable<WaterFactsOf["lake"]> => ({
   max_depth: null, max_depth_source: null, max_depth_year: null, mean_depth: null, mean_depth_year: null, secchi: null,
@@ -93,9 +93,12 @@ describe("info tiles (B+A)", () => {
       access: { launches: null, launch_type: null, road: null, camp_sites: 12, park_camping: true, dock: null } }) }))
       .toEqual([["Camping", "12 sites", "rec site and BC Park", false]]);
     // (T1939) the park is only near the water: the page does not say "In", and a rec site's own camp sites stay the rec site's
-    const near = (sites: number | null) => words({ kind: "lake", areaHa: null, facts: facts({
-      access: { launches: null, launch_type: null, road: null, camp_sites: sites, park_camping: false, dock: null } }) });
+    const near = (sites: number | null, name: string | null = null) => words({ kind: "lake", areaHa: null, facts: facts({
+      access: { launches: null, launch_type: null, road: null, camp_sites: sites, park_camping: false, dock: null }, park_near: name ? { name } : null }) });
     expect([near(null), near(12)]).toEqual([[["Camping", "Near a BC Park with camping", null, false]], [["Camping", "12 sites", "rec site", false]]]);
+    // the park by its name, where the release has it ("We want name in 1.1.0")
+    expect([near(null, "Indian Arm Park"), near(12, "Indian Arm Park")])
+      .toEqual([[["Camping", "Near Indian Arm Park, which has camping", null, false]], [["Camping", "12 sites", "rec site", false]]]);
   });
 
   it("a stream: size and main-stem length, August water ESTIMATE, the sea-run reach (R3), and the reach's note", () => {
