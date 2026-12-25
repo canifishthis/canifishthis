@@ -15,6 +15,8 @@ import { LIGHT } from "./theme";
 
 vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
 vi.mock("./MiniMap", () => ({ MiniMap: () => null }));
+vi.mock("./announce", () => ({ announce: vi.fn(), announceAppeared: vi.fn() }));
+const { announce } = await import("./announce");
 const { WaterInfo } = await import("./WaterViews");
 
 const LAKE = "gnis:lake" as ItemId;
@@ -127,6 +129,18 @@ describe("(T200) the alert switch in Stocked fish", () => {
   it("an alert that is on, and a phone that blocks it since: said when the page opens, with no press", async () => {
     phone("denied", "denied", JSON.stringify({ v: 3, on: true, stocking: [{ item: LAKE, name: "Test Lake", on: true, since: "2026-12-01", known: [] }] }));
     expect(await screen.findByTestId("alert-me-denied")).toBeTruthy();
+  });
+
+  it("(T1995) said aloud once, after the phone's own question is answered; nothing on a page that only opens", async () => {
+    vi.mocked(announce).mockClear();
+    phone("denied", "denied", JSON.stringify({ v: 3, on: true, stocking: [{ item: LAKE, name: "Test Lake", on: true, since: "2026-12-01", known: [] }] }));
+    await screen.findByTestId("alert-me-denied");
+    expect(announce).not.toHaveBeenCalled();
+    cleanup();
+    phone("granted", "asks");      // Android: it reads as blocked until its question is answered
+    await flip();
+    await screen.findByTestId("alert-me-saved");
+    expect(vi.mocked(announce).mock.calls).toEqual([["Saved. Manage alerts in More → Notifications."]]);
   });
 
   it("the phone refuses: said at the switch", async () => {

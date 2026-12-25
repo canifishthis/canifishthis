@@ -6,7 +6,7 @@ import type React from "react";
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
-import { INBOX_WORDS, INSEASON_FAILURES, INSEASON_LINKS_FORMAT, bcNow, inSeasonUnplaced, isoDayOf, joinInSeason, setFailureSink } from "@app/core";
+import { INBOX_WORDS, INSEASON_FAILURES, INSEASON_LINKS_FORMAT, INSEASON_WORDS, bcNow, inSeasonUnplaced, isoDayOf, joinInSeason, setFailureSink } from "@app/core";
 import { httpInSeason } from "@app/data";
 import { InSeasonContext, InSeasonInboxContext, useInSeasonOtherDay, useInSeason, useInSeasonBanners, useInSeasonCovers, useInSeasonInbox, useInSeasonPage, type InboxTrack, type InSeasonInboxState, type InSeasonNow, type InSeasonOnPage } from "./inseason";
 
@@ -54,6 +54,23 @@ describe("useInSeasonInbox (T700)", () => {
     expect([out.s!.open, out.s!.count]).toEqual([false, 1]);
     expect(store.read()).toBe(saved);
     expect(out.s!.vm.groups.map((g) => [g.title, g.rows.map((r) => r.id)])).toEqual([["New", ["is-b"]]]);
+  });
+
+  it("(T1994) the file that links notices to waters is lost: the list waits and says why, does not open; a file this app cannot read is not waited for", async () => {
+    const store = mem(), out: { s?: InSeasonInboxState } = {}, opened: string[] = [];
+    const whole = nowOf([A, B], { "is-a": ["gnis:1"], "is-b": ["gnis:2"] });
+    const none = joinInSeason(whole.data!.feed, null, isoDayOf(bcNow()));
+    const lost: InSeasonNow = { ...none, release: "r-1", data: { feed: whole.data!.feed, links: null, linksLost: true } };
+    const says = () => [out.s!.open, out.s!.count, out.s!.vm.empty, out.s!.failure];
+    const r = render(<Inbox now={{ ...lost, pending: true }} store={store} out={out} opened={opened} />);
+    expect(says()).toEqual([false, 0, true, null]);
+    r.rerender(<Inbox now={{ ...lost, pending: false }} store={store} out={out} opened={opened} />);
+    expect(says()).toEqual([false, 0, true, INSEASON_WORDS.missing]);
+    r.rerender(<Inbox now={whole} store={store} out={out} opened={opened} />);      // it came: both are on the map, so nothing is listed
+    expect(says()).toEqual([false, 0, true, null]);
+    r.unmount();
+    render(<Inbox now={{ ...none, release: "r-1", data: { feed: whole.data!.feed, links: null } }} store={mem()} out={out} opened={opened} />);
+    await waitFor(() => expect(says()).toEqual([true, 2, false, null]));
   });
 
   it("(T1967) a notice pressed while a later day is picked: its page says its days; not on a day it has, not opened another way", async () => {

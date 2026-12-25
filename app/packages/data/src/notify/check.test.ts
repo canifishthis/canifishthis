@@ -357,6 +357,12 @@ describe("an alert whose gauge is silent (T554 item 1)", () => {
     expect([st.skipped, st.skippedSince, st.silentTold]).toEqual([null, null, null]);
     expect(alertListLine(rule, st)).not.toContain("not reporting");
   });
+
+  it("(T1990) a gauge that sends its level and no flow: the flow alert's row says so, from the same rows file", async () => {
+    const h = harness({ on: true, rules: [rule] }, { obs: async () => ({ ...obs(40), stations: { [rule.station]: [[stamp(0), 1.2, null]] } }) });
+    await runBackgroundCheck(h.deps);
+    expect(alertListLine(rule, h.settings.read().ruleState.r1)).toBe(`${rule.stationName} · ${alertLine(rule)} · not fired yet · This gauge sends no flow now, only its water level.`);
+  });
 });
 
 describe("(T1694) an alert rings once per crossing, for a crossing that happened while it was set", () => {

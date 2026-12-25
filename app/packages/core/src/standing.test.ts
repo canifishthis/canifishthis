@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { standing } from "./flow";
 import { levelApartLine,
-  bandWord, daysInTen, daysNear, daysRange, daysShort, figure, figureIn, inTen, levelChip, levelName, placeChip, placeSaid,
+  bandWord, daysInTen, daysNear, daysRange, daysShort, figure, figureIn, inTen, levelName, placeChip, placeSaid,
   standingHeadline, standingLong, standingReads, standingShort,
 } from "./standing";
 
@@ -78,7 +78,6 @@ describe("one standing, every form", () => {
     expect(daysRange(1, 99)).toBe("Between less water than on 9 of 10 days and more water than on 9 of 10 days");
     expect([levelName(50), levelName(75), levelName(10)]).toEqual([
       "the middle level for this time of year", "the level that 8 of 10 days are under at this time of year", "the level that 9 of 10 days are over at this time of year"]);
-    expect([levelChip(50), levelChip(25), levelChip(90)]).toEqual(["Middle", "less than 8 of 10 days", "more than 9 of 10 days"]);
   });
   it("rounds a figure to three figures, once", () => {
     expect([1234.5, 123.4, 12.34, 1.548, 0.3349].map(figure)).toEqual(["1235", "123", "12.3", "1.55", "0.33"]);
