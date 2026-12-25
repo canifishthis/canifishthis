@@ -9,7 +9,7 @@ beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("(T1929) a water being looked up", () => {
-  it("the fish, the tab it opens on, and × and ‹, each of which drops the look-up", () => {
+  it("the fish, the tab it opens on, and ×, ‹ and Escape, each of which drops the look-up", () => {
     const close = vi.fn();
     render(<WaterOpening opening={{ view: "conditions" }} exit={{ back: "Map", close: "Close, back to Map" }} onClose={close} palette={LIGHT} />);
     act(() => { vi.advanceTimersByTime(SPINNER_TIMING.showAfterMs); });
@@ -17,6 +17,7 @@ describe("(T1929) a water being looked up", () => {
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Conditions"]);
     fireEvent.click(screen.getByLabelText("Close, back to Map"));
     fireEvent.click(screen.getByTestId("water-back"));
-    expect(close).toHaveBeenCalledTimes(2);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(close).toHaveBeenCalledTimes(3);
   });
 });

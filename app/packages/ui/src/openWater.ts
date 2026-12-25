@@ -13,7 +13,7 @@
  * which the pipeline answers per section). A Map-tab tap puts Regulations in front, a Conditions-map tap Conditions —
  * the same frame either way; the water Map stays a named water's (asked for it, the frame's first view, Regulations).
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { reportFailure, reported } from "@app/core";
 import { openProbe, type ItemId, type WaterSource, type SectionId, type StationId } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
@@ -158,9 +158,9 @@ export interface WaterOpener {
    * A water picked from search's results: the search is consumed, so back lands on the map (route `fromSearch`). It
    * opens on its Map (T203), framed on its part (T747) — (T925) a water of one part too: the map shows what it covers.
    * (T1810) Of several parts: the list of parts open, on the main river's first part, or the part nearest the town whose
-   * list it was picked from (`from`).
+   * list it was picked from (`from`). Resolves true when it opened (T1929: closed while still being looked up, the search stays as it was).
    */
-  searched(item: ItemId, at?: StreamPlace | null, from?: FromTown | null): Promise<void>;
+  searched(item: ItemId, at?: StreamPlace | null, from?: FromTown | null): Promise<boolean>;
   /** (T1922) Whether a tapped section (`item`: its water, null: unnamed) is outside B.C., where nothing opens; a failed read is reported: no. */
   outside(item: ItemId | null, sid: SectionId): Promise<boolean>;
   /** (T716) Drop any open still being looked up (a tap's lift whose click never came): it dispatches nothing. */
@@ -252,27 +252,28 @@ function openAsIs(w: WaterAsk): RouteAction | null {
 /** (T1698) A gauge's own page opens over a map, never over a water: an open water is left first. */
 const leaveFor = (a: RouteAction): RouteAction | null => (a.type === "openGauge" ? { type: "close" } : null);
 
+/** The look-ups under way: the newest one's number, whether its page is up (`opening`), and the clock that may come to that. */
+interface LookUps { latest: number; shown: boolean; clock: ReturnType<typeof setTimeout> | null }
+const lookUps = (): LookUps => ({ latest: 0, shown: false, clock: null });
+
 /** The opener (`useOpenWater`'s value), React-free: what a test drives. */
 export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a: RouteAction) => void,
-                            o: OpenerOptions = {}): WaterOpener {
-  let latest = 0;
-  /** the look-up whose page is up (`opening`), and the clock of the one that may come to that */
-  let shown = 0, clock: ReturnType<typeof setTimeout> | null = null;
-  const quiet = () => { if (clock !== null) clearTimeout(clock); clock = null; if (shown) { shown = 0; o.opening?.(null); } };
+                            o: OpenerOptions = {}, s: LookUps = lookUps()): WaterOpener {
+  const quiet = () => { if (s.clock !== null) clearTimeout(s.clock); s.clock = null; if (s.shown) { s.shown = false; o.opening?.(null); } };
   /** Ask, then dispatch what was asked for — unless a later open was asked, or the route moved, meanwhile. */
   const settle = async (ask: (groupOf: ((item: ItemId) => Promise<readonly ItemId[] | undefined>) | undefined)
                           => Promise<RouteAction | null>, first?: RouteAction | ((a: RouteAction) => RouteAction | null), view?: View): Promise<boolean> => {
-    const mine = ++latest;
+    const mine = ++s.latest;
     const start = o.now?.();
     quiet();
-    if (view && o.opening) clock = setTimeout(() => { clock = null; if (o.now && start && !stillAt(start, o.now())) return; shown = mine; o.opening!({ view }); }, OPENING_AFTER_MS);
-    try { return await asked(mine, start, ask, first); } finally { if (mine === latest) quiet(); }
+    if (view && o.opening) s.clock = setTimeout(() => { s.clock = null; if (o.now && start && !stillAt(start, o.now())) return; s.shown = true; o.opening!({ view }); }, OPENING_AFTER_MS);
+    try { return await asked(mine, start, ask, first); } finally { if (mine === s.latest) quiet(); }
   };
   const asked = async (mine: number, start: Route | undefined, ask: Parameters<typeof settle>[0], first: Parameters<typeof settle>[1]): Promise<boolean> => {
     const groupOf = o.group && (start === undefined || start.mode === "water")
       ? (item: ItemId) => o.group!(item).catch(reported(undefined)) : undefined;
     const a = await ask(groupOf);
-    if (a === null || mine !== latest || (o.now && start && !stillAt(start, o.now()))) return false;
+    if (a === null || mine !== s.latest || (o.now && start && !stillAt(start, o.now()))) return false;
     openProbe.mark("go");
     const before = typeof first === "function" ? first(a) : first;
     if (before) go(before);
@@ -284,7 +285,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
                                                                         o.unnamed, o.outside), undefined, view),
     flow: (item, build) => settle(async (groupOf) => build(groupOf ? await groupOf(item) : undefined)).then(() => undefined),
     // nothing to wait on
-    item: (item, view = "regs") => { latest += 1; quiet(); o.warm?.(item); go(openWater({ item, view })); },
+    item: (item, view = "regs") => { s.latest += 1; quiet(); o.warm?.(item); go(openWater({ item, view })); },
     ask: async (w) => {
       if (w.item !== null) o.warm?.(w.item);
       let missed: AskedOpen["missed"] = null, land: Landing | null = null;
@@ -297,7 +298,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
       let routed: boolean;
       if (o.land) routed = await settle(find, leaveFor);
       else {
-        latest += 1; quiet();
+        s.latest += 1; quiet();
         const a = openAsIs(w), first = a && leaveFor(a);
         if (w.place) missed = "place-gone";
         if (first) go(first);
@@ -319,7 +320,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
       return openWater(h?.item === item ? { item, tapSid: h.sid, at: h.at, part: h.part, view: "conditions" } : { item, view: "conditions" });
     }),
     outside: async (item, sid) => (o.outside ? o.outside(item, sid).catch(reported(false)) : false),
-    cancel: () => { latest += 1; quiet(); },
+    cancel: () => { s.latest += 1; quiet(); },
     // (T203) a result opens the water's Map, from Conditions or Regs alike — (T925) a water of one part too (T221 had
     // opened that one on its Regulations, with no Map view). (T747, owner 2026-11-14: "it is the section view but it is
     // fully zoomed out instead of on the first section") framed on THE PART ITS BAR NAMES (the frame's part,
@@ -338,6 +339,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
         }, undefined, "map").then(async (opened) => {
           const p = await placed;
           if (opened && (!p || p.missed)) o.placeMissed?.(item, p ? "gone" : "unread");
+          return opened;
         });
       }
       const own = o.searchPart;
@@ -347,9 +349,9 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
         return settle(async () => {
           const p = await own(item, from).catch(reported(null));
           return openWater({ item, view: "map", fromSearch: true, part: p?.part ?? null, parts: p?.parts ?? false });
-        }, undefined, "map").then(() => undefined);
+        }, undefined, "map");
       }
-      latest += 1; quiet(); o.warm?.(item); go(openWater({ item, view: "map", fromSearch: true })); return Promise.resolve();
+      s.latest += 1; quiet(); o.warm?.(item); go(openWater({ item, view: "map", fromSearch: true })); return Promise.resolve(true);
     },
   };
 }
@@ -358,6 +360,8 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
 export function useOpenWater(source: Pick<WaterSource, "itemForSection">, go: (a: RouteAction) => void,
                              o: OpenerOptions = {}): WaterOpener {
   const { opening, now, group, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, gaugeHome } = o;
-  return useMemo(() => waterOpener(source, go, { opening, now, group, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, gaugeHome }),
-                 [source, go, opening, now, group, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, gaugeHome]);
+  // (T1929) one count for every opener this hook makes: × and a later tap also end a look-up that an earlier one started
+  const [s] = useState(lookUps);
+  return useMemo(() => waterOpener(source, go, { opening, now, group, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, gaugeHome }, s),
+                 [s, source, go, opening, now, group, partOf, unnamed, outside, warm, placePart, placeMissed, land, searchPart, gaugeHome]);
 }

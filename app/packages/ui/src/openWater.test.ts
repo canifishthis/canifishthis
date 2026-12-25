@@ -372,6 +372,16 @@ describe("(T1929) a tapped water still being looked up after half a second: its 
     await t.come(VEDDER);
     expect([t.seen, t.sent]).toEqual([["regs", null], []]);
   });
+  it("a picked search result says whether it opened: closed while still being looked up, no", async () => {
+    vi.useFakeTimers();
+    let come!: (p: { part: number; parts: boolean }) => void;
+    const o = waterOpener(source, () => {}, { searchPart: () => new Promise((f) => { come = f; }) });
+    const closed = o.searched(VEDDER);
+    o.cancel(); come({ part: 1, parts: false });
+    const opened = o.searched(VEDDER);
+    come({ part: 1, parts: false });
+    expect([await closed, await opened]).toEqual([false, true]);
+  });
   it("the reader went elsewhere before it: none", async () => {
     const t = at();
     void t.o.tap(SID, null, "regs");

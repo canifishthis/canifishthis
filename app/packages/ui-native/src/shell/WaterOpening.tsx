@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import { useBackLayer, type Opening } from "@app/ui";
 import { WaterPageLoading } from "../WaterPageLoading";
+import { useEscapeCloses } from "../escapeCloses";
 import { WaterViewsContext, type WaterViews } from "../ViewSwipe";
 import type { Palette } from "../theme";
 
@@ -15,6 +16,7 @@ const stay = () => {};
 
 export function WaterOpening({ opening, exit, onClose, palette }: { opening: Opening; exit: { back: string; close: string }; onClose: () => void; palette: Palette }) {
   const back = useBackLayer(true, onClose);
+  useEscapeCloses(true, onClose);
   const views = useMemo((): WaterViews => ({ views: [opening.view], on: opening.view, onView: stay, onBack: back, backLabel: exit.back, close: onClose,
                                              closeLabel: exit.close, swipe: null, bodySwipe: null }), [opening.view, back, onClose, exit.back, exit.close]);
   return (
