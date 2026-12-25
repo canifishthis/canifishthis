@@ -134,15 +134,12 @@ export const CROSS = {
     "SELECT n.ord, p.name, p.kind, p.lat, p.lon, n.ckm FROM item_near n JOIN place p ON p.place_id = n.place_id " +
     "WHERE p.lat IS NOT NULL ORDER BY n.ord, n.ckm, p.place_id" },
   INDEX_AREA: { file: "core", sql: "SELECT ord, regions, mus FROM item_area" },
-  INDEX_NAME_SOURCES: { file: "core", sql: "SELECT item_id, name, label FROM name_source" },
   /** (T927) core: whether this release carries `cut_place` (ADDITIVE in core/1: a core cut before it finds no places). */
   HAS_CUT_PLACE: { file: "core", sql: "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'cut_place'" },
   /** (T927) core, whole: the book's boundary places on their waters (`build.core_cut_place`, ~500 rows). */
   INDEX_CUTS: { file: "core", sql:
     "SELECT i.item_id, c.words, c.alt, c.generic, c.blk, c.m, c.lon, c.lat FROM cut_place c JOIN item i ON i.ord = c.ord " +
     "WHERE i.pieces > 0 ORDER BY c.ord, c.m, c.words" },
-  /** (T224) core: whether this release carries `name_source` (a core cut before it shows no name's source). */
-  HAS_NAME_SOURCE: { file: "core", sql: "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'name_source'" },
   /** (T796) core: whether this release carries `section_note` (ADDITIVE in core/1: a core cut before it has no notes). */
   HAS_SECTION_NOTE: { file: "core", sql: "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'section_note'" },
   /** (T796) core: every section's note, Python's own sentence (`bundle.outside_note`); a few rows, read whole once. */
@@ -161,9 +158,6 @@ export const CROSS = {
   PART_PLACES: { file: "water", sql: "SELECT part_ix, j FROM part_place WHERE item_ord = ? ORDER BY part_ix" },
   /** (T1191) water: the words of every area the place facts name (the static `display.areas`). */
   AREA_WORDS: { file: "water", sql: "SELECT j FROM static WHERE k = 'display.areas'" },
-  /** (T224) core: where these waters' non-official names came from (`name_source`'s primary key is (item_id, name)). */
-  NAME_SOURCES_FOR_ITEMS: (n: number) => ({ file: "core", sql:
-    `SELECT item_id, name, label FROM name_source WHERE item_id IN (${ids(n)})` }),
   HAS_LAKE_SECTION: { file: "conditions", sql:
     "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'lake_section'" },
   /** (T376) conditions: whether this release carries the watershed groups by name and by place (`basin_grid`). */

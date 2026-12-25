@@ -27,7 +27,7 @@
 import { describeBy, nextTurn, now, shownParameter, SLICE_MS, SMALL_WATER_TEXT_KEY, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix, loadOnce, loadOnceBy } from "@app/core";
 import { num, str, type Db, type Row } from "../sql/db";
 import * as BQ from "../sql/queries";
-import { boxOfGeoRows, climSeries, pointOfGeoRows, continuedOrds, gaugeWatersOf, link, nearHit, ownStations, parametersOf, placesOf, pointerHits, rankNameHits, routesOf, withNameSources, sid,
+import { boxOfGeoRows, climSeries, pointOfGeoRows, continuedOrds, gaugeWatersOf, link, nearHit, ownStations, parametersOf, placesOf, pointerHits, rankNameHits, routesOf, sid,
          traceDown, withNear, decodeLen, type DownOf, type RouteFacts } from "../sql/shared";
 import type { Observations } from "../feed/http";
 import type { WaterPlace } from "../source";
@@ -132,14 +132,11 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
     const now = await aliasOf(item);
     return now ? of(now) : [];
   };
-  const hasNameSource = has(CROSS.HAS_NAME_SOURCE), hasItemArea = has(CROSS.HAS_ITEM_AREA);
+  const hasItemArea = has(CROSS.HAS_ITEM_AREA);
   /** (T927) the boundary places search finds; none from a core cut before `cut_place`. */
   const hasCutPlace = has(CROSS.HAS_CUT_PLACE);
   /** (T1425) the shared-name waters' points; none from a core cut before `item_place`. */
   const hasItemPlace = has(CROSS.HAS_ITEM_PLACE);
-  /** (T224) the `name_source` rows of these waters; none from a core cut before the table. */
-  const nameSourcesOf = async (items: readonly string[]): Promise<Row[]> =>
-    (await hasNameSource()) ? chunked(items, (c) => all(CROSS.NAME_SOURCES_FOR_ITEMS(c.length), ...c)) : [];
   /**
    * (T686) down/2: the pointers in blocks of 4096 sids, each block read and decoded once (a walk stays in a few blocks).
    * (T975) the only form read: a release cut before T182 holds the same blocks in conditions (`fileFor`).
@@ -439,10 +436,8 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
       if (!found) return null;
       const item = found[1];
       id = found[0] as ItemId;
-      const src = (await nameSourcesOf([str(item.item_id)])).find((r) => str(r.name) === str(item.name));
       return { item: str(item.item_id) as ItemId, name: str(item.name), kind: str(item.kind),
-               sections: await sectionsOf(id), nameSource: src ? str(src.label) : null,
-               areaHa: typeof item.area_ha === "number" ? item.area_ha : null };
+               sections: await sectionsOf(id), areaHa: typeof item.area_ha === "number" ? item.area_ha : null };
     },
 
     async searchNames(q, limit): Promise<readonly NameHit[]> {
@@ -452,20 +447,19 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
       const hits = rankNameHits(query, rows, limit);
       if (!hits.length) return hits;
       const items = hits.map((h) => h.item);
-      return withNameSources(withNear(hits, await townsFor(items)), await nameSourcesOf(items));
+      return withNear(hits, await townsFor(items));
     },
 
     /**
      * (T247) ONE READ OF CORE, whole, for the in-memory index: waters, aliases, towns, each water's "near X" town
-     * (`item_near`, then `describeBy` as every search row does), its regions and units (`item_area`) and the name sources.
-     * A core cut before `item_near` / `item_area` / `name_source` gives those parts empty — search still works.
+     * (`item_near`, then `describeBy` as every search row does), and its regions and units (`item_area`).
+     * A core cut before `item_near` / `item_area` gives those parts empty — search still works.
      */
     async searchIndex(): Promise<SearchIndexData<IndexWater, PlaceHit>> {
-      const [items, aliases, places, near, areas, sources, cuts] = await Promise.all([
+      const [items, aliases, places, near, areas, cuts] = await Promise.all([
         all(CROSS.INDEX_ITEMS), all(CROSS.INDEX_ALIASES), all(CROSS.INDEX_PLACES),
         hasItemNear().then((h) => (h ? all(CROSS.INDEX_NEAR) : [] as Row[])),
         hasItemArea().then((h) => (h ? all(CROSS.INDEX_AREA) : [] as Row[])),
-        hasNameSource().then((h) => (h ? all(CROSS.INDEX_NAME_SOURCES) : [] as Row[])),
         hasCutPlace().then((h) => (h ? all(CROSS.INDEX_CUTS) : [] as Row[])),
       ]);
       const nearOf = new Map<number, NearPlace[]>();
@@ -476,19 +470,16 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
         nearOf.set(Number(r.ord), list);
       });
       const areaOf = new Map(areas.map((r) => [Number(r.ord), r]));
-      const label = new Map(sources.map((r) => [`${str(r.item_id)}\u0000${str(r.name)}`, str(r.label)]));
       const csv = (v: unknown): string[] => (v == null || v === "" ? [] : String(v).split(","));
       const waters = await mapSliced(items, (r): IndexWater => {
         const a = areaOf.get(Number(r.ord));
         return { item: str(r.item_id), name: str(r.name), kind: str(r.kind), size: num(r.size), areaHa: num(r.area_ha),
                  pieces: Number(r.pieces ?? 0), regions: a ? csv(a.regions) : [], mus: a ? csv(a.mus) : [],
-                 near: describeBy(nearOf.get(Number(r.ord)) ?? []),
-                 nameSource: label.get(`${str(r.item_id)}\u0000${str(r.name)}`) ?? null };
+                 near: describeBy(nearOf.get(Number(r.ord)) ?? []) };
       });
       return {
         waters,
-        aliases: await mapSliced(aliases, (r) => ({ item: str(r.item_id), alias: str(r.alias),
-                                                   source: label.get(`${str(r.item_id)}\u0000${str(r.alias)}`) ?? null })),
+        aliases: await mapSliced(aliases, (r) => ({ item: str(r.item_id), alias: str(r.alias) })),
         places: places.map((r) => ({ place: str(r.place_id) as PlaceId, name: str(r.name), kind: str(r.kind),
                                      lat: Number(r.lat), lon: Number(r.lon), pop: num(r.pop) })),
         // (T927) the book's boundary places; a mark's position in microdegrees (NULL: no mark there)
