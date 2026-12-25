@@ -31,7 +31,7 @@ Source: bug hunt r68-bank-1 to -3.
 "Much better" = at least twice as sure is Claude's number.
 
 ## Checked
-Tests of the hook, the Shell's open and the map's camera. Not on a phone, and not in a browser.
+Tests of the hook, the Shell's open and the map's camera; and in Chrome on staging data with a stand-in for the location. Not on a phone.
 
 ## Test on the Mac
 Line 39 of `T1600-files/cloud-mac-checks.md`.
