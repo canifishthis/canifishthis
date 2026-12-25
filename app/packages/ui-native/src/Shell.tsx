@@ -633,7 +633,7 @@ export function Shell(p: ShellProps) {
                    overlay={layersOpen && guide.open ? guideCard : undefined} onPick={pickSave.onPick} />
   ));
   /** THE MENU'S PAGES, for the browse screens, a water and (T1926) an open spot, whose "Report a problem" opened nothing until the reader went back */
-  const menuSheets = () => (
+  const menuSheets = () => screen("sheet", "menu", (
     <ShellSheets nav={nav} col={col} rail={rail} menu={menu} palette={palette} loader={loader} menuInfo={menuInfo} source={source} depthCharts={p.depthCharts}
                  mapDay={mapDay} theme={theme} onWalkthrough={replayTour} sync={syncState}
                  // (T466) the drop sheet is its own window: the walk's card is drawn in it while it is up
@@ -641,7 +641,7 @@ export function Shell(p: ShellProps) {
                  // (T352) where the map was looking, read at this render (a report freezes it when it opens): the water's
                  // own map while it is in front, else the browse map's
                  camera={reportCamera(frame?.view === "map" ? waterCamera.current : null, camera.current, browsed.current)} />
-  );
+  ), closeSheets, "bottom");
   if (viewing && !adding)
     return layered(withGuide(<>
       {screen("spot", viewing.id, <SpotHost viewing={viewing} spotEdit={spotEdit} nav={nav} palette={palette} camera={camera} like={like}
@@ -653,7 +653,7 @@ export function Shell(p: ShellProps) {
                 visitSources={{ source, weather, feed,
                                 history: { ...(hydat ? { hydat } : {}),
                                            ...(connectivity.watches ? { online: connectivity.online } : {}) } }} />, back)}
-      {screen("sheet", "menu", menuSheets(), closeSheets, "bottom")}</>));
+      {menuSheets()}</>));
 
   if (adding && onSaveSpot)
     return layered(withGuide(
