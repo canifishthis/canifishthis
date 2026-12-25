@@ -95,14 +95,15 @@ def test_a_ranked_day_agrees_with_the_horizon_on_the_same_day():
 
 def test_the_horizons_now_take_coffee_before_elf():
     """T171's one rule (T177's combination since) moved the horizons too: at 08DB013 +1 and +3 were ELF's (no CLEVER), now COFFEE's (a flood
-    model reaches them); the level still ELF's (COFFEE forecasts no stage); +5 and +10 unchanged."""
+    model reaches them); no level (T1904: ELF alone forecasts one, and it knows no rain); +5 and +10 unchanged."""
     _, ahead, r = recorded("08DB013")
     live = r["liveAhead"]
     assert [ahead[h]["model"] for h in ("1", "3", "5", "10")] == ["COFFEE", "COFFEE", "ELF", "ELF"]
     assert [live[h]["model"] for h in ("1", "3", "5", "10")] == ["ELF"] * 4
-    assert ahead["1"]["levelModel"] == "ELF" and ahead["1"]["level"] == live["1"]["level"]
+    assert [q for h in ("1", "3", "5", "10") for q in ("level", "levelModel") if q in ahead[h]] == []
     # (T1299) the day's `move` is new beside them; the rest is as published
-    assert tuple({k: v for k, v in ahead[h].items() if k != "move"} for h in ("5", "10")) == (live["5"], live["10"])
+    assert tuple({k: v for k, v in ahead[h].items() if k != "move"} for h in ("5", "10")) == tuple(
+        {k: v for k, v in live[h].items() if k != "level"} for h in ("5", "10"))
     # where CLEVER runs, T177 joins COFFEE in on the days both reach (+1, +3); the values here sit in the bottom tenth
     # either way (0.05); +5 and +10 unchanged
     _, ahead_c, rc = recorded("08MH001")
@@ -110,7 +111,8 @@ def test_the_horizons_now_take_coffee_before_elf():
     assert [ahead_c[h]["model"] for h in ("1", "3", "5", "10")] == ["CLEVER+COFFEE", "CLEVER+COFFEE", "CLEVER", "ELF"]
     assert [live_c[h]["model"] for h in ("1", "3", "5", "10")] == ["CLEVER", "CLEVER", "CLEVER", "ELF"]
     assert [ahead_c[h]["discharge"] for h in ("1", "3")] == [live_c[h]["discharge"] for h in ("1", "3")] == [0.05, 0.05]
-    assert tuple({k: v for k, v in ahead_c[h].items() if k != "move"} for h in ("5", "10")) == (live_c["5"], live_c["10"])
+    assert tuple({k: v for k, v in ahead_c[h].items() if k != "move"} for h in ("5", "10")) == tuple(
+        {k: v for k, v in live_c[h].items() if k not in ("level", "levelModel")} for h in ("5", "10"))
 
 
 # ------------------------------------------------------------------------------------------- built days ----

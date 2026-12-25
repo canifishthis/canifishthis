@@ -487,6 +487,9 @@ def forecast_percentiles(runs: dict | None, envelopes: dict | None,
             d = first + timedelta(days=days - 1)
             p = (percentile_of(pick[1], band_for(envelopes.get(q), datetime(d.year, d.month, d.day, 12, tzinfo=timezone.utc)))
                  if pick is not None else None)
+            # (T1904) ELF alone gives a level, and ELF knows no rain: rivers in flood were "Normal" under Level
+            if q == "level" and pick is not None and pick[2]:
+                continue
             if pick is not None and p is not None:
                 by[q], got[q] = _model_name(pick[0]), p
         if got:

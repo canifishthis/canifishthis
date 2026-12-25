@@ -97,7 +97,7 @@ def test_it_falls_back_when_the_preferred_model_is_not_running():
 
 def test_level_and_discharge_are_ranked_separately():
     """A level forecast against a discharge envelope is arithmetic across two units."""
-    runs = {"ELF": {"series": daily(NOW, 30, 11.0, level=2.0)}}
+    runs = {"CLEVER": {"series": daily(NOW, 30, 11.0, level=2.0)}}
     env = {"discharge": FLAT, "level": {str(p): [1.0, 1.5, 2.0, 2.5, 3.0] for p in range(73)}}
     got = forecast_percentiles(runs, env, NOW)
     assert got["1"]["discharge"] == pytest.approx(0.5)
@@ -112,23 +112,19 @@ def test_a_quantity_the_model_does_not_publish_is_absent():
     assert "level" not in got["1"]
 
 
-def test_each_quantity_takes_the_first_model_that_answers_IT():
-    """T143 review: CLEVER answering a day's FLOW must not end the search for its LEVEL. ELF
-    forecasts stage at +1/+3/+5 too; the feed of 2026-10-23 dropped it at 310 of 372
-    forecast stations because the first model to answer anything won the whole day. Each
-    quantity is attributed to its own run; a one-model day carries no `levelModel`."""
+def test_a_level_by_the_low_water_model_is_not_ranked():
+    """T1904 (r46-cond-3), over T143's review: ELF alone forecasts a level, and it knows no rain. On 2026-12-24 rivers in
+    flood were "Normal" for Saturday under Level and "Far higher than normal" under Flow."""
     runs = {"ELF": {"series": daily(NOW, 30, 18.0, level=2.0)},
             "CLEVER": {"series": hourly(NOW, 240, lambda h: 5.0)}}
     env = {"discharge": FLAT, "level": {str(p): [1.0, 1.5, 2.0, 2.5, 3.0] for p in range(73)}}
     got = forecast_percentiles(runs, env, NOW)
-    assert got["1"] == {"discharge": pytest.approx(0.05), "level": pytest.approx(0.5),
-                        "model": "CLEVER", "levelModel": "ELF", "move": 1.0}     # (T1299) a flat flow: no move
-    # ELF alone (CLEVER out of season): both quantities from one run, said once
+    assert got["1"] == {"discharge": pytest.approx(0.05), "model": "CLEVER", "move": 1.0}     # (T1299) a flat flow: no move
+    # ELF alone (CLEVER out of season): its flow stays, marked as before
     assert forecast_percentiles({"ELF": runs["ELF"]}, env, NOW)["1"] == {
-        "discharge": pytest.approx(0.95), "level": pytest.approx(0.5), "model": "ELF", "move": 1.0}
-    # a level with no envelope of its own is still absent, whoever forecasts it
-    assert forecast_percentiles(runs, {"discharge": FLAT}, NOW)["1"] == {
-        "discharge": pytest.approx(0.05), "model": "CLEVER", "move": 1.0}
+        "discharge": pytest.approx(0.95), "model": "ELF", "move": 1.0}
+    # a gauge that has a level forecast alone has no day ahead
+    assert forecast_percentiles({"ELF": runs["ELF"]}, {"level": env["level"]}, NOW) == {}
 
 
 def test_a_run_of_all_nulls_answers_nothing():

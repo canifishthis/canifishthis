@@ -289,6 +289,9 @@ export function forecastPercentiles(runs: Runs | null | undefined, envelopes: Re
       const [first, list] = picks[q];
       const pick = list[days - 1] ?? null;
       const p = pick !== null ? percentileOf(pick[1], bandFor(envelopes[q], dayMs(addDays(first, days - 1))! + 12 * HOUR)) : null;
+      // (T1904) ELF gives a level and no other model does, and ELF knows no rain: rivers in flood were "Normal" for Saturday under Level while
+      // their flow was "Far higher than normal". Its level is drawn on the gauge's own chart and gives no rank.
+      if (q === "level" && pick !== null && pick[2]) continue;
       if (pick !== null && p !== null) {
         by[q] = modelName(pick[0]);
         got[q] = p;
