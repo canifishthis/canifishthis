@@ -61,6 +61,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T200 (stocked fish, once the feeds server has its first stocking file): open a stocked lake, Facts tab. "Stocked fish" shows the
   calendar, and "Show dates and numbers" opens the list. Then flight mode, close and open the app: the same lake still shows it.
   Before that file is there: the Facts tab has no "Stocked fish" and says nothing about it.
+- T200 (stocked map, same file): map, Facts tab, press Stocked. Zoomed out you see fish with a number. Tap one: the map zooms in and the
+  number splits. Tap a "1": that lake opens. Zoom in close: every stocked lake has a coloured square, and a tap on it opens the lake. Open the
+  Key both zoomed out and close. Press Runs: all squares go away. Do it once in light and once in dark, on both phones.
 
 ### Web app
 10. #1065 (T1100): after the next staging site deploy, `/open-source` opens as a page (not plain text) and every

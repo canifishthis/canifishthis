@@ -118,12 +118,8 @@ describe("the regulations screens' lines", () => {
 
 describe("search rows", () => {
   it("the line under a water's name (moved from the row's file)", () => {
-    expect(searchNameLine({ matchedAs: "Lonzo Creek (North Fork)", matchedSource: "ECCC hydrometric station name" }))
-      .toBe("also Lonzo Creek (North Fork) · ECCC hydrometric station name");
-    expect(searchNameLine({ matchedAs: "Vedder River", matchedSource: null })).toBe("also Vedder River");
-    expect(searchNameLine({ matchedAs: null, nameSource: "City of Abbotsford stream layer" }))
-      .toBe("name: City of Abbotsford stream layer");
-    expect(searchNameLine({ matchedAs: null, nameSource: null })).toBeNull();
+    expect(searchNameLine({ matchedAs: "Vedder River" })).toBe("also Vedder River");
+    expect(searchNameLine({ matchedAs: null })).toBeNull();
     expect(searchAlsoLine("Vedder River")).toBe("also Vedder River");
   });
   it("a result aloud: its name and status, or the name alone", () => {

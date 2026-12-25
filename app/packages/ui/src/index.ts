@@ -65,6 +65,7 @@ export * from "./useStreamMap";
 export * from "./salmonColour";
 export * from "./runTiming";
 export * from "./stocking";
+export * from "./stockedMap";
 export * from "./release";
 export * from "./boot";
 export * from "./regs";
