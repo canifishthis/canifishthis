@@ -390,6 +390,17 @@ export function inSeasonDates(from: string | null, to: string | null): string | 
 export const inSeasonUnplaced = (d: { readonly feed: InSeasonFeed; readonly links: InSeasonLinks | null } | null): boolean =>
   !!d && !d.links && d.feed.rows.length > 0;
 
+/**
+ * (T1960) What a water page says in place of the changes it does not have: "loading" while the newest is asked and nothing saved can
+ * stand in, "missing" once that ended with none of them, or with changes nobody can place (T1658). Null: it has them. A feed this
+ * app cannot read (`failure`) is said by the bell.
+ */
+export function inSeasonGap(d: { readonly data: { readonly feed: InSeasonFeed; readonly links: InSeasonLinks | null } | null;
+                                 readonly pending?: boolean; readonly failure?: string | null }): "loading" | "missing" | null {
+  if (d.data ? !inSeasonUnplaced(d.data) : d.pending === undefined) return null;   // `pending` not given: no feed here to ask
+  return d.pending ? "loading" : d.data || !d.failure ? "missing" : null;
+}
+
 export const INSEASON_WORDS = {
   /** (T1658, owner 2026-12-22, q-words-4 A) a water page's box while `inSeasonUnplaced`: its head and its line */
   missing: "In-season changes did not load",

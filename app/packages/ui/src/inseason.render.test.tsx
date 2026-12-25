@@ -166,6 +166,38 @@ describe("useInSeasonInbox (T700)", () => {
     expect([inSeasonUnplaced(now!.data), now!.matched.map((c) => c.id)]).toEqual([false, ["is-a"]]);
   });
 
+  it("(T1960) on a line that never answers the saved change stands at once; the newest is still awaited", async () => {
+    const feed = { format: "inseason-feed/1", fetchedAt: "2026-11-20T00:00:00Z", source: SRC, removed: [], rows: [A] };
+    const links = { format: INSEASON_LINKS_FORMAT, notices: { "is-a": { waters: { "gnis:1": { all: true } } } } };
+    const never = (() => new Promise(() => {})) as unknown as typeof fetch;
+    const source = httpInSeason("http://x/feeds/inseason", mem(JSON.stringify({ feed, links })), never);
+    let now: InSeasonNow | null = null;
+    function One() { now = useInSeason(source, 0, "r-1", null); return null; }
+    render(<One />);
+    await waitFor(() => expect(now!.matched.map((c) => c.id)).toEqual(["is-a"]));
+    expect(now!.pending).toBe(true);
+  });
+
+  it("(T1960) nothing saved and the first ask lost: asked again within a minute", async () => {
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    let up = false;
+    const feed = { format: "inseason-feed/1", fetchedAt: "2026-11-20T00:00:00Z", source: SRC, removed: [], rows: [A] };
+    const links = { format: INSEASON_LINKS_FORMAT, notices: { "is-a": { waters: { "gnis:1": { all: true } } } } };
+    const serve = (async (u: string) => { if (!up) throw new TypeError("Network request failed");
+      return new Response(JSON.stringify(String(u).endsWith("index.json") ? feed : links)); }) as unknown as typeof fetch;
+    const source = httpInSeason("http://x/feeds/inseason", mem(), serve);
+    let now: InSeasonNow | null = null;
+    function One() { now = useInSeason(source, 0, "r-1", null); return null; }
+    render(<One />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect([now!.data, now!.pending]).toEqual([null, false]);
+    up = true;
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect(now!.matched.map((c) => c.id)).toEqual(["is-a"]);
+  });
+
   it("an index in a format this app does not read FAILS LOUDLY: reported, and the inbox says so while the capture answers", async () => {
     const seen: unknown[] = [];
     const undo = setFailureSink((e) => seen.push(e));

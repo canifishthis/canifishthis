@@ -30,6 +30,7 @@ describe("bad connections in words", () => {
   });
   it("a missing part says whether it is coming — never a silent gap", () => {
     expect(partLine("Salmon rules", "loading", false)).toBe("The app is still loading Salmon rules (slow connection)");
+    expect(partLine(NET_WORDS.part.inSeason, "loading", false)).toBe("The app is still loading in-season changes (slow connection)");   // (T1960)
     expect(partLine("Salmon rules", "failed", true)).toBe("The app cannot show Salmon rules offline");
     expect(partLine("Salmon rules", "failed", false)).toBe("The app could not load Salmon rules");
     expect(partLine("Salmon rules", "ready", false)).toBeNull();

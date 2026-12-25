@@ -65,17 +65,22 @@ export function useInSeason(source: InSeasonSource | null | undefined, epoch = 0
   const tick = usePoll(INSEASON_POLL_MS, !!source);
   const [data, setData] = useState<InSeasonData | null>(null);
   // (T1658) changes with no links: asked again soon (the source's own wait decides whether it fetches), not in an hour
-  const soon = usePoll(INSEASON_RETRY_MS, !!source && inSeasonUnplaced(data));
+  // (T1960) and with none at all once the first ask ended. (T1049 review) `answered`: the first answer of this source is in (a later
+  // re-ask never makes the page "coming" again)
+  const [answered, setAnswered] = useState(false);
+  const soon = usePoll(INSEASON_RETRY_MS, !!source && (inSeasonUnplaced(data) || (answered && !data)));
   const [failure, setFailure] = useState<string | null>(null);
   const [failureRows, setFailureRows] = useState<InSeasonNow["failureRows"]>(null);
-  // (T1049 review) the first answer of this source is in (a later re-ask never makes the page "coming" again)
-  const [answered, setAnswered] = useState(false);
   // (T520) the device's release changed (a data update applied): the links are asked again (T673: the same file is
   // read on any release, but which waters it holds and their section lines are the new release's)
   const heldRelease = useRef(release);
   useEffect(() => {
     let live = true;
     if (heldRelease.current !== release) { heldRelease.current = release; source?.refresh?.(); }
+    // (T1960) the copy saved on this device stands at once: on a weak line the answer takes 30 s, and a closed creek read "Open"
+    // meanwhile. The newest replaces it when it comes; `pending` still says that it may
+    const kept = source?.saved?.() ?? null;
+    if (kept) setData((d) => d ?? kept);
     // (T368) a failure is reported (shown by the update service's own check of this feed, the sync badge); the last
     // read stays — offline is not a failure here (the source answers its capture)
     if (source) void source.latest().then((d) => {

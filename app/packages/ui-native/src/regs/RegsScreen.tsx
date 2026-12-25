@@ -21,10 +21,11 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { openProbe } from "@app/data";
 import { AppState, Platform, ScrollView, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { Text } from "../Text";
-import { LEGAL_WORDS, WORDS, OPEN, now as clockNow, environmentError, parseSheetKey, reportFailure, startEndSentence, withInSeason, withSalmonSheets, inSeasonKeepOf, type SalmonCardVM, tabScrollY, isStartOwnScroll, startEndOf, startTick, START_FOLLOW_0, START_TICK_MS, type StartFollow, NO_ACCESS_DRAW, type AccessDraw, type PlaceChip, type GlanceRowVM, type DfoGap, type InSeasonBannerVM, type RegsPage, type TabSourcesVM, type SalmonStripVM, type SheetKey, type SunDay, type Tab, type DaylightAt } from "@app/core";
+import { LEGAL_WORDS, NET_WORDS, WORDS, OPEN, now as clockNow, environmentError, parseSheetKey, reportFailure, startEndSentence, withInSeason, withSalmonSheets, inSeasonKeepOf, type SalmonCardVM, tabScrollY, isStartOwnScroll, startEndOf, startTick, START_FOLLOW_0, START_TICK_MS, type StartFollow, NO_ACCESS_DRAW, type AccessDraw, type PlaceChip, type GlanceRowVM, type DfoGap, type InSeasonBannerVM, type RegsPage, type TabSourcesVM, type SalmonStripVM, type SheetKey, type SunDay, type Tab, type DaylightAt } from "@app/core";
 import { AccessNoticeBlock } from "./AccessNoticeBlock";
 import { FreshDot } from "../menu/Fresh";
 import { NO_SNIPPET, WaterInset } from "../WaterFrame";
+import { PartPending } from "./NetWaiting";
 import { ReportLink } from "../menu/ReportLink";
 import { LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
@@ -125,6 +126,8 @@ export interface RegsScreenProps {
   /** (T1658) the in-season changes could not be placed on any water (core `inSeasonUnplaced`): the page says so, with the
    *  province's page (its address). Null: placed, or none to place. */
   inSeasonMissing?: string | null;
+  /** (T1960) the in-season changes are still asked for and none is saved: the page says so (core `inSeasonGap`) */
+  inSeasonLoading?: boolean;
   /**
    * (T236) how current this page's sources are (core `asOfLine`: "Regulations as of … · salmon feed … · in-season …"),
    * drawn at the page's foot under the "not legal advice" line (`LEGAL_WORDS.footer`, always drawn). Absent: that line only.
@@ -163,7 +166,7 @@ const NO_PLACE_CHIPS: readonly PlaceChip[] = [];
 
 export function RegsScreen({ page, palette, images, actions, onDate,
                              gear, methods, licence, referenceOpen = false, footer, salmon, store: injected, layout = "phone", start = null, onStarted,
-                             lapsed = null, access = NO_ACCESS_DRAW, placeChips = NO_PLACE_CHIPS, inSeason = [], inSeasonMissing = null, dfoGap = null, glance = null, salmonStrip = null,
+                             lapsed = null, access = NO_ACCESS_DRAW, placeChips = NO_PLACE_CHIPS, inSeason = [], inSeasonMissing = null, inSeasonLoading = false, dfoGap = null, glance = null, salmonStrip = null,
                              asOf = null, scrollKey = null, sun = null, daylight = null, sources, troutSources, salmonCard = null,
                              coming = false, onParts }: RegsScreenProps) {
   // (T286) the open probe (test bed only): the page's first render, and its first layout (mounted, before paint)
@@ -378,6 +381,9 @@ export function RegsScreen({ page, palette, images, actions, onDate,
       {/* (T565, owner 2026-11-09) an in-season change is B.C. Fish and Wildlife's notice for the WATER, not a salmon or a
           species thing: first on the page, above the salmon card and every calendar and species block (T472: collapsed to one line) */}
       <InSeasonBanners banners={inSeason} palette={palette} />
+      {inSeasonLoading && (
+        <WaterInset><PartPending palette={palette} what={NET_WORDS.part.inSeason} state="loading" testID="inseason-pending" /></WaterInset>
+      )}
       {inSeasonMissing !== null && <InSeasonMissing url={inSeasonMissing} palette={palette} />}
       {gapBox && <DfoGapBox {...gapBox} palette={palette} />}
       {/* (T395) the vessel restrictions are no longer here: their own section under Methods (`MethodsTab` boats) */}
