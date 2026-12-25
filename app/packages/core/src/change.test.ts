@@ -110,6 +110,10 @@ describe("one model's expected change, said whole", () => {
       "Rises to about 3× today's flow by Wed (more water than on 6 of 10 days, normal for the time of year) and stays up.");
     expect([changeShort(SPIKE, TODAY), changeShort(FALL, TODAY), changeShort(STEADY, TODAY)])
       .toEqual(["rises to 23× (Mon)", "falls to 0.6× (Sun 1 Nov)", "little change"]);
+    // (T1865) both ways: the words have the order of the days
+    const both = (peak: string, trough: string): RunChange => ({ ...SPIKE, dir: "both", peak: { ...SPIKE.peak, ratio: 9, day: peak }, trough: { ...FALL.trough, day: trough } });
+    expect([changeShort(both("2026-10-24", "2026-10-27"), TODAY), changeShort(both("2026-10-27", "2026-10-24"), TODAY)])
+      .toEqual(["rises then falls", "falls, then rises to 9× (Tue)"]);
     expect(changeModelsNote([{ model: "CLEVER", change: SPIKE }, { model: "COFFEE", change: STEADY }], TODAY))
       .toBe("Models: CLEVER rises to 23× (Mon) · COFFEE little change");
     expect(changeModelsNote([{ model: "CLEVER", change: SPIKE }], TODAY)).toBeNull();

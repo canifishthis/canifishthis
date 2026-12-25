@@ -6,7 +6,11 @@ One branch holds every data-build pull request, so the Mac only builds. One merg
 `fix/T1871-inches` (T1871, Dawson's yes of December 24 on the list of inches), then `fix/T1876-creeks-count-like-their-river` (T1876, his yes too), then
 `fix/T1913-chart-ponds` (T1913: three charted ponds get their names; the atlas already draws all four; no added lake; own second review).
 Then `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688 and T1858; no clash; own second review).
-Still to come: T1880, and T1921 (two park names, through main). T1901 is inside T1648 (its check takes false shallow shares away). #1260 needs its source file pinned on the Mac first.
+Then
+`fix/T1881-words-for-the-data-build` (T1880, T1881, T1883 to T1885, T1887, T1888; own second review; only the mini release clashed), then main.
+Still to come: T1921 (two park names, through main), and the shallow part of about 520 lakes measured from the depth lines (his pick "Yes, in
+1.1.0", q-words-95; the build waits for it, or goes without it if the measuring proves unreliable).
+#1260 needs its source file pinned on the Mac first.
 
 ## How each clash was settled
 | file | settled |
@@ -29,18 +33,22 @@ Still to come: T1880, and T1921 (two park names, through main). T1901 is inside 
 | `climatology.py` | every level keeps millimetres (T1686), and the odd first year is cut (T1827, main) |
 | `useMapColouring.ts` | closed lake parts (T1801), and main's one line for each missing feed (T1820) |
 | four guard tests after T1857's stack | `basins.py` asks the drawn shape (a line), not the node's kind; the lake surveys file is listed as read by the facts stage, not by the atlas; the region id is written as a named key; the mini test expects each region once (T1688) |
+| `trust.ts`, `forecastGroup` | main's rule (each day from every gauge with a number for it, T1863) over the gauges T1857 lets speak, as the map does |
+| to come, with #1318: `caveats.ts`, `anglerOf` | keep both: `sideCreekLabel(r)`, and after it `closedToVisitors(r) ? LIC.IN_FORCE : ""` |
 | generated files | made again: mini release, style files, licence and source lists |
 
 ## What was run
 - Second reader (W69), 2026-12-24: nothing lost, two notes corrected (Seven Mile Reservoir is added lake 28; the T1686 and T1848 checks have
   their own bullet). It did not read every file that merged by itself.
-- On the newest state before T1913: Python 12,215 passed, app logic and render 12,724 passed, none failed that main does not fail too. After T1913: the curated tests, core and website tests.
+- With everything up to T1857: Python 12,261 passed and app logic and render 12,743 passed; the four guard tests that failed are fixed. With T1881 and
+  the newest main: core and data tests 4,424 passed, the curated tests, types and `check:fast`. The full suites run once more when the list is closed.
 - Python, no-data tier: 12,136 passed. Failures from the join were fixed. Four tests fail here and on main alike, because of the cloud
   machine: three in `test_makefile.py`, one in `test_depth_tiles_z8.py` (an older tippecanoe). Not counted as passed.
 - App: logic and render tests 12,509 passed, one failure fixed; `check:fast` passes. After main was taken in: the website, core and data tests.
 - Not run: the `slow` project, the phone builds, every test that needs built data. The Mac runs them (steps 4 and 7 of its page).
 
 ## For the Mac
+T1880 to T1888: `/mnt/project-files/bug-fixes/T1881-mac-check.md`. T1793: `app/tools/both-answers.test.ts` with `RELEASE_DIR` on the new release.
 T1857, T1869, T1648, T1688, T1913: item 28 of `tickets/T1600-files/cloud-mac-checks.md`, with its two "stop" numbers. T1858: its ticket.
 T1913: `wbk` 329676604 is "Shaw Lake", 329676763 "Kingswood Pond" (both 1-1), 329533184 "Marie Lake" (2-6): found by search, with their region's
 general rules. 329676629 stays "Sherwood Pond", 329101341 stays "Shaw Lake"; the other three Marie lakes keep names and rules.

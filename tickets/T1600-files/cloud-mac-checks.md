@@ -106,6 +106,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T1710: the first atlas promote may refuse a cut the build used to call made: read each one listed. The first release says
   "NOT COMPARED" for three lists, once. Neither is a fault of the build.
 
+- T200 (stocked lakes, after every data build that is promoted): `.venv/bin/python -m pipeline.stocking.matches --check --release`. It
+  prints "2621 stocked lakes: …" and names no lake as "is not a water of". A named lake: stop, it needs a new id in
+  `data/curated/stocking/matches.json`. Lines "in … now, take it off `absent`" are good news and stop nothing.
+
 ## 3. Release pass (phone and web; these do not block a merge)
 
 ### Shared (both apps)

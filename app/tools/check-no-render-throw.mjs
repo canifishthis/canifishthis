@@ -79,7 +79,6 @@ const HOLIDAYS = "a forecast run past the generated holiday years (to 2035): an 
 
 export const CALLED = {
   "packages/core/src/appVersion.ts::compareSemver": { count: 1, why: SEMVER },
-  "packages/core/src/basinDays.ts::forecastRowVM": { count: 1, why: RELEASE },
   "packages/core/src/conditions.ts::unreachable": { count: 1, why: NEVER },
   "packages/core/src/ends.ts::endWords": { count: 1, why: RELEASE },
   "packages/core/src/ends.ts::spanName": { count: 1, why: RELEASE },

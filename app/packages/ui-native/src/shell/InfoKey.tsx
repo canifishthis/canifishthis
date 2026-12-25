@@ -11,6 +11,8 @@ import { View } from "react-native";
 import { DottedSwatch } from "../Chrome";
 import { legendColour } from "../LayersSheet";
 import { LegendRow, Swatch, SWATCH_CELL } from "../Legend";
+import { Text } from "../Text";
+import { LEGEND_TEXT, typeAt } from "../type";
 import { SPACE, unchartedColour, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { DepthBandKey } from "./DepthBandKey";
@@ -32,6 +34,7 @@ export function RunsKeyGroups({ theme, palette, today }: { theme: string; palett
           {r.label}
         </LegendRow>
       ))}
+      <Text testID="runs-key-note" style={{ ...typeAt("small", LEGEND_TEXT), color: palette.sub }}>{K.note}</Text>
     </View>
   );
 }

@@ -264,6 +264,10 @@ reading is the right one. Before you move one, look for newer evidence in the cu
 
 - **Adams River,** signs near the viewing platforms, lower end: if the sign is farther down, closed water reads open Sep 1 to Oct 31.
 - **Atnarko River,** signs near the park campsite: 300 m to 2.7 km may read closed that is open, or a piece below the campground reads open.
+  Looked at again 2026-12-24 ("We should look more"): the 1977-78 book (B.C. report 21628) says "fishing boundary signs at the mouth of Young
+  creek", the 1978-79 book "signs located near the Atnarko Provincial Campsite", marked as changed. Young Creek (2.4 km up) is about 2 in 10,
+  so our point stays. To settle it, ask the park rangers at Stuie or the fisheries office in Williams Lake: "Do the fishing boundary signs on
+  the Atnarko stand at the campground or up at Young Creek, and can you send a photo with its GPS position?"
 - **Brem River,** 1st falls: the closed 100 m sits at marks 1,686 to 1,786 m. For the lower falls it is about 1,495 to 1,595 m.
 - **Halfway River (Peace),** signs 5 km up: counted from the new bridge and not the old mouth, 1.3 to 2.1 km more is closed Mar 1 to Jun 30.
 - **Nass River,** the signs below the Meziadin (two cuts, the B.C. row and DFO's rows): we use the mouth itself, so the water from the signs up to it reads open.

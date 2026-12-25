@@ -89,7 +89,7 @@ describe("(T1857) a gauge below a dam steps back", () => {
   it("holds the same gauges for the days ahead, told from those reporting now", () => {
     const dam = { areaKm2: 87_390, years: 40, regulated: true, insideKm2: 2000 }, creek = { areaKm2: 1230, years: 40, regulated: false, insideKm2: 1230 };
     const days = forecastGroup([{ ...dam, readings: [0.95, 0.95, 0.95] }, { ...creek, readings: [0.2, 0.3, null] }], 2);
-    expect(days.map((d) => [d.percentile === null ? null : Math.round(d.percentile * 100), d.elsewhere])).toEqual([[20, false], [30, true], [null, true]]);
+    expect(days.map((d) => [d.percentile === null ? null : Math.round(d.percentile * 100), d.cover])).toEqual([[20, 1], [30, 1], [null, 0]]);
     // the creek is silent now: the dam's gauge speaks
     expect(forecastGroup([{ ...dam, readings: [0.95] }, { ...creek, readings: [null] }], 0)[0]!.percentile).toBeCloseTo(0.95, 6);
   });

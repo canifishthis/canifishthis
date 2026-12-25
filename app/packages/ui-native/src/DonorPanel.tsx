@@ -85,7 +85,7 @@ const placeMid = (b: readonly [number, number, number, number] | null | undefine
 
 export function DonorPanel({ palette, value, day, askedAt, at, theme, from, selected,
                              horizon = 0, onHorizon, onQuantity, chain: chainProp, standing,
-                             detail, chart, foot, sources, after, quantity, rankedIn, sides, count, waterLine, lineBox, place, holdKey, own }: {
+                             detail, chart, foot, sources, after, quantity, rankedIn, sides, count, waterLine, lineBox, place, holdKey, own, noun }: {
   palette: Palette; value: PanelAnswer;
   /**
    * The quantity the answer is in, when the caller knows it (the conditions sheet: the one the map paints). Only the
@@ -153,6 +153,8 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
   place?: readonly [number, number, number, number] | null;
   /** (T817) A gauged lake's own station, pinned on its route map (`DonorViewOptions.own`). */
   own?: DonorViewOptions["own"];
+  /** (T1866) What the water is called ("river", "lake"), where the page knows. */
+  noun?: string;
 }) {
   /*
    * MEASURED, NOT ASSUMED. The panel is rendered at every width from a phone to a desktop
@@ -182,7 +184,7 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
                                    size: { width: mapWidth, height: mapH },
                                    selected: selected ?? null, pickable: false,   // (T920) the list is a legend; the gauge card's title picks the chart
                                    ...(quantity ? { quantity } : {}), ...(rankedIn ? { rankedIn } : {}), sides: sides ?? null, place: place ?? null,
-                                   own: own ?? null });
+                                   own: own ?? null, ...(noun ? { noun } : {}) });
 
   /**
    * A donor's colour — GREY WHEN IT IS QUIET. A station that is not reporting contributes nothing, and a live tone would
@@ -230,6 +232,7 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
         <Block palette={palette} first>
           <Kicker palette={palette}>{vm.heading}</Kicker>
           <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.reason}</Text>
+          {vm.elsewhere.map((line) => <Text key={line} testID="forecast-elsewhere" style={{ ...TYPE.meta, color: palette.ink }}>{line}</Text>)}
           {count ? <CountLine palette={palette}>{count}</CountLine> : null}
           {/* EVERY MEMBER SILENT: the same line the table carries, naming them all (owner 2026-10-22). */}
           {vm.silent ? <Silent palette={palette}>{vm.silent}</Silent> : null}

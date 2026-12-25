@@ -6,20 +6,19 @@
 import { describe, expect, it } from "vitest";
 import { dayMove, FORECAST_ROW_DAYS, forecastRowVM, MOVE_A_LITTLE, MOVE_A_LOT, temperatureFootVM } from "./basinDays";
 import { BAND_SHORT_ORDER, FORECAST_PALE_KEY, FORECAST_PALE_WORD, bandShort } from "./standing";
-import { FORECAST_SURE_COVER, forecastGroup, MOVE_SURE_COVER, type ForecastGauge, type GroupForecastDay } from "./trust";
+import { basinStanding, FORECAST_SURE_COVER, forecastGroup, MOVE_SURE_COVER, type ForecastGauge, type GroupForecastDay } from "./trust";
 
 // bands: very low / low / normal / high / very high
 const VL = 0.05, LO = 0.15, NO = 0.5, HI = 0.8, VH = 0.95;
 const TODAY = new Date(2026, 10, 28, 12); // Sat 28 Nov 2026
-type Opts = { cover?: number | readonly number[]; steady?: number | null; elsewhere?: readonly number[]; unweighed?: readonly number[];
+type Opts = { cover?: number | readonly number[]; /** Now's own cover (T1863) */ now?: number; unweighed?: readonly number[];
               /** (T1299) the group's flow move per day (index 0 Now, unused) */
               moves?: readonly (number | null)[] };
 const days = (ps: readonly (number | null)[], o: Opts = {}): GroupForecastDay[] =>
   ps.map((p, d) => {
     const c = o.cover ?? 1;
-    return { day: d, percentile: p, elsewhere: (o.elsewhere ?? []).includes(d), unweighed: (o.unweighed ?? []).includes(d),
-             cover: d === 0 ? null : typeof c === "number" ? c : c[d - 1]!,
-             steadyPercentile: d === 0 ? (o.steady === undefined ? p : o.steady) : null, move: d === 0 ? null : o.moves?.[d] ?? null };
+    return { day: d, percentile: p, unweighed: (o.unweighed ?? []).includes(d),
+             cover: d === 0 ? o.now ?? 1 : typeof c === "number" ? c : c[d - 1]!, move: d === 0 ? null : o.moves?.[d] ?? null };
   });
 const vm = (ps: readonly (number | null)[], o: Opts = {}, q: "discharge" | "level" = "discharge", on = 0 as const) =>
   forecastRowVM("Cowichan", days(ps, o), on, q, TODAY);
@@ -44,33 +43,26 @@ describe("FORECAST_SURE_COVER (PROPOSAL 0.5) and the coverage", () => {
     expect(at(0.5)).toBe("sure");
     expect(at(0.4999)).toBe("unsure");
   });
-  it("is the share of Now's weight carried by the gauges that forecast, the same gauges every day (Harrison's shape)", () => {
+  it("is the share of the group's weight that has a number for the day (Harrison's shape)", () => {
     const out = forecastGroup([g(900, [VH, null, null]), g(100, [LO, HI, VL])], 2);
-    expect(out.map((d) => d.cover)).toEqual([null, 0.1, 0.1]);
+    expect(out.map((d) => d.cover)).toEqual([1, 0.1, 0.1]);
     expect(out[1]!.percentile).toBeCloseTo(HI, 6);
   });
-  it("one steady set: it needs Now AND day 1; a gauge in it returns after a gap, one outside never joins", () => {
-    const out = forecastGroup([g(100, [NO, NO, null, NO]), g(100, [NO, NO, NO, NO]), g(100, [NO, null, NO, NO]), g(100, [null, NO, NO, NO])], 3);
-    expect(out.map((d) => d.cover)).toEqual([null, 2 / 3, 1 / 3, 2 / 3]);   // g3 has no day 1, g4 no Now: both outside the set
-    expect(out.map((d) => d.elsewhere)).toEqual([false, true, true, true]);
-  });
-  it("coverage never passes 1: a gauge that forecasts but does not report now is outside the set", () => {
-    const out = forecastGroup([g(100, [NO, NO]), g(100, [null, NO])], 1);
-    expect(out[1]).toMatchObject({ cover: 1, elsewhere: true });
-  });
-  it("Now's two votes: the group's full Now and the steady set's own", () => {
-    const out = forecastGroup([g(100, [HI, VH]), g(100, [LO, null])], 1);
-    expect(out[0]!.steadyPercentile).toBeCloseTo(HI, 6);   // only the first gauge forecasts
-    expect(out[0]!.percentile!).toBeLessThan(HI - 0.05);     // the full Now includes the low gauge
+  it("(T1863) every gauge with a number for a day votes it, whether or not it has one now or tomorrow", () => {
+    const out = forecastGroup([g(100, [NO, NO, null, NO]), g(100, [NO, NO, NO, NO]), g(100, [NO, null, NO, NO]), g(100, [null, NO, NO, VH])], 3);
+    expect(out.map((d) => d.cover)).toEqual([0.75, 0.75, 0.75, 1]);
+    expect(out[3]!.percentile!).toBeCloseTo(basinStanding([NO, NO, NO, VH].map((percentile) => ({ percentile, areaKm2: 100, years: 60 })))!, 10);
   });
   it("one gauge: sure when it forecasts, nothing when it does not", () => {
-    expect(forecastGroup([g(50, [VH, HI])], 1).map((d) => d.cover)).toEqual([null, 1]);
-    expect(forecastGroup([g(50, [VH, null])], 1)[1]).toMatchObject({ day: 1, percentile: null, cover: 0 });
+    expect(forecastGroup([g(50, [VH, HI])], 1).map((d) => d.cover)).toEqual([1, 1]);
+    expect(forecastGroup([g(50, [VH, null])], 1)[1]).toEqual({ day: 1, percentile: null, cover: 0, unweighed: false, move: null });
   });
-  it("no gauge reporting now: Now has no percentile and every cover is 0", () => {
+  it("(T1863) no gauge has a number now: Now has no percentile and no cover, its days are whole", () => {
     const out = forecastGroup([g(50, [null, HI, HI])], 2);
-    expect(out[0]).toMatchObject({ percentile: null, steadyPercentile: null });
-    expect(out.map((d) => d.cover)).toEqual([null, 0, 0]);
+    expect(out.map((d) => [d.percentile === null, d.cover])).toEqual([[true, 0], [false, 1], [false, 1]]);
+  });
+  it("no gauge has any number: no percentile, no cover, on any day", () => {
+    expect(forecastGroup([g(50, [null, null])], 1).map((d) => [d.percentile, d.cover, d.unweighed])).toEqual([[null, 0, false], [null, 0, false]]);
   });
   it("a gauge with too short a record weighs nothing; a group reporting no catchment splits equally", () => {
     expect(forecastGroup([g(100, [NO, NO], 1), g(100, [NO, null])], 1)[1]!.cover).toBe(0);
@@ -97,13 +89,6 @@ describe("the tiles", () => {
     expect(row.tiles).toHaveLength(8);
     expect(row.tiles.slice(3).every((t) => t.state === "missing" && t.standing === null && t.word === null)).toBe(true);
     expect(row.tiles[3]!.label).toBe("Tue: no gauge forecasts this day");
-  });
-  it("a day only OTHER gauges forecast says so, and the note does not claim there is no forecast", () => {
-    const row = vm([HI, null, null, null, null, null, null, null], { elsewhere: [1, 2, 3, 4, 5, 6, 7] });
-    expect(row.tiles[1]!.label).toBe("Sun: only other gauges forecast this day");
-    expect(row.note).toBe("Too few gauges forecast flow here");
-    expect(row.sentence).toBe("Cowichan: high now, forecast unsure");
-    expect(vm([HI, null, null, null, null, null, null, null], { elsewhere: [4, 5] }).tiles[4]!.label).toBe("Wed: only other gauges forecast this day");
   });
   it("(T1299) a move is a little from x1.1 and a lot from x1.5, the same size down; a bound is the bigger move", () => {
     expect([1.5, 1.4999, 1.1, 1.0999, 1, 1 / 1.0999, 1 / 1.1, 1 / 1.4999, 1 / 1.5, 0.2].map(dayMove))
@@ -145,11 +130,9 @@ describe("the tiles", () => {
     expect(forecastGroup([mg(100, [null, null]), mg(100, [null, 2])], 1)[1]!.move).toBeCloseTo(2, 10);
     expect(forecastGroup([mg(101, [null, null]), mg(100, [null, 2])], 1)[1]!.move).toBeNull();
   });
-  it("a missing day's label is true: no steady set, short record", () => {
-    const none = forecastRowVM("X", [{ day: 0, percentile: HI, cover: null, steadyPercentile: null, elsewhere: false, unweighed: false, move: null },
-      { day: 1, percentile: null, cover: 0, steadyPercentile: null, elsewhere: true, unweighed: false, move: null }], 0, "discharge", TODAY);
-    expect(none.tiles[1]!.label).toBe("Sun: only gauges with no reading today forecast this day");
+  it("a missing day's label is true: gauges with a short record", () => {
     expect(vm([HI, null], { unweighed: [1] }).tiles[1]!.label).toBe("Sun: only gauges with too few years of data forecast this day");
+    expect(vm([HI, null], { unweighed: [1] })).toMatchObject({ note: "Too few gauges forecast flow here", sentence: "Cowichan: high now, forecast unsure" });
     const g1 = forecastGroup([g(100, [HI, HI], 1)], 1)[1]!;
     expect(g1).toMatchObject({ percentile: null, unweighed: true });
   });
@@ -168,17 +151,32 @@ describe("the tiles", () => {
     expect(forecastRowVM("X", days([HI, HI], { moves: [null, 1.2] }), 0, "discharge", TODAY).tiles[1]!.label)
       .toBe("Sun: high, flow up a little from the day before");
   });
-  it("a forecast day with a value and no coverage is a bug, refused", () => {
-    expect(() => forecastRowVM("X", [{ day: 0, percentile: HI, cover: null, steadyPercentile: HI, elsewhere: false, unweighed: false, move: null },
-      { day: 1, percentile: HI, cover: null, steadyPercentile: null, elsewhere: false, unweighed: false, move: null }], 0, "discharge", TODAY)).toThrow(/no coverage/);
-  });
   it("the key is the five words in order", () => {
     expect(vm([HI]).key.map((k) => k.word)).toEqual(["Very low", "Low", "Normal", "High", "Very high"]);
   });
 });
 
 describe("the sentence", () => {
-  it("NO_NOW", () => expect(said([null, HI, HI])).toBe("Cowichan: no reading now"));
+  it("NO_NOW: no reading now, and no sure day", () => {
+    expect(said([null])).toBe("Cowichan: no reading now");
+    expect(said([null, HI, HI], { cover: 0.2 })).toBe("Cowichan: no reading now");
+  });
+  it("(T1863) NO_START: no reading now, or one from a small part of the group: the days alone, never set against that Now", () => {
+    expect(said([null, HI, HI, HI, HI, HI, HI, HI])).toBe("Cowichan: high from Sun");
+    expect(said([LO, HI, HI, VH, VH, VH, VH, VH], { now: 0.004 })).toBe("Cowichan: high from Sun, very high from Tue");
+    expect(said([HI, HI, HI, HI], { now: 0.004 })).toBe("Cowichan: high from Sun until the end of Tue");
+    expect(said([HI, HI], { now: 0.004 })).toBe("Cowichan: high on Sun");
+    expect(said([NO, HI, LO, HI, LO, HI, LO, HI], { now: 0.004 })).toBe("Cowichan: goes up and down between low and high");
+    // the line is the forecast days' own
+    expect(said([LO, HI, HI, HI, HI, HI, HI, HI], { now: 0.5 })).toBe("Cowichan: low now, high from Sun");
+    expect(said([LO, HI, HI, HI, HI, HI, HI, HI], { now: 0.4999 })).toBe("Cowichan: high from Sun");
+    // with no day to say, Now is all there is
+    expect(said([LO], { now: 0.004 })).toBe("Cowichan: low now, no forecast");
+  });
+  it("(T1863) a creek with a reading now does not speak for the big river that forecasts (the Klinaklini, 2026-12-24)", () => {
+    const week = forecastGroup([g(5786, [null, 0.76, 0.76, 0.81, 0.95, 0.95, 0.95, 0.95], 40), g(23, [0.15, 0.23, 0.23, 0.29, 0.29, 0.29, 0.29, 0.29], 40)], 7);
+    expect(forecastRowVM("Klinaklini River", week, 0, "discharge", TODAY).sentence).toBe("Klinaklini River: high from Sun, very high from Wed");
+  });
   it("NO_SURE: no forecast, or pale days", () => {
     expect(said([VH])).toBe("Cowichan: very high now, no forecast");
     expect(said([HI, LO, LO, LO], { cover: 0.2 })).toBe("Cowichan: high now, forecast unsure");
@@ -222,11 +220,6 @@ describe("the sentence", () => {
   it("a flood in the middle is named, and the end after it", () => {
     expect(said([NO, NO, VH, NO, NO, NO, NO, NO])).toBe("Cowichan: normal now, very high on Mon, normal from Tue");
     expect(said([LO, NO, VH, VH, NO, NO, NO, NO])).toBe("Cowichan: low now, normal on Sun, very high from Mon, normal from Wed");
-  });
-  it("two Nows in different bands: the sentence reads the group's Now, never a phantom start clause", () => {
-    expect(said([HI, HI, HI, HI, HI, HI, HI, HI], { steady: VH })).toBe("Cowichan: high all week");
-    expect(said([NO, NO, LO, VL, LO, LO, LO, LO], { steady: HI })).toBe("Cowichan: normal now, low on Mon, very low on Tue, low from Wed");
-    expect(said([HI, VH, VH, VH, VH, VH, VH, VH], { steady: VH })).toBe("Cowichan: high now, very high from Sun");
   });
   it("BOUND: a sure run that ends before the last day closes the sentence with 'through'", () => {
     expect(said([NO, HI, HI, HI, HI, HI, HI, HI], { cover: [1, 1, 1, 0.2, 0.2, 0.2, 0.2] })).toBe("Cowichan: normal now, high from Sun until the end of Tue");

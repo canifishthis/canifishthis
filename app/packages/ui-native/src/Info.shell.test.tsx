@@ -166,8 +166,8 @@ describe("(T261, T1189) the Info tab", () => {
       "Runs: Oct 13–17",
       "Runs: Oct 18–22 (today)",
       "card on Facts",
-      "Steelhead. In the water Oct 18–22. Winter: Oct. | Coho salmon. In the water Oct 18–22. Run: Oct.",
-      "RunIn the water: spawning or counted here|months|Chilliwack River · Seen in this stream (DFO spawner surveys)"
+      "Steelhead. Coming in from the sea. Winter: Oct. | Coho salmon. In the water Oct 18–22. Run: Oct.",
+      "RunComing in from the sea, or counted here|months|Chilliwack River · Seen in this stream (DFO spawner surveys)"
         + "DFO surveys: 12 years, 2001–2024Total spawners2020–2022Latest count 2,900 (2022)Adult spawners2021–2022Latest count 800 (2022)",
       "0",
     ]);

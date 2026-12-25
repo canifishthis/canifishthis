@@ -54,6 +54,9 @@ describe("the gauge feed contract on the worker's own output", () => {
     const ah = idx.stations[withAhead]!.ahead as Record<string, Record<string, unknown>>;
     const bad = { ...idx, stations: { ...idx.stations, [withAhead]: { ...idx.stations[withAhead], ahead: { ...ah, "1": { ...ah["1"], move: 0 } } } } };
     expect(gaugeFeedContract({ ...files, "index.json": bad })).toEqual([`index.json ${withAhead}: ahead 1 move is not a positive ratio`]);
+    const doubt = { ...idx, stations: { ...idx.stations, [withAhead]: { ...idx.stations[withAhead], ahead: { "1": { level: 0.5, far: true, apart: true } } } } };
+    expect(gaugeFeedContract({ ...files, "index.json": doubt }))
+      .toEqual([`index.json ${withAhead}: ahead 1 far is not true beside a flow`, `index.json ${withAhead}: ahead 1 apart is not true beside a flow`]);
     const { format: _f, ...untagged } = files[`${first}.json`] as Record<string, unknown>;
     expect(gaugeFeedContract({ ...files, [`${first}.json`]: untagged }))
       .toEqual([`${first}.json: the gauge feed's station file names no format; this app reads gauge-feed/1`]);

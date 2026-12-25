@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { SEARCH_RESULT_WORDS } from "@app/core";
 import { type AccessOf, accessOfWater, descriptionHasFacts, descriptionOf, descriptionProblem, factsOf, FACTLESS_TAIL, openWindows, waterRegions } from "./html";
+import { shareSvg } from "./site";
 import type { Item, PartModel, Section, WaterModel } from "./model";
 
 const m = (regions: number[], focus: string | null = null, parts: PartModel[] = []) => ({ name: "Fraser River", regions, region: regions[0] ?? 0, focus, parts }) as unknown as WaterModel;
@@ -27,6 +28,10 @@ describe("descriptionOf regions", () => {
   it("a one-region water keeps its own code", () => {
     expect(waterRegions(m([7], "7a"))).toBe("Region 7A");
     expect(descriptionOf(m([7], "7a"))).toContain("(Region 7A)");
+  });
+  it("(T1837) the shared picture names every region, as the description does", () => {
+    const foot = (x: ReturnType<typeof m>) => / y="560"[^>]*>([^<]*)</.exec(shareSvg({ ...x, name: "Shuswap River" }, { name: "CanIFishThis", origin: "https://canifishthis.ca" }))![1];
+    expect([foot(m([3, 8], "3")), foot(m([7], "7a"))]).toEqual(["CanIFishThis · Regions 3, 8 · canifishthis.ca", "CanIFishThis · Region 7A · canifishthis.ca"]);
   });
   it("a one-region water without a focus says the hub's number", () => expect(waterRegions(m([4]))).toBe("Region 4"));
 });

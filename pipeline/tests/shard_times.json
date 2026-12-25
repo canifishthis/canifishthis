@@ -454,7 +454,7 @@
   "pipeline/tests/test_steelhead_streams.py": 3.48,
   "pipeline/tests/test_steelhead_waters.py": 0.15,
   "pipeline/tests/test_stepcache.py": 2.74,
-  "pipeline/tests/test_stocking_match.py": 0.03,
+  "pipeline/tests/test_stocking_matches.py": 0.03,
   "pipeline/tests/test_store_push_pictures.py": 1.62,
   "pipeline/tests/test_stream_polygon_panels.py": 0.01,
   "pipeline/tests/test_strictest_cases.py": 1.04,

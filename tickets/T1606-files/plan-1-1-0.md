@@ -29,7 +29,7 @@ Seen on GitHub December 24, 4 PM. Look again before each step. The cloud thread 
 | **Stocked lakes** (T200) | match file, daily job in the feeds worker, Facts section, map, alerts | building; his picks; a phone test; a feeds worker deploy after the one of December 31 |
 | **Code structure fixes 1, 2 and 5** (T1793, T1794, T1795) | one place that answers salmon and game fish apart; one way to open a link, alert or gauge; the two big files split | building; the merge order in part 3; the phone pass |
 | A Mac test first | #1270 (the update waits while you type) | the Mac builds both phone apps once from its branch |
-| The one data build | one joined branch, `claude/project-thread-w6ola3`; what is in it and how it was joined: [data-join.md](data-join.md). Still to come: T1880 (small), T1921 (two park names with a "?", through main). He sees the Kootenay Canal's lines of the diff before the build is used | those, then the Mac |
+| The one data build | one joined branch, `claude/project-thread-w6ola3`; what is in it and how it was joined: [data-join.md](data-join.md). Still to come: T1921 (two park names with a "?", through main), and the shallow part of about 520 lakes (his "Yes, in 1.1.0" on q-words-95). He sees the Kootenay Canal's lines of the diff before the build is used | those, then the Mac |
 | New in it: #1264 (T1832) | Frog Lake (5-6), Redfern Lake (5-15) and both Squirrel Lakes (6-1) get their rules, and Katherine Lake's rule moves to the right lake (5-15). He said yes to each | built and reviewed; green checks. It needs the new atlas |
 | Also in it: #1224 | T1653, T1660 to T1664, and T1800 to T1803: the closure lines he answered. Being added: the Rubble Creek area and note, the thin ice and mercury warnings, twelve rule cards | that work, its review, its push. It needs the new atlas |
 | Also in it: closures by other laws | #1181 (T1720 drinking water areas, T1722 five National Wildlife Areas), then #1233 (T1723: 13 lakes and ponds, 21 Mile Creek, Chilliwack's four nature areas, Lake Maxwell as no public access, dock and beach notes on seven waters; no note for Sardis Pond) | a full new atlas. The area-edge gate may stop on creeks along a wildlife area's line: each such stretch is his call |
@@ -93,9 +93,8 @@ stocking alert, which needs a phone test. His picks of the looks come before bot
 on the data they ship with. The match file of the stocked lakes is checked once more on that data. If the build is not clean, rc.2 goes out
 without it and it comes in rc.3.
 
-**The structure fixes** (a proposal, sent to their thread). They do not hold the data build or rc.2, only the cutoff.
-- T1793 after #1311 (both change `standing.ts`). The data branch changes that file too (closed lake parts, Lake Maxwell). So before T1793 is
-  queued, its thread tries it merged with `claude/project-thread-w6ola3`, and the same waters must give the same answers.
+**The structure fixes** (agreed with their thread). They do not hold the data build or rc.2, only the cutoff.
+- T1793 is #1319. Its thread tried it merged with the data branch: no clash. After the build, its test runs once on the new data.
 - Then T1794, then T1795 one job at a time. T1795's update job waits for #1270 (`App.tsx`, a Mac test). Depth charts and stocking add only
   small lines to `Shell.tsx`; whoever merges second takes main in. No structure pull request merges after the phone pass starts.
 
