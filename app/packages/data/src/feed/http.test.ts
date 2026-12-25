@@ -137,6 +137,14 @@ describe("httpFeed", () => {
     expect(await f.now(S)).toBeNull();
   });
 
+  it("(T1769) which stations may report: the listed ones, quiet or not, and those with a reading; no list is not known", async () => {
+    const of = (idx: object) => httpFeed("http://x", server({ "index.json": { fetchedAt: "2026-09-01T12:00:00Z", ...idx } })).realtime();
+    expect(await of({ stations: { A: {} }, listed: ["A", "QUIET"] })).toEqual(new Set(["A", "QUIET"]));
+    expect(await of({ stations: { B: {} }, listed: ["A"] })).toEqual(new Set(["A", "B"]));
+    expect(await of({ stations: { A: {} } })).toBeNull();
+    expect(await httpFeed("http://x", server({})).realtime()).toBeNull();
+  });
+
   it("distinguishes 'could not check' from 'nobody is reporting'", async () => {
     // The whole reason `live` is nullable. An offline reader must not be told the
     // province's gauges have all shut down.
