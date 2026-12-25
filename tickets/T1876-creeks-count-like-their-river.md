@@ -1,10 +1,10 @@
 # T1876 — Creeks of a classified river need its licence, as the law says
 
-Status: IN PROGRESS — built; it needs the data build, then the app's line that says why
+Status: IN PROGRESS — built; it needs the data build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1876 | Creeks of a classified river need its licence, as the law says | IN PROGRESS | — | the data build; the app's fold and its link (words to the owner) |
+| T1876 | Creeks of a classified river need its licence, as the law says | IN PROGRESS | — | the data build |
 
 Release: this release
 Affects: both apps, data
@@ -48,13 +48,9 @@ Nithi River flows into François Lake, and the Stellako's licence climbs that la
 
 ## Left
 
-- The app's fold and its link: words and picture to the owner first. Agreed on the cards: "The book's line for this creek
-  has no class. B.C.'s law counts creeks that flow into a classified river." and “The book does not say it for these creeks.
-  B.C.’s law does.”
-- Deena Creek (Haida Gwaii) is the Thompson's case: no word on tributaries in the book, no * in the law. Not asked yet.
+- The app's closed line "Where the class comes from": T1940. Deena Creek: T1941. The law's list as a source: T1942.
 - Crag Creek joins the Dean at the very top of its Class I stretch, and a creek with a row of its own is kept out at a
   cut (`_joiners_at`). By the law it counts. It is closed all year, so only the small streams above it miss the licence.
-- The law as a data source of its own: a proposal, not built.
 
 ## Owner
 

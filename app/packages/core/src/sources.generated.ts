@@ -58,6 +58,13 @@ export const LICENCES = {
     "short": null,
     "url": "https://lucide.dev/license"
   },
+  "kingsPrinterBc": {
+    "attribution": "These materials contain information that has been derived from information originally made available by the Province of British Columbia at: http://www.bclaws.gov.bc.ca and this information is being used in accordance with the King's Printer Licence – British Columbia available at: https://www.bclaws.gov.bc.ca/standards/Licence.html. They have not, however, been produced in affiliation with, or with the endorsement of, the Province of British Columbia and THESE MATERIALS ARE NOT AN OFFICIAL VERSION.",
+    "label": "King's Printer Licence – British Columbia",
+    "link": null,
+    "short": null,
+    "url": "https://www.bclaws.gov.bc.ca/standards/Licence.html"
+  },
   "mapbox": {
     "attribution": null,
     "label": "Mapbox Terms of Service",
@@ -206,6 +213,17 @@ export const CREDITS = {
     "shows": "The map's boat launch, dock, marina and campground marks.",
     "url": "https://fontawesome.com",
     "wording": "Icons: Font Awesome Free by Fonticons, Inc. (CC BY 4.0)"
+  },
+  "bclaw": {
+    "also": [],
+    "files": [],
+    "from": "Province of British Columbia",
+    "heading": "Province of British Columbia",
+    "licence": "kingsPrinterBc",
+    "name": "B.C. fishing law, Schedule A",
+    "shows": "B.C.'s own list of classified waters, checked against the printed book.",
+    "url": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/125_90",
+    "wording": "These materials contain information that has been derived from information originally made available by the Province of British Columbia at: http://www.bclaws.gov.bc.ca and this information is being used in accordance with the King's Printer Licence – British Columbia available at: https://www.bclaws.gov.bc.ca/standards/Licence.html. They have not, however, been produced in affiliation with, or with the endorsement of, the Province of British Columbia and THESE MATERIALS ARE NOT AN OFFICIAL VERSION."
   },
   "bcparks": {
     "also": [],
@@ -627,6 +645,7 @@ export const CREDITS = {
 /** The page's order: the regulations, the water and the map, the fish, the conditions, the rest. */
 export const CREDIT_ORDER = [
   "synopsis",
+  "bclaw",
   "inseason",
   "dfo",
   "fwa",

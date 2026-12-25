@@ -424,6 +424,9 @@ class Regulations(_Tree):
     #: AUTHORED (T1801): the closed part of a lake as a shape, for a closure held on the lake as an undrawn part. A place,
     #: never a rule: the days are the rule's (`pipeline.deliver.closed_parts`). Drawn on the Game fish map only.
     closed_lake_parts: Annotated[FilePath, At("regulations/closed_lake_parts.geojson")]
+    #: SOURCE TEXT (T1942): B.C.'s own list of classified waters (B.C. Reg. 125/90, Schedule A), copied from the law's page
+    #: with its date (`python -m pipeline.regs.classified_law --read`), which holds the synopsis's classes against it.
+    classified_waters_law: Annotated[FilePath, At("regulations/classified_waters_law.json")]
     #: MACHINE-MADE, ADOPTED (T1383): THE synopsis extraction the parsed entries were read from (`pdfplumber` over the
     #: synopsis PDF, `pipeline.regs.extraction.extract_synopsis`; no LLM). In git beside `synopsis`, not a bucket pin: a
     #: new book's extraction is adopted by copying it here (docs/runbooks/annual-synopsis.md step 9). A plain `Path`:

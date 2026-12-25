@@ -7,6 +7,7 @@ The corpus tests stand on a corpus made from the BOOK table itself (anchor a), e
 the live corpus is in git (`under_test.curated()`); the bundle test reads the bundle under test (`needs_bundle`)."""
 from __future__ import annotations
 
+import copy
 import json
 import shutil
 import sqlite3
@@ -209,11 +210,11 @@ def test_the_atnarkos_sleep_is_held():
 def test_tributaries_the_book_prints_must_be_reached_and_never_more():
     c = _corpus()
     del _by_name(c, "BULKLEY RIVER")["includes_tributaries"]                   # the row's ✱ lost
-    _by_name(c, "DEENA CREEK")["licensing"][0]["includes_tributaries"] = True  # Deena prints none
+    _by_name(c, "WEST ROAD (\"Blackwater\") RIVER")["licensing"][0]["includes_tributaries"] = True      # it prints none
     ps = CW.corpus_problems(c)
     assert any("p.50 BULKLEY RIVER" in p and "does not reach the tributaries; the book: reaches the tributaries" in p
                for p in ps)
-    assert any("p.15 DEENA CREEK" in p and "reaches the tributaries; the book: does not reach" in p for p in ps)
+    assert any("p.47 WEST ROAD" in p and "reaches the tributaries; the book: does not reach" in p for p in ps)
     assert len(ps) == 2
 
 
@@ -454,15 +455,17 @@ def _write(tmp_path: Path, c: dict) -> Path:
 
 def test_the_command_exits_0_1_2(tmp_path, capsys):
     (tmp_path / "good").mkdir()
-    good = _write(tmp_path / "good", _corpus())
+    real = {k: e for k, e in CW.load_corpus().items() if e.get("region")}       # the law's list reads their stamps too (T1942)
+    good = _write(tmp_path / "good", real)
     assert CW.main(["--check", "--corpus", str(good)]) == 0
     assert "73 book rows, 75 designations" in capsys.readouterr().out
-    bad = _corpus()
+    bad = copy.deepcopy(real)
     _by_name(bad, "DEAN RIVER")["licensing"].pop()
     (tmp_path / "bad").mkdir()
     assert CW.main(["--check", "--corpus", str(_write(tmp_path / "bad", bad))]) == 1
     out = capsys.readouterr().out
     assert "p.44 DEAN RIVER (Region 5): the book prints Class I, Class I, Class II" in out and "re-runs the parser" in out
+    assert "classified waters (law): 1 problem(s) — read both:" in out
     (tmp_path / "none").mkdir()
     assert CW.main(["--check", "--corpus", str(tmp_path / "none")]) == 2
     assert "could not run" in capsys.readouterr().err

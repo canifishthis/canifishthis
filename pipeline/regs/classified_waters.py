@@ -34,7 +34,9 @@ THE CORPUS CHECK (`corpus_problems`, instant — fast-fail and the release prefl
     page and added here, never passed over;
   * where the corpus follows the law past the book (`LAW`: B.C. Reg. 125/90, Schedule A), the row is held to the law's
     change instead, and only those records carry the law's words (`Designation.law`);
-  * every NOT_CLASSIFIED row carries its `not_classified` record, and no other entry does.
+  * every NOT_CLASSIFIED row carries its `not_classified` record, and no other entry does;
+  * every class record agrees with B.C.'s own list, item by item (T1942, `regs.classified_law`: its class, its days, its
+    stamp's days, its word on tributaries), past the differences that module names.
 
 THE BUNDLE CHECK (`bundle_problems`, `--bundle` — the release's checks stage, on the candidate's bundle):
   * every corpus designation is in the bundle, placed on sections, at least one of them its own water's (`via` reach;
@@ -79,6 +81,9 @@ from typing import Iterable, Mapping, Optional, Sequence
 #: what every refusal ends with
 FIX_WORDS = ("read the printed page; fix the corpus (a parse defect: the human re-runs the parser) or, when the book "
              "itself changed, the BOOK table in pipeline/regs/classified_waters.py")
+
+LAW_FIX_WORDS = ("read both: fix the corpus; or, when the law is the one to follow, or the book is, say so in "
+                 "pipeline/regs/classified_law.py (ITEMS, DIFFERS), with the owner's word")
 
 #: THE DOCUMENT the gate is about
 CWL = "classified_waters_licence"
@@ -459,10 +464,10 @@ NOT_CLASSIFIED: tuple[tuple[str, int, str], ...] = (
 
 @dataclass(frozen=True)
 class Law:
-    """What B.C. Reg. 125/90, Schedule A changes on one corpus row (owner 2026-12-24, q-words-80 and -81; RULINGS Li5b,
-    Li5c): `item` its number there; `units` a class the row does not print (McKinley Creek), else (); `tributaries` the
-    law's word on them where it is wider than the row's (the Thompson); `excludes` the rowed creeks the law's * leaves out
-    (the Horsefly). The BOOK table stays the book; this one says where the corpus follows the law past it."""
+    """What B.C. Reg. 125/90, Schedule A changes on one corpus row (owner 2026-12-24, q-words-80, -81 and -99; RULINGS
+    Li5b, Li5c): `item` its number there; `units` a class the row does not print (McKinley Creek), else (); `tributaries`
+    the law's word on them where it is wider than the row's (the Thompson, Deena Creek); `excludes` the rowed creeks the
+    law's * leaves out (the Horsefly). The BOOK table stays the book; this one says where the corpus follows the law past it."""
     region: str
     page: int
     name: str
@@ -473,6 +478,7 @@ class Law:
 
 
 LAW: tuple[Law, ...] = (
+    Law("1", 15, "DEENA CREEK", 37, tributaries=True),
     Law("3", 32, "THOMPSON RIVER (downstream of signs at Kamloops Lake outlet to the confluence with Fraser River)", 15,
         tributaries=True),
     Law("5", 45, "HORSEFLY RIVER (from Quesnel Lake to Horsefly River Falls)", 48,
@@ -1096,23 +1102,27 @@ def extraction_problems(rows: Sequence[Mapping], book: Sequence[Row] = BOOK,
 # ------------------------------------------------------------------------------------------------- the command
 def check(*, corpus_root: Optional[Path] = None, bundle: Optional[Path] = None) -> dict:
     entries = load_corpus(corpus_root)
+    from pipeline.regs import classified_law
     probs = corpus_problems(entries)
+    lprobs = classified_law.problems(entries)
     bprobs = bundle_problems(bundle, entries) if bundle is not None else None
     n_des = sum(len(designations(e)) for e in entries.values())
-    return {"ok": not probs and not bprobs, "corpus": probs, "bundle": bprobs, "rows": len(BOOK),
-            "designations": n_des}
+    return {"ok": not probs and not lprobs and not bprobs, "corpus": probs, "law": lprobs, "bundle": bprobs,
+            "rows": len(BOOK), "designations": n_des}
 
 
 def say(got: Mapping) -> tuple[int, str]:
     """(exit code, what to print): 0 when the corpus (and the bundle, when asked) agree with the book, else 1."""
     lines = []
-    for what in ("corpus", "bundle"):
+    for what in ("corpus", "law", "bundle"):
         ps = got.get(what)
         if ps:
-            lines.append(f"classified waters ({what}): {len(ps)} problem(s) — {FIX_WORDS}:")
+            lines.append(f"classified waters ({what}): {len(ps)} problem(s) — "
+                         f"{LAW_FIX_WORDS if what == 'law' else FIX_WORDS}:")
             lines += [f"  {p}" for p in ps]
     tail = (f"classified waters: {got['rows']} book rows, {got['designations']} designations — every one "
-            f"{'ships classified with its licence' if got.get('bundle') is not None else 'in the corpus as printed'}")
+            f"{'ships classified with its licence' if got.get('bundle') is not None else 'in the corpus as printed'}"
+            f"; B.C.'s own list agrees")
     if lines:
         return 1, "\n".join(lines)
     return 0, tail
