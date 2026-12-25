@@ -6,7 +6,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { handFeedChecker } from "@app/ui";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { SalmonFacts } from "@app/core";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId } from "@app/data";
@@ -64,6 +64,26 @@ describe("<WaterScreen> the Salmon card on a water with salmon", () => {
       expect(screen.queryByTestId("salmon-card")).toBeNull();
     }, 30_000);
   }
+
+  // MUTATION: ask again only on the button or when the device comes back online -> the line stays over a file that is here
+  it("(T2010) salmon rules lost on a weak line come by themselves: no press, and the line stays until they are in", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let up = false, asks = 0;
+      render(<WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT}
+                          loader={withSalmon(async () => { asks++; if (!up) throw new Error("salmon: damaged"); return FACTS; })}
+                          day={new Date(2026, 9, 10, 12)} part={0} />);
+      const lost = () => !!(screen.queryByTestId("dfo-gap-salmon") ?? screen.queryByTestId("salmon-pending"));
+      await waitFor(() => expect(lost()).toBe(true), LOADED);
+      const before = asks;
+      await act(async () => { await vi.advanceTimersByTimeAsync(15_500); });
+      expect([asks > before, lost(), !!screen.queryByTestId("salmon-card")]).toEqual([true, true, false]);
+      up = true;
+      await act(async () => { await vi.advanceTimersByTimeAsync(31_000); });
+      await waitFor(() => expect(screen.getByTestId("salmon-card")).toBeTruthy(), LOADED);
+      expect(lost()).toBe(false);
+    } finally { vi.useRealTimers(); }
+  }, 60_000);
 
   it("(T1820) Try again asks for the closures and the salmon card together, and the notice goes when they are in", async () => {
     let up = false;

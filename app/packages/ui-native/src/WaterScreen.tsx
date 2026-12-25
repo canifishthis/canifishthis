@@ -24,13 +24,13 @@
  */
 import { ErrorState } from "./ErrorState";
 import { LoadFailed } from "./LoadFailed";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { ScrollView } from "react-native";
 import { NET_WORDS, inSeasonGap, INSEASON_URL, asOfLine, closeForFinfish, closedWithSalmon, dayRange, gearIfFished, gearTabsFor, licenceIfFished, licenceTabFor, regsLapsedNote, drawnRegsOf, regsSourcesOf, withDrawnSources, salmonBookHours, salmonBookSourcesOf, salmonShowsDfo, salmonWithPdf, troutSourcesOf, waterPagesOf, salmonGlance, salmonStampsFor, salmonStripOf, WATER_BACK, WATER_SCREEN_WORDS, WORDS, type RegsTarget, bcNow, now as clockNow, NO_ACCESS_DRAW } from "@app/core";
 import { openProbe, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { checkFeedsNow, InSeasonContext, regsDay, useAccessNotices, usePlaceChips, useInSeasonBanners, useInSeasonOtherDay, useReleaseLines, useAnglerProfile, useDownstreamWater, useLayoutClass, useRegsPage, useRegsStore,
-         useFinfishClosure, useFinfishHold, useSalmonAhead, useSalmonCard, useSalmonHold, useNet, usePageSubject,
+         useFinfishClosure, useFinfishHold, useSalmonAhead, useSalmonCard, useSalmonHold, useAskAgain, useRetried, usePageSubject,
          useDaylight, useFrameView, useCreekInSeasonPage, useInSeasonPage, useMapEntries, useRegsTarget, useRegulations, useSunLine, useUnits, useWater, type LatLon, type RegsStart } from "@app/ui";
 import { LoadingState, useDelayedShow } from "./LoadingState";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
@@ -140,25 +140,20 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   const salmonPage = useMemo(() => (subject && !noSalmonPage ? { subject, akey: inputs.value?.key?.akey ?? null } : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the page's identity
     [subject, inputs.value?.key?.akey, noSalmonPage]);
-  // (T254) a failed Salmon card is asked again on Try again, and when the line comes back
-  const { mode: netMode } = useNet();
-  const [salmonTry, setSalmonTry] = useState(0);
-  const salmon = useSalmonCard(loader, store.value ?? null, salmonPage, day, salmonTry);
+  // (T254) a failed Salmon card is asked again on Try again, and when the line comes back; (T2010) and by itself, as DFO's closures are
+  // (T1972): on a weak line the device never goes offline, and "could not load Salmon rules" stood over a file that had come since
+  const salmonAsk = useAskAgain();
+  const salmon = useSalmonCard(loader, store.value ?? null, salmonPage, day, salmonAsk.n);
+  /** no answer since a failure, also while it is asked again, so the line does not come and go with every try */
+  const salmonLost = useRetried(salmonAsk, salmon.state, `${item}:${inputs.value?.partIx ?? ""}:${inputs.value?.key?.akey ?? ""}`);
   // (T1031 item 3) the card's book closures linked to their PDF pages by the store's one printed → PDF map. The page (and
   // so the card) is drawn only over its inputs: with none there is no page, never a card with unlinked pages
   const salmonShown = useMemo(() => (salmon.value && inputs.value ? salmonWithPdf(salmon.value, inputs.value.statics.pdfPages) : null),
     [salmon.value, inputs.value]);
-  const wasOffline = useRef(netMode.offline);
-  useEffect(() => {
-    const back = wasOffline.current && !netMode.offline;
-    wasOffline.current = netMode.offline;
-    if (!back) return;
-    if (salmon.state === "failed") setSalmonTry((x) => x + 1);
-  }, [netMode.offline]);   // eslint-disable-line react-hooks/exhaustive-deps -- only the line coming back
   // (T254) a release that ships salmon draws a card on every page: until it is in, its place says why
   const salmonExpected = !!loader?.manifest?.files?.salmon && !noSalmonPage;
   // (T1049 cold start) the card is expected and still on its way (its feed): the pane waits for it, and so does a start link
-  const salmonComing = salmonExpected && salmon.state === "loading";
+  const salmonComing = salmonExpected && !salmonLost && salmon.state === "loading";
   // (T1413 / T1052 leftover, owner 2026-12-11 "Hold the wait") a page the card may still make one block keeps its loading wait
   // until the card is in (bounded, ui `useSalmonHold`): a step to another part or day never says the closure twice, then merges
   const salmonHold = useSalmonHold(regs ?? null, inputs.value?.rules ?? null, salmonComing);
@@ -307,8 +302,8 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
                   inSeason={inSeason} inSeasonMissing={inSeasonWant === "missing" ? inSeasonData?.feed.source ?? INSEASON_URL : null}
                   inSeasonLoading={inSeasonWant === "loading"} inSeasonOtherDay={otherDay}
                   // (T1820) one notice for what of DFO's is not there: its Try again asks for the closures and the salmon card together
-                  dfoGap={closure.gap && { gap: closure.gap, salmonFailed: !salmonShown && salmonExpected && salmon.state !== "loading",
-                                           onRetry: async () => { await checkFeedsNow(); closure.again(); setSalmonTry((x) => x + 1); } }}
+                  dfoGap={closure.gap && { gap: closure.gap, salmonFailed: !salmonShown && salmonExpected && !salmonComing,
+                                           onRetry: async () => { await checkFeedsNow(); closure.again(); salmonAsk.again(); } }}
                   asOf={asOfLine({ release: loader.manifest ?? null, inSeasonAt, now: clockNow(),
                                    salmonAt: salmon.value ? salmon.value.feedAt ?? null : undefined })}
                   salmon={salmonShown ? ({ actions, images }) => <SalmonCard card={salmonShown} bookHours={inputs.value ? salmonBookHours(page, salmonShown, inputs.value) : []} palette={palette} actions={actions} images={images} stamps={salmonStampsFor(salmonShown, page.keep.salmonStamps)} />
@@ -318,8 +313,8 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
                     // empty is said as failed, never a silent gap
                     : salmonExpected
                       ? (<WaterInset><PartPending palette={palette} what={NET_WORDS.part.salmon}
-                                     state={salmon.state === "loading" ? "loading" : "failed"} testID="salmon-pending"
-                                     onRetry={() => setSalmonTry((x) => x + 1)} /></WaterInset>)
+                                     state={salmonComing ? "loading" : "failed"} testID="salmon-pending"
+                                     onRetry={salmonAsk.again} /></WaterInset>)
                       : undefined}
                   glance={glance ? { salmon: salmon.value ? salmonGlance(salmon.value) : null } : null}
                   salmonStrip={salmonStrip}
