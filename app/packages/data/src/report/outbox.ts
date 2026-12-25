@@ -3,8 +3,9 @@
  * `POST /report`), or kept on the device and sent later. Platform-free: the store (localStorage / a file) and the
  * network's word are injected.
  *
- *   SEND      `send(p)`: POST now. 2xx → sent. Offline (by the device's word, or a network error), a 5xx, a 408 or a
- *             429 (too many from this address) → QUEUED, kept in the store, and sent by `flush()`. (T558 item 4) ONLY a
+ *   SEND      `send(p)`: KEPT FIRST, in the store (T1961: on a line that never answers, closing the app lost the text), then
+ *             POSTed with the rest of the queue, each POST cut after FEED_READ_MS. 2xx → sent and out of the store. Offline (by the device's word, or a network error), a 5xx, a 408 or a
+ *             429 (too many from this address) → QUEUED: it stays in the store, and is sent by `flush()`. (T558 item 4) ONLY a
  *             400 or 413 carrying a JSON `error` body, which our worker sends, is a refusal for good (too big,
  *             malformed): said (`reportFailure`) and returned, never queued. Any other answer (a 401, 403, 404, an HTML
  *             page from a proxy or a gateway) is not our worker's word on this report: it stays queued.
@@ -20,6 +21,7 @@
  *             answer was lost is stored once.
  */
 import { reportFailure, type ReportPayload } from "@app/core";
+import { timedFetch } from "../net/timeout";
 
 export interface ReportStore { read(): string | null; write(text: string): void }
 
@@ -96,7 +98,7 @@ export function createReportOutbox(o: {
   /** (T291) a tool's build: every report it sends is tagged `test` (the staging worker stores those apart and ignores them) */
   test?: boolean;
 }): ReportOutbox {
-  const f = o.fetch ?? ((u: RequestInfo | URL, i?: RequestInit) => fetch(u, i));
+  const f = timedFetch(o.fetch ?? ((u: RequestInfo | URL, i?: RequestInit) => fetch(u, i)));
   /** a store's text, or `undefined` when the read itself failed (said): then that store is never written this run, so
    *  what it holds is not overwritten with an empty list (T558 W3's rule, here on the device) */
   const readStore = (s: ReportStore | undefined, what: string): string | null | undefined => {
@@ -176,33 +178,29 @@ export function createReportOutbox(o: {
     tell();
   };
   let flushing: Promise<number> | null = null;
+  /** why the last flush stopped with a report still queued: no line, or an answer that says later */
+  let stoppedOffline = false;
   return {
     async send(p0) {
       const p = o.test ? { ...p0, test: true as const } : p0;
-      // a report already queued goes after them, in order
-      if (queue.get().length) {
-        waiting.add(p.id);
-        enqueue(p);
-        try {
-          await this.flush();
-        } finally {
-          waiting.delete(p.id);
-        }
-        const why = refusedNow.get(p.id);
-        refusedNow.delete(p.id);
-        if (why !== undefined) return { kind: "refused", error: why };
-        // (T1695) another tab over the same store may have POSTed it, and kept its refusal
-        const there = refused.now().find((x) => x.report.id === p.id);
-        if (there) {
-          refused.edit((now) => now.filter((x) => x.report.id !== p.id));
-          return { kind: "refused", error: there.error };
-        }
-        if (queue.get().some((q) => q.id === p.id)) return { kind: "queued", offline: !!o.online && !o.online() };
-        return { kind: "sent" };
+      // after the reports already queued, in order
+      waiting.add(p.id);
+      enqueue(p);
+      try {
+        await this.flush();
+      } finally {
+        waiting.delete(p.id);
       }
-      const r = await post(p);
-      if (r.kind === "queued") enqueue(p);
-      return r;
+      const why = refusedNow.get(p.id);
+      refusedNow.delete(p.id);
+      if (why !== undefined) return { kind: "refused", error: why };
+      // (T1695) another tab over the same store may have POSTed it, and kept its refusal
+      const there = refused.now().find((x) => x.report.id === p.id);
+      if (there) {
+        refused.edit((now) => now.filter((x) => x.report.id !== p.id));
+        return { kind: "refused", error: there.error };
+      }
+      return queue.get().some((q) => q.id === p.id) ? { kind: "queued", offline: stoppedOffline } : { kind: "sent" };
     },
     flush() {
       if (flushing) return flushing;
@@ -214,7 +212,7 @@ export function createReportOutbox(o: {
           posting = gone.id;
           let r: ReportSendResult;
           try { r = await post(gone); } finally { posting = null; }
-          if (r.kind === "queued") break;
+          if (r.kind === "queued") { stoppedOffline = r.offline; break; }
           // sent, or refused for good (never sendable): either way it leaves the queue
           // (written last: a stop in between leaves it queued, never lost)
           if (r.kind === "sent") sent++;

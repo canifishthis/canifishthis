@@ -3,9 +3,10 @@
  * 429 queue it; a 4xx refuses it for good; flush sends the queue oldest first and stops at the first that cannot go; the
  * queue survives a restart; and the update service flushes it on a check and when the network comes back.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ReportPayload } from "@app/core";
 import { createUpdateService } from "../update/service";
+import { FEED_READ_MS } from "../net/timeout";
 import { createReportOutbox, reportId } from "./outbox";
 
 const URL_ = "https://feeds.example/report";
@@ -57,6 +58,24 @@ describe("the report outbox (T237)", () => {
     expect(e.got.map((x) => x.id)).toEqual(["a", "b", "c", "d"]);
     expect(again.pending()).toBe(0);
     expect(JSON.parse(store.text!)).toEqual([]);
+  });
+
+  it("(T1961) on a line that never answers the report is on the device from the press, and the wait ends; it goes later, once", async () => {
+    vi.useFakeTimers();
+    try {
+      const store = mem(), never = (() => new Promise(() => {})) as unknown as typeof fetch;
+      const said: unknown[] = [];
+      const kept = () => (JSON.parse(store.text ?? "[]") as { id: string }[]).map((x) => x.id);
+      const box = createReportOutbox({ url: URL_, fetch: never, store, online: () => true });
+      void box.send(p("a")).then((r) => said.push(r));
+      expect(kept()).toEqual(["a"]);                       // the app closed here loses nothing
+      await vi.advanceTimersByTimeAsync(FEED_READ_MS - 1);
+      expect(said).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect([said, kept()]).toEqual([[{ kind: "queued", offline: true }], ["a"]]);
+      const e = endpoint(), again = createReportOutbox({ url: URL_, fetch: e.fetch, store, online: () => true });
+      expect([await again.flush(), e.got.map((x) => x.id), kept()]).toEqual([1, ["a"], []]);
+    } finally { vi.useRealTimers(); }
   });
 
   it("a 4xx refuses the report for good, saying why; it is never queued", async () => {

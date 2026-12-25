@@ -11,6 +11,15 @@ const serve = (files: Record<string, unknown>): typeof fetch => (async (u: strin
   return name in files ? new Response(JSON.stringify(files[name])) : new Response("", { status: 404 });
 }) as unknown as typeof fetch;
 
+describe("(T1960) the saved copy, on a line that never answers", () => {
+  it("answers at once, with no request; none saved is null", () => {
+    const pair = { feed: { format: "inseason-feed/1", fetchedAt: "2026-11-20T00:00:00Z", source: "s", removed: [], rows: [] }, links: null };
+    const asked: unknown[] = [], never = ((u: unknown) => { asked.push(u); return new Promise(() => {}); }) as unknown as typeof fetch;
+    const of = (text: string | null) => httpInSeason("http://x", { read: () => text, write: () => {} }, never).saved!();
+    expect([of(JSON.stringify(pair))?.feed.fetchedAt, of(null), asked]).toEqual(["2026-11-20T00:00:00Z", null, []]);
+  });
+});
+
 describe("httpInSeason", () => {
   it("reads the pair, keeps the capture, and answers offline from it", async () => {
     const store = mem();
