@@ -1,4 +1,4 @@
-# mac-build-looks: what to look at on the finished data build, for the later groups of fixes (cloud, updated 2026-12-25 04:15Z; goes with mac-data-build.md)
+# mac-build-looks: what to look at on the finished data build, for the later groups of fixes (cloud, updated 2026-12-25 07:15Z; goes with mac-data-build.md)
 A thing under "Must change" that did not change, or one under "Must not change" that did: push nothing, tell the cloud.
 
 ## T1874, five stored answers: IN the data build (branch fix/T1874-stored-answers, inside the joined branch). No extra command.
@@ -52,9 +52,9 @@ Must not change:
 - Any closure for other anglers (youth and disabled waters): the same words.
 
 ## T1857, T1869, T1648, T1688, T1913 (gauges, river km, lake depths, region tiles) and T1858: joined
-- Read item 30 (it was 28) of tickets/T1600-files/cloud-mac-checks.md on the joined branch. Two numbers are a STOP: `km_outside_bc` is about 200 streams (ten or none: stop); about 713 fewer coloured river pieces (twice that: stop).
+- Read the line "30. The data build" (two lines there have number 30) of tickets/T1600-files/cloud-mac-checks.md on the joined branch. Two numbers are a STOP: `km_outside_bc` is about 200 streams (ten or none: stop); about 713 fewer coloured river pieces (twice that: stop).
 - T1913: 329676604 is "Shaw Lake", 329676763 is "Kingswood Pond", 329533184 is "Marie Lake".
 - T1858: "What the Mac must look at" in tickets/T1858-small-true-facts-from-the-next-data-build.md. A river with its mouth in B.C. on the border list, or a named area with no name: tell the cloud. Never take the check out.
-- T1793 (#1319, once merged; comes by main): in app/, `RELEASE_DIR=<the new release> pnpm exec vitest run tools/both-answers.test.ts`. It must pass: every screen gives a water the same two answers.
+- T1793: its test runs in step 9, once main is in. It must pass: every screen gives a water the same two answers.
 - T1930 (shallow part of lakes), three STOPS: `shoal.said` in the placed set's report.json is about 430 (under 350 or over 500: stop); `shoal_over_10_from_the_survey` over 80 lakes: stop. Facts: Quatse Lake about 49 %, Humamilt Lake about 31 %. A `deliver` step run alone needs `--tiles`.
 - Lake names (T200): the list is under "For the Mac" in tickets/T1606-files/data-join.md on the joined branch. Search finds "Ripple Lake" and "Flat Lake", old names still work, pond 329482842 is no longer "Sardine".
