@@ -170,11 +170,11 @@ describe("the menu, the walkthrough and the gauge", () => {
 
 describe("the synopsis words", () => {
   it("percent, page, fallback", () => {
-    expect(SYNOPSIS_WORDS.percent(40)).toBe("Loading the synopsis… 40%");
+    expect(SYNOPSIS_WORDS.percent(40)).toBe("Loading the B.C. Synopsis… 40%");
     expect(SYNOPSIS_WORDS.pageOf(3, 80)).toBe("Page 3 of 80");
     expect(SYNOPSIS_WORDS.fallback).toBe("Open on gov.bc.ca");
-    expect(SYNOPSIS_WORDS.loading).toBe("Loading the synopsis…");
-    expect(SYNOPSIS_WORDS.failed).toBe("Couldn’t load the synopsis.");
+    expect(SYNOPSIS_WORDS.loading).toBe("Loading the B.C. Synopsis…");
+    expect(SYNOPSIS_WORDS.failed).toBe("Couldn’t load the B.C. Synopsis.");
   });
 });
 

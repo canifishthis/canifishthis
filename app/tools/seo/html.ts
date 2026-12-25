@@ -281,7 +281,7 @@ export function aboutBody(site: Site, asOf: string): string {
     `River gauges come from Environment and Climate Change Canada and the Water Survey of Canada; salmon notices from Fisheries and Oceans Canada; ` +
     `stocking records from the Freshwater Fisheries Society of BC. Their terms of use are respected.</p>` +
     `<p>Every page on this site is built from the same release as the app, so the two never disagree.</p>` +
-    `<div class="legal" data-nosnippet><p>${esc(NOT_LEGAL)} <a href="${esc(SYNOPSIS_PDF)}" rel="noopener">Official synopsis (PDF)</a>.</p></div>` +
+    `<div class="legal" data-nosnippet><p>${esc(NOT_LEGAL)} <a href="${esc(SYNOPSIS_PDF)}" rel="noopener">Official B.C. Synopsis (PDF)</a>.</p></div>` +
     `<p>If a rule looks wrong, tell me; every report gets a reply and a fix.</p>${contact}` +
     `<p><a class="app" href="${esc(site.origin)}/">Open the app</a></p>`;
 }

@@ -464,11 +464,11 @@ const SCENARIOS = [
         for (let i = 0; i < 20; i++) {                                       // a first open downloads the book (~25 MB)
           await sleep(3000);
           w = device.screenText();
-          if (!w.some((x) => /Loading the synopsis|^\d+%$/.test(x))) break;
+          if (!w.some((x) => /Loading the B\.C\. Synopsis|^\d+%$/.test(x))) break;
         }
         shot(ctx, 'pdf');
         // (T354) the app's own viewer (PDFKit): "Page N of M" in its header, or its failure face
-        if (w.some((x) => /Couldn.t load the synopsis/.test(x))) throw new Error('"Couldn’t load the synopsis."');
+        if (w.some((x) => /Couldn.t load the B\.C\. Synopsis/.test(x))) throw new Error('"Couldn’t load the B.C. Synopsis."');
         const failed = w.find((x) => /Couldn.t show the B\.C\. Synopsis here/.test(x));
         if (failed) throw new Error(failed);
         const page = w.find((x) => /^Page \d+ of \d+$/.test(x));

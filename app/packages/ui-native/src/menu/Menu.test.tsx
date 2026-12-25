@@ -206,7 +206,7 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
         + "Shown on the waters they apply to. Some may not be placed on the map yet, so check the Province's notices before you fish."
         + "Province's in-season changes ↗",
       drawn: [
-        "Synopsis2025–2027 edition",
+        "B.C. Synopsis2025–2027 edition",
         "In-season changesNot checked yet",
         "DFO salmonNot checked yet",
         "Freshwater AtlasNo date recorded",
@@ -219,7 +219,7 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
         "Satellite imageryOnline only",
       ],
       aloud: [
-        "Synopsis: 2025–2027 edition. Unknown.",
+        "B.C. Synopsis: 2025–2027 edition. Unknown.",
         "In-season changes: Not checked yet. Unknown.",
         "DFO salmon: Not checked yet. Unknown.",
         "Freshwater Atlas: No date recorded. Unknown.",
@@ -393,7 +393,7 @@ describe("a page", () => {
     expect(screen.getAllByTestId(/^about-version-/).every((e) => e.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     expect(screen.getAllByTestId(/^about-version-/).map((e) => e.textContent)).toEqual(
       ["1.2.0 (34)", "Development bundle", "d768d6e135e62b99.c9f9604f12bf", "Not stated"]);
-    press("Open the official Synopsis");
+    press("Open the official B.C. Synopsis");
     expect(open.mock.calls).toEqual([["https://www2.gov.bc.ca/assets/gov/sports-recreation-arts-and-culture/outdoor-"
       + "recreation/fishing-and-hunting/freshwater-fishing/fishing_synopsis.pdf"]]);
   });
