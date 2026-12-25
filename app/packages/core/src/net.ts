@@ -51,7 +51,8 @@ export const NET_WORDS = Object.freeze({
     offline: (what: string) => `The app cannot show ${what} offline`,
     failed: (what: string) => `The app could not load ${what}`,
     retry: "Try again",
-    salmon: "Salmon rules",
+    /** (T2012) mid-sentence words, like the others here */
+    salmon: "the salmon rules",
     /** (T1960) a water page with no saved in-season changes, while the newest are asked */
     inSeason: "in-season changes",
     /** (T1708) a water's page whose data did not come */

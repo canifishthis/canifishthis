@@ -51,7 +51,7 @@ describe("the gauges of a water could not be read", () => {
       let down = true;
       render(<WaterConditions source={build(() => down)} item={WATER} tapSid={SEC} palette={LIGHT} opening="discharge" from={at(SEC)} />);
       await waitFor(() => expect(screen.queryByTestId("conditions-failed")).not.toBeNull());
-      expect(screen.getByTestId("conditions-failed").textContent).toBe("The app could not load the gauges for this waterTry again");
+      expect(screen.getByTestId("conditions-failed").textContent).toBe("⚠The app could not load the gauges for this waterTry again");
       expect(document.body.textContent).not.toMatch(/no gauge/i);
       expect(document.body.textContent).not.toMatch(/No nearby gauge/);
       down = false;
