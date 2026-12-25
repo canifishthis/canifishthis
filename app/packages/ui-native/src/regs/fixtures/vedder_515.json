@@ -5093,6 +5093,15 @@
       {
        "line": [
         {
+         "s": "With 4 trout and char a day you may have 8: 2 days’ fish.",
+         "t": "text"
+        }
+       ],
+       "strong": "Possession doubles the 4 a day, not the 2 from streams."
+      },
+      {
+       "line": [
+        {
          "s": "With 15 whitefish a day you may have 30: 2 days’ fish.",
          "t": "text"
         }
@@ -5110,6 +5119,16 @@
       }
      ],
      "k": "list",
+     "tone": "small"
+    },
+    {
+     "k": "para",
+     "text": [
+      {
+       "s": "Fished in two regions? You can’t have a full quota from each.",
+       "t": "text"
+      }
+     ],
      "tone": "small"
     },
     {

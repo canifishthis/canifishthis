@@ -5,7 +5,7 @@
  */
 import { bandAt, boxOfParts, CHANGE_POLICY, calendarDayOfYear, localDate, describeBy, metresOfBucket, rankPointers, rankWaters, relOfCode, shownParameter, type Band,
          type Bbox, gaugeSide, type ChartSpan, type NearPlace, now as clockNow } from "@app/core";
-import { forecastFor, type Observations } from "../feed/http";
+import { centreIso, forecastFor, type Observations } from "../feed/http";
 import type { Aged, GaugeLink, GaugeWaters, ItemId, NameHit, NearHit, Parameter, PanelRoute, PointerHit, SectionId,
               Series, StationId } from "../index";
 import { num, str, type Cell, type Row } from "./db";
@@ -277,7 +277,7 @@ export function seriesOf(pentads: (Band | null)[], obs: Observations | null, spa
         step: "1d", from: `${year}-01-01`, parameter: param,
         at: stamps, values, band, yearBand,
         now: reading === null ? null : { index: today - 1, value: reading },
-        forecast: chosen, forecasts: runs, priorYears: prior, change: obs?.change ?? null,
+        forecast: chosen, forecasts: runs, priorYears: prior, change: obs?.change ?? null, ...madeOn(obs),
       },
     };
   }
@@ -297,13 +297,16 @@ export function seriesOf(pentads: (Band | null)[], obs: Observations | null, spa
       step: "1h", from: obs.from, parameter: param,
       at: obs.at, values, band,
       now: idx < 0 ? null : { index: idx, value: values[idx]! },
-      forecast: chosen, forecasts: runs, priorYears: [], change: obs.change ?? null,
+      forecast: chosen, forecasts: runs, priorYears: [], change: obs.change ?? null, ...madeOn(obs),
     },
   };
 }
 
 /** (T1206) How far back the week span looks from its last reading. */
 const WEEK_MS = 7 * 86_400_000, THREE_DAYS_MS = 3 * 86_400_000;
+
+/** (T1956) The day the feed wrote the station's forecasts, for the words that compare with it. */
+const madeOn = (obs: Observations | null): { changeFrom?: string } => (obs?.forecastsAt ? { changeFrom: centreIso(obs.forecastsAt) } : {});
 
 /**
  * (T1206) THE WEEK: 7 days back from the last reading. The feed keeps 30-minute readings for about 3 days only (`recent`);
@@ -340,7 +343,7 @@ function finedOf(pentads: (Band | null)[], obs: Observations, param: Parameter, 
       // daily means alone (no 30-minute readings) still say so: every point is before `fineFrom`
       at, values, band, ...(days.length ? { fineFrom: days.length } : {}),
       now: idx < 0 ? null : { index: idx, value: values[idx]! },
-      forecast: chosen, forecasts: runs, priorYears: [], change: obs.change ?? null,
+      forecast: chosen, forecasts: runs, priorYears: [], change: obs.change ?? null, ...madeOn(obs),
     },
   };
 }

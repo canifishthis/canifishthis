@@ -222,7 +222,9 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
 
   // (T1938, owner 2026-12-25 "A: tabs, and the whole week in one row") the picker is the tile's own top, edge to edge, whatever the
   // tile answers, so it stays where the reader pressed it
-  const picker = onHorizon && vm.horizons
+  // (T1956, isbug-r63-dawn-2) and whatever it refuses: on the Stamp River a press on Level took Flow, Level and Change away, and Flow had an answer.
+  // Only the days go, where the refusal is not about a day.
+  const picker = onHorizon && (vm.horizons || (quantity !== undefined && onQuantity !== undefined))
     ? <CardPicker palette={palette} chips={vm.horizons} horizon={horizon} quantity={quantity} onQuantity={onQuantity} onPick={onHorizon} /> : null;
 
   if (!vm.ok) {

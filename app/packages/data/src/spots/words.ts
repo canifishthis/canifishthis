@@ -9,6 +9,7 @@ import { bandWord, bcMidnight, CONDITIONS_WORDS, spotDay, standing, traceSentenc
 import { spotLabel, type DailyGauge, type DailyWeather, type DayPlace, type VisitSpot, type SpotReading, type WeatherWindow } from "./model";
 import { OPEN_METEO_ATTRIBUTION } from "./weather";
 import { dayFlowOf, dayFlowStation, isBackdated, readingIsTheDays, readingOfOtherDay } from "./dayFlow";
+import { atItsHour } from "./hourFlow";
 import { isCleared } from "./idbCleared";
 
 /* ---- S1: the week before the visit ------------------------------------------------------------------------------ */
@@ -423,7 +424,8 @@ export function noVisitRowLines(spot: Pick<VisitSpot, "title" | "waterName" | "l
 }
 
 /** The row's one condition word (T819 item 11), from the same record `gaugePart` reads. */
-function conditionWord(spot: VisitSpot): string {
+function conditionWord(visit: VisitSpot): string {
+  const spot = atItsHour(visit);   // (T1927)
   const df = dayFlowOf(spot);
   // (T1701) the day's own flow is the word whenever it was asked for, also on a visit moved to a later day
   if (!readingIsTheDays(spot) && (df || isBackdated(spot) || readingOfOtherDay(spot))) {

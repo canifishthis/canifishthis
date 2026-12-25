@@ -29,3 +29,6 @@ Source: r80-twin-6 of the bug hunt. Dawson's answers on the All findings page, 2
 ## Proof
 - `T2004.sideways.shell.test.tsx`, `shell/InfoFoot.toggle.test.tsx`. Seen in Chrome at 740 x 360 and 667 x 320, turned upright and back.
 - Not tried on a real phone.
+
+## Test on the Mac
+Line 44 of `T1600-files/cloud-mac-checks.md`.
