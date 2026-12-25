@@ -5,8 +5,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ReleaseLoader } from "@app/data/release";
 import type { WaterSource } from "@app/data";
-import { askOfAlert, loadRegsStore, reportFailure, setAnglerProfile, START_NOTICE_WORDS, startNeedsRelease, startNoticeLine, type AppLinkOpen, type NumberedAsk,
-         type StartLink } from "@app/ui";
+import { askOfAlert, loadRegsStore, reportFailure, setAnglerProfile, START_NOTICE_WORDS, startNeedsRelease, startNoticeLine, useLinkFail, type AppLinkOpen, type NumberedAsk,
+         type Route, type StartLink } from "@app/ui";
 import { onAppLink } from "./appLink";
 import { applyAppLink, numbered, shownNotice } from "./appLinkOpen";
 import { onTap } from "./notify";
@@ -23,9 +23,11 @@ export interface LinksIn {
   readonly resumed: boolean;
   /** the place that note holds, given once: a remount (an Android configuration change) gets none */
   readonly takeResume: () => AppLinkOpen | null;
+  /** keeps the place on screen; asked at every move */
+  readonly onRoute: (r: Route) => void;
 }
 
-export function useLinks({ startLink, data, setTheme, resumed, takeResume }: LinksIn) {
+export function useLinks({ startLink, data, setTheme, resumed, takeResume, onRoute }: LinksIn) {
   // (T234, T1794) what a tapped notification or link opens, handed to the Shell's one reader
   const [ask, setAsk] = useState<NumberedAsk | null>(null);
   useEffect(() => onTap((d) => { const a = askOfAlert(d); if (a) setAsk(numbered(a)); }), []);
@@ -36,13 +38,16 @@ export function useLinks({ startLink, data, setTheme, resumed, takeResume }: Lin
   // (T1658) a dam or bridge picked in search that could not be found on its water: said in the same line
   const [placeNote, setPlaceNote] = useState<string | null>(null);
 
+  // (T1925) a link that did not open is said over the map, with Try again, until it opens or the reader moves on
+  const linkFail = useLinkFail(onRoute);
+
   // (T625) a tapped share link (Android App Links) opens its water on the view the link names; (T605) a region page's `/?fit=` opens the map
   // framed on its box; (T1035) the link's `theme` is applied as the web's start link's is; (T1038) its day, horizon, page start, angler and
   // `whole` as the web's start link hands them; a past day is said
   useEffect(() => {
     const open = (o: AppLinkOpen) => applyAppLink(o, { setTheme, setAsk, setWho: setAnglerProfile,
                                                        setNotice: (l) => { setLinkNotice(l); setDayNotice(null); setShut(false); } });
-    const stop = onAppLink(open, { resumed });
+    const stop = onAppLink(open, { resumed, onFail: linkFail.onFail });
     // (T1330) the place the restart left from (the resume note): opened once, through the same link path
     const o = takeResume();
     if (o) open(o);
@@ -71,6 +76,8 @@ export function useLinks({ startLink, data, setTheme, resumed, takeResume }: Lin
 
   return {
     ask, start,
+    /** (T1925) the link that did not open, null when none; and the Shell's `onRoute`, which lets it go */
+    fail: linkFail.fail, onRoute: linkFail.onRoute,
     /** (T1038) the one line over the app: a phone link's notice is said in the web's start notice's place, in the same words */
     notice: shownNotice(placeNote ?? startNoticeLine(start ?? null), linkNotice, shut, dayNotice),
     shutNotice: useCallback(() => setShut(true), []),

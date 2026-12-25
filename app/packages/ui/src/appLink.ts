@@ -18,11 +18,11 @@
  * passed over, as the web does.
  */
 import { APP_LINK_HOSTS, WATER_VIEWS, bcNow, parseSpotLink, reportFailure, type Horizon, type SharedSpot, type Who } from "@app/core";
-import { isItemId, type ItemId, type StationId } from "@app/data";
+import { isItemId, timedFetch, type ItemId, type StationId } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
 import { boxOfSpot, parseMapSpot, SPOT_KEYS } from "./mapSpot";
 import type { View } from "./route";
-import { fitOf, linkDay, linkGauge, linkPage, linkWhole, pageStartOn, NOT_PLAIN_KEYS, ROUTE_KEYS, type FitBox, type LinkBad, type RegsStart } from "./startLink";
+import { LINK_ASK_MS, fitOf, linkDay, linkGauge, linkPage, linkWhole, pageStartOn, NOT_PLAIN_KEYS, ROUTE_KEYS, type FitBox, type LinkBad, type RegsStart } from "./startLink";
 
 const VIEWS: readonly View[] = WATER_VIEWS;   // (T1189) one list, the web start link's: `info` included
 /** (T1038) the day keys: carried on every link, as the web's start link reads them on every link */
@@ -201,13 +201,21 @@ export function itemOfWaterPage(html: string): ItemId {
   return tag[1] as ItemId;
 }
 
+/** (T1925) A link that asking again cannot open: an address the app does not read, or a page the site does not have. */
+export class AppLinkRefused extends Error {}
+/** (T1925) Whether asking again can open a link that failed with `e`: the site did not answer, or not with the water's page. */
+export const linkCanRetry = (e: unknown): boolean => !(e instanceof AppLinkRefused);
+
 /**
  * The water a tapped link opens, or null when it opens the app and nothing more (the bare start link). A `/water/<slug>`
- * is read from its own page on the host the link came from; a failed fetch throws (reported by the caller).
+ * is read from its own page on the host the link came from; a failed fetch throws (reported by the caller), and (T1925) so does a
+ * site that has not answered in `LINK_ASK_MS`.
  */
-export async function resolveAppLink(url: string, fetcher: (u: string) => Promise<Response> = (u) => fetch(u),
+export async function resolveAppLink(url: string, fetcher: (u: string) => Promise<Response> = timedFetch((u, i) => fetch(u, i), LINK_ASK_MS),
                                      now: Date = bcNow()): Promise<AppLinkOpen | null> {
-  const link = parseAppLink(url, now);
+  let link: AppLink | null;
+  try { link = parseAppLink(url, now); }
+  catch (e) { throw new AppLinkRefused((e as Error).message, { cause: e }); }
   if (!link) return null;
   for (const p of link.problems) reportFailure(new Error(p));
   if (link.spot || link.spotBad) return { spotLink: link.spot ?? null, ...link.days };
@@ -221,6 +229,7 @@ export async function resolveAppLink(url: string, fetcher: (u: string) => Promis
   if (!link.slug) return link.days.day !== null || link.days.past || link.days.horizon !== null ? { home: true, ...link.days } : null;
   const page = `${/^https:\/\/[^/?#]+/i.exec(url)![0]}/water/${link.slug}`;
   const r = await fetcher(page);
+  if (r.status === 404 || r.status === 410) throw new AppLinkRefused(`app link: ${page} answered ${r.status}`);
   if (!r.ok) throw new Error(`app link: ${page} answered ${r.status}`);
   return opens(itemOfWaterPage(await r.text()));
 }

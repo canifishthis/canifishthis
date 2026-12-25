@@ -48,6 +48,7 @@ export { ScreenBoundary } from "./ScreenBoundary";
 export { UpdateToast } from "./UpdateToast";
 // (T1016) this page older than what the server serves: the line and its one action
 export { ReplacedBanner } from "./ReplacedBanner";
+export { LinkFailedBar } from "./LinkFailedBar";
 export { connectivity } from "./connectivity";
 export { MenuContext } from "./menu/MenuContext";
 export type { MenuInfo } from "./menu/MenuHost";
