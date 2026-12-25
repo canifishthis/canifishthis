@@ -181,20 +181,20 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   const { banners: inSeason, pending: inSeasonComing } = useInSeasonBanners(store.value ?? null, inSeasonLines, inSeasonPage, day);
   // (T236) the page's foot: how current the regulations, the salmon feed and the in-season changes are
   const inSeasonData = useContext(InSeasonContext).data, inSeasonAt = inSeasonData?.feed.fetchedAt ?? null;
+  const units = useUnits();   // (T1945, T1948) what is built beside the page says feet and inches as the page does
   // (T227) the day's book gear as if open, for a day only salmon may be fished (core `gearIfFished`)
-  const gearAnyway = useMemo(() => (inputs.value ? gearIfFished(inputs.value, d.today) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the inputs and the day
-    [inputs.value, d.today.month, d.today.day]);
+  const gearAnyway = useMemo(() => (inputs.value ? gearIfFished(inputs.value, d.today, units) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the inputs, the day and the units
+    [inputs.value, d.today.month, d.today.day, units]);
   // (T670 G5) the open day's Licence tab, for a day game fish are closed and salmon is not (core `licenceTabFor`)
-  const licenceAnyway = useMemo(() => (inputs.value ? licenceIfFished(inputs.value, who, d.today) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the inputs, the day and the angler
-    [inputs.value, d.today.month, d.today.day, who]);
+  const licenceAnyway = useMemo(() => (inputs.value ? licenceIfFished(inputs.value, who, d.today, units) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the inputs, the day, the angler and the units
+    [inputs.value, d.today.month, d.today.day, who, units]);
   // THE SHOWN PAGE: (T796 A6) a DFO "Finfish closure" on the page's stretch that day closes the whole page, trout included
   // (core); (T227) DFO's salmon year under the provincial bar, at the top (none where DFO has no salmon rules here); (T227,
   // owner 2026-10-28) Gear / Methods state no closure: shown only where game fish or salmon may be fished, and on a day only
   // salmon may be, the day's gear "if fished" (the Licence tab likewise); (T991 round 3, #63 review) the page's Source row:
   // every synopsis page those DRAWN tabs cite, the in-season changes and DFO where the page shows them
-  const units = useUnits();   // (T1945) the every-source sheet says feet and inches as the page does
   const shown = useMemo(() => {
     if (!regs || !inputs.value) return null;
     // (T1052) a water one closure shuts to all fishing, salmon too, all year: the closed banner says it once, for both
