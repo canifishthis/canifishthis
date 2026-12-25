@@ -66,6 +66,8 @@ export const WORDS = Object.freeze({
   MISSING_DATA: (ix: number) => `Missing from the page’s data: rule ${ix}`,
   // T13 the year strip's status line (page v36 waterStrip0; prototype buildKeep "Closed from" → span rewrite)
   STRIP_OPEN: "Open", STRIP_OPEN_EXCEPT: "Open, except some parts", STRIP_CLOSED: "Closed",
+  /** (T1944) by the game fish's answer, on an open day from November to April, where the book bans ice fishing */
+  NO_ICE_FISHING: "No ice fishing",
   TODAY_LC: "today",
   ON_DAY: (md: string) => `on ${md}`,
   WEEKDAY_TAG: (wd3: string) => ` (${wd3})`,

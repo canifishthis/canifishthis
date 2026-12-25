@@ -66,7 +66,7 @@ def region_tables(sections=()) -> dict:
 #: (T679 #8) `flow-own` too: built only once `packed.SHIP_OWN_GAUGE_FLAG` is on; its absence is "decide as before".
 #: (T973) `cw-through` too: app 0.8.4 reads it; an older app's contract does not know it, so it reads nothing new and
 #: never shows a carried unit as a plain requirement. Absent: no "may need" note anywhere.
-#: (T1332) the water facts (`water-facts`, ONE file, owner 2026-11-30: `water_facts.FILES`): `deliver all`'s water_facts
+#: (T1332) the water facts (`water-facts`, and T1939's small `water-parks`: `water_facts.FILES`): `deliver all`'s water_facts
 #: step builds it into every release from now; optional so an app built before it still reads the release, read by its
 #: presence in the manifest (the app's `waterFacts`), never by catching an error.
 #: (T1357) `access-tags` too: Python's access tags per page (owner 2026-12-01); an app before T1358 knows no such file and

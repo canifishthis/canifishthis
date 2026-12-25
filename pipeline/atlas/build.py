@@ -786,6 +786,12 @@ def add_waters(b: _Build) -> None:
     # Minted edgeless (nothing flows through them) and given their FWA polygon as sidecar
     # geometry, so the membership passes below and the tile exporter both read ONE source.
     _all_wbks = get_all_waterbody_wbks(fwa, bbox)
+    # T1808: but not a polygon that is no water to fish (a swimming pool, a filled pond), each on the owner's word
+    from pipeline.atlas.splits import sea_shapes as _sea
+    from pipeline.atlas.waters import not_water as _nw
+    _none = _sea.load(CURATED.waters.not_water, _nw.FORMAT, "not water")
+    _all_wbks = _nw.leave_out(_all_wbks, graph, _none, strict=bbox is None)
+    print(f"  not water: {len(_none)} polygon(s) of the Freshwater Atlas left out: {', '.join(sorted(_none)) or '-'}")
     # Load every waterbody polygon ONCE. It is needed three times over: to mint the missing
     # nodes, to give the membership passes something to test, and as the shape the tiles draw.
     wb_polys = get_waterbody_polys(fwa, _all_wbks, bbox)
@@ -2128,6 +2134,12 @@ def build_registry(b: _Build) -> None:
                                       getattr(b, "tidal_ids", None) or {}, getattr(b, "coast_whole", {}),
                                       getattr(b, "coast_ok_cuts", {}), table=getattr(b, "split_authority", {}),
                                       strict=bbox is None)
+        # T1808: a piece of the sea the Freshwater Atlas draws as a lake (`splits.sea_shapes`), each on the owner's word
+        from pipeline.atlas.splits import sea_shapes as _sea
+        _sea_own = _sea.owners(graph, registry, _sea.load(CURATED.waters.sea_shapes), strict=bbox is None)
+        for _s, _o in _sea_own.items():
+            _owners.setdefault(_s, _o)
+        print(f"  sea shapes: {len(_sea_own)} section(s) of the sea the Freshwater Atlas draws as lakes: tidal")
         _rank1 = {s for s, o in _owners.items() if o.startswith(("split:", "water:"))}
         _cov = _coast.water_cover(graph, _rank1)
         if _cov != b.shore_tidal_cover:

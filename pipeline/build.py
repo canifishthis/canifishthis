@@ -218,6 +218,8 @@ NOT_DELIVER_INPUTS = ("review.proposal_overrides", "review.closed",
                       "bathymetry.sheet_units",
                       # (T1648) read by the facts stage, which holds it in its key; deliver keys that stage's output
                       "bathymetry.lake_surveys",
+                      # (T1912) the printed charts the app shows: read by `bathymetry.chart_files` only, never by a stage
+                      "bathymetry.charts",
                       "stocking.matches", "dfo_salmon.closed_areas")
 
 
@@ -579,9 +581,11 @@ def curated_parts(stage: str, corpus: str | None = None) -> dict:
         return {"corpus": corpus, "curated": curated_digest(),
                 "chart_matches": hashlib.sha256(m.read_bytes()).hexdigest()[:16] if m.exists() else None}
     if stage == "facts":
-        # (T1332) the facts stage reads the atlas, the fetched sources and one curated file: the lake surveys put right
-        # by hand (T1648). `test_stage_content_keys.py` holds it to that: a curated read it adds must become a part here
-        return {"lake_surveys": _bytes_digest("bathymetry.lake_surveys")}
+        # (T1332) the facts stage reads the atlas, the fetched sources and two curated files: the lake surveys put right by
+        # hand (T1648), and the corrected creeks (T1807), whose lengths and sizes it measures.
+        # `test_stage_content_keys.py` holds it to that: a curated read it adds must become a part here
+        return {"lake_surveys": _bytes_digest("bathymetry.lake_surveys"),
+                "fwa_corrections": _bytes_digest("waters.fwa_corrections")}
     raise KeyError(f"build: no curated parts for stage {stage!r} (the atlas's are atlas.inputs.ATLAS_INPUTS)")
 
 

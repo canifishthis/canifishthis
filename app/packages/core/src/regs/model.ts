@@ -166,6 +166,8 @@ export interface PossessionVM { readonly label: string; readonly value: string; 
 export interface StripVM {
   readonly status: "open" | "closed";        // golden keep.strip.statusClass (tidal/outside → StripVM null)
   readonly line: readonly { kind: "status" | "when" | "soon" | "soonOpen"; text: string }[];
+  /** (T1944) "No ice fishing", on an open winter day where the book bans it (`ice.ts`); absent: not said at the top */
+  readonly ice?: string;
   readonly runs: readonly { bits: number | null; days: number }[];   // per-day display_frame.strip over the VIEWED year, run-length (golden bar[].flex)
   readonly todayAt: number;                 // bookIndex(day)/365 → the marker
   readonly months: readonly string[];       // words.MONTH1

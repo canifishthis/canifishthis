@@ -17,7 +17,7 @@
  * `refused` with its words, shown on More → Notifications until the reader dismisses it, and reported. Nothing is dropped
  * quietly.
  */
-import { migrateAlertRule, NOTIFY_WORDS, reportFailure, reportOnce, startState, type AlertReading, type AlertRuleState, type GaugeAlertRule, type RefusedAlert } from "@app/core";
+import { migrateAlertRule, newStockAlert, NOTIFY_WORDS, readStockAlert, reportFailure, reportOnce, startState, type AlertReading, type AlertRuleState, type GaugeAlertRule, type RefusedAlert, type StockAlert, type StockingFeed } from "@app/core";
 
 export interface BgRun {
   /** when it started (epoch ms, this device's clock) */
@@ -37,6 +37,8 @@ export interface NotifyState {
   readonly appVersion: boolean;
   readonly rules: readonly GaugeAlertRule[];
   readonly ruleState: Readonly<Record<string, AlertRuleState>>;
+  /** (T200) the lakes to tell of when they are stocked; a file from before has none */
+  readonly stocking: readonly StockAlert[];
   /** (T527) saved alerts this version could not keep, said on the page until dismissed */
   readonly refused: readonly RefusedAlert[];
   /** the data release in use (the app notes it on every open), null before the first */
@@ -53,7 +55,7 @@ export interface NotifyState {
 }
 
 export const NOTIFY_DEFAULT: NotifyState = Object.freeze({
-  v: 3, on: false, updateReady: false, appVersion: false, rules: [], ruleState: {}, refused: [], held: null,
+  v: 3, on: false, updateReady: false, appVersion: false, rules: [], ruleState: {}, stocking: [], refused: [], held: null,
   toldRelease: null, toldAppVersion: null, runs: [],
 });
 
@@ -73,8 +75,8 @@ const UNREADABLE: NotifyState = Object.freeze({
 });
 
 /** Is there anything for the background check to do? */
-export function notifyActive(s: Pick<NotifyState, "on" | "updateReady" | "appVersion" | "rules">): boolean {
-  return s.on && (s.updateReady || s.appVersion || s.rules.some((r) => r.on));
+export function notifyActive(s: Pick<NotifyState, "on" | "updateReady" | "appVersion" | "rules" | "stocking">): boolean {
+  return s.on && (s.updateReady || s.appVersion || s.rules.some((r) => r.on) || s.stocking.some((a) => a.on));
 }
 
 const isRefused = (r: unknown): r is RefusedAlert =>
@@ -82,7 +84,7 @@ const isRefused = (r: unknown): r is RefusedAlert =>
 
 function parse(text: string | null): NotifyState {
   if (text === null) return NOTIFY_DEFAULT;        // never written
-  let j: (Omit<Partial<NotifyState>, "v" | "rules" | "refused"> & { v?: number; rules?: unknown; refused?: unknown }) | null;
+  let j: (Omit<Partial<NotifyState>, "v" | "rules" | "refused" | "stocking"> & { v?: number; rules?: unknown; refused?: unknown; stocking?: unknown }) | null;
   // (T554 item 2) unreadable — empty (a torn write), not JSON, or no version this app knows: nothing on, SAID on the
   // page and reported; `update` keeps the file aside before it writes over it
   if (!text) { reportOnce("notify-settings-empty", new Error("notify.json is empty")); return UNREADABLE; }
@@ -101,6 +103,8 @@ function parse(text: string | null): NotifyState {
     else { refused.push(m.refused); lost++; }
   }
   if (lost) reportOnce("notify-rules-refused", new Error(`notify.json v${j.v}: ${lost} alert(s) could not be kept as a crossing alert`));
+  const lakes = Array.isArray(j.stocking) ? j.stocking.map(readStockAlert) : [], stocking = lakes.filter((a) => a !== null);
+  if (stocking.length < lakes.length) reportOnce("notify-stocking-unread", new Error(`notify.json: ${lakes.length - stocking.length} stocked lake alert(s) unreadable`));
   const states = j.ruleState && typeof j.ruleState === "object" ? j.ruleState : {};
   const s: NotifyState = {
     v: 3,
@@ -110,6 +114,7 @@ function parse(text: string | null): NotifyState {
     rules,
     // only the kept alerts' state; what a state means is unchanged (its side of the line, the reading, when it fired)
     ruleState: Object.fromEntries(Object.entries(states).filter(([id]) => rules.some((r) => r.id === id))),
+    stocking,
     refused,
     held: typeof j.held === "string" ? j.held : null,
     toldRelease: typeof j.toldRelease === "string" ? j.toldRelease : null,
@@ -166,7 +171,8 @@ const restarted = (s: AlertRuleState | undefined): AlertRuleState => (s?.firedAt
 
 /** Every notification off, and every switch with it; the alerts stay in the list. */
 const allOff = (s: NotifyState): NotifyState => ({
-  ...s, on: false, updateReady: false, appVersion: false, rules: s.rules.map((r) => (r.on ? { ...r, on: false } : r)) });
+  ...s, on: false, updateReady: false, appVersion: false, rules: s.rules.map((r) => (r.on ? { ...r, on: false } : r)),
+  stocking: s.stocking.map((a) => (a.on ? { ...a, on: false } : a)) });
 
 /** The global switch. (T1761, owner 2026-12-22: "it will switch them all off") Off turns every alert and notice off; on brings
  *  none back, each is turned on by itself and starts again then (`setRuleOn`). */
@@ -196,6 +202,18 @@ export const removeRule = (id: string) => (s: NotifyState): NotifyState => {
   const { [id]: _gone, ...ruleState } = s.ruleState;
   return { ...s, rules: s.rules.filter((r) => r.id !== id), ruleState };
 };
+
+/** (T200) Tell me when this lake is stocked; turning one on turns notifications on, as a gauge alert does. What `feed` (the one the
+ *  page shows) already has is not told. */
+export const putStockAlert = (lake: { readonly item: string; readonly name: string }, feed: StockingFeed | null, now: number) => (s0: NotifyState): NotifyState => {
+  const s = setNotifyOn(true)(s0), before = s.stocking.find((a) => a.item === lake.item), next = newStockAlert(lake, feed, now, before);
+  return { ...s, stocking: before ? s.stocking.map((a) => (a === before ? next : a)) : [...s.stocking, next] };
+};
+/** One lake's own switch, as `setRuleOn`; on again, only what comes from then on is told. */
+export const setStockAlertOn = (item: string, on: boolean, now: number) => (s: NotifyState): NotifyState =>
+  (s.stocking.some((a) => a.item === item && a.on !== on)
+    ? { ...s, stocking: s.stocking.map((a) => (a.item !== item ? a : on ? newStockAlert(a, null, now, a) : { ...a, on })) } : s);
+export const removeStockAlert = (item: string) => (s: NotifyState): NotifyState => ({ ...s, stocking: s.stocking.filter((a) => a.item !== item) });
 
 /** (T527) The reader has read the note on the alerts that were not kept. */
 export const dismissRefused = (s: NotifyState): NotifyState => (s.refused.length ? { ...s, refused: [] } : s);

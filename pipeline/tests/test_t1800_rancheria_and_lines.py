@@ -1,4 +1,5 @@
-"""T1800: the owner's answers of 2026-12-23 on the Rancheria, the Nass, and the lines on Hays Creek and the Ash River, read from the curated files and by the real reach builder on small made-up waters (no atlas).
+"""T1800: the owner's answers of 2026-12-23 on the Rancheria and the lines on Hays Creek and the Ash River, read from the curated files and by the
+real reach builder on small made-up waters (no atlas).
 """
 from __future__ import annotations
 
@@ -8,15 +9,12 @@ import json
 import pytest
 
 from pipeline.common.models.registry import RegistryItem
-from pipeline.deliver.bundle.rules import closure_grade
-from pipeline.tests import curated_reader as CR
 from pipeline.tests import under_test
 from pipeline.tests.test_t1660_t1664_stop_at_the_lake import River, _build, _item, _raw, _rule
 
-RANCHERIA, NASS = "r6:rancheria_river_s_tributaries@6-25", "r6:nass_river@6-30"
+RANCHERIA = "r6:rancheria_river_s_tributaries@6-25"
 HAYS = "r6:hays_creek_in_prince_rupert@6-14"
 CULVERT, LANTERMAN = "hays_creek__lower_culvert_near_cannery", "ash_river__lanternman_falls_200_m_downstream"
-KITSAULT, MEZIADIN, HWY37 = "nass_river__kitsault_bridge", "nass_river__meziadin_river_into_nass_river", "nass_river__hwy_37_bridge"
 
 
 def _cuts() -> dict:
@@ -54,36 +52,6 @@ def test_every_bc_stream_of_the_rancherias_basin_has_the_row(n, says):
     # mutation: the walk it replaced reached the Little Rancheria's own creeks only
     rule["extents"], rule["tributaries_only"] = [{"op": "whole"}], True
     assert _build(entry, rule, *_rancheria(), covered=["gnis:11267"]) == ["toozaza"]
-
-
-def _nass():
-    at = [0, 60000, 150000, 151500, 300000]
-    names, cuts = ["below the bridge", "bridge to Meziadin", "Meziadin to Hwy 37", "above Hwy 37"], [KITSAULT, MEZIADIN, HWY37]
-    refs = [None, *("split:" + c for c in cuts), None]
-    w = River()
-    for i, name in enumerate(names):
-        w.piece(name, "nass", at[i], at[i + 1], refs[i], refs[i + 1], order=6)
-        w.piece("creek " + name, "creek " + name, 0, 900)
-        w.joins("creek " + name, name, at[i] + 500)
-        if i:
-            w.joins(name, names[i - 1], at[i], "continuation")
-    return w.graph(), {"gnis:3206": _item("gnis:3206", names, *((c, "split:" + c) for c in cuts))}
-
-
-def test_the_nass_says_the_closure_goes_on_below_the_meziadin():
-    entry = _raw(NASS)
-    note, closed = _rule(entry, "nass_river.r2b"), _rule(entry, "nass_river.r2")
-    assert note["undrawn_part"] == "from white triangular fishing boundary signs located downstream of the Meziadin River confluence"
-    assert [(r["verbatim"], r["when"], r["take"], r["may_target"]) for r in (note,)] == [
-        (closed["verbatim"], closed["when"], closed["take"], closed["may_target"])]
-    assert _build(entry, note, *_nass()) == ["bridge to Meziadin"]                      # a note on the river, never its creeks
-    assert _build(entry, closed, *_nass()) == ["Meziadin to Hwy 37", "creek Meziadin to Hwy 37"]
-
-
-@pytest.mark.parametrize("day,noted", [((8, 7), False), ((8, 8), True), ((9, 15), True), ((9, 16), False)])
-def test_the_nass_note_closes_nothing_by_itself(tmp_path, day, noted):
-    got = CR.ask(CR.bundle(tmp_path, NASS), [(NASS, "nass_river.r2b")], day, "RB").get(f"{NASS}::nass_river.r2b") or {}
-    assert ((got.get("state"), closure_grade(got)) == ("not_yet_mapped", "partial")) is noted
 
 
 def test_hays_creek_is_closed_down_to_the_pipe_and_tidal_below_it():

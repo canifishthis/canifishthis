@@ -37,9 +37,14 @@ it.each([[0, ["section 1", "whole water"]], [1, ["whole water"]]] as const)("par
 });
 
 it("(T1698) the parts a notice covers: its own; null for the whole water, for ranges on every part and for one it cannot place", async () => {
-  const own = { ...(store as object), itemOrd: async () => WATER.ord } as never;
+  const own = { ...(store as object), itemOrd: async () => WATER.ord,
+                parts: async () => [0, 1].map((partIx) => ({ partIx, akey: 1, tidal: false })) } as never;
   const at = (runs: readonly (readonly [number, number, number])[]) => ({ ...row("x"), waters: { [WATER.id]: { runs } } }) as never;
   const whole = { ...row("x"), waters: { [WATER.id]: { all: true } } } as never;
   expect(await Promise.all([at([[7, 0, 90]]), at([[7, 210, 390]]), whole, at([[7, 50, 350]]), at([[9, 0, 90]]), undefined]
     .map((c) => noticeParts(own, lines, c, WATER.id)))).toEqual([[0], [1], null, null, null, null]);
+  // (T1922) part 0 outside B.C.: a notice over both parts covers the whole of the water here
+  const border = { ...(own as object), parts: async () => [{ partIx: 0, akey: null, tidal: false }, { partIx: 1, akey: 1, tidal: false }] } as never;
+  expect(await noticeParts(border, lines, at([[7, 0, 90]]), WATER.id)).toEqual([]);
+  expect(await noticeParts(border, lines, at([[7, 210, 390]]), WATER.id)).toBeNull();
 });

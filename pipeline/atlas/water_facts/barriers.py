@@ -23,7 +23,7 @@ within 200 m of a WRIS crest are already gone in the obstacles dedupe); the rest
 FWA where it names one, and an UNNAMED one is dropped when a WRIS dam stands within `DAM_NEAR_WRIS_M` (600 m) on the
 same stream.
 
-RAPIDS: FWA "Rapids" that carry a name, one per 100 m cluster on one line, and one per name within `SAME_NAME_M` on one
+RAPIDS: FWA "Rapids" that carry a name (one whose name says Falls is a falls, and a falls whose name says Rapids a rapids: `fwa_kind`), one per 100 m cluster on one line, and one per name within `SAME_NAME_M` on one
 stream; a rapids carrying the name of a shipped falls within `SAME_NAME_M` on the same stream is that falls (dropped). FISHWAYS: every CABD fishway (BY-NC-SA, its
 own release file; not a complete list).
 
@@ -50,12 +50,13 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
+from pipeline.atlas.graph.fwa_corrections import corrected_place, corrected_spans, live, touched
 from pipeline.atlas.water_facts import schema as S
 from pipeline.atlas.water_facts.barriers_fwa import SNAP_M, Snapper, Stems
 from pipeline.atlas.water_facts.base import Built, Sources
 from pipeline.atlas.water_facts.index import AtlasIndex
 from pipeline.atlas.water_facts.streams import main_stem
-from pipeline.atlas.water_facts.streams_lines import Line, gpkg_wkb, open_ro, scan
+from pipeline.atlas.water_facts.streams_lines import Line, corrected, gpkg_wkb, open_ro, scan
 from pipeline.deliver.tiles import obstacles as OB
 
 #: a measure this far past its line's end is still the end (FWA rounds both)
@@ -94,6 +95,8 @@ _LINE_END = float("inf")
 #: FWA OBSTRUCTION_TYPE -> kind; every other type ("Beaver Dam", "Sinkhole", "Artificial Waterfall", "Deleted
 #: Waterfall") is dropped, counted
 FWA_KINDS = {"Falls": "falls", "Dam": "dam", "Rapids": "rapids"}
+#: a name the gazetteer turned round for its index: "Pool, Falls of the", "Mushbowl, The"
+_TURNED = re.compile(r"(.+), ((?:\w+ of )?the)", re.I)
 #: OSM tags that make an element a waterfall
 OSM_FALLS_TAGS = (("waterway", "waterfall"), ("natural", "waterfall"))
 
@@ -248,6 +251,23 @@ def read_obstacles(src: Sources, rep: Counter) -> Tuple[List[Feature], List[Feat
     return out, wris
 
 
+def fwa_name(v) -> Optional[str]:
+    """An FWA obstruction's name the way people say it: "Falls of the Pool", "The Mushbowl" (T1939)."""
+    name = _name(v)
+    m = _TURNED.fullmatch(name or "")
+    return f"{m[2]} {m[1]}" if m else name
+
+
+def fwa_kind(kind: str, name: Optional[str]) -> str:
+    """(T1939) What an FWA falls or rapids is, by its own name where the name says it: Emperor Falls, typed "Rapids", is a falls, and
+    the Goat River Rapids, typed "Falls", are rapids. FWA types 23 named falls as rapids. The name says it at its end or as "Falls of
+    the ...": the rapids of a Falls Creek stay rapids."""
+    if kind not in ("falls", "rapids") or not name:
+        return kind
+    falls, rapids = (re.search(rf"\b{w}s?(?:$| of\b)", name, re.I) is not None for w in ("fall", "rapid"))
+    return kind if falls == rapids else "falls" if falls else "rapids"
+
+
 def read_fwa_obstructions(src: Sources, rep: Counter) -> List[Feature]:
     """FWA obstructions: falls, dams and rapids, each on its own blue line at its own route measure, with its point (T1686:
     some measures are past their line's end; `place` reads those by the point)."""
@@ -272,8 +292,11 @@ def read_fwa_obstructions(src: Sources, rep: Counter) -> List[Feature]:
             rep["fwa: no blue line or measure"] += 1
             continue
         p = shapely.from_wkb(gpkg_wkb(blob)).centroid if blob is not None else None
-        out.append(Feature("fwa", str(int(oid)), kind, _name(name), None, *((p.x, p.y) if p is not None else (None, None)),
-                           blk=int(blk), m=float(meas)))
+        said = fwa_name(name)
+        if fwa_kind(kind, said) != kind:
+            rep[f"fwa: {t}, by its name {fwa_kind(kind, said)}"] += 1
+        out.append(Feature("fwa", str(int(oid)), fwa_kind(kind, said), said, None,
+                           *((p.x, p.y) if p is not None else (None, None)), blk=int(blk), m=float(meas)))
     return out
 
 
@@ -343,6 +366,23 @@ def read_model(src: Sources, blks: Iterable[int]) -> Dict[int, List[tuple]]:
                 out[int(blk)].append((float(lo), float(hi), sal or None, st or None))
     finally:
         con.close()
+    for v in out.values():
+        v.sort(key=lambda s: (s[0], s[1]))
+    return dict(out)
+
+
+def model_on_atlas(segs: Dict[int, List[tuple]]) -> Dict[int, List[tuple]]:
+    """`read_model`'s segments on the lines as the atlas has them (T1807, `fwa_corrections`)."""
+    out: Dict[int, List[tuple]] = defaultdict(list)
+    entries = live()
+    on = touched(entries)
+    for blk, rows_ in segs.items():
+        if str(blk) not in on:
+            out[blk] += rows_
+            continue
+        for a, b, *access in rows_:
+            for to, lo, hi, _ in corrected_spans(blk, a, b, entries):
+                out[to].append((lo, hi, *access))
     for v in out.values():
         v.sort(key=lambda s: (s[0], s[1]))
     return dict(out)
@@ -475,7 +515,7 @@ def place(features: Sequence[Feature], ix: AtlasIndex, snapper: Snapper, stems: 
         if pos is None:
             rep[f"{f.src} {f.kind}: {why}"] += 1
             continue
-        if blk != stems.main[iid][0]:
+        if corrected_place(blk, m)[0] != stems.main[iid][0]:
             rep[f"{f.src} {f.kind}: placed on a side line of its water"] += 1
         out.append(Placed(f, iid, blk, m, pos))
     return out
@@ -731,19 +771,20 @@ def dam_below(cls: Optional[str], km: Optional[int], dam_kms: Sequence[int]) -> 
 
 def _main_stems(ix: AtlasIndex, src: Sources, rep: Counter) -> Tuple[Dict[str, Tuple[int, float]], LakeParts]:
     """({stream item: (main stem, mouth measure)}, the lake parts of their lines): the streams builder's main stem
-    (`streams.main_stem`)."""
-    spans_by = ix.stream_spans_by_item
+    (`streams.main_stem`), in the atlas's numbering; the lake parts are in the government's, as the snapped places are."""
+    spans_by, own = ix.stream_spans_by_item, ix.corrected_spans_by_item
     items = sorted(i for i, w in ix.waters.items() if w.kind == "stream" and spans_by.get(i))
     lines: Dict[int, List[Line]] = defaultdict(list)
     for s in scan(src.path("streams"), src.layer("streams"), blks={b for i in items for b in spans_by[i]}):
         lines[s.blk].append(s)
+    as_atlas = corrected(dict(lines))
     out = {}
     for iid in items:
-        main = main_stem(spans_by[iid], lines)
+        main = main_stem(own[iid], as_atlas)
         if main is None:
             rep["streams: no FWA line (an added stream)"] += 1
             continue
-        out[iid] = (main, min(a for a, _ in spans_by[iid][main]))
+        out[iid] = (main, min(a for a, _ in own[iid][main]))
     return out, LakeParts(lines, ix.lakes_by_wbk)
 
 
@@ -782,7 +823,7 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
         "fishways": rows(merge_named(by_kind["fishway"], rep, "fishways"), False, rep, "fishways"),
     }
 
-    segs = read_model(src, {b for i in main for b in spans_by[i]})
+    segs = model_on_atlas(read_model(src, {b for i in main for b in spans_by[i]}))
     dam_kms: Dict[str, List[int]] = defaultdict(list)
     for r in tables["dams"]:
         dam_kms[r[0]].append(r[1])
@@ -790,7 +831,7 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
     cls = Counter()
     for iid in sorted(main):
         mb, m0 = main[iid]
-        got = {fish: reach_class(spans_by[iid], segs, fish, mb) for fish in FISH}
+        got = {fish: reach_class(ix.corrected_spans_by_item[iid], segs, fish, mb) for fish in FISH}
         row = [iid]
         for fish in FISH:
             r = got[fish]

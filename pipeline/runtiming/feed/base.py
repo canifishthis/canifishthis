@@ -20,6 +20,9 @@ can reach. Columns, one row per kept section in sid order:
         without the atlas, by:
 
     python -m pipeline.runtiming.feed.base --add-basins <base-<handles>.json.gz> [--out DIR] [--source DIR] [--upload --yes]
+    td (OPTIONAL, T1939: 1 where the section is tidal water the tiles do not draw (T166). It has no line, so its point is that of
+        the nearest drawn section above it: good enough for "which survey site is near", never for "is it in this CU".
+        Without these rows every run stopped at the tidal boundary, and the lowest Fraser said it has no steelhead.)
 """
 from __future__ import annotations
 
@@ -34,7 +37,7 @@ import sqlite3
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Dict, Iterator, List, Optional, Sequence, Tuple
+from typing import Dict, Iterator, List, Optional, Sequence, Set, Tuple
 
 from pipeline.common.names import key as the_name_key
 
@@ -127,6 +130,27 @@ def item_of(release: Path) -> Tuple[str, Dict[int, str]]:
     return meta["section_handles"], out
 
 
+def tidal_points(tidal: Set[int], down: Dict[int, List[int]], keep: Set[int],
+                 point: Dict[int, Tuple[float, float]]) -> Dict[int, Tuple[float, float]]:
+    """{a tidal section the tiles do not draw: the point of the nearest drawn section above it} (T1939). One with nothing
+    drawn above it (a slough tidal for its whole length) is left out: no run comes down it from fresh water."""
+    up: Dict[int, List[int]] = {}
+    for h, outs in down.items():
+        if h in keep:
+            for d in outs:
+                up.setdefault(d, []).append(h)
+    out: Dict[int, Tuple[float, float]] = {}
+    for t in tidal:
+        seen, ring = {t}, [t]
+        while ring and t not in out:
+            ring = sorted({u for x in ring for u in up.get(x, ())} - seen)
+            seen.update(ring)
+            drawn = [u for u in ring if u in point]
+            if drawn:
+                out[t] = point[drawn[0]]
+    return out
+
+
 def build(build_dir: Path, tiles: Path, release: Path) -> Tuple[dict, dict]:
     """(the base, a report)."""
     from pipeline.common.section_handles import digest_for, read as read_handles
@@ -151,7 +175,8 @@ def build(build_dir: Path, tiles: Path, release: Path) -> Tuple[dict, dict]:
                         if k})
         rows[h] = {"k": 1 if lake else 0, "o": node.stream_order or 0, "len": int(round(node.length_m or 0)),
                    "wsc": trim_wsc(node.wsc or ""), "blk": node.blk or "", "m0": int(node.down_m or 0),
-                   "m1": int(round(node.up_m or 0)), "wbk": node.wbk or "", "nm": names}
+                   "m1": int(round(node.up_m or 0)), "wbk": node.wbk or "", "nm": names,
+                   "tidal": bool(getattr(node, "tidal", ""))}
     down: Dict[int, List[int]] = {}
     for nid, idxs in graph.down_adj.items():
         h = by_id.get(nid)
@@ -174,7 +199,9 @@ def build(build_dir: Path, tiles: Path, release: Path) -> Tuple[dict, dict]:
     point: Dict[int, Tuple[float, float]] = {}
     for sid, lon, lat in section_points(tiles / "layers", keep):
         point.setdefault(sid, (lon, lat))
-    keep = {h for h in keep if h in point}                     # a section the tiles do not draw takes no run
+    tidal = tidal_points({h for h in keep if rows[h]["tidal"] and h not in point}, down, keep, point)
+    point.update(tidal)
+    keep = {h for h in keep if h in point}                     # any other section the tiles do not draw takes no run
     sids = sorted(keep)
     strings: Dict[str, Dict[str, int]] = {"wsc": {}, "wbk": {}, "nm": {}, "it": {}}
 
@@ -183,7 +210,7 @@ def build(build_dir: Path, tiles: Path, release: Path) -> Tuple[dict, dict]:
         return t.setdefault(v, len(t))
 
     cols: Dict[str, list] = {c: [] for c in ("sid", "k", "o", "len", "wsc", "blk", "m0", "m1", "wbk", "nm", "dn",
-                                              "it", "x", "y")}
+                                              "it", "x", "y", "td")}
     prev = 0
     for s in sids:
         r = rows[s]
@@ -204,13 +231,14 @@ def build(build_dir: Path, tiles: Path, release: Path) -> Tuple[dict, dict]:
         x, y = point[s]
         cols["x"].append(int(round(x * 1e5)))
         cols["y"].append(int(round(y * 1e5)))
+        cols["td"].append(1 if s in tidal else 0)
     base = {"format": FORMAT, "section_handles": handles, "tile_version": meta.get("tile_version"),
             "built_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "min_order": MIN_ORDER, "count": len(sids),
             "strings": {k: [s for s, _ in sorted(v.items(), key=lambda kv: kv[1])] for k, v in strings.items()},
             "cols": cols}
     add_basins(base)
-    report = {"basins": len(base["strings"]["wg"]), "sections": len(rows), "kept": len(sids), "lakes": sum(cols["k"]), "with_item": sum(1 for i in cols["it"]
+    report = {"tidal": len(tidal), "basins": len(base["strings"]["wg"]), "sections": len(rows), "kept": len(sids), "lakes": sum(cols["k"]), "with_item": sum(1 for i in cols["it"]
                                                                                                    if i >= 0)}
     return base, report
 

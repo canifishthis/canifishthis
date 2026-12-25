@@ -6,8 +6,25 @@
  * which sections are which part, and where each part's box is.
  */
 import { geoBounds, kmSpans, mergeNav, waterGroup, type AreasTable, type Bbox, type ItemNavRows, type WaterGroup } from "@app/core";
-import type { RegsReads } from "./reads";
+import type { PartRow, RegsReads } from "./reads";
 import { RegsInputsError } from "./inputs";
+
+/**
+ * (T1922, owner 2026-12-24: "should have no outside bc lines or cards for them or way to select them") A PIECE OF A WATER
+ * OUTSIDE B.C.: no answers key and not tidal. The release keeps it at its part index; no screen lists it, names it or opens it.
+ */
+export const outsideBc = (p: Pick<PartRow, "akey" | "tidal">): boolean => p.akey === null && !p.tidal;
+
+/** (T1922) The part to open for `part` (an old link, a saved place, a gauge): itself, or, for a piece outside B.C., the nearest part
+ *  in B.C. on the water's one line (the one above it first, as the water comes from there). null: the water has none, or no such part. */
+export function partInBc(parts: readonly Pick<PartRow, "partIx" | "akey" | "tidal">[], part: number): number | null {
+  const own = parts.find((p) => p.partIx === part);
+  if (!own) return null;
+  if (!outsideBc(own)) return part;
+  const near = parts.filter((p) => p.akey !== null).map((p) => p.partIx)
+    .sort((a, b) => Math.abs(a - part) - Math.abs(b - part) || b - a);
+  return near[0] ?? null;
+}
 
 export type GroupStore = Pick<RegsReads, "itemOrd" | "siblingOrds" | "item" | "parts" | "navRows" | "statics">
   & Partial<Pick<RegsReads, "partPlaces">>;
@@ -35,18 +52,19 @@ async function rowsOf(store: GroupStore, ord: number): Promise<{ rows: ItemNavRo
     // (T278; owner T166 2026-10-28: no parts on tidal water) a tidal piece is never listed; `waterGroup` drops it and the
     // marks that reach it (`tidal`)
     // (T517, owner 2026-11-09) a part is named from its two end tokens (`spanName`); with none — a lake, a whole water,
-    // and AN UNKEYED PART (outside B.C.: no key, no facts, no rules) — as its water ("Blanchard River"): navReads.test.ts
-    parts: parts.filter((p) => !p.tidal).map((p) => ({ partIx: p.partIx, grp: p.grp, run: p.run, akey: p.akey,
+    // — as its water
+    // (T1922) a piece outside B.C. is no part: never listed, named or opened (`outside`)
+    parts: parts.filter((p) => !p.tidal && !outsideBc(p)).map((p) => ({ partIx: p.partIx, grp: p.grp, run: p.run, akey: p.akey,
                                                        ...(p.facts ? { label: p.facts.label, lo: p.facts.lo, hi: p.facts.hi,
                                                                        // (T1140) no ends: the release's own words for it
                                                                        ...(p.facts.lo === null && p.facts.hi === null && p.facts.runs
                                                                          ? { said: p.facts.runs } : {}) }
-                                                         // (T1140) no facts, not tidal: outside B.C.
-                                                         : { label: item.name, lo: null, hi: null, outside: true }),
+                                                         : { label: item.name, lo: null, hi: null }),
                                                        // (T460) a side channel has no km: a fork's branch, never a skip
                                                        ...(p.facts && p.facts.km === null ? { side: true } : {}),
                                                        ...placeOf(p.partIx) })),
     tidal: parts.filter((p) => p.tidal).map((p) => p.partIx),
+    outside: parts.filter(outsideBc).map((p) => p.partIx),
     geo: nav.geo, marks: nav.marks, sections: nav.sections, exit: ex && tidal ? { ...ex, tidal: true } : ex,
     continuesAs: nav.continuesAs, continuesFrom: nav.continuesFrom,
   } };

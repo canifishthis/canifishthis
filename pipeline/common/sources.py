@@ -218,9 +218,9 @@ ODBL_COMMITTED: Tuple[OdbFile, ...] = (
     OdbFile("added_lakes",
             "data/curated/waters/added_lakes.geojson",  # path-label: a repo path printed in LICENSE-ODbL.md
             "features with `properties.source: \"osm\"`: ids 2 Marsh Pond, 3 Children's Fishing Pond, 4 Cheam Lake, "
-            "5 Minnekhada Marsh, 6 Cahilty Lake, 26 Surrey Lake, 27 Salish Pond (their polygons)",
-            "Overpass, reviewed by hand 2026-09-03 (26 and 27: 2026-12-22)", "osm",
-            "seven lake and pond outlines"),
+            "5 Minnekhada Marsh, 6 Cahilty Lake, 26 Surrey Lake, 27 Salish Pond, 30 to 35 Okanagan River Oxbows (their polygons)",
+            "Overpass, reviewed by hand 2026-09-03 (26 and 27: 2026-12-22); 30 to 35 the OpenStreetMap API, by hand (T1806)", "osm",
+            "thirteen lake and pond outlines"),
     OdbFile("found_names",
             "data/curated/waters/found_names.json",  # path-label: a repo path printed in LICENSE-ODbL.md
             "each `entries[].names[]` record with `source: \"osm\"` (182 names). The `municipal` and `gauge` records "
@@ -232,10 +232,14 @@ ODBL_COMMITTED: Tuple[OdbFile, ...] = (
             "OpenStreetMap, by hand (T200); each record's `source_ref` is the way it was read from", "osm"),
     OdbFile("cuts",
             "data/curated/waters/cuts.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
-            "the anchor `coord` of the 56 splits listed in `_licence.ids`. Each was placed on an OSM bridge, dam, weir, "
+            "the anchor `coord` of the 55 splits listed in `_licence.ids`. Each was placed on an OSM bridge, dam, weir, "
             "falls, rail line or road crossing.", "OSM way/node named in the split's `_note`, or an `[osm-candidate]` "
             "road × river intersection", "osm",
             "some bridges, dams and falls where a rule starts or ends"),
+    OdbFile("fwa_corrections",
+            "data/curated/waters/fwa_corrections.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
+            "the points of every `draw` piece (Weaver Creek, way 102443571).", "the OpenStreetMap API, by hand (T1807)", "osm",
+            "a short stretch of Weaver Creek"),
     OdbFile("tidal_landmarks",
             "data/generated/review/tidal/tidal-osm-landmarks.json",  # path-label: a repo path printed in the page
             "every way in `ways` (curation working file, not shipped)", "Overpass, `pipeline/tools/audit/tidal_words.py "

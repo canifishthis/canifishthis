@@ -58,7 +58,7 @@ streams only (T759). 132 of the 290 waters are lakes. A mark for lakes is a new 
 - Known and left: a notice approved before its first day shows in the feed only from that day. While the feed does not speak for a
   place (before its `live` day, or once a notice is removed), the card's Source still prints the notice's words under the page's answer.
 - **Silver Salmon River ends at Kuthai Lake.** Asked "Close all of Silver Salmon River to salmon, or only below Kuthai Lake?" the
-  owner chose "Close only up to Kuthai Lake" and wrote "No use the actual location dfo said" (2026-12-22, RULINGS E76). Closed:
+  owner chose "Close only up to Kuthai Lake" and wrote "No use the actual location dfo said" (2026-12-22, RULINGS E91). Closed:
   the river from the Nakina to the creek that drains the lake (25.1 of its 44.0 km), that creek (382 m), and the lake. The 18.9
   km above, and the creeks into the lake, keep the Taku page's rules. The creek has no
   name, so the reach run gives it an item of its own, that no screen sees. Two new cuts in `waters/cuts.json`: this step needs an atlas

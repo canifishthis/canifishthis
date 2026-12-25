@@ -37,6 +37,23 @@ export function notesOn(e: ChangelogEntry, os: "android" | "ios" | "web"): reado
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    // (T998) opened by `python -m pipeline release --cut`: write 3-5 plain bullets for anglers (never commit
+    // subjects); check-changelog refuses the entry until it has one, and the owner clears `draft`
+    // (owner 2026-12-01: "you can do the bullets for me I trust") written by the Mac chat from the release's feat commits:
+    // T1445 zstd map, T1206 gauge week, T1611 closure names, T1572 spot link, T1559 "Who says so"
+    version: "1.1.0", date: "2026-12-19", draft: true, notes: [
+      "Map: the map download is smaller, so it uses less data",
+      "Gauges: the flow chart has a new 1 week view, between 72 hours and Year",
+      "Closures: when a park or reserve closes a part of a river, the app names the park or reserve",
+      "Share: send a link to a spot. It opens in the app, or on the website",
+      "Who says so: rules are grouped by who made them, with their exact words",
+    ],
+    // (T1306) a phone's own thing: the website does not download the map
+    only: {
+      "Map: the map download is smaller, so it uses less data": "app",
+    },
+  },
+  {
     // (T1446/T1447, b012/4) opened by the first 0.12.0 change a 0.11.0 app cannot read (the release file `tile-keys`,
     // app_reads.json). (T1411, owner 2026-12-09: "A: Five bullets") the anglers' bullets; the owner clears `draft`.
     // (T1603) 0.12.0 never left the internal tracks: 1.0.0 is its rc.6 with only the version changed, so its entry is

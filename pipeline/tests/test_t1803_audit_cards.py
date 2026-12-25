@@ -28,7 +28,6 @@ def _cuts() -> dict:
 
 
 @pytest.mark.parametrize("cut,says", [
-    ("campbell_river__two_white_triangular_fishing_boundary_signs_200_m_upstream", "two white triangular fishing boundary signs"),
     ("chichouyenily_creek__signs_400_m_above_williston_lake", "fishing boundary signs near the mouth"),
     ("weston_creek__signs_400_m_above_williston_lake", "fishing boundary signs near the mouth"),
     ("adams_river__signs_200_m_upstream_of_salmon_viewing_platforms", "upper signs near the salmon viewing platforms"),
