@@ -26,6 +26,11 @@ export interface ReportWhere {
   /** the part's index in its water (the route's), and its label as the page wrote it ("Mouth → Source") */
   part?: number | null;
   partLabel?: string | null;
+  /** (T1926) a stream with no name: the link to the place on it, as the page's own address has it. Sent as the part's label (a key the endpoint
+   *  takes already); a named water has none, its id says which it is */
+  link?: string | null;
+  /** (T1926) the line tapped on a stream with no name: tells one unfinished report from the next on this device, never listed or sent */
+  tapped?: number | null;
   /** the day the page answers for, as the page wrote it */
   day?: string | null;
   /** the Regulations tab the report was asked from */
@@ -125,6 +130,7 @@ export function whereLines(w: ReportWhere): string[] {
   if (w.place || w.water) out.push(say.water([w.place, w.water ? `(${w.water})` : null].filter(Boolean).join(" ")));
   const part = [w.part ?? null, w.partLabel ? `(${w.partLabel})` : null].filter((x) => x !== null).join(" ");
   if (part) out.push(say.part(part));
+  if (w.link) out.push(say.link(w.link));
   // (T352) the section handle is sent with this row, so it is listed (meaningful only beside its data release)
   if (w.section !== null && w.section !== undefined) out.push(say.section(w.section));
   if (w.mode) out.push(say.mode(MENU_WORDS.report.modes[w.mode as keyof typeof MENU_WORDS.report.modes] ?? w.mode));
@@ -292,7 +298,8 @@ export function reportPayload(i: { id: string; created: string; reason: ReportRe
     if (w.place) c.place = cut(w.place);
     if (w.water) c.water = cut(w.water);
     if (w.part !== null && w.part !== undefined) c.part = w.part;
-    if (w.partLabel) c.partLabel = cut(w.partLabel);
+    const label = w.partLabel ?? w.link;
+    if (label) c.partLabel = cut(label);
     if (w.section !== null && w.section !== undefined) c.section = w.section;
     if (w.day) c.day = cut(w.day);
     if (w.mode) c.mode = cut(w.mode);

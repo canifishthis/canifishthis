@@ -285,7 +285,7 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     priceNote: buy.some((b) => b.price) || inlinePrices ? LIC.PRICE_NOTE : null });
 
   // the paper licence: the record duties that reach this part (answers display part paper_licence)
-  const paperRules = (inp.item?.parts[inp.partIx]?.paper_licence ?? []).map((r) => inp.rules.get(r));
+  const paperRules = (inp.item ? inp.item.parts[inp.partIx]?.paper_licence ?? [] : sectionPaperRules(inp)).map((r) => inp.rules.get(r));
   if (P.requirements.some((x) => x.when.act === "retaining_recorded") && paperRules.length) {
     const fishOf = (f: Readonly<Record<string, any>>): string => {
       const min = ((f.lengths ?? []) as { min_cm?: number | null }[]).find((l) => l.min_cm != null);
@@ -300,6 +300,25 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
   if (!P.requirements.length && !P.none_needed) out.push({ cls: "muted", text: LIC.NOTHING });
   if ((P.guiding ?? []).length) out.push({ cls: "lostlist lopen", label: LIC.GUIDING, cards: P.guiding!.map((o) => otherCard(inp, o)) });
   return out;
+}
+
+/**
+ * (T1970) The record duties of a water with NO NAME. A named water's part stores them (`paper_licence`, RULINGS P45); a
+ * section has no part facts, so the same rule is read from the answer it does have: its set's rules with
+ * `record_retention` whose fish some day of the year may be KEPT here (the stored rows' status). A fish the book gives no
+ * limit for anywhere in the year (adult chinook: DFO sets it) has no status, so its duty stays.
+ */
+function sectionPaperRules(inp: Pick<RegsInputs, "ruleset" | "rules" | "year">): number[] {
+  if (!inp.ruleset || !inp.year) return [];
+  const rows = inp.year.rowsBySeg;
+  return [...new Set([...inp.ruleset.reach, ...inp.ruleset.trib])].filter((rix) => {
+    const r = inp.rules.get(rix);
+    if (!r.f.record_retention) return false;
+    const origins = r.f.origin ? [r.f.origin as "hatchery" | "wild"] : ["hatchery", "wild"] as const;
+    const states = rows.flatMap((seg) => r.species.flatMap((fish) => origins.map((o) => seg?.fish[fish]?.[o]?.status)))
+      .filter((x) => x !== undefined);
+    return !states.length || states.some((x) => x === "keep" || x === "no_limit");
+  });
 }
 
 /** A curated undrawn part that already starts by saying where it is: a preposition, a compass side followed by "of"
