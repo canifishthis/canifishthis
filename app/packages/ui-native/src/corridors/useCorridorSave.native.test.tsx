@@ -85,7 +85,7 @@ describe("(T1749) a lake", () => {
 });
 
 describe("(T1856) a water whose pictures a saved neighbour already holds", () => {
-  it("Download is grey, and the window says why", async () => {
+  it("(T1958) it can be saved, at 0 MB; once it is saved itself, Download is grey and the window says why", async () => {
     reads.lines = [[[-123, 49], [-122.98, 49], [-122.98, 49.01], [-123, 49.01], [-123, 49]]];
     render(<Harness w={{ ...water, name: "Lake A", kind: "lake" }} />);
     openWindow();
@@ -94,6 +94,15 @@ describe("(T1856) a water whose pictures a saved neighbour already holds", () =>
     fireEvent.click(screen.getByTestId("corridor-save-download"));
     CORRIDORS.set([{ ...(saved.list[0] as Corridor), state: "kept" }]);
     cleanup();
+    render(<Harness w={{ ...water, item: "item-b", name: "Lake B", kind: "lake" }} />);
+    openWindow();
+    await waitFor(() => expect(text("corridor-save-held")).toBe("0 MB, uses pictures you already have"));
+    expect(enabled()).toBe(true);
+    fireEvent.click(screen.getByTestId("corridor-save-download"));
+    expect((saved.list.at(-1) as Corridor).item).toBe("item-b");
+    cleanup();
+    // saved twice over (one of them is what a new one replaces): the other holds the lake already
+    CORRIDORS.set([{ ...(saved.list.at(-1) as Corridor), state: "kept" }, { ...(saved.list.at(-1) as Corridor), id: "again", state: "kept" }]);
     render(<Harness w={{ ...water, item: "item-b", name: "Lake B", kind: "lake" }} />);
     openWindow();
     await waitFor(() => expect(text("corridor-save-held")).toBe("It is already on this device."));

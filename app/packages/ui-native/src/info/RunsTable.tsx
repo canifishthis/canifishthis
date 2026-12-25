@@ -12,7 +12,7 @@
  */
 import { useState } from "react";
 import { Divider } from "../Divider";
-import { NameValue } from "../NameValue";
+import { NameValue, useNarrowWindow } from "../NameValue";
 import { Image, View } from "react-native";
 import { runsNowLine, runsHowLine, runsSeriesLabel, INFO_CARD_WORDS, MONTH_PENTADS, PENTADS, RUN_WORDS, type RunCountsVM, type RunFish, type RunLane, type RunsTable, type Season } from "@app/core";
 import { Text } from "../Text";
@@ -85,20 +85,25 @@ export function RunsTableView({ table, fishImages, palette }: { table: RunsTable
 function FishRow({ fish, table, open, onPress, art, palette }: {
   fish: RunFish; table: RunsTable; open: boolean; onPress: () => void; art: FishImages[string][number]["thumb"] | undefined; palette: Palette;
 }) {
+  const narrow = useNarrowWindow(); // (T1975) the name goes under the picture there: "Steelhead" broke in two at 195 px
   return (
     <View testID="runs-fish" >
       <Divider palette={palette} />
       <Pressable testID={`runs-fish-${fish.code ?? fish.name}`} accessibilityRole="button" accessibilityLabel={fish.label} aria-expanded={open}
                  onPress={onPress} style={{ minHeight: MIN_HIT, paddingVertical: SPACE.s2, gap: SPACE.s1 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
-          {art ? <Image source={art} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: 44, height: 22 }} /> : null}
-          {/* (T1954) with no room beside it, the note goes under the name: "Steelhead" broke in two at 320 px */}
-          <NameValue name={fish.name} fontSize={TYPE.bodyStrong.fontSize} gap={SPACE.s2}
-                     value={fish.now && <Text testID="runs-now" style={{ ...TYPE.small, color: palette.ink, fontWeight: "600" }}>
-                       {runsNowLine(fish.nowWords)}</Text>}>
-            <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{fish.name}</Text>
-            {fish.years && <Text testID="runs-years" style={{ ...TYPE.small, color: palette.sub }}>{fish.years}</Text>}
-          </NameValue>
+          <View testID="runs-name" style={{ flex: 1, gap: SPACE.s2, ...(narrow ? null : { flexDirection: "row", alignItems: "center" }) }}>
+            {art ? <Image source={art} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: 44, height: 22 }} /> : null}
+            <View style={{ flexDirection: "row", ...(narrow ? null : { flex: 1 }) }}>
+              {/* (T1954) with no room beside it, the note goes under the name: "Steelhead" broke in two at 320 px */}
+              <NameValue name={fish.name} fontSize={TYPE.bodyStrong.fontSize} gap={SPACE.s2}
+                         value={fish.now && <Text testID="runs-now" style={{ ...TYPE.small, color: palette.ink, fontWeight: "600" }}>
+                           {runsNowLine(fish.nowWords)}</Text>}>
+                <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{fish.name}</Text>
+                {fish.years && <Text testID="runs-years" style={{ ...TYPE.small, color: palette.sub }}>{fish.years}</Text>}
+              </NameValue>
+            </View>
+          </View>
           <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />
         </View>
         <View testID="runs-cells" style={{ flexDirection: "row", gap: 2 }}>

@@ -222,7 +222,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
   // opened then read the last water's line)
   const corridorWater = useMemo(() => dv && dv.wholeBounds && !kept
     ? { item: item ?? dv.regs.item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, box: dv.wholeBounds,
-        selected: dv.selected, partBox: dv.partBox, lowBox: dv.lowBox, upBox: dv.upBox, mouth: dv.mouthAt, at: map.at, ...(item === null ? { tight: true } : {}) } : null, [dv, item, kept, map.at]);
+        selected: dv.selected, partBox: dv.partBox, partName: dv.shown, lowBox: dv.lowBox, upBox: dv.upBox, mouth: dv.mouthAt, at: map.at, ...(item === null ? { tight: true } : {}) } : null, [dv, item, kept, map.at]);
   const save = useCorridorSave(corridorWater, palette);
   // (T1545) a phone's unnamed reach: its own line, read as the save window reads it, drawn lit and framed (the web reads none)
   const reachLine = useReachLine(item === null && !!dv && !kept, dv?.fitKey ?? "", map.at, dv?.selected ?? [], dv?.wholeBounds ?? null);

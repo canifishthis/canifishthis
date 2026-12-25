@@ -62,7 +62,7 @@ export function useCameraEvents(live: Live, p: {
     const ne = e.nativeEvent;
     // (T876) not for a fit: it glides behind a held pane, and the labels would only delay "drawn whole" (`label-hold.ts`)
     if (holdOn.current && !live.fitMoving.current) hold.machine.start(ne?.zoom);
-    if (ne?.userInteraction && meNow.current?.following) meNow.current.onRelease?.();
+    if (ne?.userInteraction && meNow.current?.on) meNow.current.onRelease?.();
   }, [hold]);
   const onRegionDidChange = useCallback((e: RegionEvent) => {
     setCamMoving(false);

@@ -225,6 +225,8 @@ export function Shell(p: ShellProps) {
   const ownCamera = useRef<Camera>(HOME);
   /** The water's map view keeps its own camera (P15), across waters, so the browse map's is left where it was. */
   const ownWaterCamera = useRef<Camera | null>(null);
+  /** (T1957) was a camera held from before THIS mount: read before the line below puts this mount's own there, or every open says yes */
+  const [heldCamera] = useState(() => !!p.cameraHold?.browse);
   // (T369 D12) held by the app when it asks (`cameraHold`): the refs outlive a recreated activity's remount
   const camera = p.cameraHold ? (p.cameraHold.browse ??= ownCamera) : ownCamera;
   const waterCamera = p.cameraHold ? (p.cameraHold.water ??= ownWaterCamera) : ownWaterCamera;
@@ -264,9 +266,9 @@ export function Shell(p: ShellProps) {
    */
   const rail = useMapRail(go, route);
   /** (T303) my location on the browse maps: asked on the button's tap, never before */
-  const me = useMyLocation(locate);
+  const me = useMyLocation(locate, () => camera.current);
   /** (T384) a plain open (no start link took it anywhere, no camera held from before) goes to the reader: read once */
-  const [opensHere] = useState(() => opensAtMe(p.initialRoute, p.arriveAt ?? p.fitAt ?? p.regsStart ?? null, !!p.cameraHold?.browse));
+  const [opensHere] = useState(() => opensAtMe(p.initialRoute, p.arriveAt ?? p.fitAt ?? p.regsStart ?? null, heldCamera));
   /** THE MENU (owner 2026-10-21): its pages, listed by the More tab (T48), mounted below as back layers (menu/MenuHost). */
   const menu = useMenu();
   /** the folders' file, opened once */

@@ -5,6 +5,7 @@
  * default, nothing read; a start link (a water) → the link, nothing read. The map renderer is a line saying what the
  * Shell handed it (no WebGL in jsdom).
  */
+import type { ComponentProps } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { Text } from "react-native";
@@ -43,12 +44,13 @@ const memory = (v: string | null = null): LocationAskStore & { v: string | null 
   return s;
 };
 
-function mount(o: { start?: Route; locate: Locate; ask?: LocationAskStore | null }) {
+type Hold = NonNullable<ComponentProps<typeof Shell>["cameraHold"]>;
+function mount(o: { start?: Route; locate: Locate; ask?: LocationAskStore | null; hold?: Hold }) {
   render(
     <GestureHandlerRootView>
       <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
              tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={o.start}
-             locate={o.locate} locationAsk={o.ask ?? null} />
+             locate={o.locate} locationAsk={o.ask ?? null} cameraHold={o.hold ?? {}} />   {/* the app always hands a hold; empty on a cold start */}
     </GestureHandlerRootView>,
   );
 }
@@ -60,6 +62,16 @@ describe("(T384) the app opens on the reader's location", () => {
     mount({ locate: loc });
     await waitFor(() => expect(state()).toContain(`me ${FIX.lat},${FIX.lon} centre 1 zoom ${OPEN_ZOOM}`));
     expect(loc.here).toHaveBeenCalledTimes(1);
+  });
+
+  it("(T1957) a recreated activity (the app's hold has a camera already): the map comes back where it was, nothing read", async () => {
+    const hold: Hold = {}, loc = locateAs("granted");
+    mount({ locate: loc, hold });
+    await waitFor(() => expect(state()).toContain("centre 1"));
+    cleanup();
+    mount({ locate: loc, hold });
+    await new Promise((r) => setTimeout(r, 20));
+    expect([loc.here.mock.calls.length, state()]).toEqual([1, expect.stringContaining("me off")]);
   });
 
   it("never asked: asked once on this open (kept), and the map waits for nothing meanwhile", async () => {
