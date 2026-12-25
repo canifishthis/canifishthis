@@ -373,7 +373,7 @@ export function Shell(p: ShellProps) {
    * (T263) THE BELL'S "DATA UPDATE" ROW: the release's state (waiting for Wi-Fi, downloading, ready).
    * "Download now" turns on large updates over mobile data (the sheet asked first); "Apply now" restarts the app onto it.
    */
-  const releaseVM = releaseNoticeVM(syncState.updates?.release ?? null);
+  const releaseVM = releaseNoticeVM(syncState.updates?.release ?? null, Platform.select({ ios: true, default: false }));
   /*
    * (T390) THE BELL'S "APP UPDATE" SECTION: a newer app (gentle), or a release refused because it needs one (strong:
    * "New data needs the latest app"), with one Update button — Play's in-app update, the App Store page, or the staging

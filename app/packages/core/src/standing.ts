@@ -130,9 +130,6 @@ export function levelName(pct: number): string {
   return `the level that ${count} of 10 days are ${low ? "over" : "under"} ${SEASON}`;
 }
 
-/** "10 to 90" — the whole-number scale a custom alert level is typed on, in a sentence. */
-export const levelSpan = (lo: number, hi: number): string => `${lo} to ${hi}`;
-
 /**
  * "Less water than on 7 to 9 of 10 days" — an estimate's interval (whole percents), said as the two counts it spans, held to 9
  * (never "10 of 10"). Both ends on one side share its word; an interval across the middle says both.
@@ -145,9 +142,6 @@ export const daysRange = (lo: number, hi: number): string => {
   const [x, y] = [n(a), n(b)].sort((u, v) => u - v);
   return `${up(word(a))} water than on ${x === y ? x : `${x} to ${y}`} of 10 days`;
 };
-
-/** An alert preset's chip: "Middle" (the middle level), else the short form for that level ("less than 8 of 10 days"). */
-export const levelChip = (pct: number): string => (pct === 50 ? "Middle" : daysShort(pct / 100));
 
 /** "Lower than normal · less water than on 8 of 10 days" — a row, a chart label. Null when there is no percentile. */
 export function standingShort(percentile: number | null, band: Standing | null = null): string | null {
