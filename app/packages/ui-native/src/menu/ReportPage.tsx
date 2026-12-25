@@ -50,7 +50,8 @@ export function ReportPage({ diagnostics, contact, palette, sender = null, draft
   }, [drafts, at, done, reason, what, email, mayContact, off]);
   const [shareFailed, setShareFailed] = useState(false);
   // (T1698) no restart onto an update while a report is being written (sent, or kept to send later: it is done)
-  useDraft(!done && ((what.trim() !== "" && what !== (at.ask ?? "")) || email.trim() !== ""));
+  // (T1926) nor while a report is held in memory alone
+  useDraft((tx.state.kind === "queued" && !tx.state.kept) || !done && ((what.trim() !== "" && what !== (at.ask ?? "")) || email.trim() !== ""));
   const rows = useMemo(() => diagnosticRows(diagnostics), [diagnostics]);
   const on = useMemo(() => Object.fromEntries(rows.map((r) => [r.k, !off[r.k]])) as Partial<Record<DiagKey, boolean>>,
                      [rows, off]);
@@ -74,7 +75,7 @@ export function ReportPage({ diagnostics, contact, palette, sender = null, draft
 
   // (T237) sent, or kept for later: the confirmation in the form's place, and a way to report something else
   if (tx.state.kind === "sent" || tx.state.kind === "queued") {
-    const said = tx.state.kind === "sent" ? w.sent : tx.state.offline ? w.queued : w.queuedRetry;
+    const said = tx.state.kind === "sent" ? w.sent : !tx.state.kept ? w.queuedOpen : tx.state.offline ? w.queued : w.queuedRetry;
     return (
       <>
         <View testID="report-done" accessibilityRole="alert"

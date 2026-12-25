@@ -1533,6 +1533,12 @@
     "priceNote": "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"
    },
    {
+    "cls": "paper",
+    "lead": "Keep an adult chinook or hatchery steelhead? ",
+    "strong": "Carry your paper licence",
+    "tail": " (16 and over) and record it right away."
+   },
+   {
     "cards": [
      {
       "forWho": "For every angler:",

@@ -203,6 +203,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 32. T1925, on an Android phone at the release pass: on a very weak signal (or the line cut to nothing with the phone still "online"), tap a shared
     river link in a message. After about 10 seconds the bar "The app could not open this link" stands over the map. With the signal back, the
     river opens by itself or with "Try again". Open another page first: the river does not open over it.
+33. T1926, at the release pass, on a phone: open a saved spot, the three dots, "Report a problem": the form comes over the spot at once, and Back
+    returns to the spot. The same from a visit of it.
 34. T1927, at the release pass, on a phone and on a day the rivers move: add a visit for this morning in the evening. The flow at the top is the
     one the table shows for the visit's hour. A visit saved that way with 1.0.0 shows the same after the update.
 

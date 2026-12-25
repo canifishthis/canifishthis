@@ -6,7 +6,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { ReportPayload } from "@app/core";
+import { spotReportWhere, type ReportPayload } from "@app/core";
 import type { ReportSendResult } from "@app/data";
 import { ERROR_LOG, draftOpen, useMenu, type ReportSender, type Route } from "@app/ui";
 import { LIGHT } from "../theme";
@@ -122,7 +122,7 @@ describe("Send report (T237)", () => {
   });
 
   it("(T1698) while it is being written the app does not restart onto an update; sent, cleared or closed, it may", async () => {
-    const { s } = sender({ kind: "queued", offline: true });
+    const { s } = sender({ kind: "queued", offline: true, kept: true });
     const { unmount } = render(<Host info={{ appBuild: null, contact: null, report: s }} />);
     click("open");
     const held = [draftOpen()];
@@ -142,7 +142,7 @@ describe("Send report (T237)", () => {
   });
 
   it("offline: saved on the device, to be sent later", async () => {
-    const { s } = sender({ kind: "queued", offline: true });
+    const { s } = sender({ kind: "queued", offline: true, kept: true });
     render(<Host info={{ appBuild: null, contact: null, report: s }} />);
     click("open");
     type("report-what", "x");
@@ -152,6 +152,17 @@ describe("Send report (T237)", () => {
       .toBe("You are offline. Your report is saved on this device and will be sent when you are back online.");
     act(() => { fireEvent.click(screen.getByLabelText("Report something else")); });
     expect((screen.getByTestId("report-what") as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it("(T1926) offline and the device would not store it: says to keep the app open, and the app does not restart onto an update", async () => {
+    const { s } = sender({ kind: "queued", offline: true, kept: false });
+    render(<Host info={{ appBuild: null, contact: null, report: s }} />);
+    click("open");
+    type("report-what", "x");
+    act(() => { fireEvent.click(screen.getByLabelText("Send report")); });
+    await flush();
+    expect([screen.getByTestId("report-done-text").textContent, draftOpen()])
+      .toEqual(["Your report is not sent yet. Keep the app open until you are back online.", true]);
   });
 
   it("(T1707) the preview shows the kind of problem and the email that Send sends beside the words", () => {
@@ -204,9 +215,31 @@ describe("Send report (T237)", () => {
     click("open"); const first = what();
     act(() => { fireEvent.click(screen.getByLabelText("Send report")); });
     escape();
-    await act(async () => { arrive({ kind: "queued", offline: true }); });
+    await act(async () => { arrive({ kind: "queued", offline: true, kept: true }); });
     click("open");
     expect([second, first, what()]).toEqual(["", "First creek", ""]);
+  });
+
+  it("(T1926) two streams with no name keep one unfinished report each when only the tapped line tells them apart (Conditions, Facts, Map)", () => {
+    const creek = (tapped: number) => ({ screen: "water · conditions", place: "Unnamed stream", water: null, part: null, section: null, tapped }) as unknown as typeof WHERE;
+    render(<Host info={{ appBuild: null, contact: null, report: sender({ kind: "sent" }).s }} where={creek(1)} other={creek(2)} />);
+    const what = () => (screen.getByTestId("report-what") as HTMLTextAreaElement).value;
+    const escape = () => { act(() => { fireEvent.keyUp(document, { key: "Escape" }); }); settle(); };
+    click("open"); type("report-what", "First creek"); escape();
+    click("open-other"); const second = what(); escape();
+    click("open");
+    expect([second, what(), screen.getByTestId("report-preview").textContent!.includes("tapped")]).toEqual(["", "First creek", false]);
+  });
+
+  it("(T1926) a saved spot opened over a water: the report names the spot, and nothing of the water below it", async () => {
+    const { s, sent } = sender({ kind: "sent" });
+    const over = { mode: "water", stack: [{ item: null, view: "map", part: null, tapSid: 812345 }] } as unknown as Route;
+    render(<Host info={{ appBuild: null, contact: null, report: s }} route={over} map={MAP} where={spotReportWhere("spot_ab12") as typeof WHERE} />);
+    click("open");
+    type("report-what", "x");
+    act(() => { fireEvent.click(screen.getByLabelText("Send report")); });
+    await flush();
+    expect(sent[0]!.context).toEqual({ platform: "web", tiles: "10cbcb72e9f907cf.edc12ab96087", screen: "spot", place: "Spot spot_ab12" });
   });
 
   it("refused: says why and keeps the form", async () => {
