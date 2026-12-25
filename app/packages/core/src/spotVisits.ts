@@ -15,7 +15,7 @@
  * counts 2³ = 8 times as much. It is how YOUR RATED VISITS compare, never a claim about fish: the words say so.
  */
 import { spotDay } from "./day";
-import { LIKE_READS, likeDayHeadSaid, type LikeDay } from "./likeVisit";
+import { LIKE_READS, LIKE_WORDS, likeDayHeadSaid, type LikeDay } from "./likeVisit";
 
 /**
  * THE RATING SCALE (owner: default 1–5 stars). A rating is a whole number 1 … `max`, stored as that number; `words[n-1]`
@@ -114,19 +114,24 @@ export interface DayPrediction {
   top: RatedLike | null;
   /** True when even the most alike visit is not "similar" (below LIKE_READS.similar). */
   far: boolean;
+  /** (T1989) what the score leaves out or is less sure of: no flow in it, for any of its visits (the day's own reason first), else the
+   *  closest visit's low-water caveat; null: neither */
+  note: string | null;
 }
 
 /** One day's prediction from its rated visits' likenesses (the header's formula). */
 export function predictDay(date: string, scored: readonly RatedLike[]): DayPrediction {
   const counted = scored.filter((s) => isRating(s.rating) && s.day.score !== null);
-  if (!counted.length) return { date, value: null, rests: 0, top: null, far: false };
+  if (!counted.length) return { date, value: null, rests: 0, top: null, far: false, note: null };
   const top = counted.reduce((a, b) => (b.day.score! > a.day.score! || (b.day.score === a.day.score && b.visitedAt > a.visitedAt)
     ? b : a));
   const w = counted.map((s) => (s.day.score! / 100) ** PREDICT_POWER);
   const sum = w.reduce((a, b) => a + b, 0);
   // every visit 0 % alike: nothing to weigh, said as "not much like any", never a made-up mean
   const value = sum > 0 ? Math.round((counted.reduce((a, s, i) => a + w[i]! * s.rating, 0) / sum) * 10) / 10 : null;
-  return { date, value, rests: counted.length, top, far: top.day.score! < LIKE_READS.similar * 100 };
+  const dry = counted.every((s) => s.day.basis === "weather") ? counted.map((s) => s.day.note) : [];
+  return { date, value, rests: counted.length, top, far: top.day.score! < LIKE_READS.similar * 100,
+           note: dry.find((n) => n === LIKE_WORDS.noFlowAhead) ?? dry[0] ?? top.day.caveat };
 }
 
 /** A visit's date: "Sun 15 Nov", with the year when it is not this year: "Thu 20 Aug 2025". */

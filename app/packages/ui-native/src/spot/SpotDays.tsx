@@ -65,6 +65,8 @@ function Pane({ d, palette }: { d: LikeDayVM; palette: Palette }) {
           {d.read && <Badge palette={palette} look="strong" label={d.read} />}
         </View>
       </View>
+      {/* (T1989) what the score does not know comes first, as it did before the visits were rated */}
+      {sd.note && <Text testID="spot-day-note" style={{ ...TYPE.small, color: palette.ink }}>{sd.note}</Text>}
       {sd.far && (
         <View testID="spot-day-weak" style={{ padding: SPACE.s2, backgroundColor: palette.tint, borderLeftWidth: 3, borderLeftColor: palette.ink }}>
           <Text style={{ ...TYPE.small, color: palette.ink }}>{W.weak}</Text>

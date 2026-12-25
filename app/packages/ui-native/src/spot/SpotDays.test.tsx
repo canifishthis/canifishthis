@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { LikeDayVM, LikeVisitView } from "@app/ui";
 import { SpotDays } from "./SpotDays";
+import { actionsStack } from "./SpotPage";
 import { LIGHT } from "../theme";
 
 afterEach(cleanup);
@@ -12,11 +13,26 @@ const show = (d: LikeDayVM) => render(<SpotDays like={{ days: [d] } as unknown a
 
 describe("<SpotDays>", () => {
   it("a day with a score: Based on, the visits and the closest one", () => {
-    show(day("4.2", { rests: 2, far: false, factors: [], closest: { stars: "4★", date: "Sun 6 Dec", pct: 80 } }));
+    show(day("4.2", { rests: 2, far: false, note: null, factors: [], closest: { stars: "4★", date: "Sun 6 Dec", pct: 80 } }));
     expect(screen.getByTestId("spot-day-based-on").textContent).toBe("Based on2 rated visitsClosest visit: 4★ on Sun 6 Dec80% similar");
   });
   it("no score (the forecast did not come): no count of visits", () => {
-    show(day("-", { rests: 0, far: true, factors: [], closest: null }));
+    show(day("-", { rests: 0, far: true, note: null, factors: [], closest: null }));
     expect([screen.getByTestId("spot-day-pane").textContent!.includes("rated visit"), screen.queryByTestId("spot-day-based-on")]).toEqual([false, null]);
+  });
+  it("(T1989) what the score leaves out is said at the top, before what it rests on", () => {
+    const NOTE = "No flow forecast for this day. The score uses weather only.";
+    show(day("5.0★", { rests: 1, far: false, note: NOTE, factors: ["Cloud: More cloud than on your visit"], closest: { stars: "5★", date: "Sun 6 Dec", pct: 97 } }));
+    expect(screen.getByTestId("spot-day-pane").textContent).toBe(
+      `Mon, 1 Jul5.0★${NOTE}Based on1 rated visitClosest visit: 5★ on Sun 6 Dec97% similarCompared with your 5★ visit on Sun 6 DecCloudMore cloud than on your visit`);
+  });
+});
+
+describe("(T1989) Map, Parking and Share", () => {
+  it("side by side at the sizes most people use; one under the other when the largest text needs it; before a layout, side by side", () => {
+    const at = (room: number) => [1, 1.15, 1.3, 2, 3.1].map((scale) => actionsStack(room, scale));
+    expect([at(288), at(328), at(380), at(700)]).toEqual([
+      [false, false, true, true, true], [false, false, false, true, true], [false, false, false, true, true], [false, false, false, false, false]]);
+    expect(actionsStack(0, 2)).toBe(false);
   });
 });

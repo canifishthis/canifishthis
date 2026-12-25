@@ -74,7 +74,7 @@ describe("predictDay — similarity-weighted ratings", () => {
     const nothing: RatedLike = { id: "x", rating: 5, visitedAt: OCT12,
       day: likeDay({ flow: null, tempC: null, rainMm: null, windKph: null, cloudPct: null }, { date: DAY, ...THEN }) };
     const unrated = { ...rated("u", 3, OCT12), rating: null as unknown as number };
-    expect(predictDay(DAY, [nothing, unrated])).toEqual({ date: DAY, value: null, rests: 0, top: null, far: false });
+    expect(predictDay(DAY, [nothing, unrated])).toEqual({ date: DAY, value: null, rests: 0, top: null, far: false, note: null });
     expect(predictDay(DAY, [nothing, unrated, rated("a", 2, SEP3)]).rests).toBe(1);
     expect(predictText(predictDay(DAY, []))).toBe("—");
   });

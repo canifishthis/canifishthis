@@ -151,15 +151,12 @@ export function comingConditions(f: LikeFetched, days: readonly string[], hour: 
     const got = before.map((b) => f.weather!.days.find((x) => x.date === b)?.precipMm ?? null);
     return got.every((v) => v !== null) ? got.reduce((s, v) => s + v!, 0) : null;
   };
-  // (T284) a day no forecast reaches carries TODAY's reading forward — said so, and counted for less (core `likeDay`);
-  // "weather only" is for a station with no reading at all
-  const nowFlow = f.flowNow ? f.flow?.[f.flowNow] ?? null : null;
+  // (T1989, owner 2026-12-25 "Only the weather") a day no forecast reaches has no flow, as the river's own page says ("No estimate"):
+  // never today's reading again, which called a day great while a flood came
   return days.map((date) => {
     const h = f.weather?.hours.find((x) => x.at === `${date}T${hour}`);
     const by = f.flowModels?.[date];
-    const own = f.flow?.[date] ?? null;
-    const carried = own === null && nowFlow !== null;
-    return { date, flow: own ?? nowFlow, ...(carried ? { flowCarried: true } : {}),
+    return { date, flow: f.flow?.[date] ?? null,
              ...(by ? { flowModel: by.model, flowLowWater: !!by.lowWater } : {}),
              tempC: h?.tempC ?? null, rainMm: rainOf(date), windKph: h?.windKph ?? null, cloudPct: h?.cloudPct ?? null,
              pressureHpa: h?.pressureHpa ?? null };
