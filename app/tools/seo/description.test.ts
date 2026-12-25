@@ -203,7 +203,11 @@ describe("(T1985, owner 2026-12-25) a water closed to most adults says so first"
   });
   it("a build stops on a text that does not say it first", () => {
     const w = lake(p(APR_SEP)), none: AccessOf = () => null;
-    expect(descriptionProblem(w, none, `${HEAD}Open all year.`)).toBe(`does not say Closed to most anglers 16 and over Apr 1–Sep 30 first: ${HEAD}Open all year.`);
+    expect(descriptionProblem(w, none, `${HEAD}Open all year.`)).toBe(`says Open all year of a water closed to most adults: ${HEAD}Open all year.`);
+    expect(descriptionProblem(w, none, `${HEAD}No powered boats.`)).toBe(`does not say Closed to most anglers 16 and over Apr 1–Sep 30 first: ${HEAD}No powered boats.`);
     expect(descriptionProblem(w, none, descriptionOf(w, "Idlewild Lake"))).toBeNull();
+    const all = `${HEAD}Closed to most anglers 16 and over; Open all year.`;
+    expect(descriptionProblem(lake(p(ALL)), none, all)).toBe(`says Open all year of a water closed to most adults: ${all}`);
+    expect(descriptionProblem(lake(p(ALL), p(null)), none, `${HEAD}Open all year.`)).toBe(`says Open all year of a water closed to most adults: ${HEAD}Open all year.`);
   });
 });

@@ -227,6 +227,9 @@ export function descriptionProblem(m: Pick<WaterModel, "parts">, access: AccessO
   if (m.parts.length && barred.every((t) => t !== null) && !says.startsWith(`: ${barred[0]!}`)) return `does not say ${barred[0]!} first: ${description}`;
   if (never && barred.some((t) => t === null) && !says.startsWith(`: ${SEARCH_RESULT_WORDS.closed(null)}`)) return `does not say ${SEARCH_RESULT_WORDS.closed(null)} first: ${description}`;
   const adults = never || barred.every((t) => t !== null) ? null : closedToAdults(m);
+  // the only open days it may name are those open to every angler (none, where the parts differ)
+  const open = /\bOpen ([^.;]*)/.exec(says)?.[1];
+  if (open !== undefined && m.parts.some((p) => adultsOf(p)) && open !== adults?.open.join(", ")) return `says Open ${open} of a water closed to most adults: ${description}`;
   if (adults && !says.startsWith(`: ${adults.says}`)) return `does not say ${adults.says} first: ${description}`;
   if (somePartsBarred(m, access) && !says.includes(SEARCH_RESULT_WORDS.someBarred)) return `does not say ${SEARCH_RESULT_WORDS.someBarred} ${description}`;
   return null;
