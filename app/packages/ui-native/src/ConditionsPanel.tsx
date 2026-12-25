@@ -21,7 +21,7 @@ import { chartMarkLine, gaugeTempLine, CHANGE_LEGEND, CHANGE_WORDS, figureIn, CO
 import { openProbe, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
 import { useEscapeClosesFirst } from "./escapeCloses";
-import { changeView, currentFigure, memberMap, useAskAgain, useConditionsView, useForecastAttribution, useGaugeTemperature, useStationChart, useUnits,
+import { changeView, currentFigure, memberMap, useAskAgain, useRetried, useConditionsView, useForecastAttribution, useGaugeTemperature, useStationChart, useUnits,
          noRecordLine, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
          type AskAgain, type PanelFeed } from "@app/ui";
 import { GaugeGroups } from "./GaugeGroups";
@@ -139,7 +139,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
    */
   const vm = useConditionsView(source, section, day, horizon,
                                { feed, quantity: parameter ?? "discharge", start: gauge, retry: ask.n });
-  ask.watch(vm.failed);
+  // (T2005) and by itself while the app is open: a weak line loses the gauges' file and never says "offline"
+  const gaugesLost = useRetried(ask, vm.failed ? "failed" : vm.settled ? "ready" : "loading", String(section ?? ""));
   const station = vm.lead;
   // (T530) Share on the card: the charted gauge's public page, offered once the site is known to have one for the station
   // (a title that is only the station number is no name: the address is not made from it)
@@ -197,7 +198,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // (T508) DRAWN WHOLE: every first answer in (who speaks, the panel and its routes, the reading), and the chart's —
   // its quantities known, its record drawn (not loading, not the last chart dimmed while the next loads). What a pane
   // held over the browse map waits for (`shell/paneReveal.ts`), beside the route map's own draw (`MiniMap`).
-  const whole = !holding && vm.settled && (station === null || (known && (silent || (chart.state !== "loading" && !(chart.state === "ready" && chart.value?.pending)))));
+  const whole = !holding && vm.settled && (station === null || sc.recordLost || (known && (silent || (chart.state !== "loading" && !(chart.state === "ready" && chart.value?.pending)))));
   usePaneReady(whole);
   // (T1569) test bed only: each step of a Conditions open, once per reach, as it is first true (`cond:drawn` on the frame after `whole`)
   const stamped = useRef<{ at: string | null; seen: Set<string> }>({ at: null, seen: new Set() });
@@ -251,7 +252,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const at = others ?? reading;
   // (T581) the station's quantities not yet known and the asked one not among the reading's: nothing is said yet, rather than
   // a claim about the other quantity or its figure under this chart (the pane waits for `known` before it is shown)
-  const undecided = reading && !known && reading.figures[shown] == null;
+  const undecided = reading && !known && !sc.recordLost && reading.figures[shown] == null;
   const readingRows = undecided ? null : reading && otherOnly ? (
         <View ref={readingRing} collapsable={false} style={{ gap: SPACE.s1 }}>
           <Text testID="reading-other-quantity" style={{ ...TYPE.bodyStrong, color: palette.ink }}>
@@ -372,7 +373,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const small = notes.length ? <View style={{ gap: SPACE.s3 }}>{notes}</View> : undefined;
 
   /* (T1689) THE GAUGES COULD NOT BE READ: said as the app says any part that cannot come, with Try again; never "no gauge" */
-  const lost = vm.failed
+  const lost = gaugesLost
     ? <PartPending palette={palette} what={NET_WORDS.part.gauges} state="failed" onRetry={ask.again} testID="conditions-failed" /> : null;
 
   /* ONE READING ORDER, decided in `DonorPanel`: header → headline → detail → chart → map (T920) →

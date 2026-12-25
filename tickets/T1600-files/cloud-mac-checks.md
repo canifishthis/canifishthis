@@ -219,6 +219,12 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 40. T2001, on a phone: More says "Satellite imagery: Online, or saved areas". Help: "Closed" and "Closed to salmon" have white dashes, and the Conditions
     colours end with grey, "No estimate", as the Conditions map's Key does. With Settings > Units on Imperial a river's "More about this river" line has feet.
 41. T2002, on a phone: open Facts > Runs once with a good line. Close the app, set a very slow line, open Runs: the colours come after about 3 seconds.
+42. T2005, on a phone: open a river's Conditions and Map on a very weak signal (or cut the line while it loads): a sentence says what is missing, with
+    "Try again". Give the line back: it comes right by itself within a minute, or at once with "Try again". The same on Facts > Runs and a gauge's page.
+43. T2006, on an iPhone with VoiceOver: on a river's Conditions, swipe to the chart: it is read, and its day handle moves with a swipe up or down. On
+    Facts > Runs the day slider does the same, and "Runs" is said as "Runs: when fish come in from the sea".
+44. T2004, in a phone's browser held sideways: Conditions and Facts show the days or the runs at the left and the map at the right. Move the Runs slider
+    with a finger: the day follows. Tap a river, go back, turn the phone upright: nothing is cut off.
 45. T2007, on a phone: the Rules, Conditions and Facts maps have flat tabs from edge to edge beside the Key; the chosen one is white with a coloured line
     on top. With the phone's largest text the Key stands on its own line. Turned sideways nothing is cut.
 

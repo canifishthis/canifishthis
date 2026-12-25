@@ -174,7 +174,7 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
 }) {
   // the row's own box is there in every state (the states below are inside it), so the foot is findable while it waits or fails
   if (state.state === "loading" || state.state === "failed")
-    return <View testID={testID}><PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state={state.state} testID={`${testID}-${state.state}`} /></View>;
+    return <View testID={testID}><PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state={state.state} onRetry={state.state === "failed" ? state.again : undefined} testID={`${testID}-${state.state}`} /></View>;
   if (state.state === "none")
     return <View testID={testID}><Text testID={`${testID}-none`} style={{ ...TYPE.small, color: palette.sub }}>{state.line}</Text></View>;
   const { vm } = state;

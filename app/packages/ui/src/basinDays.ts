@@ -75,7 +75,7 @@ export function useBasinDays(i: {
     if (!feed) throw environmentError(new Error("basins: no gauge feed to read the days from"));
     const [classes, idx] = await Promise.all([source.standingClasses(), feed.index()]);
     // the day the horizons were read on goes with them, so a day's name and its value are always of one ask
-    return { id, quantity, from: bcNow(), standings: basinDayStandings(classes.basins.get(id) ?? [], idx, quantity) };
+    return { id, quantity, from: bcNow(), unread: !idx, standings: basinDayStandings(classes.basins.get(id) ?? [], idx, quantity) };
   }, `basin-days:${sourceKey(source)}:${id}:${quantity}:${i.epoch ?? 0}:${feed ? 1 : 0}#${v}:${today}`, asks,
      // the same group and quantity again (a feed refresh): the last days stay up until the new ones are in
      `basin-days:${sourceKey(source)}:${id}:${quantity}`);
@@ -89,6 +89,11 @@ export function useBasinDays(i: {
       return { state: "none", line: BASIN_DAYS_WORDS.noGroup[i.for] };
     }
     if (days.state === "failed" && group !== null && basin.state === "ready") return { state: "failed", error: days.error };
+    // (T2005) the live readings could not be read: said so, never "no gauge reading" for a watershed that has gauges
+    if (group !== null && days.state === "ready" && days.value.id === group.id && days.value.quantity === quantity && days.value.unread) {
+      shown.current = null;
+      return { state: "none", line: BASIN_DAYS_WORDS.unread(group.name) };
+    }
     // the days of THIS group: shown, and remembered as what is on screen
     // (the answer is tagged with its group AND quantity: the render right after a new question still holds the last one)
     if (group !== null && days.state === "ready" && days.value.id === group.id && days.value.quantity === quantity) {
