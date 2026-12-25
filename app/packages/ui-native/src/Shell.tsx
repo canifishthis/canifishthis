@@ -636,7 +636,7 @@ export function Shell(p: ShellProps) {
     return layered(withGuide(
       screen("spot", viewing.id, <SpotHost viewing={viewing} spotEdit={spotEdit} nav={nav} palette={palette} camera={camera} like={like}
                 dayFlow={dayFlow} photos={photos} onSaveSpot={onSaveSpot} onPatchSpot={p.onPatchSpot} onDeleteSpot={p.onDeleteSpot}
-                onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} show={rail.show}
+                onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} refreshNone={p.refreshNone} show={rail.show}
                 tiles={tiles} theme={theme} locate={locate} names={stationNames}
                 onAddVisit={rail.addVisit} onReport={(w) => menu.report(w, null)} sharePort={p.share ?? null} folders={folderStore}
                 // a visit's changed day reads the record again the way adding a spot reads the water
