@@ -269,7 +269,7 @@ def test_t1986_the_eleven_lakes_names_are_chosen_by_hand():
     entries = json.loads(CURATED.waters.name_variants.read_text(encoding="utf-8"))
     said = [n["name"] for e in entries for n in e["names"] if "T1986" in n.get("note", "") and n.get("display")]
     assert sorted(said) == ["LALUWISSIN LAKE", "LITTLE ANGUS HORNE", "LITTLE BLUE", "LITTLE HARMON", "LITTLE MILDRED",
-                            "LOWER SECOND", "STONEY LAKE", "TASHA LAKE", "TWIN LAKE #1", "WINEHOLT LAKE", "Lake in the Gap"]
+                            "LOWER SECOND", "Lake in the Gap", "STONEY LAKE", "TASHA LAKE", "TWIN LAKE #1", "WINEHOLT LAKE"]
     assert not [n["name"] for e in entries for n in e["names"] if n.get("display") and is_number_name(n["name"])]
 
 
