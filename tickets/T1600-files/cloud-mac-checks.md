@@ -190,6 +190,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     paper" off; "Open the chart"; Done brings the lake back with no flash of another map; in flight mode a new chart says it did not load.
     T1911, More > Offline maps: save Region 2, close the app half way and open it: it goes on. Then flight mode: a Region 2 lake's charts open, small
     pictures too. "Wi-Fi only" on and mobile data: "Waiting for Wi-Fi". Stop and Remove: "Storage used" goes down.
+32. T1925, on an Android phone at the release pass: on a very weak signal (or the line cut to nothing with the phone still "online"), tap a shared
+    river link in a message. After about 10 seconds the bar "The app could not open this link" stands over the map. With the signal back, the
+    river opens by itself or with "Try again". Open another page first: the river does not open over it.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
