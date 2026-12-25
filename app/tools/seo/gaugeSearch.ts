@@ -44,7 +44,7 @@ export function gaugeSearchFile(full: SearchIndexData<IndexWater, IndexPlace>, g
   if (missing.length) throw new Error(`gauge search: the release's index has no water ${missing.slice(0, 3).join(", ")}${missing.length > 3 ? ` (+${missing.length - 3})` : ""} that a gauge serves`);
   const stations: IndexWater[] = gauges.map((g) => ({ item: GAUGE_ITEM + g.station, name: g.name, kind: GAUGE_KIND, size: null, areaHa: null, pieces: 1, regions: [], mus: [], near: null }));
   const aliases: IndexAlias[] = [...full.aliases.filter((a) => known.has(a.item)),
-    ...gauges.map((g): IndexAlias => ({ item: GAUGE_ITEM + g.station, alias: g.station, source: null }))];
+    ...gauges.map((g): IndexAlias => ({ item: GAUGE_ITEM + g.station, alias: g.station }))];
   return { format: "gauge-search/1", release,
            index: { waters: [...waters, ...stations], aliases, places: full.places.map((p) => ({ ...p })), cuts: [] }, gauges: [...gauges] };
 }
