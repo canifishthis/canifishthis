@@ -35,8 +35,10 @@ closed to game fish is always closed to salmon too, with no exception. Closures 
 - `@app/core` `answers.ts` (was `rowStatus.ts`): `sectionAnswers` gives a stretch's two answers, `waterAnswers` a whole water's (the search
   row's dots). DFO's closure of all fishing is read in one place (`finfishWords`), under the map, the row, the page, its fish and the website.
 - `app/tools/both-answers.test.ts` asks the page, its Salmon card, a fish opened from it, both map views, the search row and the website about
-  the same stretch on six days: the whole mini release, the same with an invented DFO closure of all fishing, and a sample of the named release.
-  Eight faults put in on purpose, one at each place, were each caught.
-- What it found: the search row would have called tidal water "closed" on a day DFO closes all fishing there, where the map and the page say
-  neither. The row now says neither too. No stretch of r-82fc4a03690c is like that, so no angler saw it.
+  the same stretch on six days: the whole mini release, the same with an invented DFO closure of all fishing, and the named release (a sample,
+  and every water DFO closes to all fishing on one of the days). `answers.test.ts` holds the row where a water's stretches differ. Fourteen
+  faults put in on purpose were each caught. The readers share the lowest reads (`finfishWords`, `statusOn`), which have their own tests.
+- Two changes, both to match the map, neither on any water of r-82fc4a03690c today (19,797 waters on 10 days, old against new, by the second
+  review): on a day DFO closes all fishing in tidal water, the search row no longer says "closed" there, as the map and the page say neither;
+  and a water all in no-access land with such a stretch says "No access" in the Salmon view, where it said nothing.
 - Read on that release: no page holds stretches of which only some are closed by DFO (12 days of the year), so page and map agree there.

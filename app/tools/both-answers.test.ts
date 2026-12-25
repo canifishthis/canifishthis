@@ -7,11 +7,11 @@
  *   sets its paint reads) · a search row's dots (`waterAnswers`) · the website's page (`appPage`)
  *
  * Over every part of the mini release's waters, with its own DFO file and with an invented one that closes every second stretch's water to
- * all fishing from June to August; and over a sample of the release `RELEASE_DIR` names (Tier 2).
+ * all fishing from June to August; and over the release `RELEASE_DIR` names (Tier 2): a sample, and every water DFO closes to all fishing on one of the days.
  */
 import { describe, expect, it } from "vitest";
 import {
-  buildRegsPage, closeForFinfish, finfishOfSections, parseSheetKey, SALMON_MAP_STATUSES, salmonBankLabels, sectionAnswers, tapDay, waterAnswers,
+  buildRegsPage, closeForFinfish, finfishDayLabels, finfishOfSections, parseSheetKey, SALMON_MAP_STATUSES, salmonBankLabels, sectionAnswers, tapDay, waterAnswers,
   type RegsPage, type SalmonFacts, type SectionAnswers, type SheetKey, type StatusIndex,
 } from "@app/core";
 import type { ReleaseLoader } from "@app/data/release";
@@ -29,6 +29,9 @@ const DAYS = [[1, 15], [5, 20], [7, 19], [8, 31], [9, 1], [11, 1]].map(([m, d]) 
 const paintedIn = (input: ChannelInput, label: unknown): string[] =>
   Object.entries(input.values() as unknown as Record<string, readonly unknown[]>)
     .flatMap(([set, labels]) => (set !== "none" && Array.isArray(labels) && labels.includes(label) ? [set] : []));
+
+/** Whether the Rules map paints DFO's closure over a stretch of this salmon label. */
+const paintsShut = (rules: ChannelInput, sp: unknown): boolean => ((rules.values() as { finfish?: readonly unknown[] }).finfish ?? []).includes(sp);
 
 /** The fish the page opens, and whether each one's sheet gives an answer for the day (a "Sources" tab stands behind an answer). */
 function fishAnswers(book: RegsPage, page: RegsPage): { asked: number; answered: string[] } {
@@ -58,10 +61,16 @@ async function ask(loader: ReleaseLoader, facts: SalmonFacts, index: StatusIndex
   const salmon = { regionsOf: loader.regionsOf.bind(loader), salmon: async () => facts };
   const app = Object.assign(Object.create(loader) as ReleaseLoader, salmon);
   const banks = salmonBankLabels(facts);
+  // a sample holds every water with a stretch DFO shuts to all fishing on one of the days: they are few, and the ones the closure decides
+  const core = await store.core(), dfoShut = new Set<string>(), shutChains = new Set(DAYS.flatMap((on) => finfishDayLabels(facts, on)));
+  for (let sid = 0; sid < index.sections; sid++) {
+    if (!shutChains.has(`s${facts.chainOf(sid)}`)) continue;
+    for (const r of await core.all("SELECT i.item_id AS item FROM item_section s JOIN item i ON i.ord = s.ord WHERE s.sid = ?", sid)) dfoShut.add(String(r.item));
+  }
   let n = 0;
-  for (const row of await (await store.core()).all("SELECT item_id FROM item ORDER BY ord")) {
+  for (const row of await core.all("SELECT item_id FROM item ORDER BY ord")) {
     const item = String(row.item_id), ord = await store.itemOrd(item);
-    if (!pick(n++) || ord === null) continue;
+    if ((!pick(n++) && !dfoShut.has(item)) || ord === null) continue;
     const parts = await store.parts(ord), nav = await store.navRows(ord);
     for (const on of DAYS) {
       const day = { month: on.getMonth() + 1, day: on.getDate() }, year = on.getFullYear(), pages: string[] = [];
@@ -78,8 +87,7 @@ async function ask(loader: ReleaseLoader, facts: SalmonFacts, index: StatusIndex
         // the map: each stretch in the colour core names, on both views
         sids.forEach((sid, i) => {
           const a = all[i]!, sp = salmonMap.labels.label(sid), bank = banks.get(sid);
-          const shut = paintedIn({ ...rules, values: () => ({ finfish: (rules.values() as { finfish?: unknown }).finfish }) as never }, sp).length > 0;
-          differ("the Rules map", shut ? ["closed"] : paintedIn(rules, rules.labels.label(sid)), a.gameFish === null ? [] : [a.gameFish]);
+          differ("the Rules map", paintsShut(rules, sp) ? ["closed"] : paintedIn(rules, rules.labels.label(sid)), a.gameFish === null ? [] : [a.gameFish]);
           if (a.salmon[0] !== "no_access") {
             const inks = new Set([...paintedIn(salmonMap, sp), ...(bank && paintedIn(salmonMap, sp).length ? paintedIn(salmonMap, bank.slice(1)) : [])]);
             differ("the Salmon map", SALMON_MAP_STATUSES.filter((s) => inks.has(s)), a.salmon);
@@ -112,16 +120,21 @@ async function ask(loader: ReleaseLoader, facts: SalmonFacts, index: StatusIndex
         // the website's page
         differ("the website", (await appPage(store, salmon, item, part.partIx, buildDayOf(on))).status, page.status);
       }
-      // the water's row in search: closed when each page of the water is, game fish and salmon apart
-      const sections = nav.sections.map((s) => s.sid);
+      // the water's row in search. Game fish: closed when each page of the water with an answer is. Salmon: every colour the map paints its
+      // stretches in, no more and no less, and no public access only where the whole water is so
+      const sections = nav.sections.map((s) => s.sid), at = `${item} ${day.month}/${day.day} the search row`;
       if (!sections.length) continue;
-      const both = waterAnswers(index, item, sections, facts, on), at = `${item} ${day.month}/${day.day} the search row`;
-      if (pages.length === parts.length) {
-        t.rows++;
-        if ((both.gameFish === "closed") !== pages.every((p) => p === "closed")) t.wrong.push(`${at}: ${both.gameFish}, its pages ${pages.join(", ")}`);
-      }
-      const inks = new Set(sections.flatMap((s) => paintedIn(salmonMap, salmonMap.labels.label(s))));
-      if (both.salmon.some((s) => s !== "no_access" && !inks.has(s)) && !sections.some((s) => banks.has(s))) t.wrong.push(`${at}: salmon ${both.salmon.join(", ")}, the map ${[...inks].join(", ")}`);
+      const both = waterAnswers(index, item, sections, facts, on);
+      t.rows++;
+      const rowShut = pages.length > 0 && pages.every((p) => p === "closed");
+      if ((both.gameFish === "closed") !== rowShut) t.wrong.push(`${at}: ${both.gameFish}, its pages ${pages.join(", ")}`);
+      const map = sections.map((s) => {
+        const sp = salmonMap.labels.label(s), bank = banks.get(s), own = paintedIn(salmonMap, sp);
+        const barred = paintedIn(rules, rules.labels.label(s)).includes("no_access") && !paintsShut(rules, sp);
+        return barred ? ["no_access"] : [...own, ...(bank && own.length ? paintedIn(salmonMap, bank.slice(1)) : [])];
+      }), inks = new Set(map.flat());
+      const dots = inks.size === 1 && inks.has("no_access") && map.every((m) => m.length) ? ["no_access"] : SALMON_MAP_STATUSES.filter((s) => inks.has(s));
+      if (both.salmon.join() !== dots.join()) t.wrong.push(`${at}: salmon ${both.salmon.join(", ")}, the map ${dots.join(", ")}`);
     }
   }
   return t;
@@ -156,7 +169,7 @@ describe("(T1793) every place gives a water's two answers as core does", () => {
 
   const live = namedRelease();
   it.runIf(live)("a sample of the named release's waters", async () => {
-    const loader = openReleaseDir(live!), t = await ask(loader, (await loader.salmon())!, (await loader.paint()).status, (n) => n % 150 === 7);
+    const loader = openReleaseDir(live!), t = await ask(loader, (await loader.salmon())!, (await loader.paint()).status, (n) => n % 200 === 7);
     expect(t.wrong).toEqual([]);
     expect([...t.seen].sort()).toEqual([BOTH_CLOSED, SALMON_ONLY_CLOSED, "game fish open, salmon open"].sort());
   }, 120_000);
