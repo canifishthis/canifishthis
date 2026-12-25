@@ -393,8 +393,10 @@ that time").
    it): `CONFIRM_PROD=bc-fishing-feeds deploy/prod/feeds.sh`.
 8. **The data worker** **[you]**, only when `deploy/staging/data-worker.js` changed:
    `npx --prefix app wrangler deploy -c deploy/prod/data.wrangler.toml`.
+### Step 7, last part: the charts, the phones, the first day
+
 9. **The depth charts** **[you]**, before the phones (T1910; the first time with 1.1.0, then whenever staging's charts changed):
-   `CONFIRM_PROD=canifishthis.ca deploy/prod/charts.sh`. **[Claude]** tries it first with `--dry-run`. It copies `charts/` from staging. Without
+   `CONFIRM_PROD=canifishthis.ca deploy/prod/charts.sh`. Add `--dry-run` to look first. It copies `charts/` from staging. Without
    it the app shows no charts and gives no error, so open one charted lake on the live site afterwards.
 10. **The phones** **[you]**: Play Production (Step 6, Android 5) and the App Store (Step 6, iPhone 3). Before you
    update the Play listing, **[Claude]** re-shoots the store pictures from a store-shots web build of the checkout (the
