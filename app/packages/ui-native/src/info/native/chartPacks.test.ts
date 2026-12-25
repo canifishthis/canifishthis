@@ -21,9 +21,9 @@ const saves = new Map<string, ChartSave>();
 vi.mock("@app/data/release", () => ({ packPath: (p: { sha256: string }) => `${p.sha256}.pack`, tablePath: (p: { table: string }) => `${p.table}.json`,
   chartSaver: () => ({ get: () => saves, subscribe: () => () => {}, start: async () => {} }) }));
 vi.mock("@app/data/release/platform", () => ({ device: () => ({}) }));
-vi.mock("../connectivity", () => ({ connectivity: { watches: false, online: () => true } }));
-import { startChartSaver } from "./chartPacks.native";
-import { chartFile, chartPicture } from "./chartFile.native";
+vi.mock("../../connectivity", () => ({ connectivity: { watches: false, online: () => true } }));
+import { startChartSaver } from "./chartPacks";
+import { chartFile, chartPicture } from "../chartFile.native";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 const region = (sha256: string, table: string): ChartSave => ({ state: "kept", had: { lakes: 1, bytes: 14, sha256, table }, want: null, bytes: 0 });

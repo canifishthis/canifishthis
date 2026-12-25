@@ -3,7 +3,7 @@ import type { ChartPack, ChartSave, KeptCharts } from "@app/core";
 import type { DepthChartSource } from "@app/data";
 import { useDepthCharts } from "@app/ui";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { startChartSaver, savedCharts } from "./chartPacks.native";
+import { startChartSaver, savedCharts } from "./native/chartPacks";
 
 const NONE: ReadonlyMap<string, ChartPack> = new Map();
 const NO_SAVES: ReadonlyMap<string, ChartSave> = new Map();

@@ -175,6 +175,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     pipeline.bathymetry.chart_files`, about 15 minutes), then `deploy/staging/charts.sh --dry-run`, then without `--dry-run`.
     Then the app on a phone (Lillooet Lake, Facts): the small scroll icon opens "Depth charts" from the Map tab's own card; a chart lies on the lake; "White
     paper" off; "Open the chart"; Done brings the lake back with no flash of another map; in flight mode a new chart says it did not load.
+    T1911, More > Offline maps: save Region 2, close the app half way and open it: it goes on. Then flight mode: a Region 2 lake's charts open, small
+    pictures too. "Wi-Fi only" on and mobile data: "Waiting for Wi-Fi". Stop and Remove: "Storage used" goes down.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

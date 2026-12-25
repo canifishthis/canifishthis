@@ -84,8 +84,9 @@ export const OFFLINE_WORDS = {
     intro: "Old survey maps of lakes, with depth lines. Save a region to see its charts with no signal.",
     lakes: (n: number) => `${n} lakes`,
     kept: "On this phone",
-    old: "On this phone · a newer copy is ready",
-    state: { downloading: "Downloading", "waiting-wifi": "Waiting for Wi-Fi", failed: "Download failed", "no-room": "Not enough free space on this phone" },
+    old: "On this phone · new copy",
+    downloading: (pct: string, of: string) => `Downloading · ${pct} of ${of}`,
+    state: { "waiting-wifi": "Waiting for Wi-Fi", failed: "Download failed", "no-room": "Not enough free space" },
     act: { save: "Save", stop: "Stop", remove: "Remove", update: "Update", retry: "Try again" } satisfies Record<ChartAction, string>,
     actAloud: (act: string, name: string) => `${act}: depth charts, ${name}`,
   },
@@ -273,17 +274,18 @@ function imageryRow(r: ImageryRegion): OfflineRowVM {
            act: { id: r.id, action, label: W.act[action], aloud: W.actAloud(W.act[action], r.name) } };
 }
 
-/** (T1911) A region's depth charts: "Region 1 · Vancouver Island", "50.0 MB", "348 lakes", Save. */
+/** (T1911) A region's depth charts: "Region 1 · Vancouver Island", "348 lakes · 50.0 MB", Save. Its size stands in the line under the name:
+ *  beside the name and the button there is no room for it on a small phone. */
 function chartRow(region: string, offered: ChartPack | null, s: ChartSave | null): ChartRowVM {
   const W = OFFLINE_WORDS.charts, name = OFFLINE_WORDS.region(region, REGION_NAMES[region.toLowerCase()] ?? null);
   const pack = s?.want ?? (s ? s.had : offered)!, going = s?.state === "downloading" || s?.state === "waiting-wifi";
   const old = s?.state === "kept" && !!offered && offered.sha256 !== s.had?.sha256;
   const done = s?.state === "downloading" ? Math.min(1, s.bytes / pack.bytes) : null;
-  const said = !s ? null : s.state === "kept" ? (old ? W.old : W.kept) : W.state[s.state];
-  const state = [...(said ? [said] : []), done !== null ? `${Math.floor(done * 100)}%` : W.lakes(pack.lakes)].join(" · ");
-  const size = going ? OFFLINE_WORDS.imagery.of(megabytes(s!.bytes), megabytes(pack.bytes)) : megabytes(old ? offered!.bytes : pack.bytes);
+  const bytes = megabytes(old ? offered!.bytes : pack.bytes);
+  const state = done !== null ? W.downloading(`${Math.floor(done * 100)}%`, bytes)
+    : `${!s ? W.lakes(pack.lakes) : s.state === "kept" ? (old ? W.old : W.kept) : W.state[s.state as keyof typeof W.state]} · ${bytes}`;
   const action: ChartAction = !s ? "save" : going ? "stop" : s.state !== "kept" ? "retry" : old ? "update" : "remove";
-  return { k: `charts-${region}`, name, size, state, kept: s?.state === "kept", aloud: `${name}: ${size}. ${state}.`,
+  return { k: `charts-${region}`, name, size: null, state, kept: s?.state === "kept", aloud: `${name}: ${state}.`,
            ...(done !== null ? { progress: done } : {}),
            act: { id: region, action, label: W.act[action], aloud: W.actAloud(W.act[action], name) } };
 }

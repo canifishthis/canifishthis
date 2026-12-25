@@ -167,12 +167,12 @@ describe("(T1911) the depth charts by region", () => {
     const v = offlineVM({ ...PHONE, charts: { packs, saves } }).charts!;
     expect([v.head, v.intro]).toEqual(["Depth charts by region", "Old survey maps of lakes, with depth lines. Save a region to see its charts with no signal."]);
     expect(v.rows.map((r) => [r.aloud, r.kept, r.progress ?? null, r.act.action, r.act.label])).toEqual([
-      ["Region 1 · Vancouver Island: 50.0 MB. 348 lakes.", false, null, "save", "Save"],
-      ["Region 2 · Lower Mainland: 22.6 MB of 50.0 MB. Downloading · 45%.", false, 0.452, "stop", "Stop"],
-      ["Region 3 · Thompson-Nicola: 0.0 MB of 50.0 MB. Waiting for Wi-Fi · 348 lakes.", false, null, "stop", "Stop"],
-      ["Region 4 · Kootenay: 50.0 MB. Not enough free space on this phone · 348 lakes.", false, null, "retry", "Try again"],
-      ["Region 7A · Omineca: 50.0 MB. On this phone · 348 lakes.", true, null, "remove", "Remove"],
-      ["Region 8 · Okanagan: 50.0 MB. On this phone · a newer copy is ready · 348 lakes.", true, null, "update", "Update"]]);
+      ["Region 1 · Vancouver Island: 348 lakes · 50.0 MB.", false, null, "save", "Save"],
+      ["Region 2 · Lower Mainland: Downloading · 45% of 50.0 MB.", false, 0.452, "stop", "Stop"],
+      ["Region 3 · Thompson-Nicola: Waiting for Wi-Fi · 50.0 MB.", false, null, "stop", "Stop"],
+      ["Region 4 · Kootenay: Not enough free space · 50.0 MB.", false, null, "retry", "Try again"],
+      ["Region 7A · Omineca: On this phone · 50.0 MB.", true, null, "remove", "Remove"],
+      ["Region 8 · Okanagan: On this phone · new copy · 50.0 MB.", true, null, "update", "Update"]]);
     expect(v.rows[0]!.act.aloud).toBe("Save: depth charts, Region 1 · Vancouver Island");
     expect(OFFLINE_WORDS.charts.state.failed).toBe("Download failed");
   });

@@ -7,7 +7,7 @@ import { loadOnceBy, now, reportFailure } from "@app/core";
 import { fetchResilient } from "@app/data";
 import { showPdf } from "../regs/pdfView";
 import { isChartFile } from "./chartBytes";
-import { savedChartFile } from "./chartPacks.native";
+import { savedChartFile } from "./native/chartPacks";
 
 /** a chart made again keeps its name: a copy older than this is asked for again, and kept when it cannot be had */
 const OLD_MS = 30 * 24 * 60 * 60_000;

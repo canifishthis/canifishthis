@@ -69,6 +69,8 @@ export const ALLOWED = {
   "packages/ui/src/crashReport.ts: handed": "every send so far, waited for before a reload",
   "packages/ui/src/pressCue.ts: p": "one tap's lookup, gone with the tap",
   "packages/ui/src/share.ts: link": "the link for what is on screen, made again at each move",
+  "packages/data/src/release/chartPacks.ts: line": "a line per region: a stopped download ends before the next one touches its file",
+  "packages/data/src/release/chartPacks.ts: writes": "a line: one write of the record at a time",
   "packages/ui-native/src/corridors/native/saver.ts: started": "also says whether the list was read; let go of when it fails",
   "packages/ui-native/src/corridors/native/saver.ts: saving": "saves under way, each taken out as it ends",
   "packages/ui-native/src/corridors/native/saver.ts: freeing": "a line: one clean-up at a time",

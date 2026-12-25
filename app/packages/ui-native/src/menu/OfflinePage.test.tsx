@@ -177,12 +177,14 @@ describe("(T1911) a phone's depth charts by region", () => {
                      saves: new Map([["2", { state: "downloading" as const, had: null, want: pack, bytes: 25_000_000 }]]) };
     const { rerender } = render(<Harness loader={L} open platform="phone" charts={charts} />);
     expect([text("offline-row-charts-1"), text("offline-row-charts-2")]).toEqual([
-      "Region 1 · Vancouver Island50.0 MB348 lakes", "Region 2 · Lower Mainland25.0 MB of 50.0 MBDownloading · 50%"]);
+      "Region 1 · Vancouver Island348 lakes · 50.0 MB", "Region 2 · Lower MainlandDownloading · 50% of 50.0 MB"]);
+    expect(screen.queryByTestId("offline-row-2")).toBeNull();                            // the regions once, not twice
     for (const r of ["1", "2"]) fireEvent.click(screen.getByTestId(`offline-act-charts-${r}`));
     expect(did).toEqual(["1 save", "2 stop"]);
     expect(screen.getByRole("button", { name: "Save: depth charts, Region 1 · Vancouver Island" })).toBeTruthy();
     expect(pressAudit(screen.getByTestId("offline-page")).bad).toEqual([]);
     rerender(<Harness loader={L} open platform="phone" charts={null} />);
     expect(screen.queryByTestId("offline-charts")).toBeNull();
+    expect(screen.getByTestId("offline-row-2")).toBeTruthy();
   });
 });

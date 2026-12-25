@@ -1,7 +1,7 @@
 // @vitest-environment node
 /** (T1911) a region's depth charts saved on a phone: whole or not at all, held for Wi-Fi, stopped, gone on with, made new, removed. */
-import { beforeEach, expect, it, vi } from "vitest";
-import type { ChartPack } from "@app/core";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { setFailureSink, type ChartPack } from "@app/core";
 import { sha256Hex } from "../sha256";
 import { chartSaver, packPath, tablePath } from "./chartPacks";
 import type { DownloadTo } from "./install";
@@ -17,7 +17,10 @@ let metered: boolean, online: boolean, free: number, watcher: () => void, report
 /** a download that waits: let it end, or cut it */
 let gate: { end: () => void; fail: (e: Error) => void }[];
 let hold: boolean;
-beforeEach(() => { disk = new Map(); server = new Map([["1", A], ["2", B]]); metered = false; online = true; free = 1e9; watcher = () => {}; reported = []; gate = []; hold = false; });
+beforeEach(() => { disk = new Map(); server = new Map([["1", A], ["2", B]]); metered = false; online = true; free = 1e9; watcher = () => {}; reported = []; gate = []; hold = false;
+  undo = setFailureSink((e) => { reported.push((e as Error).message); }); });
+let undo = () => {};
+afterEach(() => undo());
 
 const make = () => {
   const toDisk = (signal: AbortSignal): DownloadTo => async (url, path, e, onBytes) => {
@@ -34,7 +37,7 @@ const make = () => {
                  list: async (d) => [...disk.keys()].filter((k) => k.startsWith(`${d}/`)).map((k) => k.slice(d.length + 1)) } },
     fetchBytes: async (url) => server.get(url.split(" ")[0]!)!.text, url: (r, what) => `${r} ${what}`,
     offered: async () => new Map([...server].map(([r, x]) => [r, x.p])), tick: 0,
-    net: { metered: () => metered, online: () => online, watch: (f) => { watcher = f; } }, report: (e) => { reported.push((e as Error).message); },
+    net: { metered: () => metered, online: () => online, watch: (f) => { watcher = f; } },
   });
 };
 const files = () => [...disk.keys()].filter((k) => !k.endsWith("saved.json")).sort();

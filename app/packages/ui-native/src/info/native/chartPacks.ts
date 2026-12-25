@@ -7,7 +7,7 @@ import { depthChartFile, reportFailure, type ChartPack } from "@app/core";
 import { fetchResilient, type DepthChartSource } from "@app/data";
 import { chartSaver, packPath, tablePath, type ChartSaver } from "@app/data/release";
 import { device } from "@app/data/release/platform";
-import { connectivity } from "../connectivity";
+import { connectivity } from "../../connectivity";
 
 let one: ChartSaver | null = null;
 const subs = new Set<() => void>();
