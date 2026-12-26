@@ -8,7 +8,7 @@ import { PHONE_ZOOM } from "@app/map";
 import { Platform } from "react-native";
 import { Pressable } from "../Pressable";
 import { Icon } from "../icons";
-import { MAP_EDGE, type Palette } from "../theme";
+import { MAP_EDGE, SPACE, type Palette } from "../theme";
 import { hitProps } from "../regs/hit";
 import { useMapGround } from "./MapGround";
 
@@ -21,6 +21,11 @@ const STACK = ON_WEB ? WEB_STACK : PHONE_ZOOM;
 /** where the button starts: under the stack, or alone in the map's corner */
 const UNDER_STACK = { top: STACK.foot + 8, right: STACK.edge };
 const ALONE = { top: MAP_EDGE, right: MAP_EDGE };
+/**
+ * (T2050, Dawson 2026-12-26, isbug-facts-name-1: "The layers button can be pressed") what a name at the map's top left leaves free at its right for
+ * this button, or for the + / − stack over it, and a gap; inside `MAP_EDGE`. At the largest text a name lay over the button.
+ */
+export const layersRoom = (belowZoom: boolean): number => (belowZoom ? STACK.edge + 44 - MAP_EDGE : MINI_LAYERS_SIZE) + SPACE.s2;
 
 export function MapLayersMini({ palette, testID = "map-layers-mini", belowZoom = true }: {
   palette: Palette; testID?: string;
