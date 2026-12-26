@@ -52,7 +52,9 @@ window (cb1ac2397); W9 purge failures (dd7032d6c).
    Mac test 2026-12-22, FAILED: "Staging's Reports list never fills: the tool gives up after 30 seconds." Fixed in the same
    PR: the worker lists the store whole and reads six reports at once (it asked for each of the 180 days, twice), and no
    longer calls a list whole when a day fills it to exactly 500; the tool waits 180 s, so it also works on a worker not
-   yet deployed. Waits for the Mac to test again. The worker half reaches staging and production with their next deploy.
+   yet deployed. PR #1136 merged 2026-12-26. The worker half reaches staging and production with their next deploy.
+   Second review of that list, 2026-12-26: a `since` that is no real day (2026-13-01) is refused by the worker and by
+   `python -m pipeline reports` (it read as 0 reports); a stored report that holds nothing is counted as skipped.
 8. **report/3 locator.** (Severity 2.) A report's `section` is a section handle of one tiles vintage (core/src/menu/report.ts:89,
    194-195, 242) plus water id, part and the MAP CENTRE rounded to 3 places (report.ts:111-115), not the tap point; the
    review app resolves the handle only for this build's handle digest (curation-review/backend/reports.py:86-88,

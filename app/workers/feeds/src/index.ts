@@ -40,7 +40,7 @@ import { checkToken, dispatchOnce, OVERDUE_MS, unfinished, type Dispatch, type D
 import { checkRunTiming, checkSourceRefresh } from "./runtiming";
 import { checkSynopsis, weekOf } from "./synopsis";
 import { dfoAnswersChanged, handlePush, newRelease, purgePushTokens, PUSH_TOKEN_MAX_AGE_DAYS, pushMissing, PUSH_CARRY_KEY, PUSH_STATUS_KEY, sendWake, wakePhones, wakeReason, writePushFailure, type PushEnv } from "./push";
-import { capEvents, CORS as REPORT_CORS, handleReport, listReportsCounted, purgeLimits, purgeReports, purgeTestReports, reportEvents, RETENTION_DAYS, RETENTION_STATUS_KEY, type ReportEnv } from "./reports";
+import { capEvents, CORS as REPORT_CORS, handleReport, listReportsCounted, purgeLimits, purgeReports, purgeTestReports, realDay, reportEvents, RETENTION_DAYS, RETENTION_STATUS_KEY, type ReportEnv } from "./reports";
 
 /** (T739) PushEnv: the APNs secrets (APNS_KEY, APNS_KEY_ID, APNS_TEAM_ID; src/push.ts; iPhone only, no FCM) */
 export interface Env extends ReportEnv, DispatchEnv, PushEnv {
@@ -952,7 +952,7 @@ async function route(req: Request, env: Env): Promise<Response> {
     if (url.pathname === "/crashes" && req.method === "GET") {
       if (!authed(req, env)) return new Response("Forbidden", { status: 403 });
       const since = url.searchParams.get("since") ?? new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) return new Response("since must be YYYY-MM-DD", { status: 400 });
+      if (!realDay(since)) return new Response("since must be a real day, YYYY-MM-DD", { status: 400 });
       // (T595) the defects unless `?class=all` / `?class=network,expected`; `counts` says what the default left out
       const classes = parseClasses(url.searchParams.get("class"));
       if (!classes) return new Response("class must be all, or a list of defect, network, expected", { status: 400 });
@@ -961,7 +961,7 @@ async function route(req: Request, env: Env): Promise<Response> {
     if (url.pathname === "/reports" && req.method === "GET") {
       if (!authed(req, env)) return new Response("Forbidden", { status: 403 });
       const since = url.searchParams.get("since") ?? new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) return new Response("since must be YYYY-MM-DD", { status: 400 });
+      if (!realDay(since)) return new Response("since must be a real day, YYYY-MM-DD", { status: 400 });
       // (T609 W10) `truncated` / `skipped`: a cut or partly unreadable list says so
       return Response.json(await listReportsCounted(env.BUCKET, since, new Date(), 500, url.searchParams.get("test") === "1"), { headers: { "Cache-Control": "no-store" } });
     }
