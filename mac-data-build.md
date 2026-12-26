@@ -1,4 +1,4 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-26 05:50Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-26 06:10Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in this build: the two features (depth charts, stocked lakes; they come after it) and findings he has not answered.
 Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). READY since 12-25: the joined branch and its commit are in step 1 of the steps page. It starts only when Dawson says so in the Mac chat. Late ones wait: T1656, T1665, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
@@ -11,7 +11,7 @@ Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T
   Mitten rows; wbk:329220512 is no longer a named water. T1800 to T1803 move more, by that page.
 - #1247 (T1645 step 2; full atlas) salmon closed on the Yukon drainage and Silver Salmon River. Both new cuts are placed; the reach run places both notice places, none of their
   waters outside Region 6. Salmon diff: only chinook in the Yukon drainage, and salmon on Silver Salmon River and Kuthai Lake, change, to closed. Nothing opens.
-  Shipping order on staging (in PRODUCTION leave the `live` day empty: 30 days after it, phones with 1.0.0 lose their closure warning at about 290 northern waters): the feeds worker, then the data release, then the release's day in `live` at the top of data/curated/dfo_salmon/notices.json (once for each of the two places) and a sync. Its new words and 150 days are proposals.
+  Shipping order on staging (in PRODUCTION: fill the `live` day only once a feeds worker that holds 5cfe4ceed is live there; the December 31 worker does not hold it, 1.1.0's does): the feeds worker, then the data release, then the release's day in `live` at the top of data/curated/dfo_salmon/notices.json (once for each of the two places) and a sync. Its new words and 150 days are proposals.
 - #1207 (T1659, a draft; atlas) ponds that close with their river. river_call_report.json says 144 ponds, none held but perhaps South Nanaimo (328966554) and Nordic (328965778): if one is held, tell the cloud. The binding diff lists those 144 and no other, and "Ewen" turns tidal.
   BEFORE THE BUILD IS USED show Dawson the diff's lines for the Kootenay Canal (49.4553, -117.4890; one of the 144), he was promised that; list there too whether the rules of Rover Creek and Bird Creek change. The pool below Terzaghi Dam (50.7875, -122.2191) says closed all year; Carpenter Lake above it is unchanged.
 - T1686 seventeen bugs in the atlas, tiles, gauges and trout data (#1275, branch fix/T1848-next-data-build-two; it holds this and T1848). Read the binding diff and
