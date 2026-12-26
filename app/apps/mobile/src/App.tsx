@@ -276,9 +276,9 @@ export default function App() {
   const reportOutbox = useMemo(() => (REPORT_URL ? createReportOutbox({
     url: REPORT_URL, test: TEST_REPORTS, store: openReportOutboxStore(), refusedStore: openReportRefusedStore(), online: () => !devOffline.on && connectivity.online() }) : null), []);
   // (T231, T1330) the data's updates while the app is open, the restart that puts one in use, and the lines both say
-  const { updates, updateLog, updatesLog, restartForUpdate, toast, clearToast, replacedNotice, keptRules } = useUpdates({
+  const { updates, updateLog, updatesLog, restartForUpdate, toast, clearToast, replacedNotice, keptRules, appUpdater: shellUpdater, appUpdateStarted } = useUpdates({
     web: WEB, boot, feed, salmonFeed, inSeason, reportOutbox, net: NET, feedGate, checkFetch: CHECK_FETCH, dataFetch: DATA_FETCH,
-    place, takeRestarted, devOffline, updatesRef });
+    place, takeRestarted, devOffline, appUpdater, updatesRef });
   const menuInfo = useMemo(() => ({ ...MENU_INFO, updatesLog, report: reportOutbox, install: INSTALL.id }), [updatesLog, reportOutbox]);
 
   const data = useMemo((): { source: WaterSource; status: StatusSource; pairing: PairingInput;
@@ -473,7 +473,7 @@ export default function App() {
                initialHorizon={place.address ? place.address.horizon : start?.horizon ?? null} onAddress={holdAddress}
                cameraHold={place.cameras} onCamera={routeCamera} regsStart={start?.regs ?? null} arriveAt={start?.arrive ?? null} fitAt={start?.fit ?? null}
                locate={locate} locationAsk={locationAsk} share={share}
-               appUpdater={appUpdater} appUpdateStore={appUpdateStore}
+               appUpdater={shellUpdater} appUpdateStore={appUpdateStore} onAppUpdateStarted={appUpdateStarted}
                weather={weather}
                photos={spotsApp.photos}
                onSaveSpot={spotsApp.onSaveSpot} onPatchSpot={spotsApp.onPatchSpot}

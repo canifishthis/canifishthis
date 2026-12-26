@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { duringExternalFlow, now, setFailureSink, UPDATE_WORDS } from "@app/core";
 import { createNet } from "@app/data";
 import { useDraft, type BootState } from "@app/ui";
-import type { UpdatesArgs } from "./useUpdates";
+import { APP_RESTART_MS, type UpdatesArgs } from "./useUpdates";
 
 type Opts = Parameters<typeof import("@app/data").createUpdateService>[0];
 const h = vi.hoisted(() => ({ opts: [] as unknown[], log: [] as string[], phase: "ready" as string | null, app: null as ((s: string) => void) | null,
@@ -38,7 +38,7 @@ const checkFetch = (() => 1) as never, dataFetch = (() => 2) as never;
 function setup(boot: BootState = ready(), o: Partial<UpdatesArgs> = {}) {
   const updatesRef = { current: null }, place = { route: null, address: null };
   const args = { web: false, feed, salmonFeed: dfo, inSeason, reportOutbox: null, net: createNet({ online: { online: () => true, subscribe: () => () => {} } }), feedGate: undefined as never,
-                 checkFetch, dataFetch, place, takeRestarted: () => null, devOffline: { on: false }, updatesRef, ...o };
+                 checkFetch, dataFetch, place, takeRestarted: () => null, devOffline: { on: false }, appUpdater: null, updatesRef, ...o };
   const { result, rerender, unmount } = renderHook(({ b }) => useUpdates({ ...args, boot: b }), { initialProps: { b: boot } });
   return { result, updatesRef, place, unmount, boot: (b: BootState) => rerender({ b }), opts: h.opts.at(-1) as Opts };
 }
@@ -165,14 +165,49 @@ describe("(T1330) a downloaded release is put in use by the one restart", () => 
   });
 });
 
+describe("(T2046) a newer app from Google Play restarts the app too", () => {
+  const play = (finish: () => Promise<void>) => ({ channel: "play", installed: "1.0.0", check: async () => ({ available: false, version: null }), start: async () => "downloading", finish }) as never;
+  it("the place is kept before the install is asked, and taken back only when the app still stands a minute later", async () => {
+    let atInstall: string[] = [];
+    const t = setup(ready(), { appUpdater: play(async () => { atInstall = [...h.notes]; }) });
+    vi.useFakeTimers();
+    try {
+      await t.result.current.appUpdater!.finish!();
+      vi.advanceTimersByTime(APP_RESTART_MS - 1);
+      expect([atInstall.map((n) => JSON.parse(n).before), h.notes]).toEqual([[held], atInstall]);
+      vi.advanceTimersByTime(1);
+      expect(h.notes.slice(1)).toEqual(["taken back"]);
+    } finally { vi.useRealTimers(); }
+  });
+  it("Play refuses the install: the note is taken back at once, and the refusal goes on to its own words", async () => {
+    const t = setup(ready(), { appUpdater: play(() => Promise.reject(new Error("no"))) });
+    await expect(t.result.current.appUpdater!.finish!()).rejects.toThrow("no");
+    expect(h.notes.slice(1)).toEqual(["taken back"]);
+  });
+  it("a way with no install of its own (the App Store page) is given on as it is", () => {
+    const port = { channel: "app-store", installed: "1.0.0" } as never;
+    expect(setup(ready(), { appUpdater: port }).result.current.appUpdater).toBe(port);
+  });
+  it("the popup's Update began a download: said on the toast", () => {
+    const t = setup();
+    act(() => t.result.current.appUpdateStarted());
+    expect(t.result.current.toast).toBe("Downloading the update. The app restarts when it is ready.");
+  });
+});
+
 describe("the launch that applied a set, said once", () => {
+  it("(T2045) the toast's day is the rules', not the street map's", () => {
+    const sources = { synopsis: { date: "2026-12-02" }, dfo: { date: "2026-12-14" }, osm: { date: "2026-12-20" } };
+    const said = (m: object) => { const t = setup(ready({ applied: { from: "r1" }, manifest: { data_release: "r2", sources, ...m } })), w = t.result.current.toast; t.unmount(); return w; };
+    expect([said({ published: "2026-12-21" }), said({})]).toEqual(["Updated to Dec 21, 2026", "Updated to Dec 14, 2026"]);
+  });
   it("a phone's own word: told to the service with the restart's time, and on the toast", () => {
     let kept: { before: never; at: number } | null = { before: { release: "r1" } as never, at: Date.now() - 5000 };
     const b = ready({ applied: { from: "r1" } });
     const t = setup(b, { takeRestarted: () => { const r = kept; kept = null; return r; } });
     t.boot(ready({ applied: { from: "r1" } }));
     const said = h.log.filter((l) => l.startsWith("applied"));
-    expect([said.length, kept, t.result.current.toast]).toEqual([1, null, expect.stringMatching(/^(Updated to |Data updated)/)]);
+    expect([said.length, kept, t.result.current.toast]).toEqual([1, null, "Data updated"]);
     expect(said[0]).toMatch(/^applied "r2" \{"from":"r1","ms":\d{4}\}$/);
   });
   it("a set that was refused: named to the service, and no \"Updated to\"", () => {
