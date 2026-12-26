@@ -11,6 +11,7 @@ import json
 
 import pytest
 
+from pipeline.deliver import sync_inputs as S
 from pipeline.stocking import matches as M
 from pipeline.tests import under_test
 
@@ -138,3 +139,25 @@ def test_every_matched_lake_is_a_water_of_the_release(request):
     from pipeline.regs.inseason import resolve as R
     rel = R.read_release(under_test.release(request))
     assert M.release_problems(M.load(under_test.curated().stocking.matches), rel.ord_of, rel.name) == []
+
+
+def _stand_in(monkeypatch, items):
+    from pipeline.regs.inseason import resolve as R
+    rel = R.Release("r-x", "", {i: n for n, i in enumerate(items)}, {}, {}, {}, {})
+    monkeypatch.setattr(R, "release_dir", lambda arg=None: None)
+    monkeypatch.setattr(R, "read_release", lambda d: rel)
+    monkeypatch.setattr(M, "load", lambda path=None: GOOD)
+
+
+def test_the_sync_list_stages_the_workers_copy(tmp_path, monkeypatch):
+    _stand_in(monkeypatch, ["wbk:1", "wbk:2", "wbk:5"])
+    key = "private/feeds/stocking/lakes.json"
+    assert S.stage(tmp_path, ("stocking-lakes",)) == [(key, None)]
+    assert json.loads((tmp_path / key).read_text(encoding="utf-8")) == M.for_worker(GOOD)
+
+
+def test_a_lake_gone_from_the_live_release_stops_the_upload_of_this_input(tmp_path, monkeypatch):
+    _stand_in(monkeypatch, ["wbk:1", "wbk:5"])
+    with pytest.raises(SystemExit, match="00001AAAA ALDER LAKE: wbk:2 is not a water of r-x"):
+        S.stage(tmp_path, ("stocking-lakes",))
+    assert not (tmp_path / "private").exists()

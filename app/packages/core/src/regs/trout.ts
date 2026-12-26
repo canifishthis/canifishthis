@@ -269,7 +269,7 @@ export function troutOf(inp: RegsInputs, day: Day, today: Day): TroutVM | TroutR
     kind: "table",
     top: { lead: t.top.lead.replace(DAY_SLOT, dayPhrase(day, today, inp.calendarYear)), sub: t.top.sub, second: t.top.second, date: d?.top ?? null },
     card: d?.card ?? null,
-    fold: { name: TROUT_NAV.ENTRY, value: t.fold.value, tone: t.fold.tone, date: d?.fold ?? null },
+    fold: { name: TROUT_NAV.ENTRY, value: t.fold.tone === "release" ? TROUT_NAV.RELEASE : t.fold.value, tone: t.fold.tone, date: d?.fold ?? null },
     hatchLink: t.hatch_link ? TROUT_NAV.HATCH : null,
     boxes, together: t.together, year: t.year,
     elsewhere: t.elsewhere, elsewhereLink: t.elsewhere.length ? TROUT_NAV.ELSEWHERE : null,

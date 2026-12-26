@@ -57,6 +57,8 @@ BUCKET_NAME = "bc-fishing-regulations"
 BACKUP_BUCKET_NAME = "bc-fishing-regulations-backup"
 # (T487) the site whose gauge pages the share cards are drawn for (src/gauges/card/card.ts reads <SITE_ORIGIN>/gauge/stations.json)
 SITE_ORIGIN = "https://canifishthis.ca"
+# (T200) "on": the daily read of GoFishBC's stocking list (src/stocking.ts). THE OWNER turns it on; no agent does.
+STOCKING_LIVE = "off"
 
 # The same schedule as staging (wrangler.toml explains each minute).
 [triggers]
@@ -72,6 +74,7 @@ crons = [
   "55 10 12 * *",
   "40 10 * * 1",
   "10 11 * * *",
+  "30 15 * * *",                 # T200: daily, GoFishBC's stocking list, only when STOCKING_LIVE is "on", src/stocking.ts
   "20 * * * *",
   "50 * * * *",
 ]

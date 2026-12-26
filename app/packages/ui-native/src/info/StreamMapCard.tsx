@@ -29,10 +29,9 @@ import { MAP_EDGE, round, SPACE, type Palette } from "../theme";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { Badge, BadgeRow } from "../Badge";
 import { useCappedScale } from "../textScale";
-import { SmallMapKey } from "./SmallMapKey";
+import { SmallMapKey, useSmallKeyRoom } from "./SmallMapKey";
 import { STREAM_CARD_GROUPS, STREAM_CARD_MODES } from "../InfoPanels";
 import { zoomButtonsShown } from "../MapRail";
-import { KEY_TARGET } from "../shell/MapKey";
 import { LegendRow } from "../Legend";
 
 export const STREAM_MAP_HEIGHT = 220;
@@ -182,19 +181,19 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
   const lock = useMemo(() => (box && frame ? infoMapLock(box, { maxZoom: FRAME_MAX_ZOOM, width, height: frame.height, pad: frame.pad }) : null), [box, frame, width]);
   const { failed, onError, onWhole } = useMapFault();
   const lines = Math.ceil(2 * useCappedScale());
+  const { height, room: keyRoom, onName, onNeed } = useSmallKeyRoom(frame?.height ?? 0, lines);
   // (T1506) a window onto the browse map kept under the card (`shell/factsWindow.ts`): this slot draws no map of its own
   const store = useContext(FactsWindowContext);
   // (T1570, owner 2026-12-14 "A: grey others") the other waters grey, this stream lit and plain, its reach line over it
   const slot = useFactsWindowSlot(store, store && !fill && frame?.room && box && view.map
     ? { key: `stream:${box.join(",")}`, box, maxZoom: FRAME_MAX_ZOOM, room: frame.room, info,
-        look: { modes: STREAM_CARD_MODES, groups: STREAM_CARD_GROUPS, sections: sections as never } } : null, frame?.height ?? 0);
+        look: { modes: STREAM_CARD_MODES, groups: STREAM_CARD_GROUPS, sections: sections as never } } : null, height);
   // (T1571, owner 2026-12-14 "under the name") the Key stands under the name box; without one (the wide split) it keeps the bottom
   const keyPlace = name ? "inline" : "bottom";
-  const keyRoom = Math.max(KEY_TARGET, (frame?.height ?? 0) - 2 * MAP_EDGE - 40 * lines - KEY_TARGET - 2 * SPACE.s2);
   if (!view.map || !frame) return null;
   const keyEl = view.reach && (
     <SmallMapKey palette={palette} testID={`${testID}-map-key`} lead={[shade.dark, shade.light, palette.ink]}
-                 place={keyPlace} room={keyRoom} rows={
+                 place={keyPlace} room={keyRoom} onNeed={onNeed} rows={
       <View testID={`${testID}-key`} style={{ rowGap: SPACE.s1 }}>
         {view.reach.legend.map((l) => (
           <LegendRow key={l.shade} palette={palette} swatch={<Swatch colour={l.shade === "dark" ? shade.dark : shade.light} dashed={l.shade === "light"} />}>
@@ -209,9 +208,9 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
   return (
     <View testID={testID} pointerEvents={slot.on ? "box-none" : undefined} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
       <View ref={slot.ref} onLayout={slot.on ? slot.onLayout : undefined} pointerEvents={slot.on ? "box-none" : undefined}
-            accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)} style={fill ? { flex: 1, overflow: "hidden" } : { height: frame.height, overflow: "hidden" }}>
+            accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)} style={fill ? { flex: 1, overflow: "hidden" } : { height, overflow: "hidden" }}>
         {!slot.on && (
-        <MiniMap at={tiles} palette={palette} theme={theme} camera={frame.camera} height={frame.height} style={fill ? { flex: 1 } : undefined} bare creditsChip
+        <MiniMap at={tiles} palette={palette} theme={theme} camera={frame.camera} height={height} style={fill ? { flex: 1 } : undefined} bare creditsChip
                  zoomControls={zoomControls} view="plain" basemap={basemap} waterLine={{ sections: sections as never, box }} info={info} onError={onError} onWhole={onWhole} lockTo={lock}
                  modes={STREAM_CARD_MODES} groups={STREAM_CARD_GROUPS} highlight={sections as never} focus selection="dim" />
         )}
@@ -222,7 +221,7 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
         {keyPlace !== "inline" && keyEl}
         {name && (
           <View pointerEvents="box-none" style={{ position: "absolute", left: MAP_EDGE, right: MAP_EDGE, top: MAP_EDGE, alignItems: "flex-start" }}>
-            <View testID={`${testID}-name`} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,
+            <View testID={`${testID}-name`} onLayout={onName} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,
                                                     borderRadius: palette.r.box, paddingHorizontal: SPACE.s2, paddingVertical: SPACE.s1, ...palette.lift }}>
               <Text accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
             </View>

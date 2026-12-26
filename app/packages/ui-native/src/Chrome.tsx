@@ -5,7 +5,7 @@
  * map itself must never be asked to draw UI — everything here sits above it.
  */
 import { FLOW_LEGEND, KEY_ISOLATE_WORDS, legendCount, legendTickLabel, NORMAL_BAND } from "@app/core";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
@@ -270,6 +270,8 @@ export function legendCard(palette: Palette) {
 const BAR = 10, TICKS = 14;
 /** (T427) the width of Low / High ("Falling" is the longest) beside the ramp, and the gap to it */
 const LABEL_W = 44, LABEL_GAP = 6;
+/** (T2033) the bracket's height when its words stand under it */
+const BRACKET = 5;
 
 /**
  * The Conditions legend: a continuous ramp, because flow against the record is continuous.
@@ -335,6 +337,11 @@ export function LegendRamp({ palette, stops, title, low, high, marks, mid, band 
   // (T1201) Low / High / Normal sit in fixed boxes: one line, whole, following the OS size to LABEL_SCALE; the boxes grow
   const scale = useScaleUpTo(LABEL_SCALE);
   const ends = scale > 1 ? Math.max(LABEL_W, labelMinWidth(low, word, scale, 0, 0.6), labelMinWidth(high, word, scale, 0, 0.6)) : LABEL_W;
+  // (T2033) words too wide for the bracket ("normal for early Dec") stand under it, centred on it, with the room of the whole row
+  const [track, setTrack] = useState(0);
+  const [midW, setMidW] = useState(0);
+  const under = track > 0 && midW + 2 > (band[1] - band[0]) * track;
+  const shift = (band[0] + band[1] - 1) * track;
 
   return (
     <View testID="legend-ramp" style={{ width: "100%", maxWidth: LEGEND_RAMP_MAX, alignSelf: "center" }}>
@@ -377,12 +384,15 @@ export function LegendRamp({ palette, stops, title, low, high, marks, mid, band 
         </View>
         <Text {...LABEL_PROPS} style={{ ...word, width: ends }}>{high}</Text>
       </View>
-      <View style={{ height: 16 * scale, marginHorizontal: ends + LABEL_GAP }}>
-        <View testID="legend-normal"
-              style={{ position: "absolute", top: 2, height: 14 * scale, left: pct(band[0]), width: pct(band[1] - band[0]),
-                       alignItems: "center", borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 1,
-                       borderColor: palette.sub }}>
-          <Text {...LABEL_PROPS} style={{ ...word, lineHeight: 13 }}>{mid}</Text>
+      <View style={{ height: 16 * scale + (under ? BRACKET : 0) }}>
+        <View onLayout={(e) => setTrack(e.nativeEvent.layout.width)} style={{ marginHorizontal: ends + LABEL_GAP }}>
+          <View testID="legend-normal"
+                style={{ position: "absolute", top: 2, height: under ? BRACKET : 14 * scale, left: pct(band[0]), width: pct(band[1] - band[0]),
+                         borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: palette.sub }} />
+        </View>
+        <View testID="legend-normal-words" style={{ position: "absolute", top: under ? 2 + BRACKET : 2, alignItems: "center",
+                                                    left: Math.max(0, shift), right: Math.max(0, -shift) }}>
+          <Text {...LABEL_PROPS} onLayout={(e) => setMidW(e.nativeEvent.layout.width)} style={{ ...word, lineHeight: 13 }}>{mid}</Text>
         </View>
       </View>
     </View>

@@ -4,7 +4,7 @@ Every top-level dependency needs a line here (`pnpm deps`, AGENTS 30, fails othe
 backticks at the start of a list line. Versions live in the `package.json` files, not here. Expo-managed modules are pinned
 exactly to what the SDK's `bundledNativeModules.json` names (`npx expo install --check` is the authority), each at least
 two weeks old; the SDK is pinned as a set, never one module alone. Packages with native code are also pinned in the root
-`package.json` `pnpm.overrides`, so there is one copy. Two packages carry patches in `patches/`
+`package.json` `pnpm.overrides`, so there is one copy. Three packages carry patches in `patches/`
 (`pnpm.patchedDependencies`).
 
 ## Build / test (dev only)
@@ -82,6 +82,7 @@ two weeks old; the SDK is pinned as a set, never one module alone. Packages with
 - `expo-background-task` — the phone's periodic check (WorkManager / BGTaskScheduler), `notify.native.ts` only.
 - `expo-task-manager` — its required peer: `defineTask` names the JS the system runs.
 - `expo-in-app-updates` — Play's in-app update / the App Store lookup (`apps/mobile/src/appUpdater.native.ts` only; the web stub imports nothing).
+  Patched (`patches/expo-in-app-updates@0.13.0.patch`, T1765: Play's update no longer restarts the app by itself).
 - `react-native-safe-area-context` — the system bars' real insets; read in one place (`apps/mobile` App.tsx).
 - `react-native-pdf` — opens the rule book inside the app at the cited page, natively (`ui-native/src/regs/PdfViewer.native.tsx`;
   web keeps the browser's viewer). Patched once (`patches/react-native-pdf@7.0.5.patch`: one load per file).

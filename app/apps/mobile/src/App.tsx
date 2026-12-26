@@ -25,7 +25,7 @@ import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createRe
 import { AppTooOldError, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
 import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
-import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, KeptRulesBar, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, UpdateToast, ReplacedBanner, LinkFailedBar, setCorridorService, setChartHasher, type ThemeName,
+import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, KeptRulesBar, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, UpdateToast, ReplacedBanner, LinkFailedBar, setCorridorService, setChartHasher, setNetworkCost, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, 
          reportFailure, takeResumeNote,
@@ -48,7 +48,7 @@ import { trimOnPressure } from "./memoryTrim";
 import { reloadPage } from "./replaced";
 // (T1330) a downloaded release is put in use by restarting the app; where the reader was is kept across it
 import { resumeStore } from "./resumeNote";
-import { backgroundDownloads, excludeFromBackup } from "./bgDownload";
+import { backgroundDownloads, excludeFromBackup, networkCost } from "./bgDownload";
 import { corridorService } from "./corridorService";
 import { clearMapCacheOnce } from "./mapCache";
 import { releaseSplash } from "./splash";
@@ -165,6 +165,7 @@ const devOffline = { on: false };
 // (T1549) Android: a satellite download goes on after the app is closed (a foreground service); null elsewhere
 setCorridorService(corridorService);
 setChartHasher(backgroundDownloads);
+setNetworkCost(networkCost);
 // (T1584) the phone: Mapbox's copies of the app's own tiles dropped once, before the map is drawn (nothing on the web).
 // Owner 2026-12-15: "report only no toast but make sure the app will try again behind the scenes": a failure is
 // reported, nothing is marked, and the next launch tries again (`@app/map/map-cache`)

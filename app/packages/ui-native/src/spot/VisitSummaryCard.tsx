@@ -52,8 +52,8 @@ export function VisitSummaryCard({ summary, palette, theme }: { summary: VisitPa
                   style={{ flex: 1, minWidth: large ? "45%" : 0, minHeight: 84, alignItems: "center", justifyContent: "center", gap: 2, padding: 6,
                            borderRadius: palette.r.box, backgroundColor: palette.tint }}>
               <Icon name={icon} colour={palette.sub} size={20} />
-              <Text aria-hidden numberOfLines={large ? 2 : 1} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{t.top}</Text>
-              <Text aria-hidden numberOfLines={large ? 2 : 1} style={{ ...TYPE.caption, color: palette.sub }}>{t.sub}</Text>
+              <Text aria-hidden numberOfLines={2} style={{ ...TYPE.bodyStrong, textAlign: "center", color: palette.ink }}>{t.top}</Text>
+              <Text aria-hidden numberOfLines={2} style={{ ...TYPE.caption, textAlign: "center", color: palette.sub }}>{t.sub}</Text>
             </View>
           );
         })}

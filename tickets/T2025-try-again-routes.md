@@ -1,10 +1,10 @@
 # T2025 — Try again on Conditions asks for everything that was lost
 
-Status: IN PROGRESS — built, waits for its merge
+Status: DONE — merged 2026-12-26 (cb03e5ec5, PR 1426)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2025 | Try again on Conditions asks for everything that was lost | IN PROGRESS | — | merge |
+| T2025 | Try again on Conditions asks for everything that was lost | DONE | cb03e5ec5 | — |
 
 Release: this release
 Affects: both apps

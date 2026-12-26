@@ -133,6 +133,14 @@ def test_since_comes_from_the_last_check_unless_given(env):
     assert R.since_date(None, {}, NOW) == "2026-11-08"             # no state: 14 days back
 
 
+@pytest.mark.parametrize("day", ["2026-13-01", "2026-02-30", "20261101", "x", ""])
+def test_a_since_that_is_no_real_day_is_refused_before_anything_is_read(env, capsys, day):
+    seen: list = []
+    rc, *_ = run(env, ["--only", "worker-prod", "--no-save", "--since", day], seen=seen)
+    assert (rc, seen) == (2, [])                                   # it used to read "0 items", as if nobody had written
+    assert capsys.readouterr().err == f"--since {day} is not a real day; write it YYYY-MM-DD\n"
+
+
 def test_testflight_reads_the_two_scripts_and_marks_feedback(env):
     calls = []
 

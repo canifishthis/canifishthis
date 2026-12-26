@@ -156,7 +156,7 @@ describe.each(THEMES)("<VisitPage> %s", (_n, palette) => {
     render(page());
     expect(screen.getByTestId("visit-flow").textContent).toBe("Flow 42 m³/s");
     expect(screen.getByTestId("visit-summary").querySelector("[data-testid='legend-ramp']")).toBeTruthy();
-    expect(screen.getByTestId("legend-normal").textContent).toBe("normal for late Nov");
+    expect(screen.getByTestId("legend-normal-words").textContent).toBe("normal for late Nov");
     expect(screen.getByTestId("visit-flow-trend").textContent).toBe("falling");
     expect(["air", "rain", "pressure", "wind"].map((k) => screen.getByTestId(`visit-tile-${k}`).getAttribute("aria-label"))).toEqual(
       ["Air 6°, 80% cloud", "Rain over the 3 days before: 15 mm", "Pressure 1012 hPa, rising", "Wind 8 km/h"]);

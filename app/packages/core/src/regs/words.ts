@@ -240,7 +240,7 @@ export const WORDS = Object.freeze({
   THE_NAME: (name: string) => `the ${name}`,
   // ── T19 tail + other fish (tail.ts, others.ts: prototype nk, worked, Other fish; page v36 noRulesLine, rowsHtml) ──
   INTERPRET_EXAMPLES: "Examples of how to read the regulations", EXCEPTION_REGIONAL: "This water’s own limit", SEE_EVERY_LINE: "See every regulation line ›", OTHER_FISH: "Other fish",
-  NO_LIMIT: "no limit", CLOSED_LC: "closed", RELEASE_LC: "release", SIZE_HINT: "· size limit", COLON: ":",
+  NO_LIMIT: "no limit", CLOSED_LC: "closed", RELEASE_LC: "release", ROW_RELEASE: "release the fish", SIZE_HINT: "· size limit", COLON: ":",
   /** (T797 E5, owner 2026-12-07 "A: line under name") an other-fish row's stored size limit, under its name (others.ts
    *  `sizeLines` joins them): "Only 1 over 90 cm." / "None over 30 cm." / "Only 1 over 40 cm between them." / "Smallmouth
    *  bass: none over 40 cm." / "Only 2 over 30 cm, and only 1 over 50 cm." */
@@ -479,6 +479,9 @@ function deepWords(t: object): string[] {
 export const TROUT_NAV = Object.freeze({
   /** the folded entry's name (the entry exists today) */
   ENTRY: "Trout and char",
+  /** (T2015) the folded entry's answer where every fish must go back. The payload's "release" alone becomes "publish" when a browser
+   *  translates the page into Chinese, and so does "release it" */
+  RELEASE: WORDS.ROW_RELEASE,
   HATCH: "How to tell a hatchery fish ›",
   ELSEWHERE: "Fished elsewhere {day}? ›",
   /** (T810 O) the small mark in a row picture's corner: the picture opens the fish's sheet */

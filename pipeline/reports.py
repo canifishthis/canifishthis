@@ -33,7 +33,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -151,6 +151,14 @@ def since_date(arg: str | None, state: dict, now: datetime) -> str:
     return (last or now - timedelta(days=DEFAULT_DAYS)).date().isoformat()
 
 
+def is_day(s: str) -> bool:
+    """A real day written YYYY-MM-DD (2026-13-01 and 20261101 are not)."""
+    try:
+        return date.fromisoformat(s).isoformat() == s
+    except ValueError:
+        return False
+
+
 def one_line(text: object, n: int = TEXT_MAX) -> str:
     t = " ".join(str(text or "").split())
     return t if len(t) <= n else t[: n - 1] + "…"
@@ -175,7 +183,7 @@ def partial_notes(path: str, body: dict) -> list[str]:
     could not read). Either makes the source PARTIAL, never "read"."""
     out = []
     if body.get("truncated"):
-        out.append(f"{path} is PARTIAL: the list was truncated (stopped at its cap or `since` is past its reach)")
+        out.append(f"{path} is PARTIAL: the list was truncated (stopped at its cap)")
     if body.get("skipped"):
         out.append(f"{path} is PARTIAL: {body['skipped']} record(s) skipped (could not be read)")
     return out
@@ -390,6 +398,9 @@ def main(argv: list[str] | None = None, *, now: datetime | None = None, opener=N
     bad = [x for x in only if x not in SOURCES]
     if bad:
         print(f"unknown source(s) {bad}; known: {', '.join(SOURCES)}", file=sys.stderr)
+        return 2
+    if a.since is not None and not is_day(a.since):
+        print(f"--since {a.since} is not a real day; write it YYYY-MM-DD", file=sys.stderr)
         return 2
     now = now or datetime.now(timezone.utc)
     try:

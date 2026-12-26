@@ -381,6 +381,12 @@ export async function purgeLimits(bucket: R2BucketLike, now: Date = new Date()):
   return res;
 }
 
+/** a day of the calendar written YYYY-MM-DD: 2026-13-01 and 2026-02-30 are not (JS rolls the second into March) */
+export function realDay(s: string): boolean {
+  const ms = /^\d{4}-\d{2}-\d{2}$/.test(s) ? Date.parse(`${s}T00:00:00Z`) : NaN;
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === s;
+}
+
 /** GET /reports (authed): every report received on or after `since` (YYYY-MM-DD), newest first, at most `max`. */
 export async function listReports(bucket: R2BucketLike, since: string, now: Date = new Date(), max = 500, withTest = false): Promise<StoredReport[]> {
   return (await listReportsCounted(bucket, since, now, max, withTest)).reports;
@@ -408,8 +414,8 @@ export async function listReportsCounted(bucket: R2BucketLike, since: string, no
     const o = await bucket.get(key);
     if (!o) return null;
     try {
-      const rep = JSON.parse(await o.text()) as StoredReport;
-      return test ? { ...rep, test: true } : rep;
+      const rep = JSON.parse(await o.text()) as StoredReport | null;
+      return rep && test ? { ...rep, test: true } : rep;
     } catch { return null; }                                                           // counted in `skipped`
   };
   const want = found.slice(0, max);

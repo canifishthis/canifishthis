@@ -732,8 +732,7 @@ _D = (
     Dataset("fishways", FILE, _at("fishways"), "CC-BY-NC-SA-4.0", "cwf", ("cabd",), "water_facts",
             page="https://cabd-web.azurewebsites.net", covers="every fishway of the file",
             shows=("fishways on a stream (the list is not complete)",)),
-    # LIVE once the feeds worker's stocking job reads it (the registry test pins every LIVE read to its file)
-    Dataset("stocking", BUILD, "https://www.gofishbc.com/wp-json/ffsbc-stocking/v1/releases", "Permission-Owner", "ffsbc",
+    Dataset("stocking", LIVE, "https://www.gofishbc.com/wp-json/ffsbc-stocking/v1/releases", "Permission-Owner", "ffsbc",
             ("stocking",), "ffsbc", shows=("the fish stocked in a lake, and when",)),
     # ---- lake depth ----
     Dataset("bathymetry_vectors", FILE, _at("bathymetry_vectors"), "OGL-BC", "province", ("depth",),

@@ -7,13 +7,13 @@
 import type { ReactNode } from "react";
 import { LoadingState } from "./LoadingState";
 import { useCoachTarget } from "./CoachMarks";
-import { View } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { bellCount, type SyncVM } from "@app/core";
 import { Icon } from "./icons";
 import { SyncRing } from "./SyncRing";
-import { TYPE } from "./type";
+import { LABEL_SCALE, TYPE } from "./type";
 import { round, type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import type { BarControlsProps } from "./BarControls";
@@ -23,17 +23,35 @@ export const TOP_BAR = { top: 10, side: 14, field: 44, slab: 3, wide: 720, panel
                          /** (T231) the error badge, and the progress ring's box round the glyph */
                          badge: 15, ring: 26 } as const;
 
+/**
+ * (T2040) A ROUND MARK WITH A NUMBER OR A SIGN IN IT, on an icon's upper right: the bell's count, the refresh button's "!".
+ * The words follow the reader's text size to `LABEL_SCALE` and the circle grows by as much, round the same middle, so what
+ * it says always fits inside it. `size`, `top` and `right` are the measures at text size 1.
+ * Not `LABEL_PROPS`: its one-line rule clips the line box (15 px) at the circle's inside (12 px).
+ */
+function CornerMark({ testID, label, size, top, right, fill, ink, edge, padding = 0 }: {
+  testID: string; label: string; size: number; top: number; right: number; fill: string; ink: string; edge: string; padding?: number;
+}) {
+  const { fontScale } = useWindowDimensions();
+  const box = Math.ceil(size * Math.min(Math.max(fontScale || 1, 1), LABEL_SCALE));
+  const out = (box - size) / 2;
+  return (
+    <View testID={testID}
+          style={{ position: "absolute", top: top - out, right: right - out, minWidth: box, height: box, paddingHorizontal: padding,
+                   borderRadius: round(box), backgroundColor: fill, borderWidth: 1.5, borderColor: edge,
+                   alignItems: "center", justifyContent: "center" }}>
+      <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.metaBoldSmall, color: ink }}>{label}</Text>
+    </View>
+  );
+}
+
 /** The bell and its count, as the top bar draws them; exported so the Help page (T248) shows the same picture. */
 export function BellGlyph({ palette, count }: { palette: Palette; count: number }) {
   return (
     <View importantForAccessibility="no-hide-descendants" aria-hidden>
       <Icon name="bell" colour={palette.sub} size={20} />
-      {count > 0 && <View testID="inseason-count"
-            style={{ position: "absolute", top: -7, right: -9, minWidth: 16, height: 16, paddingHorizontal: 3,
-                     borderRadius: round(16), backgroundColor: palette.attention, borderWidth: 1.5, borderColor: palette.card,
-                     alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ ...TYPE.metaBoldSmall, color: palette.card }}>{bellCount(count)}</Text>
-      </View>}
+      {count > 0 && <CornerMark testID="inseason-count" label={bellCount(count)} size={16} top={-7} right={-9} padding={3}
+                                fill={palette.attention} ink={palette.card} edge={palette.card} />}
     </View>
   );
 }
@@ -104,12 +122,7 @@ export function SyncGlyph({ palette, sync }: { palette: Palette; sync: SyncVM })
         </View>
       )}
       {sync.kind === "error" && (
-        <View testID="sync-error"
-              style={{ position: "absolute", top: -4, right: -6, width: B, height: B, borderRadius: round(B),
-                       backgroundColor: palette.closed, borderWidth: 1.5, borderColor: palette.card,
-                       alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ ...TYPE.metaBoldSmall, color: palette.onAccent }}>!</Text>
-        </View>
+        <CornerMark testID="sync-error" label="!" size={B} top={-4} right={-6} fill={palette.closed} ink={palette.onAccent} edge={palette.card} />
       )}
     </View>
   );

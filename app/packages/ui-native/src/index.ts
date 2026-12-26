@@ -51,6 +51,7 @@ export { ReplacedBanner } from "./ReplacedBanner";
 export { KeptRulesBar } from "./KeptRulesBar";
 export { LinkFailedBar } from "./LinkFailedBar";
 export { connectivity } from "./connectivity";
+export { setNetworkCost, type NetworkCost } from "./networkCost";
 export { MenuContext } from "./menu/MenuContext";
 export type { MenuInfo } from "./menu/MenuHost";
 export type { UpdatesLogControls, UpdateChannelKey } from "./menu/UpdatesLogPage";

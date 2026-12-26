@@ -295,6 +295,15 @@ describe("the donor panel", () => {
     expect(screen.getByTestId("donor-share-08MH024").textContent).toBe("60% of the estimate comes from this gauge");   // both rows weigh 0.6 here
   });
 
+  // MUTATION: the name back in the share's row, or held to one line -> three gauges of one river all read "Chilliwack R…"
+  it("(T2027) a gauge's name has its line to itself and is never cut", () => {
+    const name = "Chilliwack River at Outlet of Chilliwack Lake";
+    draw({ value: { ...answer(), rows: [row("08MH001", { route: { station: "08MH001" as never, name, lat: 49, lon: -122, role: "up", path: ["a"] as never } })] } });
+    const el = screen.getByTestId("donor-name-08MH001"), share = screen.getByTestId("donor-share-08MH001"), style = getComputedStyle(el);
+    expect([el.textContent, el.parentElement!.contains(share), style.textOverflow, style.whiteSpace])
+      .toEqual(["Chilliwack River at Outlet of Chilliwack Lake", false, "clip", "pre-wrap"]);
+  });
+
   it("draws no map when the caller has no tiles, and still lists the gauges", () => {
     draw({ value: answer() });
     expect(screen.getByText("08MH001")).toBeTruthy();

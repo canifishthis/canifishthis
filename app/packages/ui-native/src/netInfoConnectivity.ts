@@ -9,10 +9,13 @@
  * - Each CHANGE is said once: a switch from wifi to cellular is no news to `useImageryReach`.
  * - `probeWhileUp`: the phone's map binding reports no failed tile (`@app/map` native/PhoneMap.tsx), so the probe also rechecks,
  *   slower, while the imagery is up — the fallback for Esri being down while the phone is online.
+ * - (T1765) `networkCost`: the iPhone's own word on whether the connection costs data. NetInfo's iPhone half says "expensive" only
+ *   for the phone's own mobile data, so another phone's hotspot reads as plain Wi-Fi there; Android's says it itself.
  * - NetInfo's module not linked (its import throws: a development client built before it was added): no source, as
  *   before this dependency — the probe is then the phone's only signal. Never a crash for a switch.
  */
 import type { Connectivity } from "@app/ui";
+import { networkCost } from "./networkCost";
 
 /** The part of NetInfo's state this reads. */
 export interface NetInfoStateLike {
@@ -51,28 +54,31 @@ export function netInfoConnectivity(load: () => NetInfoLike): Connectivity {
   let ni: NetInfoLike;
   try { ni = load(); } catch { return NO_SOURCE; }
   let last = true;
-  let metered = false, tracking = false;
+  /** NetInfo's word and the system's (T1765): metered when either says so */
+  let said = false, costs = false, tracking = false;
   let generation: string | null = null;
   // (T231) the metered word is followed from the first time it is asked (the update service asks it at any time);
   // (T254) the cellular generation with it
   const track = () => {
     if (tracking) return;
     tracking = true;
-    try { ni.addEventListener((s) => { metered = meteredNext(s, metered); generation = hintsFrom(s).cellularGeneration; }); }
+    const cost = networkCost();
+    if (cost) { cost.watch((c) => { costs = c; }); costs = cost.costsData(); }
+    try { ni.addEventListener((s) => { said = meteredNext(s, said); generation = hintsFrom(s).cellularGeneration; }); }
     catch { /* no reports: never metered */ }
   };
   return {
     watches: true,
     probeWhileUp: true,
     online: () => last,
-    metered: () => { track(); return metered; },
-    // (T298) the listener reports the current state first: the first report is the answer (2 s, then "not metered")
+    metered: () => { track(); return said || costs; },
+    // (T298) the listener reports the current state first: the first report is the answer (2 s, then only the system's word, if any)
     meteredNow: () => new Promise<boolean>((resolve) => {
       track();
       let off: (() => void) | null = null, done = false;
       const end = (m: boolean) => { if (done) return; done = true; clearTimeout(t); off?.(); resolve(m); };
-      const t = setTimeout(() => end(false), 2000);
-      try { off = ni.addEventListener((s) => end(meteredNext(s, metered))); if (done) off(); } catch { end(false); }
+      const t = setTimeout(() => end(networkCost()?.costsData() === true), 2000);
+      try { off = ni.addEventListener((s) => end(meteredNext(s, said) || networkCost()?.costsData() === true)); if (done) off(); } catch { end(networkCost()?.costsData() === true); }
     }),
     hints: () => { track(); return { cellularGeneration: generation }; },
     watchHints(on) {
@@ -87,13 +93,17 @@ export function netInfoConnectivity(load: () => NetInfoLike): Connectivity {
     },
     watchMetered(on) {
       track();
-      let was = metered;
-      return ni.addEventListener((s) => {
-        const now = meteredNext(s, was);
+      // each watcher holds both words itself: NetInfo and the system tell of one change in either order
+      let mine = said, dear = costs, was = mine || dear;
+      const tell = () => {
+        const now = mine || dear;
         if (now === was) return;
         was = now;
         on(now);
-      });
+      };
+      const offNet = ni.addEventListener((s) => { mine = meteredNext(s, mine); tell(); });
+      const offCost = networkCost()?.watch((c) => { dear = c; tell(); });
+      return () => { offNet(); offCost?.(); };
     },
     subscribe(on) {
       // (T255) each subscriber keeps its OWN last word: with one shared `last`, the first listener to hear a change

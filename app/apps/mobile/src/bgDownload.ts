@@ -9,6 +9,7 @@
  */
 import { requireOptionalNativeModule } from "expo";
 import type { BackgroundNative, BgJob } from "@app/data/release";
+import type { NetworkCost } from "@app/ui-native";
 
 const native = requireOptionalNativeModule<{
   jobs(): Promise<BgJob[]>;
@@ -21,6 +22,9 @@ const native = requireOptionalNativeModule<{
   askNotifications?(): Promise<boolean>;
   /** iOS only: `isExcludedFromBackup` on a file or folder (Android's module has none) */
   excludeFromBackup?(uri: string): Promise<void>;
+  /** iOS only: the network path's cost, now and on each change (Android's NetInfo says it itself) */
+  costsData?(): boolean;
+  addListener?(event: "networkCost", on: (e: { costsData: boolean }) => void): { remove(): void };
 }>("BgDownload");
 
 /** the module has the notification pair (Android); each call goes through the module object, as before */
@@ -38,3 +42,9 @@ export const backgroundDownloads: BackgroundNative | null = native ? {
 /** (T722 F6) The iOS module's backup exclusion (`BootOptions.noBackup`); null on Android and the web. */
 export const excludeFromBackup: ((uri: string) => Promise<void>) | null = native?.excludeFromBackup
   ? (uri) => native.excludeFromBackup!(uri) : null;
+
+/** (T1765) iOS's own word on the connection costing data, another phone's hotspot too (`setNetworkCost`); null elsewhere. */
+export const networkCost: NetworkCost | null = native?.costsData ? {
+  costsData: () => native.costsData!(),
+  watch: (on) => { const sub = native.addListener!("networkCost", (e) => on(e.costsData)); return () => sub.remove(); },
+} : null;
