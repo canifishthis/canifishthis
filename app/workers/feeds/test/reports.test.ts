@@ -178,7 +178,10 @@ describe("the worker's routes (T237)", () => {
     expect(r.status).toBe(200);
     const got = ((await r.json()) as { reports: { id: string }[] }).reports;
     expect(got.map((x) => x.id).sort()).toEqual(["0123456789abcdef", "aaaaaaaaaaaaaaaa"]);
-    expect((await worker.fetch(new Request("https://w.example/reports?since=x", { headers: { Authorization: "Bearer tok" } }), env)).status).toBe(400);
+    for (const path of ["reports", "crashes"]) for (const since of ["x", "2026-13-01", "2026-02-30"]) {                 // never an empty list that looks whole
+      const no = await worker.fetch(new Request(`https://w.example/${path}?since=${since}`, { headers: { Authorization: "Bearer tok" } }), env);
+      expect([no.status, await no.text()]).toEqual([400, "since must be a real day, YYYY-MM-DD"]);
+    }
   });
 });
 
@@ -372,6 +375,25 @@ describe("(T558) a long range is read in few requests", () => {
     const cut = await listReportsCounted(B, dayBack(180), now, 2);
     expect([cut.reports.map((r) => r.received.slice(0, 10)), cut.truncated]).toEqual([[dayBack(0), dayBack(0)], true]);
     expect((await listReportsCounted(B, dayBack(180), now, 3)).truncated).toBe(false);
+  });
+
+  it("reports on the store's second page are read once each, and a day after today is left out", async () => {
+    const { listReportsCounted } = await import("../src/reports");
+    const B = new SlowBucket();
+    for (let i = 0; i < 1001; i++) put(B, dayBack(i < 1000 ? 2 : 1), i);                          // the newest is alone on page two
+    put(B, dayBack(-1), 5000);
+    const got = await listReportsCounted(B, dayBack(180), now, 2000);
+    expect([got.reports.length, new Set(got.reports.map((r) => r.id)).size, got.truncated, B.lists]).toEqual([1001, 1001, false, 2]);
+    expect(got.reports[0]!.received).toBe(`${dayBack(1)}T10:00:00Z`);
+  });
+
+  it("a stored report that holds nothing is counted as skipped, a test one too", async () => {
+    const { listReportsCounted } = await import("../src/reports");
+    const B = new MemBucket();
+    put(B, dayBack(0), 1);
+    for (const p of ["reports", "reports-test"]) B.m.set(`private/${p}/${dayBack(0)}/${"0".repeat(15)}2.json`, "null");
+    const got = await listReportsCounted(B, dayBack(180), now, 500, true);
+    expect([got.reports.length, got.truncated, got.skipped]).toEqual([1, false, 2]);
   });
 });
 
