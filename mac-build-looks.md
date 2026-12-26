@@ -1,4 +1,4 @@
-# mac-build-looks: what to look at on the finished data build, for the later groups of fixes (cloud, updated 2026-12-25 07:45Z; goes with mac-data-build.md)
+# mac-build-looks: what to look at on the finished data build, for the later groups of fixes (cloud, updated 2026-12-26 05:05Z; goes with mac-data-build.md)
 A thing under "Must change" that did not change, or one under "Must not change" that did: push nothing, tell the cloud.
 
 ## T1874, five stored answers: IN the data build (branch fix/T1874-stored-answers, inside the joined branch). No extra command.
@@ -23,7 +23,7 @@ Full detail: `tickets/T1876-creeks-count-like-their-river.md`.
 In the build's own output:
 - `designation_carried` is empty. `designation_by_law` is filled: 18 creeks, and probably the Nithi River as number 19 (through François Lake, T1752). That one is expected, not an error.
 - The binding diff changes licensing only. No rule moves.
-- Write the pins again: `python -m pipeline.regs.classified_waters --write-pins BUNDLE`. Read them, then commit. `to_cut` becomes empty.
+- The pins are written again after the build: step 5 of the steps page has the commands. `to_cut` becomes empty.
 Must change:
 - The 18 creeks (list in the ticket): the Licence tab names the river's unit on every part, with no "may need" words.
 - Nicola, Spius, Coldwater, Deadman and Bonaparte, October 1 to December 31: the Classified Waters Licence and the steelhead stamp are asked. Outside those dates: not.
