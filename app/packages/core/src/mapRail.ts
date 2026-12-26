@@ -33,6 +33,8 @@ export const MY_LOCATION = {
   labelFollowing: "Stop following my location",
   /** said when it was refused, or location is switched off: how to turn it on; the button stays usable to retry */
   denied: `Location is off for this app. Turn it on in your device settings, then tap again. ${LOCATION_WHILE_OPEN}`,
+  /** (T2060, owner 2026-12-26) the website's own line for `denied`: a browser keeps the switch beside the address, per website */
+  deniedWeb: "Location is blocked for this website. Allow it in your browser, next to the address, then tap again.",
   /** a fix did not arrive (no signal, timed out) */
   noFix: `The app could not find your location. Try again outside. Or check that location is on. ${LOCATION_WHILE_OPEN}`,
   /**

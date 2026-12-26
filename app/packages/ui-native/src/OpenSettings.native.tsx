@@ -16,3 +16,6 @@ export function OpenSettings({ palette, line, inset = 20 }: { palette: Palette; 
     </View>
   );
 }
+
+/** the phone says the refusal as it is written */
+export const refusalSaid = (line: string): string => line;
