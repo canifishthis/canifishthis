@@ -24,6 +24,7 @@ Source: bug hunt round 108, cards isbug-r108-setup-2 and -3 of the All findings 
 - `MY_LOCATION.deniedWeb`, chosen by file (`refusalSaid` in `OpenSettings.web.tsx`).
 - A light edge was tried and does not work: Dark Reader makes a light edge dark too. It turns a small dark picture light, as it does a letter. So
   the marks are now small pictures (`InkMark.tsx`): light with the add-on, and the same as before without it.
+  Used by the season bars, the trout table's bar, the runs' slider, the estimate's bar and a gauge's bar.
 
 ## Acceptance
 - "(T2060)" in `mapRail.test.ts`, `OpenSettings.test.tsx`, `MapRail.shell.test.tsx` and `InkMark.test.tsx`.

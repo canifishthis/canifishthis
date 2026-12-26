@@ -9,6 +9,7 @@
 import { View } from "react-native";
 import Svg, { Rect } from "react-native-svg";
 import type { TroutVM } from "@app/core";
+import { InkMark } from "../InkMark";
 import { Text } from "../Text";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
@@ -43,7 +44,9 @@ export function TroutYearBar({ year, palette, todayAt = null, months = [] }: {
         {w > 0 && <InSeasonBand palette={palette} />}
         {w > 0 && todayAt !== null && (
           <View pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants"
-                style={{ position: "absolute", top: -5, ...bar.marker(todayAt), width: 2, height: H + 10, backgroundColor: palette.ink }} />
+                style={{ position: "absolute", top: -5, ...bar.marker(todayAt), width: 2, height: H + 10 }}>
+            <InkMark palette={palette} height={H + 10} />
+          </View>
         )}
       </View>
       {months.length > 0 && (
