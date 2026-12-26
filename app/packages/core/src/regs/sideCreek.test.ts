@@ -18,10 +18,18 @@ describe("(T1882) a river's rule on its side creek", () => {
       parts: { what: "Angling closed to some", when: "Sep 1-Oct 31", where: "between A and B" }, entry_id: "r8:twin_lakes@8-1", prov: { rank: 0, entry_name: "Twin Lakes" } }, "trib")))
       .toBe("Angling closed to some, Sep 1-Oct 31: Twin Lakes’ side creeks, between A and B (see map)");
   });
-  it("keeps its words where the book's row starts with another river: the rule may be that one's", () => {
+  // MUTATIONS: read any river of the words (the Talchako); take the first of two; leave out "on" -> a wrong river is named
+  it("(T2018) where the book's row holds two rivers, the one the rule says it is on; not said, or both: its words stay", () => {
     const said = "No powered boats — downstream of the Goat Creek confluence";      // the Atnarko's rule (p.43)
-    expect(sideCreekLabel(rule({ entry_id: "r5:atnarko_bella_coola_rivers@5-1", label: said, parts: { what: "No powered boats",
-      where: "downstream of the Goat Creek confluence" }, prov: { rank: 0, entry_name: "Bella Coola River" } }, "trib"))).toBe(said);
+    const of = (verbatim: string) => sideCreekLabel(rule({ entry_id: "r5:atnarko_bella_coola_rivers@5-1", label: said, verbatim, parts: { what: "No powered boats",
+      where: "downstream of the Goat Creek confluence" }, prov: { rank: 0, entry_name: "Bella Coola River" } }, "trib"));
+    expect(of("No powered boats on Atnarko River, from Goat Creek to the confluence with Talchako River"))
+      .toBe("No powered boats: Atnarko River’s side creeks, downstream of the Goat Creek confluence");
+    expect(of("No powered boats on the Bella Coola River")).toBe("No powered boats: Bella Coola River’s side creeks, downstream of the Goat Creek confluence");
+    expect(of("No powered boats on Sundays on Atnarko River")).toBe("No powered boats: Atnarko River’s side creeks, downstream of the Goat Creek confluence");
+    for (const v of ["", "No powered boats", "No powered boats on Talchako River", "No powered boats on Goat Creek", "No powered boats upstream of Atnarko River",
+                     "No powered boats on Atnarko River and on Bella Coola River",
+                     "No powered boats on Atnarko River and Bella Coola River", "No powered boats on Bella Coola River upstream of Atnarko River"]) expect([v, of(v)]).toEqual([v, said]);
   });
   it("on the river itself, and for a rule that names no place, the label as it is", () => {
     expect(sideCreekLabel(rule({}, "reach"))).toBe(FENCE.label);
