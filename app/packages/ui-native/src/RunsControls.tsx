@@ -10,6 +10,7 @@ import { runStateColour } from "@app/map/colours";
 import { useLayoutClass } from "@app/ui";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Image, PanResponder, Platform, ScrollView, View } from "react-native";
+import { InkMark } from "./InkMark";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { useCoachTarget } from "./CoachMarks";
@@ -198,7 +199,9 @@ export function RunDaySlider({ pentad, today, playing, onPentad, onPlay, season,
           ))}
             {/* the scrubber's line: 2 px of ink through the whole track at the chosen day, and (while moved) its date, from core */}
             <View pointerEvents="none" testID="run-scrub-line"
-                  style={{ position: "absolute", left: x(pentad) - 1, top: 0, width: 2, height: TRACK_H, backgroundColor: palette.ink }} />
+                  style={{ position: "absolute", left: x(pentad) - 1, top: 0, width: 2, height: TRACK_H }}>
+              <InkMark palette={palette} height={TRACK_H} />
+            </View>
             {scrub && (
               <View pointerEvents="none" testID="run-scrub-date"
                     style={{ position: "absolute", top: -30, left: Math.max(0, Math.min(w - SCRUB_W, x(pentad) - SCRUB_W / 2)), width: SCRUB_W,
@@ -210,8 +213,9 @@ export function RunDaySlider({ pentad, today, playing, onPentad, onPlay, season,
             <>
               {/* today: a short ink tick through the track */}
               <View pointerEvents="none" testID="run-slider-today"
-                    style={{ position: "absolute", left: x(today) - 1.5, top: TRACK_H / 2 - 12, width: 3, height: 24,
-                             backgroundColor: palette.ink }} />
+                    style={{ position: "absolute", left: x(today) - 1.5, top: TRACK_H / 2 - 12, width: 3, height: 24 }}>
+                <InkMark palette={palette} height={24} />
+              </View>
               <View pointerEvents="none"
                     style={{ position: "absolute", left: x(pentad) - THUMB / 2, top: (TRACK_H - THUMB) / 2, width: THUMB, height: THUMB, borderRadius: round(THUMB),
                              backgroundColor: palette.card, borderWidth: 4, borderColor: palette.accent, ...palette.lift }} />

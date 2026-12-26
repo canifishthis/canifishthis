@@ -34,8 +34,8 @@ export interface WeatherSample {
   pressureHpa: number | null;
   humidityPct: number | null;
   /**
-   * (T1317 B) Millimetres in the hour ENDING at `at` (Open-Meteo's hourly `precipitation`, which is the sum of the
-   * preceding hour). 0 is a reading: a dry hour. Absent on a visit saved before 0.11.0 — never recorded, a blank cell
+   * (T1317 B) Millimetres in the hour ENDING at `at` of rain (Open-Meteo's hourly rain and showers, each the sum of
+   * the preceding hour; on a visit saved before T2036 `precipitation`, which counts melted snow too). 0 is a reading: a dry hour. Absent on a visit saved before 0.11.0 — never recorded, a blank cell
    * for ever (`./readings`); null: the service sent no value for the hour.
    */
   rainMm?: number | null;
@@ -118,6 +118,7 @@ export interface DailyWeather {
   date: string;
   maxC: number | null;
   minC: number | null;
+  /** Millimetres of rain, without snow (T2036); on a visit saved before, all precipitation, melted snow too. */
   precipMm: number | null;
   /** The day's strongest 10 m wind, km/h. */
   windMaxKph: number | null;

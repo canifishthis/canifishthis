@@ -38,6 +38,7 @@
  * absorbs "you are here", the day the range is for — is made in `donorView` in @app/ui.
  */
 import type { SectionKey } from "@app/core";
+import { InkMark } from "./InkMark";
 import { Divider } from "./Divider";
 import { CHANGE_WORDS, CONDITIONS_WORDS, now } from "@app/core";
 import { About } from "./StationChart";
@@ -488,8 +489,9 @@ function ScaleBar({ palette, stops, scale }: {
       </View>
       <View style={{ position: "absolute", left: pct(scale.lo), width: pct(scale.hi - scale.lo), top: 3, height: 12,
                      borderWidth: 1.5, borderColor: palette.ink, borderRadius: round(4), opacity: 0.55 }} />
-      <View style={{ position: "absolute", left: pct(scale.at), marginLeft: -2, top: 0, width: 4, height: 18,
-                     borderRadius: round(2), backgroundColor: palette.ink }} />
+      <View style={{ position: "absolute", left: pct(scale.at), marginLeft: -2, top: 0, width: 4, height: 18 }}>
+        <InkMark palette={palette} height={18} corner={2} />
+      </View>
     </View>
   );
 }

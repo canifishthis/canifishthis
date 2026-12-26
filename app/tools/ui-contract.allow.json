@@ -201,7 +201,7 @@
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       },
       "U7": {
-        "count": 4,
+        "count": 3,
         "reason": "before T1401: a typed chevron glyph or a rounded swatch; moves in the UI sweep"
       }
     },

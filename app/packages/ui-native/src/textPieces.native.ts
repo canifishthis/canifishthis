@@ -4,3 +4,5 @@ import type { ReactNode } from "react";
 export function wholePieces(children: ReactNode): ReactNode {
   return children;
 }
+
+export const translated = (): boolean => false;
