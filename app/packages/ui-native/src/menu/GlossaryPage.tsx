@@ -238,20 +238,22 @@ function TermRow({ r, first, palette, onTerm }: {
                         style={{ ...TYPE.caption, color: palette.faint }}>{r.cite}</Text> : null}
       </View>
       <Text selectable numberOfLines={3} style={{ ...TYPE.body, color: palette.sub }}>
-        <Marked s={r.says} marks={r.saysMarks} palette={palette} />
+        <Marked s={r.says} marks={r.saysMarks} palette={palette} selectable />
       </Text>
     </Pressable>
   );
 }
 
-function Marked({ s, marks, palette }: { s: string; marks: readonly GlossaryMark[]; palette: Palette }) {
-  if (!marks.length) return <Text>{s}</Text>;   // (T2034) never loose words: a page being translated could not take them away again
+/** `selectable`: the row is a button, which turns selecting off for all inside it, so each piece says it again (T2061) */
+function Marked({ s, marks, palette, selectable }: { s: string; marks: readonly GlossaryMark[]; palette: Palette; selectable?: boolean }) {
+  const pick = selectable ? { selectable } : {};
+  if (!marks.length) return <Text {...pick}>{s}</Text>;   // (T2034) never loose words: a page being translated could not take them away again
   return (
     <>
       {markedRuns(s, marks).map(([t, on], i) => (on
-        ? <Text key={i} testID="glossary-mark" style={{ backgroundColor: palette.tint, color: palette.ink,
+        ? <Text key={i} {...pick} testID="glossary-mark" style={{ backgroundColor: palette.tint, color: palette.ink,
                                                        textDecorationLine: "underline", textDecorationColor: palette.accent }}>{t}</Text>
-        : <Text key={i}>{t}</Text>))}
+        : <Text key={i} {...pick}>{t}</Text>))}
     </>
   );
 }
