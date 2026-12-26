@@ -56,7 +56,7 @@ const ENVELOPE: Band = [10, 20, 40, 60, 80];
  * A fake source for the editor: the 72 h series (the reading now and today's band), the year series (the record, per
  * day) — `record: false` has none, as a gauge with no climatology — the gauge's quantities and the release's gauges.
  */
-function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly string[]; live?: readonly string[] | null; sends?: readonly ("discharge" | "level")[]; readAt?: string; tidal?: boolean } = {}) {
+function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly string[]; live?: readonly string[] | null; sends?: readonly ("discharge" | "level")[]; readAt?: string; tidal?: boolean; ice?: boolean } = {}) {
   const record = o.record ?? true, sends = o.sends ?? ["discharge", "level"];
   const series = vi.fn(async (_st: string, span: "72h" | "year", parameter = "discharge") => {
     if (span === "year") return record ? { fetchedAt: null, value: { parameter, yearBand: Array.from({ length: 366 }, () => ENVELOPE),
@@ -71,7 +71,7 @@ function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly stri
       // (T1694) `off`: its level is on another zero than its record (the feed leaves it out of `reports`)
       gaugeNow: vi.fn(async () => ({ fetchedAt: NOW, value: { discharge: sends.includes("discharge") ? 42.5 : null, level: sends.includes("level") ? 1.2 : null,
                                                             parameter: "discharge", percentile: 0.5, standing: null, at: AT,
-                                                            reports: o.off ? ["discharge"] : sends, ...(o.tidal ? { tidal: true } : {}) } })),
+                                                            reports: o.off ? ["discharge"] : sends, ...(o.tidal ? { tidal: true } : {}), ...(o.ice ? { ice: true } : {}) } })),
       realtimeGauges: vi.fn(async () => new Set(["08HA002", "08HA011", "08MH001"])),
       liveGauges: vi.fn(async () => (o.live === null ? null : new Set(o.live ?? ["08HA002", "08HA011", "08MH001"]))),
       gaugeParameters: vi.fn(async () => o.params ?? ["discharge", "level"]),
@@ -582,6 +582,23 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     };
     expect(await level(false)).toEqual(["The level is already above this. You get a notification after it goes below and then above again.", false]);
     expect(await level(true)).toEqual(["You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.", true]);
+  });
+
+  it("(T1999) in ice the form says that an alert on a level for the day waits, and so does its row at once; not for a number", async () => {
+    const { c, settings } = controls();
+    render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={target} source={fakeSource({ ice: true }).source} /></NotifyRoot>);
+    fireEvent.click(screen.getByTestId("alert-me-open"));
+    await flush();
+    expect(screen.queryByTestId("alert-form-ice")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Or pick high or low for the day" }));
+    fireEvent.click(screen.getByTestId("alert-form-p50"));
+    expect(screen.getByTestId("alert-form-ice").textContent).toBe("Ice can make this gauge read too high. The alert waits until the ice is gone.");
+    expect(line()).toBe("The number changes with the date. For Nov 9 it is 40 m³/s. You get a notification when it goes above. "
+      + "If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
+    await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
+    await flush();
+    const s = settings.read();
+    expect(s.ruleState[s.rules[0]!.id]).toMatchObject({ past: null, skipped: "ice" });
   });
 
   it("(T1968) a level for the day: five plain names with today's number, saved with its line for every day; the link goes back to a number", async () => {
