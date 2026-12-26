@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-26 08:35Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-26 08:45Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -11,7 +11,8 @@ outside the repo, pull, copy them back. Git ignores them there: never add them w
    no store. Do not delete or move release/1.1.0, v1.1.0-rc.1 or its data tag. Ask Dawson before you start the part after the cutoff.
 2. ORDER (no Saturday cutoff any more): job W; the rest of part B; the one data build (C) when its list is
    closed; main into release/1.1.0 and rc.2 with the new data; the two features; the cutoff when both work on staging; rc.3; phone pass; final. Ask Dawson before the data build and before each rc.
-3. LATER, NOT NOW, the cloud writes the steps: a feeds worker with the stocking job (#1336); the stocking match check on the new release; phone tests of charts, stocking and one alert.
+3. LATER, NOT NOW, stocked lakes (T200; the T200 lines of the Lines have the steps). The daily read (#1336) is merged and goes to production with 1.1.0's feeds worker, switched OFF (`STOCKING_LIVE = "off"` in both wrangler files). Never turn it on yourself: only Dawson does, staging first.
+   After the data build is promoted: `.venv/bin/python -m pipeline.stocking.matches --check --release`. After the first read on staging: the phone looks of the stocked map, Facts and one alert; they need the stocking file.
 4. For job W, and if v1.0.0's website is rebuilt on January 1: check the finished build for pages without rules. This must print nothing:
    `find app/dist/seo-prod/water -name index.html.gz -exec sh -c 'gunzip -c "$1" | grep -c "data-testid=\"regs-scroll\"" >/dev/null || echo "$1"' _ {} \;`
 5. On rc.2, still owed: T733 two quiet runs; T1506 result into its ticket; T1594 on iOS; the old-app gate; phone shots (T1206, T1611, T1559, T1633, T1469, T1510). Close T1641 and T1642.
