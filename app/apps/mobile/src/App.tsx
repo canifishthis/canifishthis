@@ -25,7 +25,7 @@ import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createRe
 import { AppTooOldError, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
 import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
-import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, UpdateToast, ReplacedBanner, LinkFailedBar, setCorridorService, setChartHasher, type ThemeName,
+import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, KeptRulesBar, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, UpdateToast, ReplacedBanner, LinkFailedBar, setCorridorService, setChartHasher, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, 
          reportFailure, takeResumeNote,
@@ -275,7 +275,7 @@ export default function App() {
   const reportOutbox = useMemo(() => (REPORT_URL ? createReportOutbox({
     url: REPORT_URL, test: TEST_REPORTS, store: openReportOutboxStore(), refusedStore: openReportRefusedStore(), online: () => !devOffline.on && connectivity.online() }) : null), []);
   // (T231, T1330) the data's updates while the app is open, the restart that puts one in use, and the lines both say
-  const { updates, updateLog, updatesLog, restartForUpdate, toast, clearToast, replacedNotice } = useUpdates({
+  const { updates, updateLog, updatesLog, restartForUpdate, toast, clearToast, replacedNotice, keptRules } = useUpdates({
     web: WEB, boot, feed, salmonFeed, inSeason, reportOutbox, net: NET, feedGate, checkFetch: CHECK_FETCH, dataFetch: DATA_FETCH,
     place, takeRestarted, devOffline, updatesRef });
   const menuInfo = useMemo(() => ({ ...MENU_INFO, updatesLog, report: reportOutbox, install: INSTALL.id }), [updatesLog, reportOutbox]);
@@ -297,7 +297,7 @@ export default function App() {
   useEffect(() => { const t = data?.pairing.manifest.tiles.current?.id; drawnHandles.current = t ? tilesHandles(data!.pairing.manifest, t) : null; }, [data]);
 
   // the web's start link, tapped links and notifications, the place a restart left, and the line they say (`useLinks.ts`)
-  const links = useLinks({ startLink: START, data, setTheme, resumed: RESUME !== null, takeResume, onRoute: holdPlace });
+  const links = useLinks({ startLink: START, data, setTheme, resumed: RESUME !== null, takeResume, onRoute: holdPlace, onStockingAlert: stocking.look });
   const start = links.start;
   // (T360) Android asking for memory back: the maps drop what they do not draw (native), the databases their page caches
   useEffect(() => (data ? trimOnPressure(data.loader, reportFailure) : undefined), [data]);
@@ -443,6 +443,7 @@ export default function App() {
         <LinkFailedBar palette={palette} fail={links.fail} />
         {/* (T1016) the page is older than what the server serves: one line, one action */}
         <ReplacedBanner palette={palette} notice={replacedNotice} />
+        <KeptRulesBar palette={palette} notice={keptRules} onLoad={restartForUpdate} />
         {rolledBack && (
           <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.sub, fontSize: 12, paddingVertical: 6, paddingHorizontal: 12 }}>
             {rolledBackLine(rolledBack)}
@@ -490,7 +491,8 @@ export default function App() {
         <UpdateToast text={toast} palette={palette} onDone={clearToast} />
         </View>
       ) : (
-        <LoadingScreen palette={palette} net={NET} line={splashLine} words={bootWords} stage={stage} progress={progress} download={download} />
+        <LoadingScreen palette={palette} net={NET} line={splashLine} words={bootWords} stage={stage} progress={progress} download={download}
+                       retry={WEB ? reloadPage : null} />
       )}
     </SafeAreaView>
     </NotifyRoot>

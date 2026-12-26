@@ -5,12 +5,12 @@
  * the real one does.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { Text } from "react-native";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId, Panel, SectionId, WaterSource } from "@app/data";
-import { clearAnswers, clearPanelCache } from "@app/ui";
+import { clearAnswers, clearPanelCache, RETRY_WAITS_MS } from "@app/ui";
 import { LIGHT } from "./theme";
 
 vi.mock("./MiniMap", () => ({
@@ -59,6 +59,23 @@ describe("the gauges of a water could not be read", () => {
       await waitFor(() => expect(screen.queryByTestId("reading-figure")?.textContent).toBe("12.5"));
       expect(screen.queryByTestId("conditions-failed")).toBeNull();
     });
+
+  it("(T2005) a weak line lost them: the page mends itself, with no press, and keeps the line while it asks", async () => {
+    let down = true, asked = 0;
+    const src = source(async (ss) => { asked += 1; if (down) throw new Error("503"); return new Map(ss.map((s) => [s, PANEL])); });
+    const at0 = Date.now();
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"], now: at0 });   // this test turns the clock itself
+    render(<WaterConditions source={src} item={WATER} tapSid={SEC} palette={LIGHT} opening="discharge" from={at(SEC)} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
+    const before = asked;
+    await act(async () => { await vi.advanceTimersByTimeAsync(RETRY_WAITS_MS[0]!); });
+    expect([asked > before, screen.getByTestId("conditions-failed").textContent])
+      .toEqual([true, "⚠The app could not load the gauges for this waterTry again"]);
+    down = false;
+    await act(async () => { await vi.advanceTimersByTimeAsync(RETRY_WAITS_MS[1]! + 5_000); });
+    expect([screen.queryByTestId("conditions-failed"), screen.queryByTestId("reading-figure")?.textContent]).toEqual([null, "12.5"]);
+  });
 
   it("a water that has none still says that", async () => {
     render(<WaterConditions source={source(async () => new Map())} item={WATER} tapSid={SEC} palette={LIGHT} opening="discharge" from={at(SEC)} />);

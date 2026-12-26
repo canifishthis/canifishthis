@@ -19,10 +19,10 @@
 // `standing` comes from core rather than being restated here. A second copy of the
 // thresholds is a second answer to "is this river low", and the feed and the sheet
 // would eventually disagree about the same reading (AGENTS rule 23).
-import { FeedNeedsNewerApp, freshness, isEnvironment, readingCurrent, readingCurrentNow, readingCurrentUntil, localDate, nextBcMidnight, gaugeFeedRefusal, runOffered, isFeedTooNew, parseSemver, reportFailure, reportOnce, shownParameter, standing,
+import { CHANGE_POLICY, FeedNeedsNewerApp, changeKind, freshness, isEnvironment, readingCurrent, readingCurrentNow, readingCurrentUntil, localDate, nextBcMidnight, gaugeFeedRefusal, runOffered, isFeedTooNew, parseSemver, reportFailure, reportOnce, shownParameter, standing,
          type FeedGate, type GaugeFeedFile, type SourceChange, now as clockNow, trimTrailingSlashes } from "@app/core";
 import type { Aged, Forecast, Parameter, Reading, StationId } from "../index";
-import type { AheadDays, StationChange } from "../panel";
+import { reading, type AheadDays, type StationChange } from "../panel";
 import { fetchJsonResilient } from "../net/fetch";
 import { keepCopy } from "../notify/conditional";
 import type { GaugeHistory, ObsFile } from "./history";
@@ -113,6 +113,10 @@ interface IndexFile {
     ice?: true;
     /** (T1950) NEVER IN A PUBLISHED FILE: `ageIndex` writes it, with no signal, on a station whose reading grew too old since (this index's `fetchedAt`). */
     noSignal?: string;
+    /** (T2022) NEVER IN A PUBLISHED FILE: beside `noSignal`, the ranks this gauge had when the phone last asked. Never a reading of now. */
+    lastRanks?: Partial<Record<Parameter, number>>;
+    /** (T2022) NEVER IN A PUBLISHED FILE: the change `changeFrom` took away (coded, as `change.discharge`), because its day or its forecast is past. */
+    changePast?: number;
     /** (T1952) The flood forecast of this gauge is late or missing, so it has no `change` (the publisher's `floodLate`). Absent otherwise. */
     floodLate?: true;
     /** (T1850) The tide moves this gauge's level (the publisher's `clim.json` list): an alert on it goes by the last tidal day's average. */
@@ -167,7 +171,7 @@ export function ageIndex(idx: IndexFile | null, nowMs: number, noSignal = false)
   let until = nextBcMidnight(nowMs) - 1;   // the days ahead count from another day then
   const today = dayNumber(localDate(nowMs)), published = centreDay(idx.fetchedAt);
   for (const [id, entry] of Object.entries(idx.stations)) {
-    const s = daysFrom(entry, today, published);
+    const s = changeFrom(daysFrom(entry, today, published), entry, today, published);
     if (s !== entry) (out ??= { ...idx.stations })[id] = s;
     const old = (stamp: string | null | undefined): boolean => {
       const last = readingCurrentUntil(stamp);
@@ -183,7 +187,7 @@ export function ageIndex(idx: IndexFile | null, nowMs: number, noSignal = false)
     }
     if (noSignal && Number.isFinite(written) && readingCurrent(s.observedAt, written)) {
       const { discharge: _d, level: _l, reports: _r, temperatureC: _t, temperatureAt: _ta, temperatureBand: _tb, ice: _i, ...rest } = s;
-      (out ??= { ...idx.stations })[id] = { ...rest, percentile: null, noSignal: idx.fetchedAt };
+      (out ??= { ...idx.stations })[id] = { ...rest, percentile: null, noSignal: idx.fetchedAt, lastRanks: lastRanks(s) };
       continue;
     }
     // already stripped (the publisher's own age gate wrote it so): nothing to take away
@@ -205,6 +209,8 @@ const centreDay = (iso: string | null | undefined): number | null => {
   const t = iso ? Date.parse(iso) : NaN;
   return Number.isFinite(t) ? Math.floor((t - 8 * 3_600_000) / 86_400_000) : null;
 };
+/** The same day as "YYYY-MM-DD": the day a file's forecasts and changes compare with (T1956: the chart and the map must name one day). */
+export const centreIso = (at: number): string => new Date(at - 8 * 3_600_000).toISOString().slice(0, 10);
 /**
  * (T1689) One station's `ahead` keyed by days after `today`. The day it was written for is the day before `aheadDays.from`; an entry
  * without that list (no flow record) goes by when it was read. An unknown day, or the same one, leaves it as it is. The block stays, empty,
@@ -212,7 +218,7 @@ const centreDay = (iso: string | null | undefined): number | null => {
  */
 function daysFrom(s: IndexFile["stations"][string], today: number, published: number | null): IndexFile["stations"][string] {
   if (!s.ahead) return s;
-  const base = s.aheadDays ? dayNumber(s.aheadDays.from) - 1 : centreDay(s.staleSince) ?? published;
+  const base = madeOn(s, published);
   if (base === null || !Number.isFinite(base) || base === today) return s;
   const ahead: NonNullable<typeof s.ahead> = {};
   for (const [n, day] of Object.entries(s.ahead)) {
@@ -221,9 +227,32 @@ function daysFrom(s: IndexFile["stations"][string], today: number, published: nu
   }
   return { ...s, ahead };
 }
+/** The day a station's forecasts were written for, as a day number. */
+const madeOn = (s: IndexFile["stations"][string], published: number | null): number | null =>
+  s.aheadDays ? dayNumber(s.aheadDays.from) - 1 : centreDay(s.staleSince) ?? published;
+/**
+ * (T1956, Dawson 2026-12-25, isbug-r61-night-1) THE EXPECTED CHANGE OF AN EARLIER DAY says which day it compares with (`from`), and is taken away when
+ * its last day is past, or the day of the rise or fall it tells. A phone with no signal for 12 days told the forecast of the first of them as today's.
+ */
+function changeFrom(s: IndexFile["stations"][string], entry: IndexFile["stations"][string], today: number, published: number | null): IndexFile["stations"][string] {
+  const c = s.change, base = c ? madeOn(entry, published) : null;
+  if (!c || base === null || !Number.isFinite(base) || base === today) return s;
+  const last = c.ends ? dayNumber(c.ends) : base + CHANGE_POLICY.days;
+  if (last < today || (dayNumber(c.day) < today && changeKind(c.ratio) !== "steady")) {
+    const { change: _past, ...rest } = s;
+    return { ...rest, changePast: c.discharge };
+  }
+  return { ...s, change: { ...c, from: new Date(base * 86_400_000).toISOString().slice(0, 10) } };
+}
 /** (T1867) An index row's ranks, by quantity: only the ones it gives (it has none for a level with no past years, nor in ice). */
 function ranksOf(row: IndexFile["stations"][string]): Partial<Record<Parameter, number>> {
   return { ...(typeof row.discharge === "number" ? { discharge: row.discharge } : {}), ...(typeof row.level === "number" ? { level: row.level } : {}) };
+}
+
+/** (T2022) The ranks a row gives now, read as every panel reads them (`reading`). */
+function lastRanks(row: IndexFile["stations"][string]): Partial<Record<Parameter, number>> {
+  const flow = reading(row, "discharge", 0), level = reading(row, "level", 0);
+  return { ...(flow === null ? {} : { discharge: flow }), ...(level === null ? {} : { level }) };
 }
 
 /** (T1685) one station's entry less the parts whose own time is past: the same rule as the feeds worker's `ageGate` */
@@ -252,6 +281,8 @@ export interface StationFile {
   fetchedAt: string;
   /** (T315) This answer is the phone's kept copy (`./history`), not a read of the network. Never in a published file. */
   kept?: true;
+  /** (T1956) A kept copy only: when the file its forecasts came in was written; newer readings from elsewhere move `fetchedAt`, not this. */
+  forecastsAt?: string;
   station: string;
   /** `dischargeAt` / `levelAt` (T1685): that quantity's own time, where it is older than `at` (`IndexFile`) */
   now: { discharge: number | null; level: number | null; at: string | null; dischargeAt?: string; levelAt?: string;
@@ -306,6 +337,8 @@ export interface Observations {
   priorYears: Record<string, Record<string, (number | null)[]>>;
   /** The station's expected change as the feed wrote it (T144), or null. */
   change?: SourceChange | null;
+  /** (T1956) When the forecasts and the change were written: a ratio in them compares with that day. Null: the file does not say. */
+  forecastsAt?: number | null;
 }
 
 /**
@@ -835,7 +868,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
         daily: f?.daily ?? [],
         forecasts: f?.forecasts ?? {},
         priorYears: f?.priorYears ?? {},
-        change: f?.change ?? null,
+        change: f?.change ?? null, forecastsAt: stamp(f?.forecastsAt ?? f?.fetchedAt),
       };
     },
   });

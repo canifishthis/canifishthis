@@ -22,12 +22,13 @@ import { useContext, useEffect, useMemo, useRef, useState, type ComponentProps }
 import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { useLowWindow } from "./lowWindow";
+import { SIDEWAYS_MIN } from "./sidePanel";
 import { boxWithMarks, infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, DEPTH_CHART_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { LayoutWidthContext, useBcToday, useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
 import { frameBasinAsk, useAskAgain, useBasinDays, useFrameView, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBoxRead,
-         useWaterLine, useWaterName, useWaterPlace, useWaterStreamMap } from "@app/ui";
+         faultState, useRetried, useWaterLine, useWaterName, useWaterPlace, useWaterStreamMap } from "@app/ui";
 import type { ReleaseLoader } from "@app/data/release";
 import { ConditionsPanel } from "./ConditionsPanel";
 import { Selectable } from "./Text";
@@ -155,9 +156,10 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
   const basin = useWaterBasin(source, frameBasinAsk({ item, tapSid, at: from ?? null }, here), section !== null, askDays.n);
   const days = useBasinDays({ source, feed, basin, for: "water", quantity: parameter ?? "discharge",
                               horizon: horizon ?? 0, enabled: section !== null, epoch: askDays.n });
-  askDays.watch(days.state === "failed");
+  useRetried(askDays, days.state === "none" ? "ready" : days.state === "failed" ? faultState(days.error) : days.state, pickAt);   // (T2005) and by itself
   // one lost file can take both the gauges and the watershed's days: the page's Try again asks for both
-  const askBoth = { ...askGauges, again: () => { askGauges.again(); if (days.state === "failed") askDays.again(); } };
+  const daysLost = days.state === "failed", { again: againGauges } = askGauges, { again: againDays } = askDays;
+  const askBoth = useMemo(() => ({ ...askGauges, again: () => { againGauges(); if (daysLost) againDays(); } }), [askGauges, againGauges, daysLost, againDays]);
 
   // (T508) DRAWN WHOLE, this view's own part: the reach known (or why not), the place label and the access notices, the
   // watershed group's days — the panel says its own (`ConditionsPanel`), and its maps theirs (`MiniMap`)
@@ -225,8 +227,6 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
  */
 /** How the pinned lake map frames its lake: no closer than this zoom, and (the wide split's pane) its padding. */
 const PIN_FIT = { maxZoom: 15, pad: 24 } as const;
-/** (T1817) The least width of a low window whose facts and map stand side by side: 320 px each, the narrowest phone. */
-const SIDEWAYS_MIN = 640;
 /** The wide split's right-hand map pane, estimated from the window (the pane fills what the text column leaves; its height is the page's less the header, the name row and the foot) */
 const splitPane = (win: { width: number; height: number }) => ({
   width: Math.max(200, Math.min(win.width, WATER_FRAME.maxWidth) - 2 * WATER_FRAME.gutter - SPLIT_TEXT_WIDTH - 16),
@@ -302,10 +302,10 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const access = infoMapAccess(waterKind, facts?.access_points ?? null);
   // (T1910) the Province's scanned charts of this lake: a lake the app draws no depth lines of has the map too, for them
   // (they are the whole lake's, as its facts are: a lake cut into parts (Babine, Shannon) is listed by its own id, never a part's)
-  const chartItem = facts?.whole?.item ?? item;
-  const chartList = waterKind === "lake" && chartItem !== null ? depthCharts?.index?.lakes.get(chartItem) ?? null : null;
+  const wholeItem = facts?.whole?.item ?? item;
+  const chartList = waterKind === "lake" && wholeItem !== null ? depthCharts?.index?.lakes.get(wholeItem) ?? null : null;
   const chartUrl = depthCharts?.url ?? null;
-  const charts = useMemo(() => (chartList && chartUrl && chartItem !== null ? { item: chartItem, list: chartList, url: chartUrl } : null), [chartList, chartUrl, chartItem]);
+  const charts = useMemo(() => (chartList && chartUrl && wholeItem !== null ? { item: wholeItem, list: chartList, url: chartUrl } : null), [chartList, chartUrl, wholeItem]);
   const [pageHeight, setPageHeight] = useState<number | null>(null);   // the height its map may grow to
   const lakeMap = waterKind === "lake" && lakeGetsPinnedMap({ charted: chart !== null || charts !== null, access });
   const boxRead = useWaterBoxRead(source, lakeMap ? item : null);
@@ -331,7 +331,9 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const fish = useMemo(() => fishSeen(facts?.species), [facts]);
   const more = useMemo(() => moreAbout({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
   const today = useBcToday();
-  const stocked = useMemo(() => stockingOf(stocking?.feed ?? null, item, today), [stocking?.feed, item, today]);
+  // (T200) and so is its stocking: listed, and alerted, by the whole lake
+  const stocked = useMemo(() => stockingOf(stocking?.feed ?? null, wholeItem, today, units), [stocking?.feed, wholeItem, today, units]);
+  const wholeName = facts?.whole?.name ?? name;
   const vm = useMemo(() => (runs.facts && !runs.problem && section !== null && runs.chosen.length
     ? runSheet(runs.facts, Number(section), runs.chosen, runs.pentad, runs.year) : null),
     [runs.facts, runs.problem, section, runs.chosen, runs.pentad, runs.year]);
@@ -487,7 +489,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
           {section !== null && (tileCells.length > 0 || answers?.caption) && (
             <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={tilesCaption} palette={palette} />
           )}
-          {section !== null && stocked && <StockedFish stocking={stocked} palette={palette} alert={item && name && stocking?.feed ? { item, name, feed: stocking.feed } : null} />}
+          {section !== null && stocked && <StockedFish stocking={stocked} palette={palette} alert={wholeItem && wholeName && stocking?.feed ? { item: wholeItem, name: wholeName, feed: stocking.feed } : null} />}
           {section !== null && fish && <FishSeenSection fish={fish} fishImages={fishImages} palette={palette} source={source} item={item} section={section} part={part} loader={loader} />}
           {section !== null && (
             // `key`: a doubt known only after the page was drawn (the water's facts came late) still starts the fold shut

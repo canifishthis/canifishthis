@@ -18,6 +18,7 @@ their places in the index). A chart whose lakes lie in two regions (5 sheets) is
 How it works (`chartPacks.ts`): one action per region (Save, Stop, Remove, Update, Try again). A pack is held to the index's sha256; a newer
 copy takes the old one's place only when it is whole. "Wi-Fi only" holds it. The app itself downloads, not the phone's own downloader (that
 one removes every file that is not a release's), so a download stops when the app is closed and goes on, from the last whole 8 MB, when it is opened again.
+After a new upload the list in the app is up to a day old: when a file is not the one it names, and at "Try again", the app asks the server what it holds now.
 
 ## Owner
 - [x] 2026-12-24 — asked with pictures; he chose "A: one list of regions": the depth chart rows take the place of "Map by region". The words are still proposals.

@@ -9,13 +9,14 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { CHANGE_LOW_WATER, lowWaterCaveatOf, chartLabel, CONDITIONS_WORDS, forecastChartLabel, forecastModelOption, forecastRunLine, noChartSentence,
-         type ChartSpan } from "@app/core";
+         NET_WORDS, type ChartSpan } from "@app/core";
 import type { Parameter } from "@app/data";
 import { pickModel, realtimeOnly, type StationChartVM } from "@app/ui";
 import { ChartControls } from "./ChartControls";
 import { useCoachTarget } from "./CoachMarks";
 import { Hydrograph } from "./Hydrograph";
 import { Icon } from "./icons";
+import { ErrorState } from "./ErrorState";
 import { LoadingState } from "./LoadingState";
 import { Pressable } from "./Pressable";
 import { hitProps } from "./regs/hit";
@@ -57,6 +58,10 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
                                             ["week", W.spanShort.week, saidWeek],
                                             ["year", W.spanShort.year, W.span.year]] as const} />
       </View>
+      {vm.recordLost && (
+        <ErrorState palette={palette} size="small" message={NET_WORDS.part.failed(NET_WORDS.part.pastYears)} testID="chart-record-lost"
+                    onRetry={vm.recordAgain} retryLabel={NET_WORDS.part.retry} retryTestID="chart-record-retry" />
+      )}
       {chart.state === "loading" && charts && (
         <LoadingState palette={palette} size={72} label={W.loadingRecord} style={{ alignItems: "center", paddingVertical: SPACE.s4 }} />
       )}

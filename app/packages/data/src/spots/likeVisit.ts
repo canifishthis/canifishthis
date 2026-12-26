@@ -36,7 +36,7 @@ export interface WeatherAhead {
 type IndexRow = Parameters<typeof reading>[0];
 export interface LikeIndex { fetchedAt?: string; stations: Readonly<Record<string, IndexRow>> }
 
-/** What was last fetched for one spot, each half with when it was fetched (device time). */
+/** What was last fetched for one spot, each half with when it was fetched: the weather by the device's clock, the flow by its index's own time (T2030). */
 export interface LikeFetched {
   weather: WeatherAhead | null;
   weatherAt: number | null;
@@ -135,8 +135,13 @@ export function flowAhead(index: LikeIndex, station: string, now: number):
 
 /** The B.C. day the index's horizons count from (a wall-clock date): its own `fetchedAt`, else now. */
 function indexDay(index: LikeIndex, now: number): Date {
+  return bcNow(indexTime(index) ?? now);
+}
+
+/** When the index was fetched (its own `fetchedAt`); null: it does not say. */
+function indexTime(index: LikeIndex): number | null {
   const t = index.fetchedAt ? Date.parse(index.fetchedAt) : NaN;
-  return bcNow(Number.isFinite(t) ? t : now);
+  return Number.isFinite(t) ? t : null;
 }
 
 /** The coming days' conditions, out of what was last fetched; a day it does not reach is a day of nulls. */
@@ -151,15 +156,12 @@ export function comingConditions(f: LikeFetched, days: readonly string[], hour: 
     const got = before.map((b) => f.weather!.days.find((x) => x.date === b)?.precipMm ?? null);
     return got.every((v) => v !== null) ? got.reduce((s, v) => s + v!, 0) : null;
   };
-  // (T284) a day no forecast reaches carries TODAY's reading forward — said so, and counted for less (core `likeDay`);
-  // "weather only" is for a station with no reading at all
-  const nowFlow = f.flowNow ? f.flow?.[f.flowNow] ?? null : null;
+  // (T1989, owner 2026-12-25 "Only the weather") a day no forecast reaches has no flow, as the river's own page says ("No estimate"):
+  // never today's reading again, which called a day great while a flood came
   return days.map((date) => {
     const h = f.weather?.hours.find((x) => x.at === `${date}T${hour}`);
     const by = f.flowModels?.[date];
-    const own = f.flow?.[date] ?? null;
-    const carried = own === null && nowFlow !== null;
-    return { date, flow: own ?? nowFlow, ...(carried ? { flowCarried: true } : {}),
+    return { date, flow: f.flow?.[date] ?? null,
              ...(by ? { flowModel: by.model, flowLowWater: !!by.lowWater } : {}),
              tempC: h?.tempC ?? null, rainMm: rainOf(date), windKph: h?.windKph ?? null, cloudPct: h?.cloudPct ?? null,
              pressureHpa: h?.pressureHpa ?? null };
@@ -192,7 +194,9 @@ export async function fetchLike(spot: VisitSpot, had: LikeFetched, src: LikeSour
     flow: flow !== undefined ? flow : had.flow,
     ...(ahead === undefined ? (had.flowModels !== undefined ? { flowModels: had.flowModels } : {})
       : { flowModels: ahead?.models ?? null }),
-    flowAt: flow !== undefined ? now : had.flowAt,
+    // (T2030) the index's own time, not the time of this read: with no signal it is the saved one, and a flow of three days ago was said to
+    // be "checked just now". Never later than now (a phone whose clock is behind)
+    flowAt: flow !== undefined ? Math.min(indexTime(idx!) ?? now, now) : had.flowAt,
     flowNow: flow === undefined ? had.flowNow ?? null : flow ? wallIso(indexDay(idx!, now)) : null,
   };
   return { fetched, offline: (!!src.weather?.ahead && !w) || (flowAsked && !idx) };

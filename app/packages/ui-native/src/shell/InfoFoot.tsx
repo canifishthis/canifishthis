@@ -8,20 +8,21 @@
  * chips and the date slider (Runs), and the fault line.
  */
 import { depthWaitAria, INFO_PICKER, infoSegments, LAYER_WORDS, RUN_WORDS, slotsFor, type InfoSegment } from "@app/core";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { tabsAsRail, useLayoutClass } from "@app/ui";
-import { CornerStrip, MAP_CELL } from "../CornerStrip";
 import { RunDayCaption, RunDaySlider, RunSpeciesChips } from "../RunsControls";
 import type { FishImages } from "../regs/types";
 import { legendCard } from "../Chrome";
 import { useCoachTarget } from "../CoachMarks";
-import { LABEL_SCALE, LEGEND_TEXT, TYPE } from "../type";
-import { MAP_EDGE, type Palette } from "../theme";
+import { LABEL_PROPS, LEGEND_TEXT, TYPE } from "../type";
+import { SPACE, MAP_EDGE, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FOOT_ROW_GAP, FootLine, KeyOver } from "./FootLine";
+import { FOOT_TAB_H, FootTabs } from "./FootTabs";
+import { useSidePanel } from "../sidePanel";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
 import { infoLead } from "./keyLead";
@@ -110,9 +111,12 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
   // the badges' places could not be read: an empty map would say that no lake was stocked
   const fault = wait === "load-failed" || (picked === "stocked" && col.stockedState === "failed");
   const choose = (k: InfoSegment) => col.chooseInfo(k);
-  const key = useMapKey(!phone);
+  const [low, setLow] = useState(false);
+  const key = useMapKey(!phone, low);
   const held = useHeldStep() !== null;   // (T1386) the paused card hides the fish buttons (the species)
-  const keyCard = key.open ? <MapKeyCard palette={palette}
+  // (T2004) beside the map, Depth and Stocked have nothing over their buttons: the key stands there, always open (a fault is said in its place)
+  const keyStands = useSidePanel() && picked !== "runs" && !fault;
+  const keyCard = key.open || keyStands ? <MapKeyCard palette={palette}
                                                groups={<>
                                                  {picked === "depth" ? <DepthKeyGroups col={col} palette={palette} theme={theme} />
                                                                      : picked === "stocked" ? <StockedKeyGroups palette={palette} far={col.stockedFar} />
@@ -123,16 +127,19 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
                                                  {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} far={col.landFar} />}
                                                  <CorridorKeyGroup palette={palette} corridors={col.corridors} />
                                                </>} /> : undefined;
+  // an open key that stands already has nothing to close: Back would do nothing
+  useEffect(() => { if (keyStands && key.open) key.toggle(); }, [keyStands, key.open]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const faultLine = fault ? (
+    <View style={{ backgroundColor: palette.card, paddingHorizontal: MAP_EDGE, paddingVertical: 4 }}>
+      <Text testID="info-depth-fault" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>
+    </View>
+  ) : null;
   // (T1534 A) the Runs card and a fault line stand over the docked bar, and the open key over them: the bar never moves on a switch to
   // Depth (whose foot is the bar alone), so no room is held for the Runs card any more (T1301)
   return (
     <>
-      <KeyOver card={keyCard} besideWidth={fault ? Infinity : picked === "runs" && !held ? RUNS_PANEL_MAX.desktop + 28 : 0}>
-        {fault && (
-          <View style={{ backgroundColor: palette.card, paddingHorizontal: MAP_EDGE, paddingVertical: 4 }}>
-            <Text testID="info-depth-fault" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>
-          </View>
-        )}
+      <KeyOver card={keyCard} fault={faultLine} onLow={setLow} besideWidth={fault ? Infinity : picked === "runs" && !held ? RUNS_PANEL_MAX.desktop + 28 : 0}>
+        {faultLine}
         {/* (T1607 item 5, owner 2026-12-16 "same with white bar on other tabs like facts on webapp desktop") a desktop's runs panel is a card
             on the map (`RunsLegend` card), not a band across the window: no white ground behind it, in the map's edge */}
         <View testID="info-foot-body" style={phone ? { backgroundColor: picked === "runs" && !held ? palette.card : undefined }
@@ -144,20 +151,18 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
       </KeyOver>
       {segments.length > 0 && (
         <FootLine onHeight={onLine} palette={palette}>
-          <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle}
-                      lead={infoLead(picked, col, palette, theme)} />
+          {!keyStands && <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle}
+                                     lead={infoLead(picked, col, palette, theme)} />}
           {segments.length === 1 && !wait
             // (T1189 review P3-9, PROPOSAL) ONE segment is a label, never a radio that does nothing: it says what the map shows;
             // the picker (a radiogroup) is drawn once a second segment exists
             ? <View testID="info-show" accessibilityRole="text" accessibilityLabel={INFO_PICKER.segments[segments[0]!].said}
-                    style={{ minHeight: MAP_CELL + 2, paddingHorizontal: 12, justifyContent: "center", backgroundColor: palette.card,
-                             borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.pill, ...palette.lift }}>
-                <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.micro, fontSize: 13, lineHeight: 17, fontWeight: "600", color: palette.ink }}>
-                  {INFO_PICKER.segments[segments[0]!].chip}
-                </Text>
+                    style={{ minHeight: FOOT_TAB_H, paddingHorizontal: SPACE.s4, justifyContent: "center", backgroundColor: palette.card,
+                             ...(phone ? null : { borderWidth: 1, borderColor: palette.line2, ...palette.lift }) }}>
+                <Text {...LABEL_PROPS} style={{ ...TYPE.regsBodyBold, color: palette.ink }}>{INFO_PICKER.segments[segments[0]!].chip}</Text>
               </View>
-            : <CornerStrip palette={palette} testID="info-show" label={INFO_PICKER.label} radio cellHeight={MAP_CELL}
-                           segments={[
+            : <FootTabs palette={palette} testID="info-show" label={INFO_PICKER.label}
+                        tabs={[
                              ...segments.map((k) => ({ key: k, chip: INFO_PICKER.segments[k].chip, label: INFO_PICKER.segments[k].said,
                                                        on: k === picked, onPress: () => choose(k) })),
                              ...(wait ? [{ key: "depth", chip: INFO_PICKER.segments.depth.chip, label: depthWaitAria(wait),

@@ -255,7 +255,7 @@ export async function resolveStartLink(link: StartLink, store: PlaceReads, itemF
  *   a part (T1609)     that part, checked against the water's own; one that is not there is reported, and the water opens without it
  *   a plain link       a water of several parts: its Map, the list of parts open (T1140); of one: that part
  *
- * An old link to a lake the book splits (T1703) opens the list of its halves. A read that fails throws: the caller says what it opens then.
+ * An old link to a lake the book splits (T1703) opens the list of its halves; one to its Facts, the first half's (T200). A read that fails throws: the caller says what it opens then.
  */
 export async function landWater(w: WaterAsk, store: PlaceReads, itemFor: ItemFor, gaugeHome?: GaugeHomeOf): Promise<Landing> {
   const { item, view, gauge } = w;
@@ -280,6 +280,8 @@ export async function landWater(w: WaterAsk, store: PlaceReads, itemFor: ItemFor
   if (here) return on(openGaugeHome(here));
   // (T1703) the lake itself has no rules, its halves do, and none is picked for the angler
   const halves = await halvesOf(store, item);
+  // (T200) its Facts are the whole lake's on every half (`useItemFacts`), so an ask for them, a stocking alert's, opens them
+  if (halves && view === "info") return landWater({ ...w, item: halves, part: null }, store, itemFor, gaugeHome);
   if (halves) return on(openWater({ item: halves, view: "map", parts: true }), { paged: false, arrive: halves });
   const asked = (part: number | null = null, more: Partial<Parameters<typeof openWater>[0]> = {}) =>
     on(openWater({ item, part, view, ...(gauge ? { gauge } : {}), ...more }));

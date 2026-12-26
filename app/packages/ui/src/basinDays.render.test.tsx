@@ -49,6 +49,13 @@ describe("useBasinDays", () => {
     expect(s.vm.days[2]!.label).toBe("Forecast 2 days ahead: no forecast");
   });
 
+  it("(T2022) with no signal, now says so; the coming days stay", async () => {
+    const lost = { stations: { A: { percentile: null, noSignal: "2026-11-03T04:00:00Z", ahead: { 1: { discharge: 0.95 } } } } };
+    const h = renderHook(() => useBasinDays({ source, feed: feed(async () => lost), basin: viewBasinAsk(CHWK, null), for: "water",
+                                              quantity: "discharge", horizon: 0, enabled: true, now: TUE }));
+    await waitFor(() => expect(words(h.result.current)).toEqual(["No signal", "Far higher than normal", "No forecast"]));
+  });
+
   it("a water: its own group (its own point), never the map's centre", async () => {
     const h = renderHook(() => {
       const basin = useWaterBasin(source, { item: "gnis:1" as ItemId, tapSid: null, at: null });

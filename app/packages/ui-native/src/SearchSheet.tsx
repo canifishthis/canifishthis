@@ -38,8 +38,9 @@
  *  - a town is a question about the ground, not a water: its row says so, in its colour (`palette.place`).
  */
 import { useEscapeCloses } from "./escapeCloses";
+import { useAreaWidth } from "./sidePanel";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, View, useWindowDimensions } from "react-native";
+import { Animated, View } from "react-native";
 import { FlatList, GestureDetector, usePanGesture, type PanGestureConfig } from "react-native-gesture-handler";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
@@ -115,7 +116,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
 }) {
   const still = useReducedMotion();
   // a wide screen: the sheet is a panel under the bar, the map clear beside it
-  const panel = searchPanelWidth(useWindowDimensions().width);
+  const panel = searchPanelWidth(useAreaWidth());
   const half = session.size === "half";
   // 0 = in place; 1 = gone (slid below, or faded out). `drop` = how far down the half sheet sits, in px.
   const gone = useRef(new Animated.Value(open ? 0 : 1)).current;

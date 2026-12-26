@@ -164,7 +164,7 @@ describe("the donor panel", () => {
   });
 
   const REASONS: NoEstimate[] = ["no-station", "no-signal", "no-record", "regulated", "too-uncertain", "poor-match",
-                                 "offline", "no-forecast", "own-gauge", "flow-forecast-only", "forecast-elsewhere", "flood-late"];
+                                 "offline", "no-forecast", "own-gauge", "flow-forecast-only", "forecast-elsewhere", "flood-late", "forecast-old"];
   it.each(REASONS)("explains a refusal (%s) instead of showing a blank", (why) => {
     draw({ value: { answer: { ok: false, why }, rows: [], areaKm2: null, routesReady: true } });
     expect(screen.getByText("NO ESTIMATE")).toBeTruthy();
@@ -179,6 +179,15 @@ describe("the donor panel", () => {
     expect(screen.getByLabelText("Forecast 7 days ahead, showing")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Conditions now"));
     expect(onHorizon).toHaveBeenCalledWith(0);
+  });
+
+  it("(T1956) whatever the card refuses, Flow, Level and Change stay to press", () => {
+    const onQuantity = vi.fn();
+    draw({ value: { answer: { ok: false, why: "no-station" }, rows: [], areaKm2: 50, routesReady: true }, quantity: "level", onQuantity, onHorizon: vi.fn() } as never);
+    expect([screen.queryByTestId("panel-horizons-list"), ...["discharge", "level", "change"].map((w) => screen.getByTestId(`card-show-${w}`).getAttribute("aria-checked"))])
+      .toEqual([null, "false", "true", "false"]);
+    fireEvent.click(screen.getByTestId("card-show-discharge"));
+    expect(onQuantity.mock.calls).toEqual([["discharge"]]);
   });
 
   it("(T1937) under Level a coming day forecast only in flow says there is no level forecast, and its button goes to Flow on the same day", () => {

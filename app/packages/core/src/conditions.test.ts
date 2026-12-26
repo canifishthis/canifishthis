@@ -84,6 +84,7 @@ describe("donorReason: why there is no estimate, per reason", () => {
     "no-forecast": "The app cannot show the flow for this day. The gauges here have no forecast that far ahead.",
     // (T1952) Dawson's pick of the new words, q-words-117
     "flood-late": "The app cannot show an expected change now. The flood forecast is late or missing.",
+    "forecast-old": "The app cannot show an expected change now. The forecast is too old.",
     // (T1866) Only small waters that flow into this one have a forecast: the Chehalis, for the Harrison.
     "forecast-elsewhere": "No forecast for this water. The gauges with a forecast measure only a small part of its land.",
     // Under Level, a day the runs forecast in flow only (T143): the forecast is there, in the other quantity.
@@ -185,6 +186,10 @@ describe("the donor row's other lines", () => {
     // (T1843) the land is the published number the route carries, never the weights' own model (`areaKm2`, 120 here)
     expect(donorFacts(row({ route: { path: [], name: null, landKm2: 216_600 } })))
       .toBe("upstream · 216,600 km² of land drains to this gauge · 2.4 times different in size");
+    // (T2001) in the units chosen, as Facts
+    expect([1859, 20].map((landKm2) => donorFacts(row({ route: { path: [], name: null, landKm2 } }), "imperial")))
+      .toEqual(["upstream · 718 sq mi of land drains to this gauge · 2.4 times different in size",
+                "upstream · 7.7 sq mi of land drains to this gauge · 2.4 times different in size"]);
   });
 
   it("describes the row for a screen reader", () => {

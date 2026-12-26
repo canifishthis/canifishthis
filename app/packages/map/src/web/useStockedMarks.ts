@@ -56,7 +56,9 @@ export function useStockedMarks({ map }: WebMapRefs, marks: MapProps["stocked"],
 /** The stocked lake or the group whose mark is under a click, or null. */
 export function hitStocked(m: maplibregl.Map, x: number, y: number) {
   const layers = STOCKED_LAYER_IDS.filter((id) => m.getLayer(id));
-  return layers.length ? stockedHit(m.queryRenderedFeatures(tapBox(x, y) as never, { layers })) : null;
+  if (!layers.length) return null;
+  const { lat, lng } = m.unproject([x, y]);
+  return stockedHit(m.queryRenderedFeatures(tapBox(x, y) as never, { layers }), { lat, lon: lng });
 }
 
 /** A click on a group zooms in to where it parts (the source's own expansion zoom, as an Info cluster). */

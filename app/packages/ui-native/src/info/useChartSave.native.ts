@@ -13,6 +13,7 @@ export function useChartSave({ source, open, wifiOnly }: { source: DepthChartSou
   const saves = useSyncExternalStore(savedCharts.subscribe, () => saver?.get() ?? NO_SAVES);
   const freed = useSyncExternalStore(savedCharts.subscribe, () => saver?.freed() ?? 0);
   useEffect(() => { saver?.setWifiOnly(wifiOnly); }, [saver, wifiOnly]);
-  const packs = useDepthCharts({ source, wanted: open }).index?.packs ?? NONE;
+  // `freed` moves when a newer file takes an older one's place: the list on screen is then the one the saver asked for
+  const packs = useDepthCharts({ source, wanted: open, epoch: freed }).index?.packs ?? NONE;
   return useMemo(() => (saver ? { packs, saves, freed, act: (region, action) => { void saver.act(region, action, packs.get(region) ?? null); } } : null), [saver, packs, saves, freed]);
 }

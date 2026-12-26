@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MY_LOCATION, setFailureSink } from "@app/core";
 import type { Locate } from "./mapRail";
-import { OPEN_ZOOM, useMyLocation, useOpenAtMe } from "./myLocation";
+import { OPEN_ZOOM, useMyLocation, useOpenAtMe, type Fix } from "./myLocation";
 
 const fix = { lat: 49.1, lon: -122.3, accuracy: 30 };
 const make = (here: Locate["here"]): Locate => ({ permission: async () => "prompt", here });
@@ -275,5 +275,120 @@ describe("(T1957) a phone that is not sure where it is", () => {
     await p.run(() => p.me().press());
     p.hear({ ...GOOD, lat: 49.13, accuracy: 5 });
     expect([p.me().zoom, p.me().notice, p.me().centre]).toEqual([null, null, 1]);
+  });
+});
+
+describe("(T2009) the open's first place comes late, and the map is the reader's by then", () => {
+  const FIRST = { lat: 53.91, lon: -122.75, accuracy: 20 }, HERE = { lat: 49.15, lon: -121.85, zoom: 10 };
+  /** the open has asked, and the phone has not answered yet; `answer` is its place */
+  const waiting = () => {
+    let answer: (f: Fix) => void = () => {}, say: (f: Fix) => void = () => {};
+    const map = { at: HERE };
+    const loc: Locate = { ...make(() => new Promise<Fix>((r) => { answer = r; })), watch: (on) => { say = on; return () => {}; } };
+    const { result, rerender } = renderHook(({ away }) => {
+      const me = useMyLocation(loc, () => map.at, away);
+      if (me?.fix && me.centre !== me.centred.current) {
+        me.centred.current = me.centre;
+        map.at = { lat: me.fix.lat, lon: me.fix.lon, zoom: me.zoom ?? 15 };
+      }
+      return me;
+    }, { initialProps: { away: false } });
+    act(() => result.current!.open());
+    return { me: () => result.current!, map, away: (away: boolean) => rerender({ away }), answer: (f: Fix = FIRST) => act(async () => answer(f)),
+             hear: (f: Fix) => act(() => say(f)) };
+  };
+
+  it("nothing done meanwhile: the map goes there, as before", async () => {
+    const p = waiting();
+    await p.answer();
+    expect([p.me().on, p.me().centre, p.map.at]).toEqual([true, 1, { lat: FIRST.lat, lon: FIRST.lon, zoom: OPEN_ZOOM }]);
+  });
+
+  it.each([
+    ["the map moved", (p: ReturnType<typeof waiting>) => { p.map.at = { ...HERE, lat: 49.5 }; }],
+    ["the map zoomed", (p: ReturnType<typeof waiting>) => { p.map.at = { ...HERE, zoom: 12 }; }],
+    ["a finger on the map", (p: ReturnType<typeof waiting>) => act(() => p.me().release())],
+    ["a search or a water open", (p: ReturnType<typeof waiting>) => p.away(true)],
+    ["a water opened and left again", (p: ReturnType<typeof waiting>) => { p.away(true); p.away(false); }],
+  ])("%s: the dot is shown, and the map stays", async (_name, act_) => {
+    const p = waiting();
+    act_(p);
+    const at = p.map.at;
+    await p.answer({ ...FIRST, accuracy: 3000 });
+    p.hear(FIRST);
+    expect([p.me().on, p.me().busy, p.me().fix, p.me().centre, p.me().notice, p.map.at]).toEqual([true, false, FIRST, 0, null, at]);
+  });
+
+  it("the button pressed while it waits: the press is answered, at a press's zoom", async () => {
+    const p = waiting();
+    p.map.at = { ...HERE, lat: 49.5 };
+    act(() => p.me().press());
+    await p.answer();
+    expect([p.me().centre, p.map.at]).toEqual([1, { lat: FIRST.lat, lon: FIRST.lon, zoom: 15 }]);
+  });
+
+  it("a water opened after a rough place: the better one no longer moves the map under it", async () => {
+    const p = waiting();
+    await p.answer({ ...FIRST, accuracy: 3000 });
+    p.away(true); p.away(false);
+    const at = p.map.at;
+    p.hear({ ...FIRST, lat: 53.95 });
+    expect([p.me().centre, p.map.at, p.me().notice]).toEqual([1, at, null]);
+  });
+
+  it("from 150 m to 80 m: no longer rough, so the line goes", async () => {
+    const p = waiting();
+    await p.answer({ ...FIRST, accuracy: 150 });
+    expect(p.me().notice).toBe("Your phone placed you only to about 150 m.");
+    p.hear({ ...FIRST, accuracy: 110 });
+    expect(p.me().notice).toBe("Your phone placed you only to about 150 m.");
+    p.hear({ ...FIRST, accuracy: 80 });
+    expect(p.me().notice).toBeNull();
+  });
+});
+
+describe("(T2020) the phone loses its place after it was sure", () => {
+  const SURE: Fix = { lat: 49.0965, lon: -121.9665, accuracy: 8 }, ROUND: Fix = { lat: 49.125, lon: -122.02, accuracy: 3000 }, AWAY: Fix = { lat: 49.3, lon: -122.02, accuracy: 3000 };
+  const LOST = "Weak signal. You were here at 2:14 p.m. PT.";
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 25, 21, 14) }); });
+  afterEach(() => { vi.useRealTimers(); });
+  const placed = async (follow: boolean) => {
+    let say: (f: Fix) => void = () => {};
+    const { result } = renderHook(() => useMyLocation({ ...make(async () => SURE), watch: (on) => { say = on; return () => {}; } }));
+    await act(async () => result.current!.press());
+    if (follow) act(() => result.current!.press());
+    const n = result.current!.centre;
+    return { me: () => result.current!, moves: () => result.current!.centre - n, hear: (f: Fix) => act(() => say(f)) };
+  };
+
+  it.each([[true], [false]])("following %s: the dot stays, old, and the line says since when; a good reading ends it", async (follow) => {
+    const p = await placed(follow);
+    p.hear(ROUND);
+    expect([p.me().fix, p.me().notice, p.me().following, p.moves()]).toEqual([{ ...SURE, old: true }, LOST, follow, 0]);
+    act(() => p.me().dismiss());
+    p.hear({ ...ROUND, lat: 49.12 });                          // put away, it is not said again of the same loss
+    expect(p.me().notice).toBeNull();
+    p.hear({ ...SURE, lat: 49.097 });
+    expect([p.me().fix, p.me().notice, p.moves()]).toEqual([{ ...SURE, lat: 49.097 }, null, 0]);
+    p.hear(ROUND);
+    expect(p.me().notice).toBe(LOST);
+    p.hear(SURE);
+    expect([p.me().fix, p.me().notice]).toEqual([SURE, null]);
+  });
+
+  it("a press while it is lost keeps the line", async () => {
+    const p = await placed(false);
+    p.hear(ROUND);
+    act(() => p.me().press());
+    expect([p.me().following, p.me().notice, p.me().fix]).toEqual([true, LOST, { ...SURE, old: true }]);
+  });
+
+  it("too far off to be the same place: the reader moved; following, the map goes out to the whole circle and says how far", async () => {
+    const p = await placed(true);
+    p.hear(ROUND); p.hear(AWAY);
+    expect([p.me().fix, p.me().zoom!.toFixed(2), p.me().notice, p.moves()]).toEqual([AWAY, "11.26", "Your phone placed you only to about 3 km.", 1]);
+    const q = await placed(false);
+    q.hear(AWAY);
+    expect([q.me().fix, q.me().notice, q.moves()]).toEqual([AWAY, null, 0]);
   });
 });

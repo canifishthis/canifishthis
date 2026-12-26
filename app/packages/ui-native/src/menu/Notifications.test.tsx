@@ -18,7 +18,7 @@ import { AlertMe, type AlertTarget } from "../AlertMe";
 import { announce } from "../announce";
 import { CoachScrollContext, type CoachScroller } from "../coachScroll";
 
-vi.mock("../announce", () => ({ announce: vi.fn() }));
+vi.mock("../announce", () => ({ announce: vi.fn(), announceAppeared: vi.fn() }));
 
 afterEach(() => { cleanup(); drawPhoneScreensOnWeb(false); });
 const NOW = Date.now();
@@ -56,7 +56,7 @@ const ENVELOPE: Band = [10, 20, 40, 60, 80];
  * A fake source for the editor: the 72 h series (the reading now and today's band), the year series (the record, per
  * day) — `record: false` has none, as a gauge with no climatology — the gauge's quantities and the release's gauges.
  */
-function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly string[]; live?: readonly string[] | null; sends?: readonly ("discharge" | "level")[]; readAt?: string } = {}) {
+function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly string[]; live?: readonly string[] | null; sends?: readonly ("discharge" | "level")[]; readAt?: string; tidal?: boolean; ice?: boolean } = {}) {
   const record = o.record ?? true, sends = o.sends ?? ["discharge", "level"];
   const series = vi.fn(async (_st: string, span: "72h" | "year", parameter = "discharge") => {
     if (span === "year") return record ? { fetchedAt: null, value: { parameter, yearBand: Array.from({ length: 366 }, () => ENVELOPE),
@@ -71,7 +71,7 @@ function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly stri
       // (T1694) `off`: its level is on another zero than its record (the feed leaves it out of `reports`)
       gaugeNow: vi.fn(async () => ({ fetchedAt: NOW, value: { discharge: sends.includes("discharge") ? 42.5 : null, level: sends.includes("level") ? 1.2 : null,
                                                             parameter: "discharge", percentile: 0.5, standing: null, at: AT,
-                                                            reports: o.off ? ["discharge"] : sends } })),
+                                                            reports: o.off ? ["discharge"] : sends, ...(o.tidal ? { tidal: true } : {}), ...(o.ice ? { ice: true } : {}) } })),
       realtimeGauges: vi.fn(async () => new Set(["08HA002", "08HA011", "08MH001"])),
       liveGauges: vi.fn(async () => (o.live === null ? null : new Set(o.live ?? ["08HA002", "08HA011", "08MH001"]))),
       gaugeParameters: vi.fn(async () => o.params ?? ["discharge", "level"]),
@@ -227,7 +227,7 @@ describe("More → Notifications (T234, T527)", () => {
     // 2. the condition, 3. the value
     fireEvent.click(screen.getByTestId("alert-form-below"));
     fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "12" } });
-    expect(line()).toBe("You get one notification each time it goes below.");
+    expect(line()).toBe("You get a notification when it goes below. If it goes below again in the next 12 hours, you do not get one.");
     await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
     await flush();
     expect(settings.read().rules).toMatchObject([{ station: "08HA002", stationName: "COWICHAN RIVER AT LAKE COWICHAN",
@@ -514,7 +514,7 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     expect((screen.getByTestId("alert-form-value") as HTMLInputElement).value).toBe("42.5");
     expect(screen.getByTestId("alert-form-context").textContent).toBe(`Last reading 42.5 m³/s, ${shortMoment(day.getTime(), clockNow()).replace(",", "")}`);
     fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "40" } });
-    expect(line()).toBe("You get one notification each time it goes above.");
+    expect(line()).toBe("You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
   });
 
   it("opens on this gauge, prefilled with the reading now; the summary says what will happen", async () => {
@@ -558,6 +558,49 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     expect(settings.read().rules[0]!.threshold).toEqual({ kind: "value", value: 46 });
   });
 
+  it("(T1998) the phone says the new number aloud after − or +, and nothing when it is typed", async () => {
+    vi.mocked(announce).mockClear();
+    render(<NotifyRoot controls={controls().c}><AlertMe palette={LIGHT} target={target} source={fakeSource().source} /></NotifyRoot>);
+    fireEvent.click(screen.getByTestId("alert-me-open"));
+    await flush();
+    fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "45" } });
+    fireEvent.click(screen.getByTestId("alert-form-more"));
+    fireEvent.click(screen.getByTestId("alert-form-less"));
+    expect(vi.mocked(announce).mock.calls).toEqual([["46 m³/s"], ["44 m³/s"]]);
+  });
+
+  it("(T1998) where the tide moves the level the last line never says 'already above': the alert goes by the average", async () => {
+    const level = async (tidal: boolean) => {
+      const r = render(<NotifyRoot controls={controls().c}>
+        <AlertMe palette={LIGHT} target={{ ...target, quantity: "level", current: null }} source={fakeSource({ tidal }).source} /></NotifyRoot>);
+      fireEvent.click(screen.getByTestId("alert-me-open"));
+      await flush();
+      fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "1" } });
+      const [said, why] = [line(), screen.queryByTestId("alert-form-tidal") !== null];
+      r.unmount();
+      return [said, why];
+    };
+    expect(await level(false)).toEqual(["The level is already above this. You get a notification after it goes below and then above again.", false]);
+    expect(await level(true)).toEqual(["You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.", true]);
+  });
+
+  it("(T1999) in ice the form says that an alert on a level for the day waits, and so does its row at once; not for a number", async () => {
+    const { c, settings } = controls();
+    render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={target} source={fakeSource({ ice: true }).source} /></NotifyRoot>);
+    fireEvent.click(screen.getByTestId("alert-me-open"));
+    await flush();
+    expect(screen.queryByTestId("alert-form-ice")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Or pick high or low for the day" }));
+    fireEvent.click(screen.getByTestId("alert-form-p50"));
+    expect(screen.getByTestId("alert-form-ice").textContent).toBe("Ice can make this gauge read too high. The alert waits until the ice is gone.");
+    expect(line()).toBe("The number changes with the date. For Nov 9 it is 40 m³/s. You get a notification when it goes above. "
+      + "If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
+    await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
+    await flush();
+    const s = settings.read();
+    expect(s.ruleState[s.rules[0]!.id]).toMatchObject({ past: null, skipped: "ice" });
+  });
+
   it("(T1968) a level for the day: five plain names with today's number, saved with its line for every day; the link goes back to a number", async () => {
     const { c, settings } = controls();
     const { source } = fakeSource();
@@ -568,7 +611,7 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     expect([10, 25, 50, 75, 90].map((p) => screen.getByTestId(`alert-form-p${p}`).textContent))
       .toEqual(["Very low · 10", "Low · 20", "Middle · 40", "High · 60", "Very high · 80"]);
     expect([screen.getByRole("radio", { name: "High, 60 m³/s" }).getAttribute("aria-checked"), screen.queryByTestId("alert-form-value")]).toEqual(["true", null]);
-    expect(line()).toBe("The number changes with the date. For Nov 9 it is 60 m³/s. You get one notification each time it goes above.");
+    expect(line()).toBe("The number changes with the date. For Nov 9 it is 60 m³/s. You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
     fireEvent.click(screen.getByTestId("alert-form-p50"));
     expect(line()).toBe("The number changes with the date. For Nov 9 it is 40 m³/s. The flow is already above this. You get a notification after "
       + "it goes below and then above again.");

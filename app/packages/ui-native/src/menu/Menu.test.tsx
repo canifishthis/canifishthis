@@ -18,7 +18,9 @@ import { BackLayerContext, CrashSettingRoot, createCrashSetting, ERROR_LOG, Layo
 import { LIGHT, type ThemeName } from "../theme";
 import { drawPhoneScreensOnWeb } from "../storeShots";
 import { GlossaryPage } from "./GlossaryPage";
+import { setSynopsisNet, setSynopsisSource } from "../regs/synopsisSource";
 import { MenuContext } from "./MenuContext";
+import { MenuPage } from "./MenuPage";
 import { MoreScreen, type MobileDataControl } from "./MoreScreen";
 import { MenuHost, type MenuInfo } from "./MenuHost";
 import { ReportLink, WaterReportLink } from "./ReportLink";
@@ -206,7 +208,7 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
         + "Shown on the waters they apply to. Some may not be placed on the map yet, so check the Province's notices before you fish."
         + "Province's in-season changes ↗",
       drawn: [
-        "Synopsis2025–2027 edition",
+        "B.C. Synopsis2025–2027 edition",
         "In-season changesNot checked yet",
         "DFO salmonNot checked yet",
         "Freshwater AtlasNo date recorded",
@@ -219,7 +221,7 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
         "Satellite imageryOnline only",
       ],
       aloud: [
-        "Synopsis: 2025–2027 edition. Unknown.",
+        "B.C. Synopsis: 2025–2027 edition. Unknown.",
         "In-season changes: Not checked yet. Unknown.",
         "DFO salmon: Not checked yet. Unknown.",
         "Freshwater Atlas: No date recorded. Unknown.",
@@ -393,7 +395,7 @@ describe("a page", () => {
     expect(screen.getAllByTestId(/^about-version-/).every((e) => e.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     expect(screen.getAllByTestId(/^about-version-/).map((e) => e.textContent)).toEqual(
       ["1.2.0 (34)", "Development bundle", "d768d6e135e62b99.c9f9604f12bf", "Not stated"]);
-    press("Open the official Synopsis");
+    press("Open the official B.C. Synopsis");
     expect(open.mock.calls).toEqual([["https://www2.gov.bc.ca/assets/gov/sports-recreation-arts-and-culture/outdoor-"
       + "recreation/fishing-and-hunting/freshwater-fishing/fishing_synopsis.pdf"]]);
   });
@@ -721,6 +723,24 @@ describe("the glossary page", () => {
     const link = screen.getByRole("link", { name: /Synopsis|page|p\./i });
     const line = link.closest("div[dir=auto]") as HTMLElement;
     expect([line.textContent!.startsWith("B.C. Synopsis"), line.style.fontSize]).toEqual([true, "14.5px"]);
+  });
+
+  it("(T1981) a page link on a slow line asks at the foot of this page: the book's size, Download it, Not now", async () => {
+    setSynopsisSource({ url: "https://r2.test/synopsis.pdf", sha256: "a".repeat(64), bytes: 25_041_728 });
+    setSynopsisNet({ low: () => true, bps: () => 50_000 });
+    render(
+      <MenuPage open title="Bait" backLabel="Glossary" onBack={() => {}} palette={LIGHT} scroll={false}>
+        <GlossaryPage glossary={ready} term="bait" onTerm={() => {}} onCloseTerm={() => {}} palette={LIGHT} />
+      </MenuPage>);
+    expect(screen.queryByTestId("synopsis-offer")).toBeNull();
+    await act(async () => { fireEvent.click(screen.getByRole("link", { name: /Synopsis|page|p\./i })); });
+    await waitFor(() => screen.getByTestId("synopsis-offer"));
+    expect(screen.getByTestId("synopsis-offer").textContent)
+      .toBe("The B.C. Synopsis is 25.0 MB — about 8 min on this connection.Download itNot now");
+    act(() => { fireEvent.click(screen.getByTestId("synopsis-decline")); });
+    expect(screen.queryByTestId("synopsis-offer")).toBeNull();
+    setSynopsisNet(null);
+    setSynopsisSource(null);
   });
 
   it("says no release holds a glossary rather than drawing an empty list", () => {

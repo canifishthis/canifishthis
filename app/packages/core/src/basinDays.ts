@@ -26,12 +26,16 @@ export const BASIN_DAYS_WORDS = {
   tapDay: "Tap a day",
   /** now, where no gauge in the group reads */
   none: "No gauge reading",
+  /** (T2022) now, where the phone could not ask since its saved readings were written: the page above says since when (T1950) */
+  noSignal: "No signal",
   /** (T1935, Dawson 2026-12-25, r48-deploy-3) a coming day without an answer: a forecast ends there, no gauge "reads" next Tuesday */
   noneAhead: "No forecast",
   /** the card's foot: what the dash means, now and on a coming day */
   noneKey: "— no reading or forecast for that day",
   /** the group itself cannot be had */
   noGroup: { browse: "No watershed group is on the map", water: "This water is in no watershed group" },
+  /** (T2005) the live readings could not be read: the gauge box's own words (`NO_ESTIMATE` "offline") */
+  unread: (name: string) => `${name} watershed. The app could not get the live readings.`,
   /** what is loading or failed, for core's part line (`partLine`) */
   part: "Watershed days",
   /** the row's name aloud */
@@ -96,12 +100,12 @@ export interface BasinDaysVM {
  * (a day missing from it, or null, is a day no gauge in the group reads). `on` is the horizon shown.
  */
 export function basinDaysVM(name: string, standings: ReadonlyMap<DayHorizon, number | null>, on: Horizon,
-                            quantity: "discharge" | "level", now: Date): BasinDaysVM {
+                            quantity: "discharge" | "level", now: Date, noSignal = false): BasinDaysVM {
   const days = (quantity === "level" ? ROW_HORIZONS.filter((d) => d === 0) : ROW_HORIZONS).map((d): BasinDayVM => {
     const p = standings.get(d);
     const has = typeof p === "number" && Number.isFinite(p);
     const s = has ? standing(p) : null;
-    const word = s ? bandWord(s) : d === 0 ? BASIN_DAYS_WORDS.none : BASIN_DAYS_WORDS.noneAhead;
+    const word = s ? bandWord(s) : d === 0 ? (noSignal ? BASIN_DAYS_WORDS.noSignal : BASIN_DAYS_WORDS.none) : BASIN_DAYS_WORDS.noneAhead;
     const lit = d === on;
     return { day: d, chip: horizonDateChip(d, now), standing: s, percentile: has ? p : null, word,
              label: `${HORIZON_LABELS[d].accessible}: ${word.toLowerCase()}${lit ? ", showing" : ""}`, on: lit };

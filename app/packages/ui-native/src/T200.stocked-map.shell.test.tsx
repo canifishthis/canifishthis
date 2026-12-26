@@ -90,7 +90,7 @@ async function mount(feed: StockingFeed | null, broken = false) {
     <GestureHandlerRootView>
       <Shell source={source} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
              tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME} status={STATUS} pairing={PAIRING}
-             runTiming={FEED} stocking={{ kept: () => null, latest: async () => feed }} />
+             runTiming={FEED} stocking={{ kept: () => null, latest: async () => feed, lost: () => false }} />
     </GestureHandlerRootView>);
   await settle();
   act(() => { fireEvent.click(screen.getByRole("tab", { name: "Facts" })); });
@@ -124,7 +124,7 @@ describe("(T200) the Stocked segment of the Facts map", () => {
     act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom in" })); });
     expect(text("info-stocked-key-card")).toBe("Last stocked:Last 4 months4–12 months ago1–3 years ago3–10 years agoCatchable size when stockedSmall when stocked"
       + "Very small when stocked?Most likely this lake, not confirmed");
-    act(() => { fireEvent.click(screen.getByRole("radio", { name: "Runs: when fish are in the water" })); });
+    act(() => { fireEvent.click(screen.getByRole("radio", { name: "Runs: when fish come in from the sea" })); });
     await waitFor(() => expect([text("map-modes"), text("map-stocked")]).toEqual(["runs runs", "null"]));
   });
 

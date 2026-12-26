@@ -52,8 +52,8 @@ vi.mock("react-native", async (importOriginal) => {
 // (T1194) the gauge page's release facts: long water names and every trust word, so the page's rows are laid out at their widest
 vi.mock("@app/ui", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@app/ui")>()),
-  useGaugePage: () => ({ state: "ready", error: null, value: { station: "08MH024", name: "Fraser River at Mission", tidal: true, backwater: false, diversion: false,
-    serves: [] } }),   // (T1560) a gauge on a water opens that water's card, so the page is a gauge on no water
+  useGaugePage: () => ({ lost: false, again: () => {}, page: { state: "ready", error: null, value: { station: "08MH024", name: "Fraser River at Mission", tidal: true, backwater: false, diversion: false,
+    serves: [] } } }),   // (T1560) a gauge on a water opens that water's card, so the page is a gauge on no water
 }));
 // no WebGL in jsdom: the map itself is blank, the screen around it (rail, switch, legend, day bar) is the app's
 vi.mock("@app/map", async (importOriginal) => {

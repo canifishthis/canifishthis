@@ -34,6 +34,7 @@ describe("(T200) the stocking feed over HTTP", () => {
   it("a failed fetch leaves the copy, is reported, and is asked again at once, not in an hour", async () => {
     const f = answers(new Response("", { status: 500 }), new Response(NEW)), src = httpStocking("https://x", store(OLD), f);
     expect(qty(await src.latest())).toBe(100);
+    expect(src.lost()).toBe(true);
     expect(reported).toEqual(["stocking index.json: HTTP 500"]);
     expect(qty(await src.latest())).toBe(200);
   });
@@ -71,6 +72,20 @@ describe("(T200) the stocking feed over HTTP", () => {
 
   it("an older copy from a cache on the way does not replace a newer one", async () => {
     expect(qty(await httpStocking("https://x", store(NEW), answers(new Response(OLD))).latest())).toBe(200);
+  });
+
+  it("a tapped alert's look takes the newer copy the check left on the phone, and asks the server again within the hour", async () => {
+    const held = store(OLD), f = answers(new Response(OLD)), src = httpStocking("https://x", held, f, { now: () => 0 }), heard = vi.fn();
+    const off = src.subscribe!(heard);
+    expect(qty(await src.latest())).toBe(100);
+    held.write(store(NEW).read()!);
+    src.look!();
+    expect([qty(src.kept()), src.looks!(), heard.mock.calls.length]).toEqual([200, 1, 1]);
+    expect(qty(await src.latest())).toBe(200);
+    expect(f).toHaveBeenCalledTimes(2);
+    held.write(store(OLD).read()!);   // an older copy never takes a newer one's place
+    off(); src.look!();
+    expect([qty(src.kept()), heard.mock.calls.length]).toEqual([200, 1]);
   });
 
   it("is asked once an hour, and an unchanged file answers the same object", async () => {

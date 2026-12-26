@@ -9,9 +9,9 @@
  * one in use (verified) and (T1330) put in use by restarting the app, asked or on a return from the background, with
  * "Updated to …" on the launch that opens it.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { AppState } from "react-native";
-import { failuresSent, inExternalFlow, now as clockNow, updatedToast, UPDATE_WORDS } from "@app/core";
+import { failuresSent, inExternalFlow, keptRulesLine, now as clockNow, updatedToast, UPDATE_WORDS } from "@app/core";
 import { createUpdateLog, createUpdateService, manifestDate, phoneNetwork, type Manifest, type UpdateService } from "@app/data";
 import { bootSaid } from "@app/data/release";
 import { openUpdateLogStore, openUpdateStore } from "@app/data/spots";
@@ -106,8 +106,12 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
     if (!booted || started.current) return;
     started.current = true;
     if (booted.latest) updates.seedRelease(booted.latest);
+    // (T1980) kept rules are open: the boot's own ask for the newest goes on beside the service's, and is handed to it when it answers
+    void booted.kept?.fresh.then((m) => updates.seedRelease(m), () => {});
     updates.start();
   }, [booted, updates]);
+  const release = useSyncExternalStore(updates.subscribe, () => updates.snapshot().release);
+  const keptRules = keptRulesLine(booted?.kept?.at ?? null, release, clockNow());
   useEffect(() => () => updates.stop(), [updates]);
   // (T739) a push wake-up checks through this service (it starts a newer release's download when the setting allows)
   useEffect(() => { setWakeUpdates(updates); return () => setWakeUpdates(null); }, [updates]);
@@ -136,6 +140,8 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
       },
     });
   })().catch(reportFailure); }, []);
+  /** (T1980) The set in use is gone from the server: the start after this one waits for the server, and never opens the kept manifest of that set. */
+  const restartFresh = useCallback(() => { void (bootedRef.current?.forgetKept?.() ?? Promise.resolve()).catch(reportFailure).then(restartNow); }, [restartNow]);
   /** (T1330) A staged update put in use: only while the update service holds one ready. */
   const restartForUpdate = useCallback(() => {
     if (updates.snapshot().release?.phase !== "ready") return;
@@ -183,7 +189,7 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
   // could not be made shows the notice (its action the same refresh by hand) and is reported as a defect.
   // set on every render, before any effect: a verdict (raised from a failure's report) always meets this render's closures
   const refreshRef = useRef<(r: ReplacedRaised) => Promise<string | null>>(null!);
-  refreshRef.current = (r) => Promise.resolve(r.kind === "code" ? autoReload() : dataReload(r.release, restartNow));
+  refreshRef.current = (r) => Promise.resolve(r.kind === "code" ? autoReload() : dataReload(r.release, restartFresh));
   const heldRef = useRef(heldRelease);
   heldRef.current = heldRelease;
   const replacedState = useMemo(() => createReplacedState({ refresh: (r) => refreshRef.current(r), sent: failuresSent,
@@ -194,10 +200,10 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
   useEffect(() => installReplaced({ state: replacedState, manifestUrl: ENDPOINTS.manifest, releaseBase: ENDPOINTS.release,
                                     opened: () => openedSets.current, fetch: dataFetch }), [replacedState]);
   const replacedNotice = useReplacedNotice(replacedState, heldRelease, useMemo(() => ({
-    data: restartNow, code: reloadPage }), [restartNow]));
+    data: restartFresh, code: reloadPage }), [restartFresh]));
   // (T251, T476) the Updates log's levers (development and staging builds)
   const updatesLog = useMemo(() => updateLog && updatesLogControls({ web, log: updateLog, updates, release: () => heldRef.current, devOffline, apply: restartForUpdate }),
                              [updateLog, updates, restartForUpdate]);
 
-  return { updates, updateLog, updatesLog, restartForUpdate, toast, clearToast, replacedNotice };
+  return { updates, updateLog, updatesLog, restartForUpdate, toast, clearToast, replacedNotice, keptRules };
 }

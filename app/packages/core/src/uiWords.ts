@@ -67,8 +67,12 @@ export const WEB_CREDIT_LINE_WORDS = `${LICENCES.odbl.attribution} · Province o
 export const SEARCH_RESULT_WORDS = {
   /** `by`: the local authority whose closure it is ("Vancouver Park Board"); null: the synopsis closes it */
   closed: (by: string | null): string => (by === null ? "Closed all year" : `Closed all year by the ${by}`),
+  /** (T1985, owner 2026-12-25) a Youth/Disabled Accompanied Water (B.C. Synopsis p.4); `days`: when it is so for part of the year */
+  closedToAdults: (days: readonly string[] | null): string => `Closed to most anglers 16 and over${days === null ? "" : ` ${days.join(", ")}`}`,
   /** after the book's days: a notice can move them between two releases of the page */
   inSeason: "See in-season changes in the app.",
   /** (T1812, owner 2026-12-23) part of the water is on land the public may not enter */
   someBarred: "Some parts have no public access.",
+  /** (T1988, owner 2026-12-25) after the open days, when a part of the water is closed on some day of the year */
+  someClosed: "Some parts are closed.",
 } as const;

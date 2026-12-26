@@ -40,7 +40,7 @@ describe("the regulations' as-of line (T236)", () => {
     expect(regsAsOfDay({ published: null, sources })).toBe("2026-08-28");
   });
   it("the foot line and the first-run notice say what the owner asked for", () => {
-    expect(LEGAL_WORDS.footer).toBe("Not legal advice — the B.C. synopsis and DFO notices are the authority.");
+    expect(LEGAL_WORDS.footer).toBe("Not legal advice — the B.C. Synopsis and DFO notices are the authority.");
     expect(LEGAL_WORDS.firstRun.points.map((x) => x.body).join(" ")).toContain("not legal advice");
     expect(LEGAL_WORDS.firstRun.points.map((x) => x.title)).toEqual(["Not the official regulations", "The official sources decide", "Regulations change in season"]);
     expect(LEGAL_WORDS.firstRun.sources).toBe(MENU_WORDS.items.sources.label);
@@ -53,7 +53,7 @@ describe("the regulations' as-of line (T236)", () => {
       "Not the official regulations: This app reads the B.C. Freshwater Fishing Regulations Synopsis, the Province's "
         + "in-season changes and DFO's salmon notices onto a map. It is not legal advice. This app is not affiliated "
         + "with, endorsed by, or sponsored by the Province of British Columbia or Fisheries and Oceans Canada (DFO).",
-      "The official sources decide: The synopsis, the Province's in-season changes and DFO's notices are the authority. "
+      "The official sources decide: The B.C. Synopsis, the Province's in-season changes and DFO's notices are the authority. "
         + "Check them before you fish.",
       "Regulations change in season: Closures and limits can change at short notice, and this app can be out of date. "
         + "You are responsible for following the regulations where you fish.",
