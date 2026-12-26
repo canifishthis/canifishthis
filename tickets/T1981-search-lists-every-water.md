@@ -1,10 +1,10 @@
 # T1981 — Search lists every water it found
 
-Status: IN PROGRESS — built, in its pull request
+Status: DONE — merged 2026-12-25 (564ac783740, PR 1397)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1981 | Search lists every water; a link to a creek with no name; the book's question in the Glossary | IN PROGRESS | — | the pull request |
+| T1981 | Search lists every water; a link to a creek with no name; the book's question in the Glossary | DONE | 564ac783740 | — |
 
 Release: this release
 Affects: both apps

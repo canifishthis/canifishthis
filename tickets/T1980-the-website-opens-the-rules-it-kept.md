@@ -1,10 +1,10 @@
 # T1980 — On a slow line the website opens the rules it kept, and says how old they are
 
-Status: IN PROGRESS — built, in its pull request; the words wait for the owner
+Status: DONE — merged 2026-12-25 (564ac783740, PR 1397)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1980 | On a slow line the website opens the rules it kept | IN PROGRESS | — | his yes to the words, the pull request |
+| T1980 | On a slow line the website opens the rules it kept | DONE | 564ac783740 | — |
 
 Release: this release
 Affects: web app

@@ -25,12 +25,14 @@ export interface LinksIn {
   readonly takeResume: () => AppLinkOpen | null;
   /** keeps the place on screen; asked at every move */
   readonly onRoute: (r: Route) => void;
+  /** (T200) a stocking alert was opened: the Facts page's list may be older than what it told */
+  readonly onStockingAlert: () => void;
 }
 
-export function useLinks({ startLink, data, setTheme, resumed, takeResume, onRoute }: LinksIn) {
+export function useLinks({ startLink, data, setTheme, resumed, takeResume, onRoute, onStockingAlert }: LinksIn) {
   // (T234, T1794) what a tapped notification or link opens, handed to the Shell's one reader
   const [ask, setAsk] = useState<NumberedAsk | null>(null);
-  useEffect(() => onTap((d) => { const a = askOfAlert(d); if (a) setAsk(numbered(a)); }), []);
+  useEffect(() => onTap((d) => { if (d.kind === "stocking") onStockingAlert(); const a = askOfAlert(d); if (a) setAsk(numbered(a)); }), []);
 
   const [shut, setShut] = useState(false);
   const [linkNotice, setLinkNotice] = useState<string | null>(null);

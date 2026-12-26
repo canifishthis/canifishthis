@@ -51,6 +51,11 @@ describe("(T200) an alert when a lake is stocked", () => {
     expect(told(check(a, [on("2026-06-13"), on("2026-06-15")], "2026-06-17"))).toHaveLength(1);
   });
 
+  it("a visit whose size word was put right is the same visit, with its day moved too", () => {
+    const a = check(set(), [KOKANEE]).alerts[0]!;
+    for (const day of ["2026-06-12", "2026-06-14"]) expect(told(check(a, [[day, "KO", "Yearling", 2500, 20, "2026-06-17"]], "2026-06-17"))).toEqual([]);
+  });
+
   it("30 days old is still told, 31 is not; a day to come waits for its day", () => {
     const late = (day: string): Row => [day, "RB", "Yearling", 10, 20, "2026-07-12"];
     expect(told(check(set(), [late("2026-06-12")], "2026-07-12"))).toHaveLength(1);
