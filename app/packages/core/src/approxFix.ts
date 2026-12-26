@@ -32,7 +32,7 @@ export function roughPlaceLine(accuracyM: number | null | undefined): string | n
   return isRoughFix(accuracyM) ? `Your phone placed you only to ${about(accuracyM)}.` : null;
 }
 
-/** (T2020, proposal) the phone lost its exact place: the dot stays, grey, where it last was sure, with the time of that (`bcClockWords`). */
+/** (T2020, Dawson 2026-12-25) the phone lost its exact place: the dot stays, grey, where it last was sure, with the time of that (`bcClockWords`). */
 export const lostPlaceLine = (sureAtMs: number): string => `Weak signal. You were here at ${bcClockWords(sureAtMs)}.`;
 
 /** How many times its own accuracy a rough place may be off: a phone's figure is a two-in-three one, twice it 19 in 20. */
