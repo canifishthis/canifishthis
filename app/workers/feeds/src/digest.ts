@@ -13,7 +13,7 @@ import type { EventKind, FeedEvent } from "./events";
 import { feedOf, lastedMs, needOf } from "./need";
 
 /** the order of a digest: what people said first, then what broke, then the feeds, then the rest as before */
-export const DIGEST_ORDER: readonly EventKind[] = ["report", "crash", "health", "dfo", "inseason", "hydat", "runtiming", "synopsis", "roster", "skill", "card"];
+export const DIGEST_ORDER: readonly EventKind[] = ["report", "crash", "health", "dfo", "inseason", "hydat", "runtiming", "synopsis", "stocking", "roster", "skill", "card"];
 /** a reporter's words in a block: about three lines of the plain text */
 export const WORDS_MAX = 240;
 /** an error's message in its entry */

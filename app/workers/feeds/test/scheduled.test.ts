@@ -44,9 +44,10 @@ describe("scheduled(): which job each cron starts", () => {
       "50 * * * *": "dfo-retry",
       "20 * * * *": "mapguard",
       "10 11 * * *": "synopsis",
+      "30 15 * * *": "stocking",
       ...Object.fromEntries(CRONS.filter((c) => c.startsWith("40 ")).map((c) => [c, "runtiming"])),
     });
-    expect(new Set(Object.values(got))).toEqual(new Set(["gauges", "dfo", "inseason", "backup", "skill", "runtiming", "dfo-retry", "mapguard", "synopsis"]));
+    expect(new Set(Object.values(got))).toEqual(new Set(["gauges", "dfo", "inseason", "backup", "skill", "runtiming", "dfo-retry", "mapguard", "synopsis", "stocking"]));
   });
 });
 

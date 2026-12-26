@@ -25,6 +25,7 @@ def test_every_python_writer_reads_the_table():
         "dfo_state": dfo.STATE_FORMAT,          # (T905) the publisher's private bookkeeping, beside its feed
         # written and read in TypeScript only (the feeds worker writes, the app reads): one table all the same
         "stocking_lakes": stocking.WORKER_FORMAT, "stocking_feed": FF.FEED_FORMATS["stocking_feed"],
+        "stocking_state": FF.FEED_FORMATS["stocking_state"],
         "inseason_feed": FF.FEED_FORMATS["inseason_feed"], "gauge_feed": FF.FEED_FORMATS["gauge_feed"],
     } == FF.FEED_FORMATS
 

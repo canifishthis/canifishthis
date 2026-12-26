@@ -43,7 +43,7 @@ import type { Store } from "./io";
 import { APNS_JWT_KEY } from "./push";
 
 /** prefixes copied whole, and single keys */
-export const BACKUP_PREFIXES = ["private/", "feeds/dfo/", "feeds/inseason/"] as const;
+export const BACKUP_PREFIXES = ["private/", "feeds/dfo/", "feeds/inseason/", "feeds/stocking/"] as const;
 export const BACKUP_KEYS = ["release/manifest.json", "runtiming/index.json", "feeds/live/index.json", "feeds/live/clim.json"] as const;
 /** an object larger than this is listed in the result as skipped, not copied (the state objects are KB–MB) */
 export const MAX_BYTES = 50 * 1024 * 1024;

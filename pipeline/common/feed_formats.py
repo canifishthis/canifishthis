@@ -37,6 +37,9 @@ FEEDS = {
                                    "station files and obs.json; the app reads (core gaugeFeed.ts)"),
     "stocking_lakes": ("stocking-lakes/1", "R2 private/feeds/stocking/lakes.json (T200): stocking/matches.py writes "
                                            "it from the reviewed match file, the feeds worker reads it; never served"),
+    "stocking_state": ("stocking-state/1", "R2 private/feeds/stocking/state.json (T200): the feeds worker (stocking.ts) "
+                                           "writes and reads back every row of GoFishBC's list with the day it first saw "
+                                           "it; never served"),
     "stocking_feed": ("stocking-feed/1", "feeds/stocking/index.json (T200): the feeds worker writes (stocking.ts), the app "
                                          "reads (core stocking.ts)"),
     "depth_charts": ("depth-charts/1", "charts/index.json (T1910): bathymetry/chart_files.py writes it with the files it "
