@@ -1,4 +1,4 @@
-# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-26 04:20Z; section D of mac-ready.md)
+# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-26 06:40Z; section D of mac-ready.md)
 ONE LOOK HOLDS A MERGE: T1977 (whitefish tips read aloud), job 12 in part B of mac-ready.md. The rest blocks no merge, and nothing here is needed before the data build. Do them on the first build or staging deploy that holds the change. "Lines" = tickets/T1600-files/cloud-mac-checks.md.
 A failed line becomes a new ticket.
 
@@ -24,7 +24,7 @@ A failed line becomes a new ticket.
      #1191 an update cut short; #1200 "Slow connection" goes away. #1363 (merged), on a very bad network: T1960 open the app once on a good line, go to the bad one, restart, open a water closed by a notice: the notice is there at once.
      T1961 send a problem report, close the app while it says Sending, go back to a good line, open the app: the report arrives, once.
    - Layout (#1226, T1687; #1219, T1684, the gauge chart): a sheet with a long title at the largest text on the smallest phone; the Stamp River
-     mark card; a phone browser held sideways; a saved spot opened from the Spots tab, then Back.
+     mark card; a phone browser held sideways; a saved spot opened from the Spots tab, then Back. #1429 (T2026, line 52 of the Lines), once merged: Map tab of the Fraser River on a small phone, open the list of parts: the map stays in view above it (about a third of the screen) and Show regulations is not cut off. On an iPad: scroll Facts down, turn it and turn it back: the page stays at the same place.
    - T1740 a lake with no name (18 ha at 49.0565, -124.1323): it shows its map, Share gives a link, and a saved satellite area still says
      saved when the lake is tapped at its other end.
    - #1221 (T1749), iPhone and Android: save Cultus Lake (its Map tab, "Save satellite for offline"), turn on airplane mode, choose
