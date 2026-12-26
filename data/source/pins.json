@@ -19200,7 +19200,11 @@
     "bc/fish_observations.gpkg": {
       "bytes": 134135808,
       "sha256": "8c84e7ae71beccd68a08a6384cb2d2ea8f16fc1e9dd6ad2dd87baa718c866193",
-      "url": "https://build.canifishthis.ca/source/8c84e7ae71beccd6/fish_observations.gpkg",
+      "url": "https://build.canifishthis.ca/source/8c84e7ae71beccd6/fish_observations.gpkg.zst",
+      "stored": {
+        "codec": "zstd",
+        "bytes": 13146547
+      },
       "upstream": "live DataBC WFS WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP (data/fetch_data.py --layers fish_observations), fetched 2026-11-30 (T1332); its day and basis: bc/fish_observations.source.json (layer_dates)",
       "layer_dates": {
         "fish_observations": {
@@ -19252,7 +19256,11 @@
     "bc/habitat_access.gpkg": {
       "bytes": 6993752064,
       "sha256": "11f8d1ab100ce48c382a7575681aa568285565369f4b9d3622bd9623d7840519",
-      "url": "https://build.canifishthis.ca/source/11f8d1ab100ce48c/habitat_access.gpkg",
+      "url": "https://build.canifishthis.ca/source/11f8d1ab100ce48c/habitat_access.gpkg.zst",
+      "stored": {
+        "codec": "zstd",
+        "bytes": 2632861197
+      },
       "upstream": "the Province's https://nrs.objectstore.gov.bc.ca/bchamp/freshwater_fish_habitat_accessibility_MODEL.gpkg.zip, its one member kept byte for byte (data/fetch_data.py --layers habitat_access), Last-Modified 2026-11-27; its day and basis: bc/habitat_access.source.json (layer_dates)",
       "layer_dates": {
         "model_access": {
@@ -19438,7 +19446,11 @@
     "eccc/hydat.sqlite3": {
       "bytes": 1302107136,
       "sha256": "a2c84de258187fb91645beea56b954c4b7bd363786660c21bf48b78cb7ec315a",
-      "url": "https://build.canifishthis.ca/source/a2c84de258187fb9/hydat.sqlite3",
+      "url": "https://build.canifishthis.ca/source/a2c84de258187fb9/hydat.sqlite3.zst",
+      "stored": {
+        "codec": "zstd",
+        "bytes": 215433660
+      },
       "upstream": "ECCC HYDAT release 20261019 (Hydat_sqlite3_20261019.zip; old releases are pruned upstream)",
       "layer_dates": {
         "hydat": {
@@ -19450,7 +19462,11 @@
     "fwa/coast.gpkg": {
       "bytes": 586207232,
       "sha256": "277c4d615bc6fb51de8c282a0093788764c77aaab45d0d81b302ee481d0f597e",
-      "url": "https://build.canifishthis.ca/source/277c4d615bc6fb51/coast.gpkg",
+      "url": "https://build.canifishthis.ca/source/277c4d615bc6fb51/coast.gpkg.zst",
+      "stored": {
+        "codec": "zstd",
+        "bytes": 234181306
+      },
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "assessment_watersheds": {
@@ -19468,7 +19484,11 @@
     "fwa/fwa.gpkg": {
       "bytes": 8693395456,
       "sha256": "a1540c84aa5311d5e6138b7c9cc6226167289d3a2a2fd0480e115c806286967f",
-      "url": "https://build.canifishthis.ca/source/a1540c84aa5311d5/fwa.gpkg",
+      "url": "https://build.canifishthis.ca/source/a1540c84aa5311d5/fwa.gpkg.zst",
+      "stored": {
+        "codec": "zstd",
+        "bytes": 2716428393
+      },
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "lakes": {
@@ -19558,7 +19578,11 @@
     "parcelmap/parcels_by_owner_type.gpkg": {
       "bytes": 222392320,
       "sha256": "a09be0edc5ca962f2ec7c66afea18a96045048d8f0d2c83a8af24b1b589d20ba",
-      "url": "https://build.canifishthis.ca/source/a09be0edc5ca962f/parcels_by_owner_type.gpkg",
+      "url": "https://build.canifishthis.ca/source/a09be0edc5ca962f/parcels_by_owner_type.gpkg.zst",
+      "stored": {
+        "codec": "zstd",
+        "bytes": 119368426
+      },
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "parcels_by_owner_type": {
