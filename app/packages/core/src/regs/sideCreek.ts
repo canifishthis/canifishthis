@@ -23,9 +23,13 @@ const firstNamed = (entryId: string, name: string): boolean => {
 function saidRiver(entryId: string, verbatim: string): string | null {
   const row = `_${entryId.slice(entryId.indexOf(":") + 1).split("@")[0]}_`;
   const inRow = (words: string) => row.includes(`_${words.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_`);
-  const named = new Set([...verbatim.matchAll(/([\p{L}’'-]+) (?:River|Creek)\b/gu)].map((m) => m[1]!).filter(inRow));
-  const on = /\bon (?:the )?((?:\p{Lu}[\p{L}’'-]* )+)(River|Creek)\b/u.exec(verbatim);
-  return named.size === 1 && on && inRow(on[1]!.trim()) ? on[1]! + on[2]! : null;
+  const words = verbatim.split(/[^\p{L}’'-]+/u), isKind = (w: string | undefined) => w === "River" || w === "Creek";
+  if (new Set(words.filter((w, i) => isKind(words[i + 1]) && inRow(w))).size !== 1) return null;
+  for (let i = words.indexOf("on"); i >= 0; i = words.indexOf("on", i + 1)) {
+    const from = words[i + 1] === "the" ? i + 2 : i + 1, kind = words.findIndex((w, k) => k > from && isKind(w)), name = words.slice(from, kind);
+    if (kind > 0 && name.every((w) => /^\p{Lu}/u.test(w))) return inRow(name.join(" ")) ? `${name.join(" ")} ${words[kind]!}` : null;
+  }
+  return null;
 }
 
 export function sideCreekLabel(r: RuleView): string {

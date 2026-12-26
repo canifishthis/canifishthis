@@ -26,6 +26,7 @@ describe("(T1882) a river's rule on its side creek", () => {
     expect(of("No powered boats on Atnarko River, from Goat Creek to the confluence with Talchako River"))
       .toBe("No powered boats: Atnarko River’s side creeks, downstream of the Goat Creek confluence");
     expect(of("No powered boats on the Bella Coola River")).toBe("No powered boats: Bella Coola River’s side creeks, downstream of the Goat Creek confluence");
+    expect(of("No powered boats on Sundays on Atnarko River")).toBe("No powered boats: Atnarko River’s side creeks, downstream of the Goat Creek confluence");
     for (const v of ["", "No powered boats", "No powered boats on Talchako River", "No powered boats on Goat Creek", "No powered boats upstream of Atnarko River",
                      "No powered boats on Atnarko River and on Bella Coola River",
                      "No powered boats on Atnarko River and Bella Coola River", "No powered boats on Bella Coola River upstream of Atnarko River"]) expect([v, of(v)]).toEqual([v, said]);
