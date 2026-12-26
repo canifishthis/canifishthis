@@ -1,10 +1,10 @@
 # T2060 — The website names the browser for a blocked location; today's marks show with Dark Reader
 
-Status: IN PROGRESS — built on fix/T2036-visit-weather
+Status: DONE — merged 2026-12-26 (07fabb631bd, PR 1448)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2060 | The website names the browser for a blocked location; today's marks show with Dark Reader | IN PROGRESS | — | the merge |
+| T2060 | The website names the browser for a blocked location; today's marks show with Dark Reader | DONE | 07fabb631bd | — |
 
 Release: this release
 Affects: web app
