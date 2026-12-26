@@ -21,8 +21,8 @@ Source: r38-tabs-4 of the bug hunt: on Facts, "Shallow shoal" was the deep part,
 - The share is the water inside the lake's own line at 6 m or 20 ft (6.096 m), over all its charted water. It is measured on the colour bands the map draws
   (`placed_contours.shoal`), cut to the lake's outline, because the bands are drawn 2 m past the shore.
 - No number is measured when no line lies within 0.5 m of 6 m, or when the chart covers under 90 % or over 125 % of the lake (Campbell Lake's covers 5 %).
-- `deliver water_facts` puts the measured share in place of the Province's. A chart prints the year it was drawn, most often one or two years after
-  the survey, so the year we say is the lake's own survey year when it fits the chart (0 to 3 years before it), else no year. A lake we cannot measure keeps the Province's
+- `deliver water_facts` puts the measured share in place of the Province's. The year we say is the survey's,
+  as the chart prints it (`charts.json`, T1912), and none where it prints none. The year a map was drawn is never said. A lake we cannot measure keeps the Province's
   number, if it has one. The measured share also wins over a share written by hand in `lake_surveys.json` (T1648).
 - The app does not change: "Shallow shoal", "N% of the lake" and the survey year read the same field.
 

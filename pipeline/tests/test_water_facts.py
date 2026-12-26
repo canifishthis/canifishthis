@@ -235,6 +235,9 @@ def test_a_measured_share_never_says_the_year_its_map_was_drawn(tmp_path, world)
     assert year(1982, shoal_pct=71, shoal_year=99) == (31, None)           # a later survey is another one
     assert year(1982, shoal_pct=71, shoal_year=60) == (31, None)           # so is one 22 years older
     assert year(None, shoal_pct=71, shoal_year=81) == (31, None)           # a chart with no date
+    # a chart whose survey year is printed says it, whatever the survey table's rows say; one that prints none says none
+    listed = {"t:lake-a": Shoal(31, 1950, True)}, {"t:lake-a": Shoal(31, None, True)}
+    assert [_shoal_world(tmp_path, world, s, shoal_pct=71, shoal_year=81)[0][1] for s in listed] == [(31, 50), (31, None)]
 
 
 def test_two_runs_write_the_same_bytes(world):
