@@ -252,6 +252,16 @@ def test_the_index_goes_up_last_and_is_never_kept_by_a_browser(tmp_path, script,
         assert log.read_text().startswith("-m pipeline.bathymetry.chart_files --check --out SET")
 
 
+def test_a_depth_read_off_a_chart_says_that_charts_survey_year():
+    """`lake_surveys.json` (T1648) says some depths as the lake's chart prints them; the app shows that year beside the chart's own (T1910)."""
+    cur = under_test.curated()
+    charts = L.load(cur.bathymetry.charts)["charts"]
+    said = {(r["name"], k): (v[1], charts[r["chart"]]["year"]) for r in json.loads(Path(cur.bathymetry.lake_surveys).read_text(encoding="utf-8"))["lakes"]
+            for k, v in (r.get("say") or {}).items() if v and k in ("max_depth", "mean_depth") and charts.get(r.get("chart"), {}).get("year")}
+    assert len(said) > 50
+    assert {w: y for w, y in said.items() if y[0] != y[1]} == {}
+
+
 def test_staging_uploads_nothing_when_the_set_is_not_whole(tmp_path):
     for rel in ("deploy/staging/charts.sh", "deploy/lib/charts.sh"):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -270,13 +280,3 @@ def test_the_upload_takes_every_folder_the_maker_writes():
     sh = (ROOT / "deploy/lib/charts.sh").read_text(encoding="utf-8")
     line = next(x for x in sh.splitlines() if x.startswith("CHART_FOLDERS="))
     assert {w.split(":")[0] for w in line.split('"')[1].split()} == set(F.FOLDERS)
-
-
-def test_a_depth_read_off_a_chart_says_that_charts_survey_year():
-    """`lake_surveys.json` (T1648) says some depths as the lake's chart prints them; the app shows that year beside the chart's own (T1910)."""
-    cur = under_test.curated()
-    charts = L.load(cur.bathymetry.charts)["charts"]
-    said = {(r["name"], k): (v[1], charts[r["chart"]]["year"]) for r in json.loads(Path(cur.bathymetry.lake_surveys).read_text(encoding="utf-8"))["lakes"]
-            for k, v in (r.get("say") or {}).items() if v and k in ("max_depth", "mean_depth") and charts.get(r.get("chart"), {}).get("year")}
-    assert len(said) > 50
-    assert {w: y for w, y in said.items() if y[0] != y[1]} == {}
