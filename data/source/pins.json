@@ -19503,6 +19503,19 @@
         }
       }
     },
+    "nrcan/indian_reserves.gpkg": {
+      "bytes": 6991872,
+      "sha256": "ed73f4705a3bbb249832f97d80c007b286b3216d72b100378418285e89dd57cc",
+      "url": "https://build.canifishthis.ca/source/ed73f4705a3bbb24/indian_reserves.gpkg",
+      "upstream": "DataBC WFS WHSE_ADMIN_BOUNDARIES.CLAB_INDIAN_RESERVES (T1647)",
+      "layer_dates": {
+        "indian_reserves": {
+          "date": "2026-12-25",
+          "basis": "live DataBC WFS WHSE_ADMIN_BOUNDARIES.CLAB_INDIAN_RESERVES, the fetch day",
+          "rows": 1602
+        }
+      }
+    },
     "osm/aboriginal_lands.gpkg": {
       "bytes": 4034560,
       "sha256": "56900b2d990988445d5d34a06cee339abcc9fc5e21298bb13b0cbb8841ee7f0c",

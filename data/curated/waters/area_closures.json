@@ -132,14 +132,44 @@
    "tile_layer": "watershed"
   },
   {
+   "id": "indian_reserves",
+   "kind": "indigenous_land",
+   "layer": "indian_reserves",
+   "name_field": "ENGLISH_NAME",
+   "which": "all",
+   "cut": false,
+   "note": "All 1,602 Indian reserves of the federal map (WHSE_ADMIN_BOUNDARIES.CLAB_INDIAN_RESERVES, Open Government Licence - Canada). T1647, owner 2026-12-23: \"federal\" (\"The federal government's map. All reserves get the tint and the tag.\"). An advisory about access and permission, not a fishing closure. Membership-only and never cut. No treaty land is in it.",
+   "tile_layer": "indigenous_land"
+  },
+  {
    "id": "aboriginal_lands",
    "kind": "indigenous_land",
    "layer": "aboriginal_lands",
    "name_field": "name",
-   "which": "all",
+   "where": "osm_id IN ('9585706', '11787229', '12288700', '12292854', '12297779', '12296828', '12295838', '2227709', '20621849', '954796050', '15902936', '954800554', '16077616', '11748458', '12296827', '21089883', '13683045')",
    "cut": false,
-   "note": "929 reserves and treaty lands. PROV_ABORIGINAL_LANDS_ADVISORY in the archived base regs targets this layer: an advisory about access and permission, not a fishing closure. Membership-only and never cut.",
-   "tile_layer": "indigenous_land"
+   "note": "T1647 (2026-12-23): the 17 lands of our OpenStreetMap file that are NOT reserves and were drawn before the reserves came from the federal map (`indian_reserves`): treaty and nation lands. The file's other 912 rows (reserves, band outlines over the same land, lands outside B.C.) are left out, so no reserve is drawn from two files. Haida Nation and Nisga'a Nation lie over 39 federal reserves: both are drawn there. The Province's own treaty layer is not used: it needs permission. PROV_ABORIGINAL_LANDS_ADVISORY in the archived base regs targets these areas: an advisory about access and permission, not a fishing closure. Membership-only and never cut.",
+   "tile_layer": "indigenous_land",
+   "tile_names": [
+    "Carcross/Tagish First Nation Settlement Lands",
+    "Cowishulth",
+    "Haida Nation",
+    "Huu-ay-aht First Nations",
+    "K'ómoks Browns River Lands",
+    "K'ómoks Royston Lands",
+    "K'ómoks Union Bay Lands",
+    "Kyuquot/Cheklesahht Nation",
+    "Nisga'a Nation",
+    "Quin-E-ex",
+    "Tokenatch 5",
+    "Toquaht Nation",
+    "Tsawwassen First Nation",
+    "Uchucklesaht Nation",
+    "Ucluelet Nation",
+    "Wei Wai Kum Incremental Treaty Agreement Lands",
+    "Williams Beach Forest"
+   ],
+   "tile_names_note": "Every land `where` picks, by name: a refreshed OpenStreetMap file that lost one stops the tile export instead of dropping it silently."
   },
   {
    "id": "regions",

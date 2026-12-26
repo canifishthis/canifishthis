@@ -172,6 +172,7 @@ export const PUBLISHERS = {
   "lucide": "Lucide Contributors",
   "mapbox": "Mapbox",
   "mapzen": "Mapzen (Terrain Tiles, AWS Open Data)",
+  "nrcan": "Natural Resources Canada",
   "open_meteo": "Open-Meteo.com",
   "osm": "© OpenStreetMap contributors",
   "port_moody": "City of Port Moody",
@@ -201,13 +202,18 @@ export const CREDITS = {
     "wording": "Contains information licenced under the Open Government Licence – City of Abbotsford."
   },
   "access": {
-    "also": [],
+    "also": [
+      {
+        "licence": "oglCanada",
+        "wording": "Contains information licensed under the Open Government Licence – Canada."
+      }
+    ],
     "files": [],
     "from": "Province of British Columbia",
     "heading": "Province of British Columbia",
     "licence": "oglBc",
     "name": "Parks, ecological reserves and land title",
-    "shows": "Provincial parks and ecological reserves. National parks. Historic sites. Wildlife management areas. Private land (ParcelMap BC).",
+    "shows": "Provincial parks and ecological reserves. National parks. Indian reserve land. Historic sites. Wildlife management areas. Private land (ParcelMap BC).",
     "url": "https://catalogue.data.gov.bc.ca",
     "wording": "Contains information licensed under the Open Government Licence – British Columbia."
   },
@@ -515,7 +521,7 @@ export const CREDITS = {
     "heading": "OpenStreetMap contributors",
     "licence": "odbl",
     "name": "No-access land and reserves (OpenStreetMap)",
-    "shows": "Land you may not enter, or may enter only with a permit (such as city watersheds and military land). Indian reserve and treaty land.",
+    "shows": "Land you may not enter, or may enter only with a permit (such as city watersheds and military land). Treaty land and other Indigenous land.",
     "url": "https://www.openstreetmap.org/copyright",
     "wording": "© OpenStreetMap contributors"
   },
