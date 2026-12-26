@@ -68,15 +68,22 @@ export const stockedLayers = () => [
 /** What a tap on the marks found: a lake and the point on it, or a group and where it stands. */
 export type StockedHit = { readonly sid: number; readonly lat: number; readonly lon: number } | { readonly clusterId: number; readonly lat: number; readonly lon: number };
 
-/** The lake or the group whose mark the map drew under a tap (the top one first); null: none. */
-export function stockedHit(features: readonly { properties?: Record<string, unknown> | null; geometry?: unknown }[]): StockedHit | null {
+/** The lake or the group whose mark stands nearest to the tap, of those the map drew in its box; null: none. The map answers the top one
+ *  first, and a badge is always over the small squares beside it: a tap on a square would open the badge's lake. */
+export function stockedHit(features: readonly { properties?: Record<string, unknown> | null; geometry?: unknown }[], tap: { readonly lat: number; readonly lon: number }): StockedHit | null {
+  const east = Math.cos(tap.lat * Math.PI / 180), far = (h: StockedHit) => Math.hypot((h.lon - tap.lon) * east, h.lat - tap.lat);
+  let best: StockedHit | null = null;
   for (const f of features) {
-    const group = clusterTap([f], STOCKED_GROUP_SOURCE);
-    if (group) return { clusterId: group.clusterId, lat: group.lat, lon: group.lon };
-    const { sid, lat, lon } = f.properties ?? {};
-    if (typeof sid === "number" && typeof lat === "number" && typeof lon === "number") return { sid, lat, lon };
+    const h = markOf(f);
+    if (h && (!best || far(h) < far(best))) best = h;
   }
-  return null;
+  return best;
+}
+function markOf(f: { properties?: Record<string, unknown> | null; geometry?: unknown }): StockedHit | null {
+  const group = clusterTap([f], STOCKED_GROUP_SOURCE);
+  if (group) return { clusterId: group.clusterId, lat: group.lat, lon: group.lon };
+  const { sid, lat, lon } = f.properties ?? {};
+  return typeof sid === "number" && typeof lat === "number" && typeof lon === "number" ? { sid, lat, lon } : null;
 }
 
 /** Where a tap on a group takes the map: the zoom it parts at, and a step more, so the map never stops just short of it. */

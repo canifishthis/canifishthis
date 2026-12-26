@@ -297,7 +297,7 @@ export default function App() {
   useEffect(() => { const t = data?.pairing.manifest.tiles.current?.id; drawnHandles.current = t ? tilesHandles(data!.pairing.manifest, t) : null; }, [data]);
 
   // the web's start link, tapped links and notifications, the place a restart left, and the line they say (`useLinks.ts`)
-  const links = useLinks({ startLink: START, data, setTheme, resumed: RESUME !== null, takeResume, onRoute: holdPlace });
+  const links = useLinks({ startLink: START, data, setTheme, resumed: RESUME !== null, takeResume, onRoute: holdPlace, onStockingAlert: stocking.look });
   const start = links.start;
   // (T360) Android asking for memory back: the maps drop what they do not draw (native), the databases their page caches
   useEffect(() => (data ? trimOnPressure(data.loader, reportFailure) : undefined), [data]);

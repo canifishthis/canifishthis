@@ -44,7 +44,7 @@ describe("the background check's sources (createCheckSources)", () => {
     const srv = origin();
     const gates: ReturnType<typeof createFeedGate>[] = [];
     const gate = vi.fn(() => { const g = createFeedGate(null); gates.push(g); return g; });
-    const s = createCheckSources({ fetch: srv.f, alertFeed: BASE, stockingFeed: STOCKING, manifestUrl: "http://x/release/manifest.json", versionFile: null,
+    const s = createCheckSources({ stockingPage: memHeld(), fetch: srv.f, alertFeed: BASE, stockingFeed: STOCKING, manifestUrl: "http://x/release/manifest.json", versionFile: null,
                                    appVersion: null, held: { obs: memHeld(), manifest: memHeld(), version: memHeld(), stocking: memHeld() }, gate });
     await s.obs();
     await s.obs();
@@ -57,7 +57,7 @@ describe("the background check's sources (createCheckSources)", () => {
   it("each file keeps its own copy and asks with its validator on the next run (obs, manifest, version)", async () => {
     const srv = origin();
     const held = { obs: memHeld(), manifest: memHeld(), version: memHeld(), stocking: memHeld() };
-    const s = createCheckSources({ fetch: srv.f, alertFeed: BASE, stockingFeed: STOCKING, manifestUrl: "http://x/release/manifest.json",
+    const s = createCheckSources({ stockingPage: memHeld(), fetch: srv.f, alertFeed: BASE, stockingFeed: STOCKING, manifestUrl: "http://x/release/manifest.json",
                                    versionFile: "http://x/app/latest.json", appVersion: null, held });
     expect(await s.obs()).toEqual(OBS);
     expect((await s.manifest()).data_release).toBe("r-2");
@@ -77,7 +77,7 @@ describe("the background check's sources (createCheckSources)", () => {
     const newer = { ...OBS, minAppVersion: "99.0.0" };
     const f = (async () => ({ ok: true, status: 200, headers: new Headers(), json: async () => newer })) as unknown as typeof fetch;
     vi.spyOn(console, "info").mockImplementation(() => {});
-    const s = createCheckSources({ fetch: f, alertFeed: BASE, stockingFeed: STOCKING, manifestUrl: "http://x/m", versionFile: null,
+    const s = createCheckSources({ stockingPage: memHeld(), fetch: f, alertFeed: BASE, stockingFeed: STOCKING, manifestUrl: "http://x/m", versionFile: null,
                                    appVersion: resolveAppVersion({ version: "0.9.0" }), held: { obs: memHeld(), manifest: memHeld(), version: memHeld(), stocking: memHeld() } });
     await expect(s.obs()).rejects.toThrow(/99\.0\.0/);
   });
@@ -85,8 +85,8 @@ describe("the background check's sources (createCheckSources)", () => {
   describe("(T200) the stocking list", () => {
     const LIST = { format: STOCKING_FEED_FORMAT, minAppVersion: "0.0.0", checkedAt: "2026-12-24T15:05:00Z", newest: "2026-12-07",
                    lakes: { "wbk:1": { rows: [["2026-12-07", "RB", "Yearling", 500, 20, "2026-12-08"]] } } };
-    const source = (answer: () => Response, held = memHeld()) => ({ held, ask: vi.fn(async (_u: string, _i?: RequestInit) => answer()) });
-    const read = (o: ReturnType<typeof source>) => createCheckSources({ fetch: o.ask as unknown as typeof fetch, alertFeed: BASE, stockingFeed: STOCKING,
+    const source = (answer: () => Response, held = memHeld(), page = memHeld()) => ({ held, page, ask: vi.fn(async (_u: string, _i?: RequestInit) => answer()) });
+    const read = (o: ReturnType<typeof source>) => createCheckSources({ stockingPage: o.page, fetch: o.ask as unknown as typeof fetch, alertFeed: BASE, stockingFeed: STOCKING,
       manifestUrl: "http://x/m", versionFile: null, appVersion: resolveAppVersion({ version: "0.9.0" }),
       held: { obs: memHeld(), manifest: memHeld(), version: memHeld(), stocking: o.held } }).stocking();
 
@@ -96,6 +96,19 @@ describe("the background check's sources (createCheckSources)", () => {
       const again = source(() => new Response(null, { status: 304 }), first.held);
       expect((await read(again))!.lakes).toEqual(LIST.lakes);
       expect(again.ask.mock.calls.map(([u, i]) => [u, (i!.headers as Record<string, string>)["If-None-Match"]])).toEqual([[`${STOCKING}/index.json`, '"s1"']]);
+    });
+    it("the page gets the check's list, so a tapped alert finds what it told of; a newer one there stays", async () => {
+      const ok = () => new Response(JSON.stringify(LIST), { headers: { ETag: '"s1"' } });
+      const first = source(ok);
+      await read(first);
+      expect(JSON.parse(first.page.text!)).toEqual(LIST);
+      const same = source(() => new Response(null, { status: 304 }), first.held);   // the page lost its copy: a 304 brings it back
+      await read(same);
+      expect(same.page.text).toBe(first.page.text);
+      const newer = JSON.stringify({ ...LIST, checkedAt: "2026-12-25T15:05:00Z" });
+      const page = memHeld(); page.write(newer);
+      await read(source(ok, memHeld(), page));
+      expect(page.text).toBe(newer);
     });
     it("no file is no failure; a server's fault, another file and one for a newer app are", async () => {
       expect(await read(source(() => new Response("", { status: 404 })))).toBe(null);
