@@ -1,10 +1,10 @@
 # T2007 — The selector on the maps looks like the tabs of the Conditions card
 
-Status: IN PROGRESS — built as the owner picked, waits for its merge
+Status: DONE — merged 2026-12-25 (2c3b232c7, PR 1400)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2007 | The selector on the maps looks like the tabs of the Conditions card | IN PROGRESS | — | merge |
+| T2007 | The selector on the maps looks like the tabs of the Conditions card | DONE | 2c3b232c7 | — |
 
 Release: this release
 Affects: both apps

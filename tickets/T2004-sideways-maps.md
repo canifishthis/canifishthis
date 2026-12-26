@@ -1,10 +1,10 @@
 # T2004 — On a phone held sideways, the Conditions and Facts maps keep their room
 
-Status: IN PROGRESS — built, waits for its pull request
+Status: DONE — merged 2026-12-25 (2c3b232c7, PR 1391)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2004 | On a phone held sideways, the Conditions and Facts maps keep their room | IN PROGRESS | — | merge |
+| T2004 | On a phone held sideways, the Conditions and Facts maps keep their room | DONE | 2c3b232c7 | — |
 
 Release: this release
 Affects: web app
