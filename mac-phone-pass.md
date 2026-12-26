@@ -1,4 +1,4 @@
-# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-26 06:40Z; section D of mac-ready.md)
+# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-26 08:25Z; section D of mac-ready.md)
 ONE LOOK HOLDS A MERGE: T1977 (whitefish tips read aloud), job 12 in part B of mac-ready.md. The rest blocks no merge, and nothing here is needed before the data build. Do them on the first build or staging deploy that holds the change. "Lines" = tickets/T1600-files/cloud-mac-checks.md.
 A failed line becomes a new ticket.
 
@@ -24,7 +24,7 @@ A failed line becomes a new ticket.
      #1191 an update cut short; #1200 "Slow connection" goes away. #1363 (merged), on a very bad network: T1960 open the app once on a good line, go to the bad one, restart, open a water closed by a notice: the notice is there at once.
      T1961 send a problem report, close the app while it says Sending, go back to a good line, open the app: the report arrives, once.
    - Layout (#1226, T1687; #1219, T1684, the gauge chart): a sheet with a long title at the largest text on the smallest phone; the Stamp River
-     mark card; a phone browser held sideways; a saved spot opened from the Spots tab, then Back. #1429 (T2026, line 52 of the Lines), once merged: Map tab of the Fraser River on a small phone, open the list of parts: the map stays in view above it (about a third of the screen) and Show regulations is not cut off. On an iPad: scroll Facts down, turn it and turn it back: the page stays at the same place.
+     mark card; a phone browser held sideways; a saved spot opened from the Spots tab, then Back. #1429 (T2026, line 52 of the Lines), once merged: Map tab of the Fraser River on a small phone, open the list of parts: the map stays in view above it (about a third of the screen) and Show regulations is not cut off. On an iPad: scroll Facts down, turn it and turn it back: the page stays at the same place. #1432 (T2040, merged), iPhone and Android, the phone's largest text and one notice waiting: the number on the bell can be read and sits inside its dot, clear of the search bar's edge; the "!" on the refresh button after a failed update is drawn the same way.
    - T1740 a lake with no name (18 ha at 49.0565, -124.1323): it shows its map, Share gives a link, and a saved satellite area still says
      saved when the lake is tapped at its other end.
    - #1221 (T1749), iPhone and Android: save Cultus Lake (its Map tab, "Save satellite for offline"), turn on airplane mode, choose
@@ -40,7 +40,7 @@ A failed line becomes a new ticket.
      coming and open it again: the "Regulations data" download does not come a second time.
    - T1764 and T1761 (a second PR, after #1194): new install on Android 13 or later: More, Notifications says "The phone will ask you to allow notifications when you turn one on."
      before anything is turned on. The test bed's push-absent (Android) and push (iPhone) scenarios press the new question.
-   - #1270 (T1765), once merged. iPhone on another phone's hotspot, "Wi-Fi only" on: save a small satellite area, it says "Waiting for Wi-Fi". Android, installed from Google Play, with an
+   - #1270 (T1765, merged). iPhone on another phone's hotspot, "Wi-Fi only" on: save a small satellite area, it says "Waiting for Wi-Fi". Android, installed from Google Play, with an
      update on offer: Update, then "No thanks": the Update button in the bell comes back. Update again and accept, type a visit until the download ends: the app does not restart
      until the visit is saved or closed, then it restarts by itself a few seconds later.
    - #1283 (T1756, T1757; merged, needs a new app build; "Mac check" in both tickets). Android with Persian or Arabic as its FIRST language: Chilliwack River, Rules: the months run
