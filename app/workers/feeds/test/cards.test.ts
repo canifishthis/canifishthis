@@ -5,13 +5,14 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PNG } from "pngjs";
 import { changeShort, CONDITIONS_WORDS, figure as coreFigure, localStamp, standing, standingLong, type SourceChange } from "../../../packages/core/src/index";
-import { CARD_GROUND, CARD_H, CARD_INK, CARD_W, CARD_STATE, cardEvents, cardFacts, cardModel, cardSig, drawCard, figure, niceTicks, normalRange, runCards, valueFaces, weekRuns,
+import { CARD_GROUND, CARD_H, CARD_INK, CARD_W, CARD_STATE, cardEvents, cardFacts, cardModel, cardSig, drawCard, figure, niceTicks, normalRange, runCards, scaleOf, valueFaces, weekRuns,
          type CardBucket, type CardStation } from "../src/gauges/card/card";
 import { FACES, FONT_SHA256 } from "../src/gauges/card/glyphs.generated";
 import { bandFor, percentileOf } from "../src/gauges/publish";
+import * as raster from "../src/gauges/card/raster";
 import { Canvas, measure, text, wrap } from "../src/gauges/card/raster";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -280,6 +281,26 @@ describe("drawCard", () => {
     const seen = [22.2, 0.0006, 12345, 0.000004].map((v) => valueFaces(at(v).value!, 490));
     expect(seen).toEqual([[["big", "22.2 m³/s"]], [["big", "0.0006"], ["body", "m³/s"]], [["big", "12345"], ["body", "m³/s"]], [["title", "0.000004 m³/s"]]]);
     for (const v of [0.0006, 12345, 0.000004]) expect((await drawCard(at(v))).missing).toEqual([]);
+  });
+  // MUTATION: the scale written by `figure` -> "0.003 0.004 0.004"; `d` never raised -> "0 0 0"
+  it("(T2051) each line of the scale has its own number, and they are short", () => {
+    const said = ([[0.003, 0.004], [2.001, 2.009], [0.6, 0.61], [0.0005, 0.0006], [1.5, 2.5], [12_000, 25_000], [0.000004, 0.000008]] as const).map(([a, b]) => scaleOf(a, b, 3).map(([, w]) => w).join(" "));
+    expect(said).toEqual(["0.003 0.0035 0.004", "2.0025 2.005 2.0075", "0.6 0.605 0.61", "0.0005 0.0006", "1.5 2 2.5", "15000 20000 25000", "0.000005 0.0000075"]);
+  });
+  // MUTATION: the sentence back on two lines -> "less water than on almost every…"
+  it("(T2051) the sentence is whole and clear of the scale and of the forecast at the foot, under a name of one line or two", async () => {
+    const drawn: { face: string; s: string; x: number; y: number }[] = [];
+    const said = async (name: string) => {
+      drawn.length = 0;
+      const spy = vi.spyOn(raster, "text").mockImplementation(async (_cv, face, s, x, y) => { drawn.push({ face, s, x, y }); return measure(face, s); });
+      await drawCard(cardModel("08MH001", name, station({ now: { ...station().now, discharge: 0.0005, percentile: 0.01 } as never }), NOW));
+      spy.mockRestore();
+      const left = drawn.filter((d) => d.x === 64), from = left.findIndex((d) => d.s.startsWith("Far lower")), to = left.findIndex((d) => d.s.startsWith("Observed"));
+      const scale = Math.min(...drawn.filter((d) => /^[\d.]+$/.test(d.s) && d.face === "body").map((d) => d.x));
+      return [left.slice(from, to).map((d) => d.s).join(" "), left[to]!.y < 630 - 24 - 32, left.slice(from, to).every((d) => 64 + measure(d.face as "body", d.s) < scale), left[from]!.face];
+    };
+    const whole = "Far lower than normal · less water than on almost every day on record for this time of year";
+    expect([await said("Small Creek"), await said("Similkameen River Above Goodfellow Creek Near Princeton Bridge")]).toEqual([[whole, true, true, "body"], [whole, true, true, "small"]]);
   });
   // MUTATION: a letter of a face with no "?" read out of its boxes -> "undefined is not iterable", and no picture at all
   it("(T2028) a letter the face of figures does not hold is left out and told, and the rest is drawn", async () => {

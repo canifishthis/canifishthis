@@ -9,6 +9,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Text, View } from "react-native";
 import { mainStem, streamMapView, type WaterFactsOf } from "@app/core";
 import type { StreamMapModel } from "@app/ui";
+import { layersRoom, MINI_LAYERS_SIZE } from "./shell/MapLayersMini";
 import { LIGHT } from "./theme";
 
 type Stub = { highlight?: readonly number[]; focus?: boolean; selection?: string; modes?: unknown; info?: { reach?: unknown } };
@@ -54,8 +55,7 @@ describe("(T1571) a stream's Facts map: the Key under the name box", () => {
   it("with a name box the Key is in the name's column and its card opens under the chip", () => {
     render(<StreamPinnedMap model={model(ENGLISHMAN)} tiles={{} as never} theme="light" palette={LIGHT} width={360} name="Englishman River" />);
     const name = screen.getByTestId("stream-pinned-map-name"), key = screen.getByTestId("stream-pinned-map-map-key");
-    expect(name.parentElement!.contains(key)).toBe(true);
-    expect(key.parentElement).toBe(name.parentElement);
+    expect(key.parentElement).toBe(name.parentElement!.parentElement);   // (T2050) the name in its own row, clear of the layers button
     fireEvent.click(screen.getByTestId("map-key-chip"));
     const card = screen.getByTestId("map-key-card");
     expect(key.contains(card)).toBe(true);
@@ -63,6 +63,12 @@ describe("(T1571) a stream's Facts map: the Key under the name box", () => {
     const chip = screen.getByTestId("map-key-chip");
     expect(chip.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(key.textContent).toContain("salmon and steelhead");
+  });
+  // MUTATION: the name as wide as the map -> at the largest text it lay over the layers button (320 px: "Campbell River")
+  it("(T2050) the name ends before the layers button", () => {
+    render(<StreamPinnedMap model={model(ENGLISHMAN)} tiles={{} as never} theme="light" palette={LIGHT} width={320} name="Englishman River" />);
+    const row = getComputedStyle(screen.getByTestId("stream-pinned-map-name").parentElement!);
+    expect([row.paddingRight, row.width, layersRoom(false) - MINI_LAYERS_SIZE]).toEqual([`${layersRoom(false)}px`, "100%", 8]);
   });
   it("the Key is not at the bottom-left in the name's column case, and keeps the bottom without a name box", () => {
     render(<StreamPinnedMap model={model(ENGLISHMAN)} tiles={{} as never} theme="light" palette={LIGHT} width={360} name={null} />);

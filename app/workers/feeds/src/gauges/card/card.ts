@@ -211,6 +211,24 @@ export function niceTicks(lo: number, hi: number, n: number): number[] {
   return out;
 }
 
+/** a scale's number as long as "0.0006" still leaves the words beside it their room */
+const SHORT = 6;
+/**
+ * (T2051, Dawson 2026-12-26, isbug-share-scale-1: "Each line of the scale has its own number") THE SCALE'S LINES AND NUMBERS, with the decimals
+ * its step needs: `figure` rounds a reading, and wrote 0.003, 0.0035 and 0.004 as "0.003", "0.004", "0.004". Two lines where three have long numbers.
+ */
+export function scaleOf(lo: number, hi: number, most: number): [number, string][] {
+  let out: [number, string][] = [];
+  for (let n = most; n >= 2; n--) {
+    const at = niceTicks(lo, hi, n), step = at.length > 1 ? at[1]! - at[0]! : hi - lo;
+    let d = 0;
+    while (d < 9 && at.some((v) => Math.abs(Number(v.toFixed(d)) - v) > step / 1000)) d++;
+    out = at.map((v) => [v, String(Number(v.toFixed(d))).includes("e") ? v.toFixed(d) : String(Number(v.toFixed(d)))]);
+    if (out.every(([, w]) => w.length <= SHORT)) break;
+  }
+  return out;
+}
+
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [0, 1, 2].map((i) => Math.round(a[i]! + (b[i]! - a[i]!) * t)) as unknown as Rgb;
 
 /** (T2003) the week's line, as runs of indexes into `week`: each ends where the app's own chart breaks (`readingHoles`); every reading is in one */
@@ -246,42 +264,47 @@ export async function drawCard(m: CardModel): Promise<{ png: Uint8Array; missing
   for (const [i, l] of title.entries()) await text(cv, "title", l, L, 138 + i * 64, ink);
   const top = 138 + (title.length - 1) * 64 + 40;
   // left: the reading
-  const colW = 490;
+  const GUT = 612, cy0 = top + 62, cy1 = CARD_H - 112;
+  const vals = [...m.week.map((p) => p[1]), ...(m.forecast?.points.map((p) => p[1]) ?? [])];
+  // the scale is the readings and the forecast alone, so the line uses the plot's height; the normal range is cut at its edges
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  // a few ticks only: two or three round figures, each on a faint line, labelled in full ink
+  const scale = vals.length >= 2 ? scaleOf(lo, hi, cy1 - cy0 >= 200 ? 3 : 2) : [];
+  // the words end before the scale's numbers begin
+  const colW = Math.min(490, GUT - Math.max(0, ...scale.map(([, w]) => measure("body", w))) - 16 - L);
   if (m.value) {
     await text(cv, "body", m.parameter === "level" ? "Water level" : "Flow", L, top + 40, soft);
     let pen = L;
     for (const [face, part] of valueFaces(m.value, colW)) pen += await text(cv, face, part, pen, top + 140, ink) + UNIT_GAP;
     let y = top + 196;
-    const st = wrap("body", m.standing ?? "", colW, 2);
-    for (const [i, l] of st.entries()) await text(cv, "body", l, L, y + i * 42, ink);
-    y += st.length * 42 + 8;
     // the reading's own time, and (core's words) that it may be out of date when OUR copy is past its time; no age that would be wrong by the time the picture is seen
     const when = wrap("small", `Observed ${m.at}${m.stale ? ` · ${MAY_BE_OLD}` : ""}`, colW, 2);
-    for (const [i, l] of when.entries()) await text(cv, "small", l, L, y + i * 34, soft);
+    // (T2051, Dawson 2026-12-26, isbug-share-cut-1: "The sentence is whole") on as many lines as it takes; in the small letters where it and its
+    // time would run into the forecast at the foot (under a name of two lines)
+    const large = wrap("body", m.standing ?? "", colW, 9), fits = y + large.length * 42 + 8 + (when.length - 1) * 34 <= CARD_H - 64;
+    const [face, step, small] = fits ? ["body", 42, 34] as const : ["small", 30, 30] as const;
+    const st = fits ? large : wrap("small", m.standing ?? "", colW, 9);
+    for (const [i, l] of st.entries()) await text(cv, face, l, L, y + i * step, ink);
+    y += st.length * step + 8;
+    for (const [i, l] of when.entries()) await text(cv, "small", l, L, y + i * small, soft);
   } else {
     await text(cv, "title", "No current reading", L, top + 110, ink);
     await text(cv, "small", fit("small", m.at ? `Last reading ${m.at}` : "The live feed has no reading for this gauge", colW), L, top + 160, soft);
   }
   // right: the last 7 days, the forecast's dashes, and the normal range for each day behind them. Text here is the body face
   // in full ink: a card is shown a third of this size in Messages / Facebook (T511).
-  const GUT = 612, cx0 = GUT + 14, cx1 = R, cy0 = top + 62, cy1 = CARD_H - 112;
+  const cx0 = GUT + 14, cx1 = R;
   const now = m.now;
   const t0 = now - WEEK, t1 = m.forecast ? Math.max(now, m.forecast.points[m.forecast.points.length - 1]![0]) : now;
-  const vals = [...m.week.map((p) => p[1]), ...(m.forecast?.points.map((p) => p[1]) ?? [])];
   const nr = m.normal;
   if (vals.length >= 2) {
-    // the scale is the readings and the forecast alone, so the line uses the plot's height; the normal range is cut at its edges
-    let lo = Math.min(...vals), hi = Math.max(...vals);
-    if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
-    const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
     const x = (t: number) => cx0 + ((t - t0) / (t1 - t0 || 1)) * (cx1 - cx0);
     const y = (v: number) => cy1 - ((v - lo) / (hi - lo)) * (cy1 - cy0);
-    // a few ticks only: two or three round figures, each on a faint line, labelled in full ink
-    const ticks = niceTicks(lo, hi, cy1 - cy0 >= 200 ? 3 : 2);
-    for (const v of ticks) {
+    for (const [v, label] of scale) {
       const ty = y(v);
       cv.fill(cx0, ty, cx1 - cx0, 2, faint);
-      const label = figure(v);
       await text(cv, "body", label, GUT - measure("body", label), ty + 12, ink);
     }
     if (nr) {
