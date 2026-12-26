@@ -7,6 +7,7 @@ import type { MapProps } from "../map-props";
 import { syncSize } from "./size";
 import type { WebMapRefs } from "./refs";
 import { cameraMs } from "../motion";
+import { useCoverRefit } from "../useCoverRefit";
 
 /**
  * SEND THE CAMERA to a subject, then let the water's own shape frame it.
@@ -51,7 +52,8 @@ export function useFit({ map, renderer, refit }: WebMapRefs, fit: MapProps["fit"
       const pad = Math.round(Math.min(56, el.clientWidth * 0.12, el.clientHeight * 0.12));
       const padding = Math.max(pad, 8);
       if (cover.current) {
-        const w = el.clientWidth, h = el.clientHeight, room = coverRoom(cover.current, h, padding);
+        // (T2031) the camera's padding already moves its middle off a rail at the left (`useInsetLeft`): the room is worked out in what is right of it
+        const w = el.clientWidth - (m.getPadding().left ?? 0), h = el.clientHeight, room = coverRoom(cover.current, h, padding);
         const free = fitZoomOf(b, w - room.left - room.right, h - room.top - room.bottom, 0);
         r.easeTo(fitCameraIn(b, fitZoomLimit(fit, free), w, h, room), { duration: cameraMs(450) });
         return;
@@ -76,7 +78,9 @@ export function useFit({ map, renderer, refit }: WebMapRefs, fit: MapProps["fit"
       const ids = (lit.current ?? []).map(Number).filter(Number.isFinite);
       if (!alive || !ids.length) return;
       const found = await r.waterBox(ids);
-      const next = refineFit(uncovered(await r.bounds() as Bbox, cover.current, m.getContainer().clientHeight), found, rounds);
+      // the bounds are the whole canvas's, under a rail at the left too: a panel's edge is counted from there
+      const el = m.getContainer(), over = cover.current?.left ? { ...cover.current, left: cover.current.left + (m.getPadding().left ?? 0) } : cover.current;
+      const next = refineFit(uncovered(await r.bounds() as Bbox, over, el.clientWidth, el.clientHeight), found, rounds);
       if (!alive) return;
       if (next) { rounds += 1; go(padBbox(next, 0.4)); }
       else m.off("idle", measure);
@@ -84,5 +88,6 @@ export function useFit({ map, renderer, refit }: WebMapRefs, fit: MapProps["fit"
     m.on("idle", measure);
     return () => { done(); m.off("idle", measure); };
   }, [fit?.key]);
+  useCoverRefit(fit, refit);
   return traceBox;
 }

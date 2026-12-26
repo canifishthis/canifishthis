@@ -1,10 +1,10 @@
 # T2030 — A saved spot opened with no signal says how old its flow really is
 
-Status: IN PROGRESS — built on claude/T2030-flow-age
+Status: DONE — merged 2026-12-25 (20ed7aa0908, PR 1419)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2030 | A saved spot opened with no signal says how old its flow really is | IN PROGRESS | — | the merge |
+| T2030 | A saved spot opened with no signal says how old its flow really is | DONE | 20ed7aa0908 | — |
 
 Release: this release
 Affects: both apps

@@ -7,6 +7,7 @@ import { coverRoom, fitCamera, fitCameraIn, fitZoomLimit, fitZoomOf, padBbox, re
 import type { MapRenderer } from "../contract";
 import type { MapProps } from "../map-props";
 import { cameraMs } from "../motion";
+import { useCoverRefit } from "../useCoverRefit";
 import { camProbe } from "./camProbe";
 import type { Live } from "./live";
 import type { MapRefs } from "./mapbox/types";
@@ -88,12 +89,13 @@ export function useFit(live: Live, p: Pick<MapProps, "fit" | "highlight"> & {
       if (!alive || !moved || !ids.length || !live.rendered.current) return;
       moved = false;
       const found = await renderer.waterBox(ids);
-      const next = refineFit(uncovered(await renderer.bounds() as Bbox, cover.current, live.size.current.height), found, rounds);
+      const next = refineFit(uncovered(await renderer.bounds() as Bbox, cover.current, live.size.current.width, live.size.current.height), found, rounds);
       if (!alive) return;
       if (next) { rounds += 1; go(padBbox(next, 0.4)); } else live.refine.current = null;
     };
     return () => { alive = false; live.refine.current = null; };
   }, [fit?.key, styled, renderer]);
+  useCoverRefit(fit, live.refit);
 
   return lit;
 }
