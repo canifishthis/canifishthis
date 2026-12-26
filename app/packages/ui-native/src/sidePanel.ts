@@ -5,11 +5,12 @@
  */
 import { createContext, useContext } from "react";
 import { Platform, useWindowDimensions } from "react-native";
+import { TWO_SIDES_MIN } from "@app/ui";
 
 /** The panel: the narrowest phone's width, so what it holds is drawn as on that phone. */
 export const SIDE_PANEL = 320;
-/** The least width of a window for two sides by side: 320 px each. */
-export const SIDEWAYS_MIN = 640;
+/** The least width of a window for two sides by side. */
+export const SIDEWAYS_MIN = TWO_SIDES_MIN;
 
 /** Does the map's foot stand beside the map? The website only, in a low window (`useLowWindow`) that is not a desktop's (`tabsRail`). */
 export function sidePanelOn(o: { low: boolean; width: number; tabsRail: boolean; browse: boolean; tab: string }): boolean {
