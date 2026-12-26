@@ -13,7 +13,7 @@
 import { openProbe } from "../openProbe";
 import { oneShot } from "../sha256";
 import { decodeTileKeys, TILE_KEYS_FILE, type TileKeysMap } from "../tileKeys";
-import { decodeAccessFile, decodeAccessTags, type AccessTagsFile, decodeLakeFacts, decodeWaterFacts, WATER_FACTS_FILE, type WaterFacts, decodeMethod, decodeMethodAsync, decodePaint, decodePaintAsync, decodeFlowArea, decodeFlowSmall, decodeFlowOwn,
+import { decodeAccessFile, decodeAgeClosed, withAgeClosed, decodeAccessTags, type AccessTagsFile, decodeLakeFacts, decodeWaterFacts, WATER_FACTS_FILE, WATER_PARKS_FILE, type WaterFacts, decodeMethod, decodeMethodAsync, decodePaint, decodePaintAsync, decodeFlowArea, decodeFlowSmall, decodeFlowOwn,
          decodeSalmonHead, decodeSalmonShard, decodeSalmonShardAsync, salmonFacts, type LakeFacts, type MethodFacts, type Paint, type SalmonFacts, type SalmonShard,
          type SectionAccess, now, reportFailure, environmentError, loadOnce, loadOnceBy } from "@app/core";
 import { NetError } from "../net/fetch";
@@ -25,7 +25,7 @@ import { covers, routedDb, sliceKeys, type SliceKeys, type Sliced } from "./focu
 /** (T211) the DFO salmon: a head (`salmon/4`) and one slice per bundle region (`salmon-<r>`, `x`: a section in none —
  *  owner 2026-10-28); (T213) bait ban / fly only per day (`method/1`) */
 export type SalmonSlice = `salmon-${Region}` | "salmon-x";
-type BinName = "salmon" | SalmonSlice | "method" | "water-facts" | "access-tags" | "tile-keys";
+type BinName = "salmon" | SalmonSlice | "method" | "water-facts" | "water-parks" | "access-tags" | "tile-keys" | "age-closed";
 
 export type FileName = "paint" | "flow-area" | "flow-small" | "flow-own" | "lake-facts" | "access" | "core" | "near" | "water" | `regs-${Region}` | "regs-sid" | "cw-through"
   | `core-${Region}` | `water-${Region}` | "water-shared"
@@ -85,7 +85,7 @@ export interface ReleaseLoader {
    * (T1332) THE WATER FACTS (`water-facts`, one file of every table), checked against the release's handles and its
    * core's items digest (`core` meta.items_digest: ords are per release). Null when the manifest names no such file (a
    * release cut before it: said by the manifest, never by a failed read); a file that is there and does not decode fails
-   * the read, as every other file does.
+   * the read, as every other file does. (T1939) With `water-parks`, the names of the parks a water is near, where the manifest names it.
    */
   waterFacts(): Promise<WaterFacts | null>;
   /**
@@ -311,8 +311,12 @@ const WATER_SHARED: DbName = "water-shared";
     });
   };
 
-  const paint = whole("paint", (o?: { sliceMs?: number }) => source.bytes("paint")
-    .then((b) => decoded("decode paint", () => decodePaint(b, handles), () => decodePaintAsync(b, handles, null, o?.sliceMs))));
+  // (T2008) the days some waters are closed to an age ride on the paint's status, so the map has them in its first colours. ONE ANSWER: lost,
+  // the paint is lost too and asked for again with it, so a lake is never drawn as open to all because a second file did not come
+  const ages = whole("age-closed", () => source.bytes("age-closed").then((b) => openProbe.work("decode age closures", () => decodeAgeClosed(b, handles))));
+  const paint = whole("paint", (o?: { sliceMs?: number }) => Promise.all([source.bytes("paint")
+    .then((b) => decoded("decode paint", () => decodePaint(b, handles), () => decodePaintAsync(b, handles, null, o?.sliceMs))),
+    ifHeld("age-closed", ages)]).then(([p, f]) => (f ? { ...p, status: withAgeClosed(p.status, f) } : p)));
   /** A file of one value per section, in paint's section order. */
   const perSection = <T>(name: FileName, decode: (b: Uint8Array, sections: number) => T) =>
     whole(name, () => Promise.all([loader.paint(), source.bytes(name)]).then(([p, b]) => openProbe.work(`decode ${name}`, () => decode(b, p.sectionCount))));
@@ -320,6 +324,8 @@ const WATER_SHARED: DbName = "water-shared";
   const small = perSection("flow-small", decodeFlowSmall);
   const own = perSection("flow-own", decodeFlowOwn);
   const lakes = whole("lake-facts", () => source.bytes("lake-facts").then((b) => openProbe.work("decode lakes", () => decodeLakeFacts(b, handles))));
+  // (T1939) a read of its own, so an update of the web app warms it with the facts
+  const parkBytes = whole(WATER_PARKS_FILE, () => source.bytes(WATER_PARKS_FILE));
   const facts = whole(WATER_FACTS_FILE, () => {
     // (T1332) the facts are keyed by core's ords: core says which items they are (its digest) and how many
     const core = db("core").then(async (d) => {
@@ -328,8 +334,8 @@ const WATER_SHARED: DbName = "water-shared";
       if (!dig?.v) throw new ReleaseError(`release ${m.data_release}: core has no items_digest, so its water facts cannot be checked`);
       return { items: String(dig.v), nItems: Number(n?.n) };
     });
-    return Promise.all([core, source.bytes(WATER_FACTS_FILE)]).then(([c, b]) => openProbe.work("decode water facts",
-      () => decodeWaterFacts(b, { handles, ...c })));
+    return Promise.all([core, source.bytes(WATER_FACTS_FILE), ifHeld(WATER_PARKS_FILE, parkBytes)]).then(([c, b, parks]) => openProbe.work("decode water facts",
+      () => decodeWaterFacts(b, { handles, ...c }, parks)));
   });
   const tags = whole("access-tags", () => {
     // the rows are keyed by core's ords: core says which items they are (its digest)

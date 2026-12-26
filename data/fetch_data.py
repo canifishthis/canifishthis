@@ -1935,7 +1935,8 @@ def datasets() -> dict:
     `pipeline.common.sources.DATASETS` key; default its own key), whose record is its `licence` (what the file's
     `<stem>.source.json` records). A new source is one `Dataset` there, one entry here and one `Source` field."""
     return _with_licences({
-        # Aboriginal / Indigenous lands from OpenStreetMap (Overpass API)
+        # Aboriginal / Indigenous lands from OpenStreetMap (Overpass API). (T1647) The reserves come from the federal map
+        # (`indian_reserves`); of this file only the lands that are no reserve are used.
         "aboriginal_lands": {"type": "OVERPASS_ABORIGINAL", "dest": SOURCE.aboriginal_lands,
                              "layer": "aboriginal_lands"},
         # Land with restrictive public access from OpenStreetMap (Overpass API): private protected areas / nature
@@ -1975,6 +1976,12 @@ def datasets() -> dict:
         # fishery_management_areas.
         "national_parks": {"type": "WFS", "source": "WHSE_ADMIN_BOUNDARIES.CLAB_NATIONAL_PARKS",
                            "dest": SOURCE.national_parks, "layer": "national_parks"},
+        # (T1647, owner 2026-12-23 "federal") every Indian reserve in B.C., the Canada Lands Survey's own boundaries: 1,602
+        # rows, each CLAB_ID and ENGLISH_NAME once. Open Government Licence – Canada on its catalogue record. The treaty
+        # layer (FNT_TREATY_LAND_SP) is Access Only and is NOT fetched: it still needs permission.
+        "indian_reserves": {"type": "WFS", "source": "WHSE_ADMIN_BOUNDARIES.CLAB_INDIAN_RESERVES",
+                            "dest": SOURCE.indian_reserves, "layer": "indian_reserves",
+                            "fields": ["CLAB_ID", "ENGLISH_NAME", "FEATURE_AREA_SQM", "OBJECTID", "GEOMETRY"]},
         "historic_sites": {"type": "WFS", "source": "WHSE_HUMAN_CULTURAL_ECONOMIC.HIST_HISTORIC_ENVIRONMNT_PA_SV",
                            "dest": SOURCE.historic_sites, "layer": "historic_sites"},
         # ---- T1332 WATER FACTS: the Info tab's sources (`pipeline.atlas.water_facts.schema.SOURCES` links each). ----
@@ -1982,7 +1989,7 @@ def datasets() -> dict:
         "fish_observations": {"type": "WFS", "source": "WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP",
                               "dest": SOURCE.fish_observations, "layer": "fish_observations",
                               "fields": ["FISH_OBSERVATION_POINT_ID", "WBODY_ID", "SPECIES_CODE", "POINT_TYPE_CODE",
-                                         "OBSERVATION_DATE", "AGENCY_NAME", "SOURCE", "ACTIVITY_CODE",
+                                         "OBSERVATION_DATE", "AGENCY_NAME", "SOURCE", "SOURCE_REF", "ACTIVITY_CODE",
                                          "LIFE_STAGE_CODE", "SPECIES_NAME", "WATERBODY_IDENTIFIER", "WATERBODY_TYPE",
                                          "GAZETTED_NAME", "NEW_WATERSHED_CODE", "GEOMETRY"]},
         # Lake Inventory Surveys (depths, Secchi, shoal, elevation, report link), ~8.7k rows.

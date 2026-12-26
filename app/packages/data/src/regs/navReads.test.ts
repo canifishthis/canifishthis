@@ -38,6 +38,16 @@ describe("the water map's reads", () => {
     expect(await Promise.all([11, 12, 10, 1].map((o) => r.siblingOrds(o)))).toEqual([[11, 12], [11, 12], [10, 11, 12], [1]]);
   });
 
+  it("(T1869) kmOutsideBc: the km core's meta names for the item; another water, or an older release: null", async () => {
+    const said = openInMemory("CREATE TABLE item (ord INTEGER PRIMARY KEY, item_id TEXT); CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);",
+      `INSERT INTO item VALUES (1, 'gnis:1'), (2, 'gnis:2'); INSERT INTO meta VALUES ('km_outside_bc', '{"gnis:1":44.8}');`);
+    const old = openInMemory("CREATE TABLE item (ord INTEGER PRIMARY KEY, item_id TEXT); CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);",
+      "INSERT INTO item VALUES (1, 'gnis:1');");
+    const r = makeReads({ core: async () => said } as unknown as ReadBase);
+    expect([await r.kmOutsideBc(1), await r.kmOutsideBc(2), await makeReads({ core: async () => old } as unknown as ReadBase).kmOutsideBc(1)])
+      .toEqual([44.8, null, null]);
+  });
+
   it("(T1658) wholeWater: a closure area -> its lake, by name; a whole water -> null; a lake core does not hold: damaged", async () => {
     const r = reads();
     expect(await Promise.all([11, 12, 10, 1].map((o) => r.wholeWater(o)))).toEqual([

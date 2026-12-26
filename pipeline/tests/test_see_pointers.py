@@ -129,7 +129,7 @@ def test_aliases_and_twins_are_counted(corpus):
     from collections import Counter
     got = Counter(see_relation(ce, [corpus[t] for t in s.entry_ids])
                   for ce in corpus.values() for s in ce.see)
-    assert got == {"alias": 35, "see": 33, "twin": 8}    # + z4:kootenay_annual (G), + Kitimat -> zp:steelhead, + Nahatlatch (Q37), + Endako 7A (T89); Panther see -> alias (T1118 D6)
+    assert got == {"alias": 36, "see": 32, "twin": 8}    # + z4:kootenay_annual (G), + Kitimat -> zp:steelhead, + Nahatlatch (Q37), + Endako 7A (T89); Panther see -> alias (T1118 D6); Seven Mile Reservoir see -> alias, as Waneta (T1754)
 
 
 def test_a_region_5_copy_of_a_region_6_lake_binds_nothing(corpus):

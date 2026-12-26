@@ -43,7 +43,7 @@ CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID;
 -- registry's `part_of` (written by the atlas build from the polygons it ingested); the bundle
 -- reads no curated waters file.
 --
--- `area_ha` IS A LAKE'S SIZE, in whole hectares, else NULL: the ranking signal a lake has in place
+-- `area_ha` IS A LAKE'S SIZE, in hectares (`build.area_ha`: whole from 10 up), else NULL: the ranking signal a lake has in place
 -- of the stream magnitude it cannot have (search and "water near a town" rank before any tile is
 -- loaded). It is the tile's own polygon area (`waterbody_polys.pkl`), rounded — the second
 -- exception to "no size in here", for the reason `name` is the first (build._lake_areas).
@@ -64,7 +64,7 @@ CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID;
 -- where the text is ASCII and its key is its lower case (`stored_key`); the app reads COALESCE(name_key,
 -- lower(name)), which is the search key on every row (test_release.py holds a built core to it).
 CREATE TABLE item (ord INTEGER PRIMARY KEY, item_id TEXT NOT NULL UNIQUE,
-                   name TEXT NOT NULL, kind TEXT, part_of TEXT, area_ha INTEGER, name_key TEXT);
+                   name TEXT NOT NULL, kind TEXT, part_of TEXT, area_ha REAL, name_key TEXT);
 CREATE TABLE alias (item_id TEXT NOT NULL, alias TEXT NOT NULL, alias_key TEXT);
 -- T224 (owner 2026-10-28): WHERE A NAME CAME FROM, for every shown name and alias that is NOT the official (gazetted)
 -- one — a city's stream layer, OpenStreetMap, an ECCC station, the synopsis… `src` is the `NameSource` code, `label`
@@ -77,6 +77,12 @@ CREATE TABLE name_source (item_id TEXT NOT NULL, name TEXT NOT NULL, src TEXT NO
 -- permanent record, so a link or a favourite saved under the old id still opens its water. No
 -- row of this bundle carries an absorbed id (the corpus is read through `flowing.canonical_ids`).
 CREATE TABLE item_alias (alias TEXT PRIMARY KEY, item_id TEXT NOT NULL) WITHOUT ROWID;
+-- (T1923, owner 2026-12-24) A WATER'S OTHER NAMES, as its page says them ("Also called Jones Lake"): a reviewed list
+-- (`bundle.other_names`, `waters/other_names.json`), never the raw aliases. `ix`: its place in the water's list; `srcs`:
+-- the records that say it, comma-joined codes (`other_names.SOURCES`); `url`: B.C.'s depth chart that carries it;
+-- `survey`: the report of B.C.'s lake survey that prints it (both PDFs of the Province).
+CREATE TABLE other_name (item_id TEXT NOT NULL, ix INTEGER NOT NULL, name TEXT NOT NULL, srcs TEXT NOT NULL, url TEXT,
+                         survey TEXT, PRIMARY KEY (item_id, ix)) WITHOUT ROWID;
 -- `ord` and `sid` are HANDLES, not ids — item.ord and the section handle table. See
 -- pipeline/common/section_handles for who owns the section one and why it may never leave
 -- the bundle.
@@ -818,6 +824,14 @@ CREATE TABLE requirement (entry_id TEXT NOT NULL, req_id TEXT NOT NULL,
 CREATE TABLE designation_carried (sid INTEGER PRIMARY KEY,
                                   entry_id TEXT NOT NULL, designation_id TEXT NOT NULL,
                                   through TEXT NOT NULL) WITHOUT ROWID;
+-- (T1876, owner 2026-12-24) THE SECTIONS CLASSIFIED BY THE LAW'S WORDS, not their own row's (B.C. Reg. 125/90, Schedule A:
+-- "includes unspecified tributaries"): the designation that holds the section, and the waters whose own row prints no
+-- class passed on the way up from it (`through`, JSON [[item_id, name], …]; [] where the designation itself is wider by
+-- the law: the Thompson's tributaries, McKinley Creek). Says where the class comes from; changes no answer. One row per
+-- section, each bound by its designation. The reach run's `licensing_by_law.jsonl`.
+CREATE TABLE designation_by_law (sid INTEGER PRIMARY KEY,
+                                 entry_id TEXT NOT NULL, designation_id TEXT NOT NULL,
+                                 through TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE licence_terms (entry_id TEXT NOT NULL, terms_id TEXT NOT NULL,
                             document TEXT NOT NULL, classified TEXT,
                             units TEXT,                  -- JSON list; [] = every unit
@@ -1093,6 +1107,8 @@ CREATE TABLE basin_member (basin_id TEXT NOT NULL,
                            -- column held whichever gauge_stats row came last (level).
                            discharge_years INTEGER NOT NULL,
                            level_years INTEGER NOT NULL,
+                           regulated INTEGER NOT NULL,   -- a dam governs it (HYDAT), as panel_member's
+                           inside_km2 REAL NOT NULL,     -- its land that lies in this group (T1857, `land_inside`)
                            PRIMARY KEY (basin_id, station)) WITHOUT ROWID;
 
 -- (T376) THE WATERSHED GROUPS BY NAME AND BY PLACE (pipeline/deliver/bundle/basin_grid.py): every group's

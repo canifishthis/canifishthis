@@ -1,0 +1,38 @@
+{
+ "_about": "Invented (the mini world): a water's other names, as `waters/other_names.json`.",
+ "waters": [
+  {
+   "item": "gnis:990001",
+   "water": "Fixture River",
+   "names": [
+    {
+     "name": "Model River",
+     "sources": [
+      "regulation"
+     ]
+    }
+   ]
+  },
+  {
+   "item": "wbk:800000001",
+   "water": "Fixture Lake",
+   "names": [
+    {
+     "name": "Mockingbird Lake",
+     "sources": [
+      "stocking",
+      "bathymetry"
+     ],
+     "chart": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=99999901.pdf"
+    },
+    {
+     "name": "Pretend Lake",
+     "sources": [
+      "lake_survey"
+     ],
+     "survey": "https://a100.gov.bc.ca/pub/acat/documents/r1/pretend.pdf"
+    }
+   ]
+  }
+ ]
+}

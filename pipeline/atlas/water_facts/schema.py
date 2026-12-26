@@ -10,7 +10,8 @@ THE DATA FLOW (IMPLEMENT.md "the clean way", the obstacles layer's pattern):
     data/fetch_data.py  ->  SOURCE/<topic>/...          RAW, one file per source with its *.source.json (`SOURCES`)
     facts stage         ->  GENERATED.water_facts/      LINKED: the raw files + the atlas registry -> one sidecar,
                             water_facts.sqlite           keyed by item_id (durable, AGENTS 5), values QUANTISED here
-    deliver water_facts ->  bundle dir / water-facts.bin PACKED: item_id -> core's `item.ord`, ONE file
+    deliver water_facts ->  bundle dir / water-facts.bin PACKED: item_id -> core's `item.ord`, ONE file; a lake's chart depth
+                            and its measured shallow share (T1930) come in here, from the tiles' placed depth set
     release             ->  water-facts                  registered in `release/contract.FILES` (OPTIONAL)
     app                 ->  core/src/waterFacts.ts       decoded, `WaterSource.waterFacts()`, a `@app/ui` hook; no UI
 
@@ -36,7 +37,7 @@ from pipeline.deliver.salmon import SPECIES as SALMON_SPECIES
 from pipeline.regs.parsing.catalogue_parts.species import BOOK_SPECIES
 
 #: the sidecar's format (its `meta.format`); a change of any table below is a new number
-SIDECAR_FORMAT = "water-facts-sidecar/3"           # 2: + access_points; 3: + access_points.possibly_private (T1354)
+SIDECAR_FORMAT = "water-facts-sidecar/4"           # 2: + access_points; 3: + its possibly_private (T1354); 4: + park_near (T1939)
 #: the sidecar's file name under `GENERATED.water_facts`
 SIDECAR_NAME = "water_facts.sqlite"
 #: the stage's coverage report beside it (every table's rows and items, every count a builder reports)
@@ -57,6 +58,10 @@ CABD = "CC-BY-NC-SA-4.0"       # Canadian Aquatic Barriers Database (owner 2026-
 #: handled other credits in the past"): the OSM tables stay ODbL and the CABD fishways BY-NC-SA inside it.
 RELEASE_FILES: dict[str, tuple[str, frozenset]] = {
     "water-facts": ("water-facts/1", frozenset({OGL, CC0, ODBL, CABD})),
+    # (T1939, Dawson 2026-12-25 "We want name in 1.1.0") A FILE OF ITS OWN, on purpose: app 1.0.0 refuses `water-facts` with a table it does not
+    # know, and the live release must stay one it reads; a file its contract does not name it leaves alone. Its table moves into the one file with
+    # that file's next number, once 1.0.0 is no longer served.
+    "water-parks": ("water-facts/1", frozenset({OGL})),
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -201,11 +206,11 @@ TABLES: Tuple[Table, ...] = (
     Table("stream", "water-facts", OGL, False, (
         C("size_word", "enum", enum="size_word"),
         C("order", "uint", "FWA stream order at the mouth"),
-        C("length", "uint", "0.1 km", doc="main stem in B.C. (the blue line with the largest drainage)"),
+        C("length", "uint", "0.1 km", doc="main stem in B.C. (the blue line with the largest drainage), without the lake it starts from"),
         C("drainage", "uint", "2 significant figures: code = 90 * (e + 2) + (m - 10), area ~= m * 10**e / 10 km2",
           doc="FWA named watershed AREA_HA at the mouth (rank 4); None where the item starts part-way up its line"),
         C("mouth_elev", "int", "1 m", doc="FWA line Z at the mouth"),
-        C("source_rise", "int", "1 m", doc="source elevation minus mouth_elev (negative on some sloughs)"),
+        C("source_rise", "int", "1 m", doc="source elevation minus mouth_elev, never negative: both are left out where the source reads lower"),
         C("aug_temp_mouth", "uint", "0.1 degC", doc="MODELLED mean August water temperature 2001-2020 at the mouth"),
         C("aug_temp_warmest", "uint", "0.1 degC", doc="the warmest reach's, minus aug_temp_mouth (>= 0)"),
     ), ("streams", "named_watersheds", "thermalscapes"), "streams", kinds=("stream",),
@@ -224,13 +229,14 @@ TABLES: Tuple[Table, ...] = (
         C("max_depth_year", "uint", "year - 1900"),
         C("mean_depth", "uint", "0.1 m"), C("mean_depth_year", "uint", "year - 1900"),
         C("secchi", "uint", "0.1 m", doc="water clarity"), C("secchi_year", "uint", "year - 1900"),
-        C("shoal_pct", "uint", "1 %", doc="littoral share"), C("shoal_year", "uint", "year - 1900"),
+        C("shoal_pct", "uint", "1 %", doc="the part shallower than 6 m; deliver puts the share measured from the drawn depth "
+          "lines in place of the survey's where a chart says one (T1930)"), C("shoal_year", "uint", "year - 1900"),
         C("elevation", "int", "1 m", doc="FWA: the Z of the lake's streams at its outlet (the polygons carry no Z)"),
         C("shoreline", "uint", "0.1 km", doc="FWA GEOMETRY_Length"),
         C("survey_report", "uint", "ACAT reportId (the app holds the URL prefix)"),
     ), ("lake_surveys", "lakes", "manmade_waterbodies", "streams"), "lakes", kinds=("lake",),
         doc="Max depth (rank 1), mean depth and elevation (2), Secchi (3), shoal %, shoreline, report link (4). "
-            "Each survey value is the LATEST survey holding it, with that survey's year. Sentinels dropped: max "
+            "Each survey value is the LATEST survey holding it, with that survey's year (the shoal %: see its column). Sentinels dropped: max "
             "> 520 m, mean >= 9999 or > max, Secchi >= 99.9 or > 40 m. Area ships already (item.area_ha)."),
 
     # ---- access (Build B): two tables by licence, combined only at display --------------------------------------
@@ -239,8 +245,9 @@ TABLES: Tuple[Table, ...] = (
         C("launch_type", "enum", enum="launch_type"),
         C("road", "enum", enum="road"),
         C("camp_sites", "uint", "count", doc="Rec Sites NUM_CAMP_SITES at the water"),
-        C("park_camping", "bool", doc="(T1354) a BC Parks park with active camping holds the water or comes within "
-          "50 m of it (the feed has no campground point: the park, not a campground, is near)"),
+        C("park_camping", "bool", doc="(T1354) a BC Parks park with active camping holds the water (1) or only comes within "
+          "50 m of it (0, T1939; an app before 1.1.0 then says nothing). The feed has no campground point: the park, not a campground, "
+          "is there or near"),
         C("dock", "bool", doc="a public dock (Rec Sites)"),
     ), ("rec_sites", "bc_parks", "provincial_parks", "lakes", "manmade_waterbodies", "wetlands", "streams"),
         "access",
@@ -287,6 +294,11 @@ TABLES: Tuple[Table, ...] = (
             "within 100 m of a launch or marina are not points of their own). ROWS BY LICENCE: source rec is OGL-BC, "
             "source osm is ODbL (\"© OpenStreetMap contributors\"). BC Parks camping (`access.park_camping`) has no "
             "point; OSM campsites are dropped."),
+    Table("park_near", "water-parks", OGL, False, (
+        C("name", "str", required=True, doc="the park, as BC Parks writes it; a second name in square brackets \"[a.k.a. B]\" stands as \"(B)\""),
+    ), ("bc_parks", "provincial_parks", "lakes", "manmade_waterbodies", "wetlands", "streams"), "access",
+        doc="(T1939) The park with active camping a water is only NEAR: a row exactly where `access.park_camping` is 0. Of several, the first "
+            "by name (all are within 50 m)."),
 )
 
 TABLE = {t.name: t for t in TABLES}

@@ -84,6 +84,9 @@ describe("Sources and licences (T235)", () => {
     expect(screen.getByTestId("licence-also-dfo").textContent).toBe("Licence: Open Government Licence – Canada ↗"
       + "Contains information licensed under the Open Government Licence – Canada.");
     expect(screen.getByTestId("licence-also-runs").textContent).toBe("Licence: Open Government Licence – Canada ↗");
-    expect(screen.getAllByTestId(/^licence-also-/)).toHaveLength(2);
+    // (T1647) the parks and land row holds the federal map of the reserves
+    expect(screen.getByTestId("licence-also-access").textContent).toBe("Licence: Open Government Licence – Canada ↗"
+      + "Contains information licensed under the Open Government Licence – Canada.");
+    expect(screen.getAllByTestId(/^licence-also-/)).toHaveLength(3);
   });
 });

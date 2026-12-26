@@ -3,9 +3,10 @@
 // THE WATER FACTS CONTRACT (T1332): the release file, its byte layout's constants, the enumerations, and
 // every table's columns with how a stored integer becomes its value (`apply`: div, add, or sig2 the drainage code).
 
-/** {release file: its format} (schema.RELEASE_FILES; one file since the owner's 2026-11-30 call). */
+/** {release file: its format} (schema.RELEASE_FILES; one file since the owner's 2026-11-30 call, and T1939's `water-parks`). */
 export const WATER_FACTS_FILES = {
-  "water-facts": "water-facts/1"
+  "water-facts": "water-facts/1",
+  "water-parks": "water-facts/1"
 } as const;
 export type WaterFactsFile = keyof typeof WATER_FACTS_FILES;
 
@@ -194,6 +195,9 @@ export const WATER_FACTS_TABLES: readonly WaterFactsTable[] = [
     {"name": "source", "kind": "enum", "unit": "", "enum": "access_source", "required": true, "apply": {}},
     {"name": "camp_sites", "kind": "uint", "unit": "count", "enum": null, "required": false, "apply": {}},
     {"name": "possibly_private", "kind": "bool", "unit": "", "enum": null, "required": false, "apply": {}}
+  ]},
+  {"name": "park_near", "file": "water-parks", "many": false, "order": [], "columns": [
+    {"name": "name", "kind": "str", "unit": "", "enum": null, "required": true, "apply": {}}
   ]}
 ];
 
@@ -297,6 +301,10 @@ export interface AccessPointsRow {
   readonly camp_sites: number | null;
   readonly possibly_private: boolean | null;
 }
+/** `park_near` (water-parks): (T1939) The park with active camping a water is only NEAR: a row exactly where `access.park_camping` is 0. */
+export interface ParkNearRow {
+  readonly name: string;
+}
 
 /** One water's facts, every table: a one-row table's row or null, a many-row table's rows. */
 export interface WaterFactsTables {
@@ -313,4 +321,5 @@ export interface WaterFactsTables {
   readonly falls_osm: FallsOsmRow[];
   readonly fishways: FishwaysRow[];
   readonly access_points: AccessPointsRow[];
+  readonly park_near: ParkNearRow;
 }

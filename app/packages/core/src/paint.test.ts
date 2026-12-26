@@ -13,7 +13,8 @@ describe("decodePaint", () => {
     expect(p.members.map((m) => [m.panel, m.ord, m.station, m.role, m.areaKm2, m.years.discharge, m.years.level,
                                  m.regulated ? 1 : 0, m.sameRiver ? 1 : 0, m.lead, m.lake ? 1 : 0]))
       .toEqual(F.panel_member);
-    expect(p.basins.map((b) => [b.basin, b.station, b.areaKm2, b.years.discharge, b.years.level])).toEqual(F.basin_member);
+    expect(p.basins.map((b) => [b.basin, b.station, b.areaKm2, b.years.discharge, b.years.level, b.regulated ? 1 : 0, b.insideKm2 ?? 0]))
+      .toEqual(F.basin_member);
     expect(F.section_panel.map(([sid]) => [sid, p.panelOf(sid!)])).toEqual(F.section_panel);
     expect(p.panelOf(0)).toBeNull();
     expect(p.panelOf(6)).toBeNull();                 // between runs

@@ -95,10 +95,11 @@ describe("the map's status day follows the B.C. clock (T605)", () => {
  */
 describe("the book's closed halves on a cold Standard map (T1029 Q6)", () => {
   afterEach(() => { cleanup(); });
-  it("are handed to the map from the salmon head alone: no Salmon press, no slice read", async () => {
+  const LP = { seton: { g: [[0, 0], [1, 0], [1, 1], [0, 0]], d: [[92, 152]], i: "wbk:1" } };
+  it("are handed to the map from the salmon head alone, the closed lake parts too (T1801): no Salmon press, no slice read", async () => {
     const asked: string[] = [];
     const head = { handles: H, chains: 1, chainOf: () => 0,
-                   payload: { bs: { "1234098": -1, "7": 1 }, verdicts: [{ s: "closed", t: "Not opened by DFO", d: 1 }], chains: [{ sp: [[0, 0]] }] } } as unknown as SalmonFacts;
+                   payload: { bs: { "1234098": -1, "7": 1 }, lp: LP, verdicts: [{ s: "closed", t: "Not opened by DFO", d: 1 }], chains: [{ sp: [[0, 0]] }] } } as unknown as SalmonFacts;
     const src = { ...makeFixtureSource(),
                   salmonHead: async () => { asked.push("salmonHead"); return head; },
                   salmonFacts: async () => { asked.push("salmonFacts"); return head; } };
@@ -107,6 +108,7 @@ describe("the book's closed halves on a cold Standard map (T1029 Q6)", () => {
     await waitFor(() => expect(result.current.halvesFeed?.halves).toBeDefined());
     expect(result.current.regsLayer).toBe("standard");
     expect([...result.current.halvesFeed!.halves]).toEqual([[7, "R"], [1234098, "L"]]);
+    expect(result.current.closedPartsFeed).toEqual({ parts: LP });
     expect(asked).toEqual(["salmonHead"]);
   });
 });

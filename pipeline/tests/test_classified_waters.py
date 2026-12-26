@@ -7,6 +7,7 @@ The corpus tests stand on a corpus made from the BOOK table itself (anchor a), e
 the live corpus is in git (`under_test.curated()`); the bundle test reads the bundle under test (`needs_bundle`)."""
 from __future__ import annotations
 
+import copy
 import json
 import shutil
 import sqlite3
@@ -81,8 +82,12 @@ def _entry(r: CW.Row, n: int) -> dict:
 
 def _corpus() -> dict[str, dict]:
     out = {}
-    for n, r in enumerate(CW.BOOK):
+    law = {(x.region, x.name): x for x in CW.LAW if x.units or x.tributaries}
+    for n, r in enumerate(CW.with_law(CW.BOOK, CW.LAW)):
         e = _entry(r, n)
+        if (r.region, r.name) in law:
+            for d in e["licensing"]:
+                d["law"] = {"item": law[(r.region, r.name)].item, "verbatim": "the law's row"}
         out[e["entry_id"]] = e
     for v in (r for r in CW.BOOK if r.via):          # a pointer holds the water its row names (Kwinamass) or is walked
         via = next(e for e in out.values() if (e["region"], e["name"]) == v.via)
@@ -112,6 +117,36 @@ def test_the_book_table_counts_the_2025_27_rows():
                                                          "KWINAMASS RIVER"]
     assert sum(len(r.classes) for r in CW.BOOK) == 74
     assert [r.name for r in CW.BOOK if not r.glyph] == ['WEST ROAD ("Blackwater") RIVER']
+
+
+THOMPSON = "THOMPSON RIVER (downstream of signs at Kamloops Lake outlet to the confluence with Fraser River)"
+HORSEFLY = "HORSEFLY RIVER (from Quesnel Lake to Horsefly River Falls)"
+
+
+def test_where_the_corpus_follows_the_law_past_the_book_is_held_too():
+    """T1876: the Thompson's tributaries, the Horsefly's three left-out creeks and McKinley Creek are the law's; the
+    BOOK table still says what the book prints."""
+    book = {(r.region, r.name): r for r in CW.BOOK}
+    assert book[("3", THOMPSON)].tributaries is False and ("5", "MCKINLEY CREEK") not in book
+    c = _corpus()
+    del _by_name(c, THOMPSON)["licensing"][0]["law"]
+    _by_name(c, THOMPSON)["includes_tributaries"] = False
+    assert CW.corpus_problems(c) == [
+        f"{_by_name(c, THOMPSON)['entry_id']}#d0: law item None; the LAW table: 15",
+        f"p.32 {THOMPSON} (Region 3): designation d0 does not reach the tributaries; the book: reaches the tributaries"]
+    c = _corpus()
+    del _by_name(c, HORSEFLY)["licensing"][0]["tributary_excludes"]
+    assert CW.corpus_problems(c) == [
+        f"p.45 {HORSEFLY} (Region 5): designation d0 carves out ''; the book: "
+        "'whole gnis:14045; whole gnis:10857; whole gnis:25591'"]
+    c = _corpus()
+    _by_name(c, "MCKINLEY CREEK")["licensing"] = []
+    assert CW.corpus_problems(c) == ["p.46 MCKINLEY CREEK (Region 5): the book prints Class II; "
+                                     f"{_by_name(c, 'MCKINLEY CREEK')['entry_id']} carries no designation"]
+    c = _corpus()
+    _by_name(c, "ABRUZZI CREEK")["licensing"][0]["law"] = {"item": 39}
+    assert CW.corpus_problems(c) == [
+        f"{_by_name(c, 'ABRUZZI CREEK')['entry_id']}#d0: law item 39; the LAW table: None"]
 
 
 def test_a_dropped_designation_is_named_with_its_page():
@@ -175,11 +210,11 @@ def test_the_atnarkos_sleep_is_held():
 def test_tributaries_the_book_prints_must_be_reached_and_never_more():
     c = _corpus()
     del _by_name(c, "BULKLEY RIVER")["includes_tributaries"]                   # the row's ✱ lost
-    _by_name(c, "DEENA CREEK")["licensing"][0]["includes_tributaries"] = True  # Deena prints none
+    _by_name(c, "WEST ROAD (\"Blackwater\") RIVER")["licensing"][0]["includes_tributaries"] = True      # it prints none
     ps = CW.corpus_problems(c)
     assert any("p.50 BULKLEY RIVER" in p and "does not reach the tributaries; the book: reaches the tributaries" in p
                for p in ps)
-    assert any("p.15 DEENA CREEK" in p and "reaches the tributaries; the book: does not reach" in p for p in ps)
+    assert any("p.47 WEST ROAD" in p and "reaches the tributaries; the book: does not reach" in p for p in ps)
     assert len(ps) == 2
 
 
@@ -199,21 +234,21 @@ def test_a_lost_glyph_is_named():
 
 def test_a_pointer_row_is_classified_through_the_row_it_names():
     c = _corpus()
-    via = _by_name(c, "WIGWAM RIVER (downstream of the access road adjacent to km 42 on the Bighorn (Ram) Forest "
-                      "Service Road)")
+    via = _by_name(c, "WIGWAM RIVER (upstream of the Forest Service recreation site adjacent to km 42 on the Bighorn "
+                      "(Ram) Forest Service Road)")
     del via["includes_tributaries"]
     via["licensing"][0]["includes_tributaries"] = False
     ps = CW.corpus_problems(c)                 # the Wigwam row itself, and the pointer that leans on it
-    assert len(ps) == 2 and "p.40 WIGWAM RIVER (downstream" in ps[1]          # in book order
+    assert len(ps) == 2 and "p.40 WIGWAM RIVER (upstream" in ps[1]          # in book order
     assert ps[0].startswith("p.35 BIGHORN (Ram) CREEK (Region 4) is classified through WIGWAM RIVER") \
         and ps[0].endswith("neither holds the same water nor reaches its tributaries")
     # the same water is enough, tributaries or not (an old name's pointer: Kwinamass -> Ksi X'anmas)
     book = (CW.Row("6", 52, "A RIVER", (CW.U("II"),), False), CW.Row("6", 52, "OLD A RIVER", via=("6", "A RIVER")))
     c = {e["entry_id"]: e for e in (_entry(book[0], 1), _entry(book[1], 2))}
     _by_name(c, "OLD A RIVER")["matched"] = ["gnis:1"]
-    assert CW.corpus_problems(c, book=book, not_classified=()) == []
+    assert CW.corpus_problems(c, book=book, not_classified=(), law=()) == []
     _by_name(c, "OLD A RIVER")["matched"] = ["gnis:2"]
-    assert CW.corpus_problems(c, book=book, not_classified=()) == [
+    assert CW.corpus_problems(c, book=book, not_classified=(), law=()) == [
         "p.52 OLD A RIVER (Region 6) is classified through A RIVER (), but that row neither holds the same water nor "
         "reaches its tributaries"]
 
@@ -316,24 +351,34 @@ def test_the_named_case_coal_creek_above_the_bridge_is_the_elks():
         "['elk_river'] (e.g. section 2)"]
 
 
-def test_the_named_cases_unclassified_rows_and_the_nanika():
+def test_the_named_cases_silent_rows_and_the_nanika():
     entries = {f"r{g}:{n}": {"entry_id": f"r{g}:{n}@1", "region": g, "name": n, "matched": [i]}
                for g, n, i in (("4", "LINE CREEK", "gnis:10373"), ("4", "GRAVE CREEK", "gnis:19452"),
-                               ("6", "GOSNELL CREEK", "gnis:18182"), ("6", "ENDAKO RIVER", "gnis:17338"))}
+                               ("6", "GOSNELL CREEK", "gnis:18182"), ("6", "ENDAKO RIVER", "gnis:17338"),
+                               ("5", "MOFFAT CREEK", "gnis:14045"), ("5", "LITTLE HORSEFLY RIVER", "gnis:10857"),
+                               ("6", "GLACIER (Redslide) CREEK (unnamed tributary to Nanika River)", "wsc:400-431358"),
+                               ("3", "DEADMAN RIVER", "gnis:30592"))}
     cases = [c for c in CW.NAMED if c.row != CW._COAL]
     secs = [(10, "gnis:10373", 9), (11, "gnis:19452", 9), (12, "gnis:18182", 9), (13, "gnis:17338", 9),
-            (14, "gnis:16517", 9)]
-    morice = (14, "r6:morice@6-9", "morice_river", "morice_river", "trib")
-    assert CW.named_case_problems(_mini_bundle(secs, [morice]), entries, cases) == []
-    ps = CW.named_case_problems(_mini_bundle(secs, [(12, "r6:morice@6-9", "morice_river", "morice_river", "trib"),
-                                                    (14, "r6:bulkley@6-9", "bulkley_river", "bulkley_river", "trib")]),
+            (14, "gnis:16517", 9), (15, "gnis:14045", 9), (16, "gnis:10857", 9), (17, "gnis:30592", 9),
+            (18, "wsc:400-431358", 9)]
+    units = {10: "elk_river", 11: "elk_river", 12: "morice_river", 13: "stellako_river", 14: "morice_river",
+             17: "thompson_river", 18: "morice_river"}
+
+    def bound(**change):
+        got = {**units, **{int(k[1:]): v for k, v in change.items()}}
+        return [(sid, f"r0:{u}@1", u, u, "trib") for sid, u in sorted(got.items()) if u]
+    assert CW.named_case_problems(_mini_bundle(secs, bound()), entries, cases) == []
+    ps = CW.named_case_problems(_mini_bundle(secs, bound(s12=None, s14="bulkley_river", s15="horsefly_river")),
                                 entries, cases)
-    assert ps == ["Li5: Gosnell Creek (its own row, no class) is not classified (owner 2026-11-17: keep) — 1 of its 1 "
-                  "section(s) carry ['morice_river'] (e.g. section 12)",
+    assert ps == ["Li5b: Gosnell Creek (its row prints no class) is the Morice River's Class II — 1 of its 1 "
+                  "section(s) carry no designation (e.g. section 12)",
+                  "Li5b: Moffat Creek is not classified (the law's * at the Horsefly) — 1 of its 1 section(s) carry "
+                  "['horsefly_river'] (e.g. section 15)",
                   "Li5: the Nanika River above Morice Lake (no row) is the Morice River's Class II — 1 of its 1 "
                   "section(s) carry ['bulkley_river'] (e.g. section 14)"]
     # a water the bundle no longer has is a problem, never a pass
-    assert CW.named_case_problems(_mini_bundle(secs[:4]), entries, cases)[-1].endswith("the bundle has no section of it")
+    assert CW.named_case_problems(_mini_bundle(secs[:4] + secs[5:], bound(s14=None)), entries, cases)[-1].endswith("the bundle has no section of it")
 
 
 def test_the_pins_hold_each_walk_and_each_stretch():
@@ -389,8 +434,11 @@ def test_write_pins_says_what_moved(tmp_path, capsys):
 
 
 def test_the_committed_pins_name_every_corpus_designation():
-    """The pins file is cut for the corpus in git: every designation pinned, nothing else."""
-    pins = CW.load_pins()["designations"]
+    """The pins file is cut for the corpus in git: every designation pinned, or listed as waiting for its first bundle
+    (`to_cut`, which the bundle check refuses until it is read), nothing else."""
+    f = CW.load_pins()
+    assert f["to_cut"] == ["r5:mckinley_creek@5-2#mckinley_creek"]                # (T1876) emptied by the next --write-pins
+    pins = list(f["designations"]) + f["to_cut"]
     corpus = CW.load_corpus(Path(under_test.curated().regulations.synopsis))
     assert sorted(pins) == sorted(f"{e['entry_id']}#{d['id']}" for e in corpus.values() for d in CW.designations(e))
 
@@ -407,15 +455,17 @@ def _write(tmp_path: Path, c: dict) -> Path:
 
 def test_the_command_exits_0_1_2(tmp_path, capsys):
     (tmp_path / "good").mkdir()
-    good = _write(tmp_path / "good", _corpus())
+    real = {k: e for k, e in CW.load_corpus().items() if e.get("region")}       # the law's list reads their stamps too (T1942)
+    good = _write(tmp_path / "good", real)
     assert CW.main(["--check", "--corpus", str(good)]) == 0
-    assert "73 book rows, 74 designations" in capsys.readouterr().out
-    bad = _corpus()
+    assert "73 book rows, 75 designations" in capsys.readouterr().out
+    bad = copy.deepcopy(real)
     _by_name(bad, "DEAN RIVER")["licensing"].pop()
     (tmp_path / "bad").mkdir()
     assert CW.main(["--check", "--corpus", str(_write(tmp_path / "bad", bad))]) == 1
     out = capsys.readouterr().out
     assert "p.44 DEAN RIVER (Region 5): the book prints Class I, Class I, Class II" in out and "re-runs the parser" in out
+    assert "classified waters (law): 1 problem(s) — read both:" in out
     (tmp_path / "none").mkdir()
     assert CW.main(["--check", "--corpus", str(tmp_path / "none")]) == 2
     assert "could not run" in capsys.readouterr().err

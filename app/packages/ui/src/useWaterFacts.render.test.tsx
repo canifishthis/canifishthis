@@ -40,7 +40,7 @@ describe("useWaterFacts", () => {
 });
 
 describe("useItemFacts", () => {
-  const store = (ord: number | null) => ({ itemOrd: async () => ord, wholeWater: async () => null }) as unknown as RegsStore;
+  const store = (ord: number | null) => ({ itemOrd: async () => ord, wholeWater: async () => null, kmOutsideBc: async () => null }) as unknown as RegsStore;
   it("the facts of the water the store holds the item as, by its ord", async () => {
     const { result } = renderHook(() => useItemFacts(source(facts), store(3), "gnis:1"));
     await waitFor(() => expect(result.current.state).toBe("ready"));
@@ -52,6 +52,13 @@ describe("useItemFacts", () => {
     const { result } = renderHook(() => useItemFacts(source(facts), parts, "wbk:-20"));
     await waitFor(() => expect(result.current.state).toBe("ready"));
     expect(result.current.value).toEqual({ ...of(9), whole: { item: "wbk:9", name: "Kootenay Lake" } });
+  });
+  // MUTATION: leave `outsideKm` out -> the Similkameen's falls stand at km 148.3, its part at km 199.4
+  it("(T1869) a river whose mouth is outside B.C.: its facts carry the km below the border", async () => {
+    const out = { itemOrd: async () => 3, wholeWater: async () => null, kmOutsideBc: async (o: number) => (o === 3 ? 44.8 : null) } as unknown as RegsStore;
+    const { result } = renderHook(() => useItemFacts(source(facts), out, "gnis:26324"));
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    expect(result.current.value).toEqual({ ...of(3), outsideKm: 44.8 });
   });
   it("(T1682) Back from a named water to one with no name: no facts, never the last water's", async () => {
     const src = source(facts), st = store(3);

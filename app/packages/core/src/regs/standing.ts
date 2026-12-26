@@ -13,7 +13,7 @@
  * drawn); prototype buildKeep (the .inh line, section.nofish from the first .caveats block, the .posrow from the .foot).
  */
 import type { RegsInputs, RuleView } from "./inputs";
-import { text } from "./line";
+import { text, type Line } from "./line";
 import type { InheritedVM, PossessionVM, WhereNotVM } from "./model";
 import { clean, lc } from "./names";
 import type { Settled } from "./settle";
@@ -42,6 +42,18 @@ export function whereWords(r: RuleView): string {
     : WORDS.NO_FISHING_COLON + lc(clean(r.export.verbatim).replace(/\.$/, ""));
 }
 
+/** (T1723) the town's docks and beaches of this part, the first lines of the list. Read from the part's stored rule set, not from
+ *  the day: a dated one says its dates, so it stands on every open day, as the picture the owner picked shows (December, a summer beach). */
+const townPlaces = (inp: Pick<RegsInputs, "rules" | "ruleset">): RuleView[] =>
+  (inp.ruleset?.reach ?? []).map((ix) => inp.rules.get(ix)).filter((r) => r.facts?.cited && r.facts.where);
+
+/** (T1723, owner 2026-12-22 "A: In 'Where you can't fish'") a town's place links its page by the town's name, as the picture he
+ *  picked shows ("City of Nelson ↗"); the book's by its page. */
+const whereSource = (r: RuleView): Line => {
+  const c = r.facts?.cited;
+  return c ? [{ t: "web", s: c.body, url: c.url }] : ruleBook(r);
+};
+
 /**
  * The day's standing no-fishing places (page v36 whereHtml), grouped by the data's `where` heading. The prototype turns the
  * card's FIRST `.caveats` block into section.nofish, so only the first heading's group is this block (v38: every where
@@ -49,11 +61,11 @@ export function whereWords(r: RuleView): string {
  * places inside it are not said (owner 2026-11-04: "the where you cant fish is hidden on closed sections … just dont
  * need to confusing bloat"); a tidal day has none. None → null.
  */
-export function whereNotOf(settled: Settled): WhereNotVM | null {
+export function whereNotOf(settled: Settled, inp: Pick<RegsInputs, "rules" | "ruleset">): WhereNotVM | null {
   const st = settled.status?.status;
   if (!st || st === "tidal" || st === "closed") return null;
   const groups = new Map<string, RuleView[]>();
-  for (const r of settled.standing) {
+  for (const r of [...townPlaces(inp), ...settled.standing.filter((x) => !x.facts?.cited)]) {
     const w = r.facts?.where;
     if (!w) continue;
     const g = groups.get(w);
@@ -65,7 +77,7 @@ export function whereNotOf(settled: Settled): WhereNotVM | null {
   return {
     heading: WORDS.WHERE_NOT,
     scope: /^where you can.t fish$/i.test(heading.trim()) ? null : heading,
-    items: rs.map((r) => ({ text: withBook([text(whereWords(r))], ruleBook(r)), rule: r.key })),
+    items: rs.map((r) => ({ text: withBook([text(whereWords(r))], whereSource(r)), rule: r.key })),
   };
 }
 

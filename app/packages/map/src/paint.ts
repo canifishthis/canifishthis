@@ -319,6 +319,44 @@ export function gearShown(layerId: "stream" | "lake", mode: string, mark: GearMa
     : marked));
 }
 
+/**
+ * (T2008) A WATER CLOSED TO MOST ANGLERS 16 AND OVER, on the Rules map: red stripes and a red border over the lake's own colour (Dawson's
+ * pick, 2026-12-25: "Red stripes with a red border"), and red stripes across a creek's line (the same card: "A creek gets the same colours
+ * as stripes along its line"). The red says something is closed, the water's colour that some people may fish. Runtime layers over the
+ * water: they read the status label (`p`) and the day's `aged` labels, so a new day is a paint change.
+ */
+export const AGE_LAYERS = { stripes: "lake-age-stripes", edge: "lake-age-edge", creek: "stream-age" } as const;
+/** The stripes' image (`images.ts`), in the closed colour of the theme. */
+export const AGE_HATCH = "lake-age-stripes-hatch";
+/** Its weave: whole red stripes on nothing, 2.1 px wide, 8 px apart. */
+export const AGE_WEAVE = { spacing: 8, weight: 2.1 } as const;
+
+/** Where the stripes are shown on the lakes, or the streams, in `mode`, as a boolean expression; null: nowhere. */
+export function ageShown(mode: string, values: ChannelValues | null = NO_VALUES, layerId: "lake" | "stream" = "lake"): unknown | null {
+  const v = values ?? NO_VALUES, m = STYLE_META.colorModes[layerId]?.[mode];
+  if (!markShownIn("age", mode, layerId) || !m || m.scale !== "profile" || !v.status?.aged?.length) return null;
+  return offNoAccess(layerId, mode, v, offFinfish(m, v, ["in", ["coalesce", ["feature-state", m.property], ""], ["literal", [...v.status.aged]]]));
+}
+
+/** The creek's stripes: the whole width of its line, in the closed colour, as long as the gaps where the line's own colour shows. */
+export function ageCreekPaint(mode: string, tokens: Tokens, values: ChannelValues | null = NO_VALUES, streamWidth?: unknown): Record<string, unknown> {
+  const shown = ageShown(mode, values, "stream");
+  return {
+    "line-color": tokens["color.status.closed"],
+    "line-width": streamWidth ?? ["interpolate", ["linear"], ["zoom"], 6, 1.2, 10, 2, 14, 3.2],
+    "line-dasharray": tokens["dash.cue.age"],
+    "line-opacity": shown === null ? 0 : ["case", shown, 1, 0],
+  };
+}
+
+export function agePaint(part: Exclude<keyof typeof AGE_LAYERS, "creek">, mode: string, tokens: Tokens,
+                         values: ChannelValues | null = NO_VALUES): Record<string, unknown> {
+  const shown = ageShown(mode, values), opacity = shown === null ? 0 : ["case", shown, 1, 0];
+  return part === "stripes" ? { "fill-pattern": AGE_HATCH, "fill-opacity": opacity }
+    : { "line-color": tokens["color.status.closed"], "line-opacity": opacity,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 2, 14, 2.5] };
+}
+
 /** One mark's paint on a stream (an edge round the line, `streamWidth` its own) or a lake (a ring). */
 export function gearPaint(layerId: "stream" | "lake", mode: string, mark: GearMark, tokens: Tokens,
                           values: ChannelValues | null = NO_VALUES, streamWidth?: unknown): Record<string, unknown> {
@@ -768,7 +806,7 @@ export function splitStream(paint: Record<string, unknown>, sw: StreamWidths, da
 }
 
 /** (T848) The marks drawn with the stream's width. */
-export type StreamMark = "casing" | "glow" | "gear" | "closed" | "runs" | "issue";
+export type StreamMark = "casing" | "glow" | "gear" | "closed" | "runs" | "issue" | "age";
 /** a casing shows on a selected section, the part you are on, or one an in-season change covers (`casingPaint`) */
 const CASED = ["any", SELECTED, PART, INSEASON];
 
@@ -787,6 +825,8 @@ export function markWidth(mark: StreamMark, mode: string, sw: StreamWidths): unk
     case "closed": return markShownIn("closed", mode) ? sw.heavyWidth : sw.base;
     case "runs": return markShownIn("runs", mode) ? sw.within(sw.heavy) : sw.base;
     case "issue": return markShownIn("issue", mode) ? sw.within(issueShown(mode)) : sw.base;
+    // never on a closed section (`aged` holds none): the floor is all that differs
+    case "age": return markShownIn("age", mode) ? sw.within(sw.lit) : sw.base;
   }
 }
 
@@ -795,7 +835,7 @@ export function markWidth(mark: StreamMark, mode: string, sw: StreamWidths): unk
  * layer's visibility: that re-lays out every tile). A mark outside them is `visibility: none`: no bucket, no
  * feature-state work. `nobaseline` / `noaccess` / `runs` / `issue` / `gear` / `closed` as their paint functions read them.
  */
-export type ModalMark = "nobaseline" | "noaccess" | "gear" | "closed" | "runs" | "issue" | "salmonCasing";
+export type ModalMark = "nobaseline" | "noaccess" | "gear" | "age" | "closed" | "runs" | "issue" | "salmonCasing";
 export function markShownIn(mark: ModalMark, mode: string, layerId: "stream" | "lake" = "stream"): boolean {
   const m = STYLE_META.colorModes[layerId]?.[mode];
   const cats = m && "categories" in m ? m.categories : {};
@@ -803,6 +843,7 @@ export function markShownIn(mark: ModalMark, mode: string, layerId: "stream" | "
     case "nobaseline": return mode === "standing";
     case "noaccess": return accessMode(layerId, mode) !== null;
     case "gear": return GEAR_MODES.includes(mode) && m?.scale === "profile";
+    case "age": return mode === "profile" && m?.scale === "profile";
     case "closed": return cats["closed"] !== undefined && (m?.scale === "profile" || m?.scale === "categorical");
     case "runs": return mode === "runs";
     case "issue": return issueShown(mode) !== null;

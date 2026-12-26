@@ -1,10 +1,10 @@
 # T1662 — "Morgan" and "Little Mitten" lakes: put the rules on the right lake
 
-Status: OPEN — the owner said yes to both on 2026-12-22, not built.
+Status: IN PROGRESS — built 2026-12-23, waits for the atlas and data build.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1662 | "Morgan" and "Little Mitten" lakes: put the rules on the right lake | OPEN | — | the two links and names, the release build, the binding and answers diffs, a PR (W69 second review: curated data) |
+| T1662 | "Morgan" and "Little Mitten" lakes: put the rules on the right lake | IN PROGRESS | fix(T1662) | waits for the data build, the diffs and the Mac test; it needs the new atlas |
 
 Release: this release
 Affects: data
@@ -37,6 +37,16 @@ Read again from the sources, not from the earlier report:
   official name. The Little Mitten stocking and marker names must be decided with their source, not moved blindly.
 - PR 1135 also edits region-3.json: build this after it.
 
+## Built (2026-12-23)
+- Both links, both `matched`, and the names. The lake by Pat Lake is Morgan Lake, also Highway Lake. The 8.2 ha lake is Little Mitten Lake,
+  and keeps Upper Mitten Lake as a second name.
+- The small lake's two other names, from the stocking list and a chart label, moved too. The stocked lakes research read that record
+  against the surveys' stocking tables and put it on the 8.2 ha lake. Left behind, they would have shown a second "Little Mitten" with
+  the region's looser rules. The small lake now has no name, so no page of its own; its old address leads to the Region 4 page.
+- **It needs a new atlas.** A lake with no name has no entry in the atlas's list of waters, so the lake by Pat Lake is not there yet. A
+  reach run on the old atlas stops and names it. The first version of this ticket said no atlas was needed.
+- `test_t1661_t1662_t1663_lake_rows.py`.
+
 ## Done when
 - A test pins each row on its lake by the book's own description, and the old lakes on their regional rules.
-- The binding diff shows these four lakes only. No atlas build is needed.
+- The binding diff shows these four lakes only.

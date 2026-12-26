@@ -509,11 +509,20 @@ def write(b: sqlite3.Connection, found: Iterable[Link], cov,
     if built_with is not None and sorted(settled) != sorted(built_with):
         raise ContinuationError(f"water_continue: the panels were built with {sorted(built_with)}, the entry table "
                                 f"settles {sorted(settled)} — the catalogue read and `entry` disagree")
+    parts: Dict[int, List[int]] = defaultdict(list)     # the parts a page lists (the tidal piece is none of them)
+    for o, p in b.execute("SELECT ord, part_ix FROM part WHERE NOT tidal ORDER BY ord, part_ix"):
+        parts[o].append(p)
     out = []
     for a_ord, a, b_ord, bs in settled:
         pa, pb = part.get((a_ord, a)), part.get((b_ord, bs))
         if pa is None or pb is None:
             raise ContinuationError(f"water_continue: section {a if pa is None else bs} has no part")
+        # (T1759) the app steps past the END of a water's list: a link at another part would take its map away
+        # (core `waterNav`: "not its lowest part", "not its top part")
+        if pa != parts[a_ord][0] or pb != parts[b_ord][-1]:
+            raise ContinuationError(f"water_continue: water {a_ord} goes on from its part {pa} into part {pb} of water "
+                                    f"{b_ord}, not from its lowest part {parts[a_ord][0]} into the other's top part "
+                                    f"{parts[b_ord][-1]}")
         out.append((a_ord, pa, b_ord, pb))
     b.executemany("INSERT INTO water_continue (ord, part, next_ord, next_part) VALUES (?,?,?,?)", sorted(out))
     cov.filled("water_continue", len(out))

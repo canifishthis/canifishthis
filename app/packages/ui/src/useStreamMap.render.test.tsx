@@ -10,7 +10,7 @@ import { lakeNameLookup, stemLakeNames, stemSections, useStreamMap, useWaterStre
 
 const facts = (over: Partial<WaterFactsOf>): WaterFactsOf => ({
   species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null,
-  access_osm: null, falls_osm: [], fishways: [], access_points: [], ...over });
+  access_osm: null, falls_osm: [], fishways: [], access_points: [], park_near: null, ...over });
 
 const ORD = 2855;
 /** Two parts: the lower river (sections 1, 2) and the upper (3, a tributary's section 9 that is the water's too). */

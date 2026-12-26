@@ -168,11 +168,12 @@ def test_the_review_app_paths_follow_a_root_that_moves_after_import(tmp_path, mo
 def _gauge_and_tidal_readers() -> tuple[dict, dict]:
     """The gauges' and the tidal audit tools' own paths: {name: reader}, the curated ones and the generated ones."""
     from pipeline.gauges import matches, review
-    from pipeline.gauges.consume import bundle_tables, diversion, tidal
+    from pipeline.gauges.consume import bundle_tables, diversion, lake_parts, tidal
     from pipeline.gauges.feed import datum
     from pipeline.tools.audit import tidal_pass2, tidal_preverify, tidal_triage, tidal_words
     curated = {"gauges/matches.json": matches.match_path, "gauges/match_calls.json": review.review_path,
                "gauges/tidal_stations.json": tidal.tidal_path, "gauges/backwater_stations.json": tidal.backwater_path,
+               "gauges/own_level_parts.json": lake_parts.own_level_path,
                "gauges/diversion_stations.json": diversion.diversion_path,
                "gauges/datum_change_stations.json": datum.datum_path}
     generated = {"clim_file": bundle_tables.clim_file, "candidates": lambda: matches.promote_paths()[1],

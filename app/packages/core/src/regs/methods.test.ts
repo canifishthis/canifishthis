@@ -67,6 +67,11 @@ describe("wayChips + waysVM (page v36 gearParts ways, prototype WAYS)", () => {
       { method: "snagging", allow: false, rix: null, info: "", cites: [] },
     ]);
   });
+  it("(T1874) a fish the way is allowed for elsewhere, but not here: 'Not for burbot here.', never 'Burbot allowed.'", () => {
+    const here = ga({ ways: [{ method: "spear_fishing", allowed: true, by: [0, 0], not_for: ["ALL_GAME_FISH"], not_here: ["KO"] }] });
+    expect(waysVM(wayChips(here, ctx), ctx)!.list.map((c) => c.items.map((i) => [i.name, ...i.notes]))).toEqual([
+      [["Spear or bow. For fish that are not game fish, such as carp, suckers and northern pikeminnow.", "Not for game fish.", "Not for kokanee here."]]]);
+  });
   it("the list: ✓ ways (a limited way's name says so) then ✕ ways without their why; sources ✓ first, then ✕", () => {
     const v = waysVM(wayChips(g, ctx), ctx)!;
     expect(v.label).toBe("Ways to fish");

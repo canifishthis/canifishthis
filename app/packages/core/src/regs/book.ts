@@ -5,7 +5,7 @@
  * Ports (regs-v11.html @ 7fb6809f, inventory names): bookLinks.
  */
 import type { BookBox } from "../answers.generated";
-import type { RuleView } from "./inputs";
+import type { RegsInputs, RuleView } from "./inputs";
 import { text, type Line, type Run } from "./line";
 
 /** The book runs of a page list, a " " text run between two links. No pages: []. */
@@ -34,6 +34,15 @@ export const ruleBookLine = (r: RuleView | null): Line => citedLine(r) ?? bookLi
 /** `[...line, " ", ...book]` — a sentence and its book links as separate elements (contracts.md §1: one space); no book: the line. */
 export function withBook(line: Line, book: Line): Line {
   return book.length ? [...line, text(" "), ...book] : line;
+}
+
+/** (T1881, owner 2026-12-24) a sentence that names a page's map, "the Liard River watershed (map p.63)" (Python's words,
+ *  `rows/groups.py scope_words`): the page is a link to the book. Null: the sentence names none. */
+export function mapPageLine(says: string, pdfPages: RegsInputs["statics"]["pdfPages"]): Line | null {
+  const m = /^(.*\(map )p\.(\d+)(\).*)$/.exec(says);
+  if (!m) return null;
+  const printed = Number(m[2]);
+  return [text(m[1]!), { t: "book", printed, pdf: pdfPages[printed] ?? null, bare: true }, text(m[3]!)];
 }
 
 /** The B.C. Freshwater Fishing Regulations Synopsis the "Rule book p.N ↗" links open (prototype SYNOPSIS_PDF). */

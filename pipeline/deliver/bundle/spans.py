@@ -737,6 +737,98 @@ def write(db: sqlite3.Connection, graph, build_dir: Path, cov, *, ends: dict[int
 
 
 # --------------------------------------------------------------------------------------------
+# A river that leaves B.C. and does not come back (T1858)
+# --------------------------------------------------------------------------------------------
+#
+# The FWA stops at the province's edge, so the Kettle's lowest line begins at the 49th parallel, 53.5 km above its mouth in
+# Washington. No cut stands there (there is nothing on the other side to cut from), and `end_token` read the bare end as
+# `mouth`: "From Mouth to B.C. border". The line's own measure says that water goes on below it; the outline says why.
+
+#: How near the outline (m) such an end lies: a line leaving B.C. is drawn on past the outline before it stops, 70-90 m on
+#: the Alberta line (`atlas.splits.border`, measured over 1,402 lines).
+BORDER_END_M = 100.0
+
+
+def ends_at_the_border(rows, node_of: dict[int, str], flows_on: set[str], geoms: dict, edge) -> list[int]:
+    """The sections whose `mouth` is only the place where the water leaves B.C., sorted: a main-stem line whose measure
+    begins above 0 (`rows`: (sid, lo_m) of the `mouth` ends on a main stem), with no water below it in the graph
+    (`flows_on`: the nodes that have some), and whose lower end lies on the B.C. outline (`edge`, its boundary line). The
+    measure alone is not enough: a line can begin above 0 at a lake or a bigger river."""
+    from shapely.geometry import Point
+
+    out = []
+    for sid, lo_m in rows:
+        node = node_of[sid]
+        line = geoms.get(node)
+        if lo_m is None or lo_m <= 0 or node in flows_on or line is None or line.is_empty:
+            continue
+        first = min((Point(p.coords[0]) for p in getattr(line, "geoms", [line])), key=edge.distance)
+        if edge.distance(first) <= BORDER_END_M:
+            out.append(sid)
+    return sorted(out)
+
+
+def write_border_ends(db: sqlite3.Connection, graph, build_dir: Path, geoms: dict, outline) -> list[int]:
+    """Rewrite those ends (`ends_at_the_border`) in `section_span` to `bc_border`, and print the waters."""
+    from pipeline.common.section_handles import read as _read_handles
+
+    if outline is None:                          # P2: no missing-file fallbacks
+        raise SystemExit("section_span: the source tree has no wildlife_management_units layer, so no B.C. outline to "
+                         "read a river's lower end against")
+    _, handles = _read_handles(build_dir)
+    rows = db.execute("SELECT s.sid, s.lo_m FROM section_span s JOIN span_end e ON e.eid = s.lo WHERE e.token = 'mouth' "
+                      "AND s.off_stem = 0 AND s.shape = 0 AND s.lo_m > 0 ORDER BY s.sid").fetchall()
+    sids = ends_at_the_border(rows, {s: n for n, s in handles.items()}, {e.from_node for e in graph.edges}, geoms,
+                              outline.boundary)
+    if sids:
+        db.execute("INSERT INTO span_end (eid, token) SELECT (SELECT max(eid) + 1 FROM span_end), 'bc_border' "
+                   "WHERE NOT EXISTS (SELECT 1 FROM span_end WHERE token = 'bc_border')")
+        db.executemany("UPDATE section_span SET lo = (SELECT eid FROM span_end WHERE token = 'bc_border') WHERE sid = ?",
+                       [(s,) for s in sids])
+    names = sorted({n or i for s in sids for i, n in db.execute(
+        "SELECT i.item_id, i.name FROM item_section x JOIN item i ON i.ord = x.ord WHERE x.sid = ? AND i.kind = 'stream'",
+        (s,))})
+    print(f"     section_span: {len(sids)} lower end(s) read 'B.C. border', the water goes on outside B.C.: {', '.join(names)}")
+    return sids
+
+
+#: The bundle's and core's `meta` key of `km_outside_bc`: JSON {item_id: km}
+KM_OUTSIDE_BC = "km_outside_bc"
+
+
+def km_outside_bc(db: sqlite3.Connection, graph, build_dir: Path, geoms: dict, outline) -> dict[str, float]:
+    """(T1869) {item_id: km of the stream below the B.C. border}, for each stream whose main stem's lowest piece begins
+    where the water leaves B.C. (at the outline, or drawn on past it) with no water below it in the graph: that piece's own
+    measure, which the FWA counts from the river's real mouth. The water facts count their km from that lowest piece
+    (`water_facts/barriers_fwa.Stems`), so the app adds these km to say a km from the mouth, the count a part's name
+    ("km 199.4") is in. Unlike `ends_at_the_border` it asks nothing of the end's token: the Peace's lowest piece ends at a
+    reserve on the Alberta line."""
+    from shapely.geometry import Point
+
+    from pipeline.common.section_handles import read as _read_handles
+
+    _, handles = _read_handles(build_dir)
+    node_of = {s: n for n, s in handles.items()}
+    flows_on = {e.from_node for e in graph.edges}
+    lowest: dict[str, tuple[int, int]] = {}
+    for item_id, sid, lo_m in db.execute(
+            "SELECT i.item_id, s.sid, s.lo_m FROM section_span s JOIN item_section x ON x.sid = s.sid JOIN item i "
+            "ON i.ord = x.ord WHERE i.kind = 'stream' AND s.off_stem = 0 AND s.lo_m IS NOT NULL ORDER BY s.sid"):
+        if item_id not in lowest or lo_m < lowest[item_id][0]:
+            lowest[item_id] = (lo_m, sid)
+    out = {}
+    for item_id, (lo_m, sid) in sorted(lowest.items()):
+        line = geoms.get(node_of[sid])
+        if lo_m <= 0 or node_of[sid] in flows_on or line is None or line.is_empty:
+            continue
+        ends = [Point(p.coords[0]) for p in getattr(line, "geoms", [line]) if hasattr(p, "coords")]
+        if any(outline.boundary.distance(e) <= BORDER_END_M or not outline.contains(e) for e in ends):
+            out[item_id] = round(lo_m / 1000, 1)
+    print(f"     {KM_OUTSIDE_BC}: {len(out)} stream(s) have their mouth outside B.C.")
+    return {i: km for i, km in out.items() if km > 0}
+
+
+# --------------------------------------------------------------------------------------------
 # A line standing on an unnamed lake's edge (T697)
 # --------------------------------------------------------------------------------------------
 #

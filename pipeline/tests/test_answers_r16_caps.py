@@ -67,7 +67,7 @@ def test_the_gate_refuses_a_wrong_cell_a_wrong_take_and_a_missing_cap():
     assert CC.check_caps(P, g) == []
     bad = copy.deepcopy(g)
     bad["table"]["cells"]["CT"][1]["n"] = 2
-    assert any("CT 30–33 cm (12–13 in) says 2" in p for p in CC.check_caps(P, bad))
+    assert any("CT 30–33 cm (11.8–13 in) says 2" in p for p in CC.check_caps(P, bad))
     bad = copy.deepcopy(g)
     next(c for c in bad["caps"] if c["by"] == F.BELLA_R6)["take"] = 2
     assert any("the caps accept" in p for p in CC.check_caps(P, bad))

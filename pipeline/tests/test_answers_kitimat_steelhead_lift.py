@@ -52,8 +52,8 @@ WHERE THE TEXT WAS AMBIGUOUS — both now ruled by the owner (2026-10-21):
       cm allowed)" — in the data z2 trout_char_quota.r2 "1 over 50 cm" for trout/char OTHER than
       steelhead and .r2b "no more than 2 over 50 cm" for every trout/char, steelhead included; the
       prototype's card (regs-v11 `tierWords`, the size tier's `extra`) says it "Of these, only 1 may
-      be over 50 cm (20 in) — 2 if one is a hatchery steelhead", and its kept-elsewhere line "at most
-      2 over 50 cm (20 in) a day in all — only 1 of them may be anything other than a hatchery
+      be over 50 cm (19.7 in) — 2 if one is a hatchery steelhead", and its kept-elsewhere line "at most
+      2 over 50 cm (19.7 in) a day in all — only 1 of them may be anything other than a hatchery
       steelhead". So "+1 for steelhead" is, in data terms: the other trout/char stay at r2's 1 over
       50 cm (r2 keeps `except: ["ST"]`), and EVERY fish over 50 cm, the hatchery steelhead included,
       counts toward one tally of r5's 2 (`rows.raises`: r5's lift of r2 RAISES it for the steelhead,
@@ -359,11 +359,11 @@ PLUS_ONE = {"2 hatchery steelhead": True,
             "a cutthroat over 50 cm kept at a lake, then 2 hatchery steelhead": False}
 
 SIZE_TIER = {"tier": "size", "n": 1, "over_cm": 50,
-             "says": "Only 1 of all your trout and char may be over 50 cm (20 in) — not 1 per species. 2 if one of them is a hatchery steelhead.",
+             "says": "Only 1 of all your trout and char may be over 50 cm (19.7 in) — not 1 per species. 2 if one of them is a hatchery steelhead.",
              "extra": {"n": 1, "species": ["ST"]}}
 OVER_50_ELSEWHERE = {
-    "q": "Kept trout or char over 50 cm (20 in) elsewhere today?",
-    "a": "It counts here too: at most 2 over 50 cm (20 in) a day in all — only 1 of them may be anything "
+    "q": "Kept trout or char over 50 cm (19.7 in) elsewhere today?",
+    "a": "It counts here too: at most 2 over 50 cm (19.7 in) a day in all — only 1 of them may be anything "
          "other than a hatchery steelhead."}
 
 

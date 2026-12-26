@@ -6,11 +6,12 @@
  */
 import { View } from "react-native";
 import { Text } from "../Text";
-import { LIC, type LicenceBlockVM, type NeedItemVM } from "@app/core";
+import { LIC, classLawSourcesOf, type LicenceBlockVM, type NeedItemVM } from "@app/core";
 import { TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
 import { TermText, type KeepActions } from "./LineText";
 import { Fold } from "./sheet/Fold";
+import { SourceRow } from "../SourceRow";
 
 type Acts = Pick<KeepActions, "onSheet">;
 
@@ -40,6 +41,7 @@ function NeedItem({ it, palette, actions }: { it: NeedItemVM; palette: Palette; 
         </View>
       )}
       <Why why={it.why} palette={palette} />
+      <ClassLaw law={it.law} palette={palette} />
     </View>
   );
 }
@@ -49,6 +51,17 @@ function Why({ why, palette }: { why: string | undefined; palette: Palette }) {
   return why ? (
     <Fold summary={LIC.MAY_WHY_FOLD} palette={palette} testID="licence-why-fold">
       <Text testID="licence-why" style={[TYPE.meta, { color: palette.ink }]}>{why}</Text>
+    </Fold>
+  ) : null;
+}
+
+/** (T1940, owner 2026-12-24, q-words-97) where the class comes from, when the law says it: a closed line; a tap opens the
+ *  words and the law's page */
+function ClassLaw({ law, palette }: { law: string | undefined; palette: Palette }) {
+  return law ? (
+    <Fold summary={LIC.LAW_FOLD} palette={palette} testID="licence-law-fold">
+      <Text testID="licence-law" style={[TYPE.meta, { color: palette.ink }]}>{law}</Text>
+      <SourceRow vm={classLawSourcesOf()} palette={palette} testID="licence-law-source" />
     </Fold>
   ) : null;
 }
@@ -65,7 +78,7 @@ function Block({ b, palette, actions }: { b: LicenceBlockVM; palette: Palette; a
             <Terms ids={b.terms} palette={palette} actions={actions} />
             <Text style={[TYPE.regsBody, { color: palette.ink }]}>{"\n"}{b.body}</Text>
           </Text>
-          {b.cls === "classbox" && <Why why={b.why} palette={palette} />}
+          {b.cls === "classbox" && <><Why why={b.why} palette={palette} /><ClassLaw law={b.law} palette={palette} /></>}
         </View>
       );
     case "flag":

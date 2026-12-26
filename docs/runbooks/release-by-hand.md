@@ -296,7 +296,8 @@ app bundle goes to Internal, and that same build is promoted to Closed. A stagin
    Closed is the track the production-access application is judged on (T1046): Step 8's
    `play-production-access/releases.md` row and "Fixed in" updates are owed for this build.
 5. **Production track** **[you]**: in Play Console, the same build to Production with a staged rollout (for example
-   20 %, then 100 %). Production waits for Step 7's data.
+   20 %, then 100 %). Production waits for Step 7's data, **except when the data needs this new app** (1.1.0's does): then the
+   phones go first (Step 7, last part).
 
 ### iPhone: TestFlight, internal then external
 
@@ -319,11 +320,12 @@ app bundle goes to Internal, and that same build is promoted to Closed. A stagin
 
    (Every step is skipped when already done; `--dry-run` only reads.) A build on **staging** data for internal
    testers is `deploy/staging/build-ios-testflight.sh` **[Claude]**.
-3. **App Store submission** **[you]**, in App Store Connect, after Step 7's data.
+3. **App Store submission** **[you]**, in App Store Connect, after Step 7's data; before it when the data needs this new app (Step 7, last part).
 
 ## Step 7: production
 
-Do it after you have checked staging. The data goes first unless a gate says otherwise. Every production deploy below
+Do it after you have checked staging. The data goes first unless a gate says otherwise, or the data needs an app the
+stores do not have yet (1.1.0: read "last part" below first). Every production deploy below
 is yours: Claude gets each one ready and hands you the command (your rule, 2026-11-22: "only me unless i say otherwise
 that time").
 
@@ -393,12 +395,23 @@ that time").
    it): `CONFIRM_PROD=bc-fishing-feeds deploy/prod/feeds.sh`.
 8. **The data worker** **[you]**, only when `deploy/staging/data-worker.js` changed:
    `npx --prefix app wrangler deploy -c deploy/prod/data.wrangler.toml`.
-9. **The phones** **[you]**: Play Production (Step 6, Android 5) and the App Store (Step 6, iPhone 3). Before you
+### Step 7, last part: the charts, the phones, the first day
+
+**When the new data needs the new app (1.1.0; your ruling of December 19, T1445):** items 1 to 3, the website (6), the feeds worker (7), the
+charts (9) and the phones (10) come first. The data (4) goes up only when the app is at 100 % on Play and released in the App Store:
+before that, someone who installs the old app gets "Update the app to get new regulations" and nothing else. No script checks the
+stores: look yourself. Then item 6 once more: the website's pages were built on the old data, so build them on the new release
+and deploy again, else Google keeps the old rules and new lakes have no page.
+
+9. **The depth charts** **[you]**, before the phones (T1910; the first time with 1.1.0, then whenever staging's charts changed):
+   `CONFIRM_PROD=canifishthis.ca deploy/prod/charts.sh`. Add `--dry-run` to look first. It copies `charts/` from staging. Without
+   it the app shows no charts and gives no error, so open one charted lake on the live site afterwards.
+10. **The phones** **[you]**: Play Production (Step 6, Android 5) and the App Store (Step 6, iPhone 3). Before you
    update the Play listing, **[Claude]** re-shoots the store pictures from a store-shots web build of the checkout (the
    tool builds and serves its own; staging is not used): `scripts/heavy.sh store-shots 30 -- node app/tools/store-shots/run.mjs`
    (it fails, naming the scene, when a shot is missing its content, and stops at once when pointed at a site that is not a
    store-shots build; details in `docs/release/PRODUCTION.md`).
-10. **Watch for a day** **[you]**: `node app/tools/smoke-staging.mjs --production`,
+11. **Watch for a day** **[you]**: `node app/tools/smoke-staging.mjs --production`,
    `curl -s https://feeds.canifishthis.ca/status`, and the `[production]` emails (crashes, feed health).
 
 ## Step 8: tags and the merge back
@@ -498,7 +511,7 @@ Staging has no rollback. The next release replaces it.
 - [ ] Step 5: check web and phone on staging
 - [ ] Step 6: Android production build → Internal → Closed (`play-upload.py --promote`); iPhone production build
       (external group automatic)
-- [ ] Step 7: rehearse (Claude); `release --final <x.y.z>` (Claude, on your word); data, website, feeds worker (you,
+- [ ] Step 7: rehearse (Claude); `release --final <x.y.z>` (Claude, on your word); data, website, feeds worker, depth charts (you,
       with the commands Claude hands you); smoke;
       phones (you); watch a day
 - [ ] Step 8: merge the release branch back by PR; `git switch main && git pull --ff-only`

@@ -106,15 +106,16 @@ def test_a_wrong_map_is_caught(entries, page_map, pdf_text, wrong):
     assert len(misplaced(entries, wrong(page_map), pdf_text)) > 500
 
 
-def test_superior_closures_cites_only_the_page_its_text_is_on(entries, page_map, pdf_text):
-    """zp:superior_closures: every word of it is on printed p.9; p.10 does not hold it."""
+def test_superior_closures_cites_only_the_pages_its_text_is_on(entries, page_map, pdf_text):
+    """zp:superior_closures: the December 2026 copy prints Ecological Reserves on p.9 and National
+    Parks on p.10 (both were on p.9); p.8 holds none of it."""
     from pipeline.regs.parsing.catalogue import CatalogueEntry
     e = next(x for x in entries if x["entry_id"] == "zp:superior_closures")
-    assert e["source_pages"] == [9]
+    assert e["source_pages"] == [9, 10]
     # what the bundle build writes to `entry.pages` (bundle/rules/tables.py: list(ce.source_pages))
-    assert list(CatalogueEntry.model_validate(e).source_pages) == [9]
-    assert misplaced([dict(e, source_pages=[9, 10])], page_map, pdf_text) == \
-        [("zp:superior_closures", 10)]
+    assert list(CatalogueEntry.model_validate(e).source_pages) == [9, 10]
+    assert misplaced([dict(e, source_pages=[8, 9, 10])], page_map, pdf_text) == \
+        [("zp:superior_closures", 8)]
 
 
 def test_one_footer_reader():

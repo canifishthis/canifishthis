@@ -22,7 +22,7 @@ import { NO_ASSETS, type TileEndpoints } from "./endpoints";
 import type { TileAccess } from "./tile-access";
 import { gaugeLayers, gaugeSource } from "./gaugeDots";
 import { landOutline } from "./on-imagery";
-import { BANK_CUE_LAYERS, BANK_LAYERS, BANK_MINZOOM, BANK_MODES, bankCuePaint, bankHalfPaint, GEAR_BANK_LAYERS, gearBankPaint, SALMON_CASING_LAYER, salmonCasingPaint, ISSUE_LAYERS, issuePaint, CLOSED_CUE_LAYER, closedCuePaint, casingPaint, glowPaint, hasGlow, copyFillPaint, copyLinePaint, GEAR_LAYERS, gearPaint, markShownIn, markWidth, NOACCESS_LAYER, noaccessPaint, nobaselineOpacity, paintFor, ringPaint, RUNS_PASS_LAYER, runsPassPaint, VEIL_LAYER, veilPaint, SELECTION_CASING, SELECTION_GLOW, SELECTION_RINGS, splitStream, STREAM_HEAVY, streamWidths } from "./paint";
+import { AGE_LAYERS, ageCreekPaint, agePaint, BANK_CUE_LAYERS, BANK_LAYERS, BANK_MINZOOM, BANK_MODES, bankCuePaint, bankHalfPaint, GEAR_BANK_LAYERS, gearBankPaint, SALMON_CASING_LAYER, salmonCasingPaint, ISSUE_LAYERS, issuePaint, CLOSED_CUE_LAYER, closedCuePaint, casingPaint, glowPaint, hasGlow, copyFillPaint, copyLinePaint, GEAR_LAYERS, gearPaint, markShownIn, markWidth, NOACCESS_LAYER, noaccessPaint, nobaselineOpacity, paintFor, ringPaint, RUNS_PASS_LAYER, runsPassPaint, VEIL_LAYER, veilPaint, SELECTION_CASING, SELECTION_GLOW, SELECTION_RINGS, splitStream, STREAM_HEAVY, streamWidths } from "./paint";
 import { traceLayers, traceSources } from "./trace-overlay";
 import { COPY_CASING, COPY_FILL, COPY_LINE, COPY_SOURCE, EMPTY_COPY, copyFilter } from "./water-copy";
 import { BASEMAP_LABELS, basemapLabelPaint, placesByImportance, WATER_NAMES } from "./labels";
@@ -227,7 +227,15 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
                       { "line-cap": "butt" as const, "line-join": "round" as const }),
       paint: gearPaint(lid, layerModes[lid] ?? view?.modes[lid] ?? "plain", mark, resolveTheme(theme), NO_VALUES, widthOf),
     }));
-    if (ringed && l.id === lastDrawing("lake")) return [painted, ...gear("lake"), ringed];
+    // (T2008) a lake closed to most anglers 16 and over: its stripes and its border, under the gear marks and the selection's ring
+    const lakeMode = layerModes.lake ?? view?.modes.lake ?? "plain", ages = markShownIn("age", lakeMode, "lake");
+    const age = [
+      { id: AGE_LAYERS.stripes, type: "fill" as const, source: "atlas", "source-layer": "lake",
+        layout: shownIn(ages, {}), paint: agePaint("stripes", lakeMode, resolveTheme(theme)) },
+      { id: AGE_LAYERS.edge, type: "line" as const, source: "atlas", "source-layer": "lake",
+        layout: shownIn(ages, { "line-join": "round" as const }), paint: agePaint("edge", lakeMode, resolveTheme(theme)) },
+    ];
+    if (ringed && l.id === lastDrawing("lake")) return [painted, ...age, ...gear("lake"), ringed];
     if (ringed) return [painted, ringed];
     /*
      * (T175) THE WATER COPY, directly UNDER the water's own layers: where the atlas draws the water the atlas wins,
@@ -379,6 +387,12 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
       "source-layer": "stream",
       layout: shownIn(markShownIn("closed", sMode), { "line-cap": "butt" as const, "line-join": "round" as const }),
       paint: closedCuePaint(sMode, tk, NO_VALUES, markWidth("closed", sMode, sw)),
+    },
+    // (T2008) a creek closed to most anglers 16 and over: red stripes across its line (`ageCreekPaint`), the Rules map only
+    {
+      id: AGE_LAYERS.creek, type: "line" as const, source: "atlas", "source-layer": "stream",
+      layout: shownIn(markShownIn("age", sMode), { "line-cap": "butt" as const, "line-join": "round" as const }),
+      paint: ageCreekPaint(sMode, tk, NO_VALUES, markWidth("age", sMode, sw)),
     },
     /*
      * (T759) THE ISSUE STRIPE (`issuePaint`): dashes down a stream whose water has a DFO rule the feed could not place,

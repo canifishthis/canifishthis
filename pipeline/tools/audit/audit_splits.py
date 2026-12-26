@@ -26,7 +26,8 @@ from pipeline.atlas.fwa import FWADataAccessor
 from pipeline.atlas.splits.splits import load_split_defs
 from pipeline.atlas.splits.anchors import resolve_split_defs
 from pipeline.atlas.graph.blk_chains import load_stream_fids, build_blk_chains
-from pipeline.atlas.build import get_lake_wbk_kind
+from pipeline.atlas.graph.lake_lines import give_to_their_lake
+from pipeline.atlas.fwa import get_lake_wbk_kind, get_waterbody_polys
 from pipeline.common.curated import CURATED, SOURCE
 
 ROOT = get_config().project_root
@@ -76,7 +77,9 @@ def audit_splits(splits_path: Optional[Path] = None) -> list[dict]:
         pad = 3000.0
         bbox = (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
         try:
-            chains = build_blk_chains(load_stream_fids(_DATA, bbox=bbox), get_lake_wbk_kind(fwa, bbox))
+            fids, lakes = load_stream_fids(_DATA, bbox=bbox), get_lake_wbk_kind(fwa, bbox)
+            give_to_their_lake(fids, lakes, lambda wbks: get_waterbody_polys(fwa, wbks, bbox))      # (T1848) as the build does
+            chains = build_blk_chains(fids, lakes)
         except Exception as e:
             raise RuntimeError(f"audit_splits: building chains failed for waterbody {wb['name']!r} bbox={bbox}: {e}") from e
         by_blk = {c.blk: c for c in chains}

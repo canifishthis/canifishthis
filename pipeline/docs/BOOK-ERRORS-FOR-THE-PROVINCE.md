@@ -71,8 +71,8 @@ Vessel Operation Restriction Regulations, SOR/2008-120 (Transport Canada TP 1558
 
 ## C. Rows the newer book lost, or loosely printed
 17. **R1, Little Qualicum River (1-6) and Lizard Lake (1-3), p.17 (PDF 19).** Printed in our copy (2025-11-18): "LITTLE QUALICUM RIVER 1-6 ..." and "LIZARD LAKE 1-3 electric motor only - max 7.5 kW".
-    Missing from the gov.bc.ca copy edited 2026-08-25 (rendered pp. 18-20), with no notice; the new copy also prints PUNTLEDGE RIVER twice (pp. 19, 20). Meanwhile: dropped with a `drop` flag and a note when
-    the new book is adopted (owner P11, T1179). Evidence: T1157's page comparison. Found 2026-11-25. To send: an error?
+    Missing from the gov.bc.ca copy edited 2026-08-25 (rendered pp. 18-20), with no notice; the new copy also prints PUNTLEDGE RIVER twice (pp. 19, 20). Back in the copy edited
+    2026-12-02 (PDF pp. 18, 19), same words, so both rows stay live (T1179). PUNTLEDGE RIVER is still printed twice there. Found 2026-11-25. To send: only the doubled Puntledge.
 18. **R6 and R7A, Stellako River, p.53 (PDF 59) and p.61 (PDF 67).** Printed: "No Fishing Nov 15-May 14; Class II water when open (Steelhead Stamp not required)"; the neighbours (Endako, Nithi)
     print "Nov 15-June 30". Meanwhile (owner P7a): the row's Nov 15-May 14 replaces the spring closure; it opens May 15. Found 2026-11-26. To send: is May 14 intended?
 19. **R5, spring closure "other streams listed in the tables", p.42 (PDF 48).** Printed: "Spring closure: No fishing in any stream in Fraser River Watershed of Region 5 (including the Thompson River Watershed)
@@ -96,8 +96,8 @@ Vessel Operation Restriction Regulations, SOR/2008-120 (Transport Canada TP 1558
 
 20. **R4, Mackenzie Creek, p.38 (PDF 40).** Printed: "MACKENZIE CREEK 4-21 No Fishing"; the only one is in 4-31. Built: 4-31 (GOTCHAS "Book errata"); owner erratum 2026-10-26, kept (2026-11-26 audit). Evidence added 2026-11-26: the row sits under LUSSIER RIVER 4-21, a copied unit (entry 41); HILL CREEK 4-31 "No Fishing" is 3.6 km away on the same Galena Bay; no Mackenzie Creek exists in 4-21 (the nearest is 145 km off). To send; wrong since at least 2015-17.
 21. **R2, McLennan Creek, p.24 (PDF 26).** Printed: "MCLENNAN CREEK 2-8 No Fishing". McLennan Creek (gnis:26380, 9.9 km) is in 2-4 (Abbotsford, 1.7 km from 2-8) and McLean Creek (gnis:37586, Coquitlam, about 2.7 km) in 2-8, which fits the run of small 2-8 urban closures printed with it. Built: both closed (BOOK-QUESTIONS). Owner 2026-11-26: "Both creeks closed, ask the Province (Recommended)". To send: "McLennan (2-4) or McLean (2-8)?"; found 2026-11-26.
-22. **R5 Frog Lake "5-6" p.45 (PDF 51), R5 Redfern Lake "5-15" p.46 (PDF 52), R6 Squirrel Lake "6-1" p.47 and p.53 (PDF 53, 59).** Printed: "FROG LAKE 5-6 No Ice Fishing; trout daily quota = 1; bait ban, single barbless hook",
-    "REDFERN LAKE 5-15 Trout daily quota = 2; bait ban, single barbless hook", "SQUIRREL LAKE 6-1 Trout daily quota = 2; bait ban, single barbless hook". No water found in the unit (GOTCHAS "Book errata"; BOOK-QUESTIONS). Built: bound nowhere.
+22. **R5 Redfern Lake "5-15" p.46 (PDF 52), R6 Squirrel Lake "6-1" p.47 and p.53 (PDF 53, 59).** Printed:
+    "REDFERN LAKE 5-15 Trout daily quota = 2; bait ban, single barbless hook", "SQUIRREL LAKE 6-1 Trout daily quota = 2; bait ban, single barbless hook". Not errors: found 2026-12-23 (T1832), lakes the map leaves unnamed. Redfern is 00193MAHD; two lakes are called Squirrel, 00898EUCL and 00911EUCL, and the book does not say which (BOOK-QUESTIONS; built: both). R5 Frog Lake "5-6" p.45 was here too: found the same day, an unnamed lake south of Charlotte Lake.
 23. **Unit disagreements with the WMU map (examined 2026-11-26):** Crooked River Park Bear and Square 7-16 (lakes lie in 7-24, 0.05 and 1.2 km from the line: line cases, kept), Bridge and Jack of Clubs 5-2, Chilliwack Lake 2-4, Stawamus and Lucille 2-9 and Lakelse River 6-10 (entries 25-38 below); Lost Lake near Whistler 2-8 (a misprint for 2-9; owner O3: moved to the Whistler lake). Source: the audit's question 3, then the out-of-unit full audit. The Crooked River Park pair goes with entry 40's kind of question.
 
 ## E. Found later: more printed units off (numbers continue; found 2026-11-26 evening)

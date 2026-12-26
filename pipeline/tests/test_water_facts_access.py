@@ -329,10 +329,41 @@ def test_a_camping_park_reaches_every_water_in_or_within_50_m(tmp_path):
     from shapely.geometry import box
     ix, src, park = _park_world(tmp_path)
     got = A.park_waters(ix, src, {"41": park, "42": box(50_000, 50_000, 50_100, 50_100)})
-    assert got == {"41": {"gnis:1", "gnis:2", "wbk:7", "wbk:8"}, "42": set()}
+    # (T1939) and says which are in the park and which only near it
+    assert got == {"41": {"gnis:1": True, "gnis:2": False, "wbk:7": True, "wbk:8": False}, "42": {}}
     rep = A.park_report(got, ix.kind)
     assert rep["parks: camping (park, water) pairs, lake"] == 2 and rep["parks: camping (park, water) pairs, stream"] == 2
+    assert (rep["parks: camping (park, water) pairs, lake only near"], rep["parks: camping (park, water) pairs, stream only near"]) == (1, 1)
     assert rep["parks: camping reaches 4 water(s)"] == 1 and rep["parks: camping reaches 0 water(s)"] == 1
+
+
+def test_a_water_only_near_a_camping_park_gets_that_parks_name():
+    """(T1939, "We want name in 1.1.0") One name per water that is in no camping park: the first by name, never one that keeps no camping line."""
+    names = A.park_names({"protected-areas": [
+        {"orcs": 41, "protectedAreaName": "Say Nuth Khaw Yum Park [a.k.a. Indian Arm Park]"}, {"orcs": "0042", "protectedAreaName": " Zeta\u200b  Park "},
+        {"orcs": 43, "protectedAreaName": "Alpha Park"}, {"orcs": 44, "protectedAreaName": None}, {"orcs": None, "protectedAreaName": "No Number"}]})
+    assert names == {"41": "Say Nuth Khaw Yum Park (Indian Arm Park)", "42": "Zeta Park", "43": "Alpha Park"}
+    skipped = next(iter(A.NO_PARK_CAMPING))
+    reached = {"42": {"a": False, "b": False, "c": False}, "43": {"a": False, "b": True, skipped: False}, "41": {"d": False}}
+    assert A.parks_near(reached, names) == [("a", "Alpha Park"), ("c", "Zeta Park"), ("d", "Say Nuth Khaw Yum Park (Indian Arm Park)")]
+    assert A.parks_near({"44": {"b": True}}, names) == []
+    with pytest.raises(ValueError, match="names no protected area for camping park"):
+        A.parks_near({"44": {"e": False}}, names)
+    with pytest.raises(ValueError, match="no `protected-areas` list"):
+        A.park_names({})
+    row = lambda i, park: (i, None, None, None, None, park, None)                    # noqa: E731
+    assert A.near_problems([row("a", 0), row("b", 1), row("c", None)], [("a", "Alpha Park")]) == []
+    assert A.near_problems([row("a", 0), row("b", 1)], [("b", "Alpha Park")]) == ["a: park_near", "b: park_near"]
+
+
+def test_a_shore_that_crosses_the_parks_edge_a_little_is_near_it(tmp_path):
+    """(T1939) Two maps' edges never agree to the metre: under 1 % of a lake, or 100 m of a stream, in the park is not "in a park"."""
+    from shapely.geometry import box
+    ix, src, _ = _park_world(tmp_path)
+    # In Lake is 100 m wide from x = 100; In Creek climbs to y = 500
+    said = lambda *b: A.park_waters(ix, src, {"41": box(*b)})["41"]                  # noqa: E731
+    assert (said(0, 0, 100.9, 1000), said(0, 0, 101.1, 1000)) == ({"wbk:7": False}, {"wbk:7": True})
+    assert (said(400, 401, 600, 1000), said(400, 399, 600, 1000)) == ({"gnis:1": False}, {"gnis:1": True})
 
 
 # ---- the real facts stage -----------------------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 {
- "_about": "T981: waters a local authority closes to fishing, Region 2. AUTHORED, ACCEPTED ROWS ONLY (owner 2026-11-21: Lost Lagoon only for now). A second entry source beside synopsis/ (pipeline.regs.local_closures): one water's whole closure per entry, its authority cited. Written by pipeline.regs.local_closures.write_region.",
+ "_about": "T981, T1720: waters a local authority closes to fishing, Region 2. AUTHORED, ACCEPTED ROWS ONLY (Lost Lagoon: owner 2026-11-21; Metro Vancouver's drinking-water areas: owner 2026-12-22, \"yes\", \"Make sure proper source is there\"). A second entry source beside synopsis/ (pipeline.regs.local_closures): one water's or one area's whole closure per entry, its authority cited. Written by pipeline.regs.local_closures.write_region. T1722 (owner 2026-12-22, \"we want them in this release\"): the National Wildlife Areas here. T1723 (owner 2026-12-22, \"yes\" to each card on the findings page): the city closures of Godwin Lake, Surrey Lake, Salish Pond, Diefenbaker Park Pond, Sunstone Park Pond, Rainbow Lake, Twentyone Mile Creek, and Chilliwack's nature areas Browne Creek Wetlands, Peach Creek Spawning Channels, Great Blue Heron Nature Reserve and Lexw Qwò:m Park.",
  "region": "2",
  "entries": [
   {
@@ -39,7 +39,731 @@
     "short": "Vancouver Park Board",
     "instrument": "Stanley Park rules, as StanleyParkVan.com gives them",
     "url": "https://stanleyparkvan.com/stanley-park-van-location-lost-lagoon.html",
-    "quote": "Boating, swimming, and fishing are prohibited in Lost Lagoon."
+    "quote": "Boating, swimming, and fishing are prohibited in Lost Lagoon.",
+    "place": "city_park"
+   }
+  },
+  {
+   "entry_id": "r2:capilano_water_supply_area_local@2-8",
+   "name": "CAPILANO WATER SUPPLY AREA",
+   "display_name": "Capilano Water Supply Area",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "capilano_water_supply_area_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:restricted_land_access:capilano_watershed_13691312",
+       "outside_items": [
+        "gnis:21016",
+        "gnis:24596"
+       ]
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Greater Vancouver Water District",
+    "short": "Greater Vancouver Water District",
+    "instrument": "Water Supply Areas Protection Bylaw No. 268, 2026",
+    "section": "section 59",
+    "url": "https://metrovancouver.org/boards/Water/WAT-2026-01-21-AGE.pdf#page=42",
+    "quote": "A person must not fish, take fish, or attempt to take fish by any method in the water supply areas unless in accordance with a written authorization and appropriate provincial and federal permitting.",
+    "place": "water_supply"
+   }
+  },
+  {
+   "entry_id": "r2:seymour_water_supply_area_local@2-8",
+   "name": "SEYMOUR WATER SUPPLY AREA",
+   "display_name": "Seymour Water Supply Area",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "seymour_water_supply_area_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:restricted_land_access:seymour_watershed_678689186"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Greater Vancouver Water District",
+    "short": "Greater Vancouver Water District",
+    "instrument": "Water Supply Areas Protection Bylaw No. 268, 2026",
+    "section": "section 59",
+    "url": "https://metrovancouver.org/boards/Water/WAT-2026-01-21-AGE.pdf#page=42",
+    "quote": "A person must not fish, take fish, or attempt to take fish by any method in the water supply areas unless in accordance with a written authorization and appropriate provincial and federal permitting.",
+    "place": "water_supply"
+   }
+  },
+  {
+   "entry_id": "r2:coquitlam_water_supply_area_local@2-8",
+   "name": "COQUITLAM WATER SUPPLY AREA",
+   "display_name": "Coquitlam Water Supply Area",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "coquitlam_water_supply_area_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:restricted_land_access:coquitlam_watershed_13480215"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Greater Vancouver Water District",
+    "short": "Greater Vancouver Water District",
+    "instrument": "Water Supply Areas Protection Bylaw No. 268, 2026",
+    "section": "section 59",
+    "url": "https://metrovancouver.org/boards/Water/WAT-2026-01-21-AGE.pdf#page=42",
+    "quote": "A person must not fish, take fish, or attempt to take fish by any method in the water supply areas unless in accordance with a written authorization and appropriate provincial and federal permitting.",
+    "place": "water_supply"
+   }
+  },
+  {
+   "entry_id": "r2:cornett_lakes_local@2-8",
+   "name": "CORNETT LAKES",
+   "display_name": "Cornett Lakes",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:329532582"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "cornett_lakes_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Greater Vancouver Water District",
+    "short": "Greater Vancouver Water District",
+    "instrument": "Water Supply Areas Protection Bylaw No. 268, 2026",
+    "section": "section 59",
+    "url": "https://metrovancouver.org/boards/Water/WAT-2026-01-21-AGE.pdf#page=42",
+    "quote": "A person must not fish, take fish, or attempt to take fish by any method in the water supply areas unless in accordance with a written authorization and appropriate provincial and federal permitting.",
+    "place": "water_supply"
+   }
+  },
+  {
+   "entry_id": "r2:alaksen_nwa_local@2-4",
+   "name": "ALAKSEN NATIONAL WILDLIFE AREA",
+   "display_name": "Alaksen National Wildlife Area",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "alaksen_nwa_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_closed:alaksen_national_wildlife_area"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Environment and Climate Change Canada",
+    "short": "Canadian Wildlife Service",
+    "instrument": "Wildlife Area Regulations, C.R.C., c. 1609",
+    "url": "https://gazette.gc.ca/rp-pr/p2/2020/2020-12-09/html/sor-dors256-eng.html",
+    "place": "wildlife_area",
+    "section": "section 3(1)(b)",
+    "quote": "no person shall do any of the following in any wildlife area except in accordance with a permit … hunt, fish or trap"
+   }
+  },
+  {
+   "entry_id": "r2:widgeon_valley_nwa_local@2-8",
+   "name": "WIDGEON VALLEY NATIONAL WILDLIFE AREA",
+   "display_name": "Widgeon Valley National Wildlife Area",
+   "region": "2",
+   "regs_verbatim": "Sport fishing from a non-motorized boat\nThe activities may be carried out in that wildlife area only from sunrise to sunset\nno person shall … have in their possession, while fishing, any lead sinkers or lead jigs",
+   "rules": [
+    {
+     "rule_id": "widgeon_valley_nwa_local.r1",
+     "type": "method_rule",
+     "verbatim": "Sport fishing from a non-motorized boat",
+     "gear": [
+      {
+       "slot": "method",
+       "ban": [
+        "angling"
+       ],
+       "when": {
+        "angler": "from_shore"
+       }
+      }
+     ],
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_open:widgeon_valley_national_wildlife_area"
+      }
+     ],
+     "authority": "superior"
+    },
+    {
+     "rule_id": "widgeon_valley_nwa_local.r2",
+     "type": "method_rule",
+     "verbatim": "Sport fishing from a non-motorized boat",
+     "gear": [
+      {
+       "slot": "method",
+       "ban": [
+        "angling"
+       ],
+       "when": {
+        "angler": "in_powered_boat"
+       }
+      }
+     ],
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_open:widgeon_valley_national_wildlife_area"
+      }
+     ],
+     "authority": "superior"
+    },
+    {
+     "rule_id": "widgeon_valley_nwa_local.r3",
+     "type": "retention_limit",
+     "verbatim": "The activities may be carried out in that wildlife area only from sunrise to sunset",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "when": {
+      "hours": {
+       "start": {
+        "solar": "sunset"
+       },
+       "end": {
+        "solar": "sunrise"
+       }
+      }
+     },
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_open:widgeon_valley_national_wildlife_area"
+      }
+     ],
+     "authority": "superior"
+    },
+    {
+     "rule_id": "widgeon_valley_nwa_local.r4",
+     "type": "advisory",
+     "verbatim": "no person shall … have in their possession, while fishing, any lead sinkers or lead jigs",
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_open:widgeon_valley_national_wildlife_area"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Environment and Climate Change Canada",
+    "short": "Canadian Wildlife Service",
+    "instrument": "Wildlife Area Regulations, C.R.C., c. 1609",
+    "url": "https://gazette.gc.ca/rp-pr/p2/2020/2020-12-09/html/sor-dors256-eng.html",
+    "place": "wildlife_area",
+    "section": "sections 3(1) and 3.1(3), and Schedule I.1, Part VIII",
+    "quote": "Sport fishing from a non-motorized boat in accordance with any applicable federal permit and any authorization required by the laws of British Columbia for sport fishing in that province"
+   }
+  },
+  {
+   "entry_id": "r2:godwin_lake_local@2-4",
+   "name": "GODWIN LAKE",
+   "display_name": "Godwin Lake",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:329292854"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "godwin_lake_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "City of Surrey",
+    "short": "City of Surrey",
+    "instrument": "Godwin Farm Biodiversity Preserve Park Dedication Bylaw, 2016, No. 18896",
+    "section": "section 3(b)",
+    "url": "https://www.surrey.ca/sites/default/files/bylaws/BYL_LRP_18896.pdf",
+    "quote": "this dedication prohibits fishing, hunting or disturbance of natural habitats",
+    "place": "city_park"
+   }
+  },
+  {
+   "entry_id": "r2:surrey_lake_local@2-4",
+   "name": "SURREY LAKE",
+   "display_name": "Surrey Lake",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:-26"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "surrey_lake_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "City of Surrey",
+    "short": "City of Surrey",
+    "instrument": "Surrey Lake Park page",
+    "url": "https://www.surrey.ca/parks-recreation/parks/surrey-lake-park",
+    "quote": "dogs and water access (including fishing, boating and swimming) are not permitted in the water",
+    "place": "city_park"
+   }
+  },
+  {
+   "entry_id": "r2:salish_pond_local@2-4",
+   "name": "SALISH POND",
+   "display_name": "Salish Pond",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:-27"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "salish_pond_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "City of Chilliwack",
+    "short": "City of Chilliwack",
+    "instrument": "Parks, Recreation and Culture Bylaw 2006, No. 3290",
+    "section": "section 24(1)(a)",
+    "url": "https://www.chilliwack.com/main/attachments/attachView.cfm?attachID=3306",
+    "quote": "no person shall: (a) wade, swim, bathe, fish or attempt to catch fish in any manner",
+    "place": "city_park"
+   }
+  },
+  {
+   "entry_id": "r2:diefenbaker_park_pond_local@2-4",
+   "name": "DIEFENBAKER PARK POND",
+   "display_name": "Diefenbaker Park Pond",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:329292313"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "diefenbaker_park_pond_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "City of Delta",
+    "short": "City of Delta",
+    "instrument": "Parks Regulation Bylaw No. 8544, 2025",
+    "section": "section 4.4(10)",
+    "url": "https://delta.civicweb.net/document/246615",
+    "quote": "Within any park or municipal land, a person must not: ... (10) fish in Rotary, Diefenbaker or Sunstone parks, or as posted by signage",
+    "place": "city_park"
+   }
+  },
+  {
+   "entry_id": "r2:sunstone_park_pond_local@2-4",
+   "name": "SUNSTONE PARK POND",
+   "display_name": "Sunstone Park Pond",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:329292142"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "sunstone_park_pond_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "City of Delta",
+    "short": "City of Delta",
+    "instrument": "Parks Regulation Bylaw No. 8544, 2025",
+    "section": "section 4.4(10)",
+    "url": "https://delta.civicweb.net/document/246615",
+    "quote": "Within any park or municipal land, a person must not: ... (10) fish in Rotary, Diefenbaker or Sunstone parks, or as posted by signage",
+    "place": "city_park"
+   }
+  },
+  {
+   "entry_id": "r2:rainbow_lake_local@2-11",
+   "name": "RAINBOW LAKE",
+   "display_name": "Rainbow Lake",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:329303505"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "rainbow_lake_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Resort Municipality of Whistler",
+    "short": "Resort Municipality of Whistler",
+    "instrument": "Alpine trail network page, Rainbow Mountain section",
+    "url": "https://www.whistler.ca/parks-recreation-culture/trails/alpine-trail-network/",
+    "quote": "There is no fishing, camping or washroom activities in the watershed.",
+    "place": "water_supply"
+   }
+  },
+  {
+   "entry_id": "r2:twentyone_mile_creek_local@2-11",
+   "name": "TWENTYONE MILE CREEK",
+   "display_name": "Twentyone Mile Creek",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "gnis:30184"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "twentyone_mile_creek_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "upstream_of",
+       "splits": [
+        "twentyone_mile_creek__drinking_water_area_boundary"
+       ]
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Resort Municipality of Whistler",
+    "short": "Resort Municipality of Whistler",
+    "instrument": "Alpine trail network page, Rainbow Mountain section",
+    "url": "https://www.whistler.ca/parks-recreation-culture/trails/alpine-trail-network/",
+    "quote": "There is no fishing, camping or washroom activities in the watershed.",
+    "place": "water_supply"
+   }
+  },
+  {
+   "entry_id": "r2:browne_creek_wetlands_local@2-4",
+   "name": "BROWNE CREEK WETLANDS",
+   "display_name": "Browne Creek Wetlands",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "browne_creek_wetlands_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:city_nature_areas:browne_creek_wetlands"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "City of Chilliwack",
+    "short": "City of Chilliwack",
+    "instrument": "Parks, Recreation and Culture Bylaw 2006, No. 3290",
+    "section": "section 26(2)",
+    "url": "https://www.chilliwack.com/main/attachments/attachView.cfm?attachID=3306",
+    "quote": "No person shall: ... fish or attempt to catch fish in any Natural Area or Nature Reserve",
+    "place": "city_park"
+   }
+  },
+  {
+   "entry_id": "r2:peach_creek_spawning_channels_local@2-4",
+   "name": "PEACH CREEK SPAWNING CHANNELS",
+   "display_name": "Peach Creek Spawning Channels",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "peach_creek_spawning_channels_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:city_nature_areas:peach_creek_spawning_channels"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "City of Chilliwack",
+    "short": "City of Chilliwack",
+    "instrument": "Parks, Recreation and Culture Bylaw 2006, No. 3290",
+    "section": "section 26(2)",
+    "url": "https://www.chilliwack.com/main/attachments/attachView.cfm?attachID=3306",
+    "quote": "No person shall: ... fish or attempt to catch fish in any Natural Area or Nature Reserve",
+    "place": "city_park"
+   }
+  },
+  {
+   "entry_id": "r2:great_blue_heron_nature_reserve_local@2-4",
+   "name": "GREAT BLUE HERON NATURE RESERVE",
+   "display_name": "Great Blue Heron Nature Reserve",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "great_blue_heron_nature_reserve_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:city_nature_areas:great_blue_heron_nature_reserve"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "City of Chilliwack",
+    "short": "City of Chilliwack",
+    "instrument": "Parks, Recreation and Culture Bylaw 2006, No. 3290",
+    "section": "section 26(2)",
+    "url": "https://www.chilliwack.com/main/attachments/attachView.cfm?attachID=3306",
+    "quote": "No person shall: ... fish or attempt to catch fish in any Natural Area or Nature Reserve",
+    "place": "city_park"
+   }
+  },
+  {
+   "entry_id": "r2:lexw_qw_m_park_local@2-4",
+   "name": "LEXW QWÒ:M PARK",
+   "display_name": "Lexw Qwò:m Park",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "lexw_qw_m_park_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:city_nature_areas:lexw_qw_m_park"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "City of Chilliwack",
+    "short": "City of Chilliwack",
+    "instrument": "Parks, Recreation and Culture Bylaw 2006, No. 3290",
+    "section": "section 26(2)",
+    "url": "https://www.chilliwack.com/main/attachments/attachView.cfm?attachID=3306",
+    "quote": "No person shall: ... fish or attempt to catch fish in any Natural Area or Nature Reserve",
+    "place": "city_park"
    }
   }
  ]

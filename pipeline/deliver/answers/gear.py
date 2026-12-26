@@ -40,6 +40,8 @@ from pipeline.deliver.answers.common import AnswersError, Bundle, RuleKey, dumps
 from pipeline.deliver.calendar import month_day
 from pipeline.deliver import types as T
 from pipeline.deliver.bundle import read
+from pipeline.deliver.bundle.rules import closure_grade
+from pipeline.deliver.verdicts import project
 from pipeline.common import entry_id as EID
 #: a terminal attachment's noun (`terminal_attachments_per_line` members): (T1085) the catalogue's one table, which the
 #: rules' labels and the Methods tab's line read too
@@ -153,8 +155,12 @@ def siblings_of(e: str) -> List[str]:
 
 
 def says_about(c: dict, el: str) -> Optional[str]:
-    """What a set clause says about one member: 'ban', 'allow' or None (page `saysAbout`)."""
+    """What a set clause says about one member: 'ban', 'allow' or None (page `saysAbout`). A method the clause names after
+    "unless" is none of its business (RULINGS G4: Nilkitkwa Lake's "fly fishing only", `unless` set lining, neither bans
+    set lines nor allows them: the region's own rule answers)."""
     anc = ancestors(el)
+    if any(u.get("method") in anc for u in c.get("unless") or []):
+        return None
     if c.get("ban") and any(x in anc for x in c["ban"]):
         return None if any(x in anc for x in c.get("except") or []) else "ban"
     if c.get("allow") and any(x in anc for x in c["allow"]):
@@ -274,6 +280,21 @@ def allowance_says(el: str, e: dict) -> str:
     if e["note"]:
         words.append(e["note"])
     return " ".join([f"{_ALLOW_NOUN[el]} may be used", *words]) + "."
+
+
+#: (T1675, r3-gear-3) a water's own bait ban stands over a wider rule's "dead fin fish while set lining". False = the pin
+A_WATERS_OWN_BAN_COVERS_SET_LINES = True
+
+
+def own_ban_covers(ban: Optional[dict], e: dict) -> bool:
+    """Whether the ban in force on a bait element is the WATER'S OWN and `e`, a wider rule's allowance for another way to
+    fish ("while set lining"), lifts only the province's fin fish ban: then the allowance does not hold here (RULINGS G11:
+    Ogston Lake prints "bait ban" and no exception). An allowance the water's own row prints stays (Nilkitkwa Lake), and so
+    does the sturgeon one (RULINGS G1)."""
+    if not A_WATERS_OWN_BAN_COVERS_SET_LINES or ban is None or ban["s"] != "ban" or e["targeting_codes"]:
+        return False
+    mine, theirs = (str(k["r"].key).split("::", 1)[0] for k in (ban["e"], e))
+    return EID.is_water_row(mine) and mine != theirs and any(m in METHOD_TOKENS for m in e["circ"])
 
 
 def allowances(el: str, held: Sequence[dict], ref: Callable[[dict], list]) -> List[dict]:
@@ -533,11 +554,91 @@ def repeats_main_count(c: dict, main: Optional[dict], held: Sequence[dict] = ())
         bool(c.get("unlimited")) == bool(b.get("unlimited"))
 
 
+def _elements(main: Sequence[dict]) -> Dict[str, dict]:
+    """What the clauses in force say of each member of each set slot: the winning clause `e`, its word `s`, the beaten `over`."""
+    elems: Dict[str, dict] = {}
+    for slot, members in ELEMENT_SLOTS:
+        for el in members:
+            hits = [(e, says_about(e["c"], el)) for e in main if e["c"].get("slot") == slot]
+            hits = [(e, s) for e, s in hits if s]
+            hits.sort(key=lambda h: (_order(h[0]), 0 if h[1] == "ban" else 1))
+            if hits:
+                elems[f"{slot}:{el}"] = {"e": hits[0][0], "s": hits[0][1], "over": hits[1:]}
+    return elems
+
+
+def _order(e: dict):
+    return (e["r"].rank, -_spec(e["r"].x))
+
+
+def _fly_only(elems: Dict[str, dict]) -> bool:
+    """The day is fly fishing only: an `only` clause names fly fishing, and none nearer says otherwise."""
+    x = elems.get("method:fly_fishing")
+    return bool(x and x["s"] == "allow" and x["e"]["c"].get("only"))
+
+
+def _shut_by_fly_only(elems: Dict[str, dict], method: str) -> Optional[dict]:
+    """The clause that shuts `method` because the day is fly fishing only (`why` "fly_fishing_only_here"), or None."""
+    x = elems.get(f"method:{method}")
+    return x["e"] if x and _fly_only(elems) and x["s"] == "ban" and x["e"]["c"].get("only") else None
+
+
+def no_crayfish_by(active: Sequence[Rule], kind: str):
+    """RULINGS G12 (T1751): the key of the "fly fishing only" rule that shuts crayfish trapping, or None. The Methods answer
+    (`resolve`) reads the same clause, so the crayfish limit and the traps never disagree."""
+    e = _shut_by_fly_only(_elements([e for e in _entries(active, kind) if _main(e)]), "crayfish_trapping")
+    return e["r"].key if e else None
+
+
+#: (T1874, owner 2026-12-24 "yes": "On days when burbot must be released, say “Not for burbot here”. Where crayfish are
+#: closed, leave out the crayfish traps.") False = the pin: Nicola Lake's "Burbot allowed" under Spear or bow, on a page
+#: whose Keep list says "Burbot: release"
+A_METHOD_FITS_THE_KEEP_LIST = True
+
+
+def fit_the_keep_list(frames: Sequence[dict], rows_frames: Sequence[dict]) -> List[dict]:
+    """THE METHODS OF A DAY AGREE WITH ITS KEEP LIST (RULINGS G13): one key's gear answers beside its rows frames, segment
+    by segment. A way the province allows FOR a fish ("Spear or bow: burbot allowed") that is released or closed in every
+    row here moves that fish from `for` to `not_here`, and cites the rule that holds the fish; where crayfish are closed the
+    crayfish traps are left out. A day with every row closed is the whole water closed: its page draws no method, so the
+    answer stays as it is (a tidal answer, which has no ways, too)."""
+    if not A_METHOD_FITS_THE_KEEP_LIST:
+        return list(frames)
+    return [_fit_one(g, f) for g, f in zip(frames, rows_frames, strict=True)]
+
+
+def _fit_one(answer: dict, frame: dict) -> dict:
+    rows = (frame or {}).get("rows") or []
+    if "ways" not in answer or not any(r["kind"] != "closed" for r in rows):
+        return answer
+    held: Dict[str, List[dict]] = {}
+    for r in rows:
+        for S in r["members"] or r["all_members"]:
+            held.setdefault(S, []).append(r)
+
+    def all_are(S: str, kinds: Tuple[str, ...]) -> bool:
+        return S in held and all(r["kind"] in kinds for r in held[S])
+    ways = []
+    for w in answer["ways"]:
+        if w["allowed"] and w["method"] == "crayfish_trapping" and all_are("CRA", ("closed",)):
+            continue
+        no = [S for S in w.get("for") or () if w["allowed"] and all_are(S, ("release", "closed"))]
+        if no:
+            yes = [S for S in w["for"] if S not in no]
+            why = [r["win"] for S in no for r in held[S] if r.get("win") is not None]
+            w = {k: v for k, v in w.items() if k != "for"}
+            w.update(**({"for": yes} if yes else {}), not_here=no, cites=list(dict.fromkeys([*w["cites"], *why])))
+        ways.append(w)
+    return answer if ways == answer["ways"] else {**answer, "ways": ways}
+
+
 def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
             timed: Sequence[Rule] = (), in_part: Sequence[Rule] = (),
             side: Sequence[Rule] = (), overruled: Sequence = (),
-            while_rules: Sequence[Rule] = (), caught: Sequence[Rule] = ()) -> dict:
-    """The gear answer for one place and day, from the gear/conduct/vessel rules IN FORCE there
+            while_rules: Sequence[Rule] = (), caught: Sequence[Rule] = (),
+            shut_fish: frozenset = frozenset()) -> dict:
+    """`shut_fish` (T1870): the fish nobody may fish for here, so a bait allowed only while fishing for them is not said.
+    The gear answer for one place and day, from the gear/conduct/vessel rules IN FORCE there
     (`active`, in the page's order: reach rules then walked ones, each by id). Rule references in
     the answer are the rules' `key`s; a clause is [key, clause index]."""
     entries = _entries(active, kind)
@@ -547,8 +648,7 @@ def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
     def ref(e):
         return [e["r"].key, e["i"]]
 
-    def order(e):
-        return (e["r"].rank, -_spec(e["r"].x))
+    order = _order
     counts: Dict[str, List[dict]] = {}
     specs: Dict[str, List[dict]] = {}
     for e in main:
@@ -560,14 +660,7 @@ def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
     for s in counts:
         counts[s].sort(key=lambda e: (order(e), _count_max(e["c"])))
 
-    elems: Dict[str, dict] = {}
-    for slot, members in ELEMENT_SLOTS:
-        for el in members:
-            hits = [(e, says_about(e["c"], el)) for e in main if e["c"].get("slot") == slot]
-            hits = [(e, s) for e, s in hits if s]
-            hits.sort(key=lambda h: (order(h[0]), 0 if h[1] == "ban" else 1))
-            if hits:
-                elems[f"{slot}:{el}"] = {"e": hits[0][0], "s": hits[0][1], "over": hits[1:]}
+    elems = _elements(main)
 
     def top(slot):
         return counts.get(slot, [None])[0]
@@ -628,8 +721,7 @@ def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
     fly = None
     if verdict("lure:artificial_lure") == "ban" and verdict("lure:artificial_fly") == "allow":
         fly = "artificial_fly_only"
-    fly_only = bool(verdict("method:fly_fishing") == "allow"
-                    and elems["method:fly_fishing"]["e"]["c"].get("only"))
+    fly_only = _fly_only(elems)
     ans["hook"] = hook
     ans["fly"] = "fly_fishing_only" if fly_only else fly
     # ROUND11 A2: the day's terminal gear in one sentence (its `changes` per year: `add_changes`)
@@ -667,7 +759,10 @@ def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
         held = [e for e in circ if e["c"].get("slot") == "bait"
                 and (e["c"].get("allow") or e["c"].get("only"))
                 and says_about(e["c"], probe) == "allow"
-                and all(method_ok(m) for m in e["circ"])
+                and all(method_ok(m) for m in e["circ"]) and not own_ban_covers(x, e)
+                # (T1870, `isbug-r30-trips-3`) not a bait for a fish that is closed here: p.8 names the Lower Pitt River
+                # for white sturgeon, and p.7 closes them there (RULINGS W1, W2)
+                and not (e["targeting_codes"] and shut_fish.issuperset(e["targeting_codes"]))
                 # on fly-only water an allowance holds only for another way to fish (set lining, RULINGS G4)
                 and (not fly_only or any(m in METHOD_TOKENS and m not in ("angling", "fly_fishing") for m in e["circ"]))]
         if held:
@@ -702,7 +797,7 @@ def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
         elif x is None:
             w.update(allowed=False, by=None,
                      why="not_allowed_here" if k in lawful else "not_lawful")
-        elif fly_only and k != "angling" and x["s"] == "ban" and x["e"]["c"].get("only"):
+        elif k != "angling" and _shut_by_fly_only(elems, k):
             w.update(allowed=False, by=ref(x["e"]), why="fly_fishing_only_here")
         else:
             w.update(allowed=x["s"] == "allow", by=ref(x["e"]))
@@ -728,9 +823,10 @@ def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
                                           for a in r.x["conduct"]))
                 if acts:
                     w["conduct"] = acts
-                wr = [r.key for r in while_rules if k in (r.x.get("while") or [])]
+                wr, again = said_once([r for r in while_rules if k in (r.x.get("while") or [])])
                 if wr:
                     w["while_rules"] = wr
+                wr = wr + again                      # one line, every rule that says it cited
                 dev_by: List = []
                 if k == "angling":
                     dev = {}
@@ -812,6 +908,30 @@ _VESSEL_SAYS = ("type", "dimension", "aspect", "level", "max_power_kw", "max_kmh
 def vessel_says(x: dict) -> str:
     """A vessel rule's statement, as one comparable string (`_VESSEL_SAYS`)."""
     return json.dumps({k: x.get(k) for k in _VESSEL_SAYS}, sort_keys=True, default=str)
+
+
+#: What a rule allowed WHILE fishing one way says, beside who says it and where (`rows._SAME_FIELDS`, without the kind of
+#: water: every rule compared is in force on this one water). Any other difference keeps two rules apart.
+_WHILE_SAYS = ("type", "species", "species_except", "take", "unlimited", "period", "when", "lengths", "origin", "while",
+               "when_targeting", "may_target", "caught", "closed_to", "condition_of", "exempts", "uncertain", "undrawn_part",
+               "side", "in_part")
+
+
+def while_says(x: dict) -> str:
+    return json.dumps([{k: x.get(k) for k in _WHILE_SAYS}, (x.get("parts") or {}).get("what") or x.get("label")],
+                      sort_keys=True, default=str)
+
+
+def said_once(rules: Sequence[Rule]) -> Tuple[list, list]:
+    """(T1870, `isbug-r30-trips-4`; owner 2026-10-22: "an identical rule from two entries reads once") The rules allowed WHILE
+    fishing one way: (keys shown, keys that say the same as one shown). On lakes of Regions 6 and 7A the region's row and
+    p.8 both say that every game fish but burbot caught on a set line is released. Of two alike the one with no `water`
+    word is shown (the page is already the lake's), else the first in the page's order."""
+    shown: Dict[str, Rule] = {}
+    for r in sorted(rules, key=lambda r: bool(r.x.get("water"))):
+        shown.setdefault(while_says(r.x), r)
+    keep = {id(r) for r in shown.values()}
+    return [r.key for r in rules if id(r) in keep], [r.key for r in rules if id(r) not in keep]
 
 
 def once(rules: Sequence[Rule]) -> Tuple[list, list]:
@@ -956,8 +1076,18 @@ def gear_answer(B: Bundle, key: RuleKey, md, lawful: Sequence[str],
             (side if x.get("side") else timed).append(mk(k))
         elif state == "not_yet_mapped":
             in_part.append(mk(k))
+    targets = {f for r in active for f in r.x.get("when_targeting") or ()}
     return resolve(active, kind, lawful, timed=timed, in_part=in_part, side=side,
-                   overruled=overruled, while_rules=wr, caught=caught)
+                   overruled=overruled, while_rules=wr, caught=caught,
+                   shut_fish=frozenset(f for f in targets if shut_to(B, store, B.key_ix[key], reading, f)))
+
+
+def shut_to(B: Bundle, store, key_ix: int, reading: int, fish: str) -> bool:
+    """(T1870) Whether nobody may fish for `fish` here on this reading: its stored verdict closes the water to it
+    (`project.closes`, the one closed predicate: a closure that holds only for some fish or gear, or is partly lifted, is
+    none)."""
+    rows = list(store.rows(store.verdict_id(key_ix, reading, fish, "none")))
+    return project.closes(rows, {r[0]: closure_grade(B.rules[tuple(store.rule_ids[r[0]].split("::", 1))]) for r in rows})
 
 
 def gear_readings(B: Bundle, key: RuleKey, lawful: Sequence[str], ref: Callable = rule_id, *,

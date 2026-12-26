@@ -51,7 +51,11 @@ export const INFO_CARD_WORDS = {
     /** (T1401) the Secchi depth said as a band: under 2 m, 2 to 5 m, over 5 m */
     clarity: { cloudy: "cloudy", fairly: "fairly clear", clear: "clear" },
     lengthKm: (km: string, mark = "km") => `${km} ${mark} long`,
+    /** (T1869, Dawson 2026-12-24, r42-along-2) a river whose mouth is outside B.C. */
+    lengthInBc: (km: string, mark = "km") => `${km} ${mark} long in B.C.`,
     atMouth: "at the mouth",
+    /** (T1931, Dawson 2026-12-25, q-words-96) in its place on a river whose mouth is outside B.C. */
+    atBorder: "at the B.C. border",
     /** NEW: the warmest reach's modelled August temperature, beside the mouth's */
     warmest: (temp: string) => `warmest ${temp}`,
     publicLaunches: (n: number) => `${grouped(n)} public`,
@@ -70,6 +74,9 @@ export const INFO_CARD_WORDS = {
     /** (T1354, owner 2026-12-01) a BC Parks park with camping holds the water or comes within 50 m of it (the feed has
      *  no campground point: the park, not a campground, is near) */
     parkCampground: "In a BC Park with camping",
+    /** (T1939, r51-facts-4, Dawson 2026-12-25) the water is not in the park, only within 50 m of it: 64 lakes said "In".
+     *  The park by its name ("We want name in 1.1.0"); a release without the names says "a BC Park" */
+    parkCampgroundNear: (park: string | null) => (park ? `Near ${park}, which has camping` : "Near a BC Park with camping"),
     /** (T1354, T1401) a BC Park with camping too, beside Rec Sites camp sites */
     recSiteAndPark: "rec site and BC Park",
     /** the caption under an access tile: what was asked, and whose */
@@ -169,6 +176,8 @@ export const INFO_CARD_WORDS = {
     /** NEW (T1687) */
     sqMiles: "sq mi",
     atMouth: (h: string) => `${h} at the mouth`,
+    /** (T1931) as the tile's `atBorder` */
+    atBorder: (h: string) => `${h} at the B.C. border`,
     atSource: (h: string) => `${h} at the source`,
     /** NEW */
     rapids: "Rapids",

@@ -299,7 +299,9 @@ def _keep_then(a: Answer, b: Answer, row: str) -> Tuple[Part, ...]:
             raise TimelineError(f"answers: trout timeline: {row}'s limit tightens in {len(drops)} length bands at "
                                 "once; the date line has words for one")
         n = ns.pop()
-        if len(drops) == len(inside):
+        # (T1675, r5-mutate-1) every size still kept has the one new number: no size is named ("only 1", never "only 1
+        # measuring 25–50 cm" on the day the whole limit becomes 1: Bella Coola River, Jun 1)
+        if {nb for _x, _y, _na, nb in inside if nb > 0} == {n}:
             parts.append(("count", n))
         else:
             parts.append(("band", n, drops[0][0], drops[-1][1]))

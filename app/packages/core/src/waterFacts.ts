@@ -28,8 +28,9 @@ import { hex2 } from "./format";
 
 export type { WaterFactsTables } from "./waterFacts.generated";
 
-/** The release file (the contract's one, `schema.RELEASE_FILES`). */
-export const WATER_FACTS_FILE: WaterFactsFile = "water-facts";
+/** The release file, and the small one beside it with the names of the parks a water is near (T1939; `schema.RELEASE_FILES` says why). */
+export const WATER_FACTS_FILE = "water-facts" satisfies WaterFactsFile;
+export const WATER_PARKS_FILE = "water-parks" satisfies WaterFactsFile;
 
 export class WaterFactsError extends Error {}
 
@@ -250,10 +251,11 @@ function decodeWaterFactsFile(file: WaterFactsFile, b: Uint8Array, expect: Water
 }
 
 /**
- * The release's water facts (`water-facts`), decoded whole here, so a bad file fails the read, never a later water.
+ * The release's water facts (`water-facts`), decoded whole here, so a bad file fails the read, never a later water. `parks`: the release's
+ * `water-parks`, null when it names none (one cut before 1.1.0).
  */
-export function decodeWaterFacts(b: Uint8Array, expect: WaterFactsExpect): WaterFacts {
-  const tables = decodeWaterFactsFile(WATER_FACTS_FILE, b, expect);
+export function decodeWaterFacts(b: Uint8Array, expect: WaterFactsExpect, parks: Uint8Array | null = null): WaterFacts {
+  const tables = new Map([...decodeWaterFactsFile(WATER_FACTS_FILE, b, expect), ...(parks ? decodeWaterFactsFile(WATER_PARKS_FILE, parks, expect) : [])]);
   return {
     handles: expect.handles,
     items: expect.items,

@@ -16,15 +16,63 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    unchanged"). Time one per-station gauge feed write (one fsync per file, not measured).
 3. #1086 (T1455): the data tier of the curation review tests (`test_curation_review_*`, `--with-data`). Open the
    review app on a copied root and post and clear a mark there. Never the live `marks.jsonl` (A8).
+- #1181 (T1720): build beside live and read the binding diff. Only waters inside the Capilano, Seymour and Coquitlam watersheds and the
+   Greater Victoria Water Supply Area move, plus Cornett Lakes, each to closed all year. The Seymour, Coquitlam and Capilano rivers keep
+   their own rows below the areas; Phyllis, Houlgate, Old Wolf and
+   Waugh creeks and the Sooke River do not move. `python -m pipeline.regs.local_closures --outside <bundle.sqlite>` lists three unnamed
+   creeks at most (T1720). The `salmon` size gate passes.
+- #1181 (T1722): the same build has the National Wildlife Areas. If the area-edge gate (G6) stops on `wildlife_areas_closed` or `wildlife_areas_open`,
+   write the listed stretches into the PR: they are owner calls. The diff moves only waters inside the eleven outlines (list in the ticket).
+   If `calendar.moments` stops on two night windows on one creek (Widgeon beside the Pitt River), write that into the PR too. On a phone: Widgeon
+   Creek lists "Rules in Widgeon Valley National Wildlife Area", and Vaseux Lake says it is partly in its area.
+- T1723 (city closures, branch `claude/project-thread-i6bpxt`, after #1181): an ATLAS build first (new lake names and two outlines join only
+   there), then the bundle beside live. The binding diff moves only the waters the owner accepted (table in T1723), each to closed all
+   year. Surrey Lake in Region 3 and Mahood Creek do not move. Search finds each new name. 21 Mile Creek closes above its new cut only,
+   Chilliwack's four nature areas close inside their lines while the Vedder River and its side channel stay open (read this one in the diff),
+   and Lake Maxwell is grey on the Rules map and its own map, says "No public access" and keeps its motor rule.
+   Docks and beaches (eight entries, table in T1723): the diff adds a standing rule to those lakes and moves no state or map colour (Stuart Lake
+   stays "Region rules only"). On a phone, Osoyoos Lake lists "at swimming beaches, May 1 to October 1" under "Where you can't fish", also in winter.
 
 3a. #1132 (T1645, salmon notices): on staging run `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh`, and
    wait for (or start) one DFO run. In the Salmon view, Kuthai Lake and Atlin Lake show the card "A DFO
    rule to check on this water" with the notice's number and dates. Their answers and the feed's `locations` are unchanged.
 
+3b. T1645 step 2 (closed answers): FULL atlas build beside live (AGENTS 17) for two new cuts, on the Silver Salmon River at
+   Kuthai Lake's creek and at the lake's outlet; both must be placed. The river above that creek keeps the Taku rules. The reach run places
+   `6:yukon-river-drainage:notice` (about 305 waters, none outside Region 6) and `6:silver-salmon-river:notice`. In the salmon
+   diff chinook goes to closed on the first; every salmon goes to closed May 15 to March 31 on the second; nothing else changes. Atlin Lake reads chinook closed with "DFO fishery notice FN0495, 2026"; its other fish are unchanged.
+
 4. #1087 (T1164, crash/3): deploy the staging and production feeds worker before any app build that sends crash/3
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).
+- T1179 (December 2026 book, branch `claude/project-thread-h8h7d7`): build beside live (AGENTS 17) and read the binding diff. Only these
+   move: Cowichan r1 gone; Heber r1 dates; Salmon River (3-26) r3 on the whole river and its tributaries with r1 and r2 still only below
+   the Falkland bridge; the new Bessette Creek row and its streams; Granby r6 and its tributaries' r2; Okanagan r7; the Oxbows' r2;
+   Similkameen r4 and its streams, the Ashnola, Tulameen, Asp Creek and Little Muddy Creek (own rows) among them; the Kettle's tributaries' r1 off the Granby and everything above it, and off nothing else. Then the
+   data tier (`--with-data`: `test_rules_round`, `test_rulings_pinned`, `test_guide_examples`). The extraction was read on Linux: run
+   `extract_synopsis --check-against pipeline/regs/extraction/baseline/2025-27.json` once. Coquihalla (PDF p.24) lost its last words
+   on the Mac before; a different reading there is a machine difference to settle, not a book change.
 - T1493 (staging deploys, branch `claude/project-thread-mldurl`): `deploy/staging/site-all.sh --dry-run` on the release branch or
    main. It says "site gate: this tree is app …" and ends in the dry run of wrangler 4.171.1. Nothing is deployed.
+- T1179 (three late rulings, branch `claude/project-thread-y3lwhi`): build the atlas beside live (AGENTS 17) with the new `cuts.json`,
+   then the reach run, and read the per-rule binding diff before the merge. The build log says "marshes read as lakes (P9): N",
+   N = 45 plus the Okanagan oxbows drawn as wetlands (they join the river in a later step).
+   Only these may move: rules for lakes gain the 45 named marshes (and their watershed's sturgeon, lake trout and bull trout
+   rules); Campbell River r1 and r7 go from 8504-7479 m to 7479-5644 m, r5 to 5644-4519 m, r6 starts at 4519 m, r4 (the
+   tributaries) unchanged. No other water moves. Then `--with-data` and `-m slow`, tiles, deliver, and the answers diff:
+   Robb Lake's bull trout is "release all" Aug 15-Oct 15 and 1 a day on the other days. The facts stage runs clean
+   (`water_facts/lakes.py` refuses two lakes on one waterbody key). Expected with it: the 45 get an area, lake facts and an
+   info card, the word "lake" for "wetland", and `water: "lake"` in the tiles' wetland layer. Open one marsh's card, and look
+   at it on the map: drawn as before.
+- T1686 and T1848 (#1275):
+    T1686: a full atlas, facts, gauges and bundle build beside live, then the binding diff by place, then what the ticket's last list
+    names ("flows into" of eight lakes, "TIDE:" lines, Sproat 2.6 km, Donnely Lake 33 m). It stops if two waters flow into each other.
+    T1848: the same build; its ticket's list says what to run before it and what to read after it.
+    T1648 (branch `fix/T1648-lakes-show-their-own-depth`): the same build's facts stage; its ticket names ten depths to read after it.
+
+- T1832, Frog, Katherine, Redfern and Squirrel lakes (branch `claude/project-thread-55cmkh`): a NEW ATLAS first (a reach run on the old one stops at the new
+   lakes). Binding diff, only these: `wbk:329021836` and `wbk:329021863` gain Frog Lake's four rules; Katherine Lake's three move from
+   `wbk:329098146` to `wbk:329184498`. `wbk:329355288` gains Redfern Lake's three rules;
+  `wbk:329126717` and `wbk:329126778` gain Squirrel Lake's three. Unresolved rules drop by 10 (18 to 8). Then `--with-data` and `-m slow`.
 - T1455 (gauges and tidal tools, branch `claude/project-thread-t5bjbz`): no answer may move.
    1. `scripts/heavy.sh t1455-tests 40 -- bash scripts/pytest-chunked.sh --only 'gauge|tidal|datum|diversion|t1455|stage_content|build_command|source_content|mini_deliver|match_trust|build_key_holes|stepcache|curated_writer' -- --with-data`
    2. `scripts/heavy.sh t1455-atlas 50 -- .venv/bin/python -m pipeline.atlas.build --full --out data/generated/side/t1455/atlas/full_next`
@@ -33,6 +81,17 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    Line 4 ends with exit 0 when the live run was made from the same curated data and the same `main` code. If either
    moved since, run lines 2 and 3 on this branch's merge base into `side/t1455-base` and compare with that instead.
 
+- T1653, T1660 to T1664, six fixes (branch `claude/project-thread-qmwpme`): a NEW ATLAS first (T1662: a reach run on the old one stops at
+   `wbk:328991062`). The registry holds `seeley_creek__seeley_lake`, `south_atnarko_river__tenas_lake` and `wbk:328991062`.
+   Binding diff, only these: `360878501:0`, the South Atnarko below Tenas Lake (630 m), gains `atnarko_bella_coola_rivers.r2` and nothing
+   else does; Seeley Creek
+   above the lake (2.6 km) loses its row; Weaver Lake and Kootenay Lake (Main Body) gain one note each, no creek does; four lakes swap
+   the Morgan and Little Mitten rows; `wbk:329220512` is no longer a named water.
+   Answers diff: those, plus no set lines and no dead fish bait on Kinbasket, Ross, Ahbau, Geese, Captain Harry and one unnamed lake
+   (5 and 6); one unnamed lake (7A and 7B) cites another rule for the same answer; Gwillim and Muncho show "1 over 50 cm" beside their 2.
+   Then `--with-data` and `-m slow`. Look at Weaver Lake and Kootenay Lake: "Part of this lake is closed" at the top, the lake open.
+- T1800 and T1801, the closures answered on the findings page (the same branch and the same new atlas): the exact lines are in
+   [tickets/T1800-files/mac-checks.md](../T1800-files/mac-checks.md).
 - T1643 (reuse of a finished build): `deploy/staging/site-all.sh --dry-run` still ends in wrangler's dry run on the Mac, and
    `node app/tools/smoke-staging.mjs --chrome` says "Chrome starts" there. Nothing is deployed.
 
@@ -241,6 +300,26 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     phone that updates from 1.0.0 with a saved part of the Fraser or the Coquihalla, that part's page says it is saved.
 50. T2020, on a phone: tap My location twice (the map follows you), then switch off "Precise Location" for the app or walk deep into a building. The map stays,
     the dot turns grey and a line says when you were here. Switch it on or go out: the dot is blue again and the line goes.
+
+30. The data build, from `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688, T1913). The step `gauges` measures the streams of each area
+    that has a dam's gauge and a free one: note its time. The build prints `km_outside_bc`: about 200 streams; ten or none, stop. After the release:
+    Lower Arrow Lake's area takes its colour from the Salmo River; the Kitsumkalum never shows a Skeena gauge; Facts of the Similkameen say
+    "198 km long in B.C." and "Similkameen Falls" at 193.1; Crest Lake, Drum Lake and Harewood Pond (7.6 m) have a depth. Expect about 713 fewer
+    coloured river pieces: twice that, stop. T1930: the depth lines' report says a shallow share for about 430 lakes (`shoal.said`);
+    under 350 or over 500, stop. Quatse Lake says about 49 %, Humamilt Lake about 31 %.
+32. T1939. Before the data build: `PYTHONPATH=. .venv/bin/python data/fetch_data.py --layers fish_observations` (a new column; the build stops without it). After the data build and
+    a new run feed, Facts: the lowest part of the Fraser and Skeena lists steelhead and salmon; "Fish seen here" has far fewer "1995"; Robson River shows
+    Emperor Falls and Falls of the Pool as waterfalls, each once; Buntzen Lake has no camping line.
+36. T1959. The data build must not stop with "water runs down" (it names the creek if it does). After the release: Laib Creek's Map, "Flows into
+    Cultus Creek" opens the part "Mouth → Laib Creek confluence", closed all year. `water_exit`: against staging, `down_part` changes for the 18 creeks
+    in the ticket (and T1686's lakes, T1759's order). Courtenay River, Conditions, Level: the tide sentence. After the feed worker's next clim:
+    `.venv/bin/python -m pipeline.tools.audit.tide_check --live https://data-staging.canifishthis.ca/feeds/live` says "0 missing".
+46. T2008. The data build writes `age-closed` by itself (about 180 bytes; it stops if no angler closure names an age). After the release, on a phone,
+    the Rules map: Idlewild Lake (Cranbrook) has red stripes and a red border over its own colour, light and dark; Salmon has none; the Key says
+    "Closed to most anglers 16 and over". The web walk (`tools/request-walk.mjs`) now fetches `age-closed` with paint: cut its pin again on that
+    release, and add the file to `first_paint` and `cold_load` in `contract.WEB_BUDGET` and to the first-paint list in `release-budget.test.ts`.
+51. T2021. The data build writes the column `rest` of `gauge_clim` by itself (climate about 43 kB bigger, gate 1,100,000). After the release: Kootenay
+    Lake at Queens Bay, alert form, Level: Middle, High and Very high give three different levels.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

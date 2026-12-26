@@ -29,12 +29,12 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from pipeline.atlas.fwa import FWADataAccessor, get_area_polys, get_lake_wbk_kind, source_tree
+from pipeline.atlas.fwa import FWADataAccessor, get_area_polys, get_lake_wbk_kind, get_waterbody_polys, source_tree
 
 from pipeline.atlas.graph.blk_chains import build_blk_chains, load_stream_fids
 from pipeline.common.io.export_gpkg import export_graph_gpkg, export_lake_io, export_tributaries
 from pipeline.atlas.graph.graph import build_section_geometries, build_stream_graph
-from pipeline.atlas.graph.names import resolve_names
+from pipeline.atlas.graph.names import plain_name, resolve_names
 from pipeline.atlas.graph.prune import SMALL_LOOP_TRIAL_M
 from pipeline.common.io.serialize import write_artifact
 from pipeline.atlas.splits.splits import load_split_defs
@@ -139,7 +139,7 @@ def _gnis_name_pairs(fwa: FWADataAccessor, layers, bbox=None) -> dict[str, tuple
     def _clean(n) -> str:
         if n is None:
             return ""
-        s = str(n).strip()
+        s = plain_name(str(n))
         return "" if s.lower() in ("", "nan", "none") else s
 
     def _cid(n) -> str:
@@ -179,26 +179,6 @@ def get_wetland_names(fwa: FWADataAccessor, bbox=None) -> dict[str, tuple]:
     ``kind='wetland'`` items keyed by wbk. The vast majority of the ~375k wetlands are unnamed and
     excluded here."""
     return _gnis_name_pairs(fwa, ("wetlands",), bbox)
-
-
-def get_waterbody_polys(fwa: FWADataAccessor, wbks: set[str], bbox=None) -> dict:
-    """wbk -> its (unioned) FWA polygon, for the given ``wbks`` across the lake/manmade/wetland layers.
-    Isolated named lakes/reservoirs and wetlands never become graph nodes, so they carry no section
-    geometry — this loads their OWN polygon so the registry can compute the MUs they intersect (a wbk
-    can span several reaches; they're unioned). Only wbks in ``wbks`` are kept."""
-    from shapely.ops import unary_union
-    if not wbks:
-        return {}
-    parts: dict[str, list] = {}
-    for layer in ("lakes", "manmade_waterbodies", "wetlands"):
-        if not fwa.has_layer(layer):
-            continue
-        gdf = fwa.get_layer(layer, columns=["WATERBODY_KEY"], bbox=bbox)
-        for row in gdf.itertuples():
-            wbk = str(row.WATERBODY_KEY) if row.WATERBODY_KEY else ""
-            if wbk in wbks and row.geometry is not None and not row.geometry.is_empty:
-                parts.setdefault(wbk, []).append(row.geometry)
-    return {w: (g[0] if len(g) == 1 else unary_union(g)) for w, g in parts.items()}
 
 
 def get_mu_polys(fwa: FWADataAccessor) -> dict:
@@ -506,6 +486,7 @@ class _Build:
         self.braid_sweep = None         # the braid sweep judged before the curated cuts (cut_curated)
         self.braid_swept: list = []     # the points it judged; cut_braids re-homes and reports against them
         self.area_defs: list = []
+        self.wetland_basins: dict[str, str] = {}   # {named wetland node: watershed code}, given once the registry says marsh
         self.catalog_polys: dict[str, dict] = {}   # {area_def id: {name: polygon}} for the lazy catalog
         self.clean_inside: dict[str, dict] = {}
         self.straddles: dict[str, dict] = {}     # T1474: {unit area id: {blk: [(a, b)]}} (`_cut_straddles`)
@@ -631,6 +612,10 @@ def load_fwa(b: _Build) -> None:
     print("loading stream fids ...")
     fids = load_stream_fids(fwa.tree, bbox=bbox)
     print(f"  {len(fids)} fids")
+    from pipeline.atlas.graph.lake_lines import give_to_their_lake
+    given = give_to_their_lake(fids, lake_kind, lambda wbks: get_waterbody_polys(fwa, wbks, bbox))
+    print(f"  (T1848) {sum(given.values())} line(s) drawn through {len(given)} lake(s) carried another key: "
+          + ", ".join(f"{' / '.join(nm for nm, _g in lake_names.get(w, ())) or 'unnamed'} (wbk {w}, {n})" for w, n in given.most_common()))
 
     # Curated lake polygons the FWA waterbody layer is missing (Redsand Lake). MUST run before
     # build_blk_chains: the whole mechanism is re-stamping FidRow.wbk inside each polygon, and the
@@ -801,6 +786,12 @@ def add_waters(b: _Build) -> None:
     # Minted edgeless (nothing flows through them) and given their FWA polygon as sidecar
     # geometry, so the membership passes below and the tile exporter both read ONE source.
     _all_wbks = get_all_waterbody_wbks(fwa, bbox)
+    # T1808: but not a polygon that is no water to fish (a swimming pool, a filled pond), each on the owner's word
+    from pipeline.atlas.splits import sea_shapes as _sea
+    from pipeline.atlas.waters import not_water as _nw
+    _none = _sea.load(CURATED.waters.not_water, _nw.FORMAT, "not water")
+    _all_wbks = _nw.leave_out(_all_wbks, graph, _none, strict=bbox is None)
+    print(f"  not water: {len(_none)} polygon(s) of the Freshwater Atlas left out: {', '.join(sorted(_none)) or '-'}")
     # Load every waterbody polygon ONCE. It is needed three times over: to mint the missing
     # nodes, to give the membership passes something to test, and as the shape the tiles draw.
     wb_polys = get_waterbody_polys(fwa, _all_wbks, bbox)
@@ -839,7 +830,7 @@ def add_waters(b: _Build) -> None:
         _ws = fwa.get_layer("named_watersheds", columns=["FWA_WATERSHED_CODE", "AREA_HA"], bbox=bbox)
         _bc = derive_basin_wsc(graph, wb_polys, (
             (_trim(str(c or "")) if not _wsc.is_unknown(str(c or "")) else "", a, g)
-            for c, a, g in zip(_ws["FWA_WATERSHED_CODE"], _ws["AREA_HA"], _ws.geometry)))
+            for c, a, g in zip(_ws["FWA_WATERSHED_CODE"], _ws["AREA_HA"], _ws.geometry)), held=b.wetland_basins)
         print(f"  basin_wsc: {_bc['given']:,} of {_bc['codeless_lakes']:,} lakes with no FWA code "
               f"lie in a named watershed")
     # NOT FISHING WATER (T152): sewage settling basins, mine tailing ponds and dumps are minted
@@ -1973,6 +1964,14 @@ def water_registry(b: _Build, graph, *, areas: bool = True) -> tuple[dict, dict]
     _wrep: dict = {}
     registry = _flowing.fold_widening_ponds(registry, graph, _wrep, kept_lakes=_flowing.load_pond_calls())
     info["widening_report"] = _wrep
+    # T1659: the ponds the owner himself called the river, which that test never takes (`flowing.fold_river_calls`)
+    # A creek known only by a found name is an item after `add_mined_names`: its ponds join it there
+    _rrep: dict = {}
+    _river_calls = _flowing.load_river_calls()
+    _found_calls = {p: i for p, i in _river_calls.items() if i.startswith("blk:")}
+    registry = _flowing.fold_river_calls(registry, graph, {p: i for p, i in _river_calls.items() if p not in _found_calls},
+                                         _rrep, subset=b.bbox is not None)
+    info["river_call_report"] = _rrep
     # T753 (owner 2026-11-15): a nameless line that leaves a lake and comes back into the same lake is the lake's, not
     # its river's (`registry.lake_loops`). After every fold, so the lake's holder is final (a river's own polygon or
     # widening keeps its loop as a braid). A loop that would divide its lake by a cut area stays with its river
@@ -1981,11 +1980,20 @@ def water_registry(b: _Build, graph, *, areas: bool = True) -> tuple[dict, dict]
     _lrep: dict = {}
     registry = move_lake_loops(registry, graph, _lrep, area_defs=b.area_defs if areas else None)
     info["lake_loop_report"] = _lrep
+    # P9 (owner 2026-11-26, "Treat marshes as lakes"): what is still a wetland after the folds is a lake
+    from pipeline.atlas.registry.still_water import marshes_are_lakes
+    _marsh: dict = {}
+    registry = marshes_are_lakes(registry, _marsh)
+    info["marsh_report"] = _marsh
     # T224 mined names: labels on the item that already owns the feature, after every grouping pass
     from pipeline.atlas.registry.mined import add_mined_names
     _mined_rep: dict = {}
     registry = add_mined_names(registry, graph, getattr(b, "_mined", []) or [], _mined_rep)
     info["mined_report"] = _mined_rep
+    _frep: dict = {}
+    registry = _flowing.fold_river_calls(registry, graph, _found_calls, _frep, subset=b.bbox is not None)
+    info["river_call_report"] = {k: ({c: n + _frep[k][c] for c, n in v.items()} if k == "counts" else v + _frep[k])
+                                 for k, v in _rrep.items()}
     # Which curated lake PART belongs to which lake (`item.part_of` in the bundle): written here,
     # once, from the polygons the ingest read; refused when they and this build disagree. A lake
     # with parts owns no section of its own (`add_lake_parts`).
@@ -2014,6 +2022,9 @@ def build_registry(b: _Build) -> None:
     # hand, so an FWA-unnamed water a regulation names still becomes an item. See
     # `pipeline.atlas.registry.build.pinned_by_override`.
     registry, _info = water_registry(b, graph)
+    # (RULINGS K12) a marsh the registry made a lake is in its watershed, as a lake FWA gives no code is
+    from pipeline.atlas.registry.basins import give_marshes_their_basin
+    registry = give_marshes_their_basin(registry, graph, _info["marsh_report"]["items"], b.wetland_basins)
     # (T1259) the assigned lines bring their geometry, not their old water's ids (`scrub_line_owner_refs`); every line
     # the line owners assign landed in its water's item (none pruned, none left behind), no id answers to two waters.
     # (review L1) The scrub runs AFTER `water_registry`'s inner passes (flowing folds, lake parts, MU sets): none of
@@ -2051,9 +2062,15 @@ def build_registry(b: _Build) -> None:
     _wrep = _info["widening_report"]
     print(f"  widening ponds (T679 #5): {_wrep['counts']} (held: two streams / a cut on its edge)")
     (out / "widening_fold_report.json").write_text(json.dumps(_wrep, indent=1) + "\n", encoding="utf-8")
+    _rrep = _info["river_call_report"]
+    print(f"  ponds the owner called the river (T1659): {_rrep['counts']}")
+    for _h in _rrep["held"]:
+        print(f"    NOT joined, a cut stands on its edge: {_h['pond']} ({_h['items'][0]}): {', '.join(_h['aliases'])}")
+    (out / "river_call_report.json").write_text(json.dumps(_rrep, indent=1) + "\n", encoding="utf-8")
     _lrep = _info["lake_loop_report"]
     print(f"  lake loops (T753): {_lrep['counts']} -> lake_loop_report.json")
     (out / "lake_loop_report.json").write_text(json.dumps(_lrep, indent=1) + "\n", encoding="utf-8")
+    print(f"  marshes read as lakes (P9): {len(_info['marsh_report']['items'])}")
     _mined_rep = _info["mined_report"]
     print(f"  mined names: {_mined_rep['labelled']} on an existing item, {_mined_rep['own_items']} item(s) of "
           f"their own, {_mined_rep['absent']} on a feature not in the atlas (pruned or absent) -> mined_names_report.json")
@@ -2117,6 +2134,12 @@ def build_registry(b: _Build) -> None:
                                       getattr(b, "tidal_ids", None) or {}, getattr(b, "coast_whole", {}),
                                       getattr(b, "coast_ok_cuts", {}), table=getattr(b, "split_authority", {}),
                                       strict=bbox is None)
+        # T1808: a piece of the sea the Freshwater Atlas draws as a lake (`splits.sea_shapes`), each on the owner's word
+        from pipeline.atlas.splits import sea_shapes as _sea
+        _sea_own = _sea.owners(graph, registry, _sea.load(CURATED.waters.sea_shapes), strict=bbox is None)
+        for _s, _o in _sea_own.items():
+            _owners.setdefault(_s, _o)
+        print(f"  sea shapes: {len(_sea_own)} section(s) of the sea the Freshwater Atlas draws as lakes: tidal")
         _rank1 = {s for s, o in _owners.items() if o.startswith(("split:", "water:"))}
         _cov = _coast.water_cover(graph, _rank1)
         if _cov != b.shore_tidal_cover:

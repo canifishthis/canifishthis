@@ -18,7 +18,7 @@ const byId = new Map(style.layers.map((l) => [l.id, l]));
 
 describe("area labels read one point per area", () => {
   const READS = { lake__label: "lake_label", park__label: "park_label", park_closed__label: "park_label",
-                  tidal_water__label: "tidal_water_label" } as const;
+                  tidal_water__label: "tidal_water_label", hazard_area__label: "hazard_area_label" } as const;
   for (const [id, sl] of Object.entries(READS)) {
     it(id, () => {
       const l = byId.get(id)!;

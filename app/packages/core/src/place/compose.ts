@@ -32,6 +32,8 @@ export const PLACE_WORDS = {
   outside: (water: string) => `${water} outside B.C.`,
   side: (n: number) => (n === 1 ? "Side channel" : `${n} side channels`),
   sideInside: (n: number, area: string) => `${n === 1 ? "Side channel" : "Side channels"} inside ${area}`,
+  /** (T1759, `isbug-r25-river-1`) a stretch with a closed area in its middle: "Davie River confluence → Source, except Nimpkish River Eco Reserve" */
+  except: (name: string, areas: readonly string[]) => `${name}, except ${areas.join(" and ")}`,
   main: "Main channel",
   inside: (area: string) => `Inside ${area}`,
   /** (owner 2026-12-04, T1414: "Side channel below Euchiniko River (Region 7A boundary)") */
@@ -92,10 +94,12 @@ export function joinFacts(pieces: readonly PlacePiece[]): PlacePiece {
     const k = JSON.stringify(w);
     if (!seen.has(k)) { seen.add(k); why.push(w); }
   }
+  const around = [...new Set(pieces.flatMap((p) => p.fact.around ?? []))];
   const kms = pieces.flatMap((p) => (p.km ? [p.km[0], p.km[1]] : []));
   return {
     fact: { v: 1, shape, ch: shape === "side" ? pieces.reduce((n, p) => n + p.fact.ch, 0) : 0, areas,
             why: shape === "stem" ? why.filter((w) => w.kind !== "drains") : why,
+            ...(around.length ? { around } : {}),
             rb: { lo: loAt < 0 ? null : pieces[loAt]!.fact.rb.lo, hi: hiAt < 0 ? null : pieces[hiAt]!.fact.rb.hi } },
     lo: loAt < 0 ? null : pieces[loAt]!.lo,
     hi: hiAt < 0 ? null : pieces[hiAt]!.hi,
@@ -153,8 +157,13 @@ function loneInsideArea(e: PlacePiece, all: readonly PlacePiece[], ends: EndsTab
   return null;
 }
 
-/** One entry's scope words (rule 2), before telling alike entries apart. */
+/** One entry's scope words (rule 2), before telling alike entries apart; (T1759) with the closed areas that lie inside it. */
 function scopeName(water: string, e: PlacePiece, all: readonly PlacePiece[], ends: EndsTable, areas: AreasTable): string {
+  const name = ownScope(water, e, all, ends, areas), around = e.fact.around ?? [];
+  return around.length ? PLACE_WORDS.except(name, around.map((a) => area(areas, a).short)) : name;
+}
+
+function ownScope(water: string, e: PlacePiece, all: readonly PlacePiece[], ends: EndsTable, areas: AreasTable): string {
   const f = e.fact;
   if (f.shape === "outside") return PLACE_WORDS.outside(water);
   const named = namingArea(e, areas);
@@ -223,8 +232,11 @@ export function nameEntries(water: string, entries: readonly { readonly key: num
 export type ChipTone = "closed" | "area" | "partly" | "reason";
 /** `land`: the area's kind when the map draws it in a colour of its own (a park), so the chip can wear that colour like a land tag (T1554) */
 export interface PlaceChip { readonly text: string; readonly tone: ChipTone; readonly rank: number; readonly land?: "park" }
-const landOf = (kind: AreaKind): { land: "park" } | Record<string, never> =>
-  kind === "provincial_park" || kind === "national_park" ? { land: "park" } : {};
+/** (T1722, owner 2026-12-22: "color should be better here.") a National Wildlife Area wears the park green too: the map draws one with its
+ *  own fishing rules in it. Read from the area's key (its catalogue layer), because an app already out refuses a kind it does not know. */
+const WILDLIFE_AREA = /^area:wildlife_areas_/;
+const landOf = (kind: AreaKind, key: string): { land: "park" } | Record<string, never> =>
+  kind === "provincial_park" || kind === "national_park" || WILDLIFE_AREA.test(key) ? { land: "park" } : {};
 
 /**
  * (T1191, owner P3: "area names plus ranked chips") A part's area chips, ranked (the access tags, Python's whole, draw
@@ -239,9 +251,9 @@ export function placeChips(fact: PlaceFact, areas: AreasTable, closedAllYear: bo
     if (w.kind === "no_access") continue;
     if (a.binds === "closes") out.push(a.in === "whole" ? { text: PLACE_WORDS.closedArea(w.short), tone: "closed", rank: 4 }
                                                          : { text: PLACE_WORDS.closedPartly(w.short), tone: "closed", rank: 4 });
-    else if (a.in === "whole") out.push(a.binds === "rules" ? { text: PLACE_WORDS.areaRules(w.short), tone: "area", rank: 5, ...landOf(w.kind) }
-                                                            : { text: PLACE_WORDS.inArea(w.short), tone: "area", rank: 6, ...landOf(w.kind) });
-    else if (a.binds === "rules") out.push({ text: PLACE_WORDS.partlyIn(w.short), tone: "partly", rank: 7, ...landOf(w.kind) });
+    else if (a.in === "whole") out.push(a.binds === "rules" ? { text: PLACE_WORDS.areaRules(w.short), tone: "area", rank: 5, ...landOf(w.kind, a.a) }
+                                                            : { text: PLACE_WORDS.inArea(w.short), tone: "area", rank: 6, ...landOf(w.kind, a.a) });
+    else if (a.binds === "rules") out.push({ text: PLACE_WORDS.partlyIn(w.short), tone: "partly", rank: 7, ...landOf(w.kind, a.a) });
   }
   if (closedAllYear && !out.some((c) => c.tone === "closed")) out.push({ text: PLACE_WORDS.closedAllYear, tone: "closed", rank: 4 });
   for (const w of fact.why) if (w.kind === "drains") out.push({ text: PLACE_WORDS.drainsTo(waterName(w.w)), tone: "reason", rank: 11 });

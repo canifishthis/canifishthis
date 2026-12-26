@@ -11,7 +11,8 @@ The RULINGS T4, T14, T18 amendments (T1053; all-year part proposed) and T19 (T11
    the Duncan's tributaries keep the Duncan's bull trout 2, not Kootenay Lake's tributaries' release
    (`read.ladder.OWN_ROW_BEATS_INHERITED`, `NEARER_ROW_BEATS_FARTHER`, `OWN_ROW_REPLACES_INHERITED`).
 2. **A DATED closure inherited from further down still closes**, even a stream with its own row, unless that stream
-   is exempt by a printed lift: the Granby is closed Jul 25-Sep 15 by the Kettle's tributaries' closure.
+   is exempt by a printed lift: Christina Creek is closed Jul 25-Sep 15 by the Kettle's tributaries' closure. The Granby is not:
+   the book prints it its own closure, in hours, and the owner took the printed one (RULINGS T26).
 3. **An ALL-YEAR inherited "No Fishing" yields** to the stream's own water-table row (`r<region>:`, never a zone line)
    or a nearer ✱ row, per fish that row speaks for: Dove Creek reopens for the fish Anderson Lake's ✱ release names
    and stays closed for the rest; Dick Creek, with no row, still closes under Eagle Creek's ✱ "No Fishing"
@@ -81,17 +82,20 @@ designations, and some labels sit on the wrong FWA line. Do not drop or rename t
 The book prints MACKENZIE CREEK ("No Fishing", p.38) under MU 4-21; the only Mackenzie Creek is in MU 4-31
 (`gnis:12042`). The fix is an override in `data/curated/regulations/book_name_links.json` keyed on the row as printed;
 the entry id keeps the printed MU (`r4:mackenzie_creek@4-21`). Do not "correct" the id or the MU in the corpus. Known
-errata: **Mackenzie Creek MU 4-21 -> 4-31.** Not found and not errata (`not_found` overrides): Frog Lake (MU 5-6),
-Redfern Lake (MU 5-15), Squirrel Lake (MU 6-1).
+errata: **Mackenzie Creek MU 4-21 -> 4-31.** A lake the Atlas leaves unnamed can carry the book's name while the gazetted lake of that name is
+elsewhere: Katherine Lake (MU 5-15) is `wbk:329184498`, not GNIS 11358, 111 km away (T1832). Local names of Cariboo lakes: the Land
+Use Plan's "Lakes Database" (openmaps `RMP_PLAN_NON_LEGAL_POLY_SVW`), which also placed Frog Lake (MU 5-6). Local names
+of all B.C.: the fish database FIDQ (`a100.gov.bc.ca/pub/fidq`, Single Waterbody Query): its name search reads "Alias Names", which no openmaps
+layer carries. It placed Redfern Lake (MU 5-15, `wbk:329355288`) and Squirrel Lake (MU 6-1, two lakes: `wbk:329126717`, `wbk:329126778`).
 
-## Two rows the province's newer book lost (Little Qualicum River, Lizard Lake): dropped, T1168, T1179
+## Two rows the province's August book lost and its December book brought back (Little Qualicum River, Lizard Lake), T1179
 
-Our copy (2025-11-18) prints LITTLE QUALICUM RIVER (1-6) and LIZARD LAKE (1-3); the gov.bc.ca copy edited 2026-08-25
-does not (rendered pp. 18-20; no notice says why) and prints PUNTLEDGE RIVER twice (pp. 19, 20). Owner, 2026-11-26: adopt
-the new book by hand, "drop the dropped rows by adding a drop boolean to the entries witrh a note why". So the two
-entries stay in the corpus with `drop: true` and a note (when the row was last printed, which book lost it); nothing
-deletes them and a re-read must not mint a second Puntledge. Until T1179 lands they are still live. The Province is
-asked in `BOOK-ERRORS-FOR-THE-PROVINCE.md` (entry 17).
+Our copy (2025-11-18) prints LITTLE QUALICUM RIVER (1-6) and LIZARD LAKE (1-3); the gov.bc.ca copy edited 2026-08-25 did
+not (rendered pp. 18-20), with no notice. The copy edited 2026-12-02 prints both again, in the same words. The owner's
+`drop` (2026-11-26) was for the August copy; shown the December one, he answered 2026-12-22 "we should update data so next
+build has changes?", read as: adopt the December copy, whose rows both stay live. No `drop` flag was ever written. Both
+newer copies print PUNTLEDGE RIVER twice (pp. 19, 20): a re-read must not mint a second Puntledge. The
+December copy is THE BOOK since T1179.
 
 ## Book errors we found, for the Province
 
@@ -313,8 +317,8 @@ and his word.
 - **Lower Shuswap closed stretch, "one km"** (8): the printed points are 1,738 m apart in a line and 2,075 m along the
   river; the printed points stand.
 - **Stamp Falls** (1): "500 m below the fishway" and "225 m below Deer Creek" disagree; the fishway measure is kept.
-- **Somass, "Paper Mill Dam upstream approximately 0.5 km to Collins Farm"** (1): the named ends, about 1.3 km apart,
-  win over the distance.
+- **Somass, "Paper Mill Dam upstream approximately 0.5 km to Collins Farm"** (1): DFO's distance and corner win over the
+  book's "approximately 1.0 km" (owner 2026-12-24, RULINGS E74).
 - **Thompson closed area at Juniper Beach, upper end** (3): "approximately 4 km" above the lower signs is used, not the
   point 1.5 km below Juniper Beach Park (it errs toward closed).
 - **Bulkley, two "all tributaries" rows** (6): one leaves out only the Suskwa, the other the Morice, the Suskwa and Two

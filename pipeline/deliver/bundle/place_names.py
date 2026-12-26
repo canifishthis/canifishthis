@@ -96,6 +96,9 @@ PARK_NAMES = {
     # its second name is cut off inside "Protected Area", the first name's own words: they are not said twice
     "dune za keyih protected area (frog-gataga p)": "Dune Za Keyih Protected Area (Frog-Gataga)",
 }
+#: (T1647) THE RESERVES WHOSE NAME THE FEDERAL LAYER BREAKS: it holds a "?" where it lost the glottal stop, the letter its own "WǪCHIIGII
+#: NANÉɁ" kept. Only that letter is put back; no page with the nation's own spelling was found (2026-12-26). Keyed as `PARK_NAMES`.
+RESERVE_NAMES = {"che? tl'uk deh": "Cheʔ Tl'uk Deh", "aje? salaa deh": "Ajeʔ Salaa Deh"}
 #: The layer's second name of a park, whole or cut off: "… Park [A.K.A. Indian Arm Park]" is "… Park (Indian Arm Park)".
 _AKA = re.compile(r"\s*[\[(]\s*a\.k\.a\.?\s*([^\])]*)[\])]?\s*$", re.I)
 #: "swiws PARK", "Nism̓aakqin PARK": a name in its own small letters keeps them, and its last word is "Park".
@@ -109,9 +112,9 @@ _SPACES = re.compile(r"\s+")
 
 def _as_written(name: str) -> str:
     """(T1921) A cased area name as B.C. Parks writes it: its second name in round brackets (`_AKA`), "Park" (`_PARK`), and the names the layer
-    breaks (`PARK_NAMES`)."""
+    breaks (`PARK_NAMES`; a reserve's: `RESERVE_NAMES`)."""
     name = _PARK.sub("Park", _AKA.sub(lambda m: f" ({m[1].strip()})", name))
-    return PARK_NAMES.get(name.lower(), name)
+    return (PARK_NAMES | RESERVE_NAMES).get(name.lower(), name)
 
 
 def area_display(name: str) -> str:
@@ -162,7 +165,7 @@ def case_core_names(con) -> list[tuple[str, str, str]]:
 def area_name_uncleaned(name: str) -> bool:
     """Whether a shown area name skipped `area_display`: its OpenStreetMap id still on, or the
     source's cut-off last word not restored; or (T1921) holds a "?" or a square bracket: a letter the source lost, for which
-    `PARK_NAMES` needs the park's real name. The tile export and the access rows refuse one."""
+    `PARK_NAMES` or `RESERVE_NAMES` needs the real name. The tile export and the access rows refuse one."""
     return bool(_OSM_ID.search(name or "") or _BROKEN.search(name or "")) or (name or "").rpartition(" ")[2] in _CUT_OFF
 
 
@@ -173,10 +176,10 @@ def display_case(name: str) -> str:
     Small words stay small after the first ("Dewdney and Glide Islands"); acronyms stay capitals
     (`ACRONYMS`); a word after "-", "/", "(" or a quote starts a word ("Tsi-Ezish", "Blue/Dease
     Rivers"); "Mc" keeps its capital ("McKenny"); after an apostrophe the word goes on in lower
-    case ("Field's Lease", "Arrow Lakes' Tributaries", an Indigenous "K'ómoks") except after an
-    O', D' or L' prefix ("O'Rourke Lake"). A name with lower-case letters keeps them, and only its
-    runs of two or more all-capitals words are re-cased — a book heading with a curator's note
-    after it: "HART LAKE (Fort St. James)" -> "Hart Lake (Fort St. James)". A lone word of four
+    case ("Field's Lease", "Arrow Lakes' Tributaries", an Indigenous "K'ómoks" or "K’ómoks") except after an
+    O', D' or L' prefix ("O'Rourke Lake"), and after a ":" inside a word too ("Pekw'xe:yles"). A name with
+    lower-case letters keeps them, and only its runs of two or more all-capitals words are re-cased — a book heading
+    with a curator's note after it: "HART LAKE (Fort St. James)" -> "Hart Lake (Fort St. James)". A lone word of four
     letters or fewer is an acronym and stays one ("CPR")."""
     if not name or not any(c.isalpha() for c in name):
         return name
@@ -196,7 +199,9 @@ def display_case(name: str) -> str:
             return w.lower()
         if nxt.isdigit() or (prev.isdigit() and i >= 2 and name[i - 2].isalpha()):
             return w                                # "JAJI7EM": a digit inside a word keeps the spelling
-        if prev == "'":
+        if prev == ":" and i >= 2 and name[i - 2].isalpha():
+            return w.lower()                        # (T1647) "XWOXWELÁ:LHP": a ":" inside a word is a letter's length
+        if prev and prev in "'’":                   # (T1647) the federal reserve names also write it "’" ("K’ÓMOKS")
             head = _WORD.findall(name[:i - 1])
             stem = head[-1] if head and name[:i - 1].endswith(head[-1]) else ""
             return w.capitalize() if stem in ("O", "D", "L") else w.lower()

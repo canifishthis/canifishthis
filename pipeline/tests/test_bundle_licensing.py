@@ -154,11 +154,13 @@ def _entries():
     return [elk, coal, cv]
 
 
-def _run(tmp: Path, sections: list[tuple], placements: list[tuple], carried: list[dict] = ()) -> Path:
+def _run(tmp: Path, sections: list[tuple], placements: list[tuple], carried: list[dict] = (),
+         by_law: list[dict] = ()) -> Path:
     run = tmp / "run"
     run.mkdir()
     # (T973) the units carried through a rowed no-unit water: none unless a test writes its own
     (run / "licensing_carried.jsonl").write_text("".join(json.dumps(c) + "\n" for c in carried))
+    (run / "licensing_by_law.jsonl").write_text("".join(json.dumps(c) + "\n" for c in by_law))    # (T1876)
     (run / "licensing_placement.jsonl").write_text("".join(
         json.dumps({"entry_id": e, "record_id": r, "kind": k, "placement": p, "reason": why,
                     "detail": "", "tributaries_pending": False}) + "\n"
@@ -183,10 +185,10 @@ class _Cov:
         self.rows[t] = n
 
 
-def _write(tmp, sections, placements=PLACED, entries=None, carried=()):
+def _write(tmp, sections, placements=PLACED, entries=None, carried=(), by_law=()):
     db = sqlite3.connect(":memory:")
     db.executescript(SCHEMA.read_text())
-    bundle_lic.write(db, _run(tmp, sections, placements, carried), entries or _entries(), _Cov(), SID)
+    bundle_lic.write(db, _run(tmp, sections, placements, carried, by_law), entries or _entries(), _Cov(), SID)
     return db
 
 
@@ -311,6 +313,26 @@ def test_a_carried_unit_the_bundle_cannot_hold_stops_the_build(tmp_path, monkeyp
         _write(tmp_path, [("r4:elk@4-2", "elk_river", "designation", "s:2", "trib")], carried=[row])
 
 
+BY_LAW = {"section_id": "s:2", "entry_id": "r4:elk@4-2", "record_id": "elk_river", "through": GRAVE}
+
+
+def test_a_section_classified_by_the_law_keeps_its_binding_and_says_why(tmp_path, monkeypatch):
+    """T1876: `designation_by_law` names the designation that binds the section and the silent rows passed."""
+    monkeypatch.setattr(bundle_lic, "ACKNOWLEDGED_CONFLICTS", {})
+    db = _write(tmp_path, [("r4:elk@4-2", "elk_river", "designation", "s:2", "trib")], by_law=[BY_LAW])
+    assert db.execute("SELECT * FROM designation_by_law").fetchall() == [
+        (2, "r4:elk@4-2", "elk_river", '[["gnis:9","Grave Creek"]]')]
+    assert db.execute("SELECT sid FROM designation_section").fetchall() == [(2,)]
+
+
+@pytest.mark.parametrize("row", [{**BY_LAW, "section_id": "s:3"}, {**BY_LAW, "section_id": "s:404"},
+                                 {**BY_LAW, "record_id": "x"}, {**BY_LAW, "through": ["Grave Creek"]}])
+def test_a_by_law_section_its_designation_does_not_bind_stops_the_build(tmp_path, monkeypatch, row):
+    monkeypatch.setattr(bundle_lic, "ACKNOWLEDGED_CONFLICTS", {})
+    with pytest.raises(SystemExit, match="1 row\\(s\\) of .*licensing_by_law.jsonl name a section"):
+        _write(tmp_path, [("r4:elk@4-2", "elk_river", "designation", "s:2", "trib")], by_law=[row])
+
+
 def test_a_run_from_before_the_carried_units_is_refused(tmp_path, monkeypatch):
     monkeypatch.setattr(bundle_lic, "ACKNOWLEDGED_CONFLICTS", {})
     run = _run(tmp_path, [], PLACED)
@@ -373,6 +395,7 @@ def _rules_fixture(tmp: Path, bound: list[tuple], unresolved: list[tuple]):
     (run / "licensing_placement.jsonl").write_text("")
     (run / "licensing_section.jsonl").write_text("")
     (run / "licensing_carried.jsonl").write_text("")                  # (T973) nothing carried
+    (run / "licensing_by_law.jsonl").write_text("")                   # (T1876) nothing by the law's words
     # no row names steelhead either: an empty steelhead presence, and the run's report saying so
     (run / "steelhead_presence.jsonl").write_text("")
     # the water the builder took out of every binding, written with the run: nothing tidal, and

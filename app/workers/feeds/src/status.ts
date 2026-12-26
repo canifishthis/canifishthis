@@ -1,6 +1,7 @@
 // T225 follow-up (owner 2026-10-28): the feeds' status — written by every run to R2 private/feeds/status.json, served
 // (no auth, small) as GET /status (HTML) and GET /status.json, and the alert hook: FEED_NOTIFY_URL is told ONCE per
 // state change of a feed (ok → degraded / failing / stale and back), never once per run.
+import { NOTICES_FORMATS } from "./dfo/notices";
 import { isVersioned, readStored, type Fetch, type Meter, type Store } from "./io";
 import { body as notifyBody } from "./notify";
 import { PUSH_TOKEN_MAX_AGE_DAYS } from "./push";
@@ -79,7 +80,7 @@ export interface Status {
 export const INPUT_FORMATS: Readonly<Record<string, readonly string[]>> = {
   "private/feeds/dfo/wording.json": [WORDING_FORMAT],
   "private/feeds/dfo/pairs.json": [FEED_FORMATS.dfoPairs],
-  "private/feeds/dfo/notices.json": [FEED_FORMATS.dfoNotices],
+  "private/feeds/dfo/notices.json": NOTICES_FORMATS,
   "feeds/inseason/matches.json": [INSEASON_LINKS_FORMAT],
 };
 

@@ -7,6 +7,17 @@ the Mac's page, `mac-data-build.md` on the `notes` branch. This page is the orde
 READY means: the code is written, its second review is done, `ci ok` is green on its last commit, main is merged in by its own thread, and
 it waits for no answer from the owner.
 
+**December 24, night:** everything is joined ([data-join.md](data-join.md) is the newest list). So the cloud did steps 1 and 2: the Mac starts at 3.
+
+**First, on the Mac (T1939):** `PYTHONPATH=. .venv/bin/python data/fetch_data.py --layers fish_observations`. The build
+needs its new column, and stops without it. Then check the row count (382,527 before; far fewer: stop), ask Dawson (the pin uploads about 134 MB), pin it by
+`docs/runbooks/refresh-sources.md`, and commit `pins.json` with the file's `.source.json`. Never build on the unpinned file.
+
+**Then, right before the build (T1686, T1827; found by the bug hunt, December 25):** make the past water levels again, or the side build runs for hours and stops at its
+end with "side clim.json differs from the live one". On the branch, on the same day as the build:
+`cp data/generated/gauges/feeds/clim.json data/generated/clim.before-1-1-0.json` (not in the feeds folder: an upload would take it along), then
+`.venv/bin/python -m pipeline.gauges.feed.climatology --out data/generated/gauges/feeds/clim.json`. That stop came already? Run these two, then the build line WITHOUT `--atlas`.
+
 1. **Ready, in this order:** #1135, #1141, #1224 (it holds #1220), #1207, #1247 (T1645 step 2), #1275 (T1686 and three more
    fixes; run the query in its ticket on today's bundle before the build), #1256 (T1675, T1657, T1751), #1255 (T1676, T1752), #1181 (T1720 and T1722), #1233 (the city rows he
    accepted), #1264 (T1832, Frog, Katherine, Redfern and two Squirrel Lakes), #1268 (T1753, T1754, T1755), then two branches
@@ -19,7 +30,7 @@ it waits for no answer from the owner.
 2. **All joined at once, December 24 (a trial, nothing kept): far more files clash than two at a time.** 32 besides the mini release,
    most at #1181, #1233, #1255, #1260 and #1268, some in code (`salmon.ts`, `words.ts`, `KeepTab.tsx`, `area_splits.py`, `cache.py`,
    `gear.py`). So (Claude's proposal) the cloud joins them when the list is closed, runs the tests that need no data, and gives the Mac the
-   finished branch as a git bundle. The Mac then starts at the generators and step 3. The rest of this step is for whoever joins them.
+   finished branch on GitHub ([data-join.md](data-join.md)). The Mac then starts at step 3. The rest of this step is for whoever joins them.
    **One branch, `data/1-1-0`:** origin/main, then merge them (merge commits, no squash) in the order of step 1, #1181 before #1233 (it is built on #1181).
    Expected clashes (tried in the cloud, December 22, with the six that are on GitHub): #1141, #1181, #1224, #1233, #1256 and #1268 each cut the mini release again
    (`app/packages/data/dev/mini-release`). Do not pick a side: cut it once more on this branch after the last merge. In
@@ -52,9 +63,15 @@ it waits for no answer from the owner.
    it needs rebuilding, build the atlas again on main.
    It also reads code files, packages and config: so no other atlas code lands on main between the build and the merge.
 7. **Main goes into `release/1.1.0` a second and last time** (rc.2 went out without the data), then rc.3. So until this step nothing
-   lands on main that 1.1.0 must not have: code structure fixes 1, 2 and 5, Dependabot, #1209 (that one waits for `v1.1.0`).
+   lands on main that 1.1.0 must not have: Dependabot, #1209 (that one waits for `v1.1.0`).
 8. **Shipping order, because of #1247,** on staging for rc.3 and again in production: the feeds worker that holds it, then the data release,
    then that release's day in `live`, at the top of `data/curated/dfo_salmon/notices.json`, once for each of the two places, and a sync.
+   **In production fill `live` only when a feeds worker that holds 5cfe4ceed (#1247) is live there:** an older one ends the only closure warning of phones on 1.0.0 after 30 days (bug hunt r105).
    If the worker that goes to production by December 31 does not hold #1247 yet, the worker is deployed once more before the data.
+
+9. **Before the first upload of the new data to staging (T1859, T1939):** the run timing job `feeds-runtiming.yml` must have run once by hand from main
+   with `upload` on and `allow_shrink` = "T1859: small ponds and creeks no longer count as spawning places". Dawson starts it (asked in the map
+   and gauges thread). Painted sections fall from about 433,000 to about 100,000, and `deploy/staging/upload.sh` starts the same job without that
+   reason: it would refuse, and the upload would stop. Check on GitHub that his run was green, before `upload.sh`.
 
 The Mac's own page with every command: `mac-build-steps.md` on the `notes` branch.

@@ -7,7 +7,7 @@
    None. The group keeps it only where the rules sending the other origin back hold wherever the total does.
 2. THE STEELHEAD ROW SAYS LESS. The size band's head already says "— 2 if one is a hatchery steelhead", so the kind's
    `size_note` is gone; duties "10 a year · stop fishing this river after 2 a day · record each on your licence right away"; the presence
-   line "A rainbow trout over 50 cm (20 in) here counts as a steelhead."
+   line "A rainbow trout over 50 cm (19.7 in) here counts as a steelhead."
 3. THE POSSESSION LINE IS ONE PLAIN SENTENCE PAIR. "Possession: 2 days’ quota. Fish at home don’t count."; the glossary term
    says one short line and one short example; the book's definition stays VERBATIM in its own field (`quote`), for a fold.
 """

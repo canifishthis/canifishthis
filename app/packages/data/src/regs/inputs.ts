@@ -13,7 +13,7 @@
  */
 import {
   broadOf, ruleIndex, segmentIndex, tapDay, viaOf, yearSegments,
-  type AkeyRow, type CellSection, type Day, type MayNeed, type DisplayFrame, type LadderFrameWire, type MergedPart, type Moment, type Picker,
+  type AkeyRow, type ByLaw, type CellSection, type Day, type MayNeed, type DisplayFrame, type LadderFrameWire, type MergedPart, type Moment, type Picker,
   type RegsInputs, type RegsTarget, type RegsYear, type RowsValue, type RuleIndex, type Statics, type Weekday,
 } from "@app/core";
 import { RegsStoreError } from "./errors";
@@ -71,21 +71,21 @@ async function keyed(store: InputsStore, key: AkeyRow, day: Day, weekday: Weekda
 
 /**
  * (T286, T980) WHAT EVERY TAP'S PAGE READS WHOLE, ONCE PER STORE (`loadRegsInputs`' first reads): statics, rules,
- * licensing, the section notes (T796), the carried units (T973) and the place words (T1191), with regs-sid and core open. The phone's prewarm
+ * licensing, the section notes (T796), the carried units (T973), the law's notes (T1940) and the place words (T1191), with regs-sid and core open. The phone's prewarm
  * (ui `prewarmRegs`) asks it before the reader taps, and the T286 count (`openCost.release.test.ts`) counts a tap after
  * it: ONE list, so the two cannot drift (T980: T973's `cw-through` was opened and read whole by the first tap, +5 calls,
  * because it was on neither).
  */
 export async function warmRegsStore(st: RegsStore): Promise<void> {
-  await Promise.all([st.statics(), st.rules(), st.lics(), st.sid(), st.core(), st.sectionNotes(), st.carriedUnits(), st.areaWords()]);
+  await Promise.all([st.statics(), st.rules(), st.lics(), st.sid(), st.core(), st.sectionNotes(), st.carriedUnits(), st.lawNotes(), st.areaWords()]);
 }
 
 /** The tap → `RegsInputs`. Throws `RegsInputsError` for a water or part the store does not hold, a `RegsStoreError` for a
  *  refused / damaged store, a `TapError` for a date that does not exist. */
 export async function loadRegsInputs(store: InputsStore, target: RegsTarget, day: Day, weekday: Weekday,
                                      calendarYear: number): Promise<RegsInputs> {
-  const [st, stored, lics, allNotes, carried] = await Promise.all([store.statics(), store.rules(), store.lics(), store.sectionNotes(),
-                                                                  store.carriedUnits()]);
+  const [st, stored, lics, allNotes, carried, byLaws] = await Promise.all([store.statics(), store.rules(), store.lics(), store.sectionNotes(),
+                                                                  store.carriedUnits(), store.lawNotes()]);
   const statics = staticsOf(st), sp = st.exportSpecies;
   const base = { target, day, weekday, calendarYear, lics, statics };
   const outside = (rules: RuleIndex) =>
@@ -97,7 +97,8 @@ export async function loadRegsInputs(store: InputsStore, target: RegsTarget, day
     const mayNeed = mayNeedOf(carried, [target.handle], tapDay(day, calendarYear).day);   // (T973)
     // (T672 1b) a key-less section is outside B.C., or tidal water: regs-sid `section_tidal` says which (a release cut
     // before the table cannot say, and reads as outside, as it always did)
-    if (a === 0) return { ...base, notes, mayNeed, item: null, partIx: 0, place: null, ...outside(ruleIndex(stored, new Map(), sp)),
+    const byLaw = byLaws.get(target.handle) ?? null;                     // (T1940)
+    if (a === 0) return { ...base, notes, mayNeed, byLaw, item: null, partIx: 0, place: null, ...outside(ruleIndex(stored, new Map(), sp)),
                           tidalPart: (await store.sectionTidal(target.handle)) === true };
     const pl = await store.sectionPlace(target.handle);
     if (pl === null) throw new RegsInputsError(`regs: section ${target.handle} has a key (${a}) but no place`);
@@ -105,7 +106,7 @@ export async function loadRegsInputs(store: InputsStore, target: RegsTarget, day
     const name = (placeRow.names as Readonly<Record<string, string>>)[key.kind];
     if (name === undefined) throw new RegsInputsError(`regs: place ${pl} has no name for a ${key.kind}`);
     const k = await keyed(store, key, day, weekday, calendarYear);
-    return { ...base, notes, mayNeed, item: null, partIx: 0, place: { label: placeRow.label, name }, key, s: k.s, cell: k.cell,
+    return { ...base, notes, mayNeed, byLaw, item: null, partIx: 0, place: { label: placeRow.label, name }, key, s: k.s, cell: k.cell,
              frames: k.frames, year: k.year, ruleset: k.ruleset, rules: ruleIndex(stored, viaOf(k.ruleset), sp), mergedParts: null,
              ...k.trout };
   }
@@ -121,12 +122,13 @@ export async function loadRegsInputs(store: InputsStore, target: RegsTarget, day
                  parts: parts.map((p) => p.facts), partSections: parts.map((p) => p.sections), picker, steelhead: it.steelhead };
   const part = parts[partIx]!;
   // (T796) a part's notes are its sections' (water `part_section`): read only when the release has any note
-  const partSids = allNotes.size || carried.size ? [...(await store.partLengths(ord, partIx)).keys()] : [];
+  const partSids = allNotes.size || carried.size || byLaws.size ? [...(await store.partLengths(ord, partIx)).keys()] : [];
   const notes = allNotes.size ? notesOfSections(allNotes, partSids) : [];
   const mayNeed = carried.size ? mayNeedOf(carried, partSids, tapDay(day, calendarYear).day) : [];   // (T973) its sections'
+  const byLaw = lawOfSections(byLaws, partSids);                       // (T1940)
   if (part.akey === null)
     // (T672) a key-less part is outside B.C., or the release's tidal piece: the store says which (`part.tidal`)
-    return { ...base, notes, mayNeed, item, partIx, place: null, ...outside(ruleIndex(stored, new Map(), sp)), tidalPart: part.tidal };
+    return { ...base, notes, mayNeed, byLaw, item, partIx, place: null, ...outside(ruleIndex(stored, new Map(), sp)), tidalPart: part.tidal };
 
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- a store cut before `part_place` (test stores)
   const [key, places] = await Promise.all([store.akey(part.akey), store.partPlaces ? store.partPlaces(ord) : null]);
@@ -134,9 +136,16 @@ export async function loadRegsInputs(store: InputsStore, target: RegsTarget, day
   // (T1191, T1199 pick D) the page's part's place facts, where the release ships them (the closed banner names its area)
   const fact = places?.parts.get(partIx) ?? null;
   if (places && !fact) throw new RegsInputsError(`regs: ${target.item} part ${partIx} has no place facts in a release that ships them`);
-  return { ...base, notes, mayNeed, item, partIx, place: null, partPlace: places && fact ? { fact, areas: places.areas, parts: places.parts } : null, key, s: k.s, cell: k.cell, frames: k.frames, year: k.year, ruleset: k.ruleset,
+  return { ...base, notes, mayNeed, byLaw, item, partIx, place: null, partPlace: places && fact ? { fact, areas: places.areas, parts: places.parts } : null, key, s: k.s, cell: k.cell, frames: k.frames, year: k.year, ruleset: k.ruleset,
            ...k.trout, rules: ruleIndex(stored, viaOf(k.ruleset), sp),
            mergedParts: await mergedParts(store, stored, sp, parts, picker, partIx, day, weekday, calendarYear) };
+}
+
+/** (T1940) The law's note of a part: its first section's that has one, in section order; null: none. */
+function lawOfSections(all: ReadonlyMap<number, ByLaw>, sids: readonly number[]): ByLaw | null {
+  if (!all.size) return null;
+  const at = [...sids].sort((x, y) => x - y).find((s) => all.has(s));
+  return at === undefined ? null : all.get(at)!;
 }
 
 /** (T973) The carried units of these sections (release `cw-through`), each once, in section order; `part` where it holds

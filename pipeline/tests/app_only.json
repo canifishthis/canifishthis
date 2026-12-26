@@ -3,6 +3,7 @@
  "files": [
   "pipeline/tests/test_access_tags.py",
   "pipeline/tests/test_added_streams_tributaries.py",
+  "pipeline/tests/test_age_closed.py",
   "pipeline/tests/test_answers_28_live.py",
   "pipeline/tests/test_answers_f0_page_possession.py",
   "pipeline/tests/test_answers_keep_answers_live.py",
@@ -168,6 +169,7 @@
   "pipeline/tests/test_t1199_within_follows_the_cut.py",
   "pipeline/tests/test_t1339_catch_before_the_pr.py",
   "pipeline/tests/test_t1677_salmon_page_reader.py",
+  "pipeline/tests/test_t1808_sea_shapes.py",
   "pipeline/tests/test_t1827_gauge_levels.py",
   "pipeline/tests/test_t207_split_confidence.py",
   "pipeline/tests/test_t668_salmon_who.py",

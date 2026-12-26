@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Moment } from "../answers.generated";
 import type { HydRes } from "./card";
 import {
-  anglerOf, answerTxt, caveatsOf, closedToAgeYear, daysTxt, gearInPart, inPartOf, KEEP_FAMS, momentTxt, partClosedOf, sideOf, timedOf,
+  anglerOf, answerTxt, caveatsOf, closedToAgeYear, daysTxt, gearInPart, inPartOf, KEEP_FAMS, momentTxt, partClosedOf, placeRulesOf, sideOf, timedOf,
 } from "./caveats";
 import type { DisplayFrame, ExportRule, RegsInputs, RuleFacts, RuleIndex, RuleView, RowsValue } from "./inputs";
 import type { CaveatVM } from "./model";
@@ -78,6 +78,14 @@ describe("(T623 F4) partClosedOf: a closure of a part of the water the map can't
       ["No fishing · Mar 15–May 14 | Where: Entire area north of Albas (map B in the regulations)"]]);
     // another day than today says the day
     expect(partClosedOf(s, lake, { month: 11, day: 11 })!.title).toBe("Part of this lake is closed on Nov 10");
+  });
+  it("(T1801) every closed part red on the map: the page says so; one the map cannot show keeps the older words", () => {
+    const red = (r: typeof bay) => ({ ...r, export: { ...r.export, not_yet_mapped: { part: r.part!, drawn: true } } });
+    const calm = (...rules: (typeof bay)[]) => partClosedOf(settled({ day: NOV10, inpart: rules.map((rule) => ({ rule, now: rule.rix === 11 })) }), lake, NOV10)!.calm;
+    expect(calm(red(bay), red(albas))).toBe("The red part of the map is closed at those times. This page shows the rest of the lake.");
+    // a day none of them is closed: the map has no red, so the page names none
+    expect(calm(red(albas))).toBe("This page shows the rest of the lake.");
+    expect(calm(red(bay), albas)).toBe("The map cannot show that part yet. This page shows the rest of the lake.");
   });
   it("not in force on the day: a standing warning, every closure listed with its dates", () => {
     const s = settled({ day: { month: 7, day: 1 }, inpart: [{ rule: albas, now: false }, { rule: bay, now: false }] });
@@ -208,6 +216,11 @@ describe("sideOf / anglerOf", () => {
     expect([c.title, plain(c.items[0]!.what), c.items[0]!.where, c.items[0]!.rule]).toEqual(["⚠ Closed to some anglers", "Angling closed to guided anglers", null, a.key]);
     expect(c.hot).toBe(false);
   });
+  it("(T1885, owner 2026-12-24) a closure to people from outside Canada says it applies on the page's day", () => {
+    const label = "People from outside Canada may not fish here on Saturdays and Sundays, Sep 1–Oct 31, without a licensed guide";
+    const c = anglerOf(settled({ anglerclosed: [view(7, 3351, { label }, { closed_to: { residency: ["non_resident_alien"], guidance: ["non_guided"] } })] }))!;
+    expect(plain(c.items[0]!.what)).toBe(`${label} (applies {day})`);
+  });
   // MUTATION: read the words, or any angler closure, as a closure to an age -> the Skeena's weekend zones turn red
   it("(T1750) hot only where a rule closes the water to an age, read from its stored `closed_to`", () => {
     const youth = view(6, 3351, { label: "Angling closed to anglers 16 and over" }, { closed_to: { age: ["16_plus"] } });
@@ -279,6 +292,39 @@ describe("caveatsOf: renderCard's order, open keyed days only", () => {
     expect(caveatsOf(inp, settled({ side: [s], anglerclosed: [a] }), () => settled({}), NONE).map((c) => c.kind)).toEqual(["side", "angler"]);
     for (const status of [{ status: "closed" }, { status: "tidal" }, null])
       expect(caveatsOf(inp, settled({ side: [s], status: status as unknown as DisplayFrame }), () => settled({}), NONE)).toEqual([]);
+  });
+});
+
+describe("(T1722) placeRulesOf: the rules of an area another authority runs, listed together", () => {
+  const cited = { link: "gazette.gc.ca", url: "https://gazette.gc.ca/x", quote: "q", body: "Canadian Wildlife Service", place: "wildlife_area" as const };
+  const at = "r2:widgeon_valley_nwa_local@2-8";
+  const prov = { rank: -1, entry_name: "Widgeon Valley National Wildlife Area" };
+  const shore = view(1, 529, { entry_id: at, prov, parts: { what: "No angling (from shore)", where: "within the area" } }, {}, { cited, closure: undefined });
+  const lead = view(2, 529, { entry_id: at, prov, parts: { where: "within the area" } }, {}, { cited, closure: undefined, title: "No lead sinkers" });
+  const night = view(3, 529, { entry_id: at, prov, parts: { what: "No fishing" } }, {}, { cited, closure: true });
+  const book = view(4, 529, {}, {}, { closure: undefined });
+  const inp = (...reach: number[]) => ({ rules: indexOf([shore, lead, night, book]), ruleset: { reach, trib: [] } }) as unknown as RegsInputs;
+  it("each rule in its own words, one source link under the last; a closure and the book's rules are not here", () => {
+    const [c, ...more] = placeRulesOf(inp(1, 4, 2, 3)) as [CaveatVM, ...CaveatVM[]];
+    expect(more).toEqual([]);
+    expect([c.kind, c.title, c.items.map((x) => [plain(x.what), x.rule, x.book])]).toEqual(["place", "Rules in Widgeon Valley National Wildlife Area", [
+      ["No angling (from shore)", shore.key, []], ["No lead sinkers", lead.key, [{ t: "web", s: "gazette.gc.ca", url: cited.url }]]]]);
+  });
+  it("none where only a closure, or only the book, speaks; none with no rule set", () => {
+    expect([placeRulesOf(inp(3, 4)), placeRulesOf({ ...inp(), ruleset: null })]).toEqual([[], []]);
+  });
+  it("(T1947) a federal law's duty is no area's rule: no block (the fish's own line says it)", () => {
+    const law = view(6, 529, { entry_id: "z1:steelhead_stop_law", prov: { rank: 3, entry_name: "Steelhead" }, parts: { what: "Stop" } }, {},
+                     { cited: { ...cited, place: "federal_law" }, closure: undefined });
+    expect(placeRulesOf({ rules: indexOf([law]), ruleset: { reach: [6], trib: [] } } as unknown as RegsInputs)).toEqual([]);
+  });
+  it("two areas on one part: a block each, under its own name with its own link", () => {
+    const other = view(5, 529, { entry_id: "r2:park_local@2-8", prov: { rank: -1, entry_name: "Swan Park" }, parts: { what: "No boats" } }, {},
+                       { cited: { ...cited, link: "swan.ca", url: "https://swan.ca/x", place: "city_park" }, closure: undefined });
+    const both = { rules: indexOf([shore, other]), ruleset: { reach: [1, 5], trib: [] } } as unknown as RegsInputs;
+    expect(placeRulesOf(both).map((c) => [c.title, plain(c.items[0]!.what), c.items[0]!.book, c.land ?? null])).toEqual([
+      ["Rules in Widgeon Valley National Wildlife Area", "No angling (from shore)", [{ t: "web", s: "gazette.gc.ca", url: cited.url }], "park"],
+      ["Rules in Swan Park", "No boats", [{ t: "web", s: "swan.ca", url: "https://swan.ca/x" }], null]]);
   });
 });
 

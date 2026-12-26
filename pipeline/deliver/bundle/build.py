@@ -30,6 +30,7 @@ from pathlib import Path
 
 from pipeline.gauges.consume import bundle_tables as _gauge_tables
 from pipeline.common.curated import CURATED, GENERATED, REPO_ROOT, SOURCE
+from pipeline.deliver.bundle import other_names as _other_names
 from pipeline.deliver.bundle import rules as _rules
 from pipeline.common.registry_kinds import is_water
 from pipeline.common.search_key import search_key, stored_key
@@ -337,6 +338,13 @@ def _water_places(build_dir: Path, graph, registry_items: list[dict]) -> dict:
     return out
 
 
+def area_ha(ha: float) -> float | int:
+    """A lake's size as `item.area_ha` holds it: whole from 10 ha, one decimal below, two under 0.1 ha and never 0."""
+    if ha >= 9.95:
+        return int(round(ha))
+    return round(ha, 1) if ha >= 0.1 else max(round(ha, 2), 0.01)
+
+
 def _lake_areas(db: sqlite3.Connection, build_dir: Path, registry_items: list[dict],
                 cov: Coverage) -> None:
     """`item.area_ha`: how big each LAKE is, for ranking — the lake's size signal, as stream
@@ -346,8 +354,8 @@ def _lake_areas(db: sqlite3.Connection, build_dir: Path, registry_items: list[di
     loaded, and a lake has no magnitude: the app stood a constant in for every lake (Williston
     ranked like a pond). The area is the SAME polygon the tile draws (`waterbody_polys.pkl`, the
     tile's `area_m2`), read from the same build, so the two cannot be of different vintages.
-    Whole hectares: ranking is log-scaled, and a pond under half a hectare reads 0, which is what
-    it is next to a lake. One value per lake item (a lake part's is its own polygon's); NULL for
+    Whole hectares from 10 up. (T1686) Below that the Facts tab shows it to a reader, so one decimal, and
+    under 0.1 ha two, never 0: 346 lakes had no Size and 0.6 and 1.4 ha read the same. One value per lake item (a lake part's is its own polygon's); NULL for
     every other kind. Measured: 7,742 lakes, Williston 172,669 ha, median 17 ha."""
     poly_path = build_dir / "waterbody_polys.pkl"
     if not poly_path.exists():                  # P2: no missing-file fallbacks
@@ -362,7 +370,7 @@ def _lake_areas(db: sqlite3.Connection, build_dir: Path, registry_items: list[di
             continue
         got = [polys[s] for s in i.get("section_ids", []) if s in polys]
         if got:
-            rows.append((int(round(sum(g.area for g in got) / 1e4)), i["id"]))
+            rows.append((area_ha(sum(g.area for g in got) / 1e4), i["id"]))
     db.executemany("UPDATE item SET area_ha = ? WHERE item_id = ?", rows)
     cov.filled("item.area_ha", len(rows))
 
@@ -631,6 +639,8 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     import pickle
     registry_items = json.loads(registry.read_text())["items"]
     _items(db, build_dir, registry_items, cov)
+    # (T1923) the other names a page says, and each findable by search
+    _other_names.write(db, cov)
     _lake_areas(db, build_dir, registry_items, cov)
     # (T1199, E30) the sections each cut area's CUT puts inside it, for the inside measure (`side_channels.inside_rows`)
     _lap("registry, items, lake areas")
@@ -641,6 +651,9 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     _area_held, _area_follow = _cut_area_members(registry_items, _handle_table(build_dir)[1], build_dir,
                                                  _area_split_defs())
     _area_holds = _cut_area_holds(registry_items, _handle_table(build_dir)[1], build_dir)
+    # (T1802) the sections in each area the book warns about, for the warning on their waters' pages
+    from pipeline.deliver.bundle.outside_note import hazard_sections as _hazard_sections
+    _hazards = _hazard_sections(_area_split_defs(), registry_items, _handle_table(build_dir)[1])
     # THE BOOK'S RIVER PAIRINGS, READ FROM THE CATALOGUE NOW (T76): the donor panels below treat a continuation's gauges
     # as a section's own, and they are built while the graph is loaded — before `entry` exists. Read from the catalogue
     # the rules will be written from (the same sources, the same registry, `rules.read_entries`), against `item` alone,
@@ -696,6 +709,12 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     with geom_path.open("rb") as fh:
         geoms = pickle.load(fh)
     _lap("geometries.pkl load")
+    # (T1858) a river that leaves B.C. for good has no mouth here; needs the shapes, and nothing has read the spans yet.
+    # The outline is the atlas's to keep: this step writes nothing into the source tree
+    from pipeline.atlas.splits.bc_boundary import load_outline
+    _outline = load_outline(tree, write_cache=False)
+    _spans.write_border_ends(db, graph, build_dir, geoms, _outline)
+    _km_outside_bc = _spans.km_outside_bc(db, graph, build_dir, geoms, _outline)      # (T1869)
     _place_water(db, build_dir, places, registry_items, geoms, _reaches, cov)
     _lap("place water")
     # (T1530 P2, the owner's one approved pool) THE GAUGE TABLES IN A FORKED CHILD beside access and the rules: they
@@ -838,6 +857,9 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
             from pipeline.deliver.bank_side import stamp_book_sides as _book_sides
             for _rule, _why in _book_sides(_payload, db, (Path(tiles) if tiles else GENERATED.tiles) / "layers").items():
                 print(f"     B.C. Synopsis: {_rule}: no side cue on {_why}", file=sys.stderr)
+            # (T1801) the closed part of a lake, coloured on the Game fish map on its rule's own days
+            from pipeline.deliver.closed_parts import stamp as _closed_parts
+            print(f"     B.C. Synopsis: {_closed_parts(_payload, db)} closed lake parts drawn", file=sys.stderr)
             _salmon.write_bundle(db, _payload, _salmon_secs)
             cov.filled("salmon_section", len(_salmon_secs))
             # (T228) each DFO place's own words, for a salmon cut no split names; its chains' places, narrowest first
@@ -854,8 +876,9 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
         from pipeline.deliver.bundle import outside_note as _outside_note
         from pipeline.deliver.bundle.read import rules_from as _rules_from
         from pipeline.deliver.bundle.rules import closure_grade as _closure_grade
+        # (T1802) and every water in an area the book warns about says the book's warning (`outside_note.hazard_notes`)
         _outside_note.write(db, _area_defs(), (Path(tiles) if tiles else GENERATED.tiles) / "layers",
-                            _read_handles(build_dir)[1], cov,
+                            _read_handles(build_dir)[1], cov, hazards=_hazards,
                             grades={(x["entry_id"], x["rule_id"]): _closure_grade(x) for x in _rules_from(db)})
         _lap("rules, salmon, labels, outside notes")
         _derived.write(db, cov, places=places)
@@ -863,6 +886,9 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
         _continuation.write(db, _continues, cov, built_with=_settled)
         _gauges.join(db, cov)                   # (T1530 P2) the gauge tables, before `section_down` is read below
         _lap("gauges + clim (joined)")
+        from pipeline.gauges.consume.tidal import unflagged_on_tidal_water as _unflagged
+        for _st, _nm in _unflagged(db):             # (T1686) a person reads each and adds it to the list with a reason
+            print(f"  TIDE: gauge {_st} ({_nm}) stands on tidal water and is not in gauges/tidal_stations.json")
         # (T1140) a part with no main stem: its channels' joins the flow does not say, and the area it lies inside —
         # measured on the shapes, before the marks and names are read from the spans
         _side_channels.write(db, named_geo, build_dir, cov, added=_added_names, marks=_stem_marks, held=_area_held,
@@ -956,6 +982,8 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
         ("section_handles", _handles_digest),
         # THE REGISTRY THE TILES MUST ALSO CARRY (P2): names and kinds, not only handles.
         ("registry_digest", _registry_digest),
+        # (T1869) the km of a river below the B.C. border, so a km can be said from its real mouth
+        (_spans.KM_OUTSIDE_BC, json.dumps(_km_outside_bc, separators=(",", ":"))),
         # THE TWO KEYS THE CLIENT ACTUALLY READS, and neither was written.
         #
         # `source.ts` asks for `version` and `valid_until`; this table held `schema`,

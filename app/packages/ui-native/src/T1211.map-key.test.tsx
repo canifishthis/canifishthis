@@ -38,6 +38,16 @@ const chipWord = () => screen.getByTestId("map-key-word").textContent;
 const words = () => screen.queryAllByTestId("legend-entry").map((e) => e.textContent);
 
 describe("(T1211) the floating Map key", () => {
+  it("(T2008) a line for the lakes with red stripes, where the release says which they are; never on the Salmon map", () => {
+    windowWidth(390);
+    const line = (mode: "standard" | "salmon", age: object | undefined) => {
+      cleanup();
+      render(<MapLegend col={col(mode, { mapStatus: { index: { age } } })} conditions={false} palette={LIGHT} theme="light" mapDay={null} />);
+      fireEvent.click(screen.getByTestId("map-key-chip"));
+      return screen.queryByTestId("legend-age-closed")?.textContent ?? null;
+    };
+    expect([line("standard", {}), line("standard", undefined), line("salmon", {})]).toEqual(["Closed to most anglers 16 and over", null, null]);
+  });
   it("closed: a chip named \"Key\", a 44 x 44 target, no bar and no entries", () => {
     windowWidth(390);
     show();

@@ -61,7 +61,7 @@ def test_the_admin_areas_are_drawn_from_the_export_source_tree(tmp_path, monkeyp
     counts = export.export_admin(tmp_path / "layers", source=src)
     regions = [json.loads(x)["properties"]["region_id"] for x in
                (tmp_path / "layers" / "region.geojsonl").read_text().splitlines() if x.strip()]
-    assert sorted(regions) == ["1", "1", "2", "2"]          # the areas.json def's two, then the wmu dissolve's two
+    assert sorted(regions) == ["1", "2"]          # the areas.json def's two, each once (T1688)
     assert counts["no_access"] == 1 and counts["indigenous_land"] == 1 and counts["parcel"] == 1
 
 

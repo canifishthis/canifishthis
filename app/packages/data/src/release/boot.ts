@@ -210,8 +210,8 @@ export interface Booted {
 
 /** (T1980) How long the website waits for the server to say which rules are the newest, before it opens the ones it kept. */
 export const KEPT_AFTER_MS = 5000;
-/** What the map starts with. */
-const START_FILES = ["paint", TILE_KEYS_FILE] as const;
+/** What the map starts with. (T2008) `age-closed`: the paint waits for it (`loader.paint`). */
+const START_FILES = ["paint", TILE_KEYS_FILE, "age-closed"] as const;
 /** The kept manifest's name beside the kept files (nothing is served there). */
 const keptAt = (base: string) => `${base}kept-manifest.json`;
 type WebCache = Awaited<ReturnType<ReleasePlatform["releaseCache"]>>;

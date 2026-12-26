@@ -1,0 +1,564 @@
+{
+ "basemap": null,
+ "bundle": {
+  "entries_digest": "7a71d235033a441c",
+  "reach_digest": "3b7cd93b29f5af94"
+ },
+ "data_release": "r-1023d6d35ddf",
+ "files": {
+  "access": {
+   "bytes": 45,
+   "format": "access/1",
+   "gz": 65,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "8859d2008169f94aee4f4f16d7a3127e0700e392e716ec0428a8a50e3a2b5504",
+   "url": "r-1023d6d35ddf/access-8859d2008169.bin.gz"
+  },
+  "access-tags": {
+   "bytes": 621,
+   "format": "access-tags/1",
+   "gz": 341,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "eaadbece68e42ba6f81a8c088e0d5b8808c298a4e541af74e41fd8822998cb24",
+   "url": "r-1023d6d35ddf/access-tags-eaadbece68e4.bin.gz"
+  },
+  "age-closed": {
+   "bytes": 15,
+   "format": "age-closed/1",
+   "gz": 35,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "3dfc8872531dd04337452326612a12835a836b5acfee826f14fea42b61ac508b",
+   "url": "r-1023d6d35ddf/age-closed-3dfc8872531d.bin.gz"
+  },
+  "climate": {
+   "bytes": 16384,
+   "format": "climate/2",
+   "gz": 528,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "42321723d4e9dc7949627d5d51f38fec99d12a34faebb586ba7865751f70a97f",
+   "url": "r-1023d6d35ddf/climate-42321723d4e9.sqlite.gz"
+  },
+  "conditions": {
+   "bytes": 53248,
+   "format": "conditions/1",
+   "gz": 4693,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "34ca6deb54d7558588b8e95874858a60a0d716cfdfedd7030a04a0351af58e68",
+   "url": "r-1023d6d35ddf/conditions-34ca6deb54d7.sqlite.gz"
+  },
+  "core": {
+   "bytes": 81920,
+   "format": "core/1",
+   "gz": 2639,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "b14cad13390fa680661debd7af3ed8957149576ab072e9fa30540c1d61fee975",
+   "url": "r-1023d6d35ddf/core-b14cad13390f.sqlite.gz"
+  },
+  "core-1": {
+   "bytes": 61440,
+   "format": "core-slice/1",
+   "gz": 1944,
+   "region": "1",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "58b839347c2b8fdf73cec5da7374369197b61fca0f27121099dffef8b8f95049",
+   "slice_of": "core",
+   "url": "r-1023d6d35ddf/core-1-58b839347c2b.sqlite.gz"
+  },
+  "core-2": {
+   "bytes": 61440,
+   "format": "core-slice/1",
+   "gz": 2087,
+   "region": "2",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "a5779e1f2de26e4adb282e839b93c57e0c17aec346bab4d78e99d49fc593526d",
+   "slice_of": "core",
+   "url": "r-1023d6d35ddf/core-2-a5779e1f2de2.sqlite.gz"
+  },
+  "core-3": {
+   "bytes": 61440,
+   "format": "core-slice/1",
+   "gz": 1223,
+   "region": "3",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "65809d18727f8752558b514c45872316515ba2e1d243243af863c34a876082e3",
+   "slice_of": "core",
+   "url": "r-1023d6d35ddf/core-3-65809d18727f.sqlite.gz"
+  },
+  "core-4": {
+   "bytes": 61440,
+   "format": "core-slice/1",
+   "gz": 1223,
+   "region": "4",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "8221ee2a7333b227be7fbd0b4657f813348e0db8f8b00139ebf3ee75c9b80593",
+   "slice_of": "core",
+   "url": "r-1023d6d35ddf/core-4-8221ee2a7333.sqlite.gz"
+  },
+  "core-5": {
+   "bytes": 61440,
+   "format": "core-slice/1",
+   "gz": 1223,
+   "region": "5",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "7d600031c3c19ca676afc88b54fa20a1fc10e835bdbca500fc170a98a39e266b",
+   "slice_of": "core",
+   "url": "r-1023d6d35ddf/core-5-7d600031c3c1.sqlite.gz"
+  },
+  "core-6": {
+   "bytes": 61440,
+   "format": "core-slice/1",
+   "gz": 1224,
+   "region": "6",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "79e8726058d5dbcba4fd82b89293816514cd0ab58ba05c0f67a822a86ac514bf",
+   "slice_of": "core",
+   "url": "r-1023d6d35ddf/core-6-79e8726058d5.sqlite.gz"
+  },
+  "core-7a": {
+   "bytes": 61440,
+   "format": "core-slice/1",
+   "gz": 1227,
+   "region": "7a",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "c33a821b7a7723a9128379c6dd5d30f3694411a498685acb34f3022295f6a554",
+   "slice_of": "core",
+   "url": "r-1023d6d35ddf/core-7a-c33a821b7a77.sqlite.gz"
+  },
+  "core-7b": {
+   "bytes": 61440,
+   "format": "core-slice/1",
+   "gz": 1227,
+   "region": "7b",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "96fd7c1cb46a5f33e2f27067e3ecae4bfb3e22427035d76bdb38fac71717f1a9",
+   "slice_of": "core",
+   "url": "r-1023d6d35ddf/core-7b-96fd7c1cb46a.sqlite.gz"
+  },
+  "core-8": {
+   "bytes": 61440,
+   "format": "core-slice/1",
+   "gz": 1223,
+   "region": "8",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "b32e04fc882adbbe8e3c55c558324e7affe9a529d9f44d85f176fb4221f5abca",
+   "slice_of": "core",
+   "url": "r-1023d6d35ddf/core-8-b32e04fc882a.sqlite.gz"
+  },
+  "cw-through": {
+   "bytes": 28672,
+   "format": "cw-through/1",
+   "gz": 564,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "326c3fcf195102c23556b7bd02923274f0e536ea415960cf16e20b4d41af787f",
+   "url": "r-1023d6d35ddf/cw-through-326c3fcf1951.sqlite.gz"
+  },
+  "down": {
+   "bytes": 12288,
+   "format": "down/2",
+   "gz": 395,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "baf32831a87b69c6462af09a7f3eddcb05d582d8fbea9fff55fd4d9fd6d1be0c",
+   "url": "r-1023d6d35ddf/down-baf32831a87b.sqlite.gz"
+  },
+  "flow-area": {
+   "bytes": 8,
+   "format": "flow-area/1",
+   "gz": 28,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "b2718e9faca1afc81ecf21315a0251f3893b741a43040a56ba36d83ab6b906d0",
+   "url": "r-1023d6d35ddf/flow-area-b2718e9faca1.bin.gz"
+  },
+  "flow-own": {
+   "bytes": 6,
+   "format": "flow-own/1",
+   "gz": 26,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "8f7671d45cd4ff3c4ec1f1f453e5f690b1a83075c08eec3c172ff69e583ccf6f",
+   "url": "r-1023d6d35ddf/flow-own-8f7671d45cd4.bin.gz"
+  },
+  "flow-small": {
+   "bytes": 6,
+   "format": "flow-small/1",
+   "gz": 26,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "e2bcf60ab7729a464e3815f799e2dd3706c663603d6f572676e31c55a07de7a0",
+   "url": "r-1023d6d35ddf/flow-small-e2bcf60ab772.bin.gz"
+  },
+  "geo": {
+   "bytes": 12288,
+   "format": "geo/2",
+   "gz": 932,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "e7dc5e824285dd232b10f3e26f56634a55d5c48d4360757607f9ede2550a2ece",
+   "url": "r-1023d6d35ddf/geo-e7dc5e824285.sqlite.gz"
+  },
+  "lake-facts": {
+   "bytes": 15,
+   "format": "lakes/2",
+   "gz": 35,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "21e4aafa774c4a967e8112e18c9f8964f1b44418167280e6b7f15acd38225fcc",
+   "url": "r-1023d6d35ddf/lake-facts-21e4aafa774c.bin.gz"
+  },
+  "lines": {
+   "bytes": 16384,
+   "format": "lines/1",
+   "gz": 539,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "dbacd08a79eb5cbe6e1ee9c899fc9870324fd6d026e8c3a4106089e8f7e3f027",
+   "url": "r-1023d6d35ddf/lines-dbacd08a79eb.sqlite.gz"
+  },
+  "method": {
+   "bytes": 21,
+   "format": "method/1",
+   "gz": 41,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "8b918391654218b8957c0ed4f1483e9c18fe9b13a290a064a5030e94953b8b7b",
+   "url": "r-1023d6d35ddf/method-8b9183916542.bin.gz"
+  },
+  "near": {
+   "bytes": 12288,
+   "format": "near/2",
+   "gz": 412,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "502d409f895f4b924f0dd145af67355a6d0ecd9869c811dc54f27658431202fa",
+   "url": "r-1023d6d35ddf/near-502d409f895f.sqlite.gz"
+  },
+  "paint": {
+   "bytes": 262,
+   "format": "paint/6",
+   "gz": 245,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "f2980af03fd0c708faabf112c5c97051be12734bd897b24d91a77404a8324ef0",
+   "url": "r-1023d6d35ddf/paint-f2980af03fd0.bin.gz"
+  },
+  "regs-1": {
+   "bytes": 81920,
+   "format": "regs-region/2",
+   "gz": 6153,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "454d6d1026d5d1e9756ee75243a9b67a54ab0edb699e67ad8ae9a91046d710c4",
+   "url": "r-1023d6d35ddf/regs-1-454d6d1026d5.sqlite.gz"
+  },
+  "regs-2": {
+   "bytes": 81920,
+   "format": "regs-region/2",
+   "gz": 8588,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "a177ddaf0d60c8b9f8e9d07c732b0065d60c6be62d08b652e36b58e5f34eac1d",
+   "url": "r-1023d6d35ddf/regs-2-a177ddaf0d60.sqlite.gz"
+  },
+  "regs-3": {
+   "bytes": 81920,
+   "format": "regs-region/2",
+   "gz": 1055,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "5dee96877211829dc66d464d654fe55756d92b9a647f524e48ec4ad267c37f33",
+   "url": "r-1023d6d35ddf/regs-3-5dee96877211.sqlite.gz"
+  },
+  "regs-4": {
+   "bytes": 81920,
+   "format": "regs-region/2",
+   "gz": 1055,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "d2a7bff5939bf4b42976ac509349b2da28a7dd4bcde07981fe2c4e015e26c3a8",
+   "url": "r-1023d6d35ddf/regs-4-d2a7bff5939b.sqlite.gz"
+  },
+  "regs-5": {
+   "bytes": 81920,
+   "format": "regs-region/2",
+   "gz": 1055,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "3da5b464f57ac1e3b11eece5c1f30736745eaf9a8a5fd8cf5d91c0ea390e5b04",
+   "url": "r-1023d6d35ddf/regs-5-3da5b464f57a.sqlite.gz"
+  },
+  "regs-6": {
+   "bytes": 81920,
+   "format": "regs-region/2",
+   "gz": 1055,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "942ec42c16726edd33458c86d62924e71e69fb670d3b9502754d653199ec41a3",
+   "url": "r-1023d6d35ddf/regs-6-942ec42c1672.sqlite.gz"
+  },
+  "regs-7a": {
+   "bytes": 81920,
+   "format": "regs-region/2",
+   "gz": 1055,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "d5560b07de8321dbb3d85944ab5aaa98969192919a5e6c8c851f0fbfbb5a2e3a",
+   "url": "r-1023d6d35ddf/regs-7a-d5560b07de83.sqlite.gz"
+  },
+  "regs-7b": {
+   "bytes": 81920,
+   "format": "regs-region/2",
+   "gz": 1055,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "a11ea4d4ceea251f7309810c38115077e22b6413447705982413017772c9fb03",
+   "url": "r-1023d6d35ddf/regs-7b-a11ea4d4ceea.sqlite.gz"
+  },
+  "regs-8": {
+   "bytes": 81920,
+   "format": "regs-region/2",
+   "gz": 1055,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "777f12107fdfd2a86d453e29ef5c1f068b9070cfdaabdbdcbf9d8e81876f0cf8",
+   "url": "r-1023d6d35ddf/regs-8-777f12107fdf.sqlite.gz"
+  },
+  "regs-sid": {
+   "bytes": 36864,
+   "format": "regs-sid/1",
+   "gz": 613,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "5680d00d2bdc2a2b4f7b85fe48ee1b05c890d50db9c9a51472c5dbf71a0b97b6",
+   "url": "r-1023d6d35ddf/regs-sid-5680d00d2bdc.sqlite.gz"
+  },
+  "salmon": {
+   "bytes": 1828,
+   "format": "salmon/4",
+   "gz": 557,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "e6fd33e1fbf82462edaa6872fc92c76f7fbd4234cace92f4345b1fc9c2057f90",
+   "url": "r-1023d6d35ddf/salmon-e6fd33e1fbf8.bin.gz"
+  },
+  "salmon-1": {
+   "bytes": 16,
+   "format": "salmon-shard/1",
+   "gz": 36,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "996a1df7f2a5c6db6eb8e66725d8f7762f5e6ec6747ba04ddd083f272af90131",
+   "url": "r-1023d6d35ddf/salmon-1-996a1df7f2a5.bin.gz"
+  },
+  "salmon-2": {
+   "bytes": 16,
+   "format": "salmon-shard/1",
+   "gz": 36,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "545023ba28c71c0b0eaf3762e13ef00bc37655e68d87d5760d150c8c5a363c9b",
+   "url": "r-1023d6d35ddf/salmon-2-545023ba28c7.bin.gz"
+  },
+  "salmon-3": {
+   "bytes": 16,
+   "format": "salmon-shard/1",
+   "gz": 36,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "7d5de762c393eeec3e7477cb65ec7d0b87c6b1228577325a57679c6974a11884",
+   "url": "r-1023d6d35ddf/salmon-3-7d5de762c393.bin.gz"
+  },
+  "salmon-4": {
+   "bytes": 16,
+   "format": "salmon-shard/1",
+   "gz": 36,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "5ec01ec14528e3c10fb2a3912523c04a4ed89bb2e5a0dea78e29d89f1f773f56",
+   "url": "r-1023d6d35ddf/salmon-4-5ec01ec14528.bin.gz"
+  },
+  "salmon-5": {
+   "bytes": 16,
+   "format": "salmon-shard/1",
+   "gz": 36,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "6b242e5ddc3a300b9a8193993d9c5c6679e1c057abffc441f2a30a7ff67da89a",
+   "url": "r-1023d6d35ddf/salmon-5-6b242e5ddc3a.bin.gz"
+  },
+  "salmon-6": {
+   "bytes": 16,
+   "format": "salmon-shard/1",
+   "gz": 36,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "f9d6fdbc9c54b3d73a706cef523417c2365c72399efae458a7a9922d64af9ed6",
+   "url": "r-1023d6d35ddf/salmon-6-f9d6fdbc9c54.bin.gz"
+  },
+  "salmon-7a": {
+   "bytes": 17,
+   "format": "salmon-shard/1",
+   "gz": 37,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "1939098bb513191807b4692e299860180116e363e5f0eac951c9db91d6c7811c",
+   "url": "r-1023d6d35ddf/salmon-7a-1939098bb513.bin.gz"
+  },
+  "salmon-7b": {
+   "bytes": 17,
+   "format": "salmon-shard/1",
+   "gz": 37,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "2094e951fc3407e03f4c5e17fda3a0716a3ad8bfa59cecebd8e309ac661426b5",
+   "url": "r-1023d6d35ddf/salmon-7b-2094e951fc34.bin.gz"
+  },
+  "salmon-8": {
+   "bytes": 16,
+   "format": "salmon-shard/1",
+   "gz": 36,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "1e5e63e837103bc631bd7b73b518e3e05b7116425afec82c591f202b0c9b6246",
+   "url": "r-1023d6d35ddf/salmon-8-1e5e63e83710.bin.gz"
+  },
+  "water": {
+   "bytes": 512000,
+   "format": "water/3",
+   "gz": 116049,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "c46d7e34e74ff3eecf994edc90e503fcb43caeb2650da1f5fccee36203219bf1",
+   "url": "r-1023d6d35ddf/water-c46d7e34e74f.sqlite.gz"
+  },
+  "water-1": {
+   "bytes": 61440,
+   "format": "water-slice/4",
+   "gz": 4551,
+   "region": "1",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "cc380da49778ef3e897fc136497caf85f557acd2dccafb2f459aa5565867c515",
+   "slice_of": "water",
+   "url": "r-1023d6d35ddf/water-1-cc380da49778.sqlite.gz"
+  },
+  "water-2": {
+   "bytes": 61440,
+   "format": "water-slice/4",
+   "gz": 5084,
+   "region": "2",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "5ae8c088d8ee49a77e14e8e2eb8127f95926783d291cafe64f8f35fed3ce9a6c",
+   "slice_of": "water",
+   "url": "r-1023d6d35ddf/water-2-5ae8c088d8ee.sqlite.gz"
+  },
+  "water-3": {
+   "bytes": 61440,
+   "format": "water-slice/4",
+   "gz": 3060,
+   "region": "3",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "1d00db983ce23197f59e84547634f3ee874ff0acbe2d742246f071ea8a04c97e",
+   "slice_of": "water",
+   "url": "r-1023d6d35ddf/water-3-1d00db983ce2.sqlite.gz"
+  },
+  "water-4": {
+   "bytes": 61440,
+   "format": "water-slice/4",
+   "gz": 3060,
+   "region": "4",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "75dabebf3237b2050de24f50ff951831a162007616cd5ed547be2cc0376122c6",
+   "slice_of": "water",
+   "url": "r-1023d6d35ddf/water-4-75dabebf3237.sqlite.gz"
+  },
+  "water-5": {
+   "bytes": 61440,
+   "format": "water-slice/4",
+   "gz": 3060,
+   "region": "5",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "0c37bed17893401db5b8c0d98c9efa2ef1ba08e92aebeda3672d4489e76f6d02",
+   "slice_of": "water",
+   "url": "r-1023d6d35ddf/water-5-0c37bed17893.sqlite.gz"
+  },
+  "water-6": {
+   "bytes": 61440,
+   "format": "water-slice/4",
+   "gz": 3060,
+   "region": "6",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "f8038d98bb21949c290b974864cfddb2521b4562017b9aa025d0bac0ce4d53a2",
+   "slice_of": "water",
+   "url": "r-1023d6d35ddf/water-6-f8038d98bb21.sqlite.gz"
+  },
+  "water-7a": {
+   "bytes": 61440,
+   "format": "water-slice/4",
+   "gz": 3064,
+   "region": "7a",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "d0434200c2309be72b67a68b3d53e2fc7a766c923f807d0a3ae22d6a7a23c6fe",
+   "slice_of": "water",
+   "url": "r-1023d6d35ddf/water-7a-d0434200c230.sqlite.gz"
+  },
+  "water-7b": {
+   "bytes": 61440,
+   "format": "water-slice/4",
+   "gz": 3064,
+   "region": "7b",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "f5aee080512aeba6e5aba7ea5f6b1e745b4978a53f1afd30e319c837120c5c18",
+   "slice_of": "water",
+   "url": "r-1023d6d35ddf/water-7b-f5aee080512a.sqlite.gz"
+  },
+  "water-8": {
+   "bytes": 61440,
+   "format": "water-slice/4",
+   "gz": 3060,
+   "region": "8",
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "479909bf71d1c9b1e219f6eda9c88e596ef970d8022914fe3caeb5d7a66696b4",
+   "slice_of": "water",
+   "url": "r-1023d6d35ddf/water-8-479909bf71d1.sqlite.gz"
+  },
+  "water-facts": {
+   "bytes": 408,
+   "format": "water-facts/1",
+   "gz": 291,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "055646db59a1d92c93118abc9f039727566a07a6ee938e4170eb408c7816c18d",
+   "url": "r-1023d6d35ddf/water-facts-055646db59a1.bin.gz"
+  },
+  "water-parks": {
+   "bytes": 47,
+   "format": "water-facts/1",
+   "gz": 68,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "d2b7bcba66c374fb7a7a7d5985411a5d24f87b0e6bcf684bc210ac1d62315f15",
+   "url": "r-1023d6d35ddf/water-parks-d2b7bcba66c3.bin.gz"
+  },
+  "water-shared": {
+   "bytes": 446464,
+   "format": "water-shared/1",
+   "gz": 109585,
+   "section_handles": "187ff1f3745de4b7",
+   "sha256": "2dbdc544825fc931c876889ccdc12752e9221e3abeb88df9ca947afaeb54a9f8",
+   "slice_of": "water",
+   "url": "r-1023d6d35ddf/water-shared-2dbdc544825f.sqlite.gz"
+  }
+ },
+ "format": "app-manifest/2",
+ "regulations": {
+  "valid_until": "2027-03-31",
+  "versions": {
+   "display": 20,
+   "gear": 12,
+   "ladder": 1,
+   "licence": 7,
+   "rows": 34,
+   "trout": 5
+  }
+ },
+ "sources": {
+  "basemap": {
+   "date": null
+  },
+  "dfo": {
+   "date": null
+  },
+  "fwa": {
+   "date": null
+  },
+  "hydat": {
+   "date": "2025-01-15"
+  },
+  "synopsis": {
+   "date": null,
+   "title": "2025\u20132027 BC Freshwater Fishing Regulations Synopsis"
+  }
+ },
+ "tiles": {
+  "assets": null,
+  "compatible": [
+   "187ff1f3745de4b7.*"
+  ],
+  "current": null,
+  "mask": null
+ },
+ "water_digests": {
+  "bytes": 513,
+  "format": "water-digests/1",
+  "sha256": "635b411d0fc97f7a6b5932341a3406d1459701e64155f328b5a8ab2789abbbc8",
+  "url": "r-1023d6d35ddf/water-digests.json.gz",
+  "waters": 10
+ }
+}

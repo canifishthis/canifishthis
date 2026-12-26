@@ -224,12 +224,35 @@ class LakeFactsInputError(RuntimeError):
     """An input the writer cannot read honestly: named, with the command that fixes it."""
 
 
-def digitised_lakes(placed: Path, *, inputs: Optional[dict] = None,
-                    placings: Optional[Path] = None) -> Tuple[Dict[int, Chart], dict]:
-    """({the WATERBODY_KEY of each lake whose depth lines the tiles draw: its `Chart`}, in key order; a report) from the one producer's per-lake file
-    beside the placed lines (`placed_contours`, T1268), RAISING when that set is missing or was made from other inputs
-    than the frozen placings now (`require_current`). A lake counts when at least one of its lines is drawn
-    (`contours` > 0): a shipping placing whose lines were all cut away draws nothing and is not `digitised`."""
+class Shoal(NamedTuple):
+    """(T1930) One lake's measured shallow share, and its chart's year: the year of the SURVEY (`surveyed`; None = the chart prints none), or
+    the year the map was DRAWN, for a chart that is not in the list of charts (`chart_year`)."""
+    pct: int
+    year: Optional[int]
+    surveyed: bool
+
+
+def shoal_shares(placed: Path, *, inputs: Optional[dict] = None, placings: Optional[Path] = None,
+                 years: Optional[Mapping[str, Optional[int]]] = None) -> Dict[str, Shoal]:
+    """(T1930) {item_id of a lake that draws its depth lines: its `Shoal`}, from the same per-lake file; a lake whose chart cannot say
+    (`placed_contours.shoal`) is not in it. RAISES on two rows of one item: the share of one basin is not the lake's.
+    `years`: `survey_years`, read when not given."""
+    out: Dict[str, Shoal] = {}
+    rows = placed_rows(placed, inputs=inputs, placings=placings)
+    if years is None:
+        years = survey_years() if rows else {}
+    for r in rows:
+        if r["contours"] <= 0 or r["shoal_pct"] is None:
+            continue
+        if r["item"] in out:
+            raise LakeFactsInputError(f"{r['item']}: two charts measure its shallow share; say which one speaks")
+        out[r["item"]] = Shoal(int(r["shoal_pct"]), *chart_year(r, years))
+    return out
+
+
+def placed_rows(placed: Path, *, inputs: Optional[dict] = None, placings: Optional[Path] = None) -> List[dict]:
+    """The rows of the placed set's per-lake file (`lake_facts.json`); none where no frozen placing ships. RAISES when the set is missing or
+    was made from other inputs than the frozen placings now (`require_current`)."""
     import json
 
     from pipeline.bathymetry import placed_contours
@@ -237,7 +260,7 @@ def digitised_lakes(placed: Path, *, inputs: Optional[dict] = None,
     if not P.shipping(P.load(placings)):
         # no shipping frozen placing: the tiles draw no depth line and make no placed set (`export_contours`), so no
         # lake is digitised. Asked of the frozen file itself, as the tiles ask it, never of a missing folder.
-        return {}, {"placed_lakes": 0, "drawn": 0, "no_line_drawn": []}
+        return []
     d = Path(placed)
     placed_contours.require_current(d, inputs=inputs)
     p = d / "lake_facts.json"
@@ -246,27 +269,60 @@ def digitised_lakes(placed: Path, *, inputs: Optional[dict] = None,
     doc = json.loads(p.read_text(encoding="utf-8"))
     if doc.get("schema") != "bathy-lake-facts/1":
         raise LakeFactsInputError(f"{p}: schema {doc.get('schema')!r} is not bathy-lake-facts/1")
-    rows = doc["lakes"]
+    return doc["lakes"]
+
+
+def survey_years(charts: Optional[Path] = None) -> Dict[str, Optional[int]]:
+    """{sheet: the year its lake was SURVEYED, as printed; None where the sheet prints none} from the list of charts the app shows
+    (`bathymetry.chart_list`)."""
+    from pipeline.bathymetry import chart_list
+    return {s: r["year"] for s, r in chart_list.load(charts)["charts"].items()}
+
+
+def chart_year(r: Mapping, years: Mapping[str, Optional[int]]) -> Tuple[Optional[int], bool]:
+    """(the year of a producer's row, whether it is the SURVEY's). The list of charts speaks for every sheet it holds, also when it says
+    None: a sheet that prints no survey year says none. The producer's own year is the survey's on a digitised lake; on a vector
+    chart it is the year the sheet was DRAWN, up to 38 years later (T1910)."""
+    from pipeline.bathymetry.placed_contours import FACTS_DIGITISED
+    if r.get("sheet") in years:
+        return years[r["sheet"]], True
+    return int(r["survey_year"]) if r.get("survey_year") else None, r.get("source") == FACTS_DIGITISED
+
+
+def digitised_lakes(placed: Path, *, inputs: Optional[dict] = None, placings: Optional[Path] = None,
+                    years: Optional[Mapping[str, Optional[int]]] = None) -> Tuple[Dict[int, Chart], dict]:
+    """({the WATERBODY_KEY of each lake whose depth lines the tiles draw: its `Chart`}, in key order; a report) from the one producer's per-lake file
+    beside the placed lines (`placed_contours`, T1268), RAISING when that set is missing or was made from other inputs
+    than the frozen placings now (`require_current`). A lake counts when at least one of its lines is drawn
+    (`contours` > 0): a shipping placing whose lines were all cut away draws nothing and is not `digitised`.
+    `years`: `survey_years`, read when not given. The report's `year_drawn`: the sheets that say the year they were drawn, being in
+    no list of charts (none today)."""
+    p, rows = Path(placed) / "lake_facts.json", placed_rows(placed, inputs=inputs, placings=placings)
+    if years is None:
+        years = survey_years() if rows else {}
     drawn: Dict[int, Chart] = {}
+    year_drawn = []
     for r in sorted(rows, key=lambda r: int(r["wbk"])):
         if r["contours"] > 0:
             w = int(r["wbk"])
             if w in drawn:
                 raise LakeFactsInputError(f"{p}: lake {w} has two rows; a lake has one chart in the file")
-            drawn[w] = _chart(r, p)
+            year, surveyed = chart_year(r, years)
+            drawn[w] = _chart(r, p, year)
+            if year is not None and not surveyed:
+                year_drawn.append(r.get("sheet") or r["item"])
     return drawn, {"placed_lakes": len(rows), "drawn": len(drawn),
-                   "no_line_drawn": sorted(r["item"] for r in rows if r["contours"] == 0)}
+                   "no_line_drawn": sorted(r["item"] for r in rows if r["contours"] == 0), "year_drawn": sorted(year_drawn)}
 
 
-def _chart(r: Mapping, p: Path) -> Chart:
-    """The producer's row as the file holds it. A missing value stays missing (0): never guessed (W46); units the file
-    cannot name are REFUSED."""
+def _chart(r: Mapping, p: Path, year: Optional[int]) -> Chart:
+    """The producer's row as the file holds it, with its `chart_year`: the app shows the chart's survey year and this one on one page
+    (T1910). A missing value stays missing (0): never guessed (W46); units the file cannot name are REFUSED."""
     u = r.get("units")
     if u not in _UNITS:
         raise LakeFactsInputError(f"{p}: lake {r['wbk']}: units {u!r} is neither 'metres' nor 'feet'")
     m = r.get("deepest_m")
-    y = r.get("survey_year")
-    return Chart(0 if m is None else round(float(m) * 100), 0 if y is None else int(y), _UNITS[u])
+    return Chart(0 if m is None else round(float(m) * 100), year or 0, _UNITS[u])
 
 
 def sheet_lakes(matches: Path) -> List[int]:

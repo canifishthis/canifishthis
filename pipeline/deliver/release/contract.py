@@ -11,6 +11,7 @@ from pipeline.deliver import lake_facts as LF
 from pipeline.deliver import method as METHOD
 from pipeline.deliver import salmon as SALMON
 from pipeline.deliver import water_facts as WF
+from pipeline.deliver import age_closed as AGE
 from pipeline.deliver.release import access_tags as ACCESS_TAGS
 from pipeline.common import tile_keys as TILE_KEYS
 from pipeline.deliver.release import packed as PACKED
@@ -66,7 +67,7 @@ def region_tables(sections=()) -> dict:
 #: (T679 #8) `flow-own` too: built only once `packed.SHIP_OWN_GAUGE_FLAG` is on; its absence is "decide as before".
 #: (T973) `cw-through` too: app 0.8.4 reads it; an older app's contract does not know it, so it reads nothing new and
 #: never shows a carried unit as a plain requirement. Absent: no "may need" note anywhere.
-#: (T1332) the water facts (`water-facts`, ONE file, owner 2026-11-30: `water_facts.FILES`): `deliver all`'s water_facts
+#: (T1332) the water facts (`water-facts`, and T1939's small `water-parks`: `water_facts.FILES`): `deliver all`'s water_facts
 #: step builds it into every release from now; optional so an app built before it still reads the release, read by its
 #: presence in the manifest (the app's `waterFacts`), never by catching an error.
 #: (T1357) `access-tags` too: Python's access tags per page (owner 2026-12-01); an app before T1358 knows no such file and
@@ -74,13 +75,16 @@ def region_tables(sections=()) -> dict:
 #: (T1446) `tile-keys` too: a release beside keyed tiles ships it (their key -> this release's handle); one beside tiles
 #: whose ids are handles has none. The app reads it by its presence; `app_gate` holds a release that ships it to an app
 #: that reads it, since an older app would read a key as a handle.
+#: (T2008) `age-closed` too: the days a section is closed to anglers of an age (the Rules map's red stripes); an app before it
+#: passes over the unknown file, one after draws no stripes for a release cut before it, and its key says nothing of them.
 OPTIONAL = frozenset({LF.RELEASE_FILE, "flow-small", "flow-own", "cw-through", *WF.FILES, ACCESS_TAGS.FILE,
-                      TILE_KEYS.RELEASE_FILE})
+                      TILE_KEYS.RELEASE_FILE, AGE.FILE})
 
 #: (T1191 + T1425) THE ADDITIVE TABLES a release cut before them lacks, {file: tables}: every release built from now
 #: carries them (columns exactly as `FILES` says); one cut before (a committed fixture, the live release) is read as it
 #: was, and the app asks for each by its presence (`sqlite_master`), never by catching an error
 ADDITIVE_TABLES = {"water": frozenset({"part_place"}), "core": frozenset({"item_place"}),
+                   "cw-through": frozenset({"law_note", "section_law"}),
                    **{f"water-{r}": frozenset({"part_place"}) for r in SH.REGIONS}}
 
 #: {file: {"format", "kind": "sqlite" | "bin", "tables": {table: [columns]}}}
@@ -101,12 +105,17 @@ FILES = {
     "cw-through": {"format": "cw-through/1", "kind": "sqlite", "tables": {
         "meta": ["k", "v"], "cw_note": ["ix", "unit_name", "classified", "dates", "through"],
         # (owner 13:22) each carried section's licence year as if its unit held (`answers.licence.carried_year`)
-        "cw_year": ["yx", "j"], "section_cw": ["sid", "ix", "yx"]}},
+        "cw_year": ["yx", "j"], "section_cw": ["sid", "ix", "yx"],
+        # (T1876) where a class comes from: the sections classified by the law's words (`designation_by_law`): the unit
+        # name and the waters with a silent row passed. ADDITIVE; an app before it reads the other tables as before
+        "law_note": ["lx", "unit_name", "through"], "section_law": ["sid", "lx"]}},
     # (T54) the gentler access tiers (permit / reserve / private) a Regulations page notes; paint carries the no-access rows
     "access": {"format": PAINT.ACCESS_FORMAT, "kind": "bin", "tables": {}},
     # (T1357, owner 2026-12-01) every page's access tags and tap sentence, written whole by Python: per part, per joined
     # span the map can make, per unnamed section touching land (pipeline/deliver/release/access_tags.py). OPTIONAL
     ACCESS_TAGS.FILE: {"format": ACCESS_TAGS.FORMAT, "kind": "bin", "tables": {}},
+    # (T2008) per section, the days of the year it is closed to anglers of an age (pipeline/deliver/age_closed.py). OPTIONAL
+    AGE.FILE: {"format": AGE.FORMAT, "kind": "bin", "tables": {}},
     # (T1446) the tiles' stable keys -> this release's handles (pipeline/common/tile_keys.py). OPTIONAL
     TILE_KEYS.RELEASE_FILE: {"format": TILE_KEYS.FORMAT, "kind": "bin", "tables": {}},
     # (T1269) the lake modes' values: per lake section, survey state and last stocked day (pipeline/deliver/lake_facts.py)
@@ -142,6 +151,10 @@ FILES = {
         # (T224) where a non-official shown name / alias came from (a city layer, OSM, an ECCC station…). ADDITIVE,
         # so still core/1: a core without it shows no source (the app asks `HAS_NAME_SOURCE` first)
         "name_source": ["item_id", "name", "src", "label"],
+        # (T1923) a water's other names as its page says them ("Also called Jones Lake", `bundle.other_names`): `ix` the
+        # order, `srcs` the records that say it, `url` B.C.'s depth chart, `survey` the report of its lake survey.
+        # ADDITIVE, so still core/1: a core without it names none (the app asks `HAS_OTHER_NAME` first)
+        "other_name": ["item_id", "ix", "name", "srcs", "url", "survey"],
         # (T182) each water's "near X" town(s) (build.core_near): a search's result line reads core alone. ADDITIVE,
         # so still core/1: a core without it is read the old way (near's place_water)
         "item_near": ["ord", "place_id", "ckm"],
@@ -194,9 +207,9 @@ FILES = {
     "down": {"format": PACKED.DOWN_FORMAT, "kind": "sqlite", "tables": {
         "meta": ["k", "v"], "section_down": PACKED.DOWN_COLUMNS}},
     # (T686) climate/2: the same table, `bands` clim/3 (clim/2's float16 bits transposed + delta, `packed.py`).
-    # climate/1 carried clim/2 as it is; (T975) no longer written or read
+    # climate/1 carried clim/2 as it is; (T975) no longer written or read. (T2021) `rest` is additive in it
     "climate": {"format": PACKED.CLIMATE_FORMAT, "kind": "sqlite", "tables": {
-        "meta": ["k", "v"], "gauge_clim": ["station", "parameter", "bands"]}},
+        "meta": ["k", "v"], "gauge_clim": ["station", "parameter", "bands", "rest"]}},
     # (T517) geo/2: a part is one connected run numbered in river order, so `part_stretch` is gone and `rank` (always
     # part_ix) left the table
     "geo": {"format": "geo/2", "kind": "sqlite", "tables": {
@@ -256,6 +269,8 @@ FILES = {
                  "pieces"],
         "item_area": ["ord", "regions", "mus"], "item_near": ["ord", "place_id", "ckm"],
         "item_section": ["sid", "ord"], "meta": ["k", "v"], "name_source": ["item_id", "name", "src", "label"],
+        # (T1923) ADDITIVE, still core-slice/1: the covered waters' other names
+        "other_name": ["item_id", "ix", "name", "srcs", "url", "survey"],
         "place": ["place_id", "osm", "name", "kind", "pop", "lat", "lon"],
         # (T796) ADDITIVE, still core-slice/1: the whole core's `section_note`, in every slice (slices.py)
         "section_note": ["sid", "note"]}} for r in SH.REGIONS},
@@ -314,6 +329,8 @@ UNITS = {
     "climate.gauge_clim.bands": "clim/3: u8 N, N pentad bytes, then per p10/p25/p50/p75/p90 the N float16 bit deltas "
                                 "(mod 2^16, the first from 0) as 5N low bytes then 5N high bytes; decoded, clim/2's "
                                 "[u8 pentad, 5 x float16 LE] records (pipeline/deliver/release/packed.py)",
+    "climate.gauge_clim.rest": "clim/3, the same pentads as bands: what float16 took off a level (level = bands + rest); NULL: "
+                               "nothing to see (pipeline/deliver/release/build.py clim_rest)",
     "near.place_water.b": "near/2: LEB128 N, N x (ord - previous ord - 1, the first from -1), N ckm low bytes, N ckm high "
                           "bytes; read sorted by (ckm, ord) (pipeline/deliver/release/packed.py)",
     "down.section_down.b": "down/2: per block of 4096 sids, LEB128 N, N x sid gap (from block<<12 - 1), N x zz(down_sid "
@@ -334,6 +351,9 @@ UNITS = {
                       "piece, k-1 piece gaps, frame index; every part and every joinable span has a row), sections "
                       "(count, sid gaps column, frame index column: unnamed sections touching land) "
                       "(pipeline/deliver/release/access_tags.py)",
+    AGE.FILE: f"{AGE.FORMAT}: 'BCAG', u8 1, 8 bytes section_handles, then LEB128 profiles (count, then each its span count and "
+              "per span: first day - last end - 1, length - 1; days 1..366, Feb 29 is 60), sections (count, sid gaps - 1 column, "
+              "profile column): the days a closure to an age speaks (pipeline/deliver/age_closed.py)",
     TILE_KEYS.RELEASE_FILE: f"{TILE_KEYS.FORMAT}: 'BCTK', u8 1, 8 bytes section_handles, 8 bytes the key table's digest, "
                             "then LEB128 handles, keys, runs, and per run its length and first handle (0: retired keys); "
                             "key 1 starts the first run, a run's keys name consecutive handles, every handle exactly once; "
@@ -358,7 +378,7 @@ UNITS = {
               "place that answers), unmapped, scopes, x, shards; T549 off: every curated place no chain names, id -> "
               "{why, k, r, w, items}, shown as a text row on its water's page; p: each chain place's {r, water, sec}, "
               "what a row is named by; T796 a B.C. Synopsis closure is a place book:<entry_id>::<rule_id>[~n], first in "
-              "the chains it closes, its p {r?, water?, static 1, book {rule, pages}}; static: each such place's year "
+              "the chains it closes, its p {r?, water?, static 1, book {rule, pages, cited? {body, link, url}}}; static: each such place's year "
               "{sp: 5 runs of verdict indexes (-1 nothing), g}, kept by the app under a live feed) "
               "(pipeline/deliver/salmon.py, salmon_who.py)",
     **{SALMON.shard_name(r): "salmon-shard/1: 'BCSR', u8 1, 8 bytes section_handles, u8 region length + region, LEB128 "

@@ -85,7 +85,7 @@ export const CALLED = {
   "packages/core/src/offline.ts::breakdownOf": { count: 1, why: BYTES },
   "packages/core/src/place/compose.ts::area": { count: 1, why: RELEASE },
   "packages/core/src/place/compose.ts::joinFacts": { count: 2, why: RELEASE },
-  "packages/core/src/place/compose.ts::scopeName": { count: 1, why: RELEASE },
+  "packages/core/src/place/compose.ts::ownScope": { count: 1, why: RELEASE },
   "packages/core/src/regs/card.ts::storedLead": { count: 1, why: RELEASE },
   "packages/core/src/regs/header.ts::composedName": { count: 1, why: RELEASE },
   "packages/core/src/regs/header.ts::partNameOf": { count: 3, why: RELEASE },

@@ -144,7 +144,8 @@ STAGE_GRAPH: tuple[Stage, ...] = (
           after=("reach",)),
     # (T1332) THE WATER FACTS: the fetched per-water sources (FISS observations, lake surveys, Rec Sites, OSM access,
     # barriers, thermalscapes ...) linked to the atlas's waters ONCE, into a sidecar keyed by item_id
-    # (`pipeline.atlas.water_facts`); read only the atlas and the source files, so independent of reach and tiles.
+    # (`pipeline.atlas.water_facts`); read only the atlas, the source files and one curated file (T1648), so
+    # independent of reach and tiles.
     # Deliver packs it (`deliver.water_facts`) and keys it BY CONTENT: a rerun that writes the same facts reships nothing
     Stage("facts", (), (), ("pipeline/atlas/water_facts", "pipeline/common"),
           "the per-water facts sidecar (T1332): fetched sources linked to the atlas's waters"),
@@ -215,7 +216,10 @@ NOT_DELIVER_INPUTS = ("review.proposal_overrides", "review.closed",
                       # (T1267) the charts' units: read by `placings --freeze` only. (T1269) The frozen placings are a
                       # deliver input now (the lake facts step asks them which lakes ship lines): in `curated_digest`
                       "bathymetry.sheet_units",
-                      # (T1912) the printed charts the app shows: read by `bathymetry.chart_files` only, never by a stage
+                      # (T1648) read by the facts stage, which holds it in its key; deliver keys that stage's output
+                      "bathymetry.lake_surveys",
+                      # (T1912) the printed charts the app shows: the lake facts step takes their survey years, so deliver holds
+                      # them as its own part (`curated_parts`): the mini world's curated tree has none
                       "bathymetry.charts",
                       "stocking.matches", "dfo_salmon.closed_areas")
 
@@ -374,8 +378,8 @@ def facts_digest(facts_dir: Path, missing_ok: bool = False) -> str | None:
 
 def facts_key(build_dir: Path, m: dict | None = None) -> dict:
     """(T1332) What the facts stage reads: the atlas's waters (handles + registry: the item ids it links to), every
-    source file `water_facts.schema.SOURCES` names, by its bytes (`stamp`, T1220; the FWA layers by the gpkg's), and
-    its code. A source not fetched yet keys as None: the stage then runs and raises naming the fetch (AGENTS 37)."""
+    source file `water_facts.schema.SOURCES` names, by its bytes (`stamp`, T1220; the FWA layers by the gpkg's), the
+    lake surveys put right by hand (`curated_parts`, T1648), and its code. A source not fetched yet keys as None: the stage then runs and raises naming the fetch (AGENTS 37)."""
     from pipeline.atlas.water_facts import schema as WF
     from pipeline.common.section_handles import digest_for, registry_digest_for
     root = Path(ROOTS.source)
@@ -500,10 +504,12 @@ NOT_CONTENT_KEYED: dict[str, dict[str, str]] = {
     "clim": {"gauges.matches": _MATCH_PATH + " (the roster is the source `bc_hydrometric_stations.json`)",
              "gauges.backwater_stations": "(T1827) named by `gauges.consume.tidal.backwater_stations`, which only the bundle calls: "
                                           "the stage asks that module for the tidal gauges alone"},
-    "reach": {"waters.pond_calls": _ATLAS_ONLY.format("`registry.flowing.load_pond_calls`"),
+    "reach": {"waters.pond_calls": _ATLAS_ONLY.format("`registry.flowing.load_pond_calls`, `load_river_calls`"),
               "waters.tidal_split_authority": _ATLAS_ONLY.format("`splits.coast.load_authority`"),
               "dfo_salmon.scope_places": "read only by the curation commands of `regs.dfo_salmon.entries` (`main`): the "
                                          "run reads the places they write (`dfo_salmon.places`, the `dfo` part)",
+              "dfo_salmon.notices": "(T1645) read only by `notices.load`, the bundle's (what a fishery notice closes, and "
+                                    "when): the run binds its place from `notice_places` (the `dfo` part)",
               "review.proposal_overrides": "loaded by `review.proposals.Sources.live` beside the cuts; `landed_cut` never "
                                            "reads it (confidence calls only)",
               "review.marks": "named only by `review.proposals.main` (the `--marks` default), never run by the stage"},
@@ -517,8 +523,12 @@ NOT_CONTENT_KEYED: dict[str, dict[str, str]] = {
               "regulations.local_closures": "(T1241) read by `regs.parsing.io.read_all_entries` to check the entries "
                                             "(`local_closures.check_source`); the entries `tiles.calm.own_closures` "
                                             "uses are held to the reach run's `entry_digests`",
+              "waters.other_names": "(T1923) imported with the `deliver.bundle` package (`build`): only the bundle's "
+                                    "`other_names.write` reads it, no tile holds an other name",
               "dfo_salmon.tidal_calls": "(T1241) named by `atlas.reach.dfo_salmon` (`load_tidal_calls`, the reach run's): "
                                         "the tiles call only its `read` of the run's placements",
+              "dfo_salmon.notice_places": "(T1645) named by `atlas.reach.dfo_salmon` (`entries_digest`, the reach run's "
+                                          "key): the tiles call only its `read` of the run's placements",
               "bathymetry.sheet_units": "(T1268) named by `bathymetry.placings.load_units`, which only `--freeze` "
                                         "calls: the tiles read the frozen rows (`depth_placings`), whose units it fixed"},
     "facts": {},
@@ -568,13 +578,17 @@ def curated_parts(stage: str, corpus: str | None = None) -> dict:
     if stage == "deliver":
         # (T1269) the accepted chart matches the lake facts step asks (`lake_facts.sheet_lakes`): absent until the first
         # accept (so outside `curated_digest`, which refuses a missing file); a file appearing reruns deliver
-        m = Path(CURATED.bathymetry.matches)
+        m, c = Path(CURATED.bathymetry.matches), Path(CURATED.bathymetry.charts)
         return {"corpus": corpus, "curated": curated_digest(),
-                "chart_matches": hashlib.sha256(m.read_bytes()).hexdigest()[:16] if m.exists() else None}
+                "chart_matches": hashlib.sha256(m.read_bytes()).hexdigest()[:16] if m.exists() else None,
+                # (T1910) the charts' survey years (`lake_facts.survey_years`); a missing list raises there, when a lake needs it
+                "charts": hashlib.sha256(c.read_bytes()).hexdigest()[:16] if c.exists() else None}
     if stage == "facts":
-        # (T1332) the facts stage reads the atlas and the fetched sources only, no curated file (the guard,
-        # `test_stage_content_keys.py`, holds it to that: a curated read it adds must become a part here)
-        return {}
+        # (T1332) the facts stage reads the atlas, the fetched sources and two curated files: the lake surveys put right by
+        # hand (T1648), and the corrected creeks (T1807), whose lengths and sizes it measures.
+        # `test_stage_content_keys.py` holds it to that: a curated read it adds must become a part here
+        return {"lake_surveys": _bytes_digest("bathymetry.lake_surveys"),
+                "fwa_corrections": _bytes_digest("waters.fwa_corrections")}
     raise KeyError(f"build: no curated parts for stage {stage!r} (the atlas's are atlas.inputs.ATLAS_INPUTS)")
 
 

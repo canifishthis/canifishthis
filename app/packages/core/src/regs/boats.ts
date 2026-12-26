@@ -101,7 +101,7 @@ export function boatChips(ga: GearAnswer, inp: Pick<RegsInputs, "rules">): reado
  * lines word. A token this list lacks is dropped from the boats line WITHOUT A WORD (the powered-boat rules of seven
  * rivers were, T797), so `t670.release.test.ts` walks the release for tokens no list knows.
  */
-export const BOAT_WHILE: readonly string[] = ["in_boat", "in_powered_boat"];
+export const BOAT_WHILE: readonly string[] = ["in_boat", "in_powered_boat", "from_shore"];
 /** The `while` tokens another part of the page words (never the boats line). */
 export const OTHER_WHILE: readonly string[] = ["alone_in_boat", "ice_fishing", "set_lining"];
 

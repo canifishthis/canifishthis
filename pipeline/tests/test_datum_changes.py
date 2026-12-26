@@ -192,6 +192,19 @@ def test_an_accepted_change_keeps_the_records_millimetres(tmp_path):
     assert moved["stations"]["08ZZ001"]["discharge"] == plain["stations"]["08ZZ001"]["discharge"]
 
 
+def test_every_level_keeps_the_records_millimetres(tmp_path):
+    """T1686: Kootenay Lake (08NH067) reads ~532 m from its zero, and four figures of that keep 10 cm. A flow keeps four."""
+    hy = _hydat(tmp_path / "hydat.sqlite3")
+    with sqlite3.connect(hy) as db:
+        db.execute("UPDATE DLY_LEVELS SET " + ", ".join(f"LEVEL{d} = LEVEL{d} + 527.888" for d in range(1, 32)))
+    out = build(hy, ["08ZZ001"], "t")
+    bands = [v for b in out["stations"]["08ZZ001"]["level"].values() for v in b]
+    days = [v for d in out["recentYears"]["08ZZ001"]["level"].values() for v in d if v is not None]
+    for vs in (bands, days):
+        assert all(v == round(v, 3) for v in vs) and any(abs(v - round(v, 1)) > 0.009 for v in vs)
+    assert 531.888 <= min(days) and max(days) <= 532.49
+
+
 def test_an_accepted_change_inside_the_this_year_line_is_refused():
     """The station file's `daily` (this year, as it came) would mix both zeros: 07FD001 (2026-08-05) and 08KH019
     (2026-07-07) cannot be accepted before the year turns; 08HD006 (2025-06-05) can."""

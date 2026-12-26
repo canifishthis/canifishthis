@@ -1,0 +1,153 @@
+{
+ "_about": "MINI WORLD (T1722): an invented wildlife area's own rules (pipeline.regs.local_closures).",
+ "region": "1",
+ "entries": [
+  {
+   "entry_id": "r1:mini_heron_nwa_local@1-1",
+   "name": "MINI HERON NATIONAL WILDLIFE AREA",
+   "display_name": "Mini Heron National Wildlife Area",
+   "region": "1",
+   "regs_verbatim": "Sport fishing from a non-motorized boat\nThe activities may be carried out in that wildlife area only from sunrise to sunset\nno person shall … have in their possession, while fishing, any lead sinkers or lead jigs",
+   "rules": [
+    {
+     "rule_id": "mini_heron_nwa_local.r1",
+     "type": "method_rule",
+     "verbatim": "Sport fishing from a non-motorized boat",
+     "gear": [
+      {
+       "slot": "method",
+       "ban": [
+        "angling"
+       ],
+       "when": {
+        "angler": "from_shore"
+       }
+      }
+     ],
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_open:mini_heron_national_wildlife_area"
+      }
+     ],
+     "authority": "superior"
+    },
+    {
+     "rule_id": "mini_heron_nwa_local.r2",
+     "type": "method_rule",
+     "verbatim": "Sport fishing from a non-motorized boat",
+     "gear": [
+      {
+       "slot": "method",
+       "ban": [
+        "angling"
+       ],
+       "when": {
+        "angler": "in_powered_boat"
+       }
+      }
+     ],
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_open:mini_heron_national_wildlife_area"
+      }
+     ],
+     "authority": "superior"
+    },
+    {
+     "rule_id": "mini_heron_nwa_local.r3",
+     "type": "retention_limit",
+     "verbatim": "The activities may be carried out in that wildlife area only from sunrise to sunset",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "when": {
+      "hours": {
+       "start": {
+        "solar": "sunset"
+       },
+       "end": {
+        "solar": "sunrise"
+       }
+      }
+     },
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_open:mini_heron_national_wildlife_area"
+      }
+     ],
+     "authority": "superior"
+    },
+    {
+     "rule_id": "mini_heron_nwa_local.r4",
+     "type": "advisory",
+     "verbatim": "no person shall … have in their possession, while fishing, any lead sinkers or lead jigs",
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_open:mini_heron_national_wildlife_area"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Mini Wildlife Service",
+    "short": "Mini Wildlife Service",
+    "instrument": "Mini Wildlife Regulations",
+    "url": "https://example.org/mini-east/wildlife-rules",
+    "place": "wildlife_area",
+    "section": "Schedule 1",
+    "quote": "Sport fishing from a non-motorized boat in accordance with the laws of Mini West."
+   }
+  },
+  {
+   "entry_id": "z1:steelhead_stop_law",
+   "name": "Steelhead: stop fishing after the daily quota",
+   "display_name": "Region 1",
+   "region": "1",
+   "regs_verbatim": "A person who has kept the day's steelhead in a stream shall stop fishing in that stream for the rest of the day.",
+   "extents": [
+    {
+     "op": "within",
+     "area_id": "area:region:1"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "steelhead_stop_law.r1",
+     "type": "stop_fishing_after_quota",
+     "verbatim": "A person who has kept the day's steelhead in a stream shall stop fishing in that stream for the rest of the day.",
+     "species": [
+      "ST"
+     ],
+     "origin": "hatchery",
+     "authority": "superior",
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:region:1",
+       "feature_types": [
+        "stream"
+       ],
+       "outside_area_kind": "national_parks"
+      }
+     ]
+    }
+   ],
+   "authority": {
+    "body": "the Mini Government",
+    "short": "Mini Government",
+    "instrument": "Mini Sport Fishing Regulations",
+    "section": "section 5(2)",
+    "url": "https://example.org/mini-law/page-3.html",
+    "quote": "A person who has kept the day's steelhead in a stream shall stop fishing in that stream for the rest of the day.",
+    "place": "federal_law"
+   }
+  }
+ ]
+}

@@ -17,7 +17,7 @@
  */
 import type { SalmonCardVM } from "../salmon";
 import type { CardModel } from "./card";
-import { caveatsOf, partClosedOf } from "./caveats";
+import { caveatsOf, partClosedOf, placeRulesOf } from "./caveats";
 import type { FishManifest } from "./fish.generated";
 import { drawnRows, groupHeadOf, headCtx, originOf, rowTitle, scopeOf } from "./grouphead";
 import { iceBanOf } from "./ice";
@@ -37,8 +37,9 @@ import { MORE, moreOf, notKeptOf, workedOf } from "./tail";
 import { fishNames, onePictureEach, pictures, stampLine, treeEnv, treeOf } from "./tree";
 import { TroutRefused, troutOf } from "./trout";
 import { troutFrom } from "./sheets/trout";
+import { mapPageLine } from "./book";
 import { reportFailure } from "../failure";
-import type { Line } from "./line";
+import { text, type Line } from "./line";
 
 /** What the Keep composition reads besides the inputs (page.ts builds it once per page). */
 export interface KeepEnv {
@@ -115,10 +116,14 @@ export function keepOrder(has: {
  * (T796, owner 2026-11-16) THE SECTION'S NOTES (`inp.notes`, core `section_note`): each Python's own sentence, drawn as it
  * is above the year strip on every day, open or closed ("Mostly outside Gladys Lake Ecological Reserve: its closure (rule
  * book p.9) does not apply here."). Said once; no rule, no items: the words are the note.
+ * (T1802) one that opens with `NOTE_WARNING` is the book's warning about the ground (the Rubble Creek Landslide Hazard
+ * Area): `hot`, drawn as a warning.
  */
 export function sectionNotesOf(inp: RegsInputs): CaveatVM[] {
-  return inp.notes.map((title) => ({ kind: "note", hot: false, title, calm: null, items: [], later: null }));
+  return inp.notes.map((title) => ({ kind: "note", hot: title.startsWith(NOTE_WARNING), title, calm: null, items: [], later: null }));
 }
+/** The mark Python opens a warning note with (`bundle/outside_note.py` `WARNING`). */
+const NOTE_WARNING = "⚠ ";
 
 /**
  * The Keep tab of one tap on one day.
@@ -135,6 +140,13 @@ function troutFromOf(t: ReturnType<typeof troutOf>, inp: RegsInputs, card: CardM
   if (t?.kind !== "table") return null;
   const f = card.ctx.s >= 0 ? inp.year?.rowsBySeg[card.ctx.s] ?? null : null;
   return f ? troutFrom(t, (S) => f.fish[S] ?? null, inp.rules, inp.item?.name || inp.place?.name || "") : null;
+}
+
+/** (T1881) `KeepVM.troutAway`: the table's kept-elsewhere sentences, a map page they name linked to the book; null: none does. */
+export function troutAwayOf(t: ReturnType<typeof troutOf>, inp: Pick<RegsInputs, "statics">): readonly Line[] | null {
+  if (t?.kind !== "table") return null;
+  const linked = t.elsewhere.map((l) => mapPageLine(l, inp.statics.pdfPages));
+  return linked.some((l) => l !== null) ? linked.map((l, i) => l ?? [text(t.elsewhere[i]!)]) : null;
 }
 
 /** (T1563) The Salmon head's stamp lines: "You need <stamp ›> <when>" for each document the licence answer ties to the whole
@@ -170,9 +182,10 @@ export function keepOf(inp: RegsInputs, env: KeepEnv): KeepVM {
   const covered = new Set(covers.flatMap((i) => card.rows[i]?.allMembers ?? []));
   if (!open && inp.trout) reportFailure(new TroutRefused("a table on a day the store calls closed (Q-D3)"));
   const trout = open ? troutOf(inp, settled.day, env.today) : null;
-  const foldFrom = troutFromOf(trout, inp, card);
+  const foldFrom = troutFromOf(trout, inp, card), troutAway = troutAwayOf(trout, inp);
   const caveats = [...sectionNotesOf(inp), ...(partClosed ? [partClosed] : []),
-                   ...(open ? caveatsOf(inp, settled, (j) => settleAt(inp, env.place, j, settled.day), covered) : [])];
+                   ...(open ? caveatsOf(inp, settled, (j) => settleAt(inp, env.place, j, settled.day), covered) : []),
+                   ...(settled.status && settled.status.status !== "tidal" ? placeRulesOf(inp) : [])];
 
   const groups: GroupVM[] = [], plainRows: PlainRowVM[] = [], rows: KeepRowBlock[] = [];
   const seams = plainRowSeams(inp, env.fish);
@@ -189,12 +202,12 @@ export function keepOf(inp: RegsInputs, env: KeepEnv): KeepVM {
   }
   const otherFish = open ? otherFishOf(card, inp, env.fish, covers, settled, seams) : null;
   const possession = open ? possessionOf(inp, settled) : null;
-  const whereNot = whereNotOf(settled);
+  const whereNot = whereNotOf(settled, inp);
   const order = keepOrder({ strip: !!strip, inherited: !!inherited, banner: !!banner, caveats, rows,
     otherFish: !!otherFish, possession: !!possession, whereNot: !!whereNot, ...(trout ? { trout: true } : {}) });
   // (T1563) the Salmon head's stamp lines: the licence answer's own sentence for the group, from the stored display frame
   const salmonStamps = salmonStampsOf(inp);
   return { order, strip, inherited, banner, groups, plainRows, otherFish, otherFishKey: otherFishKeyOf(otherFish, inp), caveats,
-           possession, whereNot, outside: null, trout, ...(foldFrom ? { troutFrom: foldFrom } : {}),
+           possession, whereNot, outside: null, trout, ...(foldFrom ? { troutFrom: foldFrom } : {}), ...(troutAway ? { troutAway } : {}),
            ...(salmonStamps.length ? { salmonStamps } : {}) };
 }

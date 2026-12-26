@@ -377,7 +377,7 @@ class FWADataAccessor:
         return self._normalize_columns(result)
 
 
-# The two FWA reads the review app's split preview shares with the build (it may not import pipeline.atlas.build).
+# The three FWA reads the review app's split preview shares with the build (it may not import pipeline.atlas.build).
 
 def get_lake_wbk_kind(fwa: FWADataAccessor, bbox=None) -> dict[str, str]:
     kind: dict[str, str] = {}
@@ -388,6 +388,26 @@ def get_lake_wbk_kind(fwa: FWADataAccessor, bbox=None) -> dict[str, str]:
                 if wbk:
                     kind.setdefault(str(wbk), k)
     return kind
+
+
+def get_waterbody_polys(fwa: FWADataAccessor, wbks: set[str], bbox=None) -> dict:
+    """wbk -> its (unioned) FWA polygon, for the given ``wbks`` across the lake/manmade/wetland layers.
+    Isolated named lakes/reservoirs and wetlands never become graph nodes, so they carry no section
+    geometry — this loads their OWN polygon so the registry can compute the MUs they intersect (a wbk
+    can span several reaches; they're unioned). Only wbks in ``wbks`` are kept."""
+    from shapely.ops import unary_union
+    if not wbks:
+        return {}
+    parts: dict[str, list] = {}
+    for layer in ("lakes", "manmade_waterbodies", "wetlands"):
+        if not fwa.has_layer(layer):
+            continue
+        gdf = fwa.get_layer(layer, columns=["WATERBODY_KEY"], bbox=bbox)
+        for row in gdf.itertuples():
+            wbk = str(row.WATERBODY_KEY) if row.WATERBODY_KEY else ""
+            if wbk in wbks and row.geometry is not None and not row.geometry.is_empty:
+                parts.setdefault(wbk, []).append(row.geometry)
+    return {w: (g[0] if len(g) == 1 else unary_union(g)) for w, g in parts.items()}
 
 
 def get_area_polys(fwa: FWADataAccessor, area_specs, bbox=None) -> dict:

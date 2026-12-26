@@ -58,6 +58,15 @@ NEVER_MARKS = ("wrong_lake", "wrong_fit", "unsure")
 #: "read": accepted only with its printed chart's unit in `sheet_units.json` (the words, where, the page);
 #: "hold": held out whatever the chart says;  "feet": taken as feet without reading (NOT the default).
 UNITS_UNSTATED = "read"
+#: (T1910) A SHEET WHOSE VECTOR FILE STATES THE WRONG UNIT, put right from its printed chart: sheet -> {the words of the file
+#: this ruling answers, the unit its line values are in, the evidence}. Diana Lake 00302001: the file says "DEPTHS IN METRES", its
+#: lines are 10 to 100 and its soundings go to 104, exactly the numbers the chart prints beside MAX. DEPTH 104', MEAN DEPTH 35.3'
+#: and AREA, 20 FT. CONTOUR: read as metres every line was 3.3 times too deep. A file that says other words is not answered (raises).
+UNITS_RULED: Mapping[str, Mapping[str, object]] = {
+    "00302001": {"answers": "DEPTHS IN METRES", "unit": "feet", "evidence": {
+        "from": "printed chart, over the vector file's DEPTHS IN METRES", "words": "MAX. DEPTH 104' ; MEAN DEPTH 35.3'",
+        "where": "STATISTICS AT TIME OF SURVEY block", "page": 1, "pdf": "00302001.pdf"}},
+}
 #: Depth values the Province's files use as a code, not a depth. A sheet carrying one is held out: the arc data cannot
 #: prove what it stands for, unless the owner ruled the sheet's code from its printed chart (NO_DATA_RECODE).
 NO_DATA_DEPTHS = (999.0,)
@@ -121,6 +130,14 @@ LEVEL_RULINGS: Mapping[str, Tuple[Mapping, ...]] = {
                 (5736.8, 3787.6), (5873.9, 4252.0), (6041.6, 3990.4), (6363.9, 4349.2), (6394.6, 3905.8),
                 (7240.4, 3873.7), (7316.7, 4274.3), (7796.4, 4202.5), (8409.9, 3966.9))},
     ),
+}
+#: (T1686) A SHEET WHOSE WHOLE FILE IS ON ANOTHER SCALE than its printed chart: sheet -> {code in the file: the metres or
+#: feet the chart prints}, every level named. Donnely Lake 00095401 prints "DEPTHS IN METRES", lines 3 to 33 every 3 and
+#: "MAX. DEPTH 35.5 m"; its file codes the same eleven lines 58 to 641 (x 3500/180), so a 35 m lake read 641 m deep.
+#: A level the map does not name RAISES: the file changed.
+SHEET_LEVELS: Mapping[str, Mapping[float, float]] = {
+    "00095401": {58.0: 3.0, 116.0: 6.0, 175.0: 9.0, 233.0: 12.0, 291.0: 15.0, 350.0: 18.0, 408.0: 21.0, 466.0: 24.0,
+                 525.0: 27.0, 583.0: 30.0, 641.0: 33.0},
 }
 #: (native units) two arcs of a ruled code whose ends lie this close are one piece of a line (the zip's own node: 0)
 LINE_JOIN_TOL = 0.01
@@ -478,13 +495,24 @@ def ruled_arcs(sheet: str, contours: Sequence[Tuple], rule: Mapping) -> List[int
     return out
 
 
+def _sheet_levels(sheet: str, contours: List[Tuple]) -> List[Tuple]:
+    """SHEET_LEVELS applied, sign kept; RecodeError on a level it does not name."""
+    levels = SHEET_LEVELS.get(sheet)
+    if levels is None:
+        return contours
+    odd = sorted({abs(float(c)) for c, _f, _p in contours if c not in (None, 0)} - set(levels))
+    if odd:
+        raise RecodeError(f"{sheet}: the file holds levels {odd} its scale ruling does not name")
+    return [(c if c in (None, 0) else math.copysign(levels[abs(float(c))], float(c)), f, p) for c, f, p in contours]
+
+
 def recode_contours(sheet: str, contours: Sequence[Tuple]) -> List[Tuple]:
     """A sheet's arcs (CONTOUR, FCODE, pts) with its rulings applied, sign kept (the zips store depths negative):
     NO_DATA_RECODE (each arc at the code becomes `outside` or `inside` by where it lies against the `line`'s ring), then
-    (T1296) LEVEL_RULINGS (the one line each names by position recoded `to`, or a wall carried at both its levels). A
-    sheet with neither comes back unchanged.
+    (T1296) LEVEL_RULINGS (the one line each names by position recoded `to`, or a wall carried at both its levels), after
+    (T1686) SHEET_LEVELS (every level of a sheet filed on another scale). A sheet with none comes back unchanged.
     RecodeError when a ring will not close, an arc of the code crosses it, or a ruled line is not found exactly."""
-    contours = _level_rulings(sheet, list(contours))
+    contours = _level_rulings(sheet, _sheet_levels(sheet, list(contours)))
     rule = NO_DATA_RECODE.get(sheet)
     if rule is None:
         return list(contours)
@@ -817,7 +845,12 @@ def sheet_facts(sheet: str, zname: str, cov: str, lakes: Sequence[str], *, zip_o
     if unit == "both":
         hold("units_both_stated", sheet, words=words)
         return None
-    if unit:
+    ruled = UNITS_RULED.get(sheet)
+    if ruled is not None:
+        if words != ruled["answers"]:
+            raise ValueError(f"{sheet}: UNITS_RULED answers {ruled['answers']!r}, but the vector file says {words!r}")
+        unit, ev = ruled["unit"], dict(ruled["evidence"])
+    elif unit:
         ev = {"from": "vector file", "words": words}
     else:
         row = units.get(sheet)
@@ -1033,7 +1066,7 @@ def freeze(frozen: dict, *, run_rows: Sequence[Mapping], run_label: str, run_sha
                        "units": dict(Counter(r["units"] for r in ship)),
                        "lakes": len({lk["item"] for r in ship for lk in r["lakes"]})},
             "policy": {"ACCEPT_CLASSES": ACCEPT_CLASSES, "ACCEPT_MARKS": ACCEPT_MARKS, "NEVER_MARKS": NEVER_MARKS,
-                       "UNITS_UNSTATED": UNITS_UNSTATED, "NO_DATA_DEPTHS": NO_DATA_DEPTHS,
+                       "UNITS_UNSTATED": UNITS_UNSTATED, "UNITS_RULED": UNITS_RULED, "NO_DATA_DEPTHS": NO_DATA_DEPTHS,
                        "SURVEYS_PER_LAKE": SURVEYS_PER_LAKE, "OVERLAP_TOLERANCE": OVERLAP_TOLERANCE,
                        "POSE_AGREE_M": POSE_AGREE_M}}
 
@@ -1561,7 +1594,7 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
                        "accepted_as": dict(Counter(r["accepted_as"] for r in ship)),
                        "lakes": len({lk["item"] for r in ship for lk in r["lakes"]})},
             "policy": {"CHECK_TOLERANCE_M": CHECK_TOLERANCE_M, "POSE_AGREE_M": POSE_AGREE_M,
-                       "SURVEYS_PER_LAKE": SURVEYS_PER_LAKE, "UNITS_UNSTATED": UNITS_UNSTATED,
+                       "SURVEYS_PER_LAKE": SURVEYS_PER_LAKE, "UNITS_UNSTATED": UNITS_UNSTATED, "UNITS_RULED": UNITS_RULED,
                        "NOFOLD_GRID": NOFOLD_GRID, "NOFOLD_SCALE": NOFOLD_SCALE, "NO_DATA_RECODE": NO_DATA_RECODE}}
 
 

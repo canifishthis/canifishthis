@@ -39,7 +39,7 @@ TAKLA, CUNNINGHAM, ISTSI, TAGISH = "wbk:328961757", "wbk:329537190", "gnis:10793
 SHAMROCK, LONZO, ECHOES = "blk:356196726", "gnis:1860", "wbk:329524034"
 WATERS = WILD_TWO + (TAKLA, CUNNINGHAM, ISTSI, TAGISH, SHAMROCK, LONZO, ECHOES)
 TROUT = {"RB", "ST", "CT", "GB", "EB", "DV", "LT"}
-CHAR = "Up to 1 hatchery Dolly Varden/bull trout or lake trout combined, 60 cm (24 in) or longer"
+CHAR = "Up to 1 hatchery Dolly Varden/bull trout or lake trout combined, 60 cm (23.6 in) or longer"
 
 
 @pytest.fixture(scope="module")
@@ -72,10 +72,10 @@ def test_lois_and_khartoum_say_two_wild_fish_in_all_on_both_cards(built, lake):
     k = _kinds(_frame(built, lake))
     assert k[("EB", "GB", "CT")]["sentence"] == (
         "Up to 4 brook, brown or cutthroat trout combined, any size — up to 2 wild brook, brown or cutthroat trout "
-        "combined under 40 cm (16 in); no wild brook, brown or cutthroat trout 40 cm (16 in) or longer; no more than 2 "
+        "combined under 40 cm (15.7 in); no wild brook, brown or cutthroat trout 40 cm (15.7 in) or longer; no more than 2 "
         "wild trout and char in all, counting any wild rainbow trout you keep")
     assert k[("RB",)]["sentence"] == (
-        "Up to 6 rainbow trout, any size — up to 2 wild rainbow trout under 40 cm (16 in); no wild rainbow trout 40 cm "
+        "Up to 6 rainbow trout, any size — up to 2 wild rainbow trout under 40 cm (15.7 in); no wild rainbow trout 40 cm "
         "(16 in) or longer; no more than 2 wild trout and char in all, counting any wild brook, brown or cutthroat trout "
         "you keep")
     assert k[("ST",)]["sentence"] == "Up to 6 hatchery steelhead, any size — wild steelhead go back"
@@ -130,7 +130,7 @@ def test_zone_7a_lake_trout_and_bull_trout_say_one_days_limit_on_their_rows(tabl
 @pytest.mark.needs_bundle
 def test_cunningham_lake_trout_possession_with_its_size(table):
     d = _duties(table, CUNNINGHAM, (7, 15))
-    assert d[("keep", "LT")] == ["In your possession: no more than 2 lake trout, only 1 over 50 cm (20 in) "
+    assert d[("keep", "LT")] == ["In your possession: no more than 2 lake trout, only 1 over 50 cm (19.7 in) "
                                  "(fish at home don’t count)."]
 
 
@@ -151,7 +151,7 @@ def test_the_bowron_park_possession_is_on_the_row_every_keeping_day(table, md):
 @pytest.mark.needs_bundle
 def test_tagish_lake_trout_possession_says_its_size(table):
     d = _duties(table, TAGISH, (7, 15))
-    assert d[("keep", "LT")] == ["In your possession: no more than 2 lake trout, only 1 over 90 cm (35 in) "
+    assert d[("keep", "LT")] == ["In your possession: no more than 2 lake trout, only 1 over 90 cm (35.4 in) "
                                  "(fish at home don’t count)."]
 
 

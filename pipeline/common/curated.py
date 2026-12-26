@@ -250,6 +250,9 @@ class Waters(_Tree):
     #: mouth braids): the atlas names them to that water (`graph.names.apply_line_owners`, the name-variant mechanism
     #: with validation) and checks they landed there (`check_line_owners`).
     line_owners: Annotated[FilePath, At("waters/line_owners.json")]
+    #: AUTHORED (T1807): creeks the Freshwater Atlas draws in the wrong place, put right on its stream rows before the
+    #: graph is built, each with the owner's words and the evidence (`graph.fwa_corrections`; first: Weaver Creek).
+    fwa_corrections: Annotated[FilePath, At("waters/fwa_corrections.json")]
     #: AUTHORED: the owner's calls on single found-name candidates (accept / hold, a stored name, display),
     #: by candidate id — was `names.OWNER` in code. Read by `pipeline.regs.review.names`; an input to `mined_names`.
     found_name_calls: Annotated[FilePath, At("waters/found_name_calls.json")]
@@ -264,6 +267,12 @@ class Waters(_Tree):
     #: The owner's rulings on single lines for the coast cut (cut at a measure / whole / fresh, each row
     #: `decided`), applied as written. Hand-written only; read by the ATLAS only (`build.cut_shores`).
     shore_held: Annotated[FilePath, At("waters/shore_held.json")]
+    #: Pieces of the sea the Freshwater Atlas draws as unnamed lakes, each with its evidence and the owner's words
+    #: (T1808). Hand-written only; read by the ATLAS only (`splits.sea_shapes`), which marks them tidal.
+    sea_shapes: Annotated[FilePath, At("waters/sea_shapes.json")]
+    #: Lake polygons of the Freshwater Atlas that are no water to fish (a swimming pool, a filled pond), each with its
+    #: evidence and the owner's words (T1808). Hand-written only; read by the ATLAS only (`waters.not_water`).
+    not_water: Annotated[FilePath, At("waters/not_water.json")]
     #: One row per `split` row of `tidal_limits`: is the boundary DFO-written (quoted from the
     #: cached DFO copies)? Only DFO-written splits have authority over the tidal cut; the rest are listed for the owner,
     #: never dropped. A sidecar because `tidal_limits` is rewritten from the marks with its own fields only. Read by the
@@ -275,8 +284,12 @@ class Waters(_Tree):
     #: (`registry.flowing.fold_confirmed_sloughs`).
     slough_calls: Annotated[FilePath, At("waters/slough_calls.json")]
     #: AUTHORED (first case: Gagnon Creek): unnamed polygons the owner keeps as LAKES of their own: the
-    #: registry's widening fold leaves them (`registry.flowing.load_pond_calls`). Hand-written only.
+    #: registry's widening fold leaves them (`registry.flowing.load_pond_calls`); and (T1659) the ones he called the
+    #: river, each joined to the stream it names (`load_river_calls`). Hand-written only.
     pond_calls: Annotated[FilePath, At("waters/pond_calls.json")]
+    #: AUTHORED (T1923): the other names a water's page says ("Also called Jones Lake"), each read by a person, with the
+    #: records that say it and B.C.'s depth chart where one does. `pipeline.deliver.bundle.other_names`.
+    other_names: Annotated[FilePath, At("waters/other_names.json")]
     #: The retired slough review page's database — the owner's verdicts and free-text notes
     #: (`pipeline.regs.review.slough.page_note`). Was the slough page's dated marks file under `sloughs/`.
     slough_page_calls: Annotated[FilePath, At("waters/slough_page_calls.json")]
@@ -296,6 +309,9 @@ class Waters(_Tree):
     #: reach. Selected by an `area_closures.json` def that names it in `file` (instead of a fetched gpkg `layer`);
     #: see `load_area_polys`.
     added_areas: Annotated[FilePath, At("waters/added_areas.geojson")]
+    #: (T1722) The National Wildlife Areas' outlines, one row per unit (Environment and Climate Change Canada's CPCAD, copied):
+    #: selected by two `area_closures.json` defs (`file` + `where`), as `added_areas` is.
+    wildlife_areas: Annotated[FilePath, At("waters/wildlife_areas.geojson")]
     #: AUTHORED: hand-drawn lake polygons, read by the atlas build.
     added_lakes: Annotated[FilePath, At("waters/added_lakes.geojson")]
     #: PROMOTED, not authored — 361 minted streams whose negative `blk` ids are a live ABI.
@@ -350,6 +366,10 @@ class DfoSalmon(_Tree):
     #: AUTHORED (T1645): DFO's fishery notices whose rules its region pages leave out, each approved by the owner
     #: (`pipeline.regs.dfo_salmon.notices`); synced to R2 `private/feeds/dfo/notices.json`
     notices: Annotated[FilePath, At("dfo_salmon/notices.json")]
+    #: AUTHORED (T1645): where those notices hold when no place of a page does (`pipeline.regs.dfo_salmon.notice_places`):
+    #: the reach run binds them, the bundle puts them first on their waters. The promote guards read it too, but a cut on an
+    #: unnamed line (`blk:`) is on no registry item, so no guard sees that one move
+    notice_places: Annotated[FilePath, At("dfo_salmon/notice_places.json")]
     #: REVIEWED: the closed areas the owner confirmed, one record per closed area of a DFO row's entry B (a stretch
     #: between two cuts, or a circle), written only by the review apply (`pipeline.regs.review.closed_areas`); the reach
     #: run binds the live ones and the bundle ships them. A plain `Path` ON PURPOSE: the key must be stated, the file
@@ -413,6 +433,12 @@ class Regulations(_Tree):
     #: by the synopsis (`region-*.json`, each entry a water's closure with its `authority` cited). A second ENTRY SOURCE
     #: beside `synopsis` (`parsing.io.entry_sources`); read and checked by `pipeline.regs.local_closures`.
     local_closures: Annotated[DirectoryPath, At("regulations/local_closures")]
+    #: AUTHORED (T1801): the closed part of a lake as a shape, for a closure held on the lake as an undrawn part. A place,
+    #: never a rule: the days are the rule's (`pipeline.deliver.closed_parts`). Drawn on the Game fish map only.
+    closed_lake_parts: Annotated[FilePath, At("regulations/closed_lake_parts.geojson")]
+    #: SOURCE TEXT (T1942): B.C.'s own list of classified waters (B.C. Reg. 125/90, Schedule A), copied from the law's page
+    #: with its date (`python -m pipeline.regs.classified_law --read`), which holds the synopsis's classes against it.
+    classified_waters_law: Annotated[FilePath, At("regulations/classified_waters_law.json")]
     #: MACHINE-MADE, ADOPTED (T1383): THE synopsis extraction the parsed entries were read from (`pdfplumber` over the
     #: synopsis PDF, `pipeline.regs.extraction.extract_synopsis`; no LLM). In git beside `synopsis`, not a bucket pin: a
     #: new book's extraction is adopted by copying it here (docs/runbooks/annual-synopsis.md step 9). A plain `Path`:
@@ -450,6 +476,9 @@ class Gauges(_Tree):
     #: and quoting the HYDAT remark that says so, checked against the record by `pipeline.gauges.consume.tidal` into
     #: the bundle's `gauge.backwater`.
     backwater_stations: Annotated[FilePath, At("gauges/backwater_stations.json")]
+    #: AUTHORED — parts of a cut lake whose level is not the lake's (below a narrows), each with its reason and source: they
+    #: read no gauge of the other parts (`pipeline.gauges.consume.lake_parts`, T1858).
+    own_level_parts: Annotated[FilePath, At("gauges/own_level_parts.json")]
     #: AUTHORED — gauges on a DIVERSION canal that speak for the river above its intake instead of the
     #: gauges named (the owner's ruling that a canal gauge also serves its river: `pipeline/docs/RULINGS.md` P54),
     #: checked against HYDAT by `pipeline.gauges.consume.diversion` into the bundle's `gauge.diversion` and the intake
@@ -492,7 +521,7 @@ class InSeason(_Tree):
 class Bathymetry(_Tree):
     """The lake bathymetry charts matched to lakes: the owner's accepted matches, frozen. Written ONLY by
     `python -m pipeline.bathymetry.accept`, one owner decision per row, from the proposals under `GENERATED.bathymetry`;
-    no build reads them yet. The accepted PLACINGS of the vector depth sheets (T1267) are written ONLY by
+    the lake facts step of deliver reads them. The accepted PLACINGS of the vector depth sheets (T1267) are written ONLY by
     `python -m pipeline.bathymetry.placings`; the printed charts' depth units by a person reading them."""
 
     model_config = _STRICT
@@ -506,6 +535,9 @@ class Bathymetry(_Tree):
     #: sheets whose vector file says no units (the words read, where, the page). `placings` holds a sheet out until
     #: its row here names a unit.
     sheet_units: Annotated[FilePath, At("bathymetry/sheet_units.json")]
+    #: AUTHORED (T1648): the lakes whose depth or clarity the Province's survey table files under another lake's number,
+    #: or holds wrong, each row from the lake's own printed chart. Read by the water facts' lakes builder.
+    lake_surveys: Annotated[FilePath, At("bathymetry/lake_surveys.json")]
 
     #: PROMOTED: chart -> lake matches the owner accepted (or refused, with the reason). A plain `Path`: the file MAY BE
     #: ABSENT until the first accept writes it.
@@ -514,8 +546,8 @@ class Bathymetry(_Tree):
     #: BE ABSENT until the first accept writes it.
     contour_matches: Annotated[Path, At("bathymetry/contour_matches.json")]
     #: PROMOTED (T1912): the printed charts the app shows, each with its year, its unit and where its sheet lies on each of
-    #: its lakes (`pipeline.bathymetry.chart_list`). A plain `Path`: the mini world's curated tree has none (no build stage
-    #: reads it); the loader raises on a missing file.
+    #: its lakes (`pipeline.bathymetry.chart_list`). A plain `Path`: the mini world's curated tree has none; the
+    #: loader raises on a missing file.
     charts: Annotated[Path, At("bathymetry/charts.json")]
 
     _abs = field_validator("*", mode="before")(_under("curated"))
@@ -800,8 +832,8 @@ class Source(BaseModel):
 
     model_config = _STRICT
 
-    #: The repo copy of the synopsis PDF, tracked in git: the edition the entries were read from (gov.bc.ca's file is
-    #: the same edition, but its bytes move day to day). The page numbers, the synopsis period and the extractor read it.
+    #: The repo copy of the synopsis PDF, tracked in git: the edition the entries were read from (gov.bc.ca's
+    #: revision of 2026-12-02, T1179). The page numbers, the synopsis period and the extractor read it.
     synopsis_pdf: Annotated[Path, At("bc_copyright/fishing_synopsis.pdf")]
     #: The Province's 2026-08 revision of the book, kept beside it for the extraction checks (T1190); nothing builds from it.
     synopsis_pdf_2026_08: Annotated[Path, At("bc_copyright/fishing_synopsis.2026-08.pdf")]
@@ -817,7 +849,8 @@ class Source(BaseModel):
 
     # (T1333) ONE FILE PER UPSTREAM DATASET, in a folder per publisher and licence: `fwa/` the Freshwater Atlas and
     # `bc/` the Province's other layers (both OGL-BC), `osm/` OpenStreetMap (ODbL), `parcelmap/` ParcelMap BC (OGL-BC),
-    # `dfo/` DFO (OGL-Canada), `cwf/` the Canadian Wildlife Federation (CC BY-NC-SA 4.0), `weller/` Weller et al. (CC0).
+    # `dfo/` DFO (OGL-Canada), `cwf/` the Canadian Wildlife Federation (CC BY-NC-SA 4.0), `weller/` Weller et al. (CC0),
+    # `nrcan/` Natural Resources Canada (OGL-Canada).
     # Each file has its `<stem>.source.json` beside it (day, basis, rows per layer, and its `_licence`), its DATASETS
     # entry in `data/fetch_data.py` and its own pin. A layer is snake_case, a plural noun for what one feature is, and
     # no publisher or licence in its name (the folder says it); a file holding one dataset is named for its layer. Read
@@ -880,7 +913,10 @@ class Source(BaseModel):
     #: the file), so it is not a `SOURCE_LAYERS` layer: read it by this field, the one file of the layout not named for
     #: its layer. The water facts and `regs.steelhead.known_waters` read it.
     habitat_access: Annotated[Path, At("bc/habitat_access.gpkg")]
-    #: OpenStreetMap boundary=aboriginal_lands (Overpass).
+    #: (T1647, owner 2026-12-23 "federal") Every Indian reserve in B.C. on the federal map (CLAB_INDIAN_RESERVES, 1,602;
+    #: Open Government Licence – Canada): what the `indigenous_land` tint and tags are drawn from. No treaty land is in it.
+    indian_reserves: Annotated[Path, At("nrcan/indian_reserves.gpkg")]
+    #: OpenStreetMap boundary=aboriginal_lands (Overpass). (T1647) Only its lands that are not reserves are used.
     aboriginal_lands: Annotated[Path, At("osm/aboriginal_lands.gpkg")]
     #: OpenStreetMap land the public may not enter, or only with a permit (Overpass).
     restricted_access_areas: Annotated[Path, At("osm/restricted_access_areas.gpkg")]
@@ -903,7 +939,7 @@ class Source(BaseModel):
     basemap: Annotated[Path, At("protomaps/basemap.pmtiles")]
     #: OpenStreetMap places (the gazetteer search and the place tile layer read).
     osm_places: Annotated[Path, At("osm/places.json")]
-    #: Hand-picked OpenStreetMap stream lines (the added-streams generator reads: Northrop Channel).
+    #: Hand-picked OpenStreetMap stream lines (the added-streams generator reads: Northrop Channel, Ruskin Channel).
     osm_streams: Annotated[Path, At("osm/streams.geojson")]
     #: The four cities' stream exports (the added-streams generator reads; one folder per city and licence).
     abbotsford_streams: Annotated[Path, At("abbotsford/streams.geojson")]
@@ -932,7 +968,7 @@ SOURCE_LAYERS = {
     "assessment_watersheds": "fwa_coast",
     **{layer: layer for layer in ("provincial_parks", "national_parks", "historic_sites", "wildlife_management_areas",
                                   "wildlife_management_units", "bathymetry_sheet_footprints", "lake_depth_slices",
-                                  "fishery_management_areas", "fiss_obstacles", "dams", "pscis_crossings",
+                                  "fishery_management_areas", "indian_reserves", "fiss_obstacles", "dams", "pscis_crossings",
                                   "fish_observations", "lake_surveys", "rec_sites", "fwa_obstructions",
                                   "aboriginal_lands", "restricted_access_areas", "waterfalls", "parcels_by_owner_type",
                                   "tidal_boundary")},
@@ -1566,6 +1602,11 @@ class _SourceTree(_Lazy):
             raise FileNotFoundError(f"source layer {layer!r}: {path} holds no such layer (it holds {', '.join(sorted(held))}); "
                               f"fetch it: {fetch}")
         return path, layer
+
+    @property
+    def is_configured(self) -> bool:
+        """Is this the configured source root itself (`SOURCE`), and no scratch tree (`under`)?"""
+        return self._root is None
 
     @property
     def outline_dir(self) -> Path:

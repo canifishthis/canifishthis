@@ -139,10 +139,12 @@ export function CaveatBlock({ caveat, palette, actions, inset = true }: { caveat
   };
   const head = (caveat.kind === "inpart" ? WORDS.INPART_IC : "") + caveat.title;
   // (T796) a section's note: Python's sentence, said as it is — body text under a quiet rule, no label, nothing to open
+  // (T1802) the book's warning about the ground: the page's warning bar and band, in the body's size
   if (caveat.kind === "note") return (
-    <View testID="keep-caveat" style={{ marginTop: 8, marginHorizontal: gutter, paddingTop: 6, paddingBottom: 6, paddingLeft: 10,
-                                        borderLeftWidth: 3, borderLeftColor: palette.line2 }}>
-      <Text selectable testID="kicker:note" style={[TYPE.meta, { color: palette.ink }]}>{caveat.title}</Text>
+    <View testID="keep-caveat" style={[{ marginTop: 8, marginHorizontal: gutter, paddingTop: 6, paddingBottom: 6, paddingLeft: 10,
+                                         borderLeftWidth: 3, borderLeftColor: palette.line2 },
+                                       caveat.hot && { borderLeftWidth: 4, borderLeftColor: palette.warning, backgroundColor: palette.noAccessBand, paddingRight: 12 }]}>
+      <Text selectable testID="kicker:note" style={[caveat.hot ? TYPE.regsBody : TYPE.meta, { color: palette.ink }]}>{caveat.title}</Text>
     </View>
   );
   const body = (
@@ -178,7 +180,7 @@ export function CaveatBlock({ caveat, palette, actions, inset = true }: { caveat
   const warn = caveat.kind === "partclosed" || (caveat.kind === "angler" && caveat.hot);
   return (
     <View testID="keep-caveat" style={{ marginTop: 8, marginHorizontal: gutter, paddingTop: 6, paddingBottom: 6, paddingLeft: 10,
-                                        borderLeftWidth: 3, borderLeftColor: toneColour(palette, warnTone(warn, "restricted")) }}>
+                                        borderLeftWidth: 3, borderLeftColor: caveat.land === "park" ? palette.park : toneColour(palette, warnTone(warn, "restricted")) }}>
       <Text testID={`kicker:${caveat.kind}`} accessibilityRole="header"
             style={[warn ? TYPE.regsBodyBold : TYPE.metaBold, { color: toneColour(palette, warnTone(warn, "sub")), marginBottom: 2 }]}>{head}</Text>
       {body}

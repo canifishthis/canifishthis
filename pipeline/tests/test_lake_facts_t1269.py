@@ -57,7 +57,46 @@ def test_digitised_is_exactly_the_lakes_that_draw_a_line(tmp_path):
     assert list(drawn) == [10, 30]
     # a lake's chart as the producer wrote it: the deepest line in cm, the year, the units; a value the row lacks stays 0
     assert drawn == {10: LF.Chart(6096, 1971, LF.UNIT_FEET), 30: LF.Chart(0, 0, LF.UNIT_METRES)}
-    assert rep == {"placed_lakes": 3, "drawn": 2, "no_line_drawn": ["wbk:20"]}
+    assert rep == {"placed_lakes": 3, "drawn": 2, "no_line_drawn": ["wbk:20"], "year_drawn": ["wbk:10"]}
+
+
+def test_the_shallow_share_is_read_only_for_a_lake_that_draws_its_lines(tmp_path):
+    d = _placed(tmp_path / "placed", [(10, 2), (20, 0), (30, 4)])
+    doc = json.loads((d / "lake_facts.json").read_text())
+    for r, pct in zip(doc["lakes"], (25, 50, None)):
+        r |= {"shoal_pct": pct, "source": PC.FACTS_DIGITISED if r["wbk"] == 30 else PC.FACTS_CHART}
+    (d / "lake_facts.json").write_text(json.dumps(doc))
+    assert LF.shoal_shares(d, inputs=INPUTS, years={}) == {"wbk:10": LF.Shoal(25, 1971, False)}      # 20 draws no line; 30's chart cannot say
+    doc["lakes"][2]["shoal_pct"] = 40
+    (d / "lake_facts.json").write_text(json.dumps(doc))
+    assert LF.shoal_shares(d, inputs=INPUTS, years={})["wbk:30"] == LF.Shoal(40, None, True)
+    doc["lakes"][2]["item"] = "wbk:10"
+    (d / "lake_facts.json").write_text(json.dumps(doc))
+    with pytest.raises(LF.LakeFactsInputError, match="wbk:10: two charts measure its shallow share"):
+        LF.shoal_shares(d, inputs=INPUTS, years={})
+
+
+def test_a_charts_year_is_the_surveys_and_not_the_year_it_was_drawn(tmp_path):
+    """Heffley Lake's sheet was surveyed in 1950 and drawn in 1979: its page said both (T1910)."""
+    d = _placed(tmp_path / "placed", [(10, 2), (30, 1)])
+    doc = json.loads((d / "lake_facts.json").read_text())
+    for r, sheet in zip(doc["lakes"], ("00000001", "00000002")):
+        r.update(sheet=sheet, survey_year=1979, shoal_pct=25, source=PC.FACTS_CHART)
+    (d / "lake_facts.json").write_text(json.dumps(doc))
+    row = {"unit": "feet", "regions": ["3"], "lakes": {"10": None}}
+    (tmp_path / "charts.json").write_text(json.dumps({"format": "depth-chart-list/1", "left_out": {}, "charts": {
+        "00000001": {"year": 1950, **row}, "00000002": {"year": None, **row}}}))
+    years = LF.survey_years(tmp_path / "charts.json")
+    assert years == {"00000001": 1950, "00000002": None}
+
+    def said(years):
+        drawn, rep = LF.digitised_lakes(d, inputs=INPUTS, years=years)
+        shares = LF.shoal_shares(d, inputs=INPUTS, years=years)
+        return {w: c.year for w, c in drawn.items()}, rep["year_drawn"], {o: (s.year, s.surveyed) for o, s in shares.items()}
+
+    assert said(years) == ({10: 1950, 30: 0}, [], {"wbk:10": (1950, True), "wbk:30": (None, True)}), "a sheet that prints none says none"
+    # a sheet in no list keeps the year it was drawn, and the report names it
+    assert said({"00000001": 1950}) == ({10: 1950, 30: 1979}, ["00000002"], {"wbk:10": (1950, True), "wbk:30": (1979, False)})
 
 
 def test_a_placed_set_from_other_inputs_is_refused(tmp_path):

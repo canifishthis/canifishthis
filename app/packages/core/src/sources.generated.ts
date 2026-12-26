@@ -58,6 +58,13 @@ export const LICENCES = {
     "short": null,
     "url": "https://lucide.dev/license"
   },
+  "kingsPrinterBc": {
+    "attribution": "These materials contain information that has been derived from information originally made available by the Province of British Columbia at: http://www.bclaws.gov.bc.ca and this information is being used in accordance with the King's Printer Licence – British Columbia available at: https://www.bclaws.gov.bc.ca/standards/Licence.html. They have not, however, been produced in affiliation with, or with the endorsement of, the Province of British Columbia and THESE MATERIALS ARE NOT AN OFFICIAL VERSION.",
+    "label": "King's Printer Licence – British Columbia",
+    "link": null,
+    "short": null,
+    "url": "https://www.bclaws.gov.bc.ca/standards/Licence.html"
+  },
   "mapbox": {
     "attribution": null,
     "label": "Mapbox Terms of Service",
@@ -99,6 +106,13 @@ export const LICENCES = {
     "link": null,
     "short": "OGL-Canada",
     "url": "https://open.canada.ca/en/open-government-licence-canada"
+  },
+  "oglChilliwack": {
+    "attribution": "Contains information licensed under the Open Government Licence – City of Chilliwack.",
+    "label": "Open Government Licence – City of Chilliwack",
+    "link": null,
+    "short": null,
+    "url": "https://opendata.chilliwack.com/Chilliwack_Open_Data_License/Open_Data_License-City_of_Chilliwack.pdf"
   },
   "oglPortMoody": {
     "attribution": "Contains information licensed under the Open Government Licence – Port Moody.",
@@ -148,6 +162,7 @@ export const LICENCES = {
 export const PUBLISHERS = {
   "abbotsford": "City of Abbotsford",
   "burnaby": "City of Burnaby",
+  "chilliwack": "City of Chilliwack",
   "cwf": "Canadian Wildlife Federation",
   "dfo": "Fisheries and Oceans Canada",
   "eccc": "Environment and Climate Change Canada",
@@ -157,6 +172,7 @@ export const PUBLISHERS = {
   "lucide": "Lucide Contributors",
   "mapbox": "Mapbox",
   "mapzen": "Mapzen (Terrain Tiles, AWS Open Data)",
+  "nrcan": "Natural Resources Canada",
   "open_meteo": "Open-Meteo.com",
   "osm": "© OpenStreetMap contributors",
   "port_moody": "City of Port Moody",
@@ -186,13 +202,18 @@ export const CREDITS = {
     "wording": "Contains information licenced under the Open Government Licence – City of Abbotsford."
   },
   "access": {
-    "also": [],
+    "also": [
+      {
+        "licence": "oglCanada",
+        "wording": "Contains information licensed under the Open Government Licence – Canada."
+      }
+    ],
     "files": [],
     "from": "Province of British Columbia",
     "heading": "Province of British Columbia",
     "licence": "oglBc",
     "name": "Parks, ecological reserves and land title",
-    "shows": "Provincial parks and ecological reserves. National parks. Historic sites. Wildlife management areas. Private land (ParcelMap BC).",
+    "shows": "Provincial parks and ecological reserves. National parks. Indian reserve land. Historic sites. Wildlife management areas. Private land (ParcelMap BC).",
     "url": "https://catalogue.data.gov.bc.ca",
     "wording": "Contains information licensed under the Open Government Licence – British Columbia."
   },
@@ -206,6 +227,17 @@ export const CREDITS = {
     "shows": "The map's boat launch, dock, marina and campground marks.",
     "url": "https://fontawesome.com",
     "wording": "Icons: Font Awesome Free by Fonticons, Inc. (CC BY 4.0)"
+  },
+  "bclaw": {
+    "also": [],
+    "files": [],
+    "from": "Province of British Columbia",
+    "heading": "Province of British Columbia",
+    "licence": "kingsPrinterBc",
+    "name": "B.C. fishing law, Schedule A",
+    "shows": "B.C.'s own list of classified waters, checked against the printed book.",
+    "url": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/125_90",
+    "wording": "These materials contain information that has been derived from information originally made available by the Province of British Columbia at: http://www.bclaws.gov.bc.ca and this information is being used in accordance with the King's Printer Licence – British Columbia available at: https://www.bclaws.gov.bc.ca/standards/Licence.html. They have not, however, been produced in affiliation with, or with the endorsement of, the Province of British Columbia and THESE MATERIALS ARE NOT AN OFFICIAL VERSION."
   },
   "bcparks": {
     "also": [],
@@ -239,6 +271,17 @@ export const CREDITS = {
     "shows": "Fishways on a stream (the list is not complete).",
     "url": "https://aquaticbarriers.ca",
     "wording": "Canadian Aquatic Barriers Database, Canadian Wildlife Federation (CC BY-NC-SA 4.0)"
+  },
+  "chilliwack": {
+    "also": [],
+    "files": [],
+    "from": "City of Chilliwack",
+    "heading": "City of Chilliwack",
+    "licence": "oglChilliwack",
+    "name": "City of Chilliwack nature areas",
+    "shows": "The outlines of four nature areas (Chilliwack).",
+    "url": "https://www.chilliwack.com/opendata",
+    "wording": "Contains information licensed under the Open Government Licence – City of Chilliwack."
   },
   "depth": {
     "also": [],
@@ -439,7 +482,15 @@ export const CREDITS = {
       },
       {
         "label": null,
+        "path": "data/curated/waters/name_variants.json"
+      },
+      {
+        "label": null,
         "path": "data/curated/waters/cuts.json"
+      },
+      {
+        "label": null,
+        "path": "data/curated/waters/fwa_corrections.json"
       },
       {
         "label": "fetch_data.py (how the layers are built)",
@@ -450,7 +501,7 @@ export const CREDITS = {
     "heading": "OpenStreetMap contributors",
     "licence": "odbl",
     "name": "OpenStreetMap",
-    "shows": "Roads, towns and land on the basemap. Town names in search. One side channel (Northrop Channel). Boat launches, marinas and docks. Five lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. Offered under the ODbL in the app's public repository.",
+    "shows": "Roads, towns and land on the basemap. Town names in search. Two side channels (Northrop Channel, Ruskin Channel). Boat launches, marinas and docks. Thirteen lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. A short stretch of Weaver Creek. Offered under the ODbL in the app's public repository.",
     "url": "https://www.openstreetmap.org/copyright",
     "wording": "© OpenStreetMap contributors"
   },
@@ -470,7 +521,7 @@ export const CREDITS = {
     "heading": "OpenStreetMap contributors",
     "licence": "odbl",
     "name": "No-access land and reserves (OpenStreetMap)",
-    "shows": "Land you may not enter, or may enter only with a permit (such as city watersheds and military land). Indian reserve and treaty land.",
+    "shows": "Land you may not enter, or may enter only with a permit (such as city watersheds and military land). Treaty land and other Indigenous land.",
     "url": "https://www.openstreetmap.org/copyright",
     "wording": "© OpenStreetMap contributors"
   },
@@ -599,12 +650,24 @@ export const CREDITS = {
     "shows": "The weather at a saved spot. The last few days of weather.",
     "url": "https://open-meteo.com",
     "wording": "Weather data by Open-Meteo.com"
+  },
+  "wildlife_areas": {
+    "also": [],
+    "files": [],
+    "from": "Environment and Climate Change Canada",
+    "heading": "Environment and Climate Change Canada",
+    "licence": "oglCanada",
+    "name": "National Wildlife Areas",
+    "shows": "The outlines of National Wildlife Areas.",
+    "url": "https://maps-cartes.ec.gc.ca/arcgis/rest/services/CWS_SCF/CPCAD/MapServer/0",
+    "wording": "Contains information licensed under the Open Government Licence – Canada."
   }
 } as const;
 
 /** The page's order: the regulations, the water and the map, the fish, the conditions, the rest. */
 export const CREDIT_ORDER = [
   "synopsis",
+  "bclaw",
   "inseason",
   "dfo",
   "fwa",
@@ -616,8 +679,10 @@ export const CREDIT_ORDER = [
   "burnaby",
   "portmoody",
   "squamish",
+  "chilliwack",
   "terrain",
   "access",
+  "wildlife_areas",
   "obstacles",
   "fishobs",
   "lakesurveys",

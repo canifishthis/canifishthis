@@ -199,6 +199,18 @@ def inherited_line(lifter: str, lifted: Sequence[str], doc: dict,
 TRIB_KEY_PAGE = 4
 
 
+#: a row named after a water's tributaries ("Lake Revelstoke's Tributaries", "Chilko Lake's tributary streams"): the
+#: water itself is what such a row leaves out
+_TRIB_ROW = re.compile(r"^(.+?)(?:['’]s|['’])\s+tributar(?:ies|y streams)$", re.I)
+
+
+def _flows_into(owner: str, part: bool) -> str:
+    """The words for `_TRIB_ROW`: "Covers the streams that flow into Lake Revelstoke, not the lake itself"."""
+    kind = next((k for k in ("lake", "river", "creek") if re.search(rf"\b{k}\b", owner, re.I)), None)
+    return f"Covers the streams that flow into {'the part it names of ' if part else ''}{owner}, not " \
+           f"{f'the {kind}' if kind else owner} itself"
+
+
 def covers_tributaries(x: dict, E: dict, water: Optional[str]) -> Optional[str]:
     """(T1053) "Covers Eagle Creek and its tributary streams (✱, p.4)." — the rule's tributary scope in words, or None
     for a rule that does not reach tributaries. Three shapes: the whole water and its tributaries; a stretch of it (any
@@ -213,6 +225,9 @@ def covers_tributaries(x: dict, E: dict, water: Optional[str]) -> Optional[str]:
     cite = f" (✱, p.{TRIB_KEY_PAGE})" if "Incl. Tribs" in (E.get("symbols") or []) else ""
     ops = {e.get("op") for e in f.get("extents") or []}
     w = water or "its water"
+    row = _TRIB_ROW.match(w)
+    if only and row:
+        return f"{_flows_into(row.group(1), not ops <= {'whole'})}{cite}."
     if only:
         return f"Covers only the tributary streams{'' if ops <= {'whole'} else ' of the part it names'}, not {w} " \
                f"itself{cite}."
@@ -430,23 +445,27 @@ def licensing_books(doc: dict, lic_ids: Sequence[str]) -> List[dict]:
     return out
 
 
-def cited_applies(auth: dict) -> str:
+def cited_applies(auth: dict, closes: bool = True) -> str:
     """(T981) `applies` of a local authority's closure: who closed the water, by what ("Closed to fishing by the
-    Vancouver Board of Parks and Recreation: Stanley Park rules, as StanleyParkVan.com gives them.")."""
+    Vancouver Board of Parks and Recreation: Stanley Park rules, as StanleyParkVan.com gives them."). (T1722) a rule of
+    its own that is no closure of the whole water (`closes` false: a boat rule, night hours) is "A rule of <who>: <what>."."""
     by = auth["body"]
-    by = by if by.lower().startswith("the ") else f"the {by}"
+    # "the" before a board or a district, none before a department named for what it does ("Environment and Climate Change Canada")
+    by = by if by.lower().startswith("the ") or by.endswith(" Canada") else f"the {by}"
     what = auth["instrument"] + (f", {auth['section']}" if auth.get("section") else "")
-    return f"Closed to fishing by {by}: {what.rstrip('.')}."
+    return f"{'Closed to fishing by' if closes else 'A rule of'} {by}: {what.rstrip('.')}."
 
 
 def cited_of(auth: dict) -> dict:
     """(T981) `cited` (the model's `Cited`): the link's words are the page's site ("StanleyParkVan.com" when the
-    instrument names it so, else the host without www.), its url, the page's words, and (T1512) the authority's short name."""
+    instrument names it so, else the host without www.), its url, the page's words, (T1512) the authority's short
+    name, and (T1720) the kind of place."""
     from urllib.parse import urlparse
     host = urlparse(auth["url"]).hostname or ""
     host = host[4:] if host.startswith("www.") else host
     named = re.search(re.escape(host), auth["instrument"], re.I)
-    return {"link": named.group(0) if named else host, "url": auth["url"], "quote": auth["quote"], "body": auth["short"]}
+    return {"link": named.group(0) if named else host, "url": auth["url"], "quote": auth["quote"], "body": auth["short"],
+            "place": auth["place"]}
 
 
 def add_sources(facts: List[dict], doc: dict, order: Sequence[str]) -> None:
@@ -465,7 +484,7 @@ def add_sources(facts: List[dict], doc: dict, order: Sequence[str]) -> None:
             if rid in walked:
                 raise AnswersError(f"display: {rid}, a local authority's closure, reaches a part by the walk")
             f["book"] = []
-            f["applies"] = cited_applies(auth)
+            f["applies"] = cited_applies(auth, bool(f.get("closure")) and not ((x.get("fields") or {}).get("when") or {}).get("hours"))
             f["cited"] = cited_of(auth)
             continue
         f["book"] = book_pages(x, doc)
