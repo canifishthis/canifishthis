@@ -1,6 +1,6 @@
 /** (T723 G5) the rough-fix sentence, whole, and where it does not appear. */
 import { describe, expect, it } from "vitest";
-import { roughFixLine, roughFixZoom, roughPlaceLine } from "./approxFix";
+import { lostPlaceLine, roughFixLine, roughFixZoom, roughPlaceLine, stillRound } from "./approxFix";
 
 describe("roughFixLine", () => {
   it("says how rough, in metres or kilometres", () => {
@@ -25,5 +25,16 @@ describe("(T1957) a rough place on the map", () => {
       expect(px).toBeCloseTo(144, 6);
     }
     expect([roughFixZoom({ lat: 49, accuracy: 100 }), roughFixZoom({ lat: 49 })]).toEqual([null, null]);
+  });
+});
+
+describe("(T2020) the phone loses its place", () => {
+  it("the line says when it was last sure", () => {
+    expect(lostPlaceLine(Date.UTC(2026, 11, 25, 21, 14))).toBe("Weak signal. You were here at 2:14 p.m. PT.");
+  });
+  it("a rough reading says no more than the sure place while that lies within twice its accuracy", () => {
+    const sure = { lat: 49.0965, lon: -121.9665 }, north = (km: number, accuracy?: number) => ({ lat: sure.lat + km / 111.32, lon: sure.lon, ...(accuracy ? { accuracy } : {}) });
+    expect([stillRound(sure, north(5, 3000)), stillRound(sure, north(6.1, 3000)), stillRound(sure, north(0, 100)), stillRound(sure, north(0))])
+      .toEqual([true, false, false, false]);
   });
 });

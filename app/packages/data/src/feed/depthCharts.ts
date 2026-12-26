@@ -11,8 +11,10 @@ export interface DepthChartStore { read(): string | null; write(text: string): v
 export interface DepthChartSource {
   /** the last copy, at once; null: none on this device */
   kept(): DepthChartIndex | null;
-  /** the newest: fetched at most once a day, else the copy, else null. Never rejects. */
-  latest(): Promise<DepthChartIndex | null>;
+  /** the newest: fetched at most once a day (`anew`: now), else the copy, else null. Never rejects. */
+  latest(anew?: boolean): Promise<DepthChartIndex | null>;
+  /** the last ask got no answer (not: there is no file). True until one does: the page asks again. */
+  lost(): boolean;
   /** where a file named beside the index is (core `depthChartFile`) */
   url(file: string): string;
 }
@@ -25,7 +27,7 @@ export function httpDepthCharts(base: string, store: DepthChartStore | null = nu
   const root = base.replace(/\/$/, ""), ttl = opts.ttlMs ?? DEPTH_CHARTS_TTL_MS, now = opts.now ?? Date.now;
   let held: { at: number; p: Promise<DepthChartIndex | null> } | null = null;
   let mine: { text: string; index: DepthChartIndex } | null = null;
-  let looked = false;
+  let looked = false, lost = false;
   const parse = (raw: unknown): DepthChartIndex => {
     const index = parseDepthCharts(raw);
     if (!index) throw new Error(`depth charts index.json: ${depthChartsRefusal(raw)}`);
@@ -39,11 +41,12 @@ export function httpDepthCharts(base: string, store: DepthChartStore | null = nu
     return mine?.index ?? null;
   };
   /** reads the index into `mine`; throws when it cannot be had or read */
-  const read = async (): Promise<void> => {
+  const read = async (got: { answer: boolean }): Promise<void> => {
     const r = await fetchImpl(`${root}/index.json`, { cache: "no-cache" });
     if (r.status === 404) return;
     if (!r.ok) throw new Error(`depth charts index.json: HTTP ${r.status}`);
     const text = await r.text();
+    got.answer = true;                                // what follows is a fault of the file: asking again gives the same
     kept();
     if (mine?.text === text) return;                  // unchanged: the same object, so nothing on screen moves
     const raw: unknown = JSON.parse(text);
@@ -53,14 +56,16 @@ export function httpDepthCharts(base: string, store: DepthChartStore | null = nu
   };
   return {
     kept,
+    lost: () => lost,
     url: (file) => `${root}/${file}`,
-    latest() {
+    latest(anew = false) {
       const t = now();
-      if (!held || t - held.at > ttl || held.at > t) {
-        const h: { at: number; p: Promise<DepthChartIndex | null> } = { at: t, p: read().catch((e: unknown) => {
+      if (anew || !held || t - held.at > ttl || held.at > t) {
+        const got = { answer: false };
+        const h: { at: number; p: Promise<DepthChartIndex | null> } = { at: t, p: read(got).then(() => { if (held === h) lost = false; }, (e: unknown) => {
           if (isFeedTooNew(e)) return;                // the gate raises the update prompt
           reportFailure(e);                           // (says nothing when it is only the line that is down)
-          if (held === h) held = null;                // asked again next time, not in a day
+          if (held === h) { held = null; lost = !got.answer; }               // asked again next time, not in a day
         }).then(kept) };
         held = h;
       }

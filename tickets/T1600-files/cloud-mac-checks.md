@@ -298,6 +298,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     on top. With the phone's largest text the Key stands on its own line. Turned sideways nothing is cut.
 47. T2009, on a phone: open the app and at once search a town far away. When the phone finds you, the map stays at the town and only the dot is put. On a
     phone that updates from 1.0.0 with a saved part of the Fraser or the Coquihalla, that part's page says it is saved.
+50. T2020, on a phone: tap My location twice (the map follows you), then switch off "Precise Location" for the app or walk deep into a building. The map stays,
+    the dot turns grey and a line says when you were here. Switch it on or go out: the dot is blue again and the line goes.
 
 30. The data build, from `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688, T1913). The step `gauges` measures the streams of each area
     that has a dam's gauge and a free one: note its time. The build prints `km_outside_bc`: about 200 streams; ten or none, stop. After the release:

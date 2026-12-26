@@ -24,7 +24,7 @@ export function useMe(live: Live, me: MapProps["me"], theme: MapProps["theme"], 
   }, [me?.centre, me?.on, me?.following, me?.fix?.lat, me?.fix?.lon]);
   const meFix = me?.on ? me.fix : null;
   const meJson = useMemo(() => meData(meFix), [meFix?.lat, meFix?.lon]);  // eslint-disable-line react-hooks/exhaustive-deps
-  const meLook = useMemo(() => mePaint(theme, meFix), [theme, meFix?.lat, meFix?.accuracy]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const meLook = useMemo(() => mePaint(theme, meFix), [theme, meFix?.lat, meFix?.accuracy, meFix?.old]);  // eslint-disable-line react-hooks/exhaustive-deps
   /** the reader's own pan or pinch stops following (our eases are not user interaction); the dot stays */
   const meNow = useRef(me);
   meNow.current = me;

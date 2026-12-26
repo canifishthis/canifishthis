@@ -114,6 +114,26 @@ describe("no signal since the readings were written", () => {
     await waitFor(() => expect(none.result.current.quiet?.reads).toBe("No signal since 24 Dec, 21:20. The app cannot tell the water level now."));
   });
 
+  it("(T2022) a weak line brings the new list and not the lake gauge's own file: never \"not reporting\", the last figure stays with its time", async () => {
+    const TODAY = "2026-12-25T07:00:00-07:00";
+    const lake = (now: object | null) => waterOf(listed as never, { panelsFor: async () => new Map(), lakeStationsFor: async () => new Map([[SEC, "LIVE"]]),
+      gaugeWaters: async () => ({ waters: ["w"], gauges: new Map(), own: new Set(["LIVE"]) }), gaugeNow: async () => now });
+    const listed = { index: async () => ({ stations: { LIVE: { percentile: 0.03, level: 0.03, parameter: "level", reports: ["level"], observedAt: TODAY } } }) };
+    vi.setSystemTime(MORNING);
+    const see = async (own: object | null) => {
+      clearPanelCache(); clearAnswers();
+      const { result } = renderHook(() => useConditionsView(lake(own), SEC, null, 0, { feed: listed as never, quantity: "level" }));
+      await waitFor(() => expect(result.current.settled && result.current.sides).toBeTruthy());
+      return result.current;
+    };
+    const old = await see({ fetchedAt: WRITTEN, value: { station: "LIVE", discharge: null, level: 344.77, parameter: "level", percentile: 0.05, standing: null, at: "2026-12-24T21:05:00-07:00" } });
+    expect([old.reading?.figure, old.reading?.percentile, currentFigure(old.reading, "level"), old.quiet, old.count]).toEqual([344.77, null, null, null, "1 gauge on this water"]);
+    expect(old.reading?.standing).toBe("The app compared the reading from 2026-12-25 at 07:00 PT with past years. This number is from 2026-12-24 at 21:05 PT.");
+    const none = await see(null);
+    expect([none.reading, none.quiet?.reads, none.quiet?.lastReport, none.count]).toEqual([null,
+      "Reads far lower than normal · less water than on almost every day on record.", "Last reported 2026-12-25 at 07:00 PT.", "1 gauge on this water"]);
+  });
+
   it("the gauge's own page: the last reading, its time, the sentence; no bar and no trend", async () => {
     const { s, feed } = phone();
     await readAll(feed);
@@ -123,6 +143,48 @@ describe("no signal since the readings were written", () => {
     expect(gaugeReadingVM(c, null, MORNING, false, since)).toMatchObject({ figure: "56 m³/s", percentile: null, ranked: false, trend: null, noReading: null,
       standing: "No signal since 24 Dec, 21:20. The app cannot tell the flow now." });
     expect(gaugeReadingVM(null, null, MORNING, false, since)).toMatchObject({ figure: null, noReading: "No signal since 24 Dec, 21:20. The app cannot tell the flow now." });
+  });
+});
+
+describe("(T2022) the box stays at the gauge it showed while there was signal", () => {
+  // SILENT is the one the release matched to the reach and first in the panel; BIG carried the answer; BANK reads a level alone
+  const water: Panel = { areaKm2: 100, members: [member("SILENT"), { ...member("SMALL"), areaKm2: 1 }, member("BIG"), member("BANK")] };
+  const row = (over: object) => ({ percentile: null, observedAt: READ, ...over });
+  const stations = { SILENT: row({ observedAt: LONG_AGO }), SMALL: row({ percentile: 0.5, parameter: "discharge" }), BIG: row({ percentile: 0.6, discharge: 0.6, level: 0.3, parameter: "discharge" }),
+                     BANK: row({ percentile: 0.7, level: 0.7, parameter: "level" }) };
+  const lead = async (idx: object, quantity: "discharge" | "level", noSignal: boolean, at: number) => {
+    clearPanelCache(); clearAnswers(); vi.setSystemTime(WRITTEN + 60_000);
+    let on = true;
+    const feed = httpFeed("http://x/g", (async (u: string) => ({ ok: u.endsWith("index.json"), status: u.endsWith("index.json") ? 200 : 404, headers: new Headers(),
+      json: async () => ({ format: GAUGE_FEED_FORMAT, fetchedAt: new Date(WRITTEN).toISOString(), stations: idx }) })) as never, { online: () => on });
+    await feed.index();
+    on = !noSignal;
+    vi.setSystemTime(at);
+    const { result } = renderHook(() => useConditionsView(waterOf(feed, { panelsFor: async () => new Map([[SEC, water]]), gaugeForSection: async () => ({ station: "SILENT" }) }),
+      SEC, null, 0, { feed, quantity }));
+    await waitFor(() => expect(result.current.settled).toBe(true));
+    return [result.current.lead, result.current.estimateQuantity, result.current.panel.answer.ok || result.current.panel.answer.why];
+  };
+  it("the same gauge and quantity as before, for Flow and for Level", async () => {
+    const soon = WRITTEN + 10 * 60_000;
+    expect([await lead(stations, "discharge", false, soon), await lead(stations, "level", false, soon)]).toEqual([["BIG", "discharge", true], ["BIG", "level", true]]);
+    expect([await lead(stations, "discharge", true, MORNING), await lead(stations, "level", true, MORNING)])
+      .toEqual([["BIG", "discharge", "no-signal"], ["BIG", "level", "no-signal"]]);
+  });
+  it("a water whose gauges read a level alone stays in Level, and is not said to report no flow today", async () => {
+    expect(await lead({ BANK: stations.BANK }, "discharge", true, MORNING)).toEqual(["BANK", "level", "no-signal"]);
+  });
+  it("some readings still young: they are the ones that lead, in their own quantity, as before", async () => {
+    const YOUNG = "2026-12-24T21:19:00-07:00", between = Date.parse(YOUNG) + 8 * H - 30_000;   // the others are past their eight hours, this one is not
+    const at = (st: object, q: "discharge" | "level") => lead(st, q, true, between);
+    const old = "2026-12-24T19:00:00-07:00";
+    expect(await at({ ...stations, BIG: { ...stations.BIG, observedAt: old }, SMALL: { ...stations.SMALL, observedAt: old }, BANK: { ...stations.BANK, observedAt: YOUNG } }, "discharge"))
+      .toEqual(["BANK", "level", true]);
+    expect(await at({ ...stations, BIG: { ...stations.BIG, observedAt: old }, SMALL: { ...stations.SMALL, observedAt: YOUNG }, BANK: { ...stations.BANK, observedAt: old } }, "level"))
+      .toEqual(["SMALL", "discharge", true]);
+  });
+  it("a feed that stopped while the phone could ask: as before, no gauge is kept", async () => {
+    expect(await lead(stations, "discharge", false, MORNING)).toEqual(["SILENT", "discharge", "no-record"]);
   });
 });
 
