@@ -1,10 +1,10 @@
 # T2006 — VoiceOver reaches the river chart and the Runs slider, and hears what Change shows
 
-Status: IN PROGRESS — on `fix/T2005-lost-files-ask-again`
+Status: DONE — merged 2026-12-25 (2c3b232c7, PR 1392)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2006 | VoiceOver reaches the river chart and the Runs slider, and hears what Change shows | IN PROGRESS | — | merge; somebody listens on an iPhone |
+| T2006 | VoiceOver reaches the river chart and the Runs slider, and hears what Change shows | DONE | 2c3b232c7 | — |
 
 Release: this release
 Affects: both apps

@@ -1,10 +1,10 @@
 # T1956 — An old forecast names its day, and a picked day stays that day
 
-Status: IN PROGRESS — on `fix/T1956-old-forecast-picked-day`
+Status: DONE — merged 2026-12-25 (2c3b232c7, PR 1374)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1956 | An old forecast names its day, and a picked day stays that day | IN PROGRESS | — | merge |
+| T1956 | An old forecast names its day, and a picked day stays that day | DONE | 2c3b232c7 | — |
 
 Release: this release
 Affects: both apps
