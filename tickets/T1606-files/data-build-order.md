@@ -66,7 +66,7 @@ end with "side clim.json differs from the live one". On the branch, on the same 
    lands on main that 1.1.0 must not have: Dependabot, #1209 (that one waits for `v1.1.0`).
 8. **Shipping order, because of #1247,** on staging for rc.3 and again in production: the feeds worker that holds it, then the data release,
    then that release's day in `live`, at the top of `data/curated/dfo_salmon/notices.json`, once for each of the two places, and a sync.
-   **In production leave `live` empty until its thread has mended this (bug hunt r105):** 30 days after that day phones with 1.0.0 lose their only closure warning at about 290 northern waters.
+   **In production fill `live` only when a feeds worker that holds 5cfe4ceed (#1247) is live there:** an older one ends the only closure warning of phones on 1.0.0 after 30 days (bug hunt r105).
    If the worker that goes to production by December 31 does not hold #1247 yet, the worker is deployed once more before the data.
 
 9. **Before the first upload of the new data to staging (T1859, T1939):** the run timing job `feeds-runtiming.yml` must have run once by hand from main
