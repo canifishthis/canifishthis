@@ -1,13 +1,13 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-26 00:05Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-26 02:20Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. STOP: do not start before Dawson says so in the Mac chat.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 
-1. THE BRANCH IS READY: `claude/project-thread-w6ola3` at 211109326 (it replaces 9c3a4f43f and every older one; joined, reviewed and tested in the cloud, 12-25). It holds #1135, #1141, #1224, #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, #1339,
-   T1759, T1870, T1871, T1874, T1876, T1648, T1688, T1857, T1858, T1869, T1880, T1881, T1883 to T1885, T1887, T1888, T1901, T1913, T1921, T1923, T1930, T1931, T1940 to T1942, T1947, and main up to #1372 (the structure fixes #1319, #1351, #1354, #1356, #1359 too), #1366, #1368 (T1959), T1974, T1978, T1986, T2008 (#1399) and #1398. Started from an older commit already? Stop and tell the cloud. How: tickets/T1606-files/data-join.md on it.
+1. THE BRANCH IS READY: `claude/project-thread-w6ola3` at 06797fef8 (it replaces 211109326 and every older one; joined, reviewed and tested in the cloud, 12-25). It holds #1135, #1141, #1224, #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, #1339,
+   T1759, T1870, T1871, T1874, T1876, T1648, T1688, T1857, T1858, T1869, T1880, T1881, T1883 to T1885, T1887, T1888, T1901, T1913, T1921, T1923, T1930, T1931, T1940 to T1942, T1947, and main up to 637b3637c (12-26) (the structure fixes #1319, #1351, #1354, #1356, #1359 too), #1366, #1368 (T1959), T1974, T1978, T1986, T2008 (#1399), #1398, T2021 (#1413), T1910's facts (#1415), and the mends #1388, #1394, #1395, #1414 and #1418. Started from an older commit already? Stop and tell the cloud. How: tickets/T1606-files/data-join.md on it.
    NOT in it: #1260 (T1647, the federal reserves). Leave it out, unless this page names a newer commit that holds it.
-2. DO NOT JOIN ANY BRANCH YOURSELF. `git fetch origin claude/project-thread-w6ola3 && git switch -c data/1-1-0 211109326`. Has the cloud's branch moved past that commit? Build 211109326 all the same, unless this page names another.
-   Before Dawson starts the build, after job W, you may do: the fish records fetch and the count of step 3 (#1339; from a worktree at 211109326, main's code lacks the column; the pin waits for Dawson's yes, its commit
-   goes on data/1-1-0). The chart files (job 11 in part B of mac-ready.md) WAIT for a mend; the data build does not wait for them.
+2. DO NOT JOIN ANY BRANCH YOURSELF. `git fetch origin claude/project-thread-w6ola3 && git switch -c data/1-1-0 06797fef8`. Has the cloud's branch moved past that commit? Build 06797fef8 all the same, unless this page names another.
+   Before Dawson starts the build, after job W, you may do: the fish records fetch and the count of step 3 (#1339; from a worktree at 06797fef8, main's code lacks the column; the pin waits for Dawson's yes, its commit
+   goes on data/1-1-0). And the chart files (job 11 in part B of mac-ready.md).
    It carries app version 1.1.0 on purpose: do not change it.
 3. Only what the cloud cannot do, because it needs the Mac's data (`P=.venv/bin/python`):
    - `$P -m pipeline.tools.mini_release --check` passes.
@@ -18,7 +18,7 @@ What each pull request changes, and what to look at: `git show origin/notes:mac-
    - #1339 (T1939): get the Province's fish records again, with a new column; the build stops without it: `PYTHONPATH=. $P data/fetch_data.py --layers fish_observations`.
      The file is then not the pinned one (`$P -m pipeline.tools.source_pins check` lists it; 382,527 rows before: far fewer now, stop). Pinning uploads about 134 MB: ask Dawson first, then docs/runbooks/refresh-sources.md, and commit pins.json. Never build on the unpinned file.
 4. `scripts/fast-fail.sh`, then the full suites, Python and app. `app/tools/gauge-page.release.test.ts` expects 11 tide gauges: it is red until the new build is used, and must be green in step 7.
-   KNOWN, not the join's fault: the release tests T800 and T670 (G8) fail on main too with real data. The cloud mends them on main; the mend must be on main before rc.2. Any other failure is a finding.
+   The release tests T800 and T670 (G8) are mended and must pass. Any failure is a finding.
 5. Just before the build: `git fetch origin main && git diff --stat HEAD...origin/main -- pipeline data scripts project_config.py`. It must print nothing. It prints a file? Merge main in first, make the mini release again
    (`$P -m pipeline.tools.mini_release --write`, then `--check`), commit, run step 4 again: so one atlas build is enough. Then build beside the live one, atlas and tiles too:
    `scripts/heavy.sh next-build 50 -- .venv/bin/python -m pipeline build --side data/generated/side/next --atlas`
@@ -51,7 +51,7 @@ What each pull request changes, and what to look at: `git show origin/notes:mac-
 11. BEFORE THE FIRST UPLOAD of the new data to staging (`deploy/staging/upload.sh`, also when the rc command runs it): look on GitHub that `feeds-runtiming.yml` ran once by hand from main and was
     green, with `upload` on and `allow_shrink` = "T1859: small ponds and creeks no longer count as spawning places". `gh run list --workflow feeds-runtiming.yml --limit 10`. No such run: STOP and ask Dawson, he starts it.
     Without it upload.sh stops: painted sections fall from about 433,000 to about 100,000, and its own job refuses a fall of more than 10 percent.
-12. THE WEBSITE OF 1.1.0 is built only from a commit that holds #1388 (T1987): without it the real data stops the website build. Still open: not merged, no rc.2. Ask Dawson, then merge main into release/1.1.0 (part 2 of tickets/T1606-files/plan-1-1-0.md: five files clash, main's side is right in all five) and make rc.2 with the new data. Main is merged in once more for rc.3, after depth charts and stocked lakes work on staging. (#1247: the feeds worker goes before the data, the day in `live` of dfo_salmon/notices.json and a sync after). Until then nothing
+12. THE WEBSITE OF 1.1.0 is built only from a commit that holds #1388 (T1987): this branch and main hold it since 12-26. Ask Dawson, then merge main into release/1.1.0 (part 2 of tickets/T1606-files/plan-1-1-0.md: five files clash, main's side is right in all five) and make rc.2 with the new data. Main is merged in once more for rc.3, after depth charts and stocked lakes work on staging. (#1247: the feeds worker goes before the data, the day in `live` of dfo_salmon/notices.json and a sync after). Until then nothing
     lands on main that 1.1.0 must not have: Dependabot, #1209 (that one waits for v1.1.0). Code structure fixes 1, 2 and 5 may go in now (Dawson, 12-24: "Yes we should add it").
     #1315 (T1872, a notice the book already holds is not shown), once merged, with this release: `.venv/bin/python -m pipeline.regs.inseason.resolve`, then `.venv/bin/python -m pipeline.regs.inseason.publish`.
     Both only write files on the Mac. Staging gets the file with the sync; the production sync is Dawson's.
