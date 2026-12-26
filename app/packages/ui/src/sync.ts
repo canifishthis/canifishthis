@@ -90,7 +90,8 @@ export function sourcesOf(u: UpdateSnapshot | null): UpdateSourceInput[] {
   return all.map((s) => ({ k: s.id as UpdateSourceKey, checkedAt: s.checkedAt, updatedAt: s.updatedAt, error: s.error,
                            failedAt: s.failedAt, offline: s.offline,
                            // (T676 item 2) a feed's need (the release says its own by phase)
-                           ...(s.id !== "release" && s.needsApp ? { needsApp: s.needsApp } : {}) }));
+                           ...(s.id !== "release" && s.needsApp ? { needsApp: s.needsApp } : {}),
+                           ...(s.id === "release" && u.release?.newest === false ? { newer: true } : {}) }));
 }
 
 export function useSync({ feed, release, checkRelease, named = null, updates = null }: {
@@ -180,6 +181,7 @@ export function useSync({ feed, release, checkRelease, named = null, updates = n
     downloading: r?.phase === "downloading" ? (r.progress && r.progress.of > 0 ? r.progress.bytes / r.progress.of : 0) : null,
     ready: r?.phase === "ready", waitingWifi: r?.phase === "waiting-wifi", failed: failed.map((f) => UPDATE_WORDS.inline[f.k]),
     done: !!snap.manual?.ok && clockNow() - snap.manual.at < SYNC_DONE_MS,
+    newer: r?.newest !== false ? null : r.refused ? "refused" : "waits",
   };
   // the gauge feed's age on this device: when the service last reached it (a 304 is a reach)
   const gauges = snap.feeds.find((f) => f.id === "gauges");

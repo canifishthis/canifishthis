@@ -108,3 +108,21 @@ describe("useSync: (T129) the web's boot read answers the first release check", 
     expect([asks, out.s!.newRelease]).toEqual([1, "r-2"]);
   });
 });
+
+describe("useSync: (T2044) newer data that is not in use yet", () => {
+  const status = (id: string, o: object = {}) => ({ id, checkedAt: 1, updatedAt: null, error: null, failedAt: null, offline: false, failures: 0, ...o });
+  const read = (release: object) => {
+    const snap = { checking: false, manual: null, feeds: [status("gauges")], release: { ...status("release"), phase: "current", target: null, targetDate: null, refused: null, progress: null, ...release } } as never;
+    const updates = { subscribe: () => () => {}, snapshot: () => snap, onFeedChange: () => () => {} } as never;
+    const out: { s?: SyncState } = {};
+    function Served() { out.s = useSync({ release: "r-1", updates }); return null; }
+    render(<Served />);
+    const s = out.s!;
+    cleanup();
+    return [s.update!.newer, s.sources.map((x) => x.newer), s.failed.length];
+  };
+  it("the button and the bell are told, also when the failure is the connection's and is not shown", () => {
+    expect([read({ newest: false, error: "offline", offline: true }), read({ newest: false, refused: "r-2" }), read({ newest: true }), read({})]).toEqual([
+      ["waits", [undefined, true], 0], ["refused", [undefined, true], 0], [null, [undefined, undefined], 0], [null, [undefined, undefined], 0]]);
+  });
+});

@@ -401,6 +401,7 @@ describe("the release", () => {
     await flush();
     expect(s.snapshot().release).toMatchObject({ phase: "current", target: null });
     expect(s.snapshot().release!.error).toContain("sha256");
+    expect(s.snapshot().release!.newest).toBe(false);   // (T2044) the server still has newer data
     bad = false;
     await s.check();
     await flush();
@@ -883,7 +884,7 @@ describe("(T555) what staging came to: only an installed set is ready", () => {
     const ev: UpdateEvent[] = [];
     const { s } = setup(() => ({ kind: "in-use" }), ev);
     await s.check(); await flush();
-    expect(s.snapshot().release).toMatchObject({ phase: "current", target: null, refused: null });
+    expect(s.snapshot().release).toMatchObject({ phase: "current", target: null, refused: null, newest: true });
     expect(ev.at(-1)).toMatchObject({ kind: "unchanged", note: "in use" });
   });
 

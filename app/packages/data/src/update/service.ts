@@ -219,7 +219,7 @@ export interface ReleaseStatus extends SourceStatus {
   readonly queued?: boolean;
   /** (T251) `app-too-old`: the app version the release asks for */
   readonly needsApp?: string | null;
-  /** (T1980) true once the server's manifest was read this session and names the set in use; false while it was not, or names another one. */
+  /** (T1980) true once the server's manifest was read this session and names the set in use; false once it names another one; absent: not read. */
   readonly newest?: boolean;
 }
 
@@ -537,7 +537,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
           // nothing to install: the target is the set in use. Not ready, not updated.
           pending = null;
           emit({ source: "release", kind: "unchanged", bytes, ms, before: from, after: m.data_release, note: "in use" });
-          release = { ...release!, phase: "current", target: null, targetDate: null, progress: null };
+          release = { ...release!, phase: "current", newest: true, target: null, targetDate: null, progress: null };
         } else if (out.kind === "refused") {
           settleRefused(out.release ?? m.data_release, "this device refused it earlier");
         } else {
@@ -800,7 +800,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
       const moved = !!held && releaseMoved(held, m), g = gate(m);
       pending = moved && g.ok && !wentBack.has(m.data_release) ? m : null;
       const t = now();
-      release = { ...release, checkedAt: t, newest: !!held && !moved };
+      release = { ...release, checkedAt: t, newest: held ? !moved : undefined };
       if (moved && !g.ok) {
         release = { ...release, phase: "app-too-old", target: m.data_release, targetDate: manifestDate(m), needsApp: g.need };
         emit({ source: "release", kind: "app-too-old", before: held?.release ?? null, after: m.data_release,

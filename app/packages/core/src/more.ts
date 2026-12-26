@@ -169,7 +169,7 @@ export function dataVM(s: DataInput): DataBlockVM {
   // a lapsed edition is not "likely" out of date: it leads, and the other stale rows follow it
   const lapsed = regsLapsed(s.validUntil, s.now);
   const others = stale - (lapsed ? 1 : 0);
-  const summary = s.newRelease !== null || dataTooNew(s) ? { kind: "stale" as const, label: S.release }
+  const summary = s.newRelease !== null || dataTooNew(s) || s.updates?.release?.newest === false ? { kind: "stale" as const, label: S.release }
     : lapsed ? { kind: "stale" as const, label: [S.lapsed, others > 0 ? S.stale(others) : null].filter(Boolean).join(" · ") }
     : stale > 0 ? { kind: "stale" as const, label: S.stale(stale) }
     : unknown ? { kind: "unknown" as const, label: S.unknown }
@@ -291,7 +291,9 @@ export interface SyncInput {
    * order they are listed; offline counts only after a check the reader asked for), and a check the reader asked for
    * that has just finished cleanly. Absent: the icon reads as before.
    */
-  update?: { downloading: number | null; ready: boolean; waitingWifi: boolean; failed: readonly string[]; done: boolean };
+  update?: { downloading: number | null; ready: boolean; waitingWifi: boolean; failed: readonly string[]; done: boolean;
+             /** (T2044) the server named newer data that is not in use: a tap tries it again, or this device refused it (no tap helps) */
+             newer?: "waits" | "refused" | null };
 }
 
 export interface SyncVM {
@@ -320,10 +322,11 @@ export function syncVM(s: SyncInput): SyncVM {
     const p = Math.max(0, Math.min(1, u.downloading));
     return say("downloading", w.downloading(Math.round(p * 100)), { progress: p });
   }
-  if (u?.done) return say("done", s.tooOld ? w.newer : w.done);
+  if (u?.done) return say("done", s.tooOld || u.newer ? w.newer : w.done);
   if (u?.ready) return say("stale", w.ready);
   if (u?.waitingWifi) return say("stale", w.waitingWifi);
   if (s.newRelease !== null) return say("stale", w.release);
+  if (u?.newer === "waits" && !s.tooOld) return say("stale", w.newer);
   if (s.feed) {
     if (s.checkedAt === null) return say("stale", w.feedNot);
     if (byCadence("feedCheck", s.now - s.checkedAt) === "stale")
@@ -331,7 +334,7 @@ export function syncVM(s: SyncInput): SyncVM {
     const b = sourceFreshness("feed", { sources: null, validUntil: null, tiles: null, feedFetchedAt: s.feedFetchedAt, now: s.now });
     if (b.kind === "stale" && !s.tooOld) return say("fresh", w.serverOld(agoWords(s.feedFetchedAt!, s.now)));
   }
-  return say("fresh", s.tooOld ? w.newer : w.fresh);
+  return say("fresh", s.tooOld || u?.newer ? w.newer : w.fresh);
 }
 
 /** "a", "a and b", "a, b and c" — names in a sentence. */
