@@ -5,7 +5,7 @@ import {
 } from "@app/core";
 import type { Manifest } from "../manifest";
 import type { ObsFile } from "../feed/history";
-import { runBackgroundCheck, updateReadyFor, type CheckDeps, type Notice } from "./check";
+import { runBackgroundCheck, updateReadyFor, type CheckDeps, type Notice, type NotifyKind } from "./check";
 import {
   createNotifySettings, dismissRefused, noteHeld, notifyActive, putRule, removeRule, setNotifyOn, setRuleOn, setUpdateReady, NOTIFY_DEFAULT,
   type NotifyState,
@@ -437,6 +437,27 @@ describe("(T1694) an alert rings once per crossing, for a crossing that happened
     allowed = true;
     await runBackgroundCheck(deps);
     expect(h.told.map((n) => n.title)).toEqual(["New regulations data is ready"]);
+  });
+});
+
+describe("(T2041) one kind turned off in the phone's settings (Android)", () => {
+  const start = { on: true, rules: [rule], ruleState: { r1: { past: false, at: stamp(-60), value: 30 } }, updateReady: true, held: "r-1" };
+  const run = async (off: readonly NotifyKind[] | Error) => {
+    const h = harness(start, { obs: async () => obs(80), manifest: async () => manifest("r-2") });
+    const r = await runBackgroundCheck({ ...h.deps, allowed: async () => true, kindsOff: async () => { if (off instanceof Error) throw off; return off; } });
+    return { told: h.told.map((n) => n.channel), line: r.line, fired: h.settings.read().ruleState.r1!.firedAt, release: h.settings.read().toldRelease };
+  };
+  it("gauge alerts off: none is raised or counts as fired, the new data is still told, and the run says why", async () => {
+    expect(await run(["gauges"])).toEqual({ told: ["updates"], fired: null, release: "r-2",
+      line: "Gauge alerts are turned off in the phone's settings, so none can be shown, new data ready" });
+  });
+  it("new data off: it is not marked as told, and the gauge alert rings", async () => {
+    expect(await run(["updates"])).toEqual({ told: ["gauges"], fired: expect.any(Number), release: null,
+      line: "Notifications about new regulations data are turned off in the phone's settings, so none can be shown, 1 alert" });
+  });
+  it("a kind that is off here too is not spoken of; switches that cannot be read hold nothing back", async () => {
+    expect(await run(["stocking", "app"])).toMatchObject({ told: ["gauges", "updates"], line: "1 alert, new data ready" });
+    expect(await run(new Error("no channels"))).toMatchObject({ told: ["gauges", "updates"] });
   });
 });
 

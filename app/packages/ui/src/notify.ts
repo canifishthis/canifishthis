@@ -22,7 +22,7 @@ import { NOTIFY_WORDS, environmentError, gaugeSearch, hasRecord, now as coreNow,
          type AlertReading, type GaugeAlertRule } from "@app/core";
 import {
   dismissRefused, notifyActive, putRule as put, putStockAlert, removeRule as drop, removeStockAlert, setStockAlertOn, setAppVersionNotice, setNotifyOn, setRuleOn as ruleOn,
-  setRuleLines, setUpdateReady as setReady, type NotifySettings, type NotifyState, type PushStatus, type StationId, type WaterSource,
+  setRuleLines, setUpdateReady as setReady, type NotifyKind, type NotifySettings, type NotifyState, type PushStatus, type StationId, type WaterSource,
 } from "@app/data";
 import { cardParameters } from "./answers";
 import { stationReading, useSeries, useStationReading } from "./hooks/gauge";
@@ -46,6 +46,8 @@ export const permissionShown = (p: NotifyPermission | null, on: boolean): Exclud
 export interface NotifyPlatform {
   /** what the phone allows now (no dialog) */
   permission(): Promise<NotifyPermission>;
+  /** (T2041) the kinds turned off in the phone's settings, one by one (Android's channels); absent: the phone has no such switch */
+  kindsOff?(): Promise<readonly NotifyKind[]>;
   /** the system's dialog; resolves what was answered */
   ask(): Promise<NotifyPermission>;
   /** the phone's settings page for this app */
@@ -87,17 +89,26 @@ export const pushWanted = (state: NotifyState, permission: NotifyPermission | nu
 interface PermissionSource {
   get(): NotifyPermission | null;
   set(p: NotifyPermission): void;
+  /** (T2041) the kinds turned off in the phone's settings, as last read */
+  kindsOff(): readonly NotifyKind[];
   /** asks the phone again (no dialog) and keeps the answer; a failed read throws (the caller reports it) */
   read(): Promise<NotifyPermission>;
   subscribe(on: () => void): () => void;
 }
 function permissionSource(platform: NotifyPlatform): PermissionSource {
   let p: NotifyPermission | null = null;
+  let off: readonly NotifyKind[] = [];
   const subs = new Set<() => void>();
-  const set = (n: NotifyPermission) => { if (n === p) return; p = n; for (const f of [...subs]) f(); };
+  const keep = (n: NotifyPermission, k: readonly NotifyKind[]) => {
+    if (n === p && k.join() === off.join()) return;
+    p = n; off = k;
+    for (const f of [...subs]) f();
+  };
+  /** a failed read is reported and leaves what was known: the permission is not lost with it */
+  const readOff = async () => { try { return await platform.kindsOff?.() ?? []; } catch (e) { reportFailure(e); return off; } };
   return {
-    get: () => p, set,
-    read: async () => { const n = await platform.permission(); set(n); return n; },
+    get: () => p, set: (n) => keep(n, off), kindsOff: () => off,
+    read: async () => { const [n, k] = await Promise.all([platform.permission(), readOff()]); keep(n, k); return n; },
     subscribe(f) { subs.add(f); return () => { subs.delete(f); }; },
   };
 }
@@ -149,6 +160,8 @@ export interface NotificationsVM {
   readonly state: NotifyState;
   /** null while it is read */
   readonly permission: ReturnType<typeof permissionShown>;
+  /** (T2041) the kinds the phone shows none of, while notifications are on and the app itself may notify; [] otherwise */
+  readonly kindsOff: readonly NotifyKind[];
   readonly asking: boolean;
   /** a setting that could not be saved, said */
   readonly error: string | null;
@@ -193,6 +206,7 @@ export function useNotifications(): NotificationsVM | null {
   const c = ctx?.controls ?? null;
   const [state, setState] = useState<NotifyState | null>(() => (c ? c.settings.read() : null));
   const [permission, setPermission] = useState<NotifyPermission | null>(() => ctx?.permission.get() ?? null);
+  const [kindsOff, setKindsOff] = useState<readonly NotifyKind[]>(() => ctx?.permission.kindsOff() ?? []);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ask, setAsk] = useState<NotifyAsk | null>(null);
@@ -214,8 +228,9 @@ export function useNotifications(): NotificationsVM | null {
   // (T1116) the app's one permission answer (NotifyRoot's), read again when the page opens
   useEffect(() => {
     if (!ctx) return;
-    setPermission(ctx.permission.get());
-    const undo = ctx.permission.subscribe(() => setPermission(ctx.permission.get()));
+    const take = () => { setPermission(ctx.permission.get()); setKindsOff(ctx.permission.kindsOff()); };
+    take();
+    const undo = ctx.permission.subscribe(take);
     ctx.permission.read().catch(reportFailure);
     return undo;
   }, [ctx]);
@@ -246,7 +261,7 @@ export function useNotifications(): NotificationsVM | null {
     else question("on", go);
   };
   return {
-    state, permission: permissionShown(permission, state.on), asking, error, canAppVersion: c.appVersion === true, push: hasPush(c), pushStatus,
+    state, permission: permissionShown(permission, state.on), kindsOff: state.on && permission === "granted" ? kindsOff : [], asking, error, canAppVersion: c.appVersion === true, push: hasPush(c), pushStatus,
     // (re-review) the send that is pending or failed, again: the register while a notification is on (T1116: and the
     // phone's permission granted), else the unregister
     retryPush: () => { c.platform.push?.(pushWanted(state, permission)).catch(reportFailure); },
