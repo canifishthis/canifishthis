@@ -33,8 +33,17 @@
  * roof): its next reading is a cell tower's, kilometres off, and the map went there. As long as that reading says no more than "somewhere round the
  * last sure place" (`stillRound`) the map and the dot stay there, the dot grey, with a line that says since when. The next good reading ends it. A
  * rough reading further off means the reader has moved: it is shown as one, and a map that follows goes out to its whole circle.
+ *
+ * (T2029, Dawson 2026-12-26 on isbug-r109-less-1: "An old place shows in grey, with the time.") NO READING AT ALL: in a valley with no cell tower the
+ * phone says nothing, and the dot of the morning stood there in blue. A place not heard of for `OLD_PLACE_MS` is grey from the moment the app
+ * comes back or the button is pressed, the phone is asked again, and the same line stands if it has not answered after `ANSWER_MS`. Silence
+ * while the app is in use is no sign: a reader who stands still sends no readings either.
+ *
+ * (T2029, isbug-r109-less-6: "The next tap asks the phone again, and no old place shows.") THE PHONE TAKES THE PERMISSION BACK (an iPhone's "Allow
+ * Once", Location switched off): the dot goes, its line stays, and the next press asks as the first did.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { onAppActive } from "./today";
 import { isLocationSettingsOff, isRoughFix, lostPlaceLine, MY_LOCATION, nearBC, now, reportFailure, reportOnce, roughFixZoom, roughPlaceLine, stillRound, type LatLon } from "@app/core";
 import type { Locate } from "./mapRail";
 import type { Route } from "./route";
@@ -44,6 +53,11 @@ export const OPEN_ZOOM = 12;
 
 /** a press's zoom: street scale (`@app/map` `meCamera` goes to it when it is asked for none) */
 const PRESS_ZOOM = 15;
+
+/** (T2029) a place not heard of for this long may be somewhere else by now: "a few minutes" */
+export const OLD_PLACE_MS = 3 * 60_000;
+/** (T2029) the phone's time to answer before the line stands: a phone with a signal answers within it, and nothing need be said */
+export const ANSWER_MS = 3_000;
 
 /** `old`: (T2020) the last place the phone was sure of; what it says now is only somewhere round it. The dot is grey. */
 export type Fix = LatLon & { accuracy?: number; old?: boolean };
@@ -150,9 +164,13 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
   /** (T2020) the last reading that was not rough, and when; the line about it while the phone is not sure */
   const sure = useRef<{ fix: Fix; at: number } | null>(null);
   const lost = useRef<string | null>(null);
+  /** (T2029) when the phone last said anything of where it is; the line that waits for its answer; the press that asked again */
+  const heardAt = useRef(0), waiting = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), asking = useRef(0);
+  const answered = () => { clearTimeout(waiting.current); if (asking.current) { asking.current = 0; setBusy(false); } };
   const followingNow = useRef(following);
   followingNow.current = following;
   const heard = (f: Fix) => {
+    heardAt.current = now(); answered();
     const s = sure.current;
     if (s && stillRound(s.fix, f)) {
       if (lost.current !== null) return;
@@ -170,6 +188,15 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
   };
 
   const unwatch = () => { stop.current?.(); stop.current = null; };
+  /** (T2029) the phone refuses: no dot, no old place, the line; the next press asks from the start */
+  const end = (line: string) => {
+    answered(); unwatch();
+    sure.current = null; lost.current = null; rough.current = null;
+    setOn(false); setFollowing(false); setFix(null); setNotice(line);
+  };
+  /** what a refusal says, null for any other failure */
+  const refusal = (e: unknown): string | null =>
+    isLocationSettingsOff(e) ? MY_LOCATION.noFix : refusedLine(e) === MY_LOCATION.denied ? MY_LOCATION.denied : null;
   const watchNow = () => {
     unwatch();
     stop.current = locate?.watch?.((f) => { if (alive.current && nearBC(f)) heard(f); },
@@ -177,11 +204,42 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
                                    // Location switched off (T1093), is said in the existing lines; any other failure is reported, once (W46)
                                    (e) => {
                                      if (!alive.current) return;
-                                     if (isLocationSettingsOff(e)) setNotice(MY_LOCATION.noFix);
-                                     else if (refusedLine(e) === MY_LOCATION.denied) setNotice(MY_LOCATION.denied);
-                                     else reportOnce("location-watch", e);
+                                     const line = refusal(e);
+                                     if (line !== null) end(line); else reportOnce("location-watch", e);
                                    }) ?? null;
   };
+
+  /** (T2029) the dot is of a place not heard of for a while */
+  const isOld = () => on && fix !== null && now() - heardAt.current >= OLD_PLACE_MS;
+  /** grey at once; the line when the phone has had its time to answer */
+  const doubt = (): Fix => {
+    const old = { ...fix!, old: true }, line = lost.current ?? lostPlaceLine(sure.current?.at ?? heardAt.current);
+    setFix(old);
+    clearTimeout(waiting.current);
+    waiting.current = setTimeout(() => { if (alive.current) { lost.current = line; setNotice(line); } }, ANSWER_MS);
+    return old;
+  };
+  /** a press on an old place: the map goes there, grey, and the phone is asked as from off (it may raise the prompt) */
+  const askAgain = () => {
+    setFollowing(true); centreOn(doubt(), null);
+    const mine = asking.current = now();
+    setBusy(true);
+    locate!.here({ ask: true }).then((f) => {
+      if (!alive.current || asking.current !== mine) return;
+      if (!nearBC(f)) { end(MY_LOCATION.far); return; }
+      heard(f); watchNow();
+    }, (e) => {
+      if (!alive.current || asking.current !== mine) return;
+      const line = refusal(e);
+      if (line !== null) { end(line); return; }
+      // no place found: the old one stays, grey, and its line says so (a failure that is not the phone's is reported, W46)
+      asking.current = 0; setBusy(false); reportOnce("location-ask", e);
+    });
+  };
+  // the app comes back: a watch begun anew always says where the phone is, one that went on says nothing to a reader who stands still
+  const back = useRef(() => {});
+  back.current = () => { if (isOld() && !asking.current) { doubt(); watchNow(); } };
+  useEffect(() => { const off = onAppActive(() => back.current()); return () => { off(); clearTimeout(waiting.current); }; }, []);
 
   /** off → on: read the fix (the platform may ask), centre on it at `z` (null: a press's zoom), then keep the dot moving */
   const start = (z: number | null) => {
@@ -193,6 +251,7 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
       if (!alive.current) return;
       // (T864) nowhere this app can show: said, and nothing moves (the dot stays off, the button can try again)
       if (!nearBC(f)) { setOn(false); setFollowing(false); setBusy(false); setNotice(MY_LOCATION.far); return; }
+      heardAt.current = now();
       sure.current = isRoughFix(f.accuracy) ? null : { fix: f, at: now() }; lost.current = null;
       setFix(f); setOn(true); setBusy(false);
       const map = whereNow.current?.() ?? null;
@@ -211,6 +270,7 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
     if (!locate) return;
     if (busy) { pressed.current = true; return; }
     setNotice(null); setOffered(false);
+    if (isOld()) { askAgain(); return; }
     if (on && !following) { setFollowing(true); if (fix) centreOn(fix, null); return; }
     if (on && following) { setFollowing(false); return; }
     start(null);
