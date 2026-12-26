@@ -14,7 +14,7 @@
  * (`onPart`) — so the Regulations and Conditions views agree with the map.
  */
 import { LoadingState } from "../LoadingState";
-import { useEffect, useMemo, useState, type ComponentProps } from "react";
+import { useContext, useEffect, useMemo, useState, type ComponentProps } from "react";
 import { ScrollView, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
@@ -22,9 +22,9 @@ import { NET_WORDS, PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, loadF
 import type { ItemId, SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { inSeasonSections, isReleaseFault, markTap, withLabelRoom, useAskAgain, useAsync, useRetried, useBackLayer, useFrameViewQuiet, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useWaterMap,
-         type WaterMapPartVM, type WaterMapVM, type WaterMapAction } from "@app/ui";
+         type WaterMapPartVM, type WaterMapVM, type WaterMapAction, WindowWidthContext } from "@app/ui";
 import { MapScreen } from "../MapScreen";
-import { useSplitReport, useWaterMapSplit, WaterInset, WaterSplit } from "../WaterFrame";
+import { useSplitReport, useTwoSides, WaterInset, WaterSplit } from "../WaterFrame";
 import { Button } from "../Button";
 import { Icon } from "../icons";
 import { useHeldStep } from "../heldMap";
@@ -40,7 +40,7 @@ import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
 import { SPACE, type Palette } from "../theme";
 import { useCoachTarget } from "../CoachMarks";
-import { useLowWindow } from "../lowWindow";
+import { useLowWindow, usePageHeight } from "../lowWindow";
 import { useBarFloor } from "./useBarFloor";
 import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
 import { arrowFocusProps } from "../arrowFocus";
@@ -63,6 +63,8 @@ const stepHeight = (scale: number) => 2 * TYPE.bodyStrong.lineHeight * scale + 2
 const GROWN_MAP = "34%";
 /** (T1687) and in a low window, where a third of what is left would be a strip */
 const LOW_MAP = "56%";
+/** (T2024) the map's share of a computer's map pane over an open list, and what its bar holds beside the list (px) */
+const PANE_MAP = 0.4, PANE_BAR = 240;
 
 /** The part's (or a tidal water's) name under the map: one style for every bar */
 const NAME = { ...TYPE.name, fontSize: 19, lineHeight: 23, marginTop: 2 };
@@ -123,7 +125,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
                                onCross, onPart, whole = false, onWhole, day = null, listOpen = false, lost, again, onRead }: WaterMapProps & {
   /** a read failed and none has answered since */ lost: boolean; again: () => void; onRead: (state: "loading" | "ready" | "failed") => void;
 }) {
-  const split = useWaterMapSplit();
+  const sides = useTwoSides(), split = sides === "wide", sideways = sides === "sideways";
   const report = useSplitReport();
   const store = useRegsStore(loader);
   // (T228, T517) parts of one run join only where salmon (the live DFO feed over the release) reads them alike
@@ -166,6 +168,9 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
   // "More about this water" row holding the parts, the where line, the exit and the report. The default size is as before.
   const grown = textScale >= LABEL_SCALE && !split;
   const low = useLowWindow() && !split;
+  // (T2024) the map pane of a computer's page: in a low window the open list of parts leaves the map its share, three rows at least
+  const pageH = usePageHeight(), inPane = useContext(WindowWidthContext) !== null;
+  const listMax = inPane && pageH > 0 ? Math.round(Math.min(232, Math.max(132, pageH * (1 - PANE_MAP) - PANE_BAR))) : undefined;
   const [more, setMore] = useState(false);
   // (review) another water opens with its More row shut (the view is not remounted for a new water)
   useEffect(() => { setMore(false); }, [item]);
@@ -334,6 +339,16 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
   const listShown = !!dv?.list?.open;
   useEffect(() => { if (listShown) setMore(true); }, [listShown]);
   const moreOpen = more || listShown;
+  // (T2024) beside the map there is room for all of it: the parts' list is as long as it is, and the column scrolls
+  const sideCard = (v: WaterMapVM) => (
+    <>
+      {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
+      {steps(v, narrow || textScale >= LABEL_SCALE)}
+      <RegsButton regs={v.regs} palette={palette} ring={regsRing} onShowRegs={onShowRegs} centred />
+      <Parts vm={v} palette={palette} act={d.act} split={false} whole />
+      <View style={{ marginTop: 4 }}>{report}</View>
+    </>
+  );
   const shortCard = (v: WaterMapVM) => (
     <>
       {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
@@ -365,7 +380,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
             {/* (T875) THE STEPS STAY PUT (`steps` above): on a desktop they head the text column, on a phone they sit
                 above "Show regulations" and the exit's place */}
             {split && steps(dv)}
-            {!split && <Parts vm={dv} palette={palette} act={d.act} split={false} />}
+            {!split && <Parts vm={dv} palette={palette} act={d.act} split={false} max={listMax} />}
             {/* (T582) which day the map's rules are for: a tab switch never changes the day silently */}
             {dayLine !== null && <Text style={{ ...TYPE.metaBold, color: palette.ink }} testID="water-map-day">{dayLine}</Text>}
             {!split && steps(dv)}
@@ -399,19 +414,19 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
     // (T1418 "C") from 1.3x the map keeps its share at the top and the card under it scrolls (a little) for what is below
     // the steps. One tree whatever the size or the satellite window: the map is never mounted again by a switch between them.
     // (T1687) and in a low window (a phone browser held sideways: the bar took all of it, the map 4 px)
-    const short = (grown || low) && !save.panel;
+    const short = (grown || low || sideways) && !save.panel, beside = sideways && !save.panel;
     return (
-      <View style={{ flex: 1, backgroundColor: palette.card }} testID="water-map">
+      <View style={{ flex: 1, backgroundColor: palette.card, flexDirection: beside ? "row-reverse" : "column" }} testID="water-map">
         <LeaveSheet palette={palette} name={ask?.name ?? null} onStay={() => setAsk(null)} onGo={() => { const g = ask?.go; setAsk(null); g?.(); }} />
-        <View style={short ? { height: low ? LOW_MAP : GROWN_MAP } : { flex: 1 }} testID={short ? "water-map-pane" : undefined}>{mapPane}</View>
+        <View style={beside ? { flex: 1, minWidth: 0, borderLeftWidth: 1, borderLeftColor: palette.line2 } : short ? { height: low ? LOW_MAP : GROWN_MAP } : { flex: 1 }} testID={short ? "water-map-pane" : undefined}>{mapPane}</View>
         {/* (T1411, pick A) while a satellite corridor is chosen, its window takes the bar's place under the map */}
         {save.panel ?? (!short ? bar : (
           // a tidal water and the waiting words keep the bar they have (it has its own top line)
           <ScrollView style={{ flex: 1 }} testID="water-map-scroll">
             {dv ? (
-              <View style={{ borderTopWidth: 1.5, borderTopColor: palette.ink }} testID="water-map-bar"
+              <View style={beside ? undefined : { borderTopWidth: 1.5, borderTopColor: palette.ink }} testID="water-map-bar"
                     pointerEvents={kept ? "none" : "auto"} aria-busy={kept}>
-                <WaterInset column style={{ paddingTop: SPACE.s2, paddingBottom: SPACE.s3 }}>{shortCard(dv)}</WaterInset>
+                <WaterInset column style={{ paddingTop: SPACE.s2, paddingBottom: SPACE.s3 }}>{beside ? sideCard(dv) : shortCard(dv)}</WaterInset>
               </View>
             ) : bar}
           </ScrollView>
@@ -438,9 +453,9 @@ function BarInset({ split, children }: { split: boolean; children: React.ReactNo
 
 /** The parts row: the list's toggle on a water of many parts, the quiet one-part line on a water of one (T875). Under the
  *  map on a phone; under "Show regulations" in the split (the steps head the text column there). */
-function Parts({ vm, palette, act, split }: { vm: WaterMapVM; palette: Palette; act: (a: WaterMapAction) => void; split: boolean }) {
-  const place = split ? { marginTop: 8 } : { marginTop: -4, marginBottom: 6 };
-  return vm.list ? <PartsList list={vm.list} palette={palette} act={act} tall={split} place={place} />
+function Parts({ vm, palette, act, split, whole = false, max }: { vm: WaterMapVM; palette: Palette; act: (a: WaterMapAction) => void; split: boolean; whole?: boolean; max?: number }) {
+  const place = split || whole ? { marginTop: 8 } : { marginTop: -4, marginBottom: 6 };
+  return vm.list ? <PartsList list={vm.list} palette={palette} act={act} tall={split} whole={whole} max={max} place={place} />
     : vm.onePart ? <PartsOne label={vm.onePart} palette={palette} place={place} /> : null;
 }
 
@@ -460,8 +475,8 @@ function PartsOne({ label, palette, place }: { label: string; palette: Palette; 
  * Parts sheet moved here (owner 2026-10-23); tapping a part on the map still works. Normal weight throughout (T151: no
  * bold competing with the map's colours); the list scrolls inside a bounded box so the bar stays on screen.
  */
-function PartsList({ list, palette, act, tall, place }: {
-  list: NonNullable<WaterMapVM["list"]>; palette: Palette; act: (a: WaterMapAction) => void; tall: boolean;
+function PartsList({ list, palette, act, tall, whole, max = 232, place }: {
+  list: NonNullable<WaterMapVM["list"]>; palette: Palette; act: (a: WaterMapAction) => void; tall: boolean; /** (T2024) as long as it is: what holds it scrolls */ whole: boolean; max?: number;
   place: { marginTop: number; marginBottom?: number };
 }) {
   // back closes the open list before it leaves the water (app/BACK.md "Back, everywhere")
@@ -476,7 +491,7 @@ function PartsList({ list, palette, act, tall, place }: {
         <Icon name={list.open ? "collapse" : "expand"} colour={palette.accent} size={20} />
       </Pressable>
       {list.open && (
-        <ScrollView style={{ maxHeight: tall ? 380 : 232, flexShrink: 1, minHeight: tall ? 132 : 0, marginBottom: 10, borderTopWidth: 1, borderTopColor: palette.line,
+        <ScrollView style={{ maxHeight: whole ? undefined : tall ? 380 : max, flexShrink: 1, minHeight: tall ? 132 : 0, marginBottom: 10, borderTopWidth: 1, borderTopColor: palette.line,
                              borderBottomWidth: 1.5, borderBottomColor: palette.ink }}
                     // (T1418 "C") from 1.3x it scrolls inside the short card's scroll: Android hands it the drag
                     nestedScrollEnabled

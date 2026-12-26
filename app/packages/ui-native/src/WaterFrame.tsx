@@ -35,7 +35,8 @@
  * Safe areas are the app's (`apps/mobile` App.tsx wraps everything in a SafeAreaView); the frame adds none of its own.
  */
 import { createContext, useContext, useRef } from "react";
-import { tabsAsRail, useLayoutClass, useWindowClass } from "@app/ui";
+import { LayoutWidthContext, tabsAsRail, twoSides, useLayoutClass, useWindowClass, WindowWidthContext, type TwoSides } from "@app/ui";
+import { usePageHeight } from "./lowWindow";
 import { Animated, View, type StyleProp, type ViewStyle } from "react-native";
 import { Selectable, Text } from "./Text";
 import { FaceBar, type Face } from "./Faces";
@@ -191,6 +192,11 @@ export const SPLIT_TEXT_WIDTH = 420;
 export const SPLIT_MAP_MIN_HEIGHT = 360;
 export function useWaterMapSplit(): boolean {
   return useLayoutClass() !== "phone";
+}
+/** (T2024) How a page with a map stands here (`twoSides`): the Map tab and Facts ask the same rule. */
+export function useTwoSides(): TwoSides {
+  const width = useContext(LayoutWidthContext), pane = useContext(WindowWidthContext) !== null;
+  return twoSides(width ?? 0, usePageHeight(), pane);
 }
 /** The report link, drawn by the text column in a split (`WaterMap` owns the link's words). */
 export const SplitReportContext = createContext<React.ReactNode>(null);

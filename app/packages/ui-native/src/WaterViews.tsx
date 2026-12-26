@@ -22,7 +22,6 @@ import { useContext, useEffect, useMemo, useRef, useState, type ComponentProps }
 import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { useLowWindow } from "./lowWindow";
-import { SIDEWAYS_MIN } from "./sidePanel";
 import { boxWithMarks, infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, DEPTH_CHART_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { LayoutWidthContext, useBcToday, useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
@@ -52,7 +51,7 @@ import { ErrorState } from "./ErrorState";
 import { Again, LoadFailed } from "./LoadFailed";
 import { OfflineWait } from "./regs/NetWaiting";
 import { MAP_EDGE, SPACE, WATER_FRAME, type Palette } from "./theme";
-import { SPLIT_MAP_MIN_HEIGHT, SPLIT_TEXT_WIDTH, SplitReportContext, useWaterMapSplit, WaterFrame, WaterInset, SidewaysSplit, WaterSplit, WaterTitle } from "./WaterFrame";
+import { SPLIT_MAP_MIN_HEIGHT, SPLIT_TEXT_WIDTH, SplitReportContext, useTwoSides, useWaterMapSplit, WaterFrame, WaterInset, SidewaysSplit, WaterSplit, WaterTitle } from "./WaterFrame";
 import { WaterReportLink } from "./menu/ReportLink";
 import { BasinDays } from "./BasinDays";
 import { usePaneReady } from "./shell/paneReveal";
@@ -263,12 +262,12 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   /** (T1332 U-map) a stream map card's "Open on the Info map": the main Info map on this water with its runs; given its box */
 }) {
   // (T1366) from the tablet breakpoint up a pinned map makes the Info view the Map tab's split (`WaterSplit`: facts left, map right)
-  const wide = useWaterMapSplit();
+  const sides = useTwoSides(), wide = sides === "wide";
   const win = useWindowDimensions(), lowWindow = useLowWindow();
   // (T1687) the width it is laid out in: a desktop's card is a 520 px column, and a frame for the window cut a long lake's ends off
   const phoneWidth = Math.min(useContext(LayoutWidthContext) ?? win.width, WATER_FRAME.maxWidth);
   // (T1817, owner 2026-12-25: "Sideways could create 2 column? ") a phone held sideways: the same two sides, half the window each
-  const sideways = !wide && lowWindow && phoneWidth >= SIDEWAYS_MIN;
+  const sideways = sides === "sideways";
   const split = wide || sideways;
   const store = useRegsStore(loader);
   const fv = useFrameView(store.value ?? null, { item, part, tapSid, at: from });
