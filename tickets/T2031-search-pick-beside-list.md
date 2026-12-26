@@ -1,10 +1,10 @@
 # T2031 — On a tablet or a computer, a water picked in search is not under the list
 
-Status: IN PROGRESS — built on claude/T2031-list-cover
+Status: DONE — merged 2026-12-25 (657ab58ebe5, PR 1424)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2031 | On a tablet or a computer, a water picked in search is not under the list | IN PROGRESS | — | the merge |
+| T2031 | On a tablet or a computer, a water picked in search is not under the list | DONE | 657ab58ebe5 | — |
 
 Release: this release
 Affects: both apps

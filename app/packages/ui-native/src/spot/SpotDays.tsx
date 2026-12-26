@@ -104,7 +104,9 @@ export function SpotDays({ like, picked, onPick, palette }: {
   like: LikeVisitView; picked: number | null; onPick: (i: number) => void; palette: Palette;
 }) {
   const days = like.days ?? [];
-  const at = picked ?? Math.max(0, days.findIndex((d) => d.best));
+  // (T2032) no best day: the first one with a score, so the page does not open on an empty day
+  const best = days.findIndex((d) => d.best);
+  const at = picked ?? Math.max(0, best >= 0 ? best : days.findIndex((d) => d.read !== null));
   const shown = days[at] ?? null;
   return (
     <View testID="spot-days" style={{ gap: SPACE.s2 }}>
