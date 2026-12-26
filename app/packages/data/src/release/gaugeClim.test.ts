@@ -38,6 +38,12 @@ describe("readGaugeClim", () => {
     expect(await readGaugeClim(loader(["core"], rows).l)).toBeNull();
   });
 
+  it("(T2021) a row's rest goes with its bands; a row or a release without one is its bands alone", async () => {
+    const got = await readGaugeClim(loader(["conditions", "climate"], [{ station: "08NH067", parameter: "discharge", bands: A, rest: null },
+                                                                       { station: "08NH067", parameter: "level", bands: B, rest: C }]).l);
+    expect(got!.get("08NH067")).toEqual([{ parameter: "discharge", bands: A }, { parameter: "level", bands: Uint8Array.from([3, 4, 5, 6]) }]);
+  });
+
   it("a row whose bands are not a blob is refused, naming the station", async () => {
     await expect(readGaugeClim(loader(["conditions", "climate"], [{ station: "08XX001", parameter: "discharge", bands: "x" }]).l))
       .rejects.toThrow(/gauge_clim 08XX001 discharge: bands is not a blob/);

@@ -106,6 +106,27 @@ def test_each_extra_packs_every_row_and_decodes_back_to_it():
     assert P.unclim3(shipped) == B.clim_f16(f32)
 
 
+def test_a_tall_levels_rest_brings_back_its_millimetres():
+    """(T2021) Kootenay Lake stands at 531 m, where a float16 holds half metres only: bands + rest is the level to 1 mm. A low level, and
+    any flow, ships no rest."""
+    level = [(4, (531.182, 531.571, 531.798, 531.862, 531.904)), (5, (531.2, 531.6, 531.8, 531.9, 532.31))]
+    low = [(4, (1.182, 1.571, 1.798, 1.862, 1.904))]
+    pack = lambda recs: b"".join(bytes([p]) + struct.pack("<5f", *v) for p, v in recs)  # noqa: E731
+    con = sqlite3.connect(":memory:")
+    con.execute("CREATE TABLE gauge_clim (station TEXT NOT NULL, parameter TEXT NOT NULL, bands BLOB NOT NULL)")
+    con.executemany("INSERT INTO gauge_clim VALUES (?, ?, ?)",
+                    [("tall", "level", pack(level)), ("tall", "discharge", pack(level)), ("low", "level", pack(low))])
+    B._climate_extra(con)
+    assert [r[1] for r in con.execute("PRAGMA table_info(gauge_clim)")] == C.FILES["climate"]["tables"]["gauge_clim"]
+    got = {(s, p): (b, r) for s, p, b, r in con.execute("SELECT station, parameter, bands, rest FROM gauge_clim")}
+    assert (got["tall", "discharge"][1], got["low", "level"][1]) == (None, None)
+    read = lambda b: [(b[i], struct.unpack_from("<5e", b, i + 1)) for i in range(0, len(b), 11)]  # noqa: E731
+    bands, rest = (read(P.unclim3(b)) for b in got["tall", "level"])
+    assert bands[0][1][2:] == (532.0, 532.0, 532.0)          # what 1.0.0 shows: middle, high and very high the same
+    for (p, want), (p1, a), (p2, r) in zip(level, bands, rest):
+        assert p == p1 == p2 and a and all(abs(x + y - w) < 0.001 for x, y, w in zip(a, r, want))
+
+
 def test_the_contract_names_the_packed_formats_and_their_layout():
     assert (C.FILES["near"]["format"], C.FILES["down"]["format"], C.FILES["climate"]["format"]) == \
         (P.NEAR_FORMAT, P.DOWN_FORMAT, P.CLIMATE_FORMAT) == ("near/2", "down/2", "climate/2")

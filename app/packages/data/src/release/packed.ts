@@ -223,6 +223,28 @@ export function unclim3(b: Uint8Array): Uint8Array {
   return out;
 }
 
+/**
+ * (T2021) ONE ROW'S BANDS AND THEIR REST AS ONE BLOB: `bands`, then `rest` where the row has one (`gauge_clim.rest`: what float16 took off a
+ * tall level). A blob says its own length (`N`), so `restOf` finds the second again, and all that hands a station's bands on carries both.
+ */
+export function withRest(bands: Uint8Array, rest: Uint8Array | null): Uint8Array {
+  if (!rest) return bands;
+  const out = new Uint8Array(bands.length + rest.length);
+  out.set(bands); out.set(rest, bands.length);
+  return out;
+}
+/** A `gauge_clim` row's blob, its rest with it; null: no row. A release cut before T2021 has no `rest`. */
+export function bandsOf(r: { readonly [k: string]: unknown } | null | undefined): Uint8Array | null {
+  if (!r) return null;
+  const rest = r.rest ?? null;
+  if (!(r.bands instanceof Uint8Array) || !(rest === null || rest instanceof Uint8Array)) throw new PackedError("clim/3: a row's bands are not a blob");
+  return withRest(r.bands, rest);
+}
+export function restOf(b: Uint8Array): { bands: Uint8Array; rest: Uint8Array | null } {
+  const one = b.length ? 1 + 11 * b[0]! : 0;
+  return b.length > one && one > 0 ? { bands: b.subarray(0, one), rest: b.subarray(one) } : { bands: b, rest: null };
+}
+
 /** The writer's half (tests, the parity fixture): a clim/2 blob → clim/3. */
 export function clim3(clim2: Uint8Array): Uint8Array {
   if (clim2.length % 11) throw new PackedError(`clim/3: a clim/2 blob of ${clim2.length} bytes is not whole records`);

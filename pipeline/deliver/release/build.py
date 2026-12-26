@@ -601,10 +601,28 @@ def clim_f16(bands: bytes) -> bytes:
     return bytes(out)
 
 
+#: (T2021) A float16 has 11 bits: from 512 m up it holds half metres only, from 16 m up 1.6 cm. A level kept worse than this has its rest
+#: shipped too. A flow has none: its 11 bits are 0.05 % of it, less than any gauge knows.
+CLIM_REST_M = 0.005
+
+
+def clim_rest(bands: bytes) -> bytes | None:
+    """(T2021) What `clim_f16` takes off a level's bands, as records of the same form (v = float16(v) + rest); None: nothing to see."""
+    recs = [(bands[i], struct.unpack_from("<5f", bands, i + 1)) for i in range(0, len(bands), 21)]
+    rest = [(p, [v - struct.unpack("<e", struct.pack("<e", v))[0] for v in vs]) for p, vs in recs]
+    if all(abs(v) <= CLIM_REST_M for _, vs in rest for v in vs):
+        return None
+    return b"".join(bytes([p]) + struct.pack("<5e", *vs) for p, vs in rest)
+
+
 def _climate_extra(con: sqlite3.Connection) -> None:
-    """float32 → float16 (clim/2), then transposed + delta (clim/3, T686: the same float16 bits, `packed.py`)."""
-    rows = con.execute("SELECT rowid, bands FROM gauge_clim").fetchall()
-    con.executemany("UPDATE gauge_clim SET bands = ? WHERE rowid = ?", [(PACKED.clim3(clim_f16(b)), r) for r, b in rows])
+    """float32 → float16 (clim/2), then transposed + delta (clim/3, T686: the same float16 bits, `packed.py`). (T2021) `rest`, ADDITIVE in
+    climate/2 (app 1.0.0 reads `bands` by name and passes over it): what the float16 took off a tall level, clim/3 too; else NULL."""
+    rows = con.execute("SELECT rowid, parameter, bands FROM gauge_clim").fetchall()
+    con.execute("ALTER TABLE gauge_clim ADD COLUMN rest BLOB")
+    rest = {r: clim_rest(b) for r, p, b in rows if p == "level"}
+    con.executemany("UPDATE gauge_clim SET bands = ?, rest = ? WHERE rowid = ?",
+                    [(PACKED.clim3(clim_f16(b)), PACKED.clim3(rest[r]) if rest.get(r) else None, r) for r, _, b in rows])
 
 
 

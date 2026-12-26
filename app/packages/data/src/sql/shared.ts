@@ -9,7 +9,7 @@ import { forecastFor, type Observations } from "../feed/http";
 import type { Aged, GaugeLink, GaugeWaters, ItemId, NameHit, NearHit, Parameter, PanelRoute, PointerHit, SectionId,
               Series, StationId } from "../index";
 import { num, str, type Cell, type Row } from "./db";
-import { CLIM_CODEC, unclim3 } from "../release/packed";
+import { CLIM_CODEC, restOf, unclim3 } from "../release/packed";
 
 /** (T300) a model's place in the publisher's order (CLEVER, COFFEE, ELF); a model outside it comes after. */
 const modelRank = (m: string): number => {
@@ -139,13 +139,23 @@ const bytesOf = (raw: Uint8Array | ArrayBuffer) => (raw instanceof Uint8Array ? 
  * built from a truncated read would be silently wrong at exactly one time of year.
  * (T686) `clim/3` (a climate/2 release) is clim/2's float16 bits transposed + delta (`release/packed.ts`): it is decoded
  * back to clim/2 first, and a blob that does not parse THROWS (the decoder's own check, W46). (T975) A release's
- * climatology is clim/3 alone: the climate/1 file (clim/2 stored as it is) is no longer read.
+ * climatology is clim/3 alone: the climate/1 file (clim/2 stored as it is) is no longer read. (T2021) A tall level's `rest` follows its bands
+ * (`withRest`) and is added: a float16 holds half metres only at Kootenay Lake's 531 m.
  */
 export function pentadsOf(raw: Uint8Array | ArrayBuffer | null | undefined,
                           codec: "clim/1" | "clim/2" | "clim/3"): (Band | null)[] {
   const pentads: (Band | null)[] = Array.from({ length: 73 }, () => null);
   if (!raw) return pentads;
-  if (codec === "clim/3") return pentadsOf(unclim3(bytesOf(raw)), "clim/2");
+  if (codec === "clim/3") {
+    const { bands, rest } = restOf(bytesOf(raw)), base = pentadsOf(unclim3(bands), "clim/2");
+    if (!rest) return base;
+    const more = pentadsOf(unclim3(rest), "clim/2");
+    return base.map((b, i) => {
+      const r = more[i];
+      if (!b !== !r) throw new Error(`clim/3: the bands and their rest are not of the same days (pentad ${i})`);
+      return b && r ? [b[0] + r[0], b[1] + r[1], b[2] + r[2], b[3] + r[3], b[4] + r[4]] : null;
+    });
+  }
   const bytes = bytesOf(raw);
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const w = codec === "clim/1" ? 4 : 2, rec = 1 + 5 * w;

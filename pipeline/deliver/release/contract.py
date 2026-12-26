@@ -207,9 +207,9 @@ FILES = {
     "down": {"format": PACKED.DOWN_FORMAT, "kind": "sqlite", "tables": {
         "meta": ["k", "v"], "section_down": PACKED.DOWN_COLUMNS}},
     # (T686) climate/2: the same table, `bands` clim/3 (clim/2's float16 bits transposed + delta, `packed.py`).
-    # climate/1 carried clim/2 as it is; (T975) no longer written or read
+    # climate/1 carried clim/2 as it is; (T975) no longer written or read. (T2021) `rest` is additive in it
     "climate": {"format": PACKED.CLIMATE_FORMAT, "kind": "sqlite", "tables": {
-        "meta": ["k", "v"], "gauge_clim": ["station", "parameter", "bands"]}},
+        "meta": ["k", "v"], "gauge_clim": ["station", "parameter", "bands", "rest"]}},
     # (T517) geo/2: a part is one connected run numbered in river order, so `part_stretch` is gone and `rank` (always
     # part_ix) left the table
     "geo": {"format": "geo/2", "kind": "sqlite", "tables": {
@@ -329,6 +329,8 @@ UNITS = {
     "climate.gauge_clim.bands": "clim/3: u8 N, N pentad bytes, then per p10/p25/p50/p75/p90 the N float16 bit deltas "
                                 "(mod 2^16, the first from 0) as 5N low bytes then 5N high bytes; decoded, clim/2's "
                                 "[u8 pentad, 5 x float16 LE] records (pipeline/deliver/release/packed.py)",
+    "climate.gauge_clim.rest": "clim/3, the same pentads as bands: what float16 took off a level (level = bands + rest); NULL: "
+                               "nothing to see (pipeline/deliver/release/build.py clim_rest)",
     "near.place_water.b": "near/2: LEB128 N, N x (ord - previous ord - 1, the first from -1), N ckm low bytes, N ckm high "
                           "bytes; read sorted by (ckm, ord) (pipeline/deliver/release/packed.py)",
     "down.section_down.b": "down/2: per block of 4096 sids, LEB128 N, N x sid gap (from block<<12 - 1), N x zz(down_sid "
