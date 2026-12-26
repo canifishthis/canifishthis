@@ -1,4 +1,4 @@
-# mac-after-build: fixes that merge without the data build and show after it (cloud, updated 2026-12-25 22:40Z; goes with mac-data-build.md)
+# mac-after-build: fixes that merge without the data build and show after it (cloud, updated 2026-12-26 02:20Z; goes with mac-data-build.md)
 Look at each on the new build. #1175, #1177 and #1178 wait for Dawson's answers before they merge.
 
 - #1175 Edmond and Wilkie Creeks: no "Open" sentence. Grady Creek: no "all year". Iron River: still "Open Jul 15–Aug 31".
@@ -54,3 +54,7 @@ Must not show:
 
 ## T2008 (#1399), IN the data build: the Rules map marks waters closed to most anglers 16 and over with red stripes and a red border (Dawson's pick). Line 46 of the Lines.
 - T1923 (#1398): "Also called" says "In the B.C. Synopsis".
+
+## T2021 (#1413) and T1910 (#1415), IN the data build
+- T2021, line 51 of the Lines: Kootenay Lake at Queens Bay, alert form, Level: Middle, High and Very high give three different levels.
+- T1910: Diana Lake's deepest line says 30.5 m, not 100 m. Heffley Lake says "Chart dated 1950". In the lake facts report `year_drawn` is empty.
