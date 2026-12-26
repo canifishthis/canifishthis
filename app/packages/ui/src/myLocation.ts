@@ -231,8 +231,9 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
     }, (e) => {
       if (!alive.current || asking.current !== mine) return;
       const line = refusal(e);
-      // no place found: the old one stays, grey, and its line says so
-      if (line !== null) end(line); else { asking.current = 0; setBusy(false); }
+      if (line !== null) { end(line); return; }
+      // no place found: the old one stays, grey, and its line says so (a failure that is not the phone's is reported, W46)
+      asking.current = 0; setBusy(false); reportOnce("location-ask", e);
     });
   };
   // the app comes back: a watch begun anew always says where the phone is, one that went on says nothing to a reader who stands still
