@@ -55,14 +55,15 @@ export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel,
     <Selectable>
       <KeyboardAvoidingView behavior={Platform.select({ android: "padding" as const, default: undefined })}
                             style={{ flex: 1, backgroundColor: palette.card }}>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE.s2,
                        paddingHorizontal: 18, paddingTop: 14, paddingBottom: 6, ...measure }}>
           {editing ? (
             <Link palette={palette} label={W.cancelEditing} text={W.cancel} onPress={onCancel} />
           ) : back ? (
-            <Link palette={palette} label={W.back} icon="back" text={back.text} onPress={back.onPress} />
+            <Link palette={palette} label={W.back} icon="back" shrink text={back.text} onPress={back.onPress} />
           ) : <View />}
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {/* (T2033) Edit and ⋯ keep their place: a long name in the back link gives way */}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 0 }}>
             {!editing && onEdit && <Link palette={palette} label={editLabel} text={W.edit} onPress={onEdit} />}
             {!editing && onMore && (
               <Pressable {...hitProps({ w: 44, h: 44 })} onPress={onMore} accessibilityRole="button" accessibilityLabel={moreLabel}

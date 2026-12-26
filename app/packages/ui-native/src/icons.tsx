@@ -265,13 +265,15 @@ export function Icon({ name, colour, size = 24, fill }: { name: IconName; colour
  * An icon before its words, on one line — the way back ("‹ Map"), "‹ All results": the chevron is the set's, not a
  * typed "‹". `text` is drawn in `style`; the icon takes the text's colour and sits a hair under its line height.
  */
-export function IconText({ name, text, style, size = 16, gap = 4 }: {
+export function IconText({ name, text, style, size = 16, gap = 4, oneLine = false }: {
   name: IconName; text: string; style: TextStyle & { color: string }; size?: number; gap?: number;
+  /** (T2033) one line that gives way to what stands beside it: a text too long for its room ends in "…" */
+  oneLine?: boolean;
 }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap, ...(oneLine ? { maxWidth: "100%" } : {}) }}>
       <View style={{ marginLeft: -3 }}><Icon name={name} colour={style.color} size={size} /></View>
-      <Text style={style}>{text}</Text>
+      <Text {...(oneLine ? { numberOfLines: 1 } : {})} style={oneLine ? { ...style, flexShrink: 1 } : style}>{text}</Text>
     </View>
   );
 }
