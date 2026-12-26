@@ -13,7 +13,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { Linking, PixelRatio, Share, Text } from "react-native";
 import { FISH_CREDITS, LICENCE_ROWS, MENU_WORDS, regsReportWhere, waterReportWhere, type DataInput, type GlossaryTerm, type RegsPage } from "@app/core";
 import type { RegsLoader } from "@app/data/regs";
-import { BackLayerContext, CrashSettingRoot, createCrashSetting, ERROR_LOG, LayoutWidthContext, routeWhere, useBack, useMenu, useRoute, type Back, type BackLayers,
+import { BackLayerContext, CrashSettingRoot, createCrashSetting, ERROR_LOG, LayoutWidthContext, routeWhere, useBack, useMenu, useRoute, UnitsRoot, type Back, type BackLayers,
          type MenuControls } from "@app/ui";
 import { LIGHT, type ThemeName } from "../theme";
 import { drawPhoneScreensOnWeb } from "../storeShots";
@@ -683,6 +683,23 @@ describe("the glossary page", () => {
     act(() => { fireEvent.change(screen.getByLabelText("Search the glossary"), { target: { value: "" } }); });
     act(() => { fireEvent.click(screen.getByTestId("glossary-row-bait")); });
     expect(onTerm.mock.calls).toEqual([["bait"]]);
+  });
+
+  it("(T2016) a fish size has its inches too where Imperial is chosen", () => {
+    const steelhead = [{ id: "steelhead", term: "Steelhead", says: "A rainbow trout over 50 cm.", pages: [80], quote: "", source: "" }];
+    const says = (units: "metric" | "imperial", term: string | null, testId: string) => {
+      render(<UnitsRoot setting={{ get: () => units, set() {}, subscribe: () => () => {} }}>
+               <GlossaryPage glossary={{ ...ready, value: { ...ready.value, terms: steelhead } }} term={term} onTerm={() => {}} onCloseTerm={() => {}} palette={LIGHT} />
+             </UnitsRoot>);
+      const out = text(testId);
+      cleanup();
+      return out;
+    };
+    const open = ["steelhead", "glossary-term"] as const, row = [null, "glossary-row-steelhead"] as const;
+    expect([says("metric", ...open), says("imperial", ...open)])
+      .toEqual(["A rainbow trout over 50 cm.B.C. Synopsis p.80 ↗", "A rainbow trout over 50 cm (19.7 in).B.C. Synopsis p.80 ↗"]);
+    expect([says("metric", ...row), says("imperial", ...row)])
+      .toEqual(["Steelheadp. 80A rainbow trout over 50 cm.", "Steelheadp. 80A rainbow trout over 50 cm (19.7 in)."]);
   });
 
   it("draws an open term from the release's own words, and is a back layer while open", () => {

@@ -38,7 +38,7 @@ const ENGLISHMAN = facts({
   fishways: [{ km: 16.2, name: null }],
 });
 const model = (f: WaterFactsOf, stem = STEM): StreamMapModel =>
-  ({ view: streamMapView(f, { stem, lakeName: () => null })!, stem, box: [-124.6, 49.2, -124.26, 49.33], key: "2855:1" });
+  ({ view: streamMapView(f, { stem, lakeName: () => null, units: "metric" })!, stem, box: [-124.6, 49.2, -124.26, 49.33], key: "2855:1" });
 
 const map = () => JSON.parse(screen.getByTestId("mini-map").textContent!);
 

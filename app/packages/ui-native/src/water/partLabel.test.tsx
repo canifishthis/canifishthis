@@ -17,7 +17,8 @@ import { makeReleaseSource } from "@app/data/release";
 import { openRegsFixtureWithLines } from "@app/data/release/node";
 import { openRegsStore } from "@app/data/regs";
 import { liveParts } from "@app/data/regs";
-import { WATER_MAP_WORDS } from "@app/core";
+import { WATER_MAP_WORDS, withImperial } from "@app/core";
+import { UnitsRoot } from "@app/ui";
 import { LIGHT } from "../theme";
 import { useWaterPlace } from "./waterPlace";
 import { WaterViewsContext, type WaterViews } from "../ViewSwipe";
@@ -30,6 +31,12 @@ vi.mock("../ConditionsPanel", async (orig) => {
   const real = await orig<typeof import("../ConditionsPanel")>();
   const { Text } = await import("react-native");
   return { ...real, ConditionsPanel: ({ lead }: { lead?: React.ReactNode }) => <><Text testID="panel">panel</Text>{lead}</> };
+});
+// (T2016) the part's name the satellite save is handed (the web's own save draws nothing)
+const saved = vi.hoisted(() => ({ names: new Set<string>() }));
+vi.mock("../corridors/useCorridorSave", async (orig) => {
+  const real = await orig<typeof import("../corridors/useCorridorSave")>();
+  return { ...real, useCorridorSave: (...a: Parameters<typeof real.useCorridorSave>) => { if (a[0]?.partName) saved.names.add(a[0].partName); return real.useCorridorSave(...a); } };
 });
 const { WaterScreen } = await import("../WaterScreen");
 const { WaterConditions } = await import("../WaterViews");
@@ -151,6 +158,52 @@ describe("(T1140) no part is numbered; the head names it and points to the other
     cleanup();
     expect([counted, log]).toEqual([false, ["parts"]]);
   }, 60_000);
+});
+
+// MUTATION: `imperialDeep` left out of `useWaterPlace`, or of the Map's view -> that tab says metres only
+describe("(T2016) the ends of a part say feet too on Conditions and Map, as on Rules", () => {
+  it("every part of the Chilliwack and the Coquitlam", async () => {
+    const at = async (units: "metric" | "imperial", el: React.ReactNode, ready: string, says: string) => {
+      render(<UnitsRoot setting={{ get: () => units, set() {}, subscribe: () => () => {} }}><Place />{el}</UnitsRoot>);
+      await until(() => !!screen.queryByTestId(ready) && / → |^From |Inside /.test(screen.queryByTestId(says)?.textContent ?? ""));   // the place is in
+      const out = screen.getByTestId(says).textContent!;
+      cleanup();
+      return out;
+    };
+    const measured: string[] = [];
+    for (const item of ["gnis:8634", "gnis:19986"] as ItemId[]) for (const part of await partsOf(item)) {
+      const map = <WaterMapView loader={loader} item={item} part={part} tapSid={null} palette={LIGHT} map={MAP}
+                                onOpenWater={NOOP} onShowRegs={NOOP} onOtherSection={NOOP} onCross={NOOP} />;
+      const conditions = <WaterConditions source={source} loader={loader} item={item} tapSid={null} part={part} palette={LIGHT} />;
+      for (const [el, ready, says] of [[map, "water-map-regs", "water-place"], [conditions, "panel", "water-frame"]] as const) {
+        const metric = await at("metric", el, ready, says);
+        expect(await at("imperial", el, ready, says)).toBe(withImperial(metric, "imperial"));
+        if (withImperial(metric, "imperial") !== metric) measured.push(`${ready} ${metric}`);
+      }
+    }
+    expect(measured.length).toBe(8);   // four parts end at a measured place, each on both tabs: the loop did try some
+  }, 120_000);
+});
+
+// MUTATION: hand the save the drawn name -> a map saved in Imperial is not known as saved in Metric
+describe("(T2016) a saved map's part keeps one name in both units", () => {
+  it("Imperial hands the save the same names as Metric, with no feet", async () => {
+    const names = async (units: "metric" | "imperial") => {
+      saved.names.clear();
+      for (const part of await partsOf("gnis:8634")) {
+        render(<UnitsRoot setting={{ get: () => units, set() {}, subscribe: () => () => {} }}>
+                 <WaterMapView loader={loader} item={"gnis:8634" as ItemId} part={part} tapSid={null} palette={LIGHT} map={MAP}
+                               onOpenWater={NOOP} onShowRegs={NOOP} onOtherSection={NOOP} onCross={NOOP} />
+               </UnitsRoot>);
+        await until(() => !!screen.queryByTestId("water-map-regs"));
+        cleanup();
+      }
+      return [...saved.names].sort();
+    };
+    const metric = await names("metric");
+    expect(metric).toContain("Tamihi Rapids Bridge → 100 m below the Slesse Creek confluence");
+    expect(await names("imperial")).toEqual(metric);
+  }, 120_000);
 });
 
 describe("(T1140) the Map opened from the line has its list of parts open", () => {

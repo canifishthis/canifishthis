@@ -107,7 +107,7 @@ const ENGLISHMAN = facts({
 
 describe("the stream's map card (M2 + R3)", () => {
   it("Englishman River: the reach drawn dark to 16.1 km and light to 33.6 km, the falls numbered and placed, words and key", () => {
-    const v = streamMapView(ENGLISHMAN, { stem: ENGLISHMAN_STEM, lakeName: () => null })!;
+    const v = streamMapView(ENGLISHMAN, { stem: ENGLISHMAN_STEM, lakeName: () => null, units: "metric" })!;
     expect(v.map).toBe(true);
     expect(v.noun).toBe("river");
     expect(v.words).toEqual({ title: "How far fish can swim up",
@@ -131,7 +131,7 @@ describe("the stream's map card (M2 + R3)", () => {
   });
 
   it("no stem measured: words and list said, nothing placed, so no map", () => {
-    const v = streamMapView(ENGLISHMAN, { stem: null, lakeName: () => null })!;
+    const v = streamMapView(ENGLISHMAN, { stem: null, lakeName: () => null, units: "metric" })!;
     expect(v.reach).toBeNull();
     expect(v.marks).toEqual([]);
     expect(v.map).toBe(false);
@@ -140,12 +140,12 @@ describe("the stream's map card (M2 + R3)", () => {
   });
 
   it("only a dam on the way, no reach answer: the list alone; nothing at all: no card", () => {
-    const dam = streamMapView(facts({ dams: [{ km: 3, name: null, height_m: null }] }), { stem: null, lakeName: () => null })!;
+    const dam = streamMapView(facts({ dams: [{ km: 3, name: null, height_m: null }] }), { stem: null, lakeName: () => null, units: "metric" })!;
     expect(dam.words).toBeNull();
     expect(dam.along!.rows.map((r) => r.words)).toEqual(["Dam"]);
     expect(dam.map).toBe(false);
-    expect(streamMapView(facts({}), { stem: ENGLISHMAN_STEM, lakeName: () => null })).toBeNull();
-    expect(streamMapView(null, { stem: ENGLISHMAN_STEM, lakeName: () => null })).toBeNull();
+    expect(streamMapView(facts({}), { stem: ENGLISHMAN_STEM, lakeName: () => null, units: "metric" })).toBeNull();
+    expect(streamMapView(null, { stem: ENGLISHMAN_STEM, lakeName: () => null, units: "metric" })).toBeNull();
   });
 });
 

@@ -12,7 +12,7 @@ import { inSeasonBanner, type SalmonFacts } from "@app/core";
 import type { ItemId } from "@app/data";
 import { makeReleaseSource, type ReleaseLoader } from "@app/data/release";
 import { openRegsFixture, sectionNames } from "@app/data/release/node";
-import { FINFISH_FEED_MS } from "@app/ui";
+import { FINFISH_FEED_MS, UnitsRoot } from "@app/ui";
 import type { RegsScreenProps } from "./regs/RegsScreen";
 
 /** (the in-season case) a B.C. notice the screen is handed for the water, drawn first on the page */
@@ -31,7 +31,7 @@ vi.mock("./regs/RegsScreen", async (orig) => {
 /** (T1207) conditions the fixture release cannot hold, handed to the REAL gate through the screen: each arrives at `closedWithSalmon`
  *  as the page / the card / the rules would carry it (a park's "unless opened" rule, a merged "N stretches" banner, a DFO issue or
  *  finfish closure on the card); the screen then draws what core decides */
-const inject = vi.hoisted(() => ({ unless: false, stretches: false, issue: false, finfish: false }));
+const inject = vi.hoisted(() => ({ metres: false, unless: false, stretches: false, issue: false, finfish: false }));
 vi.mock("@app/core", async (orig) => {
   const m = await orig<typeof import("@app/core")>();
   const closedWithSalmon: typeof m.closedWithSalmon = (page, card, rules) => {
@@ -41,6 +41,8 @@ vi.mock("@app/core", async (orig) => {
       ? { ...card, issues: inject.issue ? [{} as never] : card.issues, finfish: inject.finfish ? ["Finfish closure"] : card.finfish } : card;
     const r = inject.unless ? Object.assign(Object.create(rules), { byKey: (k: string) => {
       const x = rules.byKey?.(k); return x ? { ...x, facts: { ...x.facts, unless_opened: "Closed unless opened by Parks Canada." } } : x ?? null;
+    } }) : inject.metres ? Object.assign(Object.create(rules), { byKey: (k: string) => {
+      const x = rules.byKey?.(k); return x ? { ...x, export: { ...x.export, verbatim: "No Fishing 100 m downstream of the dam" } } : x ?? null;
     } }) : rules;
     return m.closedWithSalmon(p, c, r);
   };
@@ -49,7 +51,7 @@ vi.mock("@app/core", async (orig) => {
 const { WaterScreen } = await import("./WaterScreen");
 const { LIGHT } = await import("./theme");
 
-afterEach(() => { cleanup(); notice.on = false; inject.unless = inject.stretches = inject.issue = inject.finfish = false; drawnBanners.length = 0; });
+afterEach(() => { cleanup(); notice.on = false; inject.metres = inject.unless = inject.stretches = inject.issue = inject.finfish = false; drawnBanners.length = 0; });
 const LOADED = { timeout: 20_000 } as const;
 const NOV_24 = new Date(2026, 10, 24, 12);
 const all = (v: number) => [[0, v], [0, v], [0, v], [0, v], [0, v]];
@@ -307,5 +309,16 @@ describe("<WaterScreen> (T1052) a water closed to all fishing says it once", () 
   it("a screen reader hears one header for the one block: both fish and the status", async () => {
     await open("gnis:27735", 0, bookFacts(WILKIE, "Wilkie Creek", 40));
     expect(screen.getByTestId("keep-strip-title").getAttribute("aria-label")).toBe("Salmon and game fish: closed all year");
+  }, 40_000);
+
+  // MUTATION: leave `imperialDeep` out of the screen's joined page -> metres only
+  it.each([["metric", "100 m"], ["imperial", "100 m (328 ft)"]] as const)("(T2016) %s: the closed stretch it names", async (units, said100) => {
+    inject.metres = true;
+    const loader = withSalmon(bookFacts(WILKIE, "Wilkie Creek", 40));
+    render(<UnitsRoot setting={{ get: () => units, set() {}, subscribe: () => () => {} }}>
+             <WaterScreen source={makeReleaseSource(loader)} item={"gnis:27735" as ItemId} palette={LIGHT} part={0} glance loader={loader} day={NOV_24} />
+           </UnitsRoot>);
+    await waitFor(() => expect(screen.getByTestId("keep-banner").textContent)
+      .toBe(ONE_BLOCK(`The B.C. Synopsis row for Wilkie Creek reads “No Fishing ${said100} downstream of the dam”.`, "This water", 40)), LOADED);
   }, 40_000);
 });

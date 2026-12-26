@@ -12,6 +12,9 @@
 /** Every type a mark can have — held equal to `pipeline/deliver/tiles/obstacles.py` OBSTACLE_TYPES (obstacles.test.ts). */
 import { monthAbbr } from "./flow";
 import { LICENCES } from "./sources.generated";
+import { feetOf } from "./depthUnits";
+import { grouped } from "./grouped";
+import type { Units } from "./units";
 
 export const OBSTACLE_TYPES = ["falls", "cascade", "canyon", "velocity", "culvert", "dam"] as const;
 export type ObstacleType = (typeof OBSTACLE_TYPES)[number];
@@ -83,13 +86,14 @@ export function dateWords(v: unknown): string | null {
   return m && mon ? `${mon} ${Number(m[3])}, ${m[1]}` : null;
 }
 
-/** "4 m", "1.5 m" — a height as the survey gave it, to a tenth. */
-export function heightWords(m: number): string {
-  return `${Number.isInteger(m) ? m : Math.round(m * 10) / 10} m`;
+/** "4 m", "1.5 m" — a height as the survey gave it, to a tenth. (T2016) With Imperial chosen its feet too, as the other heights: "25 m · 82 ft". */
+export function heightWords(m: number, units: Units): string {
+  const metres = `${Number.isInteger(m) ? m : Math.round(m * 10) / 10} m`;
+  return units === "imperial" ? `${metres} · ${grouped(feetOf(m))} ft` : metres;
 }
 
 /** The sheet for one tapped mark: its tile properties, as the renderer returned them. */
-export function obstacleSheet(p: Readonly<Record<string, unknown>>): ObstacleSheetVM {
+export function obstacleSheet(p: Readonly<Record<string, unknown>>, units: Units): ObstacleSheetVM {
   const W = OBSTACLE_WORDS;
   const typeWord = isType(p.type) ? W.types[p.type] : W.unknownType;
   const name = text(p.name);
@@ -100,7 +104,7 @@ export function obstacleSheet(p: Readonly<Record<string, unknown>>): ObstacleShe
   const id = text(p.obstacle_id);
   const rows: ObstacleRow[] = [];
   if (name) rows.push({ label: W.rows.type, value: typeWord });
-  if (height !== null && height > 0) rows.push({ label: W.rows.height, value: heightWords(height) });
+  if (height !== null && height > 0) rows.push({ label: W.rows.height, value: heightWords(height, units) });
   if (source === "pscis") {
     if (isBarrier(p.barrier)) rows.push({ label: W.rows.barrier, value: W.barriers[p.barrier] });
     if (isHabitat(p.habitat)) rows.push({ label: W.rows.habitat, value: W.habitats[p.habitat] });

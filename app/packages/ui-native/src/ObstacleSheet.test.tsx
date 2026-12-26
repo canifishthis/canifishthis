@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { OBSTACLE_WORDS } from "@app/core";
+import { UnitsRoot } from "@app/ui";
 import { ObstacleSheet } from "./ObstacleSheet";
 import { LIGHT } from "./theme";
 
@@ -18,6 +19,13 @@ describe("<ObstacleSheet>", () => {
       "TypeDam" + "Height2 m" + "Commissioned1962" + "SourceBC Dams (provincial dam register) · WRIS D120299-00"
       + OBSTACLE_WORDS.note + OBSTACLE_WORDS.licence);
     expect(screen.getByText("Walker Lake Dam")).toBeTruthy();
+  });
+
+  it("(T2016) Imperial: the height in feet too", () => {
+    render(<UnitsRoot setting={{ get: () => "imperial", set() {}, subscribe: () => () => {} }}>
+             <ObstacleSheet palette={LIGHT} onClose={() => {}} props={{ type: "falls", height_m: 25 }} />
+           </UnitsRoot>);
+    expect(screen.getByTestId("obstacle-sheet").textContent).toBe("Height25 m · 82 ft" + OBSTACLE_WORDS.note + OBSTACLE_WORDS.licence);
   });
 
   it("the header wears the type's icon (a type it does not know wears the dot)", () => {
