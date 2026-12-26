@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-26 02:20Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-26 05:50Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -15,7 +15,7 @@ outside the repo, pull, copy them back. Git ignores them there: never add them w
 4. For job W, and if v1.0.0's website is rebuilt on January 1: check the finished build for pages without rules. This must print nothing:
    `find app/dist/seo-prod/water -name index.html.gz -exec sh -c 'gunzip -c "$1" | grep -c "data-testid=\"regs-scroll\"" >/dev/null || echo "$1"' _ {} \;`
 5. On rc.2, still owed: T733 two quiet runs; T1506 result into its ticket; T1594 on iOS; the old-app gate; phone shots (T1206, T1611, T1559, T1633, T1469, T1510). Close T1641 and T1642.
-6. The zstd data goes to production only once 1.1.0 is live in BOTH stores (Dawson). A BSD notice page for zstd is still owed.
+6. PRODUCTION ORDER of 1.1.0 (Dawson runs each step): (1) the website, the feeds worker, the depth charts, then the phones: Play to 100 %, and released in the App Store. (2) Only then the new data (Dawson, 12-19: after 1.1.0 is in the stores): before that, a new install of 1.0.0 gets no app. No script checks the stores, so Dawson looks. (3) After the data, build the website again on the new release and deploy it, else Google keeps the old rules and new lakes have no page. (4) The `live` day of the DFO notices (#1247) stays empty in production. A BSD notice page for zstd is still owed.
 
 ## B. BEFORE THE DATA BUILD: do these in order, then STOP. Every other part comes after it. STOP LINE: after these jobs start nothing else, no data build, no merge into release/1.1.0, no rc, until Dawson says so in the Mac chat. The merge queue comes first. Arm no pull request this page does not name.
 Done: B1 #1132, B2 #1167, B3 #1168, #1139, #1220, #1202, #1214 (all merged); 4 T1637 (its PR #1236 is armed); 5 the feeds worker on staging; 6 #1132's map stripe; the forecast score (#1248, armed); #1195, #1086, #1084. #1205 and #1228 are merged. ORDER NOW: W, 9, 10, 7, 8, the feeds worker on staging by December 30 (part F), 11 and 12. #1177 and #1227 are stuck in the queue; their cloud threads have them.
