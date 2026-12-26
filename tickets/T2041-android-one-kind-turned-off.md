@@ -1,10 +1,10 @@
 # T2041 — Android: one kind of notification turned off in the phone is said, and does not count as fired
 
-Status: IN PROGRESS — branch fix/T2041-alerts-channel-and-slow-bar
+Status: DONE — merged 2026-12-26 (452689c93, PR 1440)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2041 | Android: one kind of notification turned off in the phone is said | IN PROGRESS | — | merge |
+| T2041 | Android: one kind of notification turned off in the phone is said | DONE | 452689c93 | — |
 
 Release: this release
 Affects: mobile app
@@ -22,7 +22,7 @@ An iPhone has one switch for the whole app, so nothing changes there.
 ## Owner
 
 - [x] 2026-12-26 — isbug-r109-less-2: yes, "Gauge alerts are turned off in the phone’s settings, so none can be shown."
-- [ ] 2026-12-26 — the same sentence for the other three kinds is a proposal (`NOTIFY_WORDS.kindOff`).
+- [x] 2026-12-26 — the same sentence for the other three kinds (`NOTIFY_WORDS.kindOff`), q-words-141: "Yes, for all kinds".
 
 ## Test on the Mac
 

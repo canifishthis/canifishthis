@@ -106,6 +106,8 @@ export function useAppUpdate(port: AppUpdatePort | null, store: AppUpdateStore |
                                   ask?: number;
                                   /** (T390) bumped on each return to the app: ask again */
                                   resume?: number;
+                                  /** (T2046) the popup's Update began a download: the popup goes, so the app says it */
+                                  onStarted?: () => void;
                                   /** (T888) the popup waits (the first-run notice, the walkthrough, a sheet or page up) */
                                   held?: boolean;
                                   /** (T888) the bell's sheet is up, its App update section in it: the due version is read */
@@ -180,14 +182,20 @@ export function useAppUpdate(port: AppUpdatePort | null, store: AppUpdateStore |
     try { store?.write(JSON.stringify(kept.current)); }
     catch (e) { reportFailure(e); }   // not kept: it pops up once more on the next opening
   }, [store]);
+  const { onStarted } = o;
   const run = useCallback((answered: string | null) => {
     if (!port) return;
     setStart("working");
-    port.start({ immediate: o.tooOld }).then((r) => { setStart(r); if (answered !== null) answer(answered); }, (e: unknown) => {
+    port.start({ immediate: o.tooOld }).then((r) => {
+      setStart(r);
+      if (answered === null) return;
+      answer(answered);
+      if (r === "downloading") onStarted?.();
+    }, (e: unknown) => {
       if (!isPlayRefusal(e)) reportFailure(e);   // the environment's is not sent (failure.ts)
       setStart(isEnvironment(e) ? "offline" : "failed");
     });
-  }, [port, o.tooOld, answer]);
+  }, [port, o.tooOld, answer, onStarted]);
   const update = useCallback(() => run(null), [run]);
 
   // offline says nothing (owner): only the strong prompt stays, since the data it holds back is still held back

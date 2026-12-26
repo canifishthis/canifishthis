@@ -29,10 +29,10 @@ function port(o: { check?: () => Promise<{ available: boolean; version: string |
   return { p, calls };
 }
 
-function Probe({ p, store, offline = false, tooOld = false, needs = null, resume = 0, held = false, bell = false, out }: {
+function Probe({ p, store, offline = false, tooOld = false, needs = null, resume = 0, held = false, bell = false, onStarted, out }: {
   p: AppUpdatePort | null; store: ReturnType<typeof mem>; offline?: boolean; tooOld?: boolean; needs?: string | null; resume?: number;
-  held?: boolean; bell?: boolean; out: { c?: AppUpdateControl | null } }) {
-  out.c = useAppUpdate(p, store, { offline, tooOld, needs, resume, held, bell });
+  held?: boolean; bell?: boolean; onStarted?: () => void; out: { c?: AppUpdateControl | null } }) {
+  out.c = useAppUpdate(p, store, { offline, tooOld, needs, resume, held, bell, onStarted });
   return null;
 }
 
@@ -385,6 +385,24 @@ describe("(T888) the popup on opening", () => {
     expect(out.c!.popup).toBeNull();
     expect(out.c!.vm).toMatchObject({ counts: true, text: "Version 0.8.2 of the app is available." });
     expect(JSON.parse(store.read()!).popped).toBeNull();
+  });
+});
+
+describe("(T2046) the popup's Update says what comes next, once the popup has gone", () => {
+  afterEach(cleanup);
+  const pressed = async (press: (c: AppUpdateControl) => void, answer: "downloading" | "opened") => {
+    const onStarted = vi.fn(), out: { c?: AppUpdateControl | null } = {};
+    const p: AppUpdatePort = { channel: "play", installed: "0.5.0", check: async () => ({ available: true, version: "0.6.0" }), start: async () => answer };
+    render(<Probe p={p} store={mem()} onStarted={onStarted} out={out} />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    await act(async () => { press(out.c!); await new Promise((r) => setTimeout(r, 0)); });
+    const got = [out.c!.popup === null, onStarted.mock.calls.length];
+    cleanup();
+    return got;
+  };
+  it("a download from the popup; not a store page, and not the bell's own button, which says it under itself", async () => {
+    expect([await pressed((c) => c.popupUpdate(), "downloading"), await pressed((c) => c.popupUpdate(), "opened"),
+            await pressed((c) => c.update(), "downloading")]).toEqual([[true, 1], [true, 0], [false, 0]]);
   });
 });
 

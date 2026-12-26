@@ -11,11 +11,11 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { AppState } from "react-native";
-import { failuresSent, inExternalFlow, keptRulesLine, now as clockNow, updatedToast, UPDATE_WORDS } from "@app/core";
-import { createUpdateLog, createUpdateService, manifestDate, phoneNetwork, type Manifest, type UpdateService } from "@app/data";
+import { APP_UPDATE_WORDS, failuresSent, inExternalFlow, keptRulesLine, now as clockNow, regsAsOfDay, updatedToast, UPDATE_WORDS } from "@app/core";
+import { createUpdateLog, createUpdateService, phoneNetwork, type Manifest, type UpdateService } from "@app/data";
 import { bootSaid } from "@app/data/release";
 import { openUpdateLogStore, openUpdateStore } from "@app/data/spots";
-import { createReplacedState, draftOpen, reportFailure, resumeNoteOf, resumeNoteText, useReplacedNotice, type AddressState, type BootState, type ReplacedRaised, type Route } from "@app/ui";
+import { createReplacedState, draftOpen, reportFailure, resumeNoteOf, resumeNoteText, useReplacedNotice, type AddressState, type AppUpdatePort, type BootState, type ReplacedRaised, type Route } from "@app/ui";
 import { connectivity, setLinkFailedSink } from "@app/ui-native";
 import { APP_VERSION, ENDPOINTS, UPDATES_LOG } from "./config";
 import { restart } from "./envStore";
@@ -27,6 +27,9 @@ import { returnedFromBackground } from "./returnedFromBackground";
 import { updatesLogControls } from "./updatesLogControls";
 
 type ServiceDeps = Parameters<typeof createUpdateService>[0];
+
+/** (T2046) How long Google Play may take to restart the app after it took the install. */
+export const APP_RESTART_MS = 60_000;
 
 export interface UpdatesArgs {
   web: boolean;
@@ -45,11 +48,13 @@ export interface UpdatesArgs {
   takeRestarted: () => { before: Parameters<typeof bootSaid>[0]["before"]; at: number } | null;
   /** (T251) the Updates log's "simulate offline" */
   devOffline: { on: boolean };
+  /** (T2046) the phone's way to a newer app, or null: given back with a restart that keeps the reader's place */
+  appUpdater: AppUpdatePort | null;
   /** told the service, for the first download's questions, which are made before the boot */
   updatesRef: RefObject<UpdateService | null>;
 }
 
-export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox, net, feedGate, checkFetch, dataFetch, place, takeRestarted, devOffline, updatesRef }: UpdatesArgs) {
+export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox, net, feedGate, checkFetch, dataFetch, place, takeRestarted, devOffline, appUpdater: port, updatesRef }: UpdatesArgs) {
   const booted = boot.state === "ready" ? boot.booted : null;
   const bootedRef = useRef(booted);
   bootedRef.current = booted;
@@ -118,6 +123,15 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
   const [toast, setToast] = useState<string | null>(null);
   // (T1330 review) a restart that did not happen, asked from outside React (the development switches), said on the toast
   useEffect(() => setRestartStuckSink(setToast), []);
+  /** The resume note as it is now: where the reader is, and the set in use. */
+  const placeNote = useCallback(async () => {
+    // (T1698) the open part as a place on its river, read before the restart: the new release may number the parts another way
+    let from = place.route, at = await resumePlace(bootedRef.current?.loader ?? null, from);
+    // the reader may open another water during those reads: its place is asked once more, then it goes without one
+    if (place.route !== from) { from = place.route; at = await resumePlace(bootedRef.current?.loader ?? null, from); }
+    return resumeNoteText(resumeNoteOf(RESUME_OPENS ? place.route : null, RESUME_OPENS ? place.address : null,
+                                       bootedRef.current?.held ?? null, clockNow(), place.route === from ? at : "unread"));
+  }, []);
   /**
    * (T1330) THE ONE RESTART. Where the reader is (the Shell's last word: `place`) and the set in use go in the resume
    * note, written only once the restart is really asked (`asked`: past its foreground check), then the app starts again
@@ -126,12 +140,7 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
    * written or taken back is reported (the app then opens on the map, or as any launch).
    */
   const restartNow = useCallback(() => { void (async () => {
-    // (T1698) the open part as a place on its river, read before the restart: the new release may number the parts another way
-    let from = place.route, at = await resumePlace(bootedRef.current?.loader ?? null, from);
-    // the reader may open another water during those reads: its place is asked once more, then it goes without one
-    if (place.route !== from) { from = place.route; at = await resumePlace(bootedRef.current?.loader ?? null, from); }
-    const note = resumeNoteText(resumeNoteOf(RESUME_OPENS ? place.route : null, RESUME_OPENS ? place.address : null,
-                                             bootedRef.current?.held ?? null, clockNow(), place.route === from ? at : "unread"));
+    const note = await placeNote();
     restart({
       asked: () => { try { resumeStore.put(note); } catch (e) { reportFailure(e); } },
       stuck: () => {
@@ -139,7 +148,23 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
         setToast(UPDATE_WORDS.restartStuck);
       },
     });
-  })().catch(reportFailure); }, []);
+  })().catch(reportFailure); }, [placeNote]);
+  /**
+   * (T2046) A NEWER APP RESTARTS THE APP TOO (Google Play installs what it downloaded: `finish`): the same note first, so the
+   * reader comes back where they were. Taken back when Play refuses, or when the app still stands `APP_RESTART_MS` later.
+   */
+  const appUpdater = useMemo((): AppUpdatePort | null => {
+    if (!port?.finish) return port;
+    const finish = port.finish.bind(port);
+    const takeBack = () => { try { resumeStore.take(); } catch (e) { reportFailure(e); } };
+    return { ...port, finish: async () => {
+      try { resumeStore.put(await placeNote()); } catch (e) { reportFailure(e); }   // the update goes on; the app then opens on the map
+      try { await finish(); } catch (e) { takeBack(); throw e; }
+      setTimeout(takeBack, APP_RESTART_MS);
+    } };
+  }, [port, placeNote]);
+  /** (T2046) the popup's Update began a download: its words, since the popup has gone */
+  const appUpdateStarted = useCallback(() => setToast(APP_UPDATE_WORDS.downloading), []);
   /** (T1980) The set in use is gone from the server: the start after this one waits for the server, and never opens the kept manifest of that set. */
   const restartFresh = useCallback(() => { void (bootedRef.current?.forgetKept?.() ?? Promise.resolve()).catch(reportFailure).then(restartNow); }, [restartNow]);
   /** (T1330) A staged update put in use: only while the update service holds one ready. */
@@ -177,7 +202,8 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
     if (out.kind !== "applied") return;
     // (T1330) the time from the restart's ask to the new map, for the Updates log
     updates.applied(out.release, { from: out.from, ...(r ? { ms: clockNow() - r.at } : {}) });
-    setToast(updatedToast(manifestDate(boot.booted.manifest)));
+    // (T2045) the day of the rules, as at the foot of a rules page; the street map's own date is no news of the rules
+    setToast(updatedToast(regsAsOfDay(boot.booted.manifest)));
   }, [boot, updates]);
   const clearToast = useCallback(() => setToast(null), []);
   // (T723 G9) a link the phone would not open is said on the same toast (and was reported by `openLink`)
@@ -205,5 +231,5 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
   const updatesLog = useMemo(() => updateLog && updatesLogControls({ web, log: updateLog, updates, release: () => heldRef.current, devOffline, apply: restartForUpdate }),
                              [updateLog, updates, restartForUpdate]);
 
-  return { updates, updateLog, updatesLog, restartForUpdate, toast, clearToast, replacedNotice, keptRules };
+  return { updates, updateLog, updatesLog, restartForUpdate, toast, clearToast, replacedNotice, keptRules, appUpdater, appUpdateStarted };
 }

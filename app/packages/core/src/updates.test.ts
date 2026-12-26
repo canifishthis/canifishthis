@@ -12,7 +12,7 @@ const src = (k: UpdateSourceInput["k"], o: Partial<UpdateSourceInput> = {}): Upd
   ({ k, checkedAt: NOW - 3 * MIN, updatedAt: NOW - 2 * H, error: null, failedAt: null, offline: false, ...o });
 const base = { feed: true, feedFetchedAt: new Date(NOW - 20 * MIN).toISOString(), checkedAt: (NOW - MIN) as number | null, checking: false,
                newRelease: null, now: NOW };
-const idle: { downloading: number | null; ready: boolean; waitingWifi: boolean; failed: string[]; done: boolean } =
+const idle: { downloading: number | null; ready: boolean; waitingWifi: boolean; failed: string[]; done: boolean; newer?: "waits" | "refused" | null } =
   { downloading: null, ready: false, waitingWifi: false, failed: [], done: false };
 
 describe("syncVM: the update service's states", () => {
@@ -30,6 +30,12 @@ describe("syncVM: the update service's states", () => {
     expect(at({ waitingWifi: true }).label).toBe("Refresh data: an update is waiting for Wi-Fi");
     expect(at({}).kind).toBe("fresh");
     expect(at({}, { checkedAt: null }).kind).toBe("stale");
+  });
+  it("(T2044) newer data that is not in use: never \"up to date\", also after a clean check or a failure nobody is shown", () => {
+    const at = (u: Partial<typeof idle>) => { const v = syncVM({ ...base, update: { ...idle, ...u } }); return `${v.kind}: ${v.label}`; };
+    expect([at({ newer: "waits" }), at({ newer: "waits", done: true }), at({ newer: "refused" }), at({ newer: null })]).toEqual([
+      "stale: Refresh data: newer data is available", "done: Refresh data: newer data is available",
+      "fresh: Refresh data: newer data is available", "fresh: Refresh data: up to date"]);
   });
 });
 
@@ -94,6 +100,12 @@ describe("the sources' words", () => {
       .toBe(`Regulations, map and salmon data: Checked 3 min ago · updated 2h ago · ${words}`);
     const row = syncErrorVM(s, NOW).rows[0]!;
     expect([row.problem, row.label]).toEqual([words, `Regulations, map and salmon data. ${words} Last succeeded 3 min ago.`]);
+  });
+
+  it("(T2044) newer data waits: the last success is the last real update, not the check that answered", () => {
+    const last = (o: Partial<UpdateSourceInput>) => syncErrorVM([src("release", { error: "x", ...o })], NOW).rows[0]!.last;
+    expect([last({ newer: true }), last({ newer: true, updatedAt: null }), last({})]).toEqual(
+      ["Last succeeded 2h ago", "Not updated on this device yet", "Last succeeded 3 min ago"]);
   });
 
   it("the toast and the bell", () => {
