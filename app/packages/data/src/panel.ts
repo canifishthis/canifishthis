@@ -12,7 +12,7 @@
  * ordering the screen displays in — which is the SAME ordering the arithmetic used, so the
  * table and the number above it can never disagree.
  */
-import { answering, changeKind, changeRatio, CORE_MEMBERS, forecastFits, isAhead, lakeDamped, leaderOf, leadShares, recordYears, shownParameter, trustFor, weightFactors, type Answer,
+import { answering, changeKind, changeRatio, CORE_MEMBERS, donorCounted, forecastFits, isAhead, lakeDamped, leaderOf, leadShares, recordYears, shownParameter, trustFor, weightFactors, type Answer,
          type AheadWhy, type Contribution, type TrustClass } from "@app/core";
 import type { Panel, PanelRoute, StationId } from "./index";
 
@@ -549,7 +549,7 @@ function asLastAnswered(panel: Panel, index: NonNullable<Index>, quantity: Quant
   const stations = Object.fromEntries(panel.members.map((m) => [m.station, { percentile: null, ...index.stations[m.station]?.lastRanks }]));
   const now = new Map(rows.map((r) => [r.station, r]));
   return answerFrom(panel, { stations }, quantity).rows
-    .map((r) => ({ ...now.get(r.station)!, ...(r.percentile !== null ? { answered: true as const } : {}) }));
+    .map((r) => ({ ...now.get(r.station)!, ...(donorCounted(r) ? { answered: true as const } : {}) }));
 }
 
 /**

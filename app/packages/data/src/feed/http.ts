@@ -22,7 +22,7 @@
 import { CHANGE_POLICY, FeedNeedsNewerApp, changeKind, freshness, isEnvironment, readingCurrent, readingCurrentNow, readingCurrentUntil, localDate, nextBcMidnight, gaugeFeedRefusal, runOffered, isFeedTooNew, parseSemver, reportFailure, reportOnce, shownParameter, standing,
          type FeedGate, type GaugeFeedFile, type SourceChange, now as clockNow, trimTrailingSlashes } from "@app/core";
 import type { Aged, Forecast, Parameter, Reading, StationId } from "../index";
-import type { AheadDays, StationChange } from "../panel";
+import { reading, type AheadDays, type StationChange } from "../panel";
 import { fetchJsonResilient } from "../net/fetch";
 import { keepCopy } from "../notify/conditional";
 import type { GaugeHistory, ObsFile } from "./history";
@@ -249,10 +249,10 @@ function ranksOf(row: IndexFile["stations"][string]): Partial<Record<Parameter, 
   return { ...(typeof row.discharge === "number" ? { discharge: row.discharge } : {}), ...(typeof row.level === "number" ? { level: row.level } : {}) };
 }
 
-/** (T2022) The same with the station's one `percentile` counted to its quantity, as `reading` in ../panel reads a row. */
+/** (T2022) The ranks a row gives now, read as every panel reads them (`reading`). */
 function lastRanks(row: IndexFile["stations"][string]): Partial<Record<Parameter, number>> {
-  const q = shownParameter(row);
-  return { ...(q && typeof row.percentile === "number" ? { [q]: row.percentile } : {}), ...ranksOf(row) };
+  const flow = reading(row, "discharge", 0), level = reading(row, "level", 0);
+  return { ...(flow === null ? {} : { discharge: flow }), ...(level === null ? {} : { level }) };
 }
 
 /** (T1685) one station's entry less the parts whose own time is past: the same rule as the feeds worker's `ageGate` */
