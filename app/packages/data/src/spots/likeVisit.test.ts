@@ -1,6 +1,6 @@
 /** T51: the inputs to "Like your visit?" — whole values, LOCAL timestamps. */
 import { describe, expect, it } from "vitest";
-import { likeDays } from "@app/core";
+import { likeAgeLine, likeDays } from "@app/core";
 import { comingConditions, fetchLike, flowAhead, NOTHING_FETCHED, readLike, visitConditions, visitHour, writeLike,
          type LikeFetched, type WeatherAhead } from "./likeVisit";
 import { openMeteo } from "./weather";
@@ -198,6 +198,16 @@ describe("fetchLike — both halves over the last fetched", () => {
     const got = await fetchLike(spot, had, { weather: { ahead: async () => null },
                                              feed: { index: async () => { throw new Error("offline"); } } }, NOW);
     expect(got).toEqual({ offline: true, fetched: had });
+  });
+
+  it("(T2030) first opened with no signal: the flow of the saved index is as old as that index, never 'just now'", async () => {
+    const days = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
+    const open = (fetchedAt: string) => fetchLike(spot, NOTHING_FETCHED, { weather: { ahead: async () => null },
+      feed: { index: async () => ({ fetchedAt, stations: { "08MH016": { percentile: 0.4, discharge: 0.4 } } }) } }, NOW);
+    const line = async (fetchedAt: string) => { const got = await open(fetchedAt); return likeAgeLine(got.fetched.flowAt, NOW, got.offline); };
+    expect(await line(days(3))).toBe("Offline: showing the forecast checked 3d ago.");
+    // a phone whose clock is behind: the index is of a time still to come
+    expect(await line(days(-1))).toBe("Offline: showing the forecast checked just now.");
   });
 });
 
