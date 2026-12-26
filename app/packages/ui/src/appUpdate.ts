@@ -17,11 +17,26 @@
  * A kept check asked by another app version than the installed one (the app was updated since, by the bell, the
  * store, or the Play Store app) is dropped, whatever it says, on opening (T1073: the file keeps `installed`). The strong prompt's popup (T1073)
  * waits for the store's answer on a store channel; Not now before an offer never hides the popup that comes with one.
+ * (T1765) AFTER THE BUTTON the store is heard (`follow`): refused, cancelled or failed there, the button comes back; a
+ * downloaded update is installed by this hook (`finish`: the app restarts), never while the reader is writing
+ * (`draftOpen`) or in one of the phone's own flows. One left waiting when the app is closed is installed by the next Update press, never
+ * by itself at an opening: an install that keeps failing would restart the app at every one.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { appUpdateVM, isEnvironment, isNoPlayService, isNeededKey, isPlayRefusal, now, readAppUpdateSaved,
+import { appUpdateVM, inExternalFlow, isEnvironment, isNoPlayService, isNeededKey, isPlayRefusal, now, readAppUpdateSaved,
          reportFailure, shouldCheckAppUpdate, updatePopupVM, wallIso, type AppUpdateChannel, type AppUpdateCheck, type AppUpdateSaved, type AppUpdateStart,
          type AppUpdateVM, type UpdatePopupVM } from "@app/core";
+import { draftOpen } from "./drafts";
+import { frontInterval } from "./frontTimer";
+
+/** What the store tells after a start: `stopped` (refused on its screen, cancelled, or the download failed), or
+ *  `downloaded` (waiting for `finish`). */
+export type AppUpdateNews = "stopped" | "downloaded";
+
+/** (T1765) A downloaded update looks this often for a moment to restart in. */
+export const RESTART_LOOK_MS = 1000;
+/** ... and after the reader was writing, waits until nothing has been written for this many looks (the save lands first). */
+const QUIET_LOOKS = 3;
 
 /** The platform's way to a newer app. */
 export interface AppUpdatePort {
@@ -37,6 +52,10 @@ export interface AppUpdatePort {
    * download), the store page, the test-build page, or (Play not offering it yet) the Play listing. "downloading" | "opened" | "listing" | "none" (nothing newer to install).
    */
   start(o: { immediate: boolean }): Promise<"downloading" | "opened" | "listing" | "none">;
+  /** (T1765) Play only: hear what becomes of a started update; the returned function stops it */
+  follow?(on: (news: AppUpdateNews) => void): () => void;
+  /** (T1765) Play only: install the downloaded update; the app restarts */
+  finish?(): Promise<void>;
 }
 
 /** Where the last check is kept (a small file of its own). */
@@ -103,6 +122,8 @@ export function useAppUpdate(port: AppUpdatePort | null, store: AppUpdateStore |
   /** what the file holds now (the popup's answer is written into it) */
   const kept = useRef<AppUpdateSaved | null>(saved0);
   const [dismissed, setDismissed] = useState<string | null>(null);
+  /** (T1765) a downloaded update waits to be installed */
+  const [downloaded, setDownloaded] = useState(false);
   const asking = useRef(false);
   const today = deviceDay();
   useEffect(() => {
@@ -124,6 +145,29 @@ export function useAppUpdate(port: AppUpdatePort | null, store: AppUpdateStore |
       setCheck({ state: "failed", offline, ...(noPlay ? { noPlay } : {}) });
     }).finally(() => { asking.current = false; });
   }, [port, store, channel, today, o.offline, o.ask, o.resume]);
+
+  useEffect(() => port?.follow?.((news) => {
+    if (news === "stopped") setStart("idle");
+    setDownloaded(news === "downloaded");
+  }), [port]);
+  useEffect(() => {
+    if (!downloaded || !port?.finish) return;
+    const finish = port.finish;
+    let quiet = QUIET_LOOKS;
+    const look = () => {
+      if (draftOpen() || inExternalFlow()) { quiet = 0; return; }
+      if (++quiet < QUIET_LOOKS) return;
+      stop();
+      // the restart ends this run; if Play took the install and the app still stands, or refused it, the button is back
+      finish().then(() => setStart("idle"), (e: unknown) => {
+        if (!isPlayRefusal(e)) reportFailure(e);
+        setStart("failed");
+      }).finally(() => setDownloaded(false));
+    };
+    const stop = frontInterval(look, RESTART_LOOK_MS);
+    look();
+    return stop;
+  }, [port, downloaded]);
 
   /** (T888) a popup answered: its key for this run, and a version kept in the file (the strong prompt's never is) */
   const answer = useCallback((key: string) => {
