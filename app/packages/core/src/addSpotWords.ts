@@ -111,3 +111,13 @@ export const ADD_SPOT_WORDS = {
 /** The Where step's line under the map: "Lake Name · 49.0974, -121.9675"; "Water not picked · …" when none is. */
 export const addWhereLine = (name: string | null | undefined, p: { lat: number; lon: number }): string =>
   [name ?? ADD_SPOT_WORDS.unnamedWater, latLon(p)].join(" · ");
+
+/**
+ * (T2039) A spot that was being written when the phone ended the app, offered at the next start. PROPOSAL until the owner agrees.
+ * The buttons are the add page's own ("Keep adding", "Discard").
+ */
+export const UNFINISHED_SPOT_WORDS = {
+  spot: "You did not finish a spot",
+  visit: "You did not finish a visit",
+  line: (name: string | null) => (name ? `The app kept what you wrote for ${name}.` : "The app kept what you wrote."),
+} as const;

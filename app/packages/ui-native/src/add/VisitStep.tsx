@@ -82,7 +82,7 @@ export function VisitStep({ palette, add, photoStore, saveLabel, onSave }: {
                    testID="add-notes" style={{ ...fieldStyle(palette), minHeight: 96, textAlignVertical: "top" }} />
       </Block>
       {(cap.photos.refs.length > 0 || cap.photos.sources.length > 0) && (
-        <SpotPhotos photos={cap.photos.refs} uris={uris} pe={cap.photos} palette={palette} />
+        <SpotPhotos photos={cap.photos.refs} uris={uris} pe={cap.photos} palette={palette} onSettings={add.keep} />
       )}
       <KeyboardBar id={ADD_SAVE_BAR} palette={palette}>
         {add.canSkip && (

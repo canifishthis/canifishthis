@@ -11,7 +11,7 @@
 export { ObstacleSheet } from "./ObstacleSheet";
 export { NotFishingSheet } from "./NotFishingSheet";
 export { SyncErrorSheet } from "./SyncErrorSheet";
-export { AddSpot, SpotHost, SpotLinkSheet, SpotsScreen } from "./spotParts";
+export { AddSpot, SpotHost, SpotLinkSheet, SpotsScreen, UnfinishedSpot } from "./spotParts";
 export { MoreScreen } from "./menu/MoreScreen";
 export { WaterConditions, WaterInfo, WaterMap, WaterMapBare } from "./WaterViews";
 export { WaterMapView } from "./water/WaterMapView";

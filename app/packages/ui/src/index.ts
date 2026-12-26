@@ -17,6 +17,7 @@ export * from "./answers";
 export * from "./chartPrefs";
 export * from "./zoomButtons";
 export * from "./drafts";
+export * from "./spotDraft";
 export * from "./units";
 export * from "./heldHeight";
 export * from "./heldLook";

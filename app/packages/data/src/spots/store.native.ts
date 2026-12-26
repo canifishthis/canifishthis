@@ -158,6 +158,11 @@ export function openUnitsStore(): { read(): string | null; write(text: string): 
   return fileStore("depth-unit.txt");
 }
 
+/** (T2039) The unfinished spot kept when the app sends the reader to the phone's Settings (`@app/ui` `spotDraft`), one of its own. */
+export function openSpotDraftStore(): { read(): string | null; write(text: string): void } {
+  return fileStore("spot-draft.json");
+}
+
 /** (T1584) Which one-time clear of Mapbox's map cache ran on this phone (`@app/map/map-cache`), a small file of its own. */
 export function openMapCacheStore(): { read(): string | null; write(text: string): void } {
   return fileStore("map-cache-cleared.txt");

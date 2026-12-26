@@ -31,7 +31,8 @@ export interface PhotoEdit {
   /** The sources the add buttons offer; empty when the app wired no photos. */
   sources: readonly PhotoSource[];
   /** Start editing this spot's photos, from what it has saved. */
-  begin(spotId: string, saved: readonly string[]): void;
+  /** `added`: photos an unfinished spot already took (T2039): in the list, and deleted if it is discarded. */
+  begin(spotId: string, saved: readonly string[], added?: readonly string[]): void;
   add(from: PhotoSource): Promise<void>;
   remove(ref: string): Promise<void>;
   /** Back to the saved photos; the files this edit added are deleted. */
@@ -59,11 +60,11 @@ export function usePhotoEdit(photos: SpotPhotos | undefined): PhotoEdit {
   return {
     refs, busy, error,
     sources: photos?.sources ?? [],
-    begin: (id, saved) => {
-      session.current = { id, saved: [...saved], added: new Set() };
+    begin: (id, saved, added = []) => {
+      session.current = { id, saved: [...saved], added: new Set(added) };
       setError(null);
       setBusy(false);
-      setRefs([...saved]);
+      setRefs([...saved, ...added]);
     },
     add: async (from) => {
       if (!photos) return;

@@ -10,7 +10,7 @@ import { PageScroll } from "../PageScroll";
 import { ADD_SPOT_WORDS as W, addBackIsCancel, type LatLon } from "@app/core";
 import type { WaterSource } from "@app/data";
 import type { Spot, HydatDaily, WeatherSource, Folder } from "@app/data/spots";
-import { useAddSpot, type Fix, type Locate, type SpotPhotos } from "@app/ui";
+import { useAddSpot, type DraftStore, type Fix, type SpotDraft, type Locate, type SpotPhotos } from "@app/ui";
 import type { Camera, TileEndpoints } from "@app/map";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
@@ -61,6 +61,9 @@ export interface AddSpotProps {
   onSaved: (spot: Spot) => void | Promise<void>;
   /** (T1658) a visit to a saved spot: the change to it (`useSpots.patch`) */
   onVisitSaved: (id: string, change: (spot: Spot) => Spot) => void | Promise<void>;
+  /** (T2039) an unfinished spot to go on with, and where one is kept */
+  resume?: SpotDraft | null;
+  draftStore?: DraftStore | null;
 }
 
 /** (T1423) The phone's add page; the shipped web never loads this file (`spotParts.web.tsx` draws the notice). */
@@ -74,6 +77,7 @@ export function AddSpot(props: AddSpotProps) {
     at: props.at ?? null, visitOf: props.visitOf ?? null, spots: props.spots, locate, resumed, lastFix: props.lastFix ?? null,
     ...(props.loadFolders ? { loadFolders: props.loadFolders } : {}),
     onSaved: props.onSaved, onVisitSaved: props.onVisitSaved, onCancel: props.onCancel, onAllSpots: props.onAllSpots,
+    resume: props.resume ?? null, draftStore: props.draftStore ?? null,
     ...(props.leaveGate ? { leaveGate: props.leaveGate } : {}),
   });
   const { nav, view } = add;

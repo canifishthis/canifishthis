@@ -8,6 +8,7 @@ import { WebSpotsNotice } from "./WebSpotsNotice";
 import type { AddSpot as PhoneAddSpot } from "./add/AddSpot";
 import type { SpotHost as PhoneSpotHost } from "./shell/SpotHost";
 import type { SpotLinkSheet as PhoneSpotLinkSheet } from "./spot/SpotLinkSheet";
+import type { UnfinishedSpot as PhoneUnfinishedSpot } from "./spot/UnfinishedSpot";
 import type { SpotsScreen as PhoneSpotsScreen } from "./SpotsScreen";
 
 export function SpotsScreen({ palette, contact, onReport }: ComponentProps<typeof PhoneSpotsScreen>) {
@@ -22,5 +23,9 @@ export function SpotHost({ palette, nav }: ComponentProps<typeof PhoneSpotHost>)
 /** (T1572) a shared spot's link: the web page `/spot/` shows it, so here the same "Get the app" notice. */
 export function SpotLinkSheet({ palette, onClose }: ComponentProps<typeof PhoneSpotLinkSheet>) {
   return <WebSpotsNotice palette={palette} onDone={onClose} contact={null} />;
+}
+/** (T2039) no spot is written here, so none is left unfinished */
+export function UnfinishedSpot(_: ComponentProps<typeof PhoneUnfinishedSpot>) {
+  return null;
 }
 export const SPOTS_HERE = false;

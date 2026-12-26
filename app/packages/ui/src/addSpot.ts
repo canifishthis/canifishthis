@@ -26,6 +26,7 @@ import type { WaterSource } from "@app/data";
 import { spotLabel, spotVisits, type Spot } from "@app/data/spots";
 import type { Folder } from "@app/data/spots";
 import { useDraft } from "./drafts";
+import { draftText, type DraftStore, type SpotDraft } from "./spotDraft";
 import { useBackLayer } from "./gestures";
 import { pickedWater, useCaptureSpot, type CaptureOptions, type CaptureSpotApi, type PickedWater } from "./capture";
 import { refusedLine, type Fix } from "./myLocation";
@@ -62,6 +63,9 @@ export interface AddSpotOptions extends CaptureOptions {
   leaveGate?: { current: ((go: () => void) => boolean) | null };
   /** "All saved spots": the Spots list. */
   onAllSpots: () => void;
+  /** (T2039) An unfinished spot to go on with (`draftHere`), and where `keep` writes one. */
+  resume?: SpotDraft | null;
+  draftStore?: DraftStore | null;
 }
 
 export interface SavedSpotRow { id: string; title: string; line: string; photo: string | null; label: string }
@@ -140,6 +144,8 @@ export interface AddSpotApi {
   discard(): void;
   /** Cancel / the leave */
   cancel(): void;
+  /** (T2039) The reader is sent to the phone's Settings, where the phone may end the app: what the page holds is written down. */
+  keep(): void;
 }
 
 /** (T2038, owner 2026-12-26: "No distance shows when the place is rough or old.") The phone is sure of this place: a distance from it is one. */
@@ -148,28 +154,29 @@ const sureOf = (f: Fix | null): f is Fix => f !== null && !f.old && !isRoughFix(
 const press = (cur: number | null, n: number): number | null => (cur === n ? null : n);
 
 export function useAddSpot(o: AddSpotOptions): AddSpotApi {
-  const [nav, setNav] = useState<AddNav>(() => addStart({ visitOf: o.visitOf }));
+  const [r] = useState(o.resume ?? null);
+  const [nav, setNav] = useState<AddNav>(() => (r ? { step: r.step, visitOf: r.visitOf, picked: r.picked } : addStart({ visitOf: o.visitOf })));
   // a point given at the start (a long press) opens the map on it, to pick the water near it
-  const [view, showView] = useState<AddView>(() => (o.at !== null && o.visitOf === null ? { kind: "pick", only: "water" } : { kind: "steps" }));
-  const [point, setPoint] = useState<LatLon | null>(o.at ? { lat: o.at.lat, lon: o.at.lon } : null);
-  const [fix, setFix] = useState<Fix | null>(o.at);
-  const [water, setWater] = useState<PickedWater | null>(null);
+  const [view, showView] = useState<AddView>(() => ((r ? r.visitOf === null && r.point !== null && r.water === null : o.at !== null && o.visitOf === null) ? { kind: "pick", only: "water" } : { kind: "steps" }));
+  const [point, setPoint] = useState<LatLon | null>(r ? r.point : o.at ? { lat: o.at.lat, lon: o.at.lon } : null);
+  const [fix, setFix] = useState<Fix | null>(r ? null : o.at);
+  const [water, setWater] = useState<PickedWater | null>(r?.water ?? null);
   const [permission, setPermission] = useState<LocatePermission | null>(null);
   const [here, setHere] = useState<Fix | null>(null);
   const [mineError, setMineError] = useState<string | null>(null);
   const [mineBusy, setMineBusy] = useState(false);
   const [pickError, setPickError] = useState<string | null>(null);
   const [coordsText, setCoordsText] = useState("");
-  const [title, setTitle] = useState("");
-  const [about, setAbout] = useState("");
-  const [parking, putParking] = useState<LatLon | null>(null);
+  const [title, setTitle] = useState(r?.title ?? "");
+  const [about, setAbout] = useState(r?.about ?? "");
+  const [parking, putParking] = useState<LatLon | null>(r?.parking ?? null);
   /** the parking's latest choice: a location asked for before it is out of date */
   const parkingAsk = useRef(0);
   const setParking = (p: LatLon | null) => { parkingAsk.current++; putParking(p); };
-  const [folder, setFolder] = useState<string | null>(null);
-  const [notes, setNotes] = useState("");
-  const [rating, setRating] = useState<number | null>(null);
-  const [clarity, setClarity] = useState<number | null>(null);
+  const [folder, setFolder] = useState<string | null>(r?.folder ?? null);
+  const [notes, setNotes] = useState(r?.notes ?? "");
+  const [rating, setRating] = useState<number | null>(r?.rating ?? null);
+  const [clarity, setClarity] = useState<number | null>(r?.clarity ?? null);
   const [asking, setAsking] = useState(false);
   const [skipping, setSkipping] = useState(false);
   const [noPoint, setNoPoint] = useState(false);
@@ -308,6 +315,22 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   };
   const coords = useMemo<CoordsResult | null>(() => (coordsText.trim() === "" ? null : parseCoordinates(coordsText)), [coordsText]);
 
+  /** (T2039) something is written down for this page: let go when it closes (saved, or left) */
+  const { draftStore } = o, written = useRef(r !== null);
+  const keep = () => {
+    const id = cap.draftId();
+    if (!draftStore || id === null || !(held || point !== null)) return;
+    try {
+      draftStore.write(draftText({ id, step: nav.step, visitOf: nav.visitOf, picked: nav.picked, point, water, title, about, parking, folder,
+                                   notes, rating, clarity, visitedAt: cap.visitedAt, photos: cap.photos.refs }));
+      written.current = true;
+    } catch (e) { reportFailure(e); }
+  };
+  useEffect(() => () => {
+    if (!written.current) return;
+    try { draftStore?.write(""); } catch (e) { reportFailure(e); }
+  }, [draftStore]);
+
   /** a save with no point: never silent (said and reported), though the steps never reach it */
   const pointMissing = () => {
     reportFailure(new Error("add: a spot was asked to be saved with no point set"));
@@ -371,7 +394,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     clarity, setClarity: (n) => setClarity(n === null ? null : press(clarity, n)),
     cap, target, gone,
     next: () => setNav((n) => addNext(n)),
-    back, cancel: leave,
+    back, cancel: leave, keep,
     asking, keepAdding: stay, discard: () => { setAsking(false); cancel(); },
     canSkip: nav.visitOf === null,
     skipping,

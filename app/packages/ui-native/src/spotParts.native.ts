@@ -7,6 +7,7 @@
 export { AddSpot } from "./add/AddSpot";
 export { SpotHost } from "./shell/SpotHost";
 export { SpotLinkSheet } from "./spot/SpotLinkSheet";
+export { UnfinishedSpot } from "./spot/UnfinishedSpot";
 export { SpotsScreen } from "./SpotsScreen";
 /** Does this build keep spots (folders, the list, the page)? */
 export const SPOTS_HERE = true;

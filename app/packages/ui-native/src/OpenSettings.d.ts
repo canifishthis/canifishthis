@@ -7,5 +7,6 @@
 import type { ReactNode } from "react";
 import type { Palette } from "./theme";
 
-export declare function OpenSettings(props: { palette: Palette; line: string | null | undefined; inset?: number }): ReactNode;
+export declare function OpenSettings(props: { palette: Palette; line: string | null | undefined; inset?: number;
+                                        /** (T2039) before Settings opens: the phone may end the app there */ onOpen?: () => void }): ReactNode;
 export declare function refusalSaid(line: string): string;

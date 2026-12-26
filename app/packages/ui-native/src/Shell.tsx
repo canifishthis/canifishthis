@@ -30,10 +30,10 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { Platform, useWindowDimensions, View } from "react-native";
 import { useLowWindow } from "./lowWindow";
 import { AreaWidthContext, SIDE_PANEL, SidePanelContext, sidePanelOn, SIDEWAYS_MIN } from "./sidePanel";
-import { bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useSpotRules, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
+import { bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useSpotRules, useSpotDraft, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
          BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, noticeParts, askOfNotice, askOfGauge, creekBox, type OpenAsk, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, scaleFoot, type Camera, type MapSpots } from "@app/map";
-import { hasSameSpot, openFolders, spotFromSharedLink, visitSpot } from "@app/data/spots";
+import { hasSameSpot, openFolders, openSpotDraftStore, spotFromSharedLink, visitSpot } from "@app/data/spots";
 import { openLineReads } from "@app/data/regs/place";
 import { SPOTS_HERE } from "./spotParts";
 import { connectivity } from "./connectivity";
@@ -98,6 +98,7 @@ const NotFishingSheet = part(() => import("./later").then((m) => m.NotFishingShe
 const SyncErrorSheet = part(() => import("./later").then((m) => m.SyncErrorSheet), (p) => p.open);
 const SpotHost = part(() => import("./later").then((m) => m.SpotHost));
 const SpotLinkSheet = part(() => import("./later").then((m) => m.SpotLinkSheet));
+const UnfinishedSpot = part(() => import("./later").then((m) => m.UnfinishedSpot));
 
 export type { ShellProps } from "./shell/props";
 
@@ -489,6 +490,9 @@ export function Shell(p: ShellProps) {
                                    ask: updateAsk, resume: resumed, held: popupsHeld, bell: bellUp, onStarted: p.onAppUpdateStarted });
   // (T1330) the downloaded-data popup: held back as the app-update popup is, and behind it while it is up
   const dataPopup = useDataUpdatePopup(syncState.updates?.release ?? null, popupsHeld || !!appUpdate?.popup);
+  // (T2039) a spot that was being written when the phone ended the app: offered once nothing else is up
+  const draftStore = useMemo(() => (SPOTS_HERE ? openSpotDraftStore() : null), []);
+  const unfinished = useSpotDraft(draftStore, source, photos?.store, spots, popupsHeld || !!appUpdate?.popup || !!dataPopup.popup, adding !== null);
   const appVM = appUpdate?.vm ?? null;
   const releaseCount = (releaseVM?.counts ? 1 : 0) + (appVM?.counts ? 1 : 0);
   // from the start, on the Map tab, with no water open and nothing typed in search
@@ -689,7 +693,7 @@ export function Shell(p: ShellProps) {
                    // started at a point (a long press): step 2 with the pin down; a visit to a saved spot (its page's
                    // "Add a visit"): step 3, and back returns to that page (route `visitOf`)
                    at={adding.at} visitOf={adding.visitOf} spots={spots} locate={locate} lastFix={me?.fix ?? null}
-                   loadFolders={() => folderStore.load()}
+                   loadFolders={() => folderStore.load()} resume={unfinished.resume} draftStore={draftStore}
                    // So the spot freezes the ESTIMATE the reader was looking at,
                    // not just the matched station's own number.
                    feed={feed}
@@ -967,6 +971,10 @@ export function Shell(p: ShellProps) {
                                     onDismiss={appUpdate.dismiss} />}
       {/* (T1330) new data downloaded: Apply now (the app restarts onto it) / Later (the bell keeps it) */}
       <DataUpdatePopup popup={dataPopup.popup} palette={palette} onApply={() => p.onApplyUpdate?.()} onDismiss={dataPopup.later} />
+      {unfinished.offered && (
+        <UnfinishedSpot draft={unfinished.offered} palette={palette} onLater={unfinished.later} onDiscard={() => void unfinished.discard()}
+                        onKeep={() => void unfinished.keepAdding((d) => go({ type: "addSpot", ...(d.visitOf !== null && !d.picked ? { visitOf: d.visitOf } : {}) }))} />
+      )}
       {/* (T231) the sync icon's red badge: what could not be updated, when each last succeeded, Retry */}
       <SyncErrorSheet open={syncErrorOpen && syncState.failed.length > 0} failed={syncState.failed} palette={palette}
                       checking={syncState.checking} onRetry={syncState.refresh} onClose={() => setSyncErrorOpen(false)} />
