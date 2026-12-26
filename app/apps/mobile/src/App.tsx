@@ -427,7 +427,7 @@ export default function App() {
           )}
           {APP_ENV.env === "local" && (
             <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.faint, fontSize: 12, textAlign: "center" }}>
-              {failed} {INSTALL_WORDS.serve}
+              {`${failed} ${INSTALL_WORDS.serve}`}
             </Text>
           )}
         </View>

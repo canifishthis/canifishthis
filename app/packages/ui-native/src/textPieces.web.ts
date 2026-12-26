@@ -1,0 +1,37 @@
+/**
+ * (T2034) A TEXT THE BROWSER MAY TRANSLATE. A browser's translator takes each text out of the page and puts its own in. Where
+ * a text is the only thing in its element, React writes new words over whatever is there, so they show. Where an element
+ * holds several pieces, React keeps hold of each: it then writes the new words into a piece that is no longer on the page (an
+ * old price or an old gear rule stays), or fails when it takes the piece away.
+ *
+ * So no text ever has a neighbour in its element: words side by side are joined into one, and words beside something else get
+ * an element of their own. Every ui-native `Text` goes through here (Text.tsx). A fragment is looked into; a component is
+ * not, so one that returns loose words beside something else wraps them in `Text` itself (`tools/loose-text.test.ts`).
+ */
+import { Children, cloneElement, createElement, Fragment, isValidElement, type ReactNode } from "react";
+
+const isWords = (c: ReactNode): c is string | number => typeof c === "string" || typeof c === "number";
+
+/** `children` with every run of words in one element; `alone`: a run with nothing beside it is the parent element's only text and needs none. */
+function pieces(children: ReactNode, alone: boolean): ReactNode {
+  const out: ReactNode[] = [];
+  let run: string | null = null;
+  const close = (): void => {
+    if (run !== null) out.push(createElement("span", { key: `words-${out.length}` }, run));
+    run = null;
+  };
+  const all = Children.toArray(children);
+  if (alone && all.length > 0 && all.every(isWords)) return all.join("");
+  for (const c of all) {
+    if (isWords(c)) { run = (run ?? "") + String(c); continue; }
+    close();
+    out.push(isValidElement<{ children?: ReactNode }>(c) && c.type === Fragment ? cloneElement(c, {}, pieces(c.props.children, false)) : c);
+  }
+  close();
+  return out;
+}
+
+export function wholePieces(children: ReactNode): ReactNode {
+  // one string, one number, nothing: already alone
+  return typeof children === "object" && children !== null ? pieces(children, true) : children;
+}

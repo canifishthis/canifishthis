@@ -68,7 +68,8 @@ describe("T38 How to tell: the hatch sheet", () => {
   it("the caption's name is bold, the rest plain (adiposeHtml `<b>Wild</b> · adipose fin there`)", () => {
     hatch();
     const caps = screen.getAllByTestId("adipose-caption");
-    const bold = (el: Element) => [...el.querySelectorAll("*")].map((c) => c.textContent).filter((t, i, a) => a.indexOf(t) === i);
+    // (T2034) the plain rest has a bare span, with no look of its own
+    const bold = (el: Element) => [...el.querySelectorAll("[style]")].map((c) => c.textContent).filter((t, i, a) => a.indexOf(t) === i);
     expect(caps.map((c) => [c.textContent, bold(c)])).toEqual([
       ["Wild · adipose fin there", ["Wild"]],
       ["Hatchery · clipped, a healed scar instead", ["Hatchery"]],

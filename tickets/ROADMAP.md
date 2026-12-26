@@ -68,6 +68,7 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
 - Added 2026-12-25, bug hunt round 96: T2030 a saved spot opened with no signal says how old its flow really is.
 - Added 2026-12-25, bug hunt round 97: T2031 on a tablet or a computer, a water picked in search is not under the list.
 - Added 2026-12-25, bug hunt round 101: T2032 "Best" marks only a day that is really better.
+- Added 2026-12-26, bug hunt round 107: T2034 a page the browser translated shows the new rule, not the old one.
 
 ### What is left of 1.0.0 in production (T1603)
 T1603 the owner's last production steps (Play Production after T1046, the App Store submission, store shot 12),
