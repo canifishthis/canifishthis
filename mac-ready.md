@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-26 06:10Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-26 07:05Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -25,7 +25,7 @@ W. STARTED IN A MORNING, nothing heavy beside it: the small website update Dawso
    Exact commands: "On the Mac" in tickets/T1647-missing-reserves-check.md there. Fetch (1602 rows, else stop and tell the cloud), pin, `--with-data` tests, commit only pins.json
    and indian_reserves.source.json on that branch, push. The pin uploads one new 7 MB file: ask Dawson before it. Do NOT arm #1260: it rides on the data build.
 10. #1270 (T1765, the app update waits while you type; a hotspot is not Wi-Fi), branch fix/T1765-app-update-and-hotspot: only that both apps COMPILE, the cloud can't. Its newest head only (5a7df0570 on 12-26, with a small Swift change): a compile of an older head does not count. In a worktree of its newest commit, one
-   after the other: `deploy/staging/build-ios-sim.sh`, then `deploy/staging/build-apk.sh --no-upload --no-email`. Both build and `ci ok` is green: arm it. Not needed on a phone here.
+   after the other: `deploy/staging/build-ios-sim.sh`, then `deploy/staging/build-apk.sh --no-upload --no-email`. Both build and `ci ok` is green: arm it. (12-26, 06:53Z: it fell out of the queue because GitHub's own Mac machine hung, no fault of the code. Did you compile both apps from its present head already? Only arm it again. If not, compile first.) Not needed on a phone here.
 7. Pins, once #1140 is merged (the Mac settles its conflict in cloud-mac-checks.md, keeps both sides, pushes when the queue drops it, arms it again): store the big files again, "Store the files that are already pinned" in docs/runbooks/refresh-sources.md.
    In `git diff data/source/pins.json` only `url` and `stored` may move; a moved sha256 = stop. Sizes into T1089, pins.json by PR. Delete no old copy (Dawson, 12-22).
 8. #1136 Reports tab (T558): tested and passed. It is not needed for 1.1.0: arm it LAST, once the queue is short (it has a conflict in cloud-mac-checks.md, keep both lines). After the next feeds deploy that holds it: press Sync once more, it should take seconds.
