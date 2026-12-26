@@ -38,10 +38,18 @@ describe("(T200) the stocked lakes' badges", () => {
   });
 
   it("a tap answers the lake and the point on it, or the group and where it stands (a phone may hand its id as text)", () => {
-    const at = { type: "Point", coordinates: [-120, 50] };
-    for (const cluster_id of [7, "7"]) expect(stockedHit([{ properties: { cluster_id, point_count: 3 }, geometry: at }])).toEqual({ clusterId: 7, lat: 50, lon: -120 });
-    expect(stockedHit([{ properties: { sid: 11, lat: 50.5, lon: -120.5 } }, { properties: { sid: 20, lat: 1, lon: 1 } }])).toEqual({ sid: 11, lat: 50.5, lon: -120.5 });
-    expect([stockedHit([]), stockedHit([{ properties: null }])]).toEqual([null, null]);
+    const at = { type: "Point", coordinates: [-120, 50] }, TAP = { lat: 50, lon: -120 };
+    for (const cluster_id of [7, "7"]) expect(stockedHit([{ properties: { cluster_id, point_count: 3 }, geometry: at }], TAP)).toEqual({ clusterId: 7, lat: 50, lon: -120 });
+    expect(stockedHit([{ properties: { sid: 11, lat: 50.5, lon: -120.5 } }, { properties: { sid: 20, lat: 1, lon: 1 } }], TAP)).toEqual({ sid: 11, lat: 50.5, lon: -120.5 });
+    expect([stockedHit([], TAP), stockedHit([{ properties: null }], TAP)]).toEqual([null, null]);
+  });
+
+  it("of two marks in reach the nearest to the finger, not the badge drawn on top; on one spot the top one", () => {
+    const badge = { properties: { sid: 1, lat: 50, lon: -120 } }, square = { properties: { sid: 2, lat: 50, lon: -119.99 } }, north = { properties: { sid: 3, lat: 50.008, lon: -120 } };
+    const sid = (fs: readonly { properties: Record<string, unknown> }[], lat: number, lon: number) => (stockedHit(fs, { lat, lon }) as { sid: number }).sid;
+    expect([sid([badge, square], 50, -119.991), sid([square, badge], 50, -119.998), sid([badge, { properties: { ...badge.properties, sid: 9 } }], 50, -120)]).toEqual([2, 1, 1]);
+    // a degree east is shorter on the ground than a degree north: 0.01 east is nearer than 0.008 north
+    expect(sid([north, square], 50, -120)).toBe(2);
   });
 
   it("far out the groups alone, close up the lakes alone: they change over at one zoom, by which every group has parted", () => {

@@ -5,7 +5,7 @@
  * A VISIT is a lake, a day, a kind and a life stage: several trucks of one day are one visit, and a corrected number is still the
  * same visit. An alert tells a visit once, when all of this is so:
  *   - the feed first had it on the day the alert was turned on, or later, and it was not on the page then (`newStockAlert`);
- *   - it is not a known visit whose day was corrected: the same kind, stage and number up to `MOVED_DAYS` away, the old day gone;
+ *   - it is not a known visit whose day or stage was corrected: the same kind and number up to `MOVED_DAYS` away, the old one gone;
  *   - it is not older than `TELL_DAYS` (a record posted late is on the Facts page only).
  */
 import { bcFields } from "./day";
@@ -42,7 +42,7 @@ const bcDay = (ms: number): string => {
 };
 const nth = (day: string) => dayNumber(stockDate(day));
 const same = (a: StockVisit, b: StockVisit) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
-const moved = (a: StockVisit, b: StockVisit) => a[1] === b[1] && a[2] === b[2] && a[3] === b[3] && Math.abs(nth(a[0]) - nth(b[0])) <= MOVED_DAYS;
+const moved = (a: StockVisit, b: StockVisit) => a[1] === b[1] && a[3] === b[3] && Math.abs(nth(a[0]) - nth(b[0])) <= MOVED_DAYS;
 
 /** a lake's visits of the last `KNOWN_DAYS`, each with its rows; a day to come is no stocking yet */
 function visitsOf(feed: StockingFeed, item: string, today: number): { visit: StockVisit; rows: readonly StockRow[] }[] {

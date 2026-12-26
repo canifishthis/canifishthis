@@ -74,6 +74,20 @@ describe("(T200) the stocking feed over HTTP", () => {
     expect(qty(await httpStocking("https://x", store(NEW), answers(new Response(OLD))).latest())).toBe(200);
   });
 
+  it("a tapped alert's look takes the newer copy the check left on the phone, and asks the server again within the hour", async () => {
+    const held = store(OLD), f = answers(new Response(OLD)), src = httpStocking("https://x", held, f, { now: () => 0 }), heard = vi.fn();
+    const off = src.subscribe!(heard);
+    expect(qty(await src.latest())).toBe(100);
+    held.write(store(NEW).read()!);
+    src.look!();
+    expect([qty(src.kept()), src.looks!(), heard.mock.calls.length]).toEqual([200, 1, 1]);
+    expect(qty(await src.latest())).toBe(200);
+    expect(f).toHaveBeenCalledTimes(2);
+    held.write(store(OLD).read()!);   // an older copy never takes a newer one's place
+    off(); src.look!();
+    expect([qty(src.kept()), heard.mock.calls.length]).toEqual([200, 1]);
+  });
+
   it("is asked once an hour, and an unchanged file answers the same object", async () => {
     let t = 0;
     const f = answers(new Response(NEW)), src = httpStocking("https://x", store(), f, { now: () => t });
