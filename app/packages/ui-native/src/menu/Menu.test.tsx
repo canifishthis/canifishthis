@@ -699,6 +699,19 @@ describe("the glossary page", () => {
     expect(log).toEqual(["register", "unregister"]);
   });
 
+  it("(T2034) a second search on a page the browser translated: words that were plain and are marked now do not stop the page", () => {
+    const { container } = render(<GlossaryPage glossary={ready} term={null} onTerm={() => {}} onCloseTerm={() => {}} palette={LIGHT} />);
+    const search = (q: string) => fireEvent.change(container.querySelector("input")!, { target: { value: q } });
+    search("bait");
+    // a browser's translator: each text is taken out and a new one put in its place
+    const walk = document.createTreeWalker(container, NodeFilter.SHOW_TEXT), texts: ChildNode[] = [];
+    while (walk.nextNode()) texts.push(walk.currentNode as ChildNode);
+    for (const t of texts) t.replaceWith(Object.assign(document.createElement("font"), { textContent: `<${t.textContent}>` }));
+    search("fish");   // the same row, its explanation marked now
+    expect(screen.getAllByTestId(/^glossary-row-/).map((e) => e.getAttribute("data-testid"))).toEqual(["glossary-row-bait"]);
+    expect(screen.getAllByTestId("glossary-mark").map((e) => e.textContent)).toEqual(["fish"]);
+  });
+
   it("(T1673) Back from a term lands where the list was scrolled", () => {
     const page = (term: string | null) => <GlossaryPage glossary={ready} term={term} onTerm={() => {}} onCloseTerm={() => {}} palette={LIGHT} />;
     const { rerender } = render(page(null));

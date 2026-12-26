@@ -151,6 +151,7 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
       {/* (T1434) the Developer card's way in on a phone: a long press on About's version row; development and staging builds only (`LAB_ON`), a phone only (the web has its © chip: AGENTS 34a).
           The card is mounted INSIDE the About page, never beside it: About is itself a Modal (the sheet), and an iOS Modal that
           mounts beside a Modal already up is never presented (the long press ran, the card did not show: ios-2026-12-06T10-31-34) */}
+      {/* (owner 2026-10-28) our release's copy, gov.bc.ca only when it names none */}
       {page("about", <>
         <AboutPage palette={palette} vm={aboutVM({
           appBuild: info.appBuild, release: loader?.release ?? null, tiles, dataEnv,
@@ -160,7 +161,7 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
                    onChangelog={() => menu.show("changelog", s.from)}
                    onReport={() => menu.report(where, s.from)}
                    onSources={() => menu.show("sources", s.from)}
-                   onDeveloper={LAB_ON && PHONE_DEVELOPER_WAY ? () => setDevOpen(true) : undefined} />   {/* (owner 2026-10-28) our release's copy, gov.bc.ca only when it names none */}
+                   onDeveloper={LAB_ON && PHONE_DEVELOPER_WAY ? () => setDevOpen(true) : undefined} />
         {LAB_ON && <DeveloperModal open={devOpen} theme={theme} palette={palette} info={info} release={loader?.release ?? null}
                                    onClose={() => setDevOpen(false)} />}
       </>)}

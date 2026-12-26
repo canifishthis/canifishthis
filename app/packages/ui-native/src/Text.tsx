@@ -9,6 +9,7 @@
 import { createContext, forwardRef, useContext, type ForwardRefExoticComponent, type ReactNode, type RefAttributes } from "react";
 import { Text as RNText, type TextProps, type TextInstance } from "react-native";
 import { guardChildren } from "./textPresentation";
+import { wholePieces } from "./textPieces";
 import { CAPPED_SCALE } from "./type";
 
 /** undefined outside any pane: no opinion, the platform's own default (and unchanged markup) */
@@ -24,6 +25,7 @@ export const Text: ForwardRefExoticComponent<TextProps & RefAttributes<TextInsta
   // (T723 item 7) on an iPhone a "↗" or "↩" is asked to draw as text, not as an emoji tile; elsewhere nothing changes
   // (T1418, owner 2026-12-06 "Cap 2x") text grows at most 2x on both phones: an iPhone's top Accessibility size (past 3x)
   // draws like Android's largest (2.0); the default size is untouched. A lower cap on one Text (LABEL_SCALE) still wins.
+  // (T2034) in a browser no text has a neighbour in its element, so a page being translated still shows new words
   return <RNText ref={ref} {...p} maxFontSizeMultiplier={p.maxFontSizeMultiplier ?? CAPPED_SCALE}
-                 selectable={p.selectable ?? on}>{guardChildren(p.children)}</RNText>;
+                 selectable={p.selectable ?? on}>{wholePieces(guardChildren(p.children))}</RNText>;
 });

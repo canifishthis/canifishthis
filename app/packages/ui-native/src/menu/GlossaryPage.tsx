@@ -245,7 +245,7 @@ function TermRow({ r, first, palette, onTerm }: {
 }
 
 function Marked({ s, marks, palette }: { s: string; marks: readonly GlossaryMark[]; palette: Palette }) {
-  if (!marks.length) return <>{s}</>;
+  if (!marks.length) return <Text>{s}</Text>;   // (T2034) never loose words: a page being translated could not take them away again
   return (
     <>
       {markedRuns(s, marks).map(([t, on], i) => (on
