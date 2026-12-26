@@ -28,6 +28,22 @@ describe("<SpotDays>", () => {
   });
 });
 
+describe("(T2032) which day is open before a tap", () => {
+  const D = (n: number, read: string | null, best: boolean) =>
+    ({ date: `2030-07-0${n}`, top: "Mon", sub: `${n} Jul`, score: read ? "3.4★" : "—", read, best, spotDay: { rests: 0, far: false, note: null, factors: [], closest: null } });
+  const open = (...days: ReturnType<typeof D>[]) => {
+    render(<SpotDays like={{ days } as unknown as LikeVisitView} picked={null} onPick={() => {}} palette={LIGHT} />);
+    const at = days.map((_, i) => screen.getByTestId(`spot-day-tile-${i}`).getAttribute("aria-pressed"));
+    const best = screen.queryAllByText("Best").length;
+    cleanup();
+    return [at.indexOf("true"), best];
+  };
+  it("the best day; with no best day the first one with a score, and the word Best nowhere", () => {
+    expect([open(D(1, "OK", false), D(2, "Good", true)), open(D(1, null, false), D(2, "OK", false), D(3, "OK", false)), open(D(1, null, false))])
+      .toEqual([[1, 1], [1, 0], [0, 0]]);
+  });
+});
+
 describe("(T1989) Map, Parking and Share", () => {
   it("side by side at the sizes most people use; one under the other when the largest text needs it; before a layout, side by side", () => {
     // the room of a phone 320, 360, 390 and 736 wide
