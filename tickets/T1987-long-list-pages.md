@@ -1,10 +1,10 @@
 # T1987 — The website can be built again: a very long list has a page per letter
 
-Status: IN PROGRESS — built, in its pull request
+Status: DONE — merged 2026-12-25 (564ac783740, PR 1397)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1987 | A very long list on the website has a page per letter | IN PROGRESS | — | the pull request |
+| T1987 | A very long list on the website has a page per letter | DONE | 564ac783740 | — |
 
 Release: this release
 Affects: web app

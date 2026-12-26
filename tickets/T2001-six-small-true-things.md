@@ -1,10 +1,10 @@
 # T2001 — Escape closes the gauge list, small flows are not 0, and four words and marks that were not true
 
-Status: IN PROGRESS — on `fix/T2001-small-things`
+Status: DONE — merged 2026-12-25 (2c3b232c7, PR 1391)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2001 | Escape closes the gauge list, small flows are not 0, and four words and marks that were not true | IN PROGRESS | — | merge; a look on a phone |
+| T2001 | Escape closes the gauge list, small flows are not 0, and four words and marks that were not true | DONE | 2c3b232c7 | — |
 
 Release: this release
 Affects: both apps

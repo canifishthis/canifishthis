@@ -1,10 +1,10 @@
 # T1988 — The text for Google says that some parts are closed, and who may open a national park's water
 
-Status: IN PROGRESS — built, in its pull request
+Status: DONE — merged 2026-12-25 (564ac783740, PR 1397)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1988 | The text for Google says that some parts are closed, and who may open a national park's water | IN PROGRESS | — | the pull request |
+| T1988 | The text for Google says that some parts are closed, and who may open a national park's water | DONE | 564ac783740 | — |
 
 Release: this release
 Affects: web app

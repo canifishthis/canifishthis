@@ -1,10 +1,10 @@
 # T2000 — The bullseye shows that the phone is looking for you
 
-Status: IN PROGRESS — built, waits for its pull request
+Status: DONE — merged 2026-12-25 (2c3b232c7, PR 1391)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2000 | The bullseye shows that the phone is looking for you | IN PROGRESS | — | merge |
+| T2000 | The bullseye shows that the phone is looking for you | DONE | 2c3b232c7 | — |
 
 Release: this release
 Affects: both apps

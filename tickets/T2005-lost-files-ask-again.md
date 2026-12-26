@@ -1,10 +1,10 @@
 # T2005 — A lost file is asked for again on the maps, a gauge and the watershed days
 
-Status: IN PROGRESS — on `fix/T2005-lost-files-ask-again`
+Status: DONE — merged 2026-12-25 (2c3b232c7, PR 1392)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2005 | A lost file is asked for again on the maps, a gauge and the watershed days | IN PROGRESS | — | merge; a look on a phone |
+| T2005 | A lost file is asked for again on the maps, a gauge and the watershed days | DONE | 2c3b232c7 | — |
 
 Release: this release
 Affects: both apps
