@@ -1,10 +1,10 @@
 # T2023 — The key of the Runs map has room in a low laptop window
 
-Status: IN PROGRESS — built, waits for its merge
+Status: DONE — merged 2026-12-26 (20f461502, PR 1420)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2023 | The key of the Runs map has room in a low laptop window | IN PROGRESS | — | merge |
+| T2023 | The key of the Runs map has room in a low laptop window | DONE | 20f461502 | — |
 
 Release: this release
 Affects: web app

@@ -1,10 +1,10 @@
 # T2022 — Days with no signal: what T1950 and T1956 left over
 
-Status: IN PROGRESS — built and tested, waits for its merge
+Status: DONE — merged 2026-12-26 (205f2e359, PR 1417)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2022 | Days with no signal: what T1950 and T1956 left over | IN PROGRESS | — | merge |
+| T2022 | Days with no signal: what T1950 and T1956 left over | DONE | 205f2e359 | — |
 
 Release: this release
 Affects: both apps
