@@ -32,4 +32,4 @@ Otherwise the words stay as they were.
 The rule itself and its own sheet. No data build is needed.
 
 ## Owner
-r42-along-1, 2026-12-24: yes (no note).
+- [x] 2026-12-24 — r42-along-1, is this a bug: yes (no note)
