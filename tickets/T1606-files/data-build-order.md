@@ -15,7 +15,7 @@ needs its new column, and stops without it. Then check the row count (382,527 be
 
 **Then, right before the build (T1686, T1827; found by the bug hunt, December 25):** make the past water levels again, or the side build runs for hours and stops at its
 end with "side clim.json differs from the live one". On the branch, on the same day as the build:
-`cp data/generated/gauges/feeds/clim.json data/generated/gauges/feeds/clim.before-1-1-0.json`, then
+`cp data/generated/gauges/feeds/clim.json data/generated/clim.before-1-1-0.json` (not in the feeds folder: an upload would take it along), then
 `.venv/bin/python -m pipeline.gauges.feed.climatology --out data/generated/gauges/feeds/clim.json`. That stop came already? Run these two, then the build line WITHOUT `--atlas`.
 
 1. **Ready, in this order:** #1135, #1141, #1224 (it holds #1220), #1207, #1247 (T1645 step 2), #1275 (T1686 and three more
