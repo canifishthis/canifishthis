@@ -69,7 +69,7 @@ export function useSpotsApp({ dataSource, weather, feed, hydat, online }: SpotsA
     }).catch(reportFailure);
   }, [dataSource, spotStore]);
   return {
-    spots, photos, refreshing, refreshNone,
+    spots, spotsReady, photos, refreshing, refreshNone,
     onSaveSpot: spotsHook.save, onPatchSpot: spotsHook.patch, onDeleteSpot: spotsHook.remove, onRefreshSpots: refreshSpots,
     spotsError: spotsHook.spots.state === "failed" ? spotsHook.error : null,
     // T170 "Get the flow for that day": that one spot, through the same fill a refresh uses; the others come back as

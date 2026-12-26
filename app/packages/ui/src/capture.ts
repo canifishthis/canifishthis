@@ -24,7 +24,7 @@ export interface CaptureOptions {
   /** Q161: HYDAT and the online word, for a trip on an earlier day (read from that day's record). */
   history?: { hydat?: HydatDaily; online?: () => boolean };
   /** (T2039) an unfinished spot being taken up again: its id, its day and hour, its photos. */
-  resume?: { readonly id: string; readonly visitedAt: number; readonly photos: readonly string[] } | null;
+  resume?: { readonly id: string; readonly visitedAt: number; readonly moved: boolean; readonly photos: readonly string[] } | null;
 }
 
 /** The water picked on the map. `section` is used to look things up while capturing and is never stored. */
@@ -100,6 +100,8 @@ export function useCaptureSpot(opts: CaptureOptions): CaptureSpotApi {
   const now = opts.now ?? Date.now;
   const [opened] = useState(() => now());
   const [visitedAt, setVisitedAt] = useState(() => Math.min(opts.resume?.visitedAt ?? opened, opened));
+  /** the day and hour nobody has touched: an unfinished spot's own first ones (T2039) */
+  const [started] = useState(() => (opts.resume && !opts.resume.moved ? visitedAt : opened));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const steps = visitSteps(visitedAt, now());
@@ -117,7 +119,7 @@ export function useCaptureSpot(opts: CaptureOptions): CaptureSpotApi {
   };
 
   return {
-    visitedAt, moved: visitedAt !== opened, steps, busy, error, photos,
+    visitedAt, moved: visitedAt !== started, steps, busy, error, photos,
     start: () => {
       if (begun.current) return;
       begun.current = opts.resume?.id ?? `spot_${now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;

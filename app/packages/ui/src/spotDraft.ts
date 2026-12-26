@@ -3,7 +3,7 @@
  * under the camera sends the reader there from the middle of a spot. What the add page holds lives in memory alone, so it is
  * written to the phone when that button is pressed (`useAddSpot`'s `keep`), and the next start offers it (`useSpotDraft`).
  *
- * The page lets it go when it closes: saved or discarded, there is nothing left to offer. An app that was ended never ran that.
+ * The page lets it go when it is saved or left for good. An app that was ended never did that, and a page that failed did not either.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { reportFailure, type AddStep, type LatLon } from "@app/core";
@@ -22,12 +22,13 @@ export interface SpotDraft {
   point: LatLon | null; water: PickedWater | null;
   title: string; about: string; parking: LatLon | null; folder: string | null;
   notes: string; rating: number | null; clarity: number | null;
-  visitedAt: number;
+  visitedAt: number; /** the day or hour was changed by the reader */ moved: boolean;
   photos: readonly string[];
+  /** coordinates typed and not used yet */
+  coords: string;
+  /** the section numbering `water` is in (`WaterSource.handles`); null: not known */
+  handles: string | null;
 }
-
-const V = 1;
-export const draftText = (d: SpotDraft): string => JSON.stringify({ v: V, ...d });
 
 const isText = (x: unknown): x is string => typeof x === "string";
 const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
@@ -42,70 +43,95 @@ const SHAPE: { [K in keyof SpotDraft]: (x: unknown) => boolean } = {
   id: (x) => isText(x) && x !== "", step: (x) => x === 1 || x === 2 || x === 3, visitOf: orNull(isText), picked: (x) => typeof x === "boolean",
   point: orNull(isPoint), water: orNull(isWater), title: isText, about: isText, parking: orNull(isPoint), folder: orNull(isText),
   notes: isText, rating: orNull(isNum), clarity: orNull(isNum), visitedAt: isNum, photos: (x) => Array.isArray(x) && x.every(isText),
+  moved: (x) => typeof x === "boolean", coords: isText, handles: orNull(isText),
 };
 
-/** The kept text as a draft; null: nothing kept. Text that is not one throws. */
-export function readDraft(text: string | null): SpotDraft | null {
-  if (!text) return null;
-  const { v, ...d } = JSON.parse(text) as { v?: unknown } & Record<keyof SpotDraft, unknown>;
-  const bad = v !== V ? "v" : (Object.keys(SHAPE) as (keyof SpotDraft)[]).find((k) => !SHAPE[k](d[k]));
-  if (bad) throw new Error(`the kept spot cannot be read: ${bad}`);
-  return d as unknown as SpotDraft;
+const V = 1;
+
+/** The kept text as its drafts, the newest first; nothing kept: none. Text that is not one throws. */
+export function readDrafts(text: string | null): SpotDraft[] {
+  if (!text) return [];
+  const got = JSON.parse(text) as { v?: unknown; drafts?: unknown };
+  const list = got.v === V && Array.isArray(got.drafts) ? got.drafts as Record<keyof SpotDraft, unknown>[] : null;
+  if (list === null) throw new Error("the kept spots cannot be read: v");
+  for (const x of list) {
+    const bad = (Object.keys(SHAPE) as (keyof SpotDraft)[]).find((k) => !SHAPE[k](x[k]));
+    if (bad) throw new Error(`the kept spots cannot be read: ${bad}`);
+  }
+  return list as unknown as SpotDraft[];
+}
+const writeDrafts = (store: DraftStore, list: readonly SpotDraft[]) => store.write(list.length ? JSON.stringify({ v: V, drafts: list }) : "");
+/** what is kept; text that cannot be read is reported and holds nothing back */
+const keptNow = (store: DraftStore): SpotDraft[] => { try { return readDrafts(store.read()); } catch (e) { reportFailure(e); return []; } };
+
+/** Written down, in place of an earlier writing of itself; another one put off stays. A refused write is reported: the page goes on. */
+export function keepDraft(store: DraftStore, d: SpotDraft): void {
+  try { writeDrafts(store, [d, ...keptNow(store).filter((x) => x.id !== d.id)]); } catch (e) { reportFailure(e); }
+}
+/** Saved or thrown away: nothing left to offer of it. */
+export function forgetDraft(store: DraftStore, id: string): void {
+  try {
+    const was = keptNow(store), left = was.filter((x) => x.id !== id);
+    if (left.length !== was.length) writeDrafts(store, left);
+  } catch (e) { reportFailure(e); }
 }
 
 /**
- * The draft as the page can open it. A section's number is this release's own, and the start can be on newer data: the water is
- * kept only where the section still belongs to it. Else (or with no id to tell by) it is picked again, on step 1.
+ * The draft as the page can open it. A section's number is one map's own, and the start can be on newer data, where the same number
+ * can be another reach of the same river: the water is kept only on the very same numbering (`handles`), else it is picked again, on step 1.
  */
-export async function draftHere(source: Pick<WaterSource, "waterFor">, d: SpotDraft): Promise<SpotDraft> {
-  if (d.visitOf !== null || d.water === null) return d;
-  const same = d.water.item !== null && (await source.waterFor(d.water.section))?.item === d.water.item;
-  return same ? d : { ...d, water: null, step: 1 };
-}
+export const draftHere = (source: Pick<WaterSource, "handles">, d: SpotDraft): SpotDraft =>
+  d.visitOf !== null || d.water === null || (d.handles !== null && d.handles === (source.handles ?? null)) ? d : { ...d, water: null, step: 1 };
 
 export interface SpotDraftOffer {
   /** the draft to offer now; null: none */
   offered: SpotDraft | null;
   /** the one the add page opens with; null: an empty page */
   resume: SpotDraft | null;
-  /** Keep adding: `open` once the draft is ready */
-  keepAdding(open: (d: SpotDraft) => void): Promise<void>;
+  /** Keep adding: `open` the add page */
+  keepAdding(open: (d: SpotDraft) => void): void;
   /** Not now: it is offered at the next start */
   later(): void;
   /** its photos and what was typed are deleted */
   discard(): Promise<void>;
 }
 
-export function useSpotDraft(store: DraftStore | null, source: Pick<WaterSource, "waterFor">, photos: Pick<PhotoStore, "remove"> | undefined,
-                             spots: readonly Spot[], held: boolean, adding: boolean): SpotDraftOffer {
-  const clear = () => { try { store?.write(""); } catch (e) { reportFailure(e); } };
+/** `spots`: null while they are read, or when they cannot be: nothing is offered then, for a draft that was saved after all must not be. */
+export function useSpotDraft(store: DraftStore | null, source: Pick<WaterSource, "handles">, photos: Pick<PhotoStore, "remove"> | undefined,
+                             spots: readonly Spot[] | null, held: boolean, adding: boolean): SpotDraftOffer {
   // read once, at the start: what is kept later is this run's own page
   const [found, setFound] = useState<SpotDraft | null>(() => {
-    try { return readDraft(store?.read() ?? null); } catch (e) { reportFailure(e); clear(); return null; }
+    if (!store) return null;
+    try { return readDrafts(store.read())[0] ?? null; }
+    catch (e) { reportFailure(e); try { store.write(""); } catch (w) { reportFailure(w); } return null; }
   });
   const [resume, setResume] = useState<SpotDraft | null>(null);
   // the page it opened has closed: the next one opens empty
   const was = useRef(false);
   useEffect(() => { if (was.current && !adding) setResume(null); was.current = adding; }, [adding]);
-  // the app was ended between the save and the page's close: it is saved already
-  const saved = useMemo(() => found !== null && spots.some((s) => s.id === found.id || spotVisits(s).some((v) => v.id === found.id)), [found, spots]);
+  // the app was ended between the save and the page's close: it is saved, and its photos are the saved spot's
+  const saved = useMemo(() => found !== null && spots !== null
+    && spots.some((s) => s.id === found.id || spotVisits(s).some((v) => v.id === found.id)), [found, spots]);
+  useEffect(() => {
+    if (!saved || !found || !store) return;
+    forgetDraft(store, found.id);
+    setFound(null);
+  }, [saved, found, store]);
   return {
-    offered: held || saved ? null : found, resume,
-    keepAdding: async (open) => {
+    offered: held || saved || spots === null ? null : found, resume,
+    keepAdding: (open) => {
       if (!found) return;
-      let d = found;
-      try { d = await draftHere(source, found); }
-      catch (e) { reportFailure(e); d = found.visitOf !== null ? found : { ...found, water: null, step: 1 }; }
+      const d = draftHere(source, found);
       setResume(d);
       setFound(null);
       open(d);
     },
     later: () => setFound(null),
     discard: async () => {
-      const refs = found?.photos ?? [];
+      if (!found) return;
       setFound(null);
-      clear();
-      for (const r of refs) { try { await photos?.remove(r); } catch (e) { reportFailure(e); } }
+      if (store) forgetDraft(store, found.id);
+      for (const r of found.photos) { try { await photos?.remove(r); } catch (e) { reportFailure(e); } }
     },
   };
 }

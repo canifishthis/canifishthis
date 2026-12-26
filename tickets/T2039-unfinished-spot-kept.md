@@ -24,15 +24,16 @@ Source: bug hunt round 109, card isbug-r109-less-3 of the All findings page. Liv
 
 ## What it does now
 - "Open Settings" on the add page (camera or location) writes what the page holds to a small file (`openSpotDraftStore`, `spotDraft.ts`): place, water,
-  name, notes, stars, day, photos. The page takes the file away when it closes, saved or left. An app that was ended never does.
+  name, notes, stars, day, photos. It is taken away when the spot is saved or left for good. A second one does not take the first one's place.
 - The next start offers it, once nothing else is up. Keep adding opens the page as it was. Discard asks once more, then deletes the text and its
   photos. Closing the box keeps it for the next start.
-- New data since then: a water whose number is no longer the same is picked again on the map; all else is kept.
-- A spot that was saved after all is not offered.
+- New map data since then: the water is picked again on the map (its number can stand for another reach now); all else is kept.
+- A spot that was saved after all is not offered, and its photos stay. Nothing is offered before the saved spots are read.
 
 ## Not covered
 - An edit of a saved visit ("Open Settings" on a spot's own page) is still lost: the card was about a new spot.
 
 ## Acceptance
-- `spotDraft.render.test.tsx`, `AddSpot.kept.test.tsx`. Tried in Chrome with the phone's screens.
+- `spotDraft.render.test.tsx`, `AddSpot.kept.test.tsx`. Tried in Chrome with the phone's screens. A second
+  independent review found eight faults (W69); all but one (another box can come up over this one) are mended and tested.
 - To do on a real iPhone (phone pass): refuse the camera, start a spot, press Open Settings, turn the camera on, come back.

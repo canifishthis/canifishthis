@@ -1,10 +1,10 @@
-/** (T2039) "Open Settings" under the camera writes the unfinished spot down; the page opens with it again, and lets it go when it closes. */
+/** (T2039) "Open Settings" under the camera writes the unfinished spot down; the page opens with it again, and lets it go when it is left for good. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Linking, Text } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { CAMERA_REFUSED, environmentError, UNFINISHED_SPOT_WORDS } from "@app/core";
-import { readDraft, type SpotDraft } from "@app/ui";
+import { readDrafts, type Locate, type SpotDraft } from "@app/ui";
 import { makeFixtureSource } from "@app/data/fixture";
 import { LIGHT } from "../theme";
 import { UnfinishedSpot } from "../spot/UnfinishedSpot";
@@ -19,19 +19,19 @@ const settle = () => act(async () => { for (let i = 0; i < 8; i++) await Promise
 const DRAFT: SpotDraft = {
   id: "spot_a", step: 3, visitOf: null, picked: false, point: { lat: 49.1, lon: -121.9 },
   water: { section: 1 as never, item: null, name: "Long Creek", lit: [1] as never }, title: "Crossing", about: "", parking: null, folder: null,
-  notes: "Two coho", rating: 4, clarity: null, visitedAt: 1000, photos: [],
+  notes: "Two coho", rating: 4, clarity: null, visitedAt: 1000, photos: [], moved: false, coords: "", handles: null,
 };
-const page = (resume: SpotDraft | null, store: { text: string }) => render(
+const page = (resume: SpotDraft | null, store: { text: string }, locate: Locate | null = null) => render(
   <GestureHandlerRootView>
     <AddSpot source={makeFixtureSource()} tiles={{} as never} palette={LIGHT} theme="light" camera={{ lon: -121.9, lat: 49.1, zoom: 10 }} spots={[]}
              photos={{ store: { add: async () => "", remove: async () => {}, uri: async () => null }, sources: ["camera"],
                        pick: async () => { throw environmentError(new Error(CAMERA_REFUSED)); } }}
-             resume={resume} draftStore={{ read: () => store.text, write: (t) => { store.text = t; } }}
+             locate={locate} resume={resume} draftStore={{ read: () => store.text, write: (t) => { store.text = t; } }}
              onCancel={() => {}} onAllSpots={() => {}} onSaved={() => {}} onVisitSaved={() => {}} />
   </GestureHandlerRootView>);
 
 describe("the add page and an unfinished spot", () => {
-  it("opens with everything that was written; Open Settings writes it down as it is now; closing the page lets it go", async () => {
+  it("opens with everything that was written; Open Settings writes it down as it is now; a page that only went away keeps it, one that is discarded lets it go", async () => {
     (Linking as unknown as { openSettings: () => Promise<void> }).openSettings = vi.fn().mockResolvedValue(undefined);
     const store = { text: "" };
     const r = page(DRAFT, store);
@@ -42,9 +42,41 @@ describe("the add page and an unfinished spot", () => {
     fireEvent.click(screen.getByLabelText("Take a photo"));
     await settle();
     fireEvent.click(screen.getByText("Open Settings"));
-    expect(readDraft(store.text)).toEqual({ ...DRAFT, notes: "Two coho, one lost" });
-    r.unmount();
+    const now = [{ ...DRAFT, notes: "Two coho, one lost" }];
+    expect(readDrafts(store.text)).toEqual(now);
+    r.unmount();                                  // a page that failed, or a tab
+    expect(readDrafts(store.text)).toEqual(now);
+    page(now[0]!, store);
+    await settle();
+    fireEvent.click(screen.getByTestId("add-back"));
+    fireEvent.click(screen.getByTestId("add-back"));
+    fireEvent.click(screen.getByTestId("add-back"));
+    fireEvent.click(screen.getByText("Discard"));
+    await settle();
     expect(store.text).toBe("");
+  });
+  it("the Settings button under the parking writes it down too, and coordinates only typed come back", async () => {
+    (Linking as unknown as { openSettings: () => Promise<void> }).openSettings = vi.fn().mockResolvedValue(undefined);
+    const store = { text: "" };
+    const refused = async () => { throw environmentError(new Error("permission denied")); };
+    page({ ...DRAFT, step: 2 }, store, { permission: async () => "granted", here: refused });
+    await settle();
+    fireEvent.click(screen.getByText("Use my location"));
+    await settle();
+    fireEvent.click(screen.getByText("Open Settings"));
+    expect(readDrafts(store.text)).toEqual([{ ...DRAFT, step: 2 }]);
+    cleanup();
+    page({ ...DRAFT, step: 1, point: null, water: null, coords: "49.1, -121.9" }, store);
+    await settle();
+    expect((screen.getByLabelText("Coordinates") as HTMLInputElement).value).toBe("49.1, -121.9");
+  });
+  it("a photo taken away later leaves the kept spot too", async () => {
+    const photo = "photo:spot_a-1", store = { text: JSON.stringify({ v: 1, drafts: [{ ...DRAFT, photos: [photo] }] }) };
+    page({ ...DRAFT, photos: [photo] }, store);
+    await settle();
+    fireEvent.click(screen.getByLabelText("Remove photo 1"));
+    await settle();
+    expect(readDrafts(store.text)).toEqual([DRAFT]);
   });
   it("a page with nothing in it writes nothing down, and one whose water is gone opens on the map to pick it", async () => {
     const store = { text: "" };

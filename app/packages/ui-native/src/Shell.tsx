@@ -492,7 +492,8 @@ export function Shell(p: ShellProps) {
   const dataPopup = useDataUpdatePopup(syncState.updates?.release ?? null, popupsHeld || !!appUpdate?.popup);
   // (T2039) a spot that was being written when the phone ended the app: offered once nothing else is up
   const draftStore = useMemo(() => (SPOTS_HERE ? openSpotDraftStore() : null), []);
-  const unfinished = useSpotDraft(draftStore, source, photos?.store, spots, popupsHeld || !!appUpdate?.popup || !!dataPopup.popup, adding !== null);
+  const unfinished = useSpotDraft(draftStore, source, photos?.store, p.spotsReady ? spots : null,
+                                  popupsHeld || !!appUpdate?.popup || !!dataPopup.popup || linkedSpot !== null, adding !== null);
   const appVM = appUpdate?.vm ?? null;
   const releaseCount = (releaseVM?.counts ? 1 : 0) + (appVM?.counts ? 1 : 0);
   // from the start, on the Map tab, with no water open and nothing typed in search
@@ -973,7 +974,7 @@ export function Shell(p: ShellProps) {
       <DataUpdatePopup popup={dataPopup.popup} palette={palette} onApply={() => p.onApplyUpdate?.()} onDismiss={dataPopup.later} />
       {unfinished.offered && (
         <UnfinishedSpot draft={unfinished.offered} palette={palette} onLater={unfinished.later} onDiscard={() => void unfinished.discard()}
-                        onKeep={() => void unfinished.keepAdding((d) => go({ type: "addSpot", ...(d.visitOf !== null && !d.picked ? { visitOf: d.visitOf } : {}) }))} />
+                        onKeep={() => unfinished.keepAdding((d) => go({ type: "addSpot", ...(d.visitOf !== null && !d.picked ? { visitOf: d.visitOf } : {}) }))} />
       )}
       {/* (T231) the sync icon's red badge: what could not be updated, when each last succeeded, Retry */}
       <SyncErrorSheet open={syncErrorOpen && syncState.failed.length > 0} failed={syncState.failed} palette={palette}
