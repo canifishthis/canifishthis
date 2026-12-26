@@ -83,8 +83,8 @@ function useFolded(): boolean {
   return (PixelRatio.getFontScale() || 1) >= FOLD_AT || narrow;
 }
 
-/** a row's one label, its texts in payload order (contract 2.8): name, label, tag, its group's word and date, sub, lines, quiet, band
- *  text, date — each text a pause of its own (". " between, a text's own closing stop kept) */
+/** a row's one label, its texts in payload order (contract 2.8): name, label, tag, its group's word (and the group's date, where the
+ *  row has none), sub, lines, quiet, band text, date — each text a pause of its own (". " between, a text's own closing stop kept) */
 const rowLabel = (r: KeepRowVM, state: readonly string[], band: readonly string[]) =>
   keepRowLabel([r.name, r.label, r.tag, ...state, r.sub, ...r.lines, ...r.quiet, ...band, r.date]);
 
@@ -367,7 +367,7 @@ export function ShutGroup({ kind, head, date, rows, palette, testID = `keep-${ki
         <View style={{ flex: 1, minWidth: 0 }}>
           {rows.map((r, k) => (
             <Row key={r.key} r={r} palette={palette} faded mark={mark ? { s: mark, colour } : null} first={k === 0} testID="keep-row" under={[]}
-                 state={[head, ...(date ? [date] : [])]} band={[]} />
+                 state={[head, ...(date && !r.date ? [date] : [])]} band={[]} />
           ))}
         </View>
         {!folded && (

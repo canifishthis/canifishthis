@@ -235,6 +235,10 @@ describe("(T829) <ShutGroup>: the release and closed groups under the box", () =
     cleanup();
     render(<ShutGroup kind="other" head="Check DFO" rows={[row("CO", "Coho"), row("CM", "Chum")]} palette={LIGHT} />);
     expect(heard()).toEqual(["Coho. Check DFO", "Chum. Check DFO"]);
+    cleanup();
+    // a row's own date wins over its group's
+    render(<ShutGroup kind="closed" head="Closed" date="reopens Nov 1" rows={[row("CO", "Coho", { date: "reopens Jul 1" }), row("CM", "Chum")]} palette={LIGHT} />);
+    expect(heard()).toEqual(["Coho. Closed. reopens Jul 1", "Chum. Closed. reopens Nov 1"]);
   });
 
   it("release: ↩ and the release colour; other (\"Check DFO\"): no mark, the quiet colour", () => {

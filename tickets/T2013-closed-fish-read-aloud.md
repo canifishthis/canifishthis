@@ -19,11 +19,13 @@ and "Release" came just before the closed steelhead.
 ## Built
 - Each row of a closed, release or "Check DFO" group says the group's word, and its date, right after the fish: "Sockeye. Closed. Sizes (DFO): …",
   "Steelhead. Closed. reopens Jul 1. …", "Lake trout. Release".
+- A fish with a date of its own says that date, not the group's (found by the second-agent review: Andi Creek's bull trout, "until Jun 30" before its
+  true "until Dec 31").
 - Salmon: `KeepBox.tsx` (`ShutGroup`). Trout: `regs/trout.ts` (the label of the trout table; `docs/design/trout-table-contract.md` 2.8).
 - The words are the ones on the screen. Nothing on the screen changes.
 
 ## Checked
-- One part for each of the 2,047 rule sets of the staging release, on 4 days: 9,458 release and closed trout rows, all say their word; no row of a
+- One part for each of the 2,047 rule sets of the staging release, on 5 days: 12,317 release and closed trout rows, all say their word and only their own date; no row of a
   "Keep" box does.
 - The Skeena page in the web app: the names a screen reader gets.
 - Not checked: a real VoiceOver or TalkBack.
