@@ -416,7 +416,7 @@ describe("(T810 O, S; owner about 17:15 \"Salmon + trout folds\") the trout tabl
     // a fold's date (the Elk in winter) is a visible word, so in the name too
     tab(withTrout("elk-nov15"));
     const elk = within(screen.getByTestId("glance:trout")).getByRole("button");
-    expect(elk.getAttribute("aria-label")).toBe("Trout and char Release until Mar 31, then closed to all fishing");
+    expect(elk.getAttribute("aria-label")).toBe("Trout and char release the fish until Mar 31, then closed to all fishing");
     expect(within(elk).getByTestId("glance-date").textContent).toBe("until Mar 31, then closed to all fishing");
     const s = within(screen.getByTestId("glance:salmon")).getByRole("button");
     expect([s.getAttribute("aria-label"), s.getAttribute("aria-expanded")]).toEqual(["Salmon closed", "false"]);   // (T907) no tag on the row
