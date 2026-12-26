@@ -212,15 +212,17 @@ def fill_depth_source(rows: List[Row], charts: Mapping[int, Tuple[int, Optional[
     return sort_rows(t, out), n
 
 
-#: (T1930) a chart is drawn in its survey's year or up to this many years later: 370 of 405 charts are within two
+#: (T1930) a chart is drawn in its survey's year or up to this many years later: 370 of 405 charts are within two. Asked only of a
+#: chart that is not in the list of charts, which holds the survey years as printed (T1910): none today
 CHART_AFTER_SURVEY_YEARS = 3
 
 
 def fill_shoal(rows: List[Row], shares: Mapping[int, Shoal]) -> Tuple[List[Row], Dict[str, int]]:
     """(T1930, owner 2026-12-24: "Yes, in 1.1.0") The `lake` rows with the shallow share measured from the depth lines the map draws, where the
     lake's chart says one: it stands in place of the survey table's, which holds the deep share, or another lake's, on some lakes. Its year is the
-    SURVEY's (the app prints "1981 survey"): a digitised lake's own; on a chart that prints only when it was drawn, the first survey year the lake's
-    row holds (share, mean depth, surveyed max depth) that fits the drawing (`CHART_AFTER_SURVEY_YEARS`), else none."""
+    SURVEY's (the app prints "1981 survey"), as the chart prints it (`lake_facts.chart_year`), none where it prints none; for a chart known only by
+    when it was drawn, the first survey year the lake's row holds (share, mean depth, surveyed max depth) that fits the drawing
+    (`CHART_AFTER_SURVEY_YEARS`), else none."""
     t = S.TABLE["lake"]
     ix = {c.name: i for i, c in enumerate(t.columns, 1)}
     survey = S.DEPTH_SOURCE.index("survey")

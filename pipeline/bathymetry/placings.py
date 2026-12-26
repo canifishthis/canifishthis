@@ -58,6 +58,15 @@ NEVER_MARKS = ("wrong_lake", "wrong_fit", "unsure")
 #: "read": accepted only with its printed chart's unit in `sheet_units.json` (the words, where, the page);
 #: "hold": held out whatever the chart says;  "feet": taken as feet without reading (NOT the default).
 UNITS_UNSTATED = "read"
+#: (T1910) A SHEET WHOSE VECTOR FILE STATES THE WRONG UNIT, put right from its printed chart: sheet -> {the words of the file
+#: this ruling answers, the unit its line values are in, the evidence}. Diana Lake 00302001: the file says "DEPTHS IN METRES", its
+#: lines are 10 to 100 and its soundings go to 104, exactly the numbers the chart prints beside MAX. DEPTH 104', MEAN DEPTH 35.3'
+#: and AREA, 20 FT. CONTOUR: read as metres every line was 3.3 times too deep. A file that says other words is not answered (raises).
+UNITS_RULED: Mapping[str, Mapping[str, object]] = {
+    "00302001": {"answers": "DEPTHS IN METRES", "unit": "feet", "evidence": {
+        "from": "printed chart, over the vector file's DEPTHS IN METRES", "words": "MAX. DEPTH 104' ; MEAN DEPTH 35.3'",
+        "where": "STATISTICS AT TIME OF SURVEY block", "page": 1, "pdf": "00302001.pdf"}},
+}
 #: Depth values the Province's files use as a code, not a depth. A sheet carrying one is held out: the arc data cannot
 #: prove what it stands for, unless the owner ruled the sheet's code from its printed chart (NO_DATA_RECODE).
 NO_DATA_DEPTHS = (999.0,)
@@ -836,7 +845,12 @@ def sheet_facts(sheet: str, zname: str, cov: str, lakes: Sequence[str], *, zip_o
     if unit == "both":
         hold("units_both_stated", sheet, words=words)
         return None
-    if unit:
+    ruled = UNITS_RULED.get(sheet)
+    if ruled is not None:
+        if words != ruled["answers"]:
+            raise ValueError(f"{sheet}: UNITS_RULED answers {ruled['answers']!r}, but the vector file says {words!r}")
+        unit, ev = ruled["unit"], dict(ruled["evidence"])
+    elif unit:
         ev = {"from": "vector file", "words": words}
     else:
         row = units.get(sheet)

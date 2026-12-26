@@ -110,7 +110,7 @@ def test_every_banded_lake_has_a_facts_row_a_digitised_lake_s_from_its_slices(tm
     doc = json.loads((d / "lake_facts.json").read_text())
     assert doc["schema"] == "bathy-lake-facts/1"
     assert {f"wbk:{r['wbk']}" for r in doc["lakes"] if r["contours"] > 0} == {b["wbk"] for b in bands}
-    assert LF._chart(rows["wbk:5"], d / "lake_facts.json") == LF.Chart(2000, 1981, LF.UNIT_METRES)
+    assert LF._chart(rows["wbk:5"], d / "lake_facts.json", LF.chart_year(rows["wbk:5"], {})[0]) == LF.Chart(2000, 1981, LF.UNIT_METRES)
 
 
 def test_a_band_with_no_facts_row_fails_the_producer(monkeypatch):
