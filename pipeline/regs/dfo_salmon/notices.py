@@ -15,8 +15,8 @@ gets wrong), `items_from` (how the ids were found), `approved` (the owner's word
 `{place, species, rows}`: the place's id, the fish it closes (DFO codes, or SA: all salmon) and which of its `rows` say so.
 
 The file's `live`: {place id: null until the data release that holds the place is live, then the day it went live}. From
-then the live feed says the closure; the banner stays 30 days more, for the phones that still hold an older release. It is
-the PLACE's day, so it stands beside the notices: a renewal, added or put in the old one's stead, never touches it.
+then the live feed says the closure; the banner stays too, for the phones whose app can't take that release. It is the
+PLACE's day, so it stands beside the notices: a renewal, added or put in the old one's stead, never touches it.
 """
 from __future__ import annotations
 

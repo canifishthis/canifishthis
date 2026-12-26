@@ -939,7 +939,7 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
 
   notices.push(...siteLine(Object.fromEntries(Object.entries(regionOut).map(([s, r]) => [s, (r.site || []) as string[]]))));
   // (T1645) after every region, from the file alone: a region carried, held or unread never keeps or drops a notice
-  const [shown, told] = fishery ? [noticeIssues(inForceOn(fishery, at), at), noticeTold(fishery, at)] : noticesKept(prev.issues?.waters || {}, Object.keys(prev.locs || {}).filter(isNoticePlace), at);
+  const [shown, told] = fishery ? [noticeIssues(inForceOn(fishery, at)), noticeTold(fishery, at)] : noticesKept(prev.issues?.waters || {}, Object.keys(prev.locs || {}).filter(isNoticePlace), at);
   for (const [wid, w] of shown) issues.set(wid, w);
   notices.push(...told);
   // (T1645 step 2) the notices that ARE the answer on a place of the live release (`closes`), from the file on every run:

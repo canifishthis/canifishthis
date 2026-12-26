@@ -50,8 +50,10 @@ streams only (T759). 132 of the 290 waters are lakes. A mark for lakes is a new 
   waters a page names (the Taku's row covers Silver Salmon River). The words of that line are a
   proposal. A phone with no feed keeps the closure, with its dates.
 - Order: the worker (it reads the old and the new file), then the data release, then the day it went live in `live` (top of
-  `notices.json`, by place) and a sync. Until that sync the waters read as today, with the banner. After it the banner stays 30 days more, for phones that still
-  hold the older release; those also read "DFO lists 1 place in Region 6 that are not in this app yet" until they update.
+  `notices.json`, by place) and a sync. Until that sync the waters read as today, with the banner. After it the banner stays beside
+  the closed answer: the release needs app 1.1.0, and a phone still on 1.0.0 reads "Open" there and has no other warning (bug hunt
+  r105-switch-1; it was to end after 30 days). An up-to-date app then says closed, and that the rule is "not placed on the map yet":
+  safe, not tidy; ending it there is an app change for later. Phones on the older release also read "DFO lists 1 place in Region 6 that are not in this app yet" until they update.
 - `live` stands beside the notices, one day a place, so a renewal never loses it; both checkers refuse a closing notice whose place
   it does not name. A place that names a water the atlas has not stops the reach run.
 - Known and left: the creek's cut is on no registry item, so no promote guard says when an atlas build moves it (382 m of creek).
