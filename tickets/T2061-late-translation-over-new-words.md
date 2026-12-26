@@ -26,4 +26,5 @@ Source: bug hunt round 114 (T2034 tried whole with Google's own translator), r11
 
 ## Acceptance
 - "(T2061)" in `textPieces.test.tsx` (with a control that sees the fault) and `Menu.test.tsx`.
-- Google's own translator in Chrome: see the merge's pull request.
+- Google's own translator in Chrome (French, its answer held back 0.4 s, taps 0.1 to 0.35 s apart): the licence was right 9 of 9 times, Vedder
+  River on May 1 right 4 of 4.

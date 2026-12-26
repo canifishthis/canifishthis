@@ -11,14 +11,15 @@
  * (T2061) AN ANSWER THAT COMES LATE. The translator sends each new text away and puts the answer in the element it came from.
  * When the words have changed again by then, the old answer went over the right words and stayed. So on a translated page an
  * element belongs to its words: other words get another element, and the late answer lands in one that is gone. A page nobody
- * translates keeps the elements it had.
+ * translates keeps the elements it had. A text drawn before the translation began gets a new element of its own too (`Text` is
+ * keyed by `translated`), for the first answers can come late as well.
  */
 import { Children, cloneElement, createElement, Fragment, isValidElement, type ReactNode } from "react";
 
 const isWords = (c: ReactNode): c is string | number => typeof c === "string" || typeof c === "number";
 
 /** The browser's translator has this page now: Google's, in Chrome and on a page, names it on `html`. */
-const translated = (): boolean => {
+export const translated = (): boolean => {
   const c = typeof document === "undefined" ? null : document.documentElement.classList;
   return c !== null && (c.contains("translated-ltr") || c.contains("translated-rtl"));
 };

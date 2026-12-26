@@ -54,6 +54,18 @@ describe("(T2061) two quick taps on a translated page", () => {
     const t = document.createTreeWalker(root, NodeFilter.SHOW_TEXT).nextNode() as globalThis.Text, from = t.parentElement!, words = t.data;
     return () => { const f = document.createElement("font"); f.append(`<${words}>`); from.replaceChildren(f); };
   };
+  it("the first translation's own late answer is lost too, and the next tap does not stop the page", () => {
+    const r = render(<T>$41.15</T>);
+    document.documentElement.classList.add("translated-ltr");
+    try {
+      const late = send(screen.getByTestId("t"));
+      r.rerender(<T>$62.87</T>);
+      late();
+      expect(shown()).toBe("$62.87");
+      r.rerender(<T>$91.44</T>);
+      expect(shown()).toBe("$91.44");
+    } finally { document.documentElement.classList.remove("translated-ltr"); }
+  });
   const twice = (draw: (p: string) => ReactNode, mark: string | null) => {
     if (mark) document.documentElement.classList.add(mark);
     try {

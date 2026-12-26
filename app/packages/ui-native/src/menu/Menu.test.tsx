@@ -714,7 +714,7 @@ describe("the glossary page", () => {
 
   it("(T2061) an explanation in the list can be selected and copied, plain and with a search typed", () => {
     const { container } = render(<GlossaryPage glossary={ready} term={null} onTerm={() => {}} onCloseTerm={() => {}} palette={LIGHT} />);
-    const pick = () => [...screen.getAllByTestId(/^glossary-row-/)[0].querySelectorAll("[dir='auto'], span")].filter((e) => e.children.length === 0)
+    const pick = () => [...screen.getAllByTestId(/^glossary-row-/)[0]!.querySelectorAll("[dir='auto'], span")].filter((e) => e.children.length === 0)
       .map((e) => [e.textContent, getComputedStyle(e).userSelect]);
     expect(pick()).toEqual([["Bait", "none"], ["p. 80", "none"], ["Anything an angler offers a fish to eat.", "text"]]);
     fireEvent.change(container.querySelector("input")!, { target: { value: "fish" } });
