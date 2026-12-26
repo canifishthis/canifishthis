@@ -1,10 +1,10 @@
 # T2024 — When a water's page has two columns, and when one
 
-Status: IN PROGRESS — built as the owner picked, waits for its merge
+Status: DONE — merged 2026-12-26 (6e6c538fb, PR 1423)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2024 | When a water's page has two columns, and when one | IN PROGRESS | — | merge |
+| T2024 | When a water's page has two columns, and when one | DONE | 6e6c538fb | — |
 
 Release: this release
 Affects: web app
