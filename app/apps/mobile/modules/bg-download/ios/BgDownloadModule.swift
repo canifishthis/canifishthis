@@ -76,6 +76,10 @@ final class BgDownloader: NSObject, URLSessionDownloadDelegate {
   /** (T760) the phone's current network path, on `q`; nil until the monitor's first word (then no reason is given) */
   private var path: NWPath?
   private let monitor = NWPathMonitor()
+  /** (T1765) told after each network change, with `costsData` as it is now; the module passes it to JS */
+  private var pathChanged: ((Bool) -> Void)?
+  /** (T1765) on `q`: the last network's own word on costing data. No network says nothing of the next one, so it stays (T1109). */
+  private var costs = false
 
   let dir: URL
   private let stateFile: URL
@@ -101,7 +105,14 @@ final class BgDownloader: NSObject, URLSessionDownloadDelegate {
       next = s.next
       for j in s.jobs { jobs[j.id] = j }
     }
-    monitor.pathUpdateHandler = { [weak self] p in self?.q.async { self?.path = p } }
+    monitor.pathUpdateHandler = { [weak self] p in
+      self?.q.async {
+        guard let self = self else { return }
+        self.path = p
+        if p.status == .satisfied { self.costs = p.isExpensive }
+        self.pathChanged?(self.costs)
+      }
+    }
     monitor.start(queue: DispatchQueue(label: "ca.canifishthis.bgdownload.path"))
   }
 
@@ -115,6 +126,19 @@ final class BgDownloader: NSObject, URLSessionDownloadDelegate {
     if !metered && (p.isExpensive || p.isConstrained) { return QUEUED_FOR_WIFI }
     return 0
   }
+
+  /**
+   * (T1765) Does the network the phone is on now cost data: mobile data, or another phone's hotspot? Not Low
+   * Data Mode (`isConstrained`): on home Wi-Fi the app would then say "You are on mobile data", which is not so. False until
+   * the monitor's first word, and with no network the last one's answer; `pathChanged` follows it.
+   */
+  func costsData() -> Bool {
+    q.sync { costs }
+  }
+
+  /** (T1765) who hears of each network change, set on `q` as it is read there. One listener: a restarted app's new module
+   * takes the old one's place, and is not cleared by the old one's end (which can come later) */
+  func watchPath(_ on: @escaping (Bool) -> Void) { q.async { self.pathChanged = on } }
 
   /** Make the session (re-attaching the transfers iOS kept): at launch, and on a wake for its events. */
   func start() { _ = session }
@@ -291,7 +315,15 @@ public class BgDownloadModule: Module {
   public func definition() -> ModuleDefinition {
     Name("BgDownload")
 
-    OnCreate { BgDownloader.shared.start() }   // already done by the delegate subscriber; a guard if it was not registered
+    Events("networkCost")
+
+    OnCreate {
+      BgDownloader.shared.start()   // already done by the delegate subscriber; a guard if it was not registered
+      BgDownloader.shared.watchPath { [weak self] costs in self?.sendEvent("networkCost", ["costsData": costs]) }
+    }
+
+    // (T1765) NetInfo calls another phone's hotspot plain Wi-Fi on an iPhone: the system's own word, now and on each change
+    Function("costsData") { () -> Bool in BgDownloader.shared.costsData() }
 
     AsyncFunction("jobs") { (promise: Promise) in
       BgDownloader.shared.list { promise.resolve($0) }

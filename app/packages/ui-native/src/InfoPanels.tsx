@@ -10,7 +10,7 @@ import { Pressable } from "./Pressable";
 import { Chevron } from "./Chevron";
 import { Divider } from "./Divider";
 import { hitProps, MIN_HIT } from "./regs/hit";
-import { MAP_EDGE, SPACE, type Palette } from "./theme";
+import { SPACE, type Palette } from "./theme";
 import { TYPE } from "./type";
 import { useCappedScale } from "./textScale";
 import { MapNameChip } from "./info/MapNameChip";
@@ -26,10 +26,9 @@ import { MapLayersMini } from "./shell/MapLayersMini";
 import { FactsWindowContext } from "./shell/factsWindow";
 import { useFactsWindowSlot } from "./shell/useFactsWindowSlot";
 import { FactsWindowCover } from "./shell/FactsWindowCover";
-import { SmallMapKey } from "./info/SmallMapKey";
+import { SmallMapKey, useSmallKeyRoom } from "./info/SmallMapKey";
 import { DepthChartMenu } from "./info/DepthChartMenu";
 import { useChartOnMap, type LakeCharts } from "./info/useChartOnMap";
-import { KEY_TARGET } from "./shell/MapKey";
 import { LegendRow } from "./Legend";
 
 const card = (palette: Palette) => ({ borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box,
@@ -151,7 +150,6 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   page?: number | null;
 }) {
   const chart = useChartOnMap({ charts, rest, page, fill, box, camera });
-  const height = chart.height;
   // (T1401, T1372 item 10; owner T1212 "definitely drop +/-") no + / - on a phone-width window: a phone pinches and double-taps; wide windows keep them
   const zoomControls = zoomButtonsShown(useWindowClass());
   const marks = useMemo(() => (access?.length ? { key: `access:${sections.join(",")}`, box: null, stem: null, reach: null, marks: [], access } : null),
@@ -164,6 +162,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   // (T1555) every row of this key stands its swatch in the same cell: the widest mark's, so no icon is under its words
   const keyCell = accessKeyCell(theme, [...key.map((k) => ({ icons: [k.icon] })), ...(privateKey ? [{ icons: privateIcons, maybe: true }] : [])]);
   const lines = Math.ceil(2 * useCappedScale());   // the name keeps its words at larger text, as the title row's did (T40)
+  const { height, room: keyRoom, onName, onNeed } = useSmallKeyRoom(chart.height, lines);
   const framed = name !== null;
   // (W46) a map failure is reported AND said under the map, never a map quietly missing its marks
   const { failed, onError, onWhole } = useMapFault();
@@ -175,9 +174,8 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
     look: { modes: DEPTH_CARD_MODES, groups: DEPTH_CARD_GROUPS, sections } } : null, height);
   // (T1571, owner 2026-12-14 "under the name") the Key stands under the name box; without a name box (the wide split) it keeps the bottom
   const keyPlace = framed && name !== "" ? "inline" : "bottom";
-  const keyRoom = Math.max(KEY_TARGET, height - 2 * MAP_EDGE - 40 * lines - KEY_TARGET - 2 * SPACE.s2);
   const keyEl = !chart.active && (
-    <SmallMapKey palette={palette} testID={`${testID}-map-key`} place={keyPlace} room={keyRoom} rows={
+    <SmallMapKey palette={palette} testID={`${testID}-map-key`} place={keyPlace} room={keyRoom} onNeed={onNeed} rows={
             <View testID={`${testID}-access-key`} accessibilityLabel={accessKeyLabel(access)} style={{ rowGap: SPACE.s1 }}>
               {key.map((k) => (
                 <LegendRow key={k.kind} cell={keyCell} palette={palette} swatch={<AccessSwatch theme={theme} icons={[k.icon]} testID={`${testID}-access-key-${k.kind}`} />}>
@@ -207,7 +205,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
         {slot.covered && <FactsWindowCover palette={palette} testID={`${testID}-window-cover`} />}
         <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={zoomControls} />
         {framed && name !== "" && (
-          <MapNameChip name={name} palette={palette} testID={`${testID}-name`}>
+          <MapNameChip name={name} palette={palette} testID={`${testID}-name`} onBox={onName}>
             {keyPlace === "inline" && (key.length > 0 || privateKey) && keyEl}
           </MapNameChip>
         )}

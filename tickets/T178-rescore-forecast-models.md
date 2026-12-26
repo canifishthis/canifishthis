@@ -46,8 +46,18 @@ alone on January 1 (production compares real cases only if deployed by December 
 - Each issue day counts once: its gauges are averaged first, and the 2 SE test is over days. The November table above counted every gauge, so its
   error bars were too narrow: read its verdict again off the new score.
 - "No change" (the gauge's reading on the issue day, held) is measured beside the forecast as the feed joins it, 1 to 5 and 10 days ahead.
-- **Before January 1, 2027:** `POST /run/skill?month=2026-11` on staging with this worker. The feed drops November's river readings at New Year and
-  the score then refuses the month. It sends one email (key `skill-added:2026-11`).
+- **Done 2026-12-26, 00:12, once on staging** (`POST /run/skill?month=2026-11`, main at 798ed8b7d): 69,460 cases, months `["2026-11"]`. Mean error, days counted once:
+
+  | day | CLEVER | COFFEE | both | the two models | forecast / "no change" |
+  |---|---|---|---|---|---|
+  | 1 | 0.565 | 0.618 | 0.492 | neither better | 0.413 / 0.401, no clear difference |
+  | 2 | 0.750 | 0.815 | 0.661 | neither better | 0.529 / 0.567, no clear difference |
+  | 3 | 0.808 | 0.944 | 0.755 | CLEVER (would be 1 and 0.86) | 0.602 / 0.677, no clear difference |
+  | 4 | 0.903 | 1.040 | 0.856 | CLEVER (would be 1 and 0.87) | 0.663 / 0.749, the forecast is better |
+  | 5 | - | - | - | - | 0.683 / 0.767, the forecast is better |
+  | 10 | - | - | - | - | 1.380 / 1.009, too few days (5, needs 20) |
+
+  The weights stay 1 and 1 (his answer below) until December is scored.
 
 ## Work
 Read the 2026-12-01 verdict. `skill.verdict`: equal until a lead has ≥ 200 paired cases over ≥ 20 issue days; then equal

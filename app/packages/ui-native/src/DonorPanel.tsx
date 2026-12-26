@@ -56,6 +56,7 @@ import { useCoachTarget } from "./CoachMarks";
 import { GaugeGroups } from "./GaugeGroups";
 import { Icon } from "./icons";
 import { LABEL_SCALE, TYPE } from "./type";
+import { useCappedScale } from "./textScale";
 import { changeRampStops, flowRampStops, SPACE, type Palette, round } from "./theme";
 import { hitProps } from "./regs/hit";
 
@@ -171,6 +172,8 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
   };
   // The panel's own width decides one column or two; the map's column is measured separately (above).
   const [width, setWidth] = useState(0);
+  /** (T2027) the legend's dot stands at the middle of its name's first line, at any text size */
+  const dotTop = (TYPE.meta.lineHeight * useCappedScale() - 9) / 2;
   const onLayout = (e: LayoutChangeEvent) => {
     const w = Math.round(e.nativeEvent.layout.width);
     if (w > 0 && w !== width) setWidth(w);
@@ -274,15 +277,17 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           style={{ paddingVertical: SPACE.s2, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: palette.line }}>
       {/* (T920, owner 2026-11-19: "Make the legend a bit more simple but still showing how much each contribute to the
           stream overall estimate at top") THE FIRST LINE: its dot (the same tone as its pin, so the map and the legend are
-          one thing), its name (the station id where it has none) and its share of the estimate. (T920 round 3: "we lost
+          one thing) and its name (the station id where it has none); then its share of the estimate. (T920 round 3: "we lost
           other detil in the gauge legend") under it, what it reads and its facts; then how a gauge on another water relates. */}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
+      {/* (T2027, Dawson 2026-12-25, r106-large-1: "Each gauge shows its whole name") the name has the line to itself, on as many as it takes:
+          beside the share it was cut to "Chilliwack R…" for all three gauges of one river, and gone at a large text size. */}
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: SPACE.s2 }}>
         <View testID={`donor-dot-${r.station}`}
-              style={{ width: 9, height: 9, borderRadius: round(9), backgroundColor: toneOf(r.row) }} />
-        <Text numberOfLines={1} style={{ ...TYPE.meta, color: palette.ink, flex: 1, minWidth: 0 }}>{r.name ?? r.station}</Text>
-        {/* EVERY NUMBER SAYS WHAT IT IS — the weight, labelled. */}
-        <Text testID={`donor-share-${r.station}`} style={{ ...TYPE.metaBold, color: palette.ink }}>{r.weightLine}</Text>
+              style={{ width: 9, height: 9, marginTop: dotTop, borderRadius: round(9), backgroundColor: toneOf(r.row) }} />
+        <Text testID={`donor-name-${r.station}`} style={{ ...TYPE.meta, color: palette.ink, flex: 1, minWidth: 0 }}>{r.name ?? r.station}</Text>
       </View>
+      {/* EVERY NUMBER SAYS WHAT IT IS — the weight, labelled. */}
+      <Text testID={`donor-share-${r.station}`} style={{ ...TYPE.metaBold, color: palette.ink, marginLeft: INSET }}>{r.weightLine}</Text>
       <Text testID={`donor-detail-${r.station}`} style={{ ...TYPE.meta, color: palette.sub, marginLeft: INSET }}>{r.detail}</Text>
       {r.relation ? (
         <Text testID={`donor-relation-${r.station}`} style={{ ...TYPE.meta, color: palette.faint, marginLeft: INSET }}>

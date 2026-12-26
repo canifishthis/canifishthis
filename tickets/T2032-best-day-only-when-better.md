@@ -1,10 +1,10 @@
 # T2032 — "Best" marks only a day that is really better
 
-Status: IN PROGRESS — built on fix/T2032-best-day
+Status: DONE — merged 2026-12-26 (e0011e8fe99, PR 1428)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2032 | "Best" marks only a day that is really better | IN PROGRESS | — | the merge |
+| T2032 | "Best" marks only a day that is really better | DONE | e0011e8fe99 | — |
 
 Release: this release
 Affects: both apps

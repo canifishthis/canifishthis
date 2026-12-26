@@ -126,6 +126,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
   calendar, and "Show dates and numbers" opens the list. Then flight mode, close and open the app: the same lake still shows it.
   Shannon Lake (West Kelowna, a lake in two halves) shows it on both halves. Settings, Units, Imperial: the weights are in oz and lb.
   Before that file is there: the Facts tab has no "Stocked fish" and says nothing about it.
+- T200 (the daily read, staging first; the owner alone turns it on): `deploy/staging/sync-inputs.sh`, `STOCKING_LIVE = "on"` in both wrangler files,
+  deploy the feeds worker, then `POST /run/stocking`. It answers `ok: true` with about 760 lakes and no events. A second run: `push: null`.
 - T200 (stocked map, same file): map, Facts tab, press Stocked. Zoomed out you see fish with a number. Tap one: the map zooms in and the
   number splits. Tap a "1": that lake opens. Zoom in close: every stocked lake has a coloured square, and a tap on it opens the lake,
   also where two squares touch: the one nearest your finger. Open the

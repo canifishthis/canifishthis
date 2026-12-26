@@ -5,7 +5,7 @@
  * button, else the arrow alone, so the chip is no taller for them.
  */
 import { useState } from "react";
-import { View } from "react-native";
+import { View, type LayoutChangeEvent } from "react-native";
 import { WithOtherNames } from "../OtherNames";
 import { MINI_LAYERS_SIZE } from "../shell/MapLayersMini";
 import { Text } from "../Text";
@@ -16,8 +16,10 @@ import { CAPPED_SCALE, TYPE } from "../type";
 /** what the chip adds to its words' width: its padding and its border */
 const CHIP_SIDES = 2 * (SPACE.s2 + 1);
 
-export function MapNameChip({ name, palette, testID, children }: {
+export function MapNameChip({ name, palette, testID, onBox, children }: {
   name: string; palette: Palette; testID: string;
+  /** (T2027) The box as it is drawn: the open key takes the room under it (`useSmallKeyRoom`). */
+  onBox?: (e: LayoutChangeEvent) => void;
   /** Under the chip: the key, where the map is too low for a corner of its own. */
   children?: React.ReactNode;
 }) {
@@ -26,7 +28,7 @@ export function MapNameChip({ name, palette, testID, children }: {
   return (
     <View pointerEvents="box-none" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
           style={{ position: "absolute", left: MAP_EDGE, right: MAP_EDGE, top: MAP_EDGE, alignItems: "flex-start" }}>
-      <View testID={testID} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,
+      <View testID={testID} onLayout={onBox} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,
                                      borderRadius: palette.r.box, paddingHorizontal: SPACE.s2, paddingVertical: SPACE.s1, ...palette.lift }}>
         <WithOtherNames water={name} palette={palette} room={0} nameLine={TYPE.headerName.lineHeight * scale} linesUnder
                         width={width === null ? null : width - CHIP_SIDES - MINI_LAYERS_SIZE - SPACE.s2}>

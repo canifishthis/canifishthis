@@ -50,16 +50,18 @@ export function Section({ palette, title, testID, children }: {
   );
 }
 
-export function Link({ palette, label, text, onPress, tone, icon }: {
+export function Link({ palette, label, text, onPress, tone, icon, shrink = false }: {
   palette: Palette; label: string; text: string; onPress: () => void; tone?: string; icon?: IconName;
+  /** (T2033) it gives way to the buttons beside it: too long a text is one line that ends in "…" */
+  shrink?: boolean;
 }) {
   const style = { ...TYPE.micro, fontSize: 13, color: tone ?? palette.accent };
   return (
     // (T819 item 14) a real 44 × 44: the drawn box is at least that wide, so a short word ("Edit", 25 px) is not a
     // 25 px target behind a slop that assumed 60
     <Pressable {...hitProps({ w: 44, h: 44 })} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-               style={{ minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "center" }}>
-      {icon ? <IconText name={icon} text={text} style={style} /> : <Text style={style}>{text}</Text>}
+               style={{ minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "center", flexShrink: shrink ? 1 : 0 }}>
+      {icon ? <IconText name={icon} text={text} style={style} oneLine={shrink} /> : <Text style={style}>{text}</Text>}
     </Pressable>
   );
 }

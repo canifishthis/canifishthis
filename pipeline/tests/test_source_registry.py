@@ -272,6 +272,7 @@ LIVE_READS = {
     "hydat_listing": "app/workers/feeds/src/gauges/publish.ts",
     "rfc_forecasts": "app/workers/feeds/src/gauges/forecast.ts",
     "rfc_forecast_layers": "app/workers/feeds/src/gauges/forecast.ts",
+    "stocking": "app/workers/feeds/src/stocking.ts",
     "nuseds": "app/workers/feeds/src/runtiming.ts",
     "open_meteo": "app/packages/data/src/spots/weather.ts",
     "open_meteo_archive": "app/packages/data/src/spots/weather.ts",

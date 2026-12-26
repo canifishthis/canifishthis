@@ -48,8 +48,10 @@ export function pickPlace(place: { full: string; short: string }, measuredHeight
  * NO ACTION IN THE NAME ROW (owner call 3): T71 dropped the Map button (the view strip is the one Map entry), T150 the
  * Parts button (the water's Map view lists the parts). The place label below keeps the part's name.
  */
-export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, side = false, sun = null, onParts, ground }: {
+export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, side = false, sun = null, onParts, ground, piece = "whole" }: {
   header: HeaderVM; palette: Palette;
+  /** (T2014) a low window draws it in two pieces: what scrolls away ("top": all but the tabs) and the four tabs, which stay */
+  piece?: "whole" | "top" | "tabs";
   /** (T1554) the pinned header's ground (T1554: `tint` on the Rules page); default the card */
   ground?: string;
   /** (T1140) the line "Other parts of this water have different rules" pressed: the Map, its list of parts open (the
@@ -87,15 +89,18 @@ export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, si
   // (T1494, owner 2026-12-10 "C: plain day line, underlined") THE PAGE TOP, in one order: the name, the part right under it in
   // ink (the two read as one title), the class line, the day as one plain line (the picker) with the sun times at its right,
   // the line to the other parts, then the four tabs on one line, the picked one underlined
+  const line = { borderBottomWidth: 1.5, borderBottomColor: palette.ink } as const;
+  const row = <TabRow h={h} tabs={tabs} palette={palette} onTab={onTab} ground={ground} />;
+  if (piece === "tabs") return <View testID="regs-header-tabs" style={{ backgroundColor: ground ?? palette.card, ...line }}>{row}</View>;
   return (
-    <View testID="regs-header" style={{ backgroundColor: ground ?? palette.card, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
+    <View testID="regs-header" style={{ backgroundColor: ground ?? palette.card, ...(piece === "whole" ? line : {}) }}>
       <WaterTitle name={h.name} palette={palette} />
       {!!h.place && <Place place={h.place} palette={palette} ink />}
       {h.classed && <ClassLine b={h.classed} palette={palette} onTerm={onTerm} />}
       <DayLine h={h} palette={palette} onDate={onDate} sun={sun} />
       {/* (T1140) where other parts of the water have other rules, the line to the list of them */}
       {h.others && <PartsOthers words={h.others} palette={palette} onParts={onParts} />}
-      <TabRow h={h} tabs={tabs} palette={palette} onTab={onTab} ground={ground} />
+      {piece === "whole" && row}
     </View>
   );
 }

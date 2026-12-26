@@ -81,6 +81,7 @@ export const INPUT_FORMATS: Readonly<Record<string, readonly string[]>> = {
   "private/feeds/dfo/wording.json": [WORDING_FORMAT],
   "private/feeds/dfo/pairs.json": [FEED_FORMATS.dfoPairs],
   "private/feeds/dfo/notices.json": NOTICES_FORMATS,
+  "private/feeds/stocking/lakes.json": [FEED_FORMATS.stockingLakes],
   "feeds/inseason/matches.json": [INSEASON_LINKS_FORMAT],
 };
 

@@ -6,10 +6,11 @@
  * the Shell says so, never without a platform way (the web); the strong prompt every opening.
  * Mounted (jsdom) because it is a hook.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
-import { environmentError, setFailureSink, wallIso } from "@app/core";
-import { useAppUpdate, type AppUpdateControl, type AppUpdatePort } from "./appUpdate";
+import { APP_UPDATE_WORDS, duringExternalFlow, EXTERNAL_FLOW_GRACE_MS, environmentError, setFailureSink, wallIso } from "@app/core";
+import { RESTART_LOOK_MS, useAppUpdate, type AppUpdateControl, type AppUpdateNews, type AppUpdatePort } from "./appUpdate";
+import { useDraft } from "./drafts";
 
 afterEach(cleanup);
 const mem = (t: string | null = null) => ({ read: () => t, write: (x: string) => { t = x; } });
@@ -384,5 +385,119 @@ describe("(T888) the popup on opening", () => {
     expect(out.c!.popup).toBeNull();
     expect(out.c!.vm).toMatchObject({ counts: true, text: "Version 0.8.2 of the app is available." });
     expect(JSON.parse(store.read()!).popped).toBeNull();
+  });
+});
+
+describe("(T1765) what Play tells after the button", () => {
+  // each test an hour after the one before: a phone's own flow is over for the next (`EXTERNAL_FLOW_GRACE_MS`)
+  let clock = Date.now();
+  beforeEach(() => { vi.useFakeTimers({ now: clock += 3_600_000 }); });
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+  /** the Play port with a store that a test speaks for; `finished` counts the restarts */
+  function followed(o: { finish?: () => Promise<void> } = {}) {
+    let tell: ((n: AppUpdateNews) => void) | null = null;
+    const n = { finished: 0 };
+    const p: AppUpdatePort = {
+      channel: "play", installed: "0.5.0",
+      check: () => Promise.resolve({ available: true, version: "0.6.0" }),
+      start: () => Promise.resolve("downloading"),
+      follow: (on) => { tell = on; return () => { tell = null; }; },
+      finish: () => { n.finished++; return o.finish ? o.finish() : Promise.resolve(); },
+    };
+    return { p, n, tell: (x: AppUpdateNews) => act(() => { tell?.(x); }), heard: () => tell !== null };
+  }
+  const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  function Writing({ on }: { on: boolean }) { useDraft(on); return null; }
+
+  it("'No thanks' on Google's screen, or a failed download: the Update button comes back, and nothing is said to download", async () => {
+    const f = followed(), store = mem(), out: { c?: AppUpdateControl | null } = {};
+    const r = render(<Probe p={f.p} store={store} out={out} />);
+    await pass(0);
+    act(() => out.c!.update());
+    await pass(0);
+    expect([out.c!.vm!.said, out.c!.vm!.button]).toEqual([APP_UPDATE_WORDS.downloading, null]);
+    f.tell("stopped");
+    expect([out.c!.vm!.said, out.c!.vm!.button?.label, f.n.finished]).toEqual([null, "Update", 0]);
+    r.unmount();
+    expect(f.heard()).toBe(false);
+  });
+
+  it("downloaded while nothing is being written: installed at once, one time", async () => {
+    const f = followed();
+    render(<Probe p={f.p} store={mem()} out={{}} />);
+    await pass(0);
+    f.tell("downloaded");
+    expect(f.n.finished).toBe(1);
+    await pass(10 * RESTART_LOOK_MS);
+    expect(f.n.finished).toBe(1);
+  });
+
+  it("downloaded while a visit is typed: waits for as long as that takes, then a moment more for the save", async () => {
+    const f = followed();
+    const page = (on: boolean) => <><Probe p={f.p} store={store} out={out} /><Writing on={on} /></>;
+    const store = mem(), out = {};
+    const r = render(page(true));
+    await pass(0);
+    f.tell("downloaded");
+    await pass(600 * RESTART_LOOK_MS);
+    expect(f.n.finished).toBe(0);
+    r.rerender(page(false));
+    await pass(RESTART_LOOK_MS);
+    expect(f.n.finished).toBe(0);
+    await pass(2 * RESTART_LOOK_MS);
+    expect(f.n.finished).toBe(1);
+  });
+
+  it("nor from under one of the phone's own flows (the camera, a permission)", async () => {
+    const f = followed();
+    render(<Probe p={f.p} store={mem()} out={{}} />);
+    await pass(0);
+    let end = () => {};
+    const flow = duringExternalFlow(() => new Promise<void>((res) => { end = res; }));
+    f.tell("downloaded");
+    await pass(60 * RESTART_LOOK_MS);
+    expect(f.n.finished).toBe(0);
+    end(); await flow;
+    await pass(EXTERNAL_FLOW_GRACE_MS + 4 * RESTART_LOOK_MS);
+    expect(f.n.finished).toBe(1);
+  });
+
+  it("Play took the install and the app still stands: the button is back, not 'Downloading' for good", async () => {
+    const f = followed(), out: { c?: AppUpdateControl | null } = {};
+    render(<Probe p={f.p} store={mem()} out={out} />);
+    await pass(0);
+    act(() => out.c!.update());
+    await pass(0);
+    f.tell("downloaded");
+    await pass(0);
+    expect([out.c!.vm!.said, out.c!.vm!.button?.label, f.n.finished]).toEqual([null, "Update", 1]);
+  });
+
+  it("an install Play refuses now (a low battery) is said, and is no error report", async () => {
+    const got: unknown[] = [];
+    const undo = setFailureSink((e) => got.push(e));
+    try {
+      const f = followed({ finish: () => Promise.reject(new Error("-6: Install Error(-6): not allowed")) });
+      const out: { c?: AppUpdateControl | null } = {};
+      render(<Probe p={f.p} store={mem()} out={out} />);
+      await pass(0);
+      f.tell("downloaded");
+      await pass(0);
+      expect([out.c!.vm!.said, got.length]).toEqual([APP_UPDATE_WORDS.startFailed, 0]);
+    } finally { undo(); }
+  });
+
+  it("an install that fails is said and reported, and the button is back", async () => {
+    const got: unknown[] = [];
+    const undo = setFailureSink((e) => got.push(e));
+    try {
+      const f = followed({ finish: () => Promise.reject(new Error("no")) }), out: { c?: AppUpdateControl | null } = {};
+      render(<Probe p={f.p} store={mem()} out={out} />);
+      await pass(0);
+      f.tell("downloaded");
+      await pass(5 * RESTART_LOOK_MS);
+      expect([out.c!.vm!.said, out.c!.vm!.button?.label, got.length, f.n.finished]).toEqual([APP_UPDATE_WORDS.startFailed, "Update", 1, 1]);
+    } finally { undo(); }
   });
 });

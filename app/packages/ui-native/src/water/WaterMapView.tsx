@@ -40,6 +40,7 @@ import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
 import { SPACE, type Palette } from "../theme";
 import { useCoachTarget } from "../CoachMarks";
+import { BAR_AREA_MIN, LIST_MAX, partsRoom } from "./partsRoom";
 import { useLowWindow, usePageHeight } from "../lowWindow";
 import { useBarFloor } from "./useBarFloor";
 import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
@@ -170,7 +171,10 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
   const low = useLowWindow() && !split;
   // (T2024) the map pane of a computer's page: in a low window the open list of parts leaves the map its share, three rows at least
   const pageH = usePageHeight(), inPane = useInPane();
-  const listMax = inPane && pageH > 0 ? Math.round(Math.min(232, Math.max(132, pageH * (1 - PANE_MAP) - PANE_BAR))) : undefined;
+  // (T2026) an upright phone's: by the room the view has under its header
+  const [areaH, setAreaH] = useState(0);
+  const room = !inPane && !sides && areaH > 0 && pageH > 0 ? partsRoom(areaH, pageH) : null;
+  const listMax = inPane && pageH > 0 ? Math.round(Math.min(LIST_MAX, Math.max(132, pageH * (1 - PANE_MAP) - PANE_BAR))) : room?.list;
   const [more, setMore] = useState(false);
   // (review) another water opens with its More row shut (the view is not remounted for a new water)
   useEffect(() => { setMore(false); }, [item]);
@@ -405,7 +409,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
         )}
         {/* (T979) PHONE: the report link is the bar's foot, not a row of its own under it (the map takes that height);
             on EVERY state (review: the tidal, loading and unavailable bars lost it) */}
-        {!split && <View style={{ marginTop: 4 }}>{report}</View>}
+        {!split && !(room && !room.report && listShown) && <View style={{ marginTop: 4 }}>{report}</View>}
         </BarInset>
       </View>
       </>
@@ -414,9 +418,10 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
     // (T1418 "C") from 1.3x the map keeps its share at the top and the card under it scrolls (a little) for what is below
     // the steps. One tree whatever the size or the satellite window: the map is never mounted again by a switch between them.
     // (T1687) and in a low window (a phone browser held sideways: the bar took all of it, the map 4 px)
-    const short = (grown || low || sideways) && !save.panel, beside = sideways && !save.panel;
+    const short = (grown || low || sideways || (room !== null && areaH < BAR_AREA_MIN)) && !save.panel, beside = sideways && !save.panel;
     return (
-      <View style={{ flex: 1, backgroundColor: palette.card, flexDirection: beside ? "row-reverse" : "column" }} testID="water-map">
+      <View style={{ flex: 1, backgroundColor: palette.card, flexDirection: beside ? "row-reverse" : "column" }} testID="water-map"
+            onLayout={(e) => setAreaH(Math.round(e.nativeEvent.layout.height))}>
         <LeaveSheet palette={palette} name={ask?.name ?? null} onStay={() => setAsk(null)} onGo={() => { const g = ask?.go; setAsk(null); g?.(); }} />
         <View style={beside ? { flex: 1, minWidth: 0, borderLeftWidth: 1, borderLeftColor: palette.line2 } : short ? { height: low ? LOW_MAP : GROWN_MAP } : { flex: 1 }} testID={short ? "water-map-pane" : undefined}>{mapPane}</View>
         {/* (T1411, pick A) while a satellite corridor is chosen, its window takes the bar's place under the map */}
@@ -475,7 +480,7 @@ function PartsOne({ label, palette, place }: { label: string; palette: Palette; 
  * Parts sheet moved here (owner 2026-10-23); tapping a part on the map still works. Normal weight throughout (T151: no
  * bold competing with the map's colours); the list scrolls inside a bounded box so the bar stays on screen.
  */
-function PartsList({ list, palette, act, tall, whole, max = 232, place }: {
+function PartsList({ list, palette, act, tall, whole, max = LIST_MAX, place }: {
   list: NonNullable<WaterMapVM["list"]>; palette: Palette; act: (a: WaterMapAction) => void; tall: boolean; /** (T2024) as long as it is: what holds it scrolls */ whole: boolean; max?: number;
   place: { marginTop: number; marginBottom?: number };
 }) {

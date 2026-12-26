@@ -61,6 +61,8 @@ BUCKET_NAME = "bc-fishing-regulations-staging"
 BACKUP_BUCKET_NAME = "bc-fishing-regulations-staging-backup"
 # (T487) the site whose gauge pages the share cards are drawn for (src/gauges/card/card.ts reads <SITE_ORIGIN>/gauge/stations.json)
 SITE_ORIGIN = "https://staging.canifishthis.ca"
+# (T200) "on": the daily read of GoFishBC's stocking list (src/stocking.ts). THE OWNER turns it on; no agent does.
+STOCKING_LIVE = "off"
 
 # T225 Phase A (owner 2026-10-28): the schedule. Cron times are UTC; the MINUTE names the job (src/index.ts `scheduled`):
 #   :05 + :35 gauges   every 30 min 13–05 UTC (06–22 PDT / 05–21 PST), hourly (:05) at night 06–12 UTC (owner 2026-10-28);
@@ -73,6 +75,7 @@ SITE_ORIGIN = "https://staging.canifishthis.ca"
 #   :55 model score  monthly, the 12th at 10:55 UTC (02:55 PST): the forecasts of the month before against the river (T178)
 #   :20 Mapbox guard hourly: distinct phone installs that started a map this UTC month, told at 25 / 50 / 75 % of the free 25,000 (T1386; src/mapguard.ts)
 #   :40 run timing   weekly, Monday 10:40 UTC: a newer NuSEDS, or kept sources 30 days old (T485 step 3), starts feeds-runtiming.yml (T412; src/runtiming.ts)
+#   :30 stocking     daily 15:30 UTC (08:30 PDT): GoFishBC's stocking list, only when STOCKING_LIVE is "on" (T200; src/stocking.ts)
 # HYDAT (a new release, asked once a day) and ECCC roster drift are checked inside the gauge run — no cron of their own.
 # Status: GET /status on the worker; stale = no success for 2.5 cadences (gauges 30 min by day, 60 min at night).
 [triggers]
@@ -88,6 +91,7 @@ crons = [
   "55 10 12 * *",                 # T178: the monthly model score, on the 12th (reports only), src/gauges/score.ts
   "40 10 * * 1",                 # T412: the weekly run-timing source check (NuSEDS), src/runtiming.ts
   "10 11 * * *",                 # T1166: daily, the weekly synopsis check (result read; Monday starts the week's run), src/synopsis.ts
+  "30 15 * * *",                 # T200: daily, GoFishBC's stocking list, only when STOCKING_LIVE is "on", src/stocking.ts
   "20 * * * *",                  # T1386: hourly, the month's Mapbox phone users counted; 25 / 50 / 75 % of 25,000 told (src/mapguard.ts)
   "50 * * * *",                  # T851: hourly, the DFO regions the last run could not read (only when retry.json says so)
 ]
