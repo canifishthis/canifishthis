@@ -33,6 +33,7 @@ import type { Fetch, Store } from "../../io";
 import { pool } from "../py";
 import { StationShards } from "../shards";
 import { Canvas, fillBand, fit, hex, measure, png, stroke, text, wrap, type Pt, type Rgb } from "./raster";
+import type { FaceKey } from "./glyphs.generated";
 
 export const CARD_W = 1200, CARD_H = 630;
 /** bumped when the drawing changes without its inputs changing (every card is redrawn once) */
@@ -222,6 +223,17 @@ export function weekRuns(m: Pick<CardModel, "week" | "weekReadings">): number[][
   return runs;
 }
 
+const UNIT_GAP = 12;
+/**
+ * (T2028) A READING IS NEVER CUT: whole in the big figures where it fits; else its number in them with the unit beside it in the text's size ("0.0006 m³/s",
+ * "12345 m³/s"); a longer number is written whole in the title's face. The big face holds figures and units only: it has no "…" to cut with.
+ */
+export function valueFaces(value: string, max: number): [FaceKey, string][] {
+  if (measure("big", value) <= max) return [["big", value]];
+  const [number, unit] = value.split(" ") as [string, string];
+  return measure("big", number) + UNIT_GAP + measure("body", unit) <= max ? [["big", number], ["body", unit]] : [["title", value]];
+}
+
 /** the card as a PNG (1200 x 630, indexed colour); `missing` = characters no face holds (drawn as "?") */
 export async function drawCard(m: CardModel): Promise<{ png: Uint8Array; missing: string[] }> {
   const ground = hex(CARD_GROUND), ink = hex(CARD_INK), soft = mix(ground, ink, 0.78), faint = mix(ground, ink, 0.35);
@@ -237,7 +249,8 @@ export async function drawCard(m: CardModel): Promise<{ png: Uint8Array; missing
   const colW = 490;
   if (m.value) {
     await text(cv, "body", m.parameter === "level" ? "Water level" : "Flow", L, top + 40, soft);
-    await text(cv, "big", fit("big", m.value, colW), L, top + 140, ink);
+    let pen = L;
+    for (const [face, part] of valueFaces(m.value, colW)) pen += await text(cv, face, part, pen, top + 140, ink) + UNIT_GAP;
     let y = top + 196;
     const st = wrap("body", m.standing ?? "", colW, 2);
     for (const [i, l] of st.entries()) await text(cv, "body", l, L, y + i * 42, ink);

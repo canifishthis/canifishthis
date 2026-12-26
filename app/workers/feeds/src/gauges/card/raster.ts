@@ -118,7 +118,7 @@ export function wrap(k: FaceKey, s: string, max: number, lines: number): string[
 
 /**
  * Draw `s` with its baseline at `y`, starting at `x`; returns the width drawn. A character the face does not hold is
- * drawn as "?" AND kept in `cv.missing`, which the card run reports.
+ * drawn as "?" (left out in a face without one) AND kept in `cv.missing`, which the card run reports.
  */
 export async function text(cv: Canvas, k: FaceKey, s: string, x: number, y: number, c: Rgb): Promise<number> {
   const f = FACES[k], bm = await faceBitmaps(k);
@@ -127,6 +127,7 @@ export async function text(cv: Canvas, k: FaceKey, s: string, x: number, y: numb
   for (const ch of s) {
     let i = f.chars.indexOf(ch);
     if (i < 0) { cv.missing.add(ch); i = q; }
+    if (i < 0) continue;   // (T2028) a face of figures has no "?" either: told in `missing`, and the rest of the picture is drawn
     const [l, t, w, h, off] = f.box[i]!;
     for (let yy = 0; yy < h; yy++)
       for (let xx = 0; xx < w; xx++) {

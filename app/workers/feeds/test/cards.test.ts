@@ -8,11 +8,11 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PNG } from "pngjs";
 import { changeShort, CONDITIONS_WORDS, figure as coreFigure, localStamp, standing, standingLong, type SourceChange } from "../../../packages/core/src/index";
-import { CARD_GROUND, CARD_H, CARD_INK, CARD_W, CARD_STATE, cardEvents, cardFacts, cardModel, cardSig, drawCard, figure, niceTicks, normalRange, runCards, weekRuns,
+import { CARD_GROUND, CARD_H, CARD_INK, CARD_W, CARD_STATE, cardEvents, cardFacts, cardModel, cardSig, drawCard, figure, niceTicks, normalRange, runCards, valueFaces, weekRuns,
          type CardBucket, type CardStation } from "../src/gauges/card/card";
 import { FACES, FONT_SHA256 } from "../src/gauges/card/glyphs.generated";
 import { bandFor, percentileOf } from "../src/gauges/publish";
-import { measure, wrap } from "../src/gauges/card/raster";
+import { Canvas, measure, text, wrap } from "../src/gauges/card/raster";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FONTS = join(HERE, "../../../node_modules/@expo-google-fonts/archivo");
@@ -272,6 +272,20 @@ describe("drawCard", () => {
       for (let x = x0 + 3; x < x1; x++) if ([0, 1, 2].map((k) => picture.data[(y * CARD_W + x) * 4 + k]).join() !== ground) inked.add(x); }
     const xs = [...inked].sort((a, b) => a - b), pieces = xs.filter((x, i) => i === 0 || x - xs[i - 1]! > 3).length;
     expect(pieces).toBe(3);
+  });
+
+  // MUTATION: the reading cut to its column by `fit` -> the big face has no "…", and six small creeks and rivers had no new picture
+  it("(T2028) a reading too long for the big figures is drawn whole, never cut", async () => {
+    const at = (discharge: number) => cardModel("08MH001", "Small Creek", station({ now: { ...station().now, discharge } as never }), NOW);
+    const seen = [22.2, 0.0006, 12345, 0.000004].map((v) => valueFaces(at(v).value!, 490));
+    expect(seen).toEqual([[["big", "22.2 m³/s"]], [["big", "0.0006"], ["body", "m³/s"]], [["big", "12345"], ["body", "m³/s"]], [["title", "0.000004 m³/s"]]]);
+    for (const v of [0.0006, 12345, 0.000004]) expect((await drawCard(at(v))).missing).toEqual([]);
+  });
+  // MUTATION: a letter of a face with no "?" read out of its boxes -> "undefined is not iterable", and no picture at all
+  it("(T2028) a letter the face of figures does not hold is left out and told, and the rest is drawn", async () => {
+    const cv = new Canvas(600, 120, [0, 0, 0]);
+    const wide = await text(cv, "big", "7…5", 0, 100, [255, 255, 255]);
+    expect([wide, [...cv.missing]]).toEqual([measure("big", "75"), ["…"]]);
   });
 
   it("a letter no face holds is drawn as ? and reported", async () => {
