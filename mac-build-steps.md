@@ -1,12 +1,12 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-26 02:20Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-26 04:20Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. STOP: do not start before Dawson says so in the Mac chat.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 
-1. THE BRANCH IS READY: `claude/project-thread-w6ola3` at 06797fef8 (it replaces 211109326 and every older one; joined, reviewed and tested in the cloud, 12-25). It holds #1135, #1141, #1224, #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, #1339,
-   T1759, T1870, T1871, T1874, T1876, T1648, T1688, T1857, T1858, T1869, T1880, T1881, T1883 to T1885, T1887, T1888, T1901, T1913, T1921, T1923, T1930, T1931, T1940 to T1942, T1947, and main up to 637b3637c (12-26) (the structure fixes #1319, #1351, #1354, #1356, #1359 too), #1366, #1368 (T1959), T1974, T1978, T1986, T2008 (#1399), #1398, T2021 (#1413), T1910's facts (#1415), and the mends #1388, #1394, #1395, #1414 and #1418. Started from an older commit already? Stop and tell the cloud. How: tickets/T1606-files/data-join.md on it.
+1. THE BRANCH IS READY: `claude/project-thread-w6ola3` at 62ade167b (it replaces 06797fef8 and every older one; joined, reviewed and tested in the cloud, 12-25). It holds #1135, #1141, #1224, #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, #1339,
+   T1759, T1870, T1871, T1874, T1876, T1648, T1688, T1857, T1858, T1869, T1880, T1881, T1883 to T1885, T1887, T1888, T1901, T1913, T1921, T1923, T1930, T1931, T1940 to T1942, T1947, and main up to 637b3637c (12-26) (the structure fixes #1319, #1351, #1354, #1356, #1359 too), #1366, #1368 (T1959), T1974, T1978, T1986, T2008 (#1399), #1398, T2021 (#1413), T1910's facts (#1415), and the mends #1388, #1394, #1395, #1414 and #1418; and #1427. Started from an older commit already? Stop and tell the cloud. How: tickets/T1606-files/data-join.md on it.
    NOT in it: #1260 (T1647, the federal reserves). Leave it out, unless this page names a newer commit that holds it.
-2. DO NOT JOIN ANY BRANCH YOURSELF. `git fetch origin claude/project-thread-w6ola3 && git switch -c data/1-1-0 06797fef8`. Has the cloud's branch moved past that commit? Build 06797fef8 all the same, unless this page names another.
-   Before Dawson starts the build, after job W, you may do: the fish records fetch and the count of step 3 (#1339; from a worktree at 06797fef8, main's code lacks the column; the pin waits for Dawson's yes, its commit
+2. DO NOT JOIN ANY BRANCH YOURSELF. `git fetch origin claude/project-thread-w6ola3 && git switch -c data/1-1-0 62ade167b`. Has the cloud's branch moved past that commit? Build 62ade167b all the same, unless this page names another.
+   Before Dawson starts the build, after job W, you may do: the fish records fetch and the count of step 3 (#1339; from a worktree at 62ade167b, main's code lacks the column; the pin waits for Dawson's yes, its commit
    goes on data/1-1-0). And the chart files (job 11 in part B of mac-ready.md).
    It carries app version 1.1.0 on purpose: do not change it.
 3. Only what the cloud cannot do, because it needs the Mac's data (`P=.venv/bin/python`):
