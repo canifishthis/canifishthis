@@ -79,9 +79,9 @@ export function listRows(card: CardModel, covers: TableCovers): readonly number[
   return loose.length || rest ? [...loose, ...(rest ?? [])] : null;
 }
 
-/** page v36 rowsHtml.short: the row's stored answer in one word. */
+/** page v36 rowsHtml.short: the row's stored answer in a word or two ((T2015) "release it": "release" alone is translated wrongly). */
 export function shortValue(kind: CardStatus, daily: number | null): string {
-  return kind === "keep" ? `${daily}${WORDS.A_DAY}` : kind === "nolimit" ? WORDS.NO_LIMIT : kind === "closed" ? WORDS.CLOSED_LC : WORDS.RELEASE_LC;
+  return kind === "keep" ? `${daily}${WORDS.A_DAY}` : kind === "nolimit" ? WORDS.NO_LIMIT : kind === "closed" ? WORDS.CLOSED_LC : WORDS.ROW_RELEASE;
 }
 
 /**

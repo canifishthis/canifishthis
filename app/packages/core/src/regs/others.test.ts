@@ -68,11 +68,11 @@ describe("otherFishOf", () => {
   });
   it("the size hint rides only a keep count (prototype: it wraps the .k-keep value)", () => {
     const o = otherFishOf(cardOf([TROUT_ROW, { ...GR, kind: "no_limit", daily: null }, { ...GR, kind: "release", daily: null }]), INP(), FISH, [0], NONE, SEAMS)!;
-    expect(o.map((x) => [x.value, x.sizeHint])).toEqual([["no limit", null], ["release", null]]);
+    expect(o.map((x) => [x.value, x.sizeHint])).toEqual([["no limit", null], ["release the fish", null]]);
   });
   it("shortValue: the stored kind in one word", () => {
     expect([shortValue("keep", 15), shortValue("nolimit", Infinity), shortValue("closed", null), shortValue("release", null)])
-      .toEqual(["15 a day", "no limit", "closed", "release"]);
+      .toEqual(["15 a day", "no limit", "closed", "release the fish"]);
   });
 });
 
@@ -135,7 +135,7 @@ describe("(T797 E5, owner 2026-12-07 'A: line under name') a row's stored size l
     expect(of([both]).map(([, , l, h]) => [l, h])).toEqual([[null, "· size limit"]]);
   });
   it("only a keep row says it (a release or closed row keeps no fish to size)", () => {
-    expect(of([sized(["KO"], [size(5, 30, ["KO"])], "release"), BASS])).toEqual([["Kokanee", "release", null, null], ["Bass", "no limit", null, null]]);
+    expect(of([sized(["KO"], [size(5, 30, ["KO"])], "release"), BASS])).toEqual([["Kokanee", "release the fish", null, null], ["Bass", "no limit", null, null]]);
   });
 });
 
@@ -192,7 +192,7 @@ describe("(T892) otherFishOf: a row from another water's row carried down to its
     } }] } } as unknown as RegsInputs;
   it("the inherited row: whole line; the water's own row: none", () => {
     expect(otherFishOf(card, inp, FISH, [0], NONE, SEAMS)!.map((o) => [o.name, o.value, o.from ?? null])).toEqual([
-      ["BB", "release", "Kootenay River’s rule for its tributaries"],
+      ["BB", "release the fish", "Kootenay River’s rule for its tributaries"],
       ["MW", "15 a day", null],
     ]);
   });
