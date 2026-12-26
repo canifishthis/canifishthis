@@ -1,10 +1,10 @@
 # T2024 — When a water's page has two columns, and when one
 
-Status: IN PROGRESS — option A built on `fix/T2024-two-columns-rule`, waits for the owner's pick
+Status: IN PROGRESS — built as the owner picked, waits for its merge
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2024 | When a water's page has two columns, and when one | IN PROGRESS | — | the owner's pick; merge |
+| T2024 | When a water's page has two columns, and when one | IN PROGRESS | — | merge |
 
 Release: this release
 Affects: web app
@@ -14,8 +14,8 @@ parts took all of it, with the main button below the window.
 
 ## Owner
 - [x] 2026-12-25 — r97-desk-4, a fault to mend: yes, note "This could maybe be 2 column in this case? We need to figure out when 2 column vs one "
-- [ ] 2026-12-25 — which rule? A (Rec.): two columns from 900 px wide, or when the window is wider than it is tall (from 640 px wide), else one;
-  B: two columns only from 900 px wide, and in a low window one column with a short card that scrolls under the map
+- [x] 2026-12-25 — q-words-139, which rule: a, "When the window is wide, or wider than it is tall" (two columns from 900 px wide, or from 640 when the window
+  is wider than it is tall; for Map and Facts). No note. Not taken: two columns only from 900 px, and a short card that scrolls under the map
 
 ## Built (A)
 - One function, `twoSides` in `packages/ui/src/layout.ts`; the Map tab and Facts both ask it (`useTwoSides`). Facts had two columns only under 480 px high.
