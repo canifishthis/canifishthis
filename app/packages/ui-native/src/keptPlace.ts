@@ -6,6 +6,7 @@
  * told in another width counts only where the scroller stays.
  */
 import { useCallback, useMemo, useRef, type ComponentRef } from "react";
+import { now } from "@app/core";
 import type { NativeScrollEvent, NativeSyntheticEvent, ScrollView } from "react-native";
 
 type Scroller = ComponentRef<typeof ScrollView>;
@@ -19,20 +20,20 @@ export function useKeptPlace() {
   const ref = useCallback((e: Scroller | null) => {
     el.current = e;
     if (!e) return;
-    if (Date.now() < turned.current.till) at.current = turned.current.y;
+    if (now() < turned.current.till) at.current = turned.current.y;
     turned.current.till = 0;
     width.current = null;
-    want.current = { y: at.current, until: Date.now() + SETTLE_MS };
+    want.current = { y: at.current, until: now() + SETTLE_MS };
     if (at.current > 0) go();
   }, []);
   return useMemo(() => ({
     ref, scrollEventThrottle: 16,
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset, layoutMeasurement } = e.nativeEvent;
-      if (width.current !== null && width.current !== layoutMeasurement.width) turned.current = { y: at.current, till: Date.now() + SETTLE_MS };
+      if (width.current !== null && width.current !== layoutMeasurement.width) turned.current = { y: at.current, till: now() + SETTLE_MS };
       width.current = layoutMeasurement.width;
       at.current = contentOffset.y;
     },
-    onContentSizeChange: () => { if (want.current.y > 0 && Date.now() < want.current.until) go(); },
+    onContentSizeChange: () => { if (want.current.y > 0 && now() < want.current.until) go(); },
   }), [ref]);
 }
