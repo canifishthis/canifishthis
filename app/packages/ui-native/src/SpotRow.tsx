@@ -9,7 +9,8 @@ import { SPOTS_LIST_WORDS, SPOTS_MENU, SPOT_FOLDER_WORDS } from "@app/core";
 import type { PhotoStore } from "@app/data/spots";
 import { usePhotoUris, type SpotsMenuRow } from "@app/ui";
 import { Icon } from "./icons";
-import { LABEL_SCALE, TYPE } from "./type";
+import { LABEL_PROPS, LABEL_SCALE, TYPE } from "./type";
+import { useScaleUpTo } from "./textScale";
 import type { Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 
@@ -19,6 +20,8 @@ export function SpotRow({ row, palette, onOpen, onShow, onMove, photoStore }: {
   onMove?: () => void;
   photoStore?: Pick<PhotoStore, "uri">;
 }) {
+  // (T2033) with large text a name takes a second line, as a folder's does, so two names that start alike are told apart
+  const large = useScaleUpTo(LABEL_SCALE) > 1;
   const first = row.photo === null ? [] : [row.photo];
   const thumb = usePhotoUris(photoStore, first).get(row.photo ?? "") ?? null;
   return (
@@ -42,7 +45,7 @@ export function SpotRow({ row, palette, onOpen, onShow, onMove, photoStore }: {
           )}
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ ...TYPE.name, fontSize: 17, color: palette.ink }} numberOfLines={1}>{row.title}</Text>
+          <Text style={{ ...TYPE.name, fontSize: 17, color: palette.ink }} numberOfLines={large ? 2 : 1}>{row.title}</Text>
           {/* The reading is what it WAS, not what it is. A spot is a record of a day. */}
           <Text testID={`spot-row-${row.id}`}
                 style={{ ...TYPE.caption, lineHeight: 17, color: palette.sub, marginTop: 3 }}>
@@ -57,7 +60,7 @@ export function SpotRow({ row, palette, onOpen, onShow, onMove, photoStore }: {
                    backgroundColor: pressed ? palette.wash : palette.card,
                  })}>
         <Icon name="map" colour={palette.accent} size={20} />
-        <Text style={{ ...TYPE.micro, fontWeight: "600", color: palette.accent }}>
+        <Text {...LABEL_PROPS} style={{ ...TYPE.micro, fontWeight: "600", color: palette.accent }}>
           {SPOTS_MENU.show}
         </Text>
       </Pressable>
