@@ -19198,13 +19198,17 @@
       }
     },
     "bc/fish_observations.gpkg": {
-      "bytes": 134135808,
-      "sha256": "8c84e7ae71beccd68a08a6384cb2d2ea8f16fc1e9dd6ad2dd87baa718c866193",
-      "url": "https://build.canifishthis.ca/source/8c84e7ae71beccd6/fish_observations.gpkg",
-      "upstream": "live DataBC WFS WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP (data/fetch_data.py --layers fish_observations), fetched 2026-11-30 (T1332); its day and basis: bc/fish_observations.source.json (layer_dates)",
+      "bytes": 156930048,
+      "sha256": "c071c368a2d8fc77c571d3f3599ea63b41606bb52a1abf085d0eea28d70d69a0",
+      "url": "https://build.canifishthis.ca/source/c071c368a2d8fc77/fish_observations.gpkg.zst",
+      "stored": {
+        "codec": "zstd",
+        "bytes": 13957595
+      },
+      "upstream": "live DataBC WFS WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP (data/fetch_data.py --layers fish_observations), fetched 2026-12-26 (T1939, with SOURCE_REF); its day and basis: bc/fish_observations.source.json (layer_dates)",
       "layer_dates": {
         "fish_observations": {
-          "date": "2026-12-03",
+          "date": "2026-12-26",
           "basis": "live DataBC WFS WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP, the fetch day",
           "rows": 382527
         }
