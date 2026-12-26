@@ -1,10 +1,10 @@
 # T2020 — When the phone loses its place, the map stays and says so
 
-Status: IN PROGRESS — built as the owner picked, waits for its merge
+Status: DONE — merged 2026-12-26 (bd43a33a7, PR 1416)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2020 | When the phone loses its place, the map stays and says so | IN PROGRESS | — | merge; a look on a phone |
+| T2020 | When the phone loses its place, the map stays and says so | DONE | bd43a33a7 | — |
 
 Release: this release
 Affects: both apps
