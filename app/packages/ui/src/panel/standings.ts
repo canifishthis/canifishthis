@@ -228,7 +228,7 @@ export function useSpeaker(source: WaterSource, section: SectionId | null, /** (
 }
 
 /**
- * The panel's routes for a section (`WaterSource.panelRoutes`); null while walking — `useJoinedRoutes` places each
+ * The panel's routes for a section (`WaterSource.panelRoutes`); not ready while walking — `useJoinedRoutes` places each
  * donor on the map with them, and (T296) their lake crossings go back into `usePanel`.
  *
  * SEPARATE FROM `usePanel` AND NOT FOLDED INTO IT, because the routes are several walks
@@ -236,13 +236,10 @@ export function useSpeaker(source: WaterSource, section: SectionId | null, /** (
  * appear as soon as the reading does; the map catching up a moment later costs nothing,
  * whereas making the headline wait on a graph walk would be visible on every tap.
  */
-export function useRoutes(source: WaterSource, section: SectionId | null): readonly PanelRoute[] | null {
-  const got = useAsync(
-    async () => (section ? await source.panelRoutes(section) : []),
-    `routes:${section ?? ""}`,
-    section !== null,
-  );
-  return got.state === "ready" ? got.value : null;
+export function useRoutes(source: WaterSource, section: SectionId | null, /** (T2025) `AskAgain.n` */ retry = 0): Async<readonly PanelRoute[]> {
+  const key = `routes:${section ?? ""}`;
+  // asked again it is a refresh: routes already walked stay
+  return useAsync(async () => (section ? await source.panelRoutes(section) : []), `${key}${retry ? `#${retry}` : ""}`, section !== null, key);
 }
 
 /**

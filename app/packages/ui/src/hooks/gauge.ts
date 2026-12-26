@@ -154,7 +154,7 @@ export async function stationReading(source: Pick<WaterSource, "gaugeNow">, stat
  * station stands on. A release cut before T93 has neither — null, which the component renders "not known", the truth.
  */
 export function useGaugeTrace(
-  source: WaterSource, section: SectionId | null,
+  source: WaterSource, section: SectionId | null, /** (T2025) `AskAgain.n` */ retry = 0,
 ): Async<GaugeTrace> {
   return useAsync(
     async (): Promise<GaugeTrace> => {
@@ -184,8 +184,9 @@ export function useGaugeTrace(
         lat: link.lat,
       };
     },
-    `trace:${section}`,
+    `trace:${section}${retry ? `#${retry}` : ""}`,
     section !== null,
+    `trace:${section}`,
   );
 }
 

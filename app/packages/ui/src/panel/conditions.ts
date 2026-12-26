@@ -12,6 +12,7 @@ import { ICE_LINE, aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WO
 import { readingAt, READING_REUSE_MS, stationReading, useGaugeTrace, useStationReading, type Conditions } from "../hooks";
 import { askOnce, cardParameters } from "../answers";
 import { isPrerendering, useAsync, type Async } from "../async";
+import { faultState, useAskAgain, useRetried } from "../askAgain";
 import { useBcToday } from "../today";
 import { routeLabels, routeValues, type RouteColourVM } from "../routeColour";
 import { useGaugesElsewhere, useLastReports, useListed, useNoSignal, type PanelFeed } from "./feed";
@@ -227,10 +228,15 @@ export function useConditionsView(
   const { feed, quantity, start = null, retry = 0 } = opts;
   const spoken = useSpeaker(source, section, retry);
   const speaker = spoken.state === "ready" ? spoken.value.speaker : null;
-  const traced = useGaugeTrace(source, section);
+  // (T2025) the matched gauge and the routes to the gauges are lost with the same file: asked again with the rest, and by themselves where only
+  // they were lost (the answer stands without them, so nothing is said)
+  const askWay = useAskAgain(), way = retry + askWay.n;
+  const traced = useGaugeTrace(source, section, way);
   // (T296) the routes first: a member whose route crosses a lake is weighed as such once they are walked (the answer
   // shows at once without them, and is refreshed in place)
-  const routes = useRoutes(source, section);
+  const walked = useRoutes(source, section, way), routes = walked.state === "ready" ? walked.value : null;
+  const waySt = [traced, walked].map((r) => (r.state === "failed" ? faultState(r.error) : r.state));
+  useRetried(askWay, waySt.includes("failed") ? "failed" : waySt.includes("loading") ? "loading" : "ready", String(section ?? ""));
   const lakes = useMemo(() => throughLakeStations(routes), [routes]);
   // (T584, T580 F6) THE GAUGE PICK IS THE SECTION'S: it is dropped when the section changes (a part step, a new water), so
   // every way into a part leads with the same gauge; the reader's span and model are kept apart (`useChartPrefs`)
@@ -397,7 +403,7 @@ export function useConditionsView(
     loading: spoken.state === "loading",
     failed,
     // (T508) every first answer in: who speaks, the panel and its routes (the route map's chain), the lead's reading
-    settled: spoken.state !== "loading" && traced.state !== "loading" && (speaker?.kind !== "panel" || (!asked.loading && routes !== null))
+    settled: spoken.state !== "loading" && traced.state !== "loading" && (speaker?.kind !== "panel" || (!asked.loading && walked.state !== "loading"))
       && (lead === null || (got.state !== "loading" && (!feed || (lost.state !== "loading" && (speaker?.kind !== "lake" || inList.state !== "loading"))))) && (!refuse || others.state !== "loading"),
     // A LAKE IS READ AT ITS OWN GAUGE: the donor panel says so, not "no gauge on this water" (answerFrom's "no-station"
     // for a section with no panel), which the lake's own reading under it would contradict (T105 review).
