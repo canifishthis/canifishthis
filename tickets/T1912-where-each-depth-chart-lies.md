@@ -24,5 +24,7 @@ On 11 sheets of several lakes the small lake had been laid on its neighbour's dr
 fitted again to its own drawing, 2026-12-26. Upper Wolverine Lake is not drawn on 00321001 and was taken off it. Ryder Lake (00203701) was
 7 times too large: laid by its north arrow and our shore (its printed volume and depth fit our 5.9 acres, not the printed 26.4).
 The Surveyors Lakes sheet (00319001) says itself that a reservoir flooded these lakes: left out, as the others from before a dam.
+Twenty survey years were wrong, put right 2026-12-26: 19 were another number on the sheet (most the air photo its shore was drawn from; Lillooet
+Lake, 00331701, said 2000 for 1951), Hawk Lake (00355401) had none and prints 1996. All read by eye on the PDF. The year is the DATE of the title block, or the survey the sheet names.
 
 A re-run never overwrites a row: edit by hand through `pipeline.common.curated_write`.
