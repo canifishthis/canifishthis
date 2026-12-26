@@ -66,6 +66,7 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
 - Added 2026-12-25, bug hunt round 87: T1988 the text for Google says that some parts are closed, and who may open a park's water.
 - Added 2026-12-25, bug hunt round 86: T1989 a saved spot uses no flow it does not know, plain words, buttons that fit very big text.
 - Added 2026-12-25, bug hunt round 96: T2030 a saved spot opened with no signal says how old its flow really is.
+- Added 2026-12-25, bug hunt round 97: T2031 on a tablet or a computer, a water picked in search is not under the list.
 
 ### What is left of 1.0.0 in production (T1603)
 T1603 the owner's last production steps (Play Production after T1046, the App Store submission, store shot 12),

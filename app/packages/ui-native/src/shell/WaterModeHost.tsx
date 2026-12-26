@@ -209,7 +209,7 @@ function MapFrame({ bare, children, ...p }: ComponentProps<typeof WaterMap> & { 
  * absent, so a window resized, zoomed or turned across 1280 px keeps the card's chosen gauge, its Level and what is open on it.
  */
 function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody> & { window: number; split: DeskSplitShape | null; ctx: WaterViews }) {
-  const placeShown = useContext(WaterPlaceShownContext);
+  const placeShown = useContext(WaterPlaceShownContext), outer = useContext(WindowWidthContext);   // not split: as outside (set, it means "in a pane")
   // switched off, never absent: a view wraps its body in the swipe it is given, so an absent one would make the body again
   const noSwipe = useMemo(() => ctx.swipe && { ...ctx.swipe, enabled: false }, [ctx.swipe]);
   const noBodySwipe = useMemo(() => ctx.bodySwipe && { ...ctx.bodySwipe, enabled: false }, [ctx.bodySwipe]);
@@ -246,7 +246,7 @@ function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody
     </View>
   );
   return (
-    <WindowWidthContext.Provider value={window}>
+    <WindowWidthContext.Provider value={split ? window : outer}>
       <View style={{ flex: 1, flexDirection: "row" }}>{split === "right" ? [mapPane, cardPane] : [cardPane, mapPane]}</View>
     </WindowWidthContext.Provider>
   );
