@@ -120,7 +120,7 @@ describe("the Worker's /status routes", () => {
 
   it("(T597 item 2) serves the input formats it reads, the upload's check — on a 503 too", async () => {
     const want = { "private/feeds/dfo/wording.json": ["dfo-wording/2"], "private/feeds/dfo/pairs.json": ["dfo-pairs/1"],
-                   "private/feeds/dfo/notices.json": ["dfo-notices/1"],
+                   "private/feeds/dfo/notices.json": ["dfo-notices/2", "dfo-notices/1"],
                    "feeds/inseason/matches.json": [INSEASON_LINKS_FORMAT] };
     const b = bucket();
     b.m.set("private/feeds/status.json", JSON.stringify({ format: "feeds-status/1", updated: "", feeds: {} }));

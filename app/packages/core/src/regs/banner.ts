@@ -19,6 +19,7 @@ import { closingAreas, closureLine } from "../place";
 import { ruleBookLine } from "./book";
 import { partNameOf } from "./header";
 import { describe } from "./describe";
+import type { Cited } from "../answers.generated";
 import type { DisplayFrame, RegsInputs, RuleView } from "./inputs";
 import type { BannerVM, Day, StripVM } from "./model";
 import type { Settled } from "./settle";
@@ -50,9 +51,13 @@ export function chainText(t0: string): string {
   return (/[A-Za-z]/.test(t1) ? t1 : t0).trim();
 }
 
+/** (T1720) the words of the kind of place a local authority closed. A release built before the kind was shipped holds one
+ *  local closure, Lost Lagoon, a city's park; every later one says its kind (the model requires it). */
+const localWords = (c: Omit<Cited, "place"> & { readonly place?: Cited["place"] }) => LOCAL_WORDS.PLACE[c.place ?? "city_park"];
+
 /** page RANK[rank].t: the level a rule speaks at, as this part ranks it; (T1512) a local authority's closure (T981,
- *  `facts.cited`) speaks as a city's park ("City park"), never "Federal / parks" (the rank it shares with a superior closure). */
-export const levelOf = (r: RuleView): string => (r.facts?.cited ? LOCAL_WORDS.LEVEL : RANK_LEVEL[String(r.rank)] ?? "");
+ *  `facts.cited`) speaks as the kind of place it is ("City park"), never "Federal / parks" (the rank it shares with a superior closure). */
+export const levelOf = (r: RuleView): string => (r.facts?.cited ? localWords(r.facts.cited).LEVEL : RANK_LEVEL[String(r.rank)] ?? "");
 
 /** (T1512) a release built before the authority's short name was shipped (`cited.body`): the line says the rule as before */
 export class LocalClosureUnnamed extends Error {
@@ -70,7 +75,7 @@ export function localClosureLine(r: RuleView): string | null {
   if (!c) return null;
   const water = r.export.prov.entry_name;
   if (!c.body || !water) { reportFailure(new LocalClosureUnnamed(r.key)); return null; }
-  return LOCAL_WORDS.CLOSES(c.body, water, c.quote);
+  return localWords(c).CLOSES(c.body, water, c.quote);
 }
 
 /** page mergedHtml: several stretches closed all year that are one picker choice, each with the closure that closes it. */
@@ -179,7 +184,9 @@ export function rawBanner(inp: RegsInputs, settled: Settled): RawBanner | null {
       // only an outright closure's areas ("in" form): a park's "after" line keeps its own words (T1199)
       const hit = pp ? closingAreas(r.export.parts?.where, pp.fact, pp.areas) : null;
       const names = hit?.form === "in" ? hit.names : undefined;
-      return { text: localClosureLine(r) ?? chainText(closeTxt(r)), scope: levelOf(r), rule: r.key, book: ruleBookLine(r), ...(names ? { areas: names } : {}) };
+      const by = r.facts?.cited?.body;
+      return { text: localClosureLine(r) ?? chainText(closeTxt(r)), scope: levelOf(r), rule: r.key, book: ruleBookLine(r), ...(names ? { areas: names } : {}),
+               ...(by ? { by } : {}), ...(unless.has(r.rix) && r.facts?.unless_opened ? { unless: unlessLead(r.facts.unless_opened) } : {}) };
     }),
     reopen, merged,
   };
@@ -199,6 +206,9 @@ export function sayOnce(strip: StripVM | null, raw: RawBanner): BannerVM {
     ? { text: raw.golink.replace(/\.\s+/g, ".\n").split("\n").filter(fresh).join(" "), day: raw.reopen } : null;
   return { kind: raw.kind, big, paras, chain: raw.chain, reopen, merged: raw.merged };
 }
+
+/** (T1988) The first words of a stored "unless opened" sentence, before what else it asks: "Closed unless opened by Parks Canada". */
+export const unlessLead = (words: string): string => words.split(" — ")[0]!.replace(/\.$/, "");
 
 /** The banner of the selected day `inp.day`, said once against its year strip; null where none is drawn. */
 export function bannerOf(inp: RegsInputs, settled: Settled, strip: StripVM | null): BannerVM | null {

@@ -81,7 +81,7 @@ W47. **`main` is the protected trunk; every change reaches it through a pull req
       `CI_OUTAGE="<reason>"` (GitHub's CI is down) brings back the old local hook and gate, which need an ssh keepalive (`ServerAliveInterval`) or GitHub drops the push.
     - **Open the PR at once, then `scripts/before_pr.sh --enqueue`** (owner 2026-12-04, T1416; 12-10 T1493): it runs no
       local suite and arms auto-merge at once; the queue merges on a green `ci ok`; never `gh pr merge --auto` by hand;
-      disarm before a push. Read the PR's report-only mutation report.
+      disarm before a push.
     - A release is cut (`python -m pipeline release --cut <version>`) to `release/<version>` and ships from there. A fix lands on `main` first, then is cherry-picked onto the release branch, which merges back into `main` by PR.
 W48. **Commits follow Conventional Commits, and the app version comes from them.**
     - `<type>(<scope>)!: <subject>`, header at most 100 characters, the scope the ticket id. `feat` (a change
@@ -93,7 +93,7 @@ W48. **Commits follow Conventional Commits, and the app version comes from them.
       edit app.json's version by hand. A data-only release ships from `release/data-<date>` (`--cut --data-only`).
       Build numbers only go up. 1.0.0 is the owner's call.
 W69. **A second agent reviews a change only if it is sensitive or large** (owner 2026-12-09: "only ever needed if it touches sensitive items or if they touch a lot of code"; T1492). Sensitive: it can change what an angler is told (regs, openings, reaches, salmon, gauges, `data/curated/`, release checks), secrets/auth/signing/`REPORT_SALT`, store or privacy answers, guards/CI/deploy/release scripts, user-data deletes.
-    Large: over 300 changed lines of non-test, non-generated code, or over 10 code files. Else the self-check (W46) and the gate suffice. One round, briefed with the owner's words and the diff, never the author's conclusions.
+    Large: over 300 changed lines of non-test, non-generated code, or over 10 code files. Else the self-check (W46) and the gate suffice. One round, briefed with the owner's words and the diff, never the author's conclusions. A sensitive change also gets the mutation report (owner 2026-12-23: "Yes, only for sensitive changes"): add the label `mutation report` to its PR (`gh api repos/canifishthis/canifishthis/issues/<n>/labels -f 'labels[]=mutation report'`), and read the list of changes no test notices. Report only: it never blocks a merge.
 W70. **Bot PRs and scanner alerts (T1141).** `.github/dependabot.yml` names the ecosystems, groups minor and patch (not React Native, Expo or `@rnmapbox/maps`: each alone), never touches `constraints.txt` (T416); no bot PR is auto-merged.
     The chat that owns the next release reads the bot PRs once per release, never during one in flight; a security update lands within a week; a major bump is a ticket with its own lane. Alerts become tickets by severity or are closed with a reason in T1141.
 
@@ -341,7 +341,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
       path; never run it to check something (rule 38). `test_steelhead_waters.py` pins both.
 55. **A slough is a stream, and the water kind is decided ONCE, in the registry.** `item.kind` is `stream` for every
     flowing water, including a polygon whose name's head noun flows (`pipeline/common/water_kind.py::flows`), else
-    `lake` / `wetland`; `pipeline/atlas/registry/flowing.py` folds such a polygon into its river or makes it a stream
+    `lake`, a named marsh too (RULINGS K12); `pipeline/atlas/registry/flowing.py` folds such a polygon into its river or makes it a stream
     item. Every consumer reads that answer and nothing recomputes it (`test_one_water_kind.py`). The shape a section
     is drawn as is per section, never the water's kind. An absorbed item's id is mapped to its survivor at exactly
     three read points and refused everywhere else; curated files name survivors only. A lake cut into parts owns
@@ -353,8 +353,8 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     (`test_dataflow_gates.py` refuses a reader call anywhere else).
 57. **The competition rulings, as built.** Each is a RULINGS row; the reader is `read.effective_rules`.
     - Classified Waters: one unit per section, the first classified water it flows into
-      (`reach.licensing.first_classified_downstream`). A tributary whose own row prints no designation is not
-      classified, nor is anything above it; it carries the unit below only as a "may need" (`licensing.CarriedUnit`).
+      (`reach.licensing.first_classified_downstream`). A tributary whose own row prints no class counts
+      like the river below it, and so does all above it (T1876, RULINGS Li5b); a row that SAYS "not a Classified Water" does not.
       Only a designation that reaches its tributaries claims a walked section above it.
     - A joining water with its own row that signs pull into a cut goes with it only to its first lake
       (`reach.build._stem_to_first_lake`). A water the book puts outside a CUT area (park, reserve) its polygon touches

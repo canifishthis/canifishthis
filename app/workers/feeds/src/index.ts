@@ -1,4 +1,4 @@
-// T225: the feeds Worker — gauges (pipeline/gauges/feed/publish.py), DFO salmon (pipeline/regs/dfo_salmon/live.py) and
+// T225: the feeds Worker — gauges (src/gauges/), DFO salmon (pipeline/regs/dfo_salmon/live.py) and
 // the provincial in-season changes (archive/pipeline/recurring/in_season) in TypeScript. STAGING ONLY for now: runs on
 // wrangler.toml's [triggers] (owner 2026-10-28), or by hand through `POST /run/gauges|dfo|inseason` with
 // `Authorization: Bearer <RUN_TOKEN>` (a wrangler secret). Network: src/health.ts (retries, timeouts, breaker, measures).
@@ -410,7 +410,11 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       // share of the asked stations the feed is degraded (T513: 162 frozen CSVs counted as successes and nothing said so)
       if (s.oldReadings > GAUGE_DEGRADED_SHARE * s.asked)
         held.push({ where: "readings", why: `${s.oldReadings} of ${s.asked} stations' last reading is older than ${READING_MAX_AGE_HOURS} h: not ranked` });
+      // (T1836) an impossible number is out of the feed; the owner hears of it once for each gauge and day
+      for (const { station, numbers } of s.refused ?? []) events.push(...refusedNumberEvents(station, numbers, at));
       if (s.forecastFailed?.length) held.push({ where: "forecast", why: `${s.forecastFailed.join(", ")} summary unavailable; last good runs carried` });
+      if (s.seriesFailed?.length)
+        held.push({ where: "forecast series", why: `${s.seriesFailed.length} not read (${s.seriesFailed.slice(0, 5).join(", ")}${s.seriesFailed.length > 5 ? ", ..." : ""}): no forecast there until a later run reads them` });
       if (s.listShrunk) held.push({ where: "station list", why: `ECCC listed ${s.listShrunk.now} BC stations, the last good list ${s.listShrunk.was}: not believed, the roster's realtime stations asked. If the list stays this short it is believed from ${s.listShrunk.until.slice(0, 16)}Z, and the gauges it leaves out go from the app` });
       if (s.answered === 0 && !turn) throw new Error(`no station answered (asked ${s.asked}); index.json ${s.indexKept ? "kept (last good)" : "rewritten"}`);
       if (s.rankDrop) throw new Error(`${s.rankDrop.lost} of ${s.rankDrop.had} stations ranked last run lost their rank with a current reading (clim.json broken or for another roster); index.json kept (last good)`);
@@ -651,6 +655,19 @@ export async function dfoRetry(env: Env): Promise<Record<string, unknown>> {
   return { ran: true, regions: due.regions ?? "all", ok: r.ok, wallMs: r.wallMs, summary: r.summary, ...(r.error ? { error: r.error.split("\n")[0] } : {}) };
 }
 
+/** (T1836, Dawson 2026-12-24) What the owner is told of a gauge's impossible numbers: once for each gauge and day, nothing to do. */
+export function refusedNumberEvents(station: string, numbers: readonly [string, "level" | "discharge", number][], at: string): FeedEvent[] {
+  const byDay = new Map<string, (readonly [string, "level" | "discharge", number])[]>();
+  for (const n of numbers) { const d = n[0].slice(0, 10); (byDay.get(d) ?? byDay.set(d, []).get(d)!).push(n); }
+  return [...byDay].map(([day, ns]): FeedEvent => {
+    const [t, q, v] = ns[0]!;
+    return { key: `gauge-number:${station}:${day}`, kind: "health", need: "fyi", at,
+             title: `Gauge ${station} sent a number that cannot be real`,
+             text: `Gauge ${station} sent a ${q === "level" ? "water level" : "flow"} of ${v} ${q === "level" ? "m" : "m³/s"} on ${day} at ${t.slice(11, 16)}`
+               + `${ns.length > 1 ? `, and ${ns.length - 1} more like it that day` : ""}. The app does not use it: the chart has a gap there.` };
+  });
+}
+
 /** what a DFO run left held: whole regions (page / structure), regions whose fetch failed (T851: every one, stale or
  *  not — a failure inside the stale line is still shown on /status and keeps the feed `degraded`), single places */
 export function dfoHeld(regions: Record<string, any>): Held[] {
@@ -785,7 +802,7 @@ async function mapGuard(env: Env, now = new Date()) {
 /** (T178) where the last monthly model score is kept (GET /status shows it) */
 export const SKILL_STATUS_KEY = "private/feeds/skill.json";
 
-/** (T178) the monthly model score: CLEVER vs COFFEE on the archive month that just closed (src/gauges/score.ts). It
+/** (T178) the monthly model score, on the 12th: last month's runs against the river, added to the months before (src/gauges/score.ts). It
  *  REPORTS — status + one digest line; applying new weights stays a reviewed change (owner 2026-11-04). */
 async function skill(env: Env, now = new Date(), month?: string): Promise<{ ok: boolean; error?: string; report?: SkillReport }> {
   const m = newMeter();
@@ -806,7 +823,7 @@ async function skill(env: Env, now = new Date(), month?: string): Promise<{ ok: 
       { httpMetadata: { contentType: "application/json", cacheControl: "no-store" } });
   } catch (e) { console.error(JSON.stringify({ job: "skill", statusError: String(e) })); }
   const ev: FeedEvent = report
-    ? { key: `skill:${report.month}`, kind: "skill", at, title: `Forecast model scores for ${report.month}: ${report.differs ? "a verdict differs from the shipped weights" : "no change"}`, text: skillText(report), ...(report.differs ? {} : { need: "fyi" as const }) }
+    ? { key: `skill-added:${report.month}`, kind: "skill", at, title: `Forecast model scores for ${report.month}: ${report.differs ? "a verdict differs from the shipped weights" : "nothing to do"}`, text: skillText(report), ...(report.differs ? {} : { need: "fyi" as const }) }
     : { key: `skill-failed:${at.slice(0, 7)}`, kind: "skill", at, title: "The monthly forecast model score failed", text: `${error}\n\nRetry: POST /run/skill on the feeds worker (Bearer RUN_TOKEN).` };
   const told = await tell("skill", env, now, [ev]);
   console.log(JSON.stringify({ job: "skill", ok: !!report, month: report?.month, runs: report?.runs, cases: report?.cases, meter: m, told }));

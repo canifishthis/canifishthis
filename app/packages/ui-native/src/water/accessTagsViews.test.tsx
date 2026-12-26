@@ -5,7 +5,7 @@
  * draws the failure line (core's words), never an empty header.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ItemId } from "@app/data";
 import type { MapProps } from "@app/map";
 import { openRegsFixtureWithLines } from "@app/data/release/node";
@@ -87,12 +87,13 @@ describe("(T1358) the Regulations view and the Conditions view draw the same tag
     expect(scrolls(screen.getByTestId("access-tags"))).toBe(false);
   }, 60_000);
 
-  it("a file that cannot be read: one plain line in the chip area, on both views", async () => {
+  it("a file that cannot be read: one plain line in the chip area with Try again (T1976), on both views", async () => {
     const l = withTags(async () => { throw new Error("access-tags: bad header"); });
     for (const ui of [regs(l), cond(l)]) {
       render(ui);
       await until(() => !!screen.queryByTestId("access-failed"));
-      expect(screen.getByTestId("access-failed").textContent).toBe(ACCESS_TAGS_FAILED);
+      expect(screen.getByTestId("access-failed").textContent).toBe(`${ACCESS_TAGS_FAILED}Try again`);
+      expect(within(screen.getByTestId("access-failed")).getByRole("button", { name: "Try again" })).toBeTruthy();
       expect(screen.queryByTestId("access-tags")).toBeNull();
       cleanup();
     }

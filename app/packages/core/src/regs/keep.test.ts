@@ -76,13 +76,20 @@ describe("(T796) sectionNotesOf: the section's notes as caveats, Python's words 
     expect(sectionNotesOf({ notes: [] } as unknown as RegsInputs)).toEqual([]);
   });
 
+  it("(T1802) a note that opens with the warning mark is hot, its words untouched", () => {
+    const slide = "⚠ Notice to anglers: a high risk slide area.";
+    expect(sectionNotesOf({ notes: [slide, GLADYS] } as unknown as RegsInputs)).toEqual([
+      { kind: "note", hot: true, title: slide, calm: null, items: [], later: null },
+      { kind: "note", hot: false, title: GLADYS, calm: null, items: [], later: null }]);
+  });
+
   it("a DFO finfish closure closes the page and keeps the note (it is about the place, not the day)", () => {
     const note = sectionNotesOf({ notes: [GLADYS] } as unknown as RegsInputs)[0]!;
     const side: CaveatVM = { kind: "side", hot: false, title: "On one side", calm: null, items: [], later: null };
     const keep = { order: [{ caveat: 0 }, "strip", { caveat: 1 }], strip: { status: "open", line: [], runs: [], todayAt: 0, months: [], legend: [] },
       inherited: null, banner: null, groups: [], plainRows: [], otherFish: null, otherFishKey: [], caveats: [note, side],
       possession: null, whereNot: null, outside: null } as unknown as KeepVM;
-    const page = { status: "open", header: { dot: "open", tabs: [] }, keep, licence: {} } as unknown as RegsPage;
+    const page = { status: "open", today: true, day: { month: 9, day: 15 }, header: { dot: "open", tabs: [] }, keep, licence: {} } as unknown as RegsPage;
     const shut = closeForFinfish(page, ["Finfish closure"]);
     expect(shut.keep.caveats).toEqual([note]);
     expect(shut.keep.order).toEqual([{ caveat: 0 }, "strip", "banner"]);

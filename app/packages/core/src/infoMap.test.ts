@@ -3,7 +3,7 @@
  * (Englishman River: salmon up to 16.1 km, steelhead up to 33.6 km, its falls numbered on the stem). Whole strings (AGENTS 33).
  */
 import { describe, expect, it } from "vitest";
-import { factsMapFrame, INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterImage, accessKey, accessKeyLabel, accessMarkImage, accessPrivateIcons, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, lakeAccessMapLabel, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
+import { boxWithMarks, factsMapFrame, INFO_MAP_WIDEST, infoMapLock, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterImage, accessKey, accessKeyLabel, accessMarkImage, accessPrivateIcons, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, lakeAccessMapLabel, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
 import { fitCamera } from "./ladder";
 import { mainStem } from "./infoReach";
 import type { AccessPoint } from "./infoAccess";
@@ -11,7 +11,7 @@ import type { WaterFactsOf } from "./waterFacts";
 
 const facts = (over: Partial<WaterFactsOf>): WaterFactsOf => ({
   species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null,
-  access_osm: null, falls_osm: [], fishways: [], access_points: [], ...over });
+  access_osm: null, falls_osm: [], fishways: [], access_points: [], park_near: null, ...over });
 
 const LAUNCH: AccessPoint = { kind: "launch", lon: -125.587, lat: 50.0798, name: "Apple Point", source: "rec", camp_sites: 7, possibly_private: null };
 const CAMP: AccessPoint = { kind: "camp", lon: -125.589, lat: 50.0763, name: "Brewster Camp", source: "rec", camp_sites: 6, possibly_private: null };
@@ -192,6 +192,17 @@ describe("(T1332, owner) an Info card's map is held to its water", () => {
 });
 
 // ---- (T1362) the lake's Facts map: height and frame from the lake's shape --------------------------------------------------
+describe("boxWithMarks (T1829)", () => {
+  const LAKE = [-120, 49, -119.9, 49.05] as const;
+  it("holds the whole lake and each mark of its key, on any side", () => {
+    expect(boxWithMarks(LAKE, [{ lon: -119.95, lat: 49.02 }])).toEqual(LAKE);
+    expect(boxWithMarks(LAKE, [{ lon: -120.01, lat: 49.06 }, { lon: -119.89, lat: 48.99 }])).toEqual([-120.01, 48.99, -119.89, 49.06]);
+  });
+  it("is the lake's own box where the release has no marks", () => {
+    expect([boxWithMarks(LAKE, null), boxWithMarks(LAKE, [])]).toEqual([LAKE, LAKE]);
+  });
+});
+
 describe("factsMapFrame (T1362)", () => {
   // a box `dlon` wide and `dlat` tall at about 49 N: Mercator stretches it by 1 / cos(lat), so a square-looking lake is dlat = dlon * cos(49 N)
   const at = (dlon: number, dlat: number) => [-122, 49, -122 + dlon, 49 + dlat] as const;
@@ -213,6 +224,24 @@ describe("factsMapFrame (T1362)", () => {
   it("a round lake on a wide phone is held at 320, a thread of a lake at 160", () => {
     expect(factsMapFrame(at(0.02, 0.02 * SQUARE), o).height).toBe(320);
     expect(factsMapFrame(at(0.2, 0.0005), o).height).toBe(160);
+  });
+  it("(T1817) in a low window every lake's map is the least, 160", () => {
+    expect([at(0.02, 0.04), at(0.1, 0.01), at(0.2, 0.0005)].map((b) => factsMapFrame(b, { ...o, low: true }).height)).toEqual([160, 160, 160]);
+  });
+  it("(T1817) in a low window the water stands beside the name, not between it and the button: closer, and inside the room left", () => {
+    const wide = { ...o, width: 844 };
+    for (const b of [at(0.5, 1), at(1, 1 * SQUARE), at(2, 0.1)]) {
+      const low = factsMapFrame(b, { ...wide, low: true });
+      expect(low.room).toEqual({ top: 22, right: 82, bottom: 22, left: 186 });
+      const px = 512 * 2 ** low.camera.zoom;
+      const tall = (Math.log(Math.tan(Math.PI / 4 + (b[3] * Math.PI) / 360)) - Math.log(Math.tan(Math.PI / 4 + (b[1] * Math.PI) / 360))) / (2 * Math.PI) * px;
+      expect([tall <= 116.5, ((b[2] - b[0]) / 360) * px <= 576.5]).toEqual([true, true]);
+      // it fills the room one way: 116 px of the 160 for a tall water, where 40 were left
+      expect(Math.max(tall / 116, ((b[2] - b[0]) / 360) * px / 576)).toBeCloseTo(1, 2);
+    }
+  });
+  it("(T1817) a low window too narrow for that (a phone at 200% zoom) keeps the room above and below", () => {
+    expect(factsMapFrame(at(0.02, 0.04), { ...o, width: 195, low: true }).room).toEqual({ top: 60, right: 16, bottom: 60, left: 16 });
   });
   it("a point or a line (no shape) is taken as round, never NaN", () => {
     expect(factsMapFrame([-122, 49, -122, 49], o).height).toBe(320);

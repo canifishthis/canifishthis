@@ -1,7 +1,5 @@
-// T225 node-only helpers for the gauge parity test and timing script (never imported by src/): a directory-backed
-// Store, a Fetch that serves a URL-keyed recording from memory, the seed copy and the Python harness call, and the
-// output comparison.
-import { execFileSync } from "node:child_process";
+// T225 node-only helpers for the gauge tests, the local dev feed and the timing script (never imported by src/): a
+// directory-backed Store, a Fetch that serves a URL-keyed recording from memory, the seed copy and the comparison.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { Fetch, Store } from "../../src/io";
@@ -11,16 +9,14 @@ import { shardKeyOfStation } from "../../../../packages/core/src/gaugeShards";
 export const FEEDS = resolve(dirname(new URL(import.meta.url).pathname), "../..");
 export const REPO = resolve(FEEDS, "../../..");
 export const PY = join(REPO, ".venv/bin/python");
-/** (T556) The repo's Python, or a FAILURE that says how to get it. A parity suite compares the worker with the Python
- *  reference; without the venv it proved nothing and read as green (three suites skipped, and deploy/staging/feeds.sh
- *  deployed on that). Call it in the suite's `beforeAll`. */
+/** (T556) The repo's Python, or a FAILURE that says how to get it. The DFO reader's parity suite compares the worker with
+ *  the Python reference; without the venv it proved nothing and read as green (deploy/staging/feeds.sh deployed on that). Call it in the suite's `beforeAll`. */
 export function needPython(py: string = PY): string {
   if (!existsSync(py))
     throw new Error(`${py} is missing: this suite compares the worker with the Python reference and never skips. `
       + "Make it at the repo root: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt -c constraints.txt");
   return py;
 }
-export const HARNESS = join(FEEDS, "parity/gauges/harness.py");
 
 /** A Store over a directory (keys may hold "/"). `delete` too, like R2. */
 export function dirStore(root: string): Store & { delete(key: string): Promise<void> } {
@@ -110,14 +106,6 @@ export function fixtureFetch(rec: Recording): { fetch: Fetch; posts: Array<{ url
   return { fetch, posts, misses };
 }
 
-/** Run the PYTHON publisher over a fixture dir into `out` (feed/, priv/, posts.json, misses.json). */
-export function runPython(fixtures: string, out: string, notify?: string): void {
-  rmSync(out, { recursive: true, force: true });
-  const args = [HARNESS, "replay", "--fixtures", fixtures, "--out", out];
-  if (notify) args.push("--notify", notify);
-  execFileSync(PY, args, { cwd: REPO, stdio: ["ignore", "ignore", "inherit"] });
-}
-
 export function seedInto(fixtures: string, out: string): void {
   rmSync(out, { recursive: true, force: true });
   cpSync(join(fixtures, "seed"), out, { recursive: true });
@@ -126,32 +114,24 @@ export function seedInto(fixtures: string, out: string): void {
 
 // ------------------------------------------------------------------------------------------------ comparison ----
 
-export interface FileDiff {
-  file: string;
-  kind: "missing-ts" | "missing-py" | "semantic" | "ulp" | "bytes-only" | "identical";
-  detail?: string;
-}
-
-/** Deep equality of parsed JSON: numbers by value (-0 == 0), object keys as sets. First difference's path, or null. */
-export function firstDiff(a: unknown, b: unknown, path = "$", ulps: string[] = []): string | null {
+/** Deep equality of parsed JSON: numbers by value (-0 == 0), object keys as sets. First difference's path, or null;
+ *  `a` is the saved answer, `b` the worker's now. */
+export function firstDiff(a: unknown, b: unknown, path = "$"): string | null {
   if (typeof a === "number" && typeof b === "number") {
     if (a === b || (Number.isNaN(a) && Number.isNaN(b))) return null;
-    // LIBM NOISE: Python's math.exp/log (the platform libm) and V8's (fdlibm) may differ in the last bit, and the
-    // percentile's interpolation (value - lo) / span can magnify that a few times; within 1e-12 relative is that,
-    // recorded ("ulp") and not a semantic difference
-    if (Math.abs(a - b) <= 1e-12 * Math.max(Math.abs(a), Math.abs(b))) {
-      ulps.push(`${path}: py ${a} ts ${b}`);
-      return null;
-    }
-    return `${path}: py ${a} ts ${b}`;
+    // LIBM NOISE: the saved answers came from Python's math.exp/log (the platform libm), and V8's (fdlibm) may differ in
+    // the last bit, which the percentile's interpolation (value - lo) / span can magnify a few times: within 1e-12
+    // relative is that and not a difference
+    if (Math.abs(a - b) <= 1e-12 * Math.max(Math.abs(a), Math.abs(b))) return null;
+    return `${path}: saved ${a} now ${b}`;
   }
-  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return a === b ? null : `${path}: py ${JSON.stringify(a)?.slice(0, 80)} ts ${JSON.stringify(b)?.slice(0, 80)}`;
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return a === b ? null : `${path}: saved ${JSON.stringify(a)?.slice(0, 80)} now ${JSON.stringify(b)?.slice(0, 80)}`;
   if (Array.isArray(a) !== Array.isArray(b)) return `${path}: array vs object`;
   if (Array.isArray(a)) {
     const bb = b as unknown[];
-    if (a.length !== bb.length) return `${path}: length py ${a.length} ts ${bb.length}`;
+    if (a.length !== bb.length) return `${path}: length saved ${a.length} now ${bb.length}`;
     for (let i = 0; i < a.length; i++) {
-      const d = firstDiff(a[i], bb[i], `${path}[${i}]`, ulps);
+      const d = firstDiff(a[i], bb[i], `${path}[${i}]`);
       if (d) return d;
     }
     return null;
@@ -159,43 +139,11 @@ export function firstDiff(a: unknown, b: unknown, path = "$", ulps: string[] = [
   const ka = Object.keys(a as object);
   const kb = Object.keys(b as object);
   const sa = new Set(ka);
-  for (const k of kb) if (!sa.has(k)) return `${path}.${k}: only in ts`;
+  for (const k of kb) if (!sa.has(k)) return `${path}.${k}: only now`;
   for (const k of ka) {
-    if (!(k in (b as object))) return `${path}.${k}: only in py`;
-    const d = firstDiff((a as any)[k], (b as any)[k], `${path}.${k}`, ulps);
+    if (!(k in (b as object))) return `${path}.${k}: only saved`;
+    const d = firstDiff((a as any)[k], (b as any)[k], `${path}.${k}`);
     if (d) return d;
   }
   return null;
-}
-
-/** The byte classes Python's json.dumps and JSON.stringify differ on, named for the report. */
-export function byteClasses(py: string, ts: string): string[] {
-  const out: string[] = [];
-  if (/\d\.0(?=[,\]}])/.test(py)) out.push("integral float (5.0 vs 5)");
-  if (/\de-0\d/.test(py)) out.push("exponent (1e-05 vs 0.00001)");
-  if (/\\u[0-9a-f]{4}/.test(py)) out.push("ensure_ascii \\uXXXX");
-  if (/": /.test(py) || /, "/.test(py)) out.push("default separators (', ' ': ')");
-  if (!out.length) {
-    // same tokens, different order: integer-like keys JS sorts ascending
-    out.push("key order (integer-like keys)");
-  }
-  void ts;
-  return out;
-}
-
-export function compareJson(file: string, py: string | undefined, ts: string | undefined): FileDiff {
-  if (py === undefined) return { file, kind: "missing-py" };
-  if (ts === undefined) return { file, kind: "missing-ts" };
-  if (py === ts) return { file, kind: "identical" };
-  const parse = (s: string) => (file.endsWith(".jsonl") ? s.split("\n").filter(Boolean).map((l) => JSON.parse(l)) : JSON.parse(s));
-  const ulps: string[] = [];
-  const d = firstDiff(parse(py), parse(ts), "$", ulps);
-  if (d) return { file, kind: "semantic", detail: d };
-  if (ulps.length) return { file, kind: "ulp", detail: ulps.join(" | ") };
-  return { file, kind: "bytes-only", detail: byteClasses(py, ts).join("; ") };
-}
-
-export function compareTrees(py: Map<string, string>, ts: Map<string, string>): FileDiff[] {
-  const files = [...new Set([...py.keys(), ...ts.keys()])].sort();
-  return files.map((f) => compareJson(f, py.get(f), ts.get(f)));
 }

@@ -426,25 +426,14 @@
        "item_id": "gnis:17209"
       },
       {
-       "op": "between",
+       "op": "downstream_of",
        "splits": [
-        "atnarko_bella_coola_rivers_includes_tributaries_exce__south_atnarko_river_into_atnarko_river",
         "south_atnarko_river__tenas_lake"
        ],
-       "item_ids": [
-        "gnis:17209",
-        "gnis:29411"
-       ]
+       "item_id": "gnis:29411"
       }
      ],
      "tributary_excludes": [
-      {
-       "op": "upstream_of",
-       "splits": [
-        "atnarko_bella_coola_rivers_includes_tributaries_exce__south_atnarko_river_into_atnarko_river"
-       ],
-       "item_id": "gnis:17209"
-      },
       {
        "op": "upstream_of",
        "item_id": "gnis:2100",
@@ -712,7 +701,11 @@
      "tributaries_only": true,
      "extents": [
       {
-       "op": "whole"
+       "op": "whole",
+       "item_ids": [
+        "gnis:17209",
+        "gnis:11611"
+       ]
       }
      ],
      "tributary_excludes": [
@@ -738,6 +731,56 @@
        ]
       }
      ]
+    },
+    {
+     "rule_id": "atnarko_bella_coola_rivers.r9b",
+     "type": "retention_limit",
+     "verbatim": "char catch and release (on TRIBUTARIES ONLY), Sept 1-May 31",
+     "species": [
+      "CHAR"
+     ],
+     "when": {
+      "dates": [
+       {
+        "from_month": 9,
+        "from_day": 1,
+        "to_month": 5,
+        "to_day": 31
+       }
+      ]
+     },
+     "take": 0,
+     "may_target": true,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "gnis:29411"
+      }
+     ],
+     "tributary_excludes": [
+      {
+       "op": "upstream_of",
+       "item_id": "gnis:2100",
+       "splits": [
+        "burnt_bridge_creek__sitkatapa_confluence"
+       ]
+      },
+      {
+       "op": "upstream_of",
+       "item_id": "gnis:22290",
+       "splits": [
+        "hunlen_creek__hunlen_falls"
+       ]
+      },
+      {
+       "op": "upstream_of",
+       "item_id": "gnis:1914",
+       "splits": [
+        "young_creek__young_hwy20"
+       ]
+      }
+     ],
+     "review_reason": "T1800, owner 2026-12-23 (findings page, r5-south-atnarko-char): \"yes\", with the note \"south atnarko is still closed below tenas lake always tho \\ntribs too\". r9 walks the row's tributaries and never its own rivers; the row lists the South Atnarko as its own river (so that the closure from Tenas Lake down can name it), so r9 passed it by. r9 now walks from the Atnarko and the Bella Coola, and this rule holds the South Atnarko and the creeks into it. EVIDENCE: BOOK (Region 5, printed p.43): \"EXCEPT: char catch and release (on TRIBUTARIES ONLY), Sept 1-May 31\". FOR: the South Atnarko flows into the Atnarko (Freshwater Atlas line 360878501 ends in it), so it is a tributary, like the Talchako and the Hotnarko, which r9 reaches. AGAINST: the book does not name the South Atnarko, and the closure in the same row starts at Tenas Lake, which only the South Atnarko drains. HOW SURE: high. The 630 m below Tenas Lake stay closed all year by r2, which this rule does not lift; no creek joins them on the Freshwater Atlas (checked 2026-12-23)."
     },
     {
      "rule_id": "atnarko_bella_coola_rivers.r10",
@@ -3580,7 +3623,8 @@
         "chuckwalla_river__fishing_boundary_signs_at_ten_mile_pool_200_m_downstream"
        ]
       }
-     ]
+     ],
+     "extent_text": "between fishing boundary signs at Ten Mile Pool"
     }
    ],
    "licensing": [
@@ -6007,6 +6051,10 @@
    "source_pages": [
     45
    ],
+   "matched": [
+    "wbk:329021836",
+    "wbk:329021863"
+   ],
    "rules": [
     {
      "rule_id": "frog_lake.r1",
@@ -7091,10 +7139,25 @@
       }
      ],
      "includes_tributaries": true,
+     "tributary_excludes": [
+      {
+       "op": "whole",
+       "item_id": "gnis:14045"
+      },
+      {
+       "op": "whole",
+       "item_id": "gnis:10857"
+      },
+      {
+       "op": "whole",
+       "item_id": "gnis:25591"
+      }
+     ],
      "steelhead_stamp_waived": {
       "verbatim": "Steelhead Stamp not required"
      },
      "verbatim": "Class II water June 1-Oct 31",
+     "review_reason": "SETTLED (owner 2026-12-24, q-words-80 \"a\": \"Moffat Creek and Little Horsefly River do not count, because the law has a * at the Horsefly. McKinley Creek counts only below McKinley Lake.\"; T1876): the three creeks with a row of their own are left out here; McKinley Creek below its lake has its own record. Creeks with no row stay in, as this row prints \"[Includes Tributaries]\". Item 48: \"*Horsefly River downstream of signs at Horsefly River Falls, including McKinley Creek downstream of McKinley Lake (Horsefly River) 5 400 June 1 Oct. 31 Exempt\". B.C. Reg. 125/90 (Angling and Scientific Collection Regulation), Schedule A, read 2026-12-24 at https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/125_90 ; its head: \"Waters (includes unspecified tributaries unless indicated by an * before the name)\".",
      "kind": "designation"
     }
    ]
@@ -7617,7 +7680,7 @@
     45
    ],
    "matched": [
-    "wbk:329098146"
+    "wbk:329184498"
    ],
    "extents": [
     {
@@ -8805,6 +8868,41 @@
        "op": "whole"
       }
      ]
+    }
+   ],
+   "licensing": [
+    {
+     "id": "mckinley_creek",
+     "classified": "II",
+     "unit": "horsefly_river",
+     "unit_name": "Horsefly River",
+     "when": {
+      "dates": [
+       {
+        "from_month": 6,
+        "from_day": 1,
+        "to_month": 10,
+        "to_day": 31
+       }
+      ]
+     },
+     "extents": [
+      {
+       "op": "downstream_of",
+       "splits": [
+        "mckinley_creek__mckinley_lake"
+       ]
+      }
+     ],
+     "includes_tributaries": false,
+     "law": {
+      "item": 48,
+      "verbatim": "*Horsefly River downstream of signs at Horsefly River Falls, including McKinley Creek downstream of McKinley Lake (Horsefly River) 5 400 June 1 Oct. 31 Exempt",
+      "adds": "water"
+     },
+     "verbatim": "including McKinley Creek downstream of McKinley Lake",
+     "review_reason": "SETTLED (owner 2026-12-24, q-words-80 \"a\": \"McKinley Creek counts only below McKinley Lake.\"; T1876): this row prints no class; the law names the creek with the Horsefly, and leaves unspecified tributaries out (its *). The law's stamp column says Exempt. B.C. Reg. 125/90 (Angling and Scientific Collection Regulation), Schedule A, read 2026-12-24 at https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/125_90 ; its head: \"Waters (includes unspecified tributaries unless indicated by an * before the name)\".",
+     "kind": "designation"
     }
    ]
   },
@@ -10217,6 +10315,9 @@
    "regs_verbatim": "Trout daily quota = 2; bait ban, single barbless hook",
    "source_pages": [
     46
+   ],
+   "matched": [
+    "wbk:329355288"
    ],
    "rules": [
     {
@@ -11653,6 +11754,7 @@
    "source_pages": [
     47
    ],
+   "anadromous_rainbow": true,
    "matched": [
     "wbk:329021804"
    ],

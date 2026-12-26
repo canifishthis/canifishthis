@@ -48,7 +48,7 @@ export const DAY_PICKER = {
   gridLabel: (month: string) => `${month}. Arrow keys change the day. Page Up and Page Down change the month.`,
   /** why a day is greyed out */
   outsideYear: (year: number) => `You can choose only days in ${year}. The regulations here are for one calendar year.`,
-  /** (T1026) when the range runs into the next year, the first day is the range's own start, said with its year */
+  /** (T1026, T1943) when the regulations state their last day, the first day is the range's own start, said with its year */
   beforeFrom: (day: string) => `You cannot choose days before ${day}.`,
   /** (T1026) the range stops at the end of next year though the release runs on: the answers recur, they are not read further */
   afterCap: (day: string) => `You cannot choose days after ${day} yet.`,
@@ -82,6 +82,8 @@ export function dayRange(now: Date, validUntil: string | null): DayRange {
 
 const isoOf = (d: Date) => wallIso(d);
 export const inRange = (r: DayRange, d: Date): boolean => { const i = isoOf(d); return i >= r.first && i <= r.last; };
+/** (T1674) A day after the last one the picker offers: only a link can name it, and the regulations here do not answer for it. */
+export const afterRange = (r: DayRange, d: Date): boolean => isoOf(d) > r.last;
 /** The same local date, year included. */
 const sameDate = (a: Date, b: Date) => isoOf(a) === isoOf(b);
 
@@ -183,9 +185,8 @@ function monthEdges(year: number, month: number, range: DayRange): { prev: boole
   const offBefore = isoOf(new Date(year, month, 1, 12)) < range.first;
   const offAfter = isoOf(new Date(year, month + 1, 0, 12)) > range.last;
   const reasons: string[] = [];
-  // the range reaches into the next year: the start is said as a date, "only days in 2026" would be untrue
-  const spans = range.last.slice(0, 4) !== String(range.year);
-  if (offBefore || !prev) reasons.push(spans ? DAY_PICKER.beforeFrom(`${DAY_PICKER.months[0]} 1, ${range.year}`) : DAY_PICKER.outsideYear(range.year));
+  // (T1943) the regulations state their last day: the start is said as a date, "for one calendar year" would deny that day
+  if (offBefore || !prev) reasons.push(range.until ? DAY_PICKER.beforeFrom(`${DAY_PICKER.months[0]} 1, ${range.year}`) : DAY_PICKER.outsideYear(range.year));
   if (offAfter || !next) {
     const [y, m, d] = (range.until ?? "").split("-").map(Number);
     const said = `${DAY_PICKER.months[m! - 1]} ${d}${range.ended || y !== range.year ? `, ${y}` : ""}`;

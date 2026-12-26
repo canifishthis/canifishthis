@@ -84,8 +84,11 @@ def test_the_real_files_give_every_reserve_and_every_kept_land(defs):
 
     from pipeline.atlas.splits.area_catalog import catalog_entries
     from pipeline.atlas.splits.area_splits import load_area_polys
+    from pipeline.deliver.bundle.place_names import area_display, area_name_uncleaned
     got = {k: load_area_polys(None, d) for k, d in defs.items()}
     rows = pyogrio.read_info(SOURCE.indian_reserves, layer=RESERVES)["features"]
     assert (rows, len(got[RESERVES])) == (1602, 1602)
     assert sorted(got[NATIONS]) == defs[NATIONS]["tile_names"]
+    # T1921's guard stops the build at a name its source broke: none of these is one once it is cleaned
+    assert [n for d in got.values() for n in d if area_name_uncleaned(area_display(n))] == []
     assert len(catalog_entries(list(defs.values()), got)) == len(got[RESERVES]) + len(got[NATIONS])

@@ -37,6 +37,9 @@
     "sign_zone": [
       "lt"
     ],
+    "hazard_area": [
+      "lt"
+    ],
     "wma": [
       "lt"
     ],
@@ -62,6 +65,9 @@
       "lt"
     ],
     "tidal_water_label": [
+      "lt"
+    ],
+    "hazard_area_label": [
       "lt"
     ],
     "obstacle": [
@@ -152,6 +158,7 @@
         "not_fishing_water": "plain",
         "watershed": "plain",
         "sign_zone": "plain",
+        "hazard_area": "plain",
         "obstacle": "plain",
         "tidal_water": "plain",
         "parcel_private__edge": "plain",
@@ -165,6 +172,7 @@
         "park_closed__edge": "plain",
         "tidal_water__edge": "plain",
         "basin__edge": "standing",
+        "hazard_area__edge": "plain",
         "lake__edge": "standing",
         "not_fishing_water__edge": "plain",
         "lake_uncharted__edge": "plain",
@@ -178,6 +186,7 @@
         "park__label": "plain",
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
+        "hazard_area__label": "plain",
         "lake__label": "plain",
         "contour__label": "plain",
         "contour_index__label": "plain",
@@ -228,6 +237,7 @@
         "not_fishing_water": "plain",
         "watershed": "plain",
         "sign_zone": "plain",
+        "hazard_area": "plain",
         "obstacle": "plain",
         "tidal_water": "plain",
         "parcel_private__edge": "plain",
@@ -241,6 +251,7 @@
         "park_closed__edge": "plain",
         "tidal_water__edge": "plain",
         "basin__edge": "plain",
+        "hazard_area__edge": "plain",
         "lake__edge": "plain",
         "not_fishing_water__edge": "plain",
         "lake_uncharted__edge": "plain",
@@ -254,6 +265,7 @@
         "park__label": "plain",
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
+        "hazard_area__label": "plain",
         "lake__label": "plain",
         "contour__label": "plain",
         "contour_index__label": "plain",
@@ -292,6 +304,7 @@
         "not_fishing_water": "plain",
         "watershed": "plain",
         "sign_zone": "plain",
+        "hazard_area": "plain",
         "obstacle": "plain",
         "tidal_water": "plain",
         "parcel_private__edge": "plain",
@@ -305,6 +318,7 @@
         "park_closed__edge": "plain",
         "tidal_water__edge": "plain",
         "basin__edge": "plain",
+        "hazard_area__edge": "plain",
         "lake__edge": "stocked",
         "not_fishing_water__edge": "plain",
         "lake_uncharted__edge": "plain",
@@ -318,6 +332,7 @@
         "park__label": "plain",
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
+        "hazard_area__label": "plain",
         "lake__label": "plain",
         "contour__label": "plain",
         "contour_index__label": "plain",
@@ -356,6 +371,7 @@
         "not_fishing_water": "plain",
         "watershed": "plain",
         "sign_zone": "plain",
+        "hazard_area": "plain",
         "obstacle": "plain",
         "tidal_water": "plain",
         "parcel_private__edge": "plain",
@@ -369,6 +385,7 @@
         "park_closed__edge": "plain",
         "tidal_water__edge": "plain",
         "basin__edge": "plain",
+        "hazard_area__edge": "plain",
         "lake__edge": "plain",
         "not_fishing_water__edge": "plain",
         "lake_uncharted__edge": "plain",
@@ -382,6 +399,7 @@
         "park__label": "plain",
         "park_closed__label": "plain",
         "tidal_water__label": "plain",
+        "hazard_area__label": "plain",
         "lake__label": "plain",
         "contour__label": "plain",
         "contour_index__label": "plain",
@@ -464,6 +482,7 @@
     "park_closed": "protected",
     "tidal_water": "water",
     "basin": "water",
+    "hazard_area": "access",
     "wetland": "water",
     "wetland_flowing": "water",
     "lake": "water",
@@ -491,6 +510,7 @@
     "park_closed__edge": "protected",
     "tidal_water__edge": "water",
     "basin__edge": "water",
+    "hazard_area__edge": "access",
     "lake__edge": "water",
     "not_fishing_water__edge": "water",
     "lake_uncharted__edge": "depth",
@@ -504,6 +524,7 @@
     "park__label": "protected",
     "park_closed__label": "protected",
     "tidal_water__label": "water",
+    "hazard_area__label": "access",
     "lake__label": "water",
     "contour__label": "depth",
     "contour_index__label": "depth",
@@ -761,6 +782,15 @@
         "$comment": "(T261, owner 2026-10-29: \"when zoomed out, colour areas/watersheds by run presence\") THE RUNS TAB'S FIELD: below the handover each watershed group wears the state of the runs bound to its sections for the chosen species and pentad (the run-timing feed's `paint.basins`, @app/core `RunTimingFacts.basins`), set by the basin's id in feature-state `rt` as the standing field's values are — spawn over pass over off. A polygon cannot carry a dash, so passage is its own fill here (`color.run.pass`); the streams take over at the handover with the dash. No run of these species in the group: `missing`, the quiet none colour — never 'no fish'."
       }
     },
+    "hazard_area": {
+      "plain": {
+        "label": "Slide danger",
+        "scale": "static",
+        "color": {
+          "token": "color.ui.warning"
+        }
+      }
+    },
     "wetland": {
       "plain": {
         "label": "Plain",
@@ -776,6 +806,13 @@
         "scale": "static",
         "color": {
           "token": "color.water.mapped"
+        }
+      },
+      "waiting": {
+        "label": "Waiting for the colours",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged"
         }
       },
       "standing": {
@@ -956,7 +993,7 @@
             "token": "color.run.spawn"
           },
           "pass": {
-            "token": "color.run.none"
+            "token": "color.run.pass"
           },
           "off": {
             "token": "color.run.off"
@@ -978,6 +1015,13 @@
         "scale": "static",
         "color": {
           "token": "color.lake.fill"
+        }
+      },
+      "waiting": {
+        "label": "Waiting for the colours",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged"
         }
       },
       "standing": {
@@ -1214,7 +1258,7 @@
             "token": "color.run.spawn"
           },
           "pass": {
-            "token": "color.run.none"
+            "token": "color.run.pass"
           },
           "off": {
             "token": "color.run.off"
@@ -1236,6 +1280,13 @@
         "scale": "static",
         "color": {
           "token": "color.water.mapped"
+        }
+      },
+      "waiting": {
+        "label": "Waiting for the colours",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged"
         }
       },
       "standing": {
@@ -1416,7 +1467,7 @@
             "token": "color.run.spawn"
           },
           "pass": {
-            "token": "color.run.none"
+            "token": "color.run.pass"
           },
           "off": {
             "token": "color.run.off"
@@ -1648,6 +1699,13 @@
         "scale": "static",
         "color": {
           "token": "color.water.mapped"
+        }
+      },
+      "waiting": {
+        "label": "Waiting for the colours",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged"
         }
       },
       "standing": {
@@ -2082,12 +2140,29 @@
         "$comment": "(T261, owner 2026-10-29: \"when zoomed out, colour areas/watersheds by run presence\") THE RUNS TAB'S FIELD: below the handover each watershed group wears the state of the runs bound to its sections for the chosen species and pentad (the run-timing feed's `paint.basins`, @app/core `RunTimingFacts.basins`), set by the basin's id in feature-state `rt` as the standing field's values are — spawn over pass over off. A polygon cannot carry a dash, so passage is its own fill here (`color.run.pass`); the streams take over at the handover with the dash. No run of these species in the group: `missing`, the quiet none colour — never 'no fish'."
       }
     },
+    "hazard_area__edge": {
+      "plain": {
+        "label": "hazard_area outline",
+        "scale": "static",
+        "color": {
+          "token": "color.ui.warning"
+        }
+      }
+    },
     "lake__edge": {
       "plain": {
         "label": "lake outline",
         "scale": "static",
         "color": {
           "token": "color.water.mapped"
+        }
+      },
+      "waiting": {
+        "label": "Waiting for the colours",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged",
+          "shade": "shade.lake.edge"
         }
       },
       "standing": {
@@ -2360,7 +2435,7 @@
             "shade": "shade.lake.edge"
           },
           "pass": {
-            "token": "color.run.none",
+            "token": "color.run.pass",
             "shade": "shade.lake.edge"
           },
           "off": {
@@ -2487,6 +2562,15 @@
         }
       }
     },
+    "hazard_area__label": {
+      "plain": {
+        "label": "hazard_area label",
+        "scale": "static",
+        "color": {
+          "token": "color.label.place"
+        }
+      }
+    },
     "lake__label": {
       "plain": {
         "label": "lake label",
@@ -2538,6 +2622,13 @@
         "scale": "static",
         "color": {
           "token": "color.water.mapped"
+        }
+      },
+      "waiting": {
+        "label": "Waiting for the colours",
+        "scale": "static",
+        "color": {
+          "token": "color.water.ungauged"
         }
       },
       "standing": {
@@ -2744,6 +2835,7 @@
     "park_closed": "area_id",
     "tidal_water": "area_id",
     "basin": "basin_id",
+    "hazard_area": "area_id",
     "wetland": "section_id",
     "wetland_flowing": "section_id",
     "lake": "section_id",
@@ -3036,6 +3128,24 @@
         ],
         [
           8,
+          2.4
+        ]
+      ]
+    },
+    "hazard_area__edge": {
+      "token": "width.closure.edge",
+      "mode": "zoom",
+      "ramp": [
+        [
+          8,
+          1
+        ],
+        [
+          13,
+          1.8
+        ],
+        [
+          16,
           2.4
         ]
       ]
@@ -3335,6 +3445,24 @@
         16,
         0.8
       ]
+    ],
+    "hazard_area": [
+      [
+        6,
+        0.45
+      ],
+      [
+        9,
+        0.7
+      ],
+      [
+        12,
+        1
+      ],
+      [
+        16,
+        0.8
+      ]
     ]
   },
   "opacities": {
@@ -3348,6 +3476,7 @@
     "park_closed": "opacity.closure",
     "tidal_water": "opacity.tidal",
     "basin": "opacity.basin",
+    "hazard_area": "opacity.closure",
     "wetland": "opacity.wetland",
     "wetland_flowing": "opacity.wetland",
     "lake": "opacity.lake",
@@ -3466,6 +3595,7 @@
     "eco_reserve__edge": "opacity.closure.edge",
     "park__edge": "opacity.park.edge",
     "park_closed__edge": "opacity.closure.edge",
+    "hazard_area__edge": "opacity.closure.edge",
     "region__edge": "opacity.region.edge",
     "mu__edge": "opacity.mu.edge",
     "sign_zone__edge": "opacity.closure.edge"
@@ -3565,6 +3695,10 @@
       "color": "color.outside",
       "width": 1.4
     },
+    "hazard_area__label": {
+      "color": "color.outside",
+      "width": 1.4
+    },
     "lake__label": {
       "color": "color.outside",
       "width": 1.4
@@ -3625,6 +3759,15 @@
       "darken": 0,
       "spacing": 8,
       "weight": 1,
+      "cross": false
+    },
+    "hazard_area": {
+      "token": "color.ui.warning",
+      "ground": 0,
+      "stripe": 0.6,
+      "darken": 0,
+      "spacing": 8,
+      "weight": 1.2,
       "cross": false
     },
     "wetland": {
@@ -3689,6 +3832,9 @@
       "color.veil": "#FFFFFF",
       "opacity.here.ring": 0.2,
       "opacity.veil": 0.6,
+      "color.scan.paper": "#FFFFFF",
+      "opacity.scan.veil": 0.7,
+      "opacity.scan.dim": 0,
       "opacity.overlay": 0.55,
       "color.water.route": "#A3AEB4",
       "color.lake.fill": "#94C9E0",
@@ -3824,12 +3970,12 @@
       "width.park.edge": 1,
       "width.basin.seam": 1,
       "opacity.admin.edge": 0.35,
-      "opacity.basin": 0.55,
+      "opacity.basin": 1,
       "color.stock.season": "#00224E",
-      "color.stock.year": "#47516C",
-      "color.stock.recent": "#6A6C71",
-      "color.stock.decade": "#A29A76",
-      "color.stock.old": "#D3C164",
+      "color.stock.year": "#575C6E",
+      "color.stock.recent": "#9A9478",
+      "color.stock.decade": "#C9B866",
+      "color.stock.old": "#FEE838",
       "color.ui.page": "#EFEFEC",
       "color.ui.card": "#FFFFFF",
       "color.ui.wash": "#F7F7F5",
@@ -3924,6 +4070,10 @@
         3
       ],
       "color.cue.closed": "#F8F8F2",
+      "dash.cue.age": [
+        1.5,
+        1.5
+      ],
       "dash.cue.closed": [
         2,
         3
@@ -3967,6 +4117,9 @@
       "color.veil": "#15181B",
       "opacity.here.ring": 0.2,
       "opacity.veil": 0.6,
+      "color.scan.paper": "#FFFFFF",
+      "opacity.scan.veil": 0.7,
+      "opacity.scan.dim": 0.5,
       "opacity.overlay": 0.45,
       "color.status.closed": "#FF3B6D",
       "color.status.own": "#FFD307",
@@ -4106,7 +4259,7 @@
       "width.park.edge": 1,
       "width.basin.seam": 1,
       "opacity.admin.edge": 0.45,
-      "opacity.basin": 0.55,
+      "opacity.basin": 1,
       "color.stock.season": "#2ED573",
       "color.stock.year": "#94D82D",
       "color.stock.recent": "#FFC93C",
@@ -4206,6 +4359,10 @@
         3
       ],
       "color.cue.closed": "#0A0B0D",
+      "dash.cue.age": [
+        1.5,
+        1.5
+      ],
       "dash.cue.closed": [
         2,
         3
@@ -4253,6 +4410,9 @@
       "color.veil": "#FFFFFF",
       "opacity.here.ring": 0.2,
       "opacity.veil": 0.6,
+      "color.scan.paper": "#FFFFFF",
+      "opacity.scan.veil": 0.7,
+      "opacity.scan.dim": 0,
       "opacity.overlay": 0.55,
       "color.water.route": "#2E62A8",
       "color.lake.fill": "#64B5F6",
@@ -4388,7 +4548,7 @@
       "width.park.edge": 1,
       "width.basin.seam": 1,
       "opacity.admin.edge": 0.35,
-      "opacity.basin": 0.55,
+      "opacity.basin": 1,
       "color.stock.season": "#12873F",
       "color.stock.year": "#5E9B12",
       "color.stock.recent": "#B58105",
@@ -4488,6 +4648,10 @@
         3
       ],
       "color.cue.closed": "#F8F8F2",
+      "dash.cue.age": [
+        1.5,
+        1.5
+      ],
       "dash.cue.closed": [
         2,
         3
@@ -4637,6 +4801,21 @@
       "type": "number",
       "themeable": false,
       "$comment": "T1362: how much of the ground the veil covers (about 60 %). The same share fades every other water on that map (their opacity times 1 - this), so a lake of the same colour as the veil's ground still reads as the one thing left strong."
+    },
+    "color.scan.paper": {
+      "type": "color",
+      "themeable": true,
+      "$comment": "T1910 (owner 2026-12-24 'see entire document with white background'): the page under a scanned depth chart, white in every theme as the paper is."
+    },
+    "opacity.scan.veil": {
+      "type": "number",
+      "themeable": false,
+      "$comment": "T1910 (owner 2026-12-24 'need the contrast better'): how much of the land the sheet of `color.veil` covers under a depth chart drawn without its white paper."
+    },
+    "opacity.scan.dim": {
+      "type": "number",
+      "themeable": true,
+      "$comment": "T1910: how much the depth colours are dimmed under a depth chart drawn without its white paper. Above 0 (the dark theme, whose depth colours are bright) the chart's ink is drawn white; 0: black, as printed."
     },
     "opacity.water.near": {
       "type": "number",
@@ -5190,7 +5369,7 @@
     "opacity.basin": {
       "type": "number",
       "themeable": true,
-      "$comment": "The field is a GROUND, not an answer in itself — the reader is looking for a region, not a value to three figures. Solid enough to read the ramp across a province, quiet enough that the coastline and the place names stay legible through it."
+      "$comment": "The field is a GROUND, not an answer in itself — the reader is looking for a region, not a value to three figures. 1 since T1826: mixed paler, an area read as another row of the key."
     },
     "color.stock.season": {
       "type": "color",
@@ -5604,6 +5783,11 @@
       "type": "color",
       "themeable": true,
       "$comment": "(T377) CLOSED'S SECOND CUE, besides its colour: a dashed stripe down the middle of a closed stream (paint.ts `CLOSED_CUE_LAYER`), in the paper's colour, so a closed line reads as a BROKEN line for a reader who cannot tell its red from the other statuses. The paper (`color.outside`) in every theme: it reads as gaps cut into the line, never as a hue of its own."
+    },
+    "dash.cue.age": {
+      "type": "dash",
+      "themeable": true,
+      "$comment": "(T2008, Dawson 2026-12-25: \"Red stripes with a red border\") the stripes across a creek closed to most anglers 16 and over, in the line's own widths: red and the line's own colour in equal lengths, so neither reads as the line's one colour."
     },
     "dash.cue.closed": {
       "type": "dash",

@@ -26,6 +26,11 @@ export interface ReportWhere {
   /** the part's index in its water (the route's), and its label as the page wrote it ("Mouth → Source") */
   part?: number | null;
   partLabel?: string | null;
+  /** (T1926) a stream with no name: the link to the place on it, as the page's own address has it. Sent as the part's label (a key the endpoint
+   *  takes already); a named water has none, its id says which it is */
+  link?: string | null;
+  /** (T1926) the line tapped on a stream with no name: tells one unfinished report from the next on this device, never listed or sent */
+  tapped?: number | null;
   /** the day the page answers for, as the page wrote it */
   day?: string | null;
   /** the Regulations tab the report was asked from */
@@ -125,6 +130,7 @@ export function whereLines(w: ReportWhere): string[] {
   if (w.place || w.water) out.push(say.water([w.place, w.water ? `(${w.water})` : null].filter(Boolean).join(" ")));
   const part = [w.part ?? null, w.partLabel ? `(${w.partLabel})` : null].filter((x) => x !== null).join(" ");
   if (part) out.push(say.part(part));
+  if (w.link) out.push(say.link(w.link));
   // (T352) the section handle is sent with this row, so it is listed (meaningful only beside its data release)
   if (w.section !== null && w.section !== undefined) out.push(say.section(w.section));
   if (w.mode) out.push(say.mode(MENU_WORDS.report.modes[w.mode as keyof typeof MENU_WORDS.report.modes] ?? w.mode));
@@ -184,16 +190,27 @@ export function diagnosticRows(d: Diagnostics): DiagnosticRowVM[] {
   return DIAG_KEYS.filter((k) => lines[k].length).map((k) => ({ k, label: DIAG_LABEL[k], lines: lines[k] }));
 }
 
-/** The report as it will be sent: what the reader wrote, then exactly the rows they left on. */
-export function reportMessage(what: string, d: Diagnostics, on: Partial<Record<DiagKey, boolean>>):
+/** The report as it will be sent: the kind of problem (when the form asks it), what the reader wrote, then exactly the rows they left on. */
+export function reportMessage(what: string, d: Diagnostics, on: Partial<Record<DiagKey, boolean>>, reason: ReportReason | null = null):
   { subject: string; body: string } {
   const w = MENU_WORDS.report;
   const where = d.where.place && on.where !== false ? [d.where.place, d.where.tab].filter(Boolean).join(" · ") : "";
-  const parts = [what.trim()];
+  const parts = [...(reason ? [`${w.reason} ${w.reasons[reason]}`] : []), what.trim()];
   const kept = diagnosticRows(d).filter((r) => on[r.k] !== false);
   if (kept.length) parts.push(["--", ...kept.flatMap((r) => (r.lines.length === 1 ? [`${r.label}: ${r.lines[0]}`]
                                                                     : [`${r.label}:`, ...r.lines.map((l) => `  ${l}`)]))].join("\n"));
   return { subject: where ? w.subjectAt(where) : w.subject, body: parts.join("\n\n") };
+}
+
+/**
+ * (T1707) What the preview shows, under "This is what will be sent": the same message, with the kind of problem and the email the form
+ * sends beside it. `asked` absent: this build has no report address, its form asks neither, and the text goes as it is.
+ */
+export function reportPreview(m: { subject: string; body: string }, asked?: { email: string; contact: boolean } | null): string {
+  const w = MENU_WORDS.report;
+  const email = asked?.email.trim() ?? "";
+  const you = email ? [`${w.email}: ${email}`, ...(asked!.contact ? [w.contact] : [])].join("\n") : null;
+  return [m.subject, m.body, you].filter((x) => x !== null).join("\n\n");
 }
 
 /** mailto: with the subject and body encoded (RFC 6068: spaces as %20, line breaks as %0D%0A). */
@@ -281,7 +298,8 @@ export function reportPayload(i: { id: string; created: string; reason: ReportRe
     if (w.place) c.place = cut(w.place);
     if (w.water) c.water = cut(w.water);
     if (w.part !== null && w.part !== undefined) c.part = w.part;
-    if (w.partLabel) c.partLabel = cut(w.partLabel);
+    const label = w.partLabel ?? w.link;
+    if (label) c.partLabel = cut(label);
     if (w.section !== null && w.section !== undefined) c.section = w.section;
     if (w.day) c.day = cut(w.day);
     if (w.mode) c.mode = cut(w.mode);

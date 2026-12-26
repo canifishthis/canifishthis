@@ -5,10 +5,11 @@
  */
 import type { Camera } from "@app/map";
 import type { ReleaseLoader } from "@app/data/release";
-import type { RegsStore } from "@app/data/regs";
+import { APP_NAME, loadOnce } from "@app/core";
+import { RegsStoreError, type RegsStore } from "@app/data/regs";
 import { addressKept, historySync, reportFailure, routeSearch, spotRoute, withSpot, waterFrame, waterPageAddress, type AddressState, type HistoryPort, type Route,
          type SystemBack } from "@app/ui";
-import { linkSearch, placeReads, type PlaceReads } from "@app/ui/place";
+import { linkSearch, placeReads } from "@app/ui/place";
 import { slugKnown, slugOf } from "./waterSlugs";
 
 /** The key this app's entries carry their back depth under, beside anything else a page keeps in `history.state`. */
@@ -46,17 +47,23 @@ let spot: Camera | null = null;
 let listening = false;
 /** (T369) How to open the release's reads a place is made from (`routeLinks`); null until the release is open. */
 let opener: { open: () => Promise<RegsStore>; loader: ReleaseLoader } | null = null;
-let placesP: Promise<PlaceReads | null> | null = null;
+let storeOnce: (() => Promise<RegsStore>) | null = null;
 /** The regs store is opened only when a water's place is first asked: a first paint on the map never reads `water`
- *  (the request walk, T129). A store that cannot open is reported, and the address keeps its plain links. */
-function placesNow(): Promise<PlaceReads | null> {
-  if (opener === null) return Promise.resolve(null);
-  if (placesP === null) {
-    const o = opener;
-    placesP = o.open().then((st) => placeReads(st, o.loader), (e: unknown) => { reportFailure(e); return null; });
-  }
-  return placesP;
+ *  (the request walk, T129). A store that cannot open is reported, and the address keeps its plain links: for good when the
+ *  store refused the release, until the next move when a file did not load (T1703, T1792). */
+const storeNow = (): Promise<RegsStore | null> => (storeOnce ? storeOnce().catch(() => null) : Promise.resolve(null));
+
+/**
+ * (T1703) THE TAB'S TITLE FOLLOWS THE ROUTE: the page a search engine sent the reader to keeps the title it came with; another
+ * water has its name, anything else the app's name. (It kept the first page's: a bookmark of the second water said the first.)
+ */
+const LANDED = { title: document.title, item: document.querySelector('meta[name="cift:item"]')?.getAttribute("content") ?? null };
+function titled(item: string | null, name: string | null): void {
+  const title = item !== null && item === LANDED.item ? LANDED.title : name !== null ? `${name} — ${APP_NAME}` : APP_NAME;
+  if (document.title !== title) document.title = title;
 }
+/** (T1703) the water the title names, once its name is read */
+let titledFor: string | null = null;
 /** (T369) A part the release cannot put in the address is reported once a session, not on every move. */
 let missingSaid = false;
 const onMissing = (e: Error) => { if (!missingSaid) { missingSaid = true; reportFailure(e); } };
@@ -70,6 +77,9 @@ async function write(): Promise<void> {
   if (last === null) return;
   const asked = last;
   put(asked, routeSearch(asked, window.location.search, null, extra));
+  const item = waterFrame(asked)?.item ?? null;
+  // the name is the release's, read below: until then the title of a water already named stands
+  if (item === null || item !== titledFor) { titled(item, null); titledFor = null; }
   if (opener === null || waterFrame(asked) === null) return;   // no water, no place to add
   await drawn();
   if (last !== asked) return;
@@ -80,9 +90,13 @@ async function write(): Promise<void> {
   if (waterFrame(asked)?.item === null && opener.loader.manifest.files.lines)
     await opener.loader.prefetch("lines").catch(() => { /* linkSearch's own read says it */ });
   if (last !== asked) return;
-  const places = await placesNow();
-  if (places === null || last !== asked) return;
-  const q = await linkSearch(places, asked, window.location.search, onMissing, extra);
+  const loader = opener.loader, store = await storeNow();
+  if (store === null || last !== asked) return;
+  const ord = item === null || item === titledFor ? null : await store.itemOrd(item);
+  const name = ord === null ? null : (await store.item(ord)).name;
+  if (last !== asked) return;
+  if (name !== null) { titled(item, name); titledFor = item; }
+  const q = await linkSearch(placeReads(store, loader), asked, window.location.search, onMissing, extra);
   if (last === asked) put(asked, q);
 }
 
@@ -136,6 +150,6 @@ export function routeAddress(a: AddressState): void {
 /** (T369) The release the address makes places from (its regs store, opened on first need, + loader: `lines`). */
 export function routeLinks(open: (() => Promise<RegsStore>) | null, loader: ReleaseLoader | null): void {
   opener = open && loader ? { open, loader } : null;
-  placesP = null;
+  storeOnce = open ? loadOnce(open, { keep: (e) => e instanceof RegsStoreError, failed: reportFailure }) : null;
   if (last !== null) queueMicrotask(() => void write());
 }

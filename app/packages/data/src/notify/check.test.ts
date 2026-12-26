@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  ALERT_SILENT_TELL_MS, alertLine, alertListLine, FeedNeedsNewerApp, localStamp, NOTIFY_WORDS, percentileByDay, setFailureSink, type Band,
+  ALERT_SILENT_TELL_MS, alertCannotRing, alertLine, alertListLine, FeedNeedsNewerApp, localStamp, NOTIFY_WORDS, percentileByDay, setFailureSink, type Band,
   type GaugeAlertRule,
 } from "@app/core";
 import type { Manifest } from "../manifest";
@@ -43,6 +43,7 @@ function harness(state: Partial<NotifyState>, o: { obs?: () => Promise<ObsFile>;
   const deps: CheckDeps = {
     settings,
     obs: o.obs ?? (async () => obs(40)),
+    stocking: async () => null,
     manifest: o.manifest ?? (async () => manifest("r-1")),
     notify: o.notify ?? (async (n) => { told.push(n); }),
     latestApp: o.latestApp ?? null,
@@ -56,20 +57,21 @@ describe("the background check (T234)", () => {
   it("fires a gauge alert once per crossing, re-armed past the margin, and logs every run", async () => {
     let v = 40;
     const h = harness({ on: true, rules: [rule] }, { obs: async () => obs(v, (h.deps.now() - T0) / 60_000) });
-    for (const next of [40, 55, 60, 49.5, 52, 30, 56]) {
+    for (const [next, min] of [[40, 15], [55, 15], [60, 15], [49.5, 15], [52, 15], [30, 15], [57, 15], [30, 630], [56, 15]] as const) {
       v = next;
       await runBackgroundCheck(h.deps);
-      h.tick(15 * 60_000);
+      h.tick(min * 60_000);
     }
-    // 55 crosses; 60 stays above; 49.5 is inside the 1 m³/s margin, so 52 is no crossing; 30 re-arms; 56 crosses again
+    // 55 crosses; 60 stays above; 49.5 is inside the 1 m³/s margin, so 52 is no crossing; 30 re-arms; (T1996) 57 crosses in the 12 quiet
+    // hours; 56, 12 hours after the first, crosses again
     expect(h.told.map((n) => [n.title, n.body])).toEqual([
       ["Chilliwack River: flow went up", "Now 55 m³/s (12:15 PT). That is above your line of 50 m³/s. Gauge: Vedder Crossing."],
-      ["Chilliwack River: flow went up", "Now 56 m³/s (13:30 PT). That is above your line of 50 m³/s. Gauge: Vedder Crossing."],
+      ["Chilliwack River: flow went up", "Now 56 m³/s (00:15 PT). That is above your line of 50 m³/s. Gauge: Vedder Crossing."],
     ]);
     expect(h.told[0]!.data).toEqual({ kind: "gauge", rule: "r1", station: "08MH001", item: "w1" });
     expect(h.settings.read().runs.map((r) => r.result))
-      .toEqual(["nothing to tell", "1 alert", "nothing to tell", "nothing to tell", "nothing to tell", "nothing to tell", "1 alert"]);
-    expect(h.settings.read().ruleState.r1).toMatchObject({ past: true, value: 56, firedAt: T0 + 90 * 60_000 });
+      .toEqual(["nothing to tell", "1 alert", "nothing to tell", "nothing to tell", "nothing to tell", "nothing to tell", "nothing to tell", "nothing to tell", "1 alert"]);
+    expect(h.settings.read().ruleState.r1).toMatchObject({ past: true, value: 56, firedAt: T0 + 735 * 60_000, rang: 56 });
   });
 
   it("two alerts on one water each fire on their own crossing (no shared cadence)", async () => {
@@ -356,6 +358,12 @@ describe("an alert whose gauge is silent (T554 item 1)", () => {
     expect([st.skipped, st.skippedSince, st.silentTold]).toEqual([null, null, null]);
     expect(alertListLine(rule, st)).not.toContain("not reporting");
   });
+
+  it("(T1990) a gauge that sends its level and no flow: the flow alert's row says so, from the same rows file", async () => {
+    const h = harness({ on: true, rules: [rule] }, { obs: async () => ({ ...obs(40), stations: { [rule.station]: [[stamp(0), 1.2, null]] } }) });
+    await runBackgroundCheck(h.deps);
+    expect(alertListLine(rule, h.settings.read().ruleState.r1)).toBe(`${rule.stationName} · ${alertLine(rule)} · not fired yet · This gauge sends no flow now, only its water level.`);
+  });
 });
 
 describe("(T1694) an alert rings once per crossing, for a crossing that happened while it was set", () => {
@@ -380,6 +388,9 @@ describe("(T1694) an alert rings once per crossing, for a crossing that happened
     v = 80; h.tick(21 * 24 * 3_600_000);
     h.settings.update((s) => setNotifyOn(true)(setUpdateReady(false)(s)));
     await runBackgroundCheck(h.deps);
+    expect(h.settings.read().rules[0]!.on).toBe(false);                  // (T1761) off with the rest: turned on by itself
+    h.settings.update(setRuleOn(rule.id, true));
+    await runBackgroundCheck(h.deps);
     expect(h.told).toEqual([]);                                          // MUTATION PIN: "flow went up"
     for (const next of [30, 80]) { v = next; h.tick(3_600_000); await runBackgroundCheck(h.deps); }
     expect(h.told).toHaveLength(1);
@@ -391,7 +402,9 @@ describe("(T1694) an alert rings once per crossing, for a crossing that happened
                       { obs: async () => { await new Promise((r) => setTimeout(r, 1)); return obs(v, minutes(h)); }, manifest: async () => manifest("r-1") });
     await runBackgroundCheck(h.deps);
     v = 80; h.tick(3_600_000);
-    const both = { ...h.deps, manifest: async () => manifest("r-2") };
+    // a phone takes a moment to raise one: without it the first check was done before the second read what it had told
+    const notify: typeof h.deps.notify = async (n) => { await new Promise((r) => setTimeout(r, 2)); return h.deps.notify(n); };
+    const both = { ...h.deps, notify, manifest: async () => manifest("r-2") };
     await Promise.all([runBackgroundCheck(both), runBackgroundCheck({ ...both, woke: { downloading: null } })]);
     expect(h.told.map((n) => n.title)).toEqual(["Chilliwack River: flow went up", "New regulations data is ready"]);
   });
@@ -405,6 +418,14 @@ describe("(T1694) an alert rings once per crossing, for a crossing that happened
     }
   });
 
+  it("(T1996) a crossing while the phone blocks notifications starts no quiet hours, and leaves those of the last ring", async () => {
+    const h = harness({ on: true, rules: [rule], ruleState: { r1: { past: false, at: stamp(-60), value: 30, firedAt: T0 - 13 * 3_600_000, rang: 51 } } },
+                      { obs: async () => obs(80) });
+    await runBackgroundCheck({ ...h.deps, allowed: async () => false });
+    expect(h.told).toEqual([]);
+    expect(h.settings.read().ruleState.r1).toMatchObject({ past: true, value: 80, firedAt: T0 - 13 * 3_600_000, rang: 51 });
+  });
+
   it("blocked in the phone's settings: nothing is raised, the release is not marked as told, the run says why; allowed again, it is told", async () => {
     let allowed = false;
     const h = harness({ on: true, rules: [rule], ruleState: { r1: { past: false, at: stamp(-60), value: 30 } }, updateReady: true, held: "r-1" },
@@ -412,7 +433,7 @@ describe("(T1694) an alert rings once per crossing, for a crossing that happened
     const deps = { ...h.deps, allowed: async () => allowed };
     const r = await runBackgroundCheck(deps);
     expect([h.told, r.line, h.settings.read().toldRelease]).toEqual([[], NOTIFY_WORDS.permission.denied, null]);
-    expect(h.settings.read().ruleState.r1).toMatchObject({ past: true, firedAt: null });   // a blocked crossing is dropped
+    expect(h.settings.read().ruleState.r1).toMatchObject({ past: true, firedAt: null, rang: null });   // a blocked crossing is dropped
     allowed = true;
     await runBackgroundCheck(deps);
     expect(h.told.map((n) => n.title)).toEqual(["New regulations data is ready"]);
@@ -429,8 +450,15 @@ describe("(T1694) a level on another zero than the gauge's record", () => {
       await runBackgroundCheck(h.deps);
       m = 3; at = -5;
       await runBackgroundCheck(h.deps);
+      said = rules.map((r) => alertCannotRing(r, h.settings.read().ruleState[r.id]));
       return h.told.map((n) => (n.data as { rule: string }).rule);
     };
+    let said: (string | null)[] = [];
+    // (T1760) the stopped alert's row says why; the plain value's says nothing
+    await ring([rule.station]);
+    expect(said).toEqual([NOTIFY_WORDS.alerts.cannotRing, null]);
+    await ring();
+    expect(said).toEqual([null, null]);
     expect([await ring(), await ring([rule.station]), await ring(["08XX999"])]).toEqual([["p", "v"], ["v"], ["p", "v"]]);
   });
 });

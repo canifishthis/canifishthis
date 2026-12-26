@@ -12,7 +12,7 @@ import { useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import { flowBarDescribe, FLOW_LEGEND, GAUGE_PAGE_WORDS } from "@app/core";
 import type { StationId } from "@app/data";
-import { gaugeReadingVM, noRecordLine, readingQuantityOf, useSeries, useStationChart, useStationReading, type ChartSource } from "@app/ui";
+import { gaugeReadingVM, noRecordLine, useNoSignal, readingQuantityOf, useSeries, useStationChart, useStationReading, type ChartSource, type PanelFeed } from "@app/ui";
 import type { WaterSource } from "@app/data";
 import { LegendRamp } from "./Chrome";
 import { ErrorState } from "./ErrorState";
@@ -31,7 +31,7 @@ export type GaugeReadingSource = ChartSource & Pick<WaterSource, "gaugeNow">;
 export function GaugeReading({ source, station, palette, theme, feed, notes, tidal = false }: {
   source: GaugeReadingSource; station: StationId; palette: Palette; theme: string;
   /** the feed whose observations the chart draws before the envelope lands (the site's `httpFeed`, the app's feed) */
-  feed?: Parameters<typeof useStationChart>[2]["feed"];
+  feed?: Partial<PanelFeed> | null;
   /** the notes the page puts under the chart for the quantity it shows (the tide, on Level: `gaugeNotes`); the app's, from the release */
   /** the station is flagged tidal (`gauge.tidal`): its Level has no trend word, the tide swings it */
   tidal?: boolean;
@@ -46,8 +46,10 @@ export function GaugeReading({ source, station, palette, theme, feed, notes, tid
                                                ...(rq ? { reports: c!.reports ?? null, readingQuantity: rq.quantity } : {}) });
   // the last day's measured flow, for the trend word (the 72 h series, shared with the chart's own asks)
   const day = useSeries(source, station, "72h", rq?.quantity, undefined, rq !== null);
-  const r = got.state === "ready" ? gaugeReadingVM(c, day.state === "ready" ? day.value ?? null : null, undefined, tidal) : null;
-  const noRecord = noRecordLine(vm.shown, vm.banded, vm.known, rq ? c!.reports : null, c?.offRecord ?? null);
+  // (T1950) the phone has had no signal since the reading it holds
+  const lost = useNoSignal(feed, station), noSignal = lost.state === "ready" ? lost.value : null;
+  const r = got.state === "ready" ? gaugeReadingVM(c, day.state === "ready" ? day.value ?? null : null, undefined, tidal, noSignal) : null;
+  const noRecord = noSignal ? null : noRecordLine(vm.shown, vm.banded, vm.known, rq ? c!.reports : null, c?.offRecord ?? null);
   const failed = got.state === "failed" || vm.chart.state === "failed" || vm.series.state === "failed";
   return (
     <View testID="gauge-reading" onLayout={measure} style={{ gap: SPACE.s3 }}>

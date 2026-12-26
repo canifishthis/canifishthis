@@ -1,10 +1,10 @@
 # T1739 — A water page on the website shows the right day's rules by itself
 
-Status: IN PROGRESS — built, in its pull request
+Status: IN PROGRESS — two pull requests: the day switches, then the checking sign
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1739 | A water page on the website shows the right day's rules by itself | IN PROGRESS | — | the pull request; the copy for 1.1.0 |
+| T1739 | A water page on the website shows the right day's rules by itself | IN PROGRESS | — | both pull requests merged |
 
 Release: this release
 Affects: web app
@@ -29,6 +29,17 @@ loaded. On January 1 about 1,600 waters close (8 in 100 of the waters looked at)
 
 `app/tools/seo/days.ts` (what is stored), `daysScript.ts` (what the browser runs), `pane.tsx` (the drawing).
 
+## The checking sign
+Dawson, 2026-12-23: "For the point it is checking for new updates it could show a spinner somewhere or something?" Shown three places in
+pictures, he chose "C: a small box at the bottom".
+- While the drawn page is up, a small box at the bottom says "Checking for updates" beside the app's loading fish. It goes when the app takes
+  over. It moves nothing, and a press goes through it. It waits 0.3 s first, as every loading sign of the app does.
+- It never turns for ever. With no connection, when the app's script does not come, or after 60 s, it says "Could not check for updates" for
+  10 s and goes. A page that hides its answers says it in their place too, and that stays.
+- Back online it checks again, and asks for the app's script again if it had not come.
+- With scripts off there is no sign, because nothing is being checked.
+- The fish is one file of the site (18 KB), so no page carries it. `app/tools/seo/stillSign.ts`.
+
 ## Measured (release r-82fc4a03690c, built for December 22)
 - 37 waters opened on up to 9 later days, 276 comparisons with a page freshly drawn on that day: all the same. The review did
   226 more, from four build days: all the same. After the review the changes are stored in smaller pieces, checked again: 91, all the same.
@@ -39,4 +50,6 @@ loaded. On January 1 about 1,600 waters close (8 in 100 of the waters looked at)
 - Not looked at in a real browser on a slow line: the build day's answer ("As of Dec 22") may show for a moment before the day's own.
 
 ## Owner
-- [ ] 2026-12-23 — Are these words right: "Checking today's rules" while the page waits for the app, and "As of Dec 22" with scripts off?
+- [x] 2026-12-23 — Which sign while a page checks for updates? Dawson: "C: a small box at the bottom".
+- [x] 2026-12-23 — "Could not check for updates" when offline, "Checking today's rules" while answers are hidden, "As of Dec 22" when a
+  browser blocks scripts. Dawson, on the card "Use these three new lines on the website's water pages?": "Use all three".

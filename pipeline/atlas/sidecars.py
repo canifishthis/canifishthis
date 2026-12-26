@@ -49,7 +49,7 @@ from pipeline.atlas.splits.splits import dump_resolved, order_resolved
 #: the build's own and then written through the link, into the source atlas.
 SIDECARS = ("region_home.json", "registry.json", "item_points.json", "merge_report.json", "slough_fold_report.json",
             "one_water_report.json", "splits.resolved.json", "lake_loop_report.json", "wbk_variant_report.json",
-            "shown_name_report.json", "widening_fold_report.json")
+            "shown_name_report.json", "widening_fold_report.json", "river_call_report.json")
 
 
 def disagreements(build: Path, out: Path) -> list[str]:
@@ -119,9 +119,10 @@ def enrich_resolved(rows: list[dict], curated_defs, *, strict: bool = True) -> l
     return out
 
 
-#: (T1493 lane K) the reports of the registry FOLDS (merge, confirmed sloughs, widening ponds, lake loops): written by
+#: (T1493 lane K) the reports of the registry FOLDS (merge, confirmed sloughs, widening ponds, ponds called the river, lake loops): written by
 #: the atlas build only; a sidecar run copies them (`write_sidecars`), it never folds
-FOLD_REPORTS = ("merge_report.json", "slough_fold_report.json", "widening_fold_report.json", "lake_loop_report.json")
+FOLD_REPORTS = ("merge_report.json", "slough_fold_report.json", "widening_fold_report.json", "river_call_report.json",
+                "lake_loop_report.json")
 #: the curated inputs of those folds (`atlas.inputs` keys): changed since the build, a sidecar run is refused
 FOLD_INPUTS = ("curated:waters.slough_calls", "curated:waters.pond_calls", "curated:waters.areas")
 

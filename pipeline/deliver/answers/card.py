@@ -370,6 +370,17 @@ def _duty_band(r, lo: float, hi: float) -> str:
     return common.band_words(a, b, *edges(sides, a, b))
 
 
+#: (T1675, r3-gear-5) a yearly limit over several fish names them. False = the mutation pin: "5 a year" on each sheet
+A_YEARLY_LIMIT_NAMES_ITS_FISH = True
+
+
+def _yearly_fish(r) -> str:
+    """The fish a yearly limit counts together, where it holds more than one: ", lake trout and Dolly
+    Varden/bull trout together" (Shuswap and Mara lakes, p.28: "5 a year" on each sheet read as 5 of each)."""
+    fish = common.expand(r.x.get("species") or [])
+    return f", {common.lc_names(fish)} together" if len(fish) > 1 and A_YEARLY_LIMIT_NAMES_ITS_FISH else ""
+
+
 def licence_duty(l: dict, lo: float, hi: float) -> Optional[str]:
     """A decided line's yearly limit or record duty in the card's words ("10 a year", "record each on your licence right
     away", a banded one naming its band); None for any other line. `_duties` and the trout table's fish sheet (T810 H)
@@ -377,7 +388,7 @@ def licence_duty(l: dict, lo: float, hi: float) -> Optional[str]:
     r = l["r"]
     if l["t"] == "annual" and isinstance(r.f.get("take"), (int, float)):
         band = _duty_band(r, lo, hi)
-        return f"{_js(r.f['take'])} {band} a year" if band else f"{_js(r.f['take'])} a year"
+        return f"{_js(r.f['take'])} {band + ' ' if band else ''}a year{_yearly_fish(r)}"
     if l["t"] == "record" or (l["t"] == "duty" and r.f.get("record_retention")):
         band = _duty_band(r, lo, hi)
         # UR1 G; ROUND20g 2 (owner: fewer words); T763: a banded duty names its band
@@ -470,6 +481,18 @@ def trout_only(r) -> bool:
     return bool(sp) and set(sp) <= common.trout_char()
 
 
+def may_be_held(r, status_of) -> bool:
+    """(T1887, r37-eyes-5) Whether a possession rule has a fish to hold today: False when it names its fish and every one the
+    water has must go back or is closed (`status_of(S)`: its answers' statuses, none for a fish the frame does not hold).
+    Region 7B's "Possession: the daily quota for Arctic grayling" stood on May 1, when every grayling goes back; bull
+    and lake trout's own line already stands only on a kept row, and a yearly limit is hidden the same way (RULINGS Q32)."""
+    sp = r.f.get("species") or []
+    if "ALL_GAME_FISH" in sp:
+        return True
+    said = [st for S in common.expand(sp) for st in status_of(S)]
+    return not said or any(st in common.KEEPS for st in said)
+
+
 def page_line(P, model: dict) -> Optional[dict]:
     """THE PAGE'S POSSESSION ROW, CHOSEN ONCE IN PYTHON (trout plan F0, contract 2.11; `RowsFrame.page_possession`, rows 34
     only): {lead, also}; None where nothing is left for it to say (no rule has the role `possession` or
@@ -481,7 +504,8 @@ def page_line(P, model: dict) -> Optional[dict]:
     goes) and the rule; null where no multiplier speaks (a water whose only possession rule is its own count: its line
     says it). `also` [{says, src}]: the lines the page row keeps under the lead — every other multiplier of another
     number of days, then the water's own possession counts (`possession_cap`), in the frame's order — LESS every rule
-    whose fish are all trout or char (`trout_only`): those are said on the table's rows (`possession_duty`; fight #3).
+    whose fish must all go back today (`may_be_held`) and every rule whose fish are all trout or char (`trout_only`):
+    those are said on the table's rows (`possession_duty`; fight #3).
     A rule with no sentence is refused (the app drew no row there: a silent gap)."""
     from pipeline.deliver.answers.display.rule import possession_value, rule_facts
     per = possession_role_rules(P, model)
@@ -502,7 +526,8 @@ def page_line(P, model: dict) -> Optional[dict]:
         out_lead = {"says": says(lead), "value": possession_value(lead.f), "src": lead.key}
     also = [r for r in per if r is not lead and float(r.f.get("per_daily") or 0) != float(lead.f["per_daily"])] \
         if lead is not None else []
-    also = [{"says": says(r), "src": r.key} for r in also + caps if not trout_only(r)]
+    status_of = lambda S: [v["status"] for v in (model["R"].get(S) or {}).values() if v]      # noqa: E731
+    also = [{"says": says(r), "src": r.key} for r in also + caps if not trout_only(r) and may_be_held(r, status_of)]
     if out_lead is None and not also:
         return None                             # only trout- or char-only counts: the table's rows say them
     return {"lead": out_lead, "also": also}

@@ -11,10 +11,11 @@
  * line, no number placed: the model's `view.map` false) shows its words and its list alone; with nothing to say there is no
  * model and no card (AGENTS 32). Text at the app's TYPE sizes; the number badges as the map draws them (13 px).
  */
-import { useContext, useMemo, useState } from "react";
+import { useContext, useMemo } from "react";
 import { View } from "react-native";
 import { factsMapFrame, fitCamera, INFO_MAP_WORDS, infoMapLock, type AlongRow } from "@app/core";
-import { mapError, useLayoutClass, type StreamMapModel } from "@app/ui";
+import { useMapFault } from "./mapFault";
+import { useWindowClass, type StreamMapModel } from "@app/ui";
 import { ErrorState } from "../ErrorState";
 import { infoMarkColours, reachKeyColours } from "@app/map/colours";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -25,9 +26,10 @@ import { FactsWindowContext } from "../shell/factsWindow";
 import { useFactsWindowSlot } from "../shell/useFactsWindowSlot";
 import { FactsWindowCover } from "../shell/FactsWindowCover";
 import { MAP_EDGE, round, SPACE, type Palette } from "../theme";
-import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
+import { LABEL_SCALE, TYPE } from "../type";
 import { Badge, BadgeRow } from "../Badge";
 import { useCappedScale } from "../textScale";
+import { MapNameChip } from "./MapNameChip";
 import { SmallMapKey } from "./SmallMapKey";
 import { STREAM_CARD_GROUPS, STREAM_CARD_MODES } from "../InfoPanels";
 import { zoomButtonsShown } from "../MapRail";
@@ -96,9 +98,8 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, testID = 
   const lock = useMemo(() => (box ? infoMapLock(box, { maxZoom: FRAME_MAX_ZOOM, width: FRAME_W, height: STREAM_MAP_HEIGHT, pad: FRAME_PAD }) : null),
                        [box]);
   // (W46) a map failure is reported AND said under the map, never a map quietly missing its reach line or numbers
-  const [failed, setFailed] = useState(false);
-  const onError = (e: Error) => { mapError(e); setFailed(true); };
-  const zoomControls = zoomButtonsShown(useLayoutClass());   // (T1510) as the Facts map: none on a phone-wide window
+  const { failed, onError, onWhole } = useMapFault();
+  const zoomControls = zoomButtonsShown(useWindowClass());   // (T1510) as the Facts map: none on a phone-wide window
   return (
     <View testID={testID} style={{ borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box, backgroundColor: palette.card,
                                    overflow: "hidden" }}>
@@ -107,7 +108,7 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, testID = 
         <View testID={`${testID}-map`} accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)}
               style={{ height: STREAM_MAP_HEIGHT, borderBottomWidth: 1, borderBottomColor: palette.line }}>
           <MiniMap at={tiles!} palette={palette} theme={theme} camera={camera!} height={STREAM_MAP_HEIGHT} bare creditsChip zoomControls={zoomControls}
-                   view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} lockTo={lock} />
+                   view="plain" basemap={basemap} waterLine={{ sections: sections as never, box }} info={info} onError={onError} onWhole={onWhole} lockTo={lock} />
           <MapLayersMini palette={palette} testID={`${testID}-layers`} />
         </View>
       )}
@@ -161,25 +162,26 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, testID = 
  * the top-left, no expand button. The height is the lake's own rule (`factsMapFrame`:
  * 160 to 320 px from the water's shape). `fill`: the wide split's map pane. Draws nothing without a model that has a map.
  */
-export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, name = null, fill = false, paneHeight = 600, testID = "stream-pinned-map" }: {
+export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, name = null, fill = false, low = false, paneHeight = 600, testID = "stream-pinned-map" }: {
   model: StreamMapModel; tiles: TileEndpoints; theme: string; palette: Palette; basemap?: MapProps["basemap"];
   width: number; name?: string | null; fill?: boolean; paneHeight?: number; testID?: string;
+  /** (T1817) in a low window: the least height (core `factsMapFrame`) */
+  low?: boolean;
 }) {
   const { view, stem, box, key } = model;
   const frame = useMemo(() => {
     if (!box) return null;
     if (fill) return { height: paneHeight, camera: fitCamera(box, FRAME_MAX_ZOOM, width, paneHeight, FRAME_PAD), pad: FRAME_PAD, room: null };
-    const f = factsMapFrame(box, { width, edge: MAP_EDGE, maxZoom: FRAME_MAX_ZOOM });
+    const f = factsMapFrame(box, { width, edge: MAP_EDGE, maxZoom: FRAME_MAX_ZOOM, low });
     return { height: f.height, camera: f.camera, pad: f.room.top, room: f.room };
-  }, [box, width, fill, paneHeight]);
+  }, [box, width, fill, low, paneHeight]);
   // (T1536 A) each "Along the river" number is named on the map once zoomed in (`INFO_NAMES_FROM`)
   const info = useMemo(() => ({ key, box, stem, reach: view.reach, marks: view.marks, access: null,
                                 names: Object.fromEntries((view.along?.rows ?? []).map((r) => [r.n, r.words])) }), [key, box, stem, view]);
   const shade = reachKeyColours(theme);
   const sections = useMemo(() => [...(stem?.spans.map((s) => s.sid) ?? []), ...(stem?.off ?? []), ...(stem?.polys ?? [])], [stem]);
   const lock = useMemo(() => (box && frame ? infoMapLock(box, { maxZoom: FRAME_MAX_ZOOM, width, height: frame.height, pad: frame.pad }) : null), [box, frame, width]);
-  const [failed, setFailed] = useState(false);
-  const onError = (e: Error) => { mapError(e); setFailed(true); };
+  const { failed, onError, onWhole } = useMapFault();
   const lines = Math.ceil(2 * useCappedScale());
   // (T1506) a window onto the browse map kept under the card (`shell/factsWindow.ts`): this slot draws no map of its own
   const store = useContext(FactsWindowContext);
@@ -188,7 +190,7 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
     ? { key: `stream:${box.join(",")}`, box, maxZoom: FRAME_MAX_ZOOM, room: frame.room, info,
         look: { modes: STREAM_CARD_MODES, groups: STREAM_CARD_GROUPS, sections: sections as never } } : null, frame?.height ?? 0);
   // (T1571, owner 2026-12-14 "under the name") the Key stands under the name box; without one (the wide split) it keeps the bottom
-  const keyPlace = name && !fill ? "inline" : "bottom";
+  const keyPlace = name ? "inline" : "bottom";
   const keyRoom = Math.max(KEY_TARGET, (frame?.height ?? 0) - 2 * MAP_EDGE - 40 * lines - KEY_TARGET - 2 * SPACE.s2);
   if (!view.map || !frame) return null;
   const keyEl = view.reach && (
@@ -203,28 +205,26 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
       </View>
     } />
   );
+  // (T1687) the window's class, as the lake's map: a desktop's card is as narrow as a phone, its window is not
+  const windowClass = useWindowClass(), zoomControls = (fill && !name) || zoomButtonsShown(windowClass);
   return (
     <View testID={testID} pointerEvents={slot.on ? "box-none" : undefined} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
       <View ref={slot.ref} onLayout={slot.on ? slot.onLayout : undefined} pointerEvents={slot.on ? "box-none" : undefined}
             accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)} style={fill ? { flex: 1, overflow: "hidden" } : { height: frame.height, overflow: "hidden" }}>
         {!slot.on && (
         <MiniMap at={tiles} palette={palette} theme={theme} camera={frame.camera} height={frame.height} style={fill ? { flex: 1 } : undefined} bare creditsChip
-                 zoomControls={fill} view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} lockTo={lock}
+                 zoomControls={zoomControls} view="plain" basemap={basemap} waterLine={{ sections: sections as never, box }} info={info} onError={onError} onWhole={onWhole} lockTo={lock}
                  modes={STREAM_CARD_MODES} groups={STREAM_CARD_GROUPS} highlight={sections as never} focus selection="dim" />
         )}
         {/* (T1629) the window covered until the browse map has drawn its fit */}
         {slot.covered && <FactsWindowCover palette={palette} testID={`${testID}-window-cover`} />}
-        <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={fill} />
+        <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={zoomControls} />
         {/* (T1536 A, owner 2026-12-11) the reach line's key is ON the map, behind the Key button (the one key pattern) */}
         {keyPlace !== "inline" && keyEl}
-        {name && !fill && (
-          <View pointerEvents="box-none" style={{ position: "absolute", left: MAP_EDGE, right: MAP_EDGE, top: MAP_EDGE, alignItems: "flex-start" }}>
-            <View testID={`${testID}-name`} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,
-                                                    borderRadius: palette.r.box, paddingHorizontal: SPACE.s2, paddingVertical: SPACE.s1, ...palette.lift }}>
-              <Text accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
-            </View>
+        {name && (
+          <MapNameChip name={name} palette={palette} testID={`${testID}-name`}>
             {keyPlace === "inline" && keyEl}
-          </View>
+          </MapNameChip>
         )}
       </View>
       {failed && <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.mapFailed} testID={`${testID}-failed`} />}

@@ -46,6 +46,8 @@ export interface FeedSpec {
   /** Hand a changed index to its loader, whole (its text, and its bytes); throw to refuse it (not a feed): nothing of
    *  it is kept. */
   apply?(text: string, bytes: Uint8Array): void | Promise<void>;
+  /** (T1950) A check that brought nothing new: the origin answered (true), or the line was dead (false). An HTTP error is neither. */
+  asked?(answered: boolean): void;
 }
 
 export interface ReleaseSpec {
@@ -217,6 +219,8 @@ export interface ReleaseStatus extends SourceStatus {
   readonly queued?: boolean;
   /** (T251) `app-too-old`: the app version the release asks for */
   readonly needsApp?: string | null;
+  /** (T1980) true once the server's manifest was read this session and names the set in use; false while it was not, or names another one. */
+  readonly newest?: boolean;
 }
 
 export interface UpdateSnapshot {
@@ -433,10 +437,12 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
     const r = await checkObject(spec.url, refusedWas ? { etag: refusedWas.etag, sha256: refusedWas.sha256 } : kept.seen[spec.id] ?? null, f);
     if (r.kind === "failed") {
       feeds.set(spec.id, failSource(feeds.get(spec.id)!, r.error, r.offline));
+      if (r.offline) spec.asked?.(false);
       emit({ source: spec.id, kind: "failed", status: r.status, bytes: 0, ms: now() - t0, error: r.error,
              errorClass: errorClassOf(r.error, r.offline), before });
       return false;
     }
+    if (r.kind === "unchanged") spec.asked?.(true);
     if (r.kind === "unchanged" && refusedWas) {
       // (T676 item 2) the same index this app is too old for: still refused, the need held (a restart's gate too)
       if (r.etag) kept.refused![spec.id] = { ...refusedWas, etag: r.etag };
@@ -625,6 +631,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
       relSeen = { etag: r.etag, sha256: r.sha256 };
       const g = gate(m);
       const moved = releaseMoved(held, m);
+      release = { ...release, newest: !moved };
       if (!g.ok && moved) tooOld = { m, need: g.need };
       pending = moved && g.ok && !wentBack.has(m.data_release) ? m : null;
       emit(tooOld ? { source: "release", kind: "app-too-old", status: r.status, bytes: r.got, ms: now() - t0, before,
@@ -675,16 +682,20 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
   const backoff = (failures: number, every: number) =>
     Math.min(every, Math.min(P.maxRetryMs, P.retryMs * 2 ** Math.max(0, failures - 1)));
 
+  /** (T1762) when a last check was, 0 for never: one later than now was stamped while the phone's clock was ahead, says
+   *  nothing of how old the data is, and counts as never — else nothing is checked until the clock gets there again */
+  const lastAt = (at: number | null, t: number) => (at !== null && at <= t ? at : 0);
+
   function reschedule(): void {
     if (!started) return;
     const t = now();
     const worstFeed = Math.max(0, ...[...feeds.values()].map((s) => s.failures));
-    const lastFeed = Math.min(...[...feeds.values()].map((s) => (s.error ? s.failedAt : s.checkedAt) ?? 0));
+    const lastFeed = Math.min(...[...feeds.values()].map((s) => lastAt(s.error ? s.failedAt : s.checkedAt, t)));
     nextFeedAt = o.feeds.length
       ? (worstFeed > 0 ? t + backoff(worstFeed, P.feedEveryMs) : Math.max(t, lastFeed + P.feedEveryMs))
       : Infinity;
     if (release) {
-      const last = (release.error ? release.failedAt : release.checkedAt) ?? 0;
+      const last = lastAt(release.error ? release.failedAt : release.checkedAt, t);
       // (T1310) a stage in flight (a Wi-Fi-only one can wait for hours) reads nothing, so its check is due an interval
       // after now — never "overdue" every second against a `checkedAt` that cannot move under it. (T1692) The same for
       // a downloaded release waiting for its restart: `checkRelease` asks nothing then either
@@ -700,7 +711,9 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
   function tick(): void {
     timer = null;
     const t = now();
-    void service.check({ feeds: t >= nextFeedAt - 500, release: t >= nextReleaseAt - 500 });
+    // (T1762) due more than its interval from now: planned while the clock was ahead, so due now
+    const due = (at: number, every: number) => t >= at - 500 || (Number.isFinite(at) && at - t > every);
+    void service.check({ feeds: due(nextFeedAt, P.feedEveryMs), release: due(nextReleaseAt, P.releaseEveryMs) });
   }
 
   const service: UpdateService = {
@@ -709,8 +722,8 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
       started = true;
       if (o.lifecycle) unsubs.push(o.lifecycle.subscribe(() => {
         const t = now();
-        const feedsDue = [...feeds.values()].some((s) => t - (s.checkedAt ?? 0) > P.foregroundAfterMs.feeds);
-        const relDue = !!release && t - (release.checkedAt ?? 0) > P.foregroundAfterMs.release;
+        const feedsDue = [...feeds.values()].some((s) => t - lastAt(s.checkedAt, t) > P.foregroundAfterMs.feeds);
+        const relDue = !!release && t - lastAt(release.checkedAt, t) > P.foregroundAfterMs.release;
         if (feedsDue || relDue) void service.check({ feeds: feedsDue, release: relDue });
       }));
       if (o.network?.subscribe) unsubs.push(o.network.subscribe((online) => {
@@ -787,7 +800,7 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
       const moved = !!held && releaseMoved(held, m), g = gate(m);
       pending = moved && g.ok && !wentBack.has(m.data_release) ? m : null;
       const t = now();
-      release = { ...release, checkedAt: t };
+      release = { ...release, checkedAt: t, newest: !!held && !moved };
       if (moved && !g.ok) {
         release = { ...release, phase: "app-too-old", target: m.data_release, targetDate: manifestDate(m), needsApp: g.need };
         emit({ source: "release", kind: "app-too-old", before: held?.release ?? null, after: m.data_release,

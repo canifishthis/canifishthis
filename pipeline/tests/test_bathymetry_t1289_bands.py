@@ -469,3 +469,67 @@ def test_a_lone_vertex_within_the_rounding_of_its_neighbours_line_is_dropped_a_s
               1: shapely.Polygon([(10, 0), (20, 0), (20, 10), (10, 10), (10, 5)])}
     kept, n = DB._drop_lone_straight_vertices(shared)
     assert n == 0 and (10.0, 5.0) in kept[0].exterior.coords and (10.0, 5.0) in kept[1].exterior.coords
+
+
+# ---- T1930: how much of a lake is shallow, from its own bands ---------------------------------------------------------
+
+def _band(deep, geom):
+    return {"deep_m": deep, "geom": geom}
+
+
+def test_the_shallow_share_is_the_charted_water_inside_the_line_nearest_6_m():
+    water = [_band(3.0, box(0, 0, 10, 100)), _band(6.0, box(10, 0, 25, 100)), _band(9.0, box(25, 0, 60, 100)), _band(None, box(60, 0, 100, 100))]
+    assert PC.shoal(water, box(0, 0, 100, 100)) == {"shoal_pct": 25}
+    # a feet chart's 20 ft line is 6.096 m, and the whole lake may lie inside it
+    assert PC.shoal([_band(6.096, box(0, 0, 100, 100))], box(0, 0, 100, 100)) == {"shoal_pct": 100}
+    # of two lines near it the nearest speaks
+    assert PC.shoal([_band(5.6, box(0, 0, 40, 100)), _band(6.1, box(40, 0, 50, 100)), _band(None, box(50, 0, 100, 100))],
+                    box(0, 0, 100, 100)) == {"shoal_pct": 50}
+
+
+def test_the_rim_drawn_past_the_shore_is_not_counted_as_shallow_water():
+    """The bands reach 2 m past the lake's outline, and that rim is all in the shallowest band: a small lake would read too shallow."""
+    lake = box(0, 0, 100, 100)
+    rim = [_band(6.0, box(-5, -5, 105, 105).difference(box(50, 0, 100, 100))), _band(None, box(50, 0, 100, 100))]
+    assert PC.shoal(rim, lake) == {"shoal_pct": 50}
+
+
+def test_a_chart_that_cannot_say_how_much_is_shallow_says_why():
+    lake = box(0, 0, 100, 100)
+    assert PC.shoal([], lake) == {"shoal_pct": None, "shoal_why": "no bands"}
+    # lines at 5 and 10 m: the share is somewhere between the two, so none is said
+    assert PC.shoal([_band(5.0, box(0, 0, 50, 100)), _band(10.0, box(50, 0, 100, 100))], lake) == {
+        "shoal_pct": None, "shoal_why": "no line near 6 m"}
+    # a shallow pond whose deepest line is above 6 m: the chart's open band has no depth to go by
+    assert PC.shoal([_band(3.0, box(0, 0, 50, 100)), _band(None, box(50, 0, 100, 100))], lake)["shoal_why"] == "no line near 6 m"
+    # a chart of one bay, and one that reaches far past the lake
+    assert PC.shoal([_band(6.0, box(0, 0, 5, 100))], lake) == {"shoal_pct": None, "shoal_why": "covers 5 % of the lake"}
+    assert PC.shoal([_band(6.0, box(0, 0, 130, 100))], lake) == {"shoal_pct": None, "shoal_why": "covers 130 % of the lake"}
+
+
+def test_each_lake_of_a_two_lake_sheet_and_a_digitised_lake_say_their_own_share():
+    from shapely.ops import unary_union
+    lakes = {1: box(0, 0, 100, 100), 2: box(200, 0, 300, 100)}
+    bs = [{"item": "wbk:1", **_band(6.0, box(0, 0, 25, 100))}, {"item": "wbk:1", **_band(None, box(25, 0, 100, 100))},
+          {"item": "wbk:2", **_band(6.0, box(200, 0, 280, 100))}, {"item": "wbk:2", **_band(None, box(280, 0, 300, 100))}]
+    assert [PC.shoal([b for b in bs if b["item"] == f"wbk:{w}"], o)["shoal_pct"] for w, o in lakes.items()] == [25, 80]
+    lake = box(0, 0, 1000, 1000)
+    dig = {"wbk:5": {"id": 8, "name": "Free Lake", "survey_date": "1981-07-14", "surface": lake, "outline": lake, "item": "wbk:5", "items": ["wbk:5"],
+               "slices": [(6.0, box(100, 100, 900, 900)), (12.0, box(300, 300, 700, 700))]}}
+    _p, facts, rep, bands = PC.build(_frozen([]), read_contours=lambda r: [], outlines={}, inputs={"placings_sha256": "p"}, digitised=dig)
+    assert unary_union([b["geom"] for b in bands]).area == pytest.approx(1e6, rel=.02)
+    assert [(f["item"], f["shoal_pct"]) for f in facts["lakes"]] == [("wbk:5", 36)] and rep["shoal"] == {"said": 1, "not_said": {}}
+
+
+def test_the_producer_writes_each_lakes_share_and_counts_the_lakes_that_say_none():
+    outlines = {1: box(-1e7, -1e7, 1e7, 1e7)}
+    _p, facts, rep, _b = _build([_row()], lambda r: sheet())
+    # the test's outline is far larger than its chart, and the chart has no 6 m line
+    assert [f["shoal_pct"] for f in facts["lakes"]] == [None] and rep["shoal"]["said"] == 0
+    assert rep["shoal"]["not_said"] == {"wbk:1": "covers 0 % of the lake"}
+    six = [(-6.0 if z == -5.0 else z, k, pts) for z, k, pts in sheet()]
+    bands = _build([_row()], lambda r: six)[3]
+    from shapely.ops import unary_union
+    outlines[1] = unary_union([b["geom"] for b in bands])
+    _p, facts, rep, _b = PC.build(_frozen([_row()]), read_contours=lambda r: six, outlines=outlines, inputs={"placings_sha256": "p"})
+    assert [f["shoal_pct"] for f in facts["lakes"]] == [36] and rep["shoal"] == {"said": 1, "not_said": {}}     # 1000² less 800² of 1000²

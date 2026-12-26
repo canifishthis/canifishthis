@@ -9,8 +9,9 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { streamMapView, type RunSheetVM, type WaterFactsOf } from "@app/core";
-import type { ItemId, SectionId } from "@app/data";
+import { parseStockingFeed, STOCKING_FEED_FORMAT, streamMapView, type RunSheetVM, type WaterFactsOf } from "@app/core";
+import { createNotifySettings, type ItemId, type SectionId } from "@app/data";
+import { createUnitsSetting, NotifyRoot, UnitsRoot } from "@app/ui";
 import { makeFixtureSource } from "@app/data/fixture";
 import { LIGHT } from "../theme";
 import { fraserHope } from "./fixtures";
@@ -29,7 +30,7 @@ afterEach(() => { cleanup(); opened.length = 0; held.stream = { state: "ready", 
 
 const facts = (over: Partial<WaterFactsOf>): WaterFactsOf =>
   ({ species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null,
-     access_osm: null, falls_osm: [], fishways: [], access_points: [], ...over });
+     access_osm: null, falls_osm: [], fishways: [], access_points: [], park_near: null, ...over });
 const LAKE_FACTS = facts({
   lake: { max_depth: 56.4, max_depth_source: "survey", max_depth_year: 1960, mean_depth: 24.5, mean_depth_year: 1960, secchi: 9,
           secchi_year: 1978, shoal_pct: 6, shoal_year: 1978, elevation: 187, shoreline: 16.8, survey_report: 1234 },
@@ -65,6 +66,35 @@ describe("a lake with everything", () => {
     expect(screen.getByTestId("info-fish-RB").getAttribute("aria-label")).toBe("Rainbow trout. Last seen 2016. Seen spawning.");
     expect(screen.getByTestId("info-fish-caption").textContent).toBe("Seen in Known BC Fish Observations. A fish not listed may still be here.");
     expect(screen.getByTestId("runs-table")).toBeTruthy();
+  });
+  it("(T200) a part of a split lake shows the whole lake's stocking, by which the list names it, and its alert is the whole lake's; weights follow the Units setting", async () => {
+    const feed = parseStockingFeed({ format: STOCKING_FEED_FORMAT, minAppVersion: "0.0.0", checkedAt: "2026-12-24T15:05:00Z", newest: "2026-12-07",
+      lakes: { "wbk:9": { rows: [["2026-12-07", "RB", "Yearling", 845, 700, "2026-12-08"]] } } })!;
+    let kept: string | null = null;
+    const settings = createNotifySettings({ read: () => kept, write: (t) => { kept = t; } });
+    const platform = { permission: async () => "granted", ask: async () => "granted", openSettings: () => {}, schedule: async () => {}, onResume: () => () => {} };
+    held.facts = { ...LAKE_FACTS, whole: { item: "wbk:9", name: "Shannon Lake" } } as WaterFactsOf; held.vm = null;
+    render(<UnitsRoot setting={createUnitsSetting({ read: () => "imperial", write: () => {} })}><NotifyRoot controls={{ settings, platform } as never}>
+      <WaterInfo source={source("lake", 10) as never} item={WATER} tapSid={12 as SectionId} palette={LIGHT} runs={runs} offered stocking={{ feed, loading: false }} />
+    </NotifyRoot></UnitsRoot>);
+    fireEvent.click(await screen.findByTestId("info-stocked-all"));
+    expect(screen.getAllByTestId("info-stocked-line")[0]!.textContent).toBe("Rainbow troutDec 7, 2026, Catchable size845 fishabout 1.5 lb each");
+    fireEvent.click(await screen.findByTestId("stock-alert"));
+    await waitFor(() => expect(settings.read().stocking).toMatchObject([{ item: "wbk:9", name: "Shannon Lake", on: true }]));
+  });
+  it("(T1658) a part of a split lake says the facts are the whole lake's, before the tiles and in the small print under them; a whole lake says nothing", async () => {
+    mount("lake", 38920, { ...LAKE_FACTS, whole: { item: "wbk:9", name: "Kootenay Lake" } } as WaterFactsOf);
+    const said = await screen.findByTestId("info-whole-lake");
+    expect(said.textContent).toBe("These facts are for all of Kootenay Lake. The size is for this part only.");
+    expect(said.compareDocumentPosition(screen.getByTestId("info-tiles")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // (owner 2026-12-22: "yes but add disclaimer to bottom") and first in the small print under the tiles
+    const small = screen.getByTestId("info-tiles-caption").textContent!;
+    expect(small.startsWith("These facts are for all of Kootenay Lake. The size is for this part only. ")).toBe(true);
+    cleanup();
+    mount("lake", 500, LAKE_FACTS);
+    await screen.findByTestId("info-tiles");
+    expect(screen.queryByTestId("info-whole-lake")).toBeNull();
+    expect(screen.getByTestId("info-tiles-caption").textContent).toBe(small.slice("These facts are for all of Kootenay Lake. The size is for this part only. ".length));
   });
   it("More about this lake is shut and says what is inside; opened, the survey report leaves the app", async () => {
     mount("lake", 500, LAKE_FACTS);
@@ -132,5 +162,25 @@ describe("(T1332 U-map) a stream's map card", () => {
     mount("stream", null, RIVER_FACTS);
     expect((await screen.findByTestId("stream-map-failed")).textContent).toBe("This map could not be read. That is a fault, not missing data.");
     expect(screen.getByTestId("info-tiles")).toBeTruthy();
+  });
+});
+
+describe("runs that the fish map speaks against (T1849)", () => {
+  const NONE = { salmon: "none", salmon_km: null, salmon_dam_below: null, steelhead: "none", steelhead_km: null, steelhead_dam_below: null } as const;
+  it("start shut with the doubt said; opened, the reason stands above the table", async () => {
+    mount("stream", null, facts({ ...RIVER_FACTS, reach: NONE }), fraserHope());
+    const toggle = await screen.findByTestId("info-runs-toggle");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.textContent).toBe("Fish runs hereNot sure: salmon and steelhead may not get up this river.");
+    expect(screen.queryByTestId("runs-table")).toBeNull();
+    fireEvent.click(toggle);
+    const why = screen.getByTestId("info-runs-doubt");
+    expect(why.textContent).toBe("The app's fish map says that salmon and steelhead cannot swim up this river. The runs below can be for a bigger area, or from old counts.");
+    expect(why.compareDocumentPosition(screen.getByTestId("runs-table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it("a river the fish do get up keeps its runs open, with no doubt", async () => {
+    mount("stream", null, RIVER_FACTS, fraserHope());
+    expect((await screen.findByTestId("info-runs-toggle")).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.queryByTestId("info-runs-doubt")).toBeNull();
   });
 });

@@ -3,7 +3,7 @@
  * load later on the web (T282) while the Shell keeps the draft from its first render.
  */
 import { useRef, useState } from "react";
-import { useOnLeave, usePhotoEdit, type SpotPhotos } from "@app/ui";
+import { useDraft, useOnLeave, usePhotoEdit, type SpotPhotos } from "@app/ui";
 import type { TabKey } from "../TabBar";
 import type { SpotDraft } from "../spot/SpotPage";
 import type { VisitDraft } from "../spot/VisitPage";
@@ -19,6 +19,7 @@ export function useSpotEdit(photos: SpotPhotos | undefined, openSpot: string | n
   const [edit, setEdit] = useState<SpotDraft | null>(null);
   // (T1317) a visit's own edit (its page): day, stars, clarity, notes; its photos are `photoEdit`'s
   const [visitEdit, setVisitEdit] = useState<VisitDraft | null>(null);
+  useDraft(edit !== null || visitEdit !== null);   // (T1698) no restart onto an update meanwhile
   // S1: the photos of the spot being edited; files added in an edit that is not saved are deleted with it
   const photoEdit = usePhotoEdit(photos);
   // (T1700) the visit's save under way. Leaving or Discard ENDS it: a save still reading the new day then writes nothing. One already
@@ -37,7 +38,7 @@ export function useSpotEdit(photos: SpotPhotos | undefined, openSpot: string | n
   // P01: a failed save or delete, said on the spot's screen; and a tab change asked for while an edit is unsaved
   const [spotError, setSpotError] = useState<string | null>(null);
   const [pendingTab, setPendingTab] = useState<PendingLeave | null>(null);
-  // (T1709) asked before a tapped alert or link leaves the open spot: true = held, its question is on the spot's page (`SpotHost`)
+  // (T1709) asked before a tapped alert or link leaves the open spot, or (T1731) the add page: true = held, the question is on that page
   const leaveGate = useRef<((go: () => void) => boolean) | null>(null);
   // (T1317) the visit whose page is open (null: the spot's page, and the latest visit for the Shell's day-flow); held here so the
   // Shell's day-flow reads the same visit the page shows

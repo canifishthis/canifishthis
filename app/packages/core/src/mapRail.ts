@@ -26,6 +26,8 @@ export const MY_LOCATION = {
   label: "My location",
   /** (T982, owner pick 2026-11-21) the one-line card on the map after the open's location ask was dismissed or refused: a tap asks again (or, refused for good, says how to turn it on) */
   offer: "Show my location",
+  /** (T2000, proposal) said aloud while the phone looks for the place */
+  finding: "Finding your location",
   /** the button's label while the dot is shown and the map is, or is not, following it */
   labelOn: "Follow my location",
   labelFollowing: "Stop following my location",
@@ -61,11 +63,16 @@ export const SPOTS_MENU = {
   emptyTitle: "No spots yet",
   /** (T819 item 15) two plain lines, and where spots are kept (the web's notice says the same: not on the website yet) */
   emptyBody: "Save the places you fish. A spot keeps the water, the day, the river and weather, your notes and your " +
-             "photos.\nAdd one below, or press and hold the map.\nSpots are saved on this phone and in the phone's backup. " +
+             "photos.\nTap Add at the top, or press and hold the map.\nSpots are saved on this phone and in the phone's backup. " +
              "They are not on the website yet.",
   refresh: "Refresh",
   refreshing: "Refreshing…",
   refreshLabel: "Refresh spots",
+  /** (T1732) Refresh was pressed and nothing came: said after the line that offers it. Proposed words, not agreed yet. */
+  refreshNone: {
+    offline: "You have no connection now. The app gets it when you are back online.",
+    failed: "The app could not get it now. Try again later.",
+  },
 } as const;
 
 /** The sheet a long press on the browse map raises over the provisional pin. Cancel leaves nothing behind. */

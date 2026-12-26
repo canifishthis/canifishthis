@@ -94,11 +94,45 @@ def test_ordinals_lower_and_digit_inside_a_word_kept():
     ("SALMON RIVER 1 (K’ÓMOKS)", "Salmon River 1 (K’ómoks)"),
     ("NZAW’T INDIAN RESERVE NO. 4A", "Nzaw’t Indian Reserve No. 4A"),
     ("PEKW'XE:YLES (PECKQUAYLIS) INDIAN RESERVE", "Pekw'xe:yles (Peckquaylis) Indian Reserve"),
+    ("CHE? TL'UK DEH", "Cheʔ Tl'uk Deh"),                    # its source lost the glottal stop, as in "Ts'il?os"
+    ("AJE? SALAA DEH", "Ajeʔ Salaa Deh"),
+    # T1921: as B.C. Parks writes it
+    ("TS'IL?OS PARK", "Ts’ilʔos Park"),
+    ("TA CH'ILA PARK [A.K.A. BOYA LAKE PARK]", "Tā Ch’ilā Park (Boya Lake Park)"),
+    ("HATHAYIM MARINE PARK [A.K.A. VON DONOP MARINE PARK", "Háthayim Marine Park (Von Donop Marine Park)"),
+    ("KHUTZEYMATEEN PARK [A.K.A. KHUTZEYMATEEN/K'TZIM-A-", "Khutzeymateen Park (Khutzeymateen/K’tzim-a-deen Grizzly Sanctuary)"),
+    ("SAY NUTH KHAW YUM PARK [A.K.A. INDIAN ARM PARK]", "Say Nuth Khaw Yum Park (Indian Arm Park)"),
+    ("DUNE ZA KEYIH PARK [A.K.A. FROG-GATAGA PARK]", "Dune Za Keyih Park (Frog-Gataga Park)"),
+    ("DUNE ZA KEYIH PROTECTED AREA (A.K.A. FROG-GATAGA P", "Dune Za Keyih Protected Area (Frog-Gataga)"),
+    ("swiws PARK", "swiws Park"),
 ])
 def test_an_area_name_is_cleaned_by_one_function(raw, shown):
-    from pipeline.deliver.bundle.place_names import area_display
+    from pipeline.deliver.bundle.place_names import area_display, area_name_uncleaned
     assert area_display(raw) == shown
     assert area_display(area_display(raw)) == shown          # cleaning a clean name changes nothing
+    assert not area_name_uncleaned(shown)
+
+
+def test_a_rules_place_says_the_same_park_name():
+    """T1921 (review): "within Ts’ilʔos Park" in a rule's place label, never the layer's "Ts'il?Os"."""
+    from types import SimpleNamespace
+    from pipeline.deliver.bundle.place_names import PlaceNamer
+    me = SimpleNamespace(registry={}, area_names={"area:park:tsil_os_park": "TS'IL?OS PARK"})
+    assert PlaceNamer._area(me, "area:park:tsil_os_park") == "Ts’ilʔos Park"
+
+
+@pytest.mark.parametrize("shown", ["S?ec Park", "Ts'il?Os Park", "Green Park [A.K.A. Blue Park", "Green Park]"])
+def test_a_name_its_source_broke_stops_the_build(shown):
+    """T1921: a "?" or a square bracket in a shown name is refused by name, in the map's areas and in `display.areas`."""
+    import sqlite3
+    from pipeline.deliver.answers.place.facts import check_part_place
+    from pipeline.deliver.bundle.place_names import area_name_uncleaned
+    assert area_name_uncleaned(shown)
+    con = sqlite3.connect(":memory:")
+    con.execute("CREATE TABLE part (item_ord, part_ix)")
+    assert check_part_place(con, [], {"area:park:x": {"kind": "provincial_park", "long": shown, "short": "Green Park"}}) == [
+        f"area_name: area:park:x is shown as {shown!r}, a name its source broke (`place_names.PARK_NAMES`, T1921)"]
+    assert check_part_place(con, [], {"area:park:x": {"kind": "provincial_park", "long": "Green Park", "short": "Green Park"}}) == []
 
 
 @pytest.mark.parametrize("name", ["CFB Comox [12332677]", "Vladimir J. Krajina (Port Chanal) Ecological Reser"])

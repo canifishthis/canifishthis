@@ -3,11 +3,17 @@
  * a screen asks for it, and every one is in the conformance suite, which runs against every implementation.
  * Named for what it reads — waters, gauges, places — and not regulations, which the release loader reads (T62 3.7).
  */
-import type { Bbox, ChartSpan, IndexWater, SearchIndexData, WaterFix } from "@app/core";
+import type { OtherName, Bbox, ChartSpan, IndexWater, SearchIndexData, WaterFix } from "@app/core";
 import type {
   Aged, BasinMember, BundleCounts, BundleInfo, GaugeLink, GaugeWaters, ItemId, LakeInfo, NameHit, NearHit, Panel, Parameter, PanelRoute, PlaceHit, PlaceId, PointerHit, Reading, Release, SectionId, Series, StationId, Water,
 } from "./types";
 import type { Basin } from "./basinGrid";
+
+/** (T200) a water on the map: what `WaterSource.waterPlaces` answers. `sid`: the section the point is on. */
+export interface WaterPlace {
+  readonly sections: readonly SectionId[];
+  readonly at: { readonly lat: number; readonly lon: number; readonly sid: SectionId } | null;
+}
 
 export interface WaterSource {
   /**
@@ -51,6 +57,16 @@ export interface WaterSource {
    * Empty: no such water, or a core cut before the table (ADDITIVE in core/1) — never a made-up point.
    */
   itemPoints(): Promise<ReadonlyMap<string, readonly [number, number]>>;
+  /**
+   * (T1923) A water's other names as its page says them ("Also called Jones Lake"), the best known first (core `other_name`,
+   * pipeline `bundle.other_names`: a reviewed list, never the raw aliases). Empty: it has none, or a core cut before the table.
+   */
+  otherNames(item: ItemId): Promise<readonly OtherName[]>;
+  /**
+   * (T200) WHERE THESE WATERS ARE, for the marks of the Facts map: each one's sections (its parts' too, as `waterPoint` reads a
+   * split lake), and a point on it (null: this release holds no geometry for it). A water the release lacks is not in the answer.
+   */
+  waterPlaces(items: readonly string[]): Promise<ReadonlyMap<string, WaterPlace>>;
   /** The group names that only point (`PointerHit`) whose name is, or starts with, `q` — ordered by `rankPointers`. */
   searchPointers(q: string, limit: number): Promise<readonly PointerHit[]>;
   /**
@@ -122,6 +138,11 @@ export interface WaterSource {
    */
   gaugeWaters(section: SectionId, stations: readonly StationId[]): Promise<GaugeWaters>;
   /**
+   * (T1851) EVERY GAUGE STANDING ON THIS SECTION'S OWN WATER, whether or not it may speak for the section: a stretch past a
+   * lake or a dam has no estimate, and its river still has a gauge. By station; empty where the section is on no named water.
+   */
+  gaugesOnWater(section: SectionId): Promise<readonly { station: StationId; name: string }[]>;
+  /**
    * Which station speaks for each catchment, and how far the reading travelled.
    *
    * The whole table, because it is 9,642 rows and the zoomed-out map needs most of them at
@@ -181,6 +202,14 @@ export interface WaterSource {
    */
   salmonHead?(): Promise<import("@app/core").SalmonFacts | null>;
   /**
+   * (T1949) The same two answers with no word from the network: the release's files under the DFO closures last saved on this
+   * device. What the map paints while DFO's live file is on its way. Absent where no live feed is laid over the release.
+   */
+  readonly salmonSaved?: {
+    facts(): Promise<import("@app/core").SalmonFacts | null>;
+    head(): Promise<import("@app/core").SalmonFacts | null>;
+  };
+  /**
    * (T213) BAIT BAN AND FLY FISHING ONLY per section and day (`method`, @app/core `decodeMethod`) — what the map's
    * "Bait & fly" colouring reads. Optional, and null where the release ships none (an older release, the fixture): the
    * choice is then not offered.
@@ -193,7 +222,14 @@ export interface WaterSource {
                                      *  null when the node never got one. Drives the zoom
                                      *  the dot appears at. */
                                     mag: number | null }[]>;
+  /** (T1769) The stations that report now: the feed's own list, never the release's (it still holds gauges that closed long ago).
+   *  Null: it could not be read, which is not "none". */
+  liveGauges(): Promise<ReadonlySet<string> | null>;
+  /** (T1769) The stations that may report, a quiet one included: a gauge not among them closed. Null: not known. */
+  realtimeGauges(): Promise<ReadonlySet<string> | null>;
   gaugeNow(station: StationId): Promise<Aged<Reading> | null>;
+  /** (T1951) The same source over the feed's `toKeep`: for a caller that keeps what it reads. Absent: it has no feed that hands out a saved copy early. */
+  toKeep?(): WaterSource;
   /**
    * `parameter` omitted means "whatever this station actually measures" — which the client
    * cannot know and must not guess. Passing one explicitly is the toggle in the sheet.

@@ -33,8 +33,8 @@ const ON_ACCENT = new Set(["Button.tsx", "Chip.tsx", "CornerStrip.tsx", "DayCale
   "Switch.tsx",
   // the Runs tab's play button (run-timing v2 lane, in flight 2026-10-29)
   "RunsControls.tsx",
-  // (T367, owner-approved rounds 5–5b) the forecast day list's chosen day, filled as the strip's own segments are
-  "HorizonPicker.tsx",
+  // (T367, owner-approved rounds 5–5b) the chosen day of a card's picker (T1938: and its chart's span), filled
+  "PickRows.tsx",
   // (T909) the sync icon's error badge moved out of TopBar.tsx with the bar's parts
   "barParts.tsx"]);
 /** in flight in another lane when this landed (2026-10-29): its circles and track are to become round() / palette.r.* */

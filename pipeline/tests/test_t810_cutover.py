@@ -368,8 +368,8 @@ QUALIFIED = {
         "Your own limit, counted across every water in Haida Gwaii (MUs 6-12, 6-13) you fish today, lakes and streams "
         "alike."),
     "LIARD RIVER WATERSHED (see map on page 63)": (
-        "Your own limit, counted across every stream in LIARD RIVER WATERSHED (see map on page 63) you fish today.",
-        "Your own limit, counted across every water in LIARD RIVER WATERSHED (see map on page 63) you fish today, lakes "
+        "Your own limit, counted across every stream in the Liard River watershed (map p.63) you fish today.",
+        "Your own limit, counted across every water in the Liard River watershed (map p.63) you fish today, lakes "
         "and streams alike."),
     "BOWRON LAKE Park waters other than Bowron Lake": (
         "Your own limit, counted across every stream in BOWRON LAKE Park (other than Bowron Lake) you fish today.",
@@ -469,6 +469,29 @@ def test_a_list_of_two_subjects_labels_every_line_and_keeps_each_together(monkey
     assert not any(W.split_subject(t)[0] for t in TT.elsewhere_lines([pool, brook], [pool["group"]]))
 
 
+def test_a_waters_own_count_of_some_fish_names_them_in_the_kept_elsewhere_list():
+    """(T1884, r37-eyes-3) Mara and Shuswap Lakes (p.32): "Char daily quota = 1" beside Region 3's 5 said "Trout and char: This
+    lake’s rule: 1 a day here", and three lines on "Trout and char: … Keep 3 more here"."""
+    from pipeline.deliver.answers.trout import table as TT
+    pool = {"kind": "keep", "daily": 5, "members": ["CT", "GB", "RB"], "all_members": ["CT", "GB", "RB"], "scope": {"of": "region"}, "elsewhere": {
+        "says": "Your own limit, counted across every water in Region 3 you fish, lakes and streams alike.",
+        "ask": [["Kept 2 elsewhere today?", "Keep 3 more here"]]}}
+    char = {"kind": "keep", "daily": 1, "members": ["DV", "EB"], "all_members": ["DV", "EB"], "scope": {"of": "water"}, "elsewhere": {
+        "says": "This lake’s rule: 1 a day here. Brook trout or Dolly Varden/bull trout you kept anywhere else today count toward that 1.",
+        "ask": []}}
+    got = TT.elsewhere_lines([pool, char], [])
+    assert got == [
+        "Trout and char: Your own limit, counted across every water in Region 3 you fish, lakes and streams alike.",
+        "Trout and char: Kept 2 elsewhere? Keep 3 more here.",
+        "Brook trout or Dolly Varden/bull trout: This lake’s rule: 1 a day here. Brook trout or Dolly Varden/bull trout you kept "
+        "anywhere else count toward that 1."]
+    assert W.split_subject(got[2])[0] == "Brook trout or Dolly Varden/bull trout"
+    assert W.subject_fish("Brook trout or Dolly Varden/bull trout") == ("DV", "EB")
+    whole = {**char, "members": ["DV", "EB", "LT"], "all_members": ["DV", "EB", "LT"]}
+    assert W.row_subject(whole) == "Char" and W.subject_fish("Char") == ("DV", "EB", "LT")
+    assert W.subject_fish("Trout and char") is None and W.subject_fish(None) is None
+
+
 def test_mutation_j_fails_a_label_where_the_list_has_one_subject(chain):
     """J's label rule on the shipped tables: a list of one subject carrying a label fails (the two-subject plants are on
     the live waters below)."""
@@ -533,14 +556,12 @@ def test_kathie_canuck_and_similkameen_name_each_subject(request):
     got, m, bundle, data = _live_tables(request, ("Kathie Lake", TWIN_4_34, "Similkameen River"))
     assert list(got["Kathie Lake"]["table"]["elsewhere"]) == [
         "Trout and char: Your own limit, counted across every water in Zone A you fish, lakes and streams alike.",
-        "Brook trout: This lake’s rule: 10 a day here. Brook trout you kept anywhere else count toward those 10. These "
-        "fish are counted apart from the region’s total: they don’t use it up. They also count toward Zone A’s 5 trout "
-        "and char a day."]
+        "Brook trout: This lake’s rule: 10 a day here. Brook trout you kept anywhere else count toward those 10. They "
+        "also count toward Zone A’s 5 trout and char a day."]
     assert list(got[TWIN_4_34]["table"]["elsewhere"]) == [
         "Trout and char: Your own limit, counted across every water in Region 4 you fish, lakes and streams alike.",
-        "Brook trout: This lake’s rule: 20 a day here. Brook trout you kept anywhere else count toward those 20. These "
-        "fish are counted apart from the region’s total: they don’t use it up. They also count toward Region 4’s 5 "
-        "trout and char a day."]
+        "Brook trout: This lake’s rule: 20 a day here. Brook trout you kept anywhere else count toward those 20. They "
+        "also count toward Region 4’s 5 trout and char a day."]
     assert (got["Kathie Lake"]["table"]["top"]["lead"], got["Kathie Lake"]["table"]["top"]["sub"]) == (
         "Keep 5 trout and char {day}", "or 10 if they’re brook trout")                  # owner 01:28: the subline
 
@@ -576,7 +597,7 @@ def test_the_fraser_at_mission_states_the_dolly_varden_and_lake_trout_count_once
     """Owner 23:32 ("One shared 'only 1' box"), and 2026-11-18 on the simplify examples ("fraser also never simplified
     that but then removed the text that allowed a user to infer it"): Region 2's Dolly Varden and lake trout, both kept
     only at 60 cm or longer under the strip's "only 1 over 50 cm", get ONE band "only 1 between them" (the conclusion
-    stated once, as Kamloops Lake shows it); each row keeps "uses the 1 over 50 cm (20 in)" as the reason; no row says
+    stated once, as Kamloops Lake shows it); each row keeps "uses the 1 over 50 cm (19.7 in)" as the reason; no row says
     "only 1, counting any …". Mutation: the switch off (the coordinator's first hold) says the count on each row."""
     from pipeline.deliver.answers.trout import table as TT
     got, *_ = _live_tables(request, ("Fraser River",))
@@ -677,7 +698,7 @@ def test_three_misleading_forms_read_plainly(request, monkeypatch, flag):
         rb = next(r for r in v["rows"] if r["key"] == "RB")
         r4 = next(b for b in _r4(got)["table"]["boxes"] if b["kind"] == "keep")
         top = [c["table"]["top"]["lead"] for c in got["Bruer Creek (all parts)"] if c is not None]
-        return {"A_NO_ANY_LENGTH": "50 cm (20 in) or less" in rb["lines"],
+        return {"A_NO_ANY_LENGTH": "50 cm (19.7 in) or less" in rb["lines"],
                 "A_ANY_SIZE_UNSAID": "any size" not in (r4["strip"] or ""),
                 "A_TOP_NAMES_A_FEW_OTHERS": any(t.endswith(" and 20 brook trout {day}") for t in top)}
     got, m, bundle, data = _live_tables(request, names)
@@ -694,7 +715,7 @@ def test_three_misleading_forms_read_plainly(request, monkeypatch, flag):
 def test_the_count_column_and_the_vedders_top_line(request, monkeypatch, flag):
     """Owner 2026-11-18 01:22 (R2, R3) and 01:28: a Region 4 stream's Dolly Varden "counts toward the 2 · only 1" (its
     row's "only 1" gone); the Vedder's "2 total from these 6" without "counts toward the 4" (the top line names the 2);
-    its top line "Keep 2 trout and char {day}" with the subline "or 4 if they’re hatchery rainbow trout 50 cm (20 in)
+    its top line "Keep 2 trout and char {day}" with the subline "or 4 if they’re hatchery rainbow trout 50 cm (19.7 in)
     or less". J proves each. Mutation: each pin off brings its old form back."""
     from pipeline.deliver.answers.trout import table as TT
     names = ("Vedder River", "Bugaboo Creek")
@@ -709,7 +730,7 @@ def test_the_count_column_and_the_vedders_top_line(request, monkeypatch, flag):
                 and "only 1" not in r4["rows"][dv]["lines"],
                 "A_BAND_TOTAL_UNSAID_WHEN_TOP_NAMES_IT": "2 total from these 6" in [x["text"] for x in vb["bands"]],
                 "A_TOP_SUBLINE": (v["top"]["lead"], v["top"]["sub"]) == (
-                    "Keep 2 trout and char {day}", "or 4 if they’re hatchery rainbow trout 50 cm (20 in) or less")}
+                    "Keep 2 trout and char {day}", "or 4 if they’re hatchery rainbow trout 50 cm (19.7 in) or less")}
     got, m, bundle, data = _live_tables(request, names, md=(7, 1))
     assert all(forms(got).values()), forms(got)
     ks = sorted({k for k, cells in enumerate(m.sections["trout"]) if any(c is not None for c in cells)})
@@ -722,14 +743,14 @@ def test_the_count_column_and_the_vedders_top_line(request, monkeypatch, flag):
 @pytest.mark.needs_bundle
 def test_hatchery_and_wild_twins_are_one_row(request, monkeypatch):
     """Owner 2026-11-18 01:22: Chilliwack Lake's brown, cutthroat and rainbow trout are one row each, "50 cm (20 in) or
-    less if wild" (hatchery fish any size); Lois Lake's "under 40 cm (16 in) if wild". J proves the wild-only size; the
+    less if wild" (hatchery fish any size); Lois Lake's "under 40 cm (15.7 in) if wild". J proves the wild-only size; the
     size said of every fish (the "if wild" dropped) fails. Mutation: the pin off draws the twin rows again."""
     from pipeline.deliver.answers.trout import table as TT
     got, m, bundle, data = _live_tables(request, ("Chilliwack Lake",))
     t = got["Chilliwack Lake"]
     b = next(b for b in t["table"]["boxes"] if b["kind"] == "keep")
     rb = next(r for r in b["rows"] if r["fish"] == "RB")
-    assert (rb["key"], rb["origin"], rb["lines"][0]) == ("RB", None, "50 cm (20 in) or less if wild")
+    assert (rb["key"], rb["origin"], rb["lines"][0]) == ("RB", None, "50 cm (19.7 in) or less if wild")
     assert not any(r["origin"] for r in b["rows"])
     # (trout 5, the app chat) the merged row says so (`split`): the sheet's hatchery link; and only it
     assert rb["split"] is True and t["table"]["hatch_link"] is True
@@ -745,8 +766,8 @@ def test_hatchery_and_wild_twins_are_one_row(request, monkeypatch):
     # never a wild cap on a size line that no wild fish can reach
     lt = next(r for r in b["rows"] if r["fish"] == "LT")
     assert (lt["key"], lt["origin"], lt["label"], tuple(lt["lines"])) == \
-        ("LT", None, "Hatchery only", ("60 cm (24 in) or longer",))
-    assert [h["t"] for h in lt["sheet"]["here"]][:2] == ["Size: 60 cm (24 in) or longer.", "Hatchery only: wild ones go back."]
+        ("LT", None, "Hatchery only", ("60 cm (23.6 in) or longer",))
+    assert [h["t"] for h in lt["sheet"]["here"]][:2] == ["Size: 60 cm (23.6 in) or longer.", "Hatchery only: wild ones go back."]
     from pipeline.deliver import calendar as K
     item = next(i for i, w in data["waters"].items() if w.get("name") == "Chilliwack Lake")
     (ka,) = {x for x in m.parts[item] if x is not None}
@@ -781,13 +802,13 @@ def test_hatchery_and_wild_twins_are_one_row(request, monkeypatch):
 
 @pytest.mark.needs_bundle
 def test_sowerby_lakes_rainbow_cap_the_size_band_implies_goes(request, monkeypatch):
-    """R1 (the sweep): Sowerby Lake's rainbow trout, kept only at 50 cm or longer, under "only 1 over 50 cm (20 in)" with
+    """R1 (the sweep): Sowerby Lake's rainbow trout, kept only at 50 cm or longer, under "only 1 over 50 cm (19.7 in)" with
     the cutthroat: its own "only 1" is implied and goes; the two share the size band. J proves the lake. Mutation: the
     pin off keeps the rainbow's own cap and the old per-row lines."""
     from pipeline.deliver.answers.trout import table as TT
     got, m, bundle, data = _live_tables(request, ("Sowerby Lake",))
     b = next(b for b in got["Sowerby Lake"]["table"]["boxes"] if b["kind"] == "keep")
-    assert "counts toward the 5 · only 1 over 50 cm (20 in) between them" in [x["text"] for x in b["bands"]]
+    assert "counts toward the 5 · only 1 over 50 cm (19.7 in) between them" in [x["text"] for x in b["bands"]]
     assert not any("counting any" in x for r in b["rows"] for x in r["lines"])
     ks = sorted({k for k, cells in enumerate(m.sections["trout"]) if any(c is not None for c in cells)})
     assert J.check_model(m, bundle, data, keys=ks, log=lambda *_: None)["problems"] == []
@@ -877,7 +898,7 @@ def test_chilliwack_lake_drops_only_4_wild(request, monkeypatch):
 def test_the_sweeps_r1_r2_forms(request, monkeypatch, flag):
     """The implied-limit sweep, approved: Aveling Creek's hatchery steelhead "counts toward the 5" (its "after keeping 2,
     stop fishing this creek today" says the 2); the Twin Lakes 4-34's raised box (Canuck Lake's before T1177 D6) ("Keep 5, brook trout up to 20") draws the
-    Region 4 size band over its cutthroat and rainbow ("counts toward the 5 · only 1 over 50 cm (20 in) between them",
+    Region 4 size band over its cutthroat and rainbow ("counts toward the 5 · only 1 over 50 cm (19.7 in) between them",
     as Beaver Creek's "Keep 2, brook trout up to 8" does). J proves both; each pin off
     brings the old form back."""
     from pipeline.deliver.answers.trout import table as TT
@@ -935,8 +956,8 @@ def _r4(got):                                          # a Region 4 stream's def
 @pytest.mark.needs_bundle
 def test_region_4_cutthroat_and_rainbow_share_one_size_band(request, monkeypatch):
     """Owner 2026-11-18 on Region 4's cutthroat and rainbow over 50 cm ("A but still has to mention the overall limit"):
-    the two rows together under ONE band "counts toward the 2 · only 1 over 50 cm (20 in) between them" (`Band.kind`
-    "size", trout 2); neither row says "only 1 over 50 cm (20 in), counting any …"; the box's "Keep 2 in all" stays.
+    the two rows together under ONE band "counts toward the 2 · only 1 over 50 cm (19.7 in) between them" (`Band.kind`
+    "size", trout 2); neither row says "only 1 over 50 cm (19.7 in), counting any …"; the box's "Keep 2 in all" stays.
     Mutation: the pin off says the cap on each row again."""
     from pipeline.deliver.answers.trout import table as TT
     got, *_ = _live_tables(request, ("Bugaboo Creek",))
@@ -945,11 +966,11 @@ def test_region_4_cutthroat_and_rainbow_share_one_size_band(request, monkeypatch
     i, j = keys.index("CT"), keys.index("RB")
     assert (b["head"], j - i) == ("Keep 2 in all", 1)
     assert [x for x in b["bands"] if x["from"] == i] == [
-        {"from": i, "to": j, "text": "counts toward the 2 · only 1 over 50 cm (20 in) between them", "kind": "size"}]
-    assert not any(" over 50 cm (20 in), counting any" in x for r in b["rows"] for x in r["lines"])
+        {"from": i, "to": j, "text": "counts toward the 2 · only 1 over 50 cm (19.7 in) between them", "kind": "size"}]
+    assert not any(" over 50 cm (19.7 in), counting any" in x for r in b["rows"] for x in r["lines"])
     assert [r["sheet"]["head"] for r in b["rows"][i:j + 1]] == [
-        "Keep · only 1 over 50 cm (20 in) between them · counts toward the 2"] * 2
-    assert "Only 1 over 50 cm (20 in) between them: this fish and rainbow trout." in [
+        "Keep · only 1 over 50 cm (19.7 in) between them · counts toward the 2"] * 2
+    assert "Only 1 over 50 cm (19.7 in) between them: this fish and rainbow trout." in [
         h["t"] for h in b["rows"][i]["sheet"]["here"]]
     from pipeline.deliver.answers.model.trout import TroutFrame
     TroutFrame.model_validate_json(json.dumps(t, ensure_ascii=False))
@@ -957,7 +978,7 @@ def test_region_4_cutthroat_and_rainbow_share_one_size_band(request, monkeypatch
     got, *_ = _live_tables(request, ("Bugaboo Creek",))
     b, _keys = _one_box(_r4(got), ("CT", "RB"))
     assert not any(x["kind"] == "size" for x in b["bands"])
-    assert sum(" over 50 cm (20 in), counting any" in x for r in b["rows"] for x in r["lines"]) == 2
+    assert sum(" over 50 cm (19.7 in), counting any" in x for r in b["rows"] for x in r["lines"]) == 2
 
 
 @pytest.mark.needs_bundle

@@ -19,7 +19,8 @@ vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
 // controls, as InSeason.test does (the website's bar draws no bell, BarControls.test.tsx)
 vi.mock("./BarControls", async () => await import("./BarControls.native"));
 const { Shell } = await import("./Shell");
-afterEach(cleanup);
+const { drawPhoneScreensOnWeb } = await import("./storeShots");
+afterEach(() => { cleanup(); drawPhoneScreensOnWeb(false); });
 
 const NOTES = ["The map draws faster", "A swimming coho greets you"];
 const memory = (v: string | null = null) => ({ v, read() { return this.v; }, write(t: string) { this.v = t; } });
@@ -29,14 +30,16 @@ const port = (version: string | null = "0.8.2", check?: AppUpdatePort["check"]):
   start: async () => "downloading",
 });
 
+const SOURCE = makeFixtureSource(), TILES = { atlas: "a", basemap: "b" } as never;
+const tree = (extra: Record<string, unknown>) => (<LayoutWidthContext.Provider value={390}><GestureHandlerRootView>
+    <Shell source={SOURCE} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+           tiles={TILES} initialRoute={HOME} spots={[]} onSaveSpot={() => {}}
+           locate={null} {...extra} />
+  </GestureHandlerRootView></LayoutWidthContext.Provider>);
 function mount(extra: Record<string, unknown>) {
   Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 390 });
   Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 844 });
-  return render(<LayoutWidthContext.Provider value={390}><GestureHandlerRootView>
-    <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
-           tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME} spots={[]} onSaveSpot={() => {}}
-           locate={null} {...extra} />
-  </GestureHandlerRootView></LayoutWidthContext.Provider>);
+  return render(tree(extra));
 }
 /** a closed sheet slides out on react-native-web and is gone at the end of its animation, which jsdom never plays */
 const slidOut = () => act(() => {
@@ -98,6 +101,12 @@ describe("(T888) the popup on opening", () => {
     await settle();
     expect(screen.getByText("New data needs a newer app")).toBeTruthy();
     expect(screen.queryByTestId("app-update-popup-update")).toBeNull();
+    // (T1698) More says the bell's sentence, never "Update the app" while the store has none
+    press("app-update-popup-later");
+    await settle();
+    drawPhoneScreensOnWeb(true);
+    act(() => { fireEvent.click(screen.getByRole("tab", { name: "More" })); });
+    expect((await screen.findByTestId("data-updates-notice")).textContent).toBe("New data needs a newer app. It is not available for your phone yet.");
     cleanup();
     mount({ appUpdater: port("0.8.3"), appUpdateStore: memory(), updates });
     await settle();
@@ -117,7 +126,7 @@ describe("(T888) the popup on opening", () => {
 
   it("(finding 3) opened from the new-version notification: the bell shows it, and closing the bell pops nothing", async () => {
     const store = memory();
-    mount({ appUpdater: port(), appUpdateStore: store, openUpdate: 1 });
+    mount({ appUpdater: port(), appUpdateStore: store, ask: { to: "appUpdate", n: 1 } });
     await settle();
     // the bell is up on its App update; the popup is held behind it, and the version is read there
     expect(screen.getByTestId("notice-app")).toBeTruthy();
@@ -127,6 +136,20 @@ describe("(T888) the popup on opening", () => {
     await settle();
     expect(screen.queryByTestId("notice-app")).toBeNull();
     expect(popup()).toBeNull();
+  });
+
+  it("(T234, T1794) the notification tapped with the app open asks for the version again, and shows the bell", async () => {
+    const check = vi.fn(async () => ({ available: true, version: "0.8.2", notes: NOTES }));
+    const extra = { appUpdater: port("0.8.2", check), appUpdateStore: memory(), spots: [], onSaveSpot: () => {}, onTheme: () => {} };
+    const { rerender } = mount(extra);
+    await settle();
+    press("app-update-popup-later");
+    await settle();
+    const before = check.mock.calls.length;
+    rerender(tree({ ...extra, ask: { to: "appUpdate", n: 2 } }));
+    await settle();
+    expect([before, check.mock.calls.length]).toEqual([1, 2]);
+    expect(screen.getByTestId("notice-app")).toBeTruthy();
   });
 
   it("(finding 4) a late check never stacks the popup over an open sheet (Layers): it waits until the sheet is closed", async () => {

@@ -20,7 +20,8 @@ On a fresh clone, `bash scripts/bootstrap.sh` fetches the exact bytes the live r
 python data/fetch_data.py --help     # the BC Freshwater Atlas layers and the other upstream sources
 ```
 
-then re-pin what changed with `python -m pipeline.tools.source_pins pin PATH` (it uploads the bytes; the owner's step).
+then re-pin what changed with `python -m pipeline.tools.source_pins pin PATH` (it uploads the bytes, compressed when that
+saves room; the owner's step). The whole path, how often, and what to rebuild: `docs/runbooks/refresh-sources.md`.
 
 ## The layout of `source/` (T1333)
 

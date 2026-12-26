@@ -30,6 +30,9 @@ export const INFO_CARD_WORDS = {
   /** the water-facts file is there and could not be read: said in place of the tiles, never an empty page (W46) */
   factsFailed: "The app cannot show the facts for this water. The app could not read the facts file. This is an error in the app. The facts are not missing.",
 
+  /** (T1658, owner 2026-12-22, picked) over a lake part's facts, and in the small print under them: they are the whole lake's, and the size is the part's own */
+  wholeLake: (lake: string) => `These facts are for all of ${lake}. The size is for this part only.`,
+
   tiles: {
     /** (T1401, owner 2026-12-04 "A: plain names, tight boxes") a tile's name is a plain label, never a question */
     deep: "Deepest",
@@ -48,7 +51,11 @@ export const INFO_CARD_WORDS = {
     /** (T1401) the Secchi depth said as a band: under 2 m, 2 to 5 m, over 5 m */
     clarity: { cloudy: "cloudy", fairly: "fairly clear", clear: "clear" },
     lengthKm: (km: string, mark = "km") => `${km} ${mark} long`,
+    /** (T1869, Dawson 2026-12-24, r42-along-2) a river whose mouth is outside B.C. */
+    lengthInBc: (km: string, mark = "km") => `${km} ${mark} long in B.C.`,
     atMouth: "at the mouth",
+    /** (T1931, Dawson 2026-12-25, q-words-96) in its place on a river whose mouth is outside B.C. */
+    atBorder: "at the B.C. border",
     /** NEW: the warmest reach's modelled August temperature, beside the mouth's */
     warmest: (temp: string) => `warmest ${temp}`,
     publicLaunches: (n: number) => `${grouped(n)} public`,
@@ -57,15 +64,19 @@ export const INFO_CARD_WORDS = {
     marinaToo: "marina too",
     road2wd: "2WD",
     road4wd: "4WD",
-    /** NEW: Rec Sites' "trail or boat access only" */
+    /** (T1846) Rec Sites' "trail or boat access only" is about ONE recreation site, never the water: Roberts Lake lies beside Highway 19 */
+    recSiteWay: "Recreation site",
     roadTrail: "Trail or boat",
     /** (T1401) what each road class means, plain and short, under the answer */
-    roadSub: { "2wd": "a normal car is fine", "4wd": "you need a 4WD truck", trail_or_boat: "no road for cars" },
+    roadSub: { "2wd": "a normal car is fine", "4wd": "you need a 4WD truck", trail_or_boat: "a road may reach the water in other places" },
     sites: (n: number) => counted(n, "site", "sites"),
     recSite: "rec site",
     /** (T1354, owner 2026-12-01) a BC Parks park with camping holds the water or comes within 50 m of it (the feed has
      *  no campground point: the park, not a campground, is near) */
     parkCampground: "In a BC Park with camping",
+    /** (T1939, r51-facts-4, Dawson 2026-12-25) the water is not in the park, only within 50 m of it: 64 lakes said "In".
+     *  The park by its name ("We want name in 1.1.0"); a release without the names says "a BC Park" */
+    parkCampgroundNear: (park: string | null) => (park ? `Near ${park}, which has camping` : "Near a BC Park with camping"),
     /** (T1354, T1401) a BC Park with camping too, beside Rec Sites camp sites */
     recSiteAndPark: "rec site and BC Park",
     /** the caption under an access tile: what was asked, and whose */
@@ -162,21 +173,25 @@ export const INFO_CARD_WORDS = {
     marina: "Public marina",
     yes: "Yes",
     drainage: "Drainage area",
-    atMouth: (m: string) => `${m} m at the mouth`,
-    atSource: (m: string) => `${m} m at the source`,
+    /** NEW (T1687) */
+    sqMiles: "sq mi",
+    atMouth: (h: string) => `${h} at the mouth`,
+    /** (T1931) as the tile's `atBorder` */
+    atBorder: (h: string) => `${h} at the B.C. border`,
+    atSource: (h: string) => `${h} at the source`,
     /** NEW */
     rapids: "Rapids",
     fromMouth: (km: string) => `${km} km from the mouth`,
     summary: {
       mean: (depth: string) => `Average ${depth}`,
       shoal: (pct: number) => `shoal ${pct}%`,
-      elevation: (m: string) => `elevation ${m} m`,
+      elevation: (height: string) => `elevation ${height}`,
       shoreline: (km: string, mark = "km") => `shoreline ${km} ${mark}`,
       report: "survey report",
       dock: "public dock",
       marina: "public marina",
-      drains: (area: string) => `Drains ${area} km²`,
-      rise: (mouth: string, source: string) => `${mouth} m to ${source} m`,
+      drains: (area: string) => `Drains ${area}`,
+      rise: (mouth: string, source: string) => `${mouth} to ${source}`,
       rapids: (n: number) => `${n} named rapids`,
     },
   },
@@ -184,6 +199,11 @@ export const INFO_CARD_WORDS = {
   runs: {
     title: "Fish runs here",
     caption: "Tap a fish to see its runs. A run shows dates, spawning or passing, and DFO counts.",
+    /** (T1849) the fish map says that these fish cannot get into this water, and a run of them is listed all the same */
+    doubt: (fish: string, noun: string) => `Not sure: ${fish} may not get up this ${noun}.`,
+    /** ... said whole, above the runs once they are opened */
+    doubtWhy: (fish: string, noun: string) =>
+      `The app's fish map says that ${fish} cannot swim up this ${noun}. The runs below can be for a bigger area, or from old counts.`,
     /** the season key's names (the colours are named, never a swatch alone) */
     season: { "early": "early", "spring": "spring", "early summer": "early summer", "summer": "summer", "fall": "fall",
               "late": "late", "winter": "winter", "other": "no season given" },
@@ -191,10 +211,12 @@ export const INFO_CARD_WORDS = {
     run: "Run",
     other: "Other",
     monthLetters: ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"] as const,
+    /** NEW (T1688): a fish whose runs here come back in odd (or even) years only */
+    brood: { odd: "Odd years only", even: "Even years only" },
     /** NEW: a lane in every month */
     allYear: "all year",
     /** NEW (screen reader): the fish row */
-    label: (name: string, now: string, lanes: readonly string[]) => `${name}. ${now}. ${lanes.join("; ")}.`,
+    label: (name: string, now: string, lanes: readonly string[]) => `${name}. ${now}.${lanes.length ? ` ${lanes.join("; ")}.` : ""}`,
     lane: (name: string, months: string) => `${name}: ${months}`,
     /** NEW: the day the table's line marks, said under the table ("Sep 13–17") */
     dayMark: (days: string) => `The line marks ${days}`,

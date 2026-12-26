@@ -2,8 +2,8 @@
  * The chrome over the map: the top-left corner (the Map tab's day strip) and the rail.
  *
  * (T1189, owner 2026-11-28) The Conditions map's Now | Forecast | Change chips are GONE from this corner: the day is picked on the
- * foot's tiles (`shell/ForecastRow`). The control itself (`HorizonPicker`, still the panel header's) keeps its tests in
- * HorizonPicker.test.tsx; the one shared day state is pinned in HorizonShared.test.tsx.
+ * foot's tiles (`shell/ForecastRow`). The water card's own row of days (`CardPicker`) has its tests in
+ * CardPicker.test.tsx; the one shared day state is pinned in HorizonShared.test.tsx.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -43,7 +43,7 @@ describe("<MapScreen> corner", () => {
   it("(T1189) draws no Now | Forecast | Change chips: the day is picked on the foot's tiles", () => {
     render(<MapScreen {...BASE} />);
     expect([screen.queryByTestId("map-horizons"), screen.queryByText("Now"), screen.queryByText("Change"),
-            screen.queryByLabelText("Choose a forecast day")]).toEqual([null, null, null, null]);
+            screen.queryByTestId("panel-horizons")]).toEqual([null, null, null, null]);
     expect(screen.getByTestId("map-corner").children).toHaveLength(0);
   });
 

@@ -21,12 +21,14 @@ import { leadUpDays, localDate, now as clockNow, recordOfOtherDay } from "@app/c
 import type { WaterSource } from "../index";
 import type { FlowHours, LeadUp, Spot, SpotWeather, Visit, VisitSpot, WeatherSample, WeatherWindow } from "./model";
 import { FEED_REACH_MS, FLOW_SAMPLE_SLACK_MS, flowHoursFor, type CaptureInput, type WeatherSource } from "./capture";
+import { toKeep } from "./fastFail";
 import { windowHours } from "./weather";
 import { declaredQuantity, fillDays, gaugeDayPending, leadUpMissing, leadUpUnread, weatherDayPending, weekGauge, weekWeather,
          type FeedIndex } from "./leadup";
 import { DAY_FLOW_WORDS, DAY_PANEL_WORDS, LEAD_UP_WORDS } from "./words";
-import { dayFlowAskable, dayFlowStation, fillDayFlow, fillDayPanel, fillLive, liveFillable, needsDayFlow, needsDayPanel, noRecordUnsettled, readingIsTheDays, visitDay,
+import { dayFlowAskable, dayFlowStation, fillDayFlow, fillDayPanel, liveFillable, needsDayFlow, needsDayPanel, noRecordUnsettled, readingIsTheDays, visitDay,
          type HydatDaily, type LiveIndex } from "./dayFlow";
+import { fillLive, hourSettleable, settleHour } from "./hourFlow";
 import { rereadVisitRecord, spotVisits, visitSpot, withVisit } from "./visits";
 
 /**
@@ -97,6 +99,7 @@ function visitReason(spot: VisitSpot): string | null {
 export async function refreshSpot<S extends Spot | VisitSpot>(spot: S, weather: WeatherSource, source?: WaterSource,
                                   feed?: FeedIndex,
                                   history?: { hydat?: HydatDaily; online?: () => boolean }): Promise<S> {
+  if (source) ({ source, feed } = toKeep(source, feed));   // (T1951)
   // a spot read as one visit (a capture's draft): that visit
   if ("visitId" in spot) return await refreshVisit(spot, weather, source, feed, history) as S;
   // T294: every visit, each as of its own day, written back to that visit alone
@@ -118,7 +121,7 @@ async function refreshVisit(spot: VisitSpot, weather: WeatherSource, source?: Wa
                             feed?: FeedIndex,
                             history?: { hydat?: HydatDaily; online?: () => boolean }): Promise<VisitSpot> {
   if (!needsRefreshVisit(spot) && !dayFlowAskable(spot) && !(source && flowHoursFillable(spot)) && !flowHoursOfOtherDay(spot)
-      && !windowFillable(spot)) return spot;
+      && !windowFillable(spot) && !(source && hourSettleable(spot))) return spot;
   let next = spot;
   if (flowHoursOfOtherDay(spot)) {
     // (T1701) hours kept from the day the visit had before its day was changed: this day's while the feed still holds them, else none
@@ -157,6 +160,8 @@ async function refreshVisit(spot: VisitSpot, weather: WeatherSource, source?: Wa
     const flowHours = await fillFlowHours(next.flowHours!, source, next.visitedAt);
     if (flowHours !== next.flowHours) next = { ...next, flowHours };
   }
+  // (T1927) a reading of another hour than the visit's, with the hour's own flow in the record: put right
+  if (source) next = await settleHour(next, source);
   if (windowFillable(next)) {
     // (T1317 review) an hour of the weather window that had not passed when the visit was saved: only an empty one
     const window = await fillWindow(next.weather!.window!, weather, next);
@@ -175,7 +180,7 @@ export function spotWantsRefresh(spot: Spot | VisitSpot, now: number = clockNow(
   if (needsRefresh(spot)) return true;
   const visits: VisitSpot[] = "visitId" in spot ? [spot] : spot.visits.map((v) => visitSpot(spot, v.id));
   return visits.some((v) => flowHoursFillable(v, now) || windowFillable(v, now) || flowHoursOfOtherDay(v) || ofOtherDay(v)
-    || noRecordUnsettled(v));
+    || noRecordUnsettled(v) || hourSettleable(v));
 }
 
 /**

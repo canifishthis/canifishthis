@@ -10,11 +10,11 @@ import type { Settled } from "./settle";
 import type { RegsInputs, RuleView } from "./inputs";
 import { drawnRows, rowTitle } from "./grouphead";
 import { plain } from "./line";
-import { backOf, groupRows, listRows, looseRows, otherFishOf, shortValue, splitRows } from "./others";
+import { backOf, groupRows, listRows, looseRows, otherFishOf, shortValue, splitRows, untilOf } from "./others";
 import { cardOf, GROUP, INP, kind, rowOf, TROUT_ROW } from "./testing/keepFixtures";
 
 /** a day with nothing lifted (the rows' items come from the stored roles alone) */
-const NONE = { lifted: new Map() } as unknown as Settled;
+const NONE = { lifted: new Map(), day: { month: 7, day: 1 } } as unknown as Settled;
 const SEAMS = { rowTitle };
 const FISH: FishManifest = {
   KO: [{ file: "k.webp", caption: "Kokanee", credit: "", type: "", source: "", phase: null, standInFor: null, width: 2, height: 1 }],
@@ -102,6 +102,38 @@ describe("(T797 E5, owner 2026-12-07 'A: line under name') a row's stored size l
       ["Smallmouth bass", "3 a day", ["Bass: only 1 over 40 cm between them."], null],
       ["Bass", "3 a day", ["Only 2 over 30 cm between them, and only 1 smallmouth bass over 50 cm, and no largemouth bass over 60 cm, not counting kokanee."], null]]);
   });
+  // the grayling rows are the store's own in release r-82fc4a03690c (Region 7B, Tagish Lake, Region 6); the others are made up
+  type Bands = [number, number | null, number | null][];
+  const banded = (code: string, daily: number, bands: Bands, sizes: unknown[] | null) => rowOf({ kind: "keep", pool: 3, daily, members: [code], all_members: [code],
+    group: sizes && GROUP({ buckets: [{ sizes } as never] }), items: [{ members: [code], bands, back: false, xref: false, sub: null, conds: [] }] });
+  it("(T1873, owner 2026-12-24 'yes') the lengths that must go back are said first, on the same line", () => {
+    expect(of([banded("GR", 2, [[30, 45, 2], [45, null, 1]], [size(1, 45, ["GR"])]),
+      banded("GR", 4, [[0, 36, 4], [36, 44, 0], [44, null, 1]], [size(1, 44, ["GR"])]),
+      banded("GR", 3, [[0, 35, 3], [35, null, 1]], [size(1, 35, ["GR"])])]).map(([, v, l, h]) => [v, l, h])).toEqual([
+      ["2 a day", ["30 cm or longer. Only 1 over 45 cm."], null],
+      ["4 a day", ["None from 36 to 44 cm. Only 1 over 44 cm."], null],
+      ["3 a day", ["Only 1 over 35 cm."], null]]);
+  });
+  it("(T1873) a row with no stored group says its bands too: a smallest size, a largest, a smaller number of big ones", () => {
+    expect(of([banded("KO", 1, [[50, null, 1]], null), banded("KO", 5, [[0, 30, 5]], null), banded("KO", 3, [[0, 90, 3], [90, null, 1]], null)])
+      .map(([, , l, h]) => [l, h])).toEqual([[["50 cm or longer."], null], [["None over 30 cm."], null], [["Only 1 over 90 cm."], null]]);
+  });
+  it("(T1873) a size with no sentence keeps the hint, beside what is said; a smaller number at every size is no size", () => {
+    const two = rowOf({ kind: "keep", pool: 3, daily: 3, members: ["LMB", "SMB"], all_members: ["LMB", "SMB"],
+      items: [{ members: ["LMB", "SMB"], bands: [[20, 40, 3], [40, null, 1]], back: false, xref: false, sub: null, conds: [] }] });
+    expect(of([two, banded("KO", 5, [[0, 30, 1], [30, null, 5]], null), banded("KO", 5, [[0, null, 2]], null)]).map(([, , l, h]) => [l, h]))
+      .toEqual([[["20 cm or longer."], "· size limit"], [null, "· size limit"], [null, null]]);
+  });
+  it("(T1873) bands that hold only one of the row's fish name it, on their own line", () => {
+    const one = rowOf({ kind: "keep", pool: 3, daily: 3, members: ["LMB", "SMB"], all_members: ["LMB", "SMB"],
+      items: [{ members: ["LMB"], bands: [[0, null, 3]], back: false, xref: false, sub: null, conds: [] },
+        { members: ["SMB"], bands: [[20, null, 3]], back: false, xref: false, sub: null, conds: [] }] });
+    expect(of([one]).map(([, , l, h]) => [l, h])).toEqual([[["Smallmouth bass: 20 cm or longer."], null]]);
+    // (review) one limit both fish share, stored on each fish's own item, is never said twice as if each had its own
+    const both = rowOf({ kind: "keep", pool: 3, daily: 4, members: ["LMB", "SMB"], all_members: ["LMB", "SMB"],
+      items: ["LMB", "SMB"].map((m) => ({ members: [m], bands: [[0, 40, 4], [40, null, 1]] as Bands, back: false, xref: false, sub: null, conds: [] })) });
+    expect(of([both]).map(([, , l, h]) => [l, h])).toEqual([[null, "· size limit"]]);
+  });
   it("only a keep row says it (a release or closed row keeps no fish to size)", () => {
     expect(of([sized(["KO"], [size(5, 30, ["KO"])], "release"), BASS])).toEqual([["Kokanee", "release", null, null], ["Bass", "no limit", null, null]]);
   });
@@ -124,9 +156,9 @@ describe("(T670 K4/K5) a full row nothing draws is a line of the list", () => {
     expect(looseRows(cardOf([GR, { ...KO, parent: 0 }]), [])).toEqual([]);
     expect(looseRows(cardOf([KO, BASS], { status: "closed" }), [])).toEqual([]);
   });
-  it("a loose row's size limit is hinted from its stored bands (never read as any size)", () => {
+  it("a loose row's size limit is said from its stored bands (never read as any size)", () => {
     const BB = rowOf({ kind: "keep", pool: 3, daily: 1, members: ["BB"], all_members: ["BB"], items: [{ members: ["BB"], bands: [[60, null, 1]], back: false, xref: false, sub: null, conds: [] }] });
-    expect(otherFishOf(cardOf([TROUT_ROW, BB]), INP(), FISH, [0], NONE, SEAMS)![0]!.sizeHint).toBe("· size limit");
+    expect(otherFishOf(cardOf([TROUT_ROW, BB]), INP(), FISH, [0], NONE, SEAMS)![0]!.sizes).toEqual(["60 cm or longer."]);
   });
 });
 
@@ -163,5 +195,58 @@ describe("(T892) otherFishOf: a row from another water's row carried down to its
       ["BB", "release", "Kootenay River’s rule for its tributaries"],
       ["MW", "15 a day", null],
     ]);
+  });
+});
+
+describe("(T1877) the last day of a limit that ends while the water stays open", () => {
+  const D = (month: number, day: number) => ({ month, day });
+  /** Kootenay Lake, Upper West Arm: kokanee may be kept Apr 1-3 and Jul 1-2 */
+  const WEST_ARM = rowOf({ kind: "keep", pool: 3, daily: 5, members: ["KO"], all_members: ["KO"],
+    year: [["release", 90], ["keep", 3], ["release", 88], ["keep", 2], ["release", 182]] });
+  /** Moyie Lake's burbot: kept until Feb 13, and again from a later day */
+  const MOYIE = rowOf({ kind: "keep", pool: 3, daily: 2, members: ["BB"], all_members: ["BB"], year: [["keep", 44], ["release", 290], ["keep", 31]] });
+  const until = (r: Row, day: { month: number; day: number }, inp = INP()) => untilOf(cardOf([r]).rows[0]!, inp, day);
+  it("the trout lines' words, on each day of the run; 'next year' when the run crosses New Year", () => {
+    expect([until(WEST_ARM, D(4, 1)), until(WEST_ARM, D(7, 1)), until(WEST_ARM, D(7, 2))])
+      .toEqual(["until Apr 3, then release", "until Jul 2, then release", "until Jul 2, then release"]);
+    expect([until(MOYIE, D(2, 10)), until(MOYIE, D(12, 15))]).toEqual(["until Feb 13, then release", "until Feb 13 next year, then release"]);
+    expect(until(rowOf({ ...WEST_ARM, daily: 3, year: [["closed", 90], ["keep", 153], ["closed", 122]] }), D(8, 31))).toBe("until Aug 31, then closed");
+  });
+  it("nothing for a limit that runs all year, a fish that goes back today, and a weekday row (its own line tells it)", () => {
+    expect(until(rowOf({ ...WEST_ARM, year: [["keep", 365]] }), D(7, 1))).toBeNull();
+    expect(until(rowOf({ ...WEST_ARM, kind: "release", daily: null }), D(7, 5))).toBeNull();
+    expect(until(rowOf({ ...WEST_ARM, week: KO.week! }), D(7, 1))).toBeNull();
+  });
+  it("nothing where only the whole water closes: the bar at the top of the page says that day", () => {
+    const shut = (i: number) => i >= 243;                 // Sep 1 on (book days)
+    const displayByDay = Array.from({ length: 366 }, (_, k) => ({ status: shut(k < 60 ? k : k - 1) ? "closed" : "base" }));
+    const inp = { ...INP(), year: { displayByDay } } as unknown as RegsInputs;
+    const row = rowOf({ ...WEST_ARM, year: [["keep", 243], ["closed", 122]] });
+    expect([until(row, D(7, 1), inp), until(row, D(7, 1))]).toEqual([null, "until Aug 31, then closed"]);
+    // Denetiah Creek's walleye: its own days differ from the water's, and it still ends with the water
+    expect(until(rowOf({ ...WEST_ARM, year: [["release", 100], ["keep", 143], ["closed", 122]] }), D(7, 1), inp)).toBeNull();
+    // the fish's own change comes first: said, also on a water that closes later
+    expect(until(rowOf({ ...WEST_ARM, year: [["keep", 200], ["release", 43], ["closed", 122]] }), D(7, 1), inp)).toBe("until Jul 19, then release");
+  });
+  it("the list says it under the name", () => {
+    const o = otherFishOf(cardOf([TROUT_ROW, WEST_ARM, BASS]), INP(), FISH, [0], NONE, SEAMS)!;
+    expect(o.map((x) => [x.name, x.value, x.until])).toEqual([["Kokanee", "5 a day", "until Jul 2, then release"], ["Bass", "no limit", undefined]]);
+  });
+});
+
+describe("(T1875) a row whose group has a fish with a row of its own names only the fish left", () => {
+  const LEFT = rowOf({ kind: "no_limit", pool: 3, members: ["LMB"], all_members: ["LMB"] });
+  const SMALL = rowOf({ kind: "keep", pool: 4, daily: 4, members: ["SMB"], all_members: ["SMB"], parent: 1 });
+  const POOLED: RegsInputs = { ...INP(), rules: { ...INP().rules, get: (r: number) => ({ ...INP().rules.get(r), ...(r === 3 ? { f: { species: ["BASS"] } } : {}) }) } } as RegsInputs;
+  const names = (rows: Row[]) => {
+    const card = cardOf(rows);
+    return card.rows.map((r) => rowTitle({ ...r, pool: r.raw.pool == null ? null : POOLED.rules.get(r.raw.pool) }, POOLED));
+  };
+  it("Elk Lake: 'Largemouth bass' beside 'Smallmouth bass'; the group's name where no other row holds a fish of it", () => {
+    expect(names([TROUT_ROW, LEFT, SMALL])).toEqual(["Trout and char", "Largemouth bass", "Smallmouth bass"]);
+    expect(names([TROUT_ROW, { ...LEFT, members: ["LMB", "SMB"] }])).toEqual(["Trout and char", "Bass"]);
+  });
+  it("trout and char keep the table's names, also when another row is part of theirs", () => {
+    expect(names([TROUT_ROW, { ...SMALL, parent: 0 }])).toEqual(["Trout and char", "Smallmouth bass"]);
   });
 });

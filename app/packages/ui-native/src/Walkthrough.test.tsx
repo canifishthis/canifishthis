@@ -266,6 +266,12 @@ describe("the Help page (T248)", () => {
     expect(screen.getAllByRole("heading")[0]!.textContent).toBe(HELP_WORDS.sections.colours);
   });
 
+  it("(T2001) closed has the map's dashes, for game fish and for salmon, and nothing else has", () => {
+    render(<HelpPage palette={LIGHT} theme="light" />);
+    expect(screen.getAllByTestId("swatch-striped").map((e) => e.closest('[data-testid^="help-row-"]')!.getAttribute("data-testid")))
+      .toEqual(["help-row-status-closed", "help-row-salmon-closed"]);
+  });
+
   it("swatches wear the map's own colours in each theme — resolved, not copied", () => {
     for (const [palette, theme] of [[LIGHT, "light"], [DARK, "dark"]] as const) {
       const { unmount } = render(<HelpPage palette={palette} theme={theme} />);
@@ -283,7 +289,7 @@ describe("the Help page (T248)", () => {
     let off = 0;
     render(<HelpPage palette={LIGHT} theme="light" onOffline={() => { off++; }} />);
     const order = screen.getAllByTestId(/^help-(section-|facts$)/).map((e) => e.getAttribute("data-testid"));
-    expect(order).toEqual(["help-section-colours", "help-section-lines", "help-section-salmon", "help-section-runs",
+    expect(order).toEqual(["help-section-colours", "help-section-lines", "help-section-salmon", "help-section-conditions", "help-section-runs",
                            "help-facts", "help-section-sync", "help-section-badges"]);
     expect(screen.getByTestId("help-intro").textContent).toBe(HELP_WORDS.intro);
     for (const t of HELP_WORDS.facts.web) expect(screen.getByText(t)).toBeTruthy();

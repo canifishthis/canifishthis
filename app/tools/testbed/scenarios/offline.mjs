@@ -31,7 +31,7 @@ export const offline = {
       return words.find((w) => /Open|Closed|open|closed/.test(w)) ?? 'regulations drawn';
     });
     // (T238/T285/T354) the rule book came with the first install: a "B.C. Synopsis p.N ↗" link opens it offline in the app's
-    // own viewer (testID pdf-viewer, "Page N of M"); never "Couldn't load the synopsis." nor the viewer's failure face
+    // own viewer (testID pdf-viewer, "Page N of M"); never "Couldn't load the B.C. Synopsis." nor the viewer's failure face
     await ctx.step('the rule book opens offline (a "B.C. Synopsis p.N ↗" link on the page)', async () => {
       ctx.flow('scroll-to', { TEXT: 'B.C. Synopsis p\\.[0-9]+ ↗.*' });
       ctx.flow('tap-text', { TEXT: 'B.C. Synopsis p\\.[0-9]+ ↗.*' });
@@ -41,8 +41,8 @@ export const offline = {
         words = ctx.device.screenText();
         if (words.some((w) => /^Page \d+ of \d+$|Couldn.t (show|load)/.test(w))) break;
       }
-      if (words.some((w) => /Couldn.t load the synopsis/.test(w))) throw new Error('the installed rule book did not open offline: "Couldn’t load the synopsis."');
-      if (words.some((w) => /Loading the synopsis/.test(w))) throw new Error('the rule book is being downloaded offline (not held from the install)');
+      if (words.some((w) => /Couldn.t load the B\.C\. Synopsis/.test(w))) throw new Error('the installed rule book did not open offline: "Couldn’t load the B.C. Synopsis."');
+      if (words.some((w) => /Loading the B\.C\. Synopsis/.test(w))) throw new Error('the rule book is being downloaded offline (not held from the install)');
       const failed = words.find((w) => /Couldn.t show the B\.C\. Synopsis here/.test(w));
       if (failed) throw new Error(`the in-app viewer failed: ${words.slice(words.indexOf(failed), words.indexOf(failed) + 2).join(' ')}`);
       const page = words.find((w) => /^Page \d+ of \d+$/.test(w));
@@ -56,7 +56,7 @@ export const offline = {
       await toMap(ctx);
       ctx.flow('search', { Q: 'Cultus' });
       ctx.device.logcatClear();
-      ctx.flow('tap-text', { TEXT: 'Village · every named water around it' });
+      ctx.flow('tap-text', { TEXT: 'Village · every named freshwater lake and river around it' });
       await ctx.until(() => ctx.device.screenText().some((x) => /NAMED WATERS|named waters|Could not read what is near this town/i.test(x)), { ms: 20_000, what: 'the waters-near list', soft: true });
       const w = ctx.device.screenText();   // soft wait: the checks below say what is there
       if (w.some((x) => /Could not read what is near this town/.test(x))) {
@@ -94,7 +94,7 @@ export const offline = {
     await ctx.step('the same town online: the waters near it', async () => {
       await toMap(ctx);
       ctx.flow('search', { Q: 'Cultus' });
-      ctx.flow('tap-text', { TEXT: 'Village · every named water around it' });
+      ctx.flow('tap-text', { TEXT: 'Village · every named freshwater lake and river around it' });
       await ctx.until(() => ctx.device.screenText().some((x) => /NAMED WATERS|named waters|Could not read what is near this town/i.test(x)), { ms: 20_000, what: 'the waters-near list', soft: true });
       const w = ctx.device.screenText();   // soft wait: the checks below say what is there
       if (w.some((x) => /Could not read what is near this town/.test(x))) throw new Error('Could not read what is near this town (online too)');

@@ -11,7 +11,7 @@
  */
 import { ruleBook } from "../book";
 import type { CardModel } from "../card";
-import { WINS, rowSources, type LadderItem } from "../decided";
+import { WINS, rowItems, type LadderItem } from "../decided";
 import { closedGate } from "../describe";
 import { downWater, levelWord } from "../gear";
 import { rowTitle } from "../grouphead";
@@ -115,7 +115,7 @@ const whoseOf = (r: RuleView): string => r.export.prov.who || r.export.prov.entr
 export function srcSheet(ctx: SheetCtx, key: SheetKey, rowIx: number): SheetVM | null {
   const env = ctx.env, card: CardModel | undefined = env?.card, row = card?.rows[rowIx];
   if (!env || !card || !row) return null;
-  const items = rowSources(row, card, env.settled, ctx.inp);
+  const items = rowItems(row, card, env.settled, ctx.inp);
   const won = items.filter((i) => WINS.includes(i.role)), lost = items.filter((i) => !WINS.includes(i.role));
   const rowVM = (it: LadderItem): SourceRowVM => ({ key: it.r.missing ? null : it.r.key, title: it.r.facts?.title || null,
     quote: clean(it.r.export.verbatim), role: roleText(it, row.allMembers), book: ruleBook(it.r) });

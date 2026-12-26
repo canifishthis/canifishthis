@@ -491,7 +491,7 @@
     "open": "other:o2",
     "sizeHint": null,
     "sizes": [
-     "Only 1 over 44 cm."
+     "None from 36 to 44 cm. Only 1 over 44 cm."
     ],
     "stamps": [],
     "thumb": "GR",
@@ -518,7 +518,7 @@
     "open": "other:o4",
     "sizeHint": null,
     "sizes": [
-     "Only 1 over 100 cm."
+     "None from 70 to 100 cm. Only 1 over 100 cm."
     ],
     "stamps": [],
     "thumb": "NP",
@@ -1432,7 +1432,8 @@
     "items": [
      {
       "book": [
-       "If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14."
+       "If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14.",
+       "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71."
       ],
       "name": "Basic angling licence or Yukon angling licence",
       "price": "$41.15 a year · $11.43 a day · $22.86 for 8 days",
@@ -1951,7 +1952,7 @@
       },
       {
        "mark": "✓",
-       "name": "Spear or bow. Not for trout or other game fish.",
+       "name": "Spear or bow. For fish that are not game fish, such as carp, suckers and northern pikeminnow.",
        "notes": [
         "Not for game fish, salmon or protected species.",
         "Burbot allowed."
@@ -5027,6 +5028,16 @@
      "tone": "small"
     },
     {
+     "k": "para",
+     "text": [
+      {
+       "s": "Fished in two regions? You can’t have a full quota from each.",
+       "t": "text"
+      }
+     ],
+     "tone": "small"
+    },
+    {
      "body": [
       {
        "k": "quote",
@@ -7570,6 +7581,15 @@
     },
     {
      "items": [
+      {
+       "line": [
+        {
+         "s": "Two small flaps of skin between the nose holes",
+         "t": "text"
+        }
+       ],
+       "strong": null
+      },
       {
        "line": [
         {

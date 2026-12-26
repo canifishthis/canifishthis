@@ -17,7 +17,7 @@
  * book link after each rule button).
  */
 import type { Moment } from "../answers.generated";
-import { WEEKDAYS } from "../calendar.generated";
+import { readingDay, WEEKDAYS } from "../calendar.generated";
 import { inPartVessels } from "./boats";
 import { mainRes, rowsAt, type HydRes } from "./card";
 import { closedGate, describe } from "./describe";
@@ -26,12 +26,13 @@ import { text, type Line } from "./line";
 import type { CaveatItemVM, CaveatVM, Day } from "./model";
 import { cap, clean, gameFish, spName, type SpeciesBook } from "./names";
 import { makePlace } from "./place";
-import type { Settled } from "./settle";
+import { settleAt, type Settled } from "./settle";
 import { daySegments, tapDay } from "./tap";
-import { dayPhrase } from "./strip";
+import { BOOK_DAYS, dayPhrase } from "./strip";
+import { sideCreekLabel } from "./sideCreek";
 import { timeCond, winTxt } from "./time";
 import { ruleBook } from "./book";
-import { WD3, WORDS, pageWaterNoun } from "./words";
+import { LIC, WD3, WORDS, pageWaterNoun } from "./words";
 
 export type { CaveatVM } from "./model";
 
@@ -117,7 +118,9 @@ function inPartItem(r: RuleView, inp: RegsInputs): CaveatItemVM {
   const where = /various|do not identify|buoys and signs/i.test(p) ? WORDS.WHERE_SIGNS : WORDS.WHERE(p);
   // (T797 item 4) the rule's stored conditions follow its words, as its label joins them: the Pitt Lake head's "Trout and
   // char — release all, wild only" (p.25, "Wild trout/char catch and release"); `what` alone dropped which fish
-  const pr = parts(r), what = pr.what ? [pr.what, pr.conditions].filter(Boolean).join(WORDS.COND_SEP) : r.export.label;
+  // (T1671) and its size, joined as the label joins it (`labels.compose`): a class attaches, a bound goes in brackets
+  const pr = parts(r), size = pr.size ? (/^(?:over|under) /.test(pr.size) ? ` ${pr.size}` : ` (${pr.size})`) : "";
+  const what = pr.what ? [pr.what + size, pr.conditions].filter(Boolean).join(WORDS.COND_SEP) : r.export.label;
   const words: Line = [text(clean(what).replace(/ — in part:.*$/, "")),
     ...(r.wins.length ? [text(" · " + winTxt(r.wins).slice(2))] : [])];
   const area = areaOf(r, inp);
@@ -171,11 +174,20 @@ export function partClosedOf(s: Settled, inp: RegsInputs, today: Day): CaveatVM 
   return {
     kind: "partclosed", hot: now.length > 0,
     title: now.length ? WORDS.PART_CLOSED_NOW(noun, when) : WORDS.PART_CLOSED_LATER(noun),
-    calm: WORDS.PART_CLOSED_CALM(noun),
+    // (T1801) one part the map can never show keeps the older words; the red is named only on a day there is some
+    calm: !shut.every((x) => x.rule.export.not_yet_mapped?.drawn) ? WORDS.PART_CLOSED_CALM(noun)
+      : now.length ? WORDS.PART_CLOSED_RED(noun) : WORDS.PART_CLOSED_REST(noun),
     items: (now.length ? now : later).map((x) => inPartItem(x.rule, inp)),
     later: now.length && later.length ? later.map((x) => inPartItem(x.rule, inp)) : null,
   };
 }
+
+/** (T1988) A closure of an undrawn part of the water, on any day of the year: the closures `partClosedOf` warns of, on whatever day it is asked. */
+export const partClosedInYear = (inp: RegsInputs): boolean =>
+  !!inp.year && settleAt(inp, makePlace(inp), 0, inp.day).inpart.some((x) => closedGate(x.rule));
+/** (T1988) such a rule, asked of the rule before a page is made: a closure held on a part no map draws */
+export const closesUndrawnPart = (r: Pick<RuleView, "export" | "facts">): boolean =>
+  !!r.export.not_yet_mapped && !!(r.facts as { closure?: unknown } | null)?.closure;
 
 /** page v36 sideHtml: rules that hold on one side of the channel only. */
 export function sideOf(s: Settled, fams: readonly string[]): CaveatVM | null {
@@ -186,11 +198,63 @@ export function sideOf(s: Settled, fams: readonly string[]): CaveatVM | null {
       cap(parts(r).side || WORDS.HALF_ONLY(String(r.f.side))) + (parts(r).where ? " · " + parts(r).where : ""), r)) };
 }
 
-/** page v36 anglerClosures: the day's angler closures that speak (some anglers may not fish here). */
+/** (T1750) A closure to an age: the book's Youth/Disabled Accompanied Waters (p.4), closed to every adult who is not a disabled
+ *  resident or a companion. Read from the rule's stored `closed_to`, never its words. */
+const closedToAge = (r: RuleView): boolean => namesAnAge(r.f.closed_to);
+/** (T1985) the same, asked of a rule's stored fields before a page is made */
+export const namesAnAge = (closedTo: unknown): boolean => !!(closedTo as { age?: readonly string[] | null } | null | undefined)?.age?.length;
+
+/** page v36 anglerClosures: the day's angler closures that speak (some anglers may not fish here). (T1750) `hot`: one of
+ *  them closes the water to an age, so the note is drawn as a red warning. */
 export function anglerOf(s: Settled): CaveatVM | null {
   if (!s.anglerclosed.length) return null;
-  return { kind: "angler", hot: false, title: WORDS.ANGLER_TITLE, calm: null, later: null,
-    items: s.anglerclosed.map((r) => item([text(r.export.label)], null, r)) };
+  return { kind: "angler", hot: s.anglerclosed.some(closedToAge), title: WORDS.ANGLER_TITLE, calm: null, later: null,
+    items: s.anglerclosed.map((r) => item([text(sideCreekLabel(r) + (closedToVisitors(r) ? LIC.IN_FORCE : ""))], null, r)) };
+}
+
+/** (T1885, owner 2026-12-24) a closure to people from outside Canada, read from its stored `closed_to`: on a day it holds its
+ *  line says "(applies today)", here and on the Licence tab (`licence.ts`) */
+const closedToVisitors = (r: RuleView): boolean =>
+  !!(r.f.closed_to as { residency?: readonly string[] | null } | null | undefined)?.residency?.includes("non_resident_alien");
+
+/**
+ * (T1722) THE RULES OF AN AREA ANOTHER AUTHORITY RUNS where it allows fishing (a National Wildlife Area: from a boat with no
+ * motor, no lead weights): every rule of this part's stored rule set that cites such an authority (`facts.cited`), one block per
+ * area, its words and one link to the page that says them. No other block lists them together, and a sentence that is no gear
+ * or limit (the lead weights) had no line at all. A closure is not here: the banner says one of the day, the timed line one of
+ * some hours. Nor is a place of the water (T1723, `facts.where`): "Where you can't fish" holds it. Nor is a federal law's duty (T1947): the fish's own line says it. Drawn on a closed day too (`keep.ts`): salmon may be open there while the book closes game fish.
+ */
+export function placeRulesOf(inp: RegsInputs): readonly CaveatVM[] {
+  const byEntry = new Map<string, RuleView[]>();
+  for (const ix of inp.ruleset?.reach ?? []) {
+    const r = inp.rules.get(ix);
+    if (!r.facts?.cited || r.facts.cited.place === "federal_law" || r.facts.closure || r.facts.where || !r.export.prov.entry_name) continue;
+    const had = byEntry.get(r.export.entry_id);
+    if (had) had.push(r); else byEntry.set(r.export.entry_id, [r]);
+  }
+  return [...byEntry.values()].map((own) => ({
+    kind: "place", hot: false, title: WORDS.PLACE_TITLE(own[0]!.export.prov.entry_name!), calm: null, later: null,
+    ...(own[0]!.facts!.cited!.place === "wildlife_area" ? { land: "park" as const } : {}),
+    items: own.map((r, i) => {
+      const x = item([text(clean(parts(r).what || r.facts!.title))], null, r);
+      return i === own.length - 1 ? x : { ...x, book: [] };       // one source link under the last: an area's rules cite one page
+    }) }));
+}
+
+/**
+ * (T1985) Which of the 365 book days a closure to an age speaks on (`closedToAge`), run-length from Jan 1; a day it speaks at only
+ * some moments of counts. Null: it speaks on none. Read from the stored verdicts, as the page's red warning is (`anglerOf`).
+ */
+export function closedToAgeYear(inp: RegsInputs): { closed: boolean; days: number }[] | null {
+  if (!inp.year) return null;
+  const starts = inp.year.segStarts, place = makePlace(inp), out: { closed: boolean; days: number }[] = [];
+  const spoken = starts.map((_, s) => settleAt(inp, place, s, inp.day).anglerclosed.some(closedToAge));
+  for (const d of BOOK_DAYS) {
+    const closed = daySegments(starts, readingDay(d.month, d.day)).some((s) => spoken[s]);
+    const l = out[out.length - 1];
+    if (l && l.closed === closed) l.days++; else out.push({ closed, days: 1 });
+  }
+  return out.some((r) => r.closed) ? out : null;
 }
 
 const describeShort = (r: RuleView, inp: RegsInputs) => cap(describe(r, sp(inp)).replace(/ \(.*\)$/, ""));
@@ -271,7 +335,8 @@ export function timedOf(inp: RegsInputs, s: Settled, settledAtSeg: (seg: number)
     // (T800) the rule's own sentence, as the "some anglers" note says it on the days it speaks (`anglerOf`). `describe()`
     // falls back to the printed text for an angler closure and the short form cut it at the first bracket: the Skeena's
     // weekend zones read "…, July 1 - Dec 31, · Sat, Sun" with nobody named, or named no zone
-    items.push(item([text(r.export.label)], r.tcond || daysTxt([...new Set(on.flatMap((j) => M[j]!.weekdays))]), r));
+    // (T1882) on a side creek both name the river: its place alone would read as the creek's own
+    items.push(item([text(sideCreekLabel(r))], r.tcond || daysTxt([...new Set(on.flatMap((j) => M[j]!.weekdays))]), r));
   }
   return items.length ? { kind: "timed", hot: false, title: WORDS.TIMED_TITLE, calm: null, items, later: null } : null;
 }

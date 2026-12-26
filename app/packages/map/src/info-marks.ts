@@ -51,7 +51,7 @@ export interface InfoCollection { type: "FeatureCollection"; features: Feature[]
 export const EMPTY_INFO: InfoCollection = { type: "FeatureCollection", features: [] };
 
 /** The access source's options: MapLibre clusters marks closer than `clusterRadius` px, below `clusterMaxZoom`. */
-export const ACCESS_CLUSTER = { cluster: true, clusterRadius: 30, clusterMaxZoom: 16, clusterProperties: ACCESS_CLUSTER_PROPERTIES };
+export const ACCESS_CLUSTER = { cluster: true, clusterRadius: 36, clusterMaxZoom: 16, clusterProperties: ACCESS_CLUSTER_PROPERTIES };
 
 /** The numbers' source options: numbers that would touch join one badge that says the run ("4–5", core's words). */
 export const NUMBER_CLUSTER = { cluster: true, clusterRadius: 24, clusterMaxZoom: 17, clusterProperties: STREAM_MARK_CLUSTER_PROPERTIES };
@@ -117,17 +117,24 @@ export async function infoOverlay(url: string, p: InfoMapProp, open?: ArchiveOpe
   return { ...infoData(p, got.shapes), missing: got.missing };
 }
 
+/** (T1910) how large the access marks are over a scanned chart, times their own size */
+export const ACCESS_OVER_SCAN = 0.5;
 // ---- the layers ---------------------------------------------------------------------------------------------------------
 
 /** The map glyphs nearest the app's semi-bold (the glyph server's stacks: `Noto Sans Medium`). */
 const FONT = ["Noto Sans Medium"];
 /**
  * (T1536 A tuned, owner 2026-12-11 "river icons too big but the lake icons are very small still ... make labels stand out a little better")
- * THE MARKS' SIZES: the "Along the river" numbers 1.2 times their first size (1.5 was too big), the lake's access icons twice their drawn
- * size (`ICON_H`), and each number's name on the map from zoom 13, in a heavier halo than the base map's labels.
+ * THE MARKS' SIZES: the "Along the river" numbers 1.2 times their first size (1.5 was too big), the lake's access icons
+ * (`INFO_ACCESS_SIZE`), and each number's name on the map from zoom 13, in a heavier halo than the base map's labels.
  */
 export const INFO_NUMBER_SCALE = 1.2;
-export const INFO_ACCESS_SCALE = 2;
+/**
+ * (T1744, owner 2026-12-22 "icons are huge? ???", on Kootenay Lake) THE LAKE'S ACCESS ICONS GROW WITH THE ZOOM, in times their drawn size
+ * (`ICON_H`): small where a long lake is seen from far out (twice their size covered it), large on a small lake seen close in (they were
+ * "very small still" at one size).
+ */
+export const INFO_ACCESS_SIZE = ["interpolate", ["linear"], ["zoom"], 7, 0.9, 10, 1.1, 13, 1.6];
 export const INFO_NAMES_FROM = 13;
 /** Text sizes, px: the owner reads the card with bad eyes in mind, so never under 12. */
 export const INFO_NUMBER_TEXT = Math.round(13 * INFO_NUMBER_SCALE);
@@ -144,7 +151,9 @@ export interface InfoLook {
  * Every Info mark layer, in this theme: the reach under the numbers; the access marks a source of their own. `images` is the
  * ending of a generated image's name where the engine names them per theme (the phone: `nativeImageName`), else none.
  */
-export function infoLayers(theme: string, images = ""): InfoLook {
+export function infoLayers(theme: string, images = "", accessScale = 1): InfoLook {
+  // (T1910) smaller over a scanned chart: at their own size they hide a bay of it
+  const accessSize = accessScale === 1 ? INFO_ACCESS_SIZE : INFO_ACCESS_SIZE.map((v, i) => (i >= 4 && i % 2 === 0 ? (v as number) * accessScale : v));
   const both = colour(theme, "color.reach.both"), farther = colour(theme, "color.reach.farther");
   const casing = colour(theme, "color.reach.casing"), ink = colour(theme, "color.info.mark"), paper = colour(theme, "color.info.mark.text");
   // (T1401) the access marks are icons: their colours (the ink, a possibly private one's brown, the paper edge) are in the images
@@ -181,9 +190,9 @@ export function infoLayers(theme: string, images = ""): InfoLook {
     ],
     access: [
       { id: "t1332-info-access-dot", type: "symbol", source: INFO_ACCESS_SOURCE, filter: ["!", isCluster],
-        layout: { "icon-image": accessMarkImage(images), "icon-size": INFO_ACCESS_SCALE, "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
+        layout: { "icon-image": accessMarkImage(images), "icon-size": accessSize, "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
       { id: "t1332-info-access-cluster", type: "symbol", source: INFO_ACCESS_SOURCE, filter: isCluster,
-        layout: { "icon-image": accessClusterImage(images), "icon-size": INFO_ACCESS_SCALE, "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
+        layout: { "icon-image": accessClusterImage(images), "icon-size": accessSize, "icon-anchor": "center", "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: {} },
     ],
   };
 }

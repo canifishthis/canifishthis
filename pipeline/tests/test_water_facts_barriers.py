@@ -111,6 +111,23 @@ def test_rapids_one_per_name_and_never_a_falls():
     assert rep["rapids: the name of a falls within 1 km"] == 1 and rep["rapids: the same name twice within 1 km"] == 2
 
 
+@pytest.mark.parametrize("name, said", [
+    ("Pool, Falls of the", "Falls of the Pool"), ("Waves, Fall of the", "Fall of the Waves"), ("Drowned, Rapids of the", "Rapids of the Drowned"),
+    ("Mushbowl, The", "The Mushbowl"), ("Emperor Falls", "Emperor Falls"), ("", None), (None, None),
+])
+def test_a_name_the_gazetteer_turned_round_is_said_the_right_way(name, said):
+    assert B.fwa_name(name) == said
+
+
+@pytest.mark.parametrize("kind, name, is_", [
+    ("rapids", "Emperor Falls", "falls"), ("rapids", "Falls of the Pool", "falls"), ("falls", "Goat River Rapids", "rapids"),
+    ("rapids", "Hell Rapids", "rapids"), ("rapids", "The Mushbowl", "rapids"), ("falls", "Moyie Falls", "falls"), ("falls", None, "falls"),
+    ("rapids", "Falls Creek Rapids", "rapids"), ("rapids", "Falls Creek Canyon", "rapids"), ("rapids", "Fall of the Waves", "falls"), ("dam", "Stave Falls", "dam"),
+])
+def test_a_falls_or_rapids_is_what_its_name_says(kind, name, is_):
+    assert B.fwa_kind(kind, name) == is_
+
+
 def test_falls_shown_named_or_5_m():
     m = lambda n, h: B.Merged("i", 0.0, n, h, "fiss", None, None)  # noqa: E731
     assert B.shown(m("A Falls", None)) and B.shown(m(None, 5.0)) and not B.shown(m(None, 4.9)) \
@@ -323,6 +340,10 @@ def _world(tmp_path):
          "ROUTE_MEASURE": 200.0, "geometry": Point(200, 0)},                     # below the mouth: the water below
         {"OBSTRUCTION_ID": 16, "OBSTRUCTION_TYPE": "Rapids", "GNIS_NAME": "Big Falls", "BLUE_LINE_KEY": 100,
          "ROUTE_MEASURE": 1700.0, "geometry": Point(1700, 0)},                   # the falls' name 170 m on: the falls
+        {"OBSTRUCTION_ID": 17, "OBSTRUCTION_TYPE": "Falls", "GNIS_NAME": "Far Falls", "BLUE_LINE_KEY": 100,
+         "ROUTE_MEASURE": 9900.0, "geometry": Point(2700, 5)},                   # past the line's end: by its point
+        {"OBSTRUCTION_ID": 18, "OBSTRUCTION_TYPE": "Falls", "GNIS_NAME": "Lost Falls", "BLUE_LINE_KEY": 100,
+         "ROUTE_MEASURE": 9900.0, "geometry": Point(2700, 900)},                 # and its point is on no line: left out
     ], crs=3005).to_file(obs, layer="fwa_obstructions", driver="GPKG", engine="pyogrio")
     from pyproj import Transformer
     to_ll = Transformer.from_crs(3005, 4326, always_xy=True)
@@ -357,7 +378,7 @@ def test_build_end_to_end(tmp_path):
     b = B.build(ix, src)
     t = b.tables
     # FISS 12 m at 1500 + the FWA name at 1530, on line 100 from the mouth at 500; Low Falls is the water below's
-    assert t["falls"] == [("gnis:1", 10, "Big Falls", 12), ("gnis:9", 2, "Low Falls", None)]
+    assert t["falls"] == [("gnis:1", 10, "Big Falls", 12), ("gnis:1", 22, "Far Falls", None), ("gnis:9", 2, "Low Falls", None)]
     assert t["falls_osm"] == [("gnis:1", 30, "Osm Falls", None)]
     # the two lake dams at the outflow (3200 - 500, on the river leaving the lake, never on the inflow); 0.3 m is 1 m
     assert t["dams"] == [("gnis:1", 27, "Far Dam", None), ("gnis:1", 27, "Lake Dam", 1), ("gnis:1", 41, "Big Dam", 25)]
@@ -372,7 +393,8 @@ def test_build_end_to_end(tmp_path):
     assert r["fiss falls: on a line no water owns there"] == 1 and r["fiss: not an obstacle the map keeps"] == 1
     assert r["fwa rapids: placed on a side line of its water"] == 1
     assert r["fiss falls: in a lake on its stream's line"] == 1
-    assert r["rapids: the name of a falls within 1 km"] == 1
+    # (T1939) typed "Rapids", named Big Falls, 170 m on: read as the falls it names, and one falls with it
+    assert r["fwa: Rapids, by its name falls"] == 1 and "rapids: the name of a falls within 1 km" not in r
     assert r["fwa: Sinkhole"] == 1 and r["rapids: unnamed"] == 1 and r["wris: not a standing main dam"] == 1
     assert r["dams: an unnamed dam within 600 m of a WRIS dam"] == 1
     assert r["falls: not shown (unnamed, under 5 m or no height)"] == 1

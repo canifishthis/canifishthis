@@ -72,9 +72,9 @@ def under_16_summary(answers: Sequence[dict], names: Dict[str, str]) -> List[dic
     """ROUND15 2 (owner): WHAT AN UNDER-16 ANGLER NEEDS, per residency, in one compact list — read off the
     profile answers already decided (not guided, no status), never decided again: [{residency, label,
     none_needed, with_adult {who, counts} | null (fish with a licensed adult; `counts`: what they keep counts
-    toward the adult's limit), buy [{doc, name, prices, or?}] (the documents to buy: the under-16's own, else
+    toward the adult's limit), buy [{doc, name, prices, or?}] (the documents to buy: the under-16's own, and
     what the 16-or-older angler of the same residency buys to fish here, when the record lets the youth fish
-    as one; licence 7: `or` each alternative's documents and names, as the 16+ answer's `or`), own_limit (the youth keeps a limit of their own: needing nothing and no companion, or by buying),
+    as one — T1658: both, a child who needs the Creston Valley permit needs a licence or a licensed adult too; licence 7: `or` each alternative's documents and names, as the 16+ answer's `or`), own_limit (the youth keeps a limit of their own: needing nothing and no companion, or by buying),
     says}] — ROUND16 4, the book's p.6 said exactly: "Fish with someone 16 or older who holds the licences and
     stamps this fishing needs: what you keep counts toward their limit. Or buy your own basic angling licence
     ($62.87 a year · …) and any supplementary licences and stamps you need, and keep your own limit."; B.C.
@@ -99,7 +99,8 @@ def under_16_summary(answers: Sequence[dict], names: Dict[str, str]) -> List[dic
             with_adult = {"who": " or ".join(AGE_LABELS[w] for w in who),
                           "counts": acc.get("quota") == "counts_to_companion"}
         own = [b for b in a.get("documents") or [] if b.get("base")]
-        src = own or ((adult.get("documents") or []) if as_ is not None else [])
+        mine = {b["doc"] for b in own}
+        src = own + [b for b in ((adult.get("documents") or []) if as_ is not None else []) if b["doc"] not in mine]
         # licence 7: a document's alternatives come with it, as the 16+ answer holds them (DocumentNeed `or`, decision
         # L9: Teslin's "Basic angling licence or Yukon angling licence") — each the documents it needs and their names
         buy = [{"doc": b["doc"], "name": common_cap(nm(b["doc"])), "prices": b.get("prices") or {},
@@ -110,7 +111,7 @@ def under_16_summary(answers: Sequence[dict], names: Dict[str, str]) -> List[dic
         # ROUND16 4 (owner, the book p.6): an under-16 who needs nothing and no companion keeps their OWN limit
         # ("You do not need to be accompanied by a licence holder. You are entitled to your own quota of
         # fish." — B.C. residents); one who may fish as a 16-or-older angler keeps their own by buying
-        own_limit = none or bool(as_ is not None and as_.get("quota") == "own" and not own)
+        own_limit = none or bool(as_ is not None and as_.get("quota") == "own")
         parts = []
         if none:
             parts.append("No licence or stamp needed, and you don’t have to fish with a licence holder. "
@@ -118,9 +119,13 @@ def under_16_summary(answers: Sequence[dict], names: Dict[str, str]) -> List[dic
         if with_adult is not None:
             parts.append(f"Fish with someone {with_adult['who']} who holds the licences and stamps this fishing "
                          f"needs" + (": what you keep counts toward their limit." if with_adult["counts"] else "."))
-        if buy:
-            docs = " + ".join(f"{nm(b['doc'])} ({_price_words(b['prices'])})" if b["prices"] else nm(b["doc"])
-                              for b in buy)
+        said = lambda bs: " + ".join(f"{nm(b['doc'])} ({_price_words(b['prices'])})" if b["prices"] else nm(b["doc"])      # noqa: E731
+                                     for b in bs)
+        if with_adult is not None and mine:            # needed whichever of the two ways the child fishes
+            parts.insert(0, f"Buy {said([b for b in buy if b['doc'] in mine])}.")
+        rest = [b for b in buy if with_adult is None or b["doc"] not in mine]
+        if rest:
+            docs = said(rest)
             if with_adult is not None:
                 parts.append(f"Or buy your own {docs} and any supplementary licences and stamps you need"
                              + (", and keep your own limit." if own_limit else "."))
@@ -142,9 +147,9 @@ ALL_YEAR = "all year"
 
 def alien_line(parts: dict, when: Optional[dict]) -> str:
     """T789 G8: an alien closure's own line — the catalogue's composer (`labels.compose`, the rule label's) over the
-    rule's parts, its `when` saying "all year" where the rule has no dates (none unread): "Angling closed to non-guided
-    non-resident aliens, on Saturdays and Sundays, all year", "… aliens, all year — between Lakelse Lake and power
-    line crossing"; a dated one as its label ("…, Sep 1-Oct 31, on Saturdays and Sundays")."""
+    rule's parts, its `when` saying "all year" where the rule has no dates (none unread): "People from outside Canada
+    may not fish here on Saturdays and Sundays, all year, without a licensed guide" (T1885), "… here all year without a
+    licensed guide — between Lakelse Lake and power line crossing"; a dated one as its label."""
     from pipeline.regs.parsing.catalogue_parts.labels import compose
     w = when or {}
     p = dict(parts)
@@ -155,8 +160,8 @@ def alien_line(parts: dict, when: Optional[dict]) -> str:
 
 def alien_says(line: str, of: Optional[str]) -> str:
     """The whole sentence a part says: its own line, or (a closure it holds by the tributary walk) its water's —
-    "Lakelse River and its tributaries: Angling closed to non-guided non-resident aliens, all year — between Lakelse
-    Lake and power line crossing"."""
+    "Lakelse River and its tributaries: People from outside Canada may not fish here all year without a licensed guide —
+    between Lakelse Lake and power line crossing"."""
     return line if of is None else ALIEN_OF_TRIBS.format(water=of, line=line)
 
 

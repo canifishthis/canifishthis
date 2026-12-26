@@ -3,13 +3,15 @@
  * screen), a water its own — never
  * one for the other; a failure is a failed state (shown), a place in no group is said, a day no gauge reads is said.
  */
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { buildStandingClasses, type Basin, type BasinMember, type ItemId, type StationId,
          type WaterSource } from "@app/data";
 import { viewBasinAsk, useBasinDays, type BasinDaysState } from "./basinDays";
 import { useWaterBasin } from "./basin";
+import { feedMoved } from "./feedVersion";
 import type { PanelFeed } from "./panel";
+import { appBecameActive } from "./today";
 
 afterEach(cleanup);
 
@@ -42,9 +44,16 @@ describe("useBasinDays", () => {
     await waitFor(() => expect(h.result.current.state).toBe("ready"));
     const s = h.result.current as Extract<BasinDaysState, { state: "ready" }>;
     expect(s.vm.title).toBe("Chilliwack River watershed");
-    expect(words(s)).toEqual(["Far lower than normal", "Far higher than normal", "No gauge reading"]);
+    expect(words(s)).toEqual(["Far lower than normal", "Far higher than normal", "No forecast"]);
     expect(s.vm.days[1]!.label).toBe("Forecast 1 day ahead: far higher than normal, showing");
-    expect(s.vm.days[2]!.label).toBe("Forecast 2 days ahead: no gauge reading");
+    expect(s.vm.days[2]!.label).toBe("Forecast 2 days ahead: no forecast");
+  });
+
+  it("(T2022) with no signal, now says so; the coming days stay", async () => {
+    const lost = { stations: { A: { percentile: null, noSignal: "2026-11-03T04:00:00Z", ahead: { 1: { discharge: 0.95 } } } } };
+    const h = renderHook(() => useBasinDays({ source, feed: feed(async () => lost), basin: viewBasinAsk(CHWK, null), for: "water",
+                                              quantity: "discharge", horizon: 0, enabled: true, now: TUE }));
+    await waitFor(() => expect(words(h.result.current)).toEqual(["No signal", "Far higher than normal", "No forecast"]));
   });
 
   it("a water: its own group (its own point), never the map's centre", async () => {
@@ -56,7 +65,7 @@ describe("useBasinDays", () => {
     await waitFor(() => expect(h.result.current.state).toBe("ready"));
     const s = h.result.current as Extract<BasinDaysState, { state: "ready" }>;
     expect(s.vm.title).toBe("Lower Fraser watershed");
-    expect(words(s)).toEqual(["Normal", "No gauge reading", "Normal"]);
+    expect(words(s)).toEqual(["Normal", "No forecast", "Normal"]);
   });
 
   it("failures are a failed state: the centre's group, the water's group, the feed", async () => {
@@ -102,19 +111,19 @@ describe("useBasinDays", () => {
     h.rerender({ b: LFRA });
     // the Lower Fraser's days are not in yet: the Chilliwack's stay up, as the Chilliwack's
     expect(h.result.current).toMatchObject({ state: "ready", basin: CHWK, vm: { title: "Chilliwack River watershed" } });
-    expect(words(h.result.current)).toEqual(["Far lower than normal", "Far higher than normal", "No gauge reading"]);
+    expect(words(h.result.current)).toEqual(["Far lower than normal", "Far higher than normal", "No forecast"]);
     release!();
     await waitFor(() => expect((h.result.current as { basin?: Basin }).basin).toEqual(LFRA));
     const s = h.result.current as Extract<BasinDaysState, { state: "ready" }>;
     expect(s.vm.title).toBe("Lower Fraser watershed");
-    expect(words(s)).toEqual(["Normal", "No gauge reading", "Normal"]);
+    expect(words(s)).toEqual(["Normal", "No forecast", "Normal"]);
     // from the first ready render on: never a loading/empty frame, and each render's days are its OWN group's
     for (const x of seen.slice(firstReady)) {
       expect(x.got.state).toBe("ready");
       const r = x.got as Extract<BasinDaysState, { state: "ready" }>;
       expect(r.vm.title).toBe(`${r.basin.name} watershed`);
-      expect(words(r)).toEqual(r.basin.id === "CHWK" ? ["Far lower than normal", "Far higher than normal", "No gauge reading"]
-                                                     : ["Normal", "No gauge reading", "Normal"]);
+      expect(words(r)).toEqual(r.basin.id === "CHWK" ? ["Far lower than normal", "Far higher than normal", "No forecast"]
+                                                     : ["Normal", "No forecast", "Normal"]);
     }
   });
 
@@ -133,5 +142,23 @@ describe("useBasinDays", () => {
     slow = true;
     h.rerender({ b: CHWK, q: "level" });
     expect(h.result.current.state).toBe("loading");
+  });
+
+  it("(T1689) a page left open: a new gauge file is asked for, and the names of the days follow the day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
+    vi.setSystemTime(Date.parse("2026-12-23T06:50:00Z"));   // 11:50 PM on Tuesday the 22nd
+    try {
+      let idx: unknown = IDX;
+      const h = renderHook(() => useBasinDays({ source, feed: feed(async () => idx), basin: viewBasinAsk(CHWK, null), for: "water",
+                                                quantity: "discharge", horizon: 0, enabled: true }));
+      const read = () => (h.result.current.state === "ready" ? h.result.current.vm.days.slice(0, 2).map((d) => [d.chip, d.word]) : null);
+      await waitFor(() => expect(read()).toEqual([["Now", "Far lower than normal"], ["Wed 23", "Far higher than normal"]]));
+      idx = { stations: { A: { percentile: 0.5, discharge: 0.5, parameter: "discharge", ahead: { 1: { discharge: 0.05 } } } } };
+      act(() => feedMoved("gauges"));
+      await waitFor(() => expect(read()).toEqual([["Now", "Normal"], ["Wed 23", "Far lower than normal"]]));
+      vi.setSystemTime(Date.parse("2026-12-23T07:10:00Z"));
+      act(() => appBecameActive());
+      await waitFor(() => expect(read()).toEqual([["Now", "Normal"], ["Thu 24", "Far lower than normal"]]));
+    } finally { vi.useRealTimers(); }
   });
 });

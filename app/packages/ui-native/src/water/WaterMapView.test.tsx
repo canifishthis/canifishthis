@@ -10,7 +10,7 @@ import type { ItemId, SectionId } from "@app/data";
 import type { MapProps } from "@app/map";
 import { openRegsFixture, openRegsFixtureWithLines, regsFixtureLines, sectionNames } from "@app/data/release/node";
 import { loadWaterGroup, openRegsStore } from "@app/data/regs";
-import { markLabel, partName, partWhere, placeLine, setFailureSink } from "@app/core";
+import { groupBounds, markLabel, partName, partWhere, placeLine, setFailureSink } from "@app/core";
 import { BackLayerContext, HOME, openWater, parseStartLink, partAction, partOfTap, reduce, useBack, useRoute,
          waterFrame, withLabelRoom, type Route, type StartLink, type SystemBack } from "@app/ui";
 import { linkSearch, placeReads, resolveStartLink } from "@app/ui/place";
@@ -130,7 +130,7 @@ describe("<WaterMapView> (T150 / T151)", () => {
     expect(document.activeElement).toBe(radios[1]);
   });
 
-  it("T150: the parts list — the toggle, the radio rows (normal weight), a pick handed to the frame, the list closed after it", async () => {
+  it("T150: the parts list — the toggle, the radio rows (normal weight), a pick handed to the frame, the list still open on it (T1833)", async () => {
     const calls = mount("gnis:8634", 0);
     await ready();
     const toggle = screen.getByTestId("water-map-parts-toggle");
@@ -148,9 +148,17 @@ describe("<WaterMapView> (T150 / T151)", () => {
     fireEvent.click(radios[2]!);
     const third = await lead(CHW_ITEM, 2);
     await waitFor(() => expect(place()).toBe(third));
-    expect([calls, screen.queryByTestId("water-map-parts-list")]).toEqual([[`part gnis:8634 ${gc.parts[2]!.partIx}`], null]);
-    // (T150 review) the picked row is gone with the list: focus is on the toggle, not dropped to the page
-    expect(document.activeElement?.getAttribute("data-testid")).toBe("water-map-parts-toggle");
+    const checked = () => within(screen.getByTestId("water-map-parts-list")).getAllByRole("radio").map((r) => r.getAttribute("aria-checked"));
+    expect([calls, checked()]).toEqual([[`part gnis:8634 ${gc.parts[2]!.partIx}`], gc.parts.map((_, k) => String(k === 2))]);
+    // the same row is still there, so a keyboard or screen-reader reader stays on it; one more press is the next part
+    expect(screen.getByTestId("water-map-part-2")).toBe(radios[2]);
+    fireEvent.click(radios[1]!);
+    await waitFor(() => expect(checked()).toEqual(gc.parts.map((_, k) => String(k === 1))));
+    // only the reader closes it, and closed it stays closed at the next step
+    fireEvent.click(screen.getByTestId("water-map-parts-toggle"));
+    fireEvent.click(screen.getByTestId("water-map-step-up").closest("[role=button]")!);
+    await waitFor(() => expect(place()).toBe(third));
+    expect(screen.queryByTestId("water-map-parts-list")).toBeNull();
   });
 });
 
@@ -177,6 +185,8 @@ describe("<WaterMapView>", () => {
       maxZoom: 12 });
     // (T768) every mark's words are the group's (markLabel); only the part's own ends are labelled, the rest are rings
     const chw = await groupOf("gnis:8634");
+    // (T1742) the line of every part is read in the whole water's box, whichever part is framed
+    expect(seen.props?.waterLine).toEqual({ sections: [...lit().highlight, ...lit().water], box: groupBounds(chw) });
     // (T985 #2) the boundaries only: a release with the mouth's place adds the mouth mark last
     expect(seen.props?.marks?.filter((m) => !m.a11y.startsWith("Mouth: ")).map((m) => `${m.label ?? "(ring)"} ${m.a11y}`)).toEqual(chw.marks.map((m) => {
       const w = markLabel(chw, m);
@@ -271,7 +281,7 @@ describe("<WaterMapView>", () => {
     const pop = within(screen.getByRole("dialog", { name: word }));
     expect(screen.getByTestId("water-map-mark").textContent).toBe(
       `${word}Upstream${partName(chw, mk.up[0]!)}Chilliwack River`
-      + `Downstream${partName(chw, mk.down)}Chilliwack River`);
+      + `Downstream${partName(chw, mk.down!)}Chilliwack River`);
     expect(seen.props?.marks?.[2]?.on).toBe(true);
     fireEvent.click(pop.getByRole("button", { name: "Close" }));
     expect(screen.queryByTestId("water-map-mark")).toBeNull();
@@ -426,11 +436,29 @@ describe("<WaterMapView>", () => {
                                     ["part wbk:-21 0", "regs wbk:-21 part 0"]]);
   }, 30_000);
 
-  it("no release: the map is drawn unlit and the bar says the parts are not available", async () => {
+  it("no release: no map of another place, and the bar says the parts are not available", async () => {
     mount("gnis:8634", null, null, false);
     await waitFor(() => expect(screen.getByTestId("water-map-status").textContent).toBe("The app cannot show the parts of this water"));
-    expect([lit(), seen.props?.fit, seen.props?.marks]).toEqual([{ highlight: [], water: [] }, null, []]);
+    expect([!!screen.queryByTestId("water-map-no-place"), screen.queryByTestId("water-map-retry")]).toEqual([true, null]);
   });
+
+  // MUTATION (T2005, r82-lost-1): the map drawn with no place -> it stands where the app starts, under this water's name; no timer -> asked once only
+  it("(T2005) one lost file: no map of another place, Try again, and it asks by itself; then the water's own map", async () => {
+    let down = true;
+    const weak = { ...loader, release: "weak-line", db: async (...a: Parameters<typeof loader.db>) => {
+      if (down) throw Object.assign(new Error("https://data.example/geo-1.sqlite.gz: Failed to fetch"), { environment: true });
+      return loader.db(...a);
+    } } as typeof loader;
+    render(<><Place /><WaterMapView loader={weak} item={"gnis:8634" as ItemId} part={1} tapSid={null} palette={LIGHT} map={MAP}
+                         onOpenWater={() => {}} onShowRegs={() => {}} onOtherSection={() => {}} onCross={() => {}} /></>);
+    await screen.findByTestId("water-map-retry", {}, { timeout: 20_000 });
+    expect([screen.getByTestId("water-map-status").textContent, !!screen.queryByTestId("water-map-no-place"), screen.getByTestId("water-map-retry").textContent])
+      .toEqual(["The app cannot show the parts of this water", true, "Try again"]);
+    down = false;
+    fireEvent.click(screen.getByTestId("water-map-retry"));
+    await ready();
+    expect([screen.queryByTestId("water-map-no-place"), screen.queryByTestId("water-map-retry"), !!seen.props?.fit]).toEqual([null, null, true]);
+  }, 30_000);
 
   it("(T1483) the steps, then Show regulations: in that order, and Show regulations sits straight under the steps row at every part", async () => {
     mount("gnis:8634", 0);

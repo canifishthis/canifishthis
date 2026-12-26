@@ -185,13 +185,17 @@ export const continueLinks = (n: number) =>
   `UNION ALL SELECT ord, next_ord FROM water_continue WHERE next_ord IN (${placeholders(n)})`;
 export const gaugeWatersFor = (n: number) =>
   `SELECT station, item_id, sid FROM gauge WHERE station IN (${placeholders(n)})`;
+/** (T1851) Every gauge standing on these waters, by station (`WaterSource.gaugesOnWater`). */
+export const gaugesOnWaters = (n: number) =>
+  `SELECT station, name FROM gauge WHERE item_id IN (${placeholders(n)}) ORDER BY station`;
 
 // ONE ENVELOPE PER (STATION, PARAMETER). A station that measures both stage and discharge
 // has two, in two different units, and asking for "the" envelope of such a station is how a
 // level ends up compared against a discharge — a percentile that looks fine and means
 // nothing. The parameter is always part of the key.
+// `SELECT *`, NOT A COLUMN LIST, for one column: `rest` (T2021) is additive, and a release cut before it has no such column.
 export const CLIMATOLOGY =
-  "SELECT bands FROM gauge_clim WHERE station = ? AND parameter = ?";
+  "SELECT * FROM gauge_clim WHERE station = ? AND parameter = ?";
 
 /** Which quantities this station has an envelope for — the toggle offers only these. */
 export const CLIM_PARAMETERS =

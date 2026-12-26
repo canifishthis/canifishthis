@@ -44,12 +44,15 @@ describe("(T150) one list of a water's parts", () => {
 
   // (T1140, owner 2026-11-25 through the planning chat) THE HEADS' LINE "Other parts of this water have different rules" is
   // the one way from a part's page to its other parts, and it opens THE MAP VIEW'S LIST (the one picker), never a sheet
-  // or a picker of its own: its handler (`onParts`) is made in ONE place, as exactly that move
+  // or a picker of its own: its handler (`onParts`) is made in ONE place, as exactly that move. (T1687) On a computer
+  // the map stands beside the card already: `DeskSplit` wraps that handler to open the same list where it stands, only where there is one
   it("(T1140) the heads' line to the other parts is made once, as the move onto the Map with its list open", () => {
     const ui = ["apps/mobile/src", "packages/ui/src", "packages/ui-native/src"];
     const made = where(ui, /onParts:\s*\(\)\s*=>/);
-    expect(made).toEqual(["packages/ui-native/src/shell/useShellNav.ts"]);
-    expect(/onParts: \(\) => go\(\{ type: "view", view: "map", parts: true \}\)/.test(read(made[0]!))).toBe(true);
+    expect(made).toEqual(["packages/ui-native/src/shell/WaterModeHost.tsx", "packages/ui-native/src/shell/useShellNav.ts"]);
+    expect(read(made[0]!).match(/onParts:\s*\(\)\s*=>/g)).toHaveLength(1);
+    expect(/ctx\.onParts \? \{ onParts: \(\) => setAsked\(/.test(read(made[0]!))).toBe(true);
+    expect(/onParts: \(\) => go\(\{ type: "view", view: "map", parts: true \}\)/.test(read(made[1]!))).toBe(true);
   });
 
   it("(T698) the Parts sheet is gone: no key, no sheet builder, no row component, no 'choice' block", () => {

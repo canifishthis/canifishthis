@@ -5,17 +5,19 @@
  * supplied (AGENTS 33). Here each one is a whole string a test pins, and the screens draw it.
  */
 import { bandWord, bcMidnight, CONDITIONS_WORDS, spotDay, standing, traceSentence, type FrozenTrace, latLon, figure, figureIn, placeChip, placeSaid,
-         readingIn, shownParameter, spotIsoDay, spotStamp, type DeclaresQuantity, type ShownQuantity } from "@app/core";
+         readingIn, shownParameter, spotIsoDay, spotStamp, weatherCell, weatherMark, type DeclaresQuantity, type ShownQuantity, type Units } from "@app/core";
 import { spotLabel, type DailyGauge, type DailyWeather, type DayPlace, type VisitSpot, type SpotReading, type WeatherWindow } from "./model";
 import { OPEN_METEO_ATTRIBUTION } from "./weather";
 import { dayFlowOf, dayFlowStation, isBackdated, readingIsTheDays, readingOfOtherDay } from "./dayFlow";
+import { atItsHour } from "./hourFlow";
 import { isCleared } from "./idbCleared";
 
 /* ---- S1: the week before the visit ------------------------------------------------------------------------------ */
 
 const DASH = "—";
-/** One decimal where it means something: "4.2", "0", "12". */
-const tenth = (v: number): string => String(Number(v.toFixed(1)));
+/** (T1982) A measure in the reader's units with its mark: "18°C" / "64°F", "4.2 mm" / "0.17 in", "22 km/h" / "14 mph". */
+const measured = (m: "air" | "rain" | "wind", v: number, u: Units): string =>
+  `${weatherCell(m, v, u)}${m === "air" ? "" : " "}${weatherMark(m, u)}`;
 
 /** "Sun 23 Aug" — a lead-up day, in the spots' one style (T819 item 10); the week is the visit's, so no year. */
 export function leadUpDayLabel(date: string): string {
@@ -61,31 +63,31 @@ export function rainBand(mm: number | null): 0 | 1 | 2 | 3 {
 /**
  * A lead-up weather day as the table draws it (T819 item 8: seven columns at phone width, no sideways scroll): the day
  * as its weekday over its date, the high over the low, the rain and the wind as bare numbers — their units said once in
- * the row's label (`LEAD_UP_WORDS.rows`). A value nobody recorded is a dash.
+ * the row's label (`leadUpRows`). A value nobody recorded is a dash.
  */
-export function leadUpWeatherCells(d: DailyWeather): { day: string; weekday: string; date: string; sky: string;
+export function leadUpWeatherCells(d: DailyWeather, u: Units): { day: string; weekday: string; date: string; sky: string;
                                                         high: string; low: string; rain: string; wind: string;
                                                         icon: SkyIcon | null; band: 0 | 1 | 2 | 3 } {
-  const deg = (v: number | null) => (v === null ? DASH : `${Math.round(v)}°`);
+  const deg = (v: number | null) => (v === null ? DASH : `${weatherCell("air", v, u)}°`);
   const [weekday = "", date = "", month = ""] = leadUpDayLabel(d.date).split(" ");
   return {
     day: leadUpDayLabel(d.date), weekday, date: `${date} ${month}`.trim(), sky: skyWord(d.code),
     high: deg(d.maxC), low: deg(d.minC),
-    rain: d.precipMm === null ? DASH : tenth(d.precipMm),
-    wind: d.windMaxKph === null ? DASH : String(Math.round(d.windMaxKph)),
+    rain: d.precipMm === null ? DASH : weatherCell("rain", d.precipMm, u),
+    wind: d.windMaxKph === null ? DASH : weatherCell("wind", d.windMaxKph, u),
     icon: skyIcon(d.code), band: rainBand(d.precipMm),
   };
 }
 
 /** The day said whole: "Sun Aug 23: rain, high 18°C, low 9°C, 4.2 mm of rain, wind up to 22 km/h". */
-export function leadUpWeatherSentence(d: DailyWeather): string {
+export function leadUpWeatherSentence(d: DailyWeather, u: Units): string {
   const sky = skyWord(d.code);
   const bits = [
     sky === DASH ? null : sky.toLowerCase(),
-    d.maxC === null ? null : `high ${Math.round(d.maxC)}°C`,
-    d.minC === null ? null : `low ${Math.round(d.minC)}°C`,
-    d.precipMm === null ? null : d.precipMm === 0 ? "no rain" : `${tenth(d.precipMm)} mm of rain`,
-    d.windMaxKph === null ? null : `wind up to ${Math.round(d.windMaxKph)} km/h`,
+    d.maxC === null ? null : `high ${measured("air", d.maxC, u)}`,
+    d.minC === null ? null : `low ${measured("air", d.minC, u)}`,
+    d.precipMm === null ? null : d.precipMm === 0 ? "no rain" : `${measured("rain", d.precipMm, u)} of rain`,
+    d.windMaxKph === null ? null : `wind up to ${measured("wind", d.windMaxKph, u)}`,
   ].filter((b): b is string => b !== null);
   // a day with nothing at all is one the service had not sent yet; a refresh asks for it again (`weatherDayPending`)
   return `${leadUpDayLabel(d.date)}: ${bits.length ? bits.join(", ") : "no weather for this day yet"}`;
@@ -95,15 +97,17 @@ export function leadUpWeatherSentence(d: DailyWeather): string {
  * The week's rain in one line: the total of the days recorded and how many were wet (1 mm or more, the usual line for
  * a wet day), and how many it could not count. Null when no day was recorded.
  */
-export function leadUpRainLine(days: readonly DailyWeather[]): string | null {
+export function leadUpRainLine(days: readonly DailyWeather[], u: Units): string | null {
   const known = days.filter((d) => d.precipMm !== null);
   if (!known.length) return null;
   const missing = days.length - known.length;
   const gap = missing ? ` (${missing} ${missing === 1 ? "day" : "days"} not recorded)` : "";
   const total = known.reduce((s, d) => s + d.precipMm!, 0);
-  if (total === 0) return `No rain in the week before${gap}.`;
+  // (T1674) a trace that rounds to 0 is no rain; drizzle that made no day wet is said as that, never "on 0 days"
+  if (weatherCell("rain", total, u) === "0") return `No rain in the week before${gap}.`;
   const wet = known.filter((d) => d.precipMm! >= 1).length;
-  return `${tenth(total)} mm of rain in the week before, on ${wet} ${wet === 1 ? "day" : "days"}${gap}.`;
+  if (!wet) return `${measured("rain", total, u)} of rain in the week before, less than ${measured("rain", 1, u)} on any day${gap}.`;
+  return `${measured("rain", total, u)} of rain in the week before, on ${wet} ${wet === 1 ? "day" : "days"}${gap}.`;
 }
 
 /**
@@ -124,7 +128,7 @@ const valueOf = (d: DailyGauge, q: "discharge" | "level") => (q === "level" ? d.
 const placeOf = (d: DailyGauge, q: "discharge" | "level") => (q === "level" ? d.levelPlace : d.dischargePlace);
 
 /**
- * "6 in 10 days lower", "9+ in 10 days higher", "9+ in 10 days lower", or nothing — the chip under a day's value. AT OR past the edge (T107): the ranking is the
+ * "more than 6 of 10 days", "less than 9+ of 10 days", "more than 9+ of 10 days", or nothing — the chip under a day's value. AT OR past the edge (T107): the ranking is the
  * feed's `percentile_of`, which clamps a value ON p10 / p90 too, so "<p10" would be false for a dry creek at 0 on p10 0.
  */
 const chipOf = (p: DayPlace | null): string =>
@@ -140,14 +144,14 @@ export function leadUpGaugeCells(d: DailyGauge, q: "discharge" | "level"): { val
            place: v === null ? (stillToCome(d) ? "not yet" : "") : chipOf(placeOf(d, q)) };
 }
 
-/** The day said whole: "Sun Aug 23: 50.0 m³/s, lower than 4 days in 10 for the day". */
+/** The day said whole: "Sun Aug 23: 50.0 m³/s, less water than on 4 of 10 days at this time of year". */
 export function leadUpGaugeSentence(d: DailyGauge, q: "discharge" | "level"): string {
   const day = leadUpDayLabel(d.date);
   const v = valueOf(d, q);
   if (v === null && stillToCome(d)) return `${day}: no daily mean published yet`;
   if (v === null) return `${day}: no daily mean recorded`;
   const at = placeOf(d, q);
-  const where = at === null ? "no record to compare it with" : placeSaid(at, "day");
+  const where = at === null ? "no record to compare it with" : placeSaid(at);
   return `${day}: ${figureIn(v, q)} ${UNIT[q]}, ${where}`;
 }
 
@@ -188,13 +192,15 @@ export const LEAD_UP_WORDS = {
   gaugeEmpty: "The station has no daily means for that week.",
   weatherFilledIn: `${OPEN_METEO_ATTRIBUTION} · filled in afterwards`,
   weatherSource: OPEN_METEO_ATTRIBUTION,
-  /** (T284) the weather table's row labels, said once at the left; (T819 item 8) each with its unit, said once */
-  rows: { day: "Day", sky: "Sky", temp: "High / low °C", rain: "Rain mm", wind: "Wind km/h" },
   /** The refresh line: a whole half of the week was never read (offline, or saved before the week was kept). */
   notRecorded: "The week before this visit was not recorded — it can be filled in from the days themselves.",
   /** The refresh line: the week was read, but some of its days were not out yet (owner bug 2026-10-22). */
   someDaysPending: "Some days of the week before were not available yet when this was saved — they'll fill in once published.",
 } as const;
+
+/** (T284) The weather table's row labels, said once at the left; (T819 item 8) each with its unit, said once, (T1982) the reader's own. */
+export const leadUpRows = (u: Units): { day: string; sky: string; temp: string; rain: string; wind: string } => ({
+  day: "Day", sky: "Sky", temp: `High / low ${weatherMark("air", u)}`, rain: `Rain ${weatherMark("rain", u)}`, wind: `Wind ${weatherMark("wind", u)}` });
 
 /** Under the weather row: how many of its days the service had not sent yet, and that a refresh asks again. */
 export function leadUpWeatherPending(n: number): string {
@@ -262,7 +268,7 @@ export function dayFlowLine(df: VisitSpot["dayFlow"]): string | null {
         + "stands in for a flow."
       : `Station ${df.station}'s record holds no flow for ${on}.`;
   const p = df.place;
-  const where = p === null ? "no record to rank it against" : placeSaid(p, "date");
+  const where = p === null ? "no record to rank it against" : placeSaid(p);
   return `${figure(df.discharge)} ${UNIT.discharge}, ${where} — filled in from the day's record `
     + `(${DAY_SOURCE[df.source]}, ${on}).`;
 }
@@ -421,7 +427,8 @@ export function noVisitRowLines(spot: Pick<VisitSpot, "title" | "waterName" | "l
 }
 
 /** The row's one condition word (T819 item 11), from the same record `gaugePart` reads. */
-function conditionWord(spot: VisitSpot): string {
+function conditionWord(visit: VisitSpot): string {
+  const spot = atItsHour(visit);   // (T1927)
   const df = dayFlowOf(spot);
   // (T1701) the day's own flow is the word whenever it was asked for, also on a visit moved to a later day
   if (!readingIsTheDays(spot) && (df || isBackdated(spot) || readingOfOtherDay(spot))) {

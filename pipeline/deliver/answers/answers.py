@@ -773,6 +773,12 @@ def build(bundle: str, export_dir: Path, *, workers: int = 0, items: Optional[It
         lic_stamped = list(out["licence"])    # the licence answers the stamps above read (T810 L re-stamps split rows)
         for ki in range(len(keys)):
             out["licence"][ki] = drop_closed_steelhead_stamp(out["rows"][ki], out["licence"][ki])
+    # (T1874) THE METHODS AGREE WITH THE KEEP LIST: "Not for burbot here" where burbot go back, no crayfish traps where
+    # crayfish are closed (`gear.fit_the_keep_list`); before the composes, whose display frame reads the gear answer
+    if "rows" in out and "gear" in out:
+        from pipeline.deliver.answers.gear import fit_the_keep_list
+        for ki in range(len(keys)):
+            out["gear"][ki] = fit_the_keep_list(out["gear"][ki], out["rows"][ki])
     # a value finished from other sections' values at the same key and segment (answers 2.6)
     for s in chosen:
         if s.compose is None:

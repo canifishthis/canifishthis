@@ -88,7 +88,7 @@ describe("the native style", () => {
       const given = new Set(Object.keys(nativeImages(theme)));
       const patterns = s.layers.filter((l) => l.paint?.["fill-pattern"] !== undefined);
       expect(patterns.map((l) => l.id).sort())
-        .toEqual(["eco_reserve", "lake_uncharted", "no_access", "no_access_permit", "park_closed", "wetland"]);
+        .toEqual(["eco_reserve", "hazard_area", "lake-age-stripes", "lake_uncharted", "no_access", "no_access_permit", "park_closed", "wetland"]);
       for (const l of patterns) expect([theme, l.paint!["fill-pattern"]]).toEqual([theme, nativeImageName(`${l.id}-hatch`, theme)]);
       const pill = layer(s, "gauge-label").layout!["icon-image"];
       expect(pill).toBe(nativeImageName("gauge-pill", theme));
@@ -254,7 +254,7 @@ describe("the native style", () => {
   it("a caller's bad mode is reported, and the style is still made", () => {
     const { style, errors } = nativeStyle({ ...base, modes: { stream: "nope" } });
     expect(errors.map((e) => e.message))
-      .toEqual(['layer "stream" has no colour mode "nope" (has plain, standing, profile, salmon, runs)']);
+      .toEqual(['layer "stream" has no colour mode "nope" (has plain, waiting, standing, profile, salmon, runs)']);
     expect((style as unknown as S).layers.length).toBeGreaterThan(0);
   });
 

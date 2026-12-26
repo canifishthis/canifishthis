@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { PixelRatio } from "react-native";
-import { SOURCE_LINE, TROUT_NAV, sourceLineOf, troutOf, type RegsInputs, type SheetKey, type TroutValue, type TroutVM } from "@app/core";
+import { SOURCE_LINE, TROUT_NAV, WORDS, sayPageDay, sourceLineOf, troutAwayOf, troutOf, type Line, type RegsInputs, type SheetKey, type TroutValue, type TroutVM } from "@app/core";
 import vectors from "../../../../fixtures/trout/trout-vectors.generated.json";
 import golden from "../../../../fixtures/golden/trout-a11y.json";
 import { CVD, DARK, LIGHT } from "../theme";
@@ -31,15 +31,15 @@ function vmOf(c: Vector): TroutVM {
   const inp = { trout: c.frame, rules: { has: () => true }, frames: { rows: { rows: { length: 1e6 } } } } as unknown as RegsInputs;
   const vm = troutOf(inp, { month, day }, { month, day });
   if (vm?.kind !== "table") throw new Error(`${c.name}: no table`);
-  return vm;
+  return sayPageDay(vm, "today");
 }
 const byName = (n: string) => vmOf(CASES.find((c) => c.name === n)!);
 
-function mount(t: TroutVM, palette = LIGHT, kicker = false) {
-  const sheets: SheetKey[] = [];
-  const actions: KeepActions = { onSheet: (k) => sheets.push(k), onTab() {}, onBook() {} };
-  const r = render(<TroutCard t={t} sources={TEST_TROUT_SOURCES} palette={palette} actions={actions} kicker={kicker} todayAt={0.5} months={["J", "F"]} />);
-  return { r, sheets };
+function mount(t: TroutVM, palette = LIGHT, kicker = false, away?: readonly Line[]) {
+  const sheets: SheetKey[] = [], books: number[] = [];
+  const actions: KeepActions = { onSheet: (k) => sheets.push(k), onTab() {}, onBook: (pdf) => { books.push(pdf); } };
+  const r = render(<TroutCard t={t} sources={TEST_TROUT_SOURCES} palette={palette} actions={actions} kicker={kicker} todayAt={0.5} months={["J", "F"]} away={away} />);
+  return { r, sheets, books };
 }
 
 /** every text the payload ships for this table (the strings O must draw unchanged) */
@@ -147,7 +147,7 @@ describe("(T810 O) the links and the presses", { timeout: 30_000 }, () => {
     const { sheets } = mount(t);
     const away = screen.getByTestId("trout-elsewhere");
     expect([away.textContent, away.getAttribute("aria-expanded"), screen.queryByTestId("trout-elsewhere-lines")])
-      .toEqual([TROUT_NAV.ELSEWHERE, "false", null]);
+      .toEqual(["Fished elsewhere today? ›", "false", null]);
     fireEvent.click(away);
     expect(screen.getAllByTestId("trout-elsewhere-line").map((e) => e.textContent)).toEqual(t.elsewhere);
     expect(screen.getByTestId("trout-elsewhere").getAttribute("aria-expanded")).toBe("true");
@@ -175,13 +175,23 @@ describe("(T810 O) the links and the presses", { timeout: 30_000 }, () => {
       "Kept 2 elsewhere? Keep 3 more here.",
       "Kept trout or char over 50 cm (20 in) elsewhere? It counts here too: at most 1 over 50 cm (20 in) a day in all.",
     ];
-    const t: TroutVM = { ...byName("fraser-r2-mission-jul15"), elsewhere: MIXED, elsewhereLink: TROUT_NAV.ELSEWHERE };
+    const t: TroutVM = { ...byName("fraser-r2-mission-jul15"), elsewhere: MIXED, elsewhereLink: sayPageDay(TROUT_NAV.ELSEWHERE, "today") };
     mount(t);
     fireEvent.click(screen.getByTestId("trout-elsewhere"));
     const lines = screen.getAllByTestId("trout-elsewhere-line");
     // every entry, the sentence first, nothing dropped, merged or reordered; each its own text a screen reader reaches
     expect(lines.map((e) => e.textContent)).toEqual(MIXED);
     expect(lines.filter((e) => e.closest("[aria-hidden='true']") || e.closest("[aria-label]"))).toEqual([]);
+    cleanup();
+    // (T1881, owner 2026-12-24) the page of the map a sentence names is a link to the book
+    const liard = { ...t, elsewhere: ["Counted across every water in the Liard River watershed (map p.63) you fish.", MIXED[1]!] };
+    const { books } = mount(liard, LIGHT, false, troutAwayOf(liard, { statics: { pdfPages: { 63: 66 } } } as unknown as RegsInputs)!);
+    fireEvent.click(screen.getByTestId("trout-elsewhere"));
+    expect(screen.getAllByTestId("trout-elsewhere-line").map((e) => e.textContent))
+      .toEqual(["Counted across every water in the Liard River watershed (map p.63 ↗) you fish.", MIXED[1]]);
+    expect(troutAwayOf(t, { statics: { pdfPages: {} } } as unknown as RegsInputs)).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: WORDS.BOOK_A11Y(63) }));
+    expect(books).toEqual([66]);
     cleanup();
     // a list with no worked line at all (one sentence) still shows the link and draws it
     mount({ ...t, elsewhere: [MIXED[0]!] });

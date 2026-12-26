@@ -11,7 +11,7 @@ const MB = 1_000_000;
 const phone = vi.hoisted(() => ({ total: 0, reads: 0 }));
 vi.mock("@app/data/release/storage", () => ({ readPhoneStorage: (): PhoneStorage => {
   phone.reads += 1;
-  return { total: phone.total, regs: 0, tiles: 0, basemap: 0, pictures: 0, book: 0, runTiming: 0, gauges: 0, mapCache: 0, satellite: phone.total };
+  return { total: phone.total, regs: 0, tiles: 0, basemap: 0, pictures: 0, book: 0, runTiming: 0, gauges: 0, mapCache: 0, satellite: phone.total, charts: 0 };
 } }));
 import { useOfflineMaps } from "@app/ui";
 import { LIGHT } from "../theme";

@@ -215,7 +215,7 @@ export const HOME: BrowseRoute = { mode: "browse", tab: "map", spot: null, addin
  * answers its section: `RegsTarget` kind "section"), its Conditions and Info, and (T1545) its Map: a map of its one section
  * (`reachMap.ts`), the same view a named water has.
  *
- * (T925, a tester via the owner 2026-11-19: "make a map for every segment even if it's the only one") A water of ONE
+ * (T925, a tester via the owner 2026-11-19: show a map for a water's only section too) A water of ONE
  * part offers its Map too. T221 had taken it away (nothing to choose on that map), but the map is also where a reader
  * sees WHAT the rules cover: the part lit with its ends marked, the water above and below it drawn quiet. This is the
  * one gate; no frame carries a "solo" flag any more.
@@ -277,7 +277,9 @@ export function reduce(r: Route, a: RouteAction): Route {
         return { ...r, search: a.open };
       case "openWater": {
         const f = opened(a);
-        return f === null ? r : { mode: "water", from: a.fromSearch ? { ...r, search: false } : r, stack: [f] };
+        // (T1731) a water a tap opened over the add page: that page was left (asked first), so back is what lay under it, never an empty form
+        const from: BrowseRoute = r.adding === null ? r : { ...r, adding: null };
+        return f === null ? r : { mode: "water", from: a.fromSearch ? { ...from, search: false } : from, stack: [f] };
       }
       // (T1194) the gauge's page over the browse state, search closed (a tap on a dot beside open results ends them)
       case "openGauge": return { mode: "gauge", station: a.station, from: r.search ? { ...r, search: false } : r };
@@ -315,6 +317,8 @@ export function reduce(r: Route, a: RouteAction): Route {
       // (T1709) an alert or a link tapped under the spot: the spot closes and that water opens. A lookup begun before the spot opened
       // never comes here: the opener drops it when the route has moved (`settle`)
       case "openWater": { const { spot: _gone, ...water } = r, next = reduce(water, a); return next === water ? r : next; }
+      // (T1731) and a link to a gauge no card lists (T1683)
+      case "openGauge": { const { spot: _gone, ...water } = r; return reduce(water, a); }
       case "back": { const { spot: _gone, ...water } = r; return water; }
       case "close": return r.via ?? r.from;
       case "tab": return reduce(r.from, a);

@@ -13,6 +13,7 @@ import { DAY_HORIZONS, HORIZON_LABELS, horizonChipLabel, horizonDateChip, horizo
 import { FORECAST_SURE_COVER, type GroupForecastDay } from "./trust";
 import { weekdayAbbr } from "./flow";
 import { TEMP_LEGEND, type TempLegendRow } from "./temperature";
+import type { Units } from "./units";
 
 export const BASIN_DAYS_WORDS = {
   /** the card's title: the group's name as sourced, and the word around it */
@@ -23,12 +24,18 @@ export const BASIN_DAYS_WORDS = {
   verdict: (chip: string, word: string) => `${chip} · ${word.toLowerCase()}`,
   /** (T1311, owner 2026-11-30: "Tap a day") the hint in the forecast row's key slot: each day tile is a button */
   tapDay: "Tap a day",
-  /** a day no gauge in the group reaches */
+  /** now, where no gauge in the group reads */
   none: "No gauge reading",
-  /** the card's foot when a day has no reading: what the dash means */
-  noneKey: "— no gauge in this watershed has a reading for that day",
+  /** (T2022) now, where the phone could not ask since its saved readings were written: the page above says since when (T1950) */
+  noSignal: "No signal",
+  /** (T1935, Dawson 2026-12-25, r48-deploy-3) a coming day without an answer: a forecast ends there, no gauge "reads" next Tuesday */
+  noneAhead: "No forecast",
+  /** the card's foot: what the dash means, now and on a coming day */
+  noneKey: "— no reading or forecast for that day",
   /** the group itself cannot be had */
   noGroup: { browse: "No watershed group is on the map", water: "This water is in no watershed group" },
+  /** (T2005) the live readings could not be read: the gauge box's own words (`NO_ESTIMATE` "offline") */
+  unread: (name: string) => `${name} watershed. The app could not get the live readings.`,
   /** what is loading or failed, for core's part line (`partLine`) */
   part: "Watershed days",
   /** the row's name aloud */
@@ -36,7 +43,7 @@ export const BASIN_DAYS_WORDS = {
   /**
    * (T872, owner 2026-11-18: "These section should be collapsed in conditions I think unless someone expands") THE FOLDED
    * CARD'S ONE LINE: the first day, then only the days the standing CHANGES ("Now: Normal · Much above normal from Wed 25
-   * · No gauge reading from Sat 28"); one standing all the way is said as such; past `SUMMARY_CHANGES` changes the rest
+   * · No forecast from Sat 28"); one standing all the way is said as such; past `SUMMARY_CHANGES` changes the rest
    * are counted, never listed.
    */
   summary: {
@@ -93,12 +100,12 @@ export interface BasinDaysVM {
  * (a day missing from it, or null, is a day no gauge in the group reads). `on` is the horizon shown.
  */
 export function basinDaysVM(name: string, standings: ReadonlyMap<DayHorizon, number | null>, on: Horizon,
-                            quantity: "discharge" | "level", now: Date): BasinDaysVM {
+                            quantity: "discharge" | "level", now: Date, noSignal = false): BasinDaysVM {
   const days = (quantity === "level" ? ROW_HORIZONS.filter((d) => d === 0) : ROW_HORIZONS).map((d): BasinDayVM => {
     const p = standings.get(d);
     const has = typeof p === "number" && Number.isFinite(p);
     const s = has ? standing(p) : null;
-    const word = s ? bandWord(s) : BASIN_DAYS_WORDS.none;
+    const word = s ? bandWord(s) : d === 0 ? (noSignal ? BASIN_DAYS_WORDS.noSignal : BASIN_DAYS_WORDS.none) : BASIN_DAYS_WORDS.noneAhead;
     const lit = d === on;
     return { day: d, chip: horizonDateChip(d, now), standing: s, percentile: has ? p : null, word,
              label: `${HORIZON_LABELS[d].accessible}: ${word.toLowerCase()}${lit ? ", showing" : ""}`, on: lit };
@@ -112,7 +119,7 @@ export function basinDaysVM(name: string, standings: ReadonlyMap<DayHorizon, num
 }
 
 /**
- * (T872) THE FOLDED LINE: the days as RUNS of one word (a band, or no reading — a day no gauge reads is a change like any
+ * (T872) THE FOLDED LINE: the days as RUNS of one word (a band, or no answer — a day without one is a change like any
  * other, never skipped). The first run is said with its day ("Now: Normal"); each later run by the day it starts
  * ("Much above normal from Wed 25"); a single run says it holds to the last day; past `SUMMARY_CHANGES` changes the rest
  * are counted.
@@ -159,8 +166,11 @@ export const mapHorizon = (h: Horizon): Horizon => (MAP_HORIZONS.includes(h) ? h
  * and the SURE RUN (the sure days from day 1 up to the first day that is not sure; a pale or missing day ends the reading).
  * Now plus the run are cut into RUNS of one band (a day 1 in Now's band continues Now's run) and every run is named, so no
  * day is claimed wrongly and no extreme can hide.
- *   NO_NOW      no reading now                                  "Cowichan: no reading now"
- *   NO_SURE     no sure day first: pale or other-gauge days    "high now, forecast unsure", else "high now, no forecast"
+ *   NO_NOW      no reading now and no sure day first            "Cowichan: no reading now"
+ *   NO_SURE     no sure day first: pale or short-record days   "high now, forecast unsure", else "high now, no forecast"
+ *   NO_START    (T1863) sure days, but Now has no reading or only one from gauges of a small part of the group (its cover is under
+ *               `FORECAST_SURE_COVER`): the days alone, by the rules below, never set against that Now
+ *                                                               "very high from Sun", "goes up and down between low and high"
  *   HOLDS       one run (nothing changes)                       "high all week" (the run reaches day 7), else "high until the end of Wed"
  *   CHANGES     two to four runs (1-3 changes): every later run in order, "<band> from <day>"; a run of one day that is
  *               not the last reads "<band> on <day>"
@@ -170,14 +180,14 @@ export const mapHorizon = (h: Horizon): Horizon => (MAP_HORIZONS.includes(h) ? h
  *                                                               "high now, then goes up and down between low and very high"
  *   BOUND       a sure run that stops before day 7 closes the sentence: the last CHANGES clause "from Sun until the end of Tue" (or
  *               "on Tue" when its run is that one day), UP_AND_DOWN " until the end of Tue"; so a pale tail is never read as the week
- * The tiles of the days after Now are read against the steady gauges' own Now (`forecastGroup`). Pinned exhaustively in
+ * Every day is the vote that colours the map's watersheds that day (`forecastGroup`). Pinned exhaustively in
  * `forecastSentence.exhaustive.test.ts`. A tile's ARROWS are its flow's move from the day before (`dayMove`), not its band.
  */
 
 /**
  * (T1299, owner 2026-11-29: "The arrows in conditions forecast will actually mean rising or falling and 1 arrow for a bit and
  * 2 for a lot"; owner 2026-12-01: "make the decisions without asking questions", so these are Claude's, measured)
- * WHERE "A BIT" AND "A LOT" BEGIN: a day's flow over the day before (the feed's `move`, change.py `day_moves`), the same size
+ * WHERE "A BIT" AND "A LOT" BEGIN: a day's flow over the day before (the feed's `move`, the worker's `dayMoves`), the same size
  * up and down (x1.1 is matched by /1.1, x1.5 by /1.5, so a fall of a third is "a lot" as a rise of a half is).
  *   between /1.1 and x1.1 (about +-10%)   about the same   a flat line
  *   x1.1 to x1.5 (+10% to +50%)          up a little      one arrow up     (and /1.1 to /1.5, -9% to -33%: one arrow down)
@@ -193,7 +203,7 @@ export const MOVE_A_LOT = 1.5;
 /** (T1299) a day's flow move from the day before, as the tile draws it. */
 export type Move = "upLot" | "up" | "same" | "down" | "downLot";
 
-/** the feed writes a move to 4 decimals (publish.py `round(move, 4)`): the down bounds are read at that spelling, so a fall of
+/** the feed writes a move to 4 decimals (the worker's `pyRound(move, 4)`): the down bounds are read at that spelling, so a fall of
  *  exactly a third (written 0.6667, above 1/1.5) is still "a lot" (T1299 review) */
 const asWritten = (x: number): number => Math.round(x * 1e4) / 1e4;
 
@@ -207,7 +217,7 @@ export function dayMove(ratio: number | null | undefined): Move | null {
   return "same";
 }
 
-/** "now": the Now tile; "sure": drawn in full; "unsure": pale (few gauges forecast it); "missing": the steady gauges have none. */
+/** "now": the Now tile; "sure": drawn in full; "unsure": pale (few gauges forecast it); "missing": no gauge has a forecast that counts. */
 export type TileState = "now" | "sure" | "unsure" | "missing";
 
 export const FORECAST_ROW_WORDS = {
@@ -218,19 +228,15 @@ export const FORECAST_ROW_WORDS = {
   noForecast: "no forecast",
   /** the explicit line over days with no forecast anywhere, by quantity (Level has none in the feed, Temp none and no group) */
   noForecastFor: { discharge: "No forecast for flow", level: "No forecast for level", temperature: "No forecast for temperature" },
-  /** the line when gauges forecast, but none of the ones that report now and tomorrow */
-  noSteadyFor: { discharge: "Too few gauges forecast flow here", level: "Too few gauges forecast level here" },
+  /** the line when gauges forecast, but none with a record long enough to count */
+  tooFewFor: { discharge: "Too few gauges forecast flow here", level: "Too few gauges forecast level here" },
   /** (T1283, PROPOSAL: plain words for a reader with English as a second language: "until the end of Wed" for "through Wed", "goes up and down") */
   now: "now", allWeek: "all week", through: (day: string) => `until the end of ${day}`, from: (word: string, day: string) => `${word} from ${day}`,
   /** a last clause that starts on the run's last day: "normal on Sun", not "normal from Sun until the end of Sun" */
   on: (word: string, day: string) => `${word} on ${day}`,
-  upAndDown: "then goes up and down",
+  upAndDown: "goes up and down", then: (what: string) => `then ${what}`,
   between: (lo: string, hi: string) => `between ${lo} and ${hi}`,
-  /** a tile no gauge forecasts / only gauges that do not report now and tomorrow forecast */
   missingTile: "no gauge forecasts this day",
-  missingElsewhereTile: "only other gauges forecast this day",
-  /** (PROPOSAL: wording) no gauge reads now AND tomorrow, so every forecast is from a gauge with no reading today */
-  missingNoSteadyTile: "only gauges with no reading today forecast this day",
   /** forecast, but only by gauges whose record is too short to weigh */
   missingShortRecordTile: "only gauges with too few years of data forecast this day",
   tempTitle: "Water temperature now",
@@ -281,9 +287,7 @@ export interface ForecastTile {
   readonly word: string | null;
   /** (T1299) the flow's move from the day before (`dayMove`), drawn as the tile's arrows; null: Now, Level, or none known */
   readonly move: Move | null;
-  /** a missing day: gauges outside the steady set do forecast it */
-  readonly elsewhere: boolean;
-  /** a missing day: steady gauges forecast it but none has a record long enough to count */
+  /** a missing day: gauges forecast it but none has a record long enough to count */
   readonly unweighed: boolean;
   /** the tile aloud: "Sun: high, up from the day before, forecast unsure, showing" */
   readonly label: string;
@@ -323,8 +327,6 @@ export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | 
     return { quantity, offline: true, sentence: W.offline(name), tiles: [], key, note: null, paleKey: null, moves: false, moveLine: false,
              change: null };
   const num = (p: number | null | undefined): number | null => (typeof p === "number" && Number.isFinite(p) ? p : null);
-  // whether the steady gauges (those that report now and forecast tomorrow) read now: names why a day is missing
-  const steadyNow = num(days.find((x) => x.day === 0)?.steadyPercentile) !== null;
   const tiles: ForecastTile[] = [];
   for (let d = 0; d <= FORECAST_ROW_DAYS; d++) {
     const g = days.find((x) => x.day === d);
@@ -334,28 +336,23 @@ export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | 
     let state: TileState = "now";
     if (d > 0) {
       if (p === null) state = "missing";
-      else {
-        if (typeof g?.cover !== "number") throw new Error(`forecast row: day ${d} has a value but no coverage`);
-        state = g.cover >= FORECAST_SURE_COVER ? "sure" : "unsure";
-      }
+      else state = g!.cover >= FORECAST_SURE_COVER ? "sure" : "unsure";
     }
     // (T1299) the arrows: the group's flow move from the day before, on a day that has a band (a missing day draws none)
     const move = d === 0 || band === null || quantity !== "discharge" ? null : dayMove(g?.move);
     const unweighed = d > 0 && state === "missing" && g?.unweighed === true;
-    const elsewhere = d > 0 && state === "missing" && !unweighed && g?.elsewhere === true;
     const chip = dayChip(today, d);
     const lit = d === on;
-    const said = word === null ? (d === 0 ? W.noNowTile : unweighed ? W.missingShortRecordTile
-                                 : elsewhere ? (!steadyNow ? W.missingNoSteadyTile : W.missingElsewhereTile) : W.missingTile)
+    const said = word === null ? (d === 0 ? W.noNowTile : unweighed ? W.missingShortRecordTile : W.missingTile)
       : [word.toLowerCase(), move ? W.move[move] : null, state === "unsure" ? FORECAST_PALE_WORD : null].filter(Boolean).join(", ");
-    tiles.push({ day: d as DayHorizon, chip, state, standing: band, percentile: p, word, move, elsewhere, unweighed,
+    tiles.push({ day: d as DayHorizon, chip, state, standing: band, percentile: p, word, move, unweighed,
                  label: `${chip}: ${said}${lit ? ", showing" : ""}`, on: lit });
   }
   const ahead = tiles.slice(1);
   const readable = ahead.some((t) => t.state !== "missing");
-  const outside = ahead.some((t) => t.elsewhere || t.unweighed);
-  const note = readable ? null : outside ? W.noSteadyFor[quantity] : W.noForecastFor[quantity];
-  return { quantity, offline: false, sentence: forecastSentence(name, tiles), tiles, note, key,
+  const tooShort = ahead.some((t) => t.unweighed);
+  const note = readable ? null : tooShort ? W.tooFewFor[quantity] : W.noForecastFor[quantity];
+  return { quantity, offline: false, sentence: forecastSentence(name, tiles, (days.find((x) => x.day === 0)?.cover ?? 0) >= FORECAST_SURE_COVER), tiles, note, key,
            paleKey: ahead.some((t) => t.state === "unsure") ? FORECAST_PALE_KEY : null,
            moves: ahead.some((t) => t.move !== null), moveLine: quantity === "discharge",
            // Change is a Flow forecast: under Level (answers as Now) or with no forecast to read it would do nothing
@@ -363,18 +360,22 @@ export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | 
              ? { chip: HORIZON_LABELS.change.chip, label: horizonChipLabel("change", on === "change"), on: on === "change" } : null };
 }
 
-/** THE SENTENCE, by the rules above. Whole strings are pinned in `forecastRow.test.ts`. */
-export function forecastSentence(name: string, tiles: readonly ForecastTile[]): string {
+/**
+ * THE SENTENCE, by the rules above. Whole strings are pinned in `forecastRow.test.ts`. `nowSure`: Now's gauges speak for enough of the
+ * group to be the start of its week (`FORECAST_SURE_COVER`); if not, a creek's "low now" is never set against the big river's days.
+ */
+export function forecastSentence(name: string, tiles: readonly ForecastTile[], nowSure: boolean): string {
   const W = FORECAST_ROW_WORDS;
-  const now = tiles[0]?.standing ?? null;
-  if (now === null || now === "no-record") return W.noNow(name);
+  const read = tiles[0]?.standing ?? null;
   const ahead = tiles.slice(1);
   const run: ForecastTile[] = [];
   for (const t of ahead) { if (t.state !== "sure") break; run.push(t); }
   if (!run.length) {
-    const other = ahead.some((t) => t.state === "unsure" || t.elsewhere || t.unweighed);
-    return `${name}: ${lower(now)} ${W.now}, ${other ? FORECAST_PALE_WORD : W.noForecast}`;
+    if (read === null || read === "no-record") return W.noNow(name);
+    const other = ahead.some((t) => t.state === "unsure" || t.unweighed);
+    return `${name}: ${lower(read)} ${W.now}, ${other ? FORECAST_PALE_WORD : W.noForecast}`;
   }
+  const now = !nowSure || read === "no-record" ? null : read;
   const last = run[run.length - 1]!;
   const bounded = last.day < FORECAST_ROW_DAYS;
   // the runs after Now's own: Now's run takes every day from day 1 that is in Now's band
@@ -385,13 +386,13 @@ export function forecastSentence(name: string, tiles: readonly ForecastTile[]): 
     else if (!cur && t.standing === now) continue;
     else runs.push({ band: t.standing!, from: t, to: t });
   }
-  if (!runs.length) return `${name}: ${lower(now)} ${bounded ? W.through(last.chip) : W.allWeek}`;
-  const head = `${name}: ${lower(now)} ${W.now}`;
+  if (!runs.length) return `${name}: ${lower(now!)} ${bounded ? W.through(last.chip) : W.allWeek}`;
+  const line = (...said: readonly string[]) => `${name}: ${[...(now === null ? [] : [`${lower(now)} ${W.now}`]), ...said].join(", ")}`;
   // 4+ changes (5+ runs counting Now's own): no per-day claim, only the range
   if (runs.length >= 4) {
     const ix = run.map((t) => bandIndex(t.standing!));
     const lo = BAND_SHORT_ORDER[Math.min(...ix)]!, hi = BAND_SHORT_ORDER[Math.max(...ix)]!;
-    return `${head}, ${W.upAndDown} ${W.between(lower(lo), lower(hi))}${bounded ? ` ${W.through(last.chip)}` : ""}`;
+    return line(`${now === null ? W.upAndDown : W.then(W.upAndDown)} ${W.between(lower(lo), lower(hi))}${bounded ? ` ${W.through(last.chip)}` : ""}`);
   }
   const clauses = runs.map((r, i) => {
     const w = lower(r.band);
@@ -399,10 +400,10 @@ export function forecastSentence(name: string, tiles: readonly ForecastTile[]): 
     if (r.from === r.to && bounded) return W.on(w, r.from.chip);
     return `${W.from(w, r.from.chip)}${bounded ? ` ${W.through(r.to.chip)}` : ""}`;
   });
-  return `${head}, ${clauses.join(", ")}`;
+  return line(...clauses);
 }
 
 /** Temperature's foot: its three bands in words (the legend's), and that there is no forecast. No group sentence: the feed has none. */
-export function temperatureFootVM(): { readonly title: string; readonly note: string; readonly key: readonly TempLegendRow[] } {
-  return { title: FORECAST_ROW_WORDS.tempTitle, note: FORECAST_ROW_WORDS.noForecastFor.temperature, key: TEMP_LEGEND };
+export function temperatureFootVM(units: Units = "metric"): { readonly title: string; readonly note: string; readonly key: readonly TempLegendRow[] } {
+  return { title: FORECAST_ROW_WORDS.tempTitle, note: FORECAST_ROW_WORDS.noForecastFor.temperature, key: TEMP_LEGEND[units] };
 }

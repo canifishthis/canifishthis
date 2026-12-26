@@ -221,8 +221,8 @@ WATER: tuple[LayerSpec, ...] = (
         name="wetland", geometry="polygon", ladder="area", minzoom=9, mvt_id=True,
         attrs=("section_id", "name", "water", "lz"),
         file_only=("name",),
-        why="Marsh and swamp. `water` is the registry's kind (stream | wetland: a slough drawn as "
-            "a wetland is a stream, `wetland_flowing`). Drawn, occasionally regulated, never searched for by name — "
+        why="Marsh and swamp. `water` is the registry's kind (stream | lake | wetland: a slough drawn as "
+            "a wetland is a stream, `wetland_flowing`; a named marsh is a lake, RULINGS K12). Drawn, occasionally regulated, never searched for by name — "
             "and `name` is here for the tap sheet, not a label: no wetland symbol layer "
             "exists. `area_m2` went with it; wetland has no width spec and no label to "
             "sort, so it was 2.6% of the archive answering nothing. `lz`: as on `lake` (T1024), a slough drawn as a "
@@ -317,6 +317,13 @@ ADMIN: tuple[LayerSpec, ...] = (
             "river, and a reader who taps the zone has to arrive at the Skeena rather than at "
             "an anonymous quadrilateral. It is the registry item id, so the app can go "
             "straight to the water the closure belongs to.",
+    ),
+    LayerSpec(
+        name="hazard_area", geometry="polygon", ladder="area", minzoom=8,
+        attrs=("area_id", "name"),
+        why="An area the book warns about: the Rubble Creek Landslide Hazard Area (T1802, owner 2026-12-23: a polygon on "
+            "the map with a label). Its own layer because it is a warning and no closure: fishing there is allowed, so "
+            "it is never drawn like a sign zone, a reserve or closed land.",
     ),
     LayerSpec(
         name="wma", geometry="polygon", ladder="area", minzoom=7,
@@ -462,6 +469,9 @@ LABELS: tuple[LayerSpec, ...] = (
               attrs=("name",),
               why=_AREA_LABEL_WHY + " The tidal water, read as ONE area (its pieces dissolved): the open sea and the "
                   "estuaries join, so a river mouth is not named once per removed stream piece."),
+    LayerSpec(name="hazard_area_label", geometry="point", ladder="none", minzoom=8, decorative=True, alone=True,
+              attrs=("name",),
+              why=_AREA_LABEL_WHY + " An area the book warns about (T1802)."),
 )
 
 # NOT BUILT ANY MORE — kept as a record of a decision, not as a layer.

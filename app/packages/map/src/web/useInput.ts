@@ -10,6 +10,7 @@ import type { WebMapRefs } from "./refs";
 import { hitMark } from "./markers";
 import { hitGauge } from "./gaugeHit";
 import { PIN_ICON } from "../point-marks";
+import { hitStocked, openStockedGroup } from "./useStockedMarks";
 
 export function useMoved({ map }: WebMapRefs, onMoved: MapProps["onMoved"]) {
   useEffect(() => {
@@ -112,9 +113,9 @@ export function usePressFeature({ map, renderer, longPress }: WebMapRefs, onPres
        *
        * A label, the under-lake route (the topology's path through a lake, not water anybody fishes: a person aiming
        * at it means the LAKE) and the area layers name no section, so they are not asked — every caller turns the id
-       * into a SECTION (`Number(id)`), and a park's `area_id` used to come back as NaN. The stream group comes
-       * first — a river and the polygons a stream flows through — then still water: tapping a creek inside a lake
-       * returns both, and a person aiming at a creek means the creek. The first argument is the group ("stream" or
+       * into a SECTION (`Number(id)`), and a park's `area_id` used to come back as NaN. Of a stream and
+       * still water in the box the nearer one wins, the stream at the same distance (T1821, `pickSection`): a person
+       * aiming at a creek inside a lake is on its line. The first argument is the group ("stream" or
        * "lake"), the same on both maps: a native feature does not say which style layer it came from.
        */
       const { lat, lng } = e.lngLat;
@@ -128,6 +129,10 @@ export function usePressFeature({ map, renderer, longPress }: WebMapRefs, onPres
       void (async () => {
         const ob = onPressObstacle ? await r.pressObstacle(x, y) : null;
         if (ob) { onPressObstacle!(ob); return; }
+        // (T200) a stocked lake's badge is its lake, however small the lake is drawn; a badge with a number zooms in to where it parts
+        const st = onPressFeature ? hitStocked(m, x, y) : null;
+        if (st && "clusterId" in st) { await openStockedGroup(m, st); return; }
+        if (st) { onPressStart?.("lake", st.sid, st.lat, st.lon); onPressFeature!("lake", st.sid, st.lat, st.lon); return; }
         const hit = onPressFeature ? await r.press(x, y) : null;
         // WHERE ON THE FEATURE, not just which feature. A river is hundreds of kilometres
         // long and the answer to "how does this spot reach the gauge" starts at the point
@@ -169,7 +174,7 @@ export function useHoverCursor({ map, renderer }: WebMapRefs, on: {
       if (m.getLayer(PIN_ICON) && m.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: [PIN_ICON] })
         .some((g) => typeof g.properties?.title === "string" && g.properties.title)) return true;
       if (on.obstacle && await r.pressObstacle(x, y)) return true;
-      if (on.feature && await r.press(x, y)) return true;
+      if (on.feature && (hitStocked(m, x, y) !== null || await r.press(x, y))) return true;
       return !!(on.notFishing && await r.pressNotFishing(x, y));
     };
     const move = (e: maplibregl.MapMouseEvent) => {

@@ -11,15 +11,16 @@ import { CONDITIONS_PICKER, LEVEL_RING_KEY, conditionsOptionOn, conditionsOption
 import { gaugeOnlyColours } from "@app/map/colours";
 import { useMemo } from "react";
 import { tabsAsRail, useLayoutClass } from "@app/ui";
-import { CornerStrip, MAP_CELL } from "../CornerStrip";
 import { LEGEND_CARD_WIDE, LegendStrip } from "../Chrome";
 import { onSatellite, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FootLine, KeyOver } from "./FootLine";
+import { FootTabs } from "./FootTabs";
 import { ForecastRow, TemperatureRow } from "./ForecastRow";
 import { ConditionsKeyGroups, type ConditionsKeyFor } from "./ConditionsKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
 import { leadColours } from "./keyLead";
+import { LandKeyGroup } from "./LandKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { CorridorKeyGroup } from "./CorridorKey";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
@@ -79,7 +80,8 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
                   <ConditionsKeyGroups palette={palette} theme={theme} f={f} />
                   {/* (T1302) the Layers sheet's switch has no key of its own now: the marks join this card while it is on */}
                   {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
-                  {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
+                  <LandKeyGroup palette={palette} theme={theme} />
+                  {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} far={col.landFar} />}
                   <CorridorKeyGroup palette={palette} corridors={col.corridors} />
                 </>} />
     : undefined;
@@ -90,8 +92,8 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
       <FootLine onHeight={onLine} palette={palette}>
         {/* (T1408) the Key chip is the line's FIRST cell on every map: the same place, the same three colours */}
         {keyed && <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} lead={leadColours(palette, theme, f)} />}
-        <CornerStrip palette={palette} testID="conditions-show" label={P.label} radio cellHeight={MAP_CELL} tight={phone}
-                     segments={P.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: conditionsOptionOn(o.key, at),
+        <FootTabs palette={palette} testID="conditions-show" label={P.label}
+                  tabs={P.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: conditionsOptionOn(o.key, at),
                                                        onPress: () => {
                                                          // (T1304, T1401) one tap sets quantity and day together; Flow from Change is Flow on Now
                                                          const next = conditionsOptionPress(o.key, at);

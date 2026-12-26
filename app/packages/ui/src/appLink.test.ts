@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { WATER_VIEWS, mintSpotLink, setFailureSink } from "@app/core";
-import { itemOfWaterPage, parseAppLink, resolveAppLink } from "./appLink";
+import { itemOfWaterPage, linkCanRetry, parseAppLink, resolveAppLink } from "./appLink";
 import { parseStartLink, startForFrame } from "./startLink";
 import { HOME, waterFrame } from "./route";
 
@@ -34,7 +34,7 @@ describe("(T625) a shared link opened by the installed app", () => {
   it("is not ours: another host or scheme is null; a link of ours it cannot read throws, naming it", () => {
     expect(parseAppLink("https://example.com/water/x")).toBeNull();
     expect(parseAppLink("canifishthis://water/x")).toBeNull();
-    expect(() => parseAppLink("https://canifishthis.ca/?blk=12&m=300")).toThrow(/blk, m, which the app does not open yet/);
+    expect(parseAppLink("https://canifishthis.ca/?blk=12&m=300", NOW)?.place).toEqual({ blk: 12, m: 300 });   // (T1698) read now
     expect(() => parseAppLink("https://canifishthis.ca/about")).toThrow(/not a water page/);
     expect(() => parseAppLink("https://canifishthis.ca/water/x?view=bogus")).toThrow(/view=bogus/);
     expect(() => parseAppLink("https://canifishthis.ca/?regs=sid:7:ab")).toThrow(/regs=/);
@@ -50,6 +50,18 @@ describe("(T625) a shared link opened by the installed app", () => {
     expect(() => parseAppLink("https://canifishthis.ca/?fit=a")).toThrow("is not a w,s,e,n box in degrees");
     expect(() => parseAppLink("https://canifishthis.ca/?regs=gnis:1&fit=-118,49,-114,52")).toThrow(/a box beside a water/);
     expect(() => parseAppLink("https://canifishthis.ca/water/x?fit=-118,49,-114,52")).toThrow(/a box beside a water/);
+  });
+
+  it("(T1837) a link to a place on the map, copied from the website's address bar, frames the map round it; beside a water it is said and dropped", async () => {
+    const at = "https://canifishthis.ca/?lat=49.08&lon=-121.95&z=12";
+    const got = await resolveAppLink(at, async () => { throw new Error("no fetch"); }, NOW) as unknown as { fit: number[] };
+    expect({ ...got, fit: got.fit.map((x) => Math.round(x * 1e4) / 1e4) }).toEqual({ fit: [-121.9757, 49.0631, -121.9243, 49.0969], ...D0 });
+    const day = parseAppLink(`${at}&date=2027-05-01`, NOW)!;
+    expect([day.fit?.length, day.days.day?.getMonth()]).toEqual([4, 4]);
+    expect(() => parseAppLink("https://canifishthis.ca/?lat=49.08&lon=-121.95", NOW)).toThrow("start link: lat=49.08 is not a map spot without z (lat, lon and z come together)");
+    const beside = parseAppLink("https://canifishthis.ca/?regs=gnis:1&lat=49.08&lon=-121.95&z=12", NOW)!;
+    expect([beside.item, beside.fit, beside.problems]).toEqual(["gnis:1", undefined,
+      ["lat", "lon", "z"].map((k) => `app link: ${k}= does nothing beside a water, a box or a gauge: dropped`)]);
   });
 
   it("(T1194) a web-app `/?gauge=<station>` opens that gauge's page on the phone; a bad station, or one beside a water or a box, throws by name", async () => {
@@ -124,8 +136,34 @@ describe("(T625) a shared link opened by the installed app", () => {
       .map((p) => plain(`https://canifishthis.ca${p}`))).toEqual([false, false, false, false, false, false, false, false]);
   });
 
+  it("(T1698) a key somebody else added (fbclid, utm_...) opens the water as if it were not there; one of the site's own the app cannot read is refused", () => {
+    const bare = parseAppLink("https://canifishthis.ca/water/vedder-river", NOW);
+    for (const q of ["fbclid=IwAR0", "utm_source=news&utm_medium=mail", "gclid=%E0%A4%A", "x"])
+      expect(parseAppLink(`https://canifishthis.ca/water/vedder-river?${q}`, NOW), q).toEqual(bare);
+    expect(parseAppLink("https://canifishthis.ca/?fbclid=x", NOW)).toEqual(parseAppLink("https://canifishthis.ca/", NOW));
+    expect(() => parseAppLink("https://canifishthis.ca/?show=gnis:5", NOW)).toThrow("carries show, which the app does not open yet");
+  });
+
+  it("(T1698) a place is both keys, on its own; a tap beside it changes nothing", () => {
+    const at = (q: string) => parseAppLink(`https://canifishthis.ca/water/x?${q}`, NOW);
+    expect(at("blk=356363114&m=2000&view=map&here=49.1,-122.0&tap=1")).toEqual({ slug: "x", item: null, view: "map", part: null, theme: null,
+      days: D0, page: PN, problems: [], place: { blk: 356363114, m: 2000 } });
+    for (const [q, why] of [["blk=1", "blk without m"], ["m=1", "m without blk"], ["blk=a&m=1", "blk=a is not a stream key"], ["blk=1&m=-1", "m=-1 is not a distance in metres"],
+                            ["blk=1&m=1&part=2", "names a part beside a place"]] as const)
+      expect(() => at(q), q).toThrow(why);
+    // (T1794) a gauge beside a water's place is the address the app itself writes (`routeSearch`), as on the web; beside a place with no water, refused
+    expect(at("blk=1&m=1&view=conditions&gauge=08MH024")).toMatchObject({ slug: "x", place: { blk: 1, m: 1 }, pick: "08MH024", problems: [] });
+    expect(() => parseAppLink("https://canifishthis.ca/?blk=1&m=1&view=conditions&gauge=08MH024", NOW)).toThrow("gauge=08MH024 is not a station");
+  });
+
   it("a page that cannot be read throws, never opening some other water", async () => {
     await expect(resolveAppLink("https://canifishthis.ca/water/gone", async () => new Response("", { status: 404 }))).rejects.toThrow(/answered 404/);
+    // (T1925) which failures asking again can help: never an address the app does not read, nor a page the site does not have
+    const why = async (url: string, f: () => Promise<Response>) => linkCanRetry(await resolveAppLink(url, f, NOW).catch((e: unknown) => e));
+    const at = "https://canifishthis.ca/water/x";
+    expect([await why(at, async () => new Response("", { status: 404 })), await why(at, async () => new Response("", { status: 410 })), await why(`${at}?view=nope`, async () => new Response("")),
+            await why(at, async () => new Response("", { status: 500 })), await why(at, async () => { throw new Error("no line"); }), await why(at, async () => new Response("<html>Log in</html>"))])
+      .toEqual([false, false, false, true, true, true]);
   });
 });
 

@@ -27,7 +27,10 @@ import { syncVM, type SyncKind, type SyncVM } from "./more";
 import { RUN_STATES, RUN_WORDS, type RunState } from "./runTiming";
 import { SALMON_MAP_STATUSES, SALMON_WORDS, type SalmonMapStatus } from "./salmon";
 import { WATER_STATUS, WATER_STATUSES, WATER_STATUS_LINE, type WaterStatus } from "./status";
+import { AGE_CLOSED_WORDS } from "./ageClosed";
 import { NOT_FISHING_WORDS } from "./notFishing";
+import { NO_ESTIMATE_KEY } from "./conditions";
+import { BAND_SHORT_ORDER, bandShort } from "./standing";
 
 /**
  * Stored on a device that has seen, or skipped, the walkthrough. Bump to show it again after a rewrite (T257: the tour;
@@ -163,8 +166,13 @@ export type HelpSwatch =
   | { readonly kind: "status"; readonly status: WaterStatus; readonly dotted: boolean }
   | { readonly kind: "gear"; readonly mark: GearMark; readonly edge: "solid" | "dashed" }
   | { readonly kind: "tidal" }
+  | { readonly kind: "ageclosed" }
   | { readonly kind: "notfishing" }
   | { readonly kind: "salmon"; readonly status: SalmonMapStatus }
+  /** (T1838) a colour of the Conditions map: how much water, from very low to very high */
+  | { readonly kind: "band"; readonly band: (typeof BAND_SHORT_ORDER)[number] }
+  /** (T2001) the grey of a water or gauge with no answer on the Conditions map */
+  | { readonly kind: "noestimate" }
   | { readonly kind: "run"; readonly state: RunState | "none"; readonly dotted: boolean }
   | { readonly kind: "fresh"; readonly fresh: SourceFreshness }
   | { readonly kind: "sync"; readonly sync: SyncVM }
@@ -186,13 +194,13 @@ export interface HelpRow {
 export const helpRowAloud = (r: { name: string; note: string | null }): string => (r.note ? `${r.name}. ${r.note}` : r.name);
 
 export interface HelpSection {
-  readonly key: "colours" | "lines" | "salmon" | "runs" | "badges" | "bell" | "sync";
+  readonly key: "colours" | "lines" | "salmon" | "conditions" | "runs" | "badges" | "bell" | "sync";
   readonly title: string;
   readonly rows: readonly HelpRow[];
 }
 
 /** (T873) the sections that are the MAP's key: drawn first, then the facts and buttons, then the app's own symbols */
-export const HELP_MAP_KEY: readonly HelpSection["key"][] = ["colours", "lines", "salmon", "runs"];
+export const HELP_MAP_KEY: readonly HelpSection["key"][] = ["colours", "lines", "salmon", "conditions", "runs"];
 
 /** (T1214, owner 2026-11-28) how to zoom out without pinching: the switch's place, said once for both platforms */
 const ZOOM_LINE = "To show Zoom buttons, go to More, then Settings, then Display.";
@@ -206,7 +214,7 @@ const ZOOM_LINE = "To show Zoom buttons, go to More, then Settings, then Display
 export const HELP_WORDS = {
   title: "Help",
   /** (T1292, owner 2026-12-07, pick A) the one line on top: each map's own Key button, and this page as the whole key */
-  intro: "Each map has a Key button. It shows that map's colours. This page shows them all.",
+  intro: "Each map has a Key button. It shows that map's colours. This page shows the main ones.",
   /**
    * (T873) syncing, updates and offline in one-line facts, then the buttons (Offline maps, the walkthrough). The app's
    * and the web's differ where the platform does: a browser keeps no offline copy.
@@ -230,6 +238,8 @@ export const HELP_WORDS = {
     colours: "Rules map: Game fish",
     lines: "Rules map: marks and areas",
     salmon: "Rules map: Salmon",
+    /** (T1838, proposal) */
+    conditions: "Conditions map: Flow and Level",
     runs: "Facts map: Runs",
     badges: "Data badges (on More)",
     bell: "The bell",
@@ -323,6 +333,8 @@ export function helpVM(platform: "web" | "app" = "app"): readonly HelpSection[] 
       ...GEAR_LEGEND.map((m): HelpRow => ({
         key: `gear-${m}`, swatch: { kind: "gear", mark: m, edge: m === "fly" ? "solid" : "dashed" },
         name: METHOD_WORDS.legend[m], note: HELP_WORDS.gear[m] })),
+      // (T2008) the lakes with red stripes: the key's own words
+      { key: "age-closed", swatch: { kind: "ageclosed" }, name: AGE_CLOSED_WORDS.key, note: null },
       { key: "status-no_access", swatch: { kind: "status", status: "no_access", dotted: WATER_STATUS_LINE.no_access === "dotted" },
         name: ACCESS_WORDS.legend, note: HELP_WORDS.status.no_access },
       { key: "tidal", swatch: { kind: "tidal" }, name: "Tidal water", note: HELP_WORDS.tidal },
@@ -331,6 +343,12 @@ export function helpVM(platform: "web" | "app" = "app"): readonly HelpSection[] 
     ]),
     sec("salmon", SALMON_MAP_STATUSES.map((s) => ({
       key: `salmon-${s}`, swatch: { kind: "salmon", status: s }, name: SALMON_WORDS.legend[s], note: HELP_WORDS.salmon[s] }))),
+    // (T1838) the Conditions key's five colours, high to low, in that key's own words, and (T2001) its grey
+    sec("conditions", [
+      ...[...BAND_SHORT_ORDER].reverse().map((b): HelpRow => ({
+        key: `band-${b}`, swatch: { kind: "band", band: b }, name: bandShort(b) ?? b, note: null })),
+      { key: "band-none", swatch: { kind: "noestimate" }, name: NO_ESTIMATE_KEY, note: null },
+    ]),
     sec("runs", [
       ...RUN_STATES.map((s): HelpRow => ({
         key: `run-${s}`, swatch: { kind: "run", state: s, dotted: s === "pass" }, name: RUN_WORDS.legend[s], note: HELP_WORDS.runs[s] })),

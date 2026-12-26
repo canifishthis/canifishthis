@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { encodeTile, type FixtureFeature } from "./mvt.fixture";
 import {
-  blockAround, clipLine, clipRing, collectionBbox, endFor, newTraceCache, project, readTrace,
+  blockAround, clipLine, clipRing, collectionBbox, endFor, newTraceCache, project, readSections, readTrace, readWater, WATER_MAX,
   junction, routeBbox, tileOf, tilesCovering, traceCollection, traceOverlay, zoomForBudget, type ArchiveSource, type TileSource,
   type TraceRoute,
 } from "./trace-geometry";
@@ -119,7 +119,7 @@ describe("reading a route out of the tiles", () => {
     await readTrace(r, src, cache);
     const again = await readTrace(r, src, cache);
     expect(calls).toEqual(["12/660/1404"]);
-    expect(again).toEqual({ shapes: again.shapes, missing: [], fetched: 0, asked: [] });
+    expect(again).toEqual({ shapes: again.shapes, missing: [], fetched: 0, asked: [], whole: true, runsOn: [] });
     expect([...again.shapes.keys()]).toEqual([11]);
   });
 
@@ -174,6 +174,34 @@ describe("reading a route out of the tiles", () => {
     const again = await readTrace(r, lossy, cache);
     expect(again.shapes.get(11)!.lines).toHaveLength(2);
     expect(again.fetched).toBe(1);   // only the tile that failed
+  });
+
+  // MUTATION: keep every shape found (drop `whole`) -> the Facts line has the route's piece only: the Chehalis River, 2026-12-22
+  it("(T1741) a long section read near a gauge is a piece of it: a later read of the whole water draws it whole, then keeps it", async () => {
+    const { src, calls } = archive({
+      "12/660/1404": { stream: [line(11, [[100, 2048], [4176, 2048]]), line(12, [[50, 2048], [100, 2048]])] },   // to the tile's buffer
+      "12/661/1404": { stream: [line(11, [[-80, 2048], [3000, 2048]])] },
+    });
+    const cache = newTraceCache();
+    const near = await readTrace([route({ path: [11, 12], from: SPOT, to: GAUGE })], src, cache);
+    expect([calls, near.shapes.get(11)!.lines.length]).toEqual([["12/660/1404"], 1]);   // the route's own read asks for no more
+    const [w, n] = project(12, 660, 1404, 1, [0.01, 0.4]), [e, s] = project(12, 661, 1404, 1, [0.9, 0.6]);
+    const all = await readSections([11, 12], [w, s, e, n], src, cache);
+    expect(all.shapes.get(11)!.lines).toEqual([
+      [project(12, 660, 1404, 4096, [100, 2048]), project(12, 660, 1404, 4096, [4096, 2048])],
+      [project(12, 661, 1404, 4096, [0, 2048]), project(12, 661, 1404, 4096, [3000, 2048])]]);
+    expect(calls).toEqual(["12/660/1404", "12/661/1404"]);   // the first tile came from the cache
+    expect((await readSections([11, 12], [w, s, e, n], src, cache)).asked).toEqual([]);
+  });
+
+  it("(T1741) a river's area cut at the tile's edge is a piece too", async () => {
+    const area = (x0: number, x1: number): FixtureFeature =>
+      ({ id: 21, type: 3, parts: [[[x0, 1000], [x1, 1000], [x1, 3000], [x0, 3000], [x0, 1000]]] });
+    const { src } = archive({ "12/660/1404": { stream: [area(100, 4176)] }, "12/661/1404": { stream: [area(-80, 3000)] } });
+    const cache = newTraceCache();
+    await readTrace([route({ path: [21], from: SPOT, to: GAUGE })], src, cache);
+    const [w, n] = project(12, 660, 1404, 1, [0.01, 0.2]), [e, s] = project(12, 661, 1404, 1, [0.9, 0.8]);
+    expect((await readSections([21], [w, s, e, n], src, cache)).shapes.get(21)!.areas).toHaveLength(2);
   });
 
   it("a tile the archive cannot serve is an empty tile, not a failure", async () => {
@@ -256,5 +284,65 @@ describe("the overlay read through an injected archive opener", () => {
     }] });
     expect([...new Set(opened)]).toEqual([file]);
     expect(asked).toContain(`12/${x}/${y}`);
+  });
+});
+
+/** (T1742) THE OPEN WATER, READ FROM THE ARCHIVE: by its ids, in its own box, whatever any map shows. */
+describe("readWater: a water's sections out of the archive", () => {
+  const [X, Y] = [660, 1404];
+  const at = centre(12, X, Y);
+  /** a box inside one z12 tile (so inside one tile at every zoom above) */
+  const small: [number, number, number, number] = [at.lon - 0.01, at.lat - 0.005, at.lon + 0.01, at.lat + 0.005];
+  const up = (z: number) => `${z}/${X >> (12 - z)}/${Y >> (12 - z)}`;
+  const PTS: [number, number][] = [[100, 100], [900, 900]];
+  const over = (tiles: Record<string, Record<string, FixtureFeature[]>>, maxZoom = 12) => {
+    const a = archive(tiles);
+    const src: ArchiveSource = { ...a.src, maxZoom: async () => maxZoom };
+    return { src, calls: a.calls };
+  };
+  const at12 = (pts: [number, number][]) => pts.map((p) => project(12, X, Y, 4096, p));
+
+  it("gives the line, its properties, and the first zoom that has it", async () => {
+    const creek = { ...line(501, PTS), props: { name: "Small Creek" } };
+    const { src } = over({ [up(12)]: { stream: [creek, line(900, PTS)] }, [up(11)]: { stream: [creek] }, [up(10)]: { stream: [line(900, PTS)] } });
+    expect(await readWater([501], small, src, newTraceCache())).toEqual({ whole: true, pieces: [
+      { id: 501, layer: "stream", props: { section_id: -1, name: "Small Creek" }, lines: [at12(PTS)], areas: [], z: 12, from: 11 }] });
+  });
+
+  it("a creek framed far out is sought deeper until a tile has it; one no tile has is left out, and no tile past the budget is read", async () => {
+    // a box four z8 tiles wide: read first at z8 or so, where the creek is in no tile
+    const wide: [number, number, number, number] = [at.lon - 2, at.lat - 0.005, at.lon + 2, at.lat + 0.005];
+    const { src, calls } = over({ [up(10)]: { stream: [line(501, PTS)] } });
+    const got = await readWater([501, 502], wide, src, newTraceCache());
+    expect(got.pieces.map((p) => ({ id: p.id, z: p.z, from: p.from }))).toEqual([{ id: 501, z: 10, from: 10 }]);
+    expect(got.whole).toBe(true);
+    expect(calls.length).toBeLessThanOrEqual(WATER_MAX);
+  });
+
+  it("a small creek with a long box, in the top zoom's tiles only: they are read when no zoom above had any of it", async () => {
+    const long: [number, number, number, number] = [at.lon - 0.4, at.lat - 0.1, at.lon + 0.4, at.lat + 0.1];
+    const { src } = over({ [up(12)]: { stream: [line(501, PTS)] } });
+    const got = await readWater([501], long, src, newTraceCache());
+    expect(got.pieces.map((p) => ({ id: p.id, z: p.z, from: p.from }))).toEqual([{ id: 501, z: 12, from: 12 }]);
+  });
+
+  it("a lake is its area, and a canal with a line and an area is drawn by its line", async () => {
+    const RING: [number, number][] = [[100, 100], [900, 100], [900, 900], [100, 900], [100, 100]];
+    const area = (id: number): FixtureFeature => ({ id, type: 3, parts: [RING] });
+    const { src } = over({ [up(12)]: { lake: [area(700), area(701)], stream: [line(701, PTS)] } });
+    const got = await readWater([700, 701], small, src, newTraceCache());
+    expect(got.pieces.map((p) => [p.id, p.layer, p.lines.length, p.areas.length])).toEqual([[700, "lake", 0, 1], [701, "stream", 1, 1]]);
+  });
+
+  it("a tile that did not come: not whole, and the next read asks for that tile again and is whole", async () => {
+    const a = over({ [up(12)]: { stream: [line(501, PTS)] } });
+    let down = true;
+    const src: ArchiveSource = { maxZoom: a.src.maxZoom,
+                                 tile: async (z, x, y) => { if (down) throw new TypeError("Failed to fetch"); return a.src.tile(z, x, y); } };
+    const cache = newTraceCache();
+    expect(await readWater([501], small, src, cache)).toEqual({ whole: false, pieces: [] });
+    down = false;
+    const again = await readWater([501], small, src, cache);
+    expect({ whole: again.whole, ids: again.pieces.map((p) => p.id) }).toEqual({ whole: true, ids: [501] });
   });
 });

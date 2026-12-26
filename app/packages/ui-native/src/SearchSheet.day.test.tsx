@@ -35,14 +35,16 @@ describe("the search row's status is the picked day's", () => {
 });
 
 describe("(T1733) a DFO closure of all fishing counts in the row's status", () => {
-  // DFO shuts chain 1 on September 15; sections 11 and 12 are of it, 13 is not. The book gives every section its own rules
-  const facts = { chains: 2, chainOf: (s: number) => (s === 13 ? 0 : 1), payload: {
+  // DFO shuts chain 1 on September 15; sections 11 and 12 are of it, 13 is not; 14 has a one-bank place of chain 2, open. The book gives every section its own rules
+  const facts = { chains: 3, chainOf: (s: number) => (s >= 13 ? 0 : 1), payload: {
+    p: { bank: { side: "north", bk: { 14: 1 } } }, unmapped: [{ chain: 2 }],
     verdicts: [{ s: "closed", t: "" }, { s: "closed", t: "", f: 1 }],
-    chains: [{ sp: [[0, 0]] }, { sp: [[0, 0, 250, 1, 270, 0]] }] } } as never;
-  const own = { waterCodeOn: () => "own", codeOn: () => "own", access: null } as never;
-  const label = async (sections: number[], day: Date, index = own) => {
+    chains: [{ sp: [[0, 0]], m: [0, 3] }, { sp: [[0, 0, 250, 1, 270, 0]], m: [0, 1, 250, 3, 270, 1] }, { l: ["bank"], sp: [[0, 0]], m: [0, 1] }] } } as never;
+  const FRESH = { profiles: 1, profileOf: () => 0, profileCodeOn: () => "own" };
+  const own = { waterCodeOn: () => "own", codeOn: () => "own", access: null, ...FRESH } as never;
+  const label = async (sections: number[], day: Date, index = own, salmonView = false) => {
     const source = { water: async () => ({ sections }) } as never;
-    render(<SearchSheet open top={0} palette={LIGHT} session={SESSION} pick={NO_PICK} onAct={() => {}} source={source} salmon={facts}
+    render(<SearchSheet open top={0} palette={LIGHT} session={SESSION} pick={NO_PICK} onAct={() => {}} source={source} salmon={facts} salmonView={salmonView}
                         onOpenWater={() => {}} onClose={() => {}} statusIndex={index} day={day} />);
     await act(async () => {});
     const said = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? "").find((l) => l.includes("Test Creek"));
@@ -57,12 +59,37 @@ describe("(T1733) a DFO closure of all fishing counts in the row's status", () =
       .toEqual(["Show Test Creek on the map. Closed", "Show Test Creek on the map. Its own rules", "Show Test Creek on the map. Its own rules"]);
   });
 
-  // MUTATION: leave no-access land or tidal water out before asking DFO -> "Its own rules" / no answer beside a line the map draws closed
-  it("closed in no-access land and tidal water too, where the map draws DFO's closure over both", async () => {
+  // MUTATION: leave no-access land out before asking DFO -> "Its own rules" beside a line the map draws closed; (T1793) ask DFO of tidal water
+  // -> "Closed" beside water the map gives no colour (T1671) and a page that says neither open nor closed
+  it("closed in no-access land too, where the map draws DFO's closure; no answer in tidal water, where it draws none", async () => {
     const sep15 = new Date(2026, 8, 15), nov15 = new Date(2026, 10, 15);
-    const noAccess = { waterCodeOn: () => "own", codeOn: () => "own", access: { mostly: () => true } } as never;
-    const tidal = { waterCodeOn: () => null, codeOn: () => null, access: null } as never;
+    const noAccess = { waterCodeOn: () => "own", codeOn: () => "own", access: { mostly: () => true }, ...FRESH } as never;
+    const tidal = { waterCodeOn: () => null, codeOn: () => null, access: null, profiles: 1, profileOf: () => 0, profileCodeOn: () => "tidal" } as never;
     expect([await label([11, 12], sep15, noAccess), await label([11, 12], nov15, noAccess), await label([11, 12], sep15, tidal), await label([11, 13], sep15, tidal)])
-      .toEqual(["Show Test Creek on the map. Closed", "Show Test Creek on the map. Its own rules", "Show Test Creek on the map. Closed", "Show Test Creek on the map"]);
+      .toEqual(["Show Test Creek on the map. Closed", "Show Test Creek on the map. Its own rules", "Show Test Creek on the map", "Show Test Creek on the map"]);
+  });
+
+  // MUTATION: leave the view out -> "Its own rules" (orange, the Salmon key's "Check DFO") beside a river drawn green and red
+  it("(T1734) in the Salmon view: the map's own answers, both when the river's parts differ", async () => {
+    const nov15 = new Date(2026, 10, 15);
+    expect([await label([11, 12], nov15, own, true), await label([13], nov15, own, true), await label([11, 13], nov15, own, true)])
+      .toEqual(["Show Test Creek on the map. Keep salmon", "Show Test Creek on the map. Closed", "Show Test Creek on the map. Keep salmon, Closed"]);
+  });
+
+  // MUTATION: read each stretch's own chain alone -> "Closed" beside a line whose half the map draws open; no-access land before DFO -> no "Closed"
+  it("(T1734) in the Salmon view: a one-bank place's answer is there too, and DFO's closure of all fishing over no-access land", async () => {
+    const sep15 = new Date(2026, 8, 15), nov15 = new Date(2026, 10, 15);
+    const noAccess = { waterCodeOn: () => "own", codeOn: () => "own", access: { mostly: () => true }, ...FRESH } as never;
+    expect([await label([14], nov15, own, true), await label([11], sep15, noAccess, true), await label([11], nov15, noAccess, true)])
+      .toEqual(["Show Test Creek on the map. Keep salmon, Closed", "Show Test Creek on the map. Closed", "Show Test Creek on the map. No access"]);
+  });
+
+  // MUTATION: leave the statusless profiles in -> "Closed" beside water the Salmon map gives no colour
+  it("(T1734, T1671) in the Salmon view: tidal water has no dot, a river with a tidal end wears its other parts' alone", async () => {
+    const nov15 = new Date(2026, 10, 15);
+    const tidal = { waterCodeOn: () => "own", codeOn: () => "own", access: null, profiles: 2, profileOf: (s: number) => (s === 13 ? 1 : 0),
+                    profileCodeOn: (p: number) => (p === 1 ? "tidal" : "own") } as never;
+    expect([await label([13], nov15, tidal, true), await label([11, 13], nov15, tidal, true)])
+      .toEqual(["Show Test Creek on the map", "Show Test Creek on the map. Keep salmon"]);
   });
 });

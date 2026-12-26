@@ -46,8 +46,6 @@ describe("parseStartLink (T41: the web test deep link)", () => {
     const frame = (q: string) => waterFrame(parseStartLink(q, NOW)!.route);
     expect(frame("?regs=gnis:19986&part=2&view=map")).toEqual(frame("?regs=gnis:19986&ix=2&view=map"));
     expect(frame("?regs=gnis:19986&part=2&view=map")!.part).toBe(2);
-    expect(parseStartLink("?regs=gnis:19986&part=2&view=map", NOW)!.partKey).toBe(2);
-    expect(parseStartLink("?regs=gnis:19986&ix=2&view=map", NOW)!.partKey).toBeUndefined();
     expect(parseStartLink("?regs=gnis:19986&part=2&ix=2", NOW)!.plain).toBeUndefined();   // naming a part is not plain
     const why = (q: string) => { try { parseStartLink(q, NOW); return "no throw"; } catch (e) { return (e as Error).message; } };
     expect([why("?regs=gnis:1&part=x"), why("?regs=gnis:1&blk=1&m=2&part=1"), why("?regs=gnis:1&part=1&ix=2")]).toEqual([
@@ -207,17 +205,51 @@ describe("(T624) a water page's address, and the slug reader both Shares use", (
     expect(await r.of("gnis:2")).toBeNull();
     expect(fetcher.mock.calls[0]![0]).toBe(`https://site.test${slugShardPath("gnis:1")}`);
   });
-  it("(T716) a site that serves its page for every path (200, text/html) has no shards: null, nothing reported; a body that claims JSON and is not one is reported", async () => {
+  it("(T716) a site that serves its page for every path (200, text/html) has no shards: undefined, nothing reported; a body that claims JSON and is not one is reported", async () => {
     const { slugReader } = await import("./startLink");
     const { setFailureSink } = await import("@app/core");
     const got: unknown[] = [];
     const undo = setFailureSink((e) => got.push(e));
     try {
       const html = slugReader("https://old.test", async () => new Response("<!doctype html>", { headers: { "content-type": "text/html; charset=utf-8" } }));
-      expect([await html.of("gnis:1"), got.length]).toEqual([null, 0]);
+      expect([await html.of("gnis:1"), got.length]).toEqual([undefined, 0]);
       const broken = slugReader("https://bad.test", async () => new Response("<!doctype html>", { headers: { "content-type": "application/json" } }));
-      expect([await broken.of("gnis:1"), got.length]).toEqual([null, 1]);
+      expect([await broken.of("gnis:1"), got.length]).toEqual([undefined, 1]);
     } finally { undo(); }
+  });
+  it("(T1925) no answer, an error answer and a page in the list's place are \"the site did not say\", and none is kept; a 404 is (this site has no list)", async () => {
+    const { slugReader } = await import("./startLink");
+    const { setFailureSink } = await import("@app/core");
+    const got: string[] = [];
+    const undo = setFailureSink((e) => got.push((e as Error).message));
+    try {
+      const html = () => new Response("<html>Log in</html>", { headers: { "content-type": "text/html" } });
+      const good = () => new Response(JSON.stringify({ "gnis:1": "x-river" }));
+      const answers = [() => { throw new Error("no line"); }, () => new Response("", { status: 500 }), html, good];
+      const r = slugReader("https://weak.test", async () => answers.shift()!());
+      expect([await r.of("gnis:1"), await r.of("gnis:1"), await r.of("gnis:1"), await r.of("gnis:1")]).toEqual([undefined, undefined, undefined, "x-river"]);
+      expect(got).toEqual(["no line", `slug list: https://weak.test${(await import("./startLink")).slugShardPath("gnis:1")} answered 500`]);
+      const none = vi.fn(async () => new Response("", { status: 404 }));
+      const bare = slugReader("https://none.test", none);
+      expect([await bare.of("gnis:1"), await bare.of("gnis:1"), none.mock.calls.length, got.length]).toEqual([undefined, undefined, 1, 2]);
+    } finally { undo(); }
+  });
+  it("(T1925) a site that never answers is given up after LINK_ASK_MS, and asked again the next time", async () => {
+    const { slugReader, LINK_ASK_MS } = await import("./startLink");
+    vi.useFakeTimers();
+    const asked = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal("fetch", asked);
+    try {
+      const r = slugReader("https://hangs.test");
+      const said: unknown[] = [];
+      void r.of("gnis:1").then((s) => said.push(s));
+      await vi.advanceTimersByTimeAsync(LINK_ASK_MS - 1);
+      expect(said).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(said).toEqual([undefined]);
+      void r.of("gnis:1");
+      expect(asked).toHaveBeenCalledTimes(2);
+    } finally { vi.unstubAllGlobals(); vi.useRealTimers(); }
   });
 });
 

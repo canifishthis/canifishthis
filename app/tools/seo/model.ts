@@ -7,8 +7,9 @@
  *
  * The angler is the adult resident, as the app defaults (the licence never changes open/closed).
  */
-import { WEEKDAYS, type BannerVM, type Day, type Line, type RegsPage, type TreeNodeVM, type TroutVM, type Weekday } from "@app/core";
-import { liveParts, PAGE_ORDS_SQL, regionsOfKeys, regsPage, type RegsStore } from "@app/data/regs";
+import { closedToAgeYear, closeForFinfish, closesUndrawnPart, finfishOfSections, namesAnAge, partClosedInYear, WEEKDAYS, type BannerVM, type Day, type Line, type RegsPage, type TreeNodeVM, type TroutVM, type Weekday } from "@app/core";
+import type { ReleaseLoader } from "@app/data/release";
+import { liveParts, loadRegsInputs, PAGE_ORDS_SQL, regionsOfKeys, regsPage, type RegsStore } from "@app/data/regs";
 
 export interface BookRef { readonly printed: number; readonly pdf: number | null }
 /** One sentence of the page: the presenter's words (no markup) and the synopsis pages it cites. */
@@ -30,6 +31,14 @@ export interface PartModel {
   /** (T1042) the strip's runs with their bits (bit 1 closed, 4/8 fly, 16 bait): what a mark "holds on every open day" is read from; null: no strip */
   readonly yearBits: readonly { readonly bits: number | null; readonly days: number }[] | null;
   readonly partIx: number; readonly label: string;
+  /** (T1985) the book year's days a closure to an age speaks on, as runs from Jan 1 (Youth/Disabled Accompanied Waters); null: the part has none */
+  readonly adultsClosed: readonly { readonly closed: boolean; readonly days: number }[] | null;
+  /** (T1988) a closure holds on some of the part, where no map draws it ("Part of this lake is closed"), on any day of the year */
+  readonly someClosed: boolean;
+  /** (T1988) who may open the closure that shuts the part, in its own words ("Closed unless opened by Parks Canada"); null: nobody may, or no closure */
+  readonly opener: string | null;
+  /** (T1811) the one local authority whose closure the page names on the build day; null: the synopsis's, several, or no closure */
+  readonly closedBy: string | null;
   readonly status: Status;
   /** the presenter's strip words ("Open today", "Closed", ...) or its banner's headline */
   readonly today: string;
@@ -130,6 +139,8 @@ export function troutWords(t: TroutVM): (Item | null)[] {
 export function sectionsOf(page: Omit<RegsPage, "sheet">): Section[] {
   const k = page.keep, out: Section[] = [];
   const put = (title: string, xs: readonly (Item | null)[]) => { const it = items(xs); if (it.length) out.push({ title, items: it }); };
+  // (T796, T1802) a section's note is its own words, with no items: it leads the page here as it does in the app
+  put("Note", k.caveats.filter((c) => c.kind === "note").map((c) => item(c.title)));
   put(page.status === "closed" || page.status === "tidal" ? "Why it is closed" : "Closures", bannerItems(k.banner));
   if (k.inherited) put(k.inherited.label, k.inherited.lines.map((l) => item(l.says)));
   for (const c of k.caveats) {
@@ -154,7 +165,9 @@ export function sectionsOf(page: Omit<RegsPage, "sheet">): Section[] {
   if (k.otherFish?.length) {
     // (T670 K2 / T672) a row's fish its number does not hold for ("Release every mountain whitefish.") go under the row,
     // as the app draws them: without the line the row reads "Whitefish · 15 a day" for a fish that must go back
-    put("Other fish", [...k.otherFish.flatMap((o) => [item(`${[o.name, o.value, o.week].filter(Boolean).join(" · ")}${o.sizeHint ? ` ${o.sizeHint}` : ""}`),
+    put("Other fish", [...k.otherFish.flatMap((o) => [item(`${[o.name, o.value, o.week, o.until].filter(Boolean).join(" · ")}${o.sizeHint ? ` ${o.sizeHint}` : ""}`),
+                                                      // (T1873) its sizes under it, as the app draws them
+                                                      ...(o.sizes ?? []).map((s) => item(s)),
                                                       ...o.back.map((b) => item(b.says)), ...o.stamps.map((s) => item(s))]),
                        ...k.otherFishKey.map((x) => item(x.says))]);
   }
@@ -165,7 +178,9 @@ export function sectionsOf(page: Omit<RegsPage, "sheet">): Section[] {
   put("Licence stamps", [...(k.trout?.kind === "table" ? k.trout.boxes.flatMap((b) => b.rows.flatMap((r) => r.stamps.map((l) => item(l)))) : []),
                          ...(k.salmonStamps ?? []).map((l) => item(l))]);
   put("Possession", [k.possession ? item([k.possession.label, k.possession.value].filter(Boolean).join(": ")) : null, item(k.possession?.says)]);
-  if (k.whereNot) put(k.whereNot.heading, [item(k.whereNot.scope), ...k.whereNot.items.map((w) => item(w.text))]);
+  // (T1723) a town's dock or beach names the town: the app says it on the link, which is no word here ("… (City of Nelson)")
+  if (k.whereNot) put(k.whereNot.heading, [item(k.whereNot.scope), ...k.whereNot.items.map((w) =>
+    item(w.text.map((r) => (r.t === "web" ? { t: "text" as const, s: `(${r.s})` } : r))))]);
   // (T670 G1) the page's boats line ("No angling (from a boat)"), drawn under the header whatever the tab
   put("Boats", (page.boats ?? []).map((b) => item(b.text)));
   const g = page.gear;
@@ -185,12 +200,14 @@ export function sectionsOf(page: Omit<RegsPage, "sheet">): Section[] {
   if (lic) {
     put("Licence", lic.blocks.flatMap((b): (Item | null)[] => {
       switch (b.cls) {
-        case "classbox": case "classbox youth": return [item(b.head), item(b.body)];
+        // (T1837) why a carried class may not apply here, which the app shows behind a fold (T973)
+        case "classbox": return [item(b.head), item(b.body), item(b.why)];
+        case "classbox youth": return [item(b.head), item(b.body)];
         case "flag": case "muted": return [item(b.text)];
         case "scopenote": return [item(b.text)];
         case "paper": return [item(`${b.lead} ${b.strong} ${b.tail}`)];
         // (T670 G7, RULINGS Li13, T672) a classified water's p.7 licence terms, in the book's words, under what you need
-        case "needs": return [...b.items, ...(b.onlyIf?.items ?? [])].flatMap((i) => i.book.map((t) => item(t)));
+        case "needs": return [...b.items, ...(b.onlyIf?.items ?? [])].flatMap((i) => [item(i.why), ...i.book.map((t) => item(t))]);
         default: return [];
       }
     }));
@@ -219,13 +236,16 @@ function yearOf(page: RegsPage): PartModel["year"] {
 }
 
 /** One part's model on `day`: what its page says (the part's key and its regions come from the store, `waterModel`). */
-export function partModel(page: RegsPage): Omit<PartModel, "akey" | "regions"> {
+export function partModel(page: RegsPage): Omit<PartModel, "akey" | "regions" | "adultsClosed" | "someClosed"> {
   const { sheet: _sheet, ...bare } = page;
   const strip = page.keep.strip?.line.map((l) => l.text).join(" ") ?? "";
   const banner = page.keep.banner;
+  const by = new Set((banner?.chain ?? []).map((c) => c.by ?? null));
+  const opener = new Set((banner?.chain ?? []).map((c) => c.unless ?? null));
   return {
+    opener: opener.size === 1 ? [...opener][0]! : null, closedBy: by.size === 1 ? [...by][0]! : null,
     partIx: page.target.kind === "part" ? page.target.partIx : 0, label: page.header.place?.aria ?? page.header.place?.full ?? page.header.name,
-    status: page.status, today: banner?.big[0] ?? banner?.paras[0] ?? (strip || TODAY_WORDS[page.status]),
+    status: page.status, today: (banner?.dfo ? `${banner.big[0]}. ${banner.paras.join(" ")}` : banner?.big[0] ?? banner?.paras[0]) ?? (strip || TODAY_WORDS[page.status]),
     sections: sectionsOf(bare), year: yearOf(page), yearBits: page.keep.strip?.runs.map((r) => ({ bits: r.bits, days: r.days })) ?? null,
     marks: (page.keep.strip?.legend ?? []).map((l) => ({ bit: l.bit, label: l.label })),
   };
@@ -313,14 +333,41 @@ async function focusOf(store: RegsStore, akeys: readonly number[]): Promise<stri
   return null;
 }
 
-/** The app's page for one part on `on` (the angler defaults as the app's do). */
-export async function appPage(store: RegsStore, itemId: string, partIx: number, on: BuildDay, today: Day = on.day): Promise<RegsPage> {
+/** where a page's DFO finfish closures are read: the release's salmon; null: a release (the regs fixture) that ships none */
+export type SalmonOf = Pick<ReleaseLoader, "salmon" | "regionsOf"> | null;
+
+/**
+ * The app's page for one part on `on` (the angler defaults as the app's do). (T1780, owner 2026-12-22: marked a bug) WITH DFO'S
+ * FINFISH CLOSURES IN IT, by the app's own step (`closeForFinfish`): the page's year was the book's alone, so the text for search
+ * engines said "Open Jul 1–Nov 30" of a river that DFO closes to all fishing until Aug 31, and the region's year bar counted it open.
+ */
+export async function appPage(store: RegsStore, salmon: SalmonOf, itemId: string, partIx: number, on: BuildDay): Promise<RegsPage> {
   // (T810 T, S) the crawler draws the trout table as the app does: wherever the cell names one (one trout path)
-  return regsPage(store, itemId, partIx, on, today);
+  const page = await regsPage(store, itemId, partIx, on);
+  if (!salmon) return page;
+  const ord = await store.itemOrd(itemId);
+  if (ord === null) throw new Error(`seo: ${itemId} is not a water of the release`);
+  const akey = (await store.parts(ord)).find((p) => p.partIx === partIx)?.akey ?? null;
+  const facts = await salmon.salmon(akey === null ? undefined : await salmon.regionsOf(akey));
+  if (!facts) return page;
+  const sids = (await store.navRows(ord)).sections.filter((s) => s.partIx === partIx).map((s) => s.sid);
+  const { finfish, finfishYear } = finfishOfSections(facts, sids, new Date(on.year, on.day.month - 1, on.day.day, 12));
+  return closeForFinfish(page, finfish, finfishYear);
+}
+
+/** What the page's own warnings say of the whole year: (T1985) the days the part is closed to anglers 16 and over (core `closedToAgeYear`; null:
+ *  none), and (T1988) whether some of it is closed where no map draws it (`partClosedInYear`). */
+async function warningsOf(store: RegsStore, itemId: string, partIx: number, akey: number, on: BuildDay): Promise<Pick<PartModel, "adultsClosed" | "someClosed">> {
+  const rules = await store.rules(), set = await store.ruleset((await store.akey(akey)).ruleset);
+  const of = [...set.reach, ...set.trib].flatMap((rix) => rules.get(rix) ?? []);
+  const age = of.some((r) => namesAnAge(r.export.fields.closed_to)), some = of.some(closesUndrawnPart);
+  if (!age && !some) return { adultsClosed: null, someClosed: false };   // nearly every water: no year to read
+  const inp = await loadRegsInputs(store, { kind: "part", item: itemId, partIx }, on.day, on.weekday, on.year);
+  return { adultsClosed: age ? closedToAgeYear(inp) : null, someClosed: some && partClosedInYear(inp) };
 }
 
 /** The water at `ord`, as of `on`; null when it has no page (every part outside B.C. or without rules). */
-export async function waterModel(store: RegsStore, ord: number, on: BuildDay): Promise<WaterModel | null> {
+export async function waterModel(store: RegsStore, salmon: SalmonOf, ord: number, on: BuildDay): Promise<WaterModel | null> {
   const [it, parts, nav] = await Promise.all([store.item(ord), store.parts(ord), store.navRows(ord)]);
   const live = liveParts(parts);
   if (!live.length) return null;
@@ -328,10 +375,10 @@ export async function waterModel(store: RegsStore, ord: number, on: BuildDay): P
   const focus = await focusOf(store, live.map((p) => p.akey!));
   const models: PartModel[] = [], at: { mid: readonly [number, number]; regions: number[] }[] = [];
   for (const p of live) {
-    const page = await appPage(store, it.id, p.partIx, on);
+    const page = await appPage(store, salmon, it.id, p.partIx, on);
     if (page.status === "outside") continue;
     const own = await regionsOf(store, [p.akey!]);
-    models.push({ ...partModel(page), akey: p.akey!, regions: own });
+    models.push({ ...partModel(page), akey: p.akey!, regions: own, ...await warningsOf(store, it.id, p.partIx, p.akey!, on) });
     const g = nav.geo.find((x) => x.partIx === p.partIx);
     if (g) at.push({ mid: [g.mid[0], g.mid[1]], regions: own });
   }

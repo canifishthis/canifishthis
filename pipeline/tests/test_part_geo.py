@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from pathlib import Path
 
 import pytest
 
@@ -59,6 +60,31 @@ def test_a_side_channel_with_no_shared_end_goes_beside_the_first_part_it_touches
     # a side part WITH a km keeps its km place (Burman, Bedwell, Bella Coola), a host is only a main-stem part
     withkm = {**_side(6, "a", "b"), "km": 7.0}
     assert [p["v"] for p in T.order_parts(parts[:3] + [withkm, _side(7, "a", "zz")])] == [0, 7, 6, 1, 2]
+
+
+def _part(v, *runs):
+    rs = [{"from": f, "to": t, "km_from": a, "km_to": b, **({"branch": True} if side else {})} for f, t, a, b, side in runs]
+    return {"v": v, "km": T.part_km(rs), "runs": rs}
+
+
+def test_the_part_with_the_mouth_comes_first_even_where_it_runs_round_shorter_ones():
+    """(T1759) The Beaverfoot River: the part inside Yoho National Park holds the mouth and runs round two short open pieces
+    (km 12.0-12.3 and 13.3-14.3). By its top (km 16.7) it stood third, so the page opened on the first open piece and
+    "Flows into Kicking Horse River" stood 6.6 km from the mouth."""
+    yoho = "area:Yoho National Park of Canada"
+    parts = [_part(0, (yoho, yoho, 12.31, 12.05, False)), _part(1, (yoho, yoho, 14.25, 13.3, False)),
+             _part(2, (yoho, "mouth", 12.05, 0.0, False), (yoho, yoho, 13.3, 12.31, False), (yoho, yoho, 16.74, 14.25, False)),
+             _part(3, ("source", yoho, 34.83, 16.74, False))]
+    assert [p["v"] for p in T.order_parts(parts)] == [2, 0, 1, 3]
+
+
+def test_a_side_channel_up_the_river_never_comes_before_the_mouth():
+    """(T1759) The Burman River's side channel (km 5.46) after its main stem (mouth to source); the Skeena's by its reserve
+    stays before the part that begins where it meets the river (T710)."""
+    assert [p["v"] for p in T.order_parts([_part(0, ("a", "b", 5.46, 5.46, True)), _part(1, ("source", "mouth", 29.43, 0.0, False))])] == [1, 0]
+    assert [p["v"] for p in T.order_parts([_part(0, ("a", "b", 0.0, 0.0, True)), _part(1, ("source", "mouth", 29.43, 0.0, False))])] == [1, 0]
+    assert [p["v"] for p in T.order_parts([_part(0, ("a", "b", 67.92, 67.92, True)), _part(1, ("lakelse", "exchamsiks", 108.51, 67.92, False)),
+                                           _part(2, ("exchamsiks", "reserve", 67.92, 66.56, False))])] == [2, 0, 1]
 
 
 def test_the_midpoint_is_the_section_holding_half_the_stem_length():
@@ -196,6 +222,23 @@ def test_a_part_is_split_into_stretches_only_where_another_part_lies_between():
         {"lo": None, "hi": None, "sids": [9]}]
 
 
+def test_a_side_channel_far_past_another_part_is_a_part_of_its_own():
+    """T1848: the Ash River's channel at km 32.8 has the rules of the river's first 5.6 km, with other rules between."""
+    span = _span([(1, 0, 5600), (9, None, None, 1)])
+
+    def said(km, other):
+        runs = [{"sids": [1]}, {"sids": [9], "branch": True, "km_from": km}]
+        return [(s["lo"], s["sids"]) for s in T.stretches(runs, span, other)]
+    own, joined = [(0, [1]), (None, [9])], [(0, [1, 9])]
+    assert said(32.8, [(5600, 46400)]) == own
+    assert said(6.1, [(5600, 46400)]) == joined          # back in just past the cut: it stays with the river beside it
+    assert said(32.8, []) == joined                      # no other part between (a lake, an unnamed piece)
+    assert said(32.8, [(40000, 46400)]) == joined        # another part, but above the channel
+    # below its own stretch, the same
+    assert [(s["lo"], s["sids"]) for s in T.stretches([{"sids": [2]}, {"sids": [9], "branch": True, "km_from": 1.0}],
+                                                      _span([(2, 20000, 30000), (9, None, None, 1)]), [(0, 20000)])] == [(20000, [2]), (None, [9])]
+
+
 def test_a_boundary_is_named_by_the_downstream_runs_start_else_the_upstream_runs_end():
     splits = {"a": {"name": "Vedder Crossing Bridge"}, "b": {"name": "Tamihi"}}
     down, up = {"km": 1.0, "runs": [{"from": "a"}]}, {"km": 5.0, "runs": [{"to": "b"}]}
@@ -266,6 +309,62 @@ def test_t985_the_mouths_place_is_on_the_main_stem_where_it_meets_the_receiver_n
     assert (round(s.x), round(s.y)) == (-2_000, 5_000)
 
 
+def test_t1959_a_creek_whose_mouth_is_the_boundary_flows_into_the_part_below_it():
+    """(T1959, owner 2026-12-25) Laib Creek's mouth is where Cultus Creek's two parts meet, and the link opened the upper
+    one, open while the lower one is closed. A mouth at a mark enters the part below; a mouth up the river stays."""
+    from shapely.geometry import Point
+    mouth = Point(1_000, 0)
+    marks = [(Point(1_000.1, 0), 0, 1), (Point(5_000, 0), 1, 2)]
+    assert T.below_the_mark(1, mouth, marks) == 0
+    assert T.below_the_mark(0, mouth, marks) == 0                      # the 33 that were right stay
+    assert T.below_the_mark(2, Point(5_000, 0), marks) == 1            # one part down, not to the river's mouth
+    assert T.below_the_mark(1, Point(1_002, 0), marks) == 1            # 2 m above the mark: the creek enters the part above
+    assert T.below_the_mark(1, mouth, []) == 1
+    # three parts at one place (the Davie into the Nimpkish): the lowest, by one mark or by two
+    assert T.below_the_mark(3, mouth, [(mouth, 1, 3), (mouth, 2, 3), (mouth, 1, 2)]) == 1
+    assert T.below_the_mark(3, mouth, [(mouth, 2, 3), (mouth, 1, 2)]) == 1
+
+
+def _creek_at_the_boundary(monkeypatch, creek_x: float, below=None):
+    """`write` over a river of two parts that meet at x = 1000 (the upper one begins 0.3 m on) and a creek whose mouth is at `creek_x`:
+    the part its exit opens."""
+    from shapely.geometry import LineString
+    db = sqlite3.connect(":memory:")
+    db.executescript((Path(T.__file__).parent / "schema.sql").read_text(encoding="utf-8"))
+    db.executemany("INSERT INTO item (ord, item_id, name, kind) VALUES (?,?,?,'stream')", [(1, "gnis:1", "River"), (2, "gnis:2", "Creek")])
+    db.executemany("INSERT INTO part (ord, part_ix, province_except, steelhead_water, steelhead_rules, home_regions, tidal, sections, rep_sid, grp) "
+                   "VALUES (?,?,'',0,0,'[]',0,1,?,?)", [(1, 0, 11, 0), (1, 1, 12, 1), (2, 0, 21, 0)])
+    db.executemany("INSERT INTO part_section (ord, sid, part_ix) VALUES (?,?,?)", [(1, 11, 0), (1, 12, 1), (2, 21, 0)])
+    db.executemany("INSERT INTO item_section (ord, sid) VALUES (?,?)", [(1, 11), (1, 12), (2, 21)])
+    db.executemany("INSERT INTO span_end VALUES (?,?)", [(1, "mouth"), (2, "source"), (3, "confluence:gnis:2")])
+    db.executemany("INSERT INTO section_span (sid, lo_m, hi_m, lo, hi) VALUES (?,?,?,?,?)", [(11, 0, 1000, 1, 3), (12, 1000, 2000, 3, 2), (21, 0, 500, 1, 2)])
+    db.executemany("INSERT INTO section_touch VALUES (?,?)", [(11, 12), (12, 11)])
+    db.execute("INSERT INTO item_down VALUES (2, 1)")
+    x, y = 1_200_000.0, 480_000.0
+    geo = {11: LineString([(x, y), (x + 1_000, y)]), 12: LineString([(x + 1_000.3, y), (x + 2_000, y)]),
+           21: LineString([(x + creek_x, y + 500), (x + creek_x, y)])}
+    if below is not None:
+        monkeypatch.setattr(T, "below_the_mark", below)
+
+    class Cov:
+        def filled(self, *_): ...
+    T.write(db, geo, Cov())
+    return db.execute("SELECT down_part FROM water_exit WHERE ord = 2").fetchone()[0]
+
+
+def test_t1959_the_build_opens_the_part_below_and_stops_on_a_link_that_opens_the_part_above(monkeypatch):
+    assert _creek_at_the_boundary(monkeypatch, 1_000.3) == 0           # nearer the upper part by 0.3 m: the lower one all the same
+    assert _creek_at_the_boundary(monkeypatch, 1_005) == 1             # 5 m up the river: the creek flows into the part above
+    right, asked = T.below_the_mark, []
+
+    def once_wrong(part, place, marks):                                # the choice left as it was: the guard asks again and stops the build
+        asked.append(part)
+        return part if len(asked) == 1 else right(part, place, marks)
+    with pytest.raises(SystemExit) as e:
+        _creek_at_the_boundary(monkeypatch, 1_000.3, once_wrong)
+    assert str(e.value) == "water_exit: water runs down, and these open the part above the mark they meet at: ['Creek into River part 1']"
+
+
 def test_a_water_exits_where_its_mouth_flows_never_into_its_own_side_channel():
     ids = ["F:0", "F:100", "F:200", "A:0", "A:50", "C:0", "U:0", "G:0", "H:0", "L:0", "V:0", "V:1",
            "K:0", "B:0", "D:0", "M:0", "M:90", "lake:9", "R:0"]                                  # handles 1..19
@@ -294,8 +393,62 @@ def test_a_braid_pair_s_smaller_water_is_never_the_bigger_one_s_exit():
     # two channels of one river: the upper Jeperson Side Channel still exits into the lower (the Fraser is the main)
     assert T.exit_receivers(5, [6], {5: {6}, 6: set()}, {5: [6]}, {9697: 300, 5: 5, 6: 1},
                             {9697: "100-", 5: "100-", 6: "100-"}, streams={9697, 5, 6}) == [6]
+    # (T1686) a river whose own mouth meets no named water: the Theodosia (to the sea; a canal reaches Olsen Lake), the Kloiya (Boneyard
+    # Creek is the Skeena's), and Lava Fork, which runs through the Lava Lakes and on over the border
+    def sea(river, other, stream):
+        return T.exit_receivers(1, [2], {1: set(), 2: {3}}, {1: [2]}, {1: 9, 2: 4}, {1: river, 2: other}, streams={1, 2} if stream else {1})
+    assert [sea("900-311867", "900-288217-338618", False), sea("910-784071", "400-004634", True), sea("500-1-2", "500-1-2", False)] == [[], [], []]
+    # a tributary whose way down is broken keeps its river, and a water with no code is left as it was
+    assert [sea("400-004634", "400", True), sea("400-004634", None, True)] == [[2], [2]]
+    # one whose mouth does meet a water is not asked
+    assert T.exit_receivers(1, [2], {1: {4}, 2: {3}}, {1: [2]}, {1: 9, 2: 4}, {1: "900-1", 2: "400-2"}, streams={1, 2}) == [2]
     # without codes the old rule stands
     assert T.exit_receivers(9697, [14905], {9697: {14905}, 14905: set()}, {9697: [14905]}, size) == [14905]
+
+
+def test_two_waters_of_as_many_sections_do_not_flow_into_each_other():
+    """T1686: Meadow Creek (1, its mouth walk meets the Diversion and the Duncan, 3) and Meadow Creek Diversion (2), one
+    section each, each flowed into the other. The shorter drawn line is the side channel, so the creek reaches the Duncan."""
+    downs, mouths, size = {1: [2, 3], 2: [1]}, {1: {2, 3}, 2: {1}, 3: set()}, {1: 1, 2: 1, 3: 9}
+    drawn = {1: 21000.0, 2: 900.0, 3: 60000.0}
+    assert T.exit_receivers(1, downs[1], mouths, downs, size, drawn=drawn) == [3]
+    assert T.exit_receivers(2, downs[2], mouths, downs, size, drawn=drawn) == [1]
+    codes = {1: "300-", 2: "300-", 3: "400-"}
+    assert T.exit_receivers(1, [2, 3], {**mouths, 2: set()}, downs, size, codes, {1, 2, 3}, None, drawn) == [3]
+
+
+def test_a_lake_flows_out_at_its_outlet_never_into_the_river_that_comes_in():
+    """T1686: the river above a lake and the river below it both touch the shore at 0 m. The lower one on the river's own
+    measure is the way out, whatever the cut at the shore is called (Adams Lake's, and the Waneta dam's, are made by hand)."""
+    from shapely.geometry import LineString, box
+    lake = "wbk:9"
+    here = box(0, 0, 100, 1000)
+    below, above, far = LineString([(50, 0), (50, -500)]), LineString([(50, 1500), (50, 1000)]), LineString([(50, -500), (50, -900)])
+    side = LineString([(60, 0), (90, -300)])
+    geo = {1: far, 2: below, 3: above, 4: side}
+
+    def out(at_shore: str, foot: str, rivers, **over):
+        span = {1: (0.0, 400.0, "mouth", "x", 0, 0), 2: (400.0, 900.0, "x", at_shore, 0, 0),
+                3: (1900.0, 2400.0, foot, "source", 0, 0), 4: (None, None, "x", "x", 1, 1)}
+        return T.lake_way_out(lake, here, rivers, span, {**geo, **over})
+
+    for names in ((f"lake_outlet:{lake}", f"lake_inlet:{lake}"), ("adams_river__adams_lake", "adams_river__adams_lake")):
+        assert out(*names, {7: [3, 2, 1, 4]}) == 2
+    # the river below is drawn short of the shore: what comes in is still not the way out
+    short = LineString([(50, -40), (50, -500)])
+    assert out("x", f"lake_inlet:{lake}", {7: [1, 2, 3]}, **{}) == 2
+    span = {1: (0.0, 400.0, "mouth", "x", 0, 0), 2: (400.0, 900.0, "x", "x", 0, 0), 3: (1900.0, 2400.0, f"lake_inlet:{lake}", "source", 0, 0)}
+    assert T.lake_way_out(lake, here, {7: [1, 2, 3]}, span, {**geo, 2: short}) == 2
+    # the river curls back to within 60 m of another shore below its way out: the stretch that begins at the outlet, not the lowest
+    curl = LineString([(-40, 500), (-400, 500)])
+    assert out(f"lake_outlet:{lake}", f"lake_inlet:{lake}", {7: [1, 2, 3]}, **{}) == 2
+    span = {1: (0.0, 400.0, "mouth", "x", 0, 0), 2: (400.0, 900.0, "x", f"lake_outlet:{lake}", 0, 0)}
+    assert T.lake_way_out(lake, here, {7: [1, 2]}, span, {**geo, 1: curl}) == 2
+    # one stretch alone, whichever end it touches by, is the only way out there is; side channels carry no measure
+    assert out("x", f"lake_inlet:{lake}", {7: [3]}) == 3
+    assert out("x", "x", {7: [4]}) is None
+    # an outlet creek without a name: no river touches the lake, so the nearest stretch is the way out
+    assert out("x", "x", {7: [1]}) is None
 
 
 def test_a_water_never_exits_into_a_water_that_flows_into_it():
@@ -491,15 +644,23 @@ def test_keep_named_reads_the_1_based_handle_and_the_lake_polygons(tmp_path):
     from shapely.geometry import LineString, Point
     build = tmp_path / "full"
     build.mkdir()
-    (build / "section_handles.txt").write_text("blk:1:0\nblk:1:100\nlake:7\n")
+    (build / "section_handles.txt").write_text("blk:1:0\nblk:1:100\nlake:7\nlake:8\nlake:9\n")
     with (build / "waterbody_polys.pkl").open("wb") as fh:
-        pickle.dump({"lake:7": Point(0, 0).buffer(5)}, fh)
-    geoms = {"blk:1:0": LineString([(0, 0), (1, 0)]), "blk:1:100": LineString([(0, 0), (9, 0)])}
+        pickle.dump({"lake:7": Point(0, 0).buffer(5), "lake:8": Point(0, 0).buffer(50)}, fh)
+    # lake 8 has a route through it, 3 m of its 100; lake 9 has a route and no outline
+    geoms = {"blk:1:0": LineString([(0, 0), (1, 0)]), "blk:1:100": LineString([(0, 0), (9, 0)]),
+             "lake:8": LineString([(0, 0), (3, 0)]), "lake:9": LineString([(0, 0), (4, 0)])}
     db = sqlite3.connect(":memory:")
     db.execute("CREATE TABLE item_section (ord INTEGER, sid INTEGER)")
-    db.executemany("INSERT INTO item_section VALUES (1, ?)", [(1,), (2,), (3,)])
+    db.execute("CREATE TABLE item (ord INTEGER, kind TEXT)")
+    db.executemany("INSERT INTO item VALUES (?, ?)", [(1, "stream"), (2, "lake"), (3, None)])
+    db.executemany("INSERT INTO item_section VALUES (?, ?)", [(1, 1), (1, 2), (2, 3), (2, 4), (3, 5)])
     got = T.keep_named(db, build, geoms)
     assert (got[1].length, got[2].length, got[3].geom_type) == (1.0, 9.0, "Polygon")
+    assert (round(got[4].bounds[2]), got[5].length) == (50, 4.0)       # T1848: the lake's own box, never its route's
+    db.execute("UPDATE item SET kind = 'stream' WHERE ord = 2")        # a river's own wide water is measured along its line
+    got = T.keep_named(db, build, geoms)
+    assert (got[3].geom_type, got[4].length) == ("Polygon", 3.0)
 
 
 #: (T517 review finding 10) marks with no words: every one is where a SIDE CHANNEL part meets another part — a channel

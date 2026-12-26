@@ -1978,8 +1978,8 @@ def test_no_override_uses_skip_any_more():
 @pytest.mark.needs_atlas
 def test_not_found_does_not_fall_through_to_a_wrong_name_match():
     """`not_found` is a PLACEHOLDER, so it must block matching. The name usually does
-    resolve — just to the wrong water: "REDFERN LAKE" in MU 5-15 finds the MU 7-42
-    Redfern Lake. Falling through would bind the wrong lake."""
+    resolve — just to the wrong water: the Region 5 copy of "SQUIRREL LAKE" (MU 6-1) finds
+    lakes of that name, which the Region 6 row binds. Falling through would bind them twice."""
     from pipeline.regs.matching.matcher import (build_id_index, build_name_index,
                                            build_override_index, load_overrides, match_row)
     from pipeline.atlas.reach.covered import default_overrides
@@ -1989,7 +1989,7 @@ def test_not_found_does_not_fall_through_to_a_wrong_name_match():
     ni, ii = build_name_index(reg), build_id_index(reg)
     ovx = build_override_index(load_overrides(default_overrides()))
 
-    r = match_row(0, {"water": "REDFERN LAKE", "region": "REGION 5", "mu": ["5-15"]},
+    r = match_row(0, {"water": "SQUIRREL LAKE", "region": "REGION 5", "mu": ["6-1"]},
                   reg, ni, ii, ovx)
     assert r.status == "unmatched"
     assert r.via == "override_not_found"

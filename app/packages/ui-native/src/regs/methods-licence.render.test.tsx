@@ -58,7 +58,7 @@ describe("<MethodsTab>", () => {
     const { sheets } = mountMethods(methodsOf(bc1501));
     expect(domLines(screen.getByTestId("methods-ways"))).toEqual(["Ways to fish", "Allowed",
       "✓ Angling (rod and line)", "• With a downrigger: attached to your line by a quick-release.", "• With a light: submerged, attached to the line, within 1 m of the hook.",
-      "✓ Spear or bow. Not for trout or other game fish.", "• Not for game fish, salmon or protected species.", "• Burbot allowed.",
+      "✓ Spear or bow. For fish that are not game fish, such as carp, suckers and northern pikeminnow.", "• Not for game fish, salmon or protected species.", "• Burbot allowed.",
       "✓ Crayfish traps", "• Release anything in the trap that isn’t a crayfish.", "Not allowed", "✕ Set lines", "✕ Nets", "✕ Snagging", "✕ Chumming",
       "Source B.C. Synopsis p.8 ↗ Who says so ›"]);
     // (T797) the Bella Coola's "No angling from powered boats" (p.43) leads the list: it was held and never drawn
@@ -209,16 +209,18 @@ describe("<LicenceTab>", () => {
       cleanup();
       return got;
     };
-    // Li13b: the basic licence item carries the p.5 reduced-fee sentence for a B.C. resident adult; the classified item its p.7 term
+    // Li13b: the basic licence item carries the p.5 reduced-fee sentences (T1674: also 65 and over) for a B.C. resident adult; the classified item its p.7 term
     expect(termsOf("adult|resident")).toEqual([["From the B.C. Synopsis:",
-      "If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14."], ["From the B.C. Synopsis:",
+      "If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14.",
+      "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71."], ["From the B.C. Synopsis:",
       "If you are a B.C. resident: Your Classified Waters Licence is valid for the licencing year. This means you can fish on any Class I or Class II water in the province during the year."]]);
     expect(termsOf("adult|non_resident")).toEqual([["From the B.C. Synopsis:",
       "If you are a NON-GUIDED “Non-Resident” or NON-GUIDED “Non-Resident Alien”: Your Classified Waters Licence for Class I or Class II waters is sold on a per day basis and is date and water-specific. Although anglers may purchase as many Classified Waters Licences as they wish, each licence may not exceed 8 consecutive days."]]);
-    // a water that is not classified (the Vedder) carries no Classified term: the only book text on any other fixture is the Li13b fee line, resident adult only
-    const FEE = "If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14.";
+    // a water that is not classified (the Vedder) carries no Classified term: the only book text on any other fixture is the Li13b fee lines, resident adult only
+    const FEES = ["If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14.",
+      "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71."];
     const bookOf = (vm: typeof LIC[string]) => vm.blocks.flatMap((b) => b.cls === "needs" ? b.items.flatMap((i) => i.book) : []);
-    expect(Object.values(LIC).flatMap(bookOf).filter((t) => t !== FEE)).toEqual([]);
+    expect(Object.values(LIC).flatMap(bookOf).filter((t) => !FEES.includes(t))).toEqual([]);
     expect(Object.entries(LIC).filter(([, vm]) => bookOf(vm).length).map(([k]) => k)).toEqual(["adult|resident"]);
   });
 
@@ -270,6 +272,23 @@ describe("<LicenceTab>", () => {
     expect(fold.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(fold);
     expect(within(box).getByTestId("licence-why").textContent).toBe(WHY);
+  });
+
+  it("(T1940, q-words-97) where the class comes from: a closed line on its row; a tap opens the words and the law's link", () => {
+    const LAW = "The book’s line for this river has no class. B.C.’s law counts creeks and rivers that flow into a classified river.";
+    const vm = LIC_X5P1["adult|resident"]!;
+    const needs = vm.blocks.find((b) => b.cls === "needs") as Extract<Block, { cls: "needs" }>;
+    const items = [{ ...needs.items[0]!, law: LAW }, ...needs.items.slice(1)];
+    mountLicence({ ...vm, blocks: vm.blocks.map((b) => b === needs ? { ...needs, items } : b) });
+    const box = screen.getByTestId("licence-answer");
+    expect(within(box).getAllByTestId("licence-law-fold")).toHaveLength(1);
+    expect(within(box).queryByTestId("licence-law")).toBeNull();
+    const fold = within(box).getByRole("button", { name: "Where the class comes from" });
+    expect(fold.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(fold);
+    expect(within(box).getByTestId("licence-law").textContent).toBe(LAW);
+    expect(domLines(within(box).getByTestId("licence-law-source"))).toEqual(["Source B.C. fishing law, Schedule A ↗"]);
+    expect(within(box).getByRole("link", { name: "B.C. fishing law, Schedule A ↗" })).toBeTruthy();
   });
 
   it("vedder_615 (closed): no Licence section at all (owner 2026-11-04; the prototype drew only its heading, D16 a)", () => {

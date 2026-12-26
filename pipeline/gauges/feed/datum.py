@@ -77,10 +77,9 @@ def _day(v: object, where: str) -> date | None:
 
 
 def this_year_starts(today: date) -> date:
-    """The first day of the THIS-YEAR line (the station file's `daily`, `publish._record_start`): a change after it would
-    leave that line on two zeros."""
-    from pipeline.gauges.feed.publish import _record_start     # lazy: publish imports climatology, which imports this
-    return _record_start(today)
+    """The first day of the THIS-YEAR line (the station file's `daily`: the worker's `recordStart`, 1 January, or
+    1 December while it is January, S1): a change after it would leave that line on two zeros."""
+    return date(today.year - 1, 12, 1) if today.month == 1 else date(today.year, 1, 1)
 
 
 def _check_decision(row: dict, at: str) -> None:
@@ -188,6 +187,13 @@ def accepted(rows: list[dict]) -> dict[str, list[tuple[date, float]]]:
             continue
         out.setdefault(r["station"], []).append((date.fromisoformat(r["effective"]), float(r["offset_m"])))
     return {st: sorted(v) for st, v in sorted(out.items())}
+
+
+def unsettled(rows: list[dict]) -> dict[str, str]:
+    """(T1827) `station -> the first day on a zero nobody has settled yet` (a `proposed` row that names its day): from that day the
+    live level is on another zero than the record, by an amount the owner has not accepted, so it is ranked against nothing.
+    The off-rating check alone let 9 of 168 days of 08KH019 (Moffat Creek) through."""
+    return {r["station"]: str(r["effective"]) for r in rows if r["status"] == "proposed" and r["effective"]}
 
 
 def offset_before(moves: list[tuple[date, float]], when: date) -> float:

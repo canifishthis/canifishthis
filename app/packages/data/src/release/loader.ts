@@ -13,9 +13,9 @@
 import { openProbe } from "../openProbe";
 import { oneShot } from "../sha256";
 import { decodeTileKeys, TILE_KEYS_FILE, type TileKeysMap } from "../tileKeys";
-import { decodeAccessFile, decodeAccessTags, type AccessTagsFile, decodeLakeFacts, decodeWaterFacts, WATER_FACTS_FILE, type WaterFacts, decodeMethod, decodeMethodAsync, decodePaint, decodePaintAsync, decodeFlowArea, decodeFlowSmall, decodeFlowOwn,
+import { decodeAccessFile, decodeAgeClosed, withAgeClosed, decodeAccessTags, type AccessTagsFile, decodeLakeFacts, decodeWaterFacts, WATER_FACTS_FILE, WATER_PARKS_FILE, type WaterFacts, decodeMethod, decodeMethodAsync, decodePaint, decodePaintAsync, decodeFlowArea, decodeFlowSmall, decodeFlowOwn,
          decodeSalmonHead, decodeSalmonShard, decodeSalmonShardAsync, salmonFacts, type LakeFacts, type MethodFacts, type Paint, type SalmonFacts, type SalmonShard,
-         type SectionAccess, now, reportFailure, environmentError } from "@app/core";
+         type SectionAccess, now, reportFailure, environmentError, loadOnce, loadOnceBy } from "@app/core";
 import { NetError } from "../net/fetch";
 import type { Db } from "../sql/db";
 import type { Manifest } from "../manifest";
@@ -25,7 +25,7 @@ import { covers, routedDb, sliceKeys, type SliceKeys, type Sliced } from "./focu
 /** (T211) the DFO salmon: a head (`salmon/4`) and one slice per bundle region (`salmon-<r>`, `x`: a section in none —
  *  owner 2026-10-28); (T213) bait ban / fly only per day (`method/1`) */
 export type SalmonSlice = `salmon-${Region}` | "salmon-x";
-type BinName = "salmon" | SalmonSlice | "method" | "water-facts" | "access-tags" | "tile-keys";
+type BinName = "salmon" | SalmonSlice | "method" | "water-facts" | "water-parks" | "access-tags" | "tile-keys" | "age-closed";
 
 export type FileName = "paint" | "flow-area" | "flow-small" | "flow-own" | "lake-facts" | "access" | "core" | "near" | "water" | `regs-${Region}` | "regs-sid" | "cw-through"
   | `core-${Region}` | `water-${Region}` | "water-shared"
@@ -38,7 +38,9 @@ export interface ReleaseSource {
    * The RAW (decoded, verified) bytes of a release file. (T254) `ahead`: fetched ahead of need (a prefetch), so on a poor
    * line it waits behind what the reader asked for (`@app/data` net `PRIORITY`); a source with no order ignores it.
    */
-  bytes(name: FileName, o?: { ahead?: boolean }): Promise<Uint8Array>;
+  /** `extra`: (T1747) an answer file asked for by something that is no answer (the map's salmon colours): it takes an extra's turn,
+   *  until something asks for it as an answer. */
+  bytes(name: FileName, o?: { ahead?: boolean; extra?: boolean }): Promise<Uint8Array>;
   /** Whether the file can be read with no download (the web's release cache, or its memory when the browser refused to keep
    *  it); absent: the source keeps nothing it can be asked about (a phone's installed set, a test). */
   stored?(name: FileName): Promise<boolean>;
@@ -83,7 +85,7 @@ export interface ReleaseLoader {
    * (T1332) THE WATER FACTS (`water-facts`, one file of every table), checked against the release's handles and its
    * core's items digest (`core` meta.items_digest: ords are per release). Null when the manifest names no such file (a
    * release cut before it: said by the manifest, never by a failed read); a file that is there and does not decode fails
-   * the read, as every other file does.
+   * the read, as every other file does. (T1939) With `water-parks`, the names of the parks a water is near, where the manifest names it.
    */
   waterFacts(): Promise<WaterFacts | null>;
   /**
@@ -103,6 +105,9 @@ export interface ReleaseLoader {
    *  `regions`: the bundle regions whose slices to read (a page's card: its own — owner 2026-10-28); none given: every
    *  slice (the Salmon map). Each file is fetched once and shared by every answer that reads it. */
   salmon(regions?: readonly Region[]): Promise<SalmonFacts | null>;
+  /** (T1651) The same read with NO live feed over it (`withLiveSalmon` lays the feed over `salmon` alone): for a start that must
+   *  not wait on the network's DFO feed (`@app/ui/place` `entriesShown`). */
+  shippedSalmon(regions?: readonly Region[]): Promise<SalmonFacts | null>;
   /** (T213) Bait ban / fly fishing only per section and day (`method`), checked against the release's handles; null when
    *  the manifest names none (a release cut before T213). What the map's "Bait & fly" colouring reads. */
   method(): Promise<MethodFacts | null>;
@@ -175,21 +180,8 @@ export function releaseLoader(m: Manifest, source: ReleaseSource, open: Opener,
                               o: { now?: () => number } = {}): ReleaseLoader {
   const clock = o.now ?? now;
   const handles = Object.values(m.files)[0]?.section_handles ?? "";
-  const dbs = new Map<DbName, Promise<Db>>();
   const order: FileName[] = [];
-  let paint: Promise<Paint> | null = null, area: Promise<Float64Array> | null = null;
-  let small: Promise<Uint32Array | null> | null = null;
-  let own: Promise<Uint32Array | null> | null = null;
-  let lakes: Promise<LakeFacts | null> | null = null;
-  let facts: Promise<WaterFacts | null> | null = null;
-  let tags: Promise<AccessTagsFile | null> | null = null;
-  let keys: Promise<TileKeysMap | null> | null = null;
-  let salmonHead: Promise<SalmonFacts["payload"]> | null = null;
-  const slices = new Map<string, Promise<SalmonShard>>();
   const salmonMemo = new Map<string, { head: SalmonFacts["payload"]; read: SalmonShard[]; facts: SalmonFacts }>();
-  let method: Promise<MethodFacts | null> | null = null;
-  let access: Promise<SectionAccess | null> | null = null;
-  let regions: Promise<Map<number, Region[]>> | null = null;
   /** (T1104) files the server REFUSED (HTTP 4xx but 408 / 425 / 429, which are "try later" and retry like a 5xx), held
    *  for this session leg: whoever asks next gets the same refusal with no request. Reported once, here, at the first;
    *  every caller (the first too) gets a copy marked shown-not-reported, so a caller's own `reportFailure` adds no second
@@ -197,7 +189,7 @@ export function releaseLoader(m: Manifest, source: ReleaseSource, open: Opener,
   const refused = new Map<FileName, unknown>();
   const isRefusal = (e: unknown) => e instanceof NetError && e.kind === "http" && e.status !== null && e.status >= 400 && e.status < 500
     && e.status !== 408 && e.status !== 425 && e.status !== 429;
-  const fetchBytes = (name: FileName, o?: { ahead?: boolean }): Promise<Uint8Array> => {
+  const fetchBytes = (name: FileName, o?: { ahead?: boolean; extra?: boolean }): Promise<Uint8Array> => {
     if (refused.has(name)) return Promise.reject(refused.get(name));
     return source.bytes(name, o).catch((e: unknown) => {
       if (!isRefusal(e)) throw e;
@@ -209,10 +201,23 @@ export function releaseLoader(m: Manifest, source: ReleaseSource, open: Opener,
       throw refused.get(name);
     });
   };
+  /** (T1747) the salmon files on their way as the map's extras: a page that asks for one raises it to an answer (`raise`) */
+  const extras = new Set<FileName>();
+  const coming = (name: FileName, o: { extra: boolean }): Promise<Uint8Array> => {
+    if (o.extra) extras.add(name);
+    return fetchBytes(name, o).finally(() => { extras.delete(name); });
+  };
+  const raise = (name: FileName, extra: boolean): void => {
+    if (!extra && extras.delete(name)) void source.bytes(name);   // the same download, its first asker is told of a failure
+  };
   const touch = (n: FileName) => { if (!order.includes(n)) order.push(n); };
   /** (T1706) the file did not open: it is not one this session has opened (`opened`, `prefetched`), and may be fetched ahead */
   const untouch = (n: FileName) => { const i = order.indexOf(n); if (i >= 0) order.splice(i, 1); };
-  const ahead = new Map<FileName, Promise<void>>();
+  /** One of the release's whole files, read and decoded once (a failure is not kept, `loadOnce`, nor is the file then `opened`). */
+  const whole = <T, A extends unknown[] = []>(name: FileName, read: (...a: A) => Promise<T>) =>
+    loadOnce((...a: A) => { touch(name); return read(...a); }, { failed: () => { untouch(name); } });
+  const dbs = loadOnceBy<DbName, Db>({ failed: untouch });
+  const ahead = loadOnceBy<FileName, void>();
   /** (T737) the files a prefetch has finished: in the release cache, so an open reads them without waiting */
   const aheadDone = new Set<FileName>();
   /** (T737) the files whose open has FINISHED (a whole file still opening does not hold a read its slice answers) */
@@ -299,133 +304,99 @@ const WATER_SHARED: DbName = "water-shared";
   const db = (name: DbName): Promise<Db> => {
     const spec = m.files[name];
     if (!spec) return Promise.reject(new ReleaseError(`release ${m.data_release} has no file ${name}`));
-    let p = dbs.get(name);
-    if (!p) {
+    return dbs.get(name, () => {
       touch(name);
       const first = connect(name, spec);
-      p = first.then(() => handle(name, spec, first));
-      p.then(() => { if (dbs.get(name) === p) openDone.add(name); }, () => { dbs.delete(name); untouch(name); });   // a failure is not cached: the next ask tries again
-      dbs.set(name, p);
-    }
-    return p;
+      return first.then(() => { const h = handle(name, spec, first); openDone.add(name); return h; });
+    });
   };
+
+  // (T2008) the days some waters are closed to an age ride on the paint's status, so the map has them in its first colours. ONE ANSWER: lost,
+  // the paint is lost too and asked for again with it, so a lake is never drawn as open to all because a second file did not come
+  const ages = whole("age-closed", () => source.bytes("age-closed").then((b) => openProbe.work("decode age closures", () => decodeAgeClosed(b, handles))));
+  const paint = whole("paint", (o?: { sliceMs?: number }) => Promise.all([source.bytes("paint")
+    .then((b) => decoded("decode paint", () => decodePaint(b, handles), () => decodePaintAsync(b, handles, null, o?.sliceMs))),
+    ifHeld("age-closed", ages)]).then(([p, f]) => (f ? { ...p, status: withAgeClosed(p.status, f) } : p)));
+  /** A file of one value per section, in paint's section order. */
+  const perSection = <T>(name: FileName, decode: (b: Uint8Array, sections: number) => T) =>
+    whole(name, () => Promise.all([loader.paint(), source.bytes(name)]).then(([p, b]) => openProbe.work(`decode ${name}`, () => decode(b, p.sectionCount))));
+  const area = perSection("flow-area", decodeFlowArea);
+  const small = perSection("flow-small", decodeFlowSmall);
+  const own = perSection("flow-own", decodeFlowOwn);
+  const lakes = whole("lake-facts", () => source.bytes("lake-facts").then((b) => openProbe.work("decode lakes", () => decodeLakeFacts(b, handles))));
+  // (T1939) a read of its own, so an update of the web app warms it with the facts
+  const parkBytes = whole(WATER_PARKS_FILE, () => source.bytes(WATER_PARKS_FILE));
+  const facts = whole(WATER_FACTS_FILE, () => {
+    // (T1332) the facts are keyed by core's ords: core says which items they are (its digest) and how many
+    const core = db("core").then(async (d) => {
+      const dig = await d.get("SELECT v FROM meta WHERE k = 'items_digest'");
+      const n = await d.get("SELECT count(*) AS n FROM item");
+      if (!dig?.v) throw new ReleaseError(`release ${m.data_release}: core has no items_digest, so its water facts cannot be checked`);
+      return { items: String(dig.v), nItems: Number(n?.n) };
+    });
+    return Promise.all([core, source.bytes(WATER_FACTS_FILE), ifHeld(WATER_PARKS_FILE, parkBytes)]).then(([c, b, parks]) => openProbe.work("decode water facts",
+      () => decodeWaterFacts(b, { handles, ...c }, parks)));
+  });
+  const tags = whole("access-tags", () => {
+    // the rows are keyed by core's ords: core says which items they are (its digest)
+    const core = db("core").then(async (d) => {
+      const dig = await d.get("SELECT v FROM meta WHERE k = 'items_digest'");
+      if (!dig?.v) throw new ReleaseError(`release ${m.data_release}: core has no items_digest, so its access tags cannot be checked`);
+      return String(dig.v);
+    });
+    return Promise.all([core, source.bytes("access-tags")]).then(([items, b]) => openProbe.work("decode access tags",
+      () => decodeAccessTags(b, { handles, items })));
+  });
+  const keys = whole(TILE_KEYS_FILE, () => fetchBytes(TILE_KEYS_FILE)
+    .then((b) => decodeTileKeys(b, { handles, id: m.files[TILE_KEYS_FILE]!.sha256.slice(0, 16) })));
+  const salmonHead = whole("salmon", (turn: { extra: boolean }) => coming("salmon", turn).then((b) => openProbe.work("decode salmon", () => decodeSalmonHead(b, handles))));
+  const slices = loadOnceBy<string, SalmonShard>({ failed: (r) => { untouch(`salmon-${r}` as SalmonSlice); } });
+  const method = whole("method", () => source.bytes("method")
+    .then((b) => decoded("decode method", () => decodeMethod(b, handles), () => decodeMethodAsync(b, handles))));
+  const access = whole("access", () => source.bytes("access").then((b) => openProbe.work("decode access", () => decodeAccessFile(b, handles))));
+  const regions = loadOnce(() =>
+    // akey_region: region-wide, so `water-shared` answers it as well as water (T370; a release cut before it: any
+    // slice, which then holds it whole)
+    loader.dbFor("water", { shared: true }).then(async (w) => {
+      const out = new Map<number, Region[]>();
+      for (const r of await w.all("SELECT akey, region FROM akey_region ORDER BY akey, region")) {
+        const a = Number(r.akey);
+        out.set(a, [...(out.get(a) ?? []), String(r.region) as Region]);
+      }
+      return out;
+    }));
+  /** `read`'s answer, or null where the release has no such file. */
+  const ifHeld = <T>(name: FileName, read: () => Promise<T>): Promise<T | null> => (m.files[name] ? read() : Promise.resolve(null));
 
   const loader: ReleaseLoader = {
     release: m.data_release,
     manifest: m,
     handles,
     db,
-    paint(o) {
-      if (!paint) {
-        touch("paint");
-        paint = source.bytes("paint").then((b) => decoded("decode paint", () => decodePaint(b, handles),
-                                                          () => decodePaintAsync(b, handles, null, o?.sliceMs)));
-        paint.catch(() => { paint = null; untouch("paint"); });
-      }
-      return paint;
-    },
-    async flowArea() {
-      if (!area) {
-        touch("flow-area");
-        area = Promise.all([loader.paint(), source.bytes("flow-area")]).then(([p, b]) => openProbe.work("decode flow-area", () => decodeFlowArea(b, p.sectionCount)));
-        area.catch(() => { area = null; untouch("flow-area"); });
-      }
-      return area;
-    },
-    flowSmall() {
-      if (!small) {
-        if (!m.files["flow-small"]) return Promise.resolve(null);
-        touch("flow-small");
-        small = Promise.all([loader.paint(), source.bytes("flow-small")])
-          .then(([p, b]) => openProbe.work("decode flow-small", () => decodeFlowSmall(b, p.sectionCount)));
-        small.catch(() => { small = null; untouch("flow-small"); });
-      }
-      return small;
-    },
-    flowOwn() {
-      if (!own) {
-        if (!m.files["flow-own"]) return Promise.resolve(null);
-        touch("flow-own");
-        own = Promise.all([loader.paint(), source.bytes("flow-own")])
-          .then(([p, b]) => openProbe.work("decode flow-own", () => decodeFlowOwn(b, p.sectionCount)));
-        own.catch(() => { own = null; untouch("flow-own"); });
-      }
-      return own;
-    },
-    lakes() {
-      if (!lakes) {
-        // (T1269) the file is `lake-facts`, never `lakes`: apps up to 0.9.0 read `lakes` and carry no depth credit
-        if (!m.files["lake-facts"]) return Promise.resolve(null);
-        touch("lake-facts");
-        lakes = source.bytes("lake-facts").then((b) => openProbe.work("decode lakes", () => decodeLakeFacts(b, handles)));
-        lakes.catch(() => { lakes = null; untouch("lake-facts"); });
-      }
-      return lakes;
-    },
-    waterFacts() {
-      if (!facts) {
-        if (!m.files[WATER_FACTS_FILE]) return Promise.resolve(null);
-        touch(WATER_FACTS_FILE);
-        // (T1332) the facts are keyed by core's ords: core says which items they are (its digest) and how many
-        const core = db("core").then(async (d) => {
-          const dig = await d.get("SELECT v FROM meta WHERE k = 'items_digest'");
-          const n = await d.get("SELECT count(*) AS n FROM item");
-          if (!dig?.v) throw new ReleaseError(`release ${m.data_release}: core has no items_digest, so its water facts cannot be checked`);
-          return { items: String(dig.v), nItems: Number(n?.n) };
-        });
-        facts = Promise.all([core, source.bytes(WATER_FACTS_FILE)]).then(([c, b]) => openProbe.work("decode water facts",
-          () => decodeWaterFacts(b, { handles, ...c })));
-        facts.catch(() => { facts = null; untouch(WATER_FACTS_FILE); });
-      }
-      return facts;
-    },
-    accessTags() {
-      if (!tags) {
-        if (!m.files["access-tags"]) return Promise.resolve(null);
-        touch("access-tags");
-        // the rows are keyed by core's ords: core says which items they are (its digest)
-        const core = db("core").then(async (d) => {
-          const dig = await d.get("SELECT v FROM meta WHERE k = 'items_digest'");
-          if (!dig?.v) throw new ReleaseError(`release ${m.data_release}: core has no items_digest, so its access tags cannot be checked`);
-          return String(dig.v);
-        });
-        tags = Promise.all([core, source.bytes("access-tags")]).then(([items, b]) => openProbe.work("decode access tags",
-          () => decodeAccessTags(b, { handles, items })));
-        tags.catch(() => { tags = null; untouch("access-tags"); });
-      }
-      return tags;
-    },
-    tileKeys() {
-      if (!keys) {
-        const f = m.files[TILE_KEYS_FILE];
-        if (!f) return Promise.resolve(null);
-        touch(TILE_KEYS_FILE);
-        keys = fetchBytes(TILE_KEYS_FILE).then((b) => decodeTileKeys(b, { handles, id: f.sha256.slice(0, 16) }));
-        keys.catch(() => { keys = null; untouch(TILE_KEYS_FILE); });
-      }
-      return keys;
-    },
+    paint: (o) => paint(o),
+    flowArea: () => area(),
+    flowSmall: () => ifHeld("flow-small", small),
+    flowOwn: () => ifHeld("flow-own", own),
+    // (T1269) the file is `lake-facts`, never `lakes`: apps up to 0.9.0 read `lakes` and carry no depth credit
+    lakes: () => ifHeld("lake-facts", lakes),
+    waterFacts: () => ifHeld(WATER_FACTS_FILE, facts),
+    accessTags: () => ifHeld("access-tags", tags),
+    tileKeys: () => ifHeld(TILE_KEYS_FILE, keys),
     async salmon(want) {
       if (!m.files.salmon) return null;
-      if (!salmonHead) {
-        touch("salmon");
-        salmonHead = fetchBytes("salmon").then((b) => openProbe.work("decode salmon", () => decodeSalmonHead(b, handles)));
-        salmonHead.catch(() => { salmonHead = null; untouch("salmon"); });
-      }
-      const headP = salmonHead;
-      const head = await headP;
+      // (T1747) a page's own regions are part of its answer; the head alone or every slice is the map's, and waits behind a tap's files
+      const turn = { extra: !want?.length };
+      raise("salmon", turn.extra);
+      const head = await salmonHead(turn);
       const all = (head.shards ?? []) as readonly string[];
       const asked = want ? all.filter((r) => want.includes(r as Region)) : all;
       const read = await Promise.all(asked.map((r) => {
         const name = `salmon-${r}` as SalmonSlice;
-        let p = slices.get(r);
-        if (!p) {
+        raise(name, turn.extra);
+        return slices.get(r, () => {
           touch(name);
-          p = fetchBytes(name).then((b) => decoded(`decode ${name}`, () => decodeSalmonShard(b, handles), () => decodeSalmonShardAsync(b, handles)));
-          p.catch(() => { slices.delete(r); untouch(name); });
-          slices.set(r, p);
-        }
-        return p;
+          return coming(name, turn).then((b) => decoded(`decode ${name}`, () => decodeSalmonShard(b, handles), () => decodeSalmonShardAsync(b, handles)));
+        });
       }));
       // (T287) the same head and slices answer with the same object: a map handed it again relabels nothing
       const memo = salmonMemo.get(asked.join(","));
@@ -434,40 +405,11 @@ const WATER_SHARED: DbName = "water-shared";
       salmonMemo.set(asked.join(","), { head, read, facts });
       return facts;
     },
-    method() {
-      if (!method) {
-        if (!m.files.method) return Promise.resolve(null);
-        touch("method");
-        method = source.bytes("method").then((b) => decoded("decode method", () => decodeMethod(b, handles), () => decodeMethodAsync(b, handles)));
-        method.catch(() => { method = null; untouch("method"); });
-      }
-      return method;
-    },
-    access() {
-      if (!access) {
-        if (!m.files.access) return Promise.resolve(null);
-        touch("access");
-        access = source.bytes("access").then((b) => openProbe.work("decode access", () => decodeAccessFile(b, handles)));
-        access.catch(() => { access = null; untouch("access"); });
-      }
-      return access;
-    },
-    async regionsOf(akey) {
-      if (!regions) {
-        // akey_region: region-wide, so `water-shared` answers it as well as water (T370; a release cut before it: any
-        // slice, which then holds it whole)
-        regions = loader.dbFor("water", { shared: true }).then(async (w) => {
-          const out = new Map<number, Region[]>();
-          for (const r of await w.all("SELECT akey, region FROM akey_region ORDER BY akey, region")) {
-            const a = Number(r.akey);
-            out.set(a, [...(out.get(a) ?? []), String(r.region) as Region]);
-          }
-          return out;
-        });
-        regions.catch(() => { regions = null; });
-      }
-      return (await regions).get(akey) ?? [];
-    },
+    // this loader's own `salmon`: the live feed wraps a loader made from this one
+    shippedSalmon: (want) => loader.salmon(want),
+    method: () => ifHeld("method", method),
+    access: () => ifHeld("access", access),
+    async regionsOf(akey) { return (await regions()).get(akey) ?? []; },
     async regionDb(akey) {
       const rs = await loader.regionsOf(akey);
       if (!rs.length) throw new ReleaseError(`akey ${akey} is in no region`);
@@ -525,13 +467,7 @@ const WATER_SHARED: DbName = "water-shared";
     },
     prefetch(name) {
       if (!m.files[name]) return Promise.reject(new ReleaseError(`release ${m.data_release} has no file ${name}`));
-      let p = ahead.get(name);
-      if (!p) {
-        p = fetchBytes(name, { ahead: true }).then(() => { aheadDone.add(name); });
-        p.catch(() => ahead.delete(name));        // a failure is not kept: the next ask (or the open) tries again
-        ahead.set(name, p);
-      }
-      return p;
+      return ahead.get(name, () => fetchBytes(name, { ahead: true }).then(() => { aheadDone.add(name); }));
     },
     forgetRefused() { refused.clear(); },
     prefetched: (name) => ahead.has(name) || order.includes(name),

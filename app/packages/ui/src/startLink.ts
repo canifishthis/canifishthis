@@ -15,8 +15,8 @@
  * the session's profile (D8), the sheet a `SheetKey` the page opens like any press would. A bad value throws, naming it,
  * so a typo in a test never opens some other page silently.
  */
-import { HORIZONS, WATER_VIEWS, parseSheetKey, mapHorizon, type Horizon, type SheetKey, type Tab, type Who, bcNow, reportFailure, reportOnce } from "@app/core";
-import { isItemId, type ItemId, type StationId } from "@app/data";
+import { HORIZONS, WATER_VIEWS, parseSheetKey, mapHorizon, type Horizon, type SheetKey, type Tab, type Who, bcNow, loadOnceBy, reportFailure, reportOnce } from "@app/core";
+import { isItemId, timedFetch, type ItemId, type StationId } from "@app/data";
 import { openGauge, openWater } from "./openWater";
 import type { StreamPlace } from "@app/data/regs/place";
 import { regionOfTile } from "@app/data/release";
@@ -82,7 +82,9 @@ const VIEWS: readonly View[] = WATER_VIEWS;   // (T1189) one list: the keys are 
  * `view=regs`. Returns the new query string ("" or "?…").
  */
 export function routeSearch(r: Route, current = "", place: StreamPlace | null = null,
-                            extra: AddressState | null = null, now: Date = bcNow(), several = false): string {
+                            extra: AddressState | null = null, now: Date = bcNow(), several = false,
+                            /** (T1703) the part's own number, for a part with no line to name a place on */
+                            part: number | null = null): string {
   const q = new URLSearchParams(current);
   // (T369) the day and horizon are the address's only when the Shell says them (`extra`); else as they were
   for (const k of ROUTE_KEYS) if (extra || (k !== "date" && k !== "horizon")) q.delete(k);
@@ -100,7 +102,11 @@ export function routeSearch(r: Route, current = "", place: StreamPlace | null = 
     if (place && !atGauge) { q.set("blk", String(place.blk)); q.set("m", String(place.m)); }
     // (T369 D5) a TAPPED frame says so, and where on the water the tap landed ("you are here")
     // (an unnamed reach is always a tap: only its point is said)
-    if (f.tapSid !== null && !atGauge) { if (f.at) q.set("here", pt(f.at)); else if (f.item !== null) q.set("tap", "1"); }
+    // (T1703) a part named by its number opens as that part, with no tapped point; at a gauge (T1683) the gauge says where
+    if (!atGauge) {
+      if (part !== null && f.item !== null && !place) q.set("part", String(part));
+      else if (f.tapSid !== null) { if (f.at) q.set("here", pt(f.at)); else if (f.item !== null) q.set("tap", "1"); }
+    }
     // (T1140 review) the Regulations of a water of SEVERAL parts with no place says its view: a plain `?regs=` lands such a
     // water on its Map, so a reload or a share of this page would not come back to it
     if (f.view !== "regs" || (several && f.part === null && f.tapSid === null && !place)) q.set("view", f.view);
@@ -161,9 +167,6 @@ export interface StartLink {
   route: Route;
   /** the Shell's one day (null = today) */
   day: Date | null;
-  /** (T1609) a part the link named with `part=` (0-based), still to be checked against the water's parts in the release
-   *  (`resolveStartLink`). Absent: none named that way. */
-  partKey?: number;
   /** (T1049) null: none — a link to a water's Map or Conditions carries no page start (it would wait for the next
    *  Regulations page and land there, unasked); its tab / sheet / scroll are said in `dropped` */
   regs: RegsStart | null;
@@ -227,24 +230,43 @@ export function waterPageAddress(query: string, slug: string): string {
   return `/water/${slug}${rest ? `?${rest}` : ""}`;
 }
 
-/** Reads a water's slug (null: the water has no page, or the site cannot say). */
+/** (T1925) How long the site has to answer a small ask about a link (which water a page names, a water's slug). */
+export const LINK_ASK_MS = 10_000;
+
+/** (T1925) The site has no slug list to read: no such file (404), or a page in its place (a development server, a Wi-Fi's log-in page). */
+class NoSlugList extends Error {
+  constructor(message: string, readonly none: boolean) { super(message); }
+}
+
+/** Reads a water's slug. (T1925) null: the list was read and the water has no page; undefined: the site did not say. */
 export interface SlugReader {
   /** a slug already known, synchronously */
   known(item: string): string | null;
   /** record what a page itself said */
   seen(item: string, slug: string): void;
-  of(item: string): Promise<string | null>;
+  of(item: string): Promise<string | null | undefined>;
 }
 
 /**
  * (T624) THE SLUG READER, once for the web and the phone: the shard of the SEO build's slug map that holds the water
  * (`slugShardPath`), fetched from `origin` ("" on the web: its own site; the production site on the phone) and kept. A
- * site with no shards (a development server, a 404, a page served for every path) answers null; a fetch that fails is
- * reported and answers null.
+ * site with no shards (a 404: kept, it stays so), a page served in their place, an error answer, no answer in `LINK_ASK_MS` or a fetch that
+ * fails answers undefined. (T1925) None of these says that the water has no page, and only the 404 is kept: the next ask reads again.
  */
-export function slugReader(origin: string, fetcher: (url: string) => Promise<Response> = (u) => fetch(u)): SlugReader {
-  const shards = new Map<string, Promise<Readonly<Record<string, string>> | null>>();
+export function slugReader(origin: string, fetcher: (url: string) => Promise<Response> = timedFetch((u, i) => fetch(u, i), LINK_ASK_MS)): SlugReader {
+  const shards = loadOnceBy<string, Readonly<Record<string, string>>>({
+    keep: (e) => e instanceof NoSlugList && e.none,
+    failed: (_, e) => { if (!(e instanceof NoSlugList)) reportFailure(e); } });
   const known = new Map<string, string>();
+  const read = async (path: string): Promise<Readonly<Record<string, string>>> => {
+    const r = await fetcher(origin + path);
+    if (r.status === 404) throw new NoSlugList(`${path}: this site has no slug list`, true);
+    if (!r.ok) throw new Error(`slug list: ${origin}${path} answered ${r.status}`);
+    // (T716) a site that answers every path with its page (200, text/html) has no shards either; a body that claims JSON and is
+    // not one is still a failure, reported
+    if (/^text\/html\b/i.test(r.headers.get("content-type") ?? "")) throw new NoSlugList(`${path}: a page, not a slug list`, false);
+    return await r.json() as Record<string, string>;
+  };
   return {
     known: (item) => known.get(item) ?? null,
     seen: (item, slug) => { known.set(item, slug); },
@@ -252,21 +274,11 @@ export function slugReader(origin: string, fetcher: (url: string) => Promise<Res
       const hit = known.get(item);
       if (hit) return Promise.resolve(hit);
       const path = slugShardPath(item);
-      let p = shards.get(path);
-      if (!p) {
-        // (T716) a site that answers every path with its page (200, text/html: the production site before the new build
-        // is deployed there) has no shards either — answered null, as a 404 is; a body that claims JSON and is not one
-        // is still a failure, reported
-        p = fetcher(origin + path).then((r) => (r.ok && !/^text\/html\b/i.test(r.headers.get("content-type") ?? "")
-          ? r.json() as Promise<Record<string, string>> : null))
-          .catch((e: unknown) => { shards.delete(path); reportFailure(e); return null; });
-        shards.set(path, p);
-      }
-      return p.then((m) => {
-        const slug = m?.[item] ?? null;
+      return shards.get(path, () => read(path)).then((m) => {
+        const slug = m[item] ?? null;
         if (slug) known.set(item, slug);
         return slug;
-      });
+      }, () => undefined);      // said and reported by `shards` above
     },
   };
 }
@@ -291,24 +303,27 @@ export const startNeedsRelease = (l: StartLink | null): boolean => !!l && (l.pla
 
 /** (T369) A link's place and the view it asked for (a place-only link's route is the map until resolved). */
 export interface LinkPlace extends StreamPlace { readonly view: View }
-export type StartNotice = "place-gone" | "place-unread" | "day-past";
+export type StartNotice = "place-gone" | "place-unread" | "day-past" | "day-outside";
 export const START_NOTICE_WORDS: Readonly<Record<StartNotice, string>> = {
   "place-gone": "The place this link names is not on this version of the map, so the whole water is shown.",
   // (T369 D9) the place could not be READ (offline, a failed fetch): not the same claim as "not on this map"
   // (T620 G12) a kept or shared day that has gone by: the web address keeps the day, the phone never did; a past day opens as today
   "day-past": "The day this link names has passed, so today is shown.",
+  // (T1674) a day after the regulations end: they do not answer for it, so it is never shown as if they did
+  "day-outside": "The regulations here do not cover the day this link names, so today is shown.",
   "place-unread": "The place this link names could not be loaded (no connection?), so the whole water is shown. Reload to try again.",
 };
 /** (T369) The same, for a link to an unnamed reach (no water to show whole). */
 export const START_NOTICE_REACH_GONE = "The place this link names is not on this version of the map.";
 export const START_NOTICE_UNREAD_REACH = "The place this link names could not be loaded (no connection?). Reload to try again.";
+/** What a link whose place did not open says: `named`, its water is shown whole; else an unnamed reach, nothing to show. */
+export const placeMissLine = (notice: "place-gone" | "place-unread", named: boolean): string =>
+  named ? START_NOTICE_WORDS[notice] : notice === "place-gone" ? START_NOTICE_REACH_GONE : START_NOTICE_UNREAD_REACH;
 /** (T369) The line a start says, or null. */
 export function startNoticeLine(l: Pick<StartLink, "notice" | "route"> | null): string | null {
   if (!l?.notice) return null;
-  if (l.notice === "day-past") return START_NOTICE_WORDS["day-past"];
-  if (waterFrame(l.route) === null)
-    return l.notice === "place-gone" ? START_NOTICE_REACH_GONE : START_NOTICE_UNREAD_REACH;
-  return START_NOTICE_WORDS[l.notice];
+  if (l.notice === "day-past" || l.notice === "day-outside") return START_NOTICE_WORDS[l.notice];
+  return placeMissLine(l.notice, waterFrame(l.route) !== null);
 }
 
 const TABS: readonly Tab[] = ["keep", "gear", "methods", "licence"];
@@ -472,7 +487,7 @@ export function parseStartLink(search: string, now: Date = bcNow()): StartLink |
   const start = pageStartOn(view, regs, (k) => q.has(k), "start link");
   // (T1140) a PLAIN link names the water alone: nothing in it says which view, part or place of the page to open
   const plain = item !== null && where === null && !NOT_PLAIN_KEYS.some((k) => q.has(k));
-  const link: StartLink = { route, day, ...(partKey !== null && where === null ? { partKey } : {}), regs: start.regs, who, theme, arrive: item as ItemId | null, place,
+  const link: StartLink = { route, day, regs: start.regs, who, theme, arrive: item as ItemId | null, place,
                             notice: past ? "day-past" : null, horizon, tap, ...(start.dropped.length ? { dropped: start.dropped } : {}),
                             ...(plain ? { plain: true as const } : {}) };
   return link;

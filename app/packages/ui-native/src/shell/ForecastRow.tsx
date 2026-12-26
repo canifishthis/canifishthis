@@ -11,7 +11,8 @@
  *   - A PALE tile (few gauges forecast the day: `FORECAST_PALE_WORD`) wears its band's colour washed toward the card with a
  *     dashed edge; a day no gauge forecasts is an empty dashed tile with its dash. The three reasons a day is missing are
  *     core's three tile labels (the tile's spoken name).
- *   - Level has no forecast and Temperature none and no group: the row says so in words (`note`), in place of the tiles.
+ *   - Level has no forecast and Temperature none and no group: the row says so in words (`note`), in place of the tiles. A watershed with no
+ *     FLOW forecast keeps its days as empty tiles, the note under them (T1933).
  *   - A TILE WEARS ITS BAND'S COLOUR (T1401, owner 2026-12-04 "A: 5 flat colours"): `palette.band`, the five colours the map, the gauge
  *     dots and the key use, cut at the percentiles 10, 25, 75 and 90. No blend between bands.
  *   - EIGHT CELLS, ROOM TO SPARE (T1284 review, T1401): each cell is as wide as its day name needs (`flexBasis: auto`, never cut)
@@ -20,8 +21,8 @@
  *   - THE ROW KEEPS ONE HEIGHT while the map moves (T1283): two sentence lines and one key line (two at a large text size, T1408) are reserved.
  */
 import { BASIN_DAYS_WORDS, FORECAST_ROW_WORDS, temperatureFootVM, type DayHorizon, type ForecastRowVM, type ForecastTile, type Horizon } from "@app/core";
-import type { ForecastRowState } from "@app/ui";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import { useUnits, type ForecastRowState } from "@app/ui";
+import { ScrollView, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { PartPending } from "../regs/NetWaiting";
@@ -31,6 +32,7 @@ import { LegendCount } from "../Chrome";
 import { FORECAST_PALE_ALPHA, inkOn, laid, round, SPACE, type Palette, type StandingBand } from "../theme";
 import { TYPE } from "../type";
 import { useCappedScale } from "../textScale";
+import { useAreaWidth } from "../sidePanel";
 
 /** how far the row bleeds into the foot bar's side padding (`LegendStrip`, full: 14 px), so nine cells share 356 px of a 360 px phone */
 const ROW_BLEED = 12;
@@ -128,9 +130,9 @@ function DayTile({ tile, palette, onPick, testID, width, selectable }: {
 }
 
 /** (T1401) the band key and the arrows' key moved into the map's one Key card (`MapKey`); this is what stays under the tiles: the tap hint, the pale line, the ring note */
-function Foot({ vm, palette, gaugeNote, tapHint }: { vm: ForecastRowVM; palette: Palette; gaugeNote: GaugeNote | null; tapHint: boolean }) {
+function Foot({ vm, palette, gaugeNote, tapHint, note }: { vm: ForecastRowVM; palette: Palette; gaugeNote: GaugeNote | null; tapHint: boolean; note: string | null }) {
   const fontScale = useCappedScale();
-  const rowWidth = useWindowDimensions().width - 2 * LEGEND_PAD;
+  const rowWidth = useAreaWidth() - 2 * LEGEND_PAD;
   return (
     <View style={{ gap: 4 }}>
       {/* the key line's slot (T1283, T1284): the pale line and the gauge note live in it side by side, or wrapped inside it; the slot is
@@ -140,6 +142,8 @@ function Foot({ vm, palette, gaugeNote, tapHint }: { vm: ForecastRowVM; palette:
         {tapHint && (
           <Text testID="forecast-tap-hint" style={{ ...TYPE.caption, color: palette.sub }}>{BASIN_DAYS_WORDS.tapDay}</Text>
         )}
+        {/* (T1933) beside the empty days: why they are empty. A row with a note has no pale day, so the slot keeps its one line */}
+        {note !== null && <Text testID="forecast-row-note" style={{ ...TYPE.caption, color: palette.ink }}>{note}</Text>}
         {vm.paleKey !== null && (
           <View testID="forecast-pale-key" style={{ minHeight: 20, flexDirection: "row", alignItems: "center", gap: 4 }}>
             <BandSwatch palette={palette} band="normal" pale />
@@ -170,13 +174,16 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
 }) {
   // the row's own box is there in every state (the states below are inside it), so the foot is findable while it waits or fails
   if (state.state === "loading" || state.state === "failed")
-    return <View testID={testID}><PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state={state.state} testID={`${testID}-${state.state}`} /></View>;
+    return <View testID={testID}><PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state={state.state} onRetry={state.state === "failed" ? state.again : undefined} testID={`${testID}-${state.state}`} /></View>;
   if (state.state === "none")
     return <View testID={testID}><Text testID={`${testID}-none`} style={{ ...TYPE.small, color: palette.sub }}>{state.line}</Text></View>;
   const { vm } = state;
   const now = vm.tiles[0];
-  // the tiles that say something; with a `note` (nothing ahead can be read) only Now keeps a tile and the note stands for the rest
-  const tiles = vm.note === null ? vm.tiles : vm.tiles.slice(0, 1);
+  // (T1933, Dawson 2026-12-25, r47-map-3) FLOW'S DAYS ARE ALWAYS THERE TO TAP: the day picked is the whole map's, and other rivers on it may
+  // have a forecast where this watershed has none. Its days are then empty tiles, and the note stands under them. Under Level no water has
+  // a forecast: only Now keeps a tile and the note stands for the rest
+  const inPlace = vm.quantity === "level" ? vm.note : null;
+  const tiles = inPlace === null ? vm.tiles : vm.tiles.slice(0, 1);
   return (
     <View testID={testID} style={{ gap: SPACE.s2 }}>
       <Text testID={`${testID}-sentence`} accessibilityRole="header"
@@ -187,9 +194,9 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
                     style={{ marginHorizontal: -ROW_BLEED }} contentContainerStyle={{ flexGrow: 1, alignItems: "stretch" }}>
           {tiles.map((t) => (
             <DayTile key={t.day} tile={t} palette={palette} onPick={onPick} selectable={selectable} testID={`${testID}-day-${t.day as DayHorizon}`}
-                     width={vm.note !== null ? MIN_HIT : null} />
+                     width={inPlace !== null ? MIN_HIT : null} />
           ))}
-          {vm.note !== null && (
+          {inPlace !== null && (
             // (T1499) THE NOTE'S BOX IS THE NOW TILE'S TWIN: the same frame (2 px) and the same name slot above the box (an unseen `DAY_NAME`
             // line + 2 gap), and the row stretches both cells, so the Now box and this box share one top and one height at any text size
             <View testID={`${testID}-note-cell`} style={{ flex: 1, borderWidth: 2, borderColor: "transparent", gap: TILE_GAP, paddingRight: SPACE.s2 }}>
@@ -197,20 +204,20 @@ export function ForecastRow({ state, palette, onPick, gaugeNote = null, testID =
               <Text aria-hidden numberOfLines={1} style={{ ...DAY_NAME, color: "transparent" }}>{"\u00A0"}</Text>
               <View style={{ flexGrow: 1, minHeight: TILE_H, justifyContent: "center", paddingHorizontal: SPACE.s2, borderWidth: 1.5,
                              borderStyle: "dashed", borderColor: palette.line2 }}>
-                <Text testID={`${testID}-note`} style={{ ...TYPE.small, color: palette.sub }}>{vm.note}</Text>
+                <Text testID={`${testID}-note`} style={{ ...TYPE.small, color: palette.sub }}>{inPlace}</Text>
               </View>
             </View>
           )}
         </ScrollView>
       )}
-      {!vm.offline && <Foot vm={vm} palette={palette} gaugeNote={gaugeNote} tapHint={tiles.length > 0} />}
+      {!vm.offline && <Foot vm={vm} palette={palette} gaugeNote={gaugeNote} tapHint={tiles.length > 0} note={inPlace === null ? vm.note : null} />}
     </View>
   );
 }
 
 /** Temperature's foot: no group sentence and no forecast, so its title, that there is none, and its three bands in words. */
 export function TemperatureRow({ palette, testID = "temperature-row" }: { palette: Palette; testID?: string }) {
-  const t = temperatureFootVM();
+  const t = temperatureFootVM(useUnits());
   return (
     <View testID={testID} style={{ gap: SPACE.s2 }}>
       <Text accessibilityRole="header" style={{ ...TYPE.bodyStrong, fontSize: 13.5, lineHeight: 19, color: palette.ink }}>{t.title}</Text>

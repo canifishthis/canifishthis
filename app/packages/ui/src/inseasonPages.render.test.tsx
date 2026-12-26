@@ -8,7 +8,7 @@
 import { afterEach, expect, it } from "vitest";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { INSEASON_LINKS_FORMAT } from "@app/core";
-import { InSeasonContext, useInSeasonCovers, useInSeasonPage, type InSeasonOnPage } from "./inseason";
+import { InSeasonContext, noticeParts, useInSeasonCovers, useInSeasonPage, type InSeasonOnPage } from "./inseason";
 
 afterEach(cleanup);
 
@@ -34,4 +34,26 @@ it.each([[0, ["section 1", "whole water"]], [1, ["whole water"]]] as const)("par
   render(<InSeasonContext.Provider value={{ matched: [], unmatched: [], ended: [], release: "r", data }}><Page part={part} out={out} /></InSeasonContext.Provider>);
   await waitFor(() => expect(out.notices!.map((n) => n.change.id)).toEqual(want));
   expect(out.notices!.map((n) => n.cover.failure)).toEqual(want.map(() => null));
+});
+
+it("(T1698) the parts a notice covers: its own; null for the whole water, for ranges on every part and for one it cannot place", async () => {
+  const own = { ...(store as object), itemOrd: async () => WATER.ord,
+                parts: async () => [0, 1].map((partIx) => ({ partIx, akey: 1, tidal: false })) } as never;
+  const at = (runs: readonly (readonly [number, number, number])[]) => ({ ...row("x"), waters: { [WATER.id]: { runs } } }) as never;
+  const whole = { ...row("x"), waters: { [WATER.id]: { all: true } } } as never;
+  expect(await Promise.all([at([[7, 0, 90]]), at([[7, 210, 390]]), whole, at([[7, 50, 350]]), at([[9, 0, 90]]), undefined]
+    .map((c) => noticeParts(own, lines, c, WATER.id)))).toEqual([[0], [1], null, null, null, null]);
+  // (T1922) part 0 outside B.C.: a notice over both parts covers the whole of the water here
+  const border = { ...(own as object), parts: async () => [{ partIx: 0, akey: null, tidal: false }, { partIx: 1, akey: 1, tidal: false }] } as never;
+  expect(await noticeParts(border, lines, at([[7, 0, 90]]), WATER.id)).toEqual([]);
+  expect(await noticeParts(border, lines, at([[7, 210, 390]]), WATER.id)).toBeNull();
+});
+
+it("(T1768) a tidal piece the notice also covers is not the part to open, unless it covers nothing else", async () => {
+  // three parts, the lowest one tidal: section 1, section 2, sections 3-4
+  const river = { ...(store as object), itemOrd: async () => WATER.ord,
+                  navRows: async () => ({ sections: [1, 2, 3, 4].map((sid) => ({ sid, partIx: Math.min(sid - 1, 2) })) }),
+                  parts: async () => [0, 1, 2].map((partIx) => ({ partIx, akey: partIx ? 1 : null, tidal: partIx === 0 })) } as never;
+  const on = (from: number, to: number) => noticeParts(river, lines, { ...row("x"), waters: { [WATER.id]: { runs: [[7, from, to]] } } } as never, WATER.id);
+  expect(await Promise.all([on(0, 190), on(0, 90), on(110, 390)])).toEqual([[1], [0], [1, 2]]);
 });

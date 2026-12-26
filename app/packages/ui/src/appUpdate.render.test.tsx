@@ -96,6 +96,32 @@ describe("useAppUpdate", () => {
       expect(got).toEqual([]);
     } finally { undo(); }
   });
+  it("(T1763) Play's own no to this phone (-10, -6) says nothing and is not reported; another Play error is", async () => {
+    const got: unknown[] = [];
+    const undo = setFailureSink((e) => got.push(e));
+    try {
+      const says = (n: number, words: string) => new Error(`Failed to check for updates: ${n}: Install Error(${n}): ${words}`);
+      for (const e of [says(-10, "The app is not owned by any user on this device."), says(-6, "The download/install is not allowed, due to the current device state")]) {
+        const out: { c?: AppUpdateControl | null } = {};
+        const r = render(<Probe p={port({ check: () => Promise.reject(e) }).p} store={mem()} out={out} />);
+        await flush();
+        expect([out.c!.vm, got]).toEqual([null, []]);
+        r.unmount();
+      }
+      render(<Probe p={port({ check: () => Promise.reject(says(-100, "An internal error occurred.")) }).p} store={mem()} out={{}} />);
+      await flush();
+      expect(got).toHaveLength(1);
+      // the same no to the button: said, and not reported
+      const out: { c?: AppUpdateControl | null } = {};
+      render(<Probe p={port({ check: () => Promise.resolve({ available: true, version: null }),
+        start: () => Promise.reject(says(-6, "The download/install is not allowed, due to the current device state")) }).p} store={mem()} out={out} />);
+      await flush();
+      act(() => out.c!.update());
+      await flush();
+      expect(out.c!.vm).toMatchObject({ said: "The update could not start.", failed: true });
+      expect(got).toHaveLength(1);
+    } finally { undo(); }
+  });
   it("the strong prompt: Update starts the immediate flow; a failed start is said and reported", async () => {
     const got: unknown[] = [];
     const undo = setFailureSink((e) => got.push(e));

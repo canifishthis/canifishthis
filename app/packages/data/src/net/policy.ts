@@ -10,7 +10,7 @@
  *               rate beats what the platform says: Chrome reports "4g" on a throttled link. Low is left only above
  *               `HIGH_BPS` (hysteresis: a link near the line does not flip the app back and forth).
  *   ORDER       in low mode a fetch waits for the ones before it (`gate.ts`): the ANSWER (the files a tapped water's
- *               regulations are built from) first, then the EXTRAS a page adds (salmon, the gentle access note, bait &
+ *               regulations are built from, DFO's salmon files with them) first, then the EXTRAS a page adds (the gentle access note, bait &
  *               fly, the map's modes, Conditions' history), then anything fetched AHEAD of need (prefetch). Off low, all
  *               run at once, as before.
  *   TIMEOUTS    per size (`timeoutsFor`): a first byte within `FIRST_BYTE_MS`, never `STALL_MS` without a byte, and the
@@ -95,11 +95,14 @@ export const PRIORITY = { answer: 0, extra: 1, ahead: 2 } as const;
 /**
  * The release files a Regulations page is BUILT from (the store, the water, the region's rules, an unnamed reach's
  * key and its "Tributary of …"), and paint, which every map and every page's no-access banner reads. Everything else
- * the web fetches on its own is an extra: it adds to an answer already on screen.
+ * the web fetches on its own is an extra: it adds to an answer already on screen. (T1747) DFO's salmon files are part of
+ * the answer: a "Finfish closure" in them closes the whole page, trout too, so the page waits for them before it says "Open"; and
+ * `cw-through`, which the page's inputs wait for (`loadRegsInputs`): as an extra it held the region's rules behind paint. (T2008) And
+ * `age-closed`, which the paint's status waits for: as an extra it held the map's colours behind every rule file on its way.
  */
 export function isAnswerFile(name: FileName): boolean {
-  return name === "paint" || name === "core" || name === "water" || name === "regs-sid" || name === "down"
-    || /^(regs|core|water)-[0-9a-z]+$/.test(name);            // (T256) + the answer slices core-<r>, water-<r>
+  return name === "paint" || name === "core" || name === "water" || name === "regs-sid" || name === "down" || name === "salmon" || name === "cw-through" || name === "age-closed"
+    || /^(regs|core|water|salmon)-[0-9a-z]+$/.test(name);            // (T256) + the answer slices core-<r>, water-<r>; (T1747) salmon-<r>
 }
 
 /** A release file's place in the order when the page asks for it (prefetch is `PRIORITY.ahead`, whatever the file). */
@@ -110,9 +113,9 @@ export const priorityOf = (name: FileName): FetchPriority => (isAnswerFile(name)
  * order a low-bandwidth app lets it through.
  */
 export const DEFERRAL_ORDER: readonly { readonly what: string; readonly priority: FetchPriority }[] = [
-  { what: "the tapped water's regulations (paint, core, water or their region's slices, regs-<region>, regs-sid, down)",
+  { what: "the tapped water's regulations (paint, age-closed, core, water or their region's slices, regs-<region>, regs-sid, down, cw-through) and DFO's closures (salmon, salmon-<region>)",
     priority: 0 },
-  { what: "what the page adds: salmon slices, access note, bait & fly, Conditions, history, place names", priority: 1 },
+  { what: "what the page adds: access note, bait & fly, Conditions, history, place names", priority: 1 },
   { what: "anything ahead of need: the idle and background prefetch, the next region", priority: 2 },
 ];
 

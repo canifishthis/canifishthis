@@ -167,7 +167,7 @@ export function endpointsFor(base: string, channel: UpdateChannel = "live") {
       /** (T270) our glyphs + sprites, when the release names no assets folder */
       assets: `${base}/map-assets/v1/`,
     },
-    /** The live gauge feed: real ECCC data from `python -m pipeline.gauges.feed.publish`, matching the release. */
+    /** The live gauge feed: real ECCC data from `scripts/dev-build.sh`, matching the release. */
     feed: `${base}/feeds/live`,
     /** (T274) HYDAT's daily means, one file per station (pipeline.gauges.feed.hydat_daily; R2 `feeds/hydat/`). */
     hydat: `${base}/feeds/hydat`,
@@ -175,6 +175,10 @@ export function endpointsFor(base: string, channel: UpdateChannel = "live") {
     dfoFeed: `${base}/feeds/dfo`,
     /** (T230) The provincial in-season changes (T225 worker's index.json) + their curated links (R2 `feeds/inseason/`). */
     inSeason: `${base}/feeds/inseason`,
+    /** (T200) GoFishBC's stockings since 2020, by lake (the feeds worker's once-a-day copy). */
+    stocking: `${base}/feeds/stocking`,
+    /** (T1910) The Province's depth charts: `index.json` and the files it names (`deploy/staging/charts.sh`), no part of a release. */
+    charts: `${base}/charts`,
     /**
      * (T234) Where the background check reads the gauges' newest rows (`<this>/obs.json`): the live feed, or on the test
      * channel `test/feeds/live` (`deploy/staging/test-updates.mjs gauge` sets a reading there to make an alert cross).

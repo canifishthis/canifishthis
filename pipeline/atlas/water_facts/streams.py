@@ -1,6 +1,7 @@
 """(T1332) The streams builder: a stream's physical facts (`stream`) and the lakes it runs through (`stream_lakes`).
 
-Linked to the atlas's stream items through their own sections (`AtlasIndex.stream_spans_by_item`) on FWA blue lines:
+Linked to the atlas's stream items through their own sections (`AtlasIndex.corrected_spans_by_item`) on FWA blue lines, a line the
+atlas corrects (T1807) read as corrected:
 
 - MAIN STEM: a primary flow (WATERSHED_KEY = BLUE_LINE_KEY) over a secondary one, always (T1658: a braid of the river
   below carries more sources than the river itself, and the Kitsumkalum's facts were read off a 1.6 km Skeena side
@@ -11,9 +12,12 @@ Linked to the atlas's stream items through their own sections (`AtlasIndex.strea
   on the item's own part of the main stem only, never on the line above or below it (another water's): the FWA
   segments STARTING inside its sections (`own_segments`), so a tributary's connector line inside the lake it flows
   into is not the tributary's.
-- length: the item's sections on the main stem, each to the next section's start or the line's end (FWA LENGTH_METRE).
+- length: the item's sections on the main stem, each to the next section's start or the line's end (FWA LENGTH_METRE), less
+  (T1686) the lake its top section runs on into (the lake it starts from: the Sproat River is 2.6 km, its line runs 24 km
+  through Sproat Lake) and every stretch FWA draws outside B.C. A lake part-way along stays: the river runs through it.
 - order: STREAM_ORDER of the segment at the mouth; mouth_elev / source_rise: the Z of the mouth segment's first vertex
-  and of the highest segment's last vertex.
+  and of the highest segment's last vertex. (T1686) Both left out where the source comes out lower than the mouth: a line
+  drawn from source to mouth (Eaglet, Fisherman and Swallow creeks), or a slough too flat to say.
 - drainage: the FWA named watershed of the main stem (AREA_HA), only where the item starts at the line's mouth (a named
   watershed is the whole line's; part-way up it would overstate the area). Coded to 2 significant figures.
 - August temperature: thermalscapes (Weller et al. 2023) 2001-2020 mean (`Tw8_0_00_1`), joined by LINEAR_FEATURE_ID,
@@ -36,7 +40,8 @@ from typing import Dict, List, Optional, Tuple
 from pipeline.atlas.water_facts import schema as S
 from pipeline.atlas.water_facts.base import Built, Sources
 from pipeline.atlas.water_facts.index import AtlasIndex
-from pipeline.atlas.water_facts.streams_lines import Line, open_ro, scan
+from pipeline.atlas.water_facts.streams_lines import Line, corrected, open_ro, scan
+from pipeline.common.fwa_edge_types import OUTSIDE_BC
 
 #: a span end this close to a segment boundary is that boundary (section measures are whole metres)
 EPS_M = 0.5
@@ -129,6 +134,18 @@ def _closed(spans: List[Tuple[float, Optional[float]]], line_end: Optional[float
     return out
 
 
+def river_length(own: List[Line], spans: List[Tuple[float, float]], lake_wbks) -> float:
+    """Metres of the spans that are the river's: less the lakes at their top end (`lake_wbks`: the WATERBODY_KEYs of the
+    atlas's lakes) and less what lies outside B.C. An item that is all lake keeps its length: nothing says less."""
+    out = [s for s in own if s.edge == OUTSIDE_BC]
+    top = len(own)
+    while top and (own[top - 1].wbk in lake_wbks or own[top - 1].edge == OUTSIDE_BC):
+        top -= 1
+    if top:
+        out += [s for s in own[top:] if s.edge != OUTSIDE_BC]
+    return sum(b - a for a, b in spans) - sum(max(0.0, min(b, s.end) - max(a, s.drm)) for s in out for a, b in spans)
+
+
 def main_stem(item_spans: Dict[int, List[Tuple[float, Optional[float]]]], lines: Dict[int, List[Line]]) -> Optional[int]:
     """The main stem's blue line (see the module doc), or None when none of the item's lines is in the FWA."""
     best = None
@@ -189,6 +206,10 @@ def read_thermal(src: Sources, lfids: set) -> Tuple[Dict[int, float], Dict[str, 
                 if t is None or t != t:
                     rep["thermal_no_value"] += 1
                     continue
+                # (T1858) a mean of 0 °C or less over twenty Augusts is no running water: the model's floor, no value
+                if t <= 0:
+                    rep["thermal_not_above_zero"] += 1
+                    continue
                 if f in out and out[f] != float(t):
                     raise ValueError(f"water facts: thermalscapes LINEAR_FEATURE_ID {f} twice with different values")
                 out[f] = float(t)
@@ -217,18 +238,19 @@ def q(v: Optional[float], step: float) -> Optional[int]:
 
 
 def read_lines(src: Sources, blks: set) -> Dict[int, List[Line]]:
-    """{blk: [segment, ...] by measure} of the wanted blue lines."""
+    """{blk: [segment, ...] by measure} of the wanted government blue lines, as the atlas has them (`corrected`)."""
     lines: Dict[int, List[Line]] = defaultdict(list)
     for s in scan(src.path("streams"), src.layer("streams"), blks=blks):
         lines[s.blk].append(s)
     for v in lines.values():
         v.sort(key=lambda s: (s.drm, s.lfid or 0))
-    return dict(lines)
+    return corrected(dict(lines))
 
 
 def stems(ix: AtlasIndex, lines: Dict[int, List[Line]], rep: Counter) -> Dict[str, dict]:
-    """Per stream item: its main stem, its closed spans on it, its own segments there, its mouth measure."""
-    spans_by = ix.stream_spans_by_item
+    """Per stream item: its main stem, its closed spans on it, its own segments there, its mouth measure.
+    All in the atlas's numbering (`AtlasIndex.corrected_spans_by_item`, `read_lines`)."""
+    spans_by = ix.corrected_spans_by_item
     per: Dict[str, dict] = {}
     for iid in sorted(i for i, w in ix.waters.items() if w.kind == "stream"):
         sp = spans_by.get(iid)
@@ -263,12 +285,13 @@ def link(ix: AtlasIndex, per: Dict[str, dict], thermal: Dict[int, float], wsh: D
     """The `stream` and `stream_lakes` rows from the items' main stems (`stems`), the thermalscapes values by
     LINEAR_FEATURE_ID and the named watersheds' AREA_HA by blue line."""
     stream_rows, lake_rows = [], []
+    lake_wbks = {k for k, ids in ix.lakes_by_wbk.items() if any(ix.kind.get(i) == "lake" for i in ids)}
     words = Counter()
     for iid in sorted(per):
         p = per[iid]
         own, m0 = p["own"], p["m0"]
         mouth, top = own[0], own[-1]
-        length_m = sum(b - a for a, b in p["spans"])
+        length_m = river_length(own, p["spans"], lake_wbks)
         area_km2 = None
         if m0 < MOUTH_M and p["main"] in wsh:
             area_km2 = wsh[p["main"]] / 100.0
@@ -283,6 +306,9 @@ def link(ix: AtlasIndex, per: Dict[str, dict], thermal: Dict[int, float], wsh: D
         zm = None if mouth.z0 is None else int(round(mouth.z0))
         zs = None if top.z1 is None else int(round(top.z1))
         rise = zs - zm if zm is not None and zs is not None else None
+        if rise is not None and rise < 0:
+            rep["elevations left out: the source is lower than the mouth"] += 1
+            zm = rise = None
         temps = [thermal[s.lfid] for s in own if s.lfid in thermal]
         t_mouth = q(temps[0], 0.1) if temps else None
         t_warm = q(max(temps), 0.1) - t_mouth if temps else None

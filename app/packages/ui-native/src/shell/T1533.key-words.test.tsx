@@ -19,15 +19,15 @@ afterEach(cleanup);
 
 const at = (el: React.ReactElement) => <LayoutWidthContext.Provider value={360}>{el}</LayoutWidthContext.Provider>;
 
-const info = (picked: "runs" | "depth") => ({
+const info = (picked: "runs" | "depth", pentad = 0) => ({
   runsOffered: true, infoDepth: picked === "depth", chooseInfo: () => {}, mm: { onConditions: false },
   depthSegment: { has: true, file: "ready", sheets: 0 }, layers: { effective: { water: "regulations", groups: {} } }, onChooseLayer: () => {},
-  runs: { species: [], chosen: [], facts: null, loading: false, problem: null, pentad: 0, today: 0, year: 2026, playing: false,
+  runs: { species: [], chosen: [], facts: null, loading: false, problem: null, pentad, today: 0, year: 2026, playing: false,
           toggle: () => {}, only: () => {}, all: () => {}, setPentad: () => {}, setPlaying: () => {} },
 }) as never;
 
 const days: GroupForecastDay[] = Array.from({ length: 8 }, (_, d) =>
-  ({ day: d, percentile: 0.8, cover: d === 0 ? null : 1, steadyPercentile: d === 0 ? 0.8 : null, elsewhere: false, unweighed: false, move: d === 2 ? 1.2 : null }));
+  ({ day: d, percentile: 0.8, cover: 1, unweighed: false, move: d === 2 ? 1.2 : null }));
 const conditions = (flowParam: string, horizon: unknown = 0) => ({
   flowParam, horizon, pickedHorizon: horizon, mm: { onConditions: true }, cond: { marks: [] }, regsLayer: "standard", setFlowParam: () => {}, pickDay: () => {},
   forecastRow: { state: "ready", basin: { id: "C", name: "Cowichan" }, vm: forecastRowVM("Cowichan", days, 0, "discharge", new Date(2026, 10, 28, 12)) },
@@ -46,7 +46,8 @@ const zeroBased = (e: HTMLElement) => /^0(%|px)?$/.test(e.style.flexBasis) || /^
 
 describe("every map key opens, and its words take their own width (T1533)", () => {
   const cases: [string, () => void, RegExp][] = [
-    ["Facts, Runs", () => render(at(<InfoFoot col={info("runs")} palette={LIGHT} theme="light" />)), /^In the water now/],
+    ["Facts, Runs", () => render(at(<InfoFoot col={info("runs")} palette={LIGHT} theme="light" />)), /^Coming in from the sea now, or counted here/],
+    ["Facts, Runs on another day (T1674)", () => render(at(<InfoFoot col={info("runs", 40)} palette={LIGHT} theme="light" />)), /^Coming in from the sea on this day, or counted here/],
     ["Facts, Depth", () => render(at(<InfoFoot col={info("depth")} palette={LIGHT} theme="light" />)), /Depth chart goes past the dotted shore line/],
     ["Conditions, Flow", () => render(at(<ConditionsFoot col={conditions("discharge")} palette={LIGHT} theme="light" />)), /^Very high/],
     ["Conditions, Temp", () => render(at(<ConditionsFoot col={conditions("temperature")} palette={LIGHT} theme="light" />)), /°C/],

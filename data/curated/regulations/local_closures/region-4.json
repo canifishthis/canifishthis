@@ -1,0 +1,234 @@
+{
+ "_about": "T1722: waters another authority closes or rules, Region 4. AUTHORED, ACCEPTED ROWS ONLY (owner 2026-12-22, \"we want them in this release\"). Written by pipeline.regs.local_closures.write_region. T1723 (owner 2026-12-22, cards q-city-22, 23, 24, 26 and \"A: In 'Where you can't fish'\"): a town's docks and beaches, each one line under \"Where you can't fish\"; the water stays open.",
+ "region": "4",
+ "entries": [
+  {
+   "entry_id": "r4:columbia_nwa_local@4-26",
+   "name": "COLUMBIA NATIONAL WILDLIFE AREA",
+   "display_name": "Columbia National Wildlife Area",
+   "region": "4",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "columbia_nwa_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_closed:columbia_national_wildlife_area"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Environment and Climate Change Canada",
+    "short": "Canadian Wildlife Service",
+    "instrument": "Wildlife Area Regulations, C.R.C., c. 1609",
+    "url": "https://gazette.gc.ca/rp-pr/p2/2020/2020-12-09/html/sor-dors256-eng.html",
+    "place": "wildlife_area",
+    "section": "section 3(1)(b)",
+    "quote": "no person shall do any of the following in any wildlife area except in accordance with a permit … hunt, fish or trap"
+   }
+  },
+  {
+   "entry_id": "r4:lakeside_park_wharf_local@4-7",
+   "name": "KOOTENAY LAKE: LAKESIDE PARK WHARF",
+   "display_name": "Kootenay Lake",
+   "region": "4",
+   "regs_verbatim": "Fish from the Wharf",
+   "matched": [
+    "wbk:-22"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "lakeside_park_wharf_local.r1",
+     "type": "retention_limit",
+     "verbatim": "Fish from the Wharf",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:-22"
+      }
+     ],
+     "standing": true,
+     "extent_text": "from Lakeside Park Wharf",
+     "review_reason": "STANDING: a place on the shore that no dataset draws, so it closes no water: one line under \"Where you can't fish\".",
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "City of Nelson",
+    "short": "City of Nelson",
+    "instrument": "Bylaw No. 3616, 2025",
+    "url": "https://nelson.civicweb.net/document/126640",
+    "quote": "Fish from the Wharf",
+    "place": "shore_place",
+    "section": "section 3(d)"
+   }
+  },
+  {
+   "entry_id": "r4:hall_street_pier_local@4-7",
+   "name": "KOOTENAY LAKE: HALL STREET PIER",
+   "display_name": "Kootenay Lake",
+   "region": "4",
+   "regs_verbatim": "Fish from the Pier",
+   "matched": [
+    "wbk:-22"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "hall_street_pier_local.r1",
+     "type": "retention_limit",
+     "verbatim": "Fish from the Pier",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:-22"
+      }
+     ],
+     "standing": true,
+     "extent_text": "from Hall Street Pier",
+     "review_reason": "STANDING: a place on the shore that no dataset draws, so it closes no water: one line under \"Where you can't fish\".",
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "City of Nelson",
+    "short": "City of Nelson",
+    "instrument": "Bylaw No. 3610, 2025",
+    "url": "https://nelson.civicweb.net/document/128214",
+    "quote": "Fish from the Pier",
+    "place": "shore_place",
+    "section": "section 3(d)"
+   }
+  },
+  {
+   "entry_id": "r4:koocanusa_boat_launch_local@4-2",
+   "name": "KOOCANUSA RESERVOIR: KOOCANUSA BOAT LAUNCH",
+   "display_name": "Koocanusa Reservoir",
+   "region": "4",
+   "regs_verbatim": "Note the following are not permitted: ... No fishing",
+   "matched": [
+    "wbk:328961702"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "koocanusa_boat_launch_local.r1",
+     "type": "retention_limit",
+     "verbatim": "Note the following are not permitted: ... No fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:328961702"
+      }
+     ],
+     "standing": true,
+     "extent_text": "at the Koocanusa boat launch on Kikomun-Newgate Road",
+     "review_reason": "STANDING: a place on the shore that no dataset draws, so it closes no water: one line under \"Where you can't fish\".",
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Regional District of East Kootenay",
+    "short": "Regional District of East Kootenay",
+    "instrument": "Boat launch page",
+    "url": "https://www.rdek.bc.ca/departments/environmentalservices/parksandrec/boatlaunch/",
+    "quote": "Note the following are not permitted: ... No fishing",
+    "place": "shore_place"
+   }
+  },
+  {
+   "entry_id": "r4:windermere_lake_beaches_local@4-25",
+   "name": "WINDERMERE LAKE: SWIMMING BEACHES",
+   "display_name": "Windermere Lake",
+   "region": "4",
+   "regs_verbatim": "fish from or adjacent to any bathing beach or cast or haul in any net or other fishing contrivance therein or therefrom between May 1st and October 1st in each year",
+   "matched": [
+    "wbk:329093898"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "windermere_lake_beaches_local.r1",
+     "type": "retention_limit",
+     "verbatim": "fish from or adjacent to any bathing beach or cast or haul in any net or other fishing contrivance therein or therefrom between May 1st and October 1st in each year",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:329093898"
+      }
+     ],
+     "standing": true,
+     "when": {
+      "dates": [
+       {
+        "from_month": 5,
+        "from_day": 1,
+        "to_month": 10,
+        "to_day": 1
+       }
+      ]
+     },
+     "extent_text": "at swimming beaches",
+     "review_reason": "STANDING: a place on the shore that no dataset draws, so it closes no water: one line under \"Where you can't fish\".",
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "District of Invermere",
+    "short": "District of Invermere",
+    "instrument": "Bylaw No. 1559, 2019",
+    "url": "https://invermere.civicweb.net/document/64311/",
+    "quote": "fish from or adjacent to any bathing beach or cast or haul in any net or other fishing contrivance therein or therefrom between May 1st and October 1st in each year",
+    "place": "shore_place",
+    "section": "section 64(e)"
+   }
+  }
+ ]
+}

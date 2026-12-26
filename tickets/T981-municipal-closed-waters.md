@@ -1,12 +1,12 @@
 # T981 — Municipal no-fishing waters (Lost Lagoon, Beaver Lake in Stanley Park, and others) shown as closed
 
-Status: IN PROGRESS — Lost Lagoon SHIPPED in 0.8.5 (local-closures source); round 2 of the inventory listed 2026-11-22 (5 proposal rows); left (owner, next release): review the other inventory rows.
+Status: IN PROGRESS — Lost Lagoon SHIPPED in 0.8.5 (local-closures source); round 2 of the inventory listed 2026-11-22 (5 proposal rows); left (this release): he reviews the other inventory rows.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T981 | Municipal / park-bylaw no-fishing waters (Lost Lagoon, Beaver Lake in Stanley Park, others) shown closed with the bylaw cited | IN PROGRESS (Lost Lagoon shipped 0.8.5; round 2 inventory listed 2026-11-22, 5 proposal rows; left: other rows, next release) | | owner 2026-11-20; 11-21: build the curated path + Lost Lagoon only (0.8.5). Built on lane/085-t981: `data/curated/regulations/local_closures/` (a second entry source, guard vs … (detail: ticket file) |
+| T981 | Municipal / park-bylaw no-fishing waters (Lost Lagoon, Beaver Lake in Stanley Park, others) shown closed with the bylaw cited | IN PROGRESS (Lost Lagoon shipped 0.8.5; round 2 inventory listed 2026-11-22, 5 proposal rows; left: other rows, this release) | | owner 2026-11-20; 11-21: build the curated path + Lost Lagoon only (0.8.5). Built on lane/085-t981: `data/curated/regulations/local_closures/` (a second entry source, guard vs … (detail: ticket file) |
 
-Release: future
+Release: this release
 Affects: data
 
 Source: owner 2026-11-20: "Add a ticket to add lost lagoon and beaver lake in Stanley Park and any other municipal closed
@@ -18,6 +18,8 @@ Some waters are closed to fishing by a city or park bylaw, not by the provincial
 allowed.
 
 ## Work (left)
+- 2026-12-22: the closures for 1.1.0 are built in T1723, from a fresh reading of 125 places. The Browne Creek and Peach Creek items in
+  round 2 below are other creeks of the same name (near Lund and Malibu): do not use them.
 - The owner reviews the inventory rows below (a later release: owner 2026-11-22 23:55 "Later release we will do this").
   Each accepted row is one `write_region` row in the curated path; a water not in the atlas (Fountain Lake, Salish Pond)
   needs an added lake first (like the municipal added streams).
@@ -38,6 +40,10 @@ app's `web` Line run (`core/regs/line.ts`, `book.ts`). Tests `pipeline/tests/tes
 - Every accepted row ships in a data release.
 
 Depends: —. Size: M. Owner: yes (accept the inventory rows).
+
+## Owner 2026-12-22
+- On the wildlife areas (T1722), verbatim: "we want them in this release. same with municipal ones once we go through them". So the rows he
+  accepts go into 1.1.0, and none before he has answered the city questions on the findings page.
 
 ## Owner 2026-11-21
 - 12:45: joins the 0.8.5 batch ("Yes, add it"). The owner accepts each row before it ships.

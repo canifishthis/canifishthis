@@ -118,7 +118,7 @@ def test_the_polygon_cuts_the_stream_it_covers():
     below, through, above = _fid("f1", 0, 100, line(-900, -800)), \
         _fid("f2", 100, 200, line(-20, 20)), _fid("f3", 200, 300, line(800, 900))
     fids = [below, through, above]
-    lake_kind, lake_names, polys = {}, {}, {}
+    lake_kind, lake_names, polys = {w: "lake" for w in ingest.outlines(lakes).values()}, {}, {}
     rep = ingest.merge(fids, lake_kind, lake_names, polys, under_test.curated().waters.added_lakes)
 
     assert rep["claimed"] == {lakes[0]["wbk"]: ["f2"]}, "only the fid INSIDE is claimed"
@@ -220,3 +220,52 @@ def test_no_added_lake_is_named_like_a_flowing_water():
     assert named
     assert [n for n in named if flows("lake", n)] == []
     assert flows("lake", "Babine Lake — East of Gullwing Creek")      # the name that was folded as a stream
+
+
+def test_seven_mile_reservoir_is_the_river_from_its_dam_to_the_salmo():
+    """(T1754, owner 2026-12-23, RULINGS K13) The atlas draws the reservoir as the Pend-d'Oreille River's polygon. Two pieces
+    of the river's line: above Seven Mile Dam is the lake's, below it is not; and every row of the
+    book that names the reservoir names this lake."""
+    import geopandas as gpd
+    from shapely.geometry import LineString, shape
+
+    lake = next(x for x in ingest.load(under_test.curated().waters.added_lakes) if x["name"] == "Seven Mile Reservoir")
+    lines = gpd.GeoSeries([LineString([(-117.4977, 49.0335), (-117.4968, 49.0338)]),
+                           LineString([(-117.5098, 49.0266), (-117.5092, 49.0270)])], crs=4326).to_crs(3005)
+    above, below = (_fid(n, 0, 1, g) for n, g in zip(("above", "below"), lines))
+    assert ingest.apply_to_fids([above, below], [lake]) == {lake["wbk"]: ["above"]}
+    assert below.wbk == "riverpoly"
+    west, _, east, _ = shape(lake["geometry"]).bounds
+    assert (round(west, 2), round(east, 2)) == (-117.50, -117.38)
+
+    rows = {e["entry_id"]: e.get("matched") or [] for e in json.loads(
+        (under_test.curated().regulations.synopsis / "region-4.json").read_text(encoding="utf-8"))["entries"]}
+    wid = f"wbk:{lake['wbk']}"
+    assert sorted(k for k, m in rows.items() if wid in m) == [
+        "r4:pend_d_oreille_river_includes_the_reservoirs_behind_waneta_d@4-8",
+        "r4:pend_d_oreille_river_s_tributaries_except_salmo_river_includ@4-8", "r4:seven_mile_reservoir@4-8"]
+
+
+def _river(*spans):
+    """Pieces of the Pend-d'Oreille's line, each from two (lon, lat) points."""
+    import geopandas as gpd
+    from shapely.geometry import LineString
+    return [_fid(str(n), n, n + 1, g) for n, g in enumerate(gpd.GeoSeries([LineString(s) for s in spans], crs=4326).to_crs(3005))]
+
+
+def test_an_outline_of_an_fwa_lake_gives_that_lake_the_water_and_keeps_its_name(tmp_path):
+    """(T1754, owner 2026-12-23, RULINGS K13) FWA draws Waneta Reservoir as its lowest 0.8 km. The authored outline runs up
+    to Seven Mile Dam: the water inside is the FWA lake's own, under its own key, and no second lake is minted."""
+    fc = json.loads(under_test.curated().waters.added_lakes.read_text(encoding="utf-8"))
+    waneta = next(f for f in fc["features"] if f["properties"].get("outline_of"))
+    fwa = waneta["properties"]["outline_of"]["wbk"]
+    p = tmp_path / "added_lakes.geojson"
+    p.write_text(json.dumps({**fc, "features": [waneta]}), encoding="utf-8")
+    below_the_dam, above_seven_mile = [(-117.5098, 49.0266), (-117.5092, 49.0270)], [(-117.4977, 49.0335), (-117.4968, 49.0338)]
+    fids = _river(below_the_dam, above_seven_mile)
+    kind, names, polys = {fwa: "manmade"}, {fwa: (("Waneta Reservoir", ""),)}, {}
+    rep = ingest.merge(fids, kind, names, polys, p)
+    assert [f.wbk for f in fids] == [fwa, "riverpoly"] and rep["claimed"] == {fwa: ["0"]}
+    assert kind == {fwa: "manmade"} and names == {fwa: (("Waneta Reservoir", ""),)} and list(polys) == [fwa]
+    with pytest.raises(SystemExit, match="outline_of names no FWA lake of this build"):
+        ingest.merge(_river(below_the_dam), {}, {}, {}, p)

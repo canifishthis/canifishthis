@@ -7,11 +7,13 @@ downstream end, so the first vertex is the segment's lower end (its DOWNSTREAM_R
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Iterable, List, Optional
+from typing import Dict, Iterable, List, Optional
 
 import shapely
+
+from pipeline.atlas.graph.fwa_corrections import SAME_M, corrected_spans, drawn, live, touched
 
 #: GeoPackage binary header: 8 bytes, then an envelope whose size the flags' bits 1-3 give
 _ENVELOPE = {0: 0, 1: 32, 2: 48, 3: 48, 4: 64}
@@ -91,4 +93,36 @@ def scan(gpkg: Path, layer: str, *, blks: Iterable[int] = (), wbks: Iterable[int
     return out
 
 
-__all__ = ["Line", "gpkg_wkb", "open_ro", "scan"]
+def corrected(lines: Dict[int, List[Line]]) -> Dict[int, List[Line]]:
+    """The segments on the lines as the ATLAS has them (T1807, `waters/fwa_corrections.json`): a segment of a corrected
+    creek under its line and measure there, one cut where the correction cuts it (its Z by the share of its length), a
+    stretch that was taken off gone, a drawn one added (no government row: no feature id, no Z). Every other line is the
+    same list, untouched."""
+    out: Dict[int, List[Line]] = {}
+    moved: Dict[int, List[Line]] = {}
+    entries = live()
+    on = touched(entries)
+    for blk, segs in lines.items():
+        got = [(s, sp) for s in segs for sp in corrected_spans(blk, s.drm, s.end, entries)] if str(blk) in on else []
+        if str(blk) not in on or (len(got) == len(segs) and all(sp[3] is None for _, sp in got)):
+            out[blk] = segs
+            continue
+        for s, (to, a, b, piece) in got:
+            if b - a < SAME_M and s.length >= SAME_M:
+                continue                                    # a rounded end, not a stretch
+            z0, z1 = s.z0, s.z1
+            if b - a < s.length - SAME_M and z0 is not None and z1 is not None:
+                cut = a - piece["at"][0] + (piece["take"]["from"] if "take" in piece else piece["keep"][0]) - s.drm
+                z0, z1 = (s.z0 + (s.z1 - s.z0) * min(1.0, max(0.0, d / s.length)) for d in (cut, cut + b - a))
+            moved.setdefault(to, []).append(replace(
+                s, blk=to, drm=a, length=b - a, z0=z0, z1=z1, order=piece.get("order", s.order),
+                magnitude=piece.get("magnitude", s.magnitude), watershed_key=to if s.watershed_key == blk else s.watershed_key))
+    for blk, segs in moved.items():
+        for pc in drawn(blk, entries):
+            a, b = pc["at"]
+            segs.append(Line(blk, None, a, b - a, int(pc["edge_type"]), pc["order"], pc["magnitude"], None, blk, None, None))
+        out[blk] = sorted(segs, key=lambda s: (s.drm, s.lfid or 0))
+    return out
+
+
+__all__ = ["Line", "corrected", "gpkg_wkb", "open_ro", "scan"]

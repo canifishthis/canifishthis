@@ -34,6 +34,9 @@
     "color.veil": "@color.ui.card",
     "opacity.here.ring": 0.2,
     "opacity.veil": 0.6,
+    "color.scan.paper": "@color.ui.me-ring",
+    "opacity.scan.veil": 0.7,
+    "opacity.scan.dim": 0.5,
     "opacity.overlay": 0.45,
     "color.status.closed": "#FF3B6D",
     "color.status.own": "#FFD307",
@@ -170,7 +173,7 @@
     "width.park.edge": 1.0,
     "width.basin.seam": 1.0,
     "opacity.admin.edge": 0.45,
-    "opacity.basin": 0.55,
+    "opacity.basin": 1,
     "color.stock.season": "#2ED573",
     "color.stock.year": "#94D82D",
     "color.stock.recent": "#FFC93C",
@@ -270,6 +273,10 @@
       3
     ],
     "color.cue.closed": "@color.outside",
+    "dash.cue.age": [
+      1.5,
+      1.5
+    ],
     "dash.cue.closed": [
       2,
       3

@@ -8,7 +8,7 @@
  * grey because the one named was quiet).
  */
 import { describe, expect, it } from "vitest";
-import { basinStanding, probit, type BasinVote } from "./trust";
+import { basinStanding, forecastGroup, probit, whoSpeaks, type BasinVote } from "./trust";
 
 const v = (percentile: number, areaKm2: number | null, years = 40): BasinVote =>
   ({ percentile, areaKm2, years });
@@ -66,5 +66,31 @@ describe("a watershed group's standing", () => {
     // Share falls back to an equal split rather than zeroing every weight — otherwise a
     // group of gauges with unknown areas would report nothing at all.
     expect(basinStanding([v(0.3, null), v(0.7, null)])!).toBeCloseTo(0.5, 6);
+  });
+});
+
+describe("(T1857) a gauge below a dam steps back", () => {
+  const g = (name: string, insideKm2: number, regulated = false, years = 40) => ({ name, insideKm2, regulated, years });
+  const speak = (...gs: ReturnType<typeof g>[]) => whoSpeaks(gs).map((x) => x.name);
+
+  it("only when the others measure a fifth of the land inside the group", () => {
+    const columbia = g("Columbia at Birchbank", 2000, true);
+    expect(speak(columbia, g("Salmo", 1230), g("Inonoaklin", 300))).toEqual(["Salmo", "Inonoaklin"]);
+    expect(speak(columbia, g("exactly a fifth", 500))).toEqual(["exactly a fifth"]);
+    expect(speak(columbia, g("one small creek", 67))).toEqual(["Columbia at Birchbank", "one small creek"]);
+  });
+
+  it("never where nothing else speaks, or where the land inside is not known", () => {
+    expect(speak(g("Campbell", 1400, true))).toEqual(["Campbell"]);
+    expect(speak(g("Campbell", 1400, true), g("no record yet", 900, false, 0))).toEqual(["Campbell", "no record yet"]);
+    expect(whoSpeaks([{ regulated: true, years: 40 }, { years: 40 }])).toHaveLength(2);
+  });
+
+  it("holds the same gauges for the days ahead, told from those reporting now", () => {
+    const dam = { areaKm2: 87_390, years: 40, regulated: true, insideKm2: 2000 }, creek = { areaKm2: 1230, years: 40, regulated: false, insideKm2: 1230 };
+    const days = forecastGroup([{ ...dam, readings: [0.95, 0.95, 0.95] }, { ...creek, readings: [0.2, 0.3, null] }], 2);
+    expect(days.map((d) => [d.percentile === null ? null : Math.round(d.percentile * 100), d.cover])).toEqual([[20, 1], [30, 1], [null, 0]]);
+    // the creek is silent now: the dam's gauge speaks
+    expect(forecastGroup([{ ...dam, readings: [0.95] }, { ...creek, readings: [null] }], 0)[0]!.percentile).toBeCloseTo(0.95, 6);
   });
 });

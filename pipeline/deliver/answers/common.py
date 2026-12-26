@@ -31,6 +31,7 @@ import json
 import os
 import re
 import sqlite3
+from calendar import month_name
 from collections import defaultdict
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -466,11 +467,30 @@ def the_name(name: str) -> str:
     return f"the {name}" if last in _THE_NOUNS else name
 
 
+def poss(name: str) -> str:
+    """A name's possessive: "Trout Lake’s", "Chilko Lake’s tributary streams’" (T1658: never "streams’s")."""
+    return f"{name}’" if name.endswith("s") else f"{name}’s"
+
+
+def the_poss(name: str) -> str:
+    """`the_name`, possessive: "the Quinsam River’s"."""
+    return poss(the_name(name))
+
+
 def inches(cm) -> int:
     """ROUND18 2 (owner): a length in WHOLE INCHES, the nearest (half up) — 30 cm → 12 in, 50 → 20, 25 → 10,
-    33 → 13, 60 → 24, 90 → 35. The cm is the book's; the inches only help an angler read it."""
+    33 → 13, 60 → 24, 90 → 35: a kind's `sizes.in` numbers. The WORDS say `inch_words` (T1871)."""
     import math
     return int(math.floor(float(cm) / 2.54 + 0.5))
+
+
+def inch_words(cm) -> str:
+    """(T1871, owner 2026-12-24, `q-words-70`: "One digit more: “80 cm (31.5 in)”") a length in inches as every size says
+    it: to the nearest tenth (half up), as the app's Settings write it (`units.ts`) — 80 cm → 31.5, 50 → 19.7, 33 → 13.
+    Whole inches told the reader that a 31 in fish passes an 80 cm minimum; it is 1.3 cm too short."""
+    import math
+    v = math.floor(float(cm) / 2.54 * 10 + 0.5) / 10
+    return str(int(v)) if v.is_integer() else str(v)
 
 
 def m_ft(m) -> str:
@@ -487,22 +507,22 @@ def _cm(v) -> str:
 
 def cm_in(cm) -> str:
     """ROUND19 2 (owner: "over 50 cm / 20 in, if you haven't…" read like "20 in a day"): a size in cm with its
-    inches in brackets, "50 cm (20 in)" — everywhere a size is said."""
-    return f"{_cm(cm)} cm ({inches(cm)} in)"
+    inches in brackets, "50 cm (19.7 in)" — everywhere a size is said."""
+    return f"{_cm(cm)} cm ({inch_words(cm)} in)"
 
 
 def range_cm_in(a, b) -> str:
-    """ROUND19 2: a range in cm with its inches in brackets, "25–33 cm (10–13 in)"."""
-    return f"{_cm(a)}–{_cm(b)} cm ({inches(a)}–{inches(b)} in)"
+    """ROUND19 2: a range in cm with its inches in brackets, "25–33 cm (9.8–13 in)"."""
+    return f"{_cm(a)}–{_cm(b)} cm ({inch_words(a)}–{inch_words(b)} in)"
 
 
 def band_words(a, b, from_in: bool = True, to_in: bool = True) -> str:
     """ROUND19 5 (owner, RULINGS P37): THE BOUNDARY STANDARD — a band of lengths in words that say which end it
     holds: "X or less" / "X or longer" include X; "under X" / "over X" exclude X; a fish exactly at a cut belongs
     to the band whose words include it. [a, b] with `to` None (or inf) for no top; `from_in` / `to_in` whether the
-    band holds its ends. "under 30 cm (12 in)", "30–50 cm (12–20 in)" (both ends), "over 50 cm (20 in)",
-    "60 cm (24 in) or longer"; a band holding NEITHER end (a slot) is the book's "between": "between 60 cm (24 in) and
-    90 cm (35 in)" (owner 2026-10-28, Q62: "between" leaves both ends out, as the book's "none between 60 cm and 90 cm"
+    band holds its ends. "under 30 cm (11.8 in)", "30–50 cm (11.8–19.7 in)" (both ends), "over 50 cm (19.7 in)",
+    "60 cm (23.6 in) or longer"; a band holding NEITHER end (a slot) is the book's "between": "between 60 cm (23.6 in) and
+    90 cm (35.4 in)" (owner 2026-10-28, Q62: "between" leaves both ends out, as the book's "none between 60 cm and 90 cm"
     keeps a fish of exactly 60 or 90 cm)."""
     import math
     top = b is None or b == math.inf
@@ -611,7 +631,7 @@ def range_txt(a: int, b: int) -> str:
 #: T104: the styles `when_words` says a `when` in — a rule's title ("Aug 1–Dec 31, Sat–Sun"), its plain sentence
 #: ("Aug 1–Dec 31, on Saturdays and Sundays"), the catalogue's label ("Aug 1-Dec 31, on Saturdays and Sundays"), and
 #: a weekday window's status ("Weekends") and day-part ("Saturday and Sunday") — the last two say weekdays only
-WHEN_STYLES = ("title", "plain", "label", "status", "days")
+WHEN_STYLES = ("title", "plain", "label", "long", "status", "days")
 
 
 def _clock_words(c: dict) -> str:
@@ -669,6 +689,7 @@ def when_words(when: Optional[dict], style: str) -> str:
       title   "Aug 1–Dec 31, Sat–Sun, 21:00 to 05:00"                        (`display._title`)
       plain   "Aug 1–Dec 31, on Saturdays and Sundays, 21:00 to 05:00"       (`display._plain`)
       label   "Aug 1-Dec 31, on Saturdays and Sundays, 21:00 to 05:00"       (`labels._when_words`, the catalogue)
+      long    "May 1 to October 1"   (T1723, the owner's words: a dated place under "Where you can't fish"; dates alone)
       status  "Weekends" / "Weekdays" / "Mon, Wed"                            (`rows.weekdays_label`)
       days    "Saturday and Sunday" / "Monday to Friday"                      (`rows.weekdays_when`)
 
@@ -683,6 +704,10 @@ def when_words(when: Optional[dict], style: str) -> str:
         if dates or hours or unread or not days:
             raise AnswersError(f"when_words: the {style!r} style says weekdays alone, not {w!r}")
         return _weekday_words(days, style)
+    if style == "long":
+        if days or hours or unread or not dates or w.get("open_ended"):
+            raise AnswersError(f"when_words: the {style!r} style says dates alone, not {w!r}")
+        return " and ".join(f"{month_name[d['from_month']]} {d['from_day']} to {month_name[d['to_month']]} {d['to_day']}" for d in dates)
     bits = []
     if dates:
         if style == "label":

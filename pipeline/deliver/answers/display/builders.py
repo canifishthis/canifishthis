@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
 from pipeline.deliver.answers.common import AnswersError, when_words
-from pipeline.deliver.answers.display.rule import _num, cut_points, rule_facts
+from pipeline.deliver.answers.display.rule import INF, _num, bands, cut_points, kind_of, rule_facts, size_shape
 from pipeline.deliver.answers.display.part import (
     AREA_HELD, SIDE_APART, SIDE_AREA, STEM_LICENSING, Water, own_end, part_km, part_label, part_labels, part_place, picker,
     runs_label, side_only, stem_licensing, water_ends_km
@@ -39,21 +39,33 @@ def when_problems(rid: str, x: dict, facts: dict) -> List[str]:
     return out
 
 
-_CM_SAID = re.compile(r"(\d+(?:\.\d+)?) cm \(\d+ in\)")
-_LONGER_NONE_OVER = re.compile(r"(\d+(?:\.\d+)?) cm \(\d+ in\) or longer, none over (\d+(?:\.\d+)?) cm")
+_CM_SAID = re.compile(r"(\d+(?:\.\d+)?) cm \([\d.]+ in\)")
+_LONGER_NONE_OVER = re.compile(r"(\d+(?:\.\d+)?) cm \([\d.]+ in\) or longer, none over (\d+(?:\.\d+)?) cm")
 #: (Q63) the must-be style's kept range, "must be 20–30 cm (8–12 in)"
 _MUST_BE_RANGE = re.compile(r"must be (\d+(?:\.\d+)?)–(\d+(?:\.\d+)?) cm")
 
 
+#: every size a sentence names, the lower end of a range with it ("25–33 cm (10–13 in)")
+_SIZES_SAID = re.compile(r"(\d+(?:\.\d+)?)(?:–(\d+(?:\.\d+)?))? cm \(")
+
+
 def size_problems(rid: str, x: dict, facts: dict) -> List[str]:
     """T103 GATE: every size a rule's title and plain sentence name is one of the cut points its `bands` cut at,
-    and no "X or longer, none over Y" (nor "must be X–Y cm", Q63) has Y at or below X (a size rule nobody can meet)."""
+    and no "X or longer, none over Y" (nor "must be X–Y cm", Q63) has Y at or below X (a size rule nobody can meet).
+    And no printed size goes unsaid: the sentence names every cut point; the title too, but for a slot's own ends (it
+    says "At most 1 northern pike over 100 cm" and leaves the slot to the sentence)."""
     if not x.get("lengths"):
         return []
     cuts = {float(c) for c in cut_points(x["lengths"])}
     out = []
+    slot = size_shape(x["lengths"])["slot"] or ()
     for f in ("title", "plain"):
         text = facts.get(f) or ""
+        said = {float(g) for m in _SIZES_SAID.finditer(text) for g in m.groups() if g}
+        unsaid = sorted(c for c in cuts - {0.0} - said if f == "plain" or c not in slot)
+        if text and unsaid:
+            out.append(f"{rid}: the {f} {text!r} leaves out {', '.join(f'{_num(c)} cm' for c in unsaid)}, a size "
+                       f"the book prints for it")
         for m in _CM_SAID.finditer(text):
             if float(m.group(1)) not in cuts:
                 out.append(f"{rid}: the {f} {text!r} names {m.group(1)} cm, not one of the cut points "
@@ -126,29 +138,47 @@ def paper_licence(B, key, kind: Optional[str], store=None) -> List[str]:
     return out
 
 
+def _no_length_kept(rules: List[dict], fish: str) -> bool:
+    """Every length the fish has is released by the take-0 bands of these rules TOGETHER (decision F16, `rows._range_released`):
+    a steelhead is over 50 cm (p.80), so where "Trout/char 20-30 cm" speaks nobody may keep one."""
+    zero = sorted((a, INF if b is None else b) for x in rules if kind_of(x) in ("size", "pool", "sizecap")
+                  for a, b, take in bands(x) if take == 0)
+    at = 50 if fish == "ST" else 0
+    for a, b in zero:
+        if a <= at < b:
+            at = b
+    return at == INF
+
+
 def record_kept(B, store, key_ix: int, rid: str) -> bool:
     """The record rule's fish may be KEPT here on some day: in some stored verdict of the key, for one of the rule's
     fish (and its origin, where the rule names one), a keeping quota SPEAKS — a rule that keeps a fish (`rules.keeps`, the
     one predicate the reader's competition asks) and is no method's or circumstance's (`while` / `caught`). The record duty itself always speaks (it is no keeper and
     competes with nothing), so it cannot say this; the closure that shuts a fish displaces its keepers in the reader
     (RU-7, step 4c), so a speaking quota is a fish someone may keep. Where no keeping quota of the book takes part for
-    the fish at all (adult chinook: DFO sets it), the book cannot say it is shut: the duty stays."""
+    the fish at all (adult chinook: DFO sets it), the book cannot say it is shut: the duty stays.
+    (T1974, owner 2026-12-25) A DAY'S RELEASE OR CLOSURE IS THE DAY'S ANSWER, as in the rows (`rows.eval_sp`: a gate that
+    speaks wins over every quota): where one speaks for the fish, a quota beside it keeps none. The province's "10 hatchery
+    steelhead a year" is written for every stream and speaks beside "Release all steelhead" (the Dean).
+    (T1978, owner 2026-12-25) So where the sizes that speak leave no length to keep (`_no_length_kept`)."""
     from pipeline.deliver.bundle.rules import keeps
     x = B.rules[tuple(rid.split("::", 1))]
     fish = set(x.get("species") or [])
     origin = x.get("origin") or None
     ids = store.rule_ids
     from pipeline.deliver import types as T
+    from pipeline.deliver.verdicts.project import SPEAKS
     took_part = False
     for (_rd, f, o), v in sorted(store.frames(key_ix).items()):
         if f not in fish or (origin is not None and o != origin):
             continue
-        for r, st, *_rest in store.rows(v):
-            if ids[r] == rid:
-                continue
-            y = B.rules.get(tuple(ids[r].split("::", 1))) or {}
+        rows = [(B.rules.get(tuple(ids[r].split("::", 1))) or {}, st) for r, st, *_rest in store.rows(v)
+                if ids[r] != rid]
+        speaking = [y for y, st in rows if st == SPEAKS and y.get("origin") in (None, o)]
+        released = any(kind_of(y) == "gate" for y in speaking) or _no_length_kept(speaking, f)
+        for y, st in rows:
             if keeps(y) and not y.get("while") and not y.get("caught"):
-                if st in T.SPEAKER_CODES:
+                if st in T.SPEAKER_CODES and not released:
                     return True
                 took_part = True
     # no keeping quota of the book's takes part for the fish at all (adult chinook: the book sets no chinook quota, DFO

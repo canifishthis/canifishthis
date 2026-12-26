@@ -49,11 +49,16 @@ def _fixture(tmp_path):
     return db, reg
 
 
-def test_a_lake_s_area_is_its_polygon_in_whole_hectares(tmp_path):
+def test_a_lake_s_area_is_its_polygon(tmp_path):
     db, reg = _fixture(tmp_path)
     B._lake_areas(db, tmp_path, json.loads(reg.read_text())["items"], _Cov())
     got = dict(db.execute("SELECT item_id, area_ha FROM item"))
-    assert got == {"wbk:1": 200, "wbk:2": 0, "gnis:3": None, "wbk:4": None}   # 2 km² = 200 ha; a pond reads 0
+    assert got == {"wbk:1": 200, "wbk:2": 0.2, "gnis:3": None, "wbk:4": None}   # 2 km² = 200 ha; a pond 0.2
+
+
+def test_t1686_a_small_lake_keeps_its_size():
+    """Shown on the Facts tab: whole from 10 ha, one decimal below, and never 0 (346 lakes had no Size)."""
+    assert [B.area_ha(x) for x in (172669.4, 10.4, 9.96, 9.94, 1.44, 0.6, 0.1, 0.04, 0.001)] == [172669, 10, 10, 9.9, 1.4, 0.6, 0.1, 0.04, 0.01]
 
 
 def test_mutation_without_the_polygons_the_build_stops(tmp_path):

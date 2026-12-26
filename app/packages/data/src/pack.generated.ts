@@ -26,6 +26,11 @@ export const PACK_FILES: Record<string, PackFile> = {
     "kind": "bin",
     "tables": {}
   },
+  "age-closed": {
+    "format": "age-closed/1",
+    "kind": "bin",
+    "tables": {}
+  },
   "climate": {
     "format": "climate/2",
     "kind": "sqlite",
@@ -33,7 +38,8 @@ export const PACK_FILES: Record<string, PackFile> = {
       "gauge_clim": [
         "station",
         "parameter",
-        "bands"
+        "bands",
+        "rest"
       ],
       "meta": [
         "k",
@@ -163,6 +169,14 @@ export const PACK_FILES: Record<string, PackFile> = {
         "src",
         "label"
       ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url",
+        "survey"
+      ],
       "place": [
         "place_id",
         "osm",
@@ -231,6 +245,14 @@ export const PACK_FILES: Record<string, PackFile> = {
         "src",
         "label"
       ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url",
+        "survey"
+      ],
       "place": [
         "place_id",
         "osm",
@@ -290,6 +312,14 @@ export const PACK_FILES: Record<string, PackFile> = {
         "name",
         "src",
         "label"
+      ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url",
+        "survey"
       ],
       "place": [
         "place_id",
@@ -351,6 +381,14 @@ export const PACK_FILES: Record<string, PackFile> = {
         "src",
         "label"
       ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url",
+        "survey"
+      ],
       "place": [
         "place_id",
         "osm",
@@ -410,6 +448,14 @@ export const PACK_FILES: Record<string, PackFile> = {
         "name",
         "src",
         "label"
+      ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url",
+        "survey"
       ],
       "place": [
         "place_id",
@@ -471,6 +517,14 @@ export const PACK_FILES: Record<string, PackFile> = {
         "src",
         "label"
       ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url",
+        "survey"
+      ],
       "place": [
         "place_id",
         "osm",
@@ -530,6 +584,14 @@ export const PACK_FILES: Record<string, PackFile> = {
         "name",
         "src",
         "label"
+      ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url",
+        "survey"
       ],
       "place": [
         "place_id",
@@ -591,6 +653,14 @@ export const PACK_FILES: Record<string, PackFile> = {
         "src",
         "label"
       ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url",
+        "survey"
+      ],
       "place": [
         "place_id",
         "osm",
@@ -650,6 +720,14 @@ export const PACK_FILES: Record<string, PackFile> = {
         "name",
         "src",
         "label"
+      ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url",
+        "survey"
       ],
       "place": [
         "place_id",
@@ -711,6 +789,14 @@ export const PACK_FILES: Record<string, PackFile> = {
         "src",
         "label"
       ],
+      "other_name": [
+        "item_id",
+        "ix",
+        "name",
+        "srcs",
+        "url",
+        "survey"
+      ],
       "place": [
         "place_id",
         "osm",
@@ -741,6 +827,11 @@ export const PACK_FILES: Record<string, PackFile> = {
         "yx",
         "j"
       ],
+      "law_note": [
+        "lx",
+        "unit_name",
+        "through"
+      ],
       "meta": [
         "k",
         "v"
@@ -749,6 +840,10 @@ export const PACK_FILES: Record<string, PackFile> = {
         "sid",
         "ix",
         "yx"
+      ],
+      "section_law": [
+        "sid",
+        "lx"
       ]
     }
   },
@@ -2767,6 +2862,11 @@ export const PACK_FILES: Record<string, PackFile> = {
     "kind": "bin",
     "tables": {}
   },
+  "water-parks": {
+    "format": "water-facts/1",
+    "kind": "bin",
+    "tables": {}
+  },
   "water-shared": {
     "format": "water-shared/1",
     "kind": "sqlite",
@@ -2841,7 +2941,7 @@ export const PACK_FILES: Record<string, PackFile> = {
 };
 
 /** (T403) The files a release may omit (contract OPTIONAL); every other file is in every published release. */
-export const PACK_OPTIONAL: readonly string[] = ["access-tags", "cw-through", "flow-own", "flow-small", "lake-facts", "tile-keys", "water-facts"];
+export const PACK_OPTIONAL: readonly string[] = ["access-tags", "age-closed", "cw-through", "flow-own", "flow-small", "lake-facts", "tile-keys", "water-facts", "water-parks"];
 
 /**
  * (T810 ticket I, trout table contract 2.1) THE OPTIONAL ANSWERS SECTIONS: per section, the `cell` columns and the tables
@@ -2943,12 +3043,19 @@ export const WEB_BUDGET: Record<string, { files: readonly string[]; gate: number
  */
 export const NEAR_HANDICAP_KM: Record<string, number> = {"city": 0, "hamlet": 5, "locality": 6, "neighbourhood": 4, "quarter": 4, "suburb": 3, "town": 0.5, "village": 3};
 export const NEAR_HANDICAP_UNKNOWN_KM = 6;
+/** (T1815) The places a water is never "near" ("Boat Launch"), held equal to `@app/core` search.ts's own the same way. */
+export const NEAR_NEVER: readonly string[] = ["Boat Launch", "Cat Lake Dog Beach", "Cayoosh Resort Protest Camp", "Dease Plateau", "Fraser Plateau", "Interior Plateau", "Liard Plain", "Liard Plateau", "Mid Valley Fisheries Enhancement", "Nechako Plateau", "Nisutlin Plateau", "Squamish Riverside Day Use Area", "Stikine Plateau", "Teslin Plateau", "Thompson Plateau"];
+
+/** (T1658) How far (m) past the end of a part's stream a boundary place in search may stand and still open that part. */
+export const CUT_PLACE_NEAR_M = 1500;
 
 /** Units of the columns the release transforms (the decoders read these). */
 export const PACK_UNITS: Record<string, string> = {
   "access": "access/1: 'BCAX', u8 1, 8 bytes section_handles, then an access half (pipeline/deliver/release/paint.py)",
   "access-tags": "access-tags/1: 'BCAT', u8 1, 8 bytes section_handles, 8 bytes core's meta.items_digest, then LEB128 frames (count, then each its byte length + UTF-8 JSON {tags: [{tier, tag, warn, areas}], text}; frame 0 empty), parts (count, then per row in (ord, pieces) order: ord gap, k, first piece, k-1 piece gaps, frame index; every part and every joinable span has a row), sections (count, sid gaps column, frame index column: unnamed sections touching land) (pipeline/deliver/release/access_tags.py)",
+  "age-closed": "age-closed/1: 'BCAG', u8 1, 8 bytes section_handles, then LEB128 profiles (count, then each its span count and per span: first day - last end - 1, length - 1; days 1..366, Feb 29 is 60), sections (count, sid gaps - 1 column, profile column): the days a closure to an age speaks (pipeline/deliver/age_closed.py)",
   "climate.gauge_clim.bands": "clim/3: u8 N, N pentad bytes, then per p10/p25/p50/p75/p90 the N float16 bit deltas (mod 2^16, the first from 0) as 5N low bytes then 5N high bytes; decoded, clim/2's [u8 pentad, 5 x float16 LE] records (pipeline/deliver/release/packed.py)",
+  "climate.gauge_clim.rest": "clim/3, the same pentads as bands: what float16 took off a level (level = bands + rest); NULL: nothing to see (pipeline/deliver/release/build.py clim_rest)",
   "down.section_down.b": "down/2: per block of 4096 sids, LEB128 N, N x sid gap (from block<<12 - 1), N x zz(down_sid delta, from block<<12), N x (len + 1, 0 NULL), L, L x lake slot gap (from -1) (pipeline/deliver/release/packed.py)",
   "flow-area": "flow-area/1: 'BCFA', u8 1, one LEB128 varint per paint section (sid order) = round(km2 x 1000)",
   "flow-own": "flow-own/1: 'BCFO', u8 1, one LEB128 varint per paint section (sid order) = bitmask over its panel's members by ord: bit i set where member i stands on the section's own water (along the water, across a water_continue, a lake on the way ends it: the bundle's section_own)",
@@ -2963,7 +3070,7 @@ export const PACK_UNITS: Record<string, string> = {
   "method": "method/1: 'BCMT', u8 1, 8 bytes section_handles, LEB128 profile count, then per profile LEB128 run count + runs (length << 2 | code: 0 none or closed, 1 bait ban, 2 fly only; 366 days), then LEB128 run count and three columns sid gap[], count[], profile[] (pipeline/deliver/method.py)",
   "near.place_water.b": "near/2: LEB128 N, N x (ord - previous ord - 1, the first from -1), N ckm low bytes, N ckm high bytes; read sorted by (ckm, ord) (pipeline/deliver/release/packed.py)",
   "paint": "paint/6: see pipeline/deliver/release/paint.py",
-  "salmon": "salmon/4: 'BCSA', u8 4, 8 bytes section_handles, u32le JSON length + UTF-8 JSON (credit, default, regions (+ the header notes, the bucket's quota tree, T356 shared + sizes), verdicts (+ T332 an open day's quota tree, T356 c a header closure; u 1: both regions' words, no number; T796 f 1 on a closed verdict from DFO's Finfish closure: all fishing closed, trout included), gears, chains (r, w, l the places narrowest first, sp, g, m, + T356 c; T770 o another fish's closure lines (\"Eulachon closed all year: No fishing for eulachon\"), day runs of an index into gears (-1 none), apart from the gear lines g, absent where none; u the places on its water not drawn yet; T668 s on a section in two DFO regions: each region's places as indices into l, the most strict answer per fish speaks, and h the region slugs whose fishing-hours line shows; a per species day runs of the index into l of the place that answers), unmapped, scopes, x, shards; T549 off: every curated place no chain names, id -> {why, k, r, w, items}, shown as a text row on its water's page; p: each chain place's {r, water, sec}, what a row is named by; T796 a B.C. Synopsis closure is a place book:<entry_id>::<rule_id>[~n], first in the chains it closes, its p {r?, water?, static 1, book {rule, pages}}; static: each such place's year {sp: 5 runs of verdict indexes (-1 nothing), g}, kept by the app under a live feed) (pipeline/deliver/salmon.py, salmon_who.py)",
+  "salmon": "salmon/4: 'BCSA', u8 4, 8 bytes section_handles, u32le JSON length + UTF-8 JSON (credit, default, regions (+ the header notes, the bucket's quota tree, T356 shared + sizes), verdicts (+ T332 an open day's quota tree, T356 c a header closure; u 1: both regions' words, no number; T796 f 1 on a closed verdict from DFO's Finfish closure: all fishing closed, trout included), gears, chains (r, w, l the places narrowest first, sp, g, m, + T356 c; T770 o another fish's closure lines (\"Eulachon closed all year: No fishing for eulachon\"), day runs of an index into gears (-1 none), apart from the gear lines g, absent where none; u the places on its water not drawn yet; T668 s on a section in two DFO regions: each region's places as indices into l, the most strict answer per fish speaks, and h the region slugs whose fishing-hours line shows; a per species day runs of the index into l of the place that answers), unmapped, scopes, x, shards; T549 off: every curated place no chain names, id -> {why, k, r, w, items}, shown as a text row on its water's page; p: each chain place's {r, water, sec}, what a row is named by; T796 a B.C. Synopsis closure is a place book:<entry_id>::<rule_id>[~n], first in the chains it closes, its p {r?, water?, static 1, book {rule, pages, cited? {body, link, url}}}; static: each such place's year {sp: 5 runs of verdict indexes (-1 nothing), g}, kept by the app under a live feed) (pipeline/deliver/salmon.py, salmon_who.py)",
   "salmon-1": "salmon-shard/1: 'BCSR', u8 1, 8 bytes section_handles, u8 region length + region, LEB128 run count, then per run LEB128 sid gap, count, chain (pipeline/deliver/salmon.py)",
   "salmon-2": "salmon-shard/1: 'BCSR', u8 1, 8 bytes section_handles, u8 region length + region, LEB128 run count, then per run LEB128 sid gap, count, chain (pipeline/deliver/salmon.py)",
   "salmon-3": "salmon-shard/1: 'BCSR', u8 1, 8 bytes section_handles, u8 region length + region, LEB128 run count, then per run LEB128 sid gap, count, chain (pipeline/deliver/salmon.py)",
@@ -2976,6 +3083,7 @@ export const PACK_UNITS: Record<string, string> = {
   "salmon-x": "salmon-shard/1: 'BCSR', u8 1, 8 bytes section_handles, u8 region length + region, LEB128 run count, then per run LEB128 sid gap, count, chain (pipeline/deliver/salmon.py)",
   "tile-keys": "tile-keys/1: 'BCTK', u8 1, 8 bytes section_handles, 8 bytes the key table's digest, then LEB128 handles, keys, runs, and per run its length and first handle (0: retired keys); key 1 starts the first run, a run's keys name consecutive handles, every handle exactly once; its sha256's first 16 hex are the tile version's prefix (pipeline/common/tile_keys.py)",
   "water-facts": "water-facts/1: 'BCWF', u8 1, 8 bytes section_handles, 8 bytes core's meta.items_digest, LEB128 n_items, the string table, then per table (its id in the file) the ord column and every column in its least-gzip coding; the layout and every table's columns and units: pipeline/atlas/water_facts/schema.py (pipeline/deliver/water_facts.py)",
+  "water-parks": "water-facts/1: 'BCWF', u8 1, 8 bytes section_handles, 8 bytes core's meta.items_digest, LEB128 n_items, the string table, then per table (its id in the file) the ord column and every column in its least-gzip coding; the layout and every table's columns and units: pipeline/atlas/water_facts/schema.py (pipeline/deliver/water_facts.py)",
   "water.part_mark.lat": "microdegrees",
   "water.part_mark.lon": "microdegrees",
   "water.water_exit.lat": "microdegrees",

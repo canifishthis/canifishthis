@@ -22,7 +22,7 @@
  *                                        water in Region 5 then fetches regs-5 only. Without RELEASE_DIR it says so.
  */
 import { describe, expect, it, vi } from "vitest";
-import { megabytes, setFailureSink, UPDATE_WORDS } from "@app/core";
+import { ageClosedLabels, megabytes, setFailureSink, UPDATE_WORDS } from "@app/core";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -39,6 +39,7 @@ import { releaseMoved } from "../packages/data/src/update/service";
 import { releaseCache } from "../packages/data/src/release/drivers/cache.web";
 import { releaseSource } from "../packages/data/src/release/drivers/source.web";
 import { releaseStatus, statusOf } from "../packages/ui/src/release";
+import { ageClosedFixture } from "../packages/data/src/sql/drivers/releaseDir";
 import { fixtureRelease, namedRelease, nodeOpener, releaseFetch, type FixtureRelease } from "../conformance/src/fixtureRelease";
 
 const BASE = "https://r2.test/release/";
@@ -86,8 +87,79 @@ describe("web: a cold start is the manifest and paint, then each file on first n
       keys: async () => [...kept.keys()].map((u) => new Request(u)), delete: async (r: Request) => kept.delete(r.url) }) });
     try {
       await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: web, fetch: releaseFetch(BASE, fx.dir, []) });
-      await vi.waitFor(() => expect([...kept.keys()]).toEqual([`${BASE}${m.files.paint!.url}`]));
+      await vi.waitFor(() => expect([...kept.keys()]).toEqual([`${BASE}${m.files.paint!.url}`, `${BASE}kept-manifest.json`]));
     } finally { vi.unstubAllGlobals(); }
+  });
+
+  it("(T1980) no answer in time: the rules this browser kept open, with the day the server gave them; its late answer is handed on", async () => {
+    const fx = fixtureRelease("plain"), log: string[] = [], net = releaseFetch(BASE, fx.dir, log), cache = await releaseCache();
+    const kept: ReleasePlatform = { ...web, releaseCache: async () => cache };
+    let answer: () => void = () => {};
+    let how: "at once" | "held" | "refused" = "held";
+    const f = (async (u: RequestInfo | URL, i?: RequestInit) => {
+      if (String(u).endsWith("/manifest.json")) { if (how === "refused") return new Response("", { status: 500 }); if (how === "held") await new Promise<void>((ok) => { answer = ok; }); }
+      return net(u, i);
+    }) as typeof fetch;
+    const boot = (o: object = {}) => bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: kept, fetch: f, keptAfterMs: 5, ...o });
+    const waits = async (p: Promise<unknown>) => Promise.race([p.then(() => "open"), new Promise((ok) => { setTimeout(() => ok("waits"), 60); })]);
+    // a first visit has nothing kept: it goes on waiting, and opens on the answer
+    const first = boot();
+    expect(await waits(first)).toBe("waits");
+    const before = Date.now();
+    answer();
+    const one = await first;
+    expect([one.kept, one.latest === one.manifest]).toEqual([null, true]);
+    // the next visit opens what it kept, and asks for no file
+    log.length = 0;
+    const two = await boot();
+    expect([two.manifest.data_release, two.latest, two.kept!.at >= before - 1000, log]).toEqual([one.manifest.data_release, null, true, []]);
+    answer();
+    expect((await two.kept!.fresh).data_release).toBe(one.manifest.data_release);
+    // a start on a water's own page has rules on screen already: it waits
+    expect(await waits(boot({ rulesOnPage: true }))).toBe("waits");
+    // …and a water opened by a link that has none does not
+    expect(await waits(boot({ paintFirst: false }))).toBe("open");
+    // a release this page is too old for is not opened from what is kept, either
+    await cache.put(`${BASE}kept-manifest.json`, new TextEncoder().encode(JSON.stringify({ at: 1, manifest: { ...one.manifest, minAppVersion: "9.0.0" } })));
+    expect(await waits(boot({ appVersion: { version: "1.0.0", build: null, sha: null, date: null } }))).toBe("waits");
+    await cache.put(`${BASE}kept-manifest.json`, new TextEncoder().encode(JSON.stringify({ at: 1, manifest: one.manifest })));
+    // forgotten (its files are gone from the server): the next start waits
+    await one.forgetKept!();
+    expect(await waits(boot())).toBe("waits");
+    await cache.put(`${BASE}kept-manifest.json`, new TextEncoder().encode(JSON.stringify({ at: 1, manifest: one.manifest })));
+    // an answer that fails opens them at once, and is reported
+    how = "refused";
+    const said: string[] = [];
+    setFailureSink((e) => { said.push(String((e as Error).message ?? e)); });
+    const three = await boot({ keptAfterMs: 60_000 });
+    await expect(three.kept!.fresh).rejects.toThrow("HTTP 500");
+    setFailureSink(null);
+    expect([three.kept!.at, said.length, said[0]!.includes("HTTP 500")]).toEqual([1, 1, true]);
+  });
+
+  it("(T1980) a newer release that was downloaded is the kept one: on a slow line the restart opens it, not the older one", async () => {
+    const [a, b] = [fixtureRelease("plain"), fixtureRelease("plain")], cache = await releaseCache(), at = releaseFetch(BASE, a.dir, []);
+    const older = JSON.parse(await (await at(`${BASE}manifest.json`)).text()) as Manifest;
+    const move = <T extends { url: string }>(x: T): T => ({ ...x, url: `newer-${x.url}` });
+    const newer = { ...older, data_release: "r-newer", files: Object.fromEntries(Object.entries(older.files).map(([k, v]) => [k, move(v!)])) } as Manifest;
+    // (T2008) the newer one also has the file the map's colours wait for, which the older one never had
+    const ages = ageClosedFixture().bin;
+    ages.set(Buffer.from(newer.files.paint!.section_handles!, "hex"), 5);
+    writeFileSync(join(b.dir, "age-closed.bin"), ages);
+    (newer.files as Record<string, unknown>)["age-closed"] = { url: `newer-${b.dir.split("/").pop()}/age-closed.bin`, bytes: ages.length, gz: ages.length, sha256: await sha256Hex(ages), format: "age-closed/1", section_handles: newer.files.paint!.section_handles };
+    let held = false, silent = false;
+    const f = (async (u: RequestInfo | URL, i?: RequestInit) => {
+      if (silent || (held && String(u).endsWith("/manifest.json"))) await new Promise(() => {});
+      return releaseFetch(BASE, b.dir, [])(String(u).replace("newer-", ""), i);
+    }) as typeof fetch;
+    const boot = () => bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: { ...web, releaseCache: async () => cache }, fetch: f, keptAfterMs: 5 });
+    const one = await boot();
+    held = true;
+    const staged = await one.stage(newer);
+    silent = true;   // nothing at all answers: everything the start needs was downloaded with the update
+    const two = await boot();
+    expect([staged.kind, two.manifest.data_release, two.kept !== null]).toEqual(["staged", "r-newer", true]);
+    expect(ageClosedLabels((await two.loader.paint()).status, new Date(2026, 4, 10)).length).toBeGreaterThan(0);
   });
 
   it("(T1465) the web's boot is gated: a release asking for a newer app than this page is refused with the app-too-old words, and nothing is fetched past the manifest", async () => {
@@ -774,6 +846,27 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect(fs.files.has(POINTER)).toBe(false);                       // nothing swapped: no set points at it
     });
 
+  it("(T1763) the start after an update stopped part way keeps its finished file and downloads only the rest; what no release names goes", async () => {
+    const r1 = fixtureRelease("plain"), r2 = fixtureRelease("lakeGauged");
+    const fs = memFs(), whole = memFs(), log: string[] = [];
+    const disk = (d: ReturnType<typeof memFs>): ReleaseFs => ({ ...d, list: async (p) =>
+      [...new Set([...d.files.keys()].filter((k) => k.startsWith(`${p}/`)).map((k) => k.slice(p.length + 1).split("/")[0]!))] });
+    const boot = (d: ReturnType<typeof memFs>, f: typeof fetch) => bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "",
+                                                                                 platform: phone(d, disk(d)), fetch: f, manifestTimeoutMs: 1000 });
+    const { manifest: m2 } = await boot(whole, releaseFetch(BASE, r2.dir, []));
+    await boot(fs, releaseFetch(BASE, r1.dir, []));
+    // the update was closed with `core` in and `conditions` still to come; an older one left a file nobody names
+    const core = `release/data/${m2.files.core!.sha256}`, orphan = `release/data/${"0".repeat(64)}`;
+    fs.files.set(core, whole.files.get(core)!);
+    fs.files.set(orphan, new Uint8Array(4));
+    await boot(fs, offline);
+    expect([fs.files.has(core), fs.files.has(orphan)]).toEqual([true, true]);        // no signal: nothing is deleted
+    const again = await boot(fs, releaseFetch(BASE, r2.dir, log));
+    expect(fs.files.has(orphan)).toBe(false);
+    expect((await again.update)!.release).toBe(m2.data_release);
+    expect(log).toEqual([`${BASE}manifest.json`, `${BASE}${m2.files.conditions!.url}`]);
+  });
+
   it("(T919 c) a pack an install killed after its swap left behind is removed at the next boot", async () => {
     const fx = JSON.parse(readFileSync(join(__dirname, "../packages/data/dev/assets-pack-parity.json"), "utf8")) as
       { folder: Record<string, string>; pack: string };
@@ -1218,9 +1311,10 @@ describe.skipIf(!LIVE || !existsSync(LIVE!))("the Vedder on the live release (Ti
     const b = await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "",
                                   platform: web, fetch: releaseFetch(BASE, LIVE!, log) });
     // (T1446) a release with keyed tiles ships `tile-keys`: the web boot reads it beside paint
-    const keyed = "tile-keys" in (JSON.parse(readFileSync(join(LIVE!, "manifest.json"), "utf8")) as Manifest).files;
-    const atOpen = keyed ? ["tile-keys", "paint"] : ["paint"];
-    expect(log.map((u) => u.split("/").pop()!.split("-")[0])).toEqual(["manifest.json", ...(keyed ? ["tile"] : []), "paint"]);
+    const files = (JSON.parse(readFileSync(join(LIVE!, "manifest.json"), "utf8")) as Manifest).files;
+    const keyed = "tile-keys" in files, aged = "age-closed" in files;   // (T2008) read with paint
+    const atOpen = [...(keyed ? ["tile-keys"] : []), "paint", ...(aged ? ["age-closed"] : [])];
+    expect(log.map((u) => u.split("/").pop()!.split("-")[0])).toEqual(["manifest.json", ...(keyed ? ["tile"] : []), "paint", ...(aged ? ["age"] : [])]);
     // through the source the Shell is handed (`Booted.source`): the read a water's page makes
     expect((await b.source.regulationKeys("gnis:3062" as ItemId)).length).toBeGreaterThan(0);
     expect(b.loader.opened()).toEqual([...atOpen, "core", "water", "regs-2"]);

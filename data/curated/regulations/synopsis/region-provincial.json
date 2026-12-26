@@ -653,7 +653,8 @@
    "display_name": "Everywhere in B.C.",
    "regs_verbatim": "It is unlawful to: Fish with nets, including dip nets, minnow nets, gill nets or cast nets. Snag (foul hook) fish (see definition, page 80). Any fish willfully or accidentally snagged must be released immediately. Chumming — attempting to attract fish by depositing any substance in the water, is prohibited. All other methods of taking fin fish and crayfish are illegal.",
    "source_pages": [
-    8
+    8,
+    9
    ],
    "extents": [
     {
@@ -757,7 +758,8 @@
    "display_name": "Everywhere in B.C.",
    "regs_verbatim": "Roe… you must not have more than 1 kg of roe (fish eggs) in your possession for use as bait unless the roe was obtained from a commercial source that lawfully obtained that roe, or you have in your possession the freshly dressed fish from which the roe in excess of 1 kg was taken. Carry a receipt with you if you purchased roe from a commercial source. Aquatic invertebrates… you may use freshwater invertebrates (e.g., aquatic insects and crayfish) in streams as bait unless a bait ban applies. No person shall use as bait or possess for that purpose any freshwater invertebrate (this includes the aquatic stage of any insect, such as dragonfly nymphs or caddisfly larvae) at a lake. The use of fin fish (dead or alive) or parts of fin fish other than roe is prohibited throughout the province, with the following exceptions: You may use the head of fin fish or the headless body of fin fish as bait, only: (a) when sport fishing for sturgeon in Region 2 only on the Fraser River, Lower Pitt River (CPR Bridge upstream to Pitt Lake), Lower Harrison River (Fraser River upstream to Harrison Lake), or (b) when set lining in lakes of Region 6 or in lakes of Zone A of Region 7.",
    "source_pages": [
-    8
+    8,
+    9
    ],
    "extents": [
     {
@@ -1168,7 +1170,7 @@
    "display_name": "Everywhere in B.C.",
    "regs_verbatim": "The annual province-wide quota for hatchery steelhead is 10. All wild steelhead must be released. Your basic licence must be validated with a Conservation Surcharge Stamp if you fish for steelhead anywhere in B.C. (whether you keep or release your catch). You must immediately record your retention of hatchery steelhead on your basic angling licence.",
    "source_pages": [
-    6
+    7
    ],
    "extents": [
     {
@@ -1496,7 +1498,6 @@
    "display_name": "Everywhere in B.C.",
    "regs_verbatim": "Your basic licence must be validated with a Conservation Surcharge Stamp to keep a salmon of any legal size or species (other than kokanee) from non-tidal waters. A stamp is not required if you release all salmon caught. You must immediately record your retention of adult chinook salmon on your basic angling licence. For definition of adult chinook see page 77.",
    "source_pages": [
-    6,
     7
    ],
    "extents": [
@@ -1879,7 +1880,7 @@
        "area_kind": "region"
       }
      ],
-     "extent_text": "every non-tidal water of the province; lifted on the licensed Fraser watershed (r4x)",
+     "extent_text": "every non-tidal water outside the licensed Fraser watershed",
      "review_reason": "THE 'ONLY' OF r3 (user ruling 2026-10-07): white sturgeon may be fished, catch and release, ONLY in the Fraser River watershed (including tributaries) from the CPR Bridge at Mission to and including Williams Lake River; closed everywhere else — a region's 'catch and release only' / 'release all sturgeon' is that closure, not a fishery."
     },
     {
@@ -1958,7 +1959,7 @@
    "entry_id": "zp:classified_waters_licence",
    "name": "Classified Waters Licence",
    "display_name": "Classified waters",
-   "regs_verbatim": "All anglers required to buy a basic angling licence must also purchase a Classified Waters Licence before fishing on a stream during the period when it is classified. This licence is required in addition to the basic angling licence and any other stamps required by regulation. Also note that a Steelhead Conservation Surcharge Stamp is required at all times when fishing for steelhead, or when fishing classified waters during the period when steelhead are known to be present. The specific times when a Steelhead Stamp is mandatory are listed in the Water-Specific Tables for each Region. If you are a B.C. resident: Your Classified Waters Licence is valid for the licencing year. This means you can fish on any Class I or Class II water in the province during the year. If you are a NON-GUIDED “Non-Resident” or NON-GUIDED “Non-Resident Alien”: Your Classified Waters Licence for Class I or Class II waters is sold on a per day basis and is date and water-specific. Although anglers may purchase as many Classified Waters Licences as they wish, each licence may not exceed 8 consecutive days. A first-come-first-serve booking system is in place for these Kootenay Class II waters: Michel Creek, Skookumchuck Creek, and the Wigwam River. If you are a GUIDED “Non-Resident” or a GUIDED “Non-Resident Alien”: Your Classified Waters Licence for Class I or Class II waters is sold on a per day basis and is date and water-specific. If guided confirm with your angling guide before purchasing your licence. Although anglers may purchase as many Classified Waters Licences as they wish, each licence may not exceed 8 consecutive days. EXCEPTION: Non-Resident Aliens (whether GUIDED or NON-GUIDED) may only purchase one Classified Waters Licence for the Dean River per licence year.",
+   "regs_verbatim": "Anglers are required to hold a basic angling licence and a Classified Waters Licence when fishing on a stream during the period when it is classified. This licence is required in addition to the basic angling licence and any other stamps required by regulation. Also note that a Steelhead Conservation Surcharge Stamp is required at all times when fishing for steelhead, or when fishing classified waters during the period when steelhead are known to be present. The specific times when a Steelhead Stamp is mandatory are listed in the Water-Specific Tables for each Region. If you are a B.C. resident: Your Classified Waters Licence permits you to angle in all classifed waters throughout the licence year. This means you can fish on any Class I or Class II water in the province during the year. If you are a NON-GUIDED “Non-Resident” or NON-GUIDED “Non-Resident Alien”: Your Classified Waters Licence for Class I or Class II waters is sold on a per day basis and is date and water-specific. Although anglers may purchase as many Classified Waters Licences as they wish, each licence may not exceed 8 consecutive days. A first-come-first-serve booking system is in place for these Kootenay Class II waters: Michel Creek, Skookumchuck Creek, and the Wigwam River. If you are a GUIDED “Non-Resident” or a GUIDED “Non-Resident Alien”: Your Classified Waters Licence for Class I or Class II waters is sold on a per day basis and is date and water-specific. If guided check with your angling guide before purchasing your licence as a valid angling guide number must be entered to purchase a guided licence. Although anglers may purchase as many Classified Waters Licences as they wish, each licence may not exceed 8 consecutive days. EXCEPTION: Non-Resident Aliens (whether GUIDED or NON-GUIDED) may only purchase one Classified Waters Licence for the Dean River per licence year.",
    "source_pages": [
     7
    ],
@@ -1983,7 +1984,7 @@
      },
      "water": "stream",
      "on": "classified_period",
-     "verbatim": "All anglers required to buy a basic angling licence must also purchase a Classified Waters Licence before fishing on a stream during the period when it is classified.",
+     "verbatim": "Anglers are required to hold a basic angling licence and a Classified Waters Licence when fishing on a stream during the period when it is classified.",
      "kind": "requirement"
     },
     {
@@ -2017,7 +2018,7 @@
      },
      "sold": "per_licence_year",
      "covers": "every_unit",
-     "verbatim": "If you are a B.C. resident: Your Classified Waters Licence is valid for the licencing year. This means you can fish on any Class I or Class II water in the province during the year.",
+     "verbatim": "If you are a B.C. resident: Your Classified Waters Licence permits you to angle in all classifed waters throughout the licence year. This means you can fish on any Class I or Class II water in the province during the year.",
      "kind": "licence_terms"
     },
     {
@@ -2053,7 +2054,7 @@
      "sold": "per_day",
      "covers": "one_unit",
      "max_consecutive_days": 8,
-     "verbatim": "If you are a GUIDED “Non-Resident” or a GUIDED “Non-Resident Alien”: Your Classified Waters Licence for Class I or Class II waters is sold on a per day basis and is date and water-specific. If guided confirm with your angling guide before purchasing your licence. Although anglers may purchase as many Classified Waters Licences as they wish, each licence may not exceed 8 consecutive days.",
+     "verbatim": "If you are a GUIDED “Non-Resident” or a GUIDED “Non-Resident Alien”: Your Classified Waters Licence for Class I or Class II waters is sold on a per day basis and is date and water-specific. If guided check with your angling guide before purchasing your licence as a valid angling guide number must be entered to purchase a guided licence. Although anglers may purchase as many Classified Waters Licences as they wish, each licence may not exceed 8 consecutive days.",
      "kind": "licence_terms"
     },
     {
@@ -2423,7 +2424,8 @@
    "display_name": "National Parks and Ecological Reserves",
    "regs_verbatim": "Freshwater fishing is prohibited in National Parks unless opened under the National Parks Fishing Regulations. Where open, anglers require a National Park Fishing Permit. Fishing is prohibited in Ecological Reserves in B.C.",
    "source_pages": [
-    9
+    9,
+    10
    ],
    "extents": [
     {
@@ -2798,7 +2800,6 @@
    "display_name": "National Park Reserves",
    "regs_verbatim": "The seven National Parks within British Columbia are: Kootenay, Yoho, Glacier, Mount Revelstoke, Pacific Rim, Gwaii Haanas and Gulf Islands. All fresh waters within Pacific Rim National Park Reserve, Gwaii Haanas National Park Reserve and Gulf Islands National Park Reserve are closed to fishing.",
    "source_pages": [
-    9,
     10
    ],
    "extents": [
@@ -3002,7 +3003,8 @@
    "display_name": "Everywhere in B.C.",
    "regs_verbatim": "When fishing, you must produce your angling licence and photo ID, on the request of an officer. Electronic licences are acceptable however paper licences are required when retaining hatchery steelhead, chinook, Shuswap Lake char or rainbow trout, or Kootenay Lake rainbow trout. Do not buy a new licence. You are only permitted one annual angling licence per year. If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14. If a copy of your basic licence is reprinted, all your retention records must be transferred to the new copy. Please retain your basic licence for the entire licence year as you may be requested to complete an annual steelhead survey.",
    "source_pages": [
-    6
+    6,
+    7
    ],
    "extents": [
     {

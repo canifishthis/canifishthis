@@ -50,6 +50,7 @@ export interface ReleasePlatform {
   releaseOpener(at: { wasmBase: string; installed: (name: DbName) => { dir: string; file: string } | null; net?: Net | null }): Opener;
   releaseCache(name?: string): Promise<{ readonly kind: string; get(url: string): Promise<Uint8Array | null>;
                                          put(url: string, bytes: Uint8Array): Promise<void>;
+                                         has?(url: string): Promise<boolean>;
                                          keepOnly?(urls: readonly string[]): Promise<void> }>;
   releaseSource(m: Manifest, at: { base: string; cache: Awaited<ReturnType<ReleasePlatform["releaseCache"]>>;
                                    held: Held | null; fetch?: typeof fetch; net?: Net | null }): ReleaseSource;
@@ -125,6 +126,10 @@ export interface BootOptions {
    * wrong region costs bytes, never a different answer. Native ignores it (a phone holds no slices).
    */
   focus?: Region | null;
+  /** (T1980) Web: the page itself shows a water's rules, built into it, until the app takes over: no kept, maybe older, ones go over them. */
+  rulesOnPage?: boolean;
+  /** (T1980) Web: `KEPT_AFTER_MS`, or a test's own. */
+  keptAfterMs?: number;
   /** How long a launch waits for the manifest before going on with the held set (native). */
   manifestTimeoutMs?: number;
   /**
@@ -193,6 +198,38 @@ export interface Booted {
   /** (T231) The manifest this launch read from the server (the web's is `manifest`), or null (offline): the update
    *  service's first check (`seedRelease`), so a launch asks for the manifest once. */
   latest: Manifest | null;
+  /**
+   * (T1980) Web: THE RULES THIS BROWSER KEPT were opened, because the server did not say in time which are the newest: `at` = when it last did
+   * (ms), `fresh` = its answer, still asked for (rejected: it failed, and was reported). Null: the newest ones are open. A phone's is null: it
+   * always opens the set it holds.
+   */
+  kept: { readonly at: number; readonly fresh: Promise<Manifest> } | null;
+  /** (T1980) Web: the next start waits for the server's answer, however slow, and opens nothing kept (the kept set's files are gone from it). */
+  forgetKept?(): Promise<void>;
+}
+
+/** (T1980) How long the website waits for the server to say which rules are the newest, before it opens the ones it kept. */
+export const KEPT_AFTER_MS = 5000;
+/** What the map starts with. (T2008) `age-closed`: the paint waits for it (`loader.paint`). */
+const START_FILES = ["paint", TILE_KEYS_FILE, "age-closed"] as const;
+/** The kept manifest's name beside the kept files (nothing is served there). */
+const keptAt = (base: string) => `${base}kept-manifest.json`;
+type WebCache = Awaited<ReturnType<ReleasePlatform["releaseCache"]>>;
+const keepManifest = (cache: WebCache, base: string, m: Manifest): Promise<void> =>
+  cache.put(keptAt(base), new TextEncoder().encode(JSON.stringify({ at: clockNow(), manifest: m })));
+/** The release this browser opened last, when this app reads it and what the map starts with is still in the browser; else null. */
+async function keptRelease(cache: WebCache, base: string, reads: (m: Manifest) => boolean): Promise<{ m: Manifest; at: number } | null> {
+  const raw = await cache.get(keptAt(base));
+  if (!raw) return null;
+  const k = JSON.parse(new TextDecoder().decode(raw)) as { at: number; manifest: unknown } | null;
+  if (!k) return null;   // `forgetKept`
+  const m = parseManifestText(JSON.stringify(k.manifest));
+  if (!reads(m)) return null;
+  for (const name of START_FILES) {
+    const spec = m.files[name];
+    if (spec && !await cache.has?.(`${base}${spec.url}`)) return null;
+  }
+  return { m, at: k.at };
 }
 
 /** (T912) How an update is downloaded on a phone. */
@@ -252,7 +289,8 @@ export class UnreadableError extends BootError {}
  * installing `m` beside `held` holds at its peak (`roomBytes`: the downloads, T919 c the folder an assets pack unpacks
  * into, T1590 an older app's data files copied once, a tiles patch beside its rebuild, a chunk per claim) less what of
  * its big files is on disk
- * already (a `.part` or the finished file at its path, or on Android the bytes its system download holds), against the
+ * already (a `.part` or the finished file at its path, or on Android the bytes its system download holds) and the data
+ * files an update stopped part way finished (T1763: the start's sweep keeps them, so they are not asked for twice), against the
  * phone's free bytes. Too little: a `SpaceError` naming both, before anything is queued or downloaded (shown by the boot
  * screen or as the update's error, reported by both). A phone that will not say its free space is reported, and the
  * download goes on (a full disk then fails the write).
@@ -266,6 +304,9 @@ export async function checkRoom(m: Manifest, held: Held | null, space: DeviceSpa
     const on = Math.max(await space.size(b.path), await space.size(`${b.path}.part`), job?.bytes ?? 0);
     have += Math.min(b.e.bytes, Math.max(0, on));
   }
+  // an older app's set (no `shared`) also has its unchanged files copied into the store: all of the release's files count
+  for (const [path, bytes] of new Map(dataFiles(m, held?.shared ? held : null).map((d) => [d.path, d.e.bytes])))
+    if (await space.size(path) === bytes) have += bytes;
   const need = roomBytes(m, held) - have;     // (T919 c) with the folder a pack unpacks into
   const free = await space.free();
   if (typeof free !== "number" || !Number.isFinite(free) || free < 0) {
@@ -354,13 +395,27 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     // THE WEB: online by definition; the manifest is required, and only paint is fetched before the map
     // (T254) on a bad line the manifest is a resilient download: a stalled request is cut and tried again, and while
     // the device is offline the boot waits for it to come back rather than failing
-    const m = o.net ? await resilientManifest(o.manifestUrl, f, o.net) : await loadManifest(o.manifestUrl, undefined, f);
+    const asked = o.net ? resilientManifest(o.manifestUrl, f, o.net) : loadManifest(o.manifestUrl, undefined, f);
+    const opening = o.platform.releaseCache();
+    // (T1980, Dawson 2026-12-25 on q-words-118 "Yes, and say how old they are") no answer after a few seconds, or a failed one: the rules this
+    // browser kept, when it has them. A water's own page has its rules on screen already (`rulesOnPage`), and waits
+    const reads = (x: Manifest) => gate(x).ok && readsRelease(x, "web").ok;
+    let kept: Awaited<ReturnType<typeof keptRelease>> = null;
+    if (!o.rulesOnPage) {
+      let clock: ReturnType<typeof setTimeout> | undefined;
+      const answered = await Promise.race([asked.then(() => true, () => false),
+                                           new Promise<boolean>((ok) => { clock = setTimeout(() => ok(false), o.keptAfterMs ?? KEPT_AFTER_MS); })]);
+      clearTimeout(clock);
+      if (!answered) kept = await opening.then((c) => keptRelease(c, o.releaseBase, reads)).catch((e: unknown) => { reportFailure(e); return null; });
+      if (kept) asked.catch(reportFailure);
+    }
+    const m = kept ? kept.m : await asked;
+    const cache = await opening;
     // (T1465) the data can be ahead of the site (a data release lands before the site deploy): a release that asks for
     // a newer app than this page is never opened, and the page says so (the same words as a phone's)
     refuseIfTooOld(m);
     const readable = readsRelease(m, "web");
     if (!readable.ok) throw new UnreadableError(readable.reason);
-    const cache = await o.platform.releaseCache();
     const loader = withLiveSalmon(
       releaseLoader(m, o.platform.releaseSource(m, { base: o.releaseBase, cache, held: null, fetch: f, net: o.net ?? null }),
                     o.platform.releaseOpener({ wasmBase: o.wasmBase, installed: () => null, net: o.net ?? null })), o.salmonFeed);
@@ -377,7 +432,10 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     const tileKeys = await keys;
     // (T1706) the release opened: the files of the ones before it go (each release is its own urls, up to 65 MB, and none was
     // ever deleted). Not waited for. A tab still open on an older release downloads again what it needs
-    void cache.keepOnly?.(Object.values(m.files).flatMap((x) => (x ? [`${o.releaseBase}${x.url}`] : []))).catch(reportFailure);
+    // (T1980) and its manifest is kept, with the day the server gave it (again when its late answer is the same release)
+    if (!kept) void keepManifest(cache, o.releaseBase, m).catch(reportFailure);
+    else void asked.then((x) => (sameSet(pointerFor(x), pointerFor(m)) ? keepManifest(cache, o.releaseBase, x) : undefined)).catch(() => {});
+    void cache.keepOnly?.([keptAt(o.releaseBase), ...Object.values(m.files).flatMap((x) => (x ? [`${o.releaseBase}${x.url}`] : []))]).catch(reportFailure);
     // (T1692) the whole set, as the install names one: with its files left out, the release in use read as a new one
     const held = pointerFor(m);
     const stage = async (next: Manifest, onProgress?: (p: Progress) => void): Promise<StageOutcome> => {
@@ -385,7 +443,8 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       const r = readsRelease(next, "web");
       if (!r.ok) return { kind: "unreadable", reason: r.reason };
       // the files this session has opened that the new release changed: warmed in the release cache, verified
-      const names = loader.opened().filter((n) => next.files[n] && next.files[n]!.sha256 !== m.files[n]?.sha256);
+      // (T1980) and what every start needs, changed or not (it is asked by the new release's own address): the restart may open it from here
+      const names = [...new Set([...loader.opened().filter((n) => next.files[n]?.sha256 !== m.files[n]?.sha256), ...START_FILES])].filter((n) => next.files[n]);
       const ahead = releaseLoader(next, o.platform.releaseSource(next, { base: o.releaseBase, cache, held: null, fetch: f, net: o.net ?? null }),
                                   o.platform.releaseOpener({ wasmBase: o.wasmBase, installed: () => null, net: o.net ?? null }));
       const of = names.reduce((n, k) => n + next.files[k]!.bytes, 0);
@@ -395,11 +454,14 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
         bytes += next.files[n]!.bytes;
         onProgress?.({ done: ++done, total: names.length, file: n, bytes, of });
       }
+      // (T1980) kept from now on: on a slow line the restart that applies it opens it, never the older one again
+      await keepManifest(cache, o.releaseBase, next).catch(reportFailure);
       return { kind: "staged", held: pointerFor(next) };
     };
     return { manifest: m, held, loader, paint, tileKeys, source: makeReleaseSource(loader, { feed: o.feed }),
              locate: (path) => `${o.releaseBase}${path}`, update: Promise.resolve(null), rolledBack: null, applied: null,
-             stage, latest: m };
+             stage, latest: kept ? null : m, kept: kept && { at: kept.at, fresh: asked },
+             forgetKept: () => cache.put(keptAt(o.releaseBase), new TextEncoder().encode("null")) };
   }
 
   // THE PHONE: the held set first; the network only to install it once and to look for a newer one
@@ -594,9 +656,9 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     await dev.fs.remove(PREVIOUS);
   }
 
-  // (T1590) what a stage stopped part way left in the store, that no record names: deleted before any stage starts (a
+  // (T1590) what a stage stopped part way left in the store, that no record and not the newest release names: deleted before any stage starts (a
   // record that cannot be read deletes nothing, said); a failure is reported and the boot goes on
-  await sweepStore(dev.fs).catch((e: unknown) => { reportFailure(e); });
+  await sweepStore(dev.fs, latest).catch((e: unknown) => { reportFailure(e); });
   // (T1697) and the map files of an update a newer release overtook
   await sweepMaps(dev.fs, latest).catch((e: unknown) => { reportFailure(e); });
 
@@ -672,7 +734,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   const loader = withLiveSalmon(set.loader, o.salmonFeed);
   return { manifest: set.m, held: now, loader, paint: set.paint, tileKeys: set.keys,
            source: makeReleaseSource(loader, { feed: o.feed }),
-           locate: (path) => dev.fileUri(`release/${path}`), update, rolledBack, applied, stage,
+           locate: (path) => dev.fileUri(`release/${path}`), update, rolledBack, applied, stage, kept: null,
            ...(dev.background ? { remeter } : {}), latest };
 }
 

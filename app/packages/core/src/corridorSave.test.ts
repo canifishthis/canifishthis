@@ -124,7 +124,7 @@ describe("(T1411, pick A) the save window under the map", () => {
       pictureWait: "Finding the river on the map…",
       note: "Saved satellite works with no internet. Remove it any time in More, Offline maps.",
       download: { label: "Download", enabled: true },
-      refused: null,
+      refused: null, held: null,
     });
   });
 
@@ -162,10 +162,13 @@ describe("(T1411, pick A) the save window under the map", () => {
     expect([sizing.size, sizing.download.enabled, sizing.details[0]]).toEqual([
       { line: "Finding the size…", sub: null }, false,
       { k: "standard", t: "Standard", size: "", label: "Standard. Bends, roads and trails" }]);
-    const held = corridorSaveVM(input({ estimate: { standard: { packs: 0, bytes: 0, full: false },
-                                                    closeup: { packs: 3, bytes: 1, full: false } } }));
+    const nothing = { estimate: { standard: { packs: 0, bytes: 0, full: false }, closeup: { packs: 3, bytes: 1, full: false } } };
+    // (T1958) every picture came with another water: this one is still to be saved, for satellite is drawn only where a saved water is
+    const free = corridorSaveVM(input(nothing));
+    expect([free.size, free.held, free.download.enabled]).toEqual([{ line: "0 MB, uses pictures you already have", sub: null }, "0 MB, uses pictures you already have", true]);
+    const held = corridorSaveVM(input({ ...nothing, covered: true }));
     // nothing to fetch: Download is greyed (the button's own disabled look, no new one)
-    expect([held.size, held.download.enabled]).toEqual([{ line: "It is already on this device.", sub: null }, false]);
+    expect([held.size, held.held, held.download.enabled]).toEqual([{ line: "It is already on this device.", sub: null }, "It is already on this device.", false]);
     const full = corridorSaveVM(input({ estimate: { standard: { packs: 4, bytes: 1, full: true }, closeup: { packs: 9, bytes: 1, full: true } } }));
     expect([full.refused, full.download.enabled]).toEqual([CORRIDOR_SAVE_WORDS.full, false]);
     expect(full.refused).toBe("Too much satellite is saved on this device. Remove some in More, Offline maps first.");
@@ -187,15 +190,33 @@ describe("(T1411 PR 2) the record kept with the engine's region", () => {
   it("round-trips, its state and size the engine's", () => {
     const c = river({ of: 8_500_000 });
     const back = corridorFromRecord("a", JSON.parse(JSON.stringify(corridorRecord(c))), { state: "downloading", bytes: 10, progress: 0.5 });
-    expect(back).toEqual({ ...JSON.parse(JSON.stringify(c)), stretch: null, replaces: null, state: "downloading", bytes: 10, progress: 0.5 });
+    expect(back).toEqual({ ...JSON.parse(JSON.stringify(c)), stretch: null, replaces: null, area: null, state: "downloading", bytes: 10, progress: 0.5 });
     // (owner 2026-12-06) the stretch saved and the part it replaces are kept with it
-    const part = river({ stretch: { from: 10, to: 28, total: 38.2 }, replaces: "old" });
+    const part = river({ stretch: { from: 10, to: 28, total: 38.2 }, replaces: "old", area: { key: "part:3.7", name: "Falls to lake" } });
     const now = { state: "kept" as const, bytes: 1, progress: 1 };
     expect(corridorFromRecord("a", JSON.parse(JSON.stringify(corridorRecord(part))), now))
-      .toMatchObject({ stretch: { from: 10, to: 28, total: 38.2 }, replaces: "old" });
+      .toMatchObject({ stretch: { from: 10, to: 28, total: 38.2 }, replaces: "old", area: { key: "part:3.7", name: "Falls to lake" } });
     // a record written before them reads as none
-    const { stretch: _s, replaces: _r, ...before } = corridorRecord(c);
-    expect(corridorFromRecord("a", before, now)).toMatchObject({ stretch: null, replaces: null });
+    const { stretch: _s, replaces: _r, area: _a, ...before } = corridorRecord(c);
+    expect(corridorFromRecord("a", before, now)).toMatchObject({ stretch: null, replaces: null, area: null });
+  });
+
+  it("(T1749) a lake saved by app 1.0.0, its middle a hole with an island's band in it, reads as one whole outline", () => {
+    const circle = (r: number): LonLat[] => Array.from({ length: 73 }, (_, i) =>
+      [-123 + (r / 0.656) * Math.cos((i * Math.PI) / 36), 49 + r * Math.sin((i * Math.PI) / 36)]);
+    // as 1.0.0 made it: the shore and the island's shore, each widened, never filled
+    const old = corridorShape([circle(0.05), circle(0.005)])!, now = { state: "kept" as const, bytes: 1, progress: 1 };
+    const read = (c: Corridor) => corridorFromRecord("a", JSON.parse(JSON.stringify(corridorRecord(c))), now).shape;
+    expect(old.shape.map((poly) => poly.length)).toEqual(expect.arrayContaining([2]));
+    expect(old.shape.length).toBe(2);
+    const shore = old.shape.find((poly) => poly.length === 2)!;
+    expect(read(river({ noun: "lake", km: null, ...old }))).toEqual([[shore[0]]]);
+    // the same outline a lake saved now gets
+    expect(read(river({ noun: "lake", km: null, ...old }))).toEqual(corridorShape([circle(0.05), circle(0.005)], { filled: true })!.shape);
+    // two arms apart both stay, and a river that turns round land keeps the land out
+    const apart = corridorShape([circle(0.05), circle(0.05).map(([x, y]) => [x + 0.5, y] as const)])!;
+    expect(read(river({ noun: "lake", km: null, ...apart }))).toEqual(apart.shape.map((poly) => [poly[0]]));
+    expect(read(river(old))).toEqual(old.shape);
   });
 
   it("refuses a record it cannot read, by name", () => {
@@ -209,6 +230,7 @@ describe("(T1411 PR 2) the record kept with the engine's region", () => {
     expect(() => corridorFromRecord("x", { ...rec, km: undefined }, now)).toThrow("corridor x: its record has km undefined");
     expect(() => corridorFromRecord("x", { ...rec, stretch: { from: 1 } }, now)).toThrow('corridor x: its record has stretch {"from":1}');
     expect(() => corridorFromRecord("x", { ...rec, replaces: 3 }, now)).toThrow("corridor x: its record replaces 3");
+    expect(() => corridorFromRecord("x", { ...rec, area: { key: 1 } }, now)).toThrow('corridor x: its record has area {"key":1}');
   });
 });
 

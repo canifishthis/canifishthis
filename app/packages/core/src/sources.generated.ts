@@ -21,7 +21,7 @@ export const LICENCES = {
     "label": "Government of Canada terms and conditions (non-commercial reproduction)",
     "link": null,
     "short": null,
-    "url": "https://www.dfo-mpo.gc.ca/terms-conditions-avis-eng.htm"
+    "url": "https://www.dfo-mpo.gc.ca/terms-avis/terms-conditions-avis-eng.htm"
   },
   "cc0": {
     "attribution": null,
@@ -57,6 +57,13 @@ export const LICENCES = {
     "link": null,
     "short": null,
     "url": "https://lucide.dev/license"
+  },
+  "kingsPrinterBc": {
+    "attribution": "These materials contain information that has been derived from information originally made available by the Province of British Columbia at: http://www.bclaws.gov.bc.ca and this information is being used in accordance with the King's Printer Licence – British Columbia available at: https://www.bclaws.gov.bc.ca/standards/Licence.html. They have not, however, been produced in affiliation with, or with the endorsement of, the Province of British Columbia and THESE MATERIALS ARE NOT AN OFFICIAL VERSION.",
+    "label": "King's Printer Licence – British Columbia",
+    "link": null,
+    "short": null,
+    "url": "https://www.bclaws.gov.bc.ca/standards/Licence.html"
   },
   "mapbox": {
     "attribution": null,
@@ -100,6 +107,13 @@ export const LICENCES = {
     "short": "OGL-Canada",
     "url": "https://open.canada.ca/en/open-government-licence-canada"
   },
+  "oglChilliwack": {
+    "attribution": "Contains information licensed under the Open Government Licence – City of Chilliwack.",
+    "label": "Open Government Licence – City of Chilliwack",
+    "link": null,
+    "short": null,
+    "url": "https://opendata.chilliwack.com/Chilliwack_Open_Data_License/Open_Data_License-City_of_Chilliwack.pdf"
+  },
   "oglPortMoody": {
     "attribution": "Contains information licensed under the Open Government Licence – Port Moody.",
     "label": "Open Government Licence – Port Moody (Open Data Terms of Use)",
@@ -128,6 +142,13 @@ export const LICENCES = {
     "short": null,
     "url": null
   },
+  "permissionOwner": {
+    "attribution": null,
+    "label": "Used with the publisher's permission",
+    "link": null,
+    "short": null,
+    "url": null
+  },
   "terrainTiles": {
     "attribution": "Canada terrain data contains information licensed under the Open Government Licence – Canada; United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey; Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.",
     "label": "Terrain Tiles attribution terms (Mapzen, AWS Open Data)",
@@ -141,10 +162,12 @@ export const LICENCES = {
 export const PUBLISHERS = {
   "abbotsford": "City of Abbotsford",
   "burnaby": "City of Burnaby",
+  "chilliwack": "City of Chilliwack",
   "cwf": "Canadian Wildlife Federation",
   "dfo": "Fisheries and Oceans Canada",
   "eccc": "Environment and Climate Change Canada",
   "esri": "Esri",
+  "ffsbc": "Freshwater Fisheries Society of BC",
   "fontawesome": "Fonticons, Inc. (Font Awesome)",
   "lucide": "Lucide Contributors",
   "mapbox": "Mapbox",
@@ -205,6 +228,17 @@ export const CREDITS = {
     "url": "https://fontawesome.com",
     "wording": "Icons: Font Awesome Free by Fonticons, Inc. (CC BY 4.0)"
   },
+  "bclaw": {
+    "also": [],
+    "files": [],
+    "from": "Province of British Columbia",
+    "heading": "Province of British Columbia",
+    "licence": "kingsPrinterBc",
+    "name": "B.C. fishing law, Schedule A",
+    "shows": "B.C.'s own list of classified waters, checked against the printed book.",
+    "url": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/125_90",
+    "wording": "These materials contain information that has been derived from information originally made available by the Province of British Columbia at: http://www.bclaws.gov.bc.ca and this information is being used in accordance with the King's Printer Licence – British Columbia available at: https://www.bclaws.gov.bc.ca/standards/Licence.html. They have not, however, been produced in affiliation with, or with the endorsement of, the Province of British Columbia and THESE MATERIALS ARE NOT AN OFFICIAL VERSION."
+  },
   "bcparks": {
     "also": [],
     "files": [],
@@ -238,6 +272,17 @@ export const CREDITS = {
     "url": "https://aquaticbarriers.ca",
     "wording": "Canadian Aquatic Barriers Database, Canadian Wildlife Federation (CC BY-NC-SA 4.0)"
   },
+  "chilliwack": {
+    "also": [],
+    "files": [],
+    "from": "City of Chilliwack",
+    "heading": "City of Chilliwack",
+    "licence": "oglChilliwack",
+    "name": "City of Chilliwack nature areas",
+    "shows": "The outlines of four nature areas (Chilliwack).",
+    "url": "https://www.chilliwack.com/opendata",
+    "wording": "Contains information licensed under the Open Government Licence – City of Chilliwack."
+  },
   "depth": {
     "also": [],
     "files": [],
@@ -262,7 +307,7 @@ export const CREDITS = {
     "licence": "canadaTerms",
     "name": "Freshwater salmon sport fishing regulations",
     "shows": "Salmon limits and closures, and the Salmon map colours. Where fresh water ends and tidal water begins.",
-    "url": "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/index-eng.html",
+    "url": "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/index-eng.html",
     "wording": "Reproduced from Fisheries and Oceans Canada. This is not an official version, and it was not made in affiliation with, or with the endorsement of, the Government of Canada."
   },
   "fishobs": {
@@ -437,7 +482,15 @@ export const CREDITS = {
       },
       {
         "label": null,
+        "path": "data/curated/waters/name_variants.json"
+      },
+      {
+        "label": null,
         "path": "data/curated/waters/cuts.json"
+      },
+      {
+        "label": null,
+        "path": "data/curated/waters/fwa_corrections.json"
       },
       {
         "label": "fetch_data.py (how the layers are built)",
@@ -448,7 +501,7 @@ export const CREDITS = {
     "heading": "OpenStreetMap contributors",
     "licence": "odbl",
     "name": "OpenStreetMap",
-    "shows": "Roads, towns and land on the basemap. Town names in search. One side channel (Northrop Channel). Boat launches, marinas and docks. Five lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. Offered under the ODbL in the app's public repository.",
+    "shows": "Roads, towns and land on the basemap. Town names in search. Two side channels (Northrop Channel, Ruskin Channel). Boat launches, marinas and docks. Thirteen lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. A short stretch of Weaver Creek. Offered under the ODbL in the app's public repository.",
     "url": "https://www.openstreetmap.org/copyright",
     "wording": "© OpenStreetMap contributors"
   },
@@ -535,13 +588,13 @@ export const CREDITS = {
   "stocking": {
     "also": [],
     "files": [],
-    "from": "Province of British Columbia (Fisheries Inventory)",
-    "heading": "Province of British Columbia",
-    "licence": "oglBc",
+    "from": "Freshwater Fisheries Society of BC (GoFishBC)",
+    "heading": "Freshwater Fisheries Society of BC",
+    "licence": "permissionOwner",
     "name": "Fish stocking records",
-    "shows": "Stocked lakes.",
-    "url": "https://www2.gov.bc.ca/gov/content/environment/plants-animals-ecosystems/fish/fish-and-habitat-data-and-information",
-    "wording": "Contains information licensed under the Open Government Licence – British Columbia."
+    "shows": "The fish stocked in a lake, and when.",
+    "url": "https://www.gofishbc.com/stocked-fish/",
+    "wording": "Stocking records: GoFishBC (Freshwater Fisheries Society of BC)"
   },
   "switch_fish": {
     "also": [],
@@ -597,12 +650,24 @@ export const CREDITS = {
     "shows": "The weather at a saved spot. The last few days of weather.",
     "url": "https://open-meteo.com",
     "wording": "Weather data by Open-Meteo.com"
+  },
+  "wildlife_areas": {
+    "also": [],
+    "files": [],
+    "from": "Environment and Climate Change Canada",
+    "heading": "Environment and Climate Change Canada",
+    "licence": "oglCanada",
+    "name": "National Wildlife Areas",
+    "shows": "The outlines of National Wildlife Areas.",
+    "url": "https://maps-cartes.ec.gc.ca/arcgis/rest/services/CWS_SCF/CPCAD/MapServer/0",
+    "wording": "Contains information licensed under the Open Government Licence – Canada."
   }
 } as const;
 
 /** The page's order: the regulations, the water and the map, the fish, the conditions, the rest. */
 export const CREDIT_ORDER = [
   "synopsis",
+  "bclaw",
   "inseason",
   "dfo",
   "fwa",
@@ -614,8 +679,10 @@ export const CREDIT_ORDER = [
   "burnaby",
   "portmoody",
   "squamish",
+  "chilliwack",
   "terrain",
   "access",
+  "wildlife_areas",
   "obstacles",
   "fishobs",
   "lakesurveys",

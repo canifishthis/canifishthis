@@ -11,9 +11,10 @@
  * The sources' names are the Sources page's (`MENU_WORDS.sources.names`); the release is named for what it carries.
  * Times are THIS DEVICE's (when it reached the origin, when new data landed), never the publisher's.
  */
+import { bcDayWords, bcFields } from "./day";
 import { agoWords } from "./freshness";
 import { isoDayWords, MENU_WORDS } from "./menu";
-import { megabytes, MOBILE_DATA_WORDS } from "./install";
+import { isSpaceLine, megabytes, MOBILE_DATA_WORDS } from "./install";
 
 export type UpdateSourceKey = "gauges" | "dfo" | "inseason" | "release";
 
@@ -60,13 +61,15 @@ export const UPDATE_WORDS = {
     neverOk: "This device has not reached this source yet",
     retry: "Retry",
     retrying: "Retrying…",
-    aloud: (name: string, problem: string, last: string) => `${name}. ${problem}. ${last}.`,
+    aloud: (name: string, problem: string, last: string) => `${name}. ${problem.replace(/\.$/, "")}. ${last}.`,
     notOpen: "The new data is not ready yet",
   },
   /** (T231, owner 2026-10-28) the top bar's bell: its sync section, and the bell's title when it holds both kinds */
   bell: {
     count: (n: number) => (n === 1 ? "1 update failed" : `${n} updates failed`),
     title: "Notices",
+    /** (T1820) the section of what the map draws without */
+    map: "Missing from the map",
     /** (owner 2026-10-29) the bell is always drawn: its label aloud, and the open sheet's line, when nothing is pending */
     none: "No notifications",
     /** the empty sheet's title */
@@ -76,6 +79,8 @@ export const UPDATE_WORDS = {
       title: "Data update",
       // (T1310, owner Q2 A: the Wi-Fi wait stays, a line says so) the system holds the download and starts it on Wi-Fi
       waiting: (size: string) => `New regulations waiting for Wi-Fi (${size}). They download by themselves on Wi-Fi, even with the app closed.`,
+      /** (T1992, owner's yes 2026-12-25) the same on an iPhone, which cancels the download when the app is swiped away (T722's words) */
+      waitingIos: (size: string) => `New regulations waiting for Wi-Fi (${size}). They download by themselves on Wi-Fi, unless you swipe the app away from the list of open apps.`,
       // (T1310 review) HELD in the app (a slow line, or no system downloader): nothing is queued, so no "by themselves"
       // (the line before T1310, unchanged)
       held: (size: string) => `New regulations ready to download — waiting for Wi-Fi (${size}).`,
@@ -143,11 +148,13 @@ const ago = (ms: number, now: number) => agoWords(new Date(ms).toISOString(), no
 
 /**
  * A source's failure, in the reader's words: no connection, the server, a checksum, or the bytes. The raw message is
- * the report's, not the reader's.
+ * the report's, not the reader's; (T1763) but a phone without room for the update says so itself (`spaceLine`), and what
+ * it needs, as on a first install.
  */
 export function failureWords(error: string, offline: boolean): string {
   const S = UPDATE_WORDS.sheet;
   if (offline) return S.offline;
+  if (isSpaceLine(error)) return error;
   if (/sha256|bytes, the manifest says|checksum/i.test(error)) return S.bytes;
   if (/HTTP \d{3}/.test(error)) return S.server;
   return S.other;
@@ -189,31 +196,38 @@ export interface UpdatesVM {
   readonly release: string | null;
 }
 
+/**
+ * `needsApp`: the app version any live feed asks for, one with no row here (run timing) too. `appLine` (T1698): the bell's
+ * sentence for an app too old for new data; it knows what the store answered, so it never promises an app the store has not
+ * got. Absent (no app updater): this file's own words.
+ */
 export function updateSourcesVM(i: { sources: readonly UpdateSourceInput[]; release: UpdateReleaseInput | null;
+                                     needsApp?: string | null; appLine?: string | null;
                                      now: number }): UpdatesVM {
   const R = UPDATE_WORDS.row;
   const sources = i.sources.map((s): UpdateSourceRowVM => {
     const name = UPDATE_WORDS.names[s.k];
     const line = `${s.checkedAt !== null ? R.checked(ago(s.checkedAt, i.now)) : R.notChecked} · `
       + (s.updatedAt !== null ? R.updated(ago(s.updatedAt, i.now)) : R.notUpdated);
-    const problem = s.error !== null ? failureWords(s.error, s.offline) : s.needsApp ? R.feedTooOld : null;
+    const problem = s.error !== null ? failureWords(s.error, s.offline) : s.needsApp ? i.appLine ?? R.feedTooOld : null;
     return { k: s.k, name, line, problem, shown: `${name}: ${line}${problem ? ` · ${problem}` : ""}` };
   });
   const failed = i.sources.filter((s) => s.error !== null && !s.offline).length;
   // (T676 item 2) a live feed this app is too old for: said on the More tab, as a release's app-too-old is
-  const feedTooOld = i.sources.some((s) => s.k !== "release" && !!s.needsApp);
+  const feedTooOld = !!i.needsApp || i.sources.some((s) => s.k !== "release" && !!s.needsApp);
+  const tooOld = { release: i.appLine ?? R.appTooOld, feed: i.appLine ?? R.feedTooOld };
   const checked = i.sources.map((s) => s.checkedAt).filter((t): t is number => t !== null);
   const r = i.release;
   const line = r?.phase === "downloading"
     ? R.downloading(r.progress && r.progress.of > 0 ? Math.round((100 * r.progress.bytes) / r.progress.of) : 0)
     : r?.phase === "waiting-wifi" ? R.waitingWifi
     : r?.phase === "ready" ? R.ready
-    : r?.phase === "app-too-old" ? R.appTooOld
+    : r?.phase === "app-too-old" ? tooOld.release
     : r?.refused ? R.refused
     : failed > 0 ? R.failed(failed)
-    : feedTooOld ? R.feedTooOld
+    : feedTooOld ? tooOld.feed
     : checked.length ? R.checked(ago(Math.max(...checked), i.now)) : R.notChecked;
-  const notice = r?.phase === "app-too-old" ? R.appTooOld : r?.refused ? R.refused : feedTooOld ? R.feedTooOld : null;
+  const notice = r?.phase === "app-too-old" ? tooOld.release : r?.refused ? R.refused : feedTooOld ? tooOld.feed : null;
   const release = r?.phase === "downloading" || r?.phase === "waiting-wifi" || r?.phase === "ready" ? line : null;
   return { title: R.title, line, label: `${R.title}: ${line}.`, sources, notice, release };
 }
@@ -287,14 +301,15 @@ export const mobileDataAsk = (of: number): MobileDataAsk => {
  * words — waiting for Wi-Fi (Download now, asked first because it spends mobile data), downloading (progress only),
  * or downloaded and waiting for a pause (Apply now). Null for a release in use or none, and for one refused because it
  * needs a newer app: that is the "App update" section's strong prompt (T390, `appUpdateVM`), with its one Update button.
+ * (T1992) `ios`: an iPhone's own words for a download the system holds.
  */
-export function releaseNoticeVM(r: UpdateReleaseInput | null): ReleaseNoticeVM | null {
+export function releaseNoticeVM(r: UpdateReleaseInput | null, ios = false): ReleaseNoticeVM | null {
   const B = UPDATE_WORDS.bell.release;
   if (!r || r.phase === "current" || r.phase === "app-too-old") return null;
   const of = r.progress?.of ?? 0, size = megabytes(of);   // (T1696) the app's one size function: the same download is one size everywhere
   switch (r.phase) {
     case "waiting-wifi":
-      return { phase: r.phase, title: B.title, text: r.queued ? B.waiting(size) : B.held(size), label: B.label.waiting, counts: true,
+      return { phase: r.phase, title: B.title, text: r.queued ? (ios ? B.waitingIos : B.waiting)(size) : B.held(size), label: B.label.waiting, counts: true,
                action: { kind: "download", label: B.download,
                          confirm: mobileDataAsk(of) } };
     case "downloading": {
@@ -306,4 +321,26 @@ export function releaseNoticeVM(r: UpdateReleaseInput | null): ReleaseNoticeVM |
       return { phase: r.phase, title: B.title, text: B.ready, label: B.label.ready, counts: true,
                action: { kind: "apply", label: B.apply } };
   }
+}
+
+/**
+ * (T1980, Dawson 2026-12-25 on q-words-118: "Yes, and say how old they are") THE WEBSITE OPENED THE RULES IT KEPT, because the newest ones did
+ * not come in a few seconds. Dawson 2026-12-25 on the words: "Use them all".
+ */
+export const KEPT_RULES_WORDS = {
+  old: (day: string, days: number) => `Rules saved ${days === 0 ? "today" : days === 1 ? "yesterday" : `on ${day}, ${days} days ago`}.`,
+  looks: "The app looks for newer rules.",
+} as const;
+
+/**
+ * The line over an app that opened its kept rules (`at`: when the server last gave them, ms), or null: none were opened, or the server said
+ * since that they are still the newest (`newest`; nothing else takes the line away). `load`: newer ones are downloaded, and a press opens them.
+ */
+export function keptRulesLine(at: number | null, r: { readonly phase: UpdateReleaseInput["phase"]; readonly newest?: boolean } | null, now: number): { line: string; load: string | null } | null {
+  if (at === null || r?.newest) return null;
+  const day = (ms: number) => { const f = bcFields(ms); return Date.UTC(f.year, f.month - 1, f.day) / 86_400_000; };
+  const days = Math.max(0, day(now) - day(at));
+  const old = KEPT_RULES_WORDS.old(bcDayWords(at), days);
+  // the popup's own words, for a person who has a water open, or said "Later" to it
+  return r?.phase === "ready" ? { line: `${old} ${UPDATE_WORDS.popup.text}`, load: UPDATE_WORDS.popup.apply } : { line: `${old} ${KEPT_RULES_WORDS.looks}`, load: null };
 }

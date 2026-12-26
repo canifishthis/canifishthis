@@ -57,27 +57,39 @@ describe("whereNotOf: the day's standing rules with a `where` heading", () => {
   const fishway = view(3351, {}, { where: w, plain: "No fishing within 23 m (75 ft) of a fishway.", book: [[9, 11]] });
   const bare = view(9001, {}, { where: w, plain: null, book: [[9, 11]] }, 3351);
   const elsewhere = view(9002, {}, { where: null }, 3351);
+  const none = { rules: indexOf([]), ruleset: { reach: [] } } as unknown as RegsInputs;
   it("the data's sentence with 'No fishing: ' and no stop; no sentence → the verbatim lower-cased", () => {
     expect(whereWords(fishway)).toBe("No fishing: within 23 m (75 ft) of a fishway");
     expect(whereWords(bare)).toBe("No fishing: within 23 m downstream of the lower entrance to any fishway, canal, obstacle or leap");
   });
+  // (T1723, owner 2026-12-22 "A: In 'Where you can't fish'")
+  it("a town's docks and beaches come first, each with the town's name on its link, whatever the date", () => {
+    const cited = (body: string) => ({ link: "x.example", url: "https://x.example/1", quote: "q", body, place: "shore_place" as const });
+    const pier = view(9101, {}, { where: w, plain: "No fishing from Hall Street Pier.", book: [], cited: cited("City of Nelson") }, 3351);
+    const beach = view(9102, {}, { where: w, plain: "No fishing at swimming beaches, May 1 to October 1.", book: [], cited: cited("Town of Osoyoos") }, 3351);
+    const inp = { rules: indexOf([fishway, pier, beach]), ruleset: { reach: [3351, 9101, 9102] } } as unknown as RegsInputs;
+    const vm = whereNotOf(settled({ standing: [fishway, pier] }), inp)!;
+    expect(vm.items.map((x) => plain(x.text))).toEqual(["No fishing: from Hall Street Pier City of Nelson ↗",
+      "No fishing: at swimming beaches, May 1 to October 1 Town of Osoyoos ↗", "No fishing: within 23 m (75 ft) of a fishway B.C. Synopsis p.9 ↗"]);
+    expect(whereNotOf(settled({ standing: [], status: { status: "closed", closing: [], strip: 1 } as unknown as DisplayFrame }), inp)).toBeNull();
+  });
   it("heading, scope null for the plain heading, each item with its book and rule key; rules with no `where` are not here", () => {
-    const vm = whereNotOf(settled({ standing: [fishway, elsewhere, bare] }))!;
+    const vm = whereNotOf(settled({ standing: [fishway, elsewhere, bare] }), none)!;
     expect([vm.heading, vm.scope, ...vm.items.map((i) => [plain(i.text), i.rule])]).toEqual([w, null,
       ["No fishing: within 23 m (75 ft) of a fishway B.C. Synopsis p.9 ↗", fishway.key],
       ["No fishing: within 23 m downstream of the lower entrance to any fishway, canal, obstacle or leap B.C. Synopsis p.9 ↗", bare.key]]);
   });
   it("only the FIRST heading's group (the prototype's first .caveats block); another heading is the scope", () => {
     const near = view(9003, {}, { where: "Near the dam", plain: "No fishing near the dam.", book: [] }, 3351);
-    const vm = whereNotOf(settled({ standing: [near, fishway] }))!;
+    const vm = whereNotOf(settled({ standing: [near, fishway] }), none)!;
     expect([vm.heading, vm.scope, vm.items.map((i) => plain(i.text))]).toEqual([w, "Near the dam", ["No fishing: near the dam"]]);
   });
   it("drawn on an open day; never on a closed day (owner 2026-11-04), with no status (no key) or on a tidal day; none → null", () => {
-    expect(whereNotOf(settled({ standing: [fishway], status: { status: "own" } as unknown as DisplayFrame }))).not.toBeNull();
-    expect(whereNotOf(settled({ standing: [fishway], status: { status: "closed", closing: [], strip: 1 } as unknown as DisplayFrame }))).toBeNull();
-    expect(whereNotOf(settled({ standing: [fishway], status: null }))).toBeNull();
-    expect(whereNotOf(settled({ standing: [fishway], status: { status: "tidal" } as unknown as DisplayFrame }))).toBeNull();
-    expect(whereNotOf(settled({ standing: [elsewhere] }))).toBeNull();
+    expect(whereNotOf(settled({ standing: [fishway], status: { status: "own" } as unknown as DisplayFrame }), none)).not.toBeNull();
+    expect(whereNotOf(settled({ standing: [fishway], status: { status: "closed", closing: [], strip: 1 } as unknown as DisplayFrame }), none)).toBeNull();
+    expect(whereNotOf(settled({ standing: [fishway], status: null }), none)).toBeNull();
+    expect(whereNotOf(settled({ standing: [fishway], status: { status: "tidal" } as unknown as DisplayFrame }), none)).toBeNull();
+    expect(whereNotOf(settled({ standing: [elsewhere] }), none)).toBeNull();
   });
 });
 

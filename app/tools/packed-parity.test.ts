@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CLIMATE_FORMAT, clim3, decodeDownBlock, decodeNear, DOWN_FORMAT, downSlot, encodeDownBlock, encodeNear,
-         invertNear, NEAR_FORMAT, unclim3, type DownRow } from "../packages/data/src/release/packed";
+         invertNear, NEAR_FORMAT, unclim3, withRest, type DownRow } from "../packages/data/src/release/packed";
 import { PACK_FILES } from "../packages/data/src/pack.generated";
 import { pentadsOf } from "../packages/data/src/sql/shared";
 
@@ -17,6 +17,8 @@ const fx = JSON.parse(readFileSync(join(__dirname, "../packages/data/dev/packed-
   down: { block: number; rows: [number, number, number | null, 1 | null][]; hex: string };
   clim: { clim2: string; clim3: string };
 };
+/** (T2021) one pentad of Kootenay Lake as the release ships it: 531.182, 531.571, 531.798, 531.862, 531.904 m */
+const TALL = { bands: "010426272828286060606060", rest: "0104d38b776a25312cb2b0ae" };
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const bytes = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (x) => parseInt(x, 16));
 
@@ -71,6 +73,16 @@ describe("clim/3 parity with the pipeline writer (T686)", () => {
     expect(hex(clim3(bytes(fx.clim.clim2)))).toBe(fx.clim.clim3);
     expect(hex(unclim3(bytes(fx.clim.clim3)))).toBe(fx.clim.clim2);
   });
+  it("(T2021) a tall level's rest is added to its bands: Kootenay Lake's middle, high and very high are three numbers again", () => {
+    // what `clim_rest` ships (pipeline test_a_tall_levels_rest_brings_back_its_millimetres): one pentad, bands and rest
+    const two = withRest(bytes(TALL.bands), bytes(TALL.rest));
+    expect(pentadsOf(bytes(TALL.bands), "clim/3")[4]).toEqual([531, 531.5, 532, 532, 532]);
+    expect(pentadsOf(two, "clim/3")[4]!.map((v) => v.toFixed(3))).toEqual(["531.182", "531.571", "531.798", "531.862", "531.904"]);
+    expect(() => pentadsOf(two.subarray(0, two.length - 1), "clim/3")).toThrow(/clim\/3/);
+    const other = Uint8Array.from(two); other[TALL.bands.length / 2 + 1] = 5;      // the rest of another day
+    expect(() => pentadsOf(other, "clim/3")).toThrow("clim/3: the bands and their rest are not of the same days (pentad 4)");
+  });
+
   it("pentadsOf reads clim/3 to the same bands as its clim/2", () => {
     expect(pentadsOf(bytes(fx.clim.clim3), "clim/3")).toEqual(pentadsOf(bytes(fx.clim.clim2), "clim/2"));
     expect(pentadsOf(bytes(fx.clim.clim3), "clim/3")[1]).toEqual([1.25, 2.5, 2, 39.5, 65504]);

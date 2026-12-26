@@ -1989,7 +1989,7 @@ def datasets() -> dict:
         "fish_observations": {"type": "WFS", "source": "WHSE_FISH.FISS_FISH_OBSRVTN_PNT_SP",
                               "dest": SOURCE.fish_observations, "layer": "fish_observations",
                               "fields": ["FISH_OBSERVATION_POINT_ID", "WBODY_ID", "SPECIES_CODE", "POINT_TYPE_CODE",
-                                         "OBSERVATION_DATE", "AGENCY_NAME", "SOURCE", "ACTIVITY_CODE",
+                                         "OBSERVATION_DATE", "AGENCY_NAME", "SOURCE", "SOURCE_REF", "ACTIVITY_CODE",
                                          "LIFE_STAGE_CODE", "SPECIES_NAME", "WATERBODY_IDENTIFIER", "WATERBODY_TYPE",
                                          "GAZETTED_NAME", "NEW_WATERSHED_CODE", "GEOMETRY"]},
         # Lake Inventory Surveys (depths, Secchi, shoal, elevation, report link), ~8.7k rows.

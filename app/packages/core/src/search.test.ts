@@ -101,6 +101,11 @@ describe("where a water is described from", () => {
       .toBe("Stump Flat");
   });
 
+  it("never a boat launch or a plateau as big as a region: the next place, and nothing with no other (T1815)", () => {
+    expect([describeBy([p("Boat Launch", "locality", 0), p("Atlin", "village", 17)])?.name, describeBy([p("Interior Plateau", "locality", 2)]),
+            describeBy([p("Forbidden Plateau", "locality", 2)])?.name]).toEqual(["Atlin", null, "Forbidden Plateau"]);
+  });
+
   it("says so in one composed phrase", () => {
     expect(wherePhrase({ name: "Fernie", km: 0.44 })).toBe("near Fernie · under 1 km");
     expect(wherePhrase({ name: "Gold River", km: 12.06 })).toBe("near Gold River · 12 km");
@@ -137,7 +142,7 @@ describe("(T48) the top bar's search field and its results sheet", () => {
         backToAll: "Back to all results",
         near: "Water near Hope",
         nearFailed: "Could not read what is near this town.",
-        placeSub: "Town · every named water around it",
+        placeSub: "Town · every named freshwater lake and river around it",
         show: "Show Hope on the map",
         showPlace: "Show Hope, 5 km N of Hope, on the map",
         placeholders: 8,

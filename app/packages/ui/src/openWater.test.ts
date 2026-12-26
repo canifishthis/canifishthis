@@ -3,9 +3,11 @@
  * Map tab produce routes that are equal except `view` (and the tab underneath, which is where each came from).
  */
 import { setFailureSink } from "@app/core";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ItemId, WaterSource, SectionId } from "@app/data";
-import { openTap, openWater, waterOpener } from "./openWater";
+import type { WaterAsk } from "./openAsk";
+import { OPENING_AFTER_MS, openTap, openWater, waterOpener } from "./openWater";
+import { landWater, type PlaceReads } from "./place";
 import { HOME, frameViews, reduce, waterFrame, type Route, type RouteAction } from "./route";
 
 const VEDDER = "gnis:3062" as ItemId;
@@ -13,6 +15,13 @@ const AT = { lat: 49.1, lon: -121.9 };
 const source = { itemForSection: async (s: SectionId) => (s === (77 as SectionId) ? VEDDER : null) };
 const condMap: Route = reduce(HOME, { type: "tab", tab: "conditions" });
 const mapTab: Route = HOME;
+/** The open release's landing rule over a release that holds VEDDER in `n` parts (null: it does not hold it). */
+/** `out`: (T1922) a part outside B.C. */
+const landIn = (n: number | null, out = -1) => {
+  const store = { itemOrd: async () => (n === null ? null : 7), parts: async () => Array.from({ length: n ?? 0 }, (_, partIx) => ({ partIx, tidal: false, akey: partIx === out ? null : partIx })),
+                  siblingOrds: async (o: number) => [o], entriesShown: async () => n ?? 0 } as unknown as PlaceReads;
+  return (w: WaterAsk) => landWater(w, store, source);
+};
 
 describe("openTap: a map tap, resolved in one place", () => {
   it("the same tap from either map: equal routes but for `view` and the tab each returns to", async () => {
@@ -174,6 +183,23 @@ describe("(T58) the opener: a split lake's areas, and a late lookup dropped", ()
   });
 });
 
+describe("(T1698) a notice pressed in the bell opens the water where the notice is", () => {
+  afterEach(() => setFailureSink(null));
+  it("one part or several: the Regulations of the first; all, none known or a failed read (reported): as any open by id", async () => {
+    const said: string[] = [];
+    setFailureSink((e) => { said.push(String(e)); });
+    const open = async (parts: () => Promise<readonly number[] | null>) => {
+      let r: Route = HOME;
+      const { routed } = await waterOpener(source, (a) => { r = reduce(r, a); }, { now: () => r, land: landIn(3) }).ask({ item: VEDDER, view: "regs", covers: parts });
+      const f = waterFrame(r)!;
+      return [routed, f.view, f.part, f.whole ?? false];
+    };
+    expect(await Promise.all([open(async () => [2]), open(async () => [1, 2]), open(async () => null), open(async () => { throw new Error("no lines"); })]))
+      .toEqual([[true, "regs", 2, false], [true, "regs", 1, false], [true, "regs", null, false], [true, "regs", null, false]]);
+    expect(said).toEqual(["Error: no lines"]);
+  });
+});
+
 describe("(T203, T747) a search result ALWAYS lands on the water's Map, on the part its bar names", () => {
   it("from the Map tab and from Conditions alike: the Map view, NOT whole (the frame's part), search consumed", () => {
     const sent: RouteAction[] = [];
@@ -214,22 +240,22 @@ describe("(T925) every named water opens with its Map view, however it is opened
     expect(sent.some((a) => "solo" in a)).toBe(false);
   });
 
-  it("(T1034) an open by id carries the part a link names; none asked: the water's own part", () => {
+  it("(T1034) with no release open, an ask carries the part a link names, at once; none asked: the water's own part", () => {
     const sent: RouteAction[] = [];
     const opener = waterOpener(source, (a) => sent.push(a));
-    opener.item(VEDDER, "map", 1);
+    void opener.ask({ item: VEDDER, view: "map", part: 1 });
     opener.item(VEDDER, "map");
     expect(sent.map((a) => (a as { part?: number | null }).part)).toEqual([1, null]);
   });
 
-  it("(T1038) an open by id says when it has routed: at once, after the part check, or false when overtaken", async () => {
+  it("(T1038) an ask says when it has routed: at once, after the part check, or not when overtaken", async () => {
     const sent: RouteAction[] = [];
-    expect(await waterOpener(source, (a) => sent.push(a)).item(VEDDER, "map")).toBe(true);
-    const opener = waterOpener(source, (a) => sent.push(a), { partCount: async () => 3 });
-    expect(await opener.item(VEDDER, "map", 2)).toBe(true);
-    const slow = opener.item(VEDDER, "map", 1);
-    void opener.item(VEDDER, "regs");                                       // overtakes the one still checking its part
-    expect(await slow).toBe(false);
+    expect((await waterOpener(source, (a) => sent.push(a)).ask({ item: VEDDER, view: "map" })).routed).toBe(true);
+    const opener = waterOpener(source, (a) => sent.push(a), { land: landIn(3) });
+    expect((await opener.ask({ item: VEDDER, view: "map", part: 2 })).routed).toBe(true);
+    const slow = opener.ask({ item: VEDDER, view: "map", part: 1 });
+    opener.item(VEDDER, "regs");                                       // overtakes the one still checking its part
+    expect((await slow).routed).toBe(false);
   });
 
   it("(T1034) a link's part is checked against the water's parts: in range it opens there; out of range it is reported and the water opens without it", async () => {
@@ -237,40 +263,66 @@ describe("(T925) every named water opens with its Map view, however it is opened
     const off = setFailureSink((e) => seen.push(String((e as Error).message)));
     try {
       const sent: RouteAction[] = [];
-      const opener = waterOpener(source, (a) => sent.push(a), { partCount: async () => 3 });
-      opener.item(VEDDER, "map", 2);
-      await new Promise((r) => setTimeout(r, 0));
-      opener.item(VEDDER, "map", 99);
-      await new Promise((r) => setTimeout(r, 0));
+      const opener = waterOpener(source, (a) => sent.push(a), { land: landIn(3) });
+      await opener.ask({ item: VEDDER, view: "map", part: 2 });
+      await opener.ask({ item: VEDDER, view: "map", part: 99 });
       expect(sent.map((a) => (a as { part?: number | null }).part)).toEqual([2, null]);
-      expect(seen).toEqual([`app link: part=99 but ${VEDDER} has 3 part(s): opened without a part`]);
+      expect(seen).toEqual([`link: part=99 but ${VEDDER} has 3 part(s): opened without a part`]);
       // a water the release does not know: the same
       seen.length = 0; sent.length = 0;
-      waterOpener(source, (a) => sent.push(a), { partCount: async () => null }).item(VEDDER, "map", 0);
-      await new Promise((r) => setTimeout(r, 0));
-      expect([sent.map((a) => (a as { part?: number | null }).part), seen.length]).toEqual([[null], 1]);
+      await waterOpener(source, (a) => sent.push(a), { land: landIn(null) }).ask({ item: VEDDER, view: "map", part: 0 });
+      expect([sent.map((a) => (a as { part?: number | null }).part), seen]).toEqual([[null], [`link: part=0 but ${VEDDER} has no part(s): opened without a part`]]);
     } finally { off(); }
   });
 
-  it("(T1140, owner 2026-12-16 \"B: first part + list\") a PLAIN link: several parts open the Map, list open; one part as asked", async () => {
+  // MUTATION: open the piece outside B.C.
+  it("(T1922) a tap on water outside B.C. opens nothing, named or not; a link to such a part opens the nearest one in B.C.", async () => {
     const sent: RouteAction[] = [];
-    const several = waterOpener(source, (a) => sent.push(a), { plainMap: async () => true });
-    expect(await several.item(VEDDER, "regs", null, false, undefined, true)).toBe("map");   // no page start to hand
-    const one = waterOpener(source, (a) => sent.push(a), { plainMap: async () => false });
-    expect(await one.item(VEDDER, "regs", null, false, undefined, true)).toBe(true);
-    // not plain (a link naming its view): never asked, opens as it asks
-    expect(await several.item(VEDDER, "regs")).toBe(true);
-    expect(sent).toEqual([openWater({ item: VEDDER, view: "map", parts: true }), openWater({ item: VEDDER, view: "regs" }),
+    const out = new Set<number>([77]);
+    const opener = waterOpener(source, (a) => sent.push(a), { outside: async (_i, sid) => out.has(sid), land: landIn(3, 0) });
+    expect(await opener.tap((77 as SectionId), null, "regs")).toBe(false);
+    expect(sent).toEqual([]);
+    out.clear();
+    expect(await opener.tap((77 as SectionId), null, "regs")).toBe(true);
+    await opener.ask({ item: VEDDER, view: "map", part: 0 });
+    await opener.ask({ item: VEDDER, view: "map", part: 2 });
+    expect(sent.slice(1).map((a) => (a as { part?: number | null }).part)).toEqual([1, 2]);
+  });
+  // MUTATION: await the outside check first -> the page's own reads start after it (T737)
+  it("(T1922, T737) a tap asks what its page waits on beside the outside check, never after it", async () => {
+    const log: string[] = [];
+    let say!: (b: boolean) => void;
+    const opener = waterOpener(source, () => log.push("open"), { unnamed: () => log.push("unnamed"), partOf: async () => { log.push("part"); return null; },
+      outside: () => new Promise<boolean>((r) => { say = r; }) });
+    for (const sid of [5, 77]) {
+      const tapped = opener.tap(sid as SectionId, null, "regs");
+      await new Promise((r) => setTimeout(r, 0));
+      say(false);
+      expect(await tapped).toBe(true);
+    }
+    expect(log).toEqual(["unnamed", "open", "part", "open"]);
+  });
+
+  it("(T1140, owner 2026-12-16 \"B: first part + list\") a PLAIN link: several parts open the Map, list open; one part, its page", async () => {
+    const sent: RouteAction[] = [];
+    const several = waterOpener(source, (a) => sent.push(a), { land: landIn(3) }), one = waterOpener(source, (a) => sent.push(a), { land: landIn(1) });
+    const plain = { item: VEDDER, view: "regs", plain: true } as const;
+    expect([(await several.ask(plain)).paged, (await one.ask(plain)).paged]).toEqual([false, true]);   // the list of parts takes no page start
+    // not plain (a link naming its view): opens as it asks
+    expect((await several.ask({ item: VEDDER, view: "regs" })).paged).toBe(true);
+    expect(sent).toEqual([openWater({ item: VEDDER, view: "map", parts: true }), openWater({ item: VEDDER, view: "regs", part: 0 }),
                           openWater({ item: VEDDER, view: "regs" })]);
-    expect(sent[0]).toMatchObject({ type: "openWater", view: "map", parts: true, part: null });
     // a read that fails is reported and the link opens as it asks
     const seen: unknown[] = [];
     const off = setFailureSink((e) => seen.push(e));
     try {
       sent.length = 0;
-      await waterOpener(source, (a) => sent.push(a), { plainMap: async () => { throw new Error("no store"); } })
-        .item(VEDDER, "regs", null, false, undefined, true);
+      await waterOpener(source, (a) => sent.push(a), { land: async () => { throw new Error("no store"); } }).ask(plain);
       expect([sent, seen.length]).toEqual([[openWater({ item: VEDDER, view: "regs" })], 1]);
+      // (T1034) and with no part: the one it names could not be checked, and a part the water has not breaks its page
+      sent.length = 0;
+      await waterOpener(source, (a) => sent.push(a), { land: async () => { throw new Error("no store"); } }).ask({ item: VEDDER, view: "map", part: 99 });
+      expect(sent).toEqual([openWater({ item: VEDDER, view: "map" })]);
     } finally { off(); }
   });
 
@@ -281,5 +333,69 @@ describe("(T925) every named water opens with its Map view, however it is opened
     opener.item(VEDDER, "map");
     // warmed first, then dispatched: the same order T221's solo question gave
     expect(warmed).toEqual([VEDDER, "|", VEDDER, "|"]);
+  });
+});
+
+describe("(T1929) a tapped water still being looked up after half a second: its page opens with the fish", () => {
+  const at = () => {
+    vi.useFakeTimers();
+    let come!: (i: ItemId | null) => void, r: Route = HOME;
+    const seen: (string | null)[] = [], sent: RouteAction[] = [];
+    const src = { itemForSection: () => new Promise<ItemId | null>((f) => { come = f; }) };
+    const o = waterOpener(src, (a) => { sent.push(a); r = reduce(r, a); }, { now: () => r, opening: (x) => { seen.push(x && x.view); } });
+    return { o, seen, sent, come: (i: ItemId | null) => { come(i); return vi.advanceTimersByTimeAsync(0); }, leave: () => { r = reduce(r, { type: "tab", tab: "more" }); } };
+  };
+  afterEach(() => { vi.useRealTimers(); });
+  const SID = 5 as SectionId;
+  it("after half a second, until the water opens", async () => {
+    const t = at();
+    void t.o.tap(SID, null, "conditions");
+    await vi.advanceTimersByTimeAsync(OPENING_AFTER_MS - 1);
+    expect(t.seen).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect([t.seen, t.sent.length]).toEqual([["conditions"], 0]);
+    await t.come(VEDDER);
+    expect([t.seen, t.sent.map((a) => a.type)]).toEqual([["conditions", null], ["openWater"]]);
+  });
+  it("a quick look-up shows none", async () => {
+    const t = at();
+    void t.o.tap(SID, null, "regs");
+    await t.come(VEDDER);
+    await vi.advanceTimersByTimeAsync(OPENING_AFTER_MS * 2);
+    expect([t.seen, t.sent.length]).toEqual([[], 1]);
+  });
+  it("closed by the reader: the page goes, and the late answer opens nothing", async () => {
+    const t = at();
+    void t.o.tap(SID, null, "regs");
+    await vi.advanceTimersByTimeAsync(OPENING_AFTER_MS);
+    t.o.cancel();
+    await t.come(VEDDER);
+    expect([t.seen, t.sent]).toEqual([["regs", null], []]);
+  });
+  it("a picked search result says whether it opened: closed while still being looked up, no", async () => {
+    vi.useFakeTimers();
+    let come!: (p: { part: number; parts: boolean }) => void;
+    const o = waterOpener(source, () => {}, { searchPart: () => new Promise((f) => { come = f; }) });
+    const closed = o.searched(VEDDER);
+    o.cancel(); come({ part: 1, parts: false });
+    const opened = o.searched(VEDDER);
+    come({ part: 1, parts: false });
+    expect([await closed, await opened]).toEqual([false, true]);
+  });
+  it("the reader went elsewhere before it: none", async () => {
+    const t = at();
+    void t.o.tap(SID, null, "regs");
+    t.leave();
+    await vi.advanceTimersByTimeAsync(OPENING_AFTER_MS);
+    expect(t.seen).toEqual([]);
+  });
+  it("a second tap overtakes the first: one page, taken away once", async () => {
+    const t = at();
+    void t.o.tap(SID, null, "regs");
+    await vi.advanceTimersByTimeAsync(OPENING_AFTER_MS);
+    void t.o.tap(6 as SectionId, null, "conditions");
+    await vi.advanceTimersByTimeAsync(OPENING_AFTER_MS);
+    await t.come(VEDDER);
+    expect([t.seen, t.sent.length]).toEqual([["regs", null, "conditions", null], 1]);
   });
 });

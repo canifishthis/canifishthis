@@ -4,7 +4,7 @@
  * values and all 134 golden taps) is app/conformance/src/regs/inputs.release.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import type { CellIds, DisplayFrame, ExportRule, LicenceValue, Moment, Picker, RuleFacts } from "@app/core";
+import type { ByLaw, CellIds, DisplayFrame, ExportRule, LicenceValue, Moment, Picker, RuleFacts } from "@app/core";
 import { displayByDay, loadRegsInputs, RegsInputsError, targetFor, type InputsStore } from "./inputs";
 import type { CarriedNote, PartRow, StoredRule } from "./reads";
 
@@ -26,9 +26,10 @@ const cell = (ladder: number, display: number): CellIds => ({ ladder, rows: 1, g
 const YEAR_A = { holds: { designations: [20] } } as unknown as LicenceValue, YEAR_B = { holds: { designations: [] } } as unknown as LicenceValue;
 const STELLAKO: CarriedNote = { unitName: "Stellako River", classified: "II", when: null, through: ["Endako River"],
                                 year: [[1, YEAR_A], [170, YEAR_B]] };
+const LAW_NOTE: ByLaw = { unitName: "Stellako River", through: [["gnis:1", "Test River"]] };
 const NOTE = { unitName: "Stellako River", classified: "II", when: null, through: ["Endako River"] };
 
-function fake(o: { openGroup?: boolean; tidalPiece?: boolean; oldRelease?: boolean; notes?: boolean; carried?: boolean } = {}) {
+function fake(o: { openGroup?: boolean; tidalPiece?: boolean; oldRelease?: boolean; notes?: boolean; carried?: boolean; law?: boolean } = {}) {
   const asked: string[] = [];
   const log = <T>(what: string, v: T): Promise<T> => { asked.push(what); return Promise.resolve(v); };
   const parts: PartRow[] = [
@@ -73,6 +74,8 @@ function fake(o: { openGroup?: boolean; tidalPiece?: boolean; oldRelease?: boole
                                                                [4098, "Lake note."]] : [])),
     // (T973) `carried`: cw-through carries the Stellako's unit on 4100 / 4103 (part 0 of three sections) and 4098
     carriedUnits: () => log("carriedUnits", new Map(o.carried ? [[4100, STELLAKO], [4103, STELLAKO], [4098, STELLAKO]] : [])),
+    // (T1940) `law`: cw-through says the class is the law's word on 4103 (part 0 of three sections) and 4098
+    lawNotes: () => log("lawNotes", new Map(o.law ? [[4103, LAW_NOTE], [4098, LAW_NOTE]] : [])),
     partLengths: (ord: number, partIx: number) => log(`partLengths ${ord} ${partIx}`,
       new Map(((partIx === 0 ? [4103, 4101, 4100] : partIx === 1 ? [4097] : [4102]) as number[]).map((sid) => [sid, null]))),
     place: (ix: number) => log(`place ${ix}`, { place: ix, regions: ["5"], label: "Region 5",
@@ -249,6 +252,22 @@ describe("targetFor: the part a tap opens", () => {
   });
   it("an unknown water", async () => {
     await expect(targetFor(fake().store, "nope", null)).rejects.toEqual(new RegsInputsError("regs: no water nope in the regs store"));
+  });
+});
+
+describe("(T1940) loadRegsInputs: the classes that are the law's word (release cw-through section_law)", () => {
+  it("a section's is its own; a part's is its first section's that has one; none: null", async () => {
+    const { store } = fake({ law: true });
+    const at = (t: Parameters<typeof loadRegsInputs>[1]) => loadRegsInputs(store, t, JUN15, "Monday", 2026).then((i) => i.byLaw);
+    expect(await at({ kind: "section", handle: 4098 })).toBe(LAW_NOTE);
+    expect(await at({ kind: "section", handle: 4097 })).toBeNull();
+    expect(await at({ kind: "part", item: "gnis:1", partIx: 0 })).toBe(LAW_NOTE);
+    expect(await at({ kind: "part", item: "gnis:1", partIx: 1 })).toBeNull();
+  });
+  it("a release without the tables: null, and no part's sections are read for it", async () => {
+    const { store, asked } = fake();
+    expect((await loadRegsInputs(store, { kind: "part", item: "gnis:1", partIx: 0 }, JUN15, "Monday", 2026)).byLaw).toBeNull();
+    expect(asked.filter((a) => a.startsWith("partLengths"))).toEqual([]);
   });
 });
 

@@ -1,10 +1,10 @@
 # T1645 — Show the salmon rules DFO prints only in fishery notices
 
-Status: OPEN — approved by the owner; step 1 built
+Status: OPEN — approved by the owner; step 1 merged (PR 1132), step 2 in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1645 | Show the salmon rules DFO prints only in fishery notices | OPEN | — | step 1 on staging, then live; steps 2 and 3 |
+| T1645 | Show the salmon rules DFO prints only in fishery notices | OPEN | `6573efa28` (step 1) | deploy step 1 (staging, then production); steps 2 and 3 |
 
 Release: next release
 Affects: both apps, data
@@ -22,7 +22,7 @@ those pages. On 2026-12-22 the app read "Open" for salmon where a notice closes 
 Both were also closed in 2025-26, so new notices are likely every year. The Silver Salmon one comes late: July 30
 in 2025, July 24 in 2026.
 
-## Step 1: a warning (this pull request)
+## Step 1: a warning (PR 1132, merged 2026-12-22)
 - `data/curated/dfo_salmon/notices.json` holds the approved notices, in DFO's words, each with the waters it names.
 - The feeds worker shows each one as the app's existing banner "A DFO rule to check on this water". No water opens
   or closes by it: the page still reads what the region page says. No new words, no app release, no data release.
@@ -35,9 +35,36 @@ in 2025, July 24 in 2026.
 
 Order: the worker first, then the input (`sync-inputs.sh` refuses a format the deployed worker does not list).
 
-## Step 2: the closed answer (data release)
-- The B.C. part of the Yukon River drainage as a place of its own, over the region's rule.
-- Silver Salmon River and Kuthai Lake: needs a new boundary at Kuthai Lake's outlet, a proposal for the owner to approve.
+Seen on staging, 2026-12-22 (Salmon view, computer): the "Check rule" stripe is on Silver Salmon River and on the creeks beside Atlin Lake. **Lakes
+have none:** Kuthai Lake and Atlin Lake are plain "Keep salmon" green until their page is opened, where the banner is. The stripe was built for
+streams only (T759). 132 of the 290 waters are lakes. A mark for lakes is a new look: the owner picks from proposals first.
+
+## Step 2: the closed answer (data release, this pull request)
+- `data/curated/dfo_salmon/notice_places.json` holds the notices' own places: the B.C. part of the Yukon River drainage
+  (Freshwater Atlas code 800), and Silver Salmon River up to Kuthai Lake. The first is a proposal until the owner has seen it. `closes` in `notices.json` says which fish, in which of the
+  notice's words. A notice only closes; it never opens.
+- The place stands before every DFO place of its waters, for the fish it names. Other fish read the region page as before.
+- The build stops when a notice's place binds no water, has no notice, or a notice names no place.
+- The live feed says closed while the notice is in force. Once it is over and no new one is approved it says "check DFO" for
+  150 days, but only where no page row names the water: Swift River keeps its own closure. The banner comes back too, for the
+  waters a page names (the Taku's row covers Silver Salmon River). The words of that line are a
+  proposal. A phone with no feed keeps the closure, with its dates.
+- Order: the worker (it reads the old and the new file), then the data release, then the day it went live in `live` (top of
+  `notices.json`, by place) and a sync. Until that sync the waters read as today, with the banner. After it the banner stays beside
+  the closed answer: the release needs app 1.1.0, and a phone still on 1.0.0 reads "Open" there and has no other warning (bug hunt
+  r105-switch-1; it was to end after 30 days). An up-to-date app then says closed, and that the rule is "not placed on the map yet":
+  safe, not tidy; ending it there is an app change for later. Phones on the older release also read "DFO lists 1 place in Region 6 that are not in this app yet" until they update.
+- `live` stands beside the notices, one day a place, so a renewal never loses it; both checkers refuse a closing notice whose place
+  it does not name. A place that names a water the atlas has not stops the reach run.
+- Known and left: the creek's cut is on no registry item, so no promote guard says when an atlas build moves it (382 m of creek).
+- Known and left: a notice approved before its first day shows in the feed only from that day. While the feed does not speak for a
+  place (before its `live` day, or once a notice is removed), the card's Source still prints the notice's words under the page's answer.
+- **Silver Salmon River ends at Kuthai Lake.** Asked "Close all of Silver Salmon River to salmon, or only below Kuthai Lake?" the
+  owner chose "Close only up to Kuthai Lake" and wrote "No use the actual location dfo said" (2026-12-22, RULINGS E91). Closed:
+  the river from the Nakina to the creek that drains the lake (25.1 of its 44.0 km), that creek (382 m), and the lake. The 18.9
+  km above, and the creeks into the lake, keep the Taku page's rules. The creek has no
+  name, so the reach run gives it an item of its own, that no screen sees. Two new cuts in `waters/cuts.json`: this step needs an atlas
+  build before its reach run (PR 1141 needs one too). Until the release, the banner shows on the whole river, in DFO's words.
 - Before any Taku sockeye opening is read, Silver Salmon River must be its own place, or the opening would cover it.
   FN0780 prints that opening's first day as "July 15, 2025" and its last as "September 01, 2026": the year needs a person.
 
@@ -46,8 +73,15 @@ The worker reads DFO's notice lists, a free model proposes water, fish, dates an
 quote against the notice, and the owner accepts or rejects on one page. Nothing reaches the app before he accepts. A notice that
 needs a new place cannot be accepted there. First test: this year's 36 notices, against the reading made by hand.
 
+**Owed, a notice that says catch and release.** FN1167, chum on the Squamish, Ashlu, Cheakamus and Mamquam, October 30 to December
+31, 2026: the notice says catch and release, DFO's page says non-retention, and the app reads closed. Asked "When the notice says
+“catch and release only”, what should the app say?" the owner picked, on the findings page (q-salmon-1, 2026-12-23): "Catch and
+release :: Once the app can read the notices. Until then it stays closed, the safe side." Step 3 as built does not do it: an
+accepted notice is a banner and opens no water, and a notice DFO's page links is not asked about.
+
 ## Not found by this
 Until step 3, a notice sent after 2026-12-22, or one DFO changes or cancels, is not noticed by anything.
 
 ## Tests
-`app/workers/feeds/test/dfo.notices.test.ts`, `pipeline/tests/test_dfo_notices.py`.
+`app/workers/feeds/test/dfo.notices.test.ts`, `pipeline/tests/test_dfo_notices.py`,
+`pipeline/tests/test_dfo_notice_places.py`.

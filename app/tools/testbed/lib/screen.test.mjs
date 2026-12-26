@@ -1,14 +1,14 @@
 // (T603) node --test app/tools/testbed/lib/screen.test.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { all, bcDay, blankShare, BLANK_AT, chipProblem, find, idOf, inside, labelProblem, parse, shown, squeezed, cutShort, wayTo, within } from './screen.mjs';
+import { all, bcDay, blankShare, BLANK_AT, chipProblem, find, idOf, inside, labelProblem, pageShift, parse, shown, squeezed, cutShort, wayTo, within } from './screen.mjs';
 
 const node = (id, cls, text, desc, b) => `<node index="0" text="${text}" resource-id="${id}" class="android.widget.${cls}" content-desc="${desc}" bounds="[${b[0]},${b[1]}][${b[2]},${b[3]}]" />`;
 const XML = `<hierarchy>${[
-  node('alert-form-p10', 'RadioButton', '', '9 in 10 days higher', [110, 1579, 479, 1669]),
-  node('', 'TextView', '9 in 10 days higher', '', [149, 1605, 439, 1642]),
-  node('alert-form-p25', 'RadioButton', '', '8 in 10 days higher', [500, 1579, 869, 1669]),
-  node('', 'TextView', '8 in 10 days higher', '', [539, 1605, 900, 1642]),               // runs past its chip
+  node('alert-form-p10', 'RadioButton', '', 'less than 9 of 10 days', [110, 1579, 479, 1669]),
+  node('', 'TextView', 'less than 9 of 10 days', '', [149, 1605, 439, 1642]),
+  node('alert-form-p25', 'RadioButton', '', 'less than 8 of 10 days', [500, 1579, 869, 1669]),
+  node('', 'TextView', 'less than 8 of 10 days', '', [539, 1605, 900, 1642]),               // runs past its chip
   node('alert-me-open', 'Button', '', 'Alert me', [76, 699, 343, 294]),                 // scrolled under the header
   node('visit-card-spot_1', 'Button', '', 'Open this visit: Mon 10 Nov, day not rated, clarity not said.', [47, 825, 406, 914]),
   node('', 'TextView', 'Mon 10 Nov', '', [86, 851, 366, 888]),
@@ -19,7 +19,7 @@ const XML = `<hierarchy>${[
 test('parse: ids, class tail, words unescaped, boxes', () => {
   const ns = parse(XML);
   assert.equal(ns.length, 9);
-  assert.deepEqual(ns[0], { id: 'alert-form-p10', cls: 'RadioButton', text: '', desc: '9 in 10 days higher', checked: false, box: { x0: 110, y0: 1579, x1: 479, y1: 1669 } });
+  assert.deepEqual(ns[0], { id: 'alert-form-p10', cls: 'RadioButton', text: '', desc: 'less than 9 of 10 days', checked: false, box: { x0: 110, y0: 1579, x1: 479, y1: 1669 } });
   // (T1211) a radio's state is read: uiautomator's `checked`
   assert.equal(parse('<hierarchy><node resource-id="regs-paint-salmon" class="a.RadioButton" checked="true" bounds="[0,0][1,1]"/></hierarchy>')[0].checked, true);
   assert.equal(find(ns, 'resource-id="spot-subtitle"').text, 'A & B "c"');
@@ -64,11 +64,11 @@ test('labelProblem / squeezed: empty, off-screen and squeezed one-line labels ar
   const t = (text, b) => parse(`<hierarchy>${node('x', 'TextView', text, '', b)}</hierarchy>`)[0];
   assert.equal(labelProblem(t('Regulations day: Thu 12 Nov, marked on the chart.', [42, 784, 1038, 831]), { screenW: 1080 }), null);
   assert.match(labelProblem(t('', [42, 784, 1038, 831]), {}), /no words/);
-  assert.match(labelProblem(t('Lower than 8 days in 10', [1000, 784, 1200, 831]), { screenW: 1080 }), /off the screen's side/);
-  assert.match(labelProblem(t('Lower than 8 days in 10 for the date', [42, 784, 242, 831]), { screenW: 1080 }), /cut off/);
-  assert.equal(squeezed(t('Lower than 8 days in 10 for the date', [42, 784, 242, 831])), true);
+  assert.match(labelProblem(t('Less water than on 8 of 10 days', [1000, 784, 1200, 831]), { screenW: 1080 }), /off the screen's side/);
+  assert.match(labelProblem(t('Less water than on 8 of 10 days at this time of year', [42, 784, 242, 831]), { screenW: 1080 }), /cut off/);
+  assert.equal(squeezed(t('Less water than on 8 of 10 days at this time of year', [42, 784, 242, 831])), true);
   // the same words wrapped over several lines in a narrow column are whole
-  assert.equal(squeezed(t('Lower than 8 days in 10 for the date', [42, 784, 242, 960])), false);
+  assert.equal(squeezed(t('Less water than on 8 of 10 days at this time of year', [42, 784, 242, 960])), false);
   assert.match(labelProblem(null, { what: 'the trend line' }), /^the trend line: not on screen/);
 });
 
@@ -99,7 +99,7 @@ test('bcDay: B.C.\'s day at UTC−7 all year, named as the app names it', () => 
 
 test('ends: an id the app builds from a variable is named by its fixed part and its tail', () => {
   const ns = parse(XML);
-  assert.equal(find(ns, 'resource-id="alert-form-"', { ends: 'p25' }).desc, '8 in 10 days higher');
+  assert.equal(find(ns, 'resource-id="alert-form-"', { ends: 'p25' }).desc, 'less than 8 of 10 days');
   assert.equal(find(ns, 'resource-id="alert-form-"', { ends: 'p99' }), null);
   assert.equal(all(ns, 'resource-id="visit"', { ends: '-add' }).length, 1);
 });
@@ -127,4 +127,16 @@ test('(T1418) cutShort: a text narrower than its characters need at its known si
   const bad = ns.filter((x) => cutShort(x, { fontPx })).map((x) => `${x.text}@${x.box.x1 - x.box.x0}`);
   assert.deepEqual(bad, ['5 km@80']);
   assert.equal(squeezed(ns[0]), false, 'the old 8 px a character check passes the very box this one fails');
+});
+
+test('(T1637) pageShift: the page under a pinned map, from its own texts', () => {
+  const at = (rows) => rows.map(([text, y]) => ({ id: '', text, desc: '', box: { x0: 40, y0: y, x1: 900, y1: y + 40 } }));
+  const page = [['Coquitlam River', 430], ['Pink salmon', 1300], ['Chum salmon', 1500], ['winter', 1700], ['winter', 1760]];
+  assert.equal(pageShift(at(page), at(page), 1225), 0);
+  // the page scrolled up 300: the name on the pinned map stays, and is not counted (it lies above `below`)
+  const up = [['Coquitlam River', 430], ['Chum salmon', 1200 + 30], ['More about this river', 1900]];
+  assert.equal(pageShift(at(page), at(up), 1225), 270);
+  // a text seen twice says nothing; no text in common: null, never 0
+  assert.equal(pageShift(at([['winter', 1700], ['winter', 1760]]), at([['winter', 1700]]), 1225), null);
+  assert.equal(pageShift(at(page), at([['Report a problem with this water', 2100]]), 1225), null);
 });

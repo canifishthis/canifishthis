@@ -4,7 +4,7 @@ Status: IN PROGRESS — the owner picked the federal map (2026-12-23); built in 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1647 | Check again: reserves missing from the Indigenous land layer | IN PROGRESS | — | the Mac makes the source file, then the 1.1.0 data build |
+| T1647 | Check again: reserves missing from the Indigenous land layer | IN PROGRESS | — | the source file is pinned; the 1.1.0 data build |
 
 Release: this release
 Affects: data, both apps
@@ -99,18 +99,20 @@ Each of the 20 has a verdict and a picture. If the gap is real, the owner gets o
 - `access/check.py` stops a release whose tag counts move over 10 %. Its reserve number is now 1,200, from this estimate and his
   pick; the 10 % is unchanged. The data build measures the real number: write it there, and tell the owner.
 
+- Two reserves near Fort St. John and Dawson Creek have a "?" in the federal name, where a letter was lost. T1921's check stops the
+  build at such a name. They are shown as "Ajeʔ Salaa Deh" and "Cheʔ Tl'uk Deh" (`RESERVE_NAMES`): the letter the same list keeps in
+  "Nanéɂ", as Ts’ilʔos has it. No page with the nation's own spelling was found, so the owner may correct them.
+
 ## On the Mac
-1. Before the build, on the PR's branch. It must say 1,602 rows (`rows` in `data/source/nrcan/indian_reserves.source.json`). If
-   not, stop.
+1. Done 2026-12-25: `data/source/nrcan/indian_reserves.gpkg` is fetched, stored and pinned (1,602 rows). Before the build, this has
+   to pass (it reads the real files):
    ```
-   PYTHONPATH=. .venv/bin/python data/fetch_data.py --layers indian_reserves
-   ```
-2. Store and pin it, then commit `data/source/pins.json` and the `.source.json` on the same branch. Until then
-   `test_source_pins_match_the_files` and `test_source_registry` fail on purpose: a clone cannot have the file.
-   ```
-   .venv/bin/python -m pipeline.tools.source_pins pin data/source/nrcan/indian_reserves.gpkg --upstream "DataBC WFS WHSE_ADMIN_BOUNDARIES.CLAB_INDIAN_RESERVES (T1647)"
    .venv/bin/python -m pytest -q --with-data pipeline/tests/test_t1647_federal_reserves.py
    ```
-3. A new atlas **and** new tiles: the area list and its source file are inputs of both.
+2. A new atlas **and** new tiles: the area list and its source file are inputs of both.
+3. The one stop to expect: `access/check.py`, if the parts with the Indigenous tag are not 1,080 to 1,320. Then send the number it
+   prints; do not change the 10 %. The `access-tags` file grows to about 216,000 to 240,000 bytes (201,874 today, limit 260,000).
+4. After it, look at: Kamloops (Kamloops 1 has the tint and its name, new), Deadman River (it has the tag now), Haida Gwaii (two
+   tints and two names over each other), and Tla'amin land north of Powell River (no tint: treaty land needs permission).
 
 Depends: —. Size: S for the check, M for the build. Owner: answered 2026-12-23.

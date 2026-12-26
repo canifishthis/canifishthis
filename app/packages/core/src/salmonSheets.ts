@@ -8,13 +8,14 @@
  *    and pages, highlighted) — the card's `whoBy`.
  * Nothing is decided here: every word is the card's or the rule's.
  */
+import { sayDay } from "./dayWords";
 import { reportFailure } from "./failure";
 import { SALMON_SPECIES, placeRowsFor, salmonSpeciesName, salmonTable, type SalmonCardVM, type SalmonSpecies, type SalmonWhoVM } from "./salmon";
 import { text, type Line } from "./regs/line";
 import type { SheetBlock, SheetVM, SourceRowVM } from "./regs/model";
 import type { SheetKey } from "./regs/sheetKey";
 import { speciesTabs } from "./regs/sheets/species";
-import { SPECIES_SHEET } from "./regs/words";
+import { ALL_SOURCES, SPECIES_SHEET } from "./regs/words";
 import { SOURCE_AUTHORITIES, SOURCE_LINE, authorityUrl } from "./tabSources";
 
 const isSalmon = (c: string): c is SalmonSpecies => (SALMON_SPECIES as readonly string[]).includes(c);
@@ -49,7 +50,7 @@ export class SalmonBookRuleMissing extends Error {
 export function salmonSourcesSheet(key: SheetKey, code: SalmonSpecies, card: SalmonCardVM, sheet: (k: SheetKey) => SheetVM | null): SheetVM | null {
   const row = salmonTable(card).species.find((r) => r.code === code);
   if (!row) return null;
-  const blocks: SheetBlock[] = [{ k: "head", text: SPECIES_SHEET.HERE }, { k: "value", text: [text(row.statusLabel)] }];
+  const blocks: SheetBlock[] = [{ k: "head", text: sayDay(SPECIES_SHEET.HERE, card.when) }, { k: "value", text: [text(row.statusLabel)] }];
   for (const l of [row.quotaRuns ?? (row.quota ? [text(row.quota)] : null), row.window ? [text(row.window)] : null,
                    row.limit ? [text(row.limit)] : null] as (Line | null)[]) if (l) blocks.push({ k: "para", text: l });
   const who = card.whoBy?.[code] ?? [];
@@ -72,8 +73,9 @@ export function salmonSourcesSheet(key: SheetKey, code: SalmonSpecies, card: Sal
              sum: notes ? SPECIES_SHEET.NOTES_SUM(w.page!.region, lines.length) : SPECIES_SHEET.PLACE_SUM(w.from, lines.length, fish) };
   };
   const dfo: SourceRowVM[] = who.flatMap((w) => (w.k === "dfo" ? [dfoOf(w)] : []));
-  const book = who.flatMap((w) => (w.k === "book" ? [bookRow(sheet, w.from, w.rule, w.water)] : []));
-  const groups = [{ where: SOURCE_AUTHORITIES.synopsis.name, rows: book }, { where: SOURCE_AUTHORITIES.dfo.name, rows: dfo }].filter((g) => g.rows.length);
+  // (T1720) a local authority's closure is no Synopsis row: its own group, headed as the every-source sheet heads it
+  const rowsOf = (local: boolean) => who.flatMap((w) => (w.k === "book" && !!w.local === local ? [bookRow(sheet, w.from, w.rule, w.water)] : []));
+  const groups = [{ where: SOURCE_AUTHORITIES.synopsis.name, rows: rowsOf(false) }, { where: ALL_SOURCES.LOCAL, rows: rowsOf(true) }, { where: SOURCE_AUTHORITIES.dfo.name, rows: dfo }].filter((g) => g.rows.length);
   if (groups.length) blocks.push({ k: "head", text: SPECIES_SHEET.BREAKDOWN }, { k: "sources", groups });
   // its title is its Identification tab's (the same sheet); with none (reported by the caller) the table row's name
   return { key, title: sheet(`sp:${code}`)?.title ?? row.name, sub: null, blocks };

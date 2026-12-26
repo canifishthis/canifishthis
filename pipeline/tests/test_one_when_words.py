@@ -57,6 +57,11 @@ def test_dates_hours_weekdays_unparsed_in_every_style():
     assert when_words(w, "title") == "Aug 1–Dec 31, 21:00 to 05:00"
     assert when_words(w, "plain") == "Aug 1–Dec 31, 21:00 to 05:00"
     assert when_words(w, "label") == "Aug 1-Dec 31, 21:00 to 05:00"
+    # (T1723) the owner's own words for a dated place, "May 1 to October 1": dates alone, or it stops
+    assert when_words({"dates": [AUG_DEC]}, "long") == "August 1 to December 31"
+    for w_ in (w, {"hours": NIGHT_CLOCK}, {"dates": [AUG_DEC], "weekdays": WEEKEND}):
+        with pytest.raises(AnswersError, match="says dates alone"):
+            when_words(w_, "long")
     assert when_words({"hours": NIGHT_SUN}, "plain") == "one hour after sunset to one hour before sunrise"
     assert when_words({"hours": {"start": {"solar": "sunrise", "offset_min": -30},
                                  "end": {"solar": "sunset", "offset_min": 120}}}, "title") == \

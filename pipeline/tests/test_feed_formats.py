@@ -10,19 +10,22 @@ from pipeline.tools.emit import feed_formats as E
 
 
 def test_every_python_writer_reads_the_table():
+    from pipeline.bathymetry import chart_files
     from pipeline.deliver import salmon_pairs
-    from pipeline.gauges.feed import publish as gauges
     from pipeline.regs.dfo_salmon import live as dfo
     from pipeline.regs.dfo_salmon import notices
     from pipeline.regs.inseason import publish as inseason
     from pipeline.runtiming.feed import build as runtiming
+    from pipeline.stocking import matches as stocking
     assert {
-        "dfo_feed": dfo.FORMAT, "inseason_links": inseason.FORMAT, "gauge_feed": gauges.FEED_FORMAT,
+        "dfo_feed": dfo.FORMAT, "inseason_links": inseason.FORMAT,
         "runtiming_index": runtiming.INDEX_FORMAT, "runtiming_runs": runtiming.RUNS_FORMAT,
         "runtiming_paint": runtiming.PAINT_FORMAT, "dfo_pairs": salmon_pairs.FORMAT, "dfo_notices": notices.FORMAT,
+        "depth_charts": chart_files.FORMAT,
         "dfo_state": dfo.STATE_FORMAT,          # (T905) the publisher's private bookkeeping, beside its feed
         # written and read in TypeScript only (the feeds worker writes, the app reads): one table all the same
-        "inseason_feed": FF.FEED_FORMATS["inseason_feed"],
+        "stocking_lakes": stocking.WORKER_FORMAT, "stocking_feed": FF.FEED_FORMATS["stocking_feed"],
+        "inseason_feed": FF.FEED_FORMATS["inseason_feed"], "gauge_feed": FF.FEED_FORMATS["gauge_feed"],
     } == FF.FEED_FORMATS
 
 
@@ -55,6 +58,8 @@ PINNED_MIN_APP = {
     "dfo_feed": ("dfo-feed/3", "0.0.0"),
     "inseason_feed": ("inseason-feed/1", "0.0.0"),
     "gauge_feed": ("gauge-feed/1", "0.0.0"),
+    "stocking_feed": ("stocking-feed/1", "0.0.0"),
+    "depth_charts": ("depth-charts/1", "0.0.0"),
     "runtiming_index": ("runtiming-index/1", "0.0.0"),
 }
 
@@ -86,14 +91,11 @@ def test_a_format_bump_raises_the_oldest_app_that_reads_the_index():
 
 def test_every_python_index_writer_reads_the_oldest_app_from_the_table():
     """The Python writers' constants are the table's. What each WRITES is pinned where it is run on a fixture, on the
-    written file: `test_dfo_live.py::test_todays_pages_join_every_location` (dfo index), `test_feed_gaps.py::
-    test_a_mid_window_gap_is_filled_from_the_archive` (gauge index + station file), `test_runtiming_feed.py::
+    written file: `test_dfo_live.py::test_todays_pages_join_every_location` (dfo index), `test_runtiming_feed.py::
     test_each_section_takes_its_relations_and_the_paint_index_says_when` (run timing index); the worker's in its tests."""
-    from pipeline.gauges.feed import publish as gauges
     from pipeline.regs.dfo_salmon import live as dfo
     from pipeline.runtiming.feed import build as runtiming
-    assert (dfo.MIN_APP, gauges.MIN_APP, runtiming.MIN_APP) == (
-        FF.FEED_MIN_APP["dfo_feed"], FF.FEED_MIN_APP["gauge_feed"], FF.FEED_MIN_APP["runtiming_index"])
+    assert (dfo.MIN_APP, runtiming.MIN_APP) == (FF.FEED_MIN_APP["dfo_feed"], FF.FEED_MIN_APP["runtiming_index"])
 
 
 def test_the_typescript_carries_the_minimums():

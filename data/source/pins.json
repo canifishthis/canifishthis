@@ -19304,7 +19304,11 @@
     "bc/national_parks.gpkg": {
       "bytes": 3620864,
       "sha256": "26d55ae8c543f37490f3ef2305e5faf64a33e929b6385ab5415bfb4a90e1b88e",
-      "url": "https://build.canifishthis.ca/source/26d55ae8c543f374/national_parks.gpkg",
+      "url": "https://build.canifishthis.ca/source/26d55ae8c543f374/national_parks.gpkg.zst",
+      "stored": {
+        "codec": "zstd",
+        "bytes": 2285835
+      },
       "upstream": "T1333 (2026-11-30): this layer copied byte-identical out of the one-file gpkg pinned before it; each layer's upstream day and basis: its <stem>.source.json (layer_dates)",
       "layer_dates": {
         "national_parks": {

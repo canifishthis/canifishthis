@@ -149,6 +149,7 @@ const COVERED: Record<string, string> = {
   "packages/ui-native/src/WaterScreen.tsx#WaterScreenBody: takes onBack": "the on-screen ‹; system back is the Shell's route layer (water → tab)",
   "packages/ui-native/src/WaterFrame.tsx#WaterFrame: takes onBack": "T44: hands the on-screen ‹ to the FaceBar it draws (a view mounted alone); system back is the Shell's route layer",
   "packages/ui-native/src/TopBar.tsx#TopBar: takes onClose (TopBarProps)": "T48: the field's ‹ and Escape; search open is ROUTE state (route `search`), so system back closes it through the Shell's route layer, first",
+  "packages/ui-native/src/shell/LostMarksBar.tsx#LostMarksBar: takes onClose": "(T1820) a line in the map's notices, not a surface: it covers nothing and stands until its fault ends, so back must not close it",
   "packages/ui-native/src/Faces.tsx#FaceBar: takes onBack": "the water header's ‹ button; system back is the Shell's route layer",
   "packages/ui-native/src/ViewSwipe.tsx#WaterViewsContext: takes onBack (WaterViews)": "carries the Shell's back to the header's ‹ and the edge swipe; not a surface",
   "packages/ui-native/src/water/WaterMapView.tsx#Head: takes onClose": "a header's × button; MarkPop, which draws it, registers (T750: the Chooser that also drew it is gone)",
@@ -245,9 +246,7 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/DeveloperCard.tsx#DeveloperCard: takes onClose",
       "packages/ui-native/src/DeveloperModal.tsx#DeveloperModal: a Modal",
       "packages/ui-native/src/Faces.tsx#FaceBar: takes onBack",
-      // (T367) the forecast day list under the horizon strip (registered: back closes the list)
       "packages/ui-native/src/GaugeScreen.tsx#GaugeScreen: takes onBack",
-      "packages/ui-native/src/HorizonPicker.tsx#HorizonPicker: draws HorizonPicker",
       // (T700) a notice opened in the bell's inbox: back steps back to the list
       "packages/ui-native/src/InSeasonInbox.tsx#InSeasonInboxDetail: takes onBack",
       "packages/ui-native/src/InSeasonNotice.tsx#InSeasonNotice: takes onClose",
@@ -281,6 +280,8 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/add/AddSpot.tsx#AddSpot: takes onCancel",
       // (T1540) the "Pick a water on the map" card over the map: it registers (useBackLayer); back stops the wait, as Cancel does
       "packages/ui-native/src/corridors/PickSave.native.tsx#PickSaveCard: takes onCancel",
+      // (T1910) the depth charts' menu at the foot of a lake's Facts map: it registers; back shuts it, the chart stays on
+      "packages/ui-native/src/info/DepthChartMenu.tsx#DepthChartMenu: draws DepthChartMenu",
       "packages/ui-native/src/menu/GlossaryPage.tsx#GlossaryPage: draws GlossaryPage",
       "packages/ui-native/src/menu/HelpPage.tsx#HelpPage: draws HelpPage",
       "packages/ui-native/src/menu/InfoPages.tsx#AboutPage: draws AboutPage",
@@ -293,6 +294,7 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/menu/MoreScreen.tsx#Head: takes onBack",
       "packages/ui-native/src/menu/NotificationsPage.tsx#PickedGauge: takes onCancel",
       "packages/ui-native/src/menu/NotificationsPage.tsx#AddAlert: takes onCancel",
+      "packages/ui-native/src/menu/NotificationsPage.tsx#AskSheet: draws AskSheet",
       "packages/ui-native/src/menu/NotificationsPage.tsx#NotificationsPage: draws NotificationsPage",
       "packages/ui-native/src/menu/OfflinePage.tsx#OfflinePage: draws OfflinePage",
       "packages/ui-native/src/menu/ReportPage.tsx#ReportPage: draws ReportPage",
@@ -309,6 +311,9 @@ describe("back, everywhere: every surface registers a back layer", () => {
       // (T1211) the floating Map key, open: a back layer (back closes the card; a tap on the map does too, `noteMapTap`)
       // (T1189) the map key's open state is the `useMapKey` hook's now (it calls useBackLayer itself, pinned in T1211.map-key.test.tsx),
       // not a component's: the net lists components, so its line is gone; the hook is pinned by name below ("the hooks that own an open state")
+      "packages/ui-native/src/shell/LostMarksBar.tsx#LostMarksBar: takes onClose",
+      // (T1929) a tapped water still being looked up, over everything: registered (back drops the look-up)
+      "packages/ui-native/src/shell/WaterOpening.tsx#WaterOpening: takes onClose",
       "packages/ui-native/src/spot/Confirm.tsx#Confirm: takes onCancel",
       // (T1334) a folder's page (the open folder is the shell's state, not a route: it registers, so back closes it to the list),
       // its name form, its Move spots in pick and its delete question: each registers (useBackLayer)
@@ -321,6 +326,8 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/spot/PageFrame.tsx#PageFrame: takes onCancel",
       "packages/ui-native/src/spot/ParkingPick.tsx#ParkingPick: takes onCancel",
     "packages/ui-native/src/spot/PhotoViewer.tsx#PhotoViewer: a Modal",
+      // (T1838) the spots at one place, over the Spots list: registered (back returns to the list)
+      "packages/ui-native/src/spot/PlacedPage.tsx#PlacedPage: takes onBack",
       "packages/ui-native/src/spot/SpotLinkSheet.tsx#SpotLinkSheet: takes onClose",
       "packages/ui-native/src/spot/SpotLinkSheet.tsx#LinkMap: a Modal",
       "packages/ui-native/src/spot/SpotMenu.tsx#SpotMenu: takes onClose",

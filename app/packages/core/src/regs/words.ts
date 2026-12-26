@@ -8,7 +8,7 @@
  */
 import { MONTHS, WEEKDAYS } from "../calendar.generated";
 import { ATTACHMENTS_PER_LINE, ATTACHMENTS_PER_LINE_BY_MEMBERS } from "../gearWords.generated";
-import type { PlaceNames } from "../answers.generated";
+import type { Cited, PlaceNames } from "../answers.generated";
 import type { Line } from "./line";
 import { DECIDE } from "./decidedWords";
 import { RULE_BOOK, SOURCE_AUTHORITIES, SOURCE_LINE } from "../sourceNames";
@@ -66,6 +66,8 @@ export const WORDS = Object.freeze({
   MISSING_DATA: (ix: number) => `Missing from the page’s data: rule ${ix}`,
   // T13 the year strip's status line (page v36 waterStrip0; prototype buildKeep "Closed from" → span rewrite)
   STRIP_OPEN: "Open", STRIP_OPEN_EXCEPT: "Open, except some parts", STRIP_CLOSED: "Closed",
+  /** (T1944) by the game fish's answer, on an open day from November to April, where the book bans ice fishing */
+  NO_ICE_FISHING: "No ice fishing",
   TODAY_LC: "today",
   ON_DAY: (md: string) => `on ${md}`,
   WEEKDAY_TAG: (wd3: string) => ` (${wd3})`,
@@ -73,6 +75,8 @@ export const WORDS = Object.freeze({
   CLOSED_FROM: (md: string) => `Closed from ${md}`,
   CLOSED_SPAN: (span: string) => `Closed ${span}`,
   UNTIL: (md: string) => ` until ${md}`,
+  // (T1877, owner 2026-12-24 on r41-eyes-3) a limit that ends: the trout lines' words, on every other fish
+  UNTIL_THEN: (md: string, then: string) => `until ${md}, then ${then}`,
   // T14 the closed banner (page v36 closedBanner / mergedHtml / tidalHtml; prototype closechain rewrite)
   CLOSED_ALL_YEAR: "Closed all year",
   CLOSED_OPENS_AGAIN: (md: string) => `Closed · opens again ${md}`,
@@ -92,6 +96,8 @@ export const WORDS = Object.freeze({
   // (T1126, owner 2026-12-16 "C: one line, 2 blocks (Rec.)") the same closure shuts all fishing, salmon too, for PART of
   // the year: one headline line naming the day it reopens; both calendars stay
   CLOSED_ALL_FISHING_UNTIL: (md: string) => `Closed to all fishing until ${md}, salmon included`,
+  /** (T1658, a proposal for the owner) the same, where the salmon are still closed on the day the game fish open */
+  CLOSED_ALL_UNTIL_SALMON_CLOSED: (md: string) => `Closed to all fishing until ${md}. Salmon stays closed.`,
   // (a book line that ends its own sentence takes no second full stop)
   BOOK_ROW_READS: (row: string, line: string) => `The ${RULE_BOOK} row for ${row} reads “${line}”${/[.!?]$/.test(line) ? "" : "."}`,
   /** (T1611 pick A, owner 2026-12-18: "A: the line names it (Rec.)") the park or reserve that closes the part first, then the book row that closes it */
@@ -105,6 +111,8 @@ export const WORDS = Object.freeze({
   /** (T1494, owner 2026-12-10 "C: plain day line") the page top's one day line, the day picker: "Today, Dec 10" */
   DAY_LINE: (dayWord: string, date: string) => `${dayWord}, ${date}`,
   SUB_CLOSED_ALL_YEAR: "closed all year",
+  /** (T1882) after a river's rule on its side creek, before the river's place words (`river` in the possessive) */
+  SIDE_CREEKS: (river: string, where: string) => `: ${river} side creeks, ${where}`,
   /** (T53) an unnamed section's label slot: the named water it flows into (a stream is that water's tributary) */
   TRIBUTARY_OF: (name: string) => `Tributary of ${name}`,
   FLOWS_INTO: (name: string) => `Flows into ${name}`,
@@ -114,7 +122,7 @@ export const WORDS = Object.freeze({
   NO_FISHING_COLON: "No fishing: ",
   POSSESSION: "Possession",
   // T15b caveats.ts: page v36 inPartHtml / sideHtml / anglerClosures / timedHtml (+ momentTxt, answerTxt, daysTxt)
-  INPART_HOT: "Fishing is different in some spots today",
+  INPART_HOT: "Fishing is different in some spots {day}",
   INPART_BOAT: "Boat rules in some spots",
   INPART_SOME: "Some spots have their own rules",
   INPART_IC: "ⓘ",
@@ -123,7 +131,7 @@ export const WORDS = Object.freeze({
   // (T116) waterNoun()'s words: a kind inside a sentence ("this river’s rule") and as a search row's label ("Stream")
   WATER_RIVER: "river", WATER_LAKE: "lake", WATER_WETLAND: "wetland",
   ROW_STREAM: "Stream", ROW_LAKE: "Lake", ROW_WETLAND: "Wetland",
-  CALM_LATER: "These rules do not apply today. The map cannot show these places yet. Check where you are.",
+  CALM_LATER: "These rules do not apply {day}. The map cannot show these places yet. Check where you are.",
   WHERE: (p: string) => "Where: " + p,
   // (T797 item 4) an undrawn-part rule's words then its stored conditions, joined as its label joins them ("…, wild only")
   COND_SEP: ", ",
@@ -131,6 +139,10 @@ export const WORDS = Object.freeze({
   PART_CLOSED_NOW: (noun: string, when: string) => `Part of this ${noun} is closed ${when}`,
   PART_CLOSED_LATER: (noun: string) => `Part of this ${noun} closes at times`,
   PART_CLOSED_CALM: (noun: string) => `The map cannot show that part yet. This page shows the rest of the ${noun}.`,
+  // (T1801, owner 2026-12-23 q-words-59 "a") every closed part of this water is coloured on the map
+  PART_CLOSED_RED: (noun: string) => `The red part of the map is closed at those times. This page shows the rest of the ${noun}.`,
+  // (T1801) the same water on a day none of those parts is closed, so the map has no red
+  PART_CLOSED_REST: (noun: string) => `This page shows the rest of the ${noun}.`,
   WHERE_SIGNS: "In some spots. Buoys and signs mark these spots. Look for the signs.",
   // (T208) a rule held on an area of the water the book maps: "Outlet area only (see map 1): …", the map's link after it
   // the map named ("see map 1"), the book's map unnamed ("see the map"), or no map at all (an outlet the book only words): none
@@ -142,6 +154,8 @@ export const WORDS = Object.freeze({
   SIDE_TITLE: "⚠ On one side of the channel only",
   HALF_ONLY: (side: string) => side + " half only",
   TIMED_TITLE: "⚠ At certain times",
+  /** (T1674, proposed words for the owner) the book's closed hours, said in the salmon part too (`salmonBookHours`) */
+  SALMON_BOOK_HOURS: (hours: string) => `No fishing ${hours}, salmon too`,
   /** (T318) a closure of some hours of every day, said under the year bar: "Open in daylight only. Closed from 1 h after sunset to 1 h
    *  before sunrise"; (T898, owner 2026-11-19 pick "Times in the rule line") with the day's times known, each in brackets
    *  after its part: "… 1 h after sunset (18:21) to 1 h before sunrise (7:23)" */
@@ -152,12 +166,16 @@ export const WORDS = Object.freeze({
   DAYLIGHT_HOURS: (range: string) => `Daylight only · fishing ${range}`,
   TIMED_H: (min: number) => (min % 60 === 0 ? `${min / 60} h` : `${min} min`),
   ANGLER_TITLE: "⚠ Closed to some anglers",
-  TODAY_PAREN: (m: string) => "today (" + m + ")",
+  /** (T1722, proposal) the head over an area's own rules, each listed under it: "Rules in Widgeon Valley National Wildlife Area" */
+  PLACE_TITLE: (area: string) => `Rules in ${area}`,
+  TODAY_PAREN: (m: string) => "{day} (" + m + ")",
   NO_RULE: "no rule", ANSWER_NOLIMIT: "no limit", ANSWER_RELEASE: "release", ANSWER_CLOSED: "closed",
   OTHER_HOURS: "other hours",
   MISSING_CLOSER: (when: string) => "Missing from the answers file: the closure that closes it " + when,
   // T19b plainrow.ts: page v36 rowHtml / valueHtml (the pill), summaryHtml (!pool), runTxt, closedRuns, weekHtml, namedIn
   PILL_RELEASE: "↩ Release", PILL_CLOSED: "⊘ Closed", PILL_NOLIMIT: "No limit",
+  /** (T1751, owner 2026-12-23, q-words-53) the crayfish sheet where a "fly fishing only" rule is what closes them */
+  SUM_NO_TRAPS: "Crayfish traps are not allowed on fly-fishing-only water.",
   SUM_CLOSED: (until: string) => "Don’t fish for them" + until + ". If one bites, carefully release it.",
   SUM_RELEASE: (until: string) => "You can fish for them, but release every one" + until + ".",
   NEVER_KEEP: "You cannot keep these fish at any time of year. ",
@@ -174,7 +192,7 @@ export const WORDS = Object.freeze({
   NO_KEEP_TAIL: " You cannot keep these fish at any time of year.",
   NAMES_SEP: " · ",
   WHICH_FISH: (n: number) => "Which fish (" + n + ")",
-  TODAY_MARK: "(today)",
+  TODAY_MARK: "({day})",
   // T19b decided.ts: page v36 ladderHtml / rowSources / levelHead / byName / shortLabel ("How this was decided")
   DECIDED: "How this was decided",
   CHECK: "✓ ",
@@ -208,8 +226,8 @@ export const WORDS = Object.freeze({
   // shortOf's size line (T481; the pin bar it was also for left at the T810 cutover)
   PIN_MAY_BE_OVER: "may be over ",
   // the card head's link under the region total, and its sheet (sheets.ts multiSheet: the water's own numbers)
-  MULTI_LINK: "Fishing more than one water today? ›",
-  MULTI_TITLE: "Fishing more than one water today",
+  MULTI_LINK: "Fishing more than one water {day}? ›",
+  MULTI_TITLE: "Fishing more than one water {day}",
   // (T1407, owner 2026-12-07 "A: three lines"; on a two-region total "A: Talk about this lake") the sheet's lines
   MULTI_TOTAL: (scope: string, total: number, group: string) =>
     `In one day, you may keep up to ${total} ${group} from all waters in ${scope} together.`,
@@ -239,6 +257,9 @@ export const WORDS = Object.freeze({
   /** a nested limit on only some of the group's fish names them: ", and only 1 brown trout over 50 cm" */
   SIZE_ONLY_OF: (n: number, who: string, cm: number) => `only ${n} ${who} over ${cm} cm`,
   SIZE_NONE_OF: (who: string, cm: number) => `no ${who} over ${cm} cm`,
+  /** (T1873, owner 2026-12-24 "yes") the lengths that must go back, said before the limit on big ones:
+   *  "30 cm or longer. Only 1 over 45 cm." / "None from 36 to 44 cm. Only 1 over 44 cm." */
+  SIZE_FROM: (cm: number) => `${cm} cm or longer`, SIZE_GAP: (from: number, to: number) => `none from ${from} to ${to} cm`,
   CLOSED_MARK: "✕",
   /** (T829) the release group's shape mark (trout-table contract 2.4: the app draws the marks ↩ and ✕, never a rule) */
   RELEASE_MARK: "↩",
@@ -249,6 +270,14 @@ export const WORDS = Object.freeze({
   // ── T36 sheets (sheets.ts: prototype sheetHtml / glossBody / head; page v36 openRule, adiposeHtml, openSheet titles) ──
   SHEET_RULE: "Rule", SHEET_EXACT: "The exact words", SHEET_TECH: "Technical detail", SHEET_NOTE: "⚑ ",
   SHEET_BOOK_WORDS: "In the book’s words", SHEET_RULE_BOOK_WORDS: `In the ${RULE_BOOK}’s words`, SHEET_FOR_EXAMPLE: "For example:",
+  /** (T1971, isbug-r76-hand-2 yes) the example from this water's trout and char total: the pipeline's own sentences
+   *  (`card.possession_of`), "With 4 trout and char a day you may have 8: 2 days’ fish." */
+  POSSESSION_EXAMPLE: (total: number, n: number, days: number) =>
+    `With ${total} trout and char a day you may have ${n}: ${days === 1 ? "1 day’s" : `${days} days’`} fish.`,
+  POSSESSION_DOUBLES: (days: number, total: number, share: number) =>
+    `Possession ${days === 1 ? "is" : days === 2 ? "doubles" : days === 3 ? "triples" : `is ${days} times`} the ${total} a day, not the ${share} from streams.`,
+  /** (T1971, q-words-120, owner 2026-12-25 "Yes, add this line"; the book, p.9: "Quotas are not cumulative: …") */
+  POSSESSION_TWO_REGIONS: "Fished in two regions? You can’t have a full quota from each.",
   SHEET_SOURCE_LINK: SOURCE_LINE.WHO,   // (T1031 item 3) a sheet's source block is drawn as the one Source line
   SHEET_HATCH_TITLE: "Hatchery or wild?", SHEET_HATCH_SUB: "The adipose fin",
   SHEET_HATCH_WILD: "Wild", SHEET_HATCH_WILD_CAP: " · adipose fin there",
@@ -266,7 +295,7 @@ export const WORDS = Object.freeze({
   PAGE_OF: (i: number, n: number) => `${i} of ${n}`,
   PAGE_HINT: "Swipe left or right for the other fish",
   SHEET_TODAY_DOT: "Today · ",
-  SHARED_WITH: (s: string) => `Shared with all of ${s} today.`,
+  SHARED_WITH: (s: string) => `Shared with all of ${s} {day}.`,
   NOLIMIT_MARK: "∞", NOLIMIT_SAYS: "No daily limit",   // page v36 groupBlock's no-limit fact (a pooled no-limit row)
   // ── T21 the Keep composition (keep.ts: page v36 renderCard's outside-B.C. foot) ──
   OUTSIDE_BC: "This part of the water is outside B.C. B.C. rules do not apply here.",
@@ -317,7 +346,7 @@ export function pageWaterNoun(inp: { readonly item: { readonly kind: string } | 
 export const ROLE: Readonly<Record<string, string>> = Object.freeze({ governs: "Sets the limit", contains: "The group total this counts toward",
   narrows: "Lowers the limit", limit: "A limit inside the total", floor: "Size limit", season: "Yearly limit", possession_cap: "Possession limit",
   duty: "Something you must do", possession: "Possession limit", also: "Also applies (a different limit)", replaced: "Replaced by",
-  agrees: "Says the same as", falls: "Not needed because of", moot: "Not used today because of", lifted: "Lifted by" });
+  agrees: "Says the same as", falls: "Not needed because of", moot: "Not used {day} because of", lifted: "Lifted by" });
 
 /** page v36 RANK[rank].t: the level a rule speaks at (the part's rank). */
 export const RANK_LEVEL: Readonly<Record<string, string>> = Object.freeze({
@@ -334,7 +363,7 @@ export const SAYS: Readonly<Record<string, string>> = Object.freeze({ governs: "
   also: "Also applies", floor: "Size", limit: "Extra limit", season: "Yearly limit", possession_cap: "Possession limit", duty: "Must do",
   possession: "Possession limit" });
 export const LOSES: Readonly<Record<string, string>> = Object.freeze({ replaced: "Replaced", agrees: "Same as another rule",
-  falls: "Not needed here", moot: "Not used today", lifted: "Replaced" });
+  falls: "Not needed here", moot: "Not used {day}", lifted: "Replaced" });
 /** page v36 levelHead for ranks 4, 3, 2, 1, -1 (rank 0 is the water's name). */
 export const LEVEL_HEAD: Readonly<Record<string, string>> = Object.freeze({ "4": "All of B.C.", "3": "The region", "2": "A named area",
   "1": "Downstream waters", "-1": "Federal law" });
@@ -351,7 +380,7 @@ export const GEAR_LINES: readonly (readonly ["lines" | "hook" | "weight", string
   Object.freeze(["weight", "Weight on the line", Object.freeze(["weight"] as const)] as const),
 ]);
 export const GEAR = Object.freeze({
-  CHIP_NOW: "Now", CHIP_NEXT: "Next", IN_FORCE: "· applies today", ALL_YEAR: "All year",
+  CHIP_NOW: "Now", CHIP_NEXT: "Next", IN_FORCE: "· applies {day}", ALL_YEAR: "All year",
   SOURCES: "Sources", SOURCES_ARIA: "Sources: ", SOURCES_RULES: "rules", SRC_ARROW: "›",
   CLOSED_UNTIL: (mon3: string, d: number) => `No fishing here until ${mon3} ${d}.`,
   CLOSED_ALL_YEAR: "No fishing here on any day of the year.",
@@ -381,7 +410,7 @@ export const BAIT = Object.freeze({
   LABEL: "Bait",
   /** (T515) the heading over the list: what is banned + WHEN, then the status, then the bait_ban ⓘ as its own run (after a space) */
   BAN_ALL: "No natural bait", BAN_SOME: "Bait ban",
-  WHEN_ALL_YEAR: " — all year", WHEN_JOIN: ", ", ON_TODAY: " · applies today", OFF_TODAY: " · not today",
+  WHEN_ALL_YEAR: " — all year", WHEN_JOIN: ", ", ON_TODAY: " · applies {day}", OFF_TODAY: " · not {day}",
   /** page v36 gearParts WHY */
   WHY: Object.freeze({ bait_ban: "bait ban", on_streams: "on streams", on_lakes: "on lakes", not_on_streams: "not on streams",
     not_on_lakes: "not on lakes", banned_roe_ok: "banned · roe is still OK", allowed: "allowed" }) as Readonly<Record<string, string>>,
@@ -413,8 +442,11 @@ export const METHODS = Object.freeze({
   /** (T395) the section under Methods that holds the water's vessel restrictions (they sat at the top of the page) */
   VESSELS: "Vessel restrictions",
   RULES_EVERYWHERE: (n: number) => `${n} rules that apply everywhere`,
-  NOT_GAME: ". Not for trout or other game fish.",
+  /** (T1886, q-words-82, owner 2026-12-24: "Name three fish") the book names only carp (p.8); its game fish list leaves out suckers and pikeminnow */
+  NOT_GAME: ". For fish that are not game fish, such as carp, suckers and northern pikeminnow.",
   NOT_FOR: (t: string) => `not for ${t}`, FOR: (t: string) => `${t} allowed`,
+  /** (T1874, owner 2026-12-24 "yes") a fish the way is allowed for elsewhere, released or closed here today */
+  NOT_HERE: (t: string) => `not for ${t} here`,
   MUST_BE: (xs: string) => `must be ${xs}`, WITH_DEVICE: (d: string, xs: string) => `with a ${d}: ${xs}`,
   SLOT_COUNT: (slot: string, n: string) => `${slot}: ${n}`,
   CRAYFISH_ONLY: "release anything in the trap that isn’t a crayfish",
@@ -458,14 +490,14 @@ export const TROUT_NAV = Object.freeze({
   /** the folded entry's name (the entry exists today) */
   ENTRY: "Trout and char",
   HATCH: "How to tell a hatchery fish ›",
-  ELSEWHERE: "Fished elsewhere today? ›",
+  ELSEWHERE: "Fished elsewhere {day}? ›",
   /** (T810 O) the small mark in a row picture's corner: the picture opens the fish's sheet */
   MORE: "›",
 } as const);
 
 /** (T810 P) the trout fish sheet's section heads and its link to the table's every rule (app words; none states a rule). */
 export const TROUT_SHEET = Object.freeze({
-  HERE: "Here, today",
+  HERE: "Here, {day}",
   TELL: "How to tell it",
   SOURCES: "Sources",
   ALL_SOURCES: "All sources ›",
@@ -481,7 +513,7 @@ export const SPECIES_SHEET = Object.freeze({
   /** the breakdown's head: each rule behind this fish's answer, by the authority that makes it */
   BREAKDOWN: "Where each rule comes from",
   /** a salmon species' Sources tab: today's answer, as its table row says it */
-  HERE: "Here, today",
+  HERE: "Here, {day}",
   /** (T1496, owner 2026-12-10 "B: all folded") the plain summary line over a DFO place's rows for this fish, said OUTSIDE
    *  DFO's words (which stay as printed inside the fold): "Region 2 · Chehalis River: 2 rules for chinook" */
   PLACE_SUM: (from: string, n: number, fish: string) => `${from}: ${n} ${n === 1 ? "rule" : "rules"} for ${fish}`,
@@ -489,17 +521,35 @@ export const SPECIES_SHEET = Object.freeze({
   NOTES_SUM: (region: string, n: number) => `${region}, all waters: ${n} ${n === 1 ? "note" : "notes"}`,
 } as const);
 
+/** (T1720, T1722) the line of a named area: "the" before a name that ends in "Area" (or its unit in brackets), none before a
+ *  lake's own name ("closes Cornett Lakes") */
+const areaCloses = (body: string, water: string, quote: string): string =>
+  `The ${body} closes ${/ Area( \([^()]+\))?$/.test(water) ? "the " : ""}${water}: “${quote}”`;
+
 /**
  * (T1512, owner 2026-12-10 "A: name the board, quote it") A LOCAL AUTHORITY'S CLOSURE (T981, `RuleFacts.cited`) told as
  * itself, never as a rule-book row: its block's tag, the level word beside its line, and the line naming the authority (its
- * short name, `cited.body`) and quoting it. "City park" is the owner's word for Lost Lagoon, the one local closure there is;
- * a later local closure that is not a city's park asks him for its own word.
+ * short name, `cited.body`) and quoting it. The level word and the line are the KIND OF PLACE's (`cited.place`): "City
+ * park" is the owner's word for Lost Lagoon; (T1720, owner 2026-12-22 "A: name who closed it, quote it") a drinking-water supply
+ * area's.
  */
 export const LOCAL_WORDS = Object.freeze({
   TAG: "Local rule",
-  LEVEL: "City park",
-  CLOSES: (body: string, water: string, quote: string) => `The ${body} closes ${water}: “${quote}”`,
-} as const);
+  PLACE: {
+    city_park: { LEVEL: "City park", CLOSES: (body: string, water: string, quote: string) => `The ${body} closes ${water}: “${quote}”` },
+    water_supply: { LEVEL: "Drinking water area",
+                    CLOSES: areaCloses },
+    // (T1722) words: a proposal, in the shape the owner picked for the drinking-water areas
+    wildlife_area: { LEVEL: "National Wildlife Area",
+                     CLOSES: areaCloses },
+    // (T1723) a lake a nature sanctuary closes; the owner said yes to the level word 2026-12-22 (q-city-18)
+    nature_sanctuary: { LEVEL: "Nature sanctuary", CLOSES: areaCloses },
+    // (T1723) a wharf, dock or beach of an open water: said under "Where you can't fish", never as the water's closure
+    shore_place: { LEVEL: "Local rule", CLOSES: areaCloses },
+    // (T1947) a federal law's own duty: it closes no water, so its line is never drawn; the level word names it where a list does
+    federal_law: { LEVEL: "Federal law", CLOSES: areaCloses },
+  },
+} as const satisfies { TAG: string; PLACE: Record<Cited["place"], { LEVEL: string; CLOSES: (body: string, water: string, quote: string) => string }> });
 
 /** (T990) the every-source sheet's words and group heads, and (T991 round 3) the Source row's "All sources ›" that opens it
  *  (app words; none states a rule). */
@@ -509,7 +559,7 @@ export const ALL_SOURCES = Object.freeze({
   // (T1031 item 3) the group heads name each authority as every Source line does (`SOURCE_AUTHORITIES`); an in-season
   // change's own row links its page by the same name
   BOOK: SOURCE_AUTHORITIES.synopsis.name, INSEASON: SOURCE_AUTHORITIES.inseason.name, DFO: SOURCE_AUTHORITIES.dfo.name,
-  LOCAL: "Local authority", PROVINCE_SITE: SOURCE_AUTHORITIES.inseason.name,
+  LOCAL: "Local authority", LAW: "Federal law", PROVINCE_SITE: SOURCE_AUTHORITIES.inseason.name,
   /** (T1036, owner 2026-11-24 "Add back but maybe have them separate?") the head of the second group: the rules the page's
    *  fish and Possession sheets cite that no drawn line does (proposal; the other candidate: "Other rules for this water") */
   OTHER: "Also in the fish and possession sheets",
@@ -525,6 +575,7 @@ export const MONTH1: readonly string[] = MONTHS.map((m) => m[0]!);
  * pathHtml / otherCard (@ 7fb6809f) and the prototype's licence() / render() (regs v38). Data strings (licence
  * names, requirement labels, period / waiver sentences, prices) are never here.
  */
+const LAW_COUNTS = "B.C.’s law counts creeks and rivers that flow into a classified river.";
 export const LIC = Object.freeze({
   QUESTION: "Who is fishing?", Q_TERM: "under_16",
   AXES: Object.freeze({
@@ -556,8 +607,13 @@ export const LIC = Object.freeze({
    *  look A: "Class II water · Classified Waters Licence · Jul 1–Dec 31" (no period: "Class II water · Classified Waters Licence") */
   CLASS_LINE: (cls: string, period: string | null) =>
     `${cls} water · Classified Waters Licence${period ? ` · ${period}` : ""}`,
+  /** (T1879, owner 2026-12-24 on r37-eyes-1: yes to these words, "Should still add date too") the same line where the book puts
+   *  the licence to sleep while the water is closed to steelhead fishing (the Bella Coola, p.43). The dates stand beside
+   *  the class, so they are not read as the day steelhead reopens */
+  CLASS_LINE_NOT_NOW: (cls: string, period: string | null) =>
+    `${cls} water${period ? ` · ${period}` : ""} · no Classified Waters Licence needed until steelhead fishing reopens`,
   UNIT: (u: string) => `Licence unit: ${u}`,
-  STAMP_DURING: (dates: string) => `. Steelhead Stamp needed ${dates}, whatever you fish for`, IN_FORCE: " (applies today)",
+  STAMP_DURING: (dates: string) => `. Steelhead Stamp needed ${dates}, whatever you fish for`, IN_FORCE: " (applies {day})",
   STAMP_OTHER_TIME: "; at any other time only to fish for steelhead",
   STAMP_WAIVED: ". Steelhead Stamp not needed here unless you fish for steelhead", STOP: ".", SEP: ", ",
   FLAG: "?",
@@ -569,6 +625,14 @@ export const LIC = Object.freeze({
   MAY_WHY: (unit: string, cls: string, through: string, many: boolean, part: boolean) =>
     `${part ? "On part of this water: " : ""}${unit}’s Class ${cls} covers its tributaries. ${through} ${
       many ? "have their own lines" : "has its own line"} in the ${RULE_BOOK} without Classified Waters, so it may not apply here. Check with a CO.`,
+  /** (T1940, owner 2026-12-24: q-words-97 "a", q-words-80 and -81) where a class comes from that the law says and the
+   *  water's own book line does not: a closed line under the Classified Waters Licence. `LAW_OWN`: the page of the water
+   *  with that line; `LAW_OF`: a stream above it; `LAW_ONLY`: a stream with no line of its own, where the book
+   *  says the class for the river alone (the Thompson, Deena Creek), and McKinley Creek, which the law names. */
+  LAW_FOLD: "Where the class comes from",
+  LAW_OWN: (noun: string) => `The book’s line for this ${noun} has no class. ${LAW_COUNTS}`,
+  LAW_OF: (names: string, many: boolean) => `The book’s ${many ? "lines" : "line"} for ${names} ${many ? "have" : "has"} no class. ${LAW_COUNTS}`,
+  LAW_ONLY: (noun: string | null) => `The book does not say it for ${noun ? `this ${noun}` : "these creeks"}. B.C.’s law does.`,
   EXEMPT_FROM: (docs: string) => `You do not need: ${docs}.`,
   // none needed
   NONE_HEAD: "No licence needed to fish here", NONE_U16: "Anglers under 16 who live in B.C. don’t need a basic angling licence.",
@@ -581,13 +645,19 @@ export const LIC = Object.freeze({
   YOUTH_BUY: (docs: string) => ` Or buy ${docs} yourself to have your own limit.`, YOUTH_THE: (docs: string) => `the ${docs}`,
   YOUTH_ADULT_NEEDS: "what a 16+ angler needs", PLUS: " + ",
   YOUTH_NOTHING: "Nothing, if you fish with a licensed adult (16 or older)",
+  /** (T1658, his pick of 2026-12-22) the same where the child needs a document of their own as well (the Creston Valley permit) */
+  YOUTH_NOTHING_ELSE: "Nothing else, if you fish with a licensed adult (16 or older)",
   YOUTH_COUNTS: "What you keep counts toward their limit", YOUTH_HOLD: "They must hold what this fishing needs",
   YOUTH_OWN: "Or, for your own limit: what a 16+ angler buys",
+  /** (T1672, proposal) over the documents only the own limit needs, each with its own "Only if you …" */
+  YOUTH_ALSO: "For your own limit you also need:",
   // the needs list (prototype render: the "Also, only if…" split; the kokanee words)
   YOU_NEED: "You need", ONLY_IF_HEAD: "Also, only if…",
   PRICE_NOTE: `Prices as printed in the ${RULE_BOOK}, before tax. Today’s prices: gov.bc.ca/fish-licence`,
   /** (T670 G7, RULINGS Li13) the heading over a document's p.7 terms, drawn in the book's own words */
   BOOK_TERMS: `From the ${RULE_BOOK}:`,
+  /** (T1674, proposed words for the owner) p.5's price for people of 65 and over, said as the book says the one for disabled people */
+  SENIOR_FEE: (p: string) => `If you are a resident of B.C. and 65 or over: You may buy the annual licence for $${p}.`,
   NOT_KOKANEE: "(not kokanee)",
   // the paper licence
   PAPER_LEAD: (a: string, fish: string) => `Keep ${a} ${fish}? `, A: "a", AN: "an", PAPER_STRONG: "Carry your paper licence",
@@ -667,10 +737,10 @@ export function wordsIn(l: Line): string[] {
 
 /** (T215) THE STATE OF "the synopsis is loading", said: the load card, its failure and the in-app viewer's head. */
 export const SYNOPSIS_WORDS = Object.freeze({
-  loading: "Loading the synopsis…",
-  percent: (n: number) => `Loading the synopsis… ${n}%`,
+  loading: `Loading the ${RULE_BOOK}…`,
+  percent: (n: number) => `Loading the ${RULE_BOOK}… ${n}%`,
   cancel: "Cancel",
-  failed: "Couldn’t load the synopsis.",
+  failed: `Couldn’t load the ${RULE_BOOK}.`,
   retry: "Retry",
   close: "Close",
   fallback: "Open on gov.bc.ca",

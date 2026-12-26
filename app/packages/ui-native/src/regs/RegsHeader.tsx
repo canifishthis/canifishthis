@@ -48,7 +48,7 @@ export function pickPlace(place: { full: string; short: string }, measuredHeight
  * NO ACTION IN THE NAME ROW (owner call 3): T71 dropped the Map button (the view strip is the one Map entry), T150 the
  * Parts button (the water's Map view lists the parts). The place label below keeps the part's name.
  */
-export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, side = false, nameSource = null, sun = null, onParts, ground }: {
+export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, side = false, sun = null, onParts, ground }: {
   header: HeaderVM; palette: Palette;
   /** (T1554) the pinned header's ground (T1554: `tint` on the Rules page); default the card */
   ground?: string;
@@ -57,8 +57,6 @@ export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, si
   onParts?: () => void;
   /** (T841) the classified-water badge's press: opens its glossary term (`gl:<id>`); absent, the badge opens nothing */
   onTerm?: (id: string) => void;
-  /** (T224) where the water's name came from when it is not the official one (`WaterTitle`'s `source`) */
-  nameSource?: string | null;
   /** where the selected tab is read from (the pin store) */
   tabs: TabSource;
   onDate: () => void;
@@ -75,7 +73,7 @@ export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, si
   // (T45) the desktop: the day and the tabs are the side column's; the header keeps the name, the class line, the part and the parts line
   if (side) return (
     <View testID="regs-header" style={{ backgroundColor: ground ?? palette.card, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
-      <WaterTitle name={h.name} palette={palette} source={nameSource} />
+      <WaterTitle name={h.name} palette={palette} />
       {h.classed && <ClassLine b={h.classed} palette={palette} onTerm={onTerm} />}
       {/* (T1475) the location and the parts line share one row, the link at the right end; when they do not fit on one line
           (a long location, a narrow window) the row wraps and the link sits under the location, as it did */}
@@ -91,7 +89,7 @@ export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, si
   // the line to the other parts, then the four tabs on one line, the picked one underlined
   return (
     <View testID="regs-header" style={{ backgroundColor: ground ?? palette.card, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
-      <WaterTitle name={h.name} palette={palette} source={nameSource} />
+      <WaterTitle name={h.name} palette={palette} />
       {!!h.place && <Place place={h.place} palette={palette} ink />}
       {h.classed && <ClassLine b={h.classed} palette={palette} onTerm={onTerm} />}
       <DayLine h={h} palette={palette} onDate={onDate} sun={sun} />

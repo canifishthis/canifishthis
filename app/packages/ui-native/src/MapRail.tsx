@@ -14,10 +14,13 @@ import { Platform, View, type HostInstance } from "react-native";
 import type { ReactNode } from "react";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
+import { LoadingState, useDelayedShow } from "./LoadingState";
 import { Icon } from "./icons";
 import { TYPE } from "./type";
 import { MAP_EDGE, type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
+import { TOP_BAR } from "./barParts";
+import { useLowWindow } from "./lowWindow";
 import { useCoachRefs } from "./CoachMarks";
 import { useZoomButtonsSetting, useWindowClass, type LayoutClass } from "@app/ui";
 import { OpenSettings } from "./OpenSettings";
@@ -42,6 +45,8 @@ export function zoomButtonsShown(layout: LayoutClass): boolean {
  */
 export const RAIL_BELOW = 8;
 export const RAIL_BELOW_ZOOM = RAIL_BELOW + (2 + 2 * SIZE + 1) + MAP_GEOMETRY.cornerGap;
+/** (T1687) Its width as a row of two, and the gap before it: what the search field leaves free in a low window. */
+export const RAIL_ROW = 2 * SIZE + 3 + MAP_GEOMETRY.cornerGap;
 /** Its right edge: `MAP_EDGE` (16 px), the search field's edge; under the zoom stack, that stack's (controls.css: the same 16 px). */
 export const RAIL_RIGHT = MAP_EDGE;
 export const RAIL_RIGHT_ZOOM = MAP_EDGE;
@@ -58,6 +63,9 @@ export function railBoxes(top: number, n: number): { cards: { top: number; botto
   return { cards: { top: cardTop, bottom: cardBottom }, below: { top: belowTop, bottom: belowTop + SIZE } };
 }
 
+/** (T2000, owner 2026-12-25: "when finding location the bullseye on map should have loading icon") px: the fish's circle in the button, and the bullseye inside it */
+const FINDING = { fish: 42, icon: 14 } as const;
+
 export function MapRail({ palette, onLayers, top = 0, me, below }: {
   /** (T1564) a node that stands last in the column, under the cards: the column's own gap, whatever stands above it */
   below?: ReactNode;
@@ -72,17 +80,27 @@ export function MapRail({ palette, onLayers, top = 0, me, below }: {
    */
   me?: { on: boolean; following: boolean; busy: boolean; notice: string | null; offered?: boolean; press: () => void; dismiss: () => void } | null;
 }) {
+  // (T2000) while the phone looks for the place the fish swims round the bullseye, and not for a quick answer (`SPINNER_TIMING`)
+  const finding = useDelayedShow(!!me?.busy);
   const buttons = [
     me && { k: "locate",
             label: me.following ? MY_LOCATION.labelFollowing : me.on ? MY_LOCATION.labelOn : MY_LOCATION.label,
             onPress: me.press,
-            icon: <Icon name="locate" colour={me.on ? palette.accent : palette.ink} size={RAIL_ICON} />,
-            selected: me.following },
+            icon: finding.shown
+              ? <View style={{ width: FINDING.fish, height: FINDING.fish, alignItems: "center", justifyContent: "center" }}>
+                  <View style={{ position: "absolute" }}><LoadingState palette={palette} size={FINDING.fish} label={MY_LOCATION.finding} shown /></View>
+                  <Icon name="locate" colour={palette.ink} size={FINDING.icon} />
+                </View>
+              : <Icon name="locate" colour={me.on ? palette.accent : palette.ink} size={RAIL_ICON} />,
+            selected: me.following, busy: me.busy },
     onLayers && { k: "layers", label: MAP_RAIL.layersLabel, onPress: onLayers,
                   icon: <Icon name="layers" colour={palette.ink} size={RAIL_ICON} /> },
   ].filter((b): b is Exclude<typeof b, undefined | null> => !!b);
   const coach = useCoachRefs();   // (T293) the walkthrough points at the layers button (`layers`)
   const wide = zoomButtonsShown(useWindowClass());   // (T1630) the window's: a desktop's water map pane is narrower than its class
+  // (T1687) in a low window (a phone browser held sideways) the buttons stand side by side, and on a map with the search field
+  // beside it (the field leaves them the room, `RAIL_ROW`): the panel at the foot reaches up to the field there
+  const low = useLowWindow(), beside = low && top > 0;
   // is the web's zoom stack drawn above the rail? Only the web draws one, and only where `zoomButtonsShown`
   const underZoom = Platform.select({ web: true, default: false }) && wide;
   // (T1214) the "Zoom buttons" switch: + / − at the TOP of the rail on a phone-wide window (wide ones have MapLibre's own stack)
@@ -100,7 +118,7 @@ export function MapRail({ palette, onLayers, top = 0, me, below }: {
   return (
     <View ref={column} testID="map-rail-column" pointerEvents="box-none"
           onLayout={(e) => tellTop?.("rail", Math.ceil(e.nativeEvent.layout.y + e.nativeEvent.layout.height))}
-          style={{ position: "absolute", right: underZoom ? RAIL_RIGHT_ZOOM : RAIL_RIGHT, top: top + (underZoom ? RAIL_BELOW_ZOOM : RAIL_BELOW),
+          style={{ position: "absolute", right: underZoom ? RAIL_RIGHT_ZOOM : RAIL_RIGHT, top: beside ? TOP_BAR.top : top + (underZoom ? RAIL_BELOW_ZOOM : RAIL_BELOW),
                    alignItems: "flex-end", gap: MAP_GEOMETRY.cornerGap }}>
     {zoomOn && (
       <View testID="map-rail-zoom" accessibilityRole="toolbar" accessibilityLabel={ZOOM_BUTTONS_WORDS.label}
@@ -120,14 +138,14 @@ export function MapRail({ palette, onLayers, top = 0, me, below }: {
     {buttons.length > 0 && <View accessibilityRole="toolbar" accessibilityLabel={MAP_RAIL.label}
           style={{ backgroundColor: palette.card,
                    borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box, overflow: "hidden",
-                   ...palette.lift }}>
+                   flexDirection: low ? "row" : "column", ...palette.lift }}>
       {buttons.map((b, i) => (
         <Pressable {...hitProps({ w: SIZE, h: SIZE })} key={b.k} ref={coach(b.k)} onPress={b.onPress} accessibilityRole="button" accessibilityLabel={b.label}
-                   aria-pressed={"selected" in b ? b.selected : undefined}
+                   aria-pressed={"selected" in b ? b.selected : undefined} {...("busy" in b ? { "aria-busy": b.busy } : {})}
                    style={({ pressed }) => ({
                      width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center",
                      backgroundColor: pressed || ("selected" in b && b.selected) ? palette.tint : palette.card,
-                     borderTopWidth: i === 0 ? 0 : 1, borderTopColor: palette.line,
+                     [low ? "borderLeftWidth" : "borderTopWidth"]: i === 0 ? 0 : 1, borderColor: palette.line,
                    })}>
           {b.icon}
         </Pressable>

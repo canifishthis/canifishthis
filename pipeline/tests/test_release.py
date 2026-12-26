@@ -33,11 +33,11 @@ def _tiny_bundle() -> sqlite3.Connection:
                                    discharge_years INTEGER, level_years INTEGER, regulated INTEGER,
                                    same_river INTEGER, lead INTEGER, lake INTEGER);
         CREATE TABLE basin_member (basin_id TEXT, station TEXT, area_km2 REAL, discharge_years INTEGER,
-                                   level_years INTEGER);
+                                   level_years INTEGER, regulated INTEGER, inside_km2 REAL);
         INSERT INTO gauge VALUES ('08MH001'), ('08MH016');
         INSERT INTO section_panel VALUES (3, 7, 1.044), (4, 7, 1.883), (5, 7, 2.659), (9, 2, 64000.5);
         INSERT INTO panel_member VALUES (2, 0, '08MH016', 'down', 4840.015, 66, 12, 0, 1, 1, 1), (7, 0, '08MH001', 'up', 12.5, 3, 0, 1, 0, 0, 0);
-        INSERT INTO basin_member VALUES ('ADMS', '08MH001', 70.41000366210938, 33, 7), ('BABL', '08MH016', NULL, 0, 4);
+        INSERT INTO basin_member VALUES ('ADMS', '08MH001', 70.41000366210938, 33, 7, 1, 12.34), ('BABL', '08MH016', NULL, 0, 4, 0, 0.0);
     """)
     # (T54) section access, as pipeline/deliver/bundle/access.py writes it
     from pipeline.deliver.bundle.access import SCHEMA as ACCESS_SCHEMA
@@ -66,7 +66,7 @@ def test_paint_and_flow_area_round_trip():
     # (T679 #16, paint/6) `mostly`: this bundle's `section_no_access` is empty, so no section is mostly inside
     assert d["panel_member"] == [(2, 0, "08MH016", "down", 4840.015, 66, 12, 0, 1, 1, 1),
                                  (7, 0, "08MH001", "up", 12.5, 3, 0, 1, 0, 0, 0)]
-    assert d["basin_member"] == [("ADMS", "08MH001", 70.41000366210938, 33, 7), ("BABL", "08MH016", None, 0, 4)]
+    assert d["basin_member"] == [("ADMS", "08MH001", 70.41000366210938, 33, 7, 1, 12.3), ("BABL", "08MH016", None, 0, 4, 0, 0.0)]
     # (T54, paint/3) the no-access rows only, their areas renumbered; the gentler tiers are the `access` file's
     assert d["access"] == {"areas": [("no_access", "Coquitlam Watershed"), ("no_access", "Seymour Watershed")],
                            "rows": [(3, 0, 1000), (4, 0, 400), (4, 1, 300), (300, 1, 1000)]}
@@ -213,7 +213,7 @@ def test_paint_reproduces_the_status_index_and_the_flow_tables(rel):
         "SELECT panel_id, ord, station, role, area_km2, discharge_years, level_years, regulated, same_river, lead, "
         "lake FROM panel_member ORDER BY panel_id, ord")]
     assert paint["basin_member"] == b.execute(
-        "SELECT basin_id, station, area_km2, discharge_years, level_years FROM basin_member "
+        "SELECT basin_id, station, area_km2, discharge_years, level_years, regulated, round(inside_km2, 1) FROM basin_member "
         "ORDER BY basin_id, station").fetchall()
 
 
@@ -300,8 +300,8 @@ def contract_problems(d: Path, tmp: Path, every_file: bool = True) -> list:
     # (T823) `flow-small` and `cw-through`: optional to READ, always built; (T679 #8) `flow-own` while its flag is on.
     # (0.8.5: this test had only errored for want of a bundle, so the last two were never added here)
     from pipeline.deliver.release import packed as _P
-    # (T1357) `access-tags` too: optional to read, always built
-    built = ((set(FILES) - OPTIONAL) | {"flow-small", "cw-through", "access-tags"}
+    # (T1357) `access-tags` too: optional to read, always built; (T2008) and `age-closed`
+    built = ((set(FILES) - OPTIONAL) | {"flow-small", "cw-through", "access-tags", "age-closed"}
              | ({"flow-own"} if _P.SHIP_OWN_GAUGE_FLAG else set()))
     if (set(m["files"]) != built) if every_file else not set(m["files"]) <= set(FILES):
         out.append(f"files {sorted(set(m['files']) ^ built)} differ from the contract's")
@@ -520,13 +520,15 @@ def test_t182_item_near_ships_the_town_the_search_row_names_and_its_exact_ties()
     _rings(con, [(1, 440, 10), (2, 10, 10),            # water 10: Fernie (city) 4.4 km, Mosquito Flats (locality) 0.1
                  (3, 0, 20), (4, 0, 20), (1, 900, 20),  # water 20: two localities ON it, Fernie 9 km (9 > 0 + 6? no: 9)
                  (5, 0, 30), (6, 700, 30),              # water 30: the nearest has no position; a hamlet 7 km
-                 (7, 100, 40), (2, 650, 40)],           # water 40: an unknown kind 1 km (+6 = 7) vs a locality 6.5 (12.5)
+                 (7, 100, 40), (2, 650, 40),            # water 40: an unknown kind 1 km (+6 = 7) vs a locality 6.5 (12.5)
+                 (8, 0, 50), (2, 900, 50),              # water 50: a boat launch on it, never its "near" (T1815)
+                 (8, 0, 60)],                           # water 60: nothing but the launch: no row, no "near"
            [(1, "Fernie", "city", 49.5), (2, "Mosquito Flats", "locality", 49.5), (3, "Bravo", "locality", 50.0),
             (4, "Alpha", "locality", 50.0), (5, "Nowhere", "town", None), (6, "Elko", "hamlet", 49.3),
-            (7, "Odd", "camp", 49.1)])
+            (7, "Odd", "camp", 49.1), (8, "Boat Launch", "locality", 49.0)])
     B.core_near(con)
     assert con.execute("SELECT ord, place_id, ckm FROM item_near ORDER BY ord, place_id").fetchall() == [
-        (10, 1, 440), (20, 3, 0), (20, 4, 0), (30, 6, 700), (40, 7, 100)]
+        (10, 1, 440), (20, 3, 0), (20, 4, 0), (30, 6, 700), (40, 7, 100), (50, 2, 900)]
     # MUTATION: the nearest town alone (no handicap) names Mosquito Flats for the Elk — the pin above tells them apart
     assert con.execute("SELECT place_id FROM b.place_water WHERE ord = 10 ORDER BY ckm LIMIT 1").fetchone() == (2,)
     from pipeline.deliver.release import contract as C

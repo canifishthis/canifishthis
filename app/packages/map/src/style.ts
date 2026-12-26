@@ -74,7 +74,10 @@ export type StatusDay = DayProfiles & { readonly finfish?: readonly string[]; re
   /** (T1029 Q6) the class a legend tap shows alone (`isolateDay` moved every other class's labels to `none`), as a
    *  one-item list (the day's own shape): what greys a closed answer the day carries no label for — the rule book's
    *  closed half (`paint.ts` `bankHalfPaint`). Absent with no isolate. Not a label. */
-  readonly alone?: readonly [string] };
+  readonly alone?: readonly [string];
+  /** (T2008) the labels, own or base this day, whose water is closed to anglers of an age (@app/core `ageClosedLabels`): the lakes the red
+   *  stripes are drawn on. Each is in its class's set too. Absent on a day with none. */
+  readonly aged?: readonly string[] };
 /** The feature-state the salmon channel labels each section's chain in (`salmonInput`; the Salmon modes' `property`). */
 export const SALMON_LABEL_KEY = "sp";
 

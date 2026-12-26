@@ -80,7 +80,8 @@ def load_tidal_calls(path: Optional[Path] = None) -> Dict[str, str]:
 def resolve_all(registry, graph, *, entries_dir: Optional[Path] = None, outside=None,
                 diagnostics: Optional[list] = None, tidal=None,
                 keep_tidal: Optional[Dict[str, str]] = None,
-                closed_areas: Optional[List[dict]] = None, landed=None, stops=None) -> List[dict]:
+                closed_areas: Optional[List[dict]] = None, landed=None, stops=None,
+                notice_places: Iterable = ()) -> List[dict]:
     """One row per curated location, sorted by location_id: `{location_id, region, mapped, outcome, reason, sections}`
     — and (T573) one per live CLOSED AREA of a place (`resolve_closures`; `closed_areas`: the confirmed placements,
     default the curated file `review.closed_areas.confirmed()`).
@@ -92,7 +93,10 @@ def resolve_all(registry, graph, *, entries_dir: Optional[Path] = None, outside=
     not compute it). A `keep_tidal` id that is no place, and a place left with no water by the subtraction, stop it.
 
     `stops` (T1177): the run's lake rows' printed exceptions (`ReachResult.stops`), which stop a DFO place's walk where it
-    climbs through that lake as they stop the book's (one tributary logic). None: none."""
+    climbs through that lake as they stop the book's (one tributary logic). None: none.
+
+    `notice_places` (T1645): the fishery notices' own places (`regs.dfo_salmon.notice_places.load()`), one row each
+    (`resolve_notice_places`). The run passes them; without them `deliver` refuses the build (`with_notices`)."""
     from pipeline.atlas.reach.build import REST_BEHIND, build_reach
     from pipeline.atlas.reach.models import Outcome, Reason
     from pipeline.atlas.reach.outside import outside_bc
@@ -182,7 +186,57 @@ def resolve_all(registry, graph, *, entries_dir: Optional[Path] = None, outside=
         raise ValueError(f"dfo_salmon: {len(dead)} piece(s) of a DFO place bind nothing on their own (T524: the place "
                          "binds the UNION of its pieces, and a dead piece would drop silently) — fix the piece in the "
                          "review app's DFO mode before building:\n  " + "\n  ".join(dead))
+    rows += resolve_notice_places(notice_places, registry, graph, outside=outside, tidal=tidal, diagnostics=diagnostics)
     rows.sort(key=lambda r: r["location_id"])
+    return rows
+
+
+def with_unnamed_lines(places: List, registry, graph):
+    """The registry with one item for each UNNAMED blue line (`blk:`) a notice's place names. The atlas registry keeps
+    named waters only, and a notice can reach through a creek nobody named (Kuthai Lake's, into the Silver Salmon River).
+    For this run only: no screen and no search ever sees the item, so no name is made up for it. An id no water has STOPS
+    the run: among an extent's other waters it would only be skipped, and that water would read open."""
+    from pipeline.atlas.registry.build import item_boundaries
+    from pipeline.atlas.reach.water_kind import kind_of
+    missing = {i: p.location_id for p in reversed(places) for e in p.binding.extents
+               for i in ([e.item_id] if e.item_id else e.item_ids) if i not in registry}
+    if not missing:
+        return registry
+    wanted = {i for i in missing if i.startswith("blk:")}
+    lines: Dict[str, list] = {}
+    for n in graph.nodes.values():
+        if f"blk:{n.blk}" in wanted and kind_of(graph, registry, n.node_id) == "stream":
+            lines.setdefault(f"blk:{n.blk}", []).append(n)
+    unknown = sorted(missing.keys() - lines.keys())
+    if unknown:
+        raise ValueError(f"dfo_salmon: the fishery notice place {missing[unknown[0]]} names {unknown[0]}, and the atlas has no such "
+                         "water: fix its extents in notice_places.json")
+    from pipeline.common.models.registry import RegistryItem
+    return {**registry, **{i: RegistryItem(id=i, name="", kind="stream", section_ids=tuple(n.node_id for n in ns),
+                                           boundaries=item_boundaries(ns, i.replace(":", "_"))) for i, ns in lines.items()}}
+
+
+def resolve_notice_places(places: Iterable, registry, graph, *, outside=None, tidal=None,
+                          diagnostics: Optional[list] = None) -> List[dict]:
+    """T1645: one row per fishery notice's place, in the places' shape. One that binds nothing STOPS the run: it is a
+    closure, and the water would read open with nothing saying so."""
+    from pipeline.atlas.reach.build import build_reach
+    from pipeline.regs.dfo_salmon import entries as E
+    rows: List[dict] = []
+    places = list(places)
+    registry = with_unnamed_lines(places, registry, graph)
+    for p in places:
+        entry, rules = E.to_reach_input(p, [{}], None, siblings={})
+        b, diags = build_reach(entry, rules[0], registry, graph, outside=outside, regional=False, tidal=tidal)
+        dead = dead_pieces(entry, rules[0], registry, graph, outside=outside, tidal=tidal)
+        if dead or not b.sections:
+            raise ValueError(f"dfo_salmon: the fishery notice place {p.location_id} binds no water{f' with extent {dead[0] + 1}' if dead else ''} "
+                             f"({b.reason.value if b.reason else b.outcome.value}): fix its extents in notice_places.json")
+        if diagnostics is not None:
+            diagnostics.extend({"location_id": p.location_id, "region": p.region, "kind": d.kind, "payload": d.payload}
+                               for d in diags)
+        rows.append({"location_id": p.location_id, "region": p.region, "mapped": True, "outcome": "bound",
+                     "reason": None, "sections": sorted(b.sections)})
     return rows
 
 
@@ -531,4 +585,6 @@ def entries_digest(entries_dir: Optional[Path] = None) -> str:
     from pipeline.regs.review import closed_areas as CA
     h.update(b"closed_areas")
     h.update(CA.path().read_bytes() if CA.path().exists() else b"-")
+    h.update(b"notice_places")            # T1645: the fishery notices' places
+    h.update(Path(CURATED.dfo_salmon.notice_places).read_bytes())
     return h.hexdigest()[:16]

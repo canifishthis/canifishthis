@@ -149,15 +149,21 @@ export function observedTrend(before: number, now: number): keyof typeof GAUGE_P
   return r >= STEADY_RATIO ? "rise" : r <= 1 / STEADY_RATIO ? "fall" : "steady";
 }
 
-/** How far from the 24 h mark the look-back value may stand, and how far from the line's end the latest value may: past it the line has a gap there. */
+/**
+ * (T1865, owner 2026-12-24) The second look back. After a storm that rises and falls inside a day the reading is above yesterday's while the
+ * water drops fast, and the page said "rising" beside a falling line.
+ */
+export const TREND_NOW_MS = 6 * 3_600_000;
+
+/** How far from the look-back mark the look-back value may stand, and how far from the line's end the latest value may: past it the line has a gap there. */
 export const TREND_SLACK_MS = 3 * 3_600_000;
 
 /**
- * THE TWO ENDS OF A MEASURED LINE (`at` ISO stamps, `values` aligned, a null a gap): its latest value, and the latest value at least a
- * day before it. Null where the line does not reach back a day, or either end sits in a gap (the latest value more than
- * `TREND_SLACK_MS` before the line's own end; the look-back value more than that before the 24 h mark): never a guess across a gap.
+ * THE TWO ENDS OF A MEASURED LINE (`at` ISO stamps, `values` aligned, a null a gap): its latest value, and the latest value at least
+ * `windowMs` before it. Null where the line does not reach back that far, or either end sits in a gap (the latest value more than
+ * `TREND_SLACK_MS` before the line's own end; the look-back value more than that before the mark): never a guess across a gap.
  */
-function lookBack(at: readonly string[], values: readonly (number | null)[]): { before: number; now: number } | null {
+function lookBack(at: readonly string[], values: readonly (number | null)[], windowMs: number): { before: number; now: number } | null {
   const has = (i: number) => values[i] !== null && values[i] !== undefined;
   let last = -1;
   for (let i = values.length - 1; i >= 0; i--) if (has(i)) { last = i; break; }
@@ -166,19 +172,36 @@ function lookBack(at: readonly string[], values: readonly (number | null)[]): { 
   if (!Number.isFinite(t) || !Number.isFinite(end) || end - t > TREND_SLACK_MS) return null;
   for (let j = last - 1; j >= 0; j--) {
     const tj = Date.parse(at[j] ?? "");
-    if (Number.isFinite(tj) && t - tj >= TREND_WINDOW_MS && has(j)) return t - tj - TREND_WINDOW_MS > TREND_SLACK_MS ? null : { before: values[j]!, now: values[last]! };
+    if (Number.isFinite(tj) && t - tj >= windowMs && has(j)) return t - tj - windowMs > TREND_SLACK_MS ? null : { before: values[j]!, now: values[last]! };
   }
   return null;
 }
 
-/** THE TREND OF A MEASURED FLOW LINE: its last value against the one a day before it, by the "little change" ratio (`observedTrend`). Never across a gap. */
+/** (T1865) Water this far off its own top (or low) of the last six hours has turned: neither "rising" nor "falling" by the day before is true of it. */
+export const TURN_RATIO = 1.1;
+
+type Trend = keyof typeof GAUGE_PAGE_WORDS.trend | null;
+
+/**
+ * (T1865) THE WORD FOR A MEASURED LINE: what it did over the day, only where the last six hours do not speak against it. Six steady hours leave
+ * the day's word; "steady" over a day that ends in a rise or a fall is no word, as is "rising" on water that now drops: from six hours ago, or
+ * from the top it had since (`turned`: is the second value off the first?).
+ */
+function trendOf(at: readonly string[], values: readonly (number | null)[], word: (before: number, now: number) => Trend, turned: (a: number, b: number) => boolean): Trend {
+  const [day, late] = [TREND_WINDOW_MS, TREND_NOW_MS].map((ms) => { const e = lookBack(at, values, ms); return e ? word(e.before, e.now) : null; });
+  if (!day || !late || (late !== "steady" && late !== day)) return null;
+  const end = values.reduce<number>((l, v, i) => (v !== null && v !== undefined ? i : l), -1), t = Date.parse(at[end]!), now = values[end]!;
+  const since = values.filter((v, i): v is number => typeof v === "number" && i <= end && t - Date.parse(at[i]!) <= TREND_NOW_MS);
+  return (day === "rise" && turned(Math.max(...since), now)) || (day === "fall" && turned(now, Math.min(...since))) ? null : day;
+}
+
+/** THE TREND OF A MEASURED FLOW LINE, by the "little change" ratio (`observedTrend`), over a day and six hours (`trendOf`). Never across a gap. */
 export function gaugeTrend(at: readonly string[], values: readonly (number | null)[]): keyof typeof GAUGE_PAGE_WORDS.trend | null {
-  const e = lookBack(at, values);
-  return e ? observedTrend(e.before, e.now) : null;
+  return trendOf(at, values, observedTrend, (a, b) => a > b * TURN_RATIO);
 }
 
 /**
- * (owner 2026-11-27: "Yes, on Level too") THE TREND OF A MEASURED LEVEL LINE: the CHANGE in the stage over the same day, not a ratio (a
+ * (owner 2026-11-27: "Yes, on Level too") THE TREND OF A MEASURED LEVEL LINE: the CHANGE in the stage over the same day and six hours, not a ratio (a
  * ratio of stages is not a ratio of water). Within `LEVEL_DEADBAND_M` either way is "steady": the deadband is 2 cm, chosen from the
  * feed's own levels (2026-10-28, 424 stations): a station's 30-minute reading moves a median 1 mm (p90 4 mm), so sensor noise stays far
  * inside it; its 24 h change is a median 1 cm and 2.2 cm at the 75th percentile, so a lake reads "steady" and a river that moved more than
@@ -186,10 +209,10 @@ export function gaugeTrend(at: readonly string[], values: readonly (number | nul
  */
 export const LEVEL_DEADBAND_M = 0.02;
 export function gaugeLevelTrend(at: readonly string[], values: readonly (number | null)[]): keyof typeof GAUGE_PAGE_WORDS.trend | null {
-  const e = lookBack(at, values);
-  if (!e) return null;
-  const d = e.now - e.before;
-  return d > LEVEL_DEADBAND_M ? "rise" : d < -LEVEL_DEADBAND_M ? "fall" : "steady";
+  return trendOf(at, values, (before, now) => {
+    const d = now - before;
+    return d > LEVEL_DEADBAND_M ? "rise" : d < -LEVEL_DEADBAND_M ? "fall" : "steady";
+  }, (a, b) => a - b > LEVEL_DEADBAND_M);
 }
 
 /** The flow bar's aloud description: its scale (title, ends, middle) then the gauge's mark: "Flow vs. past years, this date: colours from low to high; normal is the middle half of past years. This gauge: near normal". */

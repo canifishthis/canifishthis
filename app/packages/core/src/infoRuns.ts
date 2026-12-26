@@ -15,7 +15,7 @@
 import { PENTADS, monthAbbr } from "./flow";
 import { FISH_SEEN_NAMES } from "./infoCard";
 import { INFO_CARD_WORDS } from "./infoWords";
-import { MONTH_PENTADS, pentadLabel, pentadMonth, RUN_WORDS, type RunCountsVM, type RunSheetVM } from "./runTiming";
+import { MONTH_PENTADS, pentadLabel, pentadMonth, runNowWords, RUN_WORDS, type RunCountsVM, type RunSheetVM } from "./runTiming";
 import { WATER_FACTS_ENUMS } from "./waterFacts.generated";
 import { labelled } from "./a11y";
 
@@ -72,8 +72,12 @@ export interface RunLane {
   readonly now: boolean;
   /** how its runs are here: spawning or surveyed here, passing through (the map's words) */
   readonly how: readonly string[];
-  /** the runs' dates in words, each once ("Enters fresh water Aug 4 – Sep 7, peak Aug 21") */
+  /** the dates at the sea in words, each once ("Enters fresh water Aug 4 – Sep 7, peak Aug 21") */
   readonly dates: readonly string[];
+  /** (T1861) under dates that say when fish leave the sea: how far that is, and that they get here later; null: no such dates */
+  readonly later: string | null;
+  /** (T1868) after that line, for they are the days in this stream: DFO's dates ("Most years Oct 1 – Nov 30") */
+  readonly seen: readonly string[];
   readonly runs: readonly LaneRun[];
 }
 
@@ -87,6 +91,8 @@ export interface RunFish {
   readonly now: boolean;
   /** "In the water Sep 13–17" / "Not in the water Sep 13–17" */
   readonly nowWords: string;
+  /** (T1688) "Odd years only": pink of one line only; null: every year, or both lines */
+  readonly years: string | null;
   readonly months: readonly MonthCell[];
   readonly lanes: readonly RunLane[];
   /** the screen reader's line for the row */
@@ -106,7 +112,6 @@ export interface RunsTable {
   readonly caption: string;
   /** `runSheet`'s lines, unchanged */
   readonly riverEntry: string | null;
-  readonly km: string | null;
   readonly countsNote: string | null;
   readonly credit: string;
 }
@@ -127,6 +132,9 @@ function monthRanges(on: readonly boolean[]): string {
   }
   return out.join(", ");
 }
+
+const datesOf = (rows: RunSheetVM["rows"], entry: boolean): string[] =>
+  [...new Set(rows.filter((r) => r.entry === entry).map((r) => r.dates).filter((d): d is string => d !== null))];
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -171,7 +179,8 @@ export function runsTable(vm: RunSheetVM): RunsTable | null {
       return {
         season: s, name: s === "other" ? (seasons.length === 1 ? RW.run : RW.other) : cap(s), token: SEASON_TOKEN[s],
         pentads, spans, now: rows.some((r) => r.now), how,
-        dates: [...new Set(rows.map((r) => r.dates).filter((d): d is string => d !== null))],
+        dates: datesOf(rows, true), seen: datesOf(rows, false),
+        later: rows.some((r) => r.entry && r.dates !== null) ? vm.km : null,
         runs: rows.map((r) => ({ key: r.key, population: r.population, relation: r.relation, dates: r.dates, survey: r.survey,
                                  counts: r.counts })),
       };
@@ -182,11 +191,20 @@ export function runsTable(vm: RunSheetVM): RunsTable | null {
                seasons: lanes.filter((l) => l.pentads.slice(lo, hi).some(Boolean)).map((l) => l.season) };
     });
     const now = lanes.some((l) => l.now);
-    const nowWords = now ? RUN_WORDS.inWater(p) : RUN_WORDS.notInWater(p);
+    // (T1688) pink of one line only: which years, under its name (its bar is drawn in every year)
+    const broods = new Set(g.rows.map((r) => r.row.brood ?? null));
+    const brood = broods.size === 1 ? [...broods][0]! : null;
+    const years = brood ? RW.brood[brood] : null;
+    // (T1861) one DFO survey says "in the water"; the Foundation's dates alone say "coming in from the sea". (T1868) A DFO
+    // run in the water in some years only speaks last: "some years" where no other run of the fish is here or coming in
+    const does = g.rows.map((r) => r.row).filter((r) => r.now === now);
+    const says = does.find((r) => !r.entry && !r.someYears) ?? does.find((r) => r.entry) ?? does[0]!;
+    const nowWords = runNowWords(says, p);
     const name = g.code && g.code in FISH_SEEN_NAMES ? FISH_SEEN_NAMES[g.code as keyof typeof FISH_SEEN_NAMES] : sp;
-    const laneWords = lanes.map((l) => RW.lane(l.name,
+    // (T1868) a run DFO no longer finds is in the water in no month: no line for it
+    const laneWords = lanes.filter((l) => l.pentads.some(Boolean)).map((l) => RW.lane(l.name,
       monthRanges(months.map((c) => c.seasons.includes(l.season)))));
-    return { code: g.code, name, now, nowWords, months, lanes, label: RW.label(name, nowWords, laneWords) };
+    return { code: g.code, name, now, nowWords, years, months, lanes, label: RW.label(name, years ? `${years}. ${nowWords}` : nowWords, laneWords) };
   });
   const month = pentadMonth(p);
   return {
@@ -194,12 +212,9 @@ export function runsTable(vm: RunSheetVM): RunsTable | null {
     key: SEASONS.filter((s) => used.has(s)).map((s) => ({ season: s, words: RW.season[s], token: SEASON_TOKEN[s] })),
     monthLetters: RW.monthLetters,
     day: { pentad: p, words: pentadLabel(p), x: p / PENTADS, month, inMonth: (p - MONTH_PENTADS[month]!) / pentadsOfMonth(month) },
-    caption: RW.caption, riverEntry: vm.riverEntry, km: vm.km, countsNote: vm.countsNote, credit: vm.credit,
+    caption: RW.caption, riverEntry: vm.riverEntry, countsNote: vm.countsNote, credit: vm.credit,
   };
 }
-
-/** The line under the runs table: "Enters the Fraser at 12 km"; the river's entry alone when there is no km. */
-export const runsRiverLine = (riverEntry: string, km: string | null | undefined): string => (km ? `${riverEntry} ${km}` : riverEntry);
 
 /** A fish's "in the water now" mark: "● Running now" (the dot and its words). */
 export const runsNowLine = (nowWords: string): string => `● ${nowWords}`;

@@ -11,6 +11,7 @@
 
 export * from "./flow";
 export * from "./standing";
+export * from "./readingHoles";
 export * from "./trace";
 export * from "./ladder";
 export * from "./trust";
@@ -20,7 +21,11 @@ export * from "./status";
 export * from "./statusIndex";
 export * from "./access";
 export * from "./accessTags";
+export * from "./ageClosed";
 export * from "./lakeFacts";
+export * from "./stocking";
+export * from "./depthCharts";
+export * from "./stockAlerts";
 // (T1332) the water facts: the release's three water-facts files, decoded per water (no UI yet)
 export * from "./waterFacts";
 // (T1332 stage C) the Info card's facts in words: tiles, fish seen, reach (R3), along the river, runs (F5), access marks
@@ -32,8 +37,10 @@ export * from "./infoRuns";
 export * from "./infoAccess";
 // (T1332 stage C, M2) the Info card's maps: the pinned lake map's rule, the stream map card, the access marks' map words
 export * from "./infoMap";
+export * from "./dayWords";
 export * from "./salmon";
 export * from "./salmonFeed";
+export * from "./dfoClosures";
 export * from "./salmonIssues";
 export * from "./runTiming";
 export * from "./inseason";
@@ -55,11 +62,13 @@ export * from "./day";
 export * from "./clock";
 export * from "./sun";
 export * from "./conditions";
+export * from "./ice";
 export * from "./dayLink";
 // (T377) one watershed group's standing per forecast day
 export * from "./basinDays";
 export * from "./gaugeSide";
 export * from "./change";
+export * from "./changeWords";
 export * from "./chartZoom";
 export * from "./photoZoom";
 export * from "./photoViewer";
@@ -79,6 +88,7 @@ export * from "./iconSet";
 export * from "./more";
 // (T238) More → Offline maps: each region's size, kept or not, save / remove, storage used
 export * from "./offline";
+export * from "./regionPages";
 // (T248) the first-run walkthrough and the Help page, generated from the legend tokens
 export * from "./help";
 // (T231) the data updates in words: the sources' lines, the sync icon's failure sheet, the toast
@@ -109,7 +119,7 @@ export * from "./spotVisits";
 export * from "./gestures";
 export * from "./waterViews";
 export * from "./tabs";
-export * from "./rowStatus";
+export * from "./answers";
 export * from "./spotWords";
 // (T1317) the spot page and a visit's page: their words, the one table and the summary card
 export * from "./spotLink";
@@ -123,6 +133,7 @@ export * from "./approxFix";
 // (T864) is the device near enough to B.C. for its position to mean anything here
 export * from "./nearBc";
 export * from "./uiWords";
+export * from "./otherNames";
 export * from "./ends";
 export * from "./place";
 export * from "./waterNav";
@@ -175,3 +186,4 @@ export * from "./pausedMap";
 export * from "./estimateRank";
 export * from "./changeChartLook";
 export * from "./mapGuard";
+export * from "./loadOnce";

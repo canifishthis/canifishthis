@@ -84,7 +84,7 @@ AREAS: dict[str, list[str]] = {
             "pipeline/tests/test_answers_26.py",
             "pipeline/deliver/tiles/basemap.py", "pipeline/deliver/tiles/basemap_grid.py", "pipeline/deliver/tiles/ladder.py", "pipeline/deliver/tiles/layers.py",
             "pipeline/deliver/tiles/tile-contract.json", "pipeline/gauges/consume/panel.py",
-            "pipeline/gauges/feed/climatology.py", "pipeline/gauges/feed/publish.py", "scripts/test-full.sh",
+            "pipeline/gauges/feed/climatology.py", "pipeline/gauges/feed/policy.py", "scripts/test-full.sh",
             ".githooks/commit-msg",
             *_SHARED],
     "feeds-worker": ["app/workers/feeds/**", "app/packages/core/**", "app/tools/test-tmp.ts", "app/package.json",
@@ -402,6 +402,27 @@ def scope(area: str, env=os.environ, paths_of=pr_paths) -> tuple[str, str]:
     return "app", f"the {FILTERED[event]}'s {len(hit)} path(s) in the area are all under app/: only the tests that may read it"
 
 
+#: (T1791) what the phone's own Kotlin, Swift and C is compiled from: the modules, the config plugins that shape the generated
+#: project, and the lockfile (an Expo or React Native upgrade changes what they are compiled against)
+#: The last lines are the jobs themselves: a change to them is tried on the pull request that makes it.
+PHONE_CODE = ["app/apps/mobile/modules/**", "app/apps/mobile/plugins/**", "app/pnpm-lock.yaml", "app/patches/**",
+              "app/apps/mobile/app.json", "app/apps/mobile/app.config.js", "app/apps/mobile/mapbox-token.js",
+              "app/apps/mobile/package.json", "app/packages/core/src/mapApps.json",
+              "app/tools/phone-code.sh", ".github/workflows/app-ci.yml", ".github/actions/app-setup/**", "app/.nvmrc", "scripts/ci_paths.py"]
+
+
+def phone(suites_run: bool, env=os.environ, paths_of=pr_paths) -> tuple[bool, str]:
+    """(T1791) (is the phone's own code compiled, why): a pull request or merge group when it touches PHONE_CODE (a Mac
+    runner and about ten minutes otherwise spent on nothing); a push when its suites run (`suites_run`: `release/**`, or a
+    commit on main nothing proved). A MERGE GROUP IS ASKED WHATEVER `suites` SAID: a green run of its tree can be a pull
+    request stacked on an unmerged phone change, which touched no phone code itself and so compiled none."""
+    event = env.get("EVENT_NAME", "")
+    if event not in FILTERED:
+        return suites_run, f"{event or 'no event'}: " + ("compiled" if suites_run else "a green run proved this commit")
+    hit = [p for p in paths_of(env["BASE_SHA"], env["HEAD_SHA"]) if matches(p, PHONE_CODE)]
+    return bool(hit), f"the {FILTERED[event]} changes " + (", ".join(hit[:5]) if hit else "no Kotlin, Swift or what they are built with")
+
+
 def verdict(needs: dict) -> tuple[bool, list[str]]:
     """(the `ok` job passes, one line per job). Passes only when every needed job passed or was skipped; a failed or
     cancelled one (or none at all) fails it."""
@@ -415,16 +436,20 @@ def main(argv: list[str] | None = None) -> int:
     if argv[:1] == ["github"] and len(argv) == 2:
         run, why = github(argv[1])
         print(f"ci-paths: {argv[1]}: run={'true' if run else 'false'} — {why}")
-        long_run, what = False, "all"
+        long_run, what, native = False, "all", False
         if run:
             long_run, long_why = suites(argv[1])
             print(f"ci-paths: {argv[1]}: suites={'true' if long_run else 'false'} — {long_why}")
             what, scope_why = scope(argv[1])
             print(f"ci-paths: {argv[1]}: scope={what} — {scope_why}")
+            if argv[1] == "app":
+                native, native_why = phone(long_run)
+                print(f"ci-paths: app: phone={'true' if native else 'false'} — {native_why}")
         out = os.environ.get("GITHUB_OUTPUT")
         if out:
             with open(out, "a", encoding="utf-8") as f:
-                f.write(f"run={'true' if run else 'false'}\nsuites={'true' if long_run else 'false'}\nscope={what}\n")
+                f.write(f"run={'true' if run else 'false'}\nsuites={'true' if long_run else 'false'}\nscope={what}\n"
+                        f"phone={'true' if native else 'false'}\n")
         return 0
     if argv == ["verdict"]:
         raw = os.environ.get("NEEDS")

@@ -1,4 +1,5 @@
 /** THE MENU'S WORDS — every word its pages draw, in one table (AGENTS 33: a test pins the finished strings). */
+import { RULE_BOOK } from "../sourceNames";
 import { CREDITS, PUBLISHERS } from "../sources.generated";
 
 /**
@@ -84,7 +85,7 @@ export const MENU_WORDS = {
     clear: "Clear the search",
     jump: (letter: string) => `Jump to ${letter}`,
     /** a term's printed pages, read aloud ("p. 80" on the row) */
-    pages: (cite: string) => `Synopsis ${cite}`,
+    pages: (cite: string) => `${RULE_BOOK} ${cite}`,
     unavailable: "The glossary comes with the regulations data, which this build does not hold.",
     failed: (why: string) => `The glossary could not be read: ${why}`,
   },
@@ -94,12 +95,12 @@ export const MENU_WORDS = {
     what: `${APP_NAME} shows British Columbia's freshwater fishing regulations on a map. Tap a stream or a `
       + "lake to see what the regulations allow there on the day you choose. You also see what the water is doing.",
     notOfficial: "This app is not the official regulations. It is built from the B.C. Freshwater Fishing Regulations "
-      + "Synopsis and other public sources, and it can be wrong or out of date. The Synopsis, the Province's in-season "
+      + `Synopsis and other public sources, and it can be wrong or out of date. The ${RULE_BOOK}, the Province's in-season `
       + "changes and federal notices are the law: check them before you fish. Nothing in this app is legal advice.",
     /** (T790 item 6, owner pick C 2026-12-11) the quiet note at the foot of About; the first-run notice keeps `NOT_AFFILIATED` */
     notGov: "This app is not from the government. The Province of British Columbia and Fisheries and Oceans Canada (DFO) "
       + "did not make it, check it or pay for it.",
-    official: "Open the official Synopsis",
+    official: `Open the official ${RULE_BOOK}`,
     versions: "Versions",
     app: "Version",
     release: "Data release",
@@ -126,7 +127,7 @@ export const MENU_WORDS = {
     intro: "Who publishes the data this app reads, and on what terms.",
     // (T1333) fwa is also a credit row: its name is the registry's (pipeline/common/sources.py), typed once there
     names: {
-      synopsis: "Synopsis", inseason: "In-season changes", dfo: "DFO salmon", fwa: CREDITS.fwa.name,
+      synopsis: RULE_BOOK, inseason: "In-season changes", dfo: "DFO salmon", fwa: CREDITS.fwa.name,
       tiles: "Map tiles", basemap: "Basemap", hydat: "HYDAT", feed: "Live gauge readings",
       forecast: "River forecasts", weather: "Weather", imagery: "Satellite imagery",
     },
@@ -149,7 +150,7 @@ export const MENU_WORDS = {
   report: {
     intro: "Tell me what is wrong. Nothing leaves this device until you send it. The report has only what you see below.",
     what: "What's wrong?",
-    whatHint: "For example: the closure dates on this river do not match the Synopsis.",
+    whatHint: `For example: the closure dates on this river do not match the ${RULE_BOOK}.`,
     diagnostics: "Include with your report",
     diagnosticsHint: "Switch off anything you would rather not share.",
     send: "Send by email",
@@ -184,6 +185,8 @@ export const MENU_WORDS = {
     sent: "Thank you — your report was sent.",
     queued: "You are offline. Your report is saved on this device and will be sent when you are back online.",
     queuedRetry: "The app could not reach the server. Your report is saved on this device and will be sent automatically.",
+    /** (T1926) neither sent nor stored: the device has no room, or the browser stores nothing */
+    queuedOpen: "Your report is not sent yet. Keep the app open until you are back online.",
     refused: (why: string) => `The report was not accepted: ${why}`,
     another: "Report something else",
     /** the privacy line under the form */
@@ -215,6 +218,8 @@ export const MENU_WORDS = {
       tab: (t: string) => `Tab: ${t}`,
       water: (w: string) => `Water: ${w}`,
       part: (p: string) => `Part: ${p}`,
+      /** (T1926) a stream with no name: the link to the place on it */
+      link: (l: string) => `Place: ${l}`,
       /** (T352) the tapped section's handle, meaningful only beside the data release */
       section: (n: number) => `Section: ${n}`,
       mode: (m: string) => `Map colours: ${m}`,

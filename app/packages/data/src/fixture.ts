@@ -177,6 +177,12 @@ export function makeFixtureSource(now = Date.parse("2026-08-30T12:00:00Z")): Wat
     async itemPoints() {
       return new Map<string, readonly [number, number]>();
     },
+    async otherNames() {
+      return [];
+    },
+    async waterPlaces() {
+      return new Map();
+    },
     async watersNear(p): Promise<readonly NearHit[]> {
       return p === "12"
         ? [{ item: id<ItemId>(CHILLIWACK.item), name: CHILLIWACK.name, kind: "stream", km: 1.8,
@@ -240,6 +246,9 @@ export function makeFixtureSource(now = Date.parse("2026-08-30T12:00:00Z")): Wat
                 lon: -121.958, lat: 49.096, mag: 2236 }];
     },
 
+    async liveGauges() { return new Set([GAUGE.station]); },
+    async realtimeGauges() { return new Set([GAUGE.station]); },
+
     async gaugeNow(st): Promise<Aged<Reading> | null> {
       if (st !== GAUGE.station) return null;
       return {
@@ -300,6 +309,7 @@ export function makeFixtureSource(now = Date.parse("2026-08-30T12:00:00Z")): Wat
     async lakeStationsFor() { return new Map(); },
     // No stations stand on any fixture water: every water is its own, and no gauge is placed.
     async gaugeWaters() { return { waters: [], gauges: new Map() }; },
+    async gaugesOnWater() { return []; },
     // The design fixture has no watershed polygons, so the field has nothing to colour.
     // Empty is the real answer, and the map draws no field rather than a wrong one.
     async basinMembers() { return new Map(); },

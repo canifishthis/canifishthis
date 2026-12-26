@@ -36,8 +36,8 @@
  * patched binding's per-tile event (`native/useColouring.ts`, deps.md). Only how a channel's style-borne values reach
  * the style differs: a paint call on the web, a style swap on the phone (`nativeStyle`'s `values`).
  */
-import { readingDayOf, dayProfiles, finfishDayLabels, isolateDay, methodDayProfiles, methodLabel, profileLabel, salmonBankLabels, salmonDayIndex,
-         salmonDayProfiles, salmonLabel, stockRecency, type LakeFacts, type SalmonMapStatus, type WaterStatus, type MethodFacts, type RunTimingFacts, type SalmonFacts,
+import { ageClosedLabels, readingDayOf, dayProfiles, finfishDayLabels, isolateDay, methodDayProfiles, methodLabel, profileLabel, salmonBankLabels, salmonDayIndex,
+         salmonDayProfiles, salmonLabel, statuslessProfiles, stockRecency, type LakeFacts, type SalmonMapStatus, type WaterStatus, type MethodFacts, type RunTimingFacts, type SalmonFacts,
          type StatusIndex } from "@app/core";
 import type { ChannelValues, MapAdapter, MapHandle } from "./contract";
 import { SALMON_LABEL_KEY, type StandingValues, type StatusDay, type Tokens } from "./style";
@@ -86,11 +86,29 @@ export interface SalmonFeed {
   readonly only?: SalmonMapStatus | null;
 }
 
-/** The salmon channel: chain labels in feature-state `sp`, the day in the style (`salmonDayProfiles`) — status's shape. */
-export function salmonInput(s: SalmonFeed): ChannelInput {
+/** (T1671) The label of a section the salmon file has no answer for: in no day's set, so it is painted as "not asked". */
+const NO_SALMON = "x";
+/** One identity per pair of facts and index: another object is another labelling (`Labelling.of`). */
+const SALMON_OF = new WeakMap<SalmonFacts, WeakMap<StatusIndex, object>>();
+function salmonLabelling(f: SalmonFacts, index: StatusIndex | null): Labelling {
+  if (!index) return { key: SALMON_LABEL_KEY, of: f, label: (id) => salmonLabel(f, id) };
+  let by = SALMON_OF.get(f);
+  if (!by) SALMON_OF.set(f, by = new WeakMap());
+  let of = by.get(index);
+  if (!of) by.set(index, of = {});
+  const away = statuslessProfiles(index);
+  return { key: SALMON_LABEL_KEY, of, label: (id) => (away.has(index.profileOf(id) ?? -1) ? NO_SALMON : salmonLabel(f, id)) };
+}
+
+/**
+ * The salmon channel: chain labels in feature-state `sp`, the day in the style (`salmonDayProfiles`) — status's shape.
+ * (T1671) `status`: the Map tab's status index. Tidal water and water outside B.C. have no colour on the Rules map, and none
+ * here: "every water DFO does not list is closed" is about fresh water in B.C., and Nitinat Lake read "Closed" all year.
+ */
+export function salmonInput(s: SalmonFeed, status?: Pick<ProfileStatus, "index"> | null): ChannelInput {
   const f = s.facts;
   return {
-    labels: { key: SALMON_LABEL_KEY, of: f, label: (id) => salmonLabel(f, id) },
+    labels: salmonLabelling(f, status?.index ?? null),
     valuesKey: `${salmonDayIndex(s.day)}:${s.only ?? ""}`,
     values: () => isolateDay(salmonDayProfiles(f, s.day), s.only ?? null),
   };
@@ -122,6 +140,12 @@ export function bankInput(s: SalmonFeed): ChannelInput | null {
  */
 export interface HalvesFeed {
   readonly halves: ReadonlyMap<number, "L" | "R">;
+}
+
+/** (T1801) THE CLOSED PARTS OF LAKES as the map is told them (`MapProps.closedParts`), from the salmon HEAD's `lp`: no channel (a
+ *  shape over the lake, never a section's colour), drawn by `salmon-circles.ts` on the Standard map's day. */
+export interface ClosedPartsFeed {
+  readonly parts: SalmonFacts["payload"]["lp"];
 }
 
 /** The half channel: "L" / "R" in feature-state `bb` on each section with a closed half; nothing elsewhere. */
@@ -245,7 +269,10 @@ export function statusInput(s: ProfileStatus, salmon?: SalmonFeed | null): Chann
       // (T1029 Q6) the isolate, said (`isolateDay` hands back a new day only when it isolated): for the book's closed
       // halves, which no day label carries
       const away = only !== null && day !== base ? { alone: [only] as const } : {};
-      return fin.length ? { ...day, ...away, ...(shown ? { finfish: fin } : { finfishNone: fin }) } : { ...day, ...away };
+      // (T2008) never on a water closed to everyone, nor on one a legend tap has greyed: those labels are in no open class now
+      const open = new Set([...day.own, ...day.base]), ages = ageClosedLabels(index, s.day).filter((l) => open.has(l));
+      const aged = ages.length ? { aged: ages } : {};
+      return fin.length ? { ...day, ...away, ...aged, ...(shown ? { finfish: fin } : { finfishNone: fin }) } : { ...day, ...away, ...aged };
     },
   };
 }

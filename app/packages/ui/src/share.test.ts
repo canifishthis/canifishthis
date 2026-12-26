@@ -14,7 +14,7 @@ import { resolveStartLink, type PlaceReads } from "./place";
 import { HOME, reduce, waterFrame, type Route } from "./route";
 import { openWater } from "./openWater";
 import { parseStartLink } from "./startLink";
-import { shareLink, useSendLink, useShare, type SharePort } from "./share";
+import { shareLink, SLUG_WAIT_MS, useSendLink, useShare, type SharePort } from "./share";
 import { appBecameActive, appBecameInactive } from "./today";
 
 const NOW = new Date(2026, 10, 4, 9, 30);
@@ -25,8 +25,9 @@ const PLACES: PlaceReads = {
   itemOrd: async () => null,
   parts: async () => [] as PartRow[],
   navRows: async () => ({ geo: [], marks: [], exit: null, continuesAs: null, continuesFrom: null, sections: [] }) as NavRows,
-  sectionPart: async () => null,
+  sectionPart: async () => null, siblingOrds: async (o) => [o], item: async () => ({}) as never,
   partLines: async () => [],
+  entriesShown: async () => 0,
   sectionLine: async (h) => (h === 40 ? { blk: BLK, from: 0, to: 1000 } : null),
   sectionAt: async (blk, m) => (blk === BLK && m >= 0 && m < 1000 ? 40 : null),
 };
@@ -139,15 +140,32 @@ describe("(T624) a water with a page is shared as that page; one without says so
       expect(send).toHaveBeenCalledWith({ url: `${SITE_ORIGIN}/?regs=${RIVER}&view=conditions`, title: SHARE_WORDS.title });
     }
   });
-  it("a slug ask that fails is reported, and the app's link is shared with the same words", async () => {
+  it("(T1925) a slug ask that fails is reported, and the app's link is shared without a word about its page: nobody said it has none", async () => {
     const sink = vi.fn(), undo = setFailureSink(sink), boom = new Error("slug shard: offline");
     const send = vi.fn(async () => "copied" as const);
     const port: SharePort = { send, slugOf: async () => { throw boom; } };
     const { result } = renderHook(() => useShare(port, null, WATER, { day: null, horizon: 0 }));
     await act(async () => { await Promise.resolve(); result.current!.press(); });
-    await waitFor(() => expect(result.current!.said).toBe(`${SHARE_WORDS.copied}. ${SHARE_WORDS.noPage}`));
+    await waitFor(() => expect(result.current!.said).toBe(SHARE_WORDS.copied));
+    expect(send.mock.calls).toEqual([[{ url: `${SITE_ORIGIN}/?regs=${RIVER}&view=conditions`, title: SHARE_WORDS.title }]]);
     expect(sink).toHaveBeenCalledWith(boom);
     undo();
+  });
+  it("(T1925) a site that does not answer: the press waits SLUG_WAIT_MS, then the app's link goes out; a slug that comes later is the next press's page", async () => {
+    vi.useFakeTimers();
+    try {
+      let say!: (s: string) => void;
+      const send = vi.fn(async (_: { url: string; title: string }) => "copied" as const);
+      const port: SharePort = { send, slugOf: () => new Promise((ok) => { say = ok; }) };
+      const { result } = renderHook(() => useShare(port, null, WATER, { day: null, horizon: 0 }));
+      await act(async () => { result.current!.press(); await vi.advanceTimersByTimeAsync(SLUG_WAIT_MS - 1); });
+      expect(send).not.toHaveBeenCalled();
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+      expect([send.mock.calls.map((c) => c[0].url), result.current!.said]).toEqual([[`${SITE_ORIGIN}/?regs=${RIVER}&view=conditions`], SHARE_WORDS.copied]);
+      await act(async () => { say("chilliwack-river"); await vi.advanceTimersByTimeAsync(0); });
+      await act(async () => { result.current!.press(); await vi.advanceTimersByTimeAsync(0); });
+      expect(send.mock.calls[1]![0].url).toBe(`${SITE_ORIGIN}/water/chilliwack-river?view=conditions`);
+    } finally { vi.useRealTimers(); }
   });
 });
 

@@ -218,18 +218,18 @@ def test_2_a_release_line_needs_no_info():
 def test_3_4_size_and_count_tiers_and_notes_say_up_to():
     g, _o, _P = _g(F.LAKE)
     size = g["tree"][0]["children"][0]
-    assert size["says"] == "Only 1 of all your trout and char may be over 50 cm (20 in) — not 1 per species."
+    assert size["says"] == "Only 1 of all your trout and char may be over 50 cm (19.7 in) — not 1 per species."
     assert _kinds(g) == ["Up to 4 brook, brown, cutthroat or rainbow trout combined",
                          "Up to 1 Dolly Varden/bull trout or lake trout combined"]
     g, _o, _P = _g(F.COUNT)
     count = next(t for t, _p in walk(g["tree"]) if t["node"] == "tier" and t["tier"] == "count")
     assert count["says"] == "Up to 1 cutthroat trout, rainbow trout or steelhead combined"       # T623 F12, RULINGS S12
     rb = next(k for k, _p in walk(g["tree"]) if k["node"] == "kind" and k["species"] == ["RB"])
-    assert (rb["says"], rb["size_rule"]) == ("Up to 1 hatchery rainbow trout", "must be 30–50 cm (12–20 in); "
+    assert (rb["says"], rb["size_rule"]) == ("Up to 1 hatchery rainbow trout", "must be 30–50 cm (11.8–19.7 in); "
                                                                                "release any shorter")   # T503
     g, _o, _P = _g(F.NESTED)
     assert [t["says"] for t, _p in walk(g["tree"]) if t["node"] == "tier" and t["tier"] == "size"] == [
-        "Only 2 of all your trout and char may be over 30 cm (12 in) — not 2 per species; up to 1 of them over 50 cm (20 in)."]
+        "Only 2 of all your trout and char may be over 30 cm (11.8 in) — not 2 per species; up to 1 of them over 50 cm (19.7 in)."]
 
 
 # MUTATIONS: remove one rule, `dropped` names it ---------------------------------------------------------------------

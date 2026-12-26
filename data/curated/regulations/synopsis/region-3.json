@@ -251,7 +251,8 @@
         "adams_river__signs_200_m_downstream_of_salmon_viewing_platforms"
        ]
       }
-     ]
+     ],
+     "extent_text": "between fishing boundary signs in the vicinity of the public salmon viewing platforms in Tsutswecew Provincial Park"
     },
     {
      "rule_id": "adams_river_downstream.r2",
@@ -6556,7 +6557,7 @@
     "Stocked"
    ],
    "matched": [
-    "wbk:329176402"
+    "wbk:328991062"
    ],
    "extents": [
     {
@@ -8531,7 +8532,7 @@
    "name": "SALMON RIVER",
    "display_name": "Salmon River",
    "region": "3",
-   "regs_verbatim": "Rainbow trout and char catch and release, bait ban downstream of Hwy 97 bridge at Falkland",
+   "regs_verbatim": "**No Fishing **July 30-Sept 15 including tributaries\nRainbow trout and char catch and release, bait ban downstream of Hwy 97 bridge at Falkland",
    "source_pages": [
     32
    ],
@@ -8540,10 +8541,7 @@
    ],
    "extents": [
     {
-     "op": "downstream_of",
-     "splits": [
-      "salmon_river__hwy_97_bridge_at_falkland"
-     ]
+     "op": "whole"
     }
    ],
    "rules": [
@@ -8559,7 +8557,10 @@
      "may_target": true,
      "extents": [
       {
-       "op": "whole"
+       "op": "downstream_of",
+       "splits": [
+        "salmon_river__hwy_97_bridge_at_falkland"
+       ]
       }
      ]
     },
@@ -8575,6 +8576,35 @@
        ]
       }
      ],
+     "extents": [
+      {
+       "op": "downstream_of",
+       "splits": [
+        "salmon_river__hwy_97_bridge_at_falkland"
+       ]
+      }
+     ]
+    },
+    {
+     "rule_id": "salmon_river.r3",
+     "type": "retention_limit",
+     "verbatim": "No Fishing July 30-Sept 15 including tributaries",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "when": {
+      "dates": [
+       {
+        "from_month": 7,
+        "from_day": 30,
+        "to_month": 9,
+        "to_day": 15
+       }
+      ]
+     },
+     "take": 0,
+     "may_target": false,
+     "includes_tributaries": true,
      "extents": [
       {
        "op": "whole"
@@ -8650,11 +8680,6 @@
    "matched": [
     "gnis:6291",
     "wbk:328988335"
-   ],
-   "extents": [
-    {
-     "op": "whole"
-    }
    ],
    "rules": [
     {
@@ -8734,6 +8759,34 @@
        "item_id": "wbk:328988335"
       }
      ]
+    },
+    {
+     "rule_id": "seton_river.r4",
+     "type": "retention_limit",
+     "verbatim": "No Fishing Apr 1-May 31",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "when": {
+      "dates": [
+       {
+        "from_month": 4,
+        "from_day": 1,
+        "to_month": 5,
+        "to_day": 31
+       }
+      ]
+     },
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:329505191"
+      }
+     ],
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the closure goes on into the lake, where no line is drawn (T1800). OWNER 2026-12-23 (findings page, q-closures-seton): \"yes\"; \"can we add note + closure color in map? like babine lake in salmon?\" FOR: the row's own name takes in the canal \"upstream of the dam up to signs located on Seton Lake\"; the 780 m from the lake to the dam is part of the lake on the Province's map, so the river's closure stopped at the dam. AGAINST: nobody has seen the signs, so where the closed part starts on the lake is not known. WHY A NOTE: a lake is never cut. ALTERNATIVES: a coloured part on the map (asked, q-words-40).",
+     "undrawn_part": "BC Hydro Power Canal upstream of the dam up to signs located on Seton Lake"
     }
    ]
   },
@@ -10102,6 +10155,7 @@
        ]
       }
      ],
+     "includes_tributaries": true,
      "steelhead_stamp_during": {
       "when": {
        "dates": [
@@ -10115,7 +10169,13 @@
       },
       "verbatim": "Steelhead Stamp mandatory Oct 1-Dec 31 (when open)"
      },
+     "law": {
+      "item": 15,
+      "verbatim": "Thompson River downstream of Savona (Thompson River) 0 0 Oct. 1 Dec. 31 Oct. 1 Dec. 31",
+      "adds": "tributaries"
+     },
      "verbatim": "Class II water Oct 1-Dec 31",
+     "review_reason": "SETTLED (owner 2026-12-24, q-words-81 \"a\": \"Yes, with a line that says why\"; T1876): the book prints the class for the river and says nothing of its tributaries; the law has no * at the Thompson, so the streams that flow into it below Kamloops Lake need the same licence and stamp, Oct 1 to Dec 31. B.C. Reg. 125/90 (Angling and Scientific Collection Regulation), Schedule A, read 2026-12-24 at https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/125_90 ; its head: \"Waters (includes unspecified tributaries unless indicated by an * before the name)\".",
      "kind": "designation"
     }
    ],

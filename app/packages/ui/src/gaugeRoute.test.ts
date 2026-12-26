@@ -1,9 +1,9 @@
 /** (T1194) A gauge's route and address: `?gauge=<station>` is the same screen the tap opens; the address round-trips. */
 import { describe, expect, it } from "vitest";
 import type { ItemId, SectionId, StationId } from "@app/data";
-import { HOME, openGauge, openWater, parseStartLink, reduce, routeSearch, waterFrame, waterOpener, type GaugeHome, type GaugeHomeOf, type Route, type RouteAction } from "./index";
+import { HOME, openGauge, openWater, parseStartLink, reduce, routeSearch, waterFrame, waterOpener, type GaugeHome, type GaugeHomeOf, type Route, type RouteAction, type WaterAsk } from "./index";
 import { parseAppLink } from "./appLink";
-import { linkSearch, resolveStartLink, type PlaceReads } from "./place";
+import { landWater, linkSearch, resolveStartLink, type PlaceReads } from "./place";
 
 const tapped = (s: string): Route => reduce(reduce(HOME, { type: "tab", tab: "conditions" }), openGauge(s as StationId));
 
@@ -60,10 +60,14 @@ describe("(T1683) a gauge opens its own stretch", () => {
   const HOME_AT: GaugeHome = { station: "08NH126" as StationId, item: "gnis:7" as ItemId, sid: 70 as SectionId, at: { lat: 50.2, lon: -116.9 }, part: 3, listed: true };
   const UNLISTED: GaugeHome = { ...HOME_AT, station: "08MH032" as StationId, listed: false };
   const homes: GaugeHomeOf = async (s) => (s === "08NH126" ? HOME_AT : s === "08MH032" ? UNLISTED : null);
+  const onGauge = (s: string): WaterAsk => ({ item: "gnis:7" as ItemId, view: "conditions", gauge: s as StationId });
+  const STORE = { itemOrd: async () => 1, partLines: async () => [{ partIx: 3, blk: 9, m0: 0, m1: 100 }, { partIx: 5, blk: 9, m0: 100, m1: 200 }],
+                    navRows: async () => ({ geo: [{ partIx: 3, midSid: 71 }, { partIx: 5, midSid: 72 }], sections: [] }), parts: async () => [{ partIx: 3 }, { partIx: 5 }],
+                  } as unknown as PlaceReads;
   const FRAME = { item: "gnis:7", part: 3, tapSid: 70, at: { lat: 50.2, lon: -116.9 }, view: "conditions", gauge: "08NH126" };
   const drive = (from: Route) => {
     let r = from;
-    const o = waterOpener({ itemForSection: async () => null }, (a) => { r = reduce(r, a); }, { now: () => r, gaugeHome: homes });
+    const o = waterOpener({ itemForSection: async () => null }, (a) => { r = reduce(r, a); }, { now: () => r, gaugeHome: homes, land: (w) => landWater(w, STORE, { itemForSection: async () => null }, homes) });
     return { o, route: () => r, go: (a: RouteAction) => { r = reduce(r, a); } };
   };
   const conditions = reduce(HOME, { type: "tab", tab: "conditions" });
@@ -82,12 +86,34 @@ describe("(T1683) a gauge opens its own stretch", () => {
   });
   it("a link tapped with search open still opens it: search closing is no move; the reader going elsewhere is", async () => {
     const searching = reduce(HOME, { type: "search", open: true });
-    const d = drive(searching), asked = d.o.item("gnis:7" as ItemId, "conditions", null, false, "08NH126" as StationId);
+    const d = drive(searching), asked = d.o.ask(onGauge("08NH126"));
     d.go({ type: "search", open: false });
-    expect([await asked, waterFrame(d.route())]).toEqual([true, FRAME]);
-    const e = drive(searching), dropped = e.o.item("gnis:7" as ItemId, "conditions", null, false, "08NH126" as StationId);
+    expect([(await asked).routed, waterFrame(d.route())]).toEqual([true, FRAME]);
+    const e = drive(searching), dropped = e.o.ask(onGauge("08NH126"));
     e.go({ type: "tab", tab: "spots" });
-    expect([await dropped, waterFrame(e.route())]).toEqual([false, null]);
+    expect([(await dropped).routed, waterFrame(e.route())]).toEqual([false, null]);
+  });
+  it("(T1698) a tapped alert: the water at the gauge's section; a gauge on another water, or no card's, its own page, an open water left first", async () => {
+    const onWater = reduce(conditions, openWater({ item: "gnis:9" as ItemId, view: "regs" }));
+    for (const from of [conditions, onWater]) {
+      const d = drive(from);
+      expect([(await d.o.ask({ ...onGauge("08NH126"), rang: true })).routed, waterFrame(d.route())]).toEqual([true, FRAME]);
+      for (const [s, item] of [["08NH126", "gnis:8"], ["08MH032", "gnis:7"], ["ZZZZZZZ", "gnis:7"]] as const) {
+        const e = drive(from);
+        await e.o.ask({ ...onGauge(s), item: item as ItemId, rang: true });
+        expect(e.route()).toEqual(tapped(s));
+      }
+    }
+  });
+  it("(T1698, T1794) over an open water the water is closed first (a move the Shell's gate may hold), then the gauge's page opens, with a release open or none", async () => {
+    const onWater = reduce(conditions, openWater({ item: "gnis:9" as ItemId, view: "regs" }));
+    for (const [from, land] of [[onWater, true], [onWater, false]] as const) {
+      let r: Route = from; const sent: string[] = [];
+      await waterOpener({ itemForSection: async () => null }, (a) => { sent.push(a.type); r = reduce(r, a); },
+                        { now: () => r, ...(land ? { land: (w: WaterAsk) => landWater(w, STORE, { itemForSection: async () => null }, homes) } : {}) })
+        .ask({ ...onGauge("08MH032"), rang: true });
+      expect([sent, r]).toEqual([["close", "openGauge"], tapped("08MH032")]);
+    }
   });
   it("its own water picked on its page opens at its section; another water it serves opens as any", async () => {
     const d = drive(tapped("08MH032")), { gauge: _own, ...at } = FRAME;
@@ -99,22 +125,19 @@ describe("(T1683) a gauge opens its own stretch", () => {
   });
   it("a phone link to the water on that gauge: the same frame; one that names a part keeps it", async () => {
     const d = drive(HOME);
-    await d.o.item("gnis:7" as ItemId, "conditions", null, false, "08NH126" as StationId);
+    await d.o.ask(onGauge("08NH126"));
     expect(waterFrame(d.route())).toEqual(FRAME);
-    await d.o.item("gnis:7" as ItemId, "conditions", 1, false, "08NH126" as StationId);
+    await d.o.ask({ ...onGauge("08NH126"), part: 1 });
     expect(waterFrame(d.route())).toMatchObject({ part: 1, tapSid: null, gauge: "08NH126" });
     // no card lists it: its page, from a water as from the map
-    await d.o.item("gnis:7" as ItemId, "conditions", null, false, "08MH032" as StationId);
+    await d.o.ask(onGauge("08MH032"));
     expect(d.route()).toEqual({ mode: "gauge", station: "08MH032", from: HOME });
   });
   it("a web link, and a reload of the address the app wrote for it, open that frame", async () => {
-    const store = { itemOrd: async () => 1, partLines: async () => [{ partIx: 3, blk: 9, m0: 0, m1: 100 }, { partIx: 5, blk: 9, m0: 100, m1: 200 }],
-                    navRows: async () => ({ geo: [{ partIx: 3, midSid: 71 }, { partIx: 5, midSid: 72 }], sections: [] }), parts: async () => [{ partIx: 3 }, { partIx: 5 }],
-                  } as unknown as PlaceReads;
-    const open = async (q: string) => (await resolveStartLink(parseStartLink(q)!, store, { itemForSection: async () => null }, homes)).route;
+    const open = async (q: string) => (await resolveStartLink(parseStartLink(q)!, STORE, { itemForSection: async () => null }, homes)).route;
     const link = await open("?regs=gnis:7&view=conditions&gauge=08NH126");
     expect(waterFrame(link)).toEqual(FRAME);
-    const address = await linkSearch(store, link);
+    const address = await linkSearch(STORE, link);
     expect(address).toBe("?regs=gnis:7&view=conditions&gauge=08NH126");
     expect(waterFrame(await open(address))).toEqual(FRAME);
     // the same address is one the phone app reads: a shared card opens there too, on that gauge

@@ -9,16 +9,22 @@ export const FEED_FORMATS = {
   dfoFeed: "dfo-feed/3",
   /** R2 private/feeds/dfo/pairs.json (T668): deliver/salmon_pairs.py writes through sync_inputs, the feeds worker reads it and carries it into feeds/dfo/index.json `pairs`, the app reads it there (core salmonFeed.ts) */
   dfoPairs: "dfo-pairs/1",
-  /** R2 private/feeds/dfo/notices.json (T1645): the approved DFO fishery notices the region pages leave out (curated dfo_salmon/notices.json); sync_inputs writes it, the feeds worker reads it (dfo/notices.ts) */
-  dfoNotices: "dfo-notices/1",
+  /** R2 private/feeds/dfo/notices.json (T1645): the approved DFO fishery notices the region pages leave out (curated dfo_salmon/notices.json); sync_inputs writes it, the feeds worker reads it (dfo/notices.ts); /2 adds the optional `closes` */
+  dfoNotices: "dfo-notices/2",
   /** R2 private/feeds/dfo/state.json (T905): the feeds worker (dfo/live.ts) writes and reads back its own per-region bookkeeping (page hash, texts, fetch failures…), regs/dfo_salmon/live.py the same in <feed dir>.state.json beside its feed; never served, the app never reads it */
   dfoState: "dfo-state/1",
   /** feeds/inseason/index.json: the feeds worker writes (inseason.ts), the app reads (core inseason.ts) */
   inseasonFeed: "inseason-feed/1",
   /** feeds/inseason/matches.json: regs/inseason/publish.py writes, the feeds worker and the app read (core inseason.ts) */
   inseasonLinks: "inseason-links/4",
-  /** feeds/live/: the feeds worker and gauges/feed/publish.py write index.json, the station files and obs.json; the app reads (core gaugeFeed.ts) */
+  /** feeds/live/: the feeds worker writes index.json, the station files and obs.json; the app reads (core gaugeFeed.ts) */
   gaugeFeed: "gauge-feed/1",
+  /** R2 private/feeds/stocking/lakes.json (T200): stocking/matches.py writes it from the reviewed match file, the feeds worker reads it; never served */
+  stockingLakes: "stocking-lakes/1",
+  /** feeds/stocking/index.json (T200): the feeds worker writes (stocking.ts), the app reads (core stocking.ts) */
+  stockingFeed: "stocking-feed/1",
+  /** charts/index.json (T1910): bathymetry/chart_files.py writes it with the files it names, the app reads (core depthCharts.ts) */
+  depthCharts: "depth-charts/1",
   /** runtiming/index.json: runtiming/feed/build.py writes, the app reads (core runTiming.ts) */
   runtimingIndex: "runtiming-index/1",
   /** runtiming/runs: runtiming/feed/build.py writes, the app reads */
@@ -34,6 +40,8 @@ export const FEED_MIN_APP = {
   dfoFeed: "0.0.0",
   inseasonFeed: "0.0.0",
   gaugeFeed: "0.0.0",
+  stockingFeed: "0.0.0",
+  depthCharts: "0.0.0",
   runtimingIndex: "0.0.0",
 } as const;
 
