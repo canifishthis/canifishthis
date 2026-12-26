@@ -15,7 +15,7 @@
  */
 import { areaWords } from "./lakeFacts";
 import { depthText, feetOf, type DepthUnit } from "./depthUnits";
-import { DEFAULT_UNITS, depthUnitOf, kmFigure, kmMark, waterTempText, type Units } from "./units";
+import { DEFAULT_UNITS, depthUnitOf, kmFigure, kmMark, SQ_MILE_KM2, waterTempText, type Units } from "./units";
 import { INFO_CARD_WORDS } from "./infoWords";
 import { grouped } from "./grouped";
 import { kmText } from "./format";
@@ -297,10 +297,11 @@ export const surveyReportUrl = (id: number): string =>
 
 const row = (key: string, label: string, value: string | null, sub: string | null = null, url: string | null = null,
              osm = false): MoreRow => ({ key, label, value, sub, url, osm });
-const SQ_MILE_KM2 = 2.589988;
 /** A drainage area to two figures, in the units chosen. */
 const areaFigure = (km2: number, units: Units): string => units === "imperial"
   ? `${grouped(Number((km2 / SQ_MILE_KM2).toPrecision(2)))} ${W.more.sqMiles}` : `${grouped(Number(km2.toPrecision(2)))} km²`;
+/** (T2001) A height in the units chosen, for the shut fold's one line; the open row says both. */
+const height = (m: number, units: Units): string => (units === "imperial" ? feetText(m) : `${grouped(Math.round(m))} m`);
 const metresFeet = (m: number): string => `${grouped(Math.round(m))} m · ${feetText(m)}`;
 
 /**
@@ -327,7 +328,7 @@ export function moreAbout(w: InfoWater, units: Units = DEFAULT_UNITS): MoreFold 
     }
     if (l?.elevation !== null && l?.elevation !== undefined) {
       rows.push(row("elevation", M.elevation, metresFeet(l.elevation)));
-      sum.push(S.elevation(grouped(l.elevation)));
+      sum.push(S.elevation(height(l.elevation, units)));
     }
     if (l?.shoreline) {
       const km = units === "imperial" ? kmFigure(l.shoreline, units) : kmText(l.shoreline), mark = kmMark(units);
@@ -359,7 +360,7 @@ export function moreAbout(w: InfoWater, units: Units = DEFAULT_UNITS): MoreFold 
       const source = s.source_rise !== null ? s.mouth_elev + s.source_rise : null;
       // (T1687) both units, as a lake's height
       rows.push(row("elevation", M.elevation, M.atMouth(metresFeet(mouth)), source !== null ? M.atSource(metresFeet(source)) : null));
-      if (source !== null) sum.push(S.rise(grouped(mouth), grouped(source)));
+      if (source !== null) sum.push(S.rise(height(mouth, units), height(source, units)));
     }
     for (const r of f.rapids) rows.push(row(`rapids:${r.km}:${r.name}`, M.rapids, r.name, M.fromMouth(kmText(r.km))));
     if (f.rapids.length) sum.push(S.rapids(f.rapids.length));

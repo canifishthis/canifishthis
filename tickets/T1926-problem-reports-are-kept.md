@@ -1,10 +1,10 @@
 # T1926 — A problem report is kept until it is sent, and says which creek it is about
 
-Status: IN PROGRESS — built, in its pull request
+Status: DONE — merged 2026-12-25 (67e9ef7bc6d, PR 1367)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1926 | A problem report is kept until it is sent, and says which creek it is about | IN PROGRESS | — | the pull request; "Report a problem" on a spot and a visit, on a phone (phone pass) |
+| T1926 | A problem report is kept until it is sent, and says which creek it is about | DONE | 67e9ef7bc6d | — |
 
 Release: this release
 Affects: both apps

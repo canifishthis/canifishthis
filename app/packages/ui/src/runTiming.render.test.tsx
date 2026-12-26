@@ -70,6 +70,16 @@ describe("(T552 item 5) Runs asks again for a new release", () => {
     expect(args).toEqual([{ handles: "a", fresh: false }, { handles: "a", fresh: true }, { handles: "a", fresh: true }]);
   });
 
+  it("(T2002) the saved copy stands on a slow line, and the new one takes its place when it comes", async () => {
+    const [old, next] = [{ handles: "a", slots: ["Steelhead"], defaultSlot: 0 }, { handles: "a", slots: ["Steelhead"], defaultSlot: 0 }];
+    let come: (v: unknown) => void = () => {};
+    const source = { latest: async () => ({ facts: old, from: "capture", coming: new Promise((r) => { come = r; }) }) as never };
+    const { result } = renderHook(() => useRunTiming({ source, wanted: true, paired: true, tiles: "a.1", now: NOW }));
+    await act(async () => {});
+    expect([result.current.loading, result.current.facts === (old as unknown), result.current.captured]).toEqual([false, true, true]);
+    await act(async () => { come({ facts: next, from: "live" }); });
+    expect([result.current.facts === (next as unknown), result.current.captured]).toEqual([true, false]);
+  });
   it("(T733) on epoch 0 (nothing synced yet) the first ask is the only one: no recheck", async () => {
     const args: unknown[] = [];
     const source = { latest: async (a?: unknown) => { args.push(a); return { facts: null, from: "live" } as never; } };

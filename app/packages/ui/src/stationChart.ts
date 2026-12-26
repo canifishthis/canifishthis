@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CONDITIONS_WORDS, localDate, monthAbbr, type Horizon } from "@app/core";
 import type { Forecast, GaugeFeed, Parameter, Series, StationId, WaterSource } from "@app/data";
+import { useAskAgain, useRetried } from "./askAgain";
 import type { Async } from "./async";
 import { cardParameters, cardQuantity, chartParameter } from "./answers";
 import { useChartPrefs } from "./chartPrefs";
@@ -68,6 +69,9 @@ export interface StationChartVM {
   readonly shown: Parameter;
   readonly silent: boolean;
   readonly options: readonly Parameter[];
+  /** (T2005) the past years could not be read: said, asked again by itself and by `recordAgain` */
+  readonly recordLost: boolean;
+  readonly recordAgain: () => void;
   /** the station's quantities are known; the chart is drawn (known, and the station measures `shown`) */
   readonly known: boolean;
   readonly charts: boolean;
@@ -103,7 +107,10 @@ const NO_DAYS: readonly ChartDay[] = [];
 export function useStationChart(source: ChartSource, station: StationId | null, i: StationChartInput): StationChartVM {
   // WHICH QUANTITIES THIS STATION CAN ANSWER IN, asked of the bundle rather than assumed: 237 BC stations measure stage and
   // never discharge. (T830) and any the publisher says it reports live with no band (Capilano's level): offered, unranked
-  const params = useGaugeParameters(source, station);
+  const ask = useAskAgain();
+  const params = useGaugeParameters(source, station, ask.n);
+  // (T2005) NOT READ IS NOT "NO RECORD": a lost file made a gauge with 100 years of record "Too new to say"
+  const recordLost = useRetried(ask, params.state, String(station));
   const banded = params.state === "ready" ? params.value : [];
   const available = cardParameters(banded, i.reports);
   const [own, setOwn] = useState<Parameter | null>(null);
@@ -114,7 +121,7 @@ export function useStationChart(source: ChartSource, station: StationId | null, 
   const param = chartParameter(picked, available);
   // The series is not asked until the station's quantities are known: asked earlier it is the station's "auto" series
   // and then the picked one a moment later — two loads, and the flicker between them.
-  const known = params.state !== "loading";
+  const known = params.state === "ready";
   // (T581, F1) the card is about the quantity ASKED, always; a station silent in it says so (`silent`), never draws the other
   const { shown, silent, options } = cardQuantity(picked, available, known, i.readingQuantity, i.offer ?? null);
   const charts = known && !silent;
@@ -147,6 +154,6 @@ export function useStationChart(source: ChartSource, station: StationId | null, 
   // (T398) switched off, no run is drawn: nothing below speaks for one (the ELF note, About this forecast)
   const run = (ahead && series.state === "ready" ? series.value?.forecast : null) ?? null;
   const coarseNote = coarseNoteOf(series.state === "ready" ? series.value : null);
-  return { banded, available, picked, pick, shown, silent, options, known, charts, span, setSpan, pickState, setPick,
+  return { recordLost, recordAgain: ask.again, banded, available, picked, pick, shown, silent, options, known, charts, span, setSpan, pickState, setPick,
            chart, series, runs, switches: span === "year" ? [] : runs, run, drawsForecast, coarseNote };
 }

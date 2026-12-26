@@ -16,7 +16,7 @@ describe("the day pane", () => {
   it("a factor line is a row (label, value) with an arrow; any prediction's factors go the same way", () => {
     expect(factorRow("Rain in the 3 days before: 68.3 mm wetter")).toEqual({ label: "Rain in the 3 days before", value: "68.3 mm wetter" });
     expect(factorRow("No other change")).toEqual({ label: "No other change", value: "" });
-    expect(["More water than on your visit", "41.4 mm wetter", "4 hPa lower", "1° cooler", "Less cloud than on your visit", "the same", ""].map(factorTrend))
+    expect(["More water for the time of year than on your visit", "41.4 mm wetter", "4 hPa lower", "1° cooler", "Less cloud than on your visit", "the same", ""].map(factorTrend))
       .toEqual(["up", "up", "down", "down", "down", "same", "same"]);
   });
 });

@@ -15,6 +15,8 @@ import type { DepthUnit } from "./depthUnits";
 import type { Line, Run } from "./regs/line";
 
 export type Units = "metric" | "imperial";
+/** km² in a square mile */
+export const SQ_MILE_KM2 = 2.589988;
 export const DEFAULT_UNITS: Units = "metric";
 
 /** The saved text: "metric" | "imperial"; the older Depth units "feet" is Imperial, "metres" Metric; absent or unknown: Metric. */

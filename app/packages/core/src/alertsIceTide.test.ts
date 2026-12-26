@@ -1,6 +1,6 @@
 // T1845 (ice) and T1850 (the tide): what an alert is checked against where one reading of the gauge says too little.
 import { describe, expect, it } from "vitest";
-import { alertNotification, alertReading, evaluateAlert, type GaugeAlertRule } from "./alerts";
+import { alertBrief, alertNotification, alertReading, alertRowLines, evaluateAlert, startState, type GaugeAlertRule } from "./alerts";
 
 const at = "2026-12-23T12:00:00-08:00", later = "2026-12-23T13:00:00-08:00", now = Date.parse(later) + 600_000;
 const byDay = Object.fromEntries(Array.from({ length: 366 }, (_, i) => [i + 1, 2])) as never;
@@ -41,7 +41,24 @@ describe("a level the tide moves (T1850)", () => {
 describe("a gauge in ice water (T1845)", () => {
   it("an alert against past years waits, and is not told as a silent gauge; one on the angler's own number goes on", () => {
     const r = alertReading(obs(3, { ice: ["S"] }), "S", "level");
-    expect(evaluateAlert(rule({ threshold: { kind: "percentile", pct: 75, byDay } }), { past: false, at, value: 1 }, r, now).skipped).toBe("unsure");
+    expect(evaluateAlert(rule({ threshold: { kind: "percentile", pct: 75, byDay } }), { past: false, at, value: 1 }, r, now).skipped).toBe("ice");
     expect(evaluateAlert(rule(), { past: false, at, value: 1 }, r, now).due).toBe(true);
+  });
+  it("(T1999) its row says that it waits, from the save on and beside its last ring; not once the ice is gone, switched off, or on a number", () => {
+    const day = rule({ threshold: { kind: "percentile", pct: 75, byDay } }), icy = alertReading(obs(3, { ice: ["S"] }), "S", "level");
+    const status = (r: GaugeAlertRule, s: Parameters<typeof alertRowLines>[1]) => alertRowLines(r, s).status;
+    const saved = startState(day, icy, now), rang = evaluateAlert(day, { past: false, at, value: 1, firedAt: Date.parse("2026-12-20T09:00:00-07:00") }, icy, now).state;
+    expect(status(day, saved)).toBe("Ice can make this gauge read too high. The alert waits until the ice is gone.");
+    expect(status(day, rang)).toBe("Ice can make this gauge read too high. The alert waits until the ice is gone. Last fired 2026-12-20 at 09:00 PT.");
+    expect(status({ ...day, on: false }, saved)).toBe("Off");
+    expect(status(rule(), startState(rule(), icy, now))).toBe("Not fired yet");
+    // the ice is gone: the first reading sets the side, and rings nothing
+    const thaw = evaluateAlert(day, saved, alertReading(obs(3), "S", "level"), now);
+    expect([thaw.due, thaw.state.past, status(day, thaw.state)]).toEqual([false, true, "Not fired yet"]);
+  });
+  it("(T1999) the form does not call an icy reading already past the line for the day", () => {
+    const day = { quantity: "level", direction: "above", threshold: { kind: "percentile", pct: 75, byDay: [...Array(366)].map(() => 2) } } as const;
+    expect(alertBrief(day, { value: 3, at: later }, true)).toBe("The number changes with the date. For Dec 23 it is 2.00 m. You get a notification when it goes above. "
+      + "If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
   });
 });

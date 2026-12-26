@@ -299,7 +299,8 @@ describe("a new visit carries the new readings, through the store, and reads the
   it("(W46) a series that misses the deadline is reported, not a silent null", async () => {
     const never = source(null, { gaugeSeries: () => new Promise<never>(() => {}) });
     const fast = fastPorts({ source: never }, () => true, 5).source;
-    expect(await fast.gaugeSeries("08MH001" as never, "72h", "discharge")).toBeNull();
+    // (T1956) refused, as a line that is down is: a null read as "no record for that day"
+    await expect(fast.gaugeSeries("08MH001" as never, "72h", "discharge")).rejects.toThrow("offline");
     expect(reported).toEqual(["The gauge series for 08MH001 did not answer in 5 ms"]);
     // offline: not asked, and nothing to report
     reported = [];

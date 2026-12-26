@@ -1,10 +1,10 @@
 # T1989 — A saved spot's next days: no flow it does not know, plain words, buttons that fit
 
-Status: IN PROGRESS — built, in its pull request; one question on words is open
+Status: DONE — merged 2026-12-25 (564ac783740, 408b169c49b, PRs 1397 and 1405)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1989 | A saved spot's next days: no flow it does not know, plain words, buttons that fit | IN PROGRESS | — | the pull request; words for “More water” |
+| T1989 | A saved spot's next days: no flow it does not know, plain words, buttons that fit | DONE | 564ac783740, 408b169c49b | — |
 
 Release: this release
 Affects: mobile app
@@ -27,8 +27,8 @@ again), T1476 (the day pane), T1840 (plain words), T1932 (the flood forecast: mo
   too"
 - [x] 2026-12-25 — q-words-132, "How many stars may such a day get at most?" → "4 stars at most", with the line “No flow forecast for this
   day. The score uses weather only, so it gives 4 stars at most.”
-- [ ] 2026-12-25 — "More water than on your visit" compares how high the river is FOR THAT DATE, on both days. In a dry season a day can say
-  "More water" with less water in the river. Other words, or keep them? (found in the second review)
+- [x] 2026-12-25 — q-words-133, the app compares how high the river is for that date, not the amount of water → “More water for the time of year than
+  on your visit” and “Less water for the time of year than on your visit” (in place of the words of r86-ruled-2 for flow)
 
 ## What it does now
 - A day that no river forecast reaches has no flow in its score: the stars, and the per cent of a spot without stars, come from the weather

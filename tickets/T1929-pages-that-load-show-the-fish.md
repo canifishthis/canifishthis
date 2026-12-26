@@ -1,10 +1,10 @@
 # T1929 — A page that is still loading shows the swimming fish
 
-Status: IN PROGRESS — built, in its pull request
+Status: DONE — merged 2026-12-25 (564ac783740, PR 1397)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1929 | A page that is still loading shows the swimming fish | IN PROGRESS | — | the pull request |
+| T1929 | A page that is still loading shows the swimming fish | DONE | 564ac783740 | — |
 
 Release: this release
 Affects: both apps
