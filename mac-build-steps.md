@@ -1,4 +1,4 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-26 04:20Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-26 05:50Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. STOP: do not start before Dawson says so in the Mac chat.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 
@@ -20,12 +20,14 @@ What each pull request changes, and what to look at: `git show origin/notes:mac-
 4. `scripts/fast-fail.sh`, then the full suites, Python and app. `app/tools/gauge-page.release.test.ts` expects 11 tide gauges: it is red until the new build is used, and must be green in step 7.
    The release tests T800 and T670 (G8) are mended and must pass. Any failure is a finding.
 5. Just before the build: `git fetch origin main && git diff --stat HEAD...origin/main -- pipeline data scripts project_config.py`. It must print nothing. It prints a file? Merge main in first, make the mini release again
-   (`$P -m pipeline.tools.mini_release --write`, then `--check`), commit, run step 4 again: so one atlas build is enough. Then build beside the live one, atlas and tiles too:
+   (`$P -m pipeline.tools.mini_release --write`, then `--check`), commit, run step 4 again: so one atlas build is enough. Then, on the same day as the build, make the live gauge file new first. Without it the build runs for hours and stops at its very end:
+   `cp data/generated/gauges/feeds/clim.json data/generated/clim.before-1-1-0.json`
+   `.venv/bin/python -m pipeline.gauges.feed.climatology --out data/generated/gauges/feeds/clim.json`
+   Then build beside the live one, atlas and tiles too:
    `scripts/heavy.sh next-build 50 -- .venv/bin/python -m pipeline build --side data/generated/side/next --atlas`
-   ONE STOP IS EXPECTED (T1940): the bundle check stops on two pins that are 0 today, the walks above Deena Creek and the Thompson River. Run
-   `.venv/bin/python -m pipeline.regs.classified_waters --write-pins <bundle.sqlite>` and READ the diff: only counts of creeks that B.C.'s law adds may move, and `to_cut` becomes empty (T1876).
-   Then commit it and go on. A drop to 0 for any other river is a fault: stop, tell the cloud. A stop for any other reason: the same. A stop that says "water runs down" (T1959) is a finding: tell the cloud the creek it names.
-   FIRST THING AFTER THE RELEASE STEP: read the size of the `core` file. The limit is 1,650,000 bytes and a trial in the cloud came to 1,648,669, so it is very close. Over the limit: STOP and tell the cloud, never raise the limit.
+   That stop ("side clim.json differs from the live one") came already? Run the two clim lines, then the build line WITHOUT `--atlas`: with it, the whole atlas is built again. Any other stop is a finding: tell the cloud. "water runs down" (T1959): tell the cloud the creek it names.
+   AFTER THE BUILD (T1940; the build itself does not stop for this): `.venv/bin/python -m pipeline.regs.classified_waters --check --bundle data/generated/side/next/deliver/bundle.sqlite` names two pins that are 0 today, the walks above Deena Creek and the Thompson River. Then the same with `--write-pins data/generated/side/next/deliver/bundle.sqlite` in place of `--check --bundle ...`, and READ the diff: only counts of creeks that B.C.'s law adds may move, and `to_cut` becomes empty (T1876). Then commit it. A drop to 0 for any other river is a fault: stop, tell the cloud.
+   FIRST THING AFTER THE RELEASE STEP: read the size of the `core` file. The limit is 1,650,000 bytes and the cloud's estimate is about 1.64 million, so it is close. Over the limit: STOP and tell the cloud, never raise the limit.
    The release step also writes one new small file, `age-closed` (T2008, about 180 bytes); the build stops if no angler closure names an age: tell the cloud. After the release the web walk's pin is cut again: line 46 of the Lines.
    Then write down the size of `water-parks` (limit 10,000 bytes) and the table `other_name` (T1923: 272 rows, 264 waters; more than ten missing stops the build).
 6. `.venv/bin/python -m pipeline.atlas.reach.binding_diff data/generated/reaches/full <the run in data/generated/side/next/reaches/>`.
@@ -51,7 +53,7 @@ What each pull request changes, and what to look at: `git show origin/notes:mac-
 11. BEFORE THE FIRST UPLOAD of the new data to staging (`deploy/staging/upload.sh`, also when the rc command runs it): look on GitHub that `feeds-runtiming.yml` ran once by hand from main and was
     green, with `upload` on and `allow_shrink` = "T1859: small ponds and creeks no longer count as spawning places". `gh run list --workflow feeds-runtiming.yml --limit 10`. No such run: STOP and ask Dawson, he starts it.
     Without it upload.sh stops: painted sections fall from about 433,000 to about 100,000, and its own job refuses a fall of more than 10 percent.
-12. THE WEBSITE OF 1.1.0 is built only from a commit that holds #1388 (T1987): this branch and main hold it since 12-26. Ask Dawson, then merge main into release/1.1.0 (part 2 of tickets/T1606-files/plan-1-1-0.md: five files clash, main's side is right in all five) and make rc.2 with the new data. Main is merged in once more for rc.3, after depth charts and stocked lakes work on staging. (#1247: the feeds worker goes before the data, the day in `live` of dfo_salmon/notices.json and a sync after). Until then nothing
+12. THE WEBSITE OF 1.1.0 is built only from a commit that holds #1388 (T1987): this branch and main hold it since 12-26. Ask Dawson, then merge main into release/1.1.0 (part 2 of tickets/T1606-files/plan-1-1-0.md: five files clash, main's side is right in all five) and make rc.2 with the new data. Main is merged in once more for rc.3, after depth charts and stocked lakes work on staging. (#1247, on staging: the feeds worker goes before the data, the day in `live` of dfo_salmon/notices.json and a sync after. In PRODUCTION that `live` day stays empty). Until then nothing
     lands on main that 1.1.0 must not have: Dependabot, #1209 (that one waits for v1.1.0). Code structure fixes 1, 2 and 5 may go in now (Dawson, 12-24: "Yes we should add it").
     #1315 (T1872, a notice the book already holds is not shown), once merged, with this release: `.venv/bin/python -m pipeline.regs.inseason.resolve`, then `.venv/bin/python -m pipeline.regs.inseason.publish`.
     Both only write files on the Mac. Staging gets the file with the sync; the production sync is Dawson's.
