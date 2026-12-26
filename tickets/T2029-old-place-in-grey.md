@@ -1,10 +1,10 @@
 # T2029 — An old place shows in grey with its time, and a taken permission is asked again
 
-Status: IN PROGRESS — built, waits for its merge
+Status: DONE — merged 2026-12-26 (36fc8a946, PR 1442)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2029 | An old place shows in grey with its time, and a taken permission is asked again | IN PROGRESS | — | merge; a look on an iPhone |
+| T2029 | An old place shows in grey with its time, and a taken permission is asked again | DONE | 36fc8a946 | — |
 
 Release: this release
 Affects: both apps
