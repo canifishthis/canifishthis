@@ -229,14 +229,14 @@ describe("openMeteo().ahead", () => {
     const fake = (async (url: string) => {
       urls.push(url);
       return { ok: true, json: async () => ({
-        daily: { time: ["2026-10-19", "2026-10-20"], precipitation_sum: [1.2, null] },
+        daily: { time: ["2026-10-19", "2026-10-20"], rain_sum: [1.2, null], showers_sum: [0, 0] },
         hourly: { time: ["2026-10-22T09:00"], temperature_2m: [7.5], wind_speed_10m: ["x"], cloud_cover: [90], pressure_msl: [1008.4] } }) };
     }) as unknown as typeof fetch;
     expect(await openMeteo(fake).ahead!(49.1, -121.96)).toEqual({
       days: [{ date: "2026-10-19", precipMm: 1.2 }, { date: "2026-10-20", precipMm: null }],
       hours: [{ at: "2026-10-22T09:00", tempC: 7.5, windKph: null, cloudPct: 90, pressureHpa: 1008.4 }] });
     expect(urls).toEqual(["https://api.open-meteo.com/v1/forecast?latitude=49.10&longitude=-121.96"
-      + "&daily=precipitation_sum&hourly=temperature_2m,wind_speed_10m,cloud_cover,pressure_msl&timezone=Etc%2FGMT%2B7&past_days=3"
+      + "&daily=rain_sum,showers_sum&hourly=temperature_2m,wind_speed_10m,cloud_cover,pressure_msl&timezone=Etc%2FGMT%2B7&past_days=3"
       + "&forecast_days=5"]);
   });
 

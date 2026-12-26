@@ -22,7 +22,7 @@ export interface SummaryRecord {
   flowBefore: number | null;
   weather: { tempC: number | null; windKph: number | null; pressureHpa: number | null;
              window: { before: { cloudPct: number | null; pressureHpa: number | null } | null;
-                       at: { cloudPct: number | null; pressureHpa: number | null } | null;
+                       at: { cloudPct: number | null; pressureHpa: number | null; tempC?: number | null; windKph?: number | null } | null;
                        after: { cloudPct: number | null; pressureHpa: number | null } | null } | null } | null;
   /** the week before, for the 3 days' rain */
   weekRain: readonly { date: string; precipMm: number | null }[] | null;
@@ -82,7 +82,9 @@ export function flowSummary(r: Pick<SummaryRecord, "visitedAt" | "flow" | "flowB
 export function visitSummary(r: SummaryRecord, units: Units = "metric"): VisitSummary {
   const w = r.weather;
   const cloud = w?.window?.at?.cloudPct ?? null;
-  const air = num(w?.tempC) ? `${weatherCell("air", w!.tempC!, units)}°` : null;
+  // (T2036) the table's own hour first, so the box and the table say the same: also on a visit saved before, whose box took another hour
+  const tempC = w?.window?.at?.tempC ?? w?.tempC, windKph = w?.window?.at?.windKph ?? w?.windKph;
+  const air = num(tempC) ? `${weatherCell("air", tempC, units)}°` : null;
   // the 3 days before the visit: every one of them must be recorded, or the tile is not recorded (a partial sum is a guess)
   const last3 = r.weekRain?.slice(-3) ?? [];
   const rainMm = last3.length === 3 && last3.every((d) => num(d.precipMm)) ? last3.reduce((a, d) => a + d.precipMm!, 0) : null;
@@ -93,7 +95,7 @@ export function visitSummary(r: SummaryRecord, units: Units = "metric"): VisitSu
   const pNow = w?.window?.at?.pressureHpa ?? w?.pressureHpa ?? null;
   const pTrend = num(pB) && num(pA) ? (pA - pB > PRESSURE_STEADY_HPA ? PRESSURE_WORDS.rising
     : pA - pB < -PRESSURE_STEADY_HPA ? PRESSURE_WORDS.falling : PRESSURE_WORDS.steady) : null;
-  const wind = num(w?.windKph) ? weatherCell("wind", w!.windKph!, units) : null;
+  const wind = num(windKph) ? weatherCell("wind", windKph, units) : null;
   const tiles: SummaryTile[] = [
     { key: "air", top: air ?? W.blank, sub: num(cloud) ? `${r0(cloud)}% cloud` : W.notRecorded,
       said: air === null ? `Air: ${W.notRecorded}` : `Air ${air}${num(cloud) ? `, ${r0(cloud)}% cloud` : ""}` },
