@@ -170,15 +170,17 @@ describe("(T1645) approved fishery notices", () => {
     expect(mine((await run(feed, priv, "2027-05-17T20:00:00Z")).ix)).toEqual([]);
   });
 
-  it("the file missing: the place keeps its answer and the owner is told, banner or not", async () => {
+  it("the file missing: the place keeps its answer and its banner, and the owner is told", async () => {
     const feed = new MemStore(), priv = privStore();
     await priv.put("notices.json", file({ ...C, closes: { ...C.closes!, live: "2026-10-01" } }));
-    expect(shown((await run(feed, priv, "2026-12-22T14:15:00Z")).ix, "gnis:1")).toEqual([]);
+    const before = shown((await run(feed, priv, "2026-12-22T14:15:00Z")).ix, "gnis:1");
+    expect(before.length).toBe(1);
     priv.m.delete("notices.json");
     const { got, ix } = await run(feed, priv, "2026-12-23T14:15:00Z");
     expect(at(ix, PLACE, CH, JUL).s).toBe("closed");
+    expect(shown(ix, "gnis:1")).toEqual(before);
     expect(got.notices.filter((n) => n.key.startsWith("dfo-notice-")).map((n) => n.text)).toEqual([
-      "The feeds worker cannot find the approved fishery notices (private/feeds/dfo/notices.json). The last ones stay in the app: 6:test-drainage:notice. Put the file back with sync-inputs.sh."]);
+      "The feeds worker cannot find the approved fishery notices (private/feeds/dfo/notices.json). The last ones stay in the app: Test drainage; 6:test-drainage:notice. Put the file back with sync-inputs.sh."]);
   });
 
   it("a region header's closure is said for the place too; a region the feed has not read yet is said in the log", async () => {
@@ -192,13 +194,18 @@ describe("(T1645) approved fishery notices", () => {
     expect(logs).toContain("dfo: FN0001 closes 4:test-drainage:notice, but the feed has no region 4 yet");
   });
 
-  it("before the release holds the place only the banner speaks; it stays 30 days beside the answer", () => {
-    const L = (live: string | null) => ({ ...C, closes: { ...C.closes!, live } });
-    const now = "2026-12-22T20:00:00Z";
-    const has = (live: string | null) => [noticePlaces([L(live)], now).length, noticeIssues([L(live)], now).length];
-    expect([has(null), has("2026-12-23"), has("2026-12-22"), has("2026-11-23"), has("2026-11-22")]).toEqual([[0, 1], [0, 1], [1, 1], [1, 1], [1, 0]]);
-    expect(noticeIssues([L("2026-11-22")], "2027-03-31T20:00:00Z").length).toBe(0);
-    expect(noticeIssues([L("2026-11-22")], "2027-04-01T20:00:00Z").length).toBe(1);        // over: the warning is back
+  it("before the release holds the place only the banner speaks; then both do, for as long as the notice is shown", async () => {
+    const live = (day: string | null) => noticePlaces([{ ...C, closes: { ...C.closes!, live: day } }], "2026-12-22T20:00:00Z").length;
+    expect([live(null), live("2026-12-23"), live("2026-12-22")]).toEqual([0, 0, 1]);
+    // an app too old for the release with the place reads "Open" there and has the banner only: months after the live day,
+    // on the notice's last day, and for a renewal that began after it
+    const feed = new MemStore(), priv = privStore();
+    await priv.put("notices.json", file(C, { ...C, fn: "FN0002", from: "2027-05-15", to: "2028-03-31" }));
+    const says = async (now: string) => { const { ix } = await run(feed, priv, now); return [mine(ix), Object.keys(ix.issues.waters).filter((k) => k.startsWith("notice:"))]; };
+    expect(await says("2026-11-30T20:00:00Z")).toEqual([[], ["notice:FN0001-2026"]]);
+    expect(await says("2026-12-01T20:00:00Z")).toEqual([[PLACE], ["notice:FN0001-2026"]]);
+    expect(await says("2027-03-31T20:00:00Z")).toEqual([[PLACE], ["notice:FN0001-2026"]]);
+    expect(await says("2027-09-01T20:00:00Z")).toEqual([[PLACE], ["notice:FN0002-2027"]]);
   });
 
   it("the owner's reminder of a closing notice stops once a new one is approved", () => {

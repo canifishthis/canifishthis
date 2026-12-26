@@ -140,14 +140,11 @@ export const isNoticePlace = (lid: string): boolean => PLACE_RE.test(lid.endsWit
 /** the ids the live feed speaks through: the notices whose place is in the live release, each in force or ended */
 export const noticePlaces = (list: readonly FisheryNotice[], at: string): [string, FisheryNotice][] =>
   list.filter((n) => n.closes?.live && n.closes.live <= bcDay(at)).map((n) => [n.closes!.place + (n.to < bcDay(at) ? ENDED_ID : ""), n]);
-/** the banner of a notice that is its page's answer stays this long after the release (a phone may still hold the last
- *  one), and comes back once the notice is over: "check DFO" then stands behind a page's named waters */
-export const BANNER_AFTER_LIVE_DAYS = 30;
-const bannerDone = (n: FisheryNotice, at: string) => n.to >= bcDay(at) && !!n.closes?.live && n.closes.live <= bcDay(at, -BANNER_AFTER_LIVE_DAYS);
-
-/** the notices as the feed's issues (but one whose closure the pages have said for BANNER_AFTER_LIVE_DAYS), one water each (its key is no water id of a page, so it replaces none) */
-export const noticeIssues = (list: readonly FisheryNotice[], at: string): [string, IssueWater][] =>
-  list.filter((n) => !bannerDone(n, at)).map((n) => [`notice:${keyOf(n)}`, {
+/** the notices as the feed's issues, one water each (its key is no water id of a page, so it replaces none). One that is its
+ *  page's answer keeps its banner: a phone whose app is too old for the release with the place keeps the older release, reads
+ *  "Open" there for as long as its owner does not update, and has no other warning. The feed can't tell the two apart */
+export const noticeIssues = (list: readonly FisheryNotice[]): [string, IssueWater][] =>
+  list.map((n) => [`notice:${keyOf(n)}`, {
     r: NOTICE_REGION, name: n.name, items: n.items,
     list: [{ kind: "unmatched", key: `notice:${keyOf(n)}`, fingerprint: `notice:${keyOf(n)}`, water: n.name, area: n.area,
              rows: [...n.rows, `DFO fishery notice ${n.fn} (${n.from.slice(0, 4)})`] }],
