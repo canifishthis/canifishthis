@@ -313,6 +313,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     the Rules map: Idlewild Lake (Cranbrook) has red stripes and a red border over its own colour, light and dark; Salmon has none; the Key says
     "Closed to most anglers 16 and over". The web walk (`tools/request-walk.mjs`) now fetches `age-closed` with paint: cut its pin again on that
     release, and add the file to `first_paint` and `cold_load` in `contract.WEB_BUDGET` and to the first-paint list in `release-budget.test.ts`.
+51. T2021. The data build writes the column `rest` of `gauge_clim` by itself (climate about 43 kB bigger, gate 1,100,000). After the release: Kootenay
+    Lake at Queens Bay, alert form, Level: Middle, High and Very high give three different levels.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

@@ -38,7 +38,8 @@ export const PACK_FILES: Record<string, PackFile> = {
       "gauge_clim": [
         "station",
         "parameter",
-        "bands"
+        "bands",
+        "rest"
       ],
       "meta": [
         "k",
@@ -3054,6 +3055,7 @@ export const PACK_UNITS: Record<string, string> = {
   "access-tags": "access-tags/1: 'BCAT', u8 1, 8 bytes section_handles, 8 bytes core's meta.items_digest, then LEB128 frames (count, then each its byte length + UTF-8 JSON {tags: [{tier, tag, warn, areas}], text}; frame 0 empty), parts (count, then per row in (ord, pieces) order: ord gap, k, first piece, k-1 piece gaps, frame index; every part and every joinable span has a row), sections (count, sid gaps column, frame index column: unnamed sections touching land) (pipeline/deliver/release/access_tags.py)",
   "age-closed": "age-closed/1: 'BCAG', u8 1, 8 bytes section_handles, then LEB128 profiles (count, then each its span count and per span: first day - last end - 1, length - 1; days 1..366, Feb 29 is 60), sections (count, sid gaps - 1 column, profile column): the days a closure to an age speaks (pipeline/deliver/age_closed.py)",
   "climate.gauge_clim.bands": "clim/3: u8 N, N pentad bytes, then per p10/p25/p50/p75/p90 the N float16 bit deltas (mod 2^16, the first from 0) as 5N low bytes then 5N high bytes; decoded, clim/2's [u8 pentad, 5 x float16 LE] records (pipeline/deliver/release/packed.py)",
+  "climate.gauge_clim.rest": "clim/3, the same pentads as bands: what float16 took off a level (level = bands + rest); NULL: nothing to see (pipeline/deliver/release/build.py clim_rest)",
   "down.section_down.b": "down/2: per block of 4096 sids, LEB128 N, N x sid gap (from block<<12 - 1), N x zz(down_sid delta, from block<<12), N x (len + 1, 0 NULL), L, L x lake slot gap (from -1) (pipeline/deliver/release/packed.py)",
   "flow-area": "flow-area/1: 'BCFA', u8 1, one LEB128 varint per paint section (sid order) = round(km2 x 1000)",
   "flow-own": "flow-own/1: 'BCFO', u8 1, one LEB128 varint per paint section (sid order) = bitmask over its panel's members by ord: bit i set where member i stands on the section's own water (along the water, across a water_continue, a lake on the way ends it: the bundle's section_own)",

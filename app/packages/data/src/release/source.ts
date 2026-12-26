@@ -40,7 +40,7 @@ import { decodeBasinGrid, type BasinGrid } from "../basinGrid";
 import { parseItemPoint } from "../regs/placeFacts";
 import { CONDITIONS_META, CROSS, fileFor, META, RELEASE_QUERIES as R, type PackName } from "./queries";
 import { decodeDownBlock, decodeNear, DOWN_BLOCK_BITS, downSlot, invertNear, type DownBlock,
-         type NearByOrd } from "./packed";
+         bandsOf, type NearByOrd } from "./packed";
 
 /** The lowest SQLite parameter ceiling any driver may have been compiled with. */
 const CHUNK = 500;
@@ -421,7 +421,7 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
       const param = parameter ?? shownParameter(obs ?? {});
       const clim = await all(R.CLIMATOLOGY!, station, param);
       // (T686) a climate/2 file carries clim/3 (T975: the only codec read; a release cut before T182: in conditions)
-      return climSeries(clim[0]?.bands as Uint8Array | null | undefined, obs, span, param, model);
+      return climSeries(bandsOf(clim[0]), obs, span, param, model);
     },
   });
 
