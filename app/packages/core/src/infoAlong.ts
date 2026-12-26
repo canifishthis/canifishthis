@@ -10,6 +10,8 @@
  */
 import { infoNoun } from "./infoCard";
 import { kmText } from "./format";
+import { heightWords } from "./obstacles";
+import type { Units } from "./units";
 import { INFO_CARD_WORDS } from "./infoWords";
 import { stemPoint, type Stem, type StemPoint } from "./infoReach";
 import type { WaterFactsOf } from "./waterFacts";
@@ -30,7 +32,7 @@ export interface AlongRow {
   readonly kmText: string;
   /** the thing's name, or what it is when it has none ("Skutz Falls", "Dam"); an OSM one marked † */
   readonly words: string;
-  /** what it is and how high, in small words ("falls, 10 m high"); a name that already says it is not told again */
+  /** what it is and how high, in small words ("falls, 10 m high"; with Imperial chosen "falls, 10 m · 33 ft high"); a name that already says it is not told again */
   readonly sub: string | null;
   readonly osm: boolean;
   /** a lake row's water (core `item.ord`), to open it */
@@ -53,7 +55,7 @@ export interface AlongRiver {
  * The rows of a stream's main stem. `lakeName` names a lake it runs through (core's name for that ord; null: none known,
  * "Runs through a lake"); `stem` (null: not measured) places each number. Null: nothing listed.
  */
-export function alongTheRiver(f: WaterFactsOf | null, o: { lakeName: (ord: number) => string | null; stem: Stem | null }):
+export function alongTheRiver(f: WaterFactsOf | null, o: { lakeName: (ord: number) => string | null; stem: Stem | null; units: Units }):
     AlongRiver | null {
   if (!f) return null;
   type Raw = Omit<AlongRow, "n" | "at" | "label" | "kmText">;
@@ -61,7 +63,7 @@ export function alongTheRiver(f: WaterFactsOf | null, o: { lakeName: (ord: numbe
   const noun = infoNoun("stream", f.stream);
   // (owner 2026-11-30 "B", plain English) the name, then what it is ("falls", unless the name says it) and how high
   const sub = (kind: "falls" | "dam" | "fishway", name: string | null, h: number | null): string | null => {
-    const parts = [name && !name.toLowerCase().includes(A.kind[kind]) ? A.kind[kind] : null, h !== null ? A.high(h) : null]
+    const parts = [name && !name.toLowerCase().includes(A.kind[kind]) ? A.kind[kind] : null, h !== null ? A.high(heightWords(h, o.units)) : null]
       .filter((x): x is string => x !== null);
     return parts.length ? parts.join(", ") : null;
   };

@@ -18,10 +18,10 @@ import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import { ScrollView, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { NET_WORDS, PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, loadFailure, placeLine } from "@app/core";
+import { NET_WORDS, PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, imperialDeep, loadFailure, placeLine } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { inSeasonSections, isReleaseFault, markTap, withLabelRoom, useAskAgain, useAsync, useRetried, useBackLayer, useFrameViewQuiet, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useWaterMap,
+import { inSeasonSections, isReleaseFault, markTap, withLabelRoom, useAskAgain, useAsync, useRetried, useBackLayer, useFrameViewQuiet, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useUnits, useWaterMap,
          type WaterMapPartVM, type WaterMapVM, type WaterMapAction } from "@app/ui";
 import { MapScreen } from "../MapScreen";
 import { useInPane, useSplitReport, useTwoSides, WaterInset, WaterSplit } from "../WaterFrame";
@@ -135,7 +135,9 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
   const reach = useReachGroup(store.value ?? null, loader, tapSid, at, item === null);
   const wm = useWaterMap(store.value ?? null, item, part, tapSid, onPart, whole, salmonKey, onWhole, loader, listOpen,
                          item === null ? reach : null);
-  const vm = wm.value?.vm ?? null;
+  // (T2016) the ends of a part say feet too where Imperial is chosen, as its Rules page does
+  const units = useUnits();
+  const vm = useMemo(() => (wm.value?.vm ? imperialDeep(wm.value.vm, units) : null), [wm.value?.vm, units]);
   const act = wm.value?.act ?? (() => {});
   // (T518) the provincial in-season changes on this water today, outlined on exactly their sections (the banner's own
   // coverage, `useInSeasonCovers`: one load path)
@@ -230,9 +232,11 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
   // (T1531) and the open part: of a water of several parts the window works on it
   // (T1540) none while a step's read keeps the last water's map: never this water's id on the last one's sections (a window
   // opened then read the last water's line)
-  const corridorWater = useMemo(() => dv && dv.wholeBounds && !kept
+  // (T2016) its part keeps the name with no feet: it is saved on the device and compared with later names, whatever the units then
+  const rawName = wm.value?.vm?.shown ?? null;
+  const corridorWater = useMemo(() => dv && rawName !== null && dv.wholeBounds && !kept
     ? { item: item ?? dv.regs.item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, box: dv.wholeBounds,
-        selected: dv.selected, partBox: dv.partBox, partName: dv.shown, lowBox: dv.lowBox, upBox: dv.upBox, mouth: dv.mouthAt, at: map.at, ...(item === null ? { tight: true } : {}) } : null, [dv, item, kept, map.at]);
+        selected: dv.selected, partBox: dv.partBox, partName: rawName, lowBox: dv.lowBox, upBox: dv.upBox, mouth: dv.mouthAt, at: map.at, ...(item === null ? { tight: true } : {}) } : null, [dv, rawName, item, kept, map.at]);
   const save = useCorridorSave(corridorWater, palette);
   // (T1545) a phone's unnamed reach: its own line, read as the save window reads it, drawn lit and framed (the web reads none)
   const reachLine = useReachLine(item === null && !!dv && !kept, dv?.fitKey ?? "", map.at, dv?.selected ?? [], dv?.wholeBounds ?? null);

@@ -4,6 +4,7 @@
  * A bottom sheet at every width, like the other sheets that sit over the map: the mark stays visible above it.
  */
 import { obstacleSheet } from "@app/core";
+import { useUnits } from "@app/ui";
 import { ObstacleIcon } from "./icons";
 import { View } from "react-native";
 import { Text } from "./Text";
@@ -16,7 +17,8 @@ export function ObstacleSheet({ props, palette, onClose }: {
   /** The tapped mark's tile properties; null: the sheet is down. */
   props: Readonly<Record<string, unknown>> | null; palette: Palette; onClose: () => void;
 }) {
-  const vm = props ? obstacleSheet(props) : null;
+  const units = useUnits();
+  const vm = props ? obstacleSheet(props, units) : null;
   const capped = useCappedScale();
   const scaled = capped > 1;
   const scale = Math.min(capped, LABEL_SCALE);   // (T1203) the label column grows with the text size (104 px at the default): a label is never broken
