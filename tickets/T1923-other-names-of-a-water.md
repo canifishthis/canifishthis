@@ -27,6 +27,8 @@ Source: Dawson's notes on cards q-words-91 and q-words-93 of the All findings pa
    - Where neither fits without a taller page top (a name on two lines, or a part's place line on the Map tab), only the chevron beside the name; nothing where even the
      chevron would push the name onto a second line.
    - Nothing when the water has no truly different name.
+   - On the Facts tab of a water with a map the name is a chip on the map (`MapNameChip`): the same words stand in it beside the name, clear of the
+     Layers button, else only the chevron; the chip is no taller (bug hunt r101-open-4, 2026-12-25; tried at 320, 390, 500, 600 and 844 px).
 2. A tap opens a sheet, "Other names of Wahleach Lake": one row per name, where it is from ("In the B.C. Synopsis and in the fish stocking
    records", "On the B.C. government’s depth chart"), and for a chart "Open the depth chart (PDF) ↗".
    A name from the lake survey also has "Open the lake survey (PDF) ↗" (new words, a proposal). Most words were on the card he picked from;
