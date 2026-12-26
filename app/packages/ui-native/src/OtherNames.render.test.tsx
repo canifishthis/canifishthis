@@ -10,6 +10,7 @@ const opened: string[] = [];
 vi.mock("./openLink", () => ({ openLink: async (url: string) => { opened.push(url); } }));
 
 import { OtherNamesContext } from "./otherNamesContext";
+import { MapNameChip } from "./info/MapNameChip";
 import { WaterTitle } from "./WaterFrame";
 import { LIGHT } from "./theme";
 
@@ -44,5 +45,11 @@ describe("(T1923) a water's other names beside its name", () => {
   it("nothing beside a name that is not read yet", () => {
     render(title(null, NAMES));
     expect(screen.getByTestId("water-title").textContent).toBe("");
+  });
+  it("on the Facts map, where the name is a chip on the map: the same words and the same list", () => {
+    render(<OtherNamesContext.Provider value={NAMES}><MapNameChip name="Wahleach Lake" palette={LIGHT} testID="chip" /></OtherNamesContext.Provider>);
+    expect(screen.getByTestId("chip").textContent).toBe("Wahleach LakeAlso called Jones Lake");
+    fireEvent.click(screen.getByTestId("other-names-open"));
+    expect(screen.getByText("Other names of Wahleach Lake")).toBeTruthy();
   });
 });
