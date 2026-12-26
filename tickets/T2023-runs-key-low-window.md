@@ -19,3 +19,6 @@ browser's own bars) the key stood open by itself over the wide runs card with on
 - The keys of the Rules, Conditions and Depth maps are as before, and so are phones.
 
 ## Checked
+- In Chrome on staging data at 1280, 1366, 1440 and 1700 px wide and 560 to 800 high. At 1366 x 625 the opened key shows all four run colours and clears the buttons
+  (221 of its 297 px; it was 42), and it opens and shuts by the chip. At 1700 wide it stands beside the card, open, as before.
+- `T2023.key-low-window.test.tsx`, and the tests of the shell.

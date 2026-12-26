@@ -136,8 +136,7 @@ export function KeyOver({ card, children, fault, besideWidth, onLow }: {
   // (T2023) a low laptop window: over the wide runs card there was one line of the key. The card's own height is measured, never the key's,
   // so what is decided does not change with the key
   const [bodyH, setBodyH] = useState(0);
-  const low = desktop && w > 0 && !beside && bodyH > 0 && room.overBar !== undefined
-    && room.overBar - bodyH - creditsRowHeight() - FOOT_ROW_GAP < DESK_KEY_OVER;
+  const low = desktop && w > 0 && !beside && keyHasNoRoomOver(room.overBar, bodyH);
   const lowSaid = useRef(onLow);
   lowSaid.current = onLow;
   useEffect(() => { lowSaid.current?.(low); }, [low]);
@@ -175,6 +174,9 @@ export function KeyOver({ card, children, fault, besideWidth, onLow }: {
 }
 /** (T2023) the least an open key may show over the centred card: the four lines of the Runs map's own colours */
 export const DESK_KEY_OVER = 160;
+/** (T2023) would a key over a card `cardH` high show less than that? `overBar`: `KeyRoom`'s. Not measured yet: no. */
+export const keyHasNoRoomOver = (overBar: number | undefined, cardH: number): boolean =>
+  overBar !== undefined && cardH > 0 && overBar - cardH - creditsRowHeight() - FOOT_ROW_GAP < DESK_KEY_OVER;
 /** (T1655) a desktop's open key: at most this wide (its rows wrap) */
 export const DESK_KEY_WIDTH = 320;
 /** (T1655) the narrowest it may stand beside the centred card; narrower room, it stands over the card */
