@@ -8,7 +8,7 @@
  *   "partly"  some are closed and some open: nobody can say which one the spot is on, so the day says nothing and is not marked best.
  * A part closed all year is asked only when it is the nearest to the spot (`nearestPart`, an estimate) or no other part is there: a side
  * channel nobody may fish on any day would else take the mark from the whole river for good.
- * A part with no rules in the book (tidal, outside B.C.) is not asked.
+ * A part with no rules in the book (tidal, outside B.C.) is never known to be closed: near one, no other part's closure is said of the spot.
  */
 import { buildRegsPage, finfishOfSections, isEnvironment, likeDays, now as clockNow, nearestPart, partsBySpot, reportFailure, SPOT_REACH_KM, type Who } from "@app/core";
 import type { ReleaseLoader } from "@app/data/release";
@@ -18,8 +18,7 @@ import { useMemo } from "react";
 import { useAskAgain, useRetried } from "./askAgain";
 import { answerFor, askedFor, useAsync } from "./async";
 import { useFeedVersion } from "./feedVersion";
-import { idOf, loadRegsStore, onDevice, pageSalmon, regsDay, useAnglerProfile, type SalmonLoader } from "./regs";
-import { liveParts } from "./place";
+import { FINFISH_FEED_MS, idOf, loadRegsStore, onDevice, pageSalmon, regsDay, useAnglerProfile, type SalmonLoader } from "./regs";
 import { partShape } from "./searchPart";
 import { useBcToday } from "./today";
 
@@ -30,27 +29,30 @@ export type SpotRules = ClosedDays | "none" | "unknown";
 
 type SpotPlace = Pick<Spot, "lat" | "lon"> & { readonly item: string };
 
-/** DFO's files for a part: the live feed's, or this device's when there is no signal. Null: the release ships none. */
+/** DFO's files for a part: the live feed's, or this device's when there is no signal or the feed is slow, as the Regulations page's
+ *  (`FINFISH_FEED_MS`; the hook asks again when the feed lands). Null: the release ships none. */
 async function salmonOf(loader: SalmonLoader, store: RegsStore, page: Parameters<typeof pageSalmon>[2]) {
-  try { return await pageSalmon(loader, store, page); }
-  catch (e) {
-    if (!isEnvironment(e)) reportFailure(e);
-    return pageSalmon(onDevice(loader), store, page);
-  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const slow = new Promise<"slow">((ok) => { timer = setTimeout(() => ok("slow"), FINFISH_FEED_MS); });
+  const live = pageSalmon(loader, store, page).catch((e: unknown) => { if (!isEnvironment(e)) reportFailure(e); return "failed" as const; });
+  const got = await Promise.race([live, slow]);
+  clearTimeout(timer);
+  return typeof got === "string" ? pageSalmon(onDevice(loader), store, page) : got;
 }
 
 export async function closedDaysAt(loader: SalmonLoader, store: RegsStore, spot: SpotPlace, dates: readonly string[], who: Who): Promise<SpotRules> {
   const ord = await store.itemOrd(spot.item);
   if (ord === null) return "none";
-  const live = (await liveParts(store, ord)).filter((p) => p.akey !== null);
-  if (!live.length) return "none";
-  const nav = await store.navRows(ord), shapes = live.map((p) => partShape(nav, spot.item, p.partIx));
+  const parts = await store.parts(ord);
+  if (!parts.some((p) => p.akey !== null)) return "none";
+  const nav = await store.navRows(ord), shapes = parts.map((p) => partShape(nav, spot.item, p.partIx));
   const reach = partsBySpot(spot, shapes.map((s) => s.box)), nearest = nearestPart(spot, SPOT_REACH_KM, shapes);
-  const fished = reach.filter((i) => i === nearest || !live[i]!.facts?.closed_all_year);
-  const near = (fished.length ? fished : reach).map((i) => live[i]!);
+  const fished = reach.filter((i) => i === nearest || !parts[i]!.facts?.closed_all_year);
+  const near = (fished.length ? fished : reach).map((i) => parts[i]!);
   const shut = await Promise.all(near.map(async (p) => {
+    if (p.akey === null) return dates.map(() => false);
     const target = { kind: "part", item: spot.item, partIx: p.partIx } as const;
-    const dfo = await salmonOf(loader, store, { subject: { kind: "part", item: spot.item, ord, partIx: p.partIx, parts: live.length }, akey: p.akey });
+    const dfo = await salmonOf(loader, store, { subject: { kind: "part", item: spot.item, ord, partIx: p.partIx, parts: parts.length }, akey: p.akey });
     return Promise.all(dates.map(async (date) => {
       const on = new Date(`${date}T12:00:00`), { day, weekday, calendarYear } = regsDay(on);
       const inputs = await loadRegsInputs(store, target, day, weekday, calendarYear);
