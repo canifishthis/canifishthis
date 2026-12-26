@@ -5,7 +5,7 @@
  * RECORD only. The visit's flow is the reading taken on the day, else the day's mean (`dayFlow`), else none: a flow of
  * another day never stands in for it.
  */
-import { leadUpDays, localDate, recordOfOtherDay, standing, CLARITY, isClarity, isRating, RATING, SPOT_PAGE_WORDS, visitDateText, visitSummary, visitTable, visitTitle,
+import { leadUpDays, localDate, recordOfOtherDay, standing, CLARITY, isClarity, isRating, RATING, SPOT_DAY_WORDS, SPOT_PAGE_WORDS, visitDateText, visitSummary, visitTable, visitTitle,
          flowSummary, type VisitSummary, type VisitTable } from "@app/core";
 import { type Units, type ForecastRowVM, type ForecastTile, type DayHorizon, weekdayAbbr } from "@app/core";
 import type { ForecastRowState } from "./forecastRow";
@@ -143,8 +143,8 @@ export function nextDaysState(view: LikeVisitView | null, water: string, picked:
   if (!view.days) return { state: "none", line: view.note ?? SPOT_PAGE_WORDS.nextDaysNone };
   const chip = (d: LikeDayVM): string => (d.top === "Today" ? d.top : weekdayAbbr(new Date(`${d.date}T12:00:00`).getDay()));
   const tiles: ForecastTile[] = view.days.map((d, i) => {
-    const p = d.fraction ?? null;
-    return { day: i as DayHorizon, chip: chip(d), state: p === null ? "missing" : "sure", standing: p === null ? null : standing(p),
+    const p = d.closed ? null : d.fraction ?? null;   // (T2035) a closed day has no colour, and says "Closed"
+    return { day: i as DayHorizon, chip: chip(d), state: p === null ? "missing" : "sure", ...(d.closed ? { said: SPOT_DAY_WORDS.closed } : {}), standing: p === null ? null : standing(p),
              percentile: p, word: d.read, move: null, elsewhere: false, unweighed: false, label: d.label, on: picked === null ? d.best : i === picked };
   });
   const best = view.days.find((d) => d.best);

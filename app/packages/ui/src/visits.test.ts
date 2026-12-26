@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { leadUpDays } from "@app/core";
 import { addVisit, rateVisit, spotOf, type LikeFetched, type Visit } from "@app/data/spots";
 import { likeVisitView } from "./likeVisit";
+import type { SpotRules } from "./spotRules";
 import { nextRating } from "./visits";
 import { nextDaysState } from "./visitPage";
 
@@ -75,6 +76,33 @@ describe("likeVisitView — predicted from 3 rated visits", () => {
     expect(one[2]![0]).toBe("4.0★");
     // the finding: one visit of 1★ gave every day 1.0 and today the mark
     expect(marks(rateVisit(FIRST, "s1", 1), FETCHED)).toEqual(Array(5).fill(["1.0★", false]));
+  });
+
+  it("(T2035) a day the rules close says Closed and is never the best: the best is then an open day, or none", () => {
+    // Fri 23 Oct is better than Sat 24, and both than the rest
+    const f: LikeFetched = { ...FETCHED, flow: { "2026-10-22": 0.8, "2026-10-23": 0.42, "2026-10-24": 0.5, "2026-10-25": 0.8, "2026-10-26": 0.8 } };
+    const on = (rules: SpotRules, spot = SPOT) => likeVisitView(spot, f, false, NOW, undefined, "metric", rules);
+    const best = (rules: SpotRules) => on(rules).days!.filter((d) => d.best).map((d) => d.date);
+    expect(best("none")).toEqual(["2026-10-23"]);
+    const shut = on(new Map([["2026-10-23", "closed"]]));
+    expect(shut.days!.map((d) => [d.date, d.read, d.best])).toEqual([["2026-10-22", "OK", false], ["2026-10-23", "Closed", false],
+      ["2026-10-24", "Good", true], ["2026-10-25", "OK", false], ["2026-10-26", "OK", false]]);
+    expect([shut.days![1]!.closed, shut.days![1]!.label, shut.days![2]!.closed]).toEqual([true, "Tomorrow, Fri 23 Oct: Closed.", undefined]);
+    // closed on some of the parts it can be on: not said, and not marked; not known yet: no day is marked
+    const partly = on(new Map([["2026-10-23", "partly"]])).days![1]!;
+    expect([partly.read, partly.best, partly.closed]).toEqual(["Good", false, undefined]);
+    expect(best("unknown")).toEqual([]);
+    expect(best(new Map(days.map((d) => [d, "closed" as const])))).toEqual([]);
+  });
+
+  it("(T2035) with no rated visit: the day closest to the visit is an open one, and a closed day's tile says Closed, with no colour", () => {
+    const none = rateVisit(FIRST, "s1", null, NOW);
+    const v = likeVisitView(none, FETCHED, false, NOW, null, "metric", new Map([["2026-10-22", "closed"]]));
+    expect([v.mode, v.days!.map((d) => [d.read, d.best])]).toEqual(["like", [["Closed", false], ["Very similar", true],
+      ["Very similar", false], ["Very similar", false], ["Very similar", false]]]);
+    const row = nextDaysState(v, "Chilliwack River");
+    const tiles = row?.state === "ready" ? row.vm.tiles.map((t) => [t.state, t.said, t.percentile, t.on]) : [];
+    expect(tiles.slice(0, 2)).toEqual([["missing", "Closed", null, false], ["sure", undefined, 1, true]]);
   });
 
   it("(T1989) a day with no flow forecast says at its top that the score is the weather's alone, with its cap; a day with one says nothing", () => {
