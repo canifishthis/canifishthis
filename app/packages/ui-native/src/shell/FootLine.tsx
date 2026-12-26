@@ -65,6 +65,8 @@ export interface KeyRoom {
   readonly max?: number; readonly onOver?: (h: number | null) => void;
   /** (T2023) the most the foot may stand over its own bar, the credits row over it (`ceiling` less the bar); absent: not measured */
   readonly overBar?: number;
+  /** (T2027) told the open card's whole height, frame and all, whatever room it has; null once it is shut */
+  readonly onNeed?: (h: number | null) => void;
 }
 export const KeyRoomContext = createContext<KeyRoom>({});
 /**
