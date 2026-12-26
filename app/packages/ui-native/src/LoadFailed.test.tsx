@@ -25,7 +25,7 @@ describe("what a page says when its data did not come", () => {
   it("draws the words and the button, never the web address, which the error log keeps", () => {
     const again = vi.fn();
     render(<LoadFailed error={FETCH} what={NET_WORDS.part.water} palette={LIGHT} onRetry={again} />);
-    expect(document.body.textContent).toBe("The app could not load this waterTry again");
+    expect(document.body.textContent).toBe("⚠The app could not load this waterTry again");
     expect(ERROR_LOG.recent().map((l) => l.slice(6))).toEqual(["this water: https://data.example/geo-1.sqlite.gz: Failed to fetch"]);
     fireEvent.click(screen.getByTestId("water-retry"));
     expect(again).toHaveBeenCalledTimes(1);

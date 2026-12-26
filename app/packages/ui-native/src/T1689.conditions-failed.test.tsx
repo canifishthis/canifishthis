@@ -51,7 +51,7 @@ describe("the gauges of a water could not be read", () => {
       let down = true;
       render(<WaterConditions source={build(() => down)} item={WATER} tapSid={SEC} palette={LIGHT} opening="discharge" from={at(SEC)} />);
       await waitFor(() => expect(screen.queryByTestId("conditions-failed")).not.toBeNull());
-      expect(screen.getByTestId("conditions-failed").textContent).toBe("The app could not load the gauges for this waterTry again");
+      expect(screen.getByTestId("conditions-failed").textContent).toBe("⚠The app could not load the gauges for this waterTry again");
       expect(document.body.textContent).not.toMatch(/no gauge/i);
       expect(document.body.textContent).not.toMatch(/No nearby gauge/);
       down = false;
@@ -71,7 +71,7 @@ describe("the gauges of a water could not be read", () => {
     const before = asked;
     await act(async () => { await vi.advanceTimersByTimeAsync(RETRY_WAITS_MS[0]!); });
     expect([asked > before, screen.getByTestId("conditions-failed").textContent])
-      .toEqual([true, "The app could not load the gauges for this waterTry again"]);
+      .toEqual([true, "⚠The app could not load the gauges for this waterTry again"]);
     down = false;
     await act(async () => { await vi.advanceTimersByTimeAsync(RETRY_WAITS_MS[1]! + 5_000); });
     expect([screen.queryByTestId("conditions-failed"), screen.queryByTestId("reading-figure")?.textContent]).toEqual([null, "12.5"]);
