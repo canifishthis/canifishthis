@@ -183,7 +183,7 @@ def test_t975_a_release_writes_only_the_packed_formats():
     m = json.loads((rel / "manifest.json").read_text())
     assert {n: m["files"][n]["format"] for n in want} == want
     tables = {"near": ("place_water", ["place_id", "b"]), "down": ("section_down", ["block", "b"]),
-              "climate": ("gauge_clim", ["station", "parameter", "bands"])}
+              "climate": ("gauge_clim", ["station", "parameter", "bands", "rest"])}
     with tempfile.TemporaryDirectory() as tmp:
         for name, (table, cols) in tables.items():
             db = Path(tmp) / f"{name}.sqlite"
