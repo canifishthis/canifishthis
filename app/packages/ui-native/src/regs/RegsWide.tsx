@@ -37,11 +37,10 @@ import { TYPE } from "../type";
 
 /**
  * The page's lines held to the reading measure, centred; a phone: the whole width. (T1630) One view at every width, plain on a phone, so a
- * window that changes class keeps what the reader opened on the page.
+ * window that changes class keeps what the reader opened on the page; its testID too, by which tools/seo matches the three layouts.
  */
 export function ReadingColumn({ layout, testID, children }: { layout: LayoutClass; testID?: string; children: React.ReactNode }) {
-  const wide = layout !== "phone";
-  return <View testID={wide ? testID : undefined} style={wide ? { width: "100%", maxWidth: REGS_WIDE.measure, alignSelf: "center" } : undefined}>{children}</View>;
+  return <View testID={testID} style={layout !== "phone" ? { width: "100%", maxWidth: REGS_WIDE.measure, alignSelf: "center" } : undefined}>{children}</View>;
 }
 
 /**
