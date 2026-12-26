@@ -269,32 +269,43 @@ def placed_rows(placed: Path, *, inputs: Optional[dict] = None, placings: Option
     return doc["lakes"]
 
 
-def digitised_lakes(placed: Path, *, inputs: Optional[dict] = None,
-                    placings: Optional[Path] = None) -> Tuple[Dict[int, Chart], dict]:
+def survey_years(charts: Optional[Path] = None) -> Dict[str, int]:
+    """{sheet: the year its lake was SURVEYED, as printed} from the list of charts the app shows (`bathymetry.chart_list`); a sheet
+    that prints none is not in it."""
+    from pipeline.bathymetry import chart_list
+    return {s: r["year"] for s, r in chart_list.load(charts)["charts"].items() if r["year"] is not None}
+
+
+def digitised_lakes(placed: Path, *, inputs: Optional[dict] = None, placings: Optional[Path] = None,
+                    years: Optional[Mapping[str, int]] = None) -> Tuple[Dict[int, Chart], dict]:
     """({the WATERBODY_KEY of each lake whose depth lines the tiles draw: its `Chart`}, in key order; a report) from the one producer's per-lake file
     beside the placed lines (`placed_contours`, T1268), RAISING when that set is missing or was made from other inputs
     than the frozen placings now (`require_current`). A lake counts when at least one of its lines is drawn
-    (`contours` > 0): a shipping placing whose lines were all cut away draws nothing and is not `digitised`."""
+    (`contours` > 0): a shipping placing whose lines were all cut away draws nothing and is not `digitised`.
+    `years`: `survey_years`, read when not given."""
     p, rows = Path(placed) / "lake_facts.json", placed_rows(placed, inputs=inputs, placings=placings)
+    if years is None:
+        years = survey_years() if rows else {}
     drawn: Dict[int, Chart] = {}
     for r in sorted(rows, key=lambda r: int(r["wbk"])):
         if r["contours"] > 0:
             w = int(r["wbk"])
             if w in drawn:
                 raise LakeFactsInputError(f"{p}: lake {w} has two rows; a lake has one chart in the file")
-            drawn[w] = _chart(r, p)
+            drawn[w] = _chart(r, p, years.get(r.get("sheet")))
     return drawn, {"placed_lakes": len(rows), "drawn": len(drawn),
                    "no_line_drawn": sorted(r["item"] for r in rows if r["contours"] == 0)}
 
 
-def _chart(r: Mapping, p: Path) -> Chart:
-    """The producer's row as the file holds it. A missing value stays missing (0): never guessed (W46); units the file
+def _chart(r: Mapping, p: Path, surveyed: Optional[int] = None) -> Chart:
+    """The producer's row as the file holds it, its year the one of the SURVEY where the sheet prints it (`survey_years`): the producer's
+    is the year the sheet was drawn, up to 29 years later (T1910), and the app shows both the chart and this year on one page. A missing value stays missing (0): never guessed (W46); units the file
     cannot name are REFUSED."""
     u = r.get("units")
     if u not in _UNITS:
         raise LakeFactsInputError(f"{p}: lake {r['wbk']}: units {u!r} is neither 'metres' nor 'feet'")
     m = r.get("deepest_m")
-    y = r.get("survey_year")
+    y = surveyed or r.get("survey_year")
     return Chart(0 if m is None else round(float(m) * 100), 0 if y is None else int(y), _UNITS[u])
 
 

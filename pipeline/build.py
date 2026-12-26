@@ -218,7 +218,8 @@ NOT_DELIVER_INPUTS = ("review.proposal_overrides", "review.closed",
                       "bathymetry.sheet_units",
                       # (T1648) read by the facts stage, which holds it in its key; deliver keys that stage's output
                       "bathymetry.lake_surveys",
-                      # (T1912) the printed charts the app shows: read by `bathymetry.chart_files` only, never by a stage
+                      # (T1912) the printed charts the app shows: the lake facts step takes their survey years, so deliver holds
+                      # them as its own part (`curated_parts`): the mini world's curated tree has none
                       "bathymetry.charts",
                       "stocking.matches", "dfo_salmon.closed_areas")
 
@@ -577,9 +578,11 @@ def curated_parts(stage: str, corpus: str | None = None) -> dict:
     if stage == "deliver":
         # (T1269) the accepted chart matches the lake facts step asks (`lake_facts.sheet_lakes`): absent until the first
         # accept (so outside `curated_digest`, which refuses a missing file); a file appearing reruns deliver
-        m = Path(CURATED.bathymetry.matches)
+        m, c = Path(CURATED.bathymetry.matches), Path(CURATED.bathymetry.charts)
         return {"corpus": corpus, "curated": curated_digest(),
-                "chart_matches": hashlib.sha256(m.read_bytes()).hexdigest()[:16] if m.exists() else None}
+                "chart_matches": hashlib.sha256(m.read_bytes()).hexdigest()[:16] if m.exists() else None,
+                # (T1910) the charts' survey years (`lake_facts.survey_years`); a missing list raises there, when a lake needs it
+                "charts": hashlib.sha256(c.read_bytes()).hexdigest()[:16] if c.exists() else None}
     if stage == "facts":
         # (T1332) the facts stage reads the atlas, the fetched sources and two curated files: the lake surveys put right by
         # hand (T1648), and the corrected creeks (T1807), whose lengths and sizes it measures.
