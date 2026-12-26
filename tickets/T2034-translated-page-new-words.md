@@ -27,7 +27,9 @@ writes the new words into the one that is gone. If it must take such a piece awa
 ## What it does now
 - `ui-native/src/textPieces.web.ts`, called by the app's one `Text`: words side by side are joined into one text; words beside something else get an
   element of their own. So React always writes over what is on the page. Translation keeps working. The phone app is not changed.
-- A component that returns loose words wraps them in `Text` itself. One did (`LicenceAnswer` `Terms`). `tools/loose-text.test.ts` finds the next one.
+- A component that returns loose words wraps them in `Text` itself. Two did: `Terms` (`LicenceAnswer`) and
+  `Marked` (`GlossaryPage`: a second search on a translated page lost the page). `tools/loose-text.test.ts` finds words written loose in the code; it
+  cannot see a component that returns a name it was given.
 - `MenuHost`: three loose spaces stood in the About page, outside any text. Taken out.
 - No new words.
 
