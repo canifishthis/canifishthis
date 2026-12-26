@@ -26,11 +26,13 @@ Source: bug hunt round 111, cards isbug-r111-weather-2, -3 and -5 of the All fin
 - `app/packages/data/src/spots/weather.ts` asks for rain alone. The archive's `rain` holds its showers; the forecast sends `rain` and `showers`
   apart, so both are asked and added (the service's own documentation, read 2026-12-26). No rain sent: not known, never 0.
 - The sky picture and word still show snow.
-- The box's air and wind are the table's own hour, as its pressure and cloud already were. This also mends visits saved before.
+- The box's air and wind are the table's own hour, as its pressure and cloud already were. This also mends visits saved before. The
+  comparison with the coming days uses the same hour and the same wind.
 - The words in the four small boxes were mended by T2033 (two lines); checked here at 360 and 320 wide: "100% cloud" is whole.
 
 ## Not covered
-- A visit saved before keeps the rain figure it was saved with, snow in it too. A kept record is never asked again.
+- A visit saved before keeps the rain figure it was saved with, snow in it too. A kept record is never asked again. So a
+  snowy visit saved before is compared with coming days that count rain alone, until it is out of use.
 
 ## Acceptance
 - "(T2036)" in `weather.test.ts` and `visitSummary.test.ts`; `likeVisit.test.ts` holds the whole address asked.

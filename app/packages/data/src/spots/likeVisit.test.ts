@@ -29,6 +29,14 @@ describe("visitConditions — the frozen record only", () => {
     expect(visitConditions(spot)).toEqual({ flow: 0.42, tempC: 14, rainMm: 2, windKph: 8, cloudPct: 40, pressureHpa: 1014 });
     expect(visitHour(spot)).toBe("09:00");
   });
+  it("(T2036) the wind and the hour are the table's own: 8:45 is 09:00, and 23:45 stays on its day", () => {
+    const at = (iso: string) => visitHour({ visitedAt: Date.parse(iso) });
+    expect([at("2026-08-30T08:45:00-07:00"), at("2026-08-30T08:20:00-07:00"), at("2026-08-30T23:45:00-07:00")]).toEqual(["09:00", "08:00", "23:00"]);
+    const hour = { at: "2026-08-30T09:00", tempC: 14, cloudPct: 40, pressureHpa: 1014, humidityPct: 70, windKph: 21 };
+    const spot = base({ weather: { tempC: 15, windKph: 8, windDir: 210, rain3h: 0, pressureHpa: 1014, code: 3, at: "x",
+                                   window: { before: null, after: null, at: hour } } });
+    expect(visitConditions(spot).windKph).toBe(21);
+  });
 
   it("never a level: a bare reading's percentile is a flow only when the reading shows a discharge (T106)", () => {
     const r = { station: "08MH016", discharge: 41.2, percentile: 0.6, at: "x" };

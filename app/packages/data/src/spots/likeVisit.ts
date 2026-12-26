@@ -22,6 +22,7 @@ import { spotReadingFigure } from "./words";
 import { dayFlowOf, dayFlowStation, readingIsTheDays } from "./dayFlow";
 import { atItsHour } from "./hourFlow";
 import { reading } from "../panel";
+import { windowHours } from "./weather";
 import type { VisitSpot } from "./model";
 
 /** The forecast the coming days' weather is read from: daily rain (with the past days the rain window needs) and
@@ -62,9 +63,12 @@ export const NOTHING_FETCHED: LikeFetched =
 /** The station the visit's flow is from, and the coming days' too. */
 export const likeStation = (spot: VisitSpot): string | null => dayFlowStation(spot);
 
-/** The visit's hour of day, local: "09:00". The weather is compared at this hour. */
+/**
+ * The visit's hour of day, local: "09:00". The weather is compared at this hour. (T2036) The whole hour nearest the visit, as its
+ * table and box (`windowHours`): 8:45 is 09:00. After 23:30 it stays 23:00, the last hour of the visit's own day.
+ */
 export function visitHour(spot: Pick<VisitSpot, "visitedAt">): string {
-  return `${String(bcHour(spot.visitedAt)).padStart(2, "0")}:00`;   // (owner 2026-11-04) the B.C. hour, as everywhere
+  return `${String(Math.max(bcHour(spot.visitedAt), bcHour(windowHours(spot.visitedAt)[1]))).padStart(2, "0")}:00`;   // (owner 2026-11-04) the B.C. hour, as everywhere
 }
 
 /** The visit's conditions, from the frozen record only. */
@@ -93,7 +97,7 @@ export function visitConditions(visit: VisitSpot): LikeConditions {
     flow,
     tempC: w?.window?.at?.tempC ?? w?.tempC ?? null,
     rainMm: rain,
-    windKph: w?.windKph ?? null,
+    windKph: w?.window?.at?.windKph ?? w?.windKph ?? null,
     cloudPct: w?.window?.at?.cloudPct ?? null,
     pressureHpa: w?.window?.at?.pressureHpa ?? w?.pressureHpa ?? null,
   };
