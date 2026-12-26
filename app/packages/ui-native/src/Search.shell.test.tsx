@@ -341,8 +341,8 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
       // so Back shows it already framed; (T203) a result opens the water on its MAP: that map mounts (the last "none")
       fits: ["none", "item:gnis:8634", "arrive:gnis:8634:1", "none"],
       arrived: { key: "arrive:gnis:8634:1", bbox: box, refine: false },
-      // (T1735) on a phone the list covers the lower half: the camera is told what of the map can be seen
-      searchedWith: { key: "item:gnis:8634", bbox: box, refine: false, cover: wide ? null : { top: 68, sheet: 0.55 } },
+      // (T1735) on a phone the list covers the lower half, (T2031) on a computer a panel at the left: the camera is told what of the map can be seen
+      searchedWith: { key: "item:gnis:8634", bbox: box, refine: false, cover: wide ? { top: 0, sheet: 0, left: 454 } : { top: 68, sheet: 0.55 } },
       // (T717) two maps mounted: the browse map (kept under the water, not built again on the way back) and the water's own
       more: false, mounts: 2,
     };
