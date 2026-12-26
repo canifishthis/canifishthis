@@ -46,7 +46,7 @@ const ENGLISHMAN = facts({
   fishways: [{ km: 16.2, name: null }],
 });
 const model = (f: WaterFactsOf, stem = STEM): StreamMapModel =>
-  ({ view: streamMapView(f, { stem, lakeName: () => null })!, stem, box: [-124.6, 49.2, -124.26, 49.33], key: "2855:1" });
+  ({ view: streamMapView(f, { stem, lakeName: () => null, units: "metric" })!, stem, box: [-124.6, 49.2, -124.26, 49.33], key: "2855:1" });
 
 describe("(T1687) the pinned map's small Layers button", () => {
   it("stands under + and − wherever the map has them (a computer), at the top where it has none (a phone)", () => {

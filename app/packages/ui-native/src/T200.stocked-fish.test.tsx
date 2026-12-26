@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { setFailureSink, STOCKING_FEED_FORMAT } from "@app/core";
-import { createNotifySettings, httpStocking, type ItemId, type SectionId } from "@app/data";
+import { createNotifySettings, httpStocking, type ItemId, type NotifyKind, type SectionId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
 import { NotifyRoot, useStocking, type NotifyControls, type NotifyPermission } from "@app/ui";
 import { PaneReadyContext } from "./shell/paneReveal";
@@ -98,9 +98,9 @@ describe("(T200) the stocked fish on the Facts page", () => {
 });
 
 describe("(T200) the alert switch in Stocked fish", () => {
-  function phone(answer: NotifyPermission, perm: NotifyPermission = "undetermined", text: string | null = null) {
+  function phone(answer: NotifyPermission, perm: NotifyPermission = "undetermined", text: string | null = null, off: readonly NotifyKind[] = []) {
     const settings = createNotifySettings({ read: () => text, write: (t) => { text = t; } });
-    const c: NotifyControls = { settings, platform: { permission: async () => perm, ask: async () => (perm = answer), openSettings: () => {}, schedule: async () => {}, onResume: () => () => {} } };
+    const c: NotifyControls = { settings, platform: { permission: async () => perm, kindsOff: async () => off, ask: async () => (perm = answer), openSettings: () => {}, schedule: async () => {}, onResume: () => () => {} } };
     render(<NotifyRoot controls={c}><Page source={httpStocking("https://x.test", { read: () => null, write: () => {} }, (async () => new Response(FEED())) as unknown as typeof fetch)} /></NotifyRoot>);
     return settings;
   }
@@ -129,6 +129,17 @@ describe("(T200) the alert switch in Stocked fish", () => {
   it("an alert that is on, and a phone that blocks it since: said when the page opens, with no press", async () => {
     phone("denied", "denied", JSON.stringify({ v: 3, on: true, stocking: [{ item: LAKE, name: "Test Lake", on: true, since: "2026-12-01", known: [] }] }));
     expect(await screen.findByTestId("alert-me-denied")).toBeTruthy();
+  });
+
+  it("(T2041) only stocked lakes are turned off in the phone's settings: said here too; gauge alerts alone are not this switch's", async () => {
+    const on = JSON.stringify({ v: 3, on: true, stocking: [{ item: LAKE, name: "Test Lake", on: true, since: "2026-12-01", known: [] }] });
+    phone("granted", "granted", on, ["stocking"]);
+    expect((await screen.findByTestId("notify-kind-off-stocking")).textContent)
+      .toBe("Stocked lake alerts are turned off in the phone's settings, so none can be shown.Open the phone's settings");
+    cleanup();
+    phone("granted", "granted", on, ["gauges"]);
+    await screen.findByTestId("stock-alert");
+    expect(screen.queryByTestId(/^notify-kind-off-/)).toBe(null);
   });
 
   it("(T1995) said aloud once, after the phone's own question is answered; nothing on a page that only opens", async () => {

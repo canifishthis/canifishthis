@@ -51,6 +51,12 @@ describe("(T1458) legal numbers: the printed number first, never rounded, the im
     expect(withImperial("within 100 m of the dam; 1,000 m below", "imperial"))
       .toBe("within 100 m (328 ft) of the dam; 1,000 m (3281 ft) below");
     expect(withImperial("2.5 km upstream", "imperial")).toBe("2.5 km (1.6 mi) upstream");
+    // (T2016) DFO prints some with no space; the same letters inside an id, a link or a longer word are no size
+    expect(withImperial("a hook less than 15mm from point to shank", "imperial")).toBe("a hook less than 15mm (0.59 in) from point to shank");
+    expect(withImperial("Kinternman Falls (200m downstream); ~1km below; 30–50cm", "imperial"))
+      .toBe("Kinternman Falls (200m (656 ft) downstream); ~1km (0.6 mi) below; 30–50cm (11.8–19.7 in)");
+    const ids = ["1:quatse-river:100m-upstream", "signs_1_200m_downstr@7-31:", "https://example.ca/?r=50m", "https://example.ca/Map%20200m.pdf", "k|200m", "100m-up", "zone A50m", "in 5min", "15mm (0.59 in)"];
+    expect(ids.map((s) => withImperial(s, "imperial"))).toEqual(ids);
   });
   it("leaves other words, flow, areas and an already bracketed number alone; Metric is untouched", () => {
     const keep = ["5 min", "10 metres", "8.01 m³/s", "3 m/s", "40 km²", "Engine limit 7.5 kW (10 hp)", "50 cm (19.7 in)"];

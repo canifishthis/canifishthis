@@ -486,7 +486,7 @@ export function Shell(p: ShellProps) {
                                  // (T676 item 2) a release or a live feed this app is too old for: the same prompt
                                  { offline: netState.mode.offline, tooOld: appTooOld(syncState.updates),
                                    needs: appVersionNeeded(syncState.updates),
-                                   ask: updateAsk, resume: resumed, held: popupsHeld, bell: bellUp });
+                                   ask: updateAsk, resume: resumed, held: popupsHeld, bell: bellUp, onStarted: p.onAppUpdateStarted });
   // (T1330) the downloaded-data popup: held back as the app-update popup is, and behind it while it is up
   const dataPopup = useDataUpdatePopup(syncState.updates?.release ?? null, popupsHeld || !!appUpdate?.popup);
   const appVM = appUpdate?.vm ?? null;

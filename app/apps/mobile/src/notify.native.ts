@@ -35,7 +35,7 @@ import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
 import { appUpdateBackgroundNotice, appUpdateChannel, appVersionFileUrl, duringExternalFlow, loadOnce, NOTIFY_WORDS, now, reportFailure, STOCK_ALERT_WORDS, versionHeaders } from "@app/core";
 import { createCheckSources, createNotifySettings, createPushRegistrar, runBackgroundCheck, runWake, versionedFetch,
-         type Notice, type NotifyData, type UpdateService } from "@app/data";
+         type Notice, type NotifyData, type NotifyKind, type UpdateService } from "@app/data";
 import { openHeldCopyStore, openNotifyStore, openPushStore, openStockingStore } from "@app/data/spots";
 import { notifyPermissionOf, type NotifyControls } from "@app/ui";
 import { APP_VERSION, ENDPOINTS, PUSH_URL } from "./config";
@@ -69,6 +69,8 @@ const FETCH = versionedFetch((u, i) => fetch(u, i),
 const HELD = { obs: openHeldCopyStore("obs"), manifest: openHeldCopyStore("manifest"), version: openHeldCopyStore("version"),
                stocking: openHeldCopyStore("stocking") };
 
+const KINDS: readonly NotifyKind[] = ["gauges", "stocking", "updates", "app"];
+
 const ensureChannels = loadOnce(async (): Promise<void> => {
   if (Platform.OS !== "android") return;
   await Promise.all([
@@ -83,6 +85,14 @@ const ensureChannels = loadOnce(async (): Promise<void> => {
   ]);
 });
 
+/** (T2041) THE KINDS TURNED OFF in Android's settings, or on a notification itself ("turn off this kind"): Android takes one of them
+ *  and shows nothing, while the permission still says granted. An iPhone has one switch for the app. */
+async function kindsOff(): Promise<readonly NotifyKind[]> {
+  if (Platform.OS !== "android") return [];
+  const all = await Notifications.getNotificationChannelsAsync();
+  return KINDS.filter((k) => all.some((c) => c.id === k && c.importance === Notifications.AndroidImportance.NONE));
+}
+
 async function raise(n: Notice): Promise<void> {
   await ensureChannels();
   await Notifications.scheduleNotificationAsync({
@@ -96,6 +106,7 @@ const CHECK = {
   settings, now, appVersion: APP_VERSION, notify: raise,
   // (T1694) blocked in the phone's settings: Android takes a notification and shows nothing, without a word to the app
   allowed: async () => notifyPermissionOf(await Notifications.getPermissionsAsync()) === "granted",
+  kindsOff,
   makeRoom: () => { for (const h of Object.values(HELD)) h.drop(); },
   // (T741) each file by conditional GET with its last copy kept; (T676 item 2) obs held to a feed gate made for THIS
   // run. In @app/data (`createCheckSources`) so a test holds both (review 2026-11-20)
@@ -149,6 +160,7 @@ export const notifications: NotifyControls | null = {
   appVersion: VERSION_FILE !== null,
   platform: {
     permission: async () => notifyPermissionOf(await Notifications.getPermissionsAsync()),
+    kindsOff,
     ask: async () => {
       await ensureChannels();   // Android 13+: the dialog shows only once a channel exists
       // (T1330 review) the permission dialog is the phone's own flow: its return is not a return from the background

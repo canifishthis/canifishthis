@@ -101,13 +101,14 @@ export function dataModeLine(m: { low: boolean; why: LowWhy | null }, bps: numbe
   return `${NET_WORDS.now.off} — ${bps !== null ? NET_WORDS.now.good + rate : NET_WORDS.now.unknown}`;
 }
 
-/** The banner over the app, or null: offline first; then a slow line the app found itself (not the reader's own "On"). */
+/** The banner over the app, or null: offline first; then a slow line the app found itself (not the reader's own "On", nor
+ *  (T2042, owner's yes 2026-12-26) the device's Data Saver: neither says that the line is slow). */
 export function netBanner(m: { low: boolean; why: LowWhy | null; offline: boolean },
                           o: { live?: boolean } = {}): string | null {
   if (m.offline) return NET_WORDS.banner.offline;
   // (T298, owner 2026-10-30) on a phone the regulations are on the device: a slow line is said only while something
   // live is loading (gauges, forecasts, weather) — `live` false; absent (the web): whenever the mode is low
-  if (m.low && m.why !== "setting" && o.live !== false) return NET_WORDS.banner.slow;
+  if (m.low && m.why !== "setting" && m.why !== "save-data" && o.live !== false) return NET_WORDS.banner.slow;
   return null;
 }
 

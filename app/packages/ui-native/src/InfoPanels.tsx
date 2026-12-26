@@ -21,7 +21,7 @@ import { ErrorState } from "./ErrorState";
 import { type Camera, type MapProps, type TileEndpoints } from "@app/map";
 import { accessKey, accessKeyLabel, accessPrivateIcons, accessPrivateKey, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
 import { AccessSwatch, accessKeyCell } from "./info/AccessSwatch";
-import { MapLayersMini } from "./shell/MapLayersMini";
+import { layersRoom, MapLayersMini } from "./shell/MapLayersMini";
 import { FactsWindowContext } from "./shell/factsWindow";
 import { useFactsWindowSlot } from "./shell/useFactsWindowSlot";
 import { FactsWindowCover } from "./shell/FactsWindowCover";
@@ -207,10 +207,13 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
           // (T1362) THE NAME ON THE MAP: a framed chip at the top-left, MAP_EDGE in, the card's fill, ink text, an ink border and the
           // map cards' hard shadow; the page's heading for a screen reader
           <View pointerEvents="box-none" style={{ position: "absolute", left: MAP_EDGE, right: MAP_EDGE, top: MAP_EDGE, alignItems: "flex-start" }}>
-            <View testID={`${testID}-name`} onLayout={onName} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,
-                                                    borderRadius: palette.r.box, paddingHorizontal: SPACE.s2, paddingVertical: SPACE.s1, ...palette.lift }}>
-              <Text accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
-                    style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
+            {/* (T2050) the name ends before the layers button, on as many lines as it takes */}
+            <View pointerEvents="box-none" style={{ width: "100%", paddingRight: layersRoom(zoomControls), alignItems: "flex-start" }}>
+              <View testID={`${testID}-name`} onLayout={onName} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,
+                                                      borderRadius: palette.r.box, paddingHorizontal: SPACE.s2, paddingVertical: SPACE.s1, ...palette.lift }}>
+                <Text accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
+                      style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
+              </View>
             </View>
             {keyPlace === "inline" && (key.length > 0 || privateKey) && keyEl}
           </View>
