@@ -1,12 +1,11 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-26 08:10Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-26 08:50Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. STOP: do not start before Dawson says so in the Mac chat.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 
 1. THE BRANCH IS READY: `claude/project-thread-w6ola3` at 1cfedef88 (it replaces 73a9a7f3b and every older one; joined, reviewed and tested in the cloud, 12-25). It holds #1135, #1141, #1224, #1207, #1247, #1275, #1256, #1255, #1181, #1233, #1264, #1268, #1339,
    T1759, T1870, T1871, T1874, T1876, T1648, T1688, T1857, T1858, T1869, T1880, T1881, T1883 to T1885, T1887, T1888, T1901, T1913, T1921, T1923, T1930, T1931, T1940 to T1942, T1947, and main up to 637b3637c (12-26) (the structure fixes #1319, #1351, #1354, #1356, #1359 too), #1366, #1368 (T1959), T1974, T1978, T1986, T2008 (#1399), #1398, T2021 (#1413), T1910's facts (#1415), and the mends #1388, #1394, #1395, #1414 and #1418; #1427; #1247's last fix, 5cfe4ceed; and since 12-26 #1260 (T1647, the federal reserves, its file is pinned) and main up to e0011e8fe. Started from an older commit already? Stop and tell the cloud. How: tickets/T1606-files/data-join.md on it.
 2. DO NOT JOIN ANY BRANCH YOURSELF. `git fetch origin claude/project-thread-w6ola3 && git switch -c data/1-1-0 1cfedef88`. Has the cloud's branch moved past that commit? Build 1cfedef88 all the same, unless this page names another.
-   Before Dawson starts the build, after job W, you may do: the fish records fetch and the count of step 3 (#1339; from a worktree at 1cfedef88, main's code lacks the column; the pin waits for Dawson's yes, its commit
-   goes on data/1-1-0).
+   Dawson starts the build himself, after the website (job W) is live and the fish records are pinned (step 3).
    It carries app version 1.1.0 on purpose: do not change it.
 3. Only what the cloud cannot do, because it needs the Mac's data (`P=.venv/bin/python`):
    - `$P -m pipeline.tools.mini_release --check` passes.
@@ -14,8 +13,8 @@ What each pull request changes, and what to look at: `git show origin/notes:mac-
      data/source/psf/run_timing/run-timing.html, which T1831 took out of git: the copy must be back in its place first.
    - #1275: run the query in tickets/T1848-next-data-build-two.md on the bundle there is now. It finds two waters that flow into each other, where the build would stop late.
      Expect only Meadow Creek and its Diversion. Any other pair: tell the cloud before you build.
-   - #1339 (T1939): get the Province's fish records again, with a new column; the build stops without it: `PYTHONPATH=. $P data/fetch_data.py --layers fish_observations`.
-     The file is then not the pinned one (`$P -m pipeline.tools.source_pins check` lists it; 382,527 rows before: far fewer now, stop). Pinning uploads about 134 MB: ask Dawson first, then docs/runbooks/refresh-sources.md, and commit pins.json. Never build on the unpinned file.
+   - #1339 (T1939), the Province's fish records with the new column: FETCHED on the Mac 12-26 (382,527 rows, as before; 2,177 changed by content; no water gained or lost a species). Do not fetch again. NEXT: the pin, about 14 MB compressed, only after Dawson's yes in the Mac chat;
+     then docs/runbooks/refresh-sources.md, and commit pins.json (and the file's .source.json) on data/1-1-0. This page names a newer commit later? Take that commit and put the pin commit on top (cherry-pick). Never build on the unpinned file.
 4. First `.venv/bin/python -m pytest -q --with-data pipeline/tests/test_t1647_federal_reserves.py` (4 pass). Then `scripts/fast-fail.sh`, then the full suites, Python and app. `app/tools/gauge-page.release.test.ts` expects 11 tide gauges: it is red until the new build is used, and must be green in step 7.
    The release tests T800 and T670 (G8) are mended and must pass. Any failure is a finding.
 5. Just before the build: `git fetch origin main && git diff --stat HEAD...origin/main -- pipeline data scripts project_config.py`. It must print nothing. It prints a file? Merge main in first, make the mini release again
