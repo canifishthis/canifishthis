@@ -1511,23 +1511,41 @@ def synopsis_row_page(key: str):
 
 
 # --------------------------------------------------------------------------- T237: Reports tab
-# Problem reports the app sent (the staging feeds worker's private/reports/), read through the worker with the run
-# token — READ ONLY: nothing is written here; the reviewer's status per report is kept in the browser (`reports.py`).
+# Problem reports and crash kinds the app sent, read through the two feeds workers (production and staging, each with
+# its own run token: T558 item 7) — READ ONLY: nothing is written here; the reviewer's status per report is kept in the
+# browser (`reports.py`).
 
-@app.get("/api/reports")
-def reports_list(since: str | None = None):
-    """Every report since `since` (YYYY-MM-DD; default 90 days), newest first, each with the water it names and,
-    when its tiles are this build's vintage, the tapped section's node and waters. 503 when the worker cannot be
-    asked (no token, offline) — the tab keeps what it synced before."""
+def _from_worker(fetch, source: str, since: str | None) -> dict:
+    """One worker's list, or the 422 / 503 that says why not."""
     import re as _re
     import reports
+    if source not in reports.SOURCES:
+        raise HTTPException(422, f"source must be one of {', '.join(reports.SOURCES)}")
     if since is not None and not _re.fullmatch(r"\d{4}-\d{2}-\d{2}", since):
         raise HTTPException(422, "since must be YYYY-MM-DD")
     try:
-        got = reports.fetch(since)
+        return fetch(source, since)
     except reports.ReportsUnavailable as ex:
         raise HTTPException(503, str(ex))
-    return {"reports": [reports.enrich(r) for r in got], "source": reports._url()}
+
+
+@app.get("/api/reports")
+def reports_list(source: str, since: str | None = None):
+    """The reports of one `source` (production | staging) since `since` (YYYY-MM-DD; default 180 days), newest first,
+    each with the water it names and, when its tiles are this build's vintage, the tapped section's node and waters.
+    `truncated` / `skipped`: the list is not whole. 503 when that worker cannot be asked (no token, offline) — the tab
+    keeps what it synced before."""
+    import reports
+    got = _from_worker(reports.fetch, source, since)
+    return {**got, "reports": [reports.enrich(r) for r in got["reports"]]}
+
+
+@app.get("/api/reports/crashes")
+def reports_crashes(source: str, since: str | None = None):
+    """The crash kinds (defects) of one `source` (production | staging), newest first; `counts` says how many of the
+    other classes were left out, `truncated` / `skipped` that the list is not whole. 503 as `/api/reports`."""
+    import reports
+    return _from_worker(reports.fetch_crashes, source, since)
 
 
 @app.get("/api/reports/section")

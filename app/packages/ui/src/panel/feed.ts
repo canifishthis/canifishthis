@@ -4,7 +4,7 @@
  */
 import { useMemo } from "react";
 import { answerFrom, type DonorRow, type GaugeFeed, type PanelAnswer, type SectionId, type StationId, type WaterSource } from "@app/data";
-import { offlineAs, donorCounted } from "@app/core";
+import { offlineAs, donorCounted, now, readingCurrentNow } from "@app/core";
 import { useAsync, type Async } from "../async";
 import { useFeedVersion } from "../feedVersion";
 
@@ -97,6 +97,15 @@ export function useNoSignal(feed: Partial<PanelFeed> | null | undefined, station
   const v = useFeedVersion("gauges");
   return useAsync(async () => (await feed!.index!())?.stations[station!]?.noSignal ?? null,
                   `no-signal:${station ?? ""}#${v}`, !!feed?.index && station !== null, `no-signal:${station ?? ""}`);
+}
+
+/** (T2022) The list's own word on this gauge where it is a reading of now: when it read and its rank; null: none, or too old. */
+export function useListed(feed: Partial<PanelFeed> | null | undefined, station: StationId | null): Async<{ observedAt: string; percentile: number | null } | null> {
+  const v = useFeedVersion("gauges");
+  return useAsync(async () => {
+    const row = (await feed!.index!())?.stations[station!];
+    return row?.observedAt && !row.noSignal && readingCurrentNow(row.observedAt, now()) ? { observedAt: row.observedAt, percentile: row.percentile ?? null } : null;
+  }, `listed:${station ?? ""}#${v}`, !!feed?.index && station !== null, `listed:${station ?? ""}`);
 }
 
 /** The Province's forecast attribution, as the live feed carries it (T52); null until it is in, or when absent. */

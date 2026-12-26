@@ -132,13 +132,25 @@ describe("(T1735) a subject framed on a map that search stands over", () => {
     const at = (lat: number) => H / 2 + (toY(lat) - toY(cam.lat)) * px;
     expect([at(box[3]) >= room.top - 1e-6, at(box[1]) <= H - room.bottom + 1e-6]).toEqual([true, true]);
     const edge = (y: number) => toLat(toY(cam.lat) + (y - H / 2) / px);
-    const seen = uncovered([-125, edge(H), -124, edge(0)], cover, H);
+    const seen = uncovered([-125, edge(H), -124, edge(0)], cover, W, H);
     expect([at(seen[3]), at(seen[1])].map((y) => Math.round(y))).toEqual([80, H - 385]);
+  });
+
+  // MUTATION: leave the panel out of the room -> the river's middle lands at the middle of the map, a part of it under the list
+  it("(T2031) a panel at the left: its box lies right of it, and what is measured next is that part of the map", () => {
+    const side = { top: 0, sheet: 0, left: 454 }, WIDE = 1024, box = [-129, 54.4, -127.5, 54.8] as const, room = coverRoom(side, H, PAD);
+    expect(room).toEqual({ top: 47, right: 47, bottom: 47, left: 501 });
+    const cam = fitCameraIn(box, 14, WIDE, H, room), px = 512 * 2 ** cam.zoom;
+    const at = (lon: number) => WIDE / 2 + ((lon - cam.lon) / 360) * px, lonAt = (x: number) => cam.lon + ((x - WIDE / 2) / px) * 360;
+    expect([Math.round(at(box[0])), Math.round(at(box[2]))]).toEqual([501, WIDE - 47]);
+    const seen = uncovered([lonAt(0), 54, lonAt(WIDE), 55], side, WIDE, H);
+    expect([Math.round(at(seen[0])), Math.round(at(seen[2]))]).toEqual([454, WIDE]);
+    expect([seen[1], seen[3]].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([54, 55]);
   });
 
   it("nothing over the map: the padding alone, and the whole of its bounds", () => {
     expect(coverRoom(null, H, PAD)).toEqual({ top: 47, right: 47, bottom: 47, left: 47 });
-    const all = uncovered([-125, 49, -124, 50], null, H);
+    const all = uncovered([-125, 49, -124, 50], null, W, H);
     expect(all.map((v) => Math.round(v * 1e6) / 1e6)).toEqual([-125, 49, -124, 50]);
   });
 });

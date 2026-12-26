@@ -69,17 +69,19 @@ export function noteMapTap(): void { for (const f of [...mapTapped]) f(); }
  * (`desktop`: the chip may still close and reopen it); there it is no overlay, so the one back and a tap on the map leave it be. On a
  * phone or a tablet it starts closed and is the transient card it was. The default is read when the foot mounts.
  */
-export function useMapKey(desktop = false): { open: boolean; toggle: () => void } {
+export function useMapKey(desktop = false, low = false): { open: boolean; toggle: () => void } {
   const held = useHeldStep() !== null;   // (T1386) a held map has no key
-  const [open, setOpen] = useState(desktop);
-  const close = useCallback(() => setOpen(false), []);
+  // (T2023) until a press says otherwise, a desktop's key is open where it has room (`KeyOver`'s `onLow`)
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const open = chosen ?? (desktop && !low);
+  const close = useCallback(() => setChosen(false), []);
   useBackLayer(open && !desktop, close);
   useEffect(() => {
     if (!open || desktop) return;
     mapTapped.add(close);
     return () => { mapTapped.delete(close); };
   }, [open, desktop, close]);
-  return { open: open && !held, toggle: () => setOpen((o) => !o) };
+  return { open: open && !held, toggle: () => setChosen(!open) };
 }
 
 /** What a class shown alone says on the chip (T377): its key words and colour; null while every class is drawn. */

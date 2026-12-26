@@ -16,7 +16,7 @@ import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { accessKindTone, accessLabel, accessTagsLabel, ACCESS_FOLD_FROM_SCALE, ACCESS_TAGS_FAILED, foldAccessTags, NET_WORDS, type AccessDraw, type AccessFrame, type AccessNotice, type PlaceChip } from "@app/core";
-import { Button } from "../Button";
+import { ErrorState } from "../ErrorState";
 import { TYPE } from "../type";
 import { NO_ACCESS_BAND, laid, SPACE, type Palette } from "../theme";
 import { Icon } from "../icons";
@@ -121,17 +121,17 @@ function PlaceRow({ place, palette, row }: { place: readonly PlaceChip[]; palett
   );
 }
 
-/** (T1358, rule 32) The tags could not load: one plain line in the chip area, in core's words, with "Try again" beside it (under it
- *  where the row has no room). */
+/** (T1358, rule 32) The tags could not load: one plain line in the chip area, in core's words, or (T1976, T2012) the app's one
+ *  "could not load" box with "Try again" where asking can help. */
 function AccessFailed({ palette, row, again }: { palette: Palette; row?: RowGround;
   /** (T1976) ask for the file again; none: asking cannot help */
   again?: () => void }) {
   return (
     <View testID="access-notices">
       <View testID="access-failed" style={{ backgroundColor: row?.ground ?? palette.card, borderBottomWidth: 1, borderBottomColor: row?.rule ?? palette.line,
-                                            paddingVertical: again ? 0 : 8, paddingHorizontal: 14, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s3 }}>
-        <Text accessibilityRole="alert" style={[TYPE.meta, { color: palette.ink }]}>{ACCESS_TAGS_FAILED}</Text>
-        {again && <Button palette={palette} kind="link" size="meta" label={NET_WORDS.part.retry} onPress={again} testID="access-retry" />}
+                                            paddingVertical: 8, paddingHorizontal: 14 }}>
+        {again ? <ErrorState palette={palette} message={ACCESS_TAGS_FAILED} onRetry={again} retryLabel={NET_WORDS.part.retry} retryTestID="access-retry" />
+          : <Text accessibilityRole="alert" style={[TYPE.meta, { color: palette.ink }]}>{ACCESS_TAGS_FAILED}</Text>}
       </View>
     </View>
   );

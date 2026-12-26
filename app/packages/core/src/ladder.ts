@@ -234,21 +234,22 @@ export function fitCameraIn(b: readonly [number, number, number, number], maxZoo
 
 /**
  * (T1735) WHAT STANDS OVER A MAP WHILE A SUBJECT IS FRAMED ON IT: search's field over the top `top` px, and its list over the lowest
- * `sheet` (0 to 1) of what is left. A share, not a height, so a map that changes size is framed again right.
+ * `sheet` (0 to 1) of what is left. A share, not a height, so a map that changes size is framed again right. (T2031) `left`: a panel at the
+ * map's left side covers that many px (a computer's list), from the top to the foot.
  */
-export interface MapCover { readonly top: number; readonly sheet: number }
+export interface MapCover { readonly top: number; readonly sheet: number; readonly left?: number }
 
-/** The room a fit keeps clear on each side of a map `height` px high: `padding`, and what covers its top and foot (none: `padding` alone). */
+/** The room a fit keeps clear on each side of a map `height` px high: `padding`, and what covers its top, foot and left (none: `padding` alone). */
 export function coverRoom(cover: MapCover | null | undefined, height: number, padding: number):
     { top: number; right: number; bottom: number; left: number } {
   const top = cover?.top ?? 0, bottom = cover ? Math.max(0, Math.round((height - top) * cover.sheet)) : 0;
-  return { top: top + padding, right: padding, bottom: bottom + padding, left: padding };
+  return { top: top + padding, right: padding, bottom: bottom + padding, left: (cover?.left ?? 0) + padding };
 }
 
 /** The part of the map's `bounds` a reader sees under a cover: what a fit is measured against (`refineFit`). */
-export function uncovered(bounds: readonly [number, number, number, number], cover: MapCover | null | undefined, height: number):
+export function uncovered(bounds: readonly [number, number, number, number], cover: MapCover | null | undefined, width: number, height: number):
     [number, number, number, number] {
-  const room = coverRoom(cover, height, 0), h = Math.max(1, height);
+  const room = coverRoom(cover, height, 0), w = Math.max(1, width), h = Math.max(1, height);
   const y0 = mercY(bounds[3]), perPx = (mercY(bounds[1]) - y0) / h;                 // y grows southward
-  return [bounds[0], mercLat(y0 + (h - room.bottom) * perPx), bounds[2], mercLat(y0 + room.top * perPx)];
+  return [bounds[0] + (bounds[2] - bounds[0]) * (room.left / w), mercLat(y0 + (h - room.bottom) * perPx), bounds[2], mercLat(y0 + room.top * perPx)];
 }

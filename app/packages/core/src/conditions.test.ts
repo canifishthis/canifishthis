@@ -84,6 +84,7 @@ describe("donorReason: why there is no estimate, per reason", () => {
     "no-forecast": "The app cannot show the flow for this day. The gauges here have no forecast that far ahead.",
     // (T1952) Dawson's pick of the new words, q-words-117
     "flood-late": "The app cannot show an expected change now. The flood forecast is late or missing.",
+    "forecast-old": "The app cannot show an expected change now. The forecast is too old.",
     // (T1866) Only small waters that flow into this one have a forecast: the Chehalis, for the Harrison.
     "forecast-elsewhere": "No forecast for this water. The gauges with a forecast measure only a small part of its land.",
     // Under Level, a day the runs forecast in flow only (T143): the forecast is there, in the other quantity.

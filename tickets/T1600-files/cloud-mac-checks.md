@@ -25,6 +25,11 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).
 - T1493 (staging deploys, branch `claude/project-thread-mldurl`): `deploy/staging/site-all.sh --dry-run` on the release branch or
    main. It says "site gate: this tree is app …" and ends in the dry run of wrangler 4.171.1. Nothing is deployed.
+- T558 item 7 (the review tool's Reports tab, branch `claude/project-thread-rwrdv9`): with the real `.run-token.prod` and
+   `.run-token`, start the review tool, open Reports, press Sync. "Live app" and "Staging" each fill and say when they
+   synced; statuses set before are still there; Crashes lists both. Move `.run-token.prod` away and Sync: Live app says
+   why, Staging still fills. Put it back. (2026-12-22: Staging gave up after 30 s. Fixed; test again. It needs no worker
+   deploy: the first Sync of an old worker may take a minute or more, up to 3. After the next worker deploy: seconds.)
 - T1455 (gauges and tidal tools, branch `claude/project-thread-t5bjbz`): no answer may move.
    1. `scripts/heavy.sh t1455-tests 40 -- bash scripts/pytest-chunked.sh --only 'gauge|tidal|datum|diversion|t1455|stage_content|build_command|source_content|mini_deliver|match_trust|build_key_holes|stepcache|curated_writer' -- --with-data`
    2. `scripts/heavy.sh t1455-atlas 50 -- .venv/bin/python -m pipeline.atlas.build --full --out data/generated/side/t1455/atlas/full_next`
@@ -241,6 +246,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     on top. With the phone's largest text the Key stands on its own line. Turned sideways nothing is cut.
 47. T2009, on a phone: open the app and at once search a town far away. When the phone finds you, the map stays at the town and only the dot is put. On a
     phone that updates from 1.0.0 with a saved part of the Fraser or the Coquihalla, that part's page says it is saved.
+50. T2020, on a phone: tap My location twice (the map follows you), then switch off "Precise Location" for the app or walk deep into a building. The map stays,
+    the dot turns grey and a line says when you were here. Switch it on or go out: the dot is blue again and the line goes.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

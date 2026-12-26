@@ -5,8 +5,8 @@
  * Owner rule 2026-11-16 16:50 (contract guarantees 1 to 5): Python decides every word, number and date, and which rows
  * exist; the app draws only. So this file states NO rule. It composes exactly two things (contract 2.12):
  * (1) the top line's one `{day}` slot, filled by `dayPhrase` ("today" / "on Jul 15", the strip's helper), and
- * (2) a row's screen-reader label: the row's payload texts in payload order (name, origin, label, tag, sub, `lines`,
- *     `quiet`, the band text that covers it, then the nested band's (trout 4: nested after outer), then its date),
+ * (2) a row's screen-reader label: the row's payload texts in payload order (name, origin, label, tag, a release or closed box's
+ *     head and date (T2013), sub, `lines`, `quiet`, the band text that covers it, then the nested band's (trout 4: nested after outer), then its date),
  *     joined by ". ", nothing else (contract 2.8).
  * Everything else is the payload, drawn unchanged; a date sits at the one level the frame names.
  *
@@ -258,7 +258,9 @@ export function troutOf(inp: RegsInputs, day: Day, today: Day): TroutVM | TroutR
         key: r.key, fish: r.fish, name: r.name, origin: r.origin, label: r.label, split: r.split, tag: r.tag ?? null, sub: r.sub,
         lines: r.lines, quiet: r.quiet, stamps, src: r.src, sheet: r.sheet, coming: d?.sheet[r.key] ?? [], date,
         // (T907) the tributary tag where it is drawn: beside the name, after its badges, before the sub
-        a11y: a11yOf([r.name, r.origin, r.label, r.tag, r.sub, ...r.lines, ...r.quiet, by?.text, nest?.text, date ?? by?.date]),
+        // (T2013) then, in a release or closed box, its word, and its date where the row has none of its own (the row's wins, as in
+        // `dates`): each row says them, for each is heard alone
+        a11y: a11yOf([r.name, r.origin, r.label, r.tag, ...(x.kind === "keep" ? [] : [x.head, date ? null : d?.box[String(b)]]), r.sub, ...r.lines, ...r.quiet, by?.text, nest?.text, date ?? by?.date]),
       };
     });
     return { kind: x.kind, head: x.head, label: x.label, strip: x.strip, possession: x.possession, tag: x.tag, date: d?.box[String(b)] ?? null, rows, bands, inner };

@@ -113,7 +113,7 @@ describe("part()", () => {
     expect(screen.getByTestId("part-loading").textContent).toBe("loading");
     await flush();
     expect(screen.getByTestId("part-loading").textContent).toBe("stopped");
-    expect(screen.getByTestId("part-failed").textContent).toBe(PART_FAILED + "Try again");
+    expect(screen.getByTestId("part-failed").textContent).toBe("⚠" + PART_FAILED + "Try again");
   });
 
   it("(T1929) a page's code that has not come for 20 seconds: the same line under the fish; Try again starts over", async () => {
@@ -125,7 +125,7 @@ describe("part()", () => {
       act(() => vi.advanceTimersByTime(LATE_MS - 1));
       expect(screen.queryByTestId("part-failed")).toBeNull();
       act(() => vi.advanceTimersByTime(1));
-      expect([screen.getByTestId("part-loading").textContent, screen.getByTestId("part-failed").textContent]).toEqual(["loading", PART_FAILED + "Try again"]);
+      expect([screen.getByTestId("part-loading").textContent, screen.getByTestId("part-failed").textContent]).toEqual(["loading", "⚠" + PART_FAILED + "Try again"]);
       fireEvent.click(screen.getByTestId("part-retry"));
       expect([startOver.mock.calls.length, screen.queryByTestId("part-failed")]).toEqual([1, null]);
     } finally { vi.useRealTimers(); }

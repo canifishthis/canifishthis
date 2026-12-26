@@ -189,6 +189,18 @@ def test_a_chart_that_fails_is_named_and_leaves_no_index(made):
     assert F.run(doc, src, out, {11: lakes[11]}, 1) == ["lake 12: no outline in the source"]
 
 
+def test_two_lakes_on_one_drawing_are_refused_and_named(made):
+    """Eleven sheets of several lakes once had two of them on the same drawing: Deer Lake showed Trout Lake's depths (T1912)."""
+    doc, src, out, lakes = made
+    doc["charts"]["00000001"]["lakes"] = {"11": PAGE, "12": PAGE}
+    assert F.run(doc, src, out, lakes, 1) == ["00000001: lakes 11 and 12 are on one drawing (100% of the smaller)"]
+    assert not (out / "index.json").exists()
+    beside = {**lakes, 12: [lakes[11][0] + (0, 500)]}            # its own drawing, 500 m up the page
+    assert F.run(doc, src, out, beside, 1) == []
+    doc["charts"]["00000001"]["lakes"]["12"] = None              # no place: nothing lies on anything
+    assert F.run(doc, src, out, lakes, 1) == []
+
+
 def test_a_set_of_another_list_or_with_a_file_gone_is_not_uploaded(made):
     doc, src, out, lakes = made
     assert F.run(doc, src, out, lakes, 1) == []
@@ -270,3 +282,22 @@ def test_the_upload_takes_every_folder_the_maker_writes():
     sh = (ROOT / "deploy/lib/charts.sh").read_text(encoding="utf-8")
     line = next(x for x in sh.splitlines() if x.startswith("CHART_FOLDERS="))
     assert {w.split(":")[0] for w in line.split('"')[1].split()} == set(F.FOLDERS)
+
+
+#: drawn more than three years after the survey, each read by eye on the sheet (2026-12-26): old surveys drawn again
+DRAWN_LONG_AFTER = """00015001 00015501 00018101 00018601 00042001 00133001 00147701 00149801 00150101 00154201 00158801 00163901 00170001 00189601
+    00214301 00215801 00221701 00225401 00226301 00227101 00250601 00275401 00282501 00285201 00285801 00287201 00287301 00288101 00289001 00292701
+    00351201""".split()
+
+
+def test_a_survey_year_long_before_the_drawing_was_read_by_eye():
+    """The year of the air photo a shore was drawn from stood as the survey's on 20 sheets ("Outline source: air photo, 1972", surveyed 1985). On the sheets the
+    app draws lines of, the year of the drawing is known apart from the PDF: most are drawn within three years of the survey, none before it."""
+    from pipeline.bathymetry import placings as P
+    cur = under_test.curated()
+    years = {s: c["year"] for s, c in L.load(cur.bathymetry.charts)["charts"].items() if c["year"]}
+    drawn = {r["sheet"]: int(r["draft_date"][:4]) for r in P.shipping(P.load(cur.bathymetry.placings)) if r.get("draft_date")}
+    gap = {s: drawn[s] - years[s] for s in drawn if s in years}
+    assert len(gap) > 300
+    assert {s: g for s, g in gap.items() if g < 0} == {}
+    assert sorted(s for s, g in gap.items() if g > 3) == DRAWN_LONG_AFTER

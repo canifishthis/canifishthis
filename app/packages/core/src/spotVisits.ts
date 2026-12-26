@@ -141,6 +141,18 @@ export function predictDay(date: string, scored: readonly RatedLike[]): DayPredi
            note: noFlow ? PREDICT_WORDS.noFlow(NO_FLOW_MAX) : dry ?? top.day.caveat };
 }
 
+/** (T2032) the fewest stars a day may have and still be called the best one. */
+export const BEST_MIN = 3;
+
+/**
+ * (T2032, owner 2026-12-25) The date marked "Best": the one day with more stars than every other day, and at least `BEST_MIN` of them.
+ * Null when the highest is shared, when it is lower than that, or when no other day has stars to be better than.
+ */
+export function bestDate(days: readonly Pick<DayPrediction, "date" | "value">[]): string | null {
+  const [first, second] = days.flatMap((d) => (d.value === null ? [] : [{ date: d.date, value: d.value }])).sort((a, b) => b.value - a.value);
+  return first && second && first.value > second.value && first.value >= BEST_MIN ? first.date : null;
+}
+
 /** A visit's date: "Sun 15 Nov", with the year when it is not this year: "Thu 20 Aug 2025". */
 export function visitDateText(visitedAt: number, now: number): string {
   return spotDay(visitedAt, now);           // (T819 item 10) the spots' one style: "Sun 15 Nov", "Thu 20 Aug 2025"

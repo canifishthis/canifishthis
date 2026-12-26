@@ -58,12 +58,23 @@ describe("likeVisitView — predicted from 3 rated visits", () => {
     // (1 − 0.25·0.76 = 81 %, w .531): (5 + .912·4 + .531·2) / 2.443 = 3.99 → 4.0
     const d = v.days![0]!;
     expect([d.date, d.top, d.score, d.read, d.basis, d.best]).toEqual(
-      ["2026-10-22", "Today", "4.0★", "Good", "From 3 rated visits", true]);
+      ["2026-10-22", "Today", "4.0★", "Good", "From 3 rated visits", false]);
     expect(d.reasons).toEqual(["Most like your 5★ visit on Sun 30 Aug (100% similar)", "Flow: the same",
       "Rain in the 3 days before: the same", "Cloud: the same", "Pressure: the same", "Air temperature: the same",
       "Wind: the same"]);
     expect(d.label).toBe("Today, Thu 22 Oct: about 4.0 of 5, good, from 3 rated visits.");
-    expect(v.days!.filter((x) => x.best)).toHaveLength(1);
+  });
+
+  it("(T2032) five equal days: none is the best; one day with more stars than the others is; a best of under 3 stars is not said", () => {
+    const marks = (spot: typeof SPOT, f: LikeFetched) => likeVisitView(spot, f, false, NOW).days!.map((d) => [d.score, d.best]);
+    expect(marks(SPOT, FETCHED)).toEqual(Array(5).fill(["4.0★", false]));
+    // more water on four of the days, as on the 2★ visit: Sat 24 Oct stands out
+    const wet: LikeFetched = { ...FETCHED, flow: { "2026-10-22": 0.8, "2026-10-23": 0.8, "2026-10-24": 0.42, "2026-10-25": 0.8, "2026-10-26": 0.8 } };
+    const one = marks(SPOT, wet);
+    expect(one.map(([, best]) => best)).toEqual([false, false, true, false, false]);
+    expect(one[2]![0]).toBe("4.0★");
+    // the finding: one visit of 1★ gave every day 1.0 and today the mark
+    expect(marks(rateVisit(FIRST, "s1", 1), FETCHED)).toEqual(Array(5).fill(["1.0★", false]));
   });
 
   it("(T1989) a day with no flow forecast says at its top that the score is the weather's alone, with its cap; a day with one says nothing", () => {

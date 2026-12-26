@@ -29,11 +29,11 @@ describe("bad connections in words", () => {
     expect([progressWords(812, null), progressWords(0, null)]).toEqual(["812 B", ""]);
   });
   it("a missing part says whether it is coming — never a silent gap", () => {
-    expect(partLine("Salmon rules", "loading", false)).toBe("The app is still loading Salmon rules (slow connection)");
+    expect(partLine(NET_WORDS.part.salmon, "loading", false)).toBe("The app is still loading the salmon rules (slow connection)");
     expect(partLine(NET_WORDS.part.inSeason, "loading", false)).toBe("The app is still loading in-season changes (slow connection)");   // (T1960)
-    expect(partLine("Salmon rules", "failed", true)).toBe("The app cannot show Salmon rules offline");
-    expect(partLine("Salmon rules", "failed", false)).toBe("The app could not load Salmon rules");
-    expect(partLine("Salmon rules", "ready", false)).toBeNull();
+    expect(partLine(NET_WORDS.part.salmon, "failed", true)).toBe("The app cannot show the salmon rules offline");
+    expect(partLine(NET_WORDS.part.salmon, "failed", false)).toBe("The app could not load the salmon rules");
+    expect(partLine(NET_WORDS.part.salmon, "ready", false)).toBeNull();
   });
   it("the B.C. Synopsis is offered with its size and time", () => {
     expect(NET_WORDS.pdf.offer(25_041_728, 500)).toBe("The B.C. Synopsis is 25.0 MB — about 8 min on this connection.");

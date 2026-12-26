@@ -47,6 +47,8 @@ THUMB = (264, 176)
 FOLDERS = ("pdf", "map", "far", "thumb", "lake", "region")
 #: how far a placed page's proportions may be from the page's own
 SAME_PAGE = 0.005
+#: how much of a lake may lie on another lake of its sheet: two lakes on one drawing is a wrong place, an outline's edge is not
+SAME_DRAWING = 0.02
 #: the FWA layers a chart's lake is in (six charted lakes are filed as wetlands: `placed_contours.LAKE_LAYERS` has two)
 LAKE_LAYERS = ("lakes", "manmade_waterbodies", "wetlands")
 
@@ -255,6 +257,22 @@ def check_place(sheet: str, wbk: str, corners, shape: Tuple[int, int]) -> None:
         raise RuntimeError(f"its place on lake {wbk} is {placed:.3f} wide for 1 high, the page is {page:.3f}")
 
 
+def shared_drawings(doc: dict, lakes: Dict[int, List]) -> List[str]:
+    """The sheets where two lakes lie on one drawing: a sheet of several lakes was once fitted to the neighbour's (T1912)."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    bad = []
+    for sheet, r in doc["charts"].items():
+        on = {w: unary_union([Polygon(p).buffer(0) for p in page_rings(q, (1000, 1000), lakes[int(w)])])
+              for w, q in r["lakes"].items() if q} if len(r["lakes"]) > 1 else {}
+        for i, a in enumerate(on):
+            for b in list(on)[:i]:
+                part = on[a].intersection(on[b]).area / min(on[a].area, on[b].area)
+                if part > SAME_DRAWING:
+                    bad.append(f"{sheet}: lakes {b} and {a} are on one drawing ({part:.0%} of the smaller)")
+    return bad
+
+
 def _job(a) -> Optional[str]:
     sheet, row, src, out, lakes, fresh = a
     try:
@@ -318,7 +336,7 @@ def run(doc: dict, src_dir: Path, out: Path, lakes: Dict[int, List], workers: in
     (out / "index.json").unlink(missing_ok=True)            # an unfinished set never carries the last one's index
     local = {p.stem.lower(): p for p in src_dir.iterdir() if p.is_file()}
     want = {int(w) for r in doc["charts"].values() for w in r["lakes"]}
-    bad = [f"lake {w}: no outline in the source" for w in sorted(want - set(lakes))]
+    bad = [f"lake {w}: no outline in the source" for w in sorted(want - set(lakes))] or shared_drawings(doc, lakes)
     if bad:
         return bad
     for w in sorted(want):

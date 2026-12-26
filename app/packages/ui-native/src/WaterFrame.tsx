@@ -35,7 +35,8 @@
  * Safe areas are the app's (`apps/mobile` App.tsx wraps everything in a SafeAreaView); the frame adds none of its own.
  */
 import { createContext, useContext, useRef } from "react";
-import { tabsAsRail, useLayoutClass, useWindowClass } from "@app/ui";
+import { LayoutWidthContext, tabsAsRail, twoSides, useLayoutClass, useWindowClass, WindowWidthContext, type TwoSides } from "@app/ui";
+import { usePageHeight } from "./lowWindow";
 import { Animated, View, type StyleProp, type ViewStyle } from "react-native";
 import { Selectable, Text } from "./Text";
 import { FaceBar, type Face } from "./Faces";
@@ -191,6 +192,15 @@ export const SPLIT_TEXT_WIDTH = 420;
 export const SPLIT_MAP_MIN_HEIGHT = 360;
 export function useWaterMapSplit(): boolean {
   return useLayoutClass() !== "phone";
+}
+/** (T2024) How a page with a map stands here (`twoSides`): the Map tab and Facts ask the same rule. */
+export function useTwoSides(): TwoSides {
+  return twoSides(useContext(LayoutWidthContext) ?? 0, usePageHeight(), useInPane());
+}
+/** (T2024) Is this a pane of a computer's page (T1630)? Its own width is then less than the window's. */
+export function useInPane(): boolean {
+  const width = useContext(LayoutWidthContext), window = useContext(WindowWidthContext);
+  return window !== null && width !== null && width < window;
 }
 /** The report link, drawn by the text column in a split (`WaterMap` owns the link's words). */
 export const SplitReportContext = createContext<React.ReactNode>(null);

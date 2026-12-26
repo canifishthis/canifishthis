@@ -61,7 +61,11 @@ export function keyCardMax(ceiling: number | undefined, footH: number, overH: nu
 }
 
 /** (T1532) the foot's room for the open key, from the shell: the card's tallest (`keyCardMax`), and where `KeyOver` says its height */
-export interface KeyRoom { readonly max?: number; readonly onOver?: (h: number | null) => void }
+export interface KeyRoom {
+  readonly max?: number; readonly onOver?: (h: number | null) => void;
+  /** (T2023) the most the foot may stand over its own bar, the credits row over it (`ceiling` less the bar); absent: not measured */
+  readonly overBar?: number;
+}
 export const KeyRoomContext = createContext<KeyRoom>({});
 /**
  * (T1532) the browse map's top controls say where they end, to the shell, for the ceiling: the corner its measured height (`MapScreen`;
@@ -109,12 +113,14 @@ export function FootLine({ children, onHeight, palette, testID = "foot-line" }: 
  * (T1655, owner 2026-12-19 "could we not have key being skinnier on desktop then ?") ON A DESKTOP THE KEY IS NARROW (`DESK_KEY_WIDTH`) AND
  * STANDS BESIDE the centred card at the bottom right, on the credits row over the bar, where there is room (`DESK_KEY_LEAST`); else over it.
  */
-export function KeyOver({ card, children, fault, besideWidth }: {
+export function KeyOver({ card, children, fault, besideWidth, onLow }: {
   card?: ReactNode; children?: ReactNode;
   /** (T2004) the fault among the children: beside the map an open key takes their place, never this one's */
   fault?: ReactNode;
   /** (T1655) the widest the centred card under the key can be (the day tiles, the runs card); absent: no card under it */
   besideWidth?: number;
+  /** (T2023) whether an open key has no room over the centred card here (`DESK_KEY_OVER`): then it starts shut, and one press opens it on the card */
+  onLow?: (low: boolean) => void;
 }) {
   const room = useContext(KeyRoomContext);
   const said = useRef(room.onOver);
@@ -127,8 +133,16 @@ export function KeyOver({ card, children, fault, besideWidth }: {
   const [h, setH] = useState(0);
   const besideRoom = besideWidth === undefined ? DESK_KEY_WIDTH : deskKeyBeside(w, besideWidth);
   const beside = desktop && w > 0 && besideRoom >= DESK_KEY_LEAST;
+  // (T2023) a low laptop window: over the wide runs card there was one line of the key. The card's own height is measured, never the key's,
+  // so what is decided does not change with the key
+  const [bodyH, setBodyH] = useState(0);
+  const low = desktop && w > 0 && !beside && keyHasNoRoomOver(room.overBar, bodyH);
+  const lowSaid = useRef(onLow);
+  lowSaid.current = onLow;
+  useEffect(() => { lowSaid.current?.(low); }, [low]);
+  const corner = beside || low;   // the key stands in the corner, on the credits row: beside the card, or (low) on it
   // (T1532) the card closed or gone, the foot has nothing over the rest; beside, the card stands on the credits row: the rest is the bar
-  useEffect(() => { if (!card) said.current?.(null); else if (beside) said.current?.(h - creditsRowHeight() - FOOT_ROW_GAP); }, [card, beside, h]);
+  useEffect(() => { if (!card) said.current?.(null); else if (corner) said.current?.(h - creditsRowHeight() - FOOT_ROW_GAP); }, [card, corner, h]);
   useEffect(() => () => said.current?.(null), []);
   // (T2004) beside the map: an open key takes the place of the days, and what is longer than the panel scrolls over the line of buttons
   if (useSidePanel())
@@ -140,24 +154,29 @@ export function KeyOver({ card, children, fault, besideWidth }: {
   return (
     <View pointerEvents="box-none" style={desktop && (card || children) ? { paddingBottom: creditsRowHeight() } : undefined}
           onLayout={(e) => { setW(Math.round(e.nativeEvent.layout.width)); setH(Math.round(e.nativeEvent.layout.height)); }}>
-      {card && beside && (
+      {card && corner && (
         <View testID="foot-over" pointerEvents="box-none"
-              style={{ position: "absolute", right: FOOT_EDGE, bottom: creditsRowHeight() + FOOT_ROW_GAP,
-                       ...(besideWidth !== undefined ? { width: Math.min(DESK_KEY_WIDTH, Math.floor(besideRoom)) } : null),
+              style={{ position: "absolute", right: FOOT_EDGE, bottom: creditsRowHeight() + FOOT_ROW_GAP, zIndex: 1,
+                       ...(low ? { width: DESK_KEY_WIDTH } : besideWidth !== undefined ? { width: Math.min(DESK_KEY_WIDTH, Math.floor(besideRoom)) } : null),
                        alignItems: besideWidth !== undefined ? "stretch" : "flex-end" }}>
           {card}
         </View>
       )}
-      {card && !beside && (
+      {card && !corner && (
         <View testID="foot-over" pointerEvents="box-none" style={{ paddingHorizontal: FOOT_EDGE, paddingBottom: FOOT_ROW_GAP, alignItems: desktop ? "flex-end" : "flex-start" }}
               onLayout={(e) => room.onOver?.(Math.round(e.nativeEvent.layout.height))}>
           {card}
         </View>
       )}
-      {children}
+      {desktop && children ? <View pointerEvents="box-none" onLayout={(e) => setBodyH(Math.round(e.nativeEvent.layout.height))}>{children}</View> : children}
     </View>
   );
 }
+/** (T2023) the least an open key may show over the centred card: the four lines of the Runs map's own colours */
+export const DESK_KEY_OVER = 160;
+/** (T2023) would a key over a card `cardH` high show less than that? `overBar`: `KeyRoom`'s. Not measured yet: no. */
+export const keyHasNoRoomOver = (overBar: number | undefined, cardH: number): boolean =>
+  overBar !== undefined && cardH > 0 && overBar - cardH - creditsRowHeight() - FOOT_ROW_GAP < DESK_KEY_OVER;
 /** (T1655) a desktop's open key: at most this wide (its rows wrap) */
 export const DESK_KEY_WIDTH = 320;
 /** (T1655) the narrowest it may stand beside the centred card; narrower room, it stands over the card */

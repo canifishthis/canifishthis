@@ -9,7 +9,7 @@
 import { useUnits } from "./units";
 import { useBcToday } from "./today";
 import { useEffect, useMemo, useState } from "react";
-import { isRating, RATING, LIKE_WORDS, likeAgeLine, likeBiggest, likeDay, localDate, likeDayHead, likeDayLabel, likeDays, likeNothingThen, likeScoreText,
+import { bestDate, isRating, RATING, LIKE_WORDS, likeAgeLine, likeBiggest, likeDay, localDate, likeDayHead, likeDayLabel, likeDays, likeNothingThen, likeScoreText,
          likeVisitHead, PREDICT_WORDS, predictDay, predictLabel, predictReasons, predictText, ratingWord, starsText,
          visitDateText, type Units } from "@app/core";
 import { comingConditions, fetchLike, latestVisitId, NOTHING_FETCHED, readLike, spotVisits, visitConditions, visitHour,
@@ -30,7 +30,7 @@ export interface LikeDayVM {
   read: string | null;
   /** why flow is not in the score ("No flow forecast for this day: scored on the weather only.") — T284; "low-water model" when ELF forecast the day's flow (T171). */
   basis: string | null;
-  /** (T284) The day that looks most like the visit (the highest score; the earlier on a tie); at most one. */
+  /** (T284) The marked day, at most one: compared with one visit, the day most like it (the earlier on a tie); predicted, core's `bestDate` (T2032). */
   best: boolean;
   /** (T284) One short plain reason per factor that was scored: "Air temperature: 4° cooler". */
   reasons: string[];
@@ -101,15 +101,14 @@ function predictView(rated: VisitSpot[], unrated: number, f: LikeFetched, offlin
     return { id: v.visitId, visitedAt: v.visitedAt, rating: v.rating!,
              day: likeDay(visitConditions(v), that, { today: !!f.flowNow && date === f.flowNow, hour, units }) };
   })));
-  const top = scored.reduce<number | null>((m, d) => (d.value !== null && (m === null || d.value > m) ? d.value : m), null);
-  const bestDate = top === null ? null : scored.find((d) => d.value === top)!.date;
+  const best = bestDate(scored);
   const days = scored.map((p): LikeDayVM => {
     const h = likeDayHead(p.date, now);
     const rests = p.value === null ? PREDICT_WORDS.noScore : PREDICT_WORDS.restsOn(p.rests);
     return { date: p.date, top: h.top, sub: h.sub, score: predictText(p), fraction: p.value === null ? null : p.value / RATING.max,
              read: p.value === null ? null : ratingWord(p.value),
              basis: p.far ? `${rests}. ${PREDICT_WORDS.far}` : rests,
-             best: p.date === bestDate,
+             best: p.date === best,
              reasons: predictReasons(p, now),
              lead: p.top ? likeBiggest(p.top.day.factors) : null,
              label: predictLabel(p, now),
@@ -147,14 +146,14 @@ function likeOne(spot: VisitSpot, f: LikeFetched, offline: boolean, now: number,
   // "now" only for the day the gauge's reading is for — never a forecast for today read off yesterday's feed
   const scored = comingConditions(f, days, hour).map((c) => likeDay(then, c, { today: !!f.flowNow && c.date === f.flowNow, hour, units }));
   const top = scored.reduce<number | null>((m, d) => (d.score !== null && (m === null || d.score > m) ? d.score : m), null);
-  const bestDate = top === null ? null : scored.find((d) => d.score === top)!.date;
+  const closest = top === null ? null : scored.find((d) => d.score === top)!.date;
   const vms = scored.map((d): LikeDayVM => {
     const h = likeDayHead(d.date, now);
     return { date: d.date, top: h.top, sub: h.sub, score: likeScoreText(d), fraction: d.score === null ? null : d.score / 100,
              read: d.read ? LIKE_WORDS.reads[d.read] : null,
              // under the score: "weather only" with no flow, "low-water model" when ELF forecast the flow (T171)
              basis: d.basis === "weather" ? d.note ?? LIKE_WORDS.weatherOnly : d.caveat ? LIKE_WORDS.lowWater : null,
-             best: d.date === bestDate,
+             best: d.date === closest,
              reasons: d.factors.flatMap((x) => (x.plain === null ? [] : [x.plain])),
              lead: likeBiggest(d.factors),
              label: likeDayLabel(d, now),

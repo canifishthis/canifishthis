@@ -471,7 +471,7 @@ export interface MapProps {
     instant?: boolean;
     /** (T443) Framed no closer than this zoom (below `FIT_MAX_ZOOM`): a water's part (`PART_FIT_MAX_ZOOM`). */
     maxZoom?: number;
-    /** (T1735) What stands over the map while this subject is shown (search's field and list): framed in the part left clear. */
+    /** (T1735) What stands over the map while this subject is shown (search's field and list, or its panel at the left): framed in the part left clear. */
     cover?: MapCover | null;
   } | null;
   /**
@@ -571,7 +571,7 @@ export interface MapProps {
    * with MapLibre's user location and uses `fix` to centre). `centre` counts up each time the camera should go to it;
    * `following` keeps it in view; `onRelease` says the reader moved the map by hand, so following should stop.
    */
-  me?: { on: boolean; fix: { lat: number; lon: number; accuracy?: number } | null; following: boolean; centre: number;
+  me?: { on: boolean; fix: { lat: number; lon: number; accuracy?: number; /** (T2020) not sure now: grey */ old?: boolean } | null; following: boolean; centre: number;
          /** (T384) the zoom a centre goes to (the app's open, a town's scale); absent or null: street scale, or nearer */
          zoom?: number | null;
          /** (T1681) the last `centre` carried out, held by the caller so it outlives this map; absent: this map's own */
