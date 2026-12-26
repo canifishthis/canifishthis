@@ -214,8 +214,7 @@ def test_the_releases_dated_sources_are_the_registrys():
 
 
 def test_the_forecast_words_are_typed_once_in_python():
-    from pipeline.gauges.feed.forecast import ATTRIBUTION
-    assert ATTRIBUTION == R.CREDITS["forecast"].wording == R.FORECAST_WORDS
+    assert R.CREDITS["forecast"].wording == R.FORECAST_WORDS
 
 
 def test_notice_and_the_odbl_page_are_generated():
@@ -282,7 +281,8 @@ LIVE_READS = {
 #: hosts the worker calls that carry no third-party data (its own site, GitHub, Apple push, an error-doc link, and the
 #: Province's copyright page, which the forecast credit links)
 NOT_DATA = {"canifishthis.ca", "api.github.com", "api.push.apple.com", "api.sandbox.push.apple.com",
-            "errors.pydantic.dev"}
+            "errors.pydantic.dev",
+            "notices.dfo-mpo.gc.ca"}     # (T1645) a link in the owner's reminder; the worker reads no notice yet
 
 
 def _host(url: str) -> str:

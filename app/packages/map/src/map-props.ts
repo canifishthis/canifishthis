@@ -4,12 +4,13 @@
  */
 // A feature id on our own layers IS a section handle — an integer. `SectionKey` keeps
 // this honest without `map` having to know which artifact minted it.
-import type { NotFishingKind, SectionKey, SpotPoint } from "@app/core";
+import type { FishSize, MapCover, NotFishingKind, StockRecency, SectionKey, SpotPoint } from "@app/core";
 import type { ComponentType, ReactNode } from "react";
 import type { ViewStyle } from "react-native";
 import type { TileEndpoints } from "./endpoints";
 import type { TraceProp } from "./trace-overlay";
 import type { InfoMapProp } from "./info-marks";
+import type { MapScan } from "./scan";
 import type { HalvesFeed, IssueFeed, LakeFeed, MethodFeed, ProfileStatus, RunsFeed, SalmonFeed, StandingFeed } from "./colouring";
 import type { SelectionCue } from "./paint";
 import type { CorridorDraw } from "@app/core/corridors";
@@ -22,6 +23,16 @@ export interface MapMark {
   label: string | null;
   a11y: string;
   on: boolean;
+}
+
+/** (T200) One stocked lake's badge (`MapProps.stocked`): a point on it, the section there, and what the badge wears. */
+export interface StockedMapMark {
+  readonly lon: number; readonly lat: number; readonly sid: number;
+  readonly band: StockRecency; readonly size: FishSize;
+  /** most likely this lake, not confirmed: the badge says "?" */
+  readonly likely: boolean;
+  /** in the numbers far out */
+  readonly counted: boolean;
 }
 
 /** (T131) The reader's saved spots on a map (`MapProps.spots`). */
@@ -163,6 +174,11 @@ export interface MapProps {
    * by the map so they never overlap, a cluster saying what is in it. See `info-marks.ts`. Absent or null: none drawn.
    */
   info?: InfoMapProp | null;
+  /**
+   * (T1910) A SCANNED DEPTH CHART at its place on a lake's own map, with its white paper or its ink alone; the map's words and own depth
+   * lines step back for it (`scan.ts`). Null or absent: none.
+   */
+  scan?: MapScan | null;
   at: TileEndpoints;
   /**
    * Any theme the style defines, not just light/dark. It used to be the pair, so the app
@@ -251,6 +267,8 @@ export interface MapProps {
    * ONLY ON A PROVEN PAIR (P11), like `status`: absent or null otherwise, and taking it away clears every label set.
    */
   lakes?: LakeFeed | null;
+  /** (T200) The stocked lakes' badges, on the Facts map's Stocked segment (`stocked-marks.ts`); a tap on one is a tap on its lake. Absent or null: none. */
+  stocked?: readonly StockedMapMark[] | null;
   /**
    * (T211) THE SALMON COLOURING, for every layer in the `salmon` mode — the same engine again (`colouring.ts`, the
    * `salmon` channel): each section's DFO chain label as its tile arrives, the day in the style. Handed over on the Map
@@ -314,7 +332,13 @@ export interface MapProps {
    * to load look identical, and this app's whole argument is that "we do not know" must
    * never be drawn as anything else.
    */
-  onError?: (e: Error) => void;
+  onError?: (e: Error, asksAgain?: boolean) => void;
+  /**
+   * (T1825) What failed has come: every source and tile that `onError` told of with `asksAgain` is in, and the map is drawn. A
+   * caller that says "Part of this map could not be drawn" for them takes it down here. The web's map only: the phone's engine
+   * does not say which failure it asks for again, so its `onError` never passes `asksAgain`.
+   */
+  onWhole?: () => void;
   /**
    * (T508) THE MAP IS DRAWN WHOLE: its style loaded, the sections it was handed to light (`highlight`, `water`, `near`)
    * written, the camera at rest where `fit` sent it, and a full render after all three (every tile on screen in) — what
@@ -371,8 +395,11 @@ export interface MapProps {
    * water's own `sections` (the water a Conditions map is of, lit or not), and — where no zoom has shown any of them
    * yet — steps in about `at` (a point on the water; the centre without one) until its tiles do: it opens no further
    * out than the water's own first zoom. Geometry from the tiles only.
+   * (T1742) `box`, where the water is ([w, s, e, n], from the release): the copy is then read from the atlas file at once,
+   * whatever the map has loaded, and the map keeps the frame it was given (it never steps in).
    */
-  waterLine?: { sections: readonly SectionKey[]; at?: { lat: number; lon: number } | null } | null;
+  waterLine?: { sections: readonly SectionKey[]; at?: { lat: number; lon: number } | null;
+                box?: readonly [number, number, number, number] | null } | null;
   /**
    * (T1411 step 2) THE SATELLITE CORRIDORS, a phone's only (owner 2026-12-05: none on the web): the saved corridors'
    * outlines and, while saved satellite is drawn, the plain ground outside them (`@app/core/corridors` `corridorView`'s
@@ -444,6 +471,8 @@ export interface MapProps {
     instant?: boolean;
     /** (T443) Framed no closer than this zoom (below `FIT_MAX_ZOOM`): a water's part (`PART_FIT_MAX_ZOOM`). */
     maxZoom?: number;
+    /** (T1735) What stands over the map while this subject is shown (search's field and list, or its panel at the left): framed in the part left clear. */
+    cover?: MapCover | null;
   } | null;
   /**
    * (T48) How much of the map's top is covered by the app's own bar (the search field over the browse maps), in px: the
@@ -542,7 +571,7 @@ export interface MapProps {
    * with MapLibre's user location and uses `fix` to centre). `centre` counts up each time the camera should go to it;
    * `following` keeps it in view; `onRelease` says the reader moved the map by hand, so following should stop.
    */
-  me?: { on: boolean; fix: { lat: number; lon: number; accuracy?: number } | null; following: boolean; centre: number;
+  me?: { on: boolean; fix: { lat: number; lon: number; accuracy?: number; /** (T2020) not sure now: grey */ old?: boolean } | null; following: boolean; centre: number;
          /** (T384) the zoom a centre goes to (the app's open, a town's scale); absent or null: street scale, or nearer */
          zoom?: number | null;
          /** (T1681) the last `centre` carried out, held by the caller so it outlives this map; absent: this map's own */

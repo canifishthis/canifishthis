@@ -33,7 +33,7 @@ setFailureSink((e) => said.push(e));
 let fx: Awaited<ReturnType<typeof openFixture>>, item: ItemId;
 beforeAll(async () => {
   fx = await openFixture();
-  for (const ord of await listWaterOrds(fx.store)) { const m = await waterModel(fx.store, ord, TODAY); if (m) { item = m.id as ItemId; break; } }
+  for (const ord of await listWaterOrds(fx.store)) { const m = await waterModel(fx.store, null, ord, TODAY); if (m) { item = m.id as ItemId; break; } }
 }, 60_000);
 
 /** the fixture's source, every read of it answered by `answer` */
@@ -97,6 +97,13 @@ describe("a build that must stop does not wait for the other pages", () => {
       return Promise.resolve({ html: null, size: { path, gzipBytes: 0, blocking: false, critical: "" }, problems: ["the page has no rules on it"] });
     } }))).rejects.toThrow(/^seo: the build stopped at the first page refused \(others may have the same\):\n\/water\/[a-z0-9-]+: the page has no rules on it$/);
     expect(path).toMatch(/^\/water\//);
+  }, 60_000);
+  it("(T1811) the release's access tags reach the text each page gives to search engines", async () => {
+    const all = { tags: [{ tier: "no_access", tag: "No public access", warn: true, areas: [] }], text: "All of this water is on land the public may not enter. A fishing licence does not change this." };
+    let html = "";
+    await expect(buildSite(opts({ access: { part: () => all } as never, early: ({ files }) => [`${files.size} files`],
+      waterPage: (_m, h) => { html ||= h; return NEVER(); } }))).rejects.toThrow(/files$/);
+    expect(html).toMatch(/<meta name="description" content="[^"]*\): No public access[.;]/);
   }, 60_000);
   it("every water is offered for drawing as it is read, in the order the pages are asked for", async () => {
     const ahead: string[] = [], asked: string[] = [];

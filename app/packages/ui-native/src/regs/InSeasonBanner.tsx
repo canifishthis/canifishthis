@@ -70,6 +70,8 @@ export function InSeasonBanners({ banners: all, palette }: { banners: readonly I
           {b.mark && (
             <Text testID="inseason-mark" style={[TYPE.metaBold, { color: palette.ink, marginBottom: 2 }]}>{b.mark}</Text>
           )}
+          {/* (T1767) on a side creek: the river the Province's words are about, above them */}
+          {b.river && <Text testID="inseason-river" style={[TYPE.metaBold, { color: palette.ink, marginBottom: SPACE.s1 }]}>{b.river}</Text>}
           <Text accessibilityRole="alert" style={[TYPE.regsBody, { color: palette.ink }]}>
             {!one && b.warn && <Text testID="inseason-banner-warn" aria-hidden style={TYPE.regsBodyBold}>{`${b.warn} `}</Text>}
             {!one && <Text style={TYPE.regsBodyBold}>{b.head}: </Text>}
@@ -82,6 +84,36 @@ export function InSeasonBanners({ banners: all, palette }: { banners: readonly I
           <SourceRow vm={inSeasonSourcesOf(b)} palette={palette} testID="inseason-source" />
         </View>
       ))}
+    </View>
+  );
+}
+
+/** (T1967) The page was opened at a notice in the bell, and the picked day is not one of its days (`useInSeasonOtherDay`): its days, in the
+ *  quiet notice's look. */
+export function InSeasonOtherDay({ line, palette }: { line: string; palette: Palette }) {
+  return (
+    <View testID="inseason-other-day" style={{ marginTop: SPACE.s3, marginHorizontal: GUTTER, borderRadius: RADIUS.box, borderLeftWidth: 6,
+                                               padding: SPACE.s3, borderLeftColor: palette.sub, backgroundColor: palette.tint }}>
+      <Text accessibilityLiveRegion="polite" style={[TYPE.regsBodyBold, { color: palette.ink }]}>{line}</Text>
+    </View>
+  );
+}
+
+/**
+ * (T1658) The changes came and the file that says which waters they are on did not: no notice can be drawn on its page, so
+ * the page says that instead of nothing (a missed closure reads as "no change"). The in-force notice's own look and place.
+ */
+export function InSeasonMissing({ url, palette }: { url: string; palette: Palette }) {
+  return (
+    <View testID="inseason-missing" style={{ marginTop: SPACE.s3, marginHorizontal: GUTTER, borderRadius: RADIUS.box,
+                                             borderLeftWidth: 6, padding: SPACE.s3, borderLeftColor: palette.warning,
+                                             backgroundColor: palette.noAccessBand }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
+        <Text aria-hidden style={[TYPE.regsBodyBold, { color: palette.ink }]}>{INSEASON_WORDS.warn}</Text>
+        <Text accessibilityRole="alert" style={[TYPE.regsBodyBold, { color: palette.ink, flex: 1 }]}>{INSEASON_WORDS.missing}</Text>
+      </View>
+      <Text style={[TYPE.regsBody, { color: palette.ink, marginTop: SPACE.s1 }]}>{INSEASON_WORDS.missingNote}</Text>
+      <SourceRow vm={inSeasonSourcesOf({ url })} palette={palette} testID="inseason-missing-source" />
     </View>
   );
 }

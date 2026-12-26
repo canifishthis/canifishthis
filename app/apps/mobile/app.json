@@ -36,7 +36,8 @@
       "./plugins/with-backup-rules",
       "./plugins/with-optional-portrait",
       "./plugins/with-map-queries",
-      "./plugins/with-no-foreground-services"
+      "./plugins/with-no-foreground-services",
+      "./plugins/with-left-to-right"
     ],
     "ios": {
       "bundleIdentifier": "ca.canifishthis.app",

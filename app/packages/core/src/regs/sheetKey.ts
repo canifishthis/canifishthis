@@ -18,7 +18,8 @@ export type SheetKey =
   | `share:r${number}`
   /** (T481) a card row's "Fishing more than one water today? ›": how the region's total holds across waters */
   | `multi:r${number}`
-  /** (T810 P) a trout table row's fish sheet: `tf:ST`, `tf:ST/hatchery` (the row key, `model/trout.py` RowKey); (T1031) its
+  /** (T810 P) a trout table row's fish sheet: `tf:ST`, `tf:ST/hatchery` (the row key, `model/trout.py` RowKey); (T1679) `tf:ST` where the
+   *  table holds both twins: the two in one sheet; (T1031) its
    *  Sources tab, and `tf:ST|id` its Identification tab */
   | `tf:${string}`
   /** (T810 P) the trout table's every rule (`TroutTable.src`): its "Sources ›" and the fish sheet's "All sources ›" */
@@ -59,11 +60,18 @@ export const OPEN = Object.freeze({
 const TF = /^tf:(?:CT|DV|EB|GB|LT|RB|ST)(?:\/(?:wild|hatchery))?(?:\|id)?$/;
 const SRCS = /^srcs:(?:bait|ways|always|boats|gear|gl\|(?:mode|lines|hook|weight))$/;
 
+/** `rule:<entry>::<rule>`, no space in it. Looked for by position: a pattern with "::" between two open runs reads a long
+ *  key again and again (CodeQL js/polynomial-redos), and a key comes from a link. */
+function isRuleKey(k: string): boolean {
+  const at = k.indexOf("::", "rule:x".length);
+  return k.startsWith("rule:") && at > 0 && at + 2 < k.length && !/\s/.test(k);
+}
+
 /** A sheet key the app knows, or null (an unknown shape is refused — the date sheet is D7's, not a SheetKey). */
 export function parseSheetKey(k: string): SheetKey | null {
   // no "parts": the Parts sheet is removed (T698, owner 2026-11-12) — a start link `sheet=parts` is refused, said
   if (k === "hatch" || k === "pos:pos") return k;
-  if (/^rule:\S+::\S+$/.test(k)) return k as SheetKey;   // entry ids carry ":" ("zp:conduct"); "::" joins entry and rule
+  if (isRuleKey(k)) return k as SheetKey;   // entry ids carry ":" ("zp:conduct"); "::" joins entry and rule
   if (/^gl:[a-z0-9_]+(?:,[a-z0-9_]+)*$/.test(k)) return k as SheetKey;
   if (/^sp:[A-Za-z0-9_]+(?:\|src)?$/.test(k)) return k as SheetKey;
   if (SRCS.test(k)) return k as SheetKey;

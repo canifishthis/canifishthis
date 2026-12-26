@@ -52,6 +52,8 @@ describe("one water, one day, one status on every surface", () => {
     expect(/<SearchSheet[^>]*day=\{mapDay\}/s.test(shell)).toBe(true);
     // (T1733) and the salmon the map holds, whose closures of all fishing the map draws
     expect(/<SearchSheet[^>]*salmon=\{col\.salmonFacts\}/s.test(shell)).toBe(true);
+    // (T1734) and whether the map is in its Salmon view, whose answers the dots then are
+    expect(/<SearchSheet[^>]*salmonView=\{tab === "map" && col\.regsLayer === "salmon"\}/s.test(shell)).toBe(true);
     const row = readFileSync(new URL("../packages/ui-native/src/search/SheetRow.tsx", import.meta.url), "utf8");
     expect(row).not.toMatch(/bcNow\(|new Date\(/);
     const search = readFileSync(new URL("../packages/ui/src/search.ts", import.meta.url), "utf8");
@@ -64,7 +66,8 @@ describe("Runs has its own day, named from the one B.C. clock (T624)", () => {
   it("the map's day never reaches Runs' slider, and Runs' caption is core's label", () => {
     const timing = src("../packages/ui/src/runTiming.ts");
     expect(timing).not.toMatch(/mapDay/);
-    expect(timing).toMatch(/useState\(today\)/);
+    // (T1673) no day held until the reader moves it: it opens on today's pentad and follows it
+    expect(timing).toMatch(/const \[held, setHeld\] = useState<number \| null>\(null\);\n\s*const pentad = held \?\? today;/);
     const colouring = src("../packages/ui-native/src/shell/useMapColouring.ts");
     expect(/useRunTiming\(\{[^}]*\bmapDay\b/s.test(colouring)).toBe(false);
     expect(src("../packages/ui-native/src/RunsControls.tsx")).toMatch(/DAY_LABELS\.runs\(pentad, today\)/);

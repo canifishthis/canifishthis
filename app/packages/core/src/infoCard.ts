@@ -15,7 +15,7 @@
  */
 import { areaWords } from "./lakeFacts";
 import { depthText, feetOf, type DepthUnit } from "./depthUnits";
-import { DEFAULT_UNITS, depthUnitOf, kmFigure, kmMark, waterTempText, type Units } from "./units";
+import { DEFAULT_UNITS, depthUnitOf, kmFigure, kmMark, SQ_MILE_KM2, waterTempText, type Units } from "./units";
 import { INFO_CARD_WORDS } from "./infoWords";
 import { grouped } from "./grouped";
 import { kmText } from "./format";
@@ -103,7 +103,7 @@ function accessTiles(a: AccessRow | null, o: AccessOsmRow | null, points: readon
     osm ||= usesOsm;
   }
   if (a?.road) {
-    tiles.push(tile("road", T.road, a.road === "2wd" ? T.road2wd : a.road === "4wd" ? T.road4wd : T.roadTrail, T.roadSub[a.road]));
+    tiles.push(tile("road", a.road === "trail_or_boat" ? T.recSiteWay : T.road, a.road === "2wd" ? T.road2wd : a.road === "4wd" ? T.road4wd : T.roadTrail, T.roadSub[a.road]));
     subjects.push(T.accessSubjects.road);
     rec = true;
   }
@@ -221,8 +221,8 @@ export interface FishSeenRow {
   readonly lastYear: number | null;
   readonly label: string;
   /**
-   * (T1557, owner 2026-12-13: "same component and code") the key of THE species sheet the Rules table opens for this fish
-   * (`factsFishKey`), or null: the page holds no sheet for it, so the row is not pressable and draws no chevron.
+   * (T1557, T1784) the key of the sheet this fish opens on Facts: what it looks like (`factsFishKey` of core `factsPage`),
+   * or null: the page holds no sheet for it, so the row is not pressable and draws no chevron.
    */
   readonly open: SheetKey | null;
 }
@@ -239,10 +239,9 @@ export interface FishSeen {
 }
 
 /**
- * (T1557) THE KEY A FACTS FISH ROW OPENS: the fish's own picture key `sp:<code>` asked of the page's `sheet` (the one the Rules
- * tab's SheetHost draws from), and the Identification tab's key that sheet names for itself (`tabs[0].open`: a trout row's
- * `tf:<row>|id`, an Other fish row's `other:oN|id`, a card fish's `sp:<code>`), so the Facts row and the Rules row open the
- * SAME key. A sheet with no tabs is opened by the picture key. Null: the page cannot open that fish (no row is pressable).
+ * (T1557) THE KEY A FISH ROW OPENS: the fish's own picture key `sp:<code>` asked of a page's `sheet`, and the Identification tab's
+ * key where that sheet has tabs (`tabs[0].open`). On Facts (T1784, `factsPage`) no sheet has tabs, so it is the picture key.
+ * Null: the page cannot open that fish (no row is pressable).
  */
 export function factsFishKey(sheet: (k: SheetKey) => SheetVM | null, code: string): SheetKey | null {
   const pic: SheetKey = `sp:${code}`, vm = sheet(pic);
@@ -298,6 +297,11 @@ export const surveyReportUrl = (id: number): string =>
 
 const row = (key: string, label: string, value: string | null, sub: string | null = null, url: string | null = null,
              osm = false): MoreRow => ({ key, label, value, sub, url, osm });
+/** A drainage area to two figures, in the units chosen. */
+const areaFigure = (km2: number, units: Units): string => units === "imperial"
+  ? `${grouped(Number((km2 / SQ_MILE_KM2).toPrecision(2)))} ${W.more.sqMiles}` : `${grouped(Number(km2.toPrecision(2)))} km²`;
+/** (T2001) A height in the units chosen, for the shut fold's one line; the open row says both. */
+const height = (m: number, units: Units): string => (units === "imperial" ? feetText(m) : `${grouped(Math.round(m))} m`);
 const metresFeet = (m: number): string => `${grouped(Math.round(m))} m · ${feetText(m)}`;
 
 /**
@@ -324,7 +328,7 @@ export function moreAbout(w: InfoWater, units: Units = DEFAULT_UNITS): MoreFold 
     }
     if (l?.elevation !== null && l?.elevation !== undefined) {
       rows.push(row("elevation", M.elevation, metresFeet(l.elevation)));
-      sum.push(S.elevation(grouped(l.elevation)));
+      sum.push(S.elevation(height(l.elevation, units)));
     }
     if (l?.shoreline) {
       const km = units === "imperial" ? kmFigure(l.shoreline, units) : kmText(l.shoreline), mark = kmMark(units);
@@ -347,15 +351,16 @@ export function moreAbout(w: InfoWater, units: Units = DEFAULT_UNITS): MoreFold 
   } else if (w.kind === "stream") {
     const s = f.stream;
     if (s?.drainage) {
-      const area = grouped(Number(s.drainage.toPrecision(2)));
-      rows.push(row("drainage", M.drainage, `${area} km²`));
+      const area = areaFigure(s.drainage, units);   // (T1687) square miles with Imperial chosen
+      rows.push(row("drainage", M.drainage, area));
       sum.push(S.drains(area));
     }
     if (s?.mouth_elev !== null && s?.mouth_elev !== undefined) {
-      const mouth = grouped(s.mouth_elev);
-      const source = s.source_rise !== null ? grouped(s.mouth_elev + s.source_rise) : null;
-      rows.push(row("elevation", M.elevation, M.atMouth(mouth), source !== null ? M.atSource(source) : null));
-      if (source !== null) sum.push(S.rise(mouth, source));
+      const mouth = s.mouth_elev;
+      const source = s.source_rise !== null ? s.mouth_elev + s.source_rise : null;
+      // (T1687) both units, as a lake's height
+      rows.push(row("elevation", M.elevation, M.atMouth(metresFeet(mouth)), source !== null ? M.atSource(metresFeet(source)) : null));
+      if (source !== null) sum.push(S.rise(height(mouth, units), height(source, units)));
     }
     for (const r of f.rapids) rows.push(row(`rapids:${r.km}:${r.name}`, M.rapids, r.name, M.fromMouth(kmText(r.km))));
     if (f.rapids.length) sum.push(S.rapids(f.rapids.length));

@@ -141,10 +141,18 @@ export const HANDICAP_KM: Readonly<Record<string, number>> = {
 };
 /** A kind not listed above. (T182) The release cuts core's `item_near` by these two — held equal by a test. */
 export const UNKNOWN_HANDICAP_KM = 6;
+/**
+ * (T1815, owner 2026-12-23) Names a water is never "near": a launch, a beach or a camp that tells nobody where it is, and the
+ * plateaus and plains as big as a region. The next place names the water. The release leaves them out too — held equal by a test.
+ */
+export const NEAR_NEVER: readonly string[] = [
+  "Boat Launch", "Cat Lake Dog Beach", "Cayoosh Resort Protest Camp", "Dease Plateau", "Fraser Plateau",
+  "Interior Plateau", "Liard Plain", "Liard Plateau", "Mid Valley Fisheries Enhancement", "Nechako Plateau",
+  "Nisutlin Plateau", "Squamish Riverside Day Use Area", "Stikine Plateau", "Teslin Plateau", "Thompson Plateau",
+];
 export function describeBy(near: readonly NearPlace[]): NearPlace | null {
-  if (!near.length) return null;
   const cost = (p: NearPlace) => p.km + (HANDICAP_KM[p.kind] ?? UNKNOWN_HANDICAP_KM);
-  return [...near].sort((a, b) => cost(a) - cost(b) || a.name.localeCompare(b.name))[0]!;
+  return near.filter((p) => !NEAR_NEVER.includes(p.name)).sort((a, b) => cost(a) - cost(b) || a.name.localeCompare(b.name))[0] ?? null;
 }
 
 /** "near Fernie · 3 km", "at Hope", or "near Fernie · under 1 km". */
@@ -293,8 +301,9 @@ export const SEARCH_BAR = {
   backToAll: "Back to all results",
   near: (town: string) => `Water near ${town}`,
   nearFailed: "Could not read what is near this town.",
-  /** (T180) A place row's line under its name (`kind`: the place's kind, capitalised), and any row's action aloud. */
-  placeSub: (kind: string, apart?: string) => `${kind}${apart ? ` · ${apart}` : ""} · every named water around it`,
+  /** (T180) A place row's line under its name (`kind`: the place's kind, capitalised), and any row's action aloud. Tidal water is in no town's list (T1839), so the line
+   *  says freshwater (q-words-83, Dawson 2026-12-24: a). */
+  placeSub: (kind: string, apart?: string) => `${kind}${apart ? ` · ${apart}` : ""} · every named freshwater lake and river around it`,
   show: (name: string) => `Show ${name} on the map`,
   /** (T972) a place row's action aloud: the visible line's `apart` is said too, as the label replaces the row's text */
   showPlace: (name: string, apart?: string) => `Show ${name}${apart ? `, ${apart},` : ""} on the map`,
@@ -357,16 +366,8 @@ export function waterCaption(name: string, placed: boolean): string {
 /** A result's alias line: "also Kilgard Creek". */
 export const searchAlsoLine = (matchedAs: string): string => `also ${matchedAs}`;
 
-/**
- * (T224) The line under a water's name: the alias the query matched and where that alias came from ("also Kilgard
- * Creek · City of Abbotsford stream layer"); else, for a name that is not the official one, where IT came from
- * ("name: OpenStreetMap"). Null: nothing to say.
- */
-export function searchNameLine(h: { matchedAs: string | null; matchedSource?: string | null; nameSource?: string | null }):
-    string | null {
-  if (h.matchedAs !== null) return `${searchAlsoLine(h.matchedAs)}${h.matchedSource ? ` · ${h.matchedSource}` : ""}`;
-  return h.nameSource ? `name: ${h.nameSource}` : null;
-}
+/** (T1889) The line under a search result's name: the other name the query matched ("also Kilgard Creek"); null: nothing to say. */
+export const searchNameLine = (h: { matchedAs: string | null }): string | null => h.matchedAs === null ? null : searchAlsoLine(h.matchedAs);
 
 /** A result row aloud: "Lake X. Closed" (its name, then its status word); the name alone with no status. */
 export const hitAria = (label: string, statusLabel: string | null | undefined): string =>

@@ -169,7 +169,7 @@ export function closedUntil(bits365: readonly (number | null)[], today365: numbe
 
 /** prototype gnote: a dated change — "Next" (or "Now" while it is in force) + its dates + the data's words. */
 export function changeVM(when: string, says: string, inForce: boolean): ChangeVM {
-  return { chip: inForce ? GEAR.CHIP_NOW : GEAR.CHIP_NEXT, when, says, inForce };
+  return { chip: inForce ? GEAR.CHIP_NOW : GEAR.CHIP_NEXT, when, says, inForce, ...(inForce ? { mark: GEAR.IN_FORCE } : {}) };
 }
 
 /**

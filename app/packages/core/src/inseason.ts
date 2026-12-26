@@ -24,6 +24,7 @@
  * Every sentence is composed here, whole (AGENTS 33).
  */
 import { MONTHS } from "./calendar.generated";
+import { MONTHS as MONTHS_WHOLE } from "./flow";
 import { SOURCE_AUTHORITIES } from "./sourceNames";
 import { FEED_FORMATS } from "./feedFormats.generated";
 import { inSeasonOn, inSeasonSpan, type InSeasonPhase } from "./inseasonWindow";
@@ -83,6 +84,10 @@ export interface InSeasonLinks {
   // (T673, inseason-links/4) no release: the ranges are read on whatever release this device holds (`inSeasonCover`).
   // (T517) no words ride in the links: every end token is said through the release's `display.ends` (`ends.ts`)
   readonly notices: Readonly<Record<string, { readonly from?: string; readonly to?: string;
+                                              /** (T1690) the date the page printed when from / to were set by hand */
+                                              readonly printed?: string;
+                                              /** (T1872) the book holds the change: the answers have it, no page shows it */
+                                              readonly book?: true;
                                               readonly waters: Readonly<Record<string, InSeasonWater>> }>>;
 }
 
@@ -167,7 +172,8 @@ export function parseInSeasonLinks(x: unknown): InSeasonLinks | null {
     if (!n || typeof n !== "object" || !n.waters || typeof n.waters !== "object") return null;
     const ws = Object.values(n.waters);
     if (!ws.length || !ws.every(isWater)) return null;
-    if ((n.from !== undefined && typeof n.from !== "string") || (n.to !== undefined && typeof n.to !== "string")) return null;
+    if ((n.from !== undefined && typeof n.from !== "string") || (n.to !== undefined && typeof n.to !== "string")
+        || (n.printed !== undefined && typeof n.printed !== "string") || (n.book !== undefined && n.book !== true)) return null;
   }
   return { format: INSEASON_LINKS_FORMAT, notices: l.notices };
 }
@@ -200,6 +206,8 @@ export interface InSeasonChange {
  * (T983) `ended`: the ids of the rows still on the page whose `to` has passed (begun and over). The inbox counts them as
  * met (`inboxMerge`'s `known`), so a row that comes back into force because the in-force rule or a curated date moved
  * (as T548 did to the seven "July 30 to September 15" closures in 0.8.4) is not news.
+ * (T1872) `inBook`: the ids of the rows the book already holds (`links` say so). The page's answers have the change, so no
+ * page and no inbox row says it again beside them.
  *
  * (T693, owner 2026-11-12 "Fix gap 1 only") `absent`: the water ids the links name that THIS device's release does not
  * hold (the one links file may be newer than the release, T673). A notice whose every water is absent has no page on this phone, so
@@ -208,13 +216,14 @@ export interface InSeasonChange {
  */
 export function joinInSeason(feed: InSeasonFeed | null, links: InSeasonLinks | null, day: string,
                              absent: ReadonlySet<string> | null = null):
-  { matched: InSeasonChange[]; unmatched: InSeasonChange[]; ended: string[] } {
-  const matched: InSeasonChange[] = [], unmatched: InSeasonChange[] = [], ended: string[] = [];
-  if (!feed) return { matched, unmatched, ended };
+  { matched: InSeasonChange[]; unmatched: InSeasonChange[]; ended: string[]; inBook: string[] } {
+  const matched: InSeasonChange[] = [], unmatched: InSeasonChange[] = [], ended: string[] = [], inBook: string[] = [];
+  if (!feed) return { matched, unmatched, ended, inBook };
   const gone = new Set(feed.removed.map((r) => r.id));
   for (const r of feed.rows) {
     if (gone.has(r.id)) continue;
     const link = links?.notices[r.id];
+    if (link?.book) { inBook.push(r.id); continue; }
     const span = inSeasonSpan(r, link);
     if (span.to && span.to < day) { ended.push(r.id); continue; }
     const phase = inSeasonOn(span, day);
@@ -225,12 +234,32 @@ export function joinInSeason(feed: InSeasonFeed | null, links: InSeasonLinks | n
                                 source: feed.source, waters: held ? here : null };
     (c.waters ? matched : unmatched).push(c);
   }
-  return { matched, unmatched, ended };
+  return { matched, unmatched, ended, inBook };
 }
 
 /** (T693) The water ids a matched change names that this release does not hold (`absent`): what the report names. */
 export function inSeasonAbsentWaters(c: { readonly waters: InSeasonChange["waters"] }, absent: ReadonlySet<string>): string[] {
   return Object.keys(c.waters ?? {}).filter((i) => absent.has(i)).sort();
+}
+
+/**
+ * (T1782, owner 2026-12-22: marked a bug) Whether a notice is on the waters' TRIBUTARIES too, in the Province's own words: "No fishing
+ * July 30 to September 15, including tributaries.", or a row titled "Granby River’s Tributaries". Only these: "excluding
+ * tributaries", or a rescind that quotes an old rule on tributaries, is not one.
+ */
+export function inSeasonOnTributaries(c: Pick<InSeasonChange, "text" | "water">): boolean {
+  return /\bincluding tributaries\b/i.test(c.text) || /[’']s tributaries$/i.test(c.water.trim());
+}
+
+/**
+ * (T1767, owner 2026-12-24: marked a bug) The river a notice on tributaries too is about, on the page of another water (`page`: the
+ * page's own water; null: an unnamed creek): "Salmon River and its tributaries". Null: the river's own page (the feed may add which
+ * stretch in brackets), or a notice whose words do not say "including tributaries".
+ */
+export function inSeasonRiver(c: Pick<InSeasonChange, "text" | "water">, page: string | null): string | null {
+  const own = (s: string) => s.trim().replace(/\([^()]*\)$/, "").trim().toLowerCase();
+  if (!/\bincluding tributaries\b/i.test(c.text) || (page !== null && own(page) === own(c.water))) return null;
+  return INSEASON_WORDS.river(c.water.trim());
 }
 
 const MOUTH = "mouth", SOURCE = "source";
@@ -348,8 +377,9 @@ function dayWords(iso: string, year: boolean): string {
   return `${MONTHS[m! - 1]} ${d}${year ? `, ${y}` : ""}`;
 }
 
-/** "Oct 15–Nov 30" (one year), "Sep 16, 2025–Jan 31, 2026", "since Apr 1, 2026", "until Sep 15, 2026", or null. */
+/** "Oct 15–Nov 30" (one year), "Oct 15" (one day), "Sep 16, 2025–Jan 31, 2026", "since Apr 1, 2026", "until Sep 15, 2026", or null. */
 export function inSeasonDates(from: string | null, to: string | null): string | null {
+  if (from && from === to) return dayWords(from, false);   // (T1673) one day is said once
   if (from && to) return from.slice(0, 4) === to.slice(0, 4)
     ? `${dayWords(from, false)}–${dayWords(to, false)}` : `${dayWords(from, true)}–${dayWords(to, true)}`;
   if (from) return `since ${dayWords(from, true)}`;
@@ -357,7 +387,35 @@ export function inSeasonDates(from: string | null, to: string | null): string | 
   return null;
 }
 
+/** (T1967) "This notice is for July 30 to September 15": a notice's own days, on a page open for a day (`day`) that is not one of them. The
+ *  year where one of them is not the day's. Null: it prints no days. */
+export function inSeasonOtherDay(c: Pick<InSeasonChange, "from" | "to">, day: string): string | null {
+  const y = [c.from, c.to].some((d) => d && d.slice(0, 4) !== day.slice(0, 4));
+  const w = (d: string) => `${MONTHS_WHOLE[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8))}${y ? `, ${d.slice(0, 4)}` : ""}`;   // the owner's words: the whole month
+  const days = c.from && c.to ? (c.from === c.to ? `for ${w(c.from)}` : `for ${w(c.from)} to ${w(c.to)}`)
+    : c.from ? `for ${w(c.from)} and later` : c.to ? `for the days until ${w(c.to)}` : null;
+  return days && INSEASON_WORDS.otherDay(days);
+}
+
+/** (T1658) The feed holds changes and the file that says which waters they are on did not come: no page can show its own. */
+export const inSeasonUnplaced = (d: { readonly feed: InSeasonFeed; readonly links: InSeasonLinks | null } | null): boolean =>
+  !!d && !d.links && d.feed.rows.length > 0;
+
+/**
+ * (T1960) What a water page says in place of the changes it does not have: "loading" while the newest is asked and nothing saved can
+ * stand in, "missing" once that ended with none of them, or with changes nobody can place (T1658). Null: it has them. A feed this
+ * app cannot read (`failure`) is said by the bell.
+ */
+export function inSeasonGap(d: { readonly data: { readonly feed: InSeasonFeed; readonly links: InSeasonLinks | null } | null;
+                                 readonly pending?: boolean; readonly failure?: string | null }): "loading" | "missing" | null {
+  if (d.data ? !inSeasonUnplaced(d.data) : d.pending === undefined) return null;   // `pending` not given: no feed here to ask
+  return d.pending ? "loading" : d.data || !d.failure ? "missing" : null;
+}
+
 export const INSEASON_WORDS = {
+  /** (T1658, owner 2026-12-22, q-words-4 A) a water page's box while `inSeasonUnplaced`: its head and its line */
+  missing: "In-season changes did not load",
+  missingNote: "This page may miss a change or a closure. The app will try again soon.",
   /** (T1031 item 3) the notice's page, as its Source line names it (`tabSources.inSeasonSourcesOf`) */
   source: `${SOURCE_AUTHORITIES.inseason.name} ↗`,
   /** (T1513, owner 2026-12-10 "A: Hide/Show at right") the one notice box's open / close words, at its header's right */
@@ -365,6 +423,10 @@ export const INSEASON_WORDS = {
   hide: "Hide",
   /** (T518) where on the page's water a change covering only part of it applies (`inSeasonWhere`) */
   where: (where: string) => `Where: ${where}`,
+  /** (T1767) above the Province's words on a side creek's page: the river they are about (`inSeasonRiver`) */
+  river: (water: string) => `${water} and its tributaries`,
+  /** (T1967, owner 2026-12-25, q-words-119 A) at the top of the page a notice in the bell opened, while the picked day is not one of its days */
+  otherDay: (days: string) => `This notice is ${days}`,
   informational: "Shown as posted; the answers on this page do not include it yet.",
   noticeClose: "Got it",
   /** (T694) the mark an unread notice carries on its water's page and in the inbox */
@@ -396,6 +458,8 @@ export interface InSeasonBannerVM {
   readonly url: string;
   /** (T518) "Where: From A to B" when the change covers only part of the page; null: all of it */
   readonly where: string | null;
+  /** (T1767) "Salmon River and its tributaries", above the Province's words on a side creek's page; null: this water's own */
+  readonly river: string | null;
   readonly note: string;
   /** (T694) "New" / "Updated": an unread notice on this device; null: none */
   readonly mark: string | null;
@@ -440,17 +504,19 @@ export function inSeasonSummary(banners: readonly InSeasonBannerVM[]): string | 
   return `${banners.length} in-season changes${said ? ` (${said})` : ""}`;
 }
 
-/** (T694) `mark`: the notice is unread on this device, as it arrived (core `inboxMark`) */
+/** (T694) `mark`: the notice is unread on this device, as it arrived (core `inboxMark`). (T1767) `page`: the name of the page's
+ *  water, null for an unnamed creek, absent when not known (then no river is named) */
 export function inSeasonBanner(change: InSeasonChange, cover: Pick<InSeasonCover, "where">,
-                               mark: "new" | "updated" | null = null): InSeasonBannerVM {
+                               mark: "new" | "updated" | null = null, page?: string | null): InSeasonBannerVM {
   const dates = inSeasonDates(change.from, change.to);
   // (T1167) the lead days before a dated notice: "Upcoming in-season change (Jul 30–Sep 15)"
   const head = `${change.phase === "upcoming" ? INSEASON_WORDS.upcoming : INSEASON_WORDS.inForce}${dates ? ` (${dates})` : ""}`;
   const where = cover.where ? INSEASON_WORDS.where(cover.where) : null;
   const m = mark ? INSEASON_WORDS.marks[mark] : null;
+  const river = page === undefined ? null : inSeasonRiver(change, page);
   return { id: change.id, head, text: change.text, source: INSEASON_WORDS.source, url: change.source,
-           line: `${m ? `${m} · ` : ""}${head}: ${change.text}${where ? ` ${where}.` : ""} — ${INSEASON_WORDS.source}`,
-           where, note: INSEASON_WORDS.informational, mark: m, phase: change.phase,
+           line: `${m ? `${m} · ` : ""}${head}: ${river ? `${river}: ` : ""}${change.text}${where ? ` ${where}.` : ""} — ${INSEASON_WORDS.source}`,
+           where, river, note: INSEASON_WORDS.informational, mark: m, phase: change.phase,
            window: change.dated && change.from && change.to ? { from: change.from, to: change.to } : null,
            tone: change.phase === "upcoming" ? "quiet" : "warn", warn: change.phase === "upcoming" ? null : INSEASON_WORDS.warn };
 }

@@ -191,6 +191,109 @@ SHEL100-103). The owner accepted it at low confidence; no map, gazetteer or DFO 
 `found_name_calls.json` accept stays. If a source names another stream "Sheldens Creek", recheck this first; never
 treat it as confirmed in audits or matching.
 
+## Zymoetz (Copper) River: which power line crossing, and where Zymoetz Canyon is (6.1 km, no sign seen)
+
+Owner, 2026-12-22, shown the evidence below: move the Jan 1-June 15 line to the first power line crossing ("Yes, move it"), and
+the canyon signs are "In the gorge above the 6 km power line". His note: "this is tricky could we add this with the evidence to
+the gotchas both sides should be represented." He had first kept 18.3 km, then asked to undo it.
+Region 6, printed p.54 (PDF 60):
+"No Fishing between fishing boundary signs in Zymoetz Canyon", and "No Fishing upstream of fishing boundary sign at the
+transmission line crossing (located downstream of Zymoetz Canyon), Jan 1-June 15". Nobody has seen a photo of either sign.
+
+**Before the move:** both rules started at the owner's pin of 2026-08-09, 18.3 km up (`zymoetz__zymoetz_canyon_lower_entrance_transmission_line_sign`),
+and the canyon ended at 19.4 km. A release built before PR 1224 still reads that way. **Why it misleads:** BC Hydro's 500 kV line crosses the river at 6.1, 18.3, 21.3 and
+46.9 km (OpenStreetMap way 293843041), so a pin on "the crossing" can look right at the wrong one.
+
+- **For 6.1 km:** the Province's [1997 steelhead report](https://a100.gov.bc.ca/pub/acat/documents/r2599/sk102_1112142509052_3d5a88b121d64318853db6ea14720bad.pdf)
+  describes this rule: "restricting angling upstream of the transmission line crossing at 6 km" (PDF p.63), closed from
+  January 1, 1997. It puts the canyons at "6.4 and 9.6 km upstream of the Skeena confluence" (PDF p.17).
+- The federal map (Toporama) shows a narrow river with rapids at about 6 to 8 km, and a wide one with gravel islands at 18 km.
+- Not proof of a name: BC Geographical Names once had "Little Canyon" at 54.5220, -128.4100, 0.2 km above the first crossing
+  (names/53235). It came from a 1943 map and was rescinded in 1991: local people use the name only for the Skeena's canyon at
+  Terrace, and the Zymoetz's canyon "is not known by any particular name".
+- **For 18 km:** Fig. 2 of the [1978 report](https://a100.gov.bc.ca/pub/acat/documents/r1615/sk22_1097772513201_6573e4d093a1465b96bae1d77ec9120f.pdf),
+  a hand-drawn map, hatches the signed canyon between Eight Mile and McNeil creeks. It is older than the Jan 1-June 15 rule.
+- The river is narrow again just above the 21.3 km crossing. No source ties that place to either rule.
+
+**What he picked:** the Jan 1-June 15 closure starts at 6.1 km (12.2 km more is closed), and about 2.3 km of the lower gorge closes
+all year. The 18.3-19.4 km stretch stays closed all year too, until the Skeena office says where the signs are
+(`BOOK-QUESTIONS.md`). That is the stricter reading of both rows; if the 1978 map is right, the app closes too much.
+
+## Kinbasket Lake's 200 m at the Bush River bridge is the lake's, not the river's
+
+Region 4, printed p.37 (PDF 39), the row of KINBASKET (McNaughton) LAKE: "No Fishing within 200 m of Bush-Sullivan Road Bridge in Bush Arm". The
+bridge crosses the mouth of the Bush River (-117.36595, 51.80761: the "BUSH RIVER" and "SULLIVAN" sections of B.C. forest road 7521), so about 260 m
+of the river lies inside the circle. Asked if it counts for the river too, the owner said No, 2026-12-22: "maybe add to gotcha tho."
+**Built:** a note on the lake only; the Bush River says nothing. **The other reading:** a circle round a bridge does not stop at the river's
+mouth, so the stricter app would put the note on the river too. Nothing the Province prints settles it.
+
+## Tatsatua Creek is closed below Tatsamenie Lake, not above it
+
+Region 6, PDF page 60, the row of TATSATUA CREEK (formerly known as Tatsamenie Lake's outlet streams), 6-26: "No Fishing from Dec 1-June 30 and Aug
+20-Sept 15". The official name runs through the lake, so the creek above it is Tatsatua Creek too, 10.5 km of it. Asked if the closure covers that
+part, the owner said No, 2026-12-22: "add to gotchas". He had ticked the row on 2026-10-29. **Built:** only the creek below the lake is closed,
+because the row's own old name is the lake's outlet. **The other reading:** the row names the whole creek and prints no limit, so the stricter app
+would close the 10.5 km above the lake too, on the same dates. Only the Province can settle it.
+
+## City bylaws we could not read one way (Latimer Lake, and eight more places)
+
+Found by the city rules research of 2026-12-22 (T981, T1723). The plan was to ask each city. The owner, 2026-12-23: "both of these should be marked
+in gotcha and left alone for now". **Built:** the app says nothing about any of them, so each reads by the B.C. rules, and nobody is asked.
+**The other reading** is stricter: the bylaw bans fishing there.
+
+- **Latimer Lake, Surrey:** By-law 13480, s. 34(a) bans to "fish or angle in any lake or stream" without permission "except in an area designated and
+  posted". The city's fishing page does not name this lake, but people do fish there, so an area may be posted.
+- **Central Park ponds, Burnaby:** Bylaw 7331, s. 4, "or fish in any lake or stream in any park without the special permission of the Administrator".
+- **Port Hardy:** Bylaw 19-2005, s. 3(e), "or fish in any river, pond, lake or stream in any park".
+- **Port Moody:** Bylaw 3321, s. 10.1(f), "fish from, or adjacent to, any Park", June 1 to October 1. It sits under the rules for beaches and pools.
+- **Langley Township:** Bylaw 6059, s. 5.43 bans it unless a place is designated or a federal or provincial permit allows it. We do not know if a
+  fishing licence is such a permit.
+- **Courtenay** (Bylaw 3121, s. 6.5(a)(ii)) and **Victoria** (Bylaw 07-059, s. 14(1)(h)): the words are "catch", never "fish". They may only protect wildlife.
+- **Holland Lake, Ladysmith:** only a water report of 2017 says that posted signs prohibit fishing.
+- **Lower Pitt River:** the port's rules (SOR/2000-55) allow fishing only "in a designated area", and no list of those areas was found.
+
+## 22 signs and falls that no record places (all kept where they are)
+
+Found by the evidence search of 2026-12-22 (every cut, B.C. reports, maps, photos). The owner, 2026-12-24, picked "Write them in the gotchas,
+and leave the app as it is" and added: "We want to hunt harder for them." **Built:** nothing changes. Each line says what is wrong if the other
+reading is the right one. Before you move one, look for newer evidence in the cut's `_note`.
+
+- **Adams River,** signs near the viewing platforms, lower end: if the sign is farther down, closed water reads open Sep 1 to Oct 31.
+- **Atnarko River,** signs near the park campsite: 300 m to 2.7 km may read closed that is open, or a piece below the campground reads open.
+  Looked at again 2026-12-24 ("We should look more"): the 1977-78 book (B.C. report 21628) says "fishing boundary signs at the mouth of Young
+  creek", the 1978-79 book "signs located near the Atnarko Provincial Campsite", marked as changed. Young Creek (2.4 km up) is about 2 in 10,
+  so our point stays. To settle it, ask the park rangers at Stuie or the fisheries office in Williams Lake: "Do the fishing boundary signs on
+  the Atnarko stand at the campground or up at Young Creek, and can you send a photo with its GPS position?"
+- **Brem River,** 1st falls: the closed 100 m sits at marks 1,686 to 1,786 m. For the lower falls it is about 1,495 to 1,595 m.
+- **Halfway River (Peace),** signs 5 km up: counted from the new bridge and not the old mouth, 1.3 to 2.1 km more is closed Mar 1 to Jun 30.
+- **Nass River,** the signs below the Meziadin (two cuts, the B.C. row and DFO's rows): we use the mouth itself, so the water from the signs up to it reads open.
+- **Wahpeeto Creek,** falls 4.5 km up: we close below the upper falls. The lower falls or the foot of the gorge fits too.
+- **White River,** signs at the viewing pool: we close marks 741 to 941 m. If the signs are wider apart, closed water reads open.
+- **Weston Creek,** signs near the mouth: nearer the lake, up to 400 m reads open Apr 1 to Jun 30 that is closed.
+- **Yakoun River,** signs 13 km below the lake: about 325 m below our point may read open Oct 1 to Apr 30. If Ghost Creek is meant, 220 m reads closed that is open.
+- **Little Campbell River,** signs above Stayte Road: we count 200 m. Higher signs mean more closed water Aug 15 to Sep 30.
+- **Campbell River,** sign at the cement block: farther down, the river below our point needs the closure too, Aug 1 to Oct 31.
+- **Kuskanax Creek,** falls 1 km above Gardiner Creek: 200 to 250 m too much closed, or 587 m too little (the printed 1 km).
+- **Coal Creek,** Old M.F. & M. Railway bridge: for the upper crossing, 2.2 km more takes the row's youth and disabled rule.
+- **Skeena River** above the Babine (DFO, sockeye): a point just above the mouth would close up to 2.3 km more, Jul 10 to Aug 27.
+- **Kasiks River,** signs below the Upper Pool: see the next entry. At the bend pool, 415 m more is closed to coho Sep 1 to Oct 31.
+- **Gagnon Creek,** signs near its mouth: at a bridge, 1.5 to 1.9 km reads closed Apr 1 to Jun 30 that is open. At the lake, 200 m reads open that is closed.
+- **McRae Creek,** falls 4 km up: we close 2.05 km. The upper falls adds 147 m, the printed 4 km adds 1.95 km, and a 1973 survey puts them up to 0.9 km lower.
+- **Cranberry River,** lower end of the canyon: a lower sign means closed water reads open. The foot of the narrow channel frees about 180 m.
+- **Coffee Creek,** falls 10 km up: at the lower falls, 3.4 km reads closed that is not.
+- **Heber River,** top of the lower canyon: the printed 1.3 km gives our point, the canyon itself ends 170 m lower. Nothing closed reads open.
+- **Little Qualicum River,** falls in the park: we take the longest closure. For the lower falls, 680 m reads closed Dec 1 to May 31 that is open.
+
+## Brunette River reads open for 264 m below Cariboo Dam: ask the Region 2 office
+
+The book (PDF page 24): "No Fishing upstream of Burnaby Lake or from Cariboo Dam to Salamander Creek". Salamander Creek joins 498 m **above** the
+dam, so the 264 m from the dam down to the Cariboo Road bridge are open. **The other reading:** they are still closed. The books of 1959 to 2017
+closed exactly that piece ("No Fishing from Cariboo Dam to Cariboo Rd"), and the 2019 book called the change a "Lengthened segment of the Brunette
+River No Fishing area", not a moved one.
+
+The owner, 2026-12-24: "Leave it but add a gotcha for this so I know to ask region office". **Built:** nothing changes, the 264 m read open.
+**To ask the Region 2 fisheries office:** is the Brunette River still closed between Cariboo Dam and Cariboo Road?
+
 ## The Kasiks "Upper Pool" is a place we inferred
 
 DFO splits the Kasiks for coho at "fishing boundary signs located below the Upper Pool"; no source names or places the

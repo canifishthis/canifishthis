@@ -10,6 +10,9 @@ Node scripts and their tests for the app workspace, run from `app/`. Every top-l
 | `check-colours.mjs` | every colour lives in the token set (`pnpm colours`) |
 | `check-deps.mjs` | every top-level dependency has a one-line reason in `deps.md` (`pnpm deps`) |
 | `check-no-render-throw.mjs` | no `throw` in a render path (`pnpm no-render-throw`) |
+| `check-pair-types.mjs` | a web file or a phone file that does not fit the types of their shared `.d.ts` (`pnpm pair-types`) |
+| `check-load-once.mjs` | a promise kept by hand where `loadOnce` of `@app/core` keeps it, a failure never (`pnpm load-once`) |
+| `phone-code.sh` | compiles `apps/mobile/modules` (Kotlin, Swift, C) alone; app-ci.yml runs it when they change |
 | `check-platform.mjs` | the mechanically detectable "works on one platform only" faults (`pnpm platform`) |
 | `check-promises.mjs` | no floating promises in app source (`pnpm promises`) |
 | `check-ui.mjs` | the UI contract (UI-SPEC section 7): per-file counts of what it refuses, a ratchet that only goes down (`pnpm ui`; allowances in `ui-contract.allow.json`) |
@@ -73,6 +76,7 @@ Node scripts and their tests for the app workspace, run from `app/`. Every top-l
 |---|---|
 | `smoke-staging.mjs` | the staging smoke test after every staging deploy |
 | `smoke-rulebook.mjs` | the smoke's rule-book step, split out so it is testable without a browser |
+| `smoke-missing.mjs` | the one file the smoke accepts as missing (the stocking list), by name, and only as a 404 |
 | `request-walk.mjs` | what a web visitor fetches, moment by moment, checked against `request-walk.pin.json` |
 | `map-tap.mjs` | shared tap targets for the tools that tap the map on a first view |
 | `first-tap-slow.mjs` | the time from one first map tap to its water card on a throttled line (T1266) |

@@ -1,14 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { TEMP_BAND_TOKEN, TEMP_BANDS, TEMP_LEGEND, tempLegend } from "./temperature";
+import { gaugeTempLine, TEMP_BAND_TOKEN, TEMP_BANDS, TEMP_LEGEND, tempLegend } from "./temperature";
 
 describe("the temperature legend (P12): the publisher's bands, worded once", () => {
   it("the shipped bands read as the Conditions legend reads them", () => {
     expect(TEMP_BANDS).toEqual([["cool", 18], ["warm", 20], ["critical", null]]);
-    expect(TEMP_LEGEND).toEqual([
+    expect(TEMP_LEGEND.metric).toEqual([
       { band: "cool", label: "under 18 °C" },
       { band: "warm", label: "18–20 °C" },
       { band: "critical", label: "20 °C and over" },
     ]);
+  });
+
+  it("(T1855) in the reader's units, to a tenth: 64.2 °F is under the first edge", () => {
+    expect(TEMP_LEGEND.imperial.map((b) => b.label)).toEqual(["under 64.4 °F", "64.4–68 °F", "68 °F and over"]);
+    const at = Date.parse("2026-12-24T11:00:00Z");
+    expect([gaugeTempLine(4.1, at, "metric"), gaugeTempLine(4.1, at, "imperial")])
+      .toEqual(["Water 4.1 °C, measured at 04:00 PT", "Water 39.4 °F, measured at 04:00 PT"]);
   });
 
   it("every branch: first, middle, open-ended, a fractional ceiling, a lone band", () => {

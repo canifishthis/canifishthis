@@ -2,10 +2,11 @@
  * T170: a spot gets the flow of its own day — from the feed's daily series, else HYDAT from our data host when online;
  * never over a reading taken on the day; discharge only; offline waits. Whole values, LOCAL timestamps.
  */
-import { describe, expect, it } from "vitest";
-import { percentileInBand, type Band } from "@app/core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { percentileInBand, setFailureSink, type Band } from "@app/core";
 import { dayFlowAskable, fillDayFlow, fillDayPanel, flowOnDay, storedHydat, needsDayFlow, needsDayPanel, panelOnDay, readingIsTheDays, savedGauges,
          type HydatDaily, type HydatDay } from "./dayFlow";
+import { fastPorts } from "./fastFail";
 import { needsRefresh, refreshReason, refreshSpot, spotWantsRefresh } from "./refresh";
 import { visitConditions } from "./likeVisit";
 import { DAY_FLOW_WORDS, dayFlowLine } from "./words";
@@ -189,7 +190,7 @@ describe("the visit day's flow on a spot", () => {
     expect(got.dayFlow).toEqual({ state: "filled", station: "08MH001", date: "2024-08-15", discharge: 19.6,
                                   percentile: percentileInBand(19.6, BAND), place: 0.244, source: "hydat",
                                   filledAt: got.dayFlow!.state === "filled" ? got.dayFlow!.filledAt : 0 });
-    expect(dayFlowLine(got.dayFlow)).toBe("19.6 m³/s, lower than 8 days in 10 for the date — filled in from the day's "
+    expect(dayFlowLine(got.dayFlow)).toBe("19.6 m³/s, less water than on 8 of 10 days at this time of year — filled in from the day's "
       + "record (HYDAT daily mean, Thu 15 Aug 2024).");
     // Q161: the refresh also refills the panel for the trip day (its member asked the same one read)
     expect([visitConditions(got).flow, needsRefresh(got), dayFlowAskable(got), h.asked])
@@ -217,8 +218,20 @@ describe("the visit day's flow on a spot", () => {
     const got = await fillDayFlow(s, { source: source(), hydat: hydat({ kind: "none" }) }, SAVED);
     expect(got.spot.dayFlow).toEqual({ state: "filled", station: "08MH001", date: "2026-10-20", discharge: 30,
                                        percentile: 0.375, place: 0.375, source: "feed", filledAt: SAVED });
-    expect(dayFlowLine(got.spot.dayFlow)).toBe("30 m³/s, lower than 6 days in 10 for the date — filled in from the day's "
+    expect(dayFlowLine(got.spot.dayFlow)).toBe("30 m³/s, less water than on 6 of 10 days at this time of year — filled in from the day's "
       + "record (ECCC's daily mean, provisional, Tue 20 Oct 2026).");
+  });
+
+  it("(T1956) a series that missed its time is not an empty record: the day waits, and the next refresh fills it", async () => {
+    const day = new Date(2026, 9, 20, 9).getTime();
+    const s = backdated({ visitedAt: day, createdAt: day, updatedAt: day,
+                          reading: { station: "08MH001", discharge: null, level: null, percentile: null, at: null } });
+    const slow = { ...source(), gaugeSeries: () => new Promise<never>(() => {}) } as WaterSource;
+    const undo = setFailureSink(() => {});
+    const ports = fastPorts({ source: slow, history: { hydat: hydat({ kind: "none" }) } }, () => true, 5);
+    const got = await fillDayFlow(s, { source: ports.source, ...ports.history }, SAVED);
+    undo();
+    expect([got.spot, got.answer, needsDayFlow(got.spot)]).toEqual([s, { kind: "offline" }, true]);
   });
 
   it("a level-only station settles as no flow, said; the strip compares no flow", async () => {
@@ -278,5 +291,20 @@ describe("storedHydat format check (T994 finding 12)", () => {
     await expect(hydatOf({ ...STORED, from: undefined }).day("08MH001", "1996-08-15")).rejects.toThrow(/from is not an integer/);
     await expect(hydatOf({ ...STORED, q: [1, 2] }).day("08MH001", "1996-08-15")).rejects.toThrow(/array of arrays/);
     expect(await hydatOf(STORED).day("08MH001", "1996-08-15")).toMatchObject({ kind: "day", discharge: 21.1 });
+  });
+});
+
+// (T1951, bug hunt r63-dawn-1) the day's flow asked the plain source under the limited one: two minutes of "Reading the water" on a line that hangs
+describe("a visit of an earlier day, saved on a line that never answers", () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  it("does not wait for the day's flow past the 2.5 seconds each ask has (T307)", async () => {
+    const plain: WaterSource = { ...source(), gaugeSeries: () => new Promise<never>(() => {}) };
+    const fed: WaterSource = { ...plain, toKeep: () => fed };
+    const ports = fastPorts({ source: fed }, () => true);
+    let got: unknown = "waiting";
+    void fillDayFlow(backdated(), { source: ports.source }, SAVED).then((r) => { got = r.answer; });
+    await vi.advanceTimersByTimeAsync(2_600);
+    expect(got).toEqual({ kind: "offline" });
   });
 });

@@ -32,7 +32,8 @@ describe("the layers a section is read from", () => {
   it("a tap tries the stream group first (a stream's own polygons included), then still water", () => {
     expect(TAP_GROUPS).toEqual([
       { as: "stream", layers: ["stream", "lake_flowing", "wetland_flowing"] },
-      { as: "lake", layers: ["lake", "wetland"] },
+      { as: "lake", layers: ["lake"] },
+      { as: "lake", layers: ["wetland"], yields: true },
     ]);
     // every section layer is tappable exactly once: a new section layer with no place in the order fails here
     expect(TAP_GROUPS.flatMap((g) => g.layers).sort()).toEqual([...SECTION_LAYERS].sort());
@@ -85,7 +86,7 @@ describe("(T621, G4) the nearest water under a press wins, on both maps", () => 
   it("one water in the box: one query, that water", async () => {
     const seen: number[] = [];
     const got = await pickSection(async (b, g) => { seen.push(half(b)); return g.as === "stream" ? [{ id: 4 }] : []; }, 100, 100);
-    expect([got, seen]).toEqual([{ layer: "stream", id: 4 }, [12]]);
+    expect([got, seen]).toEqual([{ layer: "stream", id: 4 }, [12, 12]]);
   });
   it("two waters: the smallest ring holding one decides, whatever order the engine lists the wide box in", async () => {
     const seen: number[] = [];
@@ -94,13 +95,37 @@ describe("(T621, G4) the nearest water under a press wins, on both maps", () => 
       if (g.as !== "stream") return [];
       return half(b) <= TAP_RINGS[0]! ? [{ id: 11 }] : [{ id: 99 }, { id: 11 }];     // the far creek listed first
     }, 100, 100);
-    expect([got, seen]).toEqual([{ layer: "stream", id: 11 }, [12, 2]]);
+    expect([got, seen]).toEqual([{ layer: "stream", id: 11 }, [12, 12, 2]]);
   });
   it("two waters, none in the inner rings: the wide box's first hit, as before", async () => {
     const got = await pickSection(async (b, g) => g.as === "stream" && half(b) === 12 ? [{ id: 9 }, { id: 8 }] : [], 0, 0);
     expect(got).toEqual({ layer: "stream", id: 9 });
   });
-  it("a stream in the box beats a lake; nothing, and a missing map, answer null", async () => {
+  it("(T1860) a creek ends on a river under the finger: the river, in whatever order the engine lists them", async () => {
+    const creek = { id: 11, properties: { ord: 1 } }, river = { id: 99, properties: { ord: 7 } };
+    const tap = (...on: { id: number; properties?: unknown }[]) => pickSection(async (_b, g) => (g.as === "stream" ? on : []), 100, 100);
+    const RIVER = { layer: "stream", id: 99 };
+    expect(await Promise.all([tap(creek, river), tap(river, creek)])).toEqual([RIVER, RIVER]);
+    // the nearer line still wins: the river only in a wider ring leaves the creek under the finger
+    expect(await pickSection(async (b, g) => (g.as !== "stream" ? [] : half(b) <= 2 ? [creek] : [river, creek]), 100, 100))
+      .toEqual({ layer: "stream", id: 11 });
+    // a lake a river runs through is a shape with no order: listed first, it keeps the tap; equal orders keep the engine's
+    expect([await tap({ id: 5 }, river), await tap(creek, { id: 12, properties: { ord: 1 } })])
+      .toEqual([{ layer: "stream", id: 5 }, { layer: "stream", id: 11 }]);
+  });
+  /** What each group's rings hold: the radius from which the stream / the lake is in the box. */
+  const at = (stream: number, lake: number) =>
+    pickSection(async (b, g) => (half(b) >= (g.as === "stream" ? stream : lake) ? [{ id: g.as === "stream" ? 6 : 5 }] : []), 100, 100);
+  it("(T1821) a finger on a lake opens the lake; a creek opens only when the finger is on its line, or is the nearer one", async () => {
+    const LAKE = { layer: "lake", id: 5 }, CREEK = { layer: "stream", id: 6 };
+    expect(await Promise.all([at(12, 0), at(6, 0), at(2, 0), at(6, 12), at(12, 6), at(6, 6)])).toEqual([LAKE, LAKE, CREEK, CREEK, LAKE, CREEK]);
+  });
+  it("(T1821) a marsh yields to a creek in the box, and opens where there is none", async () => {
+    const marsh = (creek: boolean) => pickSection(async (_b, g) =>
+      g.layers.includes("wetland") ? [{ id: 7 }] : g.as === "stream" && creek && half(_b) >= 6 ? [{ id: 6 }] : [], 100, 100);
+    expect([await marsh(true), await marsh(false)]).toEqual([{ layer: "stream", id: 6 }, { layer: "lake", id: 7 }]);
+  });
+  it("a stream and a lake at the same distance: the stream; nothing, and a missing map, answer null", async () => {
     expect(await pickSection(async (b, g) => (g.as === "lake" ? [{ id: 5 }] : [{ id: "6" }]), 0, 0))
       .toEqual({ layer: "stream", id: 6 });
     expect(await pickSection(async () => [], 0, 0)).toBeNull();

@@ -309,6 +309,10 @@
    "slug": "norum-creek",
    "region": 2
   },
+  "blk:356137300": {
+   "slug": "wilkin-creek",
+   "region": 2
+  },
   "blk:356145206": {
    "slug": "angel-creek",
    "region": 2
@@ -1072,6 +1076,10 @@
   "gnis:10250": {
    "slug": "inspector-creek",
    "region": 6
+  },
+  "gnis:10254": {
+   "slug": "international-creek",
+   "region": 2
   },
   "gnis:10259": {
    "slug": "intlpam-creek",
@@ -1961,6 +1969,10 @@
    "slug": "little-sand-creek",
    "region": 4
   },
+  "gnis:10891": {
+   "slug": "little-sheep-creek",
+   "region": 4
+  },
   "gnis:10895": {
    "slug": "little-slocan-river",
    "region": 4
@@ -2189,6 +2201,10 @@
    "slug": "bear-river-r2",
    "region": 2
   },
+  "gnis:11075": {
+   "slug": "bearskin-creek-r4",
+   "region": 4
+  },
   "gnis:11078": {
    "slug": "beartooth-creek",
    "region": 2
@@ -2232,6 +2248,10 @@
   "gnis:11109": {
    "slug": "beatton-river",
    "region": 7
+  },
+  "gnis:11112": {
+   "slug": "beaver-creek-r8",
+   "region": 8
   },
   "gnis:11113": {
    "slug": "beaver-creek-r1-near-lake-cowichan",
@@ -2301,6 +2321,10 @@
    "slug": "beaverley-creek",
    "region": 7
   },
+  "gnis:11151": {
+   "slug": "beaverlodge-river",
+   "region": 7
+  },
   "gnis:11157": {
    "slug": "beaverpass-creek",
    "region": 5
@@ -2311,6 +2335,10 @@
   },
   "gnis:11162": {
    "slug": "beaverpond-creek-r7",
+   "region": 7
+  },
+  "gnis:11163": {
+   "slug": "beaver-river-r7",
    "region": 7
   },
   "gnis:11165": {
@@ -2413,6 +2441,10 @@
    "slug": "levis-creek",
    "region": 6
   },
+  "gnis:11267": {
+   "slug": "little-rancheria-river",
+   "region": 6
+  },
   "gnis:11270": {
    "slug": "logjam-creek",
    "region": 6
@@ -2452,6 +2484,10 @@
   "gnis:11294": {
    "slug": "kakweiken-river",
    "region": 1
+  },
+  "gnis:11296": {
+   "slug": "kakwa-river",
+   "region": 7
   },
   "gnis:11298": {
    "slug": "kallahne-creek",
@@ -2684,6 +2720,10 @@
   "gnis:11444": {
    "slug": "mill-creek-r8",
    "region": 8
+  },
+  "gnis:11449": {
+   "slug": "kelsall-river",
+   "region": 6
   },
   "gnis:11450": {
    "slug": "kelvin-creek",
@@ -2993,6 +3033,10 @@
    "slug": "cate-creek",
    "region": 4
   },
+  "gnis:11675": {
+   "slug": "cathedral-fork",
+   "region": 8
+  },
   "gnis:11676": {
    "slug": "cathedral-creek-r2",
    "region": 2
@@ -3017,6 +3061,10 @@
    "slug": "cavanaugh-creek",
    "region": 8
   },
+  "gnis:11698": {
+   "slug": "cautley-creek",
+   "region": 7
+  },
   "gnis:11699": {
    "slug": "cave-creek-r4",
    "region": 4
@@ -3028,6 +3076,10 @@
   "gnis:11701": {
    "slug": "cave-creek-r6",
    "region": 6
+  },
+  "gnis:11702": {
+   "slug": "cave-creek",
+   "region": 2
   },
   "gnis:11704": {
    "slug": "caven-creek",
@@ -3420,6 +3472,10 @@
   "gnis:11981": {
    "slug": "kettle-creek",
    "region": 7
+  },
+  "gnis:11984": {
+   "slug": "kettle-river",
+   "region": 8
   },
   "gnis:11986": {
    "slug": "key-creek",
@@ -4029,6 +4085,10 @@
    "slug": "bertram-creek-r8",
    "region": 8
   },
+  "gnis:12382": {
+   "slug": "bertrand-creek",
+   "region": 2
+  },
   "gnis:12385": {
    "slug": "besa-river",
    "region": 7
@@ -4273,6 +4333,10 @@
    "slug": "frogmoore-creek",
    "region": 3
   },
+  "gnis:12564": {
+   "slug": "frosst-creek",
+   "region": 2
+  },
   "gnis:12566": {
    "slug": "froth-creek",
    "region": 3
@@ -4484,6 +4548,10 @@
   "gnis:12716": {
    "slug": "malcolm-creek-r6",
    "region": 6
+  },
+  "gnis:12717": {
+   "slug": "malde-creek",
+   "region": 4
   },
   "gnis:12723": {
    "slug": "mallandaine-creek",
@@ -4980,6 +5048,10 @@
   "gnis:13041": {
    "slug": "big-loon-creek",
    "region": 6
+  },
+  "gnis:13046": {
+   "slug": "big-sheep-creek",
+   "region": 4
   },
   "gnis:13047": {
    "slug": "big-silver-creek",
@@ -5493,6 +5565,10 @@
    "slug": "kleedlee-creek",
    "region": 7
   },
+  "gnis:13376": {
+   "slug": "klehini-river",
+   "region": 6
+  },
   "gnis:13377": {
    "slug": "klein-creek",
    "region": 2
@@ -5829,6 +5905,10 @@
    "slug": "blackstock-creek",
    "region": 6
   },
+  "gnis:13601": {
+   "slug": "blacktail-creek",
+   "region": 4
+  },
   "gnis:13602": {
    "slug": "blacktail-creek-r4-near-roosville",
    "region": 4
@@ -5884,6 +5964,10 @@
   "gnis:13635": {
    "slug": "blanc-creek",
    "region": 3
+  },
+  "gnis:13637": {
+   "slug": "blanchard-river",
+   "region": 6
   },
   "gnis:13641": {
    "slug": "blanchet-river",
@@ -5948,6 +6032,10 @@
   "gnis:13683": {
    "slug": "blomley-creek",
    "region": 3
+  },
+  "gnis:13684": {
+   "slug": "bloom-creek",
+   "region": 4
   },
   "gnis:13685": {
    "slug": "bloods-creek",
@@ -6260,6 +6348,10 @@
   "gnis:13862": {
    "slug": "chute-creek-r1",
    "region": 1
+  },
+  "gnis:13863": {
+   "slug": "chuwanten-creek",
+   "region": 2
   },
   "gnis:13864": {
    "slug": "chutine-river",
@@ -6584,6 +6676,10 @@
   "gnis:14096": {
    "slug": "kootowis-creek",
    "region": 1
+  },
+  "gnis:14097": {
+   "slug": "kootenay-river",
+   "region": 4
   },
   "gnis:14098": {
    "slug": "koshin-river",
@@ -7313,6 +7409,10 @@
    "slug": "starr-creek",
    "region": 6
   },
+  "gnis:14579": {
+   "slug": "starvation-creek",
+   "region": 4
+  },
   "gnis:14580": {
    "slug": "state-creek",
    "region": 8
@@ -7356,6 +7456,10 @@
   "gnis:14618": {
    "slug": "peace-creek",
    "region": 6
+  },
+  "gnis:14619": {
+   "slug": "peace-river",
+   "region": 7
   },
   "gnis:14622": {
    "slug": "peacock-creek",
@@ -7404,6 +7508,10 @@
   "gnis:14663": {
    "slug": "pedro-creek",
    "region": 4
+  },
+  "gnis:14666": {
+   "slug": "peeve-creek",
+   "region": 8
   },
   "gnis:14667": {
    "slug": "peers-creek",
@@ -7669,6 +7777,10 @@
    "slug": "moonias-creek",
    "region": 7
   },
+  "gnis:14851": {
+   "slug": "moonlight-creek",
+   "region": 7
+  },
   "gnis:14854": {
    "slug": "moore-creek-r3",
    "region": 3
@@ -7756,6 +7868,10 @@
   "gnis:14923": {
    "slug": "morin-creek",
    "region": 6
+  },
+  "gnis:14924": {
+   "slug": "moris-creek",
+   "region": 4
   },
   "gnis:14925": {
    "slug": "moriyama-creek",
@@ -8385,6 +8501,10 @@
    "slug": "haskins-creek-r4-near-gerrard",
    "region": 4
   },
+  "gnis:15371": {
+   "slug": "steeprock-creek",
+   "region": 7
+  },
   "gnis:15372": {
    "slug": "steffens-creek",
    "region": 3
@@ -8490,7 +8610,7 @@
    "region": 6
   },
   "gnis:15431": {
-   "slug": "willow-creek-r2",
+   "slug": "still-creek-r2",
    "region": 2
   },
   "gnis:15434": {
@@ -8645,6 +8765,10 @@
    "slug": "belle-creek",
    "region": 7
   },
+  "gnis:15549": {
+   "slug": "big-creek",
+   "region": 6
+  },
   "gnis:15556": {
    "slug": "bilou-creek",
    "region": 7
@@ -8683,6 +8807,10 @@
   },
   "gnis:15579": {
    "slug": "chettleburgh-creek",
+   "region": 6
+  },
+  "gnis:15583": {
+   "slug": "chilkat-river",
    "region": 6
   },
   "gnis:15586": {
@@ -8745,6 +8873,10 @@
    "slug": "flat-creek-r7",
    "region": 7
   },
+  "gnis:15629": {
+   "slug": "flemer-river",
+   "region": 6
+  },
   "gnis:15630": {
    "slug": "forlorn-creek-r7",
    "region": 7
@@ -8759,6 +8891,10 @@
   },
   "gnis:15645": {
    "slug": "frazier-creek",
+   "region": 6
+  },
+  "gnis:15653": {
+   "slug": "freer-creek",
    "region": 6
   },
   "gnis:15654": {
@@ -8925,6 +9061,10 @@
    "slug": "mowhokam-creek",
    "region": 3
   },
+  "gnis:15771": {
+   "slug": "mowich-creek-r2",
+   "region": 2
+  },
   "gnis:15772": {
    "slug": "moxley-creek-r5",
    "region": 5
@@ -8940,6 +9080,10 @@
   "gnis:15778": {
    "slug": "moyer-creek",
    "region": 2
+  },
+  "gnis:15783": {
+   "slug": "moyie-river",
+   "region": 4
   },
   "gnis:15784": {
    "slug": "muchalat-river",
@@ -9753,6 +9897,10 @@
    "slug": "langlois-creek",
    "region": 6
   },
+  "gnis:16335": {
+   "slug": "langton-creek",
+   "region": 6
+  },
   "gnis:16337": {
    "slug": "lannon-creek",
    "region": 1
@@ -9868,6 +10016,14 @@
   "gnis:16400": {
    "slug": "latimer-creek",
    "region": 2
+  },
+  "gnis:16403": {
+   "slug": "lattice-creek",
+   "region": 7
+  },
+  "gnis:16404": {
+   "slug": "latreille-creek",
+   "region": 6
   },
   "gnis:16406": {
    "slug": "lauder-creek",
@@ -10044,6 +10200,10 @@
   "gnis:16532": {
    "slug": "napier-creek",
    "region": 2
+  },
+  "gnis:16539": {
+   "slug": "narraway-river",
+   "region": 7
   },
   "gnis:16541": {
    "slug": "narrowgut-creek",
@@ -10433,6 +10593,10 @@
    "slug": "calamity-creek-r4",
    "region": 4
   },
+  "gnis:16805": {
+   "slug": "calder-creek",
+   "region": 4
+  },
   "gnis:16811": {
    "slug": "cale-creek",
    "region": 7
@@ -10463,6 +10627,10 @@
   },
   "gnis:16821": {
    "slug": "callagham-creek",
+   "region": 4
+  },
+  "gnis:16822": {
+   "slug": "elder-creek-r4",
    "region": 4
   },
   "gnis:16825": {
@@ -10508,6 +10676,10 @@
   "gnis:16867": {
    "slug": "elkington-creek-r1",
    "region": 1
+  },
+  "gnis:1687": {
+   "slug": "big-boulder-creek-r6",
+   "region": 6
   },
   "gnis:16870": {
    "slug": "elkington-creek-r7",
@@ -10952,6 +11124,10 @@
   "gnis:17155": {
    "slug": "ashlu-creek",
    "region": 2
+  },
+  "gnis:17159": {
+   "slug": "ashnola-river",
+   "region": 8
   },
   "gnis:17161": {
    "slug": "ash-river",
@@ -11413,6 +11589,10 @@
    "slug": "jim-brown-creek",
    "region": 2
   },
+  "gnis:17456": {
+   "slug": "lomond-creek",
+   "region": 4
+  },
   "gnis:17457": {
    "slug": "london-creek",
    "region": 4
@@ -11424,6 +11604,10 @@
   "gnis:17462": {
    "slug": "lone-goat-creek",
    "region": 3
+  },
+  "gnis:17469": {
+   "slug": "lone-pine-creek",
+   "region": 8
   },
   "gnis:17470": {
    "slug": "little-tahltan-river",
@@ -11993,6 +12177,10 @@
    "slug": "cantin-creek",
    "region": 5
   },
+  "gnis:17825": {
+   "slug": "canuck-creek",
+   "region": 4
+  },
   "gnis:17826": {
    "slug": "canton-creek",
    "region": 1
@@ -12468,6 +12656,10 @@
   "gnis:18145": {
    "slug": "gopher-creek-r4-near-rossland",
    "region": 4
+  },
+  "gnis:18146": {
+   "slug": "goosmus-creek",
+   "region": 8
   },
   "gnis:18147": {
    "slug": "gopher-creek-r4-near-panorama-mountain-village",
@@ -13361,6 +13553,10 @@
    "slug": "graham-creek-r5",
    "region": 5
   },
+  "gnis:18761": {
+   "slug": "graham-creek",
+   "region": 7
+  },
   "gnis:18766": {
    "slug": "graham-river",
    "region": 7
@@ -13885,6 +14081,10 @@
    "slug": "jones-creek-r4",
    "region": 4
   },
+  "gnis:19104": {
+   "slug": "jones-creek",
+   "region": 6
+  },
   "gnis:19110": {
    "slug": "jonquette-creek",
    "region": 6
@@ -13960,6 +14160,10 @@
   "gnis:19162": {
    "slug": "juliet-creek",
    "region": 3
+  },
+  "gnis:19163": {
+   "slug": "july-creek-r8",
+   "region": 8
   },
   "gnis:19166": {
    "slug": "jumbo-creek",
@@ -14597,6 +14801,10 @@
    "slug": "azuklotz-creek",
    "region": 6
   },
+  "gnis:19636": {
+   "slug": "bacon-creek-r6",
+   "region": 6
+  },
   "gnis:19644": {
    "slug": "barker-creek-r6",
    "region": 6
@@ -14865,6 +15073,10 @@
    "slug": "flat-creek-r4",
    "region": 4
   },
+  "gnis:19843": {
+   "slug": "flathead-river",
+   "region": 4
+  },
   "gnis:19847": {
    "slug": "flatrock-creek-r4",
    "region": 4
@@ -14932,6 +15144,10 @@
   "gnis:19908": {
    "slug": "floyd-creek",
    "region": 4
+  },
+  "gnis:19909": {
+   "slug": "flume-creek-r7",
+   "region": 7
   },
   "gnis:19910": {
    "slug": "flume-creek-r2-near-roberts-creek",
@@ -15085,6 +15301,10 @@
    "slug": "mahood-river",
    "region": 3
   },
+  "gnis:20010": {
+   "slug": "cormier-creek",
+   "region": 6
+  },
   "gnis:20012": {
    "slug": "cornbeef-creek",
    "region": 4
@@ -15128,6 +15348,10 @@
   "gnis:20040": {
    "slug": "corporation-creek",
    "region": 8
+  },
+  "gnis:20041": {
+   "slug": "corral-creek",
+   "region": 4
   },
   "gnis:20045": {
    "slug": "corrigan-creek",
@@ -15177,6 +15401,10 @@
    "slug": "saatin-creek",
    "region": 3
   },
+  "gnis:20087": {
+   "slug": "saar-creek",
+   "region": 2
+  },
   "gnis:20089": {
    "slug": "saba-creek",
    "region": 6
@@ -15200,6 +15428,10 @@
   "gnis:20106": {
    "slug": "sadie-creek",
    "region": 1
+  },
+  "gnis:20112": {
+   "slug": "sage-creek",
+   "region": 4
   },
   "gnis:20114": {
    "slug": "sago-creek",
@@ -16189,6 +16421,10 @@
    "slug": "henderson-creek-r5",
    "region": 5
   },
+  "gnis:20707": {
+   "slug": "henderson-creek",
+   "region": 7
+  },
   "gnis:20710": {
    "slug": "hendy-creek",
    "region": 3
@@ -16569,6 +16805,10 @@
    "slug": "pete-wolf-creek",
    "region": 1
   },
+  "gnis:20973": {
+   "slug": "petitot-river",
+   "region": 7
+  },
   "gnis:20974": {
    "slug": "petit-creek",
    "region": 3
@@ -16619,6 +16859,10 @@
   },
   "gnis:21016": {
    "slug": "phyllis-creek",
+   "region": 2
+  },
+  "gnis:2102": {
+   "slug": "boundary-creek-r2",
    "region": 2
   },
   "gnis:21020": {
@@ -17033,6 +17277,10 @@
    "slug": "departure-creek",
    "region": 1
   },
+  "gnis:21279": {
+   "slug": "depot-creek",
+   "region": 2
+  },
   "gnis:2128": {
    "slug": "little-george-creek",
    "region": 1
@@ -17109,6 +17357,10 @@
    "slug": "devil-creek-r8-near-mcculloch",
    "region": 8
   },
+  "gnis:2133": {
+   "slug": "goodeve-creek",
+   "region": 4
+  },
   "gnis:21330": {
    "slug": "devil-creek-r6",
    "region": 6
@@ -17164,6 +17416,10 @@
   "gnis:21374": {
    "slug": "hidden-creek-r2",
    "region": 2
+  },
+  "gnis:21385": {
+   "slug": "hiding-creek",
+   "region": 7
   },
   "gnis:21387": {
    "slug": "higgins-creek",
@@ -17564,6 +17820,10 @@
   "gnis:21632": {
    "slug": "hughes-creek",
    "region": 4
+  },
+  "gnis:21640": {
+   "slug": "huguenot-creek",
+   "region": 7
   },
   "gnis:21643": {
    "slug": "hulcross-creek",
@@ -18221,6 +18481,10 @@
    "slug": "sheep-creek-r6-near-good-hope-lake",
    "region": 6
   },
+  "gnis:22089": {
+   "slug": "sheep-creek",
+   "region": 7
+  },
   "gnis:22094": {
    "slug": "dall-river",
    "region": 7
@@ -18605,6 +18869,10 @@
    "slug": "huxtable-creek",
    "region": 5
   },
+  "gnis:2234": {
+   "slug": "katete-river",
+   "region": 6
+  },
   "gnis:22345": {
    "slug": "hyde-creek-r2",
    "region": 2
@@ -18641,6 +18909,10 @@
    "slug": "hyman-creek",
    "region": 7
   },
+  "gnis:22360": {
+   "slug": "hyppolite-creek",
+   "region": 8
+  },
   "gnis:22361": {
    "slug": "hyumatko-creek",
    "region": 3
@@ -18672,6 +18944,10 @@
   "gnis:22380": {
    "slug": "redwater-creek",
    "region": 5
+  },
+  "gnis:22381": {
+   "slug": "redwillow-river",
+   "region": 7
   },
   "gnis:22383": {
    "slug": "reed-creek-r8-near-naramata",
@@ -18905,6 +19181,10 @@
    "slug": "wapiti-creek",
    "region": 8
   },
+  "gnis:22559": {
+   "slug": "wapiti-river",
+   "region": 7
+  },
   "gnis:2256": {
    "slug": "frae-creek",
    "region": 8
@@ -19021,6 +19301,10 @@
    "slug": "partridge-creek-r2",
    "region": 2
   },
+  "gnis:22645": {
+   "slug": "pasayten-river",
+   "region": 8
+  },
   "gnis:22646": {
    "slug": "partridge-river",
    "region": 6
@@ -19028,6 +19312,10 @@
   "gnis:2265": {
    "slug": "kennfalls-creek",
    "region": 1
+  },
+  "gnis:22652": {
+   "slug": "passage-creek",
+   "region": 2
   },
   "gnis:22655": {
    "slug": "passby-creek",
@@ -19200,6 +19488,10 @@
   "gnis:22777": {
    "slug": "shegunia-river",
    "region": 6
+  },
+  "gnis:22778": {
+   "slug": "shekilie-river",
+   "region": 7
   },
   "gnis:22782": {
    "slug": "shelford-creek",
@@ -19705,6 +19997,10 @@
    "slug": "swanson-creek-r7",
    "region": 7
   },
+  "gnis:2305": {
+   "slug": "kishinena-creek",
+   "region": 4
+  },
   "gnis:23053": {
    "slug": "swartz-creek",
    "region": 8
@@ -20076,6 +20372,10 @@
   "gnis:2328": {
    "slug": "gamble-creek-r4",
    "region": 4
+  },
+  "gnis:23283": {
+   "slug": "plate-creek",
+   "region": 6
   },
   "gnis:23286": {
    "slug": "platt-creek",
@@ -20548,6 +20848,10 @@
   "gnis:23547": {
    "slug": "saxifraga-creek",
    "region": 5
+  },
+  "gnis:23548": {
+   "slug": "saxon-creek-r1",
+   "region": 1
   },
   "gnis:2355": {
    "slug": "marsh-adams-creek",
@@ -21373,6 +21677,10 @@
    "slug": "norvan-creek",
    "region": 2
   },
+  "gnis:24067": {
+   "slug": "norwegian-creek-r8",
+   "region": 8
+  },
   "gnis:24069": {
    "slug": "norwood-creek",
    "region": 5
@@ -21637,6 +21945,10 @@
    "slug": "laidlaw-creek",
    "region": 4
   },
+  "gnis:24264": {
+   "slug": "screw-creek-r4",
+   "region": 4
+  },
   "gnis:24266": {
    "slug": "scribner-creek",
    "region": 5
@@ -21796,6 +22108,10 @@
   "gnis:24381": {
    "slug": "doe-creek",
    "region": 3
+  },
+  "gnis:24384": {
+   "slug": "doe-creek-r7",
+   "region": 7
   },
   "gnis:24387": {
    "slug": "doerr-creek",
@@ -22609,6 +22925,10 @@
    "slug": "osborne-creek",
    "region": 4
   },
+  "gnis:24879": {
+   "slug": "osborn-river",
+   "region": 7
+  },
   "gnis:2488": {
    "slug": "caithness-creek",
    "region": 4
@@ -22716,6 +23036,10 @@
   "gnis:24965": {
    "slug": "serena-creek",
    "region": 4
+  },
+  "gnis:24969": {
+   "slug": "sergeant-creek",
+   "region": 7
   },
   "gnis:24972": {
    "slug": "serpentine-creek-r6",
@@ -23157,6 +23481,10 @@
    "slug": "weary-creek",
    "region": 4
   },
+  "gnis:25264": {
+   "slug": "weasel-creek",
+   "region": 4
+  },
   "gnis:25265": {
    "slug": "weasel-creek-r4-near-crawford-bay",
    "region": 4
@@ -23349,8 +23677,16 @@
    "slug": "tabletop-creek",
    "region": 7
   },
+  "gnis:25391": {
+   "slug": "tahini-river",
+   "region": 6
+  },
   "gnis:25393": {
    "slug": "tahoots-creek",
+   "region": 6
+  },
+  "gnis:25396": {
+   "slug": "takhini-river",
    "region": 6
   },
   "gnis:25397": {
@@ -23381,6 +23717,14 @@
    "slug": "dortatelle-creek",
    "region": 6
   },
+  "gnis:2541": {
+   "slug": "baker-creek-r8-near-rock-creek",
+   "region": 8
+  },
+  "gnis:25410": {
+   "slug": "tatshenshini-river",
+   "region": 6
+  },
   "gnis:25416": {
    "slug": "driftpile-creek",
    "region": 7
@@ -23399,6 +23743,10 @@
   },
   "gnis:25436": {
    "slug": "parallel-creek",
+   "region": 6
+  },
+  "gnis:25438": {
+   "slug": "pass-creek",
    "region": 6
   },
   "gnis:2544": {
@@ -24020,6 +24368,10 @@
   "gnis:25801": {
    "slug": "ring-creek",
    "region": 2
+  },
+  "gnis:25804": {
+   "slug": "ring-reid-creek",
+   "region": 7
   },
   "gnis:25807": {
    "slug": "riot-creek",
@@ -24713,6 +25065,10 @@
    "slug": "moan-creek",
    "region": 6
   },
+  "gnis:26216": {
+   "slug": "sumas-river",
+   "region": 2
+  },
   "gnis:26217": {
    "slug": "straw-creek",
    "region": 3
@@ -24880,6 +25236,10 @@
   "gnis:26322": {
    "slug": "simem-creek",
    "region": 8
+  },
+  "gnis:26324": {
+   "slug": "similkameen-river",
+   "region": 2
   },
   "gnis:26326": {
    "slug": "simma-creek",
@@ -25157,6 +25517,10 @@
    "slug": "south-hawks-creek",
    "region": 5
   },
+  "gnis:26483": {
+   "slug": "south-hawkins-creek",
+   "region": 4
+  },
   "gnis:26484": {
    "slug": "south-holland-creek",
    "region": 1
@@ -25225,6 +25589,10 @@
    "slug": "south-sarita-river",
    "region": 1
   },
+  "gnis:26508": {
+   "slug": "south-salmo-river",
+   "region": 4
+  },
   "gnis:26509": {
    "slug": "south-seekwyakin-creek",
    "region": 6
@@ -25232,6 +25600,10 @@
   "gnis:26510": {
    "slug": "south-sisters-creek",
    "region": 5
+  },
+  "gnis:26511": {
+   "slug": "south-shekilie-river",
+   "region": 7
   },
   "gnis:26512": {
    "slug": "south-sloquet-creek",
@@ -25629,6 +26001,10 @@
    "slug": "torpid-creek",
    "region": 7
   },
+  "gnis:26763": {
+   "slug": "torrens-river",
+   "region": 7
+  },
   "gnis:26764": {
    "slug": "torrent-creek-r8",
    "region": 8
@@ -25651,6 +26027,10 @@
   },
   "gnis:2678": {
    "slug": "shannon-creek-r4-near-hills",
+   "region": 4
+  },
+  "gnis:26781": {
+   "slug": "west-yahk-river",
    "region": 4
   },
   "gnis:26783": {
@@ -25688,6 +26068,10 @@
   "gnis:2681": {
    "slug": "shaw-creek-r5",
    "region": 5
+  },
+  "gnis:26810": {
+   "slug": "whipple-creek",
+   "region": 6
   },
   "gnis:26811": {
    "slug": "whipsaw-creek",
@@ -26353,6 +26737,10 @@
    "slug": "meadow-creek-r3-near-seymour-arm",
    "region": 3
   },
+  "gnis:2728": {
+   "slug": "swift-river-r6",
+   "region": 6
+  },
   "gnis:27283": {
    "slug": "meadows-creek",
    "region": 5
@@ -26548,6 +26936,10 @@
   "gnis:27388": {
    "slug": "snass-creek",
    "region": 2
+  },
+  "gnis:27390": {
+   "slug": "snehumption-creek",
+   "region": 8
   },
   "gnis:27394": {
    "slug": "snippaker-creek",
@@ -26849,6 +27241,10 @@
    "slug": "track-creek-r7",
    "region": 7
   },
+  "gnis:2758": {
+   "slug": "saxon-creek-r7",
+   "region": 7
+  },
   "gnis:27580": {
    "slug": "track-creek-r4",
    "region": 4
@@ -27060,6 +27456,10 @@
   "gnis:27702": {
    "slug": "wikiup-creek",
    "region": 3
+  },
+  "gnis:27703": {
+   "slug": "wigwam-river",
+   "region": 4
   },
   "gnis:27708": {
    "slug": "wilby-creek",
@@ -27356,6 +27756,10 @@
   "gnis:27885": {
    "slug": "quintette-creek",
    "region": 7
+  },
+  "gnis:27888": {
+   "slug": "rabbit-creek-r4",
+   "region": 4
   },
   "gnis:2789": {
    "slug": "nun-creek",
@@ -27985,6 +28389,10 @@
    "slug": "russet-creek",
    "region": 2
   },
+  "gnis:28319": {
+   "slug": "russian-creek-r4",
+   "region": 4
+  },
   "gnis:28321": {
    "slug": "rusty-creek-r3-near-highland-valley-copper",
    "region": 3
@@ -28359,6 +28767,10 @@
   },
   "gnis:28583": {
    "slug": "windrem-creek",
+   "region": 7
+  },
+  "gnis:28585": {
+   "slug": "windsor-creek-r7",
    "region": 7
   },
   "gnis:2859": {
@@ -29689,6 +30101,10 @@
    "slug": "missinka-river",
    "region": 7
   },
+  "gnis:29607": {
+   "slug": "mission-creek-r4",
+   "region": 4
+  },
   "gnis:29608": {
    "slug": "mission-creek",
    "region": 8
@@ -30129,6 +30545,10 @@
    "slug": "mistahae-creek",
    "region": 7
   },
+  "gnis:29944": {
+   "slug": "mistanusk-creek",
+   "region": 7
+  },
   "gnis:29949": {
    "slug": "misterjay-creek",
    "region": 6
@@ -30185,9 +30605,17 @@
    "slug": "wye-creek",
    "region": 1
   },
+  "gnis:29996": {
+   "slug": "wynton-creek",
+   "region": 6
+  },
   "gnis:29998": {
    "slug": "xenia-creek",
    "region": 8
+  },
+  "gnis:30003": {
+   "slug": "yahk-river",
+   "region": 4
   },
   "gnis:30005": {
    "slug": "yahwa-creek",
@@ -31069,6 +31497,10 @@
    "slug": "dyke-creek",
    "region": 6
   },
+  "gnis:30741": {
+   "slug": "primrose-river",
+   "region": 6
+  },
   "gnis:30743": {
    "slug": "providence-creek-r6",
    "region": 6
@@ -31136,6 +31568,10 @@
   "gnis:30776": {
    "slug": "rognaas-creek",
    "region": 7
+  },
+  "gnis:30780": {
+   "slug": "rosaunt-creek",
+   "region": 6
   },
   "gnis:30781": {
    "slug": "ruby-creek-r6",
@@ -32045,6 +32481,10 @@
    "slug": "mouse-creek",
    "region": 6
   },
+  "gnis:32054": {
+   "slug": "little-clear-river",
+   "region": 7
+  },
   "gnis:32057": {
    "slug": "mackay-creek",
    "region": 2
@@ -32180,6 +32620,10 @@
   "gnis:32146": {
    "slug": "toodoggone-river",
    "region": 7
+  },
+  "gnis:32147": {
+   "slug": "tootsee-river",
+   "region": 6
   },
   "gnis:32148": {
    "slug": "toronto-creek",
@@ -34409,6 +34853,10 @@
    "slug": "quartz-creek-r5",
    "region": 5
   },
+  "gnis:3526": {
+   "slug": "lightning-creek-r2",
+   "region": 2
+  },
   "gnis:3527": {
    "slug": "copper-creek-r2",
    "region": 2
@@ -34909,6 +35357,10 @@
    "slug": "marlatt-creek",
    "region": 2
   },
+  "gnis:35910": {
+   "slug": "mckercher-creek",
+   "region": 1
+  },
   "gnis:35913": {
    "slug": "madeley-creek",
    "region": 2
@@ -35333,6 +35785,10 @@
    "slug": "crusader-creek",
    "region": 4
   },
+  "gnis:36231": {
+   "slug": "crutch-creek",
+   "region": 4
+  },
   "gnis:36232": {
    "slug": "crusty-creek",
    "region": 7
@@ -35517,6 +35973,10 @@
    "slug": "medicine-woman-creek",
    "region": 7
   },
+  "gnis:36429": {
+   "slug": "merlin-creek",
+   "region": 7
+  },
   "gnis:36435": {
    "slug": "mill-creek-r6",
    "region": 6
@@ -35572,6 +36032,10 @@
   "gnis:36482": {
    "slug": "dahl-creek-r6",
    "region": 6
+  },
+  "gnis:36483": {
+   "slug": "doig-river",
+   "region": 7
   },
   "gnis:36488": {
    "slug": "ace-creek",
@@ -36088,6 +36552,10 @@
   "gnis:36935": {
    "slug": "skunsnat-creek",
    "region": 6
+  },
+  "gnis:36937": {
+   "slug": "sleigh-creek",
+   "region": 7
   },
   "gnis:3694": {
    "slug": "klekane-river",
@@ -36657,6 +37125,10 @@
    "slug": "luno-creek",
    "region": 6
   },
+  "gnis:37414": {
+   "slug": "columbia-river",
+   "region": 4
+  },
   "gnis:37416": {
    "slug": "colvile-creek",
    "region": 2
@@ -36759,6 +37231,10 @@
   },
   "gnis:37496": {
    "slug": "will-creek-r6",
+   "region": 6
+  },
+  "gnis:37498": {
+   "slug": "wilms-creek",
    "region": 6
   },
   "gnis:37499": {
@@ -37709,6 +38185,10 @@
    "slug": "bonaparte-river",
    "region": 3
   },
+  "gnis:38395": {
+   "slug": "boundary-creek-r8",
+   "region": 8
+  },
   "gnis:38398": {
    "slug": "cadwallader-creek",
    "region": 3
@@ -38279,6 +38759,10 @@
   },
   "gnis:38820": {
    "slug": "mudhole-creek",
+   "region": 7
+  },
+  "gnis:38821": {
+   "slug": "pouce-coupe-river",
    "region": 7
   },
   "gnis:38823": {
@@ -39909,6 +40393,10 @@
    "slug": "pyrrhotite-creek-r1",
    "region": 1
   },
+  "gnis:43645": {
+   "slug": "pepin-creek",
+   "region": 2
+  },
   "gnis:43657": {
    "slug": "small-trout-creek",
    "region": 6
@@ -40004,6 +40492,10 @@
   "gnis:43974": {
    "slug": "brides-creek",
    "region": 8
+  },
+  "gnis:43978": {
+   "slug": "bridge-river-r6",
+   "region": 6
   },
   "gnis:43981": {
    "slug": "brisco-creek",
@@ -40132,6 +40624,10 @@
   "gnis:44163": {
    "slug": "cassiar-river",
    "region": 7
+  },
+  "gnis:44170": {
+   "slug": "castle-creek",
+   "region": 2
   },
   "gnis:44171": {
    "slug": "castle-creek-r6",
@@ -40545,6 +41041,10 @@
    "slug": "nadu-river",
    "region": 1
   },
+  "gnis:4927": {
+   "slug": "pend-doreille-river",
+   "region": 4
+  },
   "gnis:4929": {
    "slug": "absunstia-creek",
    "region": 1
@@ -40568,6 +41068,10 @@
   "gnis:4957": {
    "slug": "charters-river",
    "region": 1
+  },
+  "gnis:4959": {
+   "slug": "church-creek",
+   "region": 4
   },
   "gnis:4963": {
    "slug": "burrage-creek",
@@ -41761,6 +42265,34 @@
    "slug": "bobbs-creek",
    "region": 5
   },
+  "gnis:7384": {
+   "slug": "adskwatim-creek",
+   "region": 7
+  },
+  "gnis:7385": {
+   "slug": "albright-creek",
+   "region": 7
+  },
+  "gnis:7386": {
+   "slug": "levellers-creek",
+   "region": 7
+  },
+  "gnis:7387": {
+   "slug": "little-buffalo-river",
+   "region": 7
+  },
+  "gnis:7388": {
+   "slug": "little-hay-river",
+   "region": 7
+  },
+  "gnis:7390": {
+   "slug": "beaverskin-creek",
+   "region": 7
+  },
+  "gnis:7391": {
+   "slug": "beavertail-creek",
+   "region": 7
+  },
   "gnis:7392": {
    "slug": "little-toquaht-creek",
    "region": 1
@@ -41769,12 +42301,32 @@
    "slug": "kakila-creek",
    "region": 2
   },
+  "gnis:7395": {
+   "slug": "foulwater-creek",
+   "region": 7
+  },
+  "gnis:7397": {
+   "slug": "craig-river",
+   "region": 6
+  },
+  "gnis:7398": {
+   "slug": "chasm-creek-r7",
+   "region": 7
+  },
   "gnis:7400": {
    "slug": "bivouac-creek-r7-2",
    "region": 7
   },
+  "gnis:7401": {
+   "slug": "chinchaga-river",
+   "region": 7
+  },
   "gnis:7405": {
    "slug": "steppe-creek",
+   "region": 7
+  },
+  "gnis:7406": {
+   "slug": "hay-river",
    "region": 7
   },
   "gnis:7407": {
@@ -41784,6 +42336,18 @@
   "gnis:7409": {
    "slug": "eneeksaguilaguaw-creek",
    "region": 6
+  },
+  "gnis:7415": {
+   "slug": "carlick-creek",
+   "region": 6
+  },
+  "gnis:7420": {
+   "slug": "fire-creek",
+   "region": 7
+  },
+  "gnis:7422": {
+   "slug": "fontas-river",
+   "region": 7
   },
   "gnis:7429": {
    "slug": "nunns-creek",
@@ -41800,6 +42364,14 @@
   "gnis:7437": {
    "slug": "sintlehahten-creek",
    "region": 8
+  },
+  "gnis:7441": {
+   "slug": "snowfall-creek",
+   "region": 7
+  },
+  "gnis:7444": {
+   "slug": "radelet-creek",
+   "region": 6
   },
   "gnis:7445": {
    "slug": "verendrye-creek",
@@ -41823,6 +42395,10 @@
   },
   "gnis:7471": {
    "slug": "cosh-creek",
+   "region": 6
+  },
+  "gnis:7473": {
+   "slug": "south-albert-creek-r6",
    "region": 6
   },
   "gnis:7474": {
@@ -41880,6 +42456,10 @@
   "gnis:7505": {
    "slug": "dupont-creek-r2",
    "region": 2
+  },
+  "gnis:7508": {
+   "slug": "lennard-creek",
+   "region": 7
   },
   "gnis:7510": {
    "slug": "tatalrose-creek",
@@ -42220,6 +42800,10 @@
   "gnis:7659": {
    "slug": "cedrus-creek",
    "region": 4
+  },
+  "gnis:7660": {
+   "slug": "cedro-creek",
+   "region": 8
   },
   "gnis:7662": {
    "slug": "fortynine-creek-the",
@@ -43021,6 +43605,10 @@
    "slug": "governor-creek",
    "region": 4
   },
+  "gnis:7982": {
+   "slug": "barr-creek",
+   "region": 7
+  },
   "gnis:7983": {
    "slug": "barrett-creek-r4",
    "region": 4
@@ -43125,6 +43713,10 @@
    "slug": "bearcub-creek",
    "region": 7
   },
+  "gnis:8015": {
+   "slug": "alsek-river",
+   "region": 6
+  },
   "gnis:8017": {
    "slug": "cap-creek",
    "region": 4
@@ -43132,6 +43724,10 @@
   "gnis:8018": {
    "slug": "finlay-river",
    "region": 7
+  },
+  "gnis:8021": {
+   "slug": "fishtrap-creek-r2",
+   "region": 2
   },
   "gnis:8022": {
    "slug": "fissure-creek-r4",
@@ -43656,6 +44252,10 @@
   "gnis:8228": {
    "slug": "precipice-creek",
    "region": 5
+  },
+  "gnis:8231": {
+   "slug": "taku-river",
+   "region": 6
   },
   "gnis:8232": {
    "slug": "shotgun-creek",
@@ -45033,6 +45633,14 @@
    "slug": "bouldery-creek",
    "region": 5
   },
+  "gnis:9067": {
+   "slug": "boundary-creek-r4",
+   "region": 4
+  },
+  "gnis:9069": {
+   "slug": "boundary-creek-r7",
+   "region": 7
+  },
   "gnis:9076": {
    "slug": "bourbon-creek",
    "region": 5
@@ -45169,6 +45777,10 @@
    "slug": "akutlak-creek",
    "region": 4
   },
+  "gnis:9149": {
+   "slug": "alan-creek",
+   "region": 6
+  },
   "gnis:9150": {
    "slug": "alaric-creek",
    "region": 8
@@ -45184,6 +45796,10 @@
   "gnis:9164": {
    "slug": "box-canyon-creek-r2",
    "region": 2
+  },
+  "gnis:9172": {
+   "slug": "boyd-creek",
+   "region": 4
   },
   "gnis:9173": {
    "slug": "boyce-creek-r4",
@@ -45701,6 +46317,10 @@
    "slug": "lembke-creek",
    "region": 2
   },
+  "gnis:9514": {
+   "slug": "lemieux-creek",
+   "region": 6
+  },
   "gnis:9515": {
    "slug": "lemon-creek-r4",
    "region": 4
@@ -46153,6 +46773,10 @@
    "slug": "east-meighan-creek",
    "region": 8
   },
+  "gnis:9772": {
+   "slug": "east-mission-creek",
+   "region": 4
+  },
   "gnis:9773": {
    "slug": "east-melba-creek",
    "region": 3
@@ -46477,6 +47101,10 @@
    "slug": "ambusten-creek",
    "region": 3
   },
+  "gnis:9976": {
+   "slug": "america-creek",
+   "region": 4
+  },
   "gnis:9978": {
    "slug": "american-creek-r4",
    "region": 4
@@ -46484,6 +47112,10 @@
   "gnis:9979": {
    "slug": "american-creek-r2",
    "region": 2
+  },
+  "gnis:9980": {
+   "slug": "american-fork",
+   "region": 4
   },
   "gnis:9981": {
    "slug": "american-creek-r6",
@@ -46552,6 +47184,14 @@
   "wbk:-23": {
    "slug": "shannon-lake-proper",
    "region": 8
+  },
+  "wbk:-24": {
+   "slug": "babine-lake-main-body",
+   "region": 6
+  },
+  "wbk:-25": {
+   "slug": "babine-lake-east-of-the-gullwing-creek-line",
+   "region": 6
   },
   "wbk:-3": {
    "slug": "childrens-fishing-pond",
@@ -46872,6 +47512,10 @@
   "wbk:328964605": {
    "slug": "webb-lakes-r3-near-bridge-lake",
    "region": 3
+  },
+  "wbk:328964608": {
+   "slug": "summit-lake",
+   "region": 5
   },
   "wbk:328964612": {
    "slug": "lower-lake-r5",
@@ -47984,6 +48628,10 @@
   "wbk:328984129": {
    "slug": "footprint-lake-r6",
    "region": 6
+  },
+  "wbk:328984331": {
+   "slug": "robinson-lake",
+   "region": 7
   },
   "wbk:328984336": {
    "slug": "little-calais-lake",
@@ -49541,8 +50189,16 @@
    "slug": "baby-charlotte-lake",
    "region": 5
   },
+  "wbk:329021830": {
+   "slug": "hidden-lake",
+   "region": 5
+  },
   "wbk:329021840": {
    "slug": "14a",
+   "region": 5
+  },
+  "wbk:329021850": {
+   "slug": "secret-lake",
    "region": 5
   },
   "wbk:329021868": {
@@ -50780,6 +51436,10 @@
   "wbk:329060829": {
    "slug": "henley-lake",
    "region": 5
+  },
+  "wbk:329060834": {
+   "slug": "long-lake",
+   "region": 3
   },
   "wbk:329060835": {
    "slug": "rat-lake-r5",
@@ -56329,6 +56989,10 @@
    "slug": "frog-lakes-r7-2",
    "region": 7
   },
+  "wbk:329156062": {
+   "slug": "island-lake",
+   "region": 7
+  },
   "wbk:329156377": {
    "slug": "frog-lakes-r7-3",
    "region": 7
@@ -61825,6 +62489,10 @@
    "slug": "parker-lake-r7",
    "region": 7
   },
+  "wbk:329311240": {
+   "slug": "beaver-lake",
+   "region": 7
+  },
   "wbk:329313019": {
    "slug": "lava-lake",
    "region": 6
@@ -63307,6 +63975,10 @@
   },
   "wbk:329343381": {
    "slug": "mytting-lake",
+   "region": 7
+  },
+  "wbk:329343382": {
+   "slug": "sawmill-lake",
    "region": 7
   },
   "wbk:329343401": {
@@ -69517,6 +70189,10 @@
    "slug": "kissinger-lake",
    "region": 1
   },
+  "wbk:329504289": {
+   "slug": "anderson-lake",
+   "region": 1
+  },
   "wbk:329504292": {
    "slug": "lizard-lake-r1-1-3",
    "region": 1
@@ -71371,6 +72047,10 @@
   },
   "wbk:329524130": {
    "slug": "jeferey-lake",
+   "region": 4
+  },
+  "wbk:329524137": {
+   "slug": "campbell-lake",
    "region": 4
   },
   "wbk:329524147": {
@@ -78617,6 +79297,10 @@
    "slug": "nautley-river",
    "region": 7
   },
+  "wsc:100-567134-374775-948201-671053-257338-403752": {
+   "slug": "north-beach-creek",
+   "region": 6
+  },
   "wsc:100-567134-865081-288211-431893": {
    "slug": "whitesail-middle-creek",
    "region": 6
@@ -78625,12 +79309,64 @@
    "slug": "dina-creek",
    "region": 7
   },
+  "wsc:300-432687-459615": {
+   "slug": "okanagan-river-oxbows",
+   "region": 8
+  },
   "wsc:300-432687-637835-859898": {
    "slug": "two-forty-creek",
    "region": 8
   },
   "wsc:300-625474-814939-312002": {
    "slug": "whiteswan-lake-outlet-stream",
+   "region": 4
+  },
+  "wsc:300-625474-814939-312002-311267": {
+   "slug": "whiteswan-lake-inlet-stream-r4-near-canal-flats",
+   "region": 4
+  },
+  "wsc:300-625474-814939-312002-323030": {
+   "slug": "whiteswan-lake-inlet-stream-r4-near-canal-flats-2",
+   "region": 4
+  },
+  "wsc:300-625474-814939-312002-431565": {
+   "slug": "whiteswan-lake-inlet-stream-r4-near-canal-flats-3",
+   "region": 4
+  },
+  "wsc:300-625474-814939-312002-454095": {
+   "slug": "whiteswan-lake-inlet-stream-r4-near-canal-flats-4",
+   "region": 4
+  },
+  "wsc:300-625474-814939-312002-460285": {
+   "slug": "whiteswan-lake-inlet-stream-r4-near-canal-flats-5",
+   "region": 4
+  },
+  "wsc:300-625474-814939-312002-516126": {
+   "slug": "whiteswan-lake-inlet-stream-r4-near-canal-flats-6",
+   "region": 4
+  },
+  "wsc:300-625474-814939-312002-521868": {
+   "slug": "whiteswan-lake-inlet-stream-r4-near-canal-flats-7",
+   "region": 4
+  },
+  "wsc:300-625474-814939-312002-523969": {
+   "slug": "whiteswan-lake-inlet-stream-r4-near-canal-flats-8",
+   "region": 4
+  },
+  "wsc:300-625474-814939-312002-564682": {
+   "slug": "whiteswan-lake-inlet-stream-r4-near-canal-flats-9",
+   "region": 4
+  },
+  "wsc:300-625474-814939-312002-626721": {
+   "slug": "whiteswan-lake-inlet-stream-r4-near-canal-flats-10",
+   "region": 4
+  },
+  "wsc:300-625474-814939-312002-694181": {
+   "slug": "whiteswan-lake-inlet-stream-r4-near-canal-flats-11",
+   "region": 4
+  },
+  "wsc:300-625474-814939-312002-746382": {
+   "slug": "whiteswan-lake-inlet-stream-r4-near-canal-flats-12",
    "region": 4
   },
   "wsc:300-751058": {
@@ -78657,9 +79393,21 @@
    "slug": "glacier-creek-r6-6-9",
    "region": 6
   },
+  "wsc:400-536025-597418": {
+   "slug": "hazelwood-creek",
+   "region": 6
+  },
+  "wsc:400-536025-743170": {
+   "slug": "sockeye-creek",
+   "region": 6
+  },
   "wsc:500-530253-147895": {
    "slug": "kelly-creek-r6",
    "region": 6
+  },
+  "wsc:900-053686": {
+   "slug": "capitol-creek",
+   "region": 2
   },
   "wsc:900-053686-249200": {
    "slug": "capitol-trib-1",
@@ -78833,6 +79581,10 @@
    "slug": "west-sundial-creek-trib-1-r2",
    "region": 2
   },
+  "wsc:900-057238": {
+   "slug": "turner-creek",
+   "region": 2
+  },
   "wsc:900-057238-436900": {
    "slug": "turner-creek-trib-1-r2",
    "region": 2
@@ -78854,7 +79606,7 @@
    "region": 2
   },
   "wsc:900-057240": {
-   "slug": "turner-creek-r2-near-port-moody",
+   "slug": "suter-brook-creek-r2",
    "region": 2
   },
   "wsc:900-057240-436900": {
@@ -78862,7 +79614,7 @@
    "region": 2
   },
   "wsc:900-057241": {
-   "slug": "suter-brook-creek",
+   "slug": "slaughterhouse-creek",
    "region": 2
   },
   "wsc:900-057241-999999": {
@@ -78886,7 +79638,7 @@
    "region": 2
   },
   "wsc:900-057243": {
-   "slug": "hutchinson-creek-r2-near-port-moody",
+   "slug": "pigeon-creek",
    "region": 2
   },
   "wsc:900-057243-773100": {
@@ -78962,7 +79714,7 @@
    "region": 2
   },
   "wsc:900-059187": {
-   "slug": "thluk-way-tun-creek",
+   "slug": "aliceville-creek-r2",
    "region": 2
   },
   "wsc:900-059187-358500": {
@@ -78982,7 +79734,7 @@
    "region": 2
   },
   "wsc:900-059188": {
-   "slug": "takaya-creek",
+   "slug": "thluk-way-tun-creek-r2",
    "region": 2
   },
   "wsc:900-059188-880400": {
@@ -78990,7 +79742,7 @@
    "region": 2
   },
   "wsc:900-059189": {
-   "slug": "submarines-creek",
+   "slug": "takaya-creek-r2",
    "region": 2
   },
   "wsc:900-059189-242900": {
@@ -79010,7 +79762,7 @@
    "region": 2
   },
   "wsc:900-059190": {
-   "slug": "simon-creek-r2",
+   "slug": "submarines-creek-r2",
    "region": 2
   },
   "wsc:900-059190-148900": {
@@ -79054,7 +79806,7 @@
    "region": 2
   },
   "wsc:900-059191": {
-   "slug": "nichols-creek-r2",
+   "slug": "simon-creek",
    "region": 2
   },
   "wsc:900-059191-148900": {
@@ -79086,7 +79838,7 @@
    "region": 2
   },
   "wsc:900-059192": {
-   "slug": "crab-creek",
+   "slug": "nichols-creek",
    "region": 2
   },
   "wsc:900-059192-213200": {
@@ -79106,7 +79858,7 @@
    "region": 2
   },
   "wsc:900-059193": {
-   "slug": "cougar-creek-r2",
+   "slug": "crab-trib-3",
    "region": 2
   },
   "wsc:900-059193-046800": {
@@ -79122,7 +79874,7 @@
    "region": 2
   },
   "wsc:900-059194": {
-   "slug": "aliceville-creek",
+   "slug": "crab-creek-r2",
    "region": 2
   },
   "wsc:900-059194-213200": {
@@ -79171,6 +79923,10 @@
   },
   "wsc:900-076392-279500": {
    "slug": "rainbow-trib-1",
+   "region": 2
+  },
+  "wsc:900-078371": {
+   "slug": "tunnel-creek-r2",
    "region": 2
   },
   "wsc:900-078373": {
@@ -79385,8 +80141,12 @@
    "slug": "mashiter-side-channel",
    "region": 2
   },
+  "wsc:900-105574-087851": {
+   "slug": "thunderbird-creek",
+   "region": 2
+  },
   "wsc:900-105574-087851-218737": {
-   "slug": "thunderbird-creek-r2-2",
+   "slug": "newport-creek",
    "region": 2
   },
   "wsc:900-105574-087851-218737-215600": {
@@ -79455,6 +80215,10 @@
   },
   "wsc:920-627155-045026-744802": {
    "slug": "quinsam-diversion",
+   "region": 1
+  },
+  "wsc:950-016367": {
+   "slug": "sheldens-creek-r1",
    "region": 1
   }
  }

@@ -223,9 +223,14 @@ function zonedParts(ms: number, zone?: string): ZonedParts {
  * Local and labelled like `localStamp` (P16); the year is named only when it is not `ref`'s year in the same zone.
  */
 export function shortStamp(ms: number, ref: number, zone?: string): string {
+  return `${shortMoment(ms, ref, zone)} ${zonedParts(ms, zone).tz}`;
+}
+
+/** (T1950) "24 Dec, 21:20" — `shortStamp` without its zone, for a sentence whose neighbour names the zone. */
+export function shortMoment(ms: number, ref: number, zone?: string): string {
   const z = zonedParts(ms, zone);
   const year = z.y === zonedParts(ref, zone).y ? "" : ` ${z.y}`;
-  return `${z.d} ${monthAbbr(z.mo - 1)}${year}, ${pad2(z.h)}:${pad2(z.mi)} ${z.tz}`;
+  return `${z.d} ${monthAbbr(z.mo - 1)}${year}, ${pad2(z.h)}:${pad2(z.mi)}`;
 }
 
 /**
@@ -255,14 +260,15 @@ const startOfDay = (ms: number): number => {
 };
 
 /**
- * The visit moved by `n` days, or the visit unchanged when that would be ahead of `now`.
+ * The visit moved by `n` days, never ahead of `now`: the archive has nothing for tomorrow, and a spot recording a visit that has not
+ * happened is not a spot.
  *
- * REFUSED, NOT CLAMPED: the archive has nothing for tomorrow, and a spot recording a visit that has not happened is
- * not a spot.
+ * A day that has not begun is REFUSED (the visit stays as it was). Today at an hour still to come is `now`: "Today" after 7 pm was set
+ * for yesterday did nothing, and the visit was kept on the wrong day (T1982, r73-photos-1).
  */
 export function shiftVisitDay(at: number, n: number, now: number): number {
   const next = fromBcWall(bcWall(at).getTime() + n * DAY_MS);
-  return next > now ? at : next;
+  return next <= now ? next : startOfDay(next) <= now ? now : at;
 }
 
 /** The visit at hour `h` of its own (B.C.) day, on the hour; never later than `now`. */

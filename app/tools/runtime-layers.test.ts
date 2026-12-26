@@ -24,8 +24,8 @@ const RUNTIME_LAYERS = [
   "trace-here-ring", "trace-join", "trace-join-label", "trace-label", "trace-line-down", "trace-line-up", "trace-name",
   "trace-share", "water-copy-casing", "water-copy-fill", "water-copy-line",
 ];
-/** the files that `addLayer` onto a live map (a marker set, the me dot, the info pins, the salmon circles, a theme change) */
-const ADD_LAYER_FILES = ["markers.ts", "restyle.ts", "useInfo.ts", "useMe.ts", "useSalmonCircles.ts"];
+/** the files that `addLayer` onto a live map (a marker set, the me dot, the info pins, the salmon circles, the stocked lakes, a scanned depth chart, a theme change) */
+const ADD_LAYER_FILES = ["markers.ts", "restyle.ts", "useInfo.ts", "useMe.ts", "useSalmonCircles.ts", "useScan.ts", "useStockedMarks.ts"];
 
 describe("the runtime map layers are the listed ones (T1074, AGENTS 28)", () => {
   it("runtimeStyle builds no layer outside style.json and the list", () => {

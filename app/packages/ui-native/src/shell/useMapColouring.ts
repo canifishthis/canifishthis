@@ -2,14 +2,14 @@
  * WHAT EVERY MAP IS COLOURED BY: the layers choice, the tiles/data pair, the day's status, the lake values, the
  * Conditions colouring and its horizon — decided in `@app/ui` hooks and only gathered here for the Shell (T62 3.4).
  */
-import { chooseLayer, chooseShow, groundOnly, IMAGERY, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
+import { chooseLayer, DFO_GAP_WORDS, dfoGapMap, dfoGapOfMap, RUN_WORDS, now as clockNow, chooseShow, groundOnly, IMAGERY, PRIVATE_LAND_Z, STOCKED_NEAR_Z, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
          type SectionKey, type WaterStatus } from "@app/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { tilesHandles, type GaugeFeed, type RunTimingSource, type WaterSource, type SectionId } from "@app/data";
-import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore } from "@app/ui";
-import { viewBasinAsk, useForecastRow, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
-         useStatusIndex, statusFeed, useHorizon, flowHorizon, useImageryReach,
-         useBookHalves, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, useSalmonHead, type PairingInput, type RegsLayer, type RunSpeciesStore,
+import { tilesHandles, type GaugeFeed, type RunTimingSource, type DepthChartSource, type WaterSource, type SectionId } from "@app/data";
+import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore, type ViewCover } from "@app/ui";
+import { viewBasinAsk, useForecastRow, type ForecastRowState, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
+         useStatusRead, statusFeed, useHorizon, useStandingNotices, flowHorizon, useImageryReach,
+         useBookHalves, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, useStockedMap, useStocking, useDepthCharts, useSalmonHead, type PairingInput, type RegsLayer, type RunSpeciesStore,
          type StatusSource } from "@app/ui";
 import { useMapGuard, type Camera, type TileEndpoints } from "@app/map";
 import { FIELD_HANDOVER_Z, imageryTiles } from "@app/map/colours";
@@ -32,11 +32,20 @@ export const HOME: Camera = { lon: -121.85, lat: 49.15, zoom: 10 };
  * reach sheet for a shape the size of a valley, answering a question nobody asked. Above it
  * the rivers are back and they are what you tap.
  */
+/** What this surface's Layers sheets leave out, by file: the web has no spots (T1607 item 3) and keeps no map offline (T1707). */
+const SURFACE = { ...(SPOTS_HERE ? {} : { spots: false as const }), ...(HAS_CORRIDORS ? {} : { offline: false as const }) };
+
 export const HANDOVER_Z = FIELD_HANDOVER_Z;
+/** (T1934) nothing over the map */
+const BARE: ViewCover = { top: 0, bottom: 0, width: 0, height: 0 };
 
 export function useMapColouring({ source, feed, status, pairing, tiles, layerStore, attribution, mapTab, mapDay,
                                   epoch, settled = true, gearSettled = settled, salmonOnDemand = false,
-                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, frontMap = "browse", searching = false }: {
+                                  runTiming = null, stocking: stockingSource = null, depthCharts: chartSource = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, frontMap = "browse", searching = false, startsAt = HOME, cover = BARE }: {
+  /** (T1852) Where the browse map starts (the address's place, a kept camera): read once, until the map first comes to rest. */
+  startsAt?: Camera;
+  /** (T1934) what stands over the browse map (`useViewBasin`) */
+  cover?: ViewCover;
   /** (T369 D10) the Conditions horizon it opens on (the address's, a recreated activity's); Now when absent. */
   initialHorizon?: Horizon;
   source: WaterSource; feed?: GaugeFeed; status: StatusSource | null; pairing: PairingInput | null;
@@ -55,6 +64,10 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   salmonOnDemand?: boolean;
   /** (T199) The run-timing feed (its own stream, not the release): read the first time the Runs tab is opened. */
   runTiming?: RunTimingSource | null;
+  /** (T200) The stocking feed: read the first time a Facts page or the Facts map is in front. */
+  stocking?: import("./props").ShellProps["stocking"];
+  /** (T1910) The depth charts' index: read the first time a Facts page is in front. */
+  depthCharts?: DepthChartSource | null;
   /** (T1411) the map in front: a water's page over the browse map ("water"), else the browse map; each map's corridor
    *  scene is its own camera's (`useCorridors`) */
   frontMap?: CorridorMap;
@@ -97,7 +110,11 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const hz = useHorizon(initialHorizon);
   // Which side of the handover zoom the camera is on — the one bit of the camera that is render state (see onMoved).
-  const [zoomedOut, setZoomedOut] = useState(HOME.zoom < HANDOVER_Z);
+  const [zoomedOut, setZoomedOut] = useState(startsAt.zoom < HANDOVER_Z);
+  // (T1825) and whether it is further out than private land is drawn from: the key says to zoom in
+  const [landFar, setLandFar] = useState(startsAt.zoom < PRIVATE_LAND_Z);
+  // (T200) and whether the stocked lakes are drawn as numbers there: the key explains what is on the map
+  const [stockedFar, setStockedFar] = useState(startsAt.zoom < STOCKED_NEAR_Z);
   /*
    * THE LAYERS CHOICE (owner 2026-10-21 late, layers menu B): one ground, ONE water colouring for every feature, the
    * Conditions map's ONE quantity (Show: Flow · Level · Temperature — owner 2026-10-22, never two on one ramp) and the
@@ -125,11 +142,11 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // checked, and no tile version to prove the pair with: nothing is coloured, and one quiet line says why
   const unproven = vintage.ok === null && vintage.unproven;
   /*
-   * THE DAY'S STATUS, on the Map tab, from the release's paint (`useStatusIndex`; checked against
+   * THE DAY'S STATUS, on the Map tab, from the release's paint (`useStatusRead`; checked against
    * the release's handles when decoded). Until it has loaded the water stays plain: "not asked" is
    * never drawn as "base".
    */
-  const statusIndex = useStatusIndex(status);
+  const { index: statusIndex, waiting: statusWaiting } = useStatusRead(status);
   const statusOk = statusIndex !== null && paired;
   // THE LAKE MODES' VALUES (Stocked, Depth): the release's lake facts, labelled per tile by the same engine
   const today = useBcToday();   // (T551) B.C.'s today, rolling over at midnight: every "no day picked" below keeps up
@@ -155,6 +172,11 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const [infoPick, setInfoPick] = useState<InfoSegment>("runs");
   const infoDepth = hasDepth && infoPick === "depth";
+  // (T200) the stocked fish: one read for the Facts tab and the Facts map; the Stocked segment is drawn only from a feed that lists lakes
+  const stocking = useStocking({ source: stockingSource, wanted: mapTab === "runs" || infoAsked, epoch });
+  const hasStocked = stocking.feed !== null && Object.keys(stocking.feed.lakes).length > 0;
+  const infoStocked = hasStocked && infoPick === "stocked";
+  const stocked = useStockedMap({ source, feed: stocking.feed, paired, today, on: infoStocked, lakes: lakeFeed });
   /*
    * WHAT EACH LAYER IS COLOURED BY (P12): the quantity, the percentile asked of the panel, the field and every layer's
    * mode, decided in `@app/ui` (`useMapModes`) and only drawn here.
@@ -179,23 +201,23 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T1411) a phone's Corridors row says how many it keeps; the web lists none
   const saved = useCorridorsSaved();
   const corridorsKept = HAS_CORRIDORS ? saved : false;
-  // (T1607 item 3) the shipped web lists no Spots switch (it has no spots: `spotParts.web`)
-  const spotsKept = SPOTS_HERE ? undefined : false;
   const layersView = mapTab === "conditions" ? "conditions" : "map";
-  const layers = useMemo(() => layersVM(layersView, layerChoice, { carries: carried, lakeFile, online: imagery.up, refused: imagery.refused, corridors: corridorsKept, ...(spotsKept === false ? { spots: false as const } : {}) }),
+  const layers = useMemo(() => layersVM(layersView, layerChoice, { carries: carried, lakeFile, online: imagery.up, refused: imagery.refused, corridors: corridorsKept, ...SURFACE }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its two facts are the deps
-    [layersView, layerChoice, carried.stocked, lakeFile, imagery.up, imagery.refused, corridorsKept, spotsKept]);
+    [layersView, layerChoice, carried.stocked, lakeFile, imagery.up, imagery.refused, corridorsKept]);
   /** What the Conditions view shows — ONE quantity, the registry's Show (`effective.show`): map, gauges and chart. */
   // (T1372 item 10) the Info map's Layers sheet: the ground alone (Runs and Depth draw their own colours); the draw above stays the Map's
-  const infoLayers = useMemo(() => layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, refused: imagery.refused, corridors: corridorsKept, ...(spotsKept === false ? { spots: false as const } : {}) }),
+  const infoLayers = useMemo(() => layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, refused: imagery.refused, corridors: corridorsKept, ...SURFACE }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its facts are the deps
-    [layerChoice, carried.stocked, lakeFile, imagery.up, imagery.refused, corridorsKept, spotsKept]);
+    [layerChoice, carried.stocked, lakeFile, imagery.up, imagery.refused, corridorsKept]);
   const sheetLayers = mapTab === "runs" ? infoLayers : layers;
   // (T1378) the ground alone, no Corridors row and no switches: the sheet of the spot location picker (it draws no overlays, and has no
   // menu to open)
-  const groundLayers = useMemo(() => groundOnly(layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, refused: imagery.refused, corridors: false, ...(spotsKept === false ? { spots: false as const } : {}) })),
+  const groundLayers = useMemo(() => groundOnly(layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, refused: imagery.refused, corridors: false, ...SURFACE })),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its facts are the deps
-    [layerChoice, carried.stocked, lakeFile, imagery.up, imagery.refused, spotsKept]);
+    [layerChoice, carried.stocked, lakeFile, imagery.up, imagery.refused]);
+  // (T1825) a water's own maps (Facts' small one and its Map): the ground alone, with a phone's Corridors row; they draw no overlay
+  const waterLayers = useMemo(() => groundOnly(infoLayers), [infoLayers]);
   const flowParam: FlowParam = layers.effective.show;
   // THE HORIZON THIS QUANTITY CAN ANSWER (T1189): Level and Temperature have no forecast, so they answer as Now while the held day is
   // kept; going back to Flow returns to it
@@ -207,9 +229,9 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // EVERY horizon control picks through this: the foot's tiles and the panel header's chips, ONE state
   const pickDay = hz.pick;
   const onChooseLayer = useCallback((id: string) =>
-    setLayerChoice((c) => chooseLayer(c, id, { carries: carried, lakeFile, online: imagery.up, refused: imagery.refused, corridors: corridorsKept, ...(spotsKept === false ? { spots: false as const } : {}) })),
+    setLayerChoice((c) => chooseLayer(c, id, { carries: carried, lakeFile, online: imagery.up, refused: imagery.refused, corridors: corridorsKept, ...SURFACE })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [carried.stocked, lakeFile, imagery.up, imagery.refused, corridorsKept, spotsKept]);
+    [carried.stocked, lakeFile, imagery.up, imagery.refused, corridorsKept]);
   /*
    * (T211) STANDARD / SALMON: the Map tab's regulations, painted from the province's day or from DFO's salmon. The
    * release's salmon is read and handed to the map whatever the toggle says (`useSalmonColour`), so the toggle is a mode
@@ -224,7 +246,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   // (T1029 Q6, T1091) the salmon head, read once for both: the book's halves and this cue
   const salmonTab = mapTab === "map" || searching;
-  const salmonHead = useSalmonHead({ source, paired, statusOk, mapTab: salmonTab, settled });
+  const { head: salmonHead, spoken: salmonSpoken, missing: headMissing } = useSalmonHead({ source, paired, statusOk, mapTab: salmonTab, settled });
   const finfishCue = useFinfishCue({ head: salmonHead, day: mapDay,
                                      enabled: salmonOnDemand && (searching || (mapTab === "map" && layers.effective.water === "regulations")) });
   const salmon = useSalmonColour({ source, paired, statusOk, mapTab: salmonTab, day: mapDay, settled,
@@ -242,6 +264,8 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
                               store: runSpeciesStore, epoch });
   // (T1013) a phone reads the Runs feed ahead, idle after the map is paired: the tab's first open finds it read
   usePrewarmRuns(runTiming, paired);
+  usePrewarmRuns(stockingSource, paired);   // (T200) so a phone at a lake with no line has the stocked fish
+  const depthCharts = useDepthCharts({ source: chartSource, wanted: infoAsked, epoch });
   const runsShown = mapTab === "runs" && runs.feed !== null;
   const regsShown: RegsLayer = regsLayer === "salmon" && salmonOffered && salmon.feed !== null ? "salmon" : "standard";
   const salmonLoading = regsLayer === "salmon" && salmonOffered && salmon.loading;
@@ -255,14 +279,15 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T1501) only the Corridors layer draws them
   const corridors = useCorridors({ layer: layers.effective.corridors, front: frontMap });
   const mm = useMapModes({ tab: mapTab, flowParam, horizon, zoomedOut, paired, statusOk,
-                           water: layers.effective.water, groups: layers.effective.groups, infoDepth,
+                           waiting: !mixedPair && !unproven && (!paired || statusWaiting),
+                           water: layers.effective.water, groups: layers.effective.groups, infoDepth, infoStocked, stockedFar,
                            basemap: layers.effective.basemap, imageryUp: imagery.up, heldHere: corridors.heldHere, corridorsDrawn: corridors.draw !== null, satelliteOff: !satelliteOn,
                            salmon: regsShown === "salmon", runs: runsShown, runsField: runs.facts?.hasField === true });
   /** (T1296) whether the map is asked what it draws: BrowseHost's own condition for wiring `onDepthFine` (the Info tab, its
    *  lake mode on Depth), so the answer is held exactly while it is asked */
   const depthAsked = mapTab === "runs" && mm.modes.lake === "surveyed";
   /** (T1296) `fine`: the Depth key adds the shallow lakes' line and steps (only on the Depth map, only while the map draws them) */
-  const depthSegment = { has: hasDepth, file: lakeColour.file, sheets: lakeFeed?.facts.sheets ?? 0, fine: depthAsked && depthFineDrawn };
+  const depthSegment = { has: hasDepth, file: lakeColour.file, again: lakeColour.again, sheets: lakeFeed?.facts.sheets ?? 0, fine: depthAsked && depthFineDrawn };
   // (T1296) every start or stop of the asking drops the answer (Depth picked or left, the tab changed, the pairing lost): the
   // next ask starts afresh, and a late answer that landed while not asked never lights the line on the way back
   useEffect(() => { noteDepthFine(false); }, [depthAsked]);
@@ -285,7 +310,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    * water's Conditions view asks its OWN group (`useWaterBasin`), never this one. Asked on a proven pair only, as the
    * standings are: the conditions file it reads is then already being opened for them, so it adds no fetch of its own.
    */
-  const view = useViewBasin(source, mm.onConditions && paired, HOME);
+  const view = useViewBasin(source, mm.onConditions && paired, startsAt, cover);
   /*
    * (T1189) THE MAP GROUP'S FORECAST ROW, for the Conditions foot (the sentence, a tile per day, the key): its standing on Now and
    * each forecast day, from the gauge feed the map already holds (no second fetch). A tap on a tile is `pickDay`, the day
@@ -294,8 +319,12 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const viewAsk = useMemo(() => viewBasinAsk(view.viewBasin, view.viewBasinError),
                           [view.viewBasin, view.viewBasinError]);
-  const forecastRow = useForecastRow({ source, feed, basin: viewAsk, quantity: mm.standingParam, horizon,
+  const days = useForecastRow({ source, feed, basin: viewAsk, quantity: mm.standingParam, horizon,
                                        enabled: mm.horizonsShown && paired, epoch });
+  // (T2005) one lost file takes the days, the group they are of and the map's colours: the foot's one Try again asks for all three
+  const { again: viewAgain } = view, { again: colourAgain } = cond;
+  const forecastRow = useMemo((): ForecastRowState => (days.state === "failed"
+    ? { ...days, again: () => { days.again?.(); viewAgain(); colourAgain(); } } : days), [days, viewAgain, colourAgain]);
   /*
    * THE DAY'S STATUS, ONLY on a proven pair with an index that matched (`statusOk`) (`statusFeed`): the map is handed
    * the index and the day and labels each tile as it arrives (colour-latency AP — no `idle`, no round trip through
@@ -327,11 +356,22 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T759) the stripe's labels ride the salmon facts already held; the map draws them in the Salmon view only
   const issueFeed = useIssueColour({ source, facts: salmon.facts, mapTab: mapTab === "map" });
   // (T1029 Q6) the rule book's one-half closures: the salmon head alone, so a cold Standard map draws them (no slice read)
+  // (T1820) each fault the map stands with now: its line, null once it is fixed (on any tab), undefined where this tab does not draw it or it is still loading
+  const gap = dfoGapOfMap(salmonSpoken, headMissing || salmon.missing, clockNow());
+  // (T367) on the Runs tab, why nothing is painted; (T1401) only while Runs is the picked segment: the Depth segment draws no run timing
+  const runsProblem = runsBannerProblem(mapTab, infoDepth || infoStocked, runs.problem);
+  const standing = useStandingNotices([
+    { id: "dfo", text: gap ? (regsDrawn ? dfoGapMap(gap) : undefined) : salmonSpoken ? null : undefined },
+    { id: "gear", text: method.missing ? (regsDrawn ? DFO_GAP_WORDS.map.gear : undefined) : method.feed ? null : undefined },
+    { id: "runs", text: runsProblem ? RUN_WORDS[runsProblem] : !runs.problem && runs.feed ? null : undefined },
+  ]);
   const halvesFeed = useBookHalves({ head: salmonHead, paired, mapTab: mapTab === "map" });
   // (T1038) `setHorizon`: the horizon set as a start sets it (`initialHorizon`), not a chip's pick (which may move the quantity)
-  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, infoDepth, chooseInfo: setInfoPick, imagery, layers, sheetLayers, infoLayers, groundLayers,
+  return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, landFar, setLandFar, stockedFar, setStockedFar, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed: stocked.lakes, depthSegment, infoDepth, infoStocked, hasStocked, stockedState: stocked.state, stockedMarks: infoStocked && mapTab === "runs" ? stocked.marks : null, chooseInfo: setInfoPick, imagery, layers, sheetLayers, waterLayers, groundLayers,
            flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, gearMarked,
+           // (T1748, T1820) what the map draws without: DFO's closures, the gear marks, the run timing
+           standing,
            regsLayer: keyLayer,
            setRegsLayer, salmonFacts: salmon.facts,
            // (T377) the regulations class the key shows alone (null: all), and the key's tap
@@ -339,18 +379,15 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
            // (T1652) the map draws the regulations now (the Map tab, a matched index, no other water colouring)
            regsDrawn,
            // (T199, T261) the run timing: offered (the Runs tab), its state, and what the map paints (on Runs only)
-           runsOffered, runs, runsFeed: runsShown ? runs.feed : null,
-           // (T367) on the Runs tab, why nothing is painted: the bar over the map (`PairBanner`); (T1401) only while Runs is the picked
-           // segment: the Depth segment draws no run timing, so its map is not "not drawn" for that reason
-           runsProblem: runsBannerProblem(mapTab, infoDepth, runs.problem),
+           stocking, depthCharts, runsOffered, runs, runsFeed: runsShown ? runs.feed : null,
            viewBasin: view.viewBasin, viewBasinError: view.viewBasinError, noteView: view.noteView, corridors,
            // (T1189) the map group's forecast row, while a day can be picked (else null: nothing drawn)
            forecastRow: mm.horizonsShown && paired ? forecastRow : null };
 }
 
 /** (T1401) the run-timing fault the bar over the map says: on the Info tab while Runs is the picked segment, never under Depth (no run timing is drawn there) */
-export function runsBannerProblem<P>(mapTab: string, infoDepth: boolean, problem: P): P | null {
-  return mapTab === "runs" && !infoDepth ? problem : null;
+export function runsBannerProblem<P>(mapTab: string, lakesOnly: boolean, problem: P): P | null {
+  return mapTab === "runs" && !lakesOnly ? problem : null;
 }
 
 export type MapColouring = ReturnType<typeof useMapColouring>;

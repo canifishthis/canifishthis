@@ -35,8 +35,8 @@
  * Safe areas are the app's (`apps/mobile` App.tsx wraps everything in a SafeAreaView); the frame adds none of its own.
  */
 import { createContext, useContext, useRef } from "react";
-import { WATER_TITLE_WORDS } from "@app/core";
-import { tabsAsRail, useLayoutClass, useWindowClass } from "@app/ui";
+import { LayoutWidthContext, tabsAsRail, twoSides, useLayoutClass, useWindowClass, WindowWidthContext, type TwoSides } from "@app/ui";
+import { usePageHeight } from "./lowWindow";
 import { Animated, View, type StyleProp, type ViewStyle } from "react-native";
 import { Selectable, Text } from "./Text";
 import { FaceBar, type Face } from "./Faces";
@@ -118,16 +118,8 @@ export function WaterFrame({ palette, face, onBack, backLabel, title, bleed = fa
  * face (two lines at most — more at the OS's larger text, T40), and beside it whatever the view puts there (the regs header's date pill).
  * `name` null: the row is held empty (the name is still loading) so nothing under it moves when it arrives.
  */
-/** (T224) the line under a name that is not the official one: where it came from */
-const WATER_NAME_SOURCE = WATER_TITLE_WORDS.nameSource;
-
-export function WaterTitle({ name, palette, source = null, children }: {
+export function WaterTitle({ name, palette, children }: {
   name: string | null; palette: Palette;
-  /**
-   * (T224) Where the name came from when it is not the official (gazetted) one ("City of Abbotsford stream layer"),
-   * said under it. Null: an official name, nothing said.
-   */
-  source?: string | null;
   /** Beside the name, right-aligned. */
   children?: React.ReactNode;
 }) {
@@ -147,7 +139,7 @@ export function WaterTitle({ name, palette, source = null, children }: {
           style={{ minHeight: place === null ? WATER_FRAME.titleHeight
                      : Math.max(WATER_FRAME.titleHeight, (TYPE.headerName.lineHeight + 2 * TYPE.metaSemi.lineHeight) * scale), paddingLeft: WATER_FRAME.gutter, paddingRight: 8, gap: 8,
                    flexDirection: "row", alignItems: "center" }}>
-      {(source || where || place !== null) && name ? (
+      {(where || place !== null) && name ? (
         <View style={{ flex: 1 }}>
           <Text selectable accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
                 style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
@@ -158,10 +150,6 @@ export function WaterTitle({ name, palette, source = null, children }: {
           {where && (
             <Text testID="water-same-name" maxFontSizeMultiplier={CAPPED_SCALE}
                   style={[TYPE.metaSemi, { color: palette.sub }]}>{where}</Text>
-          )}
-          {source && (
-            <Text testID="water-name-source" maxFontSizeMultiplier={CAPPED_SCALE}
-                  style={[TYPE.meta, { color: palette.sub }]}>{WATER_NAME_SOURCE(source)}</Text>
           )}
         </View>
       ) : (
@@ -205,9 +193,28 @@ export const SPLIT_MAP_MIN_HEIGHT = 360;
 export function useWaterMapSplit(): boolean {
   return useLayoutClass() !== "phone";
 }
+/** (T2024) How a page with a map stands here (`twoSides`): the Map tab and Facts ask the same rule. */
+export function useTwoSides(): TwoSides {
+  return twoSides(useContext(LayoutWidthContext) ?? 0, usePageHeight(), useInPane());
+}
+/** (T2024) Is this a pane of a computer's page (T1630)? Its own width is then less than the window's. */
+export function useInPane(): boolean {
+  const width = useContext(LayoutWidthContext), window = useContext(WindowWidthContext);
+  return window !== null && width !== null && width < window;
+}
 /** The report link, drawn by the text column in a split (`WaterMap` owns the link's words). */
 export const SplitReportContext = createContext<React.ReactNode>(null);
 export const useSplitReport = () => useContext(SplitReportContext);
+
+/** (T1817, owner 2026-12-25: "Sideways could create 2 column? ") The same two sides on a phone held sideways: half each, edge to edge, no frame round the map. */
+export function SidewaysSplit({ palette, text, map, testID }: { palette: Palette; text: React.ReactNode; map: React.ReactNode; testID?: string }) {
+  return (
+    <View testID={testID} style={[COLUMN, { flex: 1, flexDirection: "row", backgroundColor: palette.card }]}>
+      <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>{text}</View>
+      <View style={{ flex: 1, minWidth: 0, borderLeftWidth: 1, borderLeftColor: palette.line2 }}>{map}</View>
+    </View>
+  );
+}
 
 /** The split's two sides on the frame's column and gutter: `text` first in the tree (tab order: tabs, text, map). */
 export function WaterSplit({ palette, text, map, testID }: {

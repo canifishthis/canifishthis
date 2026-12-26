@@ -284,20 +284,53 @@ def _items_of(ef, water: str) -> List[str]:
 def close_matches(ef, report) -> Dict[str, object]:
     """(T759, owner 2026-11-15: "close match needs confirming") fingerprint -> the curated place a `drift` row is read
     as: its TOP candidate (`entries._candidates`, same water, score >= 0.5), when no row of today's page joins that place
-    exactly and no earlier drift row (page order) took it. Its rule APPLIES there — and the row stays an issue (`drift`)
-    until the owner confirms the wording in DFO review. A drift row whose top candidate is taken stays unplaced (its
-    rules held) and is an `unmatched` issue (`near_place_taken`)."""
+    exactly and no earlier drift row (page order) took it. Its rule APPLIES there (`guessed`: an opening only where the
+    words are almost the same) — and the row stays an issue (`drift`) until the owner confirms the wording in DFO review.
+    (T1677) Where the top one is taken, a later one is read only when its words are almost the same (`entries.sure`); a
+    place on the OTHER SIDE of its landmark (`entries.side_of`) is never one. Else the row stays unplaced (its rules
+    held) and is an `unmatched` issue (`near_place_taken`)."""
+    from pipeline.regs.dfo_salmon.entries import side_of, sure
     by_id = {l.location_id: l for l in ef.locations}
     taken = {o.location_id for o in report.outcomes if o.status in ("ok", "revived", "section_moved") and o.location_id}
     out: Dict[str, object] = {}
     for o in report.outcomes:
         if o.status != "drift" or not o.candidates:
             continue
-        lid = o.candidates[0]["location_id"]
-        if lid in taken or lid not in by_id:
+        near = [c for c in o.candidates if {side_of(o.specific_area), side_of(c["specific_area"])} != {"up", "down"}]
+        for i, c in enumerate(near):
+            lid = c["location_id"]
+            if lid in taken or lid not in by_id or (i and not sure(o.specific_area, c)):
+                continue
+            taken.add(lid)
+            out[o.fingerprint] = by_id[lid]
+            break
+    return out
+
+
+#: (T1677) what the owner is told a guessed place gives
+GUESS_GIVES = "a guess (the words are not almost the same): what it closes is closed there, what it opens reads \"check DFO\""
+#: (T1677) the `review_reason` of a row that would open a fish on a guessed place (never shown: the row's words are)
+GUESSED = "the row's place is a guess: DFO's words are not almost the same as the place's"
+
+
+def guessed(rules: Sequence[dict], outcome, location_id: str) -> List[dict]:
+    """(T1677, owner 2026-12-22, yes to "Let a guess open salmon only when the words are almost the same. If not, keep the
+    warning and wait for you.") A close-matched row's rules as its place gets them. Words almost the same (`entries.sure`):
+    as they are. Else what the row closes stays closed, and a rule that lets anyone fish becomes an unread row
+    (`deliver.salmon.unread_row`): "check DFO" for its fish on its days, its size and other sub-rules said in its words."""
+    from pipeline.regs.dfo_salmon.entries import sure
+    c = next(c for c in outcome.candidates if c["location_id"] == location_id)
+    if sure(outcome.specific_area, c):
+        return list(rules)
+    out = []
+    for r in rules:
+        if r.get("within"):
             continue
-        taken.add(lid)
-        out[o.fingerprint] = by_id[lid]
+        if (r.get("take") or 0) > 0 or r.get("may_target"):
+            said = [r["verbatim"], *(s["verbatim"] for s in rules if s.get("within") == r["rule_id"])]
+            r = {**{k: v for k, v in r.items() if k not in ("take", "may_target", "origin", "lengths", "period")},
+                 "type": "advisory", "review_reason": GUESSED, "verbatim": "; ".join(dict.fromkeys(said))}
+        out.append(r)
     return out
 
 
@@ -319,7 +352,8 @@ def join(slug: str, ef, typed: dict, locations: Sequence, report, close: Optiona
         if hit is not None:
             from pipeline.regs.dfo_salmon.quota import mark_shared, pool_of
             # (T787) only the rows in force: a hidden row (a commented-out table) answers nothing
-            rules.setdefault(hit.location_id, []).extend(mark_shared(S.in_force(loc["rules"]), pool_of(hit)))
+            own = loc["rules"] if fp in index else guessed(loc["rules"], outcome[fp], hit.location_id)
+            rules.setdefault(hit.location_id, []).extend(mark_shared(S.in_force(own), pool_of(hit)))
             if fp not in close:
                 continue
         if fp.startswith("page:"):
@@ -425,16 +459,18 @@ def unplaced_notice(u: dict, applied: Optional[str] = None) -> dict:
     act = QUEUE_ACTION.format(slug=slug)
     banner = BANNER.format(water=u["water"] or "the water", until="it is matched to a place in DFO review")
     if applied:
-        c = u["candidates"][0]
+        from pipeline.regs.dfo_salmon.entries import sure
+        c = next(c for c in u["candidates"] if c["location_id"] == applied)
+        gives = "whose answer it now gives" if sure(u["scope"], c) else GUESS_GIVES
         return {"key": f"dfo-drift:{slug}:{u['fingerprint']}", "urgent": True,
                 "text": f"DFO Region {slug}: new wording on {u['water']}: {u['scope']!r} — read as {applied} "
-                        f"({c['score']:.2f}), whose answer it now gives; "
+                        f"({c['score']:.2f}), {gives}; "
                         + BANNER.format(water=u["water"], until="you confirm it in DFO review")
                         + f". Confirm (or refute) it in DFO review after: {act}"}
     if u["kind"] == "drift" and u["candidates"]:
         c = u["candidates"][0]
         text = (f"DFO Region {slug}: new wording on {u['water']}, likely {c['location_id']} ({c['score']:.2f}) — "
-                f"{held} ({c['location_id']} is held by another row today); {banner}. Confirm in DFO review after: "
+                f"{held} ({c['location_id']} is held by another row today, or is on the other side of its landmark); {banner}. Confirm in DFO review after: "
                 f"{act}")
     elif u["kind"] == "new_water":
         text = (f"DFO Region {slug}: a water no entry knows, {u['water']!r}: {u['scope']!r} — {held}; no section "
@@ -547,11 +583,12 @@ def drawn(loc) -> bool:
 
 
 def curated_pieces(ef) -> set:
-    """(T759) every closed-area piece id the curated places' OWN stored wording names (`closures.derive` over every
-    place, active or dormant) — the pieces the release can bind. A piece of today's row outside it is a closed area DFO
-    reworded inside its place (`closed_area_unbound`)."""
-    from pipeline.regs.dfo_salmon.closures import derive, piece_id
-    return {piece_id(e["water_id"], a["key"]) for e in derive([l.to_dict() for l in ef.locations]).values()
+    """(T759) every closed-area piece id the ACTIVE curated places' own stored wording names — the pieces the release can
+    bind (`closures.build_pieces` builds from the same). (T1677) A dormant wording's piece is not in the release, so one
+    that comes back on DFO's page (Pinkut Creek on Babine Lake) is told. A piece of today's row outside it is a closed
+    area the release has no place for (`closed_area_unbound`)."""
+    from pipeline.regs.dfo_salmon.closures import _active_entries, piece_id
+    return {piece_id(e["water_id"], a["key"]) for e in _active_entries([l.to_dict() for l in ef.locations])
             if e.get("water_id") for a in e["areas"]}
 
 
@@ -567,7 +604,7 @@ def issues_of(slug: str, ef, typed: dict, found: Sequence, unplaced: Sequence[di
       drift      a row read as a close match (`close_matches`: its rule applies there, `place`), or one joining a
                  PROPOSED variant (`confirmed` false: `place` = the place it rewords) — clears when the owner confirms
                  the wording in DFO review (the variant's `duplicate_confirmed` true) and the next run reads it.
-      closed_area_unbound  a closed area today's row names that no curated wording names (`curated_pieces`): DFO
+      closed_area_unbound  a closed area today's row names that no curated wording in use names (`curated_pieces`): DFO
                  reworded a closed area inside a place — the old piece id left the feed, the new one binds nothing.
 
     A `new_water` row (no curated water) goes to `no_water`: no section can show it. Returns (waters: {water_id: {r,
@@ -627,7 +664,7 @@ def issues_of(slug: str, ef, typed: dict, found: Sequence, unplaced: Sequence[di
                  "water": row.water, "area": area.get("item") or area.get("words") or "", "rows": [rule["verbatim"]],
                  "piece": lid}
         add(w, issue)
-        tell(w, issue, "a closed area no curated wording names (DFO reworded it inside its place)",
+        tell(w, issue, "a closed area no curated wording in use names (DFO reworded it inside its place, or went back to older words)",
              "you place the closed area in DFO review")
     for got in waters.values():
         got["list"].sort(key=lambda i: i["key"])
@@ -714,10 +751,10 @@ def _set_bucket(reg: dict) -> None:
 
 def page_texts(html: str, slug: str) -> List[str]:
     """(T320) THE PAGE'S GENERAL TEXT: every sentence above the table (the header, the "unless otherwise stated" lines),
-    the section banners and the notes under the table — what the feed does NOT read into rules, in page order."""
-    from pipeline.regs.dfo_salmon.parse import parse_region
+    the section banners, the notes in the table, (T1677) its caption and all below it (`parse.text_outside`) — what the feed does NOT read into rules, in page order."""
+    from pipeline.regs.dfo_salmon.parse import parse_region, text_outside
     p = parse_region(html, slug)
-    out = [*p.preamble, *(s.title for s in p.sections), *(n.get("text") or "" for n in p.notes)]
+    out = [*p.preamble, *(s.title for s in p.sections), *(n.get("text") or "" for n in p.notes), *text_outside(html)]
     return list(dict.fromkeys(t for t in out if t))
 
 
@@ -737,9 +774,11 @@ def _read_texts(slug: str, html: str, reg: dict, was: dict, notices: List[dict])
     if old and texts != old:
         gone = [t for t in old if t not in texts]
         new = [t for t in texts if t not in old]
-        d = hashlib.sha256("\n".join(texts).encode("utf-8")).hexdigest()[:16]
+        # (T1966) the text before, with the time that page came, and the text now: words put back are told again
+        d, before = (hashlib.sha256(t.encode("utf-8")).hexdigest()[:16]
+                     for t in ("\n".join(texts), "\n".join(old) + "\x00" + (was.get("changed") or "")))
         lines = [f"- was: {t}" for t in gone] + [f"+ now: {t}" for t in new]
-        notices.append({"key": f"dfo-text:{slug}:{d}", "urgent": True,
+        notices.append({"key": f"dfo-text:{slug}:{before}>{d}", "urgent": True,
                         "text": f"DFO Region {slug}: the page's general text changed — review the header; the feed "
                                 f"reads no rule from it ({len(gone)} gone, {len(new)} new)\n" + "\n".join(lines)})
     reg["texts"] = texts
@@ -865,6 +904,7 @@ def run(out: Path, *, fetcher: Fetcher, regions: Optional[Sequence[str]] = None,
         except Exception as exc:                               # noqa: BLE001 — a page that failed keeps its last answers
             # (T851) the last answers stand; `stale` only once the last good read is older than STALE_AFTER_HOURS
             reg["stale"], reg["failures"] = stale_at(was.get("checked"), at), int(was.get("failures") or 0) + 1
+            reg["held"] = was.get("held")                      # (T1677) a page that could not be read is still unread
             unread[slug] = "stale"
             locs.update(_carry(prev, slug, verdicts, gears))
             unplaced.extend(u for (r, _), u in prev_unplaced.items() if r == slug)

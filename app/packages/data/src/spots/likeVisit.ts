@@ -20,6 +20,7 @@
 import { bcHour, bcNow, recordOfOtherDay, reported, DAY_HORIZONS, LIKE_RAIN_DAYS, shiftDay, wallIso, type LikeConditions } from "@app/core";
 import { spotReadingFigure } from "./words";
 import { dayFlowOf, dayFlowStation, readingIsTheDays } from "./dayFlow";
+import { atItsHour } from "./hourFlow";
 import { reading } from "../panel";
 import type { VisitSpot } from "./model";
 
@@ -35,7 +36,7 @@ export interface WeatherAhead {
 type IndexRow = Parameters<typeof reading>[0];
 export interface LikeIndex { fetchedAt?: string; stations: Readonly<Record<string, IndexRow>> }
 
-/** What was last fetched for one spot, each half with when it was fetched (device time). */
+/** What was last fetched for one spot, each half with when it was fetched: the weather by the device's clock, the flow by its index's own time (T2030). */
 export interface LikeFetched {
   weather: WeatherAhead | null;
   weatherAt: number | null;
@@ -67,9 +68,11 @@ export function visitHour(spot: Pick<VisitSpot, "visitedAt">): string {
 }
 
 /** The visit's conditions, from the frozen record only. */
-export function visitConditions(spot: VisitSpot): LikeConditions {
+export function visitConditions(visit: VisitSpot): LikeConditions {
+  const spot = atItsHour(visit);   // (T1927)
   const station = likeStation(spot);
-  const row = station ? spot.panel?.rows.find((r) => r.station === station) : undefined;
+  // (T1927) never a panel of another time than the reading: the evening's, or one filled in later as the whole day's mean
+  const row = station && !spot.panelLate && spot.panelDay?.state !== "day" ? spot.panel?.rows.find((r) => r.station === station) : undefined;
   const r = spot.reading;
   // the panel was asked in discharge (capture.ts `panelFor`); a bare reading's percentile is a flow only when the
   // reading shows a discharge (core `shownParameter` through `spotReadingFigure`, T106) — a legacy spot that declares
@@ -99,7 +102,7 @@ export function visitConditions(spot: VisitSpot): LikeConditions {
 /**
  * THE ONE READ OF A STATION'S COMING FLOW for the strip: its discharge percentile now, keyed by the index's own day
  * (`fetchedAt`; the device's day when it carries none), and each forecast day's — `aheadDays` keyed by its own dates
- * (T171), else, on a feed from before it, the four horizons by the index's day. With the model behind each forecast
+ * (T171), else, on a feed from before it, the four horizons counted from now. With the model behind each forecast
  * day. Null when the station is not in the index — the feed does not carry it.
  */
 export function flowAhead(index: LikeIndex, station: string, now: number):
@@ -109,8 +112,10 @@ export function flowAhead(index: LikeIndex, station: string, now: number):
   const base = indexDay(index, now);
   const days = row.aheadDays;
   if (!days) {
-    return { flow: Object.fromEntries(DAY_HORIZONS.map((h) => [wallIso(shiftDay(base, h)),
-                                                               reading(row, "discharge", h)])), models: {} };
+    const today = bcNow(now);   // (T1689) the index's days ahead count from now (`ageIndex`), not from when it was published
+    return { flow: { [wallIso(today)]: null, [wallIso(base)]: reading(row, "discharge", 0),
+                     ...Object.fromEntries(DAY_HORIZONS.filter((h) => h > 0).map((h) => [wallIso(shiftDay(today, h)),
+                                                               reading(row, "discharge", h)])) }, models: {} };
   }
   const flow: Record<string, number | null> = { [wallIso(base)]: reading(row, "discharge", 0) };
   const models: Record<string, FlowModel> = {};
@@ -130,8 +135,13 @@ export function flowAhead(index: LikeIndex, station: string, now: number):
 
 /** The B.C. day the index's horizons count from (a wall-clock date): its own `fetchedAt`, else now. */
 function indexDay(index: LikeIndex, now: number): Date {
+  return bcNow(indexTime(index) ?? now);
+}
+
+/** When the index was fetched (its own `fetchedAt`); null: it does not say. */
+function indexTime(index: LikeIndex): number | null {
   const t = index.fetchedAt ? Date.parse(index.fetchedAt) : NaN;
-  return bcNow(Number.isFinite(t) ? t : now);
+  return Number.isFinite(t) ? t : null;
 }
 
 /** The coming days' conditions, out of what was last fetched; a day it does not reach is a day of nulls. */
@@ -146,15 +156,12 @@ export function comingConditions(f: LikeFetched, days: readonly string[], hour: 
     const got = before.map((b) => f.weather!.days.find((x) => x.date === b)?.precipMm ?? null);
     return got.every((v) => v !== null) ? got.reduce((s, v) => s + v!, 0) : null;
   };
-  // (T284) a day no forecast reaches carries TODAY's reading forward — said so, and counted for less (core `likeDay`);
-  // "weather only" is for a station with no reading at all
-  const nowFlow = f.flowNow ? f.flow?.[f.flowNow] ?? null : null;
+  // (T1989, owner 2026-12-25 "Only the weather") a day no forecast reaches has no flow, as the river's own page says ("No estimate"):
+  // never today's reading again, which called a day great while a flood came
   return days.map((date) => {
     const h = f.weather?.hours.find((x) => x.at === `${date}T${hour}`);
     const by = f.flowModels?.[date];
-    const own = f.flow?.[date] ?? null;
-    const carried = own === null && nowFlow !== null;
-    return { date, flow: own ?? nowFlow, ...(carried ? { flowCarried: true } : {}),
+    return { date, flow: f.flow?.[date] ?? null,
              ...(by ? { flowModel: by.model, flowLowWater: !!by.lowWater } : {}),
              tempC: h?.tempC ?? null, rainMm: rainOf(date), windKph: h?.windKph ?? null, cloudPct: h?.cloudPct ?? null,
              pressureHpa: h?.pressureHpa ?? null };
@@ -164,7 +171,8 @@ export function comingConditions(f: LikeFetched, days: readonly string[], hour: 
 /** The ports a fetch needs. Both optional: a missing one leaves its half as last fetched. */
 export interface LikeSources {
   weather?: { ahead?(lat: number, lon: number): Promise<WeatherAhead | null> };
-  feed?: { index(): Promise<LikeIndex | null> };
+  /** `toKeep` (T1951): the forecast is kept as fetched now, so a saved index never stands in */
+  feed?: { index(): Promise<LikeIndex | null>; toKeep?(): { index(): Promise<LikeIndex | null> } };
 }
 
 /**
@@ -176,7 +184,7 @@ export async function fetchLike(spot: VisitSpot, had: LikeFetched, src: LikeSour
   const station = likeStation(spot);
   const [w, idx] = await Promise.all([
     src.weather?.ahead ? src.weather.ahead(spot.lat, spot.lon).catch(reported(null)) : Promise.resolve(null),
-    station && src.feed ? src.feed.index().catch(reported(null)) : Promise.resolve(null),   // (T368) shown offline; reported unless offline
+    station && src.feed ? (src.feed.toKeep?.() ?? src.feed).index().catch(reported(null)) : Promise.resolve(null),   // (T368) shown offline; reported unless offline
   ]);
   const flowAsked = !!(station && src.feed);
   const ahead = idx && station ? flowAhead(idx, station, now) : undefined;
@@ -186,7 +194,9 @@ export async function fetchLike(spot: VisitSpot, had: LikeFetched, src: LikeSour
     flow: flow !== undefined ? flow : had.flow,
     ...(ahead === undefined ? (had.flowModels !== undefined ? { flowModels: had.flowModels } : {})
       : { flowModels: ahead?.models ?? null }),
-    flowAt: flow !== undefined ? now : had.flowAt,
+    // (T2030) the index's own time, not the time of this read: with no signal it is the saved one, and a flow of three days ago was said to
+    // be "checked just now". Never later than now (a phone whose clock is behind)
+    flowAt: flow !== undefined ? Math.min(indexTime(idx!) ?? now, now) : had.flowAt,
     flowNow: flow === undefined ? had.flowNow ?? null : flow ? wallIso(indexDay(idx!, now)) : null,
   };
   return { fetched, offline: (!!src.weather?.ahead && !w) || (flowAsked && !idx) };

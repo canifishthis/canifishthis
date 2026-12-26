@@ -18,8 +18,8 @@ With no atlas registry on the machine (CI) the registry checks are skipped and t
 
 THE PROBLEM THIS SOLVES. Three artifacts in this repo are GENERATED but COMMITTED: a slow,
 expensive pass produces them, a human reviews them, and from then on everything downstream
-just reads the file. The gauge match (`data/curated/gauges/matches.json`) is the built one; stocking and bathymetry
-want the same shape.
+just reads the file. The gauge match (`data/curated/gauges/matches.json`) is the built one; bathymetry wants
+the same shape.
 
 That is the right design — matching a station to a river needs 2.8 GB of pickled geometry
 and a completed build, and BC commissions a handful of gauges a year, so re-deriving it on
@@ -120,9 +120,9 @@ class Artifact:
 
 #: Every artifact that is generated once, reviewed by a human, and then only read.
 #:
-#: the gauge match (`CURATED.gauges.matches`) is live. The other two are NOT BUILT (bathymetry's is declared, not written
-#: yet; stocking's is not wired, its roster has no writer) — they are named here on purpose, so the day somebody wires the FIDQ or bathymetry fetch the freshness gate is
-#: already waiting for them rather than being remembered afterwards. A missing file reports
+#: the gauge match (`CURATED.gauges.matches`) is live. Bathymetry's is NOT BUILT (declared, not
+#: written yet): it is named here on purpose, so the day somebody wires its fetch the freshness gate is
+#: already waiting for it rather than being remembered afterwards. A missing file reports
 #: as `not built` and never fails CI.
 ARTIFACTS = [
     Artifact(
@@ -147,17 +147,6 @@ ARTIFACTS = [
         regenerate="python -m pipeline.gauges.generate.waterbody_type",
         roster_ids="station",
         frozen_ids="stations.*",
-    ),
-    Artifact(
-        name="stocking waterbody match",
-        roster=SOURCE / "bc_stocked_waterbodies.json",
-        # NOT WIRED (T1192 review): `pipeline.bathymetry.accept --set stocking` writes `CURATED.stocking.matches` as
-        # `matches[].chart_id` = FIDQ `wbody_id` (`stocking.propose`), but no fetcher writes this roster, so its
-        # `waterbody_id` is not shown to be the same id; wire it with the roster's writer (ticket T1192)
-        frozen=None,
-        regenerate="python -m pipeline.stocking.generate.match  (not wired yet)",
-        roster_ids="waterbody_id",
-        frozen_ids="waterbodies.waterbody_id",
     ),
     Artifact(
         name="bathymetry sheet match",

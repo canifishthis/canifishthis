@@ -1,6 +1,7 @@
+import { runsTable } from "./infoRuns";
 import { describe, expect, it } from "vitest";
 import { checkRunTiming, countHeight, inWaterOn, MONTH_PENTADS, parseRunTimingIndex, pentadDay, pentadLabel, pentadOf,
-         restoreRunSpecies, runCounts, sliderKey, runSheet, runSpecies, RunTimingFacts, saveRunSpecies, slotFor, slotsFor,
+         restoreRunSpecies, runCounts, runDates, sliderKey, runSheet, runSpecies, RunTimingFacts, saveRunSpecies, slotFor, slotsFor,
          RUN_WORDS, seasonPeak, speciesList, type PaintDoc, type RunsDoc } from "./runTiming";
 
 const SLOTS = ["Chinook", "Chum", "Coho", "Pink (even)", "Pink (odd)", "Sockeye", "Steelhead"];
@@ -108,27 +109,65 @@ describe("run timing", () => {
   });
 
   it("sizes a run from DFO's counts only: bars on the log scale, the latest, a trend from six years", () => {
-    expect(runCounts(runs.runs[0]!)).toBeNull();                       // a PSF run: no counts, never guessed
-    const c = runCounts(runs.runs[1]!)!.series[0]!;
+    expect(runCounts(runs.runs[0]!, 2026)).toBeNull();                       // a PSF run: no counts, never guessed
+    const c = runCounts(runs.runs[1]!, 2026)!.series[0]!;
     expect(c.latest).toBe("Latest count 2,900 (2022)");
     expect(c.trend).toBe("Recent counts are higher than the years before");
     expect(c.bars.map((b) => b.label)[0]).toBe("2016: 900");
     expect([countHeight(0), countHeight(10), countHeight(100_000), countHeight(5_000_000)]).toEqual([0, 0.2, 1, 1]);
-    expect(runCounts({ n: [[2020, 5], [2021, 6]] })!.series[0]!.trend).toBeNull();
-    expect(runCounts({ n: [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0]] })!.series[0]!.trend)
+    expect(runCounts({ n: [[2020, 5], [2021, 6]] }, 2026)!.series[0]!.trend).toBeNull();
+    expect(runCounts({ n: [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0]] }, 6)!.series[0]!.trend)
       .toBe("Recent counts are about the same as the years before");
-    expect(runCounts({ n: [[1, 100], [2, 100], [3, 100], [4, 40], [5, 50], [6, 60]] })!.series[0]!.trend)
+    expect(runCounts({ n: [[1, 100], [2, 100], [3, 100], [4, 40], [5, 50], [6, 60]] }, 6)!.series[0]!.trend)
       .toBe("Recent counts are lower than the years before");
   });
 
+  it("(T1846) says \"recent\" only of counts of the last ten years", () => {
+    // the Nanaimo's summer chinook: counted until 1994, and its newer series beside it
+    const n = (last: number) => [1, 2, 3, 4, 5, 6].map((k) => [last - 6 + k, k < 4 ? 900 : 300] as const);
+    const trend = (last: number) => runCounts({ n: n(last) }, 2026)!.series[0]!.trend;
+    expect([trend(1994), trend(2017), trend(2018), trend(2025)]).toEqual([null, null,
+      "Recent counts are lower than the years before", "Recent counts are lower than the years before"]);
+    expect(runCounts({ n: n(1994) }, 2026)!.series[0]!.latest).toBe("Latest count 300 (1994)");      // the count itself stays, with its year
+  });
+
+  it("(T1868) says that DFO found none in its last eight counts or more, with their years, and not at seven", () => {
+    const zeros = (from: number, k: number) => Array.from({ length: k }, (_, i) => [from + i, 0] as const);
+    const trend = (n: readonly (readonly [number, number])[]) => runCounts({ n }, 2026)!.series[0]!.trend;
+    expect([trend(zeros(2013, 12)), trend([[2009, 4], [2010, 7], ...zeros(2015, 8)]), trend([[2009, 4], [2010, 7], ...zeros(2017, 7)]), trend([...zeros(2008, 12), [2022, 3]])])
+      .toEqual(["DFO found none in its last 12 counts (2013–2024)", "DFO found none in its last 8 counts (2015–2022)",
+                "Recent counts are about the same as the years before", "Recent counts are about the same as the years before"]);
+  });
+
+  it("(T1868) words the days most surveyed years had fish, and the days only some had", () => {
+    const span = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    const dfo = (window: [string, string], pentads: number[], peak?: string) => runDates({ src: "dfo", window, peak, pentads: hex(pentads) });
+    // the Birkenhead's chinook; a run that starts early; both; one over New Year; one year-round; a run with no more days
+    expect(dfo(["Apr 15", "Jun 15"], span(20, 51), "May 15")).toBe("Most years Apr 15 – Jun 15, some years to Sep 17. Peak May 15");
+    expect(dfo(["Oct 5", "Nov 15"], span(53, 63))).toBe("Most years Oct 5 – Nov 15, some years from Sep 23");
+    expect(dfo(["Sep 17", "Oct 18"], [...span(48, 60), 0])).toBe("Most years Sep 17 – Oct 18, some years from Aug 29 to Jan 5");
+    expect(dfo(["Nov 20", "Jan 10"], [...span(64, 72), ...span(0, 4)])).toBe("Most years Nov 20 – Jan 10, some years to Jan 25");
+    expect(dfo(["Apr 15", "Jun 15"], span(0, 72))).toBe("Most years Apr 15 – Jun 15, some years to Apr 10");
+    expect(dfo(["Apr 15", "Jun 15"], span(20, 33))).toBe("Most years Apr 15 – Jun 15");
+    expect(dfo(["Apr 15", "Jun 15"], [])).toBe("Most years Apr 15 – Jun 15");                   // DFO found none lately
+  });
+
+  it("(T1868) marks a DFO run \"some years\" outside its dates; a run dated at the sea never", () => {
+    const f = new RunTimingFacts(index, { ...runs, runs: runs.runs.map((r) => ({ ...r, window: ["Oct 1", "Oct 18"] as const, pentads: hex([57, 60]) })) }, paint);
+    const at = (p: number) => runSheet(f, 15, runSpecies(f), p, 2026).rows.map((r) => [r.title, r.someYears, r.nowWords]);
+    expect([at(57), at(60)]).toEqual([
+      [["Steelhead — summer", false, "Coming in from the sea"], ["Coho", false, "In the water Oct 13–17"]],
+      [["Steelhead — summer", false, "Coming in from the sea"], ["Coho", true, "In the water some years"]]]);
+  });
+
   it("keeps DFO's total and adult spawners as two labelled series, total first, adults alone when no total", () => {
-    const both = runCounts({ n: [[2020, 500], [2021, 600]], na: [[2020, 300], [2021, 20]] })!;
+    const both = runCounts({ n: [[2020, 500], [2021, 600]], na: [[2020, 300], [2021, 20]] }, 2026)!;
     expect(both.series.map((s) => [s.label, s.latest])).toEqual([
       ["Total spawners", "Latest count 600 (2021)"], ["Adult spawners", "Latest count 20 (2021)"]]);
-    const adultOnly = runCounts({ na: [[2019, 40]] })!;
+    const adultOnly = runCounts({ na: [[2019, 40]] }, 2026)!;
     expect(adultOnly.series.map((s) => s.label)).toEqual(["Adult spawners"]);
-    expect(runCounts({ n: [[2019, 40]] })!.series.map((s) => s.label)).toEqual(["Total spawners"]);
-    expect(runCounts({ na: [] })).toBeNull();
+    expect(runCounts({ n: [[2019, 40]] }, 2026)!.series.map((s) => s.label)).toEqual(["Total spawners"]);
+    expect(runCounts({ na: [] }, 2026)).toBeNull();
   });
 
   it("dates a day by its pentad on the common year", () => {
@@ -141,19 +180,19 @@ describe("run timing", () => {
 
   it("words the sheet whole: the chosen species first, its source's terms, river entry, the km, the counts", () => {
     const sp = runSpecies(facts)[0]!;
-    const vm = runSheet(facts, 15, [sp], 37);
+    const vm = runSheet(facts, 15, [sp], 37, 2026);
     expect(vm.rows.map((r) => [r.title, r.code, r.population, r.relation, r.kind, r.dates, r.nowWords, r.survey,
                                r.counts?.series.map((x) => `${x.label}: ${x.latest}`).join("; ") ?? "No counts"])).toEqual([
       ["Steelhead — summer", "ST", "Skeena Summer", "Passes through here", "pass",
-       "Enters fresh water Jul 2 – Sep 20, peak Aug 11", "In the water Jul 5–9", null, "No counts"],
-      ["Coho", "CO", "Kitwanga River", "Seen in this stream (DFO spawner surveys)", "spawn", "In the stream Oct 1 – Nov 30",
-       "Not in the water Jul 5–9", "DFO surveys: 12 years, 2001–2024", "Total spawners: Latest count 2,900 (2022); Adult spawners: Latest count 410 (2022)"],
+       "Enters fresh water Jul 2 – Sep 20, peak Aug 11", "Coming in from the sea", null, "No counts"],
+      ["Coho", "CO", "Kitwanga River", "Seen in this stream (DFO spawner surveys)", "spawn", "Most years Oct 1 – Nov 30",
+       "Not in the water Jul 5–9", "These dates come from 12 survey years, 2001–2024.", "Total spawners: Latest count 2,900 (2022); Adult spawners: Latest count 410 (2022)"],
     ]);
     expect(vm.rows[0]!.year.filter(Boolean).length).toBe(3);
     expect([vm.mine, vm.moreWords]).toEqual([1, "1 run of another species here"]);
     expect(vm.noneOfSpecies).toBeNull();
     expect(`${vm.riverEntry} ${vm.km}`).toBe("Pacific Salmon Foundation (PSF) dates are when fish enter fresh water. This water is about 120 km "
-      + "from the sea. Fish reach this water later than those dates.");
+      + "from the sea. Fish get here later.");
     expect(vm.countsNote).toBe("Counts are DFO's estimates of spawning fish in this stream. Total spawners and adult spawners are two "
       + "separate estimates. The app shows the two estimates apart. PSF runs have no counts here.");
     expect(vm.credit).toBe("Run timing: Fisheries and Oceans Canada — Contains information licensed under the Open "
@@ -161,9 +200,30 @@ describe("run timing", () => {
       + "permission of the Pacific Salmon Foundation.");
   });
 
+  it("(T1682) pink of the other brood line are not in the water this year, as the map paints them; their dates stay listed", () => {
+    // the same pentads for both lines, on one section
+    const both: RunsDoc = { ...runs, runs: [
+      { id: "psf:2", src: "psf", sp: "Pink", slot: 3, name: "Fraser River (even)", label: "even", months: 1 << 8, pentads: hex([50]) },
+      { id: "psf:3", src: "psf", sp: "Pink", slot: 4, name: "Fraser River (odd)", label: "odd", months: 1 << 8, pentads: hex([50, 51]) }] };
+    const f = new RunTimingFacts(index, both, { ...paint, sid: [10], p: [0], km: [0], profiles: [{ r: [0, 3], s: 0, m: [] }] });
+    const said = (year: number, pentad: number) => {
+      const vm = runSheet(f, 10, runSpecies(f), pentad, year), pink = runsTable(vm)!.fish[0]!;
+      return [vm.rows.map((r) => [r.population, r.now, r.year.filter(Boolean).length]), pink.now, pink.nowWords];
+    };
+    expect(said(2026, 51)).toEqual([[["Fraser River (even)", false, 1], ["Fraser River (odd)", false, 2]], false, "Not coming in from the sea"]);
+    expect(said(2027, 51)).toEqual([[["Fraser River (even)", false, 1], ["Fraser River (odd)", true, 2]], true, "Coming in from the sea"]);
+    expect(said(2026, 50)[0]).toEqual([["Fraser River (even)", true, 1], ["Fraser River (odd)", false, 2]]);
+    // (T1688) one line alone says which years, in the water or not
+    const odd = new RunTimingFacts(index, { ...both, runs: [both.runs[1]!] }, { ...paint, sid: [10], p: [0], km: [0], profiles: [{ r: [0], s: 0, m: [] }] });
+    expect([2026, 2027].map((y) => { const p = runsTable(runSheet(odd, 10, runSpecies(odd), 51, y))!.fish[0]!; return [p.years, p.nowWords, p.label]; }))
+      .toEqual([["Odd years only", "Not coming in from the sea", "Pink salmon. Odd years only. Not coming in from the sea. Run: Sep."],
+                ["Odd years only", "Coming in from the sea", "Pink salmon. Odd years only. Coming in from the sea. Run: Sep."]]);
+    expect(runsTable(runSheet(f, 10, runSpecies(f), 51, 2026))!.fish[0]!.years).toBe(null);   // both lines come here: every year has pink
+  });
+
   it("says no run of the species is recorded — never no fish", () => {
     const sp = runSpecies(facts);
-    expect(runSheet(facts, 10, sp.filter((s) => ["Chinook", "Chum"].includes(s.name)), 37).noneOfSpecies)
+    expect(runSheet(facts, 10, sp.filter((s) => ["Chinook", "Chum"].includes(s.name)), 37, 2026).noneOfSpecies)
       .toBe("No chinook and chum run is recorded on this water. No record does not mean no fish.");
   });
 });
@@ -179,7 +239,7 @@ describe("(T377) seasonPeak", () => {
     expect(seasonPeak([])).toBeNull();
   });
   it("its words, whole", () => {
-    expect(RUN_WORDS.slider.peak("Chinook", 0)).toBe(`Chinook peak, ${pentadLabel(0)}. Most watershed groups have this run in the water then.`);
-    expect(RUN_WORDS.slider.peak(null, 0)).toBe(`Peak, ${pentadLabel(0)}. Most watershed groups have this run in the water then.`);
+    expect(RUN_WORDS.slider.peak("Chinook", 0)).toBe(`Chinook peak, ${pentadLabel(0)}. In most watershed groups this run comes in from the sea then.`);
+    expect(RUN_WORDS.slider.peak(null, 0)).toBe(`Peak, ${pentadLabel(0)}. In most watershed groups this run comes in from the sea then.`);
   });
 });

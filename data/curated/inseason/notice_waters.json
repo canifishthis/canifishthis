@@ -104,6 +104,17 @@
           "splits": []
         }
       ],
+      "in_book": {
+        "entry": "r4:keen_creek@4-18",
+        "words": [
+          "Bull trout daily quota = 2 (any size)"
+        ],
+        "gone": [
+          "No Fishing"
+        ],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
+      },
       "note": "Claude 2026-10-29 at owner's request — check: rescind row (informational): Keen Creek whole water (owner: no falls split for now; the rescinded closure was downstream of the falls ~6 km from the Kaslo)",
       "by": "claude",
       "at": "2026-10-29T08:27:28Z",
@@ -137,7 +148,18 @@
         }
       ],
       "effective": {
-        "from": "2025-09-16"
+        "from": "2025-09-16",
+        "printed": "Sept 16, 2025"
+      },
+      "in_book": {
+        "entry": "r3:fraser_river@3-14",
+        "words": [
+          "No Fishing for steelhead from the confluence with Spuzzum Creek (Region 3 boundary) to Hells Gate Aug 15-Dec 31",
+          "No Fishing for steelhead from Hells Gate upstream to the Region 3 boundary Jan 1-Dec 31"
+        ],
+        "gone": [],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
       },
       "note": "auto",
       "by": "auto",
@@ -174,6 +196,15 @@
           "splits": []
         }
       ],
+      "in_book": {
+        "entry": "r4:hellroaring_creek@4-20",
+        "words": [
+          "St. Mary River classified licence required for non-resident anglers"
+        ],
+        "gone": [],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
+      },
       "note": "auto",
       "by": "auto",
       "at": "2026-10-29T01:41:59Z",
@@ -228,6 +259,15 @@
           "tributaries": "include"
         }
       ],
+      "in_book": {
+        "entry": "r4:lodgepole_creek_upstream_of_falls@4-2",
+        "words": [
+          "Class II water when open, including tributaries - Wigwam River classified licence required for non-resident anglers"
+        ],
+        "gone": [],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
+      },
       "note": "auto",
       "by": "auto",
       "at": "2026-10-29T08:26:14Z",
@@ -318,6 +358,15 @@
           ]
         }
       ],
+      "in_book": {
+        "entry": "r4:alexander_creek_upstream_of_the_easternmost_hwy_3_bridge@4-23",
+        "words": [
+          "Michel Creek classified licence required for non-resident anglers"
+        ],
+        "gone": [],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
+      },
       "note": "auto",
       "by": "auto",
       "at": "2026-10-29T01:41:59Z",
@@ -355,7 +404,17 @@
         }
       ],
       "effective": {
-        "from": "2025-09-16"
+        "from": "2025-09-16",
+        "printed": "Sept 16, 2025"
+      },
+      "in_book": {
+        "entry": "r5:fraser_river@5-2",
+        "words": [
+          "No Fishing for steelhead from the confluence with the Chilcotin River downstream to the Region 5 boundary Jan 1-Dec 31"
+        ],
+        "gone": [],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
       },
       "note": "owner 2026-10-29: within Region 5 — checked: the extent (Chilcotin confluence at 481.9 km down to the Region 3/5 crossing at 418.4 km) lies wholly inside the Fraser's Region 5 stretch (418.4–674.5 km); every section is a Region 5 section, unchanged",
       "by": "claude (owner-directed)",
@@ -396,6 +455,15 @@
           "splits": []
         }
       ],
+      "in_book": {
+        "entry": "r4:perry_creek@4-20",
+        "words": [
+          "St. Mary River classified licence required for non-resident anglers"
+        ],
+        "gone": [],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
+      },
       "note": "auto",
       "by": "auto",
       "at": "2026-10-29T01:41:59Z",
@@ -470,13 +538,26 @@
           "item_id": "gnis:22255",
           "splits": [
             "duncan_river__duncan_dam"
-          ]
+          ],
+          "tributaries": "only"
         }
       ],
-      "note": "auto",
-      "by": "auto",
-      "at": "2026-10-29T01:41:59Z",
-      "source": "auto",
+      "in_book": {
+        "entry": "r4:duncan_river@4-19",
+        "words": [
+          "Exempt from spring closure",
+          "Rainbow trout daily quota = 5 (any size)"
+        ],
+        "gone": [
+          "tributaries"
+        ],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
+      },
+      "note": "T1872: the notice is about \"Duncan River tributaries downstream of Duncan Dam\": the tributaries, not the river itself. Owner 2026-12-24: yes (isbug-r23-sources-2)",
+      "by": "Claude for the owner",
+      "at": "2026-12-24T17:30:00Z",
+      "source": "claude",
       "evidence": {
         "water": "Duncan River",
         "via": "name",
@@ -571,6 +652,15 @@
           ]
         }
       ],
+      "in_book": {
+        "entry": "r7:peace_river_from_hwy_29_bridge_to_the_site_c_dam@7-31",
+        "words": [
+          "No Fishing between Peace Canyon Dam and Hwy 29 Bridge"
+        ],
+        "gone": [],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
+      },
       "note": "auto",
       "by": "auto",
       "at": "2026-10-29T01:41:59Z",
@@ -603,7 +693,8 @@
         }
       ],
       "effective": {
-        "from": "2026-08-27"
+        "from": "2026-08-27",
+        "printed": "August 27, 2026"
       },
       "note": "auto",
       "by": "auto",
@@ -683,7 +774,17 @@
         }
       ],
       "effective": {
-        "from": "2025-09-16"
+        "from": "2025-09-16",
+        "printed": "September 16, 2025"
+      },
+      "in_book": {
+        "entry": "r2:fraser_river_upstream_of_the_cpr_bridge_at_mission@2-4",
+        "words": [
+          "No Fishing for steelhead Fraser River Mainstem Aug 15-Dec 31"
+        ],
+        "gone": [],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
       },
       "note": "Claude 2026-10-29 at owner's request — check: Region 2 row: the Fraser item below the Spuzzum Creek confluence (that confluence is also the Region 2/3 crossing); the Fraser item is the mainstem, channels/sloughs are their own waters",
       "by": "claude",
@@ -709,6 +810,15 @@
           ]
         }
       ],
+      "in_book": {
+        "entry": "r4:lodgepole_creek_downstream_of_falls_near_the_km_26_post_on_l@4-2",
+        "words": [
+          "Wigwam River classified licence required for non-resident anglers"
+        ],
+        "gone": [],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
+      },
       "note": "auto",
       "by": "auto",
       "at": "2026-10-29T01:41:59Z",
@@ -805,6 +915,15 @@
           "splits": []
         }
       ],
+      "in_book": {
+        "entry": "r2:fraser_river_upstream_of_the_cpr_bridge_at_mission@2-4",
+        "words": [],
+        "gone": [
+          "No Fishing for trout"
+        ],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
+      },
       "note": "owner 2026-10-29: mirror the Region 2 Fraser entry r2:fraser_river_upstream_of_the_cpr_bridge_at_mission@2-4 — the Fraser from the CPR Bridge at Mission to the Region 2/3 boundary plus every water that entry matches (12 channels/sloughs, all Region 2)",
       "by": "claude (owner-directed)",
       "at": "2026-10-29T08:40:04Z",
@@ -822,21 +941,30 @@
       "water": "Lardeau River",
       "extents": [
         {
-          "op": "between",
+          "op": "whole",
           "item_id": "gnis:16359",
-          "splits": [
-            "lake:329120715:outlet",
-            "lardeau_river__fishing_boundary_signs_near_mobbs_creek"
-          ]
+          "splits": []
         }
       ],
       "effective": {
-        "from": "2025-04-04"
+        "from": "2025-04-04",
+        "printed": "April 4, 2025"
       },
-      "note": "auto",
-      "by": "auto",
-      "at": "2026-10-29T08:26:14Z",
-      "source": "auto",
+      "in_book": {
+        "entry": "r4:lardeau_river@4-29+4-30",
+        "words": [
+          "No Fishing downstream of fishing boundary signs at Trout Lake outlet, to fishing boundary signs approximately 600m downstream near the confluence of Mobbs Creek",
+          "Exempt from spring closure (Apr 1-Jun 14), exempt from trout/char release (Nov 1-Mar 31)",
+          "Rainbow trout daily quota = 5 (any size), bull trout daily quota = 2 (any size)"
+        ],
+        "gone": [],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
+      },
+      "note": "T1872: the quotas and the exemptions are for the whole river, not only the closed 600 m at Trout Lake. Owner 2026-12-24: yes (isbug-r23-sources-2)",
+      "by": "Claude for the owner",
+      "at": "2026-12-24T17:30:00Z",
+      "source": "claude",
       "evidence": {
         "water": "Lardeau River",
         "via": "name",
@@ -866,6 +994,15 @@
           ]
         }
       ],
+      "in_book": {
+        "entry": "r4:fording_river_downstream_of_josephine_falls@4-23",
+        "words": [
+          "Elk River classified licence required for non-resident anglers"
+        ],
+        "gone": [],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
+      },
       "note": "auto",
       "by": "auto",
       "at": "2026-10-29T01:41:59Z",
@@ -922,6 +1059,15 @@
           "tributaries": "include"
         }
       ],
+      "in_book": {
+        "entry": "r2:stave_river@2-8",
+        "words": [
+          "No Fishing in the Northrop Spawning Channel, from the intake downstream to where the channel joins the Stave River main"
+        ],
+        "gone": [],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
+      },
       "note": "owner 2026-10-29: 'the intake' is where Northrop meets the Stave; the atlas has no link at that end (one piece, -2300000000:0, outflow only), so no intake pick-point — whole channel incl. tributaries stays",
       "by": "claude (owner-directed)",
       "at": "2026-10-29T08:40:04Z",
@@ -944,6 +1090,15 @@
           "splits": []
         }
       ],
+      "in_book": {
+        "entry": "r4:quinn_creek@4-22",
+        "words": [
+          "Bull River classified licence required for non-resident anglers"
+        ],
+        "gone": [],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
+      },
       "note": "auto",
       "by": "auto",
       "at": "2026-10-29T01:41:59Z",
@@ -973,6 +1128,15 @@
           "splits": []
         }
       ],
+      "in_book": {
+        "entry": "r4:cadorna_creek@4-23",
+        "words": [
+          "Elk River classified licence required for non-resident anglers"
+        ],
+        "gone": [],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
+      },
       "note": "auto",
       "by": "auto",
       "at": "2026-10-29T01:41:59Z",
@@ -997,16 +1161,26 @@
       "water": "Kaslo River",
       "extents": [
         {
-          "op": "downstream_of",
+          "op": "whole",
           "item_id": "gnis:11345",
-          "splits": [
-            "trib:gnis:11410"
-          ]
+          "splits": []
         }
       ],
-      "note": "Claude 2026-10-29 at owner's request — check: rescind row (informational): the Kaslo River below the Keen Creek confluence to its mouth at Kootenay Lake (the mouth is the river's end)",
-      "by": "claude",
-      "at": "2026-10-29T08:27:28Z",
+      "in_book": {
+        "entry": "r4:kaslo_river@4-18",
+        "words": [
+          "Bull trout daily quota = 2 (any size)"
+        ],
+        "gone": [
+          "No Fishing",
+          "release"
+        ],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
+      },
+      "note": "T1872: the notice also lifts \"Upstream of Keen Creek: trout/char release\", so it is on the whole river. Owner 2026-12-24: yes (isbug-r23-sources-2)",
+      "by": "Claude for the owner",
+      "at": "2026-12-24T17:30:00Z",
       "source": "claude",
       "evidence": {
         "water": "Kaslo River",
@@ -1052,6 +1226,15 @@
           "splits": []
         }
       ],
+      "in_book": {
+        "entry": "r4:morrissey_creek@4-2",
+        "words": [
+          "Elk River classified licence required for non-resident anglers"
+        ],
+        "gone": [],
+        "by": "Claude for the owner",
+        "at": "2026-12-24T17:30:00Z"
+      },
       "note": "auto",
       "by": "auto",
       "at": "2026-10-29T01:41:59Z",
@@ -2471,6 +2654,51 @@
             "fraser_river__chilcotin_river_into_fraser_river",
             "region:3|5"
           ]
+        }
+      ]
+    },
+    {
+      "at": "2026-12-24T17:30:00Z",
+      "id": "is-695fd31ebf80",
+      "action": "set",
+      "by": "Claude for the owner",
+      "note": "T1872: the notice is about \"Duncan River tributaries downstream of Duncan Dam\": the tributaries, not the river itself. Owner 2026-12-24: yes (isbug-r23-sources-2)",
+      "extents": [
+        {
+          "op": "downstream_of",
+          "item_id": "gnis:22255",
+          "splits": [
+            "duncan_river__duncan_dam"
+          ],
+          "tributaries": "only"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-24T17:30:00Z",
+      "id": "is-a9ddfd332aa7",
+      "action": "set",
+      "by": "Claude for the owner",
+      "note": "T1872: the quotas and the exemptions are for the whole river, not only the closed 600 m at Trout Lake. Owner 2026-12-24: yes (isbug-r23-sources-2)",
+      "extents": [
+        {
+          "op": "whole",
+          "item_id": "gnis:16359",
+          "splits": []
+        }
+      ]
+    },
+    {
+      "at": "2026-12-24T17:30:00Z",
+      "id": "is-d55f2ace6f8e",
+      "action": "set",
+      "by": "Claude for the owner",
+      "note": "T1872: the notice also lifts \"Upstream of Keen Creek: trout/char release\", so it is on the whole river. Owner 2026-12-24: yes (isbug-r23-sources-2)",
+      "extents": [
+        {
+          "op": "whole",
+          "item_id": "gnis:11345",
+          "splits": []
         }
       ]
     }

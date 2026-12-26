@@ -35,7 +35,7 @@ const REASON_WORDS: Record<(typeof REASONS)[number], string> = {
   bug: "App bug", feature: "Feature request", other: "Something else",
 };
 /** the app's limits (core REPORT_LIMITS) */
-export const LIMITS = { bytes: 16_384, text: 4000, email: 254, errors: 20, line: 300, field: 200 } as const;
+export const LIMITS = { bytes: 32_768, text: 4000, email: 254, errors: 20, line: 300, field: 200 } as const;
 /** one report per IP per this, and at most PER_DAY a day */
 export const MIN_GAP_MS = 10_000;
 export const PER_DAY = 30;

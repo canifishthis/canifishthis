@@ -3,8 +3,8 @@
  * water (or, T53, the unnamed reach) the route holds (T62 3.4: out of the Shell, unchanged). Every move it makes is a
  * route action or the one opener's.
  */
-import { useContext, type ComponentProps, type MutableRefObject, type ReactNode } from "react";
-import { now as clockNow, regsLapsedMap } from "@app/core";
+import { useContext, useMemo, useState, type ComponentProps, type MutableRefObject, type ReactNode } from "react";
+import { groundGroups, now as clockNow, regsLapsedMap } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, useConditionsFit, useFrameViewQuiet, useRegsStoreQuiet,
@@ -12,14 +12,15 @@ import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, useC
 import { WaterWhereContext } from "../waterWhere";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
 import type { WaterScreen as WaterScreenType } from "../WaterScreen";
-import { WaterPageLoading } from "../WaterPageLoading";
+import { TabLoading, WaterPageLoading, WaterPartLoading } from "../WaterPageLoading";
 import type { FishImages } from "../regs/types";
 import type { Palette } from "../theme";
+import { LostMarksBar } from "./LostMarksBar";
 import { RulesLapsedBar } from "./RulesLapsedBar";
 import type { ShellNav } from "./useShellNav";
 import type { MapColouring } from "./useMapColouring";
 import { part } from "../part";
-import { WaterViewsContext } from "../ViewSwipe";
+import { WaterViewsContext, type WaterViews } from "../ViewSwipe";
 import { View } from "react-native";
 import { LAYOUT_BREAKPOINTS, LayoutWidthContext, useLayoutClass, WindowWidthContext } from "@app/ui";
 import { WaterPlaceShownContext } from "../water/waterPlace";
@@ -30,11 +31,12 @@ import { DESK_SPLIT_ON } from "./deskSplitOn";
 const DESK_SPLIT_HERE = DESK_SPLIT_ON ? DESK_SPLIT : null;
 
 // (T282) loaded later on the web (`part`): not on the first screen's path
-const WaterConditions = part(() => import("../later").then((m) => m.WaterConditions));
-const WaterInfo = part(() => import("../later").then((m) => m.WaterInfo));
-const WaterMap = part(() => import("../later").then((m) => m.WaterMap));
+const WaterConditions = part(() => import("../later").then((m) => m.WaterConditions), undefined,
+                             (p) => <WaterPartLoading {...p} face="conditions" />);
+const WaterInfo = part(() => import("../later").then((m) => m.WaterInfo), undefined, (p) => <WaterPartLoading {...p} face="info" />);
+const WaterMap = part(() => import("../later").then((m) => m.WaterMap), undefined, (p) => <WaterPartLoading {...p} face="regulations" />);
 // (T1630) the desk split's map pane
-const BareMap = part(() => import("../later").then((m) => m.WaterMapBare));
+const BareMap = part(() => import("../later").then((m) => m.WaterMapBare), undefined, TabLoading);
 const WaterMapView = part(() => import("../later").then((m) => m.WaterMapView));
 /**
  * (T910, owner 2026-11-19 "build all 3 on webapp") THE REGULATIONS PAGE, loaded later on the web too: its code (the page,
@@ -44,20 +46,20 @@ const WaterMapView = part(() => import("../later").then((m) => m.WaterMapView));
  * the browser is idle after the first screen; a phone has it at once (one bundle).
  */
 const WaterScreen = part<React.ComponentProps<typeof WaterScreenType>>(() => import("../later").then((m) => m.WaterScreen), undefined,
-                                                                       (p) => <WaterPageLoading palette={p.palette} />);
+                                                                       (p) => <WaterPageLoading palette={p.palette} trouble={p.trouble} failed={p.failed} />);
 
 /**
  * (T1211 review) A WATER'S OWN MAP VIEW DRAWS EVERY CLASS. A class shown alone on the main map (the key's isolate, T377)
  * is a way of looking at the browse map, with the chip that says so; a water's Map view has no chip, and greying the
  * water you opened (a closed water drawn grey because "Its own rules" was isolated) would misstate its rules. So the
- * day's status goes in whole: `only` is never passed.
+ * day's status goes in whole, and (T1746) so does the salmon: `only` is never passed.
  */
 export function waterMapStatus<S extends { only?: unknown }>(s: S | null): S | null {
   return s && { ...s, only: null };
 }
 
 function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, feed, rail, spotLayer, camera,
-                                waterCamera, fishImages, mapDay, onDay, onShowBox, start, onStarted, onLayers, bare = false }: {
+                                waterCamera, fishImages, mapDay, onDay, onShowBox, start, onStarted, onLayers, onMapDrawn, bare = false, partsAsked = 0 }: {
   frame: NonNullable<ReturnType<typeof waterFrame>>; nav: ShellNav; col: MapColouring; source: WaterSource;
   palette: Palette; loader: ReleaseLoader | null; tiles: TileEndpoints; theme: string;
   feed?: import("@app/data").GaugeFeed; rail: MapRail; spotLayer: MapSpots | undefined;
@@ -71,15 +73,21 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
   mapDay: Date | null; onDay: (d: Date | null) => void;
   /** (T1297) frame the browse map on a water's box and leave the water for its Info tab (the Shell's `landOnBox`, the app's one way) */
   onShowBox: (box: readonly [number, number, number, number]) => void;
-  /** (T1378) the water map's Layers button: the Shell's sheet, the water's kind (the ground rows and the water's switches; the water map draws the app's one ground) */
+  /** (T1378) the water map's Layers button: the Shell's sheet, the water's kind (the ground rows alone, T1825; the water map draws the app's one ground) */
   onLayers: () => void;
+  /** (T1746) the web: this map's first report (it is painted), so the closures' files may be read (`settled`); absent once settled, and on a phone */
+  onMapDrawn?: (from?: "tap") => void;
   start: RegsStart | null; onStarted: (spent: RegsStart) => void;
   /** (T1630) the Map view without its frame (no header, no name row): the map pane beside the card */
   bare?: boolean;
+  /** (T1687) the desk split: how many times the card's line asked for the list of parts (0: never) */
+  partsAsked?: number;
 }) {
   const { go, back, opener } = nav;
   const item: ItemId | null = nav.item;
-  const { credits, horizon, pickDay, mm, mapStatus } = col;
+  const { credits, horizon, pickDay, mm, mapStatus, salmonFeed, halvesFeed } = col;
+  // (T1825) this map's Layers sheet is the ground alone, so nothing a switch turned on for the big map is drawn on it
+  const ownGroups = useMemo(() => groundGroups(mm.activeGroups), [mm.activeGroups]);
   const lapsed = regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow());
   // (T1425 pick B, owner 2026-12-08) where the water's name is shared, the line under it on every view ("Cariboo · near 100 Mile
   // House"); null: a name no other water has, or not read yet (nothing drawn)
@@ -99,6 +107,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                        from={frame.at}
                        // (T1516) a link's gauge: the card's picker opens on it when the water lists it
                        gauge={frame.gauge}
+                       // (T1851) the gauge of a river that may not speak for this part: the river, where that gauge stands
+                       onGauge={(station) => void opener.gauge(station)}
                        feed={feed}
                        credits={credits} horizon={horizon}
                        // (T582) the regulations day: Conditions names its own day and links to this one
@@ -107,8 +117,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
     // (T1189) THE WATER'S INFO: its runs, for the section the card is about (an unnamed reach has it too)
     : frame.view === "info"
       ? <WaterInfo source={source} item={item} tapSid={frame.tapSid} part={frame.part} from={frame.at} palette={palette} theme={theme}
-                   loader={loader} runs={col.runs} offered={col.runsOffered} fishImages={fishImages}
-                   lakes={{ file: col.depthSegment.file, facts: col.lakeFeed?.facts ?? null }}
+                   loader={loader} runs={col.runs} offered={col.runsOffered} stocking={col.stocking} depthCharts={col.depthCharts} fishImages={fishImages}
+                   lakes={{ file: col.depthSegment.file, again: col.depthSegment.again, facts: col.lakeFeed?.facts ?? null }}
                    // (T1297) the pinned depth map of a charted lake: the main map's own tiles, ground and lake feed
                    tiles={tiles} basemap={mm.basemap} lakeFeed={col.lakeFeed}
                    onView={(view) => go({ type: "view", view })}
@@ -120,14 +130,19 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
       ? <MapFrame bare={bare} source={source} item={item} tapSid={frame.tapSid} loader={loader} palette={palette}>
           {/* (T1652) the old book's colours are drawn here too: the browse map's ended-rules bar, a row over this map */}
           {mapStatus && lapsed && <RulesLapsedBar vm={lapsed} palette={palette} row />}
+          {/* (T1820) a water's own map draws DFO's closures (T1746), never the gear marks */}
+          <LostMarksBar notices={col.standing.map.filter((n) => n.id === "dfo")} onClose={col.standing.close} palette={palette} row />
           {/* P15: the parts, lit and framed from the release; ▼ / ▲, marks, the mouth's exit */}
           <WaterMapView loader={loader} day={mapDay} item={item} part={frame.part} tapSid={frame.tapSid} at={frame.at} whole={frame.whole} palette={palette}
                         // (T1140) opened from a head's "Other parts of this water have different rules": the list open
-                        listOpen={frame.parts === true}
+                        listOpen={partsAsked || frame.parts === true}
                         map={{ at: tiles, theme, camera: waterCamera.current ?? camera.current,
                                basemap: mm.basemap, status: waterMapStatus(mapStatus),
+                               // (T1746) what closes a line on the Rules map over the book's day closes it here too: DFO's finfish closures
+                               // (read from the salmon, T796) and the book's one-bank closures (T1029)
+                               salmon: waterMapStatus(salmonFeed), halves: halvesFeed,
                                // (T1378) the same switch the browse maps have: the rail's Layers button, and a failed imagery tile falls back
-                               onLayers, onImageryError: col.imagery.tileFailed,
+                               onRegion: onMapDrawn && ((_region, from) => onMapDrawn(from)), onLayers, onImageryError: col.imagery.tileFailed,
                                // (T1424) a water's own map shows its spots at any zoom (the browse maps: from zoom 9)
                                spots: spotLayer && { ...spotLayer, ownMap: true },
                                // (T1411) a phone's saved satellite corridors (none on the web)
@@ -135,7 +150,9 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                                // T145: a tap off every spot clears the selected spot's pin, here as on the browse maps
                                onMapPoint: mapPointTap(rail, null),
                                onMoved: (at) => { waterCamera.current = at; col.corridors.noteCamera("water", at); },
-                               view: "plain", modes: mm.modes, groups: mm.activeGroups,
+                               view: "plain",
+                               // (T1745) always the Game fish colours: a Salmon choice is the browse map's
+                               modes: mm.waterModes, groups: ownGroups,
                                onError: mapError }}
                         // (T58) through the opener: the receiving water's lake areas known, a late answer dropped
                         onOpenWater={(id, p) => void opener.flow(id, (g) => exitAction(id, p, g))}
@@ -188,40 +205,54 @@ function MapFrame({ bare, children, ...p }: ComponentProps<typeof WaterMap> & { 
  * Conditions and Facts; the Map tab is not drawn (the map is beside it). Each pane is laid out by its own width
  * (`LayoutWidthContext`); what belongs to the window (sheets, the header's ground) reads the window's (`WindowWidthContext`).
  * A link to the Map view shows the Rules beside the map. Swipes between views are off: a desktop has a mouse.
+ * ONE TREE AT EVERY WIDTH: narrower than a desktop (`split` null) the same card pane fills the window and only the map pane is
+ * absent, so a window resized, zoomed or turned across 1280 px keeps the card's chosen gauge, its Level and what is open on it.
  */
-function DeskSplit(p: ComponentProps<typeof WaterBody> & { window: number; split: DeskSplitShape }) {
-  const ctx = useContext(WaterViewsContext)!;
-  const cardView = p.frame.view === "map" ? "regs" : p.frame.view;
-  const card = deskCardWidth(p.window, p.split);
-  const mapW = p.window - card;
-  const cardCtx = { ...ctx, views: ctx.views.filter((v) => v !== "map"), on: cardView, swipe: null, bodySwipe: null };
+function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody> & { window: number; split: DeskSplitShape | null; ctx: WaterViews }) {
+  const placeShown = useContext(WaterPlaceShownContext), outer = useContext(WindowWidthContext);   // not split: as outside (set, it means "in a pane")
+  // switched off, never absent: a view wraps its body in the swipe it is given, so an absent one would make the body again
+  const noSwipe = useMemo(() => ctx.swipe && { ...ctx.swipe, enabled: false }, [ctx.swipe]);
+  const noBodySwipe = useMemo(() => ctx.bodySwipe && { ...ctx.bodySwipe, enabled: false }, [ctx.bodySwipe]);
+  // (T1687) "Other parts of this water have different rules": the map is already beside the card, so a press opens its list
+  // there and the card stays on the tab it is on; each press asks again, so a list the reader closed opens. The ask is spent when
+  // the frame moves on (a step, a picked row, another water): the next part starts with its list shut. It counts from 2, so it is
+  // never the link's own ask (`parts`, which counts as 1)
+  const here = `${p.frame.item}:${p.frame.part ?? ""}:${p.frame.tapSid ?? ""}`;
+  const [asked, setAsked] = useState<{ at: string | null; n: number }>({ at: null, n: 1 });
+  if (asked.at !== null && asked.at !== here) setAsked({ at: null, n: asked.n });
+  const partsAsked = asked.at === here ? asked.n : 0;
+  const cardView = split && p.frame.view === "map" ? "regs" : p.frame.view;
+  const card = split ? deskCardWidth(window, split) : window;
+  const mapW = window - card;
+  const cardCtx = !split ? ctx : { ...ctx, views: ctx.views.filter((v) => v !== "map"), on: cardView, swipe: noSwipe, bodySwipe: noBodySwipe,
+                    ...(ctx.onParts ? { onParts: () => setAsked((a) => ({ at: here, n: a.n + 1 })) } : {}) };
   const mapCtx = { ...ctx, swipe: null, bodySwipe: null };
   const cardPane = (
-    <View testID="desk-card" style={{ width: card, borderColor: p.palette.line,
-                                      [p.split === "right" ? "borderLeftWidth" : "borderRightWidth"]: 1 }}>
+    <View key="card" testID={split ? "desk-card" : undefined}
+          style={split ? { width: card, borderColor: p.palette.line, [split === "right" ? "borderLeftWidth" : "borderRightWidth"]: 1 } : { flex: 1 }}>
       <LayoutWidthContext.Provider value={card}>
-        <WaterViewsContext.Provider value={cardCtx}><WaterPlaceShownContext.Provider value={false}>
+        <WaterViewsContext.Provider value={cardCtx}><WaterPlaceShownContext.Provider value={split ? false : placeShown}>
           <WaterBody {...p} frame={{ ...p.frame, view: cardView }} />
         </WaterPlaceShownContext.Provider></WaterViewsContext.Provider>
       </LayoutWidthContext.Provider>
     </View>
   );
   // the map pane draws the phone's water map (canvas and its bar of ▼ / ▲ and parts), whatever its width: it is one map, not a split of its own
-  const mapPane = (
-    <View testID="desk-map" style={{ width: mapW }}>
+  const mapPane = split && (
+    <View key="map" testID="desk-map" style={{ width: mapW }}>
       <LayoutWidthContext.Provider value={Math.min(mapW, LAYOUT_BREAKPOINTS.tablet - 1)}>
-        <WaterViewsContext.Provider value={mapCtx}><WaterBody {...p} frame={{ ...p.frame, view: "map" }} bare /></WaterViewsContext.Provider>
+        <WaterViewsContext.Provider value={mapCtx}><WaterBody {...p} frame={{ ...p.frame, view: "map" }} bare partsAsked={partsAsked} /></WaterViewsContext.Provider>
       </LayoutWidthContext.Provider>
     </View>
   );
   return (
-    <WindowWidthContext.Provider value={p.window}>
-      <View style={{ flex: 1, flexDirection: "row" }}>{p.split === "right" ? <>{mapPane}{cardPane}</> : <>{cardPane}{mapPane}</>}</View>
+    <WindowWidthContext.Provider value={split ? window : outer}>
+      <View style={{ flex: 1, flexDirection: "row" }}>{split === "right" ? [mapPane, cardPane] : [cardPane, mapPane]}</View>
     </WindowWidthContext.Provider>
   );
 }
 
-/** The water screen: the view in front, under the fit's provider; at the desktop class, the desk split. */
+/** The water screen: the view in front, under the fit's provider; in a browser, in the desk split's tree (split at the desktop class). */
 export function WaterModeHost(p: ComponentProps<typeof WaterBody>) {
   return <ConditionsFitProvider frame={p.frame} loader={p.loader} source={p.source}><WaterSplitOrBody {...p} /></ConditionsFitProvider>;
 }
@@ -230,5 +261,5 @@ function WaterSplitOrBody(p: ComponentProps<typeof WaterBody>) {
   const ctx = useContext(WaterViewsContext);
   const window = useContext(LayoutWidthContext);
   const split = deskSplitShape(useLayoutClass(), ctx?.views ?? [], DESK_SPLIT_HERE);
-  return split && window ? <DeskSplit {...p} window={window} split={split} /> : <WaterBody {...p} />;
+  return DESK_SPLIT_HERE && ctx && window ? <DeskSplit {...p} ctx={ctx} window={window} split={split} /> : <WaterBody {...p} />;
 }

@@ -82,7 +82,7 @@ from pathlib import Path
 
 from pipeline.common import source_hash
 from pipeline.common.curated import CURATED, GENERATED, REPO_ROOT, ROOTS, SOURCE
-from pipeline.gauges.consume.bundle_tables import CLIM_PATH
+from pipeline.gauges.consume.bundle_tables import clim_file
 
 MANIFEST = GENERATED.bundle.parent / "build-manifest.json"
 #: `--side DIR` (T297): every stage's outputs go under it; None = the live homes
@@ -116,7 +116,7 @@ class Stage:
 #: — and nowhere else (`MADE_WHEN_MISSING`): the release's follows and the review app own it once a release exists.
 STAGE_GRAPH: tuple[Stage, ...] = (
     Stage("clim", (), (), ("pipeline/gauges/feed/climatology.py", "pipeline/gauges/feed/record.py",
-                           "pipeline/gauges/feed/datum.py"),
+                           "pipeline/gauges/feed/datum.py", "pipeline/gauges/consume/tidal.py"),
           "the gauge envelope clim.json from HYDAT (N9)"),
     Stage("reach", (), (), ("pipeline/atlas/reach", "pipeline/atlas/graph", "pipeline/atlas/registry", "pipeline/regs",
                             "pipeline/common"),     # graph/: the tributary walk the reach run uses
@@ -208,12 +208,15 @@ NOT_DELIVER_INPUTS = ("review.proposal_overrides", "review.closed",
                       # T679 #13: read by the added-streams generator only (its output, added_streams.json, is read)
                       "waters.added_stream_calls",
                       # declared by T1192 and kept out as they were before it: review state read by the review app and
-                      # the proposals only; the accepted bathymetry / stocking matches, which no stage reads yet; and
+                      # the proposals only; the accepted bathymetry matches, which no stage reads yet, and the stocking
+                      # ones, which only the feeds worker reads; and
                       # the closed areas, which the reach run reads (deliver is covered through its reach dependency)
                       "review.owner_carries", "review.recheck", "bathymetry.matches", "bathymetry.contour_matches",
                       # (T1267) the charts' units: read by `placings --freeze` only. (T1269) The frozen placings are a
                       # deliver input now (the lake facts step asks them which lakes ship lines): in `curated_digest`
                       "bathymetry.sheet_units",
+                      # (T1912) the printed charts the app shows: read by `bathymetry.chart_files` only, never by a stage
+                      "bathymetry.charts",
                       "stocking.matches", "dfo_salmon.closed_areas")
 
 
@@ -337,14 +340,14 @@ def deliver_sources(missing_ok: bool = False) -> dict:
     not change its size or time. A missing one raises; only the PLAN passes `missing_ok` (the `clim`
     stage is about to make it, and deliver is keyed again after it runs — `READS_CONTENT`)."""
     out = {k: stamp(p) for k, p in sources().items()}
-    if not Path(CLIM_PATH).exists():
+    if not clim_file().exists():
         if missing_ok:
             out["clim"] = None
             return out
-        raise SystemExit(f"build: no {CLIM_PATH} — the bundle snapshots the gauge envelope; make it:\n"
+        raise SystemExit(f"build: no {clim_file()} — the bundle snapshots the gauge envelope; make it:\n"
                          f"    python -m pipeline.gauges.feed.climatology --hydat "
-                         f"{SOURCE.hydat} --out {CLIM_PATH}")
-    out["clim"] = hashlib.sha256(Path(CLIM_PATH).read_bytes()).hexdigest()[:16]
+                         f"{SOURCE.hydat} --out {clim_file()}")
+    out["clim"] = hashlib.sha256(clim_file().read_bytes()).hexdigest()[:16]
     # (T211) the DFO salmon rules the bundle snapshots (the typed feed), by content
     out["dfo"] = dfo_feed_digest()
     # (T679 #11) the in-season notices' end tokens `display.ends` holds words for: read from the matches' GENERATED
@@ -491,10 +494,12 @@ REACH_FILES = {
 #: (`test_stage_content_keys.py`) fails on a curated leaf a stage reads that is in none of its content parts
 #: (`curated_parts`; a stage it depends on; the atlas's `atlas.inputs.ATLAS_INPUTS`) and not here (the atlas's own list
 #: is `NOT_ATLAS_INPUTS`), and on an entry here that names no leaf or one the key holds anyway.
-_MATCH_PATH = "a path constant at import (`gauges.matches.MATCH_FILE`, through `pipeline.gauges`): never opened here"
+_MATCH_PATH = "named by `gauges.matches.match_path` (imported through `pipeline.gauges`): never opened here"
 _ATLAS_ONLY = "read by the atlas build only ({}; in `ATLAS_INPUTS`): this stage reads the atlas, never the file"
 NOT_CONTENT_KEYED: dict[str, dict[str, str]] = {
-    "clim": {"gauges.matches": _MATCH_PATH + " (the roster is the source `bc_hydrometric_stations.json`)"},
+    "clim": {"gauges.matches": _MATCH_PATH + " (the roster is the source `bc_hydrometric_stations.json`)",
+             "gauges.backwater_stations": "(T1827) named by `gauges.consume.tidal.backwater_stations`, which only the bundle calls: "
+                                          "the stage asks that module for the tidal gauges alone"},
     "reach": {"waters.pond_calls": _ATLAS_ONLY.format("`registry.flowing.load_pond_calls`"),
               "waters.tidal_split_authority": _ATLAS_ONLY.format("`splits.coast.load_authority`"),
               "dfo_salmon.scope_places": "read only by the curation commands of `regs.dfo_salmon.entries` (`main`): the "
@@ -538,8 +543,10 @@ def curated_parts(stage: str, corpus: str | None = None) -> dict:
     digest `keys()` read through the atlas's registry; else it is read here without one (the same files)."""
     if stage == "clim":
         from pipeline.gauges.feed import datum
-        # (T1047) the owner's ACCEPTED datum changes by content (a proposed row reruns nothing)
-        return {"datum": datum.digest(datum.load())}
+        # (T1047) the owner's ACCEPTED datum changes by content; (T1827) of a proposed row only the day from which its level is not
+        # ranked, and the authored tidal gauges: both are lists in clim.json
+        rows = datum.load()
+        return {"datum": datum.digest(rows), "unsettled": datum.unsettled(rows), "tidal": _bytes_digest("gauges.tidal_stations")}
     if stage in ("reach", "deliver") and corpus is None:
         from pipeline.regs.parsing.io import corpus_digest, read_all_entries
         corpus = corpus_digest(read_all_entries())
@@ -727,7 +734,7 @@ class Homes:
     @classmethod
     def of(cls, build_dir: Path, side: Path | None = None) -> "Homes":
         if side is None:
-            return cls(Path(CLIM_PATH), GENERATED.reaches / build_dir.name, Path(GENERATED.tiles),
+            return cls(clim_file(), GENERATED.reaches / build_dir.name, Path(GENERATED.tiles),
                        Path(GENERATED.water_facts) / build_dir.name, None, Path(ROOTS.release))
         side = Path(side)
         return cls(side / "clim.json", side / "reaches" / build_dir.name, side / "tiles",
@@ -1342,11 +1349,11 @@ def _build(a, build_dir: Path, run: dict, m: dict, t_start: float, at: dict) -> 
         save_manifest(m)
         print("\n" + timings(run))
     h = Homes.of(build_dir, SIDE)
-    if SIDE is not None and h.clim.exists() and Path(CLIM_PATH).exists() \
-            and h.clim.read_bytes() != Path(CLIM_PATH).read_bytes():
+    if SIDE is not None and h.clim.exists() and clim_file().exists() \
+            and h.clim.read_bytes() != clim_file().read_bytes():
         run["status"] = "side clim.json differs from the live one"
         save_manifest(m)
-        raise SystemExit(f"build (side): {h.clim} differs from {CLIM_PATH}, which the side deliver read — "
+        raise SystemExit(f"build (side): {h.clim} differs from {clim_file()}, which the side deliver read — "
                          "the envelope moved; run the live clim stage first")
 
     # P07: every artifact of the delivery, not only tiles <-> bundle

@@ -6,13 +6,14 @@
  *                      reading (core `readingCurrentNow`, T1205: by the clock; this file only calls it), the plain line saying when it last reported.
  *   `useGaugePage`     the release's facts for one station (`readGaugePage`): name, flags, the waters it serves.
  */
-import { CONDITIONS_WORDS, GAUGE_PAGE_WORDS, donorLastReport, gaugeLevelTrend, gaugeTrend, figureIn, freshness, now as clockNow, readingAgeLine,
+import { CONDITIONS_WORDS, GAUGE_PAGE_WORDS, ICE_LINE, donorLastReport, noSignalSentence, gaugeLevelTrend, gaugeTrend, figureIn, freshness, now as clockNow, readingAgeLine,
          readingCurrentNow, readingRanked, readingStanding, type Standing } from "@app/core";
 import type { Parameter, Series } from "@app/data";
 import { readGaugePage, type GaugePageFacts, type ReleaseLoader } from "@app/data/release";
 import { useSyncExternalStore } from "react";
-import type { Conditions } from "./hooks";
+import { readingAt, type Conditions } from "./hooks";
 import { readingQuantityOf } from "./panel/conditions";
+import { useAskAgain, useRetried } from "./askAgain";
 import { useAsync, type Async } from "./async";
 
 export interface GaugeReadingVM {
@@ -40,23 +41,31 @@ export interface GaugeReadingVM {
  * goes old as time passes with no fetch.
  */
 export function gaugeReadingVM(c: Conditions | null, measured: Pick<Series, "at" | "values"> | null = null,
-                               at: number = clockNow(), tidal = false): GaugeReadingVM {
+                               at: number = clockNow(), tidal = false,
+                               /** (T1950) `useNoSignal`: the last reading stays, with its time, no rank and no trend */
+                               noSignal: string | null = null): GaugeReadingVM {
   const none = (last: string): GaugeReadingVM => ({ figure: null, quantity: null, standing: null, percentile: null, ranked: false, trend: null, age: null,
                                                     noReading: GAUGE_PAGE_WORDS.noReading(last) });
+  if (noSignal && !(c && readingQuantityOf(c))) return { ...none(""), noReading: noSignalSentence(noSignal, at) };
   if (!c) return none("There is no live reading from this gauge.");
   const rq = readingQuantityOf(c);
-  if (!rq || !readingCurrentNow(c.observedAt, at)) return none(donorLastReport(c.observedAt));
+  if (noSignal && rq)
+    return { figure: `${figureIn(rq.figure, rq.quantity)} ${CONDITIONS_WORDS.unit[rq.quantity]}`, quantity: rq.quantity,
+             standing: noSignalSentence(noSignal, at, rq.quantity), percentile: null, ranked: false, trend: null,
+             age: readingAgeLine(freshness(c.fetchedAt, at), readingAt(c, rq.quantity), undefined, !!c.kept), noReading: null };
+  if (!rq || !readingCurrentNow(readingAt(c, rq.quantity), at)) return none(donorLastReport(c.observedAt));
   const ranked = readingRanked(c);                // core decides what a reading is (T123); this file only switches over it
   return {
     figure: `${figureIn(rq.figure, rq.quantity)} ${CONDITIONS_WORDS.unit[rq.quantity]}`,
     quantity: rq.quantity,
     standing: ranked ? readingStanding({ percentile: c.percentile, standing: c.standing as Standing | null,
-                                        ...(c.rankedAt !== undefined ? { rankedAt: c.rankedAt } : {}), observedAt: c.observedAt }) : null,
+                                        ...(c.rankedAt !== undefined ? { rankedAt: c.rankedAt } : {}), observedAt: c.observedAt })
+      : c.ice ? ICE_LINE : null,   // (T1845) the ice says why there is no rank
     percentile: ranked ? c.percentile! : null, ranked,
     // Flow by the ratio, Level by the change in the stage (a 2 cm deadband); tidal water none (the tide swings the stage metres); no line, no word
     trend: measured && !(rq.quantity === "level" && tidal)
       ? (() => { const t = (rq.quantity === "discharge" ? gaugeTrend : gaugeLevelTrend)(measured.at, measured.values); return t ? GAUGE_PAGE_WORDS.trend[t] : null; })() : null,
-    age: readingAgeLine(freshness(c.fetchedAt, at), c.observedAt, undefined, !!c.kept),
+    age: readingAgeLine(freshness(c.fetchedAt, at), readingAt(c, rq.quantity), undefined, !!c.kept),
     noReading: null,
   };
 }
@@ -69,8 +78,11 @@ export const gaugeTapOn = (o: { tab: string; wideSearch: boolean }): boolean =>
   o.tab === "conditions" && !o.wideSearch;
 
 /** The release's facts for one station; `value` null once read: the release holds no such station. */
-export function useGaugePage(loader: ReleaseLoader | null, station: string): Async<GaugePageFacts | null> {
-  return useAsync(async () => (loader ? readGaugePage(loader, station) : null), `gauge-page:${loader?.release ?? ""}:${station}`, loader !== null);
+export function useGaugePage(loader: ReleaseLoader | null, station: string): { page: Async<GaugePageFacts | null>; lost: boolean; again: () => void } {
+  const ask = useAskAgain();
+  const page = useAsync(async () => (loader ? readGaugePage(loader, station) : null), `gauge-page:${loader?.release ?? ""}:${station}${ask.n ? `#${ask.n}` : ""}`, loader !== null);
+  // (T2005) a lost file is asked again by itself; `lost` stands until an answer is in
+  return { page, lost: useRetried(ask, page.state, station), again: ask.again };
 }
 
 /**

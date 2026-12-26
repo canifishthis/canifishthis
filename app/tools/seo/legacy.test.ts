@@ -11,6 +11,7 @@ import { openRegsFixture } from "@app/data/release/node";
 import { buildAll, type Built } from "./build";
 import { TODAY } from "./fixture";
 import { legacyRedirect, legacyRedirects, type Crosswalk } from "./legacy";
+import type { MovedSlugs, SlugMap } from "./slug";
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const paths = readFileSync(join(APP, "seo/legacy-paths.txt"), "utf8").split("\n").filter(Boolean);
@@ -27,6 +28,29 @@ describe("the committed crosswalk", () => {
     const items = paths.filter((p) => Array.isArray(committed[p]) && (committed[p] as string[]).some((c) => !/^r\d+$/.test(c)));
     // a floor on the frozen v1 list's resolved share, not a release count
     expect(items.length).toBeGreaterThan(19000);
+  });
+});
+
+describe("(T1812) the seven whole rivers of the old site", () => {
+  const RIVERS = { 100: "fraser-river", 300: "columbia-river", 400: "skeena-river", 500: "nass-river", 600: "stikine-river", 700: "taku-river", 990: "alsek-river" };
+  it("each old link opens that river's page, not the home map", () => {
+    const slugs = (JSON.parse(readFileSync(join(APP, "seo/slug-map.json"), "utf8")) as { waters: Record<string, { slug: string }> }).waters;
+    const map = legacyRedirects(committed, new Map(Object.entries(slugs).map(([id, w]) => [id, `/water/${w.slug}`])), new Set([2, 4, 6])).map;
+    expect(Object.fromEntries(Object.keys(RIVERS).map((k) => [k, map[`/waterbody/${k}`]]))).toEqual(
+      Object.fromEntries(Object.entries(RIVERS).map(([k, slug]) => [k, `/water/${slug}`])));
+  });
+});
+
+describe("(T1837) old addresses whose code more than one water, or none, holds", () => {
+  const WANT = { "100-190442": "thompson-river", "900-105574": "squamish-river", "100-025956": "pitt-river", "100-046202": "stave-river",
+                 328974235: "kootenay-lake-main-body", 328961697: "williston-lake-zone-a", 329459193: "shannon-lake-proper", 329026676: "babine-lake-main-body" };
+  it("each opens the river, not the slough beside it, and the lake's largest part", () => {
+    const { waters } = JSON.parse(readFileSync(join(APP, "seo/slug-map.json"), "utf8")) as SlugMap;
+    const moved = JSON.parse(readFileSync(join(APP, "seo/moved-slugs.json"), "utf8")) as MovedSlugs;
+    // the pages of a build: an item whose address was moved has none (Babine Lake, cut into its parts)
+    const map = legacyRedirects(committed, new Map(Object.entries(waters).filter(([, w]) => !(w.slug in moved)).map(([id, w]) => [id, `/water/${w.slug}`])), new Set()).map;
+    expect(Object.fromEntries(Object.keys(WANT).map((k) => [k, map[`/waterbody/${k}`]]))).toEqual(
+      Object.fromEntries(Object.entries(WANT).map(([k, slug]) => [k, `/water/${slug}`])));
   });
 });
 

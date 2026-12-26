@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Moment } from "../answers.generated";
 import type { HydRes } from "./card";
 import {
-  anglerOf, answerTxt, caveatsOf, daysTxt, gearInPart, inPartOf, KEEP_FAMS, momentTxt, partClosedOf, sideOf, timedOf,
+  anglerOf, answerTxt, caveatsOf, closedToAgeYear, daysTxt, gearInPart, inPartOf, KEEP_FAMS, momentTxt, partClosedOf, sideOf, timedOf,
 } from "./caveats";
 import type { DisplayFrame, ExportRule, RegsInputs, RuleFacts, RuleIndex, RuleView, RowsValue } from "./inputs";
 import type { CaveatVM } from "./model";
@@ -111,6 +111,11 @@ describe("(T797 item 4) the Pitt Lake head: the in-part caveat says which fish (
     expect(items(pitt({ what: "Trout and char — release all", conditions: "wild only" })))
       .toEqual([`Trout and char — release all, wild only | Where: North of fishing boundary signs (east and west shores) near the head of the lake`]);
   });
+  // MUTATION: drop the size -> "Dolly Varden/bull trout" with no limit (Upper Arrow Lake, François Lake)
+  it("(T1671) its size after its words: a bound in brackets, a class attached", () => {
+    expect([items(pitt({ what: "Dolly Varden/bull trout", size: "no more than 1, none under 60 cm" })), items(pitt({ what: "Release all", size: "over 50 cm", conditions: "wild only" }))]
+      .map(([l]) => l!.split(" | ")[0])).toEqual(["Dolly Varden/bull trout (no more than 1, none under 60 cm)", "Release all over 50 cm, wild only"]);
+  });
   it("a rule with no conditions says its words alone", () => {
     expect(items(pitt({ what: "Trout and char — release all" })).map((l) => l.split(" | ")[0])).toEqual(["Trout and char — release all"]);
   });
@@ -125,7 +130,7 @@ describe("inPartOf: rules of parts the map can't draw", () => {
     c.later?.map((i) => plain(i.what)) ?? null];
   it("hot: a non-boat rule in force today; the rest fold under 'Other dates'", () => {
     expect(lines(inPartOf(settled({ inpart: [{ rule: dated, now: true }, { rule: spot, now: false }] }), inp, KEEP_FAMS))).toEqual([
-      "Fishing is different in some spots today", "Everywhere else, follow this page.", true,
+      "Fishing is different in some spots {day}", "Everywhere else, follow this page.", true,
       ["Rainbow trout — release all · May 15–Mar 14", "Where: The bay (map B in the regulations)", ""], ["No fishing"]]);
   });
   it("boat rules only today: the lake/river calm words; none today: the later list is the items, no fold", () => {
@@ -140,7 +145,7 @@ describe("inPartOf: rules of parts the map can't draw", () => {
     expect(inPartOf(settled({ inpart: [{ rule: boat, now: true }] }), { item: null, key: { kind: "lake" } } as unknown as RegsInputs, ["vessel"])!.calm)
       .toBe("Fishing rules are the same everywhere on this lake.");
     expect(lines(inPartOf(settled({ inpart: [{ rule: spot, now: false }] }), inp, KEEP_FAMS))).toEqual([
-      "Some spots have their own rules", "These rules do not apply today. The map cannot show these places yet. Check where you are.", false,
+      "Some spots have their own rules", "These rules do not apply {day}. The map cannot show these places yet. Check where you are.", false,
       ["No fishing", "In some spots. Buoys and signs mark these spots. Look for the signs.", "B.C. Synopsis p.32 ↗"], null]);
   });
   it("a place the book leaves vague reads 'some spots … look for signs' (various / do not identify / buoys and signs)", () => {
@@ -201,6 +206,14 @@ describe("sideOf / anglerOf", () => {
     const a = view(5, 3351, { label: "Angling closed to guided anglers" }, {}, { book: [[50, 52]] });
     const c = anglerOf(settled({ anglerclosed: [a] }))!;
     expect([c.title, plain(c.items[0]!.what), c.items[0]!.where, c.items[0]!.rule]).toEqual(["⚠ Closed to some anglers", "Angling closed to guided anglers", null, a.key]);
+    expect(c.hot).toBe(false);
+  });
+  // MUTATION: read the words, or any angler closure, as a closure to an age -> the Skeena's weekend zones turn red
+  it("(T1750) hot only where a rule closes the water to an age, read from its stored `closed_to`", () => {
+    const youth = view(6, 3351, { label: "Angling closed to anglers 16 and over" }, { closed_to: { age: ["16_plus"] } });
+    const alien = view(7, 3351, { label: "Angling closed to non-residents" }, { closed_to: { residency: ["non_resident_alien"], guidance: ["non_guided"] } });
+    const hot = (...r: RuleView[]) => anglerOf(settled({ anglerclosed: r }))!.hot;
+    expect([hot(youth), hot(alien), hot(alien, youth)]).toEqual([true, false, true]);
   });
 });
 
@@ -224,7 +237,7 @@ describe("timedOf: the day reads differently by moment", () => {
 
   it("(b) a fish whose stored answer differs: its answers by days, and today's", () => {
     expect(lines(timedOf(inputs(), settled({ s: 0 }), at([L([]), L([])]), NONE))).toEqual(["⚠ At certain times",
-      ["Kokanee: release Mon–Fri; 5 a day Sat–Sun", "today (Mon–Fri): release", null, "KO", ""]]);
+      ["Kokanee: release Mon–Fri; 5 a day Sat–Sun", "{day} (Mon–Fri): release", null, "KO", ""]]);
   });
   it("(c) an angler closure speaking at another moment, not the card's: its own sentence (T800: as the 'some anglers' note says it) and the days", () => {
     const same = rows("release", 11, null);
@@ -232,6 +245,17 @@ describe("timedOf: the day reads differently by moment", () => {
     expect(lines(timedOf(inputs({ rows: [same, same] }), settled({ s: 0 }), at([L([]), L([12])]), NONE))).toEqual(["⚠ At certain times",
       ["Angling closed (weekends)", "Sat–Sun", angler.key, null, "B.C. Synopsis p.9 ↗"]]);
     expect(timedOf(inputs({ rows: [same, same] }), settled({ s: 1 }), at([L([]), L([12])]), NONE)).toBeNull();   // speaks on the card's own moment
+  });
+  // MUTATION: say the stored label again -> "downstream of the Limonite Creek confluence" on a creek that has no such place
+  it("(T1882) on a river's side creek the line names the river, in the same words as the 'some anglers' note", () => {
+    const zym = ruleView(12, { entry_id: "r6:zymoetz_river@6-1", rule_id: "r1", type: "angler_closure", family: "access", verbatim: "", fields: {},
+      label: "Angling closed to some — downstream of the Limonite Creek confluence",
+      parts: { what: "Angling closed to some", where: "downstream of the Limonite Creek confluence" }, prov: { rank: 0, entry_name: "Zymoetz River" } } as unknown as ExportRule,
+      { kind: "anglerclosure", title: "", book: [], applies: "" } as unknown as RuleFacts, BOOK, "trib");
+    const same = rows("release", 11, null), inp = { ...inputs({ rows: [same, same] }), rules: indexOf([ko, rel, zym, closer]) } as RegsInputs;
+    const said = "Angling closed to some: Zymoetz River’s side creeks, downstream of the Limonite Creek confluence";
+    const timed = timedOf(inp, settled({ s: 0 }), at([L([]), L([12])]), NONE)!, some = anglerOf(settled({ anglerclosed: [zym] }))!;
+    expect([timed, some].map((c) => c.items.map((i) => plain(i.what)))).toEqual([[said], [said]]);
   });
   it("(a) a closed moment while the card's is open: its stored closure, unless the card's moment has it too", () => {
     const shut = { status: "closed", closing: [[13, ["KO", "RB"]]], strip: 1 } as unknown as DisplayFrame;
@@ -255,5 +279,26 @@ describe("caveatsOf: renderCard's order, open keyed days only", () => {
     expect(caveatsOf(inp, settled({ side: [s], anglerclosed: [a] }), () => settled({}), NONE).map((c) => c.kind)).toEqual(["side", "angler"]);
     for (const status of [{ status: "closed" }, { status: "tidal" }, null])
       expect(caveatsOf(inp, settled({ side: [s], status: status as unknown as DisplayFrame }), () => settled({}), NONE)).toEqual([]);
+  });
+});
+
+describe("(T1985) closedToAgeYear: the days of the book year a closure to an age speaks on", () => {
+  // three segments, from Jan 1, Apr 1 and Oct 1 (days 1, 92 and 275 of the leap calendar)
+  const youth = view(6, 3351, {}, { closed_to: { age: ["16_plus"] } }, { kind: "anglerclosure" });
+  const alien = view(7, 3351, {}, { closed_to: { residency: ["non_resident_alien"] } }, { kind: "anglerclosure" });
+  const speaks = (...ix: number[]) => { const v = [ix, [], [], [], [], []]; return { common: v, rows: [["RB", v, v, v]] }; };
+  const inp = (bySeg: unknown[], segStarts = [1, 92, 275]) => ({
+    key: {}, rules: indexOf([youth, alien]), ruleset: null, item: null, partIx: 0, day: { month: 1, day: 1 }, statics: { ladderReasons: [], ladderReasonState: [] },
+    year: { segStarts, moments: null, ladderBySeg: bySeg, displayBySeg: bySeg.map(() => OPEN) },
+  }) as unknown as RegsInputs;
+  it("runs from Jan 1 over 365 days, the stored verdicts' own", () => {
+    expect(closedToAgeYear(inp([speaks(), speaks(6), speaks()]))).toEqual([{ closed: false, days: 90 }, { closed: true, days: 183 }, { closed: false, days: 92 }]);
+    expect(closedToAgeYear(inp([speaks(6)], [1]))).toEqual([{ closed: true, days: 365 }]);
+  });
+  it("a day it speaks at only some moments of counts", () => {
+    expect(closedToAgeYear(inp([speaks(), speaks(6)], [1, 1]))).toEqual([{ closed: true, days: 365 }]);
+  });
+  it("null: no such closure, or a closure to other anglers", () => {
+    expect(closedToAgeYear(inp([speaks(), speaks(7), speaks()]))).toBeNull();
   });
 });

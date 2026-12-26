@@ -15,10 +15,10 @@ import { LAB_ON } from "@app/map";
 import { PHONE_DEVELOPER_WAY } from "./phoneWay";
 import { platformLine } from "../platformLine";
 import { getSynopsisSource } from "../regs/synopsisSource";
-import { aboutVM, dayLabel, MENU_WORDS, MORE_WHERE, showsOn, SYNOPSIS_PDF, sourcesVM, type AboutEnvInput, type AppEnv, type AppVersion, type ReportMap } from "@app/core";
-import type { RegsLoader } from "@app/data/regs";
-import type { WaterSource } from "@app/data";
-import { ERROR_LOG, routeWhere, useGlossary, useNotifications, type MenuControls, type OfflineControls, type ReportSender, type Route } from "@app/ui";
+import { aboutVM, dayLabel, MENU_WORDS, MORE_WHERE, showsOn, SYNOPSIS_PDF, sourcesVM, spotAsked, type AboutEnvInput, type AppEnv, type AppVersion, type ReportMap } from "@app/core";
+import type { SectionId, WaterSource } from "@app/data";
+import { ERROR_LOG, routeWhere, useGlossary, useNotifications, useReportDrafts, type MenuControls, type OfflineControls, type ReportSender, type Route } from "@app/ui";
+import { useReachLink, type ReachLoader } from "@app/ui/reachMap";
 import type { Palette } from "../theme";
 import { HelpPage } from "./HelpPage";
 import { GlossaryPage } from "./GlossaryPage";
@@ -74,7 +74,7 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
   onWalkthrough?: () => void;
   /** (T276) replay the Runs / Conditions tutorial (Help) */
   /** the release (null: none open — a test — so no regulations and no manifest) */
-  loader: RegsLoader | null;
+  loader: ReachLoader | null;
   info?: MenuInfo;
   /** the tile version the map draws, or null (About's versions, a report's diagnostics, Sources and credits) */
   tiles: string | null;
@@ -88,7 +88,10 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
   const [devOpen, setDevOpen] = useState(false);   // (T1434) the Developer card, opened from About's version row
   // (T232) About's badge only (T476: the data-source switch and its pending note are the Developer card's)
   const dataEnv = info.env ? { ...info.env.about, pending: info.env.pending, failed: null } : null;
-  const where = routeWhere(route, day ? dayLabel(day) : null);
+  // (T1926) a saved spot may be open over a water: its report is about the spot alone, so nothing of the water below goes into it
+  const ofSpot = !!s.report && spotAsked({ where: s.report });
+  const where = ofSpot ? {} : routeWhere(route, day ? dayLabel(day) : null);
+  const drafts = useReportDrafts();   // (T1707) an unfinished report outlives its page
   const glossary = useGlossary(loader, s.page === "glossary");
   const notifications = useNotifications();
   const m = loader?.manifest ?? null;
@@ -99,7 +102,9 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
 
   // the diagnostics as they stood when the report opened (the error log keeps moving underneath)
   const reportOpen = s.page === "report";
-  const diagnostics = useMemo(() => ({
+  // (T1926) a stream with no name: the link to it, read once the report is open
+  const link = useReachLink(loader, reportOpen ? (where.tapped ?? null) as SectionId | null : null);
+  const asked = useMemo(() => ({
     appBuild: info.appBuild,
     env: info.env?.about.env ?? null,
     // the OS and its version on a phone; on the web react-native-web's Version is a placeholder ("0.0.0"), so the
@@ -108,11 +113,12 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
     release: loader?.release ?? null,
     tiles,
     // (T352) the route's facts under a page's own (a regulations tab's report names its water, part and section itself)
-    where: { ...where, ...(s.report ?? {}), ...(mode ? { mode } : {}) },
+    where: { ...where, ...(s.report ?? {}), ...(mode && !ofSpot ? { mode } : {}) },
     map,
     install: info.install ?? null,
     errors: ERROR_LOG.recent(),
   }), [reportOpen, s.report]);     // frozen at open, deliberately: a report states what was true when it was asked
+  const diagnostics = useMemo(() => (link ? { ...asked, where: { ...asked.where, link } } : asked), [asked, link]);
 
   const page = (k: "offline" | "notifications" | "help" | "sources" | "about" | "report" | "changelog", node: React.ReactNode) => (
     <MenuPage open={s.page === k} title={MENU_WORDS.items[k].label} onBack={menu.closePage} palette={palette}
@@ -159,7 +165,7 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
                                    onClose={() => setDevOpen(false)} />}
       </>)}
       {page("report", <ReportPage palette={palette} contact={info.contact} diagnostics={diagnostics}
-                                  sender={info.report ?? null} />)}
+                                  sender={info.report ?? null} drafts={drafts} />)}
       {page("changelog", <ChangelogPage palette={palette} installed={info.appVersion ?? null} />)}
     </>
   );

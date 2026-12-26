@@ -131,6 +131,16 @@ describe("feeds", () => {
     expect(s.snapshot().feeds.find((f) => f.id === "dfo")!.updatedAt).toBe(c.now());
   });
 
+  it("(T1950) tells a feed what a check with nothing new was: answered, or a dead line; an HTTP error is neither", async () => {
+    const o = origin({ [G]: "g1" }), said: boolean[] = [];
+    const s = createUpdateService({ feeds: [{ ...feedsWith({})[0]!, asked: (answered) => { said.push(answered); } }], fetch: o.fetch });
+    await s.check();                       // a new index: its loader is handed it instead
+    await s.check();
+    o.set("offline"); await s.check();
+    o.set(500); await s.check();
+    expect(said).toEqual([true, false]);
+  });
+
   it("PARTIAL: one feed fails, the others land; the manual check says not ok and names the failure", async () => {
     const o = origin({ [G]: "g1", [I]: "i1" }), applied: Record<string, string[]> = {};
     const s = createUpdateService({ feeds: feedsWith(applied), fetch: o.fetch });
@@ -225,6 +235,40 @@ describe("feeds", () => {
     await flush();
     expect(o.log.length).toBe(n + 3);
     s.stop();
+  });
+
+  it("(T1762) the phone's clock was ahead and is put right: a return checks at once, and the open app goes on within an interval", async () => {
+    const HOUR = 3_600_000, EVERY = UPDATE_POLICY.feedEveryMs;
+    for (const ahead of [2 * HOUR, 26 * HOUR, 40 * 24 * HOUR]) {
+      const m = manifest("r1");
+      const o = origin({ [G]: "g1", [D]: "d1", [I]: "i1", [M]: JSON.stringify(m) }), c = clock(100 * 24 * HOUR);
+      let wall = ahead;
+      const fg: (() => void)[] = [];
+      const s = createUpdateService({ feeds: feedsWith({}), fetch: o.fetch, now: () => c.now() + wall, timers: c.timers,
+                                      release: { manifestUrl: M, held: () => heldOf(m), stage: async () => OK },
+                                      lifecycle: { subscribe: (on) => { fg.push(on); return () => {}; } } });
+      const asked = () => o.log.filter((l) => l.url === I).length, askedRelease = () => o.log.filter((l) => l.url === M).length;
+      s.start();
+      await flush();
+      expect(asked()).toBe(1);
+      wall = 0;                                                    // put right, the app still open
+      c.advance(EVERY); await flush();                             // MUTATION PIN: 1, until the clock gets there again
+      expect([ahead, asked()]).toEqual([ahead, 2]);
+      expect(c.next()).toBe(EVERY);                                // and every interval from here, not every second
+      wall = ahead;
+      c.advance(EVERY); await flush();
+      expect(asked()).toBe(3);
+      wall = 0;
+      fg.forEach((on) => on());
+      await flush();
+      expect(asked()).toBe(4);
+      // the release (every 3 h) too: at once on the return, and on time from there
+      const n = askedRelease();
+      expect(s.snapshot().release!.checkedAt).toBe(c.now());
+      for (let left = UPDATE_POLICY.releaseEveryMs; left > 0; left -= EVERY) { c.advance(EVERY); await flush(); }
+      expect(askedRelease()).toBe(n + 1);
+      s.stop();
+    }
   });
 
   it("what was seen is KEPT across launches: the next launch's first check is conditional", async () => {

@@ -8,14 +8,15 @@
  */
 import { useState } from "react";
 import { View } from "react-native";
-import { CHANGE_LOW_WATER, chartLabel, CONDITIONS_WORDS, forecastChartLabel, forecastModelOption, forecastRunLine, noChartSentence,
-         type ChartSpan } from "@app/core";
+import { CHANGE_LOW_WATER, lowWaterCaveatOf, chartLabel, CONDITIONS_WORDS, forecastChartLabel, forecastModelOption, forecastRunLine, noChartSentence,
+         NET_WORDS, type ChartSpan } from "@app/core";
 import type { Parameter } from "@app/data";
 import { pickModel, realtimeOnly, type StationChartVM } from "@app/ui";
 import { ChartControls } from "./ChartControls";
 import { useCoachTarget } from "./CoachMarks";
 import { Hydrograph } from "./Hydrograph";
 import { Icon } from "./icons";
+import { ErrorState } from "./ErrorState";
 import { LoadingState } from "./LoadingState";
 import { Pressable } from "./Pressable";
 import { hitProps } from "./regs/hit";
@@ -35,7 +36,7 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
   oneControl?: boolean;
 }) {
   const chartRing = useCoachTarget("cond:chart");
-  const { chart, charts, shown, options, span, runs, run, drawsForecast } = vm;
+  const { chart, charts, shown, options, span, runs, switches, run, drawsForecast } = vm;
   const view = charts && chart.state === "ready" ? chart.value : null;
   const forecast = chart.state === "ready" ? chart.value?.shape.forecast : null;
   // (T1511) the chart draws the forecast days too, so the chip's spoken name says it. (T1206, proposal) the chips are the short
@@ -44,19 +45,23 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
   const saidWeek = drawsForecast ? W.spanWeekForecast.spoken : W.span.week;
   return (
     <>
-      {/* (T920, owner 2026-11-19: "level/flow selector is messy") THE CHART'S TWO TOGGLES, the old segmented look, together
-          on ONE row directly over the chart they change (Flow | Level only where both are offered). Drawn whether or not a
+      {/* (T920, owner 2026-11-19: "level/flow selector is messy"; T1938) THE CHART'S TWO CONTROLS, together directly over the
+          chart they change: the quantity's tabs over the time's cells (Flow | Level only where both are offered). Drawn whether or not a
           chart is: a gauge silent in the quantity asked keeps the other one tap away (T817) */}
-      <View testID="chart-toggles" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE.s2 }}>
-        {!oneControl && <ChartControls<Parameter> palette={palette} value={shown} testID="chart-quantity" coach="cond:quantity"
+      <View testID="chart-toggles" style={{ gap: SPACE.s1 }}>
+        {!oneControl && <ChartControls<Parameter> look="tabs" palette={palette} value={shown} testID="chart-quantity" coach="cond:quantity"
                                   label={W.controls.quantity} onPick={vm.pick}
                                   options={options.map((p) => [p, W.quantity[p]] as const)} />}
-        <ChartControls<ChartSpan> palette={palette} value={span} label={W.controls.span} testID="chart-span" coach="cond:span"
+        <ChartControls<ChartSpan> look="cells" palette={palette} value={span} label={W.controls.span} testID="chart-span" coach="cond:span"
                                   onPick={vm.setSpan}
                                   options={[["72h", W.spanShort["72h"], said72],
                                             ["week", W.spanShort.week, saidWeek],
                                             ["year", W.spanShort.year, W.span.year]] as const} />
       </View>
+      {vm.recordLost && (
+        <ErrorState palette={palette} size="small" message={NET_WORDS.part.failed(NET_WORDS.part.pastYears)} testID="chart-record-lost"
+                    onRetry={vm.recordAgain} retryLabel={NET_WORDS.part.retry} retryTestID="chart-record-retry" />
+      )}
       {chart.state === "loading" && charts && (
         <LoadingState palette={palette} size={72} label={W.loadingRecord} style={{ alignItems: "center", paddingVertical: SPACE.s4 }} />
       )}
@@ -66,14 +71,14 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
           <Hydrograph shape={view.shape} palette={palette} colour={colour}
                       unit={W.unit[shown]} view={view}
                       forecastLabel={run && forecast ? forecastChartLabel(run) : undefined}
-                      models={runs.length > 0 ? runs.map((f) => {
+                      models={switches.length > 0 ? switches.map((f) => {
                         // (T377) several at once: each entry says whether its trace is on the chart; (T895) its colour and
                         // dash are the model's own (`modelLook`, in the Hydrograph), whichever others are on
                         const also = view.shape.alsoForecasts.some((a) => a.key === f.model);
                         return { key: f.model, label: forecastModelOption(f), on: f.model === run?.model || also,
                                  onPress: () => vm.setPick((p) => pickModel(p, f.model, run?.model ?? null, drawsForecast)) };
                       }) : undefined}
-                      realtime={runs.length > 0 ? { on: !drawsForecast, onPress: () => vm.setPick(realtimeOnly) } : undefined}
+                      realtime={switches.length > 0 ? { on: !drawsForecast, onPress: () => vm.setPick(realtimeOnly) } : undefined}
                       label={chartLabel(span)} />
         </View>
       )}
@@ -101,7 +106,7 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
           <Text style={{ ...TYPE.meta, color: palette.sub }}>
             {forecastRunLine({ model: run.model, issuedAt: run.issuedAt, horizonDays: run.horizonDays })}
           </Text>
-          {run.model === "ELF" && <Text style={{ ...TYPE.meta, color: palette.sub }}>{CHANGE_LOW_WATER}</Text>}
+          {run.model === "ELF" && <Text style={{ ...TYPE.meta, color: palette.sub }}>{run.change ? lowWaterCaveatOf(run.change) : CHANGE_LOW_WATER}</Text>}
         </About>
       )}
     </>
@@ -109,7 +114,7 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
 }
 
 /** (T300) A shut-by-default line of detail: one toggle, its text when opened. */
-function About({ palette, label, children }: { palette: Palette; label: string; children: React.ReactNode }) {
+export function About({ palette, label, children, testID = "about-forecast" }: { palette: Palette; label: string; children: React.ReactNode; testID?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <View style={{ gap: SPACE.s2 }}>
@@ -118,7 +123,7 @@ function About({ palette, label, children }: { palette: Palette; label: string; 
         <Text style={{ ...TYPE.metaBold, color: palette.sub }}>{label}</Text>
         <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />
       </Pressable>
-      {open && <View testID="about-forecast" style={{ gap: SPACE.s1 }}>{children}</View>}
+      {open && <View testID={testID} style={{ gap: SPACE.s1 }}>{children}</View>}
     </View>
   );
 }

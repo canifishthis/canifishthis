@@ -122,6 +122,6 @@ export const MAP_CREDITS: readonly string[] = [
   // REQUIRED VERBATIM by the Province wherever a forecast appears — confirmed with the River Forecast Centre: the
   // forecast credit row's words, typed once in `pipeline/common/sources.py` (FORECAST_WORDS)
   CREDITS.forecast.wording,
-  `Stocking: ${P.province}, Fisheries Inventory Data Queries`,
+  CREDITS.stocking.wording,
   WEATHER_CREDIT,
 ];

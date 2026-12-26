@@ -33,7 +33,7 @@ vi.mock("@app/core", async (orig) => {
     handed.drawn = a[0]; handed.rules = a[1].rules;
     return m.regsSourcesOf(...a);
   }, withDrawnSources: (...a: Parameters<typeof m.withDrawnSources>) => {
-    handed.sheet = a[0].sheet as never; handed.salmon = a[4] ?? null;
+    handed.sheet = a[0].sheet as never; handed.salmon = a[5] ?? null;
     return m.withDrawnSources(...a);
   }, withSalmonSheets: (...a: Parameters<typeof m.withSalmonSheets>) => {
     const f = m.withSalmonSheets(...a);
@@ -141,6 +141,10 @@ describe("a day only salmon may be fished, through WaterScreen (#63 re-review)",
     // the day the review found pages lost: game fish closed, yet Gear is drawn (the salmon day's gear)
     expect(screen.getByTestId("keep-strip").textContent).toMatch(/Game fish.{0,6}✕Closed/);
     await waitFor(() => expect(screen.getByTestId("regs-gear")).toBeTruthy(), LOADED);
+    // (T1673) the Licence section is drawn, so its tab is offered
+    expect(screen.getByTestId("regs-licence")).toBeTruthy();
+    expect([...screen.getByTestId("regs-tabs").querySelectorAll("[role=tab]")].map((t) => t.getAttribute("aria-label")))
+      .toEqual(["Keep", "Gear", "Methods", "Licence"]);
     const p = probe();
     expect(p.listed).toEqual(p.expected);
     expect(p.listed).toEqual([8, 9, 21, 22]);

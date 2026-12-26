@@ -3,7 +3,7 @@
  * `useBasinDays` asks for a water's rows), core's `forecastRowVM` over the group's gauges' days (`basinForecastDays`, @app/data):
  * a sentence, a tile per day, a key. Read from the SAME gauge feed and standing classes the Conditions map already holds
  * (`source.standingClasses()`, `feed.index()`: one load path, no second fetch). Core words it; a tap on a tile is the day pick
- * (`col.pickDay`), handed in by the caller. Nothing here reads the clock but `bcNow()`, once, to name the days.
+ * (`col.pickDay`), handed in by the caller. The clock is read (`bcNow()`) with the feed, so a day's name and its value are of one ask (T1689).
  *
  * States, ALL SHOWN: loading; failed (the classes or the feed could not be read: reported where it was caught, `useAsync`);
  * none (the place is in no group: a fact, said); ready, whose `vm.offline` is true when the gauge feed is simply not here
@@ -14,15 +14,18 @@
  */
 import { useMemo, useRef } from "react";
 import { BASIN_DAYS_WORDS, bcNow, forecastRowVM, FORECAST_ROW_DAYS, type ForecastRowVM, type GroupForecastDay,
-         type Horizon } from "@app/core";
+         type Horizon, wallIso } from "@app/core";
 import { basinForecastDays, type Basin, type Parameter, type WaterSource } from "@app/data";
+import { useAskAgain, useRetried } from "./askAgain";
 import { useAsync, type Async } from "./async";
 import { sourceKey } from "./conditionsColour";
+import { useFeedVersion } from "./feedVersion";
 import type { PanelFeed } from "./panel";
+import { useBcToday } from "./today";
 
 export type ForecastRowState =
   | { readonly state: "loading" }
-  | { readonly state: "failed"; readonly error: Error }
+  | { readonly state: "failed"; readonly error: Error; /** (T2005) read the days again now */ readonly again?: () => void }
   | { readonly state: "none"; readonly line: string }
   | { readonly state: "ready"; readonly basin: Basin; readonly vm: ForecastRowVM };
 
@@ -37,36 +40,40 @@ export function useForecastRow(i: {
   enabled: boolean;
   /** The sync epoch: a refreshed feed re-asks. */
   epoch?: number;
-  /** The day the tiles count from (default: B.C.'s now). */
+  /** The day the tiles count from (default: the B.C. day they were read on). */
   now?: Date;
 }): ForecastRowState {
   const { source, feed, basin, quantity, horizon, enabled } = i;
   const group = basin.state === "ready" ? basin.value : null;
   const id = group?.id ?? "";
   const asks = enabled && group !== null;
+  const v = useFeedVersion("gauges"), today = wallIso(useBcToday());   // (T1689) a new feed or a new B.C. day is asked again (`useBasinDays`)
+  const ask = useAskAgain();   // (T2005) a lost file is asked again by itself, and on Try again
   const days = useAsync(async () => {
     // no feed at all (offline, no pair): the row says so, apart from "no reading now"
-    if (!feed) return { id, quantity, days: null as GroupForecastDay[] | null };
+    if (!feed) return { id, quantity, from: bcNow(), days: null as GroupForecastDay[] | null };
     const [classes, idx] = await Promise.all([source.standingClasses(), feed.index()]);
-    return { id, quantity, days: basinForecastDays(classes.basins.get(id) ?? [], idx, quantity, FORECAST_ROW_DAYS) };
-  }, `forecast-row:${sourceKey(source)}:${id}:${quantity}:${i.epoch ?? 0}:${feed ? 1 : 0}`, asks,
+    return { id, quantity, from: bcNow(), days: basinForecastDays(classes.basins.get(id) ?? [], idx, quantity, FORECAST_ROW_DAYS) };
+  }, `forecast-row:${sourceKey(source)}:${id}:${quantity}:${i.epoch ?? 0}:${feed ? 1 : 0}#${v}:${today}${ask.n ? `#${ask.n}` : ""}`, asks,
      `forecast-row:${sourceKey(source)}:${id}:${quantity}`);
+  useRetried(ask, days.state, id);
+  const again = ask.again;
   const now = i.now;
-  const shown = useRef<{ src: number; basin: Basin; quantity: Parameter; days: GroupForecastDay[] | null } | null>(null);
+  const shown = useRef<{ src: number; basin: Basin; quantity: Parameter; from: Date; days: GroupForecastDay[] | null } | null>(null);
   return useMemo((): ForecastRowState => {
     if (basin.state === "failed") return { state: "failed", error: basin.error };
     if (group === null && basin.state === "ready") {
       shown.current = null;
       return { state: "none", line: BASIN_DAYS_WORDS.noGroup.browse };
     }
-    if (days.state === "failed" && group !== null && basin.state === "ready") return { state: "failed", error: days.error };
+    if (days.state === "failed" && group !== null && basin.state === "ready") return { state: "failed", error: days.error, again };
     if (group !== null && days.state === "ready" && days.value.id === group.id && days.value.quantity === quantity) {
-      shown.current = { src: sourceKey(source), basin: group, quantity, days: days.value.days };
-      return { state: "ready", basin: group, vm: forecastRowVM(group.name, days.value.days, horizon, quantity, now ?? bcNow()) };
+      shown.current = { src: sourceKey(source), basin: group, quantity, from: days.value.from, days: days.value.days };
+      return { state: "ready", basin: group, vm: forecastRowVM(group.name, days.value.days, horizon, quantity, now ?? days.value.from) };
     }
     const held = shown.current;
     if (held && held.quantity === quantity && held.src === sourceKey(source))
-      return { state: "ready", basin: held.basin, vm: forecastRowVM(held.basin.name, held.days, horizon, quantity, now ?? bcNow()) };
+      return { state: "ready", basin: held.basin, vm: forecastRowVM(held.basin.name, held.days, horizon, quantity, now ?? held.from) };
     return { state: "loading" };
-  }, [source, basin, group, days, horizon, quantity, now]);
+  }, [source, basin, group, days, horizon, quantity, now, again]);
 }

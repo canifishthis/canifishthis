@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PNG } from "pngjs";
 import { changeShort, CONDITIONS_WORDS, figure as coreFigure, localStamp, standing, standingLong, type SourceChange } from "../../../packages/core/src/index";
-import { CARD_GROUND, CARD_H, CARD_INK, CARD_W, CARD_STATE, cardEvents, cardFacts, cardModel, cardSig, drawCard, figure, niceTicks, normalRange, runCards,
+import { CARD_GROUND, CARD_H, CARD_INK, CARD_W, CARD_STATE, cardEvents, cardFacts, cardModel, cardSig, drawCard, figure, niceTicks, normalRange, runCards, weekRuns,
          type CardBucket, type CardStation } from "../src/gauges/card/card";
 import { FACES, FONT_SHA256 } from "../src/gauges/card/glyphs.generated";
 import { bandFor, percentileOf } from "../src/gauges/publish";
@@ -75,15 +75,15 @@ describe("the card's letters and colours are the app's", () => {
     const t = (meta as { themes: Record<string, Record<string, string>> }).themes.light!;
     expect([CARD_GROUND, CARD_INK]).toEqual([t["color.ui.accent"], t["color.ui.on-accent"]]);
   });
-  it("figures are core's figure; standing words are core's, whole: the app's own line, in days in 10 (T583, T622)", () => {
+  it("figures are core's figure; standing words are core's, whole: the app's own line, in days out of 10 (T583, T622)", () => {
     expect(figure).toBe(coreFigure);
     for (const v of [0, 0.123, 4.567, 22.24, 99.95, 100.4, 1060.4, -3.2]) expect(figure(v)).toBe(coreFigure(v));
     const st = cardModel("08MH001", "X", station(), NOW).standing;
     expect(st).toBe(standingLong(0.05, standing(0.05)));
-    expect(st).toBe("Far lower than normal · lower than almost every day on record for this date");
+    expect(st).toBe("Far lower than normal · less water than on almost every day on record for this time of year");
     expect(cardModel("08MH001", "X", station({ now: { discharge: 22.2, level: null, at: iso(NOW - H), percentile: 0.2, parameter: "discharge" } }), NOW).standing)
       .toBe(standingLong(0.2, standing(0.2)));
-    expect(standingLong(0.2, standing(0.2))).toBe("Lower than normal · lower than 8 days in 10 for this date");
+    expect(standingLong(0.2, standing(0.2))).toBe("Lower than normal · less water than on 8 of 10 days at this time of year");
     expect(st).not.toMatch(/percentile/i);
     // G28: no record to rank by is the app's sentence, not a second wording
     expect(cardModel("08MH001", "X", station({ now: { discharge: 22.2, level: null, at: iso(NOW - H), percentile: null, parameter: "discharge" } }), NOW).standing)
@@ -184,7 +184,7 @@ describe("the forecast in words: core's, from the publisher's change (T622 G9)",
     const m = cardModel("08MH001", "X", station(), NOW);
     expect(m.change).toBe("rises to 1.8× (Tue)");
     expect(m.change).toBe(changeShort(RISE, "2026-11-08"));
-    const steady = { ...RISE, dir: "steady" as const };
+    const steady = { ...RISE, dir: "steady" as const, peak: { ...RISE.peak, ratio: 1.1 } };
     expect(cardModel("08MH001", "X", station({ change: steady }), NOW).change).toBe("little change");
     const fall = { ...RISE, dir: "fall" as const, trough: { day: "2026-11-11", ratio: 0.6, value: 13, back: null } };
     expect(cardModel("08MH001", "X", station({ change: fall }), NOW).change).toBe("falls to 0.6× (Wed)");
@@ -257,6 +257,23 @@ describe("drawCard", () => {
     // the ground is the accent
     expect([...img.data.subarray(0, 3)]).toEqual([0x5f, 0x26, 0xe0]);
   });
+  it("(T2003) hours that nobody measured are left empty, and every reading stays: one alone between two holes is a dot", async () => {
+    // hourly readings; none for 33 hours but one, 15 hours into them
+    const all = Array.from({ length: 60 }, (_, i) => [iso(NOW - (60 - i) * H), 1.6, 20 + i / 30] as [string, number, number]);
+    const recent = all.filter((_, i) => i < 10 || i === 25 || i >= 43);
+    const m = cardModel("08MH001", "Chilliwack River", station({ recent, daily: [], forecasts: {}, change: undefined }), NOW);
+    expect(weekRuns(m).map((r) => [r[0], r.length])).toEqual([[0, 10], [10, 1], [11, 17]]);
+    // where the line is, looked for in the picture: a column is empty in a hole, and has ink at each reading
+    const { png } = await drawCard(m), picture = PNG.sync.read(Buffer.from(png));
+    const [x0, x1, y0, y1] = [626, 1144, 260, 500];   // inside the plot
+    const inked = new Set<number>();
+    const bg = (y: number) => [0, 1, 2].map((k) => picture.data[(y * CARD_W + x0 + 2) * 4 + k]).join();
+    for (let y = y0; y < y1; y++) { const ground = bg(y);
+      for (let x = x0 + 3; x < x1; x++) if ([0, 1, 2].map((k) => picture.data[(y * CARD_W + x) * 4 + k]).join() !== ground) inked.add(x); }
+    const xs = [...inked].sort((a, b) => a - b), pieces = xs.filter((x, i) => i === 0 || x - xs[i - 1]! > 3).length;
+    expect(pieces).toBe(3);
+  });
+
   it("a letter no face holds is drawn as ? and reported", async () => {
     expect((await drawCard(cardModel("x", "Rivière Ŝtrange", null, NOW))).missing).toEqual(["Ŝ"]);
   });

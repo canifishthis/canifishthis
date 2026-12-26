@@ -1,23 +1,22 @@
 # Stocked lakes: what is built, what the research found
 
+**Corrected 2026-12-22:** the FISS release points are made from the lake code, so they do not check it, and the code itself is on the wrong
+lake for 32 proven records. GoFishBC's report may be used (owner, 2026-11-26). The plan that replaces "Matching" and "Shapes and the
+next step" below is `tickets/T200-files/plan-2026-12-22.md`.
+
 Stocking is not in the app (open tickets T200, T634). The matching code is a prototype kept on purpose and fed to no
 build stage (`pipeline/stocking/README.md`). The old app scraped the Province's FIDQ stocking pages and matched a
 lake by name nearest to a point with no distance limit; the owner's rule now is that the lake code picks the lake and
 names only confirm.
 
-## What is built
+**Superseded 2026-12-23**: the source is GoFishBC and the match is a reviewed file (`pipeline/stocking/README.md`,
+`tickets/T200-files/plan-2026-12-22.md`). Kept for its measurements.
 
-- `pipeline/stocking/fetch_fidq.py`: the FIDQ bulk preview per watershed group, lakes only, to
-  `~/data-offgit/bc-stocking-fidq/`.
-- `pipeline/stocking/propose.py`: code picks, name confirms, `wbk:` stored, proposals to
-  `GENERATED.stocking/proposals.json`; accepted with `python -m pipeline.bathymetry.accept --set stocking`.
-- `pipeline/stocking/generate/identifiers.py` (group code to lake nodes) and `match.py` (registry item per stocked
-  waterbody; not sound under the owner's rules, retire it when the feed is built).
-- Tests: `pipeline/tests/test_stocking_match.py` (synthetic rows); `test_doc_drift.py` keeps the README rows real.
+## What was built for FIDQ
+
+- `pipeline/stocking/fetch_fidq.py` and `propose.py`: the FIDQ preview per watershed group, and proposals by lake code.
 - The app has `stock_water` / `stock_code` in `pipeline/deliver/bundle/schema.sql` (the app's prepared query reads
-  `stock_water`) and `app/packages/core/src/lakeFacts.ts`; nothing writes them. To feed it: a fetch step in
-  `data/fetch_data.py`, accepted matches in `data/curated/stocking/` (`CURATED.stocking.matches`: declared, absent until the first accept),
-  a bundle writer, lake values in `lakes/1` (`pipeline/deliver/lake_facts.py`).
+  `stock_water`) and `app/packages/core/src/lakeFacts.ts`. Nothing writes the bundle's columns; the app reads the feed instead.
 
 ## Sources
 
@@ -57,7 +56,7 @@ blue line key plus the point's measure), not a whole water.
 
 ## Shapes and the next step
 
-- A curated `data/curated/stocking/matches.json` (`stocking-matches/1`, keyed by FIDQ waterbody id) and one
+- A curated `data/curated/stocking/matches.json` (`stocking-matches/1`; as built, keyed by lake code) and one
   release-independent feed `feeds/stocking/index.json` (`stocking-feed/1`, registered in
   `pipeline/common/feed_formats.py`, keyed by item id, copying the `inseason-links/4` publisher pattern). The app shows a
   Stocking card in the Lake tab (shared with depth charts) with its as-of date, and the Stocked colouring switches on.

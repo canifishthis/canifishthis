@@ -10,7 +10,8 @@
 import { reported } from "@app/core";
 import { speakerFor, speaks, type ItemId, type SectionId, type StationId, type WaterSource } from "@app/data";
 import { readGaugeStand, type ReleaseLoader } from "@app/data/release";
-import { regsPartOf } from "./frameView";
+import { outsideTap, regsPartOf } from "./frameView";
+import { loadRegsStore } from "./regs";
 import type { GaugeHomeOf } from "./openWater";
 
 export function gaugeHomeOf(loader: ReleaseLoader, source: Pick<WaterSource, "panelsFor" | "lakeStationsFor">): GaugeHomeOf {
@@ -18,9 +19,13 @@ export function gaugeHomeOf(loader: ReleaseLoader, source: Pick<WaterSource, "pa
     const g = await readGaugeStand(loader, station);
     if (!g) return null;
     const sid = g.sid as SectionId, item = g.item as ItemId;
-    const [part, panels, lakes] = await Promise.all([
+    const [part, panels, lakes, outside] = await Promise.all([
       // a failed read opens part-less, as a map tap does (each view asks the same `targetFor`), and is reported
-      regsPartOf(loader)(item, sid).catch(reported(null)), source.panelsFor([sid]), source.lakeStationsFor([sid])]);
+      regsPartOf(loader)(item, sid).catch(reported(null)), source.panelsFor([sid]), source.lakeStationsFor([sid]),
+      // (T1922) a gauge on a piece outside B.C. stands on no part of a water here: its own page stays, and a water picked on that page
+      // opens as any other
+      loadRegsStore(loader).then((s) => outsideTap(s, item, sid)).catch(reported(false))]);
+    if (outside) return null;
     return { station: station as StationId, item, sid, at: g.at, part: part?.part ?? null,
              listed: speaks(speakerFor(panels.get(sid), lakes.get(sid)), station) };
   };

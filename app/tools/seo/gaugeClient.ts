@@ -86,11 +86,16 @@ const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;"
 // (T1194) THE READING, ITS STANDING AND THE COLOUR BAR ARE THE SHARED PIECE'S (ui-native `GaugeReading`, mounted by gaugeChart.tsx):
 // this script draws only what the app does not: the credit, the weather and the sun.
 
+/** (T1837, r33-site-1, Dawson 2026-12-24: "yes", "Maybe hyperlink it?") A credit's web address as a link: the words before "(https://…)" that name the
+ *  page carry it, and an address with no such words is the link itself. The Province's address was one unbroken piece wider than a phone. */
+const linked = (words: string): string => esc(words)
+  .replace(/(copyright terms) \((https:\/\/[^\s()]+)\)|https:\/\/[^\s()]*[^\s().,;]/g, (all, name?: string, url?: string) => `<a href="${url ?? all}">${name ?? all}</a>`);
+
 /** the credit under the chart: the readings', and the Province's for the forecast runs the facts name (the app's chart draws them) */
 export function creditHtml(f: Pick<Facts, "forecast" | "forecasts">): string {
   const run = f.forecasts?.[0] ?? f.forecast;
   return `<p class="small">Readings: Water Survey of Canada real-time data (Environment and Climate Change Canada), provisional.` +
-    `${run ? ` ${esc(run.attribution)}` : ""}</p>`;
+    `${run ? ` ${linked(run.attribution)}` : ""}</p>`;
 }
 
 interface Meteo {
@@ -104,17 +109,19 @@ interface Meteo {
 export function weatherHtml(m: Meteo, sky: Readonly<Record<string, string>>, attribution: string, fetchedAt: number): string {
   const d = m.daily, c = m.current;
   if (!c && !d?.time?.length) throw new Error("weather: Open-Meteo answered with no current or daily rows");
-  const n = (v: number | undefined, unit: string, digits = 0) => (typeof v === "number" && Number.isFinite(v) ? `${v.toFixed(digits)}${unit}` : "—");
-  const word = (code: number | undefined) => (typeof code === "number" ? sky[String(code)] ?? "—" : "—");
-  const head = c ? `Weather at the gauge: ${n(c.temperature_2m, "°C")} ${word(c.weather_code)}` : "Weather at the gauge";
-  // (T1039) and the measures a spot's weather window shows (its words, core `SPOT_WINDOW`; its figures, core `weatherFigure`)
+  // (T1704) every figure is the app's own (core `weatherFigure`): this page rounded for itself, said "-0°C", and could be a degree off
   const fig = (kind: Parameters<typeof weatherFigure>[0], v: number | undefined) => (typeof v === "number" && Number.isFinite(v) ? weatherFigure(kind, v) : "—");
+  /** a table cell's temperature: the row's heading says what it is, so the degree sign alone */
+  const deg = (v: number | undefined) => fig("temp", v).replace(/C$/, "");
+  const word = (code: number | undefined) => (typeof code === "number" ? sky[String(code)] ?? "—" : "—");
+  const head = c ? `Weather at the gauge: ${fig("temp", c.temperature_2m)} ${word(c.weather_code)}` : "Weather at the gauge";
+  // (T1039) and the measures a spot's weather window shows (its words, core `SPOT_WINDOW`; its figures, core `weatherFigure`)
   const more = c ? ([[SPOT_WINDOW.cloud, fig("cloud", c.cloud_cover)], [SPOT_WINDOW.pressure, fig("pressure", c.pressure_msl)],
                      [SPOT_WINDOW.humidity, fig("humidity", c.relative_humidity_2m)]] as const).map(([w, v]) => ` · ${w.toLowerCase()} ${v}`).join("") : "";
-  const now = c ? `<p class="small">Wind ${n(c.wind_speed_10m, " km/h")} · precipitation ${n(c.precipitation, " mm", 1)}${more}${c.time ? ` · as of ${esc(c.time.replace("T", " "))} ${BC_TIME_LABEL}` : ""}</p>` : "";
+  const now = c ? `<p class="small">Wind ${fig("wind", c.wind_speed_10m)} · precipitation ${fig("rain", c.precipitation)}${more}${c.time ? ` · as of ${esc(c.time.replace("T", " "))} ${BC_TIME_LABEL}` : ""}</p>` : "";
   const rows = (d?.time ?? []).map((day, i) => {
-    return `<tr><th scope="row">${esc(bcIsoDayWords(day))}</th><td>${esc(word(d!.weather_code?.[i]))}</td><td>${n(d!.temperature_2m_max?.[i], "°")} / ${n(d!.temperature_2m_min?.[i], "°")}</td>` +
-      `<td>${n(d!.precipitation_sum?.[i], " mm", 1)}</td><td>${n(d!.wind_speed_10m_max?.[i], " km/h")}</td></tr>`;
+    return `<tr><th scope="row">${esc(bcIsoDayWords(day))}</th><td>${esc(word(d!.weather_code?.[i]))}</td><td>${deg(d!.temperature_2m_max?.[i])} / ${deg(d!.temperature_2m_min?.[i])}</td>` +
+      `<td>${fig("rain", d!.precipitation_sum?.[i])}</td><td>${fig("wind", d!.wind_speed_10m_max?.[i])}</td></tr>`;
   }).join("");
   return `<details class="wxfold"><summary>${esc(head)}</summary>` + now + (rows ? `<table class="wx"><thead><tr><th>Day</th><th>Sky</th><th>High / low</th><th>Rain</th><th>Wind</th></tr></thead><tbody>${rows}</tbody></table>` : "") +
     `<p class="small">${esc(attribution)}, fetched ${esc(bcStampWords(fetchedAt))}.</p></details>`;
@@ -169,7 +176,7 @@ export function pageReporter(cfg: Pick<GaugeConfig, "crash" | "env" | "release">
 
 async function readJson(fetchImpl: typeof fetch, url: string): Promise<unknown> {
   const r = await fetchImpl(url, { cache: "no-cache" });
-  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  if (!r.ok) throw new Error(`HTTP ${r.status}: ${url}`);   // (T1699) the status first: a report keeps 200 characters, and a 5xx is not the app's fault
   return await r.json();
 }
 

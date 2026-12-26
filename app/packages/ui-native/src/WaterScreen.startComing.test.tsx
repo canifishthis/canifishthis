@@ -6,7 +6,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import type { SalmonFacts } from "@app/core";
+import { INSEASON_LINKS_FORMAT, type SalmonFacts } from "@app/core";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
@@ -25,24 +25,30 @@ const { WaterScreen } = await import("./WaterScreen");
 afterEach(() => { cleanup(); coming.length = 0; });
 const LOADED = { timeout: 20_000 } as const;
 
-/** The fixture release as one that ships salmon (its manifest names the file), the salmon read as given. */
-function withSalmon(salmon: () => Promise<SalmonFacts | null>): ReleaseLoader {
+/** Every water unlisted by DFO: the salmon files are in (T1747: the page waits for their closures), the card still waits for its gear file. */
+const FACTS = { handles: "0".repeat(16), chains: 1, chainOf: () => 0, loaded: [], payload: {
+  format: "salmon/4", credit: "Fisheries and Oceans Canada (DFO)", default: 0, regions: {}, scopes: {}, unmapped: [], gears: [],
+  verdicts: [{ s: "closed", t: "Not opened by DFO: closed to salmon fishing", d: 1 }],
+  chains: [{ r: [], w: "", l: [], sp: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], g: [0, -1], m: [0, 3] }] } } as unknown as SalmonFacts;
+
+/** The fixture release as one that ships salmon (its manifest names the file), the card's gear read as given. */
+function withSalmon(method: () => Promise<null>): ReleaseLoader {
   const live = openRegsFixture();
   return Object.assign(Object.create(Object.getPrototypeOf(live)), live, {
     manifest: { ...live.manifest, files: { ...live.manifest.files, salmon: { url: "salmon.bin.gz" } } },
-    salmon, method: async () => null, access: async () => null,
+    salmon: async () => FACTS, method, access: async () => null,
   });
 }
 
 describe("<WaterScreen> (T1049 cold start) the page is told its salmon card is still coming", () => {
-  it("coming while the card waits on its feed; not once it has landed (here: failed, said in its place)", async () => {
+  it("coming while the card waits on a file; not once it has landed (here: failed, said in its place)", async () => {
     let land: (e: Error) => void = () => {};
-    const salmon = () => new Promise<SalmonFacts | null>((_, no) => { land = no; });
+    const method = () => new Promise<null>((_, no) => { land = no; });
     render(<WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} glance
-                        loader={withSalmon(salmon)} day={new Date(2026, 9, 10, 12)} part={0} />);
+                        loader={withSalmon(method)} day={new Date(2026, 9, 10, 12)} part={0} />);
     await waitFor(() => expect(screen.getByTestId("keep-tab")).toBeTruthy(), LOADED);
     const whileWaiting = coming.at(-1);
-    land(new Error("salmon: damaged"));
+    land(new Error("method: damaged"));
     await waitFor(() => expect(coming.at(-1)).toBe(false), LOADED);
     expect({ whileWaiting, pending: !!screen.queryByTestId("salmon-pending") }).toEqual({ whileWaiting: true, pending: true });
   }, 30_000);
@@ -59,6 +65,35 @@ describe("<WaterScreen> (T1049 cold start) the page is told its salmon card is s
     r.rerender(tree(false));
     await waitFor(() => expect(coming.at(-1)).toBe(false), LOADED);
     expect(whileWaiting).toBe(true);
+  }, 30_000);
+
+  it("(T1658) in-season changes whose links did not come: the page says it may miss one; with the links it says nothing", async () => {
+    const feed = { format: "inseason-feed/1" as const, fetchedAt: "2026-10-09T12:00:00Z", source: "https://www2.gov.bc.ca/x", removed: [],
+                   rows: [{ id: "is-a", region: "4", water: "W", effective: "", from: null, to: null, change: "No fishing" }] };
+    const tree = (links: { format: string; notices: {} } | null) => (
+      <InSeasonContext.Provider value={{ matched: [], unmatched: [], ended: [], release: null, data: { feed, links } as never }}>
+        <WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} loader={openRegsFixture()} day={new Date(2026, 9, 10, 12)} part={0} />
+      </InSeasonContext.Provider>);
+    const r = render(tree(null));
+    await waitFor(() => expect(screen.getByTestId("inseason-missing").textContent).toBe(
+      "⚠In-season changes did not loadThis page may miss a change or a closure. The app will try again soon.SourceB.C. in-season changes ↗"), LOADED);
+    r.rerender(tree({ format: INSEASON_LINKS_FORMAT, notices: {} }));
+    await waitFor(() => expect(screen.queryByTestId("inseason-missing")).toBeNull(), LOADED);
+  }, 30_000);
+
+  it("(T1960) no in-season changes on this device: the page says they are still loading, then that they did not load", async () => {
+    const tree = (pending: boolean) => (
+      <InSeasonContext.Provider value={{ matched: [], unmatched: [], ended: [], release: null, data: null, pending }}>
+        <WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} loader={openRegsFixture()} day={new Date(2026, 9, 10, 12)} part={0} />
+      </InSeasonContext.Provider>);
+    const r = render(tree(true));
+    await waitFor(() => expect(screen.getByTestId("inseason-pending").textContent).toBe(
+      "The app is still loading in-season changes (slow connection)"), LOADED);
+    expect(screen.queryByTestId("inseason-missing")).toBeNull();
+    r.rerender(tree(false));
+    await waitFor(() => expect(screen.getByTestId("inseason-missing").textContent).toBe(
+      "⚠In-season changes did not loadThis page may miss a change or a closure. The app will try again soon.SourceB.C. in-season changes ↗"), LOADED);
+    expect(screen.queryByTestId("inseason-pending")).toBeNull();
   }, 30_000);
 
   it("a release that ships no salmon: never coming", async () => {

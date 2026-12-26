@@ -40,11 +40,19 @@ describe("the Conditions key card's rows (whole strings)", () => {
     expect(screen.getByTestId("change-key").getAttribute("aria-label")).toBe("Expected change, next 10 days: colours from falling to rising; steady is little change");
     expect(screen.queryByTestId("conditions-key-bands")).toBeNull();
   });
+
+  it("(T2001) the map's grey is named under every quantity", () => {
+    for (const f of [{}, { temperature: true, moves: false, ring: null }, { change: true }]) {
+      show(f);
+      expect(screen.getByTestId("conditions-key-none").textContent).toBe("No estimate");
+      cleanup();
+    }
+  });
 });
 
 describe("the Conditions foot: one Key chip, no key in the foot", () => {
   const days: GroupForecastDay[] = Array.from({ length: 8 }, (_, d) =>
-    ({ day: d, percentile: 0.8, cover: d === 0 ? null : 1, steadyPercentile: d === 0 ? 0.8 : null, elsewhere: false, unweighed: false, move: d === 2 ? 1.2 : null }));
+    ({ day: d, percentile: 0.8, cover: 1, unweighed: false, move: d === 2 ? 1.2 : null }));
   const col = (flowParam: string, horizon: unknown = 0) => ({
     flowParam, horizon, mm: { onConditions: true }, cond: { marks: [] }, regsLayer: "standard", setFlowParam: () => {}, pickDay: () => {},
     forecastRow: { state: "ready", basin: { id: "C", name: "Cowichan" }, vm: forecastRowVM("Cowichan", days, 0, "discharge", new Date(2026, 10, 28, 12)) },

@@ -21,7 +21,7 @@ export const nearCold = {
         ctx.device.logcatClear();
         await coldStart(ctx, { ms: 90_000 });
         ctx.flow('search', { Q: 'Cultus' });
-        ctx.flow('tap-text', { TEXT: 'Village · every named water around it' });
+        ctx.flow('tap-text', { TEXT: 'Village · every named freshwater lake and river around it' });
         const end = Date.now() + 20_000;
         let w = [];
         while (Date.now() < end) {

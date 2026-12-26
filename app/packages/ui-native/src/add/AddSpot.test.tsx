@@ -9,12 +9,12 @@
  */
 import { createElement, forwardRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource, FIXTURE_SECTIONS } from "@app/data/fixture";
 import { spotOf, type Spot } from "@app/data/spots";
-import type { Locate } from "@app/ui";
+import { draftOpen, type Locate } from "@app/ui";
 import { DARK, LIGHT, type Palette } from "../theme";
 
 vi.mock("../KeyboardBar", async () => await import("../KeyboardBar.native"));
@@ -101,6 +101,19 @@ const type = (testID: string, value: string) => act(() => { fireEvent.change(id(
 const settle = () => act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
 /** which of the three steps is current, read off the step bar */
 const step = () => screen.queryByTestId("add-step-1") === null ? "map" : [1, 2, 3].find((n) => id(`add-step-${n}`).getAttribute("aria-label")?.includes("current"));
+
+describe("(T1698) an update waits while a spot is being made", () => {
+  it("not on an empty first step; from the first thing given until the screen is left", async () => {
+    mount();
+    await settle();
+    expect(draftOpen()).toBe(false);
+    cleanup();
+    await mountAt({ at: { lat: 49.0975, lon: -121.9671 } });
+    expect(draftOpen()).toBe(true);
+    cleanup();
+    expect(draftOpen()).toBe(false);
+  });
+});
 
 describe("step 1, Where", () => {
   it.each([["light", LIGHT], ["dark", DARK]] as const)("(%s) three ways to say where, then the saved spots for another visit, nearest first once the phone has said where it is", async (_n, palette) => {
@@ -332,12 +345,12 @@ describe("step 3, This visit", () => {
     await mountAt({ palette, at: { lat: 49.1, lon: -121.9 } });
     press("Next");
     expect([step(), screen.getByText("When were you there?").textContent,
-            screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")).filter((n) => ["Today", "Yesterday", "2 days ago", "Pick a day…"].includes(n!)),
+            within(screen.getByRole("radiogroup", { name: "When were you there?" })).getAllByRole("radio").map((b) => [b.getAttribute("aria-label"), b.getAttribute("aria-checked")]),
             screen.getByText(/Arrived about/).textContent, screen.getByText("How good was the day?").textContent,
             screen.getByText("Water clarity").textContent, screen.getByText("What happened this day").textContent,
             screen.getByTestId("add-save").textContent, screen.getByTestId("add-skip").textContent,
             screen.getByLabelText("Skip this visit and save the spot only").textContent]).toEqual([
-      3, "When were you there?", ["Today", "Yesterday", "2 days ago", "Pick a day…"], expect.stringMatching(/^Arrived about \d/),
+      3, "When were you there?", [["Today", "true"], ["Yesterday", "false"], ["2 days ago", "false"], ["Pick a day…", "false"]], expect.stringMatching(/^Arrived about \d/),
       "How good was the day?", "Water clarity", "What happened this day", "Save spot and visit", "Save spot only", "Save spot only"]);
   });
 

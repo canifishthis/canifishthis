@@ -4,8 +4,8 @@
  * from any SQLite with the pipeline bundle's columns. (Its second reader, the dev bundle's, was retired in T61.)
  */
 import { bandAt, boxOfParts, CHANGE_POLICY, calendarDayOfYear, localDate, describeBy, metresOfBucket, rankPointers, rankWaters, relOfCode, shownParameter, type Band,
-         type Bbox, type ChartSpan, type NearPlace, now as clockNow } from "@app/core";
-import { forecastFor, type Observations } from "../feed/http";
+         type Bbox, gaugeSide, type ChartSpan, type NearPlace, now as clockNow } from "@app/core";
+import { centreIso, forecastFor, type Observations } from "../feed/http";
 import type { Aged, GaugeLink, GaugeWaters, ItemId, NameHit, NearHit, Parameter, PanelRoute, PointerHit, SectionId,
               Series, StationId } from "../index";
 import { num, str, type Cell, type Row } from "./db";
@@ -68,21 +68,6 @@ export function pointerHits(query: string, rows: readonly Row[], limit: number):
     entry: h.entry, name: h.name,
     see: [...h.see].sort((a, b) => a.ix - b.ix).map(({ name, item }) => ({ name, item })) }));
   return rankPointers(query, hits).slice(0, limit);
-}
-
-/**
- * (T224) Each hit's name sources, from `name_source` rows (item_id, name, label): the shown name's (`nameSource`) and
- * the matched alias's (`matchedSource`). A name with no row is official (or the release predates the table): null.
- */
-export function withNameSources(hits: NameHit[], rows: readonly Row[]): NameHit[] {
-  const by = new Map<string, string>();
-  for (const r of rows) by.set(`${str(r.item_id)}\u0000${str(r.name)}`, str(r.label));
-  for (const h of hits) {
-    const o = h as { nameSource?: string | null; matchedSource?: string | null };
-    o.nameSource = by.get(`${h.item}\u0000${h.name}`) ?? null;
-    o.matchedSource = h.matchedAs !== null ? by.get(`${h.item}\u0000${h.matchedAs}`) ?? null : null;
-  }
-  return hits;
 }
 
 /** Each hit's nearest-town line, from its rings (rows with item_id, name, kind, lat, lon, km; nearest first). */
@@ -202,7 +187,8 @@ export function climSeries(bands: Uint8Array | null | undefined, obs: Observatio
  *
  * TWO SPANS, TWO DIFFERENT AXES:
  *
- *   72h    the observations, at 30-minute steps, over the envelope for those days.
+ *   72h    the observations, at 30-minute steps, over the envelope for those days; (T1684) a day the feed's 30-minute readings no
+ *          longer hold comes from its daily means, as in the week.
  *          What is the river doing right now.
  *   year   the whole envelope, 73 pentads, with today's reading marked on it. There
  *          are NO observations here and that is honest rather than missing: the daily
@@ -291,13 +277,14 @@ export function seriesOf(pentads: (Band | null)[], obs: Observations | null, spa
         step: "1d", from: `${year}-01-01`, parameter: param,
         at: stamps, values, band, yearBand,
         now: reading === null ? null : { index: today - 1, value: reading },
-        forecast: chosen, forecasts: runs, priorYears: prior, change: obs?.change ?? null,
+        forecast: chosen, forecasts: runs, priorYears: prior, change: obs?.change ?? null, ...madeOn(obs),
       },
     };
   }
 
   if (!obs) return null;
-  if (span === "week") return weekOf(pentads, obs, param, chosen, runs);
+  // (T1684) the 30-minute readings start at a midnight, so "72 h" held as little as 48: its first day is the day's average, as the week's are
+  if (span === "week" || obs.at.length) return finedOf(pentads, obs, param, chosen, runs, span === "week" ? WEEK_MS : THREE_DAYS_MS);
   const values = param === "level" ? obs.level : obs.discharge;
   // Each observation takes the envelope for the day its own timestamp falls in,
   // interpolated between pentads, so a series spanning weeks bends rather than steps.
@@ -310,36 +297,44 @@ export function seriesOf(pentads: (Band | null)[], obs: Observations | null, spa
       step: "1h", from: obs.from, parameter: param,
       at: obs.at, values, band,
       now: idx < 0 ? null : { index: idx, value: values[idx]! },
-      forecast: chosen, forecasts: runs, priorYears: [], change: obs.change ?? null,
+      forecast: chosen, forecasts: runs, priorYears: [], change: obs.change ?? null, ...madeOn(obs),
     },
   };
 }
 
 /** (T1206) How far back the week span looks from its last reading. */
-const WEEK_MS = 7 * 86_400_000;
+const WEEK_MS = 7 * 86_400_000, THREE_DAYS_MS = 3 * 86_400_000;
+
+/** (T1956) The day the feed wrote the station's forecasts, for the words that compare with it. */
+const madeOn = (obs: Observations | null): { changeFrom?: string } => (obs?.forecastsAt ? { changeFrom: centreIso(obs.forecastsAt) } : {});
 
 /**
  * (T1206) THE WEEK: 7 days back from the last reading. The feed keeps 30-minute readings for about 3 days only (`recent`);
  * the days before the first of them come from its daily means (`daily`), one point a day. A daily mean is placed at 20:00 UTC
  * on its day (about midday in B.C.), so it sits in the middle of its own day and is read as that day (`chartReadout`, daily).
  * The days the 30-minute readings cover are never also drawn from the daily means: one record per instant. A daily point
- * more than 7 days before the last reading is left out.
+ * further back than the span is left out. (T1684) The 72 h chart is made the same way (`back`).
  */
-function weekOf(pentads: (Band | null)[], obs: Observations, param: Parameter, chosen: Series["forecast"],
-                runs: Series["forecasts"]): Aged<Series> | null {
+function finedOf(pentads: (Band | null)[], obs: Observations, param: Parameter, chosen: Series["forecast"],
+                runs: Series["forecasts"], back: number): Aged<Series> | null {
   const fine = param === "level" ? obs.level : obs.discharge;
   const fineAt = obs.at;
   const end = fineAt.length ? Date.parse(fineAt[fineAt.length - 1]!) : clockNow();
   const firstDay = fineAt.length ? localDate(Date.parse(fineAt[0]!)) : "9999-12-31";
   const dayAt = (day: string) => `${day}T20:00:00Z`;
-  const days = obs.daily.filter(([day]) => Date.parse(dayAt(day)) >= end - WEEK_MS && day < firstDay);
+  const said = (lv: number | null, q: number | null) => (param === "level" ? lv : q);
+  const inSpan = obs.daily.filter(([day]) => Date.parse(dayAt(day)) >= end - back && day < firstDay);
+  // the 72 h chart starts at a day it has the average of, never at an empty one; an empty day after it stays, as the hole it is
+  const first = back === WEEK_MS ? 0 : inSpan.findIndex(([, lv, q]) => said(lv, q) !== null);
+  const days = first < 0 ? [] : inSpan.slice(first);
   const at = [...days.map(([day]) => dayAt(day)), ...fineAt];
   const values = [...days.map(([, lv, q]) => {
-    const v = param === "level" ? lv : q;
+    const v = said(lv, q);
     return v !== null && Number.isFinite(v) ? v : null;
   }), ...fine];
   const band = at.map((t) => bandAt(pentads, calendarDayOfYear(t)));
-  const idx = lastIndex(values);
+  // (T1684) a day's average before the readings is never what the water does now: "Now" is a reading, or nothing
+  const idx = lastIndex(fine) < 0 ? -1 : days.length + lastIndex(fine);
   return {
     fetchedAt: obs.fetchedAt,
     ...(obs.kept ? { kept: true as const } : {}),
@@ -348,7 +343,7 @@ function weekOf(pentads: (Band | null)[], obs: Observations, param: Parameter, c
       // daily means alone (no 30-minute readings) still say so: every point is before `fineFrom`
       at, values, band, ...(days.length ? { fineFrom: days.length } : {}),
       now: idx < 0 ? null : { index: idx, value: values[idx]! },
-      forecast: chosen, forecasts: runs, priorYears: [], change: obs.change ?? null,
+      forecast: chosen, forecasts: runs, priorYears: [], change: obs.change ?? null, ...madeOn(obs),
     },
   };
 }
@@ -405,7 +400,7 @@ export async function routesOf(section: SectionId,
                                places: ReadonlyMap<string, { name: string; section: SectionId | null;
                                                              lon: number | null; lat: number | null;
                                                              tidal?: boolean; backwater?: boolean;
-                                                             diversion?: boolean }>,
+                                                             diversion?: boolean; landKm2?: number | null }>,
                                down: DownOf, along: RouteFacts = {}): Promise<PanelRoute[]> {
   const walk = async (from: SectionId, stop: SectionId): Promise<SectionId[] | null> => {
     const path: SectionId[] = [from];
@@ -466,7 +461,7 @@ export async function routesOf(section: SectionId,
         join = i;
       }
     }
-    const metres = along.lenOf && path.length ? await alongMetres(path, m.role, join, along.lenOf) : null;
+    const metres = along.lenOf && path.length ? await alongMetres(path, m.role, join, along.lenOf, along.nameOf) : null;
     const meet = join !== undefined && along.nameOf ? await joinWater(path, join, along.nameOf) : null;
     const lake = await lakeOnPath(path, along);
     out.push({
@@ -488,6 +483,8 @@ export async function routesOf(section: SectionId,
       ...(place?.backwater ? { backwater: true as const } : {}),
       // `true` only (T696): a station on a diversion canal; absent otherwise, as an older release reads.
       ...(place?.diversion ? { diversion: true as const } : {}),
+      // (T1843) the published area, for the words: absent where none is published
+      ...(place?.landKm2 ? { landKm2: place.landKm2 } : {}),
     });
   }
   return out;
@@ -540,22 +537,50 @@ export interface RouteFacts {
  *   on another water   half the spot + the spot's reaches down to the confluence, then the gauge's water's reaches
  *                      below the gauge down to it (the confluence reach itself, where they meet, counts 0)
  * Null when any length it needs is unknown — never a sum with a hole in it.
+ *
+ * (T1844) AND NULL WHERE THE SUM IS A GUESS. The release does not say where on its reach a gauge stands or a creek joins, and a reach can be
+ * 20 km long: Hirsch Creek's gauge said "about 41 km along the river" of a gauge 11.9 km away. What the sum can be wrong by is added up
+ * beside it (half the spot's reach, the gauge's own, and each reach that is entered from another water, at an unknown place), and a
+ * distance that may be off by more than `ALONG_SURE` of itself is not said. On one reach nothing is known of it.
  */
+export const ALONG_SURE = 0.25;
+/** ... and never held to less than this, metres. */
+export const ALONG_SURE_M = 1_000;
+
 export async function alongMetres(path: readonly SectionId[], role: "up" | "down", join: number | undefined,
-                                  lenOf: (s: SectionId) => Promise<number | null>): Promise<number | null> {
+                                  lenOf: (s: SectionId) => Promise<number | null>,
+                                  nameOf?: (s: SectionId) => Promise<{ name: string } | null>): Promise<number | null> {
   const last = path.length - 1;
+  if (last < 1) return null;
   const take: SectionId[] = join !== undefined
     ? [...path.slice(1, join), ...path.slice(join + 1, last)]
     : role === "down" ? path.slice(1) : path.slice(1, last);
-  const spot = await lenOf(path[0]!);
-  if (spot === null) return null;
+  const spot = await lenOf(path[0]!), own = await lenOf(path[last]!);
+  if (spot === null || own === null) return null;
   let m = spot / 2;
   for (const s of take) {
     const l = await lenOf(s);
     if (l === null) return null;
     m += l;
   }
-  return m;
+  const sure = Math.max(ALONG_SURE_M, ALONG_SURE * m);
+  let off = spot / 2 + own;
+  if (off > sure) return null;      // most ways end here, before any name is asked
+  // the reaches between the ends that the way enters from another water: the confluence, and each change of water on the way down to it
+  const names = await Promise.all(path.map(async (s) => (nameOf ? (await nameOf(s))?.name ?? null : null)));
+  const entered = new Set<number>(join !== undefined ? [join] : []);
+  for (let i = 1; i <= last; i++) {
+    if (names[i] !== null && names[i] === names[i - 1]) continue;
+    const flowsOn = join !== undefined ? i <= join : role === "down";
+    entered.add(flowsOn ? i : i - 1);
+  }
+  for (const i of entered) {
+    if (i === 0 || i === last) continue;
+    const l = await lenOf(path[i]!);
+    if (l === null) return null;
+    off += l;
+  }
+  return off <= sure ? m : null;
 }
 
 /**
@@ -583,9 +608,9 @@ export async function joinWater(path: readonly SectionId[], join: number,
 export function placesOf(rows: readonly Row[]): Map<string, { name: string; section: SectionId | null;
                                                               lon: number | null; lat: number | null;
                                                               tidal: boolean; backwater: boolean;
-                                                              diversion: boolean }> {
+                                                              diversion: boolean; landKm2: number | null }> {
   const places = new Map<string, { name: string; section: SectionId | null; lon: number | null; lat: number | null;
-                                   tidal: boolean; backwater: boolean; diversion: boolean }>();
+                                   tidal: boolean; backwater: boolean; diversion: boolean; landKm2: number | null }>();
   for (const r of rows)
     places.set(str(r.station), {
       name: str(r.name),
@@ -597,6 +622,7 @@ export function placesOf(rows: readonly Row[]): Map<string, { name: string; sect
       backwater: Number(r.backwater ?? 0) === 1,
       // `gauge.diversion` (T696); absent on a release built before it, read as not flagged.
       diversion: Number(r.diversion ?? 0) === 1,
+      landKm2: num(r.area_km2),
     });
   return places;
 }
@@ -687,4 +713,16 @@ export function gaugeWatersOf(waters: readonly string[], rows: readonly Row[]): 
       section: r.sid == null ? null : sid(r.sid),
     });
   return { waters: [...new Set(waters)].sort() as ItemId[], gauges };
+}
+
+/**
+ * (T679 #8) WHICH STATIONS STAND ON THIS WATER on a release with `flow-own`: `mask`'s bit k is the panel's member k. (T1851) The flag
+ * speaks for the panel's members only. A gauged lake has no panel, and its own gauge was called another water's: a station that is
+ * no member is placed by its water, as on a release without the flag.
+ */
+export function ownStations(stations: readonly StationId[], w: GaugeWaters, section: SectionId,
+                            members: readonly StationId[], mask: number): ReadonlySet<StationId> {
+  const place = { waters: w.waters, section };
+  return new Set([...members.filter((_, k) => (mask >>> k) & 1),
+                  ...stations.filter((s) => !members.includes(s) && gaugeSide(w.gauges.get(s), place) === "own")]);
 }

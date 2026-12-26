@@ -12,5 +12,6 @@ export type { BackgroundNative, BgJob } from "./bgDownload";
 export { prefetchPlan, regionOfTile, runPrefetch, type PrefetchSignals } from "./prefetch";
 export { createBackgroundPrefetch, LOW_BATTERY, othersAhead, readerDownloading, type BackgroundPrefetch, type NetSignals, type PrefetchSnapshot }
   from "./background";
+export { chartSaver, packPath, tablePath, type ChartSaver } from "./chartPacks";
 export { offlineSizes, regsKept } from "./offline";
 export { createReplacedProbe, type ReplacedProbe } from "./replaced";

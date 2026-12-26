@@ -26,6 +26,7 @@ import { Icon, IconText } from "../icons";
 import { TYPE } from "../type";
 import { GUTTER, MENU_CARD, MORE_WIDE, SPACE, type Palette } from "../theme";
 import { hitProps } from "../regs/hit";
+import { SynopsisLoading } from "../regs/SynopsisLoading";
 import { ModalBack } from "../ModalBack";
 
 /** (T859) the card is the desktop WEB's: a native window keeps the full page at any width */
@@ -90,6 +91,9 @@ export function MenuPage({ open, title, onBack, onClose = onBack, palette, child
                 <Selectable>{children}</Selectable>
               </ScrollView>
             : <View style={{ flex: 1, ...column }}><Selectable>{children}</Selectable></View>}
+          {/* (T1981) this page is a window of its own over the app's: the book's bar (its size asked first, its download, "Try again") stands here
+              too, or a link to the book looked dead */}
+          {open && <SynopsisLoading palette={palette} />}
         </View>
         {card
           ? <Pressable {...SCRIM_HIT} testID="menu-card-scrim" onPress={onClose} tabIndex={-1} accessibilityRole="button"

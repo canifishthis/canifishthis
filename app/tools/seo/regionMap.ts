@@ -1,9 +1,11 @@
 /**
  * (T1010, owner 2026-11-22: option B) A REGION PAGE'S FIRST SCREEN: a picture of the region made of its waters (one dot each,
- * from the release), the "Open the map of Region N" button under it (the app framed on the region, `mapLink`), and a search
+ * from the release), the "Open the map of Region N" button over it (the app framed on the region, `mapLink`; T1152, owner
+ * 2026-12-22: the words that send people to the map and the button come first), and a search
  * for a water in the region beside / under it. Drawn at build time as inline SVG: no third-party host, no image to fetch.
  * The crawlable lists (topics, A-Z, every water) stay below it, as before.
  */
+import { REGION_PAGE_WORDS } from "@app/core";
 import { esc } from "./html";
 import type { Box, WaterModel } from "./model";
 
@@ -37,22 +39,25 @@ export function dotPicture(models: readonly WaterModel[], region: number, box: B
     svg: `<svg class="dots" viewBox="${-pad} ${-pad} ${cw + 2 * pad} ${ch + 2 * pad}" role="img" aria-labelledby="rm-t"><title id="rm-t">Map of B.C. fishing Region ${region}: one dot for each of its ${waters} waters</title><path d="${path}"/></svg>` };
 }
 
-/** the search's names file for a region, by name: [name, path] and, for a renamed water, [name, path, [former names]] */
-export function namesFile(ws: readonly WaterModel[], pathOf: (m: WaterModel) => string, former: ReadonlyMap<string, readonly string[]> = new Map()): string {
+/** the search's names file for a region, by name: [name, path]; for a renamed water, [name, path, [former names]]; (T1705) for
+ *  one of several waters with that name, [name, path, [former names, or none], where it is] (`where`: "near Okanagan Falls") */
+export function namesFile(ws: readonly WaterModel[], pathOf: (m: WaterModel) => string, former: ReadonlyMap<string, readonly string[]> = new Map(),
+                          where: (m: WaterModel) => string | null = () => null): string {
   return JSON.stringify([...ws].sort((a, b) => a.name.localeCompare(b.name, "en")).map((m) => {
-    const f = former.get(m.id);
-    return f && f.length ? [m.name, pathOf(m), [...f]] : [m.name, pathOf(m)];
+    const f = former.get(m.id) ?? [], w = where(m);
+    return w ? [m.name, pathOf(m), [...f], w] : f.length ? [m.name, pathOf(m), [...f]] : [m.name, pathOf(m)];
   }));
 }
 
-/** the region's first screen (picture, button, search); `button` is the "Open the map" link, `names` where its names file is */
+/** the region's first screen ((T1152) the words that send a reader to the map and its button, then the picture, the search); `button` is the "Open the map" link, `names` where its names file is */
 export function regionLead(label: string, pic: { svg: string; waters: number }, button: string, names: string, scriptHref: string,
                             cfg: { crash: string | null; env: string; release: string }): string {
-  return `<div class="lead"><div class="mapcard"><span class="tag2">Each dot: a water in ${esc(label)}</span>${pic.svg}${button}</div>` +
+  return `<div class="lead"><div class="mapcard"><div class="invite"><p><strong>${esc(REGION_PAGE_WORDS.mapHead)}</strong></p><p>${esc(REGION_PAGE_WORDS.mapBody)}</p></div>${button}` +
+    `<div class="pic"><span class="tag2">Each dot: a water in ${esc(label)}</span>${pic.svg}</div></div>` +
     `<div class="find"><form data-names="${esc(names)}" data-cfg="${esc(JSON.stringify(cfg))}" role="search" hidden>` +
     `<label for="rf-q">Find a water in ${esc(label)}</label><div class="row"><input id="rf-q" type="search" autocomplete="off" placeholder="Lake, river or creek name"></div>` +
     `<ul class="sugg"></ul><p class="said small"></p><p class="sr" role="status" aria-live="polite"></p></form>` +
-    `<p class="small">The map colours every water open or closed for the day, with flows and every rule. This page lists the rules by name.</p></div></div>` +
+    `<p class="small">${esc(REGION_PAGE_WORDS.orFind)}</p></div></div>` +
     `<script src="${esc(scriptHref)}" defer></script>`;
 }
 
@@ -60,7 +65,7 @@ export function regionLead(label: string, pic: { svg: string; waters: number }, 
  * The search's script BODY (gauges.ts `findScript` wraps it with the page reporter, written in from gaugeClient.ts, as it does
  * for the Join card): reveals the form, loads the region's names on first use, lists up to 8 matches as links. Ranked: names that
  * START with what was typed, then names with a WORD starting with it, then any other match; alphabetical within each (the names
- * file is in that order). A failed load is said on the page and reported once (an environment failure, no connection, only said); a 404 (a release was cut since the page loaded) says to reload and is reported as "names file out of date (HTTP 404)", a kind the worker classes as expected.
+ * file is in that order). (T1704) Apostrophes, straight or curly, and full stops count for nothing on either side. A failed load is said on the page and reported once (an environment failure, no connection, only said); a 404 (a release was cut since the page loaded) says to reload and is reported as "names file out of date (HTTP 404)", a kind the worker classes as expected.
  */
 export const FIND_BODY = `
 var f=document.querySelector("form[data-names]");if(!f)return;
@@ -69,7 +74,7 @@ var report=pageReporter(cfg,window.fetch.bind(window),Date.now);
 var q=f.querySelector("input"),ul=f.querySelector(".sugg"),said=f.querySelector(".said"),sr=f.querySelector(".sr"),names=null,tried=false;
 f.hidden=false;
 function show(t){said.textContent=t;sr.textContent=t;}
-function fold(s){return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();}
+function fold(s){return s.normalize("NFD").replace(/[\u0300-\u036f'\u2018\u2019\u02bc.]/g,"").toLowerCase();}
 function rank(n,v){var l=fold(n);if(l.indexOf(v)===0)return 0;if((" "+l.replace(/[^a-z0-9]+/g," ")).indexOf(" "+v)>=0)return 1;return l.indexOf(v)>=0?2:3;}
 function draw(){
   var v=fold(q.value.trim());ul.textContent="";show("");
@@ -78,7 +83,7 @@ function draw(){
   for(var i=0;i<names.length;i++){
     var e=names[i],best=rank(e[0],v),label=e[0],fm=e[2]||[];
     for(var j=0;j<fm.length;j++){var r=rank(fm[j],v);if(r<best){best=r;label=e[0]+" (formerly "+fm[j]+")";}}
-    if(best<3)g[best].push([label,e[1]]);
+    if(best<3)g[best].push([label+(e[3]?" ("+e[3]+")":""),e[1]]);
   }
   var all=g[0].concat(g[1],g[2]),hits=all.slice(0,8);
   if(!hits.length){show("No water found.");return;}

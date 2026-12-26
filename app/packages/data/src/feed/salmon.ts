@@ -17,7 +17,7 @@
 import type { Region } from "../pack.generated";
 import { openProbe } from "../openProbe";
 import { isFeedTooNew, reportFailure, parseDfoUnplaced, parseSalmonFeed, pickSalmon, SALMON_FEED_FORMAT, type FeedGate, type SalmonFacts,
-         type SalmonFeed } from "@app/core";
+         type SalmonFeed, loadOnceBy } from "@app/core";
 
 export interface SalmonFeedStore { read(): string | null; write(text: string): void }
 export interface SalmonFeedSource {
@@ -28,11 +28,17 @@ export interface SalmonFeedSource {
    * fetch). Throws when it is not a whole `dfo-feed/3`: nothing is changed.
    */
   offer?(text: string): void;
+  /** (T1747) The last feed captured on this device, read now with no network; null: none. */
+  captured?(): SalmonFeed | null;
   /** (T231) Bumped by every feed taken (`offer`): what holds an answer built from the feed asks again when it moves. */
   version?(): number;
+  /** (T1671) Told when the feed grew by itself: DFO's not-yet-placed list came on a later try. */
+  onMore?(fn: () => void): void;
 }
 
 export const SALMON_FEED_TTL_MS = 60 * 60_000;
+/** (T1671) the not-yet-placed list that could not be read is asked again after this long, and at most `UNPLACED_TRIES` times */
+export const UNPLACED_RETRY_MS = 2 * 60_000, UNPLACED_TRIES = 5;
 
 export function httpSalmonFeed(base: string, store?: SalmonFeedStore, fetchImpl: typeof fetch = fetch,
                                opts: { ttlMs?: number; now?: () => number;
@@ -51,18 +57,33 @@ export function httpSalmonFeed(base: string, store?: SalmonFeedStore, fetchImpl:
     try { const t = store?.read(); return t ? readFeed(t) : null; } catch { return null; }
   };
   /** (T521) the index's unplaced places read beside it, and the whole kept as the capture */
-  const complete = async (f: SalmonFeed): Promise<SalmonFeed> => {
+  const complete = async (f: SalmonFeed, tries = 1): Promise<SalmonFeed> => {
     let out: SalmonFeed = f;
     if (f.unplaced !== 0) {
       try {
         const r = await fetchImpl(`${root}/unplaced.json`, { cache: "no-store" });
         if (!r.ok) throw new Error(`dfo unplaced.json: HTTP ${r.status}`);
         out = { ...f, unplacedRows: parseDfoUnplaced(JSON.parse(await r.text())) };
-      } catch (e) { reportFailure(e); /* the feed answers without them; its line says how many were not read */ }
+      } catch (e) { reportFailure(e); /* the feed answers without them; its line says how many were not read */
+        if (tries < UNPLACED_TRIES) setTimeout(() => void again(f, tries + 1), UNPLACED_RETRY_MS); }
     } else out = { ...f, unplacedRows: [] };
+    // (T1671) a slow read of an older feed (a retry above all) never lands on a newer one kept meanwhile
+    const kept = captured();
+    if (kept && kept.at > out.at) return out;
     try { store?.write(JSON.stringify(out)); } catch { /* a cache: a refused write only costs the next offline open */ }
     return out;
   };
+  /** (T1671) the list asked for again, for the feed still held; read: the feed is taken anew, as an offered one is */
+  const again = async (f: SalmonFeed, tries: number): Promise<void> => {
+    const was = held;
+    if (!was || (await was.p)?.at !== f.at) return;           // a newer feed came meanwhile, with its own list
+    const got = await complete(f, tries);
+    if (!got.unplacedRows || held !== was) return;
+    held = { at: was.at, p: Promise.resolve(got) };
+    version += 1;
+    more?.();
+  };
+  let version = 0, more: (() => void) | null = null;
   const get = async (): Promise<SalmonFeed | null> => {
     try {
       const r = await fetchImpl(`${root}/index.json`, { cache: "no-store" });
@@ -85,10 +106,11 @@ export function httpSalmonFeed(base: string, store?: SalmonFeedStore, fetchImpl:
     }
     return captured();
   };
-  let version = 0;
   return {
     latest() {
-      if (!held || now() - held.at > ttl) held = { at: now(), p: get() };
+      const t = now();
+      // (T1762) read at a time still to come: the phone's clock was ahead then, and is put right
+      if (!held || t - held.at > ttl || held.at > t) held = { at: t, p: get() };
       return held.p;
     },
     offer(text) {
@@ -99,9 +121,14 @@ export function httpSalmonFeed(base: string, store?: SalmonFeedStore, fetchImpl:
       held = { at: now(), p: complete(f) };   // (T521) its unplaced places read beside it, as a fetch does
       version += 1;
     },
+    captured,
     version: () => version,
+    onMore: (fn) => { more = fn; },
   };
 }
+
+/** (T1747) The salmon answer with no word from the network: the release's files under the last feed captured on this device. */
+export interface SalmonOnDevice { salmonOnDevice(regions?: readonly Region[]): Promise<SalmonFacts | null> }
 
 /**
  * The release loader with the feed laid over its salmon (`pickSalmon`), so the card (`loader.salmon()`) and the map
@@ -112,10 +139,14 @@ export function httpSalmonFeed(base: string, store?: SalmonFeedStore, fetchImpl:
  * (T287) The same release facts under the same capture answer with the same object: a re-render over the same loader
  * hands the map the facts it is drawing, and nothing is relabelled.
  */
-const PICKED = new WeakMap<SalmonFacts, { live: unknown; out: SalmonFacts }>();
-function picked(f: SalmonFacts, live: Parameters<typeof pickSalmon>[1]): SalmonFacts {
+/** (T1949) The same capture: DFO's file of that time, with the same not-yet-placed list. */
+const sameFeed = (a: SalmonFeed | null, b: SalmonFeed | null): boolean =>
+  a === b || (!!a && !!b && a.at === b.at && a.unplacedRows?.length === b.unplacedRows?.length);
+const PICKED = new WeakMap<SalmonFacts, { live: SalmonFeed | null; out: SalmonFacts }>();
+function picked(f: SalmonFacts, live: SalmonFeed | null): SalmonFacts {
   const was = PICKED.get(f);
-  if (was && was.live === live) return was.out;
+  // (T1949) the saved closures drawn first and a live answer that says the same: one object, so the map paints once
+  if (was && sameFeed(was.live, live)) return was.out;
   // (T716) timed in the test bed's build: the composition is once per release head and feed (`withSalmonFeed`)
   const out = openProbe.work("dfo pick", () => pickSalmon(f, live));
   PICKED.set(f, { live, out });
@@ -123,25 +154,24 @@ function picked(f: SalmonFacts, live: Parameters<typeof pickSalmon>[1]): SalmonF
 }
 
 export function withLiveSalmon<L extends { salmon(regions?: readonly Region[]): Promise<SalmonFacts | null> }>(
-  loader: L, feed?: SalmonFeedSource): L {
+  loader: L, feed?: SalmonFeedSource): L & Partial<SalmonOnDevice> {
   if (!feed) return loader;
   // per set of slices asked (a page's region; every one for the map): the feed is fetched once (`latest`) either way
-  const live = new Map<string, Promise<SalmonFacts | null>>();
+  const live = loadOnceBy<string, SalmonFacts | null>();
   let version = 0;
-  const out = Object.create(loader) as L;
+  const out = Object.create(loader) as L & SalmonOnDevice;
+  // it stands in only while the feed is on its way: it never takes the place of an answer kept already (`picked`)
+  out.salmonOnDevice = async (regions) => {
+    const f = await loader.salmon(regions), kept = feed.captured?.() ?? null;
+    return f && (PICKED.has(f) && !sameFeed(PICKED.get(f)!.live, kept) ? pickSalmon(f, kept) : picked(f, kept));
+  };
   out.salmon = (regions?: readonly Region[]) => {
     // (T231) keyed by the feed's version too: a feed the update service took is read at the next ask
     const at = feed.version?.() ?? 0;
     // (T1706) an older version is never asked for again: kept, each held its own copy of the salmon (1.8 MB an update)
     if (at !== version) { live.clear(); version = at; }
     const key = regions ? [...regions].sort().join(",") : "*";
-    let p = live.get(key);
-    if (!p) {
-      p = loader.salmon(regions).then(async (f) => (f ? picked(f, await feed.latest().catch(() => null)) : f));
-      p.catch(() => { if (live.get(key) === p) live.delete(key); });
-      live.set(key, p);
-    }
-    return p;
+    return live.get(key, () => loader.salmon(regions).then(async (f) => (f ? picked(f, await feed.latest().catch(() => null)) : f)));
   };
   return out;
 }

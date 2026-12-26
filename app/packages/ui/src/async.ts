@@ -127,6 +127,9 @@ export function useAsync<T>(
       peeked.current = { key, v: { state: "ready", value: hit.value, error: null } };
     return peeked.current.v;
   }
+  // (T1682) NOTHING IS ASKED for this key (an unnamed creek has no named water to ask about): what a fresh mount holds, never the
+  // last key's answer, which no effect would ever replace. A refresh of the same question (`sameAs`) keeps its answer as above.
+  if (!enabled && !(sameAs !== undefined && out.sameAs === sameAs)) return LOADING as Async<T>;
   // Otherwise the last answer until the effect has run, as it always was: a caller whose key changes every render (a
   // loader built inline, regs.render.test 6) only ever sees an answer this way. A chart keeps its last one on purpose
   // (`useChartView`'s `pending`).
@@ -140,20 +143,22 @@ export function useAsync<T>(
  * the key) and reads through `answerFor` (another key's answer, ready or failed, is "loading"). The failure is still reported
  * once, by `useAsync`, when it happens.
  */
-const FAILED_FOR = new WeakMap<Error, string>();
+/** (T1972) every key a failure answered: two readers of one shared file get the SAME error, so one key would be the last reader's
+ *  only, and the first would wait for ever. */
+const FAILED_FOR = new WeakMap<Error, Set<string>>();
 export function askedFor<T>(key: string, run: () => Promise<T>): () => Promise<{ key: string; v: T }> {
   return async () => {
     try { return { key, v: await run() }; }
     catch (e) {
       const err = e instanceof Error ? e : new Error(String(e));
-      FAILED_FOR.set(err, key);
+      FAILED_FOR.set(err, (FAILED_FOR.get(err) ?? new Set()).add(key));
       throw err;
     }
   };
 }
 export function answerFor<T>(a: Async<{ key: string; v: T }>, key: string): Async<T> {
   if (a.state === "ready") return a.value.key === key ? { state: "ready", value: a.value.v, error: null } : LOADING as Async<T>;
-  if (a.state === "failed") { const k = FAILED_FOR.get(a.error); return k === undefined || k === key ? a : LOADING as Async<T>; }
+  if (a.state === "failed") { const keys = FAILED_FOR.get(a.error); return !keys || keys.has(key) ? a : LOADING as Async<T>; }
   return a;
 }
 
@@ -197,6 +202,18 @@ export function useKeptWhilePending<T>(value: T, pending: boolean, limitMs: numb
   }, [pending, limitMs]);
   if (!pending) { last.current = { v: value }; return { value, kept: false }; }
   return last.current && !over ? { value: last.current.v, kept: true } : { value, kept: false };
+}
+
+/** True while `could`, for at most `maxMs`; `of`: what is waited for (another one starts a new wait). */
+export function useBoundedHold(could: boolean, maxMs: number, of = ""): boolean {
+  const [over, setOver] = useState<string | null>(null);
+  useEffect(() => {
+    setOver(null);
+    if (!could) return;
+    const t = setTimeout(() => setOver(of), maxMs);
+    return () => clearTimeout(t);
+  }, [could, maxMs, of]);
+  return could && over !== of;
 }
 
 /** Debounce a fast-changing value — a search box, mostly. */

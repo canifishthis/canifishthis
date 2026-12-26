@@ -16,19 +16,20 @@
  *
  * Two text sizes (spec 3.2): today's rule is the bigger bold ink (strip, row lines, band text, the column word); a coming
  * change or a quiet line is the smaller regular face in the quiet colour, on its own line. Tokens only (light, dark, cvd).
- * Large text (OS scale ≥ `FOLD_AT`): the right band folds away — each band's words become a bold line under its last
+ * Large text (OS scale ≥ `FOLD_AT`) or a narrow window (T2011): the right band folds away — each band's words become a bold line under its last
  * row (a nested band's first, then its band's), a shared band's rows joined by a left rail — and the column word becomes a line above its group, so nothing
  * scrolls sideways at 360 px. Every word drawn is the caller's (Python's payload, or core's words); the app joins none
  * but the shape marks ↩ / ✕. Each row reads as ONE label, its texts joined in payload order (contract 2.8).
  */
 import type { ReactNode } from "react";
-import { Image, PixelRatio, View, useWindowDimensions, type ImageSourcePropType } from "react-native";
+import { Image, PixelRatio, View, type ImageSourcePropType } from "react-native";
 import { keepRowLabel, WORDS, type TroutBand, type TroutBox, type TroutRow } from "@app/core";
 import { Text } from "../Text";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
 import { Badge } from "../Badge";
 import { RegsPress } from "./RegsPress";
+import { useNarrowWindow } from "../NameValue";
 import { keepTone } from "@app/core";
 import { toneColour } from "../tone";
 
@@ -75,16 +76,17 @@ export type KeepRowVM = Pick<TroutRow, "key" | "name" | "label" | "sub" | "lines
 /** One band of the right column, with its DateSet band text. */
 export type KeepBandVM = Pick<TroutBand, "from" | "to" | "text" | "kind"> & { readonly date?: string | null };
 
-/** (spec 3.5) large text folds the right band away; re-read when the OS text size changes */
+/** (spec 3.5) large text folds the right band away; re-read when the OS text size changes. (T2011) So does a window too narrow for two
+ *  columns (a phone's browser at 200 % page zoom): the band kept its 112 px and a size limit stood one letter under another */
 function useFolded(): boolean {
-  useWindowDimensions();
-  return (PixelRatio.getFontScale() || 1) >= FOLD_AT;
+  const narrow = useNarrowWindow();
+  return (PixelRatio.getFontScale() || 1) >= FOLD_AT || narrow;
 }
 
-/** a row's one label, its texts in payload order (contract 2.8): name, label, tag, sub, lines, quiet, band text, date — each
- *  text a pause of its own (". " between, a text's own closing stop kept) */
-const rowLabel = (r: KeepRowVM, band: readonly string[]) =>
-  keepRowLabel([r.name, r.label, r.tag, r.sub, ...r.lines, ...r.quiet, ...band, r.date]);
+/** a row's one label, its texts in payload order (contract 2.8): name, label, tag, its group's word (and the group's date, where the
+ *  row has none), sub, lines, quiet, band text, date — each text a pause of its own (". " between, a text's own closing stop kept) */
+const rowLabel = (r: KeepRowVM, state: readonly string[], band: readonly string[]) =>
+  keepRowLabel([r.name, r.label, r.tag, ...state, r.sub, ...r.lines, ...r.quiet, ...band, r.date]);
 
 /** The label ("Hatchery only") as a strong `Badge`, or (`outline`) a quiet one: one size, no fill (T1395). The word is the
  *  payload's, drawn as is (the badge sets it in capitals; the printed word keeps its `kicker:badge` anchor). */
@@ -146,15 +148,20 @@ function Tile({ pic, mark, faded, palette }: { pic: KeepPic | null; mark: { s: s
  *  whose picture opens a sheet IS the press (build spec P: "Opened from a row press"), named by its one label (contract
  *  2.8, N's golden), so the label holds only the press's own words (a11y: no label over text outside a press); a row
  *  that opens nothing carries no label and its texts read one by one. */
-function RowBody({ r, palette, faded, mark, first, under, band, testID }: {
+function RowBody({ r, palette, faded, mark, first, under, state = [], band, testID }: {
   r: KeepRowVM; palette: Palette; faded: boolean; mark: { s: string; colour: string } | null; first: boolean;
   /** (large text) the band's words, drawn as bold lines under this row, with their date */
-  under: readonly KeepBandVM[]; band: readonly string[]; testID: string }) {
-  const style = { flexDirection: "row", columnGap: 6, paddingVertical: 4, paddingLeft: 4, minHeight: 44,
+  under: readonly KeepBandVM[];
+  /** (T2013) the word of a release or closed group and its date, said by EVERY row of it, right after the fish: each row is a press of its
+   *  own, and a closed fish that did not say so was heard as "30 cm or more to keep" */
+  state?: readonly string[]; band: readonly string[]; testID: string }) {
+  // (T2011) in a narrow window the words go under the picture too: beside it "Cutthroat" has 50 px
+  const flexDirection = useNarrowWindow() ? "column" : "row";
+  const style = { flexDirection, columnGap: 6, paddingVertical: 4, paddingLeft: 4, minHeight: 44,
                   ...(first ? {} : { borderTopWidth: 1, borderTopColor: palette.line }) } as const;
   const tile = <Tile pic={r.pic} mark={mark} faded={faded} palette={palette} />;
   const words = (
-      <View style={{ flex: 1, minWidth: 0, paddingVertical: 2, paddingRight: 8 }}>
+      <View style={{ ...(flexDirection === "row" ? { flex: 1 } : {}), minWidth: 0, paddingVertical: 2, paddingRight: 8 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 2 }}>
           <Text testID="keep-name" style={{ ...NAME, ...(faded ? { fontFamily: TYPE.regsBody.fontFamily } : {}), color: palette.ink }}>{r.name}</Text>
           {r.origin && <OriginBadge origin={r.origin} palette={palette} />}
@@ -183,13 +190,13 @@ function RowBody({ r, palette, faded, mark, first, under, band, testID }: {
       <View testID={`${testID}:line`} style={line}>
         <RegsPress testID={`${testID}:id`} accessibilityRole="button" accessibilityLabel={r.pic.label} box={{ w: TILE.w, h: minHeight }}
                    onPress={r.pic.onPress} style={own}>{tile}</RegsPress>
-        <RegsPress testID={testID} accessibilityRole="button" accessibilityLabel={r.a11y ?? rowLabel(r, band)} box={{ w: 44, h: minHeight }}
-                   onPress={r.open} style={{ ...own, flex: 1, minWidth: 0, flexDirection: "row" }}>{words}</RegsPress>
+        <RegsPress testID={testID} accessibilityRole="button" accessibilityLabel={r.a11y ?? rowLabel(r, state, band)} box={{ w: 44, h: minHeight }}
+                   onPress={r.open} style={{ ...own, ...(flexDirection === "row" ? { flex: 1 } : {}), minWidth: 0, flexDirection }}>{words}</RegsPress>
       </View>
     );
   }
   return r.pic?.onPress ? (
-    <RegsPress testID={testID} accessibilityRole="button" accessibilityLabel={r.a11y ?? rowLabel(r, band)} box={{ w: TILE.w, h: 44 }}
+    <RegsPress testID={testID} accessibilityRole="button" accessibilityLabel={r.a11y ?? rowLabel(r, state, band)} box={{ w: TILE.w, h: 44 }}
                onPress={r.pic.onPress} style={style}>{tile}{words}</RegsPress>
   ) : <View testID={testID} style={style}>{tile}{words}</View>;
 }
@@ -360,7 +367,7 @@ export function ShutGroup({ kind, head, date, rows, palette, testID = `keep-${ki
         <View style={{ flex: 1, minWidth: 0 }}>
           {rows.map((r, k) => (
             <Row key={r.key} r={r} palette={palette} faded mark={mark ? { s: mark, colour } : null} first={k === 0} testID="keep-row" under={[]}
-                 band={k === 0 ? [head, ...(date ? [date] : [])] : []} />
+                 state={[head, ...(date && !r.date ? [date] : [])]} band={[]} />
           ))}
         </View>
         {!folded && (

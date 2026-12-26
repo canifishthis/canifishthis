@@ -21,7 +21,7 @@ export const LICENCES = {
     "label": "Government of Canada terms and conditions (non-commercial reproduction)",
     "link": null,
     "short": null,
-    "url": "https://www.dfo-mpo.gc.ca/terms-conditions-avis-eng.htm"
+    "url": "https://www.dfo-mpo.gc.ca/terms-avis/terms-conditions-avis-eng.htm"
   },
   "cc0": {
     "attribution": null,
@@ -128,6 +128,13 @@ export const LICENCES = {
     "short": null,
     "url": null
   },
+  "permissionOwner": {
+    "attribution": null,
+    "label": "Used with the publisher's permission",
+    "link": null,
+    "short": null,
+    "url": null
+  },
   "terrainTiles": {
     "attribution": "Canada terrain data contains information licensed under the Open Government Licence – Canada; United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey; Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.",
     "label": "Terrain Tiles attribution terms (Mapzen, AWS Open Data)",
@@ -145,6 +152,7 @@ export const PUBLISHERS = {
   "dfo": "Fisheries and Oceans Canada",
   "eccc": "Environment and Climate Change Canada",
   "esri": "Esri",
+  "ffsbc": "Freshwater Fisheries Society of BC",
   "fontawesome": "Fonticons, Inc. (Font Awesome)",
   "lucide": "Lucide Contributors",
   "mapbox": "Mapbox",
@@ -256,7 +264,7 @@ export const CREDITS = {
     "licence": "canadaTerms",
     "name": "Freshwater salmon sport fishing regulations",
     "shows": "Salmon limits and closures, and the Salmon map colours. Where fresh water ends and tidal water begins.",
-    "url": "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/index-eng.html",
+    "url": "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/index-eng.html",
     "wording": "Reproduced from Fisheries and Oceans Canada. This is not an official version, and it was not made in affiliation with, or with the endorsement of, the Government of Canada."
   },
   "fishobs": {
@@ -529,13 +537,13 @@ export const CREDITS = {
   "stocking": {
     "also": [],
     "files": [],
-    "from": "Province of British Columbia (Fisheries Inventory)",
-    "heading": "Province of British Columbia",
-    "licence": "oglBc",
+    "from": "Freshwater Fisheries Society of BC (GoFishBC)",
+    "heading": "Freshwater Fisheries Society of BC",
+    "licence": "permissionOwner",
     "name": "Fish stocking records",
-    "shows": "Stocked lakes.",
-    "url": "https://www2.gov.bc.ca/gov/content/environment/plants-animals-ecosystems/fish/fish-and-habitat-data-and-information",
-    "wording": "Contains information licensed under the Open Government Licence – British Columbia."
+    "shows": "The fish stocked in a lake, and when.",
+    "url": "https://www.gofishbc.com/stocked-fish/",
+    "wording": "Stocking records: GoFishBC (Freshwater Fisheries Society of BC)"
   },
   "switch_fish": {
     "also": [],

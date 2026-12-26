@@ -5,17 +5,20 @@
  * gauge with no record); saved alerts that could not be kept said until dismissed; nothing drawn without the app's
  * notifications (the web).
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { localStamp, MENU_WORDS, NOTIFY_WORDS, setFailureSink, type Band, type DataInput, type GaugeAlertRule } from "@app/core";
+import { localStamp, now as clockNow, shortMoment, MENU_WORDS, NOTIFY_WORDS, setFailureSink, type Band, type DataInput, type GaugeAlertRule } from "@app/core";
 import { createNotifySettings, createPushRegistrar, NOTIFY_DEFAULT, type NotifyState, type PushStatus, type WaterSource } from "@app/data";
-import { LayoutWidthContext, NotifyRoot, pushWanted, useNotifications, type NotifyControls, type NotifyPermission } from "@app/ui";
+import { LayoutWidthContext, notifyPermissionOf, NotifyRoot, permissionShown, pushWanted, useNotifications, type NotifyControls, type NotifyPermission } from "@app/ui";
 import { LIGHT } from "../theme";
 import { MoreScreen } from "./MoreScreen";
 import { drawPhoneScreensOnWeb } from "../storeShots";
 import { NotificationsPage } from "./NotificationsPage";
 import { AlertMe, type AlertTarget } from "../AlertMe";
+import { announce } from "../announce";
 import { CoachScrollContext, type CoachScroller } from "../coachScroll";
+
+vi.mock("../announce", () => ({ announce: vi.fn(), announceAppeared: vi.fn() }));
 
 afterEach(() => { cleanup(); drawPhoneScreensOnWeb(false); });
 const NOW = Date.now();
@@ -53,21 +56,24 @@ const ENVELOPE: Band = [10, 20, 40, 60, 80];
  * A fake source for the editor: the 72 h series (the reading now and today's band), the year series (the record, per
  * day) — `record: false` has none, as a gauge with no climatology — the gauge's quantities and the release's gauges.
  */
-function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly string[] } = {}) {
-  const record = o.record ?? true;
+function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly string[]; live?: readonly string[] | null; sends?: readonly ("discharge" | "level")[]; readAt?: string; tidal?: boolean; ice?: boolean } = {}) {
+  const record = o.record ?? true, sends = o.sends ?? ["discharge", "level"];
   const series = vi.fn(async (_st: string, span: "72h" | "year", parameter = "discharge") => {
     if (span === "year") return record ? { fetchedAt: null, value: { parameter, yearBand: Array.from({ length: 366 }, () => ENVELOPE),
                                                                        at: [], values: [], band: [], now: null, step: "1d", from: "2026-01-01",
                                                                        forecast: null, forecasts: [], priorYears: [] } } : null;
-    return { fetchedAt: NOW, value: { parameter, at: [AT], values: [42.5], band: [ENVELOPE], now: { index: 0, value: 42.5 },
+    return { fetchedAt: NOW, value: { parameter, at: [o.readAt ?? AT], values: [42.5], band: [ENVELOPE], now: { index: 0, value: 42.5 },
                                       step: "1h", from: AT, forecast: null, forecasts: [], priorYears: [] } };
   });
   return {
     source: {
       gaugeSeries: series,
       // (T1694) `off`: its level is on another zero than its record (the feed leaves it out of `reports`)
-      gaugeNow: vi.fn(async () => ({ fetchedAt: NOW, value: { discharge: 42.5, level: 1.2, parameter: "discharge", percentile: 0.5, standing: null, at: AT,
-                                                            reports: o.off ? ["discharge"] : ["discharge", "level"] } })),
+      gaugeNow: vi.fn(async () => ({ fetchedAt: NOW, value: { discharge: sends.includes("discharge") ? 42.5 : null, level: sends.includes("level") ? 1.2 : null,
+                                                            parameter: "discharge", percentile: 0.5, standing: null, at: AT,
+                                                            reports: o.off ? ["discharge"] : sends, ...(o.tidal ? { tidal: true } : {}), ...(o.ice ? { ice: true } : {}) } })),
+      realtimeGauges: vi.fn(async () => new Set(["08HA002", "08HA011", "08MH001"])),
+      liveGauges: vi.fn(async () => (o.live === null ? null : new Set(o.live ?? ["08HA002", "08HA011", "08MH001"]))),
       gaugeParameters: vi.fn(async () => o.params ?? ["discharge", "level"]),
       gaugePoints: vi.fn(async () => [{ station: "08HA002", name: "COWICHAN RIVER AT LAKE COWICHAN", lon: 0, lat: 0, mag: 1 },
                                       { station: "08HA011", name: "COWICHAN RIVER NEAR DUNCAN", lon: 0, lat: 0, mag: 1 },
@@ -119,6 +125,26 @@ describe("More → Notifications (T234, T527)", () => {
     expect(platform.schedule.mock.calls).toEqual([[false]]);
   });
 
+  it("(T1764) a new Android 13+ phone (\"denied\", and it can ask) is told that the phone will ask, not that it blocks; blocked once something is on", async () => {
+    // what expo-notifications answers there, a phone that refused for good, and an iPhone's two
+    const says = (status: string, canAskAgain: boolean) => notifyPermissionOf({ status, canAskAgain });
+    expect([says("denied", true), says("denied", false), says("undetermined", true), says("granted", true), notifyPermissionOf({ status: "denied" })])
+      .toEqual(["asks", "denied", "undetermined", "granted", "denied"]);
+    expect([permissionShown("asks", false), permissionShown("asks", true), permissionShown("denied", false), permissionShown(null, true)])
+      .toEqual(["undetermined", "denied", "denied", null]);
+    expect(pushWanted({ ...NOTIFY_DEFAULT, on: true, updateReady: true }, "asks")).toBe(false);
+    const { c, platform } = controls({}, "asks", "asks");                 // and the reader refuses when asked
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    expect(screen.getByTestId("notify-permission").textContent).toBe("The phone will ask you to allow notifications when you turn one on.");
+    expect(screen.queryByTestId("notify-open-settings")).toBeNull();      // MUTATION PIN: "blocked", and the settings button
+    fireEvent.click(screen.getByRole("switch", { name: NOTIFY_WORDS.updateReady.label }));
+    await flush();
+    expect(platform.ask).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("notify-permission").textContent).toBe(NOTIFY_WORDS.permission.denied);
+    expect(screen.getByTestId("notify-open-settings")).toBeTruthy();
+  });
+
   it("turning 'new data' on asks the permission once, turns notifications on and schedules the check", async () => {
     const { c, platform, settings } = controls();
     render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
@@ -142,7 +168,7 @@ describe("More → Notifications (T234, T527)", () => {
     expect(platform.openSettings).toHaveBeenCalledTimes(1);
   });
 
-  it("a plain list: one line per alert with when it last fired, its own On/Off and Delete; the runs in a closed fold", async () => {
+  it("a plain list: each alert with what was asked for, its gauge and when it last fired (T1968), its own On/Off and Delete; the runs in a closed fold", async () => {
     const pct: GaugeAlertRule = { ...RULE, id: "r2", stationName: "Lake Cowichan", water: { item: "w2", name: "Cowichan River" },
                                   threshold: { kind: "percentile", pct: 75, byDay: Array(366).fill(60) } };
     const { c, settings } = controls({ on: true, rules: [RULE, pct],
@@ -152,13 +178,14 @@ describe("More → Notifications (T234, T527)", () => {
     render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
     await flush();
     const r1 = "Vedder Crossing · Flow crosses above 50 m³/s · last fired 2026-11-05 at 14:05 PT";
-    const r2 = "Lake Cowichan · Flow crosses above the level higher than 8 days in 10 for the day · not fired yet";
-    expect(screen.getByTestId("notify-alert-r1").textContent).toContain(r1);
-    expect(screen.getByTestId("notify-alert-r2").textContent).toContain(r2);
+    const r2 = "Lake Cowichan · Flow crosses above the level that 8 of 10 days are under at this time of year · not fired yet";
+    const row = (id: string) => screen.getByTestId(`notify-alert-${id}`).textContent;
+    expect([row("r1"), row("r2")]).toEqual(["Flow goes above 50 m³/sVedder CrossingOnLast fired 2026-11-05 at 14:05 PTDelete",
+      "Flow goes above “High” for the dayLake CowichanOnNot fired yetDelete"]);
     // the alert's own switch never moves the master switch; off says so in its line
     await act(async () => { fireEvent.click(screen.getByRole("switch", { name: NOTIFY_WORDS.alerts.switchAloud(r1) })); });
     expect([settings.read().on, settings.read().rules[0]!.on]).toEqual([true, false]);
-    expect(screen.getByTestId("notify-alert-r1").textContent).toContain("Vedder Crossing · Flow crosses above 50 m³/s · off");
+    expect(row("r1")).toBe("Flow goes above 50 m³/sVedder CrossingOffOffDelete");
     // the runs: closed until opened, then newest first
     expect(screen.queryAllByTestId("notify-run")).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: NOTIFY_WORDS.runs.title }));
@@ -183,7 +210,7 @@ describe("More → Notifications (T234, T527)", () => {
 
   it("'Add an alert': gauge → condition → value → done", async () => {
     const { c, settings, platform } = controls();
-    const { source } = fakeSource({ params: ["discharge"] });
+    const { source } = fakeSource({ params: ["discharge"], sends: ["discharge"] });
     render(<NotifyRoot controls={c}><Page source={source} /></NotifyRoot>);
     await flush();
     fireEvent.click(screen.getByTestId("notify-add-open"));
@@ -200,8 +227,7 @@ describe("More → Notifications (T234, T527)", () => {
     // 2. the condition, 3. the value
     fireEvent.click(screen.getByTestId("alert-form-below"));
     fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "12" } });
-    expect(line()).toBe("You get one notification each time the flow at COWICHAN RIVER AT LAKE COWICHAN crosses below 12 m³/s. "
-      + "The alert is ready again after the flow goes back above the line.");
+    expect(line()).toBe("You get a notification when it goes below. If it goes below again in the next 12 hours, you do not get one.");
     await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
     await flush();
     expect(settings.read().rules).toMatchObject([{ station: "08HA002", stationName: "COWICHAN RIVER AT LAKE COWICHAN",
@@ -210,12 +236,12 @@ describe("More → Notifications (T234, T527)", () => {
     expect(platform.ask).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("alert-me-saved").textContent).toBe(NOTIFY_WORDS.alertMe.saved);
     expect(screen.getByTestId("notify-alert-" + settings.read().rules[0]!.id).textContent)
-      .toContain("COWICHAN RIVER AT LAKE COWICHAN · Flow crosses below 12 m³/s · not fired yet");
+      .toBe("Flow goes below 12 m³/sCOWICHAN RIVER AT LAKE COWICHANOnNot fired yetDelete");
   });
 
   it("a gauge with no flow or level record says so and offers no editor", async () => {
     const { c } = controls();
-    const { source } = fakeSource({ params: [] });
+    const { source } = fakeSource({ params: [], sends: [] });
     render(<NotifyRoot controls={c}><Page source={source} /></NotifyRoot>);
     await flush();
     fireEvent.click(screen.getByTestId("notify-add-open"));
@@ -225,6 +251,202 @@ describe("More → Notifications (T234, T527)", () => {
     await flush();
     expect(screen.getByTestId("notify-add-no-quantity").textContent).toBe(NOTIFY_WORDS.add.noQuantity);
     expect(screen.queryByTestId("alert-form")).toBeNull();
+  });
+
+  const pick = async (source: WaterSource, q: string) => {
+    render(<NotifyRoot controls={controls().c}><Page source={source} /></NotifyRoot>);
+    await flush();
+    fireEvent.click(screen.getByTestId("notify-add-open"));
+    fireEvent.change(screen.getByTestId("notify-add-search"), { target: { value: q } });
+    await flush();
+  };
+  const hits = () => screen.queryAllByTestId(/^notify-add-hit-/).map((h) => h.textContent);
+
+  it("(T1769) a gauge that closed is not listed: an alert on it could never ring", async () => {
+    await pick(fakeSource({ live: ["08HA011"] }).source, "cowichan");
+    expect(hits()).toEqual(["COWICHAN RIVER NEAR DUNCAN08HA011"]);
+  });
+
+  it("(T1769) which gauges report now is not known: said, with Try again, and never the whole list", async () => {
+    const { source } = fakeSource({ live: null });
+    await pick(source, "cowichan");
+    expect([screen.getByTestId("notify-add-failed").textContent, hits()]).toEqual(["The app could not load the gauges", []]);
+    (source.liveGauges as ReturnType<typeof vi.fn>).mockResolvedValueOnce(new Set(["08HA002"]));
+    fireEvent.click(screen.getByTestId("notify-add-retry"));
+    await flush();
+    expect(hits()).toEqual(["COWICHAN RIVER AT LAKE COWICHAN08HA002"]);
+  });
+
+  it.each([
+    ["a record of both, sends its flow alone", { sends: ["discharge"] }, "Flow", null],
+    ["a record of both, sends its level alone", { sends: ["level"] }, "Level", null],
+    ["sends both", {}, "both", ["Flow", "Level"]],
+    ["its level on another zero than its record is still sent", { off: true }, "both", ["Flow", "Level"]],
+  ] as const)("(T1769) %s: only what the gauge sends is offered", async (_what, o, unit, chips) => {
+    await pick(fakeSource(o).source, "08MH");
+    fireEvent.click(screen.getByTestId("notify-add-hit-08MH001"));
+    await flush();
+    const shown = ["discharge", "level"].map((q) => screen.queryByTestId(`alert-form-q-${q}`)?.textContent).filter(Boolean);
+    expect(shown).toEqual(chips ?? []);
+    if (!chips) expect(screen.getByLabelText(unit === "Flow" ? "Value in m³/s" : "Value in m")).toBeTruthy();
+  });
+
+  it.each([["a past record", ["discharge", "level"]], ["none", []]] as const)(
+    "(T1769) a gauge (its record: %s) whose reading is not in hand: the plain sentence and Try again, never a guess", async (_what, params) => {
+    const { source } = fakeSource({ params });
+    (source.gaugeNow as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    await pick(source, "08MH");
+    fireEvent.click(screen.getByTestId("notify-add-hit-08MH001"));
+    await flush();
+    expect([screen.getByTestId("notify-add-failed").textContent, screen.queryByTestId("alert-form")]).toEqual(["The app could not load this gauge", null]);
+  });
+
+  it("(T1760) an alert that its gauge can no longer ring says so under its line", async () => {
+    const p50 = { kind: "percentile" as const, pct: 50, byDay: Array.from({ length: 366 }, () => 2) };
+    const { c } = controls({ on: true, rules: [{ ...RULE, quantity: "level", threshold: p50 }, { ...RULE, id: "r2" }],
+                             ruleState: { r1: { past: null, skipped: "off-record", skippedSince: NOW } } }, "granted", "granted");
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    expect(screen.getByText("This alert cannot ring. This gauge has no past data on its level.")
+      .getAttribute("data-testid")).toBe("notify-alert-status-r1");
+  });
+
+  it("(T1769) an alert saved on a gauge that closed says so under its line; a quiet gauge, or a list not in hand, says what it said", async () => {
+    const quiet = { past: null, skipped: "missing" as const, skippedSince: Date.parse("2026-11-05T14:05:00-07:00") };
+    const drawn = async (listed: readonly string[] | null) => {
+      const { c } = controls({ on: true, rules: [RULE], ruleState: { r1: quiet } }, "granted", "granted");
+      const { source } = fakeSource();
+      (source.realtimeGauges as ReturnType<typeof vi.fn>).mockResolvedValue(listed && new Set(listed));
+      render(<NotifyRoot controls={c}><Page source={source} /></NotifyRoot>);
+      await flush();
+      const text = screen.getByTestId("notify-alert-r1").textContent!;
+      cleanup();
+      return [text.includes("Gauge not reporting since 2026-11-05 at 14:05 PT"), text.includes("This alert cannot ring. This gauge does not report any more.")];
+    };
+    expect([await drawn(["08HA011"]), await drawn([RULE.station]), await drawn(null)]).toEqual([[false, true], [true, false], [true, false]]);
+  });
+
+  const on = (id: string) => screen.getByTestId(id).getAttribute("aria-checked") === "true";
+  const press = async (id: string) => { await act(async () => { fireEvent.click(screen.getByTestId(id)); }); await flush(); };
+  const ALL = { on: true, updateReady: true, rules: [RULE, { ...RULE, id: "r2" }, { ...RULE, id: "r3", on: false }] };
+
+  it("(T1761) the top switch asks before it turns everything off; Cancel leaves every switch as it was", async () => {
+    const { c, settings, platform } = controls(ALL, "granted", "granted");
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    await press("notify-master");
+    expect(screen.getByText("Turn off all notifications?")).toBeTruthy();
+    expect(screen.getByTestId("notify-ask-off").textContent).toBe("This turns off every gauge alert and every other notification. "
+      + "Your alerts stay in the list. You can turn each one on again.CancelTurn off all");
+    await press("notify-ask-no");
+    expect(settings.read()).toMatchObject(ALL);
+    await press("notify-master");
+    await press("notify-ask-yes");
+    expect(["notify-master", "notify-alert-on-r1", "notify-alert-on-r2", "notify-alert-on-r3", "notify-update-ready"].map(on))
+      .toEqual([false, false, false, false, false]);
+    expect(settings.read()).toMatchObject({ on: false, updateReady: false, rules: [{ id: "r1", on: false }, { id: "r2", on: false }, { id: "r3", on: false }] });
+    // turned on again: nothing comes back by itself
+    await press("notify-master");
+    expect(["notify-master", "notify-alert-on-r1", "notify-update-ready"].map(on)).toEqual([true, false, false]);
+    expect(platform.ask).not.toHaveBeenCalled();
+  });
+
+  it("(T1761) one alert turned on while all are off: asked first, then notifications and only that alert are on", async () => {
+    const off = { on: false, rules: ALL.rules.map((r) => ({ ...r, on: false })) };
+    const { c, settings } = controls(off, "granted", "granted");
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    await press("notify-alert-on-r2");
+    expect(screen.getByText("Turn notifications on?")).toBeTruthy();
+    expect(screen.getByTestId("notify-ask-on").textContent)
+      .toBe("All notifications are off. This turns on notifications, but only the one that you picked.CancelTurn on");
+    await press("notify-ask-no");
+    expect(settings.read()).toMatchObject(off);
+    await press("notify-alert-on-r2");
+    await press("notify-ask-yes");
+    expect(["notify-master", "notify-alert-on-r1", "notify-alert-on-r2", "notify-alert-on-r3"].map(on)).toEqual([true, false, true, false]);
+    // with notifications on, the next one is turned on at once
+    await press("notify-alert-on-r1");
+    expect([screen.queryByTestId("notify-ask-on"), on("notify-alert-on-r1")]).toEqual([null, true]);
+  });
+
+  it("(T1761) each notice turned on while all are off is asked first too; a press on a question already answered does nothing", async () => {
+    const { c, settings } = controls({}, "granted", "granted");
+    render(<NotifyRoot controls={{ ...c, appVersion: true }}><Page /></NotifyRoot>);
+    await flush();
+    const now = () => { const s = settings.read(); return [s.on, s.updateReady, s.appVersion]; };
+    for (const [id, want] of [["notify-update-ready", [true, true, false]], ["notify-app-version", [true, false, true]]] as const) {
+      await press(id);
+      expect([screen.queryByTestId("notify-ask-on") !== null, now()]).toEqual([true, [false, false, false]]);
+      const yes = screen.getByTestId("notify-ask-yes");
+      await act(async () => { fireEvent.click(screen.getByTestId("notify-ask-no")); fireEvent.click(yes); });
+      await flush();
+      expect(now()).toEqual([false, false, false]);
+      await press(id);
+      await press("notify-ask-yes");
+      expect(now()).toEqual(want);
+      await press("notify-master");
+      await press("notify-ask-yes");
+    }
+  });
+
+  it.each(["undetermined", "denied", "asks"] as const)("(T1761) a phone that says %s shows its own dialog, never two questions in a row", async (now) => {
+    const { c, settings, platform } = controls({ on: false, rules: [{ ...RULE, on: false }] }, "granted", now);
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    await press("notify-alert-on-r1");
+    expect([screen.queryByTestId("notify-ask-on"), platform.ask.mock.calls.length, settings.read().on, settings.read().rules[0]!.on])
+      .toEqual([null, 1, true, true]);
+  });
+
+  it("(T1761) a file from before, with alerts on under a top switch that is off, shows them off", async () => {
+    const { c } = controls({ ...ALL, on: false }, "granted", "granted");
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    expect(["notify-master", "notify-alert-on-r1", "notify-alert-on-r2", "notify-update-ready"].map(on)).toEqual([false, false, false, false]);
+  });
+
+  it("(T1698) a gauge that cannot be read: a plain sentence, Try again and Cancel, never the error's own words; Cancel while it loads", async () => {
+    const { c } = controls();
+    const { source } = fakeSource();
+    let answer: (v: readonly string[]) => void = () => {};
+    const read = vi.fn<() => Promise<readonly string[]>>().mockRejectedValueOnce(new Error("no such table: series_index"))
+      .mockImplementationOnce(() => new Promise((ok) => { answer = ok; }));
+    (source as unknown as { gaugeParameters: typeof read }).gaugeParameters = read;
+    setFailureSink(() => {});
+    render(<NotifyRoot controls={c}><Page source={source} /></NotifyRoot>);
+    await flush();
+    fireEvent.click(screen.getByTestId("notify-add-open"));
+    fireEvent.change(screen.getByTestId("notify-add-search"), { target: { value: "08MH" } });
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "CHILLIWACK RIVER AT VEDDER CROSSING (08MH001)" }));
+    await flush();
+    expect([screen.getByTestId("notify-add-failed").textContent, screen.getByTestId("notify-add-retry").textContent,
+            screen.getByTestId("notify-add-cancel").textContent]).toEqual(["The app could not load this gauge", "Try again", "Cancel"]);
+    fireEvent.click(screen.getByTestId("notify-add-retry"));
+    await flush();
+    expect([screen.queryByTestId("notify-add-failed"), screen.getByTestId("notify-add-cancel").textContent]).toEqual([null, "Cancel"]);
+    await act(async () => { answer(["discharge"]); });
+    await flush();
+    expect(screen.getByTestId("alert-form")).toBeTruthy();
+    setFailureSink(null);
+  });
+
+  it("(T1698) the list of gauges that cannot be read: the same plain sentence, and Try again reads it", async () => {
+    const { c } = controls();
+    const { source } = fakeSource();
+    (source.gaugePoints as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("no such table: gauges"));
+    setFailureSink(() => {});
+    render(<NotifyRoot controls={c}><Page source={source} /></NotifyRoot>);
+    await flush();
+    fireEvent.click(screen.getByTestId("notify-add-open"));
+    fireEvent.change(screen.getByTestId("notify-add-search"), { target: { value: "08MH" } });
+    await flush();
+    expect(screen.getByTestId("notify-add-failed").textContent).toBe("The app could not load the gauges");
+    fireEvent.click(screen.getByTestId("notify-add-retry"));
+    await flush();
+    expect([screen.queryByTestId("notify-add-failed"), !!screen.getByTestId("notify-add-hit-08MH001")]).toEqual([null, true]);
+    setFailureSink(null);
   });
 
   it("saved alerts that could not be kept are said, with their words, until dismissed", async () => {
@@ -239,7 +461,7 @@ describe("More → Notifications (T234, T527)", () => {
                                                       openSettings: () => {}, schedule: async () => {}, onResume: () => () => {} } };
     render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
     await flush();
-    expect(screen.getByTestId("notify-alert-a").textContent).toContain("Vedder Crossing · Flow crosses above 50 m³/s · not fired yet");
+    expect(screen.getByTestId("notify-alert-a").textContent).toBe("Flow goes above 50 m³/sVedder CrossingOnNot fired yetDelete");
     expect(screen.getAllByTestId("notify-refused-item").map((e) => e.textContent))
       .toEqual(["Vedder Crossing · Flow rises 50 % or more within 24 hours: alerts for a change within a day are no longer available"]);
     fireEvent.click(screen.getByTestId("notify-refused-ok"));
@@ -249,6 +471,9 @@ describe("More → Notifications (T234, T527)", () => {
 });
 
 describe("Alert me on a gauge's card, and the editor (T527)", () => {
+  // half an hour after the chart's reading (T1963: hours later it is no longer "now"); the timers stay real
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(Date.parse(AT) + 30 * 60_000); });
+  afterEach(() => { vi.useRealTimers(); });
   const target: AlertTarget = { station: "08MH001", stationName: "Vedder Crossing", quantity: "discharge", current: 42.5,
                                 quantities: ["discharge", "level"], water: { item: "w1", name: "Chilliwack River" } };
 
@@ -276,7 +501,20 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     expect((screen.getByTestId("alert-form-value") as HTMLInputElement).value).toBe("42.5");
     expect(screen.getByTestId("alert-form-context").textContent).toContain("Now 42.5 m³/s");
     fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "40" } });
-    expect(line()).toContain("The flow is above the line now (42.5 m³/s)");
+    expect(line()).toBe("The flow is already above this. You get a notification after it goes below and then above again.");
+  });
+
+  it("(T1963) a silent gauge, or no signal: the old reading fills the box, and the form says when it was, never 'Now'", async () => {
+    const { c } = controls();
+    const day = new Date(clockNow() - 36 * 3_600_000);
+    const { source } = fakeSource({ readAt: day.toISOString() });
+    render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={{ ...target, current: null }} source={source} /></NotifyRoot>);
+    fireEvent.click(screen.getByTestId("alert-me-open"));
+    await flush();
+    expect((screen.getByTestId("alert-form-value") as HTMLInputElement).value).toBe("42.5");
+    expect(screen.getByTestId("alert-form-context").textContent).toBe(`Last reading 42.5 m³/s, ${shortMoment(day.getTime(), clockNow()).replace(",", "")}`);
+    fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "40" } });
+    expect(line()).toBe("You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
   });
 
   it("opens on this gauge, prefilled with the reading now; the summary says what will happen", async () => {
@@ -288,60 +526,131 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     expect(screen.getByText("Alert on Vedder Crossing")).toBeTruthy();
     expect((screen.getByTestId("alert-form-value") as HTMLInputElement).value).toBe("42.5");
     expect(screen.getByRole("radio", { name: "Flow" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("radio", { name: "Crosses above" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Above" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByTestId("alert-form-context").textContent).toBe("Now 42.5 m³/s · normal today 20–60 m³/s");
     fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "40" } });
-    expect(line()).toBe("You get one notification each time the flow at Vedder Crossing crosses above 40 m³/s. The alert is ready "
-      + "again after the flow goes back below the line. The flow is above the line now (42.5 m³/s). You get the first notification after "
-      + "the flow goes back below the line, then crosses above it again.");
+    expect(line()).toBe("The flow is already above this. You get a notification after it goes below and then above again.");
     expect(platform.ask).not.toHaveBeenCalled();
   });
 
-  it("a percentile for the day: presets and custom, the line today said, saved with its line for every day", async () => {
+  it("(T1968) − and + move the number by whole steps, from what is typed; with no number there is nothing to move", async () => {
     const { c, settings } = controls();
     const { source } = fakeSource();
     render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={target} source={source} /></NotifyRoot>);
     fireEvent.click(screen.getByTestId("alert-me-open"));
     await flush();
-    fireEvent.click(screen.getByTestId("alert-form-line-percentile"));
-    // 8 in 10 days lower (the 75th) by default; the median preset
-    expect(screen.getByRole("radio", { name: "8 in 10 days lower" }).getAttribute("aria-checked")).toBe("true");
-    expect(line()).toBe("You get one notification each time the flow at Vedder Crossing crosses above the level higher than 8 days in 10 "
-      + "for the day. The line changes with the date. The app works out the line for each day from the gauge's past data. For Nov 9, the line is 60 m³/s. The alert is ready again after the flow goes back below the line.");
-    fireEvent.click(screen.getByTestId("alert-form-p50"));
-    expect(line()).toBe("You get one notification each time the flow at Vedder Crossing crosses above the middle level for the day. "
-      + "The line changes with the date. The app works out the line for each day from the gauge's past data. For Nov 9, the line is 40 m³/s. The alert is ready again after the flow goes back below the line. The flow is above "
-      + "the line now (42.5 m³/s). You get the first notification after the flow goes back below the line, then crosses above it again.");
-    // custom: out of the record's range is refused and said
-    fireEvent.click(screen.getByTestId("alert-form-p-custom"));
-    fireEvent.change(screen.getByTestId("alert-form-pct"), { target: { value: "95" } });
-    expect(line()).toBe(NOTIFY_WORDS.editor.badPct);
+    const box = () => (screen.getByTestId("alert-form-value") as HTMLInputElement).value;
+    const [less, more] = [screen.getByRole("button", { name: "A little lower" }), screen.getByRole("button", { name: "A little higher" })];
+    fireEvent.click(more);
+    const up = box();
+    fireEvent.click(more);
+    const twice = box();
+    fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "45" } });
+    fireEvent.click(less);
+    expect([up, twice, box()]).toEqual(["44", "46", "44"]);
+    fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "" } });
+    expect([less, more].map((b) => b.getAttribute("aria-disabled"))).toEqual(["true", "true"]);
+    fireEvent.click(more);
+    expect(box()).toBe("");
+    fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "46" } });
     await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
-    expect(settings.read().rules).toEqual([]);
-    fireEvent.change(screen.getByTestId("alert-form-pct"), { target: { value: "30" } });
+    await flush();
+    expect(settings.read().rules[0]!.threshold).toEqual({ kind: "value", value: 46 });
+  });
+
+  it("(T1998) the phone says the new number aloud after − or +, and nothing when it is typed", async () => {
+    vi.mocked(announce).mockClear();
+    render(<NotifyRoot controls={controls().c}><AlertMe palette={LIGHT} target={target} source={fakeSource().source} /></NotifyRoot>);
+    fireEvent.click(screen.getByTestId("alert-me-open"));
+    await flush();
+    fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "45" } });
+    fireEvent.click(screen.getByTestId("alert-form-more"));
+    fireEvent.click(screen.getByTestId("alert-form-less"));
+    expect(vi.mocked(announce).mock.calls).toEqual([["46 m³/s"], ["44 m³/s"]]);
+  });
+
+  it("(T1998) where the tide moves the level the last line never says 'already above': the alert goes by the average", async () => {
+    const level = async (tidal: boolean) => {
+      const r = render(<NotifyRoot controls={controls().c}>
+        <AlertMe palette={LIGHT} target={{ ...target, quantity: "level", current: null }} source={fakeSource({ tidal }).source} /></NotifyRoot>);
+      fireEvent.click(screen.getByTestId("alert-me-open"));
+      await flush();
+      fireEvent.change(screen.getByTestId("alert-form-value"), { target: { value: "1" } });
+      const [said, why] = [line(), screen.queryByTestId("alert-form-tidal") !== null];
+      r.unmount();
+      return [said, why];
+    };
+    expect(await level(false)).toEqual(["The level is already above this. You get a notification after it goes below and then above again.", false]);
+    expect(await level(true)).toEqual(["You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.", true]);
+  });
+
+  it("(T1999) in ice the form says that an alert on a level for the day waits, and so does its row at once; not for a number", async () => {
+    const { c, settings } = controls();
+    render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={target} source={fakeSource({ ice: true }).source} /></NotifyRoot>);
+    fireEvent.click(screen.getByTestId("alert-me-open"));
+    await flush();
+    expect(screen.queryByTestId("alert-form-ice")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Or pick high or low for the day" }));
+    fireEvent.click(screen.getByTestId("alert-form-p50"));
+    expect(screen.getByTestId("alert-form-ice").textContent).toBe("Ice can make this gauge read too high. The alert waits until the ice is gone.");
+    expect(line()).toBe("The number changes with the date. For Nov 9 it is 40 m³/s. You get a notification when it goes above. "
+      + "If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
+    await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
+    await flush();
+    const s = settings.read();
+    expect(s.ruleState[s.rules[0]!.id]).toMatchObject({ past: null, skipped: "ice" });
+  });
+
+  it("(T1968) a level for the day: five plain names with today's number, saved with its line for every day; the link goes back to a number", async () => {
+    const { c, settings } = controls();
+    const { source } = fakeSource();
+    render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={target} source={source} /></NotifyRoot>);
+    fireEvent.click(screen.getByTestId("alert-me-open"));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Or pick high or low for the day" }));
+    expect([10, 25, 50, 75, 90].map((p) => screen.getByTestId(`alert-form-p${p}`).textContent))
+      .toEqual(["Very low · 10", "Low · 20", "Middle · 40", "High · 60", "Very high · 80"]);
+    expect([screen.getByRole("radio", { name: "High, 60 m³/s" }).getAttribute("aria-checked"), screen.queryByTestId("alert-form-value")]).toEqual(["true", null]);
+    expect(line()).toBe("The number changes with the date. For Nov 9 it is 60 m³/s. You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
+    fireEvent.click(screen.getByTestId("alert-form-p50"));
+    expect(line()).toBe("The number changes with the date. For Nov 9 it is 40 m³/s. The flow is already above this. You get a notification after "
+      + "it goes below and then above again.");
+    fireEvent.click(screen.getByRole("button", { name: "Or type a number" }));
+    expect((screen.getByTestId("alert-form-value") as HTMLInputElement).value).toBe("42.5");
+    fireEvent.click(screen.getByTestId("alert-form-line-percentile"));
+    fireEvent.click(screen.getByTestId("alert-form-p25"));
     fireEvent.click(screen.getByTestId("alert-form-below"));
     await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
     await flush();
     const r = settings.read().rules[0]!;
-    expect([r.direction, r.threshold.kind, r.threshold.kind === "percentile" && r.threshold.pct]).toEqual(["below", "percentile", 30]);
-    // the 30th of [10, 20, 40, 60, 80]: 20 + (0.05 / 0.25) × 20 = 24, on every day
-    expect(r.threshold.kind === "percentile" && [r.threshold.byDay.length, r.threshold.byDay[0], r.threshold.byDay[312]])
-      .toEqual([366, 24, 24]);
+    expect([r.direction, r.threshold.kind === "percentile" && [r.threshold.pct, r.threshold.byDay.length, r.threshold.byDay[0], r.threshold.byDay[312]]])
+      .toEqual(["below", [25, 366, 20, 20]]);
   });
 
-  it("a gauge with no record: the percentile choice is shown disabled, with the reason — never a silent fallback", async () => {
+  it("a gauge with no record: no level for the day is offered, and the form says why, never a silent fallback", async () => {
     const { c } = controls();
     const { source } = fakeSource({ record: false });
     render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={target} source={source} /></NotifyRoot>);
     fireEvent.click(screen.getByTestId("alert-me-open"));
     await flush();
-    const chip = screen.getByTestId("alert-form-line-percentile");
-    expect(chip.getAttribute("aria-disabled")).toBe("true");
-    expect(screen.getByTestId("alert-form-no-percentile").textContent)
-      .toBe("You cannot set a level-for-the-day alert here. This gauge has no past data on its flow.");
-    fireEvent.click(chip);
-    expect(screen.getByRole("radio", { name: NOTIFY_WORDS.editor.lineKinds.value }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.queryByTestId("alert-form-p75")).toBeNull();
+    expect([screen.queryByTestId("alert-form-line-percentile"), screen.getByTestId("alert-form-no-percentile").textContent])
+      .toEqual([null, "You cannot set a level-for-the-day alert here. This gauge has no past data on its flow."]);
+  });
+
+  it("(T1968) a level for the day, then another quantity with no record: nothing can be saved, the reason is said, and the way back to a number stays", async () => {
+    const { c, settings } = controls();
+    const { source } = fakeSource({ off: true });
+    render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={{ ...target, quantities: ["discharge", "level"] }} source={source} /></NotifyRoot>);
+    fireEvent.click(screen.getByTestId("alert-me-open"));
+    await flush();
+    fireEvent.click(screen.getByTestId("alert-form-line-percentile"));
+    fireEvent.click(screen.getByTestId("alert-form-q-level"));
+    await flush();
+    await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
+    expect([line(), screen.queryByTestId("alert-form-p75"), settings.read().rules])
+      .toEqual(["You cannot set a level-for-the-day alert here. This gauge has no past data on its level.", null, []]);
+    fireEvent.click(screen.getByTestId("alert-form-line-value"));
+    expect((screen.getByTestId("alert-form-value") as HTMLInputElement).value).toBe("42.50");
   });
 
   it("(T1694) a level on another zero than the gauge's record: no level for the day and no normal range; its flow has both", async () => {
@@ -350,11 +659,11 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={{ ...target, quantities: ["discharge", "level"] }} source={source} /></NotifyRoot>);
     fireEvent.click(screen.getByTestId("alert-me-open"));
     await flush();
-    const chip = () => screen.getByTestId("alert-form-line-percentile").getAttribute("aria-disabled") ?? "false";
-    expect(chip()).toBe("false");
+    const offered = () => screen.queryByTestId("alert-form-line-percentile") !== null;
+    expect(offered()).toBe(true);
     fireEvent.click(screen.getByTestId("alert-form-q-level"));
     await flush();
-    expect([chip(), screen.getByTestId("alert-form-no-percentile").textContent, screen.getByTestId("alert-form-context").textContent]).toEqual(["true",
+    expect([offered(), screen.getByTestId("alert-form-no-percentile").textContent, screen.getByTestId("alert-form-context").textContent]).toEqual([false,
       "You cannot set a level-for-the-day alert here. This gauge has no past data on its level.", "Now 42.50 m · no range of past years for today"]);
   });
 
@@ -450,6 +759,25 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
     await flush();
     expect(screen.getByTestId("alert-me-denied").textContent).toBe(NOTIFY_WORDS.permission.denied);
+  });
+
+  it("(T1995) the phone says the line under a saved alert aloud: blocked, saved, not saved", async () => {
+    const said = async (answer: NotifyPermission, broken = false) => {
+      vi.mocked(announce).mockClear();
+      const { c, settings } = controls({}, answer);
+      const undo = setFailureSink(() => {});
+      if (broken) settings.update = () => { throw new Error("The phone's storage is full."); };
+      const r = render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={target} source={fakeSource().source} /></NotifyRoot>);
+      fireEvent.click(screen.getByTestId("alert-me-open"));
+      expect(announce).not.toHaveBeenCalled();
+      await act(async () => { fireEvent.click(screen.getByTestId("alert-form-save")); });
+      await flush();
+      r.unmount(); undo();
+      return vi.mocked(announce).mock.calls;
+    };
+    expect(await said("denied")).toEqual([[NOTIFY_WORDS.permission.denied]]);
+    expect(await said("granted")).toEqual([[NOTIFY_WORDS.alertMe.saved]]);
+    expect(await said("granted", true)).toEqual([["The phone's storage is full."]]);
   });
 });
 
@@ -627,5 +955,33 @@ describe("(T1116 review) a return to the front re-sends the token once it is due
     await act(async () => { k.resume(); });
     await flush();
     expect(posts).toEqual(["register", "register"]);            // 8 days on: one register
+  });
+});
+
+describe("(T200) More → Notifications: the stocked lakes", () => {
+  const lake = { item: "wbk:1", name: "Stake Lake", on: true, since: "2026-06-01", known: [], last: "2026-06-12", missing: false };
+  function Host() { const n = useNotifications(); return n ? <NotificationsPage n={n} palette={LIGHT} /> : null; }
+  it("none: no section. One: its last alert, its own switch and Delete", async () => {
+    const none = controls({ on: true }, "granted", "granted");
+    const { unmount } = render(<NotifyRoot controls={none.c}><Host /></NotifyRoot>);
+    expect(screen.queryByTestId("notify-stocking")).toBe(null);
+    unmount();
+    const { c, settings } = controls({ on: true, stocking: [lake, { ...lake, item: "wbk:2", name: "Roche Lake", missing: true }] }, "granted", "granted");
+    render(<NotifyRoot controls={c}><Host /></NotifyRoot>);
+    const sw = screen.getByTestId("notify-stocking-on-wbk:1");
+    expect([sw.textContent, sw.getAttribute("aria-label")]).toEqual(["Stake LakeLast alert: stocked on Jun 12, 2026On", "Alert when Stake Lake is stocked"]);
+    expect(screen.getByTestId("notify-stocking-on-wbk:2").textContent).toBe("Roche LakeThe app has no stocking records for this lake now, so this alert cannot be checked.On");
+    await act(async () => { fireEvent.click(sw); });
+    expect(settings.read().stocking.map((a) => a.on)).toEqual([false, true]);
+    await act(async () => { fireEvent.click(screen.getByTestId("notify-stocking-remove-wbk:1")); });
+    expect(settings.read().stocking.map((a) => a.item)).toEqual(["wbk:2"]);
+  });
+  it("turned on while all notifications are off: asked first, as a gauge alert's switch", async () => {
+    const { c, settings } = controls({ on: false, stocking: [{ ...lake, on: false }] }, "granted", "granted");
+    render(<NotifyRoot controls={c}><Host /></NotifyRoot>);
+    await act(async () => { fireEvent.click(screen.getByTestId("notify-stocking-on-wbk:1")); });
+    expect(settings.read().on).toBe(false);
+    await act(async () => { fireEvent.click(await screen.findByTestId("notify-ask-yes")); });
+    expect([settings.read().on, settings.read().stocking[0]!.on]).toEqual([true, true]);
   });
 });

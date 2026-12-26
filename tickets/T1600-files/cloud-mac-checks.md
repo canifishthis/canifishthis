@@ -17,6 +17,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 3. #1086 (T1455): the data tier of the curation review tests (`test_curation_review_*`, `--with-data`). Open the
    review app on a copied root and post and clear a mark there. Never the live `marks.jsonl` (A8).
 
+3a. #1132 (T1645, salmon notices): on staging run `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh`, and
+   wait for (or start) one DFO run. In the Salmon view, Kuthai Lake and Atlin Lake show the card "A DFO
+   rule to check on this water" with the notice's number and dates. Their answers and the feed's `locations` are unchanged.
+
 4. #1087 (T1164, crash/3): deploy the staging and production feeds worker before any app build that sends crash/3
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).
 - T1493 (staging deploys, branch `claude/project-thread-mldurl`): `deploy/staging/site-all.sh --dry-run` on the release branch or
@@ -26,6 +30,16 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    synced; statuses set before are still there; Crashes lists both. Move `.run-token.prod` away and Sync: Live app says
    why, Staging still fills. Put it back. (2026-12-22: Staging gave up after 30 s. Fixed; test again. It needs no worker
    deploy: the first Sync of an old worker may take a minute or more, up to 3. After the next worker deploy: seconds.)
+- T1455 (gauges and tidal tools, branch `claude/project-thread-t5bjbz`): no answer may move.
+   1. `scripts/heavy.sh t1455-tests 40 -- bash scripts/pytest-chunked.sh --only 'gauge|tidal|datum|diversion|t1455|stage_content|build_command|source_content|mini_deliver|match_trust|build_key_holes|stepcache|curated_writer' -- --with-data`
+   2. `scripts/heavy.sh t1455-atlas 50 -- .venv/bin/python -m pipeline.atlas.build --full --out data/generated/side/t1455/atlas/full_next`
+   3. `scripts/heavy.sh t1455-reach 50 -- .venv/bin/python -m pipeline.atlas.reach.cli --build data/generated/side/t1455/atlas/full_next --out data/generated/side/t1455/reaches/full_next`
+   4. `.venv/bin/python -m pipeline.atlas.reach.binding_diff data/generated/reaches/full data/generated/side/t1455/reaches/full_next`
+   Line 4 ends with exit 0 when the live run was made from the same curated data and the same `main` code. If either
+   moved since, run lines 2 and 3 on this branch's merge base into `side/t1455-base` and compare with that instead.
+
+- T1643 (reuse of a finished build): `deploy/staging/site-all.sh --dry-run` still ends in wrangler's dry run on the Mac, and
+   `node app/tools/smoke-staging.mjs --chrome` says "Chrome starts" there. Nothing is deployed.
 
 ## 2. At the next data or tile build (merged; check when the build runs)
 
@@ -38,12 +52,29 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T1710: the first atlas promote may refuse a cut the build used to call made: read each one listed. The first release says
   "NOT COMPARED" for three lists, once. Neither is a fault of the build.
 
+- T200 (stocked lakes, after every data build that is promoted): `.venv/bin/python -m pipeline.stocking.matches --check --release`. It
+  prints "2621 stocked lakes: …" and names no lake as "is not a water of". A named lake: stop, it needs a new id in
+  `data/curated/stocking/matches.json`. Lines "in … now, take it off `absent`" are good news and stop nothing.
+
 ## 3. Release pass (phone and web; these do not block a merge)
 
 ### Shared (both apps)
 8. #1082 (search): search a misspelt water ("Squamsh"). The waters come first and "Where rules change" sits below
    them, on the phone and on the web.
 9. #1061, #1063, #1064, #1065: T1600 lines 69-73 (part link, More rows, small maps, start link hold, big-lake names).
+
+- T200 (stocked fish, once the feeds server has its first stocking file): open a stocked lake, Facts tab. "Stocked fish" shows the
+  calendar, and "Show dates and numbers" opens the list. Then flight mode, close and open the app: the same lake still shows it.
+  Shannon Lake (West Kelowna, a lake in two halves) shows it on both halves. Settings, Units, Imperial: the weights are in oz and lb.
+  Before that file is there: the Facts tab has no "Stocked fish" and says nothing about it.
+- T200 (stocked map, same file): map, Facts tab, press Stocked. Zoomed out you see fish with a number. Tap one: the map zooms in and the
+  number splits. Tap a "1": that lake opens. Zoom in close: every stocked lake has a coloured square, and a tap on it opens the lake,
+  also where two squares touch: the one nearest your finger. Open the
+  Key both zoomed out and close. Press Runs: all squares go away. Do it once in light and once in dark, on both phones.
+- T200 (stocked lake alert, same file, both phones): a stocked lake, Facts tab: turn on "Alert me when this lake is stocked". The phone asks once.
+  More, Notifications: the lake is in "Stocked lake alerts" with On and Delete. A real notice needs a new stocking in the file: on the test channel,
+  add a row with today's day to that lake, then wait for the next check. The notice names the lake and the fish; a tap opens the lake's Facts
+  with that stocking in it, also when that page was already open.
 
 ### Web app
 10. #1065 (T1100): after the next staging site deploy, `/open-source` opens as a page (not plain text) and every
@@ -61,9 +92,22 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 18. T1652, the ended rules: on a phone with its date set to April 5, 2027, the Rules map and a water's own Map show "Out of date:
     these rules were valid to Mar 31, 2027." The bar covers no button, and a tap opens the Province's page.
 
+### Both apps, T1670
+19. T1670, the picked day: on a phone, pick August 1 on Anderson River and open Lake trout, Sources. It says "Here, on Aug 1". Go back to
+    today: it says "Here, today".
+
 ### Mobile app
+- T1822 (land in the key), any phone, once: the Rules, Conditions and Facts maps, Key open: the "Land" group's four squares look like the land
+    on the map (red hatching crossed, purple hatching one way), at the largest text and in dark mode.
+- T1825, T1826, any phone, once: a water's own Map offers only Map, Satellite and Corridors. Private land on and zoomed out: the key says to zoom
+  in. A gauged river with no usual range is dashed. Conditions, zoomed far out: the areas have the same colours as the key.
+- T1749: save Cultus Lake (Map tab, "Save satellite for offline"), then airplane mode and the Corridors layer: the satellite fills
+   the whole lake inside one outline, with no plain patch or line in the middle. The same on Harrison Lake, on iPhone and Android. One saved with 1.0.0 before the update
+   shows the same, with no new download.
 12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
     once back online. The What happened box stops at 4000 characters.
+- T1688 (colours and words), any phone, once: Facts, Runs, Steelhead: Harrison Lake wears "Passing through", and the key's square for it. A
+    water's own Map with another day picked says that day. Facts, Depth: the Key button's bars are blue.
 13. #1087 (T1164): a screen fault with TalkBack and with VoiceOver on. The focus does not jump (the phone is unchanged).
 14. #1065 (T1338): an Android backup and restore keeps the spots, and the old `spots.spots` file is not in the backup.
 - T1073 (Update only when the store's build reads the new data): Play Internal, a phone two builds behind, a staging
@@ -71,6 +115,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    phone yet" with no Update. When Play offers the newest, Update is there and installs. Close the app during that
    update and open it again: Update is still there and resumes it.
 15. #1059 (T1125 item 4): on the Nakina, the north bank shows no stripe and no card line while DFO lists no rules for it.
+    Also (T1651, link to a one-part river): open `https://canifishthis.ca/?regs=gnis:3062` from another app. The app opens the
+    Vedder's Regulations, not its Map; `?regs=gnis:8634` (Chilliwack) still opens its Map with the list of parts.
 
 16. T1603 (App Review fixes): on an iPhone, a fresh install's location question reads "Allow Can I Fish This? to show where you are
     on the map…" and ends "goes to a weather service."
@@ -83,9 +129,27 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     not go back. Time a first open in Satellite until rivers have colours and answer a tap; over about 3 s is worth its own fix.
     T1683, any phone, once: on Conditions tap the dot "Chilliwack River Above Slesse Creek": the page is the stretch above Slesse Creek with
     that gauge chosen, and Back is the map. Tap the North Arm Fraser dot at Vancouver: the gauge's own page stays.
+    T1745, any phone, once: on Rules pick Salmon, open Lost Lagoon (Vancouver), Map tab: the lake is red, not blue.
+    T1746, any phone, once: Nitinat River, Map tab, the part "Little Nitinat River confluence to Powerline crossing": red, not orange.
+    T1747, any phone, once, app just started on a weak line: open Nitinat River at the same part: the page says Closed from the start, never Open.
+    T1820, any phone, once: app not opened for two days, then opened in airplane mode: the Rules map says "DFO closures last checked ...";
+    close the line: the bell counts one more and holds it; back online it leaves the bell by itself.
+    T1682, any phone, once: open a lake with a depth chart from Rules, Facts, "Show on map": the Runs tab opens on that lake. With the same
+    lake's Facts open, tap a link to a gauge's page: the gauge's page opens.
+    T1685, T1689, T1684, any phone, once: a river's Conditions, 72 h, 1 week and Year: the line, its numbers and the date bar draw (a
+    reading alone is a dot). Leave the app open past midnight, or change the phone's date: "Now" and the days move on.
+- T1687 (low windows and sheets), both apps: on the smallest iPhone and a small Android at the largest text, open a sheet with a long
+    title: Done stays on screen and the text scrolls. Tap a boundary mark on the Stamp River's map: its title and × stay. Turn the
+    phone sideways in its browser: the search field and the map buttons stand side by side and clear of the notch, and typing in the
+    search does not change the field's width. Open a saved spot from the Spots tab and go back.
+    T1827, at the next data build: rebuild `clim.json` (`pipeline.gauges.feed.climatology`). It must hold `tidal` (Steveston in it),
+    `unsettledLevels` with 07FD001 and 08KH019, and `levelShifts` with 08HB017 cut at 2024. Compare it with the one before: no flow band may change, and
+    only 08HB017's level bands. After the feeds worker runs with it, Steveston's level rank barely moves between low and high tide.
 
 19. T1658, before #1167 merges: its three steps on an emulator (empty `release/current`, then one file in `release/data/`): the app opens.
 20. T1658, after #1165 and #1166 merge: deploy the feeds worker. The next run keeps the salmon warnings and reads the in-season page.
+20b. T1744, on a phone at the release pass: Kootenay Lake, Facts: the boat, anchor and tent marks are small on the whole lake and grow when
+    you zoom in.
 21. T1658, next data build (#1175, #1176, #1178, #1187): Edmond Creek and Grady Creek say no open day on closed days; the Stellako
     between the signs has no bait ticked; Littlejohn Creek, child from away: permit, then an adult or a licence; Adsett Creek on Jul 15:
     bull trout "in your possession: no more than 1". Compare the exemption lines before and after: one closed fish drops the group's line.
@@ -94,11 +158,94 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     step may stop on a searched place far from every part: it names it. "Cedarvale" opens the stretch at Cedarvale.
 23. T1658, on a phone at the release pass: My Spots, move a visit's day, save, and edit another visit at once: both stay (#1162);
     Bugaboo Creek's headline (#1164); Facts of Kootenay Lake Main Body (#1185); search "Revelstoke Dam" (#1177).
+24. T1821, on a phone at the release pass: zoomed out over Whistler, tap the middle of Green Lake: Green Lake opens, not
+    Fitzsimmons Creek. Zoomed in, a tap right on a creek's line still opens the creek.
+25. T1152, on both phones at the release pass, fresh install at the largest text size: the "Before you fish" notice starts with what
+    the app does, and "I understand" is reached by scrolling.
 
 ## 4. Full test tier (every cloud PR)
 18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
     main (Tier 2: data and slow tests), and the whole `pnpm -C app check`. The full app vitest run was not seen to
     finish in #1061, #1063, #1082 or #1087.
+
+24. T1741, T1742 (release pass, one phone of each kind): open Chehalis River on Conditions, then Facts: the purple line has no gap up to
+    the lake. Open Brydges Creek from search and from a link, on Map and Facts: its line shows at once and the map does not zoom by itself. The
+    same with the phone in airplane mode, with a saved spot on a small creek, and with one small lake.
+
+25. T1845, T1850 (after the new feeds worker runs on staging): count the gauges with `"ice":true` in the staging `index.json` and open one: the
+    number shows, then "Ice can make this reading too high.", with no "high" or "low". `obs.json` lists the lower Fraser gauges under `tidal`
+    (only after the new `clim.json`).
+
+26. T1851 to T1862, on a phone at the release pass: tap where a small creek meets a big river: the river opens. Wakeman River, Conditions,
+    Change (or any river that rises and then falls that week): "A big rise by ..., then a fall", and blue on the map. A gauge with a water
+    temperature: "Water ... °C, measured at ... PT", in °F with Imperial. The Depth map's key has no row for depth lines.
+29. T1934, with the phone pass: Conditions, zoom out until all of B.C. is on the screen, drag a little. The watershed that the line of days
+    names is on the screen, not under the line.
+30. T1937, with the phone pass: Skagit River, Conditions, Level, a coming day. The box says "No level forecast"; the button changes to Flow on the same
+    day, and nothing above the big words moves.
+
+31. T1938, with the phone pass: any river with a gauge, Conditions. Flow | Level | Change are tabs; Now and seven days stand in one row. On a narrow phone
+    the row slides, and the page's tab does not change with it. At the biggest system text no word is cut. "72 h | 1 week | Year" looks the same way.
+
+33. T1950, with the phone pass: Vedder River, Conditions, with signal. Then airplane mode, and the phone's clock 10 hours ahead. "No signal since ...", the
+    last figure with its time and no coloured dot; a coming day still has its forecast. Never "not reporting". Set the clock back after.
+
+34. T1794, with the phone pass, both phones: open a shared link to a river's Conditions that names its gauge, and one to a tab of an unnamed stream: each
+    opens on the place and tab it names. Tap a flow alert (the gauge's section opens) and a notice in the bell (the page that has it opens).
+
+35. T1795, with the phone pass: one new install on Wi-Fi and one on mobile data: the question with its size, the download, then the map. Tap a link while
+    it downloads: it opens after. With an update ready, leave the app and come back: it restarts where you were and says "Updated to ...".
+
+27. T1859, T1868 (after Dawson's one run of `feeds-runtiming`, release pass): Facts of the Birkenhead River: Chinook dates say "Most years ..., some
+    years to ...". The Quesnel lists no "North Thompson" coho. Orford River: chum in November.
+
+28. T1903, T1904 (after the feed worker's deploy, release pass): a gauge in ice: no answer for today, and none for tomorrow from that gauge. Any river, Forecast,
+    then Level: the page offers Flow. M3 Creek or another river with ELF alone that rises, Change: "ELF does not know about rain or snow melt".
+
+29. T1910, before the app that shows depth charts goes to staging: make the chart files (`scripts/heavy.sh charts 40 -- .venv/bin/python -m
+    pipeline.bathymetry.chart_files`, about 15 minutes), then `deploy/staging/charts.sh --dry-run`, then without `--dry-run`.
+    Then the app on a phone (Lillooet Lake, Facts): the small scroll icon opens "Depth charts" from the Map tab's own card; a chart lies on the lake; "White
+    paper" off; "Open the chart"; Done brings the lake back with no flash of another map; in flight mode a new chart says it did not load.
+    T1911, More > Offline maps: save Region 2, close the app half way and open it: it goes on. Then flight mode: a Region 2 lake's charts open, small
+    pictures too. "Wi-Fi only" on and mobile data: "Waiting for Wi-Fi". Stop and Remove: "Storage used" goes down.
+32. T1925, on an Android phone at the release pass: on a very weak signal (or the line cut to nothing with the phone still "online"), tap a shared
+    river link in a message. After about 10 seconds the bar "The app could not open this link" stands over the map. With the signal back, the
+    river opens by itself or with "Try again". Open another page first: the river does not open over it.
+33. T1926, at the release pass, on a phone: open a saved spot, the three dots, "Report a problem": the form comes over the spot at once, and Back
+    returns to the spot. The same from a visit of it.
+34. T1927, at the release pass, on a phone and on a day the rivers move: add a visit for this morning in the evening. The flow at the top is the
+    one the table shows for the visit's hour. A visit saved that way with 1.0.0 shows the same after the update.
+36. T1982, at the release pass, on a phone with Units on Imperial: a visit's page: the table names °F, in and mph, and "Source and notes" > "The
+    week before" has the same numbers. In flight mode a visit saved with no signal: "Refresh" says "You have no connection now."
+37. T1983, at the release pass, on an iPhone with VoiceOver and an Android phone with TalkBack: Spots, a new folder with a name that is already there:
+    the red line is said once. Add a visit: the chosen day is said as selected or checked.
+38. T1989, at the release pass, on a phone: a saved spot with a rated visit on a river. A day with no flow forecast says "No flow forecast for this
+    day. The score uses weather only, so it gives 4 stars at most." at the top of its card. With the largest text of the phone, Map, Parking and Share stand one under the other,
+    and each word is whole.
+48. T1956, on a phone: open Conditions on a river with a forecast, press Change, then turn the network off and set the phone's date one day ahead. The
+    big answer says "than on" and the day it was made. Ten days ahead it says there is no forecast. Pick a day two days ahead, set the date one day
+    on, and open the app again: the same date is still picked.
+49. T1958, on a phone: save the satellite of the Similkameen (any part): the two pictures come and Download works. On the Stamp River save one part and
+    open the next: no tick, "Nothing saved for this part." and the name of the saved one; save it too, and More > Offline maps lists both. Save
+    Kawkawa Lake, then the Coquihalla beside it: "0 MB, uses pictures you already have", and with no internet its satellite shows.
+39. T1957, on a phone: allow location, close the app fully and open it: the map opens where you are, not at Chilliwack. Turn on "Approximate" location
+    (iPhone: "Precise Location" off) and tap My location: the whole circle shows, with "Your phone placed you only to about ...". Turn the exact place on
+    again: the map goes to it and the line goes. Move the map with a finger first: it stays.
+40. T2001, on a phone: More says "Satellite imagery: Online, or saved areas". Help: "Closed" and "Closed to salmon" have white dashes, and the Conditions
+    colours end with grey, "No estimate", as the Conditions map's Key does. With Settings > Units on Imperial a river's "More about this river" line has feet.
+41. T2002, on a phone: open Facts > Runs once with a good line. Close the app, set a very slow line, open Runs: the colours come after about 3 seconds.
+42. T2005, on a phone: open a river's Conditions and Map on a very weak signal (or cut the line while it loads): a sentence says what is missing, with
+    "Try again". Give the line back: it comes right by itself within a minute, or at once with "Try again". The same on Facts > Runs and a gauge's page.
+43. T2006, on an iPhone with VoiceOver: on a river's Conditions, swipe to the chart: it is read, and its day handle moves with a swipe up or down. On
+    Facts > Runs the day slider does the same, and "Runs" is said as "Runs: when fish come in from the sea".
+44. T2004, in a phone's browser held sideways: Conditions and Facts show the days or the runs at the left and the map at the right. Move the Runs slider
+    with a finger: the day follows. Tap a river, go back, turn the phone upright: nothing is cut off.
+45. T2007, on a phone: the Rules, Conditions and Facts maps have flat tabs from edge to edge beside the Key; the chosen one is white with a coloured line
+    on top. With the phone's largest text the Key stands on its own line. Turned sideways nothing is cut.
+47. T2009, on a phone: open the app and at once search a town far away. When the phone finds you, the map stays at the town and only the dot is put. On a
+    phone that updates from 1.0.0 with a saved part of the Fraser or the Coquihalla, that part's page says it is saved.
+50. T2020, on a phone: tap My location twice (the map follows you), then switch off "Precise Location" for the app or walk deep into a building. The map stays,
+    the dot turns grey and a line says when you were here. Switch it on or go out: the dot is blue again and the line goes.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

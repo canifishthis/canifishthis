@@ -17,6 +17,7 @@ import type { HistoryText } from "../feed/history";
 import { openSpotsWith, type SpotsFs, type SpotsStore } from "./core";
 import { openFoldersWith, type FolderStore } from "./folders";
 import { openPhotos } from "./photoStore.native";
+import { withRoom } from "./reportRoom";
 
 /** (T1317) The spots, a spot with its visits each. */
 const NAME = "spots-v2.spots";
@@ -33,6 +34,10 @@ export function openSpots(): SpotsStore {
   const fs: SpotsFs = {
     exists: (n) => at(n).exists,
     read: (n) => at(n).textSync(),
+    notText: (n) => {
+      try { at(n).bytesSync(); } catch { return false; }
+      try { at(n).textSync(); return false; } catch { return true; }   // readable again by now: not damaged, only slow to come
+    },
     write: (n, t) => { if (!dir.exists) dir.create({ intermediates: true }); at(n).writeSync(t); },
     // expo-file-system's move refuses an existing destination: replace it explicitly. (T446) The SYNC calls: since SDK 58
     // `write`/`move` return a promise, and `core.ts`'s save (write, then rename) moved the file before its bytes were in it
@@ -72,9 +77,10 @@ export function openLayerStore(): { read(): string | null; write(text: string): 
   return fileStore("layers.json");
 }
 
+const LIKE_FILE = "like-visit.json";
 /** T51: the last fetched "Like your visit?" forecasts, a small file of their own — a cache, never inside the spots. */
 export function openLikeStore(): { read(): string | null; write(text: string): void } {
-  return fileStore("like-visit.json");
+  return fileStore(LIKE_FILE);
 }
 
 /** (T211) The last captured DFO salmon feed (owner 2026-10-27: offline, the last feed captured) — a file of its own. */
@@ -90,6 +96,14 @@ export function openGaugeHistoryStore(): HistoryText {
 /** (T230) The last captured in-season feed + links, and the in-season ids this device has been shown — files of their own. */
 export function openInSeasonStore(): { read(): string | null; write(text: string): void } {
   return fileStore("inseason-feed.json");
+}
+/** (T200) the last captured stocking feed */
+export function openStockingStore(): { read(): string | null; write(text: string): void } {
+  return fileStore("stocking-feed.json");
+}
+/** (T1910) the last index of the depth charts */
+export function openDepthChartStore(): { read(): string | null; write(text: string): void } | null {
+  return fileStore("depth-charts.json");
 }
 export function openInSeasonSeenStore(): { read(): string | null; write(text: string): void } {
   return fileStore("inseason-seen.json");
@@ -112,7 +126,11 @@ export function openUpdateLogStore(): { read(): string | null; write(text: strin
 
 /** (T237) Problem reports waiting to be sent (offline), as whole text (a JSON list). */
 export function openReportOutboxStore(): { read(): string | null; write(text: string): void } {
-  return fileStore("report-outbox.json");
+  // with what a write cut short by a full phone left beside it (`fileStore` writes the `.part` first)
+  const drop = (name: string) => () => {
+    for (const n of [name, `${name}.part`]) { const f = new File(new Directory(Paths.document, "spots"), n); if (f.exists) f.delete(); }
+  };
+  return withRoom(fileStore("report-outbox.json"), { ...fileStore("report-room.txt"), drop: drop("report-room.txt") }, [{ drop: drop(LIKE_FILE) }]);
 }
 
 /** (T558 item 4) Queued problem reports the endpoint refused for good, kept for the reader, a file of its own. */
@@ -240,7 +258,7 @@ export function openDataModeStore(): { read(): string | null; write(text: string
  * not with the spots — a copy the origin can always send again, so not backed up, and the OS emptying it costs one whole
  * read. Atomic like `fileStore`; a failed read is reported and answers null (a whole read follows).
  */
-export function openHeldCopyStore(what: "obs" | "manifest" | "version"): { read(): string | null; write(text: string): void; drop(): void } {
+export function openHeldCopyStore(what: "obs" | "manifest" | "version" | "stocking"): { read(): string | null; write(text: string): void; drop(): void } {
   const name = `${what}-held.json`;
   const file = () => new File(Paths.cache, name);
   return {

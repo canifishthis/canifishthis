@@ -82,7 +82,7 @@ _L = (
             spdx="ODbL-1.0", link=OSM_COPYRIGHT, app="odbl", notice=ODBL_NOTICE),
     Licence("BC-Copyright", "Province of British Columbia copyright terms", BC_COPYRIGHT, None, app="bcCopyright"),
     Licence("Canada-Terms", "Government of Canada terms and conditions (non-commercial reproduction)",
-            "https://www.dfo-mpo.gc.ca/terms-conditions-avis-eng.htm", None, app="canadaTerms"),
+            "https://www.dfo-mpo.gc.ca/terms-avis/terms-conditions-avis-eng.htm", None, app="canadaTerms"),
     Licence("CC-BY-4.0", "Creative Commons Attribution 4.0 (CC BY 4.0)", "https://creativecommons.org/licenses/by/4.0/",
             None, spdx="CC-BY-4.0", app="ccBy", short="CC BY 4.0"),
     Licence("CC0-1.0", "Creative Commons Zero (CC0 1.0)", "https://creativecommons.org/publicdomain/zero/1.0/", None,
@@ -94,6 +94,8 @@ _L = (
     # (T1411) the phone apps' satellite on a Mapbox build (Mapbox Satellite through the Maps SDK)
     Licence("Mapbox-Terms", "Mapbox Terms of Service", "https://www.mapbox.com/legal/tos", None, app="mapbox"),
     Licence("Permission", "Used with the publisher's written permission", None, None, app="permission"),
+    # (T200, owner 2026-11-26: "i got permission to use go fish bc data we are ok") no record of it is in the repo, so not "written"
+    Licence("Permission-Owner", "Used with the publisher's permission", None, None, app="permissionOwner"),
     # (T1428) the two painted fish on the map's Game fish | Salmon switch: works of US federal employees, no copyright
     Licence("PD-USGov", "Public domain (a work of the United States federal government)",
             "https://www.usa.gov/government-copyright", None, app="pdUsGov"),
@@ -157,6 +159,7 @@ _P = (
     Publisher("port_moody", "City of Port Moody"),
     Publisher("squamish", "District of Squamish"),
     Publisher("psf", "Pacific Salmon Foundation"),
+    Publisher("ffsbc", "Freshwater Fisheries Society of BC"),
     Publisher("weller", "Weller, J.D. et al. (2023)", group="J.D. Weller and others"),
     Publisher("cwf", "Canadian Wildlife Federation"),
     Publisher("open_meteo", "Open-Meteo.com"),
@@ -280,7 +283,7 @@ _C = (
     Credit("dfo", "Freshwater salmon sport fishing regulations", (("dfo", "DFO"),), "Canada-Terms",
            "Reproduced from Fisheries and Oceans Canada. This is not an official version, and it was not made in "
            "affiliation with, or with the endorsement of, the Government of Canada.",
-           "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/index-eng.html",
+           "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/index-eng.html",
            also=(("OGL-Canada-2.0", _OGL_CA_WORDS),)),          # the tidal boundary, built from DFO's area pages
     Credit("fwa", "Freshwater Atlas", _P1, "OGL-BC", _OGL_BC_WORDS,
            "https://www2.gov.bc.ca/gov/content/data/geographic-data-services/topographic-data/freshwater"),
@@ -320,9 +323,8 @@ _C = (
     Credit("cabd", "Canadian Aquatic Barriers Database", (("cwf", None),), "CC-BY-NC-SA-4.0",
            "Canadian Aquatic Barriers Database, Canadian Wildlife Federation (CC BY-NC-SA 4.0)",
            "https://aquaticbarriers.ca"),
-    Credit("stocking", "Fish stocking records", (("province", "Fisheries Inventory"),), "OGL-BC", _OGL_BC_WORDS,
-           "https://www2.gov.bc.ca/gov/content/environment/plants-animals-ecosystems/fish/fish-and-habitat-data-and-"
-           "information"),
+    Credit("stocking", "Fish stocking records", (("ffsbc", "GoFishBC"),), "Permission-Owner",
+           "Stocking records: GoFishBC (Freshwater Fisheries Society of BC)", "https://www.gofishbc.com/stocked-fish/"),
     # (owner 2026-11-30: "change the vector charts from written permission to access only is acceptable risk and we
     # assume under similar ogl bc data catalogue") every depth source is OGL-BC; the app's permission record is gone (3b)
     Credit("depth", "Lake depth maps (vector)", _P1, "OGL-BC", _OGL_BC_WORDS, _CATALOGUE),
@@ -387,7 +389,7 @@ NOTICE_SECTIONS: Tuple[NoticeSection, ...] = (
 What: names, places, waters, access land and cut points taken from OpenStreetMap.
 Where: the files and entries listed in data/LICENSE-ODbL.md (each carries a "_licence" record, in the file or
        in its <stem>.source.json), e.g. data/source/osm/places.json, data/source/osm/,
-       data/curated/waters/found_names.json, added_lakes.geojson, added_streams.json, splits.json,
+       data/curated/waters/found_names.json, added_lakes.geojson, added_streams.json, cuts.json,
        data/source/osm/streams.geojson.
 Licence: Open Database License 1.0, {ODBL_URL} ; see data/LICENSE-ODbL.md.
 Attribution: {_OSM}, {OSM_COPYRIGHT} .
@@ -401,7 +403,7 @@ Attribution: {_OSM}, {PUBLISHERS["protomaps"].display}.""", ("ODbL-1.0",)),
 What: Freshwater Atlas (streams, lakes, wetlands, watersheds), GNIS names, bathymetry survey sheets, map PDFs and
       contour depths, wildlife management units and regions, provincial and national parks, ecological reserves,
       wildlife management areas, historic sites, Pacific Fishery Management Areas (as GeoBC publishes them),
-      ParcelMap BC parcels, fish obstacles (FISS, WRIS dams, PSCIS), stocking records.
+      ParcelMap BC parcels, fish obstacles (FISS, WRIS dams, PSCIS).
 Where: data/source/fwa/, bc/ and parcelmap/ (one file per dataset, each with its licence record in the
        <stem>.source.json beside it), data/curated/ and data/generated/ (derived), and the
        app bundle and tiles built from them.
@@ -437,11 +439,17 @@ Where: data/source/abbotsford/, burnaby/, port_moody/ and squamish/ (one .geojso
   {_words("OGL-Squamish")}""", ("OGL-Abbotsford", "OGL-Burnaby", "OGL-PortMoody", "OGL-Squamish")),
     NoticeSection("psf", "Pacific Salmon Foundation -- run-timing data (permission, no open licence)", """\
 What: Salmon Explorer run-timing pages and the curves derived from them.
-Where: data/source/psf/run_timing/ (three saved pages and fetched.json), data/curated/runtiming/.
+Where: data/source/psf/run_timing/ (timing.json, the parsed curves, and fetched.json; the saved pages
+       are not in git), data/curated/runtiming/.
 Terms: (c) Pacific Salmon Foundation, all rights reserved by default; no reuse grant is published. Used with
        PSF's written permission (recorded in fetched.json; the reply itself is not stored). See T162.
 Attribution: as PSF asked and as recorded in fetched.json and shown in the app.
 Note: the permission covers use in the free app; it is not a licence to redistribute the saved pages.""", ("Permission",)),
+    NoticeSection("ffsbc", "Freshwater Fisheries Society of BC -- GoFishBC stocking records (permission, no open licence)", """\
+What: the fish stocking records since 2020 that www.gofishbc.com shows, read by the feeds worker (not committed), and
+      GoFishBC's lake numbers, names and towns in data/curated/stocking/matches.json.
+Terms: (c) Freshwater Fisheries Society of BC, all rights reserved by default. Used with permission (owner, 2026-11-26).
+Attribution: "Stocking records: GoFishBC (Freshwater Fisheries Society of BC)", shown in the app.""", ("Permission-Owner",)),
     NoticeSection("synopsis", "BC Freshwater Fishing Regulations Synopsis (PDF copy)", f"""\
 What: data/source/bc_copyright/fishing_synopsis.pdf, a copy of the Province's published synopsis (the regulations text is
       parsed into data/curated/regulations/); data/source/bc_copyright/fishing_synopsis.2026-08.pdf, gov.bc.ca's copy as served
@@ -514,7 +522,8 @@ Terms: {LICENCES["Terrain-Tiles"].url}
 Attribution: "{LICENCES["Terrain-Tiles"].attribution}\"""", ("Terrain-Tiles",)),
     NoticeSection("dfo_terms", "Fisheries and Oceans Canada -- salmon regulation pages (terms and conditions)", f"""\
 What: DFO's freshwater salmon sport fishing regulation pages, read by the feeds worker (www.pac.dfo-mpo.gc.ca) and
-      shown as the salmon limits, closures and the Salmon map colours; nothing is committed.
+      shown as the salmon limits, closures and the Salmon map colours; and the fishery notices the owner approved, quoted in
+      data/curated/dfo_salmon/notices.json (notices.dfo-mpo.gc.ca). No page is committed.
 Terms: {LICENCES["Canada-Terms"].name}, {LICENCES["Canada-Terms"].url}
 Attribution: "{CREDITS["dfo"].wording}\"""", ("Canada-Terms",)),
 )
@@ -723,8 +732,9 @@ _D = (
     Dataset("fishways", FILE, _at("fishways"), "CC-BY-NC-SA-4.0", "cwf", ("cabd",), "water_facts",
             page="https://cabd-web.azurewebsites.net", covers="every fishway of the file",
             shows=("fishways on a stream (the list is not complete)",)),
-    Dataset("stocking", BUILD, "https://a100.gov.bc.ca/pub/fidq", "OGL-BC", "province", ("stocking",), "bc",
-            shows=("stocked lakes",)),
+    # LIVE once the feeds worker's stocking job reads it (the registry test pins every LIVE read to its file)
+    Dataset("stocking", BUILD, "https://www.gofishbc.com/wp-json/ffsbc-stocking/v1/releases", "Permission-Owner", "ffsbc",
+            ("stocking",), "ffsbc", shows=("the fish stocked in a lake, and when",)),
     # ---- lake depth ----
     Dataset("bathymetry_vectors", FILE, _at("bathymetry_vectors"), "OGL-BC", "province", ("depth",),
             "bc", page=_CAT + "bathymetric-maps-of-surveyed-lakes", covers="every vector depth file",
@@ -765,8 +775,8 @@ _D = (
             "BC-Copyright", "rfc", ("forecast",), "bc_copyright", shows=("when each forecast was made",)),
     # ---- run timing ----
     Dataset("runtiming", FILE, _at("run_timing"), "Permission", "psf", ("runs",), "psf",
-            page="https://www.salmonexplorer.ca", covers="the saved Salmon Explorer pages and the curves parsed from "
-            "them", shows=("the Run timing map and lines",)),
+            page="https://www.salmonexplorer.ca", covers="the run-timing curves parsed from the Salmon Explorer "
+            "(its saved pages are not in git)", shows=("the Run timing map and lines",)),
     Dataset("nuseds", LIVE, "https://open.canada.ca/data/api/action/package_show?id=c48669a3-045b-400d-b730-"
             "48aafe8c5ee6", "OGL-Canada-2.0", "dfo", ("runs",), "canada",
             shows=("DFO stream counts, to check the lines",)),

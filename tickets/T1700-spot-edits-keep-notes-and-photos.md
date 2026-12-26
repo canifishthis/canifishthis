@@ -6,7 +6,7 @@ Status: IN PROGRESS — built, in its pull request
 |---|---|---|---|---|
 | T1700 | Editing a spot or a visit saves what is on the screen, and Cancel saves nothing | IN PROGRESS | — | the pull request; the phone look at the release pass |
 
-Release: next release
+Release: this release
 Affects: mobile app
 
 Source: the bug hunt of 2026-12-22. Dawson confirmed each one on the All findings page (2026-12-22, "yes" to every row below; he wrote no

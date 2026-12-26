@@ -30,6 +30,7 @@ describe("the policy", () => {
   it("says each mark in words: a spot opens; a group zooms in, or lists when no zoom parts it", () => {
     expect([SPOT_PIN_WORDS.open("Tamihi run"), SPOT_PIN_WORDS.zoom(3), SPOT_PIN_WORDS.list(2)]).toEqual([
       "Open spot Tamihi run", "3 spots here. Zoom in to see them", "2 spots at this place. Open the Spots list"]);
+    expect(SPOT_PIN_WORDS.placeTitle(2)).toBe("2 spots at this place");
   });
 });
 

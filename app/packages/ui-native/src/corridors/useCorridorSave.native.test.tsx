@@ -13,16 +13,18 @@ import { LIGHT } from "../theme";
 const KM = 0.01 / 0.7303;
 const at = (km: number): [number, number] => [-123 + km * KM, 49];
 // (T1531) what each read asked for, and a read that fails
-const reads = vi.hoisted(() => ({ asked: [] as { sections: readonly number[]; box: readonly number[] }[], fail: false }));
+const reads = vi.hoisted(() => ({ asked: [] as { sections: readonly number[]; box: readonly number[] }[], fail: false,
+                                  lines: null as [number, number][][] | null }));
 vi.mock("@app/map/corridors", () => ({
   corridorLines: async (_at: unknown, sections: readonly number[], box: readonly number[]) => {
     reads.asked.push({ sections, box });
     if (reads.fail) throw new Error("corridor: test read refused");
-    return [Array.from({ length: 21 }, (_, k) => at(k))];
+    return reads.lines ?? [Array.from({ length: 21 }, (_, k) => at(k))];
   },
 }));
 const reported = vi.hoisted(() => ({ list: [] as unknown[] }));
 vi.mock("@app/core", async (orig) => ({ ...(await orig<typeof import("@app/core")>()), reportFailure: (e: unknown) => { reported.list.push(e); } }));
+vi.mock("../announce", () => ({ announce: vi.fn(), announceAppeared: vi.fn() }));
 vi.mock("@app/map/corridor-picture", () => ({ CorridorPicture: () => null }));
 vi.mock("expo-file-system", () => ({ Paths: { availableDiskSpace: 12_300_000_000, totalDiskSpace: 128_000_000_000 } }));
 // the phone's store, a real one; its saver a spy (Download hands it the corridor)
@@ -35,11 +37,14 @@ vi.mock("./native/store", async () => {
   return { CORRIDORS, saver: () => ({ save: async (c: Corridor) => { saved.list.push(c); CORRIDORS.put({ ...c, state: "downloading", bytes: 0, progress: 0 }); },
                                      retry: async (id: string) => { retried.list.push(id); }, stop: async () => {} }) };
 });
-import { corridorPiece, riverLine, stretchLines } from "@app/core/corridor-save";
+import { corridorFit, corridorOf, corridorPiece, riverLine, stretchLines } from "@app/core/corridor-save";
 import type { Corridor } from "@app/core/corridors";
 import { CORRIDORS } from "./native/store";
 import { useCorridorSave } from "./useCorridorSave.native";
+import { corridorSpaceVM } from "@app/core/corridor-download";
+import { announce } from "../announce";
 import { detailMinWidth } from "./detailMinWidth";
+import { SpaceCard } from "./native/SpaceCard";
 import { SPACE } from "../theme";
 import type { CorridorWater } from "./useCorridorSave";
 
@@ -62,12 +67,52 @@ const openWindow = () => {
 };
 const text = (id: string) => screen.getByTestId(id).textContent;
 
-afterEach(() => { cleanup(); map = null; frame = null; saved.list = []; CORRIDORS.set([]); reads.asked = []; reads.fail = false; retried.list = []; reported.list = []; });
+afterEach(() => { cleanup(); map = null; frame = null; saved.list = []; CORRIDORS.set([]); reads.asked = []; reads.fail = false; reads.lines = null; retried.list = []; reported.list = []; vi.mocked(announce).mockClear(); });
 const open = async () => {
   openWindow();
   await waitFor(() => expect(map).not.toBeNull());
 };
 const enabled = () => screen.getByTestId("corridor-save-download").getAttribute("aria-disabled") !== "true";
+
+describe("(T1749) a lake", () => {
+  it("Download saves the whole of it: the outline has no hole where the lake is wider than its shore's band", async () => {
+    // a square lake about 7 km across
+    reads.lines = [[[-123, 49], [-122.9, 49], [-122.9, 49.065], [-123, 49.065], [-123, 49]]];
+    render(<Harness w={{ ...water, name: "Lake A", kind: "lake" }} />);
+    openWindow();
+    await waitFor(() => expect(text("corridor-stretch-range")).toBe("Whole lake"));
+    await waitFor(() => expect(enabled()).toBe(true));
+    fireEvent.click(screen.getByTestId("corridor-save-download"));
+    const c = saved.list[0] as Corridor;
+    expect([c.noun, c.part, c.shape.length, c.shape[0]!.length]).toEqual(["lake", "whole", 1, 1]);
+  });
+});
+
+describe("(T1856) a water whose pictures a saved neighbour already holds", () => {
+  it("(T1958) it can be saved, at 0 MB; once it is saved itself, Download is grey and the window says why", async () => {
+    reads.lines = [[[-123, 49], [-122.98, 49], [-122.98, 49.01], [-123, 49.01], [-123, 49]]];
+    render(<Harness w={{ ...water, name: "Lake A", kind: "lake" }} />);
+    openWindow();
+    await waitFor(() => expect(enabled()).toBe(true));
+    expect(screen.queryByTestId("corridor-save-held")).toBeNull();
+    fireEvent.click(screen.getByTestId("corridor-save-download"));
+    CORRIDORS.set([{ ...(saved.list[0] as Corridor), state: "kept" }]);
+    cleanup();
+    render(<Harness w={{ ...water, item: "item-b", name: "Lake B", kind: "lake" }} />);
+    openWindow();
+    await waitFor(() => expect(text("corridor-save-held")).toBe("0 MB, uses pictures you already have"));
+    expect(enabled()).toBe(true);
+    fireEvent.click(screen.getByTestId("corridor-save-download"));
+    expect((saved.list.at(-1) as Corridor).item).toBe("item-b");
+    cleanup();
+    // saved twice over (one of them is what a new one replaces): the other holds the lake already
+    CORRIDORS.set([{ ...(saved.list.at(-1) as Corridor), state: "kept" }, { ...(saved.list.at(-1) as Corridor), id: "again", state: "kept" }]);
+    render(<Harness w={{ ...water, item: "item-b", name: "Lake B", kind: "lake" }} />);
+    openWindow();
+    await waitFor(() => expect(text("corridor-save-held")).toBe("It is already on this device."));
+    expect(enabled()).toBe(false);
+  });
+});
 
 describe("(T1411, pick A) the save window under the map", () => {
   it("opens on the whole river, its rings at the two ends, named for a screen reader", async () => {
@@ -204,6 +249,44 @@ describe("(T1411, pick A) the save window under the map", () => {
     expect([text("corridor-dl-note"), text("corridor-dl-close")]).toEqual(["The phone is full. Free some space, then try again.", "Close"]);
     fireEvent.click(screen.getByTestId("corridor-dl-close"));
     expect(screen.queryByTestId("corridor-save")).toBeNull();
+  });
+
+  it("(T1997) the phone says aloud, once, that a download stopped or is done; never its progress or a wait", async () => {
+    render(<Harness />);
+    await open();
+    await waitFor(() => expect(enabled()).toBe(true));
+    fireEvent.click(screen.getByTestId("corridor-save-download"));
+    await waitFor(() => expect(saved.list).toHaveLength(1));
+    const c = saved.list[0] as Corridor;
+    act(() => CORRIDORS.put({ ...c, state: "downloading", bytes: 5, progress: 0.42 }));
+    act(() => CORRIDORS.put({ ...c, state: "waiting-wifi", progress: 0.42 }));
+    expect(announce).not.toHaveBeenCalled();
+    act(() => CORRIDORS.put({ ...c, state: "failed", failure: "offline" }));
+    act(() => CORRIDORS.put({ ...c, state: "failed", failure: "offline" }));
+    expect(vi.mocked(announce).mock.calls).toEqual([["The download stopped. The connection stopped. Check it, then try again."]]);
+    act(() => CORRIDORS.put({ ...c, state: "downloading", bytes: 5, progress: 0.5 }));
+    act(() => CORRIDORS.put({ ...c, state: "kept", bytes: c.of, progress: 1 }));
+    expect(vi.mocked(announce).mock.calls.slice(1)).toEqual([[`${text("corridor-dl")!.match(/^.*? is saved/)![0]}. You can use it with no internet.`]]);
+  });
+
+  it("(T1997) a failed area tried again on the satellite card is said when it ends, not when it is only shown", async () => {
+    const c: Corridor = { ...corridorOf(corridorPiece([[at(0), at(5)]])!, { id: "a1", item: "item-a", name: "River A", kind: "stream", detail: "standard", part: "whole" } as never),
+                          state: "failed", failure: "offline" } as Corridor;
+    CORRIDORS.set([c]);
+    render(<Harness />);
+    fireEvent.click(screen.getByTestId("satellite-home-rail"));
+    fireEvent.click(screen.getByTestId("satellite-block-main"));
+    await waitFor(() => expect(retried.list).toEqual(["a1"]));
+    expect(announce).not.toHaveBeenCalled();
+    act(() => CORRIDORS.put({ ...c, state: "downloading", bytes: 5, progress: 0.5, failure: null } as Corridor));
+    act(() => CORRIDORS.put({ ...c, state: "failed", failure: "offline" } as Corridor));
+    expect(vi.mocked(announce).mock.calls).toEqual([["The download stopped. The connection stopped. Check it, then try again."]]);
+  });
+
+  it("(T1997) a save that does not fit says so as the app's error line", () => {
+    const fit = corridorFit({ held: [], adding: null, bytes: 43_000_000, free: 1_000_000 });
+    render(<SpaceCard vm={corridorSpaceVM({ total: null, free: null, held: [], adding: null })} fit={fit} palette={LIGHT} />);
+    expect(screen.getByRole("alert").textContent).toBe("It does not fit: free some space on this phone.");
   });
 
   it("(T1696) Try again on a failed save goes on with that same area: no window, no new one", async () => {

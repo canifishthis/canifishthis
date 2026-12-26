@@ -20,9 +20,11 @@ describe("the map rail's words", () => {
         show: "Show",
         emptyTitle: "No spots yet",
         emptyBody: "Save the places you fish. A spot keeps the water, the day, the river and weather, your notes and your "
-          + "photos.\nAdd one below, or press and hold the map.\nSpots are saved on this phone and in the phone's backup. "
+          + "photos.\nTap Add at the top, or press and hold the map.\nSpots are saved on this phone and in the phone's backup. "
           + "They are not on the website yet.",
-        refresh: "Refresh", refreshing: "Refreshing…", refreshLabel: "Refresh spots",
+        refresh: "Refresh",
+        refreshNone: { offline: "You have no connection now. The app gets it when you are back online.", failed: "The app could not get it now. Try again later." },
+        refreshing: "Refreshing…", refreshLabel: "Refresh spots",
       },
       drop: { title: "New spot", detail: "Next you name the spot, then add your visit.",
               go: "Continue", cancel: "Cancel" },

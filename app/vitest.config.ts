@@ -47,6 +47,8 @@ const alias = [
   // `spotParts.web.tsx` is imported by name in `spotParts.web.test.tsx` and `tools/spots-off-web.test.ts`
   { find: /^\.\/spotsApp$/, replacement: fileURLToPath(new URL("apps/mobile/src/spotsApp.native.ts", import.meta.url)) },
   { find: /^(\.\/|\.\.\/)spotParts$/, replacement: fileURLToPath(new URL("packages/ui-native/src/spotParts.native.ts", import.meta.url)) },
+  // (T1791) an iOS / Android pair has no web side to find: the tests of notify.native.ts get the iPhone's (and mock it)
+  { find: /^\.\/pushToken$/, replacement: fileURLToPath(new URL("apps/mobile/src/pushToken.ios.ts", import.meta.url)) },
   { find: /^react-native$/, replacement: "react-native-web" },
   // react-native-svg's default entry is the NATIVE implementation; the browser one is the
   // `.web.js` sibling. Metro and webpack pick it by platform extension, so the package
@@ -91,6 +93,7 @@ const alias = [
   { find: "@app/data/regs/place", replacement: pkg("data", "src/regs/place.ts") },
   { find: "@app/data/regs", replacement: pkg("data", "src/regs/index.ts") },
   { find: "@app/data", replacement: pkg("data") },
+  { find: "@app/ui/searchPart", replacement: pkg("ui", "src/searchPart.ts") },
   { find: "@app/ui/place", replacement: pkg("ui", "src/place.ts") },
   { find: "@app/ui/reachMap", replacement: pkg("ui", "src/reachMap.ts") },
   { find: "@app/ui", replacement: pkg("ui") },

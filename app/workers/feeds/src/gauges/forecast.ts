@@ -1,5 +1,6 @@
-// T225 port of pipeline/gauges/feed/forecast.py (the spec): the BC River Forecast Centre's model runs — the summary
+// The BC River Forecast Centre's model runs — the summary
 // layer (three ArcGIS queries) and the per-station series CSVs fetched only for runs whose issue time moved.
+import { bcOffsetHours } from "../../../../packages/core/src/clock";
 import { CREDITS } from "../../../../packages/core/src/sources.generated";
 import type { Fetch } from "../io";
 import { stale } from "./change";
@@ -89,6 +90,18 @@ export function issued(v: unknown): string | null {
 }
 
 /**
+ * (T1854) THE "ISSUED AT" STAMP IS B.C.'S OWN CLOCK (UTC-7), NOT THE CENTRE'S UTC-8 OF THE HOURLY STEPS, and it is written with its zone:
+ * a phone set to Toronto time read "09:50" as its own morning, and the website said an hour later than the app. Seen twice: a run stamped
+ * 13:22 was in a file fetched at 20:41 UTC on 2026-10-23, and one stamped 09:28 in a feed written at 17:05 UTC on 2026-12-24. At UTC-8 both
+ * would be made after they were read. A stamp with a zone, or a bare day, stays as it is.
+ */
+export function onBcClock(at: string | null): string | null {
+  if (at === null || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(at)) return at;
+  const h = bcOffsetHours(Date.parse(`${at}-08:00`));
+  return `${at}${h < 0 ? "-" : "+"}${String(Math.abs(h)).padStart(2, "0")}:00`;
+}
+
+/**
  * Every row of one FeatureServer layer, paged (forecast._query). (T552 item 4) A BROKEN ANSWER THROWS; it is never read
  * as "the model is out of season": ArcGIS commonly answers HTTP 200 with `{"error": {...}}` and no `features`, which read
  * as zero rows dropped every run of the model with no failure recorded. An `error` key, a body that is not an object, a
@@ -155,7 +168,7 @@ export async function fetchSummary(fetch: Fetch, log: (s: string) => void, model
       if (rep === null) continue;
       const row: Run = {
         model: name,
-        issuedAt: issued(a[cfg.issued]),
+        issuedAt: onBcClock(issued(a[cfg.issued])),
         horizonDays: cfg.horizon_days,
         value: rep, extreme: cfg.rep,
         min: lo, ave: av, max: hi,
@@ -241,7 +254,7 @@ export function parseSeries(text: string, model: string): Record<string, any> | 
 
 /**
  * forecast.series: one station's CSV for one model, or null when the Centre has none (404 = not in season).
- * (T994 #17, the Python side's rule) ONLY a 404 is "not in season": a 5xx, a timeout or a DNS failure THROWS, and
+ * (T994 #17) ONLY a 404 is "not in season": a 5xx, a timeout or a DNS failure THROWS, and
  * `withSeries` counts and says it, so a Centre outage never reads as a province with no forecasts.
  */
 export async function fetchSeries(fetch: Fetch, station: string, model: string): Promise<Record<string, any> | null> {
@@ -305,7 +318,7 @@ export function planSeries(summary: Summary, stations: Set<string> | null, keep:
     for (const model of Object.keys(runs).sort()) {
       const row = runs[model]!;
       const prev = (keep?.[st] || {})[model] || {};
-      if (prev.series && (prev.issuedAt || "") === (row.issuedAt || "")) {
+      if (prev.series && (onBcClock(prev.issuedAt ?? null) || "") === (onBcClock(row.issuedAt ?? null) || "")) { // (T1854) a file from before the zone too
         row.series = prev.series;
         carried += 1;
       } else if (now !== null && stale(row, now)) old += 1;
@@ -315,8 +328,8 @@ export function planSeries(summary: Summary, stations: Set<string> | null, keep:
   return [want.slice(0, SERIES_REQUEST_CAP), carried, old];
 }
 
-/** forecast.with_series */
-export async function withSeries(fetch: Fetch, summary: Summary, stations: Set<string> | null, keep: Record<string, Runs> | null, now: number | null, log: (s: string) => void, workers = 8): Promise<Summary> {
+/** forecast.with_series. `failedPairs` (T1685) takes each (station, model) whose request failed: the run asks for it again. */
+export async function withSeries(fetch: Fetch, summary: Summary, stations: Set<string> | null, keep: Record<string, Runs> | null, now: number | null, log: (s: string) => void, workers = 8, failedPairs: Array<[string, string]> = []): Promise<Summary> {
   const [want, carried, old] = planSeries(summary, stations, keep, now);
   let total = 0;
   for (const r of Object.values(summary)) total += Object.keys(r).length;
@@ -333,8 +346,10 @@ export async function withSeries(fetch: Fetch, summary: Summary, stations: Set<s
       }
     });
     for (const [st, model, ser, why] of got) {
-      if (why !== null) failed.push(`${st} ${model}: ${why}`);
-      else if (ser) {
+      if (why !== null) {
+        failed.push(`${st} ${model}: ${why}`);
+        failedPairs.push([st, model]);
+      } else if (ser) {
         summary[st]![model]!.series = ser;
         n += 1;
       }

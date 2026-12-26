@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { READING_MAX_AGE_MS } from "../../../packages/core/src/freshness";
 import { GAUGE_FEED_FORMAT, gaugeFeedRefusal } from "../../../packages/core/src/gaugeFeed";
 import { cardModel } from "../src/gauges/card/card";
-import { ageGate, levelOnRating, runGauges } from "../src/gauges/publish";
+import { ageGate, levelOnRating, offRecordStations, runGauges } from "../src/gauges/publish";
 import { STATION_LIST } from "../src/gauges/liveness";
 import { dirStore, fixtureFetch, loadRecording, readStation } from "../parity/gauges/node";
 
@@ -27,6 +27,16 @@ describe("ageGate", () => {
     const got = ageGate(entry, at + 37 * HOUR);
     expect(got).toEqual({ percentile: null, parameter: "discharge", observedAt: entry.observedAt, forecast: false });
     expect(Object.keys(got)).toEqual(["percentile", "parameter", "observedAt", "forecast"]);
+  });
+
+  it("(T1853) the days worked out from the old reading go with it, and the days of a forecast that stands alone stay", () => {
+    const ahead = { 1: { discharge: 0.9, model: "CLEVER+COFFEE" }, 2: { discharge: 0.4, model: "CLEVER" } };
+    const change = { discharge: 1.8, ratio: 1.3, models: ["CLEVER"], percentile: 0.9 };
+    const got = ageGate({ ...entry, ahead, change }, at + 7 * HOUR);
+    expect([got.ahead, got.change]).toEqual([{ 2: { discharge: 0.4, model: "CLEVER" } }, { discharge: 1.8, ratio: 1.3, models: ["CLEVER"] }]);
+    // the flow alone is old: judged by its own stamp
+    const level = ageGate({ ...entry, reports: ["discharge", "level"], ahead, dischargeAt: "2026-11-08T04:40:00-08:00", observedAt: "2026-11-08T11:00:00-08:00" }, at + 7 * HOUR);
+    expect([level.ahead, level.parameter]).toEqual([{ 2: { discharge: 0.4, model: "CLEVER" } }, "level"]);
   });
 
   it("a naive stamp is not judged (ECCC zones every stamp; Python leaves it too)", () => {
@@ -82,8 +92,8 @@ describe("the share card", () => {
   });
 });
 
-// T550 item 2: a live level off the record's rating (another datum) is not ranked; the Python twin is
-// pipeline/tests/test_level_datum.py (same rating, same pairs).
+// T550 item 2: a live level off the record's rating (another datum) is not ranked.
+// How the rating is cut from HYDAT: pipeline/tests/test_level_datum.py.
 describe("levelOnRating", () => {
   const rating = [[2.36, 6.296, 6.409], [6.16, 6.388, 6.561], [14.7, 6.533, 6.686], [23.1, 6.631, 6.783],
     [32.04, 6.729, 6.896], [42.4, 6.816, 7.0], [54.46, 6.933, 7.143], [72.92, 7.053, 7.292],
@@ -140,6 +150,31 @@ describe("run health guards (change-aware runs)", () => {
   });
 });
 
+describe("(T1699) a list that stays short", () => {
+  it("is refused run after run against the last good one, also after a failed fetch, and believed after two days", async () => {
+    const rec = loadRecording(FIX), dir = mkdtempSync(join(tmpdir(), "gauges-list-"));
+    cpSync(join(FIX, "seed"), dir, { recursive: true });
+    const feed = dirStore(join(dir, "feed")), priv = dirStore(join(dir, "priv"));
+    const roster = JSON.parse(readFileSync(join(FIX, "roster.json"), "utf-8")), base = fixtureFetch(rec).fetch, t0 = new Date(rec.now).getTime();
+    const cut = (t: string) => t.split("\n").filter((l, i) => i === 0 || !/,BC,/.test(l) || /^07EA004,/.test(l)).join("\n");
+    const run = async (h: number, list: "whole" | "cut" | "down") => {
+      const fetch: typeof base = async (u, i) => (u !== STATION_LIST || list === "whole" ? base(u, i)
+        : list === "down" ? new Response("no", { status: 503 }) : new Response(cut(await (await base(u, i)).text()), { status: 200 }));
+      const s = await runGauges({ fetch, feed, priv, now: new Date(t0 + h * 3_600_000), sleep: async () => {}, roster, noForecast: true });
+      return [s.listSource, s.listShrunk?.now ?? null, s.listShrunk?.since ?? null];
+    };
+    const since = new Date(t0 + 3_600_000).toISOString();
+    expect(await run(0, "whole")).toEqual(["eccc", null, null]);
+    expect(await run(1, "cut")).toEqual(["roster", 1, since]);
+    expect(await run(2, "cut")).toEqual(["roster", 1, since]);
+    expect(await run(3, "down")).toEqual(["roster", null, null]);
+    expect(await run(4, "cut")).toEqual(["roster", 1, since]);
+    expect(await run(49, "cut")).toEqual(["eccc", null, null]);
+    expect(await run(50, "whole")).toEqual(["eccc", null, null]);
+    expect(await run(51, "cut")).toEqual(["roster", 1, new Date(t0 + 51 * 3_600_000).toISOString()]);
+  });
+});
+
 // T557 items 3-4: every gauge feed file the worker writes names its format first (core GAUGE_FEED_FORMAT), and each
 // passes the app's own check (`gaugeFeedRefusal`).
 describe("the gauge feed's format", () => {
@@ -188,6 +223,17 @@ describe("obs.json on an unchanged run", () => {
     expect(moved.off).toContain(one[0]);
     expect(moved.off.filter((st) => moved.idx.stations[st].reports.includes("level"))).toEqual([]);
     expect((await run(async (u, i) => (u.includes("/hourly/") ? new Response(null, { status: 304 }) : base(u, i)))).off).toEqual(moved.off);
+  });
+
+  it("(T1766) a level off its record is named also when the newest row has a flow only; an old level, or an older worker's entry, is not", () => {
+    const now = Date.parse("2026-12-23T12:00:00Z"), ago = (h: number) => new Date(now - h * HOUR).toISOString();
+    const flowOnly = (h: number) => [[ago(h), 2.3, 100], [ago(0), null, 101]];
+    const obs = { newest: [[ago(0), 2.3, 100]], behind: flowOnly(1), old: flowOnly(READING_MAX_AGE_MS / HOUR + 1), older: flowOnly(1),
+                  good: flowOnly(1), flow: [[ago(0), null, 100]] };
+    const off = { reports: ["discharge"], observedAt: ago(0) };
+    const index = { newest: off, behind: { ...off, levelAt: ago(1) }, old: off, older: off,
+                    good: { ...off, reports: ["discharge", "level"], levelAt: ago(1) }, flow: off };
+    expect(offRecordStations(obs, index, now)).toEqual(["behind", "newest"]);
   });
 
   it("keeps the last obs.json's rows of the stations not rewritten, inside the window", async () => {

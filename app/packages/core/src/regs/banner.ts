@@ -179,7 +179,9 @@ export function rawBanner(inp: RegsInputs, settled: Settled): RawBanner | null {
       // only an outright closure's areas ("in" form): a park's "after" line keeps its own words (T1199)
       const hit = pp ? closingAreas(r.export.parts?.where, pp.fact, pp.areas) : null;
       const names = hit?.form === "in" ? hit.names : undefined;
-      return { text: localClosureLine(r) ?? chainText(closeTxt(r)), scope: levelOf(r), rule: r.key, book: ruleBookLine(r), ...(names ? { areas: names } : {}) };
+      const by = r.facts?.cited?.body;
+      return { text: localClosureLine(r) ?? chainText(closeTxt(r)), scope: levelOf(r), rule: r.key, book: ruleBookLine(r), ...(names ? { areas: names } : {}),
+               ...(by ? { by } : {}), ...(unless.has(r.rix) && r.facts?.unless_opened ? { unless: unlessLead(r.facts.unless_opened) } : {}) };
     }),
     reopen, merged,
   };
@@ -199,6 +201,9 @@ export function sayOnce(strip: StripVM | null, raw: RawBanner): BannerVM {
     ? { text: raw.golink.replace(/\.\s+/g, ".\n").split("\n").filter(fresh).join(" "), day: raw.reopen } : null;
   return { kind: raw.kind, big, paras, chain: raw.chain, reopen, merged: raw.merged };
 }
+
+/** (T1988) The first words of a stored "unless opened" sentence, before what else it asks: "Closed unless opened by Parks Canada". */
+export const unlessLead = (words: string): string => words.split(" — ")[0]!.replace(/\.$/, "");
 
 /** The banner of the selected day `inp.day`, said once against its year strip; null where none is drawn. */
 export function bannerOf(inp: RegsInputs, settled: Settled, strip: StripVM | null): BannerVM | null {

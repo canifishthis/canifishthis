@@ -1,4 +1,4 @@
-# Roadmap: this release, the next release, 1.2.0, and future work (T1599, T1606, T1614)
+# Roadmap: this release, the next release, and future work (T1599, T1606, T1614)
 
 Owner 2026-12-15: "we want only the things we wll actually do ticketed ... we want to basically amke sure our roadmap
 is clean". Owner 2026-12-17: "We only want the current version being worked on and the version after that defined in
@@ -13,7 +13,9 @@ app/tools/ledger.mjs` lists them all in `docs/views/LEDGER.md`. Ideas: `IDEAS.md
 - **2027-02-15** — T1479 Google Play memory and DEX requirements are enforced.
 - **2027-11-25** — the feeds worker's GitHub token expires (OWNER-UNFILED.md).
 
-## This release (T1606; cut as 1.1.0 by its feat commits, owner 2026-12-17: "No we can make next release 1.1.0")
+## This release (T1606; 1.1.0 by its feat commits, owner 2026-12-17: "No we can make next release 1.1.0")
+Bigger since 2026-12-22. Owner: "I think we might make 1.1.0 a much bigger release and add everything into it even stocking?", then
+his pick: "All fixes, stocking next". rc.1 does not become the final. What goes in, the cutoff and the steps: `T1606-files/plan-1-1-0.md`.
 ### Scope (frozen by the owner 2026-12-16: "Fixes + your app items")
 - Fixes: T1594 offline satellite pictures, T1525 + T1527 security alerts, T1261 Play's Android 15 warning, T1014 Play
   update file (owner), T1196 the data line.
@@ -27,20 +29,8 @@ app/tools/ledger.mjs` lists them all in `docs/views/LEDGER.md`. Ideas: `IDEAS.md
 - Beside it, its own lane: T1493 the fast dev and release path (CI/CD).
 - Also: T1611 (T1140's carried items), T1614 cloud sessions, T1628 the Shannon Lake link.
 
-### What is left of 1.0.0 in production (T1603)
-T1603 the owner's last production steps (Play Production after T1046, the App Store submission, store shot 12),
-T1600 the one phone pass (every look left on the rc tickets), T1474 check the 17 waters, T1443 forest green look,
-T1477 and T1478 (Search Console "Validate fix", owner), T1386 Mapbox usage warnings, T595 non-defect error reports.
-
-### Store launch (runs beside; mostly waits on Google, Apple and the owner)
-T1046 Play production access (applied 12-08) → T514, T1082. App Store (1.0.0 submitted, T1603): T1421, T1567 (pictures),
-T1122 and T1132 (privacy words), T739 (push proof, holds T996).
-Deadlines: T1467, T1479 (above).
-
-## Next release (small items and one data build; owner 2026-12-21: "Could we add smaller items to next release after 1.1.0.")
-Bigger since 2026-12-22. Owner: "Maybe next release should just be bigger?", then his pick on the card: "Yes, fixes you already
-ruled on". One data build carries the data fixes he has ruled on; no other data work joins without his word. One `feat` commit
-makes it a minor, so a new feature waits for 1.2.0.
+### Joined on 2026-12-22 (were the next release)
+- The fixes of the bugs he confirmed: T1658 (the serious ones) and T1670 to T1717, T1730 to T1740, T1780 to T1782, as each merges.
 - Data, in the one build:
   - T1179 the December 2026 book (PR 1135), and three late rulings: marshes are lakes, Robb Lake, Campbell River (PR 1141).
   - T1645 salmon closures printed only in DFO notices: the Yukon drainage and Silver Salmon River (PR 1132 first).
@@ -52,26 +42,57 @@ makes it a minor, so a new feature waits for 1.2.0.
   - From his answers of 2026-12-22 on the findings page: T1662 "Morgan" and "Little Mitten" rules on the right lakes, T1663 one lake
     trout over 50 cm in Gwillim and Muncho, T1664 Seeley Creek stops at the lake, T1665 closures go on above the top lake (T1665
     waits if its list is not settled in time).
-- Web: T1152 the site says what the app is today (the owner reads the words first).
-- Phone: T1073 update notice on TestFlight, T1543 small gaps in saved satellite areas (pulled in 2026-12-21, a proposal).
-- Both: T1413 small leftovers, T1652 the map says when its rules have ended (owner 2026-12-22: "All 3 items sounds good").
-- Tooling: T1327 the credit-saving picks (A to F), T558 (the rest), T560, T603, T667, T1089, T1141, T1455, T1539, T1158,
-  T178, T240 (with T404).
+- Closures by other laws (owner 2026-12-22: "we want them in this release. same with municipal ones once we go through them"):
+  drinking water areas (#1181), the five National Wildlife Areas (T1722), T981 the city rules he accepts.
+- Also: T1073 update notice, T1413 small leftovers, T1642, T1643, T1651, T1652 the map says when its rules
+  have ended (owner 2026-12-22: "All 3 items sounds good").
+- Added 2026-12-24 (owner: "Both in 1.1.0"): T200 stocked lakes, with the depth charts in the app
+  (T1910 on the Facts map, T1911 saved by region, T1912 where each lies). Neither needs a data build.
+- Added 2026-12-24 (owner: "No we want it in 1.1.0"): T1923 "Also called Jones Lake", a water's other names. It rides the data build.
+- Added 2026-12-23, from his answers on the findings page: T1830 users' report text out of the public repo, T1831 the saved
+  Salmon Foundation pages out of the public repo. Repo only; neither holds the release.
+- Added 2026-12-25, two bugs he confirmed on the findings page: T1924 two dead DFO links, and the empty Spots page's words.
+- Added 2026-12-25, three more he confirmed: T1925 a tapped link, Share and a spot's days on a weak signal.
+  T1926 problem reports: kept until they are sent.
+  T1927 a visit of the morning keeps the flow of the morning.
+  T1928 the website starts by itself again when a file is lost.
+  T1929 a page that is still loading shows the swimming fish.
+  T1980 on a slow line the website opens the rules it kept.
+- Added 2026-12-25, three more he confirmed: T1981 search lists every water, a link to a creek with no name, the book's bar in the Glossary.
+- Added 2026-12-25, three more he confirmed: T1982 the visit's page: "Today", Imperial and "Refresh".
+- Added 2026-12-25, three more he confirmed: T1983 errors and the chosen day are said aloud, a long shared name scrolls.
+- Added 2026-12-25, bug hunt round 85: T1985 the text for Google says first that a water is closed to most adults.
+- Added 2026-12-25, bug hunt round 87: T1987 the website can be built again: a very long list has a page per letter.
+- Added 2026-12-25, bug hunt round 87: T1988 the text for Google says that some parts are closed, and who may open a park's water.
+- Added 2026-12-25, bug hunt round 86: T1989 a saved spot uses no flow it does not know, plain words, buttons that fit very big text.
+- Added 2026-12-25, bug hunt round 96: T2030 a saved spot opened with no signal says how old its flow really is.
+- Added 2026-12-25, bug hunt round 97: T2031 on a tablet or a computer, a water picked in search is not under the list.
 
-## After that: 1.2.0 (owner 2026-12-21; its tickets say `Release: future` until the next release ships)
-Owner, verbatim: "The regulation fixes need me to go through them because a lot of them might not be real errors I need to
-look to see. That is a later task. This will also come with adopting the August book." and "All the Austin stuff and August
-book can go into 1.2.0 with stocked lakes." ("Austin" read as "audit", dictated.) On 2026-12-22 he moved the book to the next
-release; stocked lakes and the findings he has not gone through stay here. A second data build carries them.
-- T200 stocked lakes (the matching reviewed with him first).
+### What is left of 1.0.0 in production (T1603)
+T1603 the owner's last production steps (Play Production after T1046, the App Store submission, store shot 12),
+T1600 the one phone pass (every look left on the rc tickets), T1474 check the 17 waters, T1443 forest green look,
+T1477 and T1478 (Search Console "Validate fix", owner), T1386 Mapbox usage warnings, T595 non-defect error reports.
+
+### Store launch (runs beside; mostly waits on Google, Apple and the owner)
+T1046 Play production access (applied 12-08) → T514, T1082. App Store (1.0.0 submitted, T1603): T1421, T1567 (pictures),
+T1122 and T1132 (privacy words), T739 (push proof, holds T996).
+Deadlines: T1467, T1479 (above).
+
+## Next release (1.2.0: the audits)
+Owner 2026-12-21, on the audits: "The regulation fixes need me to go through them because a lot of them might not be real errors I
+need to look to see." So no audit finding is built before he has gone through it. A second data build carries this release.
 - The nine audits, after he has gone through the findings (docs/research/regs-audit/SUMMARY.md): T1618, T1619, T1621,
   T1622, T1623, T1616, T1620, T1624, T1617.
 - Riding the same data build (Claude's proposal): T1406 every Classified Water part drawn, T795 the reserve check, T1248
   Kinbasket tributaries, T1191 naming model; and one basemap change, not two: T1119 boat launches, T1615 zstd basemap.
 - T1153 the web offers the store app (a new feature; needs both store apps public).
+- Web: T1152 the site says what the app is today (the owner reads the words first). Phone: T1543 small gaps in saved satellite
+  areas (a proposal).
+- Tooling: T1327 the credit-saving picks (A to F), T560, T603, T667, T1089, T1141, T1455, T1539, T1158, T178, T240 (with T404).
+- T1984 add a new spot by the name of a water near it (owner 2026-12-25: "Yes, after 1.1.0"; pictures first).
 
 ## Future work (no release; pulled in by the owner's word)
-- Regulation correctness, the rest. Rules and places: T797, T840, T880, T885, T981, T1178, T1257, T1259, T1279, T1359,
+- Regulation correctness, the rest. Rules and places: T797, T840, T880, T885, T1178, T1257, T1259, T1279, T1359,
   T1566, T1602 per-member facts.
 - Map shapes and cuts: T678, T708, T1150, T1199, T1254, T1319 (with T1320), T1457, T1529 city streams, T1562 boundary
   side channel, T281 in-part lake areas, T55 sloughs (owner marks).
@@ -81,7 +102,7 @@ release; stocked lakes and the findings he has not gone through stay here. A sec
   chart numbers, T1649 side-creek falls on main rivers. T1654 falls,
   dams and fish fences our map is missing.
 - Features: T714 share spots, T234 notifications (holds T1110, T1124), T528 flood advisories, T1095 fish measurements,
-  T1318 best-day prediction, T930 First Nations names, T1287 five-band Conditions colours, T890 word density, T1522
+  T1318 best-day prediction, T1800 the evidence behind each split, T930 First Nations names, T1287 five-band Conditions colours, T890 word density, T1522
   sharper offline satellite, T1180 lake zones, T1256 name candidates, T1169 signed data
   (security; item 3 is in this release).
 - Kept, no date (owner 2026-12-15: "keep all"): T219 lake depth from scanned charts, T223 accounts, T389 reach links

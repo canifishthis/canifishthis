@@ -20,6 +20,7 @@ import type { CardModel } from "./card";
 import { caveatsOf, partClosedOf } from "./caveats";
 import type { FishManifest } from "./fish.generated";
 import { drawnRows, groupHeadOf, headCtx, originOf, rowTitle, scopeOf } from "./grouphead";
+import { iceBanOf } from "./ice";
 import type { RegsInputs } from "./inputs";
 import type { CaveatVM, Day, GroupVM, KeepBlock, KeepVM, PlainRowVM, StripVM } from "./model";
 import { otherFishKeyOf, otherFishOf, splitRows, tableCovers } from "./others";
@@ -156,7 +157,8 @@ export function keepOf(inp: RegsInputs, env: KeepEnv): KeepVM {
   const { settled, card } = env;
   if (edge === "tidal") return tidalKeep(inp, settled);
 
-  const strip: StripVM | null = stripOf(inp, settled, env.today);
+  const book = stripOf(inp, settled, env.today), ice = book?.status === "open" ? iceBanOf(inp) : null;
+  const strip: StripVM | null = book && ice ? { ...book, ice } : book;
   const inherited = inheritedOf(inp);
   const banner = bannerOf(inp, settled, strip);
   const open = !!settled.status && settled.status.status !== "closed";

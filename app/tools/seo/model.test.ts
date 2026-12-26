@@ -8,9 +8,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildRegsPage, type RegsPage } from "@app/core";
-import { loadRegsInputs, type RegsStore } from "@app/data/regs";
-import { openFixture, TODAY } from "./fixture";
-import { listWaterOrds, waterModel, type WaterModel } from "./model";
+import { loadRegsInputs, openRegsStore, type RegsStore } from "@app/data/regs";
+import { openTroutFixture } from "@app/data/release/node";
+import { DFO_FINFISH, dfoClosing, openFixture, TODAY } from "./fixture";
+import { descriptionOf, factsOf } from "./html";
+import { partModel, appPage, buildDayOf, listWaterOrds, waterModel, type BuildDay, type SalmonOf, type WaterModel } from "./model";
+import { regionYear } from "./regionYear";
 import { assignSlugs, slugOf } from "./slug";
 import { verifyAgainstApp } from "./verify";
 
@@ -66,7 +69,7 @@ describe("the page model is the app's answer (T192, fixture release)", () => {
   beforeAll(async () => {
     ({ loader, store } = await openFixture());
     models = [];
-    for (const ord of await listWaterOrds(store)) { const m = await waterModel(store, ord, TODAY); if (m) models.push(m); }
+    for (const ord of await listWaterOrds(store)) { const m = await waterModel(store, null, ord, TODAY); if (m) models.push(m); }
   }, 120_000);
 
   it("a page for every water with rules, each with a region and a verdict", () => {
@@ -116,4 +119,83 @@ describe("the page model is the app's answer (T192, fixture release)", () => {
       expect(readFileSync(join(HERE, f), "utf8"), f).not.toMatch(/data\/curated|data\/generated|pipeline\//);
     }
   });
+});
+
+describe("(T1780) DFO's closures to all fishing are in the website's year (owner 2026-12-22: marked a bug)", () => {
+  const river = async (salmon: SalmonOf, on: BuildDay = TODAY) => {
+    const { store } = await openFixture();
+    for (const ord of await listWaterOrds(store)) {
+      const m = await waterModel(store, null, ord, TODAY);
+      if (m && factsOf(m)[0] === "Open all year") return (await waterModel(store, salmon, ord, on))!;
+    }
+    throw new Error("the fixture has no water open all year");
+  };
+
+  it("the text for search engines and the region's year bar leave out the days DFO closes to all fishing", async () => {
+    const m = await river(dfoClosing(() => true));
+    expect(factsOf(m)[0]).toBe("Open Sep 1–May 31");
+    expect(descriptionOf(m)).toContain(": Open Sep 1–May 31");
+    const [row] = regionYear([m], m.parts[0]!.regions[0]!);
+    expect([22, 30, 33].map((w) => row!.open[w])).toEqual([0, 0, 0]);   // the weeks of Jun 4, Jul 30 and Aug 20
+    expect(m.status).toBe("open");                                       // built on a day DFO does not close it
+  }, 60_000);
+  it("built on a closed day the page's own words say closed, in DFO's words", async () => {
+    const m = await river(dfoClosing(() => true), buildDayOf(new Date(2027, 6, 15, 12)));
+    expect(m.status).toBe("closed");
+    expect(m.parts[0]!.today).toBe(`Closed by DFO. No fishing for any fish, trout and salmon included. DFO’s notice: ${DFO_FINFISH}`);
+  }, 60_000);
+  it("a DFO closure for salmon alone changes nothing: the trout stay open", async () => {
+    expect(factsOf(await river(dfoClosing(() => false)))[0]).toBe("Open all year");
+  }, 60_000);
+  it("the closure is on the part whose sections DFO closes, and on no other part of the water", async () => {
+    const { store } = await openFixture(), on = buildDayOf(new Date(2027, 6, 15, 12));
+    for (const ord of await listWaterOrds(store)) {
+      const m = await waterModel(store, null, ord, on);
+      if (!m || m.parts.length < 2 || m.status !== "open") continue;
+      const [first, second] = [m.parts[0]!.partIx, m.parts[1]!.partIx];
+      const sids = new Set((await store.navRows(ord)).sections.filter((s) => s.partIx === second).map((s) => s.sid));
+      const pages = (salmon: SalmonOf) => Promise.all([first, second].map((ix) => appPage(store, salmon, m.id, ix, on)));
+      const [book, dfo] = [await pages(null), await pages(dfoClosing((sid) => sids.has(sid)))];
+      expect(JSON.stringify(dfo[0])).toBe(JSON.stringify(book[0]));   // a page holds functions, new ones each time
+      expect(dfo[1]!.keep.banner!.paras.join(" ")).toContain(DFO_FINFISH);
+      return;
+    }
+    throw new Error("the fixture has no open water of two parts");
+  }, 60_000);
+});
+
+describe("(T1985) the days a water is closed to anglers 16 and over", () => {
+  it("come from the stored closure, and the text for search engines says it first; a water without one has none", async () => {
+    const store = await openRegsStore(openTroutFixture()), got: [string, string][] = [];
+    for (const ord of await listWaterOrds(store)) {
+      const m = (await waterModel(store, null, ord, TODAY))!;
+      if (!m.parts.some((p) => p.adultsClosed)) { expect(descriptionOf(m), m.name).not.toContain("16 and over"); continue; }
+      expect(m.parts.map((p) => p.adultsClosed), m.name).toEqual([[{ closed: true, days: 365 }]]);
+      got.push([m.name, factsOf(m)[0]!]);
+    }
+    expect(got.sort()).toEqual(["Kilgard Creek", "Marshall Creek", "Shamrock Creek"].map((n) => [n, "Closed to most anglers 16 and over"]));
+  }, 60_000);
+});
+
+describe("(T1988) a part of the water is closed", () => {
+  it("is known exactly where the page of an open day warns of it", async () => {
+    const { store } = await openFixture(); let warned = 0;
+    for (const ord of await listWaterOrds(store)) {
+      const m = (await waterModel(store, null, ord, TODAY))!;
+      for (const p of m.parts) {
+        if (p.status !== "open") continue;
+        const page = (await appPage(store, null, m.id, p.partIx, TODAY)).keep.caveats.some((c) => c.kind === "partclosed");
+        expect(p.someClosed, `${m.name} ${p.partIx}`).toBe(page);
+        if (page) warned++;
+      }
+    }
+    expect(warned).toBeGreaterThan(0);
+  }, 60_000);
+  it("who may open a closure is read from the page's banner; none where one of its closures nobody may open", async () => {
+    const { store } = await openFixture(), PARKS = "Closed unless opened by Parks Canada";
+    const m = (await waterModel(store, null, (await listWaterOrds(store))[0]!, TODAY))!, page = await appPage(store, null, m.id, m.parts[0]!.partIx, TODAY);
+    const with_ = (...unless: (string | undefined)[]) => partModel({ ...page, keep: { ...page.keep, banner: {
+      kind: "closed", big: [], paras: [], reopen: null, merged: null, chain: unless.map((u) => ({ text: "x", scope: "", rule: "r" as never, book: [], ...(u ? { unless: u } : {}) })) } } }).opener;
+    expect([with_(PARKS), with_(PARKS, undefined), with_(undefined), with_()]).toEqual([PARKS, null, null, null]);
+  }, 60_000);
 });

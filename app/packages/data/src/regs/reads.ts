@@ -30,7 +30,7 @@ import type {
   LadderFrameWire, LicenceValue, Moment, OptionalSectionName, PartFacts, Picker, RowsValue, RuleFacts, RuleWhen, Statics, TroutFrameWire,
   TroutTableWire, TroutValue, VerdictWire,
 } from "@app/core";
-import { CELL_COLUMNS, CELL_NULLABLE, CELL_SECTIONS, isConfidence } from "@app/core";
+import { CELL_COLUMNS, CELL_NULLABLE, CELL_SECTIONS, isConfidence, loadOnceBy, type OnceBy } from "@app/core";
 import { PACK_OPTIONAL_SECTION_TABLES } from "../pack.generated";
 import type { Cell, Db, Row } from "../sql/db";
 import { CROSS } from "../release/queries";
@@ -173,6 +173,9 @@ export interface RegsReads {
    * the split lake itself (it owns no part), itself and its closure areas.
    */
   siblingOrds(itemOrd: number): Promise<readonly number[]>;
+  /** (T1658) The water `itemOrd` is a part of (a split lake's closure area -> the lake), its ord and name; null: it is a
+   *  whole water. The lake a part names and core does not hold: damaged. */
+  wholeWater(itemOrd: number): Promise<{ readonly ord: number; readonly item: string; readonly name: string } | null>;
 }
 
 /** `navRows`: what the water map reads of one item beyond its `item` / `part` rows. */
@@ -280,18 +283,12 @@ const mouthAt = (ord: number, r: Row): { at?: readonly [number, number] } => {
 };
 
 export function makeReads(base: ReadBase): RegsReads & { clear(): void } {
-  const caches = new Map<string, Map<string | number, Promise<unknown>>>();
+  const caches = new Map<string, OnceBy<string | number, unknown>>();
   /** The promise for `key` in cache `name`, made once; a failure is not cached (the next ask tries again). */
   const once = <T>(name: string, key: string | number, make: () => Promise<T>): Promise<T> => {
     let c = caches.get(name);
-    if (!c) caches.set(name, c = new Map());
-    let p = c.get(key) as Promise<T> | undefined;
-    if (!p) {
-      p = make();
-      c.set(key, p);
-      p.catch(() => c!.delete(key));
-    }
-    return p;
+    if (!c) caches.set(name, c = loadOnceBy());
+    return c.get(key, make);
   };
   const row = async (d: Promise<Db>, sql: string, key: number | string, what: string): Promise<Row> => {
     const r = await (await d).get(sql, key);
@@ -763,6 +760,17 @@ export function makeReads(base: ReadBase): RegsReads & { clear(): void } {
         ord);
       const out = rs.map((r) => n(r.ord));
       return out.includes(ord) ? out : [ord, ...out];
+    }),
+
+    wholeWater: (ord) => once("wholeWater", ord, async () => {
+      // two keyed reads, not a join: on the web a region's slice holds the part and not its lake, and the router
+      // (`release/focus.ts`) sends the second read to the whole core
+      const core = await base.core();
+      const part = await core.get("SELECT part_of FROM item WHERE ord = ?", ord);
+      if (!part || part.part_of === null || part.part_of === undefined) return null;
+      const lake = await core.get("SELECT ord, name FROM item WHERE item_id = ?", String(part.part_of));
+      if (!lake) throw damaged(`item ${ord} is a part of ${part.part_of}, which core does not hold`);
+      return { ord: n(lake.ord), item: String(part.part_of), name: String(lake.name) };
     }),
 
     async unnamedName(h) {

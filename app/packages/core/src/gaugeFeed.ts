@@ -3,8 +3,7 @@
  * (`dfo-feed/3`), in-season (`inseason-feed/1`, `inseason-links/4`) and run timing carry a format their reader refuses
  * on; the gauge feed's index, station files and obs.json were taken as anything JSON with a `stations` object.
  *
- * The feeds worker (the one publisher) writes `format` first in every file and imports this constant; the Python spec
- * writes the same (`FEED_FORMAT` in pipeline/gauges/feed/publish.py, held by scripts/check-format-pairs.py). The app
+ * The feeds worker (the one publisher) writes `format` first in every file and imports this constant. The app
  * reads a file through `gaugeFeedRefusal`: another format, or a file that is not the shape asked for, is refused and
  * reported, and what the app already holds answers instead (@app/data feed/http.ts).
  *

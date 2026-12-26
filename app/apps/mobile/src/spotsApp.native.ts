@@ -5,13 +5,13 @@
  * all empty, and the Shell then draws the "Get the app" notice (`@app/ui-native` spotParts). Chosen by file at bundle
  * time (rule 34a); a store-shots build resolves THIS file (spot-parts.js).
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { fillDayFlow, onVisit, visitIdOf, openPhotos, openSpots, spotWantsRefresh, refreshSpot, syncBackupSet,
          type DayFlowAnswer, type Spot } from "@app/data/spots";
 import { followSavedItems } from "@app/data";
 import { connectivity } from "@app/ui-native";
-import { reportFailure, useRefreshOnReconnect, useSpots, type SpotPhotos } from "@app/ui";
+import { reportFailure, usePressedRefresh, useRefreshOnReconnect, useSpots, type SpotPhotos } from "@app/ui";
 import { notifications } from "./notify";
 import { PHOTO_SOURCES, pickPhoto } from "./pickPhoto";
 import type { SpotsAppDeps, SpotsApp } from "./spotsApp";
@@ -32,7 +32,6 @@ export function useSpotsApp({ dataSource, weather, feed, hydat, online }: SpotsA
   const photoStore = useMemo(() => openPhotos(), [photoEpoch]);   // eslint-disable-line react-hooks/exhaustive-deps
   const photos = useMemo<SpotPhotos>(
     () => ({ store: photoStore, pick: pickPhoto, sources: PHOTO_SOURCES, backupLine }), [photoStore, backupLine]);
-  const [refreshing, setRefreshing] = useState(false);
   // P01: every write awaited and serialised; a failure reaches the screen that asked
   const spotsHook = useSpots(spotStore);
   const spots: Spot[] = spotsHook.spots.state === "ready" ? spotsHook.spots.value : [];
@@ -42,27 +41,22 @@ export function useSpotsApp({ dataSource, weather, feed, hydat, online }: SpotsA
   useEffect(() => {
     if (!BACKUP_SET || !spotsReady) return;
     let live = true;
-    syncBackupSet(spots).then((r) => {
+    syncBackupSet(spots, () => spotStore.list()).then((r) => {
       if (!live || !r) return;
       setBackupLine(r.line);
       if (r.restored.length) setPhotoEpoch((n) => n + 1);
     }, reportFailure);
     return () => { live = false; };
   }, [spots, spotsReady]);
-  const refreshSpots = useCallback(async () => {
-    if (!dataSource) return;
-    setRefreshing(true);
-    // through `patch`: a spot deleted or edited meanwhile is never overwritten (P01)
-    // the source reads the station's daily means for a spot's week before (S1); the feed's index tells a
-    // station it does not carry (settled) from a feed not reached (asked again)
-    // (T170) and HYDAT for the visit day's own flow where the reading is not the day's
-    try { await spotsHook.refresh((s) => refreshSpot(s, weather, dataSource, feed, { hydat })); }
-    catch { /* said by spotsHook.error; the list keeps what was saved */ }
-    finally { setRefreshing(false); }
-  }, [dataSource, spotsHook, weather, feed, hydat]);
+  // through `patch`: a spot deleted or edited meanwhile is never overwritten (P01)
+  // the source reads the station's daily means for a spot's week before (S1); the feed's index tells a
+  // station it does not carry (settled) from a feed not reached (asked again)
+  // (T170) and HYDAT for the visit day's own flow where the reading is not the day's
+  const { refresh: refreshSpots, fill: fillSpots, refreshing, none: refreshNone } = usePressedRefresh(
+    dataSource ? () => spotsHook.refresh((s) => refreshSpot(s, weather, dataSource, feed, { hydat })) : null, online);
   // (T255) back online (or opened online) with a spot made offline: its weather and gauge context fill in by themselves
   useRefreshOnReconnect(dataSource ? { online, subscribe: (on: (o: boolean) => void) => connectivity.subscribe(on) } : null,
-                        spots.some((s) => spotWantsRefresh(s)), refreshSpots);
+                        spots.some((s) => spotWantsRefresh(s)), fillSpots);
   // (T555 item 5) ONCE PER RELEASE OPENED (a cold start and an applied update, the one path): a spot's or an alert's
   // water id that this release absorbed into another water is rewritten to the id in use (`core.item_alias`)
   const spotsRef = useRef(spotsHook);
@@ -70,12 +64,12 @@ export function useSpotsApp({ dataSource, weather, feed, hydat, online }: SpotsA
   useEffect(() => {
     if (!dataSource) return;
     followSavedItems(dataSource, {
-      spots: { list: () => spotStore.list(), rewrite: (fill) => spotsRef.current.refresh(fill) },
+      spots: { list: () => spotStore.list(), rewrite: async (fill) => { await spotsRef.current.refresh(fill); } },
       alerts: notifications ? notifications.settings : null,
     }).catch(reportFailure);
   }, [dataSource, spotStore]);
   return {
-    spots, photos, refreshing,
+    spots, photos, refreshing, refreshNone,
     onSaveSpot: spotsHook.save, onPatchSpot: spotsHook.patch, onDeleteSpot: spotsHook.remove, onRefreshSpots: refreshSpots,
     spotsError: spotsHook.spots.state === "failed" ? spotsHook.error : null,
     // T170 "Get the flow for that day": that one spot, through the same fill a refresh uses; the others come back as

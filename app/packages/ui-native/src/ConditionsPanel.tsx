@@ -16,13 +16,14 @@ import { View, type LayoutChangeEvent } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import { chartMarkLine, CHANGE_LEGEND, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
-         regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, pathPieces, soleModel } from "@app/core";
+import { chartMarkLine, gaugeTempLine, CHANGE_LEGEND, CHANGE_WORDS, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
+         regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, NET_WORDS, pathPieces, soleModel } from "@app/core";
 import { openProbe, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
-import { changeView, currentFigure, memberMap, useConditionsView, useForecastAttribution, useStationChart,
+import { useEscapeClosesFirst } from "./escapeCloses";
+import { changeView, currentFigure, memberMap, useAskAgain, useRetried, useConditionsView, useForecastAttribution, useGaugeTemperature, useStationChart, useUnits,
          noRecordLine, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
-         type PanelFeed } from "@app/ui";
+         type AskAgain, type PanelFeed } from "@app/ui";
 import { GaugeGroups } from "./GaugeGroups";
 import { WaterReportLink } from "./menu/ReportLink";
 
@@ -36,16 +37,20 @@ import { Icon } from "./icons";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Credits } from "./Credits";
 import { LoadingState } from "./LoadingState";
+import { OfflineWait } from "./regs/NetWaiting";
 import { usePaneReady } from "./shell/paneReveal";
 import { DonorPanel, donorTone, rampAt } from "./DonorPanel";
 import { MemberMap } from "./MemberMap";
-import { StationChart } from "./StationChart";
+import { About, StationChart } from "./StationChart";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
 import { LABEL_SCALE, TYPE } from "./type";
 import { useCappedScale } from "./textScale";
 import { flowRampStops, GUTTER, SPACE, type Palette, round } from "./theme";
+import { arrowFocusProps } from "./arrowFocus";
 import { hitProps } from "./regs/hit";
 import { NoneLine } from "./EmptyState";
+import { NavRow } from "./Disclosure";
+import { PartPending } from "./regs/NetWaiting";
 import { SourceRow } from "./SourceRow";
 import { CoachScrollContext, useCoachScroller, useCoachTarget } from "./CoachMarks";
 
@@ -60,9 +65,9 @@ export type Span = ChartSpan;
 const W = CONDITIONS_WORDS;
 
 export function ConditionsPanel({ source, section, palette, tiles, theme, colour,
-                                  parameter, onParameter, gauge = null, from, feed, scroll = true,
-                                  footer, credits, horizon = 0, onHorizon, day = null, regsDay, waterLine, waterBox, alertWater, reportAbout = null,
-                                  note = null, offer = null, holding = false, lead = null }: {
+                                  parameter, onParameter, gauge = null, onGauge, from, feed, scroll = true,
+                                  footer, credits, horizon = 0, onHorizon, day = null, regsDay, waterLine, lineBox, waterBox, alertWater, reportAbout = null,
+                                  noun, note = null, offer = null, holding = false, lead = null, askAgain }: {
   /** (T1568) a block drawn at the top of the scrolling body (a water view's place, parts line and access tags), not pinned over it.
    *  The panel, which owns the body's padding, gives it the full width back: these blocks carry their own gutter (the water frame's). */
   lead?: React.ReactNode;
@@ -80,6 +85,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   parameter?: Parameter; onParameter?: (p: Parameter) => void;
   /** (T1516) The gauge the card's picker opens on (a link's `gauge=`), when the water lists it; the reader's own pick replaces it. */
   gauge?: StationId | null;
+  /** (T1851) Open this water where a gauge of its own stands; absent, the refusal has no rows to them. */
+  onGauge?: (station: StationId) => void;
   /** Data credits for the foot of the screen, passed down rather than restated. */
   credits?: readonly string[];
   /** Where the reader tapped, so the route map can mark where they are standing. */
@@ -98,8 +105,12 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
    * sheet): no day line. It never moves the panel's own horizon.
    */
   regsDay?: Date | null;
+  /** (T1866) What the water is called ("river", "lake"), where the caller knows. */
+  noun?: string;
   /** (T175) The water's own sections, kept at every zoom on the route map (`MapProps.waterLine`). */
   waterLine?: readonly SectionId[];
+  /** (T1742) Where the water is: its line is read from the atlas file there. */
+  lineBox?: readonly [number, number, number, number] | null;
   /** (T175) The water's box, framed with the gauges when there is no tap (`DonorViewOptions.place`). */
   waterBox?: readonly [number, number, number, number] | null;
   /** (T234) The water a gauge alert set here opens (its durable item, its name); absent: the alert names the gauge. */
@@ -118,13 +129,18 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   offer?: readonly Parameter[] | null;
   /** (T817) The caller has not yet decided where the view opens: the first look stays the spinner (never Flow, then Level). */
   holding?: boolean;
+  /** (T1689) The caller's own ask, when it reads the same gauges (one Try again for both); absent: the panel's. */
+  askAgain?: AskAgain;
 }) {
+  const ownAsk = useAskAgain(), ask = askAgain ?? ownAsk;
   /*
    * THE CARD'S QUANTITY (T728: the caller's pick, which opens on the map's Flow or Level). `parameter` is undefined
    * until a pick under Temperature, which is not a hydrograph.
    */
   const vm = useConditionsView(source, section, day, horizon,
-                               { feed, quantity: parameter ?? "discharge", start: gauge });
+                               { feed, quantity: parameter ?? "discharge", start: gauge, retry: ask.n });
+  // (T2005) and by itself while the app is open: a weak line loses the gauges' file and never says "offline"
+  const gaugesLost = useRetried(ask, vm.failed ? "failed" : vm.settled ? "ready" : "loading", String(section ?? ""));
   const station = vm.lead;
   // (T530) Share on the card: the charted gauge's public page, offered once the site is known to have one for the station
   // (a title that is only the station number is no name: the address is not made from it)
@@ -169,9 +185,10 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // THE EXPECTED CHANGE (T52), under Change only: each model's own words for the charted gauge, its days as a line with
   // the peak marked, and the Province's attribution as the feed carries it — decided in @app/ui (`changeView`).
   const attribution = useForecastAttribution(feed);
+  const temperature = useGaugeTemperature(feed, station), units = useUnits();
   const change: ChangeVM | null = horizon === "change" && series.state === "ready"
     ? changeView(runs, vm.day, attribution, { width: Math.max(160, (chartW || 276) - CHANGE_AXIS), height: 120 },
-                 series.value?.change ?? null) : null;
+                 series.value?.change ?? null, series.value?.changeFrom) : null;
 
   // (T456) the walkthrough: its Flow / Level and 72 h / Year steps see (and Show me sets) the chart's two toggles, and the
   // page scrolls a step's control into view
@@ -181,7 +198,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // (T508) DRAWN WHOLE: every first answer in (who speaks, the panel and its routes, the reading), and the chart's —
   // its quantities known, its record drawn (not loading, not the last chart dimmed while the next loads). What a pane
   // held over the browse map waits for (`shell/paneReveal.ts`), beside the route map's own draw (`MiniMap`).
-  const whole = !holding && vm.settled && (station === null || (known && (silent || (chart.state !== "loading" && !(chart.state === "ready" && chart.value?.pending)))));
+  const whole = !holding && vm.settled && (station === null || sc.recordLost || (known && (silent || (chart.state !== "loading" && !(chart.state === "ready" && chart.value?.pending)))));
   usePaneReady(whole);
   // (T1569) test bed only: each step of a Conditions open, once per reach, as it is first true (`cond:drawn` on the frame after `whole`)
   const stamped = useRef<{ at: string | null; seen: Set<string> }>({ at: null, seen: new Set() });
@@ -209,12 +226,13 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
       <View style={{ paddingTop: SPACE.s3, gap: SPACE.s4 }}>
         {lead}
         <LoadingState palette={palette} size={110} label={W.readingWater} style={{ paddingVertical: 48, alignItems: "center" }} />
+        <OfflineWait palette={palette} />
       </View>
     );
 
   const reading = vm.reading;
   // (T830) a quantity the station reads live with no band: Python's line in place of a standing, and no dot
-  const noRecord = noRecordLine(shown, banded, known, reading?.reports, reading?.offRecord);
+  const noRecord = reading?.notNow ? null : noRecordLine(shown, banded, known, reading?.reports, reading?.offRecord);
 
   /*
    * THE HEADLINE'S DETAIL ROWS (P16): the lead gauge's own reading — or, where no gauge
@@ -229,13 +247,16 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // (T567) the station reports the asked quantity too, but its standing was ranked in the other: the figure of the asked
   // one, with the standing said to be the other's — never the other quantity's figure under this chart
   const figure = reading ? reading.figures[shown] ?? reading.figure : 0;
+  // (T1867, owner 2026-12-24) that figure's own rank where the feed has one: the box above says the level under Level, and so does this one
+  const others = reading && reading.quantity !== shown ? reading.others[shown] ?? null : null;
+  const at = others ?? reading;
   // (T581) the station's quantities not yet known and the asked one not among the reading's: nothing is said yet, rather than
   // a claim about the other quantity or its figure under this chart (the pane waits for `known` before it is shown)
-  const undecided = reading && !known && reading.figures[shown] == null;
+  const undecided = reading && !known && !sc.recordLost && reading.figures[shown] == null;
   const readingRows = undecided ? null : reading && otherOnly ? (
         <View ref={readingRing} collapsable={false} style={{ gap: SPACE.s1 }}>
           <Text testID="reading-other-quantity" style={{ ...TYPE.bodyStrong, color: palette.ink }}>
-            {OTHER_QUANTITY_WORDS[reading.quantity].reads}
+            {reading.notNow ? reading.standing : OTHER_QUANTITY_WORDS[reading.quantity].reads}
           </Text>
           {reading.forecast && <Text testID="reading-forecast" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{reading.forecast}</Text>}
         </View>
@@ -254,15 +275,18 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
               <Text style={{ ...TYPE.body, color: palette.sub }}>{`· ${reading.stage}`}</Text>
             )}
           </View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
-            {reading.percentile != null && theme && !noRecord ? (
+          {/* (T1845) in ice water the rank is left out: the ice line says why */}
+          {reading.ice && !readingRanked(reading) ? null : <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
+            {at?.percentile != null && theme && !noRecord ? (
               <View testID="reading-dot" style={{ width: 10, height: 10, borderRadius: round(10),
-                                                  backgroundColor: rampAt(flowRampStops(theme), reading.percentile) }} />
+                                                  backgroundColor: rampAt(flowRampStops(theme), at.percentile) }} />
             ) : null}
             <Text testID={noRecord ? "reading-no-record" : undefined} style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1 }}>
-              {noRecord ?? (reading.quantity === shown || !readingRanked(reading) ? reading.standing : standingRankedIn(reading.standing, reading.quantity))}
+              {noRecord ?? others?.standing ?? (reading.quantity === shown || !readingRanked(reading) ? reading.standing : standingRankedIn(reading.standing, reading.quantity))}
             </Text>
-          </View>
+          </View>}
+          {shown === "level" && !noRecord && reading.levelApart && <Text testID="reading-level-apart" style={{ ...TYPE.meta, color: palette.ink }}>{reading.levelApart}</Text>}
+          {reading.ice && <Text testID="reading-ice" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{reading.ice}</Text>}
           {reading.forecast && <Text testID="reading-forecast" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{reading.forecast}</Text>}
         </View>
   ) : vm.quiet ? (
@@ -286,6 +310,9 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const detail = refuse || memberVM ? (
     <>
       {refuse && <NoneLine palette={palette} size="body">{vm.noGauge}</NoneLine>}
+      {/* (T1851) the way to the gauge this water has all the same */}
+      {refuse && onGauge && vm.elsewhere.map((g) => (
+        <NavRow key={g.station} palette={palette} label={g.name} testID={`gauge-elsewhere-${g.station}`} onPress={() => onGauge(g.station)} />))}
       {memberVM && tiles && theme && <MemberMap vm={memberVM} palette={palette} at={tiles} theme={theme} height={260} />}
     </>
   ) : undefined;
@@ -299,7 +326,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
    * in place of the model selector), and in its foot when the reading was taken.
    */
   const title = reading?.title ?? vm.quiet?.title ?? vm.gauges.find((g) => g.on)?.name ?? station ?? "";
-  const foot = reading?.age ?? vm.quiet?.lastReport ?? null;
+  const foot = reading?.ages?.[shown] ?? reading?.age ?? vm.quiet?.lastReport ?? null;
   const graph = station ? (
     <View testID="gauge-card" onLayout={measure}
           style={{ gap: SPACE.s3, padding: SPACE.s3, borderWidth: 1, borderColor: palette.line,
@@ -308,6 +335,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
       <GaugeTitle palette={palette} title={title} gauges={vm.gauges} groups={vm.gaugeGroups} share={gaugeShare}
                   onPick={(s) => vm.select(s as never)} />
       {readingRows}
+      {/* (T1855) the number a tap on the Temperature map was about */}
+      {temperature && <Text testID="gauge-temperature" style={{ ...TYPE.body, color: palette.ink }}>{gaugeTempLine(temperature.c, temperature.at, units)}</Text>}
       {vm.leadNote && !note && <Text testID="lead-note" style={{ ...TYPE.meta, color: palette.sub }}>{vm.leadNote}</Text>}
       {/* (T823) a gauge much bigger than this water still speaks for it, with the release's own warning */}
       {vm.smallWater && <Text testID="small-water" style={{ ...TYPE.meta, color: palette.sub }}>{vm.smallWater}</Text>}
@@ -343,11 +372,16 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   if (credits?.length) notes.push(<Credits key="credits" palette={palette} lines={credits} />);
   const small = notes.length ? <View style={{ gap: SPACE.s3 }}>{notes}</View> : undefined;
 
+  /* (T1689) THE GAUGES COULD NOT BE READ: said as the app says any part that cannot come, with Try again; never "no gauge" */
+  const lost = gaugesLost
+    ? <PartPending palette={palette} what={NET_WORDS.part.gauges} state="failed" onRetry={ask.again} testID="conditions-failed" /> : null;
+
   /* ONE READING ORDER, decided in `DonorPanel`: header → headline → detail → chart → map (T920) →
      donors → the day strip (`footer`, T506) → the fold, last (Sources and notes: the credits, the disclaimer). */
   const body = (
     <>
       {lead && <View style={{ marginHorizontal: -GUTTER }}>{lead}</View>}
+      {lost ? <>{lost}{footer}</> : <>
       {note && <Text testID="conditions-note" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{note}</Text>}
       {link && link.kind !== "today" && (
         <Text testID="conditions-day-link" style={{ ...TYPE.meta, color: palette.sub }}>{link.line}</Text>
@@ -359,14 +393,15 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                   chain={vm.chain} standing={vm.route.standing}
                   onHorizon={onHorizon} onQuantity={onParameter} quantity={parameter ?? "discharge"} rankedIn={vm.estimateQuantity}
                   detail={detail} chart={graph}
-                  foot={small} sources={<SourceRow vm={conditionsSourcesOf()} palette={palette} testID="conditions-sources" />} after={footer} holdKey={`${section ?? ""}:${String(horizon)}:${vm.day.toDateString()}`} sides={vm.sides} count={vm.count} waterLine={waterLine} place={waterBox}
-                  own={vm.own} />
+                  foot={small} sources={<SourceRow vm={conditionsSourcesOf()} palette={palette} testID="conditions-sources" />} after={footer} holdKey={`${section ?? ""}:${String(horizon)}:${vm.day.toDateString()}`} sides={vm.sides} count={vm.count} waterLine={waterLine} lineBox={lineBox} place={waterBox}
+                  own={vm.own} {...(noun ? { noun } : {})} />
       {/* (T569) the way to report a problem from here, with the gauge charted, its quantity and span filled in */}
       {reportAbout && (
         <WaterReportLink where={waterReportWhere({ view: "conditions", ...reportAbout, day: dayLabel(vm.day), station,
                                                    quantity: CONDITIONS_WORDS.quantity[shown], span: CONDITIONS_WORDS.span[span] })}
                          feed={feed?.observations && station ? async () => feedStamp(await feed.observations!(station as StationId)) : undefined} palette={palette} />
       )}
+      </>}
     </>
   );
 
@@ -410,6 +445,7 @@ export function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
   groups?: readonly GaugeGroupVM<GaugeChoiceVM>[] | null;
 }) {
   const [open, setOpen] = useState(false);
+  useEscapeClosesFirst(open, () => setOpen(false));
   // (T1487) at a large text size the name takes the field's whole width and "2 gauges" and the chevron go under it, so the name wraps only between words
   const grown = useCappedScale() > LABEL_SCALE;
   const head = <Text testID="gauge-title" style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1 }}>{title}</Text>;
@@ -428,7 +464,8 @@ export function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
                         backgroundColor: g.on ? palette.tint : palette.card }}>
       <View style={{ width: 10, height: 10, borderRadius: round(10), backgroundColor: donorTone(palette, g.row, g.quiet) }} />
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={1} style={{ ...TYPE.body, color: palette.ink, fontWeight: g.on ? "700" : "400" }}>{g.name ?? g.station}</Text>
+        {/* (T1687) whole, on as many lines as it takes: at a large text size one line cut the place that tells two gauges of a river apart */}
+        <Text style={{ ...TYPE.body, color: palette.ink, fontWeight: g.on ? "700" : "400" }}>{g.name ?? g.station}</Text>
         {g.name && <Text style={{ ...TYPE.meta, color: palette.faint }}>{g.station}</Text>}
       </View>
       <Text style={{ ...TYPE.metaBold, color: g.quiet ? palette.faint : palette.sub }}>{g.share}</Text>
@@ -451,7 +488,7 @@ export function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
         </Pressable>
       )}
       {open && (
-        <View testID="gauge-list" accessibilityRole="radiogroup" accessibilityLabel={W.card.list}
+        <View testID="gauge-list" accessibilityRole="radiogroup" {...arrowFocusProps()} accessibilityLabel={W.card.list}
               style={{ borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box }}>
           {groups ? <GaugeGroups palette={palette} groups={groups} keyOf={(g) => g.station} render={row}
                                  headings={false} testID="switch-groups" />
@@ -469,6 +506,7 @@ export function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
  */
 function ChangeBlock({ palette, change, colour }: { palette: Palette; change: ChangeVM; colour: string }) {
   const c = change.chart;
+  const brief = change.runs.some((r) => r.brief !== undefined), more = change.runs.flatMap((r) => r.more ?? []);
   const H = 120;
   // (T1509) each model's thin line wears its own colour and dash (as the gauge chart's); a model with no colour of its own stays quiet
   const look = (m: string) => ({ colour: isForecastModel(m) ? palette.forecast[m] : palette.sub, dash: forecastDash(m) });
@@ -478,10 +516,8 @@ function ChangeBlock({ palette, change, colour }: { palette: Palette; change: Ch
   return (
     <View testID="change-block" style={{ gap: SPACE.s2 }}>
       {change.runs.map((r) => (
-        <Text key={r.model} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.line}</Text>
+        <Text key={r.model} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.brief ?? r.line}</Text>
       ))}
-      {/* (T367) the models behind it, one quiet line */}
-      {change.models && <Text testID="change-models" style={{ ...TYPE.meta, color: palette.sub }}>{change.models}</Text>}
       {c && (
         <View testID="change-chart" aria-label={c.label} role="img">
           <View style={{ flexDirection: "row" }}>
@@ -531,14 +567,22 @@ function ChangeBlock({ palette, change, colour }: { palette: Palette; change: Ch
                   ) : (
                     <Svg width={26} height={6}><ModelStroke d="M0,3 L26,3" {...look(s.model)} /></Svg>
                   )}
-                  <Text style={{ ...TYPE.meta, color: palette.sub }}>{s.model}</Text>
+                  <Text style={{ ...TYPE.meta, color: palette.sub }}>{s.bold && c.series.length > 1 && !isForecastModel(s.model) ? CHANGE_WORDS.joined : s.model}</Text>
                 </View>
               ))}
             </View>
           )}
         </View>
       )}
-      {change.note && <Text style={{ ...TYPE.meta, color: palette.sub }}>{change.note}</Text>}
+      {/* (T1824, owner 2026-12-23) what the short line leaves out, in one fold: short whole sentences */}
+      {brief ? more.length > 0 && (
+        <About palette={palette} label={CHANGE_WORDS.more} testID="change-more">
+          {more.map((t) => <Text key={t} style={{ ...TYPE.meta, color: palette.ink }}>{t}</Text>)}
+        </About>
+      ) : <>
+        {change.models && <Text testID="change-models" style={{ ...TYPE.meta, color: palette.sub }}>{change.models}</Text>}
+        {change.note && <Text style={{ ...TYPE.meta, color: palette.sub }}>{change.note}</Text>}
+      </>}
       {change.caveat && (
         <Text testID="change-caveat" style={{ ...TYPE.body, color: palette.ink }}>{change.caveat}</Text>
       )}

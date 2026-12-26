@@ -12,7 +12,8 @@ import { ME_SOURCE, meCamera, meData, mePaint } from "../me";
 import { afterLoad } from "./ready";
 import type { WebMapRefs } from "./refs";
 
-const ME_ACCURACY = "me-accuracy", ME_DOT = "me-dot";
+export const ME_ACCURACY = "me-accuracy";
+const ME_DOT = "me-dot";
 
 export function useMe({ map }: WebMapRefs, me: MapProps["me"], theme: string) {
   const own = useRef(0);
@@ -39,7 +40,7 @@ export function useMe({ map }: WebMapRefs, me: MapProps["me"], theme: string) {
         else m.addLayer({ id, type: "circle", source: ME_SOURCE, paint: paint as never } as maplibregl.LayerSpecification);
       }
     });
-  }, [fix?.lat, fix?.lon, fix?.accuracy, theme, map.current]);
+  }, [fix?.lat, fix?.lon, fix?.accuracy, fix?.old, theme, map.current]);
 
   // centre on each press; while following, on each new reading
   useEffect(() => {
@@ -52,12 +53,12 @@ export function useMe({ map }: WebMapRefs, me: MapProps["me"], theme: string) {
     if (to) m.easeTo({ center: [fix.lon, fix.lat], ...to, essential: false });
   }, [me?.centre, me?.following, fix?.lat, fix?.lon]);
 
-  // the reader's own drag stops following (a programmatic ease has no originalEvent)
+  // the reader's own drag stops following, and a better fix from moving the map (T1957) (a programmatic ease has no originalEvent)
   useEffect(() => {
     const m = map.current;
-    if (!m || !me?.following) return;
+    if (!m || !me?.on) return;
     const stop = (e: { originalEvent?: unknown }) => { if (e.originalEvent) release.current?.(); };
     m.on("dragstart", stop);
     return () => { m.off("dragstart", stop); };
-  }, [me?.following, map.current]);
+  }, [me?.on, map.current]);
 }

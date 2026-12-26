@@ -18,14 +18,16 @@ import { headerOf, type PartNames } from "./header";
 import type { PartPlaces } from "../waterNav";
 import type { RegsInputs } from "./inputs";
 import { keepOf } from "./keep";
-import { buildLicence } from "./licence";
+import { withDocuments } from "./documents";
+import { buildLicence, onlyDocuments } from "./licence";
 import type { SalmonStripVM } from "../salmon";
 import type { Day, RegsPage, Who } from "./model";
-import { isTodayOf } from "./strip";
+import { dayPhrase, isTodayOf } from "./strip";
 import { makePlace } from "./place";
 import { settle } from "./settle";
 import { sheetOf } from "./sheets";
 import type { SheetKey } from "./sheetKey";
+import { sayPageDay } from "../dayWords";
 import { imperialDeep, type Units } from "../units";
 
 export interface RegsPageOpts {
@@ -56,7 +58,8 @@ function gearOf(inp: RegsInputs, gctx: ReturnType<typeof gearCtxOf>, anyway: boo
 }
 
 /** The whole page for one tap (T21: header + Keep). */
-export function buildRegsPage(inp: RegsInputs, opts: RegsPageOpts): RegsPage {
+export function buildRegsPage(given: RegsInputs, opts: RegsPageOpts): RegsPage {
+  const only = onlyDocuments(given, opts.who), inp = only ? withDocuments(given, only) : given;
   const place = makePlace(inp), settled = settle(inp, place), card = buildModel(inp, place, settled);
   const env = { place, settled, card, fish: opts.fish ?? FISH, today: opts.today, tot: opts.tot ?? "a" } as const;
   const keep = keepOf(inp, env);
@@ -82,28 +85,34 @@ export function buildRegsPage(inp: RegsInputs, opts: RegsPageOpts): RegsPage {
   };
   // T36: lazy and pure over the same inputs (a sheet is built when it is opened)
   const units = opts.units ?? "metric";
-  return { ...imperialDeep(page, units),
-           sheet: (key: SheetKey) => imperialDeep(sheetOf({ inp, page, today: opts.today, env }, key), units) };
+  // (T1670) the words say the page's day once, here: "today", or the day the reader picked
+  const when = dayPhrase(inp.day, opts.today, inp.calendarYear);
+  const said = <T>(v: T): T => imperialDeep(sayPageDay(v, when), units);
+  return { ...said(page), sheet: (key: SheetKey) => said(sheetOf({ inp, page, today: opts.today, env }, key)) };
 }
 
 /**
  * (T227, owner 2026-10-28) THE GEAR AND METHODS TABS ON A DAY THE GAME-FISH RULES CLOSE: the day's book gear rules as if
  * the water were open — they apply to salmon fishing there (owner: "bait and fly rules also apply to salmon"). Null
  * outside B.C., on tidal water, or where the day has no gear answer. `gearTabsFor` decides whether they are shown.
+ * (T1948) In the angler's `units`, as the page is: required, so no caller can leave feet and inches out.
  */
-export function gearIfFished(inp: RegsInputs, today: Day): { readonly gear: RegsPage["gear"]; readonly methods: RegsPage["methods"] } | null {
+export function gearIfFished(inp: RegsInputs, today: Day, units: Units): { readonly gear: RegsPage["gear"]; readonly methods: RegsPage["methods"] } | null {
   const edge = edgeKind(inp);
   if (edge === "outside" || edge === "tidal" || !gearAnswer(inp)) return null;
   const gctx = gearCtxOf(inp, { today, banner: null });
-  return { gear: gearOf(inp, gctx, true), methods: buildMethods(inp, gctx, true) };
+  return imperialDeep(sayPageDay({ gear: gearOf(inp, gctx, true), methods: buildMethods(inp, gctx, true) },
+                                 dayPhrase(inp.day, today, inp.calendarYear)), units);
 }
 
 /**
  * (T670 G5, owner 2026-11-12) THE LICENCE TAB ON A DAY THE GAME-FISH RULES CLOSE BUT SALMON IS OPEN: you need the licence
  * to fish salmon, so the tab is the open day's. Null outside B.C. (no key). `licenceTabFor` decides whether it is shown.
+ * (T1948) In the angler's `units`, as above.
  */
-export function licenceIfFished(inp: RegsInputs, who: Who): RegsPage["licence"] {
-  return buildLicence(inp, who, { closed: false, glossary: new Set(inp.statics.glossary.terms.map((t) => t.id)) });
+export function licenceIfFished(inp: RegsInputs, who: Who, today: Day, units: Units): RegsPage["licence"] {
+  return imperialDeep(sayPageDay(buildLicence(inp, who, { closed: false, glossary: new Set(inp.statics.glossary.terms.map((t) => t.id)) }),
+    dayPhrase(inp.day, today, inp.calendarYear)), units);
 }
 
 /**

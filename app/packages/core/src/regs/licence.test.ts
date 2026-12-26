@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { LicenceValue, ProfileAnswer } from "../answers.generated";
 import type { MayNeed, RegsInputs, RuleView } from "./inputs";
 import {
-  actTxt, buildLicence, licenceBlockLines, lx, mayWhyTxt, needLine, nymSays, patchNeeds, priceTxt, profileOf, whoTxt,
+  actTxt, buildLicence, licenceBlockLines, lx, mayWhyTxt, needLine, nymSays, onlyDocuments, patchNeeds, priceTxt, profileOf, whoTxt,
 } from "./licence";
 import type { NeedItemVM, Who } from "./model";
 import type { SpeciesBook } from "./names";
@@ -54,7 +54,7 @@ const U16_RES: ProfileAnswer = { documents: [], none_needed: true, requirements:
 
 /** the stored under-16 summary (pipeline licence.under_16_summary over the profiles above) */
 const U16: LicenceValue["under_16"] = [
-  { residency: "resident", label: "B.C. resident", none_needed: true, with_adult: null, buy: [], own_limit: true, says: "No licence or stamp needed …" },
+  { residency: "resident", label: "B.C. resident", none_needed: true, with_adult: null, buy: [], own_limit: true, says: "No licence or stamp needed, and you don’t have to fish with a licence holder. You keep your own limit." },
   { residency: "non_resident", label: "Canadian, other province", none_needed: false, with_adult: { who: "16 or older", counts: true },
     buy: [{ doc: "basic_licence", name: "Basic angling licence", prices: { year: 62.87, day: [22.86], eight_days: [41.15] } }], own_limit: true, says: "Fish with …" },
   { residency: "non_resident_alien", label: "From outside Canada", none_needed: false, with_adult: null, buy: [], own_limit: false, says: "No licence needed." }];
@@ -180,6 +180,24 @@ describe("buildLicence", () => {
   it("no paper line without the part's paper_licence rules", () => {
     expect(lines(buildLicence(INP({ paper: [] }), WHO.adult!, { closed: false, glossary: GLOSS })).map((l) => l[0])).toEqual(["needs", "lostlist lopen"]);
   });
+  // (T1970, isbug-r76-hand-1) a creek with no name has no part facts: its duties are read from its rule set and its stored year
+  const creek = (o: { hatchery?: string; reach?: number[]; trib?: number[] } = {}): RegsInputs => {
+    const rules: Record<number, unknown> = {
+      7: { f: { species: ["CH"], life_stage: "adult", record_retention: true }, species: ["CH"] },
+      8: { f: { species: ["ST"], origin: "hatchery", record_retention: true }, species: ["ST"] },
+      9: { f: { species: ["ST"], origin: "hatchery", take: 2 }, species: ["ST"] } };
+    const seg = (status: string) => ({ fish: { ST: { hatchery: { status }, wild: { status: "release" }, lead: null } } });
+    return { ...INP(), item: null, ruleset: { reach: o.reach ?? [9, 8, 7], trib: o.trib ?? [] },
+             rules: { get: (i: number) => rules[i] }, year: { rowsBySeg: [seg("closed"), null, seg(o.hatchery ?? "keep")] } } as unknown as RegsInputs;
+  };
+  const paper = (inp: RegsInputs) => lines(buildLicence(inp, WHO.adult!, { closed: false, glossary: GLOSS })).filter((l) => l[0] === "paper").map((l) => l[1]);
+  it("(T1970) a creek with no name: the same paper line, for a fish that may be kept there on some day", () => {
+    expect(paper(creek({ reach: [9], trib: [8] }))).toEqual(["Keep a hatchery steelhead? Carry your paper licence (16 and over) and record it right away."]);
+  });
+  it("(T1970) no line for a steelhead nobody may keep there all year; the adult chinook, which DFO sets, stays", () => {
+    expect(paper(creek({ hatchery: "release" }))).toEqual(["Keep an adult chinook? Carry your paper licence (16 and over) and record it right away."]);
+    expect(paper(creek({ hatchery: "closed", reach: [9, 8] }))).toEqual([]);
+  });
   it("under 16, non-resident: the youth box words the stored under_16 entry (who, counts, buy names, first price)", () => {
     const vm = buildLicence(INP(), WHO.u16_non!, { closed: false, glossary: GLOSS })!;
     expect(lines(vm).slice(0, 2)).toEqual([
@@ -199,9 +217,56 @@ describe("buildLicence", () => {
       "Basic angling licence ($62.87 a year · $22.86 a day · $41.15 for 8 days) + Steelhead stamp ($68.57 a year) + Classified Waters Licence ($22.86 a day) + Unpriced thing Or, for your own limit: what a 16+ angler buys",
       "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"]);
   });
+  // MUTATION: draw the box only where the child buys no document -> a child near Creston is told a permit is all they need
+  it("(T1658) under 16, non-resident, with a permit of their own to buy: the permit first, then both ways, the permit once", () => {
+    const permit = { doc: "salmon_stamp", name: "Creston Valley permit", prices: { year: 20 } };
+    const u = [{ ...U16[1]!, buy: [permit, ...U16[1]!.buy] }];
+    const over = { u16_non: { ...U16_NON, documents: [{ doc: "salmon_stamp", when: { act: "fishing" }, base: true, prices: { year: 20 } }] } } as never;
+    const vm = buildLicence(INP({ licence: { ...frame(over), under_16: u } }), WHO.u16_non!, { closed: false, glossary: GLOSS })!;
+    expect(lines(vm).slice(0, 2)).toEqual([
+      ["classbox youth", "Under 16: no licence needed if you fish with a licensed adult ⓘ Fish with someone 16 or older who holds what this fishing needs (Creston Valley permit, Basic angling licence). What you keep counts toward their limit. Or buy the Basic angling licence yourself to have your own limit."],
+      ["needs", "You need", "Conservation Surcharge Stamp for salmon ⓘ Needed to fish at all $20.00 a year",
+        "Nothing else, if you fish with a licensed adult (16 or older) What you keep counts toward their limit",
+        "Basic angling licence Or, for your own limit: what a 16+ angler buys $62.87 a year · $22.86 a day · $41.15 for 8 days",
+        "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"]]);
+  });
   it("under 16, resident (none needed): the box becomes the one 'You need' item; 'Nothing is required' is not said", () => {
     expect(lines(buildLicence(INP(), WHO.u16_res!, { closed: false, glossary: GLOSS }))).toEqual([["needs", "You need",
-      "No licence needed to fish here Anglers under 16 who live in B.C. don’t need a basic angling licence. The fishing rules and limits still apply."]]);
+      "No licence needed to fish here No licence or stamp needed, and you don’t have to fish with a licence holder. You keep your own limit. The fishing rules and limits still apply."]]);
+  });
+  // MUTATION: say the box's stamp dates to every angler -> a B.C. child reads "No licence needed" and "Steelhead Stamp needed" together
+  it("(T1672) under 16, resident, on a Classified Water with a stamp period: no word asks for a stamp; the box stays a box", () => {
+    const box = (over: object) => new Map(LICS).set(20, { entry_id: "r6:x", record_id: "x", kind: "designation", label: "Class II", placement: "on_designation",
+      fields: { classified: "II", unit_name: "Lakelse River", ...over }, prov: {} });
+    const dates = { steelhead_stamp_during: { when: { dates: [{ from: { month: 9, day: 1 }, to: { month: 5, day: 31 } }] } } };
+    const f = frame(), licence = { ...f, holds: { ...f.holds, designations: [20], stamp_period: true } } as LicenceValue;
+    const of = (who: Who, over: object) => lines(buildLicence(INP({ licence, lics: box(over), paper: [] }), who, { closed: false, glossary: GLOSS }));
+    const child = [["classbox", "Class II Classified Water ⓘ Licence unit: Lakelse River."], ["needs", "You need",
+      "No licence needed to fish here No licence or stamp needed, and you don’t have to fish with a licence holder. You keep your own limit. The fishing rules and limits still apply."]];
+    expect(of(WHO.u16_res!, dates)).toEqual(child);
+    expect(of(WHO.u16_res!, { steelhead_stamp_waived: true })).toEqual(child);
+    expect(of(WHO.adult!, dates)[0]![1]).toContain("Steelhead Stamp needed");
+  });
+  it("(T1672) onlyDocuments: none for a B.C. child, the permit alone near Creston; null for an adult and a visiting child", () => {
+    const permit = { ...U16_RES, none_needed: false, documents: [{ doc: "creston_permit", when: { act: "fishing" }, base: true, prices: {} }] } as never;
+    const of = (who: Who, over = {}) => { const d = onlyDocuments(INP({ licence: frame(over) }), who); return d && [...d]; };
+    expect([of(WHO.u16_res!), of(WHO.u16_res!, { u16_res: permit }), of(WHO.adult!), of(WHO.u16_non!)]).toEqual([[], ["creston_permit"], null, null]);
+  });
+  // MUTATION: leave the 16+ answer's other documents out -> a visiting child buys the basic licence and keeps a salmon with no stamp
+  it("(T1672) under 16, non-resident: the own limit says the 16+ answer's other documents and the book's terms of what is bought", () => {
+    const TERM = "Each licence may not exceed 8 consecutive days.";
+    const lics = new Map(LICS).set(12, { entry_id: "zp:cwl", record_id: "cwl_non_resident", kind: "licence_terms", label: "per day", verbatim: TERM, fields: { document: "classified_waters_licence" }, prov: {} });
+    const cw = { doc: "classified_waters_licence", when: { act: "fishing" }, base: true, prices: { day: [22.86] } };
+    const adult_non = { ...ADULT, documents: [{ ...BASIC, prices: { year: 62.87 } }, cw, ...ADULT.documents.slice(1)],
+      requirements: [...ADULT.requirements, { req: 1, when: { act: "fishing" }, paths: [{ need: ["classified_waters_licence"] }], terms: [12] }] } as never;
+    const u = [{ ...U16[1]!, buy: [{ doc: "basic_licence", name: "Basic angling licence", prices: { year: 62.87 } }, { doc: "classified_waters_licence", name: "Classified Waters Licence", prices: { day: [22.86] } }] }];
+    const vm = buildLicence(INP({ licence: { ...frame({ adult_non }), under_16: u }, lics }), WHO.u16_non!, { closed: false, glossary: GLOSS })!;
+    expect(lines(vm)[1]).toEqual(["needs", "You need", "Nothing, if you fish with a licensed adult (16 or older) What you keep counts toward their limit",
+      `Basic angling licence ($62.87 a year) + Classified Waters Licence ($22.86 a day) Or, for your own limit: what a 16+ angler buys From the B.C. Synopsis: ${TERM}`,
+      "For your own limit you also need:",
+      "Steelhead Conservation Surcharge Stamp ⓘ Only if you fish for steelhead, even to release them $28.57 a year",
+      "Conservation Surcharge Stamp for salmon ⓘ Only if you keep salmon (not kokanee) $17.14 a year",
+      "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"]);
   });
   it("a profile with no requirement and nothing needed: 'This angler needs nothing here.'", () => {
     const vm = buildLicence(INP(), WHO.adult_alien!, { closed: false, glossary: GLOSS })!;
@@ -281,6 +346,14 @@ describe("T670 (owner 2026-11-12, 'Show the fee only'): the basic licence shows 
     expect(needLine(it_)).toBe(`Basic angling licence Needed to fish at all $41.15 a year · $11.43 a day · $22.86 for 8 days ${LIC.BOOK_TERMS} ${FEE}`);
     expect(JSON.stringify(it_)).not.toContain("one annual");
   });
+  // MUTATION: read no answer for people of 65 and over -> the p.5 price is nowhere in the app (T1674, kinds-3)
+  it("(T1674) the price for people of 65 and over, from their own stored answer, after the disabled fee; none where it is this angler's own price, none for a non-resident", () => {
+    const old = (year: number): Record<number, ProfileAnswer> => ({ [slot("resident/16_plus/non_guided/none")]: PLAIN, [slot("resident/16_plus/non_guided/disabled")]: DISABLED,
+      [slot("resident/16_plus/non_guided/aged_65_plus")]: { ...PLAIN, documents: [{ ...BASIC, prices: { year } }] } });
+    expect(basicOf(WHO.adult!, LICS_B, old(5.71)).book).toEqual([FEE, "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71."]);
+    expect(basicOf(WHO.adult!, LICS_B, old(41.15)).book).toEqual([FEE]);
+    expect(basicOf(WHO.adult_non!, LICS_B, { ...old(5.71), [slot("non_resident/16_plus/non_guided/none")]: { ...ADULT_NON, requirements: [basicReq([13])] } }).book).toEqual([]);
+  });
   it("a non-resident has no fee line (the sentence is for B.C. residents)", () => {
     expect(basicOf(WHO.adult_non!, LICS_B, { [slot("non_resident/16_plus/non_guided/none")]: { ...ADULT_NON, requirements: [basicReq([13])] } }).book).toEqual([]);
   });
@@ -349,6 +422,27 @@ describe("T789 G8 (owner 2026-11-17 'Yes, ship it'): the closures to the non-res
     expect(notes(vmOf(WHO.adult_alien!))).toEqual([]);
     expect(lines(vmOf(WHO.adult_alien!, null))).toEqual(before);
     expect(lines(vmOf(WHO.adult_alien!, []))).toEqual(before);
+  });
+});
+
+describe("(T1879) the Bella Coola's licence, not needed until steelhead fishing reopens, is said once on the Licence tab", () => {
+  const SLEEPS = { entry_id: "r5:bella_coola@5-8", record_id: "bella_coola", kind: "designation", label: "Class II", verbatim: "", placement: "sections",
+    fields: { classified: "II", unit_name: "Atnarko/Bella Coola Rivers", suspended_while: [{ rule_id: "r13", verbatim: "not required until reopened to steelhead fishing" }] },
+    period: { kind: "dates", dates: [{ from_month: 3, from_day: 1, to_month: 5, to_day: 31 }], says: "Classified (Class II) Mar 1-May 31" }, prov: {} };
+  const tab = (who: Who, designations: number[] = []) => {
+    const f = frame({ adult_alien: ADULT_NON }), lics = new Map(LICS).set(46, SLEEPS);
+    const licence = { ...f, holds: { ...f.holds, designations, considered: [46] } } as LicenceValue;
+    return lines(buildLicence({ ...INP({ licence, lics, paper: [] }), day: { month: 4, day: 1 } } as RegsInputs, who, { closed: false, glossary: GLOSS }));
+  };
+  const SAID = ["scopenote", "Class II water · Mar 1–May 31 · no Classified Waters Licence needed until steelhead fishing reopens."];
+  it("before the list of what you need, for every angler of 16 or more", () => {
+    expect(tab(WHO.adult!).slice(0, 2).map((l) => l[0])).toEqual(["scopenote", "needs"]);
+    expect(tab(WHO.adult!)[0]).toEqual(SAID);
+    expect(tab(WHO.adult_alien!)[0]).toEqual(SAID);
+  });
+  it("not for a child, and not once the licence is in force again", () => {
+    expect(tab(WHO.u16_res!).filter((l) => l[0] === "scopenote")).toEqual([]);
+    expect(tab(WHO.adult!, [46]).filter((l) => l[0] === "scopenote")).toEqual([]);
   });
 });
 

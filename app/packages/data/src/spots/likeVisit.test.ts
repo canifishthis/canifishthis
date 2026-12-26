@@ -1,6 +1,6 @@
 /** T51: the inputs to "Like your visit?" — whole values, LOCAL timestamps. */
 import { describe, expect, it } from "vitest";
-import { likeDays } from "@app/core";
+import { likeAgeLine, likeDays } from "@app/core";
 import { comingConditions, fetchLike, flowAhead, NOTHING_FETCHED, readLike, visitConditions, visitHour, writeLike,
          type LikeFetched, type WeatherAhead } from "./likeVisit";
 import { openMeteo } from "./weather";
@@ -131,6 +131,9 @@ describe("T171 — the strip's coming days on a republished feed", () => {
                                                                          c.flowLowWater ?? null])).toEqual([
       ["2026-10-23", 0.05, null, null], ["2026-10-24", 0.05, "CLEVER", false], ["2026-10-25", 0.06, "CLEVER", false],
       ["2026-10-26", 0.07, "CLEVER", false], ["2026-10-27", 0.08, "CLEVER", false]]);
+    // (T1951) it is kept as fetched now: read from the feed that never hands out the saved index early
+    const early = { index: async () => null, toKeep: () => ({ index: async () => idx }) };
+    expect((await fetchLike(spot, NOTHING_FETCHED, { feed: early }, AT)).fetched).toEqual(fetched);
   });
 });
 
@@ -154,18 +157,13 @@ describe("comingConditions", () => {
   });
 });
 
-describe("comingConditions — a day no forecast reaches carries today's reading (T284)", () => {
+describe("comingConditions — a day no forecast reaches has no flow (T1989, owner 2026-12-25 \"Only the weather\")", () => {
   const ahead: WeatherAhead = { days: [], hours: [] };
-  it("flow from the reading now, marked carried, only where the station has a reading; else null (weather only)", () => {
+  it("today keeps the reading now, a forecast day its forecast; every other day none, never today's again", () => {
     const f: LikeFetched = { weather: ahead, weatherAt: NOW, flowAt: NOW, flowNow: "2026-10-22",
       flow: { "2026-10-22": 0.5, "2026-10-23": 0.55 } };
-    const got = comingConditions(f, likeDays(NOW), "09:00");
-    expect(got.map((c) => [c.date, c.flow, c.flowCarried ?? false])).toEqual([
-      ["2026-10-22", 0.5, false], ["2026-10-23", 0.55, false], ["2026-10-24", 0.5, true], ["2026-10-25", 0.5, true],
-      ["2026-10-26", 0.5, true]]);
-    // a station with no reading at all: nothing to carry, nothing marked
-    const none = comingConditions({ ...f, flow: { "2026-10-22": null }, flowNow: "2026-10-22" }, likeDays(NOW), "09:00");
-    expect(none.map((c) => [c.flow, c.flowCarried ?? false])).toEqual(Array(5).fill([null, false]));
+    expect(comingConditions(f, likeDays(NOW), "09:00").map((c) => [c.date, c.flow])).toEqual([
+      ["2026-10-22", 0.5], ["2026-10-23", 0.55], ["2026-10-24", null], ["2026-10-25", null], ["2026-10-26", null]]);
     expect(comingConditions({ ...f, flow: null, flowNow: null }, likeDays(NOW), "09:00").map((c) => c.flow))
       .toEqual(Array(5).fill(null));
   });
@@ -193,13 +191,23 @@ describe("fetchLike — both halves over the last fetched", () => {
       fetchedAt: new Date(2026, 9, 21, 18).toISOString(),
       stations: { "08MH016": { percentile: 0.4, discharge: 0.4, ahead: { "1": { discharge: 0.45 } } } } }) } }, NOW);
     expect([got.fetched.flowNow, got.fetched.flow]).toEqual(["2026-10-21",
-      everyDay("2026-10-21", { "2026-10-21": 0.4, "2026-10-22": 0.45 })]);
+      { ...everyDay("2026-10-22", { "2026-10-23": 0.45 }), "2026-10-21": 0.4 }]);   // (T1689) its days ahead count from now
   });
 
   it("offline: the last fetched kept with its own age, and said offline", async () => {
     const got = await fetchLike(spot, had, { weather: { ahead: async () => null },
                                              feed: { index: async () => { throw new Error("offline"); } } }, NOW);
     expect(got).toEqual({ offline: true, fetched: had });
+  });
+
+  it("(T2030) first opened with no signal: the flow of the saved index is as old as that index, never 'just now'", async () => {
+    const days = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
+    const open = (fetchedAt: string) => fetchLike(spot, NOTHING_FETCHED, { weather: { ahead: async () => null },
+      feed: { index: async () => ({ fetchedAt, stations: { "08MH016": { percentile: 0.4, discharge: 0.4 } } }) } }, NOW);
+    const line = async (fetchedAt: string) => { const got = await open(fetchedAt); return likeAgeLine(got.fetched.flowAt, NOW, got.offline); };
+    expect(await line(days(3))).toBe("Offline: showing the forecast checked 3d ago.");
+    // a phone whose clock is behind: the index is of a time still to come
+    expect(await line(days(-1))).toBe("Offline: showing the forecast checked just now.");
   });
 });
 

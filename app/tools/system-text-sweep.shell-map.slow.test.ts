@@ -52,8 +52,8 @@ vi.mock("react-native", async (importOriginal) => {
 // (T1194) the gauge page's release facts: long water names and every trust word, so the page's rows are laid out at their widest
 vi.mock("@app/ui", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@app/ui")>()),
-  useGaugePage: () => ({ state: "ready", error: null, value: { station: "08MH024", name: "Fraser River at Mission", tidal: true, backwater: false, diversion: false,
-    serves: [] } }),   // (T1560) a gauge on a water opens that water's card, so the page is a gauge on no water
+  useGaugePage: () => ({ lost: false, again: () => {}, page: { state: "ready", error: null, value: { station: "08MH024", name: "Fraser River at Mission", tidal: true, backwater: false, diversion: false,
+    serves: [] } } }),   // (T1560) a gauge on a water opens that water's card, so the page is a gauge on no water
 }));
 // no WebGL in jsdom: the map itself is blank, the screen around it (rail, switch, legend, day bar) is the app's
 vi.mock("@app/map", async (importOriginal) => {
@@ -65,7 +65,7 @@ vi.mock("@app/map", async (importOriginal) => {
     useEffect(() => { if (p.lookKey !== undefined) p.onLookDrawn?.(p.lookKey); }, [p.lookKey, p.onLookDrawn]);
         // a one-pixel press target standing for "a tap on a stream" (no text, so it is no part of what is measured)
     return h(View, { testID: "map-canvas", style: { flex: 1, backgroundColor: (globalThis as unknown as { __T1203_CANVAS: string }).__T1203_CANVAS } },
-             h(Pressable, { accessibilityRole: "button", accessibilityLabel: "tap a stream", onPress: () => { void p.onPressFeature?.("streams", 15); }, style: { width: 1, height: 1 } }));
+             h(Pressable, { accessibilityRole: "button", accessibilityLabel: "tap a stream", onPress: () => { void p.onPressFeature?.("streams", 16); }, style: { width: 1, height: 1 } }));
   };
   return { ...(await importOriginal<typeof import("@app/map")>()), Map };
 });

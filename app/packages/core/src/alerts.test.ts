@@ -6,12 +6,12 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  ALERT_STALE_MS, alertContextLine, alertLine, alertListLine, alertNotification, alertSummary, evaluateAlert,
-  evaluateAlerts, findGauges, hasRecord, migrateAlertRule, newestReading, normalRangeOf, parseAlertValue,
-  percentileByDay, percentileOk, rearmMargin, refreshAlertLines, readingDay, runLine, thresholdAt, NOTIFY_WORDS, UPDATE_DOWNLOAD_NOTE, UPDATE_READY_NOTE,
+  ALERT_SILENT_TELL_MS, ALERT_STALE_MS, alertCannotRing, alertContextLine, alertBrief, alertLine, alertListLine, alertNotification, alertRowLines, alertSilentNotification, alertStepped, dayLevelName, evaluateAlert,
+  evaluateAlerts, gaugeSearch, hasRecord, migrateAlertRule, newestReading, normalRangeOf, parseAlertValue,
+  ALERT_QUIET_MS, PERCENTILE_PRESETS, percentileByDay, percentileOk, rearmMargin, refreshAlertLines, readingDay, runLine, silentGauge, thresholdAt, NOTIFY_WORDS, UPDATE_DOWNLOAD_NOTE, UPDATE_READY_NOTE,
   type AlertReading, type AlertRuleState, type AlertThreshold, type GaugeAlertRule,
 } from "./alerts";
-import { levelName } from "./standing";
+import { figureIn, levelName } from "./standing";
 import { calendarDayOfYear } from "./day";
 import { ordinal, percentileInBand, valueAtPercentile, type Band } from "./flow";
 
@@ -44,7 +44,7 @@ describe("crossing a value (T527: edge-triggered, like a price alert)", () => {
   });
 
   it("the line itself is not past it: above needs > the line, below needs < the line (mutation: >= / <=)", () => {
-    expect(walk(rule(), [40, 50, 50.01])).toEqual([false, false, true]);
+    expect(walk(rule(), [40, 50, 50.06])).toEqual([false, false, true]);   // (T1969) as it is shown: 50.1
     expect(walk(rule({ direction: "below", threshold: value(10) }), [12, 10, 9.99])).toEqual([false, false, true]);
   });
 
@@ -72,9 +72,16 @@ describe("crossing a value (T527: edge-triggered, like a price alert)", () => {
     expect(walk(lake, [530, 531.8, 531.68, 531.8, 531.6, 531.8, 530.2, 532])).toEqual([false, true, false, false, false, true, false, true]);
   });
 
-  it("the margin: for flow 2 % of the line, never under a floor; for level 3 cm whatever the line", () => {
+  it("(T1962) a small creek: the alert rings again for the flood after the flow went back under its line", () => {
+    const creek = rule({ threshold: { kind: "value", value: 0.06 } });   // Theodosia River's days: the 0.05 m³/s step was most of the creek
+    expect(walk(creek, [0.05, 0.07, 0.0595, 0.07, 0.017, 23])).toEqual([false, true, false, false, false, true]);
+    expect(walk(rule({ direction: "below", threshold: { kind: "value", value: 0.03 } }), [0.05, 0.02, 0.04, 0.02])).toEqual([false, true, false, true]);
+    expect(walk(rule({ threshold: { kind: "value", value: 0 } }), [0, 0.2, 0, 0.2])).toEqual([false, true, false, true]);
+  });
+
+  it("the margin: for flow 2 % of the line; for level 3 cm whatever the line", () => {
     expect(rearmMargin("discharge", 50)).toBe(1);
-    expect(rearmMargin("discharge", 1)).toBe(0.05);   // 2 % = 0.02, the floor wins
+    expect(rearmMargin("discharge", 1)).toBe(0.02);
     expect([0, 1.2, 531.7].map((v) => rearmMargin("level", v))).toEqual([0.03, 0.03, 0.03]);
     expect(rearmMargin("discharge", -100)).toBe(2);
   });
@@ -110,6 +117,74 @@ describe("crossing a value (T527: edge-triggered, like a price alert)", () => {
 /** An envelope that is the same every day except a step on one day, so a day off by one shows. */
 const BAND: Band = [10, 20, 40, 60, 80];
 const yearOf = (f: (day: number) => Band | null): (Band | null)[] => Array.from({ length: 366 }, (_, i) => f(i + 1));
+
+describe("(T1996) quiet for 12 hours after a ring, unless the water rises a lot", () => {
+  /** One alert through its checks, `[hours, reading]` each: the hours it rang at. */
+  const rings = (r: GaugeAlertRule, readings: readonly (readonly [number, number])[], first: AlertRuleState = { past: false }): number[] => {
+    let states: Readonly<Record<string, AlertRuleState>> = { r1: first };
+    return readings.filter(([h, v]) => {
+      const e = evaluateAlerts([r], states, () => ({ at: iso(h * 60), value: v }), T0 + h * 3_600_000);
+      states = e.states;
+      return e.fire.length > 0;
+    }).map(([h]) => h);
+  };
+  const flow = (line: number, o: Partial<GaugeAlertRule> = {}) => rule({ threshold: value(line), ...o });
+  const level = (line: number) => rule({ quantity: "level", threshold: value(line) });
+
+  it("a river that sways over the line rings once in 12 hours, at the 12th hour again (mutation: < / <=)", () => {
+    const sway = Array.from({ length: 30 }, (_, i) => [i + 1, i % 2 ? 3.1 : 4.9] as const);   // the Stellako, 2026-12-22 to 25
+    expect(rings(flow(4), sway)).toEqual([1, 13, 25]);
+    expect(rings(flow(4), [[0, 5], [1, 3], [11.99, 5]])).toEqual([0]);
+    expect(rings(flow(4), [[0, 5], [1, 3], [12, 5]])).toEqual([0, 12]);
+    expect(ALERT_QUIET_MS).toBe(12 * 3_600_000);
+  });
+
+  it("a lake whose water sways 10 cm rings once in 12 hours", () => {
+    expect(rings(level(1.4), Array.from({ length: 12 }, (_, i) => [i, i % 2 ? 1.36 : 1.46] as const))).toEqual([0]);
+  });
+
+  it("twice the flow it last rang on rings in the quiet hours; just under does not", () => {
+    expect(rings(flow(4), [[0, 5], [1, 3], [2, 10]])).toEqual([0, 2]);
+    expect(rings(flow(4), [[0, 5], [1, 3], [2, 9.9]])).toEqual([0]);
+    // a ring just over the line, the line moved up since: twice the line
+    expect(rings(flow(6), [[1, 11.9]], { past: false, firedAt: T0, rang: 5 })).toEqual([]);
+    expect(rings(flow(6), [[1, 12]], { past: false, firedAt: T0, rang: 5 })).toEqual([1]);
+  });
+
+  it("30 cm more than the level it last rang on rings in the quiet hours; just under does not", () => {
+    expect(rings(level(1.2), [[0, 1.25], [1, 1.1], [2, 1.55]])).toEqual([0, 2]);
+    expect(rings(level(1.2), [[0, 1.25], [1, 1.1], [2, 1.549]])).toEqual([0]);
+    expect(rings(level(531.7), [[0, 531.8], [1, 531.6], [2, 532.1]])).toEqual([0, 2]);   // a height above the sea
+  });
+
+  it("a crossing that was not told rings once the water has risen a lot, also after the 12 hours; not at their end by itself", () => {
+    // the Bull River near Wardner, 2026-12-23 12:00 to 12-24 07:00, line 3.49
+    expect(rings(flow(3.49), [[0, 3.63], [5, 3.31], [8, 3.67], [10, 5.36], [11, 6.19], [13, 4.85], [18, 6.11], [18.5, 10.4], [19, 9.89]])).toEqual([0, 18.5]);
+    expect(rings(flow(4), [[0, 5], [1, 3], [2, 5], [12, 5], [20, 6]])).toEqual([0]);
+  });
+
+  it("each big rise starts its own 12 hours, and the next is measured from it", () => {
+    expect(rings(flow(4), [[0, 5], [1, 3], [2, 10], [3, 3], [4, 19], [5, 3], [6, 20], [7, 3], [17, 5], [18, 3], [19, 5]])).toEqual([0, 2, 6, 19]);
+  });
+
+  it("water that never went back rings no more, however high: the alert is not ready again", () => {
+    expect(rings(flow(4), [[0, 5], [1, 30], [14, 60]])).toEqual([0]);
+  });
+
+  it("an alert for water going below is quiet for the 12 hours, with no exception", () => {
+    expect(rings(flow(4, { direction: "below" }), [[0, 3], [1, 5], [2, 0.1], [3, 5], [12, 3]])).toEqual([0, 12]);
+  });
+
+  it("an alert from before this keeps its last ring: quiet from it, a big rise measured from the line", () => {
+    const old = { past: false, firedAt: T0 };
+    expect(rings(flow(4), [[1, 7.9], [2, 8]], old)).toEqual([2]);
+    expect(rings(flow(0), [[1, 0.2]], old)).toEqual([]);        // twice nothing is nothing
+  });
+
+  it("a phone's clock set back keeps nothing quiet", () => {
+    expect(rings(flow(4), [[1, 5]], { past: false, firedAt: T0 + 48 * 3_600_000 })).toEqual([1]);
+  });
+});
 
 describe("the value at a percentile (flow.ts, one formula with the chart's ranking)", () => {
   it("is the knot itself at p10 / p25 / p50 / p75 / p90", () => {
@@ -177,10 +252,10 @@ describe("a percentile for the day: the line moves with the date (T527)", () => 
     };
   }
 
-  it("crossing above a rising season's 8 in 10 days lower, re-armed when the line moves up past the margin", () => {
+  it("crossing above a rising season's more than 8 of 10 days, re-armed when the line moves up past the margin", () => {
     const check = checker(rule({ threshold: p75() }));     // the line on day d is 0.6 d
     expect(check(day(311, 180))).toEqual([false, 186.6]);   // under the line: sets the side
-    expect(check(day(312, 188))).toEqual([true, 187.2]);    // crossed above that day's 8 in 10 days lower
+    expect(check(day(312, 188))).toEqual([true, 187.2]);    // crossed above that day's more than 8 of 10 days
     expect(check(day(313, 188))).toEqual([false, 187.8]);   // still above: not again
     expect(check(day(316, 188))).toEqual([false, 189.6]);   // under the line now, but inside the margin (185.81): not re-armed
     expect(check(day(317, 199))).toEqual([false, 190.2]);   // so this is no new crossing
@@ -204,6 +279,19 @@ describe("a percentile for the day: the line moves with the date (T527)", () => 
     const e = evaluateAlert(r, st, { at: "2026-11-09T12:00:00-08:00", value: 99 }, Date.parse("2026-11-09T12:10:00-08:00"));
     expect(e).toEqual({ state: { ...st, seenAt: "2026-11-09T12:00:00-08:00", skipped: "no-record", skippedSince: Date.parse("2026-11-09T12:10:00-08:00") },
                         due: false, line: null, skipped: "no-record" });
+  });
+
+  it("(T1760) an alert its gauge can no longer ring says so, only while it is on and while that stands", () => {
+    const r = rule({ quantity: "level", threshold: { kind: "percentile", pct: 50, byDay: percentileByDay(yearOf(() => BAND), 50) } });
+    const at = "2026-11-09T12:00:00-08:00", now = Date.parse("2026-11-09T12:10:00-08:00");
+    const off = evaluateAlert(r, null, { at, value: 99 }, now, true);
+    expect([off.due, off.skipped, alertCannotRing(r, off.state)])
+      .toEqual([false, "off-record", "This alert cannot ring. This gauge has no past data on its level."]);
+    expect(silentGauge(off.state)).toBe(false);
+    expect(alertCannotRing({ on: false }, off.state)).toBeNull();
+    // the gauge compares again: the line goes. One day with no line is not "cannot ring"
+    expect(alertCannotRing(r, evaluateAlert(r, off.state, { at, value: 99 }, now).state)).toBeNull();
+    expect(alertCannotRing(r, { past: null, skipped: "no-record", skippedSince: now })).toBeNull();
   });
 
   it("presets and custom: whole numbers 10..90 only", () => {
@@ -264,7 +352,7 @@ describe("every alert, one check", () => {
     const reading = { at: iso(15), value: 55 };
     const e = evaluateAlerts([a, b, off], states, () => reading, T0 + 15 * 60_000);
     expect(e.fire).toEqual([{ rule: a, reading, line: 50 }]);
-    expect(e.states.r1).toEqual({ past: true, at: iso(15), value: 55, firedAt: T0 + 15 * 60_000 });
+    expect(e.states.r1).toEqual({ past: true, at: iso(15), value: 55, firedAt: T0 + 15 * 60_000, rang: 55 });
     expect(e.states.r2).toEqual({ past: false, at: iso(15), value: 55 });
     expect("r3" in e.states).toBe(false);
   });
@@ -336,18 +424,25 @@ describe("the words (whole strings, AGENTS 33)", () => {
   it("ordinals and percentile names", () => {
     expect([1, 2, 3, 4, 10, 11, 12, 13, 21, 22, 23, 25, 75, 90].map(ordinal))
       .toEqual(["1st", "2nd", "3rd", "4th", "10th", "11th", "12th", "13th", "21st", "22nd", "23rd", "25th", "75th", "90th"]);
-    expect([levelName(50), levelName(75), levelName(10)]).toEqual(["the middle level", "the level higher than 8 days in 10", "the level lower than 9 days in 10"]);
+    expect([levelName(50), levelName(75), levelName(10)]).toEqual(["the middle level for this time of year", "the level that 8 of 10 days are under at this time of year", "the level that 9 of 10 days are over at this time of year"]);
     expect(readingDay("2026-11-09T07:00:00-08:00")).toBe("Nov 9");
   });
 
   it("an alert's line and its list line", () => {
     expect(alertLine(rule())).toBe("Flow crosses above 50 m³/s");
     expect(alertLine(rule({ quantity: "level", direction: "below", threshold: value(1.25) }))).toBe("Level crosses below 1.25 m");
-    expect(alertLine(pct(75))).toBe("Flow crosses above the level higher than 8 days in 10 for the day");
-    expect(alertLine(pct(50, "below"))).toBe("Flow crosses below the middle level for the day");
+    expect(alertLine(pct(75))).toBe("Flow crosses above the level that 8 of 10 days are under at this time of year");
+    expect(alertLine(pct(50, "below"))).toBe("Flow crosses below the middle level for this time of year");
     expect(alertListLine(rule(), { past: true, firedAt: Date.parse("2026-11-05T14:05:00-07:00") }))
       .toBe("Chilliwack River at Vedder Crossing · Flow crosses above 50 m³/s · last fired 2026-11-05 at 14:05 PT");
     expect(alertListLine(rule(), null)).toBe("Chilliwack River at Vedder Crossing · Flow crosses above 50 m³/s · not fired yet");
+    const silent = { past: null, skipped: "missing", skippedSince: Date.parse("2026-11-05T14:05:00-07:00") } as const;
+    expect([alertListLine(rule(), silent), alertCannotRing(rule(), silent)])
+      .toEqual(["Chilliwack River at Vedder Crossing · Flow crosses above 50 m³/s · not fired yet · gauge not reporting since 2026-11-05 at 14:05 PT", null]);
+    // (T1769) a closed gauge: said under the line, and no "since" (that is only when the app first looked)
+    expect([alertListLine(rule(), silent, true), alertCannotRing(rule(), silent, true), alertCannotRing(rule({ on: false }), silent, true)])
+      .toEqual(["Chilliwack River at Vedder Crossing · Flow crosses above 50 m³/s · not fired yet",
+                "This alert cannot ring. This gauge does not report any more.", null]);
     expect(alertListLine(rule({ on: false }), { past: true, firedAt: 1 })).toBe("Chilliwack River at Vedder Crossing · Flow crosses above 50 m³/s · off");
   });
 
@@ -391,25 +486,94 @@ describe("the words (whole strings, AGENTS 33)", () => {
       "Capilano River: flow alert", "Capilano River: flow alert", "Capilano River: flow alert"]);
   });
 
-  it("the editor's one plain line: what happens, when it is ready again, a moving line, already past", () => {
+  it("(T1968) the short form's last line: what happens, a number that moves with the date, already past", () => {
     const v = rule({ stationName: "Vedder Crossing" });
-    expect(alertSummary(v)).toBe("You get one notification each time the flow at Vedder Crossing crosses above 50 m³/s. "
-      + "The alert is ready again after the flow goes back below the line.");
-    expect(alertSummary(v, { value: 62, at: iso(0) })).toBe("You get one notification each time the flow at Vedder Crossing "
-      + "crosses above 50 m³/s. The alert is ready again after the flow goes back below the line. The flow is above the line now (62 m³/s). "
-      + "You get the first notification after the flow goes back below the line, then crosses above it again.");
-    expect(alertSummary(v, { value: 40, at: iso(0) })).toBe(alertSummary(v));
-    const p = { ...pct(50, "below"), stationName: "Vedder Crossing" };
-    expect(alertSummary(p, { value: 50, at: "2026-11-09T07:00:00-08:00" })).toBe("You get one notification each time the flow "
-      + "at Vedder Crossing crosses below the middle level for the day. The line changes with the date. The app works out the line for each day from the gauge's past data. For Nov 9, the line is 40 m³/s. "
-      + "The alert is ready again after the flow goes back above the line.");
-    expect(alertSummary(p)).toBe("You get one notification each time the flow at Vedder Crossing crosses below the middle level "
-      + "for the day. The line changes with the date. The app works out the line for each day from the gauge's past data. The alert is ready again after the flow goes back above the line.");
+    expect(alertBrief(v)).toBe("You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
+    expect(alertBrief(v, { value: 62, at: iso(0) })).toBe("The flow is already above this. You get a notification after it goes below and then above again.");
+    expect(alertBrief(v, { value: 40, at: iso(0) })).toBe("You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
+    // (T1998) where the tide moves the water, one moment of it does not say that the average is already past
+    expect(alertBrief(v, { value: 62, at: iso(0) }, true)).toBe(alertBrief(v));
+    const p = pct(50, "below");
+    expect(alertBrief(p, { value: 50, at: "2026-11-09T07:00:00-08:00" })).toBe("The number changes with the date. For Nov 9 it is 40 m³/s. You get a notification when it goes below. If it goes below again in the next 12 hours, you do not get one.");
+    expect(alertBrief(p, { value: 30, at: "2026-11-09T07:00:00-08:00" })).toBe("The number changes with the date. For Nov 9 it is 40 m³/s. The flow is already below this. "
+      + "You get a notification after it goes above and then below again.");
+    expect(alertBrief(p)).toBe("The number changes with the date. You get a notification when it goes below. If it goes below again in the next 12 hours, you do not get one.");
+  });
+
+  it("(T1969) a typed line rings only when the number shown is past it: 2.49 on a line of 2.49 is quiet, 2.50 rings", () => {
+    const at249 = rule({ quantity: "level", threshold: value(2.49) }), low = { ...at249, direction: "below" as const };
+    expect([walk(at249, [2.4, 2.4921, 2.4949, 2.495]), walk(low, [2.6, 2.4899, 2.4851, 2.4849])]).toEqual([
+      [false, false, false, true], [false, false, false, true]]);
+    expect(walk(rule({ threshold: value(52.5) }), [52, 52.54, 52.56])).toEqual([false, false, true]);
+    // the notice of the ring says two numbers that fit together
+    expect(alertNotification(at249, { at: iso(0), value: 2.495 }).body).toContain("Now 2.50 m");
+    // set on the number the form fills in, with the exact reading a little over it: not past yet, so the first rise rings
+    expect(alertBrief(at249, { value: 2.4921, at: iso(0) })).toBe("You get a notification when it goes above. If it goes above again in the next 12 hours, you get one only if the water rose a lot.");
+  });
+
+  it("(T1969) a line too small to be shown still rings; a level for the day, which says no number, is compared as it is", () => {
+    expect(walk(rule({ direction: "below", threshold: value(0.004) }), [0.02, 0.003])).toEqual([false, true]);
+    expect(walk(rule({ threshold: { kind: "percentile", pct: 75, byDay: Array(366).fill(60.1) } }), [59, 60.12])).toEqual([false, true]);
+  });
+
+  it("(T1990) the gauge sends its other quantity now: the row and the one notice say so, never that the gauge is silent", () => {
+    const flow = rule({ stationName: "Blueberry River Below Aitken Creek", water: null }), level = { ...flow, id: "r2", quantity: "level" as const };
+    const DAY = ALERT_SILENT_TELL_MS, other = (hours: number, now: number) => () => ({ at: new Date(now - hours * 3_600_000).toISOString(), value: 1.2 });
+    const run = (r: GaugeAlertRule, st: Record<string, AlertRuleState>, now: number, o: () => AlertReading | null) => evaluateAlerts([r], st, () => null, now, () => false, o);
+    const first = run(flow, {}, T0, other(1, T0)), day = run(flow, first.states, T0 + DAY, other(1, T0 + DAY));
+    expect(alertRowLines(flow, first.states.r1).status).toBe("This gauge sends no flow now, only its water level.");
+    expect(alertListLine(flow, first.states.r1)).toBe("Blueberry River Below Aitken Creek · Flow crosses above 50 m³/s · not fired yet · This gauge sends no flow now, only its water level.");
+    expect(day.silent.map((r) => alertSilentNotification(r, day.states[r.id]!))).toEqual([{ title: "Blueberry River Below Aitken Creek: flow alert",
+      body: "This gauge sends no flow now, only its water level. So this alert cannot be checked. It is checked again as soon as the gauge sends its flow. Gauge: Blueberry River Below Aitken Creek." }]);
+    expect(alertRowLines(level, run(level, {}, T0, other(1, T0)).states.r2).status).toBe("This gauge sends no water level now, only its flow.");
+    // the other one goes quiet too (6 hours is still now): the gauge is silent, since it was first seen so
+    expect([6, 7].map((h) => run(flow, first.states, T0, other(h, T0)).states.r1!.other ?? null)).toEqual([true, null]);
+    expect(alertRowLines(flow, run(flow, first.states, T0, () => null).states.r1).status).toBe("Gauge not reporting since 2026-11-05 at 12:00 PT");
+    // and it reports again
+    expect(evaluateAlerts([flow], first.states, () => ({ at: iso(0), value: 1 }), T0).states.r1).not.toHaveProperty("other");
+  });
+
+  it("(T1968) the short form's words, whole", () => {
+    const E = NOTIFY_WORDS.editor;
+    expect([E.tell("discharge"), E.tell("level"), E.ways.above, E.ways.below, E.less, E.more, E.toDays, E.toValue]).toEqual([
+      "Tell me when the flow goes", "Tell me when the level goes", "Above", "Below", "A little lower", "A little higher",
+      "Or pick high or low for the day", "Or type a number"]);
+    expect(PERCENTILE_PRESETS.map(dayLevelName)).toEqual(["Very low", "Low", "Middle", "High", "Very high"]);
+  });
+
+  it("(T1968) − and + go to the next whole step: about a tenth of a flow, 0.1 m of a level; a flow stops at zero", () => {
+    const up = (v: number) => figureIn(alertStepped(v, "discharge", 1), "discharge"), down = (v: number) => figureIn(alertStepped(v, "discharge", -1), "discharge");
+    expect([0, 0.06, 0.37, 1, 4.2, 52.5, 60, 162, 1840].map((v) => [down(v), up(v)])).toEqual([
+      ["0", "0.01"], ["0.05", "0.07"], ["0.36", "0.38"], ["0.9", "1.1"], ["4", "4.4"], ["50", "55"], ["55", "65"], ["160", "170"], ["1800", "1900"]]);
+    expect([down(-3), up(-3)]).toEqual(["-3.2", "-2.8"]);   // the tide can turn a flow
+    expect([1.23, 1.2, 0.05].map((v) => ([-1, 1] as const).map((w) => figureIn(alertStepped(v, "level", w), "level")))).toEqual([
+      ["1.20", "1.30"], ["1.10", "1.30"], ["0.00", "0.10"]]);
+  });
+
+  it("(T1968) a row of the list: what was asked for, the gauge, and how it is doing", () => {
+    const v = rule({ stationName: "Vedder Crossing" });
+    expect(alertRowLines(v, null)).toEqual({ gauge: "Vedder Crossing", when: "Flow goes above 50 m³/s", status: "Not fired yet" });
+    expect(alertRowLines({ ...v, on: false }, null).status).toBe("Off");
+    const quiet = { past: null, skipped: "missing", skippedSince: Date.parse("2026-11-05T14:05:00-07:00") } as const;
+    expect([alertRowLines(v, quiet).status, alertRowLines(v, { ...quiet, firedAt: Date.parse("2026-11-04T09:00:00-07:00") }).status, alertRowLines(v, quiet, true).status]).toEqual([
+      "Gauge not reporting since 2026-11-05 at 14:05 PT", "Last fired 2026-11-04 at 09:00 PT · gauge not reporting since 2026-11-05 at 14:05 PT",
+      "This alert cannot ring. This gauge does not report any more."]);
+    expect(alertRowLines(pct(75), null).when).toBe("Flow goes above “High” for the day");
+    expect([alertRowLines(v, null, true).status, alertRowLines(v, { past: false, firedAt: Date.parse("2026-11-04T09:00:00-07:00") }, true).status]).toEqual([
+      "This alert cannot ring. This gauge does not report any more.",
+      "This alert cannot ring. This gauge does not report any more. Last fired 2026-11-04 at 09:00 PT."]);
+    // a level typed in an older version (T1968: the form offers the five names only)
+    expect(alertRowLines(pct(85), null).when).toBe(`Flow goes above ${levelName(85)}`);
   });
 
   it("the editor's context line and the normal range", () => {
     expect(alertContextLine("discharge", 31.2, { lo: 12, hi: 25 })).toBe("Now 31.2 m³/s · normal today 12–25 m³/s");
     expect(alertContextLine("level", null, null)).toBe("No reading now · no range of past years for today");
+    // (T1963) a reading too old to be now: its own time, and no range (the one in hand is that day's)
+    const last = { value: 3.4, at: "2026-12-23T19:15:00Z" }, ref = Date.parse("2026-12-25T08:00:00Z");
+    const zone = "America/Phoenix";   // UTC-7 all year in every time zone table; British Columbia's winter hour differs between old and new ones
+    expect(alertContextLine("discharge", null, { lo: 12, hi: 25 }, last, ref, zone)).toBe("Last reading 3.4 m³/s, 23 Dec 12:15");
+    expect(alertContextLine("discharge", null, null, last, Date.parse("2027-01-02T08:00:00Z"), zone)).toBe("Last reading 3.4 m³/s, 23 Dec 2026 12:15");
     expect(normalRangeOf(BAND)).toEqual({ lo: 20, hi: 60 });
     expect(normalRangeOf(null)).toBeNull();
   });
@@ -422,13 +586,23 @@ describe("the words (whole strings, AGENTS 33)", () => {
 describe("finding a gauge (Add an alert, step 1)", () => {
   const pts = [{ station: "08HA011", name: "COWICHAN RIVER NEAR DUNCAN" }, { station: "08HA002", name: "COWICHAN RIVER AT LAKE COWICHAN" },
                { station: "08MH001", name: "CHILLIWACK RIVER AT VEDDER CROSSING" }, { station: "08HA003", name: "KOKSILAH RIVER AT COWICHAN STATION" }];
+  const find = gaugeSearch(pts);
 
   it("every word typed, in the name or the number; names starting with it first", () => {
-    expect(findGauges(pts, "cowichan", 8).map((p) => p.station)).toEqual(["08HA002", "08HA011", "08HA003"]);
-    expect(findGauges(pts, "cowichan lake", 8).map((p) => p.station)).toEqual(["08HA002"]);
-    expect(findGauges(pts, "08mh", 8).map((p) => p.station)).toEqual(["08MH001"]);
-    expect(findGauges(pts, "  ", 8)).toEqual([]);
-    expect(findGauges(pts, "river", 2)).toHaveLength(2);
+    expect(find("cowichan", 8).map((p) => p.station)).toEqual(["08HA002", "08HA011", "08HA003"]);
+    expect(find("cowichan lake", 8).map((p) => p.station)).toEqual(["08HA002"]);
+    expect(find("08mh", 8).map((p) => p.station)).toEqual(["08MH001"]);
+    expect(find("  ", 8)).toEqual([]);
+    expect(find("river", 2)).toHaveLength(2);
+  });
+  it("(T1993) the main search's name rules after them: a slip of a letter, a short word, \"saint\", marks left out", () => {
+    const more = gaugeSearch([...pts, { station: "08NG012", name: "ST. MARY RIVER AT WYCLIFFE" }, { station: "08MG005", name: "LILLOOET RIVER NEAR PEMBERTON" }, { station: "08MG012", name: "HARRISON LAKE NEAR HARRISON HOT SPRINGS" }]);
+    const names = (q: string) => more(q, 8).map((p) => p.name);
+    for (const q of ["st marys river", "st mary river", "saint mary river"]) expect(names(q), q).toEqual(["ST. MARY RIVER AT WYCLIFFE"]);
+    expect(names("chiliwack river")).toEqual(["CHILLIWACK RIVER AT VEDDER CROSSING"]);
+    expect(names("lilloet river")).toEqual(["LILLOOET RIVER NEAR PEMBERTON"]);
+    expect(names("harrison lk")).toEqual(["HARRISON LAKE NEAR HARRISON HOT SPRINGS"]);
+    expect(names("no such water")).toEqual([]);
   });
 });
 
@@ -443,7 +617,7 @@ describe("(T722 F3) the notifications intro per platform", () => {
   });
   it("(T739) with push wake-ups: what the server sends and keeps, and what iOS may still hold back, whole", () => {
     expect(NOTIFY_WORDS.introPushIos).toBe("The phone makes the notifications. The server can send this phone a silent "
-      + "signal to check now. The server sends the signal when the gauge, salmon or in-season data changes. The server also "
+      + "signal to check now. The server sends the signal when the gauge, salmon, in-season or stocking data changes. The server also "
       + "sends one when new regulations data is ready. The app then checks the gauges and the data by itself. The server "
       + "keeps only a push token for this phone. The server never knows your alerts, your waters or where you are. iOS may still delay a check, often in Low Power Mode. iOS does not wake an "
       + "app you swiped away until you open it again.");

@@ -111,6 +111,16 @@ describe("POST /report (T237)", () => {
     expect([...BUCKET.m.keys()].filter((k) => !k.includes("limits/"))).toEqual(["private/reports/2026-10-28/0123456789abcdef.json"]);
   });
 
+  it("(T1762) the longest report the form accepts, in Chinese or Punjabi with 20 full error lines, is stored", async () => {
+    for (const letter of ["鱼", "ਮ"]) {
+      const BUCKET = new MemBucket();
+      const body = report({ text: letter.repeat(LIMITS.text), context: { errors: Array(LIMITS.errors).fill("e".repeat(LIMITS.line)) } });
+      expect(new TextEncoder().encode(JSON.stringify(body)).length).toBeGreaterThan(16_384);   // refused as too large before
+      expect((await handleReport(post(body), { BUCKET, REPORT_SALT: SALT }, at("2026-10-28T20:00:00Z"))).status).toBe(201);
+      expect([...BUCKET.m.keys()].filter((k) => k.startsWith("private/reports/2026"))).toHaveLength(1);
+    }
+  });
+
   it("refuses malformed and oversized reports and stores nothing", async () => {
     const BUCKET = new MemBucket();
     const now = at("2026-10-28T20:00:00Z");

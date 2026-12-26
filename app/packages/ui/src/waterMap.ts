@@ -29,6 +29,7 @@ import {
 } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import { loadRawWaterGroup, loadTidalWater, type GroupStore, type RegsStore, type TidalWater } from "@app/data/regs";
+import { releaseFault } from "./askAgain";
 import { useAsync, type Async } from "./async";
 import { useFeedVersion } from "./feedVersion";
 import { useFrameView } from "./frameView";
@@ -45,7 +46,8 @@ export interface WaterMapState {
   readonly whole: boolean;
   /** The boundary mark that is open (its index in the group's `marks`), or null. */
   readonly mark: number | null;
-  /** (T150) The list of the water's parts under the map is open. Closed at the start and after a pick. */
+  /** (T150) The list of the water's parts under the map is open. Closed at the start; (T1833) open, it stays open while the
+   *  reader moves between the parts, until they close it. */
   readonly list: boolean;
 }
 
@@ -63,7 +65,8 @@ export type WaterMapAction =
 /** (T1140) `list`: the list of parts opens open (the Regulations or Conditions head's line: `WaterFrame.parts`). */
 export const waterMapStart = (at: number, whole = false, list = false): WaterMapState => ({ at, whole, mark: null, list });
 
-const go = (at: number): WaterMapState => waterMapStart(at);
+/** Another part: its own frame and no open mark; (T1833) an open list stays open, so the next part is one press away. */
+const go = (s: WaterMapState, at: number): WaterMapState => waterMapStart(at, false, s.list);
 /** (T750) The one next part that way (the water's one line), or null at its end. */
 const next = (g: WaterGroup, at: number, dir: "up" | "down") => (dir === "up" ? stepUp(g, at) : stepDown(g, at));
 
@@ -75,12 +78,12 @@ export function waterMapStep(g: WaterGroup, s: WaterMapState, a: WaterMapAction)
     case "up": {
       // (T750) one next part, never a choice: where the water forks, the next in its one line
       const to = next(g, s.at, a.type);
-      return to === null ? s : go(to);
+      return to === null ? s : go(s, to);
     }
-    case "part": return ok(a.ix) ? go(a.ix) : s;
+    case "part": return ok(a.ix) ? go(s, a.ix) : s;
     case "section": {
       const i = partOfSection(g, a.sid);
-      return i < 0 ? s : go(i);
+      return i < 0 ? s : go(s, i);
     }
     case "mark":
       if (a.ix === null) return s.mark === null ? s : { ...s, mark: null };
@@ -147,11 +150,11 @@ export interface WaterMapVM {
    *  A river keeps them (disabled at its ends, held in place: T875); a lake split into areas still steps between them. */
   readonly steps: boolean;
   readonly marks: readonly WaterMapMarkVM[];
-  /** The open mark: its words, the parts above it and the part below it. */
+  /** The open mark: its words, the parts above it and the part below it (T1922: none on a side outside B.C.). */
   readonly pop: {
     readonly title: string; readonly close: string;
     readonly upLabel: string; readonly up: readonly WaterMapPartVM[];
-    readonly downLabel: string; readonly down: WaterMapPartVM;
+    readonly downLabel: string; readonly down: readonly WaterMapPartVM[];
   } | null;
   /** At the lowest part: the water its mouth flows into, opened at the part the mouth meets — or, `tidal` (T345), only
    *  said: the mouth meets tidal water, which no water map holds, so there is nothing to open. */
@@ -290,7 +293,7 @@ export function waterMapView(g: WaterGroup, s: WaterMapState): WaterMapVM | null
     // a mark with no named place (no end token) is titled "Boundary" — the words it has, nothing composed
     pop: open ? { title: markLabel(g, open) ?? W.boundary, close: W.close,
                   upLabel: W.upstreamSide, up: open.up.map((i) => partVM(g, i)),
-                  downLabel: W.downstreamSide, down: partVM(g, open.down) } : null,
+                  downLabel: W.downstreamSide, down: open.down === null ? [] : [partVM(g, open.down)] } : null,
     exit: down === null && g.exit
       ? { label: exitLabel(g.exit), name: g.exit.name, item: g.exit.item, part: g.exit.part, ...(g.exit.tidal ? { tidal: true as const } : {}) }
       : null,
@@ -333,7 +336,7 @@ export function showRegsActions(onScreen: ItemId, item: ItemId, partIx: number):
 /**
  * "Flows into …": the receiving water, opened on top at the part the mouth meets (the one `openWater` path). `group`
  * (T58): its split-lake areas, when the opener read them — a lake already held in another area is gone back to.
- * (T1023, owner 2026-11-23: "it should go to that section in the map … not open the regulation tab") it opens on its MAP,
+ * (T1023, a staging report of 2026-11-23: show the section it flows into, not the other water's rules) it opens on its MAP,
  * framed on that part (a water with no Map view opens on its first, `openWater`): the link was pressed on a map.
  */
 export function exitAction(item: ItemId, part: number | null, group?: readonly ItemId[]): RouteAction {
@@ -465,18 +468,18 @@ export interface WaterMapTidalVM {
 /** The tidal water's bar and frame (pure). */
 export function waterMapTidalView(t: TidalWater): WaterMapTidalVM {
   return { name: t.name, title: WATER_MAP_WORDS.tidal, body: TIDAL_SHEET_WORDS.body[0], bounds: t.bounds,
-           fitKey: `${t.item}:tidal`, sids: t.sids,
+           fitKey: `${t.item}:tidal:${t.partIx}`, sids: t.sids,
            regs: { label: WATER_MAP_WORDS.tidalRegs, item: t.item, partIx: t.partIx } };
 }
 
 /**
  * The water map's tidal case: asked only when `wanted` (the group is read and lists no part). Loading while it is read;
- * null: the water is not wholly tidal (so the map really has nothing to show, and says so).
+ * null: neither the water nor `part` is tidal (so the map really has nothing to show, and says so).
  */
-export function useTidalWaterMap(store: RegsStore | null, item: ItemId | null, wanted: boolean): Async<WaterMapTidalVM | null> {
-  const key = `water-tidal:${store ? idOf(store) : ""}:${item ?? ""}`;
+export function useTidalWaterMap(store: RegsStore | null, item: ItemId | null, wanted: boolean, part: number | null = null): Async<WaterMapTidalVM | null> {
+  const key = `water-tidal:${store ? idOf(store) : ""}:${item ?? ""}:${part ?? ""}`;
   const r = useAsync(async () => {
-    const t = store && item ? await loadTidalWater(store, item) : null;
+    const t = store && item ? await loadTidalWater(store, item, part) : null;
     return { key, vm: t ? waterMapTidalView(t) : null };
   }, key, wanted && !!store && !!item);
   if (!wanted || !store || !item) return { state: "ready", value: null, error: null };
@@ -484,7 +487,7 @@ export function useTidalWaterMap(store: RegsStore | null, item: ItemId | null, w
   if (r.value.key !== key) return { state: "loading", value: null, error: null };
   // (T747) a tidal water with no frame: reported and unavailable, never left on the camera before
   if (r.value.vm && r.value.vm.bounds === null) {
-    const e = new Error(`water map: ${r.value.vm.fitKey} has no frame`);
+    const e = releaseFault(new Error(`water map: ${r.value.vm.fitKey} has no frame`));
     reportOnce(`waterMapFrame:${r.value.vm.fitKey}`, e);
     return { state: "failed", value: null, error: e };
   }
@@ -542,8 +545,9 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
                             /** (T459, T517) the salmon slices, for the receiving water's own live key (its map's entries) */
                             salmon: SalmonLoader | null = null,
                             /** (T1140) the frame asks for the list of parts open (`WaterFrame.parts`): the map starts with it
-                             *  open, on a water of several parts (one of one part has no list) */
-                            list = false,
+                             *  open, on a water of several parts (one of one part has no list). (T1687) A number counts the presses that
+                             *  asked for it: the next one opens a list the reader has closed */
+                            list: boolean | number = false,
                             /** (T1545) an UNNAMED reach (no item): its group of one part (`reachMap.ts`), read by the caller */
                             reach: Async<WaterGroup | null> | null = null): Async<WaterMap | null> {
   const read = useRef<{ item: ItemId; g: WaterGroup } | null>(null);
@@ -565,7 +569,7 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
   // (`useFeedVersion("dfo")`) hands a new reading that most often groups the pieces exactly as before, and keyed on its
   // identity that reset an open mark and the parts list under the reader's finger
   const grouping = useMemo(() => (g ? g.parts.map((p) => `${p.item}/${p.pieces.join("+")}/${p.sids.length}:${p.sids[0] ?? ""}`).join(",") : ""), [g]);
-  const key = `${group.state}:${gKey ?? ""}:${startPart ?? ""}:${grouping}:${list ? "list" : ""}`;
+  const key = `${group.state}:${gKey ?? ""}:${startPart ?? ""}:${grouping}:${list ? `list${Number(list)}` : ""}`;
   // THIS FRAME's visit: a new number each time the key changes, so what was held on an EARLIER visit to the same frame
   // (A → B → back to A by Show regulations and back) is never taken for this one's
   const visit = useRef({ key, n: 0 });
@@ -574,6 +578,10 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
   const [held, setHeld] = useState<{ at: number; s: WaterMapState } | null>(null);
   // the state as the last step left it, ahead of the render, so two taps before a render are two steps
   const latest = useRef<{ at: number; s: WaterMapState } | null>(null);
+  // (T1833) the water whose list of parts the reader left open: a move to another of its parts is a new frame, and the
+  // list starts open there too. Another water starts closed
+  const listOf = useRef<string | null>(null);
+  if (grouping && listOf.current !== null && listOf.current !== grouping) listOf.current = null;
   // THE PLACE IS THE FRAME'S (owner 2026-11-03, one load path): the part comes from the frame alone
   // (`waterMapStartIx`); what is held here is only what the reader opened on THIS frame (a mark, the list,
   // ⤢), dropped the moment the frame changes
@@ -581,10 +589,12 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
   let heldS: WaterMapState | null = null;
   // (T688) a group with no part (a wholly tidal water: every piece is tidal and never listed) has no part to start on —
   // not a failure: `useTidalWaterMap` frames it
-  try { heldS = held && held.at === at ? held.s : g && gKey && g.parts.length
-    ? waterMapStart(waterMapStartIx(g, gKey, unnamed ? null : startPart), false, list && g.parts.length > 1) : null; }
+  // (T1687) nor does a tidal part of a river that has others: no list holds it, and the same hook frames it alone
+  const tidalPart = !!g && startPart !== null && !!g.tidal?.includes(`${gKey}/${startPart}`);
+  try { heldS = held && held.at === at ? held.s : g && gKey && g.parts.length && !tidalPart
+    ? waterMapStart(waterMapStartIx(g, gKey, unnamed ? null : startPart), false, (!!list || listOf.current === grouping) && g.parts.length > 1) : null; }
   // (no silent fallbacks) a frame on a part its group does not hold: the map is FAILED (shown unavailable) and reported
-  catch (e) { startFailed = e instanceof Error ? e : new Error(String(e)); reportOnce(`waterMapStart:${startFailed.message}`, e); }
+  catch (e) { startFailed = releaseFault(e instanceof Error ? e : new Error(String(e))); reportOnce(`waterMapStart:${startFailed.message}`, e); }
   // (T369 D7) ⤢ is the FRAME's (`whole`), never held: a view switch, back and a reload keep it
   const s = useMemo(() => (heldS ? { ...heldS, whole } : null), [heldS, whole]);
   const vm = useMemo(() => (g && s ? waterMapView(g, s) : null), [g, s]);
@@ -594,11 +604,14 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
   // no store (no release, or not open yet: the caller says which) or no water: nothing to walk
   if (store === null || (item === null && !unnamed)) return { state: "ready", value: null, error: null };
   if (group.state === "failed") return group;
+  // (T2005) the frame's own read lost: which part it is on is not known, so no part is shown for it. A tap the release holds in no part
+  // of the water (`RegsInputsError`, reported by the read) is an answer, not a lost file: the water's map opens on its first part
+  if (fv.state === "failed" && fv.error?.name !== "RegsInputsError") return fv;
   if (startFailed) return { state: "failed", value: null, error: startFailed };
   // (T747, no silent fallbacks) a part (or a whole water) with no frame: the map was handed no camera and stayed where it
   // was (a province view under "Part 1 of 18"). Said unavailable and reported, never drawn as if framed
   if (vm && vm.bounds === null) {
-    const e = new Error(`water map: ${vm.fitKey} has no frame (no part_geo box or midpoint)`);
+    const e = releaseFault(new Error(`water map: ${vm.fitKey} has no frame (no part_geo box or midpoint)`));
     reportOnce(`waterMapFrame:${vm.fitKey}`, e);
     return { state: "failed", value: null, error: e };
   }
@@ -610,6 +623,7 @@ export function useWaterMap(store: RegsStore | null, item: ItemId | null, part: 
     const next = waterMapStep(g, from, a);
     if (next === from) return;
     latest.current = { at, s: next };
+    listOf.current = next.list ? grouping : null;
     setHeld(latest.current);
     // every move to another part is the frame's (T345): the frame is the one place the map is on. A
     // part picked while the whole water is framed is a move too, onto the part the map already stood on (the frame's

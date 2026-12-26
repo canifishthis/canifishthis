@@ -15,7 +15,8 @@ import { useState } from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { accessKindTone, accessLabel, accessTagsLabel, ACCESS_FOLD_FROM_SCALE, ACCESS_TAGS_FAILED, foldAccessTags, type AccessDraw, type AccessFrame, type AccessNotice, type PlaceChip } from "@app/core";
+import { accessKindTone, accessLabel, accessTagsLabel, ACCESS_FOLD_FROM_SCALE, ACCESS_TAGS_FAILED, foldAccessTags, NET_WORDS, type AccessDraw, type AccessFrame, type AccessNotice, type PlaceChip } from "@app/core";
+import { ErrorState } from "../ErrorState";
 import { TYPE } from "../type";
 import { NO_ACCESS_BAND, laid, SPACE, type Palette } from "../theme";
 import { Icon } from "../icons";
@@ -38,7 +39,7 @@ export function AccessNoticeBlock({ access, palette, place = [], row }: { access
    *  access tags in the same row; none: a release without the place facts */
   place?: readonly PlaceChip[];
 }) {
-  if (access.kind === "failed") return <><AccessFailed palette={palette} row={row} />{place.length > 0 && <PlaceRow place={place} palette={palette} row={row} />}</>;
+  if (access.kind === "failed") return <><AccessFailed palette={palette} row={row} again={access.again} />{place.length > 0 && <PlaceRow place={place} palette={palette} row={row} />}</>;
   if (access.kind === "tags") return access.frame.tags.length ? <TagRow frame={access.frame} palette={palette} place={place} row={row} />
     : place.length ? <PlaceRow place={place} palette={palette} row={row} /> : null;
   if (!access.notices.length) return place.length ? <PlaceRow place={place} palette={palette} row={row} /> : null;
@@ -120,13 +121,17 @@ function PlaceRow({ place, palette, row }: { place: readonly PlaceChip[]; palett
   );
 }
 
-/** (T1358, rule 32) The tags could not load: one plain line in the chip area, in core's words. */
-function AccessFailed({ palette, row }: { palette: Palette; row?: RowGround }) {
+/** (T1358, rule 32) The tags could not load: one plain line in the chip area, in core's words, or (T1976, T2012) the app's one
+ *  "could not load" box with "Try again" where asking can help. */
+function AccessFailed({ palette, row, again }: { palette: Palette; row?: RowGround;
+  /** (T1976) ask for the file again; none: asking cannot help */
+  again?: () => void }) {
   return (
     <View testID="access-notices">
       <View testID="access-failed" style={{ backgroundColor: row?.ground ?? palette.card, borderBottomWidth: 1, borderBottomColor: row?.rule ?? palette.line,
                                             paddingVertical: 8, paddingHorizontal: 14 }}>
-        <Text accessibilityRole="alert" style={[TYPE.meta, { color: palette.ink }]}>{ACCESS_TAGS_FAILED}</Text>
+        {again ? <ErrorState palette={palette} message={ACCESS_TAGS_FAILED} onRetry={again} retryLabel={NET_WORDS.part.retry} retryTestID="access-retry" />
+          : <Text accessibilityRole="alert" style={[TYPE.meta, { color: palette.ink }]}>{ACCESS_TAGS_FAILED}</Text>}
       </View>
     </View>
   );

@@ -16,6 +16,7 @@ export * from "./frontTimer";
 export * from "./answers";
 export * from "./chartPrefs";
 export * from "./zoomButtons";
+export * from "./drafts";
 export * from "./units";
 export * from "./heldHeight";
 export * from "./heldLook";
@@ -43,6 +44,7 @@ export * from "./spotShare";
 export * from "./dayFlow";
 export * from "./route";
 export * from "./openWater";
+export * from "./openAsk";
 export { gaugeHomeOf } from "./gaugeHome";
 export * from "./pressCue";
 // (T369) NOT `./place`: links are web-only (`@app/ui/place`, imported by the app's .web.ts modules alone)
@@ -55,6 +57,7 @@ export * from "./basin";
 // (T377) one watershed group's standing per forecast day
 export * from "./basinDays";
 export * from "./forecastRow";
+export * from "./askAgain";
 export * from "./lakeColour";
 // (T1332) one water's facts (the Info tab's data; no UI yet)
 export * from "./useWaterFacts";
@@ -62,6 +65,10 @@ export * from "./useWaterFacts";
 export * from "./useStreamMap";
 export * from "./salmonColour";
 export * from "./runTiming";
+export * from "./stocking";
+export type { KeptFeedSource } from "./keptFeed";
+export * from "./depthCharts";
+export * from "./stockedMap";
 export * from "./release";
 export * from "./boot";
 export * from "./regs";
@@ -85,12 +92,14 @@ export * from "./prefetch";
 export * from "./offline";
 // (T254) low-bandwidth mode: the Data setting, the platform's word and the meter as one mode; what is downloading
 export * from "./net";
+export * from "./standingNotices";
 
 export * from "./layout";
 export * from "./gestures";
 export * from "./leave";
 export * from "./menu";
 export * from "./report";
+export { useReportDrafts, reportDrafts, type ReportDrafts } from "./reportDrafts";
 export * from "./errorLog";
 export * from "./crashReport";
 export { createFirstStart, type FirstStart, type FirstStartStore } from "./firstStart";
@@ -104,6 +113,6 @@ export * from "./dataUpdate";
 export * from "./notify";
 export * from "./startLink";
 export * from "./mapSpot";
-export * from "./appLink";
+export * from "./appLink"; export * from "./linkFail";
 export * from "./myLocation";
 export * from "./parkingHere";

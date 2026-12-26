@@ -127,14 +127,21 @@ export function legendText(l: StripVM["legend"][number]): string {
   return (l.mark ? `${l.mark} ` : "") + l.label.charAt(0).toUpperCase() + l.label.slice(1);
 }
 
-const SOON_WINDOW = 21;
+/** how many days before a closure the strip says it ("Closed from Jan 1") */
+export const SOON_WINDOW = 21;
 
-/** (T1658) The last book day of the closure that starts on book day `at`: its closed days in a row, on into January when they
- *  reach Dec 31 ("Closed Nov 1–Apr 30", never "–Dec 31" on a water that stays closed after New Year). */
-function closureEnd(inp: RegsInputs, at: number): number {
-  let n = 1;
-  while (n < BOOK_YEAR && closedOnBookDay(inp, at + n)) n++;
-  return (at + n - 1) % BOOK_YEAR;
+/** The closure that starts within SOON_WINDOW days of book day `i`, in words (null: none), its whole span: its closed days in a
+ *  row, (T1658) on into January when they reach Dec 31 ("Closed Nov 1–Apr 30", never "–Dec 31" on a water that stays closed after
+ *  New Year); "Closed from Jan 1" for one that starts after New Year. `closed`: is the water closed on a book day (asked past 365: the year wraps). */
+export function soonWords(i: number, closed: (i: number) => boolean): string | null {
+  for (let k = 1; k <= SOON_WINDOW; k++) {
+    if (!closed(i + k)) continue;
+    if (i + k >= BOOK_YEAR) return WORDS.CLOSED_FROM(fmtDay(BOOK_DAYS[(i + k) % BOOK_YEAR]!));
+    let n = 1;
+    while (n < BOOK_YEAR && closed(i + k + n)) n++;
+    return WORDS.CLOSED_SPAN(spanWords(i + k, (i + k + n - 1) % BOOK_YEAR));
+  }
+  return null;
 }
 
 /**
@@ -158,20 +165,7 @@ export function stripOf(inp: RegsInputs, settled: Settled, today: Day): StripVM 
     const n = nextOpen(inp, day);
     if (n) line.push({ kind: "soonOpen", text: WORDS.OPENS(fmtDay(n)) });
   } else {
-    let soon: string | null = null;
-    for (let k = 1; k <= SOON_WINDOW; k++) {
-      const j = (i + k) % BOOK_YEAR;
-      if (closedOnBookDay(inp, j)) { soon = WORDS.CLOSED_FROM(fmtDay(BOOK_DAYS[j]!)); break; }
-    }
-    if (soon !== null) {
-      // prototype round 20i: "Closed from Jun 1" gives the whole span from the strip's own runs — the first closed run
-      // starting after the selected day, to the closure's last day (`closureEnd`); none found keeps "Closed from …"
-      let at = 0;
-      for (const r of runs) {
-        if (at > i && r.bits != null && (r.bits & 1)) { soon = WORDS.CLOSED_SPAN(spanWords(at, closureEnd(inp, at))); break; }
-        at += r.days;
-      }
-    }
+    const soon = soonWords(i, (j) => closedOnBookDay(inp, j));
     if (soon !== null) line.push({ kind: "soon", text: soon });
   }
   return {
