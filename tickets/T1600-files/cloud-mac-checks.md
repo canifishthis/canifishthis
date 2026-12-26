@@ -73,6 +73,11 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    lakes). Binding diff, only these: `wbk:329021836` and `wbk:329021863` gain Frog Lake's four rules; Katherine Lake's three move from
    `wbk:329098146` to `wbk:329184498`. `wbk:329355288` gains Redfern Lake's three rules;
   `wbk:329126717` and `wbk:329126778` gain Squirrel Lake's three. Unresolved rules drop by 10 (18 to 8). Then `--with-data` and `-m slow`.
+- T558 item 7 (the review tool's Reports tab, branch `claude/project-thread-rwrdv9`): with the real `.run-token.prod` and
+   `.run-token`, start the review tool, open Reports, press Sync. "Live app" and "Staging" each fill and say when they
+   synced; statuses set before are still there; Crashes lists both. Move `.run-token.prod` away and Sync: Live app says
+   why, Staging still fills. Put it back. (2026-12-22: Staging gave up after 30 s. Fixed; test again. It needs no worker
+   deploy: the first Sync of an old worker may take a minute or more, up to 3. After the next worker deploy: seconds.)
 - T1455 (gauges and tidal tools, branch `claude/project-thread-t5bjbz`): no answer may move.
    1. `scripts/heavy.sh t1455-tests 40 -- bash scripts/pytest-chunked.sh --only 'gauge|tidal|datum|diversion|t1455|stage_content|build_command|source_content|mini_deliver|match_trust|build_key_holes|stepcache|curated_writer' -- --with-data`
    2. `scripts/heavy.sh t1455-atlas 50 -- .venv/bin/python -m pipeline.atlas.build --full --out data/generated/side/t1455/atlas/full_next`

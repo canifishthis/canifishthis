@@ -38,10 +38,11 @@ _MODS = ("app", "reuse", "model_api", "answer", "synopsis_pages", "writes", "rev
 
 
 class _NoWorker:
-    """(T931 E) The staging feeds worker's answer, stood in: no reports. Asked like `urllib.request.urlopen`."""
+    """(T931 E) A feeds worker's answer, stood in: no reports, no crashes. Asked like `urllib.request.urlopen`."""
 
     def __init__(self, req, timeout=None):
-        assert req.full_url.split("?")[0].endswith("/reports") and req.headers.get("Authorization"), req.full_url
+        self.what = req.full_url.split("?")[0].rsplit("/", 1)[1]
+        assert self.what in ("reports", "crashes") and req.headers.get("Authorization"), req.full_url
 
     def __enter__(self):
         return self
@@ -50,7 +51,7 @@ class _NoWorker:
         return False
 
     def read(self) -> bytes:
-        return b'{"reports": []}'
+        return json.dumps({self.what: [], "truncated": False, "skipped": 0}).encode()
 
 
 _no_worker = _NoWorker
@@ -99,12 +100,14 @@ def env(request, tmp_path_factory):
     # T1192: the reader's own accessor at this test's file (it serves the live atlas, which no whole generated copy can hold)
     mp.setattr(evidence, "row_boxes_path", lambda: sidecar)
     assert reuse.entries_dir() == cat
-    # (T931 E) the Reports tab asks the STAGING feeds worker (`reports.fetch`, a network call with a 30 s timeout that
+    # (T931 E) the Reports tab asks the two feeds workers (`reports.fetch`, `fetch_crashes`: a network call with a 30 s timeout that
     # answered 503 under load); the route sweep gets a stand-in worker at the network edge, so the route's own reading
     # of the answer still runs and nothing leaves the machine
-    mp.setenv("CURATION_REPORTS_TOKEN", "test-token")
-    real_fetch = reports.fetch
-    mp.setattr(reports, "fetch", lambda since=None, opener=None: real_fetch(since, opener=_no_worker))
+    (root / "run-token").write_text("test-token", encoding="utf-8")
+    mp.setattr(reports, "WORKERS", {k: (f"https://{k}.invalid", root / "run-token") for k in ("prod", "staging")})
+    for name in ("fetch", "fetch_crashes"):
+        real = getattr(reports, name)
+        mp.setattr(reports, name, lambda source, since=None, opener=None, real=real: real(source, since, opener=_no_worker))
     from fastapi.testclient import TestClient
     yield {"client": TestClient(app_mod.app), "app": app_mod, "root": root, "reuse": reuse}
     mp.undo()
@@ -224,7 +227,8 @@ _QUERY = {"/api/answer": {"sid": 1, "date": "2026-07-01",
           "/api/entries/{entry_id}/extent-preview": {"fix": json.dumps(_FIX)},
           "/api/dfo/locations/{location_id}/anchor": {"split": json.dumps(_QUINSAM)},
           "/api/dfo/locations/{location_id}/extent-preview": {"fix": json.dumps(
-              {"scope": "entry", "op": "whole", "points": []})}}
+              {"scope": "entry", "op": "whole", "points": []})},
+          "/api/reports": {"source": "production"}, "/api/reports/crashes": {"source": "production"}}
 
 
 def test_the_extent_fix_reads_search_and_preview_without_writing(env):

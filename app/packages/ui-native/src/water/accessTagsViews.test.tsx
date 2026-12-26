@@ -92,7 +92,7 @@ describe("(T1358) the Regulations view and the Conditions view draw the same tag
     for (const ui of [regs(l), cond(l)]) {
       render(ui);
       await until(() => !!screen.queryByTestId("access-failed"));
-      expect(screen.getByTestId("access-failed").textContent).toBe(`${ACCESS_TAGS_FAILED}Try again`);
+      expect(screen.getByTestId("access-failed").textContent).toBe(`⚠${ACCESS_TAGS_FAILED}Try again`);
       expect(within(screen.getByTestId("access-failed")).getByRole("button", { name: "Try again" })).toBeTruthy();
       expect(screen.queryByTestId("access-tags")).toBeNull();
       cleanup();

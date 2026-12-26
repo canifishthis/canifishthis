@@ -51,7 +51,7 @@ describe("the gauges of a water could not be read", () => {
       let down = true;
       render(<WaterConditions source={build(() => down)} item={WATER} tapSid={SEC} palette={LIGHT} opening="discharge" from={at(SEC)} />);
       await waitFor(() => expect(screen.queryByTestId("conditions-failed")).not.toBeNull());
-      expect(screen.getByTestId("conditions-failed").textContent).toBe("The app could not load the gauges for this waterTry again");
+      expect(screen.getByTestId("conditions-failed").textContent).toBe("⚠The app could not load the gauges for this waterTry again");
       expect(document.body.textContent).not.toMatch(/no gauge/i);
       expect(document.body.textContent).not.toMatch(/No nearby gauge/);
       down = false;
@@ -71,10 +71,43 @@ describe("the gauges of a water could not be read", () => {
     const before = asked;
     await act(async () => { await vi.advanceTimersByTimeAsync(RETRY_WAITS_MS[0]!); });
     expect([asked > before, screen.getByTestId("conditions-failed").textContent])
-      .toEqual([true, "The app could not load the gauges for this waterTry again"]);
+      .toEqual([true, "⚠The app could not load the gauges for this waterTry again"]);
     down = false;
     await act(async () => { await vi.advanceTimersByTimeAsync(RETRY_WAITS_MS[1]! + 5_000); });
     expect([screen.queryByTestId("conditions-failed"), screen.queryByTestId("reading-figure")?.textContent]).toEqual([null, "12.5"]);
+  });
+
+  // (T2025) the same file holds the routes to the gauges and the matched gauge: Try again never asked for them, and the line stayed for good
+  const roads = (panel: () => boolean, way: () => boolean): WaterSource => {
+    const s = source(async (ss) => { if (panel()) throw new Error("503"); return new Map(ss.map((x) => [x, PANEL])); });
+    const or = <A extends unknown[], R>(f: (...a: A) => Promise<R>) => async (...a: A) => { if (way()) throw new Error("503"); return f(...a); };
+    return { ...s, panelRoutes: or(s.panelRoutes!), gaugeForSection: or(s.gaugeForSection) };
+  };
+  it("the routes lost with the panel: one press of Try again brings the page", async () => {
+    let down = true;
+    render(<WaterConditions source={roads(() => down, () => down)} item={WATER} tapSid={SEC} palette={LIGHT} opening="discharge" from={at(SEC)} />);
+    await waitFor(() => expect(screen.queryByTestId("conditions-failed")).not.toBeNull());
+    down = false;
+    fireEvent.click(within(screen.getByTestId("conditions-failed")).getByText("Try again"));
+    await waitFor(() => expect(screen.queryByTestId("conditions-failed")).toBeNull());
+    expect(screen.getByTestId("reading-figure").textContent).toBe("12.5");
+  });
+  it("only the routes lost: the answer stands, nothing is said, and they are asked for again by themselves", async () => {
+    let down = true, asked = 0;
+    const src = roads(() => false, () => { asked += 1; return down; });
+    const at0 = Date.now();
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"], now: at0 });
+    render(<WaterConditions source={src} item={WATER} tapSid={SEC} palette={LIGHT} opening="discharge" from={at(SEC)} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
+    expect([screen.queryByTestId("conditions-failed"), screen.queryByTestId("reading-figure")?.textContent]).toEqual([null, "12.5"]);
+    const before = asked;
+    down = false;
+    await act(async () => { await vi.advanceTimersByTimeAsync(RETRY_WAITS_MS[0]! + 1_000); });
+    const after = asked;
+    expect(after).toBeGreaterThan(before);
+    await act(async () => { await vi.advanceTimersByTimeAsync(RETRY_WAITS_MS[1]! + RETRY_WAITS_MS[2]!); });
+    expect(asked).toBe(after);
   });
 
   it("a water that has none still says that", async () => {

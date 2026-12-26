@@ -141,7 +141,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the page's identity
     [subject, inputs.value?.key?.akey, noSalmonPage]);
   // (T254) a failed Salmon card is asked again on Try again, and when the line comes back; (T2010) and by itself, as DFO's closures are
-  // (T1972): on a weak line the device never goes offline, and "could not load Salmon rules" stood over a file that had come since
+  // (T1972): on a weak line the device never goes offline, and "could not load the salmon rules" stood over a file that had come since
   const salmonAsk = useAskAgain();
   const salmon = useSalmonCard(loader, store.value ?? null, salmonPage, day, salmonAsk.n);
   /** no answer since a failure, also while it is asked again, so the line does not come and go with every try */

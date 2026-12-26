@@ -1131,7 +1131,7 @@
      "possession": null,
      "rows": [
       {
-       "a11y": "Dolly Varden/bull trout",
+       "a11y": "Dolly Varden/bull trout. Release",
        "coming": [],
        "date": null,
        "fish": "DV",
@@ -1192,7 +1192,7 @@
        "tag": null
       },
       {
-       "a11y": "Lake trout",
+       "a11y": "Lake trout. Release",
        "coming": [],
        "date": null,
        "fish": "LT",
@@ -1253,7 +1253,7 @@
        "tag": null
       },
       {
-       "a11y": "Brook trout",
+       "a11y": "Brook trout. Release",
        "coming": [],
        "date": null,
        "fish": "EB",

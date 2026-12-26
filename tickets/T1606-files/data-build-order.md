@@ -67,7 +67,7 @@ end with "side clim.json differs from the live one". On the branch, on the same 
 8. **Shipping order, because of #1247,** on staging for rc.3 and again in production: the feeds worker that holds it, then the data release,
    then that release's day in `live`, at the top of `data/curated/dfo_salmon/notices.json`, once for each of the two places, and a sync.
    **In production fill `live` only when a feeds worker that holds 5cfe4ceed (#1247) is live there:** an older one ends the only closure warning of phones on 1.0.0 after 30 days (bug hunt r105).
-   If the worker that goes to production by December 31 does not hold #1247 yet, the worker is deployed once more before the data.
+   The feeds worker goes to production with 1.1.0 (Dawson, December 26), so it holds #1247 there.
 
 9. **Before the first upload of the new data to staging (T1859, T1939):** the run timing job `feeds-runtiming.yml` must have run once by hand from main
    with `upload` on and `allow_shrink` = "T1859: small ponds and creeks no longer count as spawning places". Dawson starts it (asked in the map

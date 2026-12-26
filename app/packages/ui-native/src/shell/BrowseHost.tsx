@@ -4,7 +4,7 @@
  */
 import { dayLabel, PRIVATE_LAND_Z, STOCKED_NEAR_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
 import { useCallback, useContext, useMemo, useRef, type MutableRefObject } from "react";
-import { Platform, View } from "react-native";
+import { Platform, useWindowDimensions, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { folderPage, mapPointTap, placedSpots, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
@@ -104,6 +104,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, closedPartsFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar, setStockedFar,
           vintage } = col;
   const { searching, session, arrive, wideSearch, closeSearch } = search;
+  const screenWidth = useWindowDimensions().width;
   /**
    * Tapping a map. A tile carries a `section_id`, and a section is not something a person asked about — they tapped a
    * river. `opener.tap` resolves it to the water and opens the water screen (`@app/ui` openWater.ts): with Regulations
@@ -133,8 +134,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   // going out after its 3 s (T1506)
   const shellFit = rail.fly ? { key: rail.fly.key, bbox: rail.fly.bbox }
     : searching && session.focus ? { key: session.focus.key, bbox: session.focus.bbox, refine: session.focus.refine,
-                                      // (T1735) a phone's results list stands over the map's lower half: the pick is framed above it
-                                      cover: wideSearch ? null : searchCover(insetTop) }
+                                      // (T1735, T2031) the results list stands over the map: the pick is framed above it, or beside it
+                                      cover: searchCover(insetTop, screenWidth) }
     : arrive;
   const shellKey = shellFit?.key ?? null;
   const restored = useRef<RestoreHold | null>(null);

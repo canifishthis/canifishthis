@@ -473,7 +473,7 @@ export interface MapProps {
     instant?: boolean;
     /** (T443) Framed no closer than this zoom (below `FIT_MAX_ZOOM`): a water's part (`PART_FIT_MAX_ZOOM`). */
     maxZoom?: number;
-    /** (T1735) What stands over the map while this subject is shown (search's field and list): framed in the part left clear. */
+    /** (T1735) What stands over the map while this subject is shown (search's field and list, or its panel at the left): framed in the part left clear. */
     cover?: MapCover | null;
   } | null;
   /**

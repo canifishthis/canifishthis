@@ -301,8 +301,6 @@ export async function handleReport(req: Request, env: ReportEnv, now: Date = new
   return json({ ok: true, id: v.report.id }, 201);
 }
 
-const days = (from: Date, n: number) => Array.from({ length: n }, (_, i) => new Date(from.getTime() - i * 86_400_000).toISOString().slice(0, 10));
-
 export async function listKeys(bucket: R2BucketLike, prefix: string, max = 1000): Promise<string[]> {
   if (!bucket.list) return [];
   const out: string[] = [];
@@ -388,32 +386,39 @@ export async function listReports(bucket: R2BucketLike, since: string, now: Date
   return (await listReportsCounted(bucket, since, now, max, withTest)).reports;
 }
 
-/** (T609 W10) the list and whether it is whole: `truncated` (stopped at `max`, or `since` is past the 366-day reach) and
- *  `skipped` (objects that could not be read), so the review app can say a cut list is cut */
+/** a Worker waits on at most six reads at once; one by one, 500 reports took longer than the review tool waits */
+const READS_AT_ONCE = 6;
+
+/** (T609 W10) the list and whether it is whole: `truncated` (there are more than `max`) and `skipped` (objects that could
+ *  not be read), so the review app can say a cut list is cut. (T558 item 7) The store is listed whole, 1000 keys a page:
+ *  asking day by day made two requests for every day, so 180 days outlasted the review tool's wait; and it stopped at a
+ *  day that filled `max` exactly, calling the list whole though older days held more. */
 export async function listReportsCounted(bucket: R2BucketLike, since: string, now: Date = new Date(), max = 500, withTest = false):
     Promise<{ reports: StoredReport[]; truncated: boolean; skipped: number }> {
   const today = now.toISOString().slice(0, 10);
-  const want = Math.round((Date.parse(today) - Date.parse(since)) / 86_400_000) + 1;
-  const n = Math.min(366, Math.max(1, Math.round((Date.parse(today) - Date.parse(since)) / 86_400_000) + 1));
-  const keys: string[] = [];
-  for (const d of days(now, Number.isFinite(n) ? n : 30)) {
-    keys.push(...(await listKeys(bucket, `${REPORTS_PREFIX}${d}/`)));
-    if (withTest) keys.push(...(await listKeys(bucket, `${TEST_REPORTS_PREFIX}${d}/`)));
-    if (keys.length >= max) break;
+  const found: { key: string; day: string; test: boolean }[] = [];
+  for (const [prefix, test] of withTest ? [[REPORTS_PREFIX, false], [TEST_REPORTS_PREFIX, true]] as const : [[REPORTS_PREFIX, false]] as const) {
+    for (const key of await listKeys(bucket, prefix, Infinity)) {
+      const day = /^(\d{4}-\d{2}-\d{2})\//.exec(key.slice(prefix.length))?.[1];      // limits/ is no report
+      if (day && day >= since && day <= today) found.push({ key, day, test });
+    }
   }
-  const out: StoredReport[] = [];
-  let skipped = 0;
-  for (const k of keys.slice(0, max)) {
-    const o = await bucket.get(k);
-    if (!o) { skipped++; continue; }
+  found.sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));                 // newest day first; stable within one
+  const read = async ({ key, test }: (typeof found)[number]): Promise<StoredReport | null> => {
+    const o = await bucket.get(key);
+    if (!o) return null;
     try {
       const rep = JSON.parse(await o.text()) as StoredReport;
-      if (k.startsWith(TEST_REPORTS_PREFIX)) rep.test = true;
-      out.push(rep);
-    } catch { skipped++; }
+      return test ? { ...rep, test: true } : rep;
+    } catch { return null; }                                                           // counted in `skipped`
+  };
+  const want = found.slice(0, max);
+  const out: StoredReport[] = [];
+  for (let i = 0; i < want.length; i += READS_AT_ONCE) {
+    for (const r of await Promise.all(want.slice(i, i + READS_AT_ONCE).map(read))) if (r) out.push(r);
   }
   return { reports: out.sort((a, b) => (a.received < b.received ? 1 : a.received > b.received ? -1 : 0)),
-           truncated: keys.length > max || (Number.isFinite(want) && want > 366), skipped };
+           truncated: found.length > max, skipped: want.length - out.length };
 }
 
 /** (T558 item 6) at most this many report lines are raised per run; the rest wait for the next run (none is dropped) */

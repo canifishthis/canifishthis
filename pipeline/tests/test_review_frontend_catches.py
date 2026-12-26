@@ -21,7 +21,6 @@ _BODY = "parsing a FAILED answer's body, which may not be JSON: the status is st
 #: file (relative to src) -> (exact number of non-showing `.catch(` sites, why)
 ALLOWLIST: dict[str, tuple[int, str]] = {
     "api.ts": (6, _BODY),
-    "components/ReportsView.tsx": (1, _BODY),
 }
 
 

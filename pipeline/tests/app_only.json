@@ -46,6 +46,7 @@
   "pipeline/tests/test_curation_review_inseason.py",
   "pipeline/tests/test_curation_review_low_cuts.py",
   "pipeline/tests/test_curation_review_queue.py",
+  "pipeline/tests/test_curation_review_reports.py",
   "pipeline/tests/test_curation_review_screen.py",
   "pipeline/tests/test_curation_review_split_preview.py",
   "pipeline/tests/test_curation_review_tidal.py",

@@ -319,7 +319,7 @@ _C = (
     Credit("gnis", "BC Geographical Names", _P1, "OGL-BC", _OGL_BC_WORDS, "https://apps.gov.bc.ca/pub/bcgnws/"),
     Credit("osm", "OpenStreetMap", (("osm", None),), "ODbL-1.0", "© OpenStreetMap contributors", OSM_COPYRIGHT,
            note="Offered under the ODbL in the app's public repository."),
-    Credit("osmland", "No-access land and reserves (OpenStreetMap)", (("osm", None),), "ODbL-1.0",
+    Credit("osmland", "No-access land and treaty land (OpenStreetMap)", (("osm", None),), "ODbL-1.0",
            "© OpenStreetMap contributors", OSM_COPYRIGHT),
     Credit("protomaps", "Protomaps basemap", (("protomaps", None),), "ODbL-1.0", "© Protomaps", "https://protomaps.com"),
     Credit("abbotsford", "City of Abbotsford stream layer", (("abbotsford", None),), "OGL-Abbotsford",

@@ -179,6 +179,21 @@ describe("troutOf (trout 4): the sub, the nested bands and the row labels", () =
     // the merged twin: origin null, nothing read for it
     expect(vm.boxes[0]!.rows[4]!.origin).toBeNull();
   });
+  it("(T2013) a release or closed box: every row says its word right after the fish, and the box's date only where it has none of its own", () => {
+    for (const [kind, head] of [["release", "Release"], ["closed", "Closed"]] as const) {
+      const f = vedder({ dates: { ...DATES, box: { "0": "until Jun 30" }, row: { "0:2": "until Dec 31, then closed to all fishing" } } });
+      const b = f.table.boxes[0]!;
+      const vm = troutOf(inputs({ ...f, table: { ...f.table, hatch_link: false,
+        boxes: [{ ...b, kind, head, label: null, strip: null, possession: null, tag: null, bands: [], inner: [],
+                  rows: b.rows.slice(0, 3).map((r) => ({ ...r, origin: null, label: null, split: false, sub: null, lines: [], quiet: [] })) }] } }), day, day) as TroutVM;
+      expect(vm).toMatchObject({ kind: "table" });
+      expect(vm.boxes[0]!.rows.map((r) => r.a11y)).toEqual([
+        `Brook trout. ${head}. until Jun 30`,
+        `Cutthroat trout. ${head}. until Jun 30`,
+        `Dolly Varden/bull trout. ${head}. until Dec 31, then closed to all fishing`,
+      ]);
+    }
+  });
 });
 
 describe("(T892, T907) a row's tributary source: `TRow.down` (the line, no longer drawn) and `TRow.tag` (the tag beside the name)", () => {

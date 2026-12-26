@@ -82,7 +82,7 @@ pipeline.tools.emit.trout_vectors`, held by `emit --check`) is decoded from the 
 and metre (or `wbk`), a day, the app's segment `s`, the decoded frame and `composed` (the `{day}` slot filled both
 ways). `app/fixtures/trout/trout-hand.json` holds the edge cases BOTH sides must refuse, one file, never a copy per
 side. Only `scripts/trout-refresh.sh` moves these files and the goldens. **The screen-reader label** is a row's payload texts in
-payload order (name, origin, label, tag, sub, `lines`, `quiet`, the band text that covers it, then a nested band's,
+payload order (name, origin, label, tag, in a release or closed box its head, and its date where the row has none of its own (T2013), sub, `lines`, `quiet`, the band text that covers it, then a nested band's,
 then its date), joined by ". " (no ". " after a text that ends in ".", "!" or "?"). Python writes no composer for it;
 the app pins its output in `app/fixtures/golden/trout-a11y.json`.
 

@@ -54,6 +54,19 @@ export function lowWindow(height: number): boolean {
   return height > 0 && height < LOW_WINDOW_H;
 }
 
+/** (T2024) The least width for two sides by side: 320 px each, the narrowest phone. */
+export const TWO_SIDES_MIN = 640;
+/**
+ * (T2024) ONE RULE FOR A PAGE WITH A MAP, whatever holds the window (a phone held sideways, a tablet, a low computer window): text and map
+ * stand side by side from `tablet` (900) wide ("wide"), and from 640 wide where the window is wider than it is tall ("sideways"); else one above
+ * the other. `inPane`: a pane of a computer's page, which has two sides already.
+ */
+export type TwoSides = "wide" | "sideways" | null;
+export function twoSides(width: number, windowHeight: number, inPane = false): TwoSides {
+  if (layoutClassFor(width) !== "phone") return "wide";
+  return !inPane && width >= TWO_SIDES_MIN && windowHeight > 0 && width > windowHeight ? "sideways" : null;
+}
+
 /**
  * (T839) WHERE THE FOUR TABS ARE DRAWN: at `desktop` they are a left navigation rail and the bottom bar is not drawn; on
  * a phone or a tablet they are the bottom bar, as ever. Whether they are drawn AT ALL is still `bottomBarShown` (route.ts):

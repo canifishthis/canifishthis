@@ -12,7 +12,7 @@ At 4:32 PM, asked about code structure fixes 1, 2 and 5 and told of their risk: 
 **1.1.0-rc.1 does not become the final 1.1.0.** The dates and the two "leave out" lists below are Claude's proposals.
 
 Owner on the dates, December 22: "dont worry about dates it will work out." So the dates are a working plan, not deadlines (Claude's
-reading). Two things keep their day: the feeds worker by December 31, and January 1 on the website (part 4).
+reading). One thing keeps its day: January 1 on the website (part 4). The feeds worker waits for 1.1.0 (part 4, his word of December 26).
 
 ## Until the recut
 - No `release --final 1.1.0`, no new rc, no production step and no store submission from release/1.1.0 as it is.
@@ -26,7 +26,7 @@ Seen on GitHub December 24, 4 PM. Look again before each step. The cloud thread 
 |---|---|---|
 | On main | every fix merged since rc.1 was cut | nothing |
 | **Depth charts in the app** | the chart on the Facts page (T1910), download by region (T1911), the chart on the map (T1912) | #1327, then #1330, then T1911; the chart files on staging (`deploy/staging/charts.sh`, Mac); a phone test |
-| **Stocked lakes** (T200) | match file, daily job in the feeds worker, Facts section, map, alerts | building; his picks; a phone test; a feeds worker deploy after the one of December 31 |
+| **Stocked lakes** (T200) | match file, daily job in the feeds worker, Facts section, map, alerts | building; his picks; a phone test; its daily job (#1336) goes live with the feeds worker of 1.1.0 |
 | **Code structure fixes 1, 2 and 5** (T1793, T1794, T1795) | one place that answers salmon and game fish apart; one way to open a link, alert or gauge; the two big files split | building; the merge order in part 3; the phone pass |
 | A Mac test first | #1270 (the update waits while you type) | the Mac builds both phone apps once from its branch |
 | The one data build | one joined branch, `claude/project-thread-w6ola3`; what is in it and how it was joined: [data-join.md](data-join.md). All parts are in, T1923 too. He sees the Kootenay Canal's lines of the diff before the build is used | those, then the Mac |
@@ -74,15 +74,15 @@ Then, before the push:
    Any other new stop (the card check, a river cut that could not be made, a gauge that moved) is a finding to read, never to skip.
 4. Push. Main is merged in once more at the cutoff, for rc.3 (same steps). After that a late fix lands on main, then `git cherry-pick -x` (release-by-hand.md).
 
-## 3. Order (a proposal; only December 31 and January 1 are days)
+## 3. Order (a proposal; only January 1 is a day)
 | Step | What | Who | Starts when |
 |---|---|---|---|
 | 1 | the website copy (`website-copy.md`), live before January 1 | Mac, owner | the Mac is on, in a morning |
-| 2 | the other jobs of part B, and the feeds worker on staging by December 30, in production December 31 | Mac, owner | after 1 |
+| 2 | the other jobs of part B, and the feeds worker on staging (done December 26) | Mac, owner | after 1 |
 | 3 | the one data build beside the live one (`mac-data-build.md`), read the binding diff, merge it, promote its atlas | Mac | its list (part 1) is closed: each late one in, or left out |
 | 4 | main into release/1.1.0 (part 2), rc.2 on staging: every fix and the new data, without the two features | Mac | after 3 |
 | all along | depth charts and stocked lakes are built, reviewed and merged to main step by step; he picks the looks | cloud, owner | now |
-| 5 | the chart files go to staging; the stocking job goes into the staging feeds worker | Mac | their pull requests are merged, and after December 31 |
+| 5 | the chart files go to staging; the stocking job goes into the staging feeds worker | Mac | their pull requests are merged |
 | all along | the structure fixes merge in the order below | cloud | now |
 | **6** | **The cutoff: both features and the three structure fixes are on main and work on staging. After it, only repairs** | everyone | the last one is in |
 | 7 | main into release/1.1.0 again, rc.3; store builds; phone pass with charts, stocking and an alert | Mac, owner | after 6 |
@@ -101,7 +101,7 @@ without it and it comes in rc.3.
 - Then T1794, then T1795 one job at a time. T1795's update job waits for #1270 (`App.tsx`, a Mac test). Depth charts and stocking add only
   small lines to `Shell.tsx`; whoever merges second takes main in. No structure pull request merges after the phone pass starts.
 
-**The feeds worker of December 31 must not hold the stocking job:** that pull request is merged after the deploy.
+**The stocking job (#1336) may merge once it is green and reviewed:** no feeds worker goes to production before 1.1.0 (part 4).
 
 **A last day that is real:** the website copy's own dates end on March 31, 2027, with the book. 1.1.0's website must be live before that.
 
@@ -139,11 +139,11 @@ Production still serves the old data then, so build its pages on production's re
   make it the day before. It also has the empty-page bug: run the check in part A, step 4 of `mac-ready.md`; it must print nothing.
 - Claude builds and rehearses, the owner deploys (A7): release-by-hand.md Step 7, item 6.
 
-**The feeds worker goes to production by December 31 in every case**, also if 1.1.0 is late. Without #1202 (T1699) in it, the monthly
-forecast score on January 1 compares nothing and says all is well. One deploy carries every merged worker change (the list is part F of
-`mac-ready.md`), with #1202, now on main. Staging first, with that list's checks: rc.2's workflow deploys the staging worker.
-Then the owner runs `CONFIRM_PROD=bc-fishing-feeds deploy/prod/feeds.sh`, from `v1.1.0`, or from a green main if there is no final tag
-by December 31 (then `deploy/staging/feeds.sh` from that same commit first). **Right after it he runs `CONFIRM_PROD=canifishthis.ca deploy/prod/sync-inputs.sh`**, or the salmon notices FN0495 and FN0780 are not shown. 1.0.0 reads the new feeds (checked December 25, project files `bug-hunt/found/r98-oldapp.md`). Tell him first: on icy rivers 1.0.0 then says "no past years to compare" and loses its Flow and Forecast buttons there until 1.1.0.
+**The feeds worker goes to production with 1.1.0, not on December 31.** Dawson in the Mac chat, December 26: "Can't 2 just be with next
+release?" The storm fix is live on its own since December 25. What waits with it: the January 1 score email compares nothing (staging
+scores December), and the two salmon notices FN0495 and FN0780 show no warning in the app. One deploy carries every merged worker change.
+Staging first, from the same commit. Then the owner runs `CONFIRM_PROD=bc-fishing-feeds deploy/prod/feeds.sh` from `v1.1.0`, after the
+website, and **right after it `CONFIRM_PROD=canifishthis.ca deploy/prod/sync-inputs.sh`**, or those notices are still not shown. 1.0.0 reads the new feeds (project files `bug-hunt/found/r98-oldapp.md`). Tell him first: on icy rivers 1.0.0 then says "no past years to compare" and loses its Flow and Forecast buttons there until the phone has 1.1.0.
 
 ## 5. After `v1.1.0`
 Merge `release/1.1.0` back into main by PR, then #1209. Every ticket that shipped closes. 1.2.0 starts: the audits.
