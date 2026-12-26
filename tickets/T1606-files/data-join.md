@@ -18,7 +18,7 @@ The 17 small lagoons stay lakes (his answer, December 24).
 Then main (#1337) and #1339 (T1939, five facts fixes) and its park names, at d08ad0fd8; #1224 to 1bde02470 (three shapes that are no lakes, `not_water.json`; Wyclees and Elizabeth Lagoons are tidal water, with one new cut on the Docee River).
 The branch carries app version 1.1.0, set by hand on purpose (W48 says never: `app_reads --check` refuses a new file under 1.0.0, and `--cut` is not used again), with its `app_reads.json` row: `water-parks` is a file 1.0.0 passes over. At the recut of release/1.1.0 this row replaces the one rc.1 recorded, and
 the draft notes of 1.1.0 are the same text on both.
-Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #1341), #1224 at b7bf93e29 (words only), and main with the depth charts in the app (#1330, #1333), then `fix/T1947-stop-after-your-steelhead` at fc7b490d7 (T1947; no clash; own second review), then main again (#1344 to #1347, #1349, and #1319: T1793, one place for the two answers), and main at 864306638 (#1348, #1350 to #1359: T1794 and T1795 whole), then `feat/T1923-lake-survey-links` at a567cbb385a (#1366: links to 11 lake survey PDFs; no clash; own second review), then T1959 at 254413c8f (#1368: three tide gauges, "Flows into" on the lower part; no clash; own second review), then T1974 at 687f06faf (the paper licence line; no clash; own second review), T1978 at fa22c5d07 (the same line on four creeks; no clash), then main (#1360 to #1372), then T1986 at 059e7ebc3 (#1387: eleven number lakes get their real names; no clash; own second review), the words "In the B.C. Synopsis" (T1923, #1398), and T2008 at d26195933 (#1399: waters closed to adults get red stripes on the Rules map; new file `age-closed`; no clash; own review), then main at 2c3b232c7 (#1369 to #1405). Nothing is still to come.
+Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #1341), #1224 at b7bf93e29 (words only), and main with the depth charts in the app (#1330, #1333), then `fix/T1947-stop-after-your-steelhead` at fc7b490d7 (T1947; no clash; own second review), then main again (#1344 to #1347, #1349, and #1319: T1793, one place for the two answers), and main at 864306638 (#1348, #1350 to #1359: T1794 and T1795 whole), then `feat/T1923-lake-survey-links` at a567cbb385a (#1366: links to 11 lake survey PDFs; no clash; own second review), then T1959 at 254413c8f (#1368: three tide gauges, "Flows into" on the lower part; no clash; own second review), then T1974 at 687f06faf (the paper licence line; no clash; own second review), T1978 at fa22c5d07 (the same line on four creeks; no clash), then main (#1360 to #1372), then T1986 at 059e7ebc3 (#1387: eleven number lakes get their real names; no clash; own second review), the words "In the B.C. Synopsis" (T1923, #1398), and T2008 at d26195933 (#1399: waters closed to adults get red stripes on the Rules map; new file `age-closed`; no clash; own review), then main at c2dc064f0 (#1369 to #1412), T2021 (#1413: `rest`, tall levels to the millimetre; no clash; own second review), and T1910 at 029ea7663 (#1415: a chart's survey year from `charts.json`, Diana Lake in feet; two second reviews), then main at 637b3637c (#1414, #1416 to #1418). Nothing is still to come.
 #1260 needs its source file pinned on the Mac first.
 
 ## How each clash was settled
@@ -61,6 +61,7 @@ Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #
 | `infoCard.ts` (T1957 on) | the lowest point is "at the B.C. border" where it is (T1931), and the heights are in the chosen units (main) |
 | `caveats.test.ts`, `HelpPage.tsx`, `model.test.ts` | both sides |
 | `boot.ts` (T1980, T2008) | no clash shown, but the start on a weak signal must also hold `age-closed`: added, with a test |
+| `standing.ts` (T1857, T2022) | the gauges that speak are chosen first (T1857), and the check of an old forecast's change asks the same gauges |
 | generated files | made again: mini release, style files, licence and source lists |
 
 ## What was run
@@ -81,12 +82,16 @@ Last: T1923 ("Also called ...") at 7d025b472 (#1343). Then main (#1338, #1340, #
   timed out on the busy machine passes alone. A second reader compared T1978 with the rows on the real rules: no water loses the line where a fish may be kept.
 - With T1986 (26ee77cc0), here: Python 12,517 passed, only the four known failures; `check:fast` passes; it changes no app file. GitHub is green on its own commit.
 - With #1398 and T2008, here: Python 12,527 passed, only the four known failures; 9,406 app tests they touch and the types pass. GitHub is green on each one's own commit, slow tests too.
+- With everything up to c2dc064f0, T2021 and T1910, here: Python 12,532 passed, only the four known failures; the whole app suite 13,474 passed, then 11,036 after the
+  next main. After main at 637b3637c: 1,106 Python and 9,455 app tests that it touches. Second readers: the join with main (one fault found: `boot.ts`), T1910 twice.
 - Not run here: the `slow` project, the phone builds, every test that needs built data. The Mac runs them (steps 4 and 7 of its page).
 
 ## For the Mac
+T2021: line 51 of `cloud-mac-checks.md` (Queens Bay, three levels).
+T1910: Diana Lake's deepest line reads 30.5 m, not 100 m; its shallow share may show for the first time (about 20 % or 80 %). Heffley says "Chart dated 1950". The lake facts report's `year_drawn` is empty.
 T2008: the release step writes `age-closed` itself (about 180 bytes; a stop if no angler closure names an age). After the release cut the web walk's pin again: line 46 of `cloud-mac-checks.md`.
 The release tests T800 and T670 (G8): mended on main (#1395), and that is in. Its author ran both on staging's release: 18 passed.
-**Depth charts: wait.** About 12 charts lie on the wrong place; do not make or upload the files until the cloud says the mend is merged.
+**Depth charts:** the wrong places and years are mended (#1414, #1418) and are on this branch: the chart files may be made (2,662 charts, line 29 of `cloud-mac-checks.md`).
 T1986: look at the eleven names in its ticket; search "2518" and "stoney lake".
 T1974 and T1978, after the build: `/mnt/project-files/bug-fixes/T1974-mac-check.md` (Licence tab of Buckley Creek, the Dean, the Thompson, Little River, the Stamp and the Vedder).
 T1959: a stop with "water runs down" is a finding: tell the cloud the creek it names. Then line 36 of `cloud-mac-checks.md`. `gauge-page.release.test.ts` expects 11 tide gauges: red until the new build.

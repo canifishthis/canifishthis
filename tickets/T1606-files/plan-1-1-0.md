@@ -143,7 +143,7 @@ Production still serves the old data then, so build its pages on production's re
 forecast score on January 1 compares nothing and says all is well. One deploy carries every merged worker change (the list is part F of
 `mac-ready.md`), with #1202, now on main. Staging first, with that list's checks: rc.2's workflow deploys the staging worker.
 Then the owner runs `CONFIRM_PROD=bc-fishing-feeds deploy/prod/feeds.sh`, from `v1.1.0`, or from a green main if there is no final tag
-by December 31 (then `deploy/staging/feeds.sh` from that same commit first). The phones in the stores are 1.0.0: check they still read its feeds.
+by December 31 (then `deploy/staging/feeds.sh` from that same commit first). **Right after it he runs `CONFIRM_PROD=canifishthis.ca deploy/prod/sync-inputs.sh`**, or the salmon notices FN0495 and FN0780 are not shown. 1.0.0 reads the new feeds (checked December 25, project files `bug-hunt/found/r98-oldapp.md`). Tell him first: on icy rivers 1.0.0 then says "no past years to compare" and loses its Flow and Forecast buttons there until 1.1.0.
 
 ## 5. After `v1.1.0`
 Merge `release/1.1.0` back into main by PR, then #1209. Every ticket that shipped closes. 1.2.0 starts: the audits.
