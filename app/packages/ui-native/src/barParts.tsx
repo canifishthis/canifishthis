@@ -13,7 +13,7 @@ import { Pressable } from "./Pressable";
 import { bellCount, type SyncVM } from "@app/core";
 import { Icon } from "./icons";
 import { SyncRing } from "./SyncRing";
-import { LABEL_PROPS, LABEL_SCALE, TYPE } from "./type";
+import { LABEL_SCALE, TYPE } from "./type";
 import { round, type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import type { BarControlsProps } from "./BarControls";
@@ -27,6 +27,7 @@ export const TOP_BAR = { top: 10, side: 14, field: 44, slab: 3, wide: 720, panel
  * (T2040) A ROUND MARK WITH A NUMBER OR A SIGN IN IT, on an icon's upper right: the bell's count, the refresh button's "!".
  * The words follow the reader's text size to `LABEL_SCALE` and the circle grows by as much, round the same middle, so what
  * it says always fits inside it. `size`, `top` and `right` are the measures at text size 1.
+ * Not `LABEL_PROPS`: its one-line rule clips the line box (15 px) at the circle's inside (12 px).
  */
 function CornerMark({ testID, label, size, top, right, fill, ink, edge, padding = 0 }: {
   testID: string; label: string; size: number; top: number; right: number; fill: string; ink: string; edge: string; padding?: number;
@@ -39,7 +40,7 @@ function CornerMark({ testID, label, size, top, right, fill, ink, edge, padding 
           style={{ position: "absolute", top: top - out, right: right - out, minWidth: box, height: box, paddingHorizontal: padding,
                    borderRadius: round(box), backgroundColor: fill, borderWidth: 1.5, borderColor: edge,
                    alignItems: "center", justifyContent: "center" }}>
-      <Text {...LABEL_PROPS} style={{ ...TYPE.metaBoldSmall, color: ink }}>{label}</Text>
+      <Text maxFontSizeMultiplier={LABEL_SCALE} style={{ ...TYPE.metaBoldSmall, color: ink }}>{label}</Text>
     </View>
   );
 }
