@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { VisitSpot as Spot, WeatherSample } from "./model";
-import { observedLine, spotHeadline, spotPlaceLine, spotRowLines, spotTraceLine, spotWaterLine, weatherTrend } from "./words";
+import { skyIcon, observedLine, spotHeadline, spotPlaceLine, spotRowLines, spotTraceLine, spotWaterLine, weatherTrend } from "./words";
 
 const hour = (cloud: number | null, hPa: number | null): WeatherSample =>
   ({ at: "2026-08-30T08:00", tempC: 14, cloudPct: cloud, pressureHpa: hPa, humidityPct: 70 });
@@ -131,5 +131,12 @@ describe("spotRowLines — the list row (T819 item 11): the water and the visit'
     expect([row({ reading: { ...both, parameter: "level" } })[1], row({ reading: both })[1],
             row({ reading: { ...both, discharge: null, parameter: "discharge" } })[1]])
       .toEqual(["4.16 m", "5.46 m³/s", "No gauge"]);
+  });
+});
+
+describe("(T2037) the sky at night", () => {
+  it("clear is a moon and some cloud a moon behind it; every other sky is the day's picture", () => {
+    expect([0, 1, 2, 3, 63, 73, null].map((c) => skyIcon(c, true))).toEqual(["moon", "cloudMoon", "cloudMoon", "cloud", "cloudRain", "cloudSnow", null]);
+    expect([0, 1, 2].map((c) => skyIcon(c))).toEqual(["sun", "cloudSun", "cloudSun"]);
   });
 });

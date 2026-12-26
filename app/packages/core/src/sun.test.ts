@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { WEEKDAYS } from "./calendar.generated";
-import { bcClockTime, bcNow, bcOffsetHours, bcToday, daylightAt, daylightClosed, daylightOfMoment, namesEveryGameFish, sunLine, sunTimes, timedLineText,
+import { isNight, bcClockTime, bcNow, bcOffsetHours, bcToday, daylightAt, daylightClosed, daylightOfMoment, namesEveryGameFish, sunLine, sunTimes, timedLineText,
          type CaveatItemVM, type Moment } from "./index";
 
 /** minutes past midnight at a fixed UTC offset */
@@ -10,6 +10,13 @@ const at = (ms: number | null, off: number) => {
 };
 
 describe("sunrise and sunset (owner 2026-11-04)", () => {
+  it("(T2037) night is before the day's sunrise and after its sunset, at the place", () => {
+    const night = (lat: number, lon: number, ...t: string[]) => t.map((x) => isNight(lat, lon, Date.parse(x)));
+    // Chilliwack in July: the sun sets about 21:15 and rises about 5:10 on the B.C. clock (UTC-7)
+    expect(night(49.1, -121.97, "2026-07-10T04:00-07:00", "2026-07-10T06:00-07:00", "2026-07-10T20:45-07:00", "2026-07-10T23:00-07:00"))
+      .toEqual([true, false, false, true]);
+    expect(night(49.1, -121.97, "2026-12-25T07:30-07:00", "2026-12-25T16:00-07:00", "2026-12-25T18:00-07:00")).toEqual([true, false, true]);
+  });
   it("Vancouver at the solstices, within two minutes of the almanac (UTC times, so no clock in the way)", () => {
     // NRC (old clock): 21 Jun 05:07 / 21:21 PDT (UTC−7); 21 Dec 08:05 / 16:16 PST (UTC−8)
     const jun = sunTimes(49.2827, -123.1207, 2026, 6, 21), dec = sunTimes(49.2827, -123.1207, 2026, 12, 21);

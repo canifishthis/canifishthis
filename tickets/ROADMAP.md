@@ -71,6 +71,7 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
 - Added 2026-12-26, bug hunt round 107: T2034 a page the browser translated shows the new rule, not the old one.
 - Added 2026-12-26, bug hunt rounds 108 to 111: T2035 a closed day at a saved spot says Closed and is never the best day.
 - Added 2026-12-26, bug hunt round 111: T2036 a visit's weather: only rain is rain, and the box and the table agree.
+- Added 2026-12-26, bug hunt round 111: T2037 a visit at night shows a moon, not a sun.
 - Added 2026-12-25, bug hunt round 106: T2033 large text on the Spots pages, nothing is pushed off or cut.
 
 ### What is left of 1.0.0 in production (T1603)
