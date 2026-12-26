@@ -28,7 +28,7 @@
  */
 import { basinStanding, donorCounted, forecastGroup, recordYears, type BasinVote, type ForecastGauge, type GroupForecastDay,
          type Horizon } from "@app/core";
-import { answerFrom, dayMove, panelStanding, reading, type Quantity } from "./panel";
+import { answerFrom, dayMove, panelStanding, reading, turnedByPast, type Asked, type Quantity } from "./panel";
 import type { BasinMember, Panel, PanelMember, SectionId, StationId } from "./index";
 
 /** The live feed's index, as `answerFrom` reads it. */
@@ -108,8 +108,11 @@ export function leadOver(speaker: Speaker | null,
                          rows: { readonly discharge: readonly LeadRow[]; readonly level: readonly LeadRow[] },
                          picked: StationId | null,
                          want: "discharge" | "level" = "discharge"): { lead: StationId | null; levelOnly: boolean; ranked: "discharge" | "level" } {
-  const flowAnswers = speaker?.kind === "panel" && rows.discharge.some(leads);
-  const levelAnswers = speaker?.kind === "panel" && rows.level.some(leads);
+  // (T2022) with no signal, what answered last stands in only where nothing answers now in either quantity: a live reading wins
+  const live = rows.discharge.some((r) => donorCounted(r)) || rows.level.some((r) => donorCounted(r));
+  const says = (r: LeadRow): boolean => (live ? donorCounted(r) : leads(r));
+  const flowAnswers = speaker?.kind === "panel" && rows.discharge.some(says);
+  const levelAnswers = speaker?.kind === "panel" && rows.level.some(says);
   // (T1561, owner 2026-12-13 "one control driving it ... it should drive all") `ranked` is the quantity the ESTIMATE is in: the card's
   // own pick (`want`) where the level answer exists, else flow; only where nothing answers in flow does level take over unasked.
   // The lead (the gauge the box opens on) is still chosen in flow.
@@ -207,13 +210,17 @@ export function basinStandings(basins: ReadonlyMap<string, readonly BasinMember[
   const out = new Map<string, number>();
   if (!idx) return out;
   for (const [basin, members] of basins) {
-    const votes: BasinVote[] = [];
-    for (const m of members) {
-      const r = reading(idx.stations[m.station as string], quantity, horizon);
-      if (typeof r === "number") votes.push({ percentile: r, areaKm2: m.areaKm2, years: recordYears(m.years, quantity) });
-    }
-    const p = basinStanding(votes);
-    if (typeof p === "number") out.set(basin, p);
+    const at = (h: Asked): number | null => {
+      const votes: BasinVote[] = [];
+      for (const m of members) {
+        const r = reading(idx.stations[m.station as string], quantity, h);
+        if (typeof r === "number") votes.push({ percentile: r, areaKm2: m.areaKm2, years: recordYears(m.years, quantity) });
+      }
+      return basinStanding(votes);
+    };
+    const p = at(horizon);
+    // (T2022) an old forecast's change that goes another way only by what is past is not told, as on the rivers (`turnedByPast`)
+    if (typeof p === "number" && !(horizon === "change" && turnedByPast(members, idx, p, () => at("changeWhole")))) out.set(basin, p);
   }
   return out;
 }

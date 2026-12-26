@@ -115,7 +115,7 @@ interface IndexFile {
     noSignal?: string;
     /** (T2022) NEVER IN A PUBLISHED FILE: beside `noSignal`, the ranks this gauge had when the phone last asked. Never a reading of now. */
     lastRanks?: Partial<Record<Parameter, number>>;
-    /** (T2022) NEVER IN A PUBLISHED FILE: the change `changeFrom` took away (coded, as `change.discharge`), because its day is past. */
+    /** (T2022) NEVER IN A PUBLISHED FILE: the change `changeFrom` took away (coded, as `change.discharge`), because its day or its forecast is past. */
     changePast?: number;
     /** (T1952) The flood forecast of this gauge is late or missing, so it has no `change` (the publisher's `floodLate`). Absent otherwise. */
     floodLate?: true;
@@ -240,7 +240,7 @@ function changeFrom(s: IndexFile["stations"][string], entry: IndexFile["stations
   const last = c.ends ? dayNumber(c.ends) : base + CHANGE_POLICY.days;
   if (last < today || (dayNumber(c.day) < today && changeKind(c.ratio) !== "steady")) {
     const { change: _past, ...rest } = s;
-    return last < today ? rest : { ...rest, changePast: c.discharge };
+    return { ...rest, changePast: c.discharge };
   }
   return { ...s, change: { ...c, from: new Date(base * 86_400_000).toISOString().slice(0, 10) } };
 }

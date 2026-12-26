@@ -449,7 +449,7 @@ export function throughLakeStations(routes: readonly PanelRoute[] | null): Reado
  *                        flow. Change is flow only (T52), so under Level it is no-forecast too.
  */
 export function silentWhy(panel: Panel, index: NonNullable<Index>, quantity: Quantity, horizon: Horizon):
-    "no-record" | "no-forecast" | "flow-forecast-only" | "forecast-unranked" | "level-only" | "flow-only" | "ice" | "no-signal" | "flood-late" {
+    "no-record" | "no-forecast" | "flow-forecast-only" | "forecast-unranked" | "level-only" | "flow-only" | "ice" | "no-signal" | "flood-late" | "forecast-old" {
   if (!isAhead(horizon)) {
     // (T1950) the phone could not ask: nothing is said of the gauges
     if (horizon === 0 && panel.members.some((m) => index.stations[m.station]?.noSignal)) return "no-signal";
@@ -461,6 +461,8 @@ export function silentWhy(panel: Panel, index: NonNullable<Index>, quantity: Qua
   }
   // (T1952) a gauge here has a flood forecast, and it did not come: not "only in some months"
   if (horizon === "change" && panel.members.some((m) => index.stations[m.station]?.floodLate)) return "flood-late";
+  // (T2022) the gauges had a change, and all of it is past: not "only in some months"
+  if (horizon === "change" && panel.members.some((m) => index.stations[m.station]?.changePast !== undefined)) return "forecast-old";
   const why = new Set(panel.members.map((m) => aheadWhy(index.stations[m.station], quantity, horizon)));
   return why.has("flow-only") ? "flow-forecast-only" : why.has("no-record") ? "forecast-unranked" : "no-forecast";
 }
@@ -559,11 +561,17 @@ function answerAt(panel: Panel, index: NonNullable<Index>, contributions: readon
   const got = answering(panel.areaKm2, contributions);
   if (!got.answer.ok || !isAhead(horizon)) return got;
   if (!forecastFits(panel.areaKm2, contributions)) return { ...got, answer: { ok: false, why: "forecast-elsewhere" } };
-  if (horizon === "change" && panel.members.some((m) => index.stations[m.station]?.changePast !== undefined)) {
+  if (horizon === "change" && turnedByPast(panel.members, index, got.answer.value.percentile, () => {
     const whole = answering(panel.areaKm2, contributionsOf(panel, index, "discharge", "changeWhole")).answer;
-    if (!whole.ok || way(whole.value.percentile) !== way(got.answer.value.percentile)) return { ...got, answer: { ok: false, why: "no-forecast" } };
-  }
+    return whole.ok ? whole.value.percentile : null;
+  })) return { ...got, answer: { ok: false, why: "forecast-old" } };
   return got;
+}
+/** (T2022) Is `left`, the change told by the gauges still in time, another way than the change with the past ones too (`whole`)? */
+export function turnedByPast(members: readonly { readonly station: StationId }[], index: NonNullable<Index>, left: number, whole: () => number | null): boolean {
+  if (!members.some((m) => index.stations[m.station]?.changePast !== undefined)) return false;
+  const all = whole();
+  return all === null || way(all) !== way(left);
 }
 /** A coded change as its way: up, down or steady. */
 const way = (coded: number): string => changeKind(changeRatio(coded)).replace("big-", "");

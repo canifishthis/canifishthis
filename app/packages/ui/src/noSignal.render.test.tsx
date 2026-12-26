@@ -154,6 +154,15 @@ describe("(T2022) the box stays at the gauge it showed while there was signal", 
   it("a water whose gauges read a level alone stays in Level, and is not said to report no flow today", async () => {
     expect(await lead({ BANK: stations.BANK }, "discharge", true, MORNING)).toEqual(["BANK", "level", "no-signal"]);
   });
+  it("some readings still young: they are the ones that lead, in their own quantity, as before", async () => {
+    const YOUNG = "2026-12-24T21:19:00-07:00", between = Date.parse(YOUNG) + 8 * H - 30_000;   // the others are past their eight hours, this one is not
+    const at = (st: object, q: "discharge" | "level") => lead(st, q, true, between);
+    const old = "2026-12-24T19:00:00-07:00";
+    expect(await at({ ...stations, BIG: { ...stations.BIG, observedAt: old }, SMALL: { ...stations.SMALL, observedAt: old }, BANK: { ...stations.BANK, observedAt: YOUNG } }, "discharge"))
+      .toEqual(["BANK", "level", true]);
+    expect(await at({ ...stations, BIG: { ...stations.BIG, observedAt: old }, SMALL: { ...stations.SMALL, observedAt: YOUNG }, BANK: { ...stations.BANK, observedAt: old } }, "level"))
+      .toEqual(["SMALL", "discharge", true]);
+  });
   it("a feed that stopped while the phone could ask: as before, no gauge is kept", async () => {
     expect(await lead(stations, "discharge", false, MORNING)).toEqual(["SILENT", "discharge", "no-record"]);
   });

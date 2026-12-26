@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { changeKind, changeRatio, codedChange, GAUGE_FEED_FORMAT } from "@app/core";
 import { ageIndex, httpFeed, lastReportAt } from "./http";
 import { answerFrom, panelStanding } from "../panel";
+import { basinStandings } from "../standing";
 import { draftSeriesOf, seriesOf } from "../sql/shared";
 import type { StationId } from "../index";
 
@@ -401,18 +402,21 @@ describe("the forecast days of an index read on a later day", () => {
   it("(T2022) the change does not go another way because the main gauge's day is past and small ones are left", async () => {
     const m = (station: string, areaKm2: number) => ({ station, role: "up", areaKm2, years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true });
     const panel = { areaKm2: 100, members: [m("MAIN", 100), m("SMALL", 60)] } as never;
-    const c = (ratio: number, day: string) => ({ ratio, discharge: codedChange(ratio), day, dir: changeKind(ratio), ends: "2026-12-30" });
-    const say = async (iso: string, small: number) => {
+    const c = (ratio: number, day: string, ends = "2026-12-30") => ({ ratio, discharge: codedChange(ratio), day, dir: changeKind(ratio), ends });
+    const say = async (iso: string, small: number, mainEnds?: string) => {
       when(iso);
-      const one = index({ aheadDays: DAYS, change: c(0.3, "2026-12-24") }), row = one.stations["08MH001"]!;
+      const one = index({ aheadDays: DAYS, change: c(0.3, "2026-12-24", mainEnds) }), row = one.stations["08MH001"]!;
       const idx = ageIndex({ ...one, stations: { MAIN: row, SMALL: { ...row, change: c(small, "2026-12-28") } } } as never, Date.now());
       const a = answerFrom(panel, idx, "discharge", "change").answer;
       expect(panelStanding(panel, idx!, "discharge", "change")).toBe(a.ok ? a.value.percentile : -0.01);   // the map says the same
+      const group = basinStandings(new Map([["g", [m("MAIN", 100), m("SMALL", 60)]]]) as never, idx, "discharge", "change");
+      expect(group.has("g")).toBe(a.ok);                                                                    // and so does the watershed
       return a.ok ? changeKind(changeRatio(a.value.percentile)).replace("big-", "") : a.why;
     };
-    expect([await say("2026-12-22T06:40:00Z", 1), await say("2026-12-24T20:00:00Z", 1), await say("2026-12-26T20:00:00Z", 1)]).toEqual(["fall", "fall", "no-forecast"]);
+    expect([await say("2026-12-22T06:40:00Z", 1), await say("2026-12-24T20:00:00Z", 1), await say("2026-12-26T20:00:00Z", 1)]).toEqual(["fall", "fall", "forecast-old"]);
+    expect(await say("2026-12-27T20:00:00Z", 1, "2026-12-26")).toBe("forecast-old");   // the main gauge's own forecast has ended too
     expect(await say("2026-12-26T20:00:00Z", 0.5)).toBe("fall");      // what is left still falls
-    expect(await say("2026-12-31T20:00:00Z", 1)).toBe("no-forecast");
+    expect(await say("2026-12-31T20:00:00Z", 1)).toBe("forecast-old");
   });
   it("every day passed: an empty block, which is not a missing record", async () => {
     when("2026-12-26T20:00:00Z");
