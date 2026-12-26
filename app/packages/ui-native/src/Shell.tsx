@@ -579,7 +579,8 @@ export function Shell(p: ShellProps) {
   const [railFoot, setRailFoot] = useState(0);
   const ceiling = creditsCeiling(areaH, topControlsFoot(scaleFoot(barBottom, cornerH, fontScale), railFoot,
                                                           noticesH > 0 ? barBottom + NOTICES_BELOW_BAR + noticesH : 0));
-  const keyRoom = useMemo(() => ({ max: keyCardMax(ceiling, footH, overH), onOver: setOverH }), [ceiling, footH, overH]);
+  const keyRoom = useMemo(() => ({ max: keyCardMax(ceiling, footH, overH), onOver: setOverH, ...(ceiling !== undefined ? { overBar: ceiling - lineH } : {}) }),
+                          [ceiling, footH, overH, lineH]);
   const onTop = useCallback((part: MapTopPart, px: number) => { if (pageOpen) return; if (part === "corner") setCornerH(px); else setRailFoot(px); }, [pageOpen]);
   if (!pageOpen) {
     const lift = side ? 0 : creditsBottom(tabsRail, footH, lineH);

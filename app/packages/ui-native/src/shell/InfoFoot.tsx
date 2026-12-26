@@ -111,7 +111,8 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
   // the badges' places could not be read: an empty map would say that no lake was stocked
   const fault = wait === "load-failed" || (picked === "stocked" && col.stockedState === "failed");
   const choose = (k: InfoSegment) => col.chooseInfo(k);
-  const key = useMapKey(!phone);
+  const [low, setLow] = useState(false);
+  const key = useMapKey(!phone, low);
   const held = useHeldStep() !== null;   // (T1386) the paused card hides the fish buttons (the species)
   // (T2004) beside the map, Depth and Stocked have nothing over their buttons: the key stands there, always open (a fault is said in its place)
   const keyStands = useSidePanel() && picked !== "runs" && !fault;
@@ -137,7 +138,7 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
   // Depth (whose foot is the bar alone), so no room is held for the Runs card any more (T1301)
   return (
     <>
-      <KeyOver card={keyCard} fault={faultLine} besideWidth={fault ? Infinity : picked === "runs" && !held ? RUNS_PANEL_MAX.desktop + 28 : 0}>
+      <KeyOver card={keyCard} fault={faultLine} onLow={setLow} besideWidth={fault ? Infinity : picked === "runs" && !held ? RUNS_PANEL_MAX.desktop + 28 : 0}>
         {faultLine}
         {/* (T1607 item 5, owner 2026-12-16 "same with white bar on other tabs like facts on webapp desktop") a desktop's runs panel is a card
             on the map (`RunsLegend` card), not a band across the window: no white ground behind it, in the map's edge */}
