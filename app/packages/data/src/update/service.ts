@@ -299,7 +299,7 @@ const blank = (id: SourceId): SourceStatus =>
   ({ id, checkedAt: null, updatedAt: null, error: null, failedAt: null, offline: false, failures: 0 });
 
 /** The newest date a manifest's sources state, or null. */
-export function manifestDate(m: Manifest): string | null {
+function manifestDate(m: Manifest): string | null {
   const days = Object.values(m.sources ?? {}).map((s) => s?.date ?? null).filter((d): d is string => !!d).sort();
   return days.length ? days[days.length - 1]! : null;
 }
