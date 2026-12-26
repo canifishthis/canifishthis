@@ -6,7 +6,8 @@ One row per printed chart (its 8-digit sheet number, the PDF's name):
 
     "00054901": {"year": 1974, "unit": "feet", "regions": ["3"], "lakes": {"329519736": [[-120.4, 50.7], …4 corners]}}
 
-`year`    the year of the survey as printed; null: none is printed
+`year`    the year of the survey as printed (the DATE of the title block, never the year of the air photo its shore was drawn from,
+          nor of the mapping); null: none is printed
 `unit`    "metres" | "feet", the unit of the numbers on the chart; null: not known
 `regions` the fishing regions its lakes are in ("1" … "8", "7A", "7B"), in the book's order: it is saved with each of them.
           As the release has them (`region_problems`)
