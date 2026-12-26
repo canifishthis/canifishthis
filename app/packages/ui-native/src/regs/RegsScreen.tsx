@@ -17,7 +17,7 @@
  * ONE MAP ENTRY (T71, owner call 3, 2026-10-22): the regs header has no Map button; the water's Map view is offered once,
  * by the view strip the frame draws.
  */
-import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { openProbe } from "@app/data";
 import { AppState, Platform, ScrollView, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { Text } from "../Text";
@@ -29,6 +29,8 @@ import { PartPending } from "./NetWaiting";
 import { ReportLink } from "../menu/ReportLink";
 import { LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
+import { useLowWindow } from "../lowWindow";
+import { stickyRow } from "./stickyRow";
 import { ViewSwipe, WaterViewsContext } from "../ViewSwipe";
 import { type Palette } from "../theme";
 import { ReferenceFold } from "./ReferenceFold";
@@ -177,7 +179,12 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   const store = useMemo(() => injected ?? createTabStore(), [injected]);
   const scroll = useRef<ScrollViewInstance>(null);
   const content = useRef<ViewInstance>(null);
-  const { sink, section, remeasure } = useAnchors(page, content, store);
+  // (T2014) A LOW WINDOW (a phone held sideways): the header is taller than what it leaves, so it scrolls away with the page and only the
+  // four tabs stay (`stickyRow`). The desktop's header has no tabs and its side column stays as it is
+  const low = useLowWindow() && layout !== "desktop";
+  /** (T2014) the height of the header scrolled with the page; 0 where it is fixed */
+  const lead = useRef(0);
+  const { sink, section, remeasure } = useAnchors(page, content, store, lead);
   // the sideways swipe between the water's views (Regulations · Conditions · Map): the frame's header, the regs header and
   // the scroll's content each listen (siblings, never nested — nested detectors race); see WaterViews in ViewSwipe.tsx.
   // Only the scroll's content follows the finger: the regs header listens `still` (it is one page with the frame's rows)
@@ -190,7 +197,8 @@ export function RegsScreen({ page, palette, images, actions, onDate,
     startLog("tab", { t });
     startTaken.current = true;   // (T1049) the reader's press: a start still following its section stops here
     store.selectTab(t);
-    scroll.current?.scrollTo({ y: tabScrollY(t, store.getSections()), animated: false });
+    // (T2014) Keep starts under the header that scrolls with the page in a low window (`lead` is 0 where it is fixed)
+    scroll.current?.scrollTo({ y: t === "keep" ? lead.current : tabScrollY(t, store.getSections()), animated: false });
   };
   // (T37) the one sheet over the page: every sheet key a press opens — in any section — lands here (the caller hears it too)
   const [sheet, setSheet] = useState<SheetKey | null>(start?.sheet ?? null);
@@ -353,7 +361,7 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   // (T1630) the window's class: a desktop's card pane is narrower than the desktop class, its header still plain
   const windowClass = useWindowClass();
   const hg = { ground: windowClass === "desktop" ? palette.card : palette.tint, rule: palette.line };
-  const head = <RegsHeader ground={hg.ground} header={header} palette={palette} tabs={store} onDate={onDate} onTab={toTab} onTerm={(id) => openSheet(OPEN.terms([id]))}
+  const headOf = (piece: "whole" | "top" | "tabs") => <RegsHeader piece={piece} ground={hg.ground} header={header} palette={palette} tabs={store} onDate={onDate} onTab={toTab} onTerm={(id) => openSheet(OPEN.terms([id]))}
                            side={layout === "desktop"} sun={sun} onParts={onParts} />;
   const sec = (tab: "gear" | "methods" | "licence", slot: Slot) => {
     const node = typeof slot === "function" ? slot(keepActions) : slot;
@@ -373,7 +381,7 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   const gapBox = page.status === "open" ? dfoGap : null;
   const body = (
     <View ref={content} collapsable={false} testID="regs-content">
-      {notesScroll && notes}
+      {(notesScroll || low) && notes}
       {lapsed && (
         <WaterInset testID="regs-lapsed" style={{ paddingTop: 12, flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
           <View style={{ paddingTop: 4 }}><FreshDot palette={palette} kind="stale" /></View>
@@ -440,9 +448,14 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   const pageRef = useCallback((n: ScrollViewInstance | null) => {
     (scroll as { current: ScrollViewInstance | null }).current = n; coachScroll.ref(n);
   }, [scroll, coachScroll]);
+  const still = (node: React.ReactNode, testId: string) =>
+    swipe ? <ViewSwipe swipe={swipe} fill={false} still testId={testId}>{node}</ViewSwipe> : node;
+  useLayoutEffect(() => { if (!low) lead.current = 0; remeasure(); }, [low, remeasure]);
   const pageScroll = (
     <View style={{ flex: 1 }}>
-      <ScrollView ref={pageRef} testID="regs-scroll" scrollEventThrottle={16} onScrollBeginDrag={() => { startLog("drag"); restoring.current = false; startTaken.current = true; }} contentContainerStyle={{ flexGrow: 1, paddingBottom: 32 }}
+      {/* (T456) the walkthrough brings a step's control on this page into view */}
+      <CoachScrollContext.Provider value={coachScroll.scroller}>
+      <ScrollView ref={pageRef} {...(low ? stickyRow.scroll(1) : {})} testID="regs-scroll" scrollEventThrottle={16} onScrollBeginDrag={() => { startLog("drag"); restoring.current = false; startTaken.current = true; }} contentContainerStyle={{ flexGrow: 1, paddingBottom: 32 }}
                   onScroll={(e) => { const ev = e.nativeEvent, y = ev.contentOffset.y; store.setScroll(y); coachScroll.track(y); scrollY.current = y;
                                      // (T1049) a scroll that is not the start's own jump is the reader's (a wheel, keys, a
                                      // web drag: react-native-web fires no onScrollBeginDrag for those)
@@ -456,11 +469,15 @@ export function RegsScreen({ page, palette, images, actions, onDate,
                   onLayout={(e) => { viewH.current = e.nativeEvent.layout.height; store.setViewport(e.nativeEvent.layout.height); }}
                   onContentSizeChange={(_w, h) => { startLog("size", { h }); contentH.current = h; store.setContentHeight(h); remeasure();
                                                  if (startOn.current) recordStartEnd(h); }}>
-        {/* (T456) the walkthrough brings a step's control on this page into view */}
-        <CoachScrollContext.Provider value={coachScroll.scroller}>
-          {swipe ? <ViewSwipe swipe={swipe} testId="view-swipe-body">{read}</ViewSwipe> : read}
-        </CoachScrollContext.Provider>
+        {low && (
+          <View key="top" testID="regs-top" onLayout={(e) => { lead.current = e.nativeEvent.layout.height; remeasure(); }}>
+            {still(headOf("top"), "view-swipe-regs-header")}
+          </View>
+        )}
+        {low && <View key="tabs" testID="regs-tabs-stay" style={stickyRow.row}>{still(headOf("tabs"), "view-swipe-regs-tabs")}</View>}
+        <Fragment key="page">{swipe ? <ViewSwipe swipe={swipe} testId="view-swipe-body">{read}</ViewSwipe> : read}</Fragment>
       </ScrollView>
+      </CoachScrollContext.Provider>
     </View>
   );
 
@@ -468,9 +485,9 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   return (
     <TermTitles.Provider value={page.terms}>
     <View testID="regs-view" style={{ flex: 1, backgroundColor: palette.card }}>
-      {swipe ? <ViewSwipe swipe={swipe} fill={false} still testId="view-swipe-regs-header">{head}</ViewSwipe> : head}
+      {!low && still(headOf("whole"), "view-swipe-regs-header")}
       {/* (T367) the access facts are pinned under the header, outside the scroll: one slim strip each (T1418: past 1.3x, in it) */}
-      {!notesScroll && notes}
+      {!notesScroll && !low && notes}
       {layout === "desktop" ? (
         <View testID="regs-columns" style={{ flex: 1, flexDirection: "row" }}>
           <RegsSide header={header} store={store} palette={palette} onDate={onDate} onTab={toTab} sun={sun} />

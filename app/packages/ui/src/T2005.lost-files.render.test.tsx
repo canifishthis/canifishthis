@@ -20,7 +20,8 @@ import type { PanelFeed } from "./panel";
 import { useRunTiming } from "./runTiming";
 import { useStationChart } from "./stationChart";
 
-beforeEach(() => { vi.useFakeTimers(); clearAnswers(); });
+// a set hour: run in the last minutes of the B.C. day, the day turned inside a test, and what is asked again at midnight was asked again
+beforeEach(() => { vi.useFakeTimers({ now: Date.parse("2026-12-25T20:00:00Z") }); clearAnswers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 const cut = () => Object.assign(new Error("cut"), { environment: true });
 const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });

@@ -22,6 +22,7 @@ import { useContext, useEffect, useMemo, useRef, useState, type ComponentProps }
 import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { useLowWindow } from "./lowWindow";
+import { useKeptPlace } from "./keptPlace";
 import { boxWithMarks, infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, DEPTH_CHART_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { LayoutWidthContext, useBcToday, useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
@@ -269,6 +270,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   // (T1817, owner 2026-12-25: "Sideways could create 2 column? ") a phone held sideways: the same two sides, half the window each
   const sideways = sides === "sideways";
   const split = wide || sideways;
+  const place = useKeptPlace();   // (T2026) one column and two are two trees
   const store = useRegsStore(loader);
   const fv = useFrameView(store.value ?? null, { item, part, tapSid, at: from });
   const sheet = useWater(source, item);
@@ -457,7 +459,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
     openProbe.stampOnFrame("pinned-drawn");
   }, [pinnedNow]);
   const factsPane = (
-      <PageScroll testID="water-info" style={splitMap ? { flex: 1 } : round ? { backgroundColor: palette.card } : undefined} contentContainerStyle={{ flexGrow: 1 }}>
+      <PageScroll {...place} testID="water-info" style={splitMap ? { flex: 1 } : round ? { backgroundColor: palette.card } : undefined} contentContainerStyle={{ flexGrow: 1 }}>
         {low && pinMap}
         {/* the frame's own gutter (`WaterInset`): a view never sets one (tools/water-frame.test.ts) */}
         <Inset style={{ paddingTop: 12, paddingBottom: 32, gap: 12 }}>
