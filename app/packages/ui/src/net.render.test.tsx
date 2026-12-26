@@ -94,8 +94,19 @@ describe("useNetState", () => {
     expect(out.s!.mode.low).toBe(false);
     act(() => conn.hint({ cellularGeneration: "3g" }));
     expect(out.s!.mode).toEqual({ low: true, why: "cellular", offline: false });
-    act(() => conn.hint({ saveData: true }));
+    act(() => conn.hint({ saveData: true, cellularGeneration: "4g" }));
     expect(out.s!.mode.why).toBe("save-data");
+  });
+  it("(T2042) Data Saver on a line of 1.6 Mbit/s: never called slow, though a line that was slow stays so up to 2", () => {
+    vi.useFakeTimers();
+    let rate: number | null = null;
+    const out: { s?: NetState } = {};
+    render(<Probe net={createNet({ meter: { ...fakeMeter(), bps: () => rate } })} c={fakeConnectivity({ saveData: true }).c} store={{ read: () => null, write: () => {} }} out={out} />);
+    expect(out.s!.mode.why).toBe("save-data");
+    rate = 200_000;
+    act(() => { vi.advanceTimersByTime(LOW_RECHECK_MS); });
+    expect(out.s!.mode.why).toBe("save-data");
+    vi.useRealTimers();
   });
   it("the stored setting is where it starts", () => {
     const out: { s?: NetState } = {};
