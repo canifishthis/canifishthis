@@ -100,8 +100,10 @@ steelhead may be kept, source "Federal law"; never in a national park, on a lake
 T1923: the bundle prints the table `other_name` (272 rows, 264 waters) and any name it leaves out; more than ten waters missing stops it. Look at the size of the `core` file (limit 1,650,000 bytes; it was 1,621,868 and grows by about 7 kB): read that size first.
 T1939: fetch the fish records again BEFORE the build (`PYTHONPATH=. .venv/bin/python data/fetch_data.py --layers fish_observations`, then the count, his yes, the pin: `data-build-order.md`); after it, line 32 of `cloud-mac-checks.md`. The facts stage runs again (sidecar format 4) and measures `water-parks` (limit 10,000 bytes); a camping park with no name in the BC Parks file stops the build. One run timing feed serves T1859 and T1939.
 #1224: `tickets/T1800-files/mac-checks.md`. All of its new rounds need the new atlas.
-**One stop is expected (T1941):** the bundle check stops on the walks above Deena Creek and the Thompson. `python -m
-pipeline.regs.classified_waters --write-pins BUNDLE`, read the diff, commit: `/mnt/project-files/bug-fixes/T1940-mac-check.md`.
+**Before the build make the past water levels again** (`clim.json`: the start of `data-build-order.md`), or the side build stops at its very end.
+**The classified pins (T1941):** the build itself does not stop on them. After it run `python -m pipeline.regs.classified_waters --check --bundle
+data/generated/side/next/deliver/bundle.sqlite`: it names the walks above Deena Creek and the Thompson. Then `--write-pins` with the same path, read the diff,
+commit: `/mnt/project-files/bug-fixes/T1940-mac-check.md`.
 T1930 needs the depth tiles before the lake facts. The side build does that by itself; a `deliver` step run alone needs `--tiles`. Its ticket has three numbers where the Mac must stop.
 Lake names (T200): new shown names for Colliery Dam Upper and Lower, Rohr, Pushki, Carol, Lake Ida Ann, Wilderness, Allen Meadows, Logger's, Powerline,
 Engstrom's Pond, Tory, Lintz, Lower and Upper Aosta, Float and North Kernaghan; search finds "Ripple Lake" and "Flat Lake"; old names still work.

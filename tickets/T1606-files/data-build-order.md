@@ -13,6 +13,11 @@ it waits for no answer from the owner.
 needs its new column, and stops without it. Then check the row count (382,527 before; far fewer: stop), ask Dawson (the pin uploads about 134 MB), pin it by
 `docs/runbooks/refresh-sources.md`, and commit `pins.json` with the file's `.source.json`. Never build on the unpinned file.
 
+**Then, right before the build (T1686, T1827; found by the bug hunt, December 25):** make the past water levels again, or the side build runs for hours and stops at its
+end with "side clim.json differs from the live one". On the branch, on the same day as the build:
+`cp data/generated/gauges/feeds/clim.json data/generated/gauges/feeds/clim.before-1-1-0.json`, then
+`.venv/bin/python -m pipeline.gauges.feed.climatology --out data/generated/gauges/feeds/clim.json`. That stop came already? Run these two, then the build line WITHOUT `--atlas`.
+
 1. **Ready, in this order:** #1135, #1141, #1224 (it holds #1220), #1207, #1247 (T1645 step 2), #1275 (T1686 and three more
    fixes; run the query in its ticket on today's bundle before the build), #1256 (T1675, T1657, T1751), #1255 (T1676, T1752), #1181 (T1720 and T1722), #1233 (the city rows he
    accepted), #1264 (T1832, Frog, Katherine, Redfern and two Squirrel Lakes), #1268 (T1753, T1754, T1755), then two branches
