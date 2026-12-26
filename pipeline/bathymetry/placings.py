@@ -1066,7 +1066,7 @@ def freeze(frozen: dict, *, run_rows: Sequence[Mapping], run_label: str, run_sha
                        "units": dict(Counter(r["units"] for r in ship)),
                        "lakes": len({lk["item"] for r in ship for lk in r["lakes"]})},
             "policy": {"ACCEPT_CLASSES": ACCEPT_CLASSES, "ACCEPT_MARKS": ACCEPT_MARKS, "NEVER_MARKS": NEVER_MARKS,
-                       "UNITS_UNSTATED": UNITS_UNSTATED, "NO_DATA_DEPTHS": NO_DATA_DEPTHS,
+                       "UNITS_UNSTATED": UNITS_UNSTATED, "UNITS_RULED": UNITS_RULED, "NO_DATA_DEPTHS": NO_DATA_DEPTHS,
                        "SURVEYS_PER_LAKE": SURVEYS_PER_LAKE, "OVERLAP_TOLERANCE": OVERLAP_TOLERANCE,
                        "POSE_AGREE_M": POSE_AGREE_M}}
 
@@ -1594,7 +1594,7 @@ def freeze_placed(frozen: dict, export: Mapping, *, export_sha256: str, units: M
                        "accepted_as": dict(Counter(r["accepted_as"] for r in ship)),
                        "lakes": len({lk["item"] for r in ship for lk in r["lakes"]})},
             "policy": {"CHECK_TOLERANCE_M": CHECK_TOLERANCE_M, "POSE_AGREE_M": POSE_AGREE_M,
-                       "SURVEYS_PER_LAKE": SURVEYS_PER_LAKE, "UNITS_UNSTATED": UNITS_UNSTATED,
+                       "SURVEYS_PER_LAKE": SURVEYS_PER_LAKE, "UNITS_UNSTATED": UNITS_UNSTATED, "UNITS_RULED": UNITS_RULED,
                        "NOFOLD_GRID": NOFOLD_GRID, "NOFOLD_SCALE": NOFOLD_SCALE, "NO_DATA_RECODE": NO_DATA_RECODE}}
 
 
