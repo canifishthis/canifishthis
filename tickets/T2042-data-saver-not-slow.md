@@ -1,10 +1,10 @@
 # T2042 — Data Saver is not called a slow connection
 
-Status: IN PROGRESS — branch fix/T2041-alerts-channel-and-slow-bar
+Status: DONE — PR 1440, merged 2026-12-26
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2042 | Data Saver is not called a slow connection | IN PROGRESS | — | merge |
+| T2042 | Data Saver is not called a slow connection | DONE | PR 1440 | — |
 
 Release: this release
 Affects: both apps

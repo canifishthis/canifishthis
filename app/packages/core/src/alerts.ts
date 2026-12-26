@@ -510,8 +510,8 @@ export const NOTIFY_WORDS = {
     open: "Open the phone's settings",
     asking: "Asking the phone…",
   },
-  /** (T2041) one kind turned off in the phone's settings while the app itself may notify (an Android channel). Gauge alerts: the
-   *  owner's yes 2026-12-26 (r109-less-2); the other three are the same sentence, proposals */
+  /** (T2041) one kind turned off in the phone's settings while the app itself may notify (an Android channel). The
+   *  owner's yes to all four 2026-12-26 (r109-less-2; the other three: q-words-141) */
   kindOff: {
     gauges: "Gauge alerts are turned off in the phone's settings, so none can be shown.",
     stocking: "Stocked lake alerts are turned off in the phone's settings, so none can be shown.",
