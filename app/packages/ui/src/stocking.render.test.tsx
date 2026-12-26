@@ -46,7 +46,7 @@ describe("(T200) the one stocking feed", () => {
   it("a look (a tapped alert) shows the check's copy on a page that is already open, and asks again", async () => {
     let n = 0, hear = () => {};
     let device = OLD;
-    const latest = vi.fn(() => (n ? new Promise<StockingFeed>(() => {}) : Promise.resolve(OLD))), source = { kept: () => device, latest, looks: () => n, subscribe: (f: () => void) => { hear = f; return () => {}; } };
+    const latest = vi.fn(() => (n ? new Promise<StockingFeed>(() => {}) : Promise.resolve(OLD))), source = { kept: () => device, latest, lost: () => false, looks: () => n, subscribe: (f: () => void) => { hear = f; return () => {}; } };
     const h = renderHook(() => useStocking({ source, wanted: true }));
     await flush();
     act(() => { n = 1; device = NEW; hear(); });
