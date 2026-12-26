@@ -87,6 +87,7 @@ Then, before the push:
 | **6** | **The cutoff: both features and the three structure fixes are on main and work on staging. After it, only repairs** | everyone | the last one is in |
 | 7 | main into release/1.1.0 again, rc.3; store builds; phone pass with charts, stocking and an alert | Mac, owner | after 6 |
 | 8 | `release --final 1.1.0` on his word, the chart files in production (`deploy/prod/charts.sh`, he runs it) before the store submissions, the website and feeds worker of 1.1.0 | Mac, owner | he is happy with rc.3 |
+| 9 | the new data in production, then the website built again on it and deployed | owner, Mac | 1.1.0 is at 100 % on Play and released in the App Store |
 
 **What decides the cutoff:** the slower of the two features. Likely the chart on the map (each chart laid on its lake and looked at) or the
 stocking alert, which needs a phone test. His picks of the looks come before both. The data build does not decide it and does not wait for them.
@@ -104,8 +105,7 @@ without it and it comes in rc.3.
 
 **A last day that is real:** the website copy's own dates end on March 31, 2027, with the book. 1.1.0's website must be live before that.
 
-**A cost he should know:** he decided on December 19 that the new, smaller data goes to production only once 1.1.0 is live on Google
-Play AND the App Store. So the December book and every rule fixed in the data reach nobody until both stores have it.
+**A cost he should know:** by row 9 (his decision of December 19) the December book and every rule fixed in the data reach nobody until both stores have 1.1.0.
 
 ## 4. January 1
 About 1,700 waters close that day, and a page opened from Google first shows the answer of the day it was built.
