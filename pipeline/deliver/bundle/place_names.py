@@ -96,8 +96,8 @@ PARK_NAMES = {
     # its second name is cut off inside "Protected Area", the first name's own words: they are not said twice
     "dune za keyih protected area (frog-gataga p)": "Dune Za Keyih Protected Area (Frog-Gataga)",
 }
-#: (T1647) THE RESERVES WHOSE NAME THE FEDERAL LAYER BREAKS: it holds a "?" where it lost the glottal stop, the letter its own "WǪCHIIGII
-#: NANÉɁ" kept. Only that letter is put back; no page with the nation's own spelling was found (2026-12-26). Keyed as `PARK_NAMES`.
+#: (T1647) THE RESERVES WHOSE NAME THE FEDERAL LAYER BREAKS: it holds a "?" where it lost the glottal stop. Only that letter
+#: is put back, written "ʔ" as in "Ts’ilʔos"; no page with the nation's own spelling was found (2026-12-26). Keyed as `PARK_NAMES`.
 RESERVE_NAMES = {"che? tl'uk deh": "Cheʔ Tl'uk Deh", "aje? salaa deh": "Ajeʔ Salaa Deh"}
 #: The layer's second name of a park, whole or cut off: "… Park [A.K.A. Indian Arm Park]" is "… Park (Indian Arm Park)".
 _AKA = re.compile(r"\s*[\[(]\s*a\.k\.a\.?\s*([^\])]*)[\])]?\s*$", re.I)

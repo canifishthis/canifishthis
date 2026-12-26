@@ -35,8 +35,8 @@ Seen on GitHub December 24, 4 PM. Look again before each step. The cloud thread 
 | Also in it: closures by other laws | #1181 (T1720 drinking water areas, T1722 five National Wildlife Areas), then #1233 (T1723: 13 lakes and ponds, 21 Mile Creek, Chilliwack's four nature areas, Lake Maxwell as no public access, dock and beach notes on seven waters; no note for Sardis Pond) | a full new atlas. The area-edge gate may stop on creeks along a wildlife area's line: each such stretch is his call |
 
 **Left out if late** (none holds 1.1.0; a finished fix that lands a little after the cutoff is weighed, not dropped by rule):
-T1665 (its list must be settled first), T1656 (he must see pictures first), T1647
-(federal reserves, #1260), step 3 of T1645. A fix that waits for words may not go in with words he has not agreed to.
+T1665 (its list must be settled first), T1656 (he must see pictures first),
+step 3 of T1645. (T1647, the federal reserves, #1260, is in since December 26.) A fix that waits for words may not go in with words he has not agreed to.
 
 **Kept out on purpose:**
 - #1209 (T1714, T1715): it changes the release and deploy tools. Merge it after `v1.1.0`. Without it, two checks are

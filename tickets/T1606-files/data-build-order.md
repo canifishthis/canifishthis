@@ -24,9 +24,9 @@ end with "side clim.json differs from the live one". On the branch, on the same 
    with no pull request yet: `fix/T1759-river-parts-in-order` (T1759, T1870) and, on top of it, `fix/T1871-inches` (T1871, only after the
    owner's look at its list). What must be in: #1135, #1181 and #1233. The others go without if they are late. T1648 (lake depths, on top
    of #1275) stays out until he says yes; then it goes last.
-   Rides only if ready: T1647, all 1,602 reserves from the federal map (his pick "federal", December 23), after #1255: #1260,
-   reviewed. First, as a job of its own, the Mac fetches and pins its source file and commits the pin on that branch; `ci ok` is red until
-   then. It needs a new atlas and tiles. The access tag check expects about 1,200 parts (an estimate); write the measured count into SHEET.
+   T1647 rides too (#1260, his pick "federal", December 23): all 1,602 reserves from the federal map. Its file is pinned (December 25) and it is
+   on the data branch. New atlas and tiles. The access tag check expects 1,080 to 1,320 parts with the reserve tag (an estimate) and may stop at the
+   release step, after the atlas: the number it prints goes to the cloud, the measured count goes into `SHEET`, and only the later steps run again.
 2. **All joined at once, December 24 (a trial, nothing kept): far more files clash than two at a time.** 32 besides the mini release,
    most at #1181, #1233, #1255, #1260 and #1268, some in code (`salmon.ts`, `words.ts`, `KeepTab.tsx`, `area_splits.py`, `cache.py`,
    `gear.py`). So (Claude's proposal) the cloud joins them when the list is closed, runs the tests that need no data, and gives the Mac the
