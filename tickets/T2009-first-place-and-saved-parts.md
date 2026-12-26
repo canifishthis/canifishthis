@@ -1,10 +1,10 @@
 # T2009 — A late first place leaves the map alone, and a saved part is told as its own
 
-Status: IN PROGRESS — built, waits for its merge
+Status: DONE — merged 2026-12-25 (2c3b232c7, PR 1404)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2009 | A late first place leaves the map alone, and a saved part is told as its own | IN PROGRESS | — | merge |
+| T2009 | A late first place leaves the map alone, and a saved part is told as its own | DONE | 2c3b232c7 | — |
 
 Release: this release
 Affects: both apps

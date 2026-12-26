@@ -1,10 +1,10 @@
 # T1928 — The website starts by itself again when a file is lost
 
-Status: IN PROGRESS — built, in its pull request
+Status: DONE — merged 2026-12-25 (564ac783740, PR 1397)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1928 | The website starts by itself again when a file is lost | IN PROGRESS | — | the pull request |
+| T1928 | The website starts by itself again when a file is lost | DONE | 564ac783740 | — |
 
 Release: this release
 Affects: web app

@@ -14,7 +14,7 @@
  * and actions are `@app/ui` `useNotifications`.
  */
 import { useContext, useEffect, useRef, useState } from "react";
-import { TextInput, View } from "react-native";
+import { TextInput, useWindowDimensions, View } from "react-native";
 import { labelled,
   ALERT_DIRECTIONS, alertBrief, alertContextLine, alertStepped, dayLevelName, thresholdAt, CONDITIONS_WORDS, figureIn, NOTIFY_WORDS, now, parseAlertValue, percentileByDay,
   PERCENTILE_PRESETS, reportOnce, type AlertDirection, type AlertQuantity, type AlertReading, type AlertThreshold, type GaugeAlertRule,
@@ -30,7 +30,7 @@ import { Pressable } from "./Pressable";
 import { announce } from "./announce";
 import { DoneBar } from "./DoneBar";
 import { bringIntoView, CoachScrollContext, type Measurable } from "./coachScroll";
-import { CAPPED_SCALE, TYPE } from "./type";
+import { LABEL_PROPS, LABEL_SCALE, labelMinWidth, TYPE, wholeWordScale } from "./type";
 import { SPACE, type Palette } from "./theme";
 import { radioKeyProps } from "./radioKeys";
 import { errorTone } from "@app/core";
@@ -159,6 +159,8 @@ export type AlertDraft = Omit<GaugeAlertRule, "id" | "createdAt" | "on">;
 
 /** the number's box and the two buttons beside it */
 const STEP = 48;
+/** (T1998) a digit's width in the box, a share of its size, and its unit's ("m" is the widest): a little more than measured */
+const FIGURE_EM = 0.58, UNIT_EM = 0.9;
 
 /** the five levels' ids, written out: the test bed looks for them (`tools/testbed-static.test.ts`) */
 const LEVEL_ID: Readonly<Record<number, string>> =
@@ -236,7 +238,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel, kept = n
   const typed = percentile || text.trim() !== "";
   const message = lineKind === "percentile" && why !== null ? why
     : (bad || (!ok && typed)) ? E.bad
-    : draft ? alertBrief(draft, nowIs) : E.value(quantity);
+    : draft ? alertBrief(draft, nowIs, ctx.tidal !== null) : E.value(quantity);
   const pickQuantity = (q: AlertQuantity) => {
     // the number typed was in the other quantity's units: start again from this one's reading
     if (q !== quantity) {
@@ -247,7 +249,19 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel, kept = n
     setQuantity(q); setBad(false);
   };
   const type = (t: string) => { typedByReader.current = true; setText(t); setBad(false); };
-  const step = (way: 1 | -1) => { if (v !== null) type(figureIn(alertStepped(v, quantity, way), quantity)); };
+  const step = (way: 1 | -1) => {
+    if (v === null) return;
+    const next = figureIn(alertStepped(v, quantity, way), quantity);
+    type(next);
+    announce(`${next} ${unit}`);   // (T1998) no screen reader says a box that changes from outside
+  };
+  // (T1998) the number and its unit share the box in halves, so they stand in its middle; a number wider than its half takes what it needs,
+  // and one that no room is left for grows less with the phone's text size: never a cut digit
+  const { fontScale } = useWindowDimensions();
+  const [room, setRoom] = useState(0);
+  const unit = CONDITIONS_WORDS.unit[quantity];
+  const cap = wholeWordScale(text, TYPE.name.fontSize, room - labelMinWidth(unit, TYPE.bodyStrong, LABEL_SCALE, 2 * SPACE.s1, UNIT_EM), FIGURE_EM);
+  const wide = labelMinWidth(text, { fontSize: TYPE.name.fontSize }, Math.min(Math.max(fontScale || 1, 1), cap), SPACE.s1, FIGURE_EM);
   /** the line of a level for the day, on the day of the reading (today without one) */
   const lineOn = (byDay: readonly (number | null)[], x: number) =>
     thresholdAt({ kind: "percentile", pct: x, byDay: [...byDay] }, nowIs?.at ?? new Date(now()).toISOString());
@@ -280,13 +294,14 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel, kept = n
         {lineKind === "value" && (
           <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
             <StepButton palette={palette} way={-1} off={v === null} onPress={() => step(-1)} />
-            <View style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: STEP, borderWidth: 1.5,
+            <View onLayout={(e) => setRoom(e.nativeEvent.layout.width - 3)}
+                  style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: STEP, borderWidth: 1.5,
                            borderColor: toneColour(palette, errorTone(bad, "ink")), borderRadius: palette.r.box }}>
-              <TextInput maxFontSizeMultiplier={CAPPED_SCALE} testID="alert-form-value" value={text} onChangeText={type}
+              <TextInput maxFontSizeMultiplier={cap} testID="alert-form-value" value={text} onChangeText={type}
                          accessibilityLabel={E.value(quantity)} keyboardType="decimal-pad" inputMode="decimal"
                          inputAccessoryViewID="alert-form-value-bar"
-                         style={{ ...TYPE.name, color: palette.ink, flex: 1, minWidth: 0, minHeight: MIN_HIT, padding: 0, paddingRight: SPACE.s1, textAlign: "right" }} />
-              <Text style={{ ...TYPE.bodyStrong, color: palette.sub, flex: 1, paddingLeft: SPACE.s1 }}>{CONDITIONS_WORDS.unit[quantity]}</Text>
+                         style={{ ...TYPE.name, color: palette.ink, flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: wide, minHeight: MIN_HIT, padding: 0, paddingRight: SPACE.s1, textAlign: "right" }} />
+              <Text {...LABEL_PROPS} style={{ ...TYPE.bodyStrong, color: palette.sub, flex: 1, paddingLeft: SPACE.s1 }}>{unit}</Text>
             </View>
             <StepButton palette={palette} way={1} off={v === null} onPress={() => step(1)} />
           </View>

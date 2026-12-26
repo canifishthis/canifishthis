@@ -1,10 +1,10 @@
 # T1989 — A saved spot's next days: no flow it does not know, plain words, buttons that fit
 
-Status: IN PROGRESS — built, in its pull requests
+Status: DONE — merged 2026-12-25 (564ac783740, 408b169c49b, PRs 1397 and 1405)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1989 | A saved spot's next days: no flow it does not know, plain words, buttons that fit | IN PROGRESS | — | the pull requests |
+| T1989 | A saved spot's next days: no flow it does not know, plain words, buttons that fit | DONE | 564ac783740, 408b169c49b | — |
 
 Release: this release
 Affects: mobile app

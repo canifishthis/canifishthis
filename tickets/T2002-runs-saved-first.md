@@ -1,10 +1,10 @@
 # T2002 — On a slow line the fish runs show the saved copy after 3 seconds
 
-Status: IN PROGRESS — on `fix/T2002-runs-saved-first`
+Status: DONE — merged 2026-12-25 (2c3b232c7, PR 1392)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2002 | On a slow line the fish runs show the saved copy after 3 seconds | IN PROGRESS | — | merge; a look on a phone |
+| T2002 | On a slow line the fish runs show the saved copy after 3 seconds | DONE | 2c3b232c7 | — |
 
 Release: this release
 Affects: both apps
