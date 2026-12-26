@@ -38,6 +38,7 @@ export * from "./photos";
 export * from "./photoZoom";
 export * from "./leadUp";
 export * from "./likeVisit";
+export * from "./spotRules";
 export * from "./visits";
 export * from "./visitPage";
 export * from "./spotShare";

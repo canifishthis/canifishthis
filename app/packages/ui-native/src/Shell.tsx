@@ -30,7 +30,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { Platform, useWindowDimensions, View } from "react-native";
 import { useLowWindow } from "./lowWindow";
 import { AreaWidthContext, SIDE_PANEL, SidePanelContext, sidePanelOn, SIDEWAYS_MIN } from "./sidePanel";
-import { bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
+import { bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useSpotRules, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
          BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, noticeParts, askOfNotice, askOfGauge, creekBox, type OpenAsk, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, scaleFoot, type Camera, type MapSpots } from "@app/map";
 import { hasSameSpot, openFolders, spotFromSharedLink, visitSpot } from "@app/data/spots";
@@ -534,7 +534,8 @@ export function Shell(p: ShellProps) {
   // day's flow is that visit's
   // (T1317 E) a spot with no visit shows none: no visit's flow, nothing to compare with
   const shownVisit = viewing && viewing.visits.length > 0 ? visitSpot(viewing, spotEdit.shownVisit) : null;
-  const like = useLikeVisit(viewing, { weather, feed }, p.likeStore, Date.now, connectivity, shownVisit?.visitId ?? null);
+  const like = useLikeVisit(viewing, { weather, feed }, p.likeStore, Date.now, connectivity, shownVisit?.visitId ?? null,
+                            useSpotRules(loader, viewing));
   // (T819 item 7) the open spot names its gauges from the release's stations (read once; codes until they arrive)
   const stationNames = useStationNames(viewing ? source : null);
   // T170: the visit day's own flow, and the action that asks for it (waits offline, asks again when back)

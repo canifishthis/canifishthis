@@ -106,7 +106,9 @@ export function SpotDays({ like, picked, onPick, palette }: {
   const days = like.days ?? [];
   // (T2032) no best day: the first one with a score, so the page does not open on an empty day
   const best = days.findIndex((d) => d.best);
-  const at = picked ?? Math.max(0, best >= 0 ? best : days.findIndex((d) => d.read !== null));
+  // (T2035) and an open day before a closed one
+  const scored = days.findIndex((d) => d.read !== null && !d.closed);
+  const at = picked ?? Math.max(0, best >= 0 ? best : scored >= 0 ? scored : days.findIndex((d) => d.read !== null));
   const shown = days[at] ?? null;
   return (
     <View testID="spot-days" style={{ gap: SPACE.s2 }}>
@@ -126,7 +128,7 @@ export function SpotDays({ like, picked, onPick, palette }: {
                 <Text {...LABEL_PROPS} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{d.score}</Text>
               </View>
               <Text {...LABEL_PROPS} style={{ ...TYPE.caption, textAlign: "center", color: palette.ink }}>
-                {d.best ? SPOT_DAY_WORDS.best : " "}
+                {d.closed ? SPOT_DAY_WORDS.closed : d.best ? SPOT_DAY_WORDS.best : "\u00a0" /* a plain space has no height in a browser: the tiles stood at two heights */}
               </Text>
             </Pressable>
           );

@@ -1,10 +1,10 @@
 # T2034 — A page the browser translated shows the new rule, not the old one
 
-Status: IN PROGRESS — built on fix/T2034-translated-page
+Status: DONE — merged 2026-12-26 (c23632d23c2, PR 1438)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2034 | A page the browser translated shows the new rule, not the old one | IN PROGRESS | — | the merge |
+| T2034 | A page the browser translated shows the new rule, not the old one | DONE | c23632d23c2 | — |
 
 Release: this release
 Affects: web app

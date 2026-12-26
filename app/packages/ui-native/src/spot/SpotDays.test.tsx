@@ -42,6 +42,14 @@ describe("(T2032) which day is open before a tap", () => {
     expect([open(D(1, "OK", false), D(2, "Good", true)), open(D(1, null, false), D(2, "OK", false), D(3, "OK", false)), open(D(1, null, false))])
       .toEqual([[1, 1], [1, 0], [0, 0]]);
   });
+  it("(T2035) a closed day says Closed under its tile and beside its stars; an open day is opened before it", () => {
+    const shut = { ...D(1, "Closed", false), closed: true as const };
+    expect([open(shut, D(2, "OK", false)), open(shut, D(2, null, false))]).toEqual([[1, 0], [0, 0]]);
+    render(<SpotDays like={{ days: [shut, D(2, "OK", false)] } as unknown as LikeVisitView} picked={0} onPick={() => {}} palette={LIGHT} />);
+    expect([0, 1].map((i) => screen.getByTestId(`spot-day-tile-${i}`).textContent)).toEqual(["Mon3.4★Closed", "Tue3.4★\u00a0"]);
+    expect(screen.getByTestId("spot-day-tile-0").getAttribute("aria-label")).toBe("Mon, 1 Jul, Closed, 3.4★");
+    expect(screen.getByTestId("spot-day-pane").textContent).toBe("Mon, 1 Jul3.4★Closed");
+  });
 });
 
 describe("(T1989) Map, Parking and Share", () => {
