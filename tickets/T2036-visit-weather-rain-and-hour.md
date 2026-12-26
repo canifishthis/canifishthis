@@ -1,10 +1,10 @@
 # T2036 — A visit's weather: only rain is rain, and the box and the table agree
 
-Status: IN PROGRESS — built on fix/T2036-visit-weather
+Status: DONE — merged 2026-12-26 (07fabb631bd, PR 1448)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2036 | A visit's weather: only rain is rain, and the box and the table agree | IN PROGRESS | — | the merge |
+| T2036 | A visit's weather: only rain is rain, and the box and the table agree | DONE | 07fabb631bd | — |
 
 Release: this release
 Affects: both apps

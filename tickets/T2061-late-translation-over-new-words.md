@@ -1,10 +1,10 @@
 # T2061 — A late translation never covers the new rule or price
 
-Status: IN PROGRESS — built on fix/T2036-visit-weather
+Status: DONE — merged 2026-12-26 (07fabb631bd, PR 1448)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2061 | A late translation never covers the new rule or price | IN PROGRESS | — | the merge |
+| T2061 | A late translation never covers the new rule or price | DONE | 07fabb631bd | — |
 
 Release: this release
 Affects: web app
