@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-26 08:50Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-26 09:15Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -43,7 +43,7 @@ What is in it: `git show origin/notes:mac-data-build.md`. The steps, in order: `
 - **Before 1.1.0 goes to the stores:** Dawson runs `CONFIRM_PROD=canifishthis.ca deploy/prod/charts.sh` himself (depth charts, copied from staging). Claude rehearses it first with `--bucket <a non-production bucket> --dry-run`.
 - January 12 (a worker with #1261 scores on the 12th, no longer on the 1st): read December's forecast score, lay it beside November's in T178, and ask Dawson again about the weights. Until then they stay equal (Dawson, 12-23).
 - **Feeds worker in production: NOT on December 31 any more. It goes with 1.1.0's production steps, after the website (A6).** Dawson, 12-26: "Can't 2 just be with next release?" Only the old worker's January 1 score email is empty; staging scores December on January 12.
-  On staging since 12-26 from main 798ed8b7d: 0 of 275 salmon places changed, 54 gauges carry `ice`, `offRecord` names 4. November's score is in T178 (#1433). No extra staging run now: the mend of six gauge share pictures (#1436, main dce32b221 or newer) goes with the next run that is planned anyway; look then that 07FC003, 08NM146, 08NM242, 08LB024, 10CD003 and 08NM241 are drawn.
+  On staging since 12-26 from main 798ed8b7d: 0 of 275 salmon places changed, 54 gauges carry `ice`, `offRecord` names 4. November's score is in T178 (#1433). No extra staging run now: the mend of six gauge share pictures (#1436, main dce32b221 or newer; #1443 changes these pictures too, once merged) goes with the next run that is planned anyway; look then that 07FC003, 08NM146, 08NM242, 08LB024, 10CD003 and 08NM241 are drawn.
   A staging run is `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh`, once, from the same commit that goes to production. REAL MESSAGES: news in gauges, dfo and inseason is emailed to Dawson, and a changed feed wakes every iPhone on staging. A repeat by hand is quiet
   with `POST /run/dfo?dryNotify=1` (gauges, inseason too). Report what was sent.
   Production, the same two in deploy/prod/: Dawson runs them. TELL HIM BEFORE: on icy rivers 1.0.0 then says "no past years to compare", and its Flow and Forecast buttons are gone there until 1.1.0. Afterwards look that a phone with 1.0.0 still reads the feeds.
