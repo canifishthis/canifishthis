@@ -15,6 +15,8 @@ export interface StockingSource {
   kept(): StockingFeed | null;
   /** the newest: fetched at most once an hour, else the capture, else null. Never rejects. */
   latest(): Promise<StockingFeed | null>;
+  /** the last ask got no answer (not: there is no file). True until one does: the page asks again. */
+  lost(): boolean;
 }
 
 const STOCKING_TTL_MS = 60 * 60_000;
@@ -25,7 +27,7 @@ export function httpStocking(base: string, store?: StockingStore, fetchImpl: typ
   let held: { at: number; p: Promise<StockingFeed | null> } | null = null;
   /** the feed in hand and its text: an unchanged file answers the same object, so nothing on screen moves */
   let mine: { text: string; feed: StockingFeed } | null = null;
-  let looked = false;
+  let looked = false, lost = false;
   const kept = (): StockingFeed | null => {
     if (mine || looked) return mine?.feed ?? null;
     looked = true;                                    // a damaged copy is said once, not at every ask
@@ -56,11 +58,14 @@ export function httpStocking(base: string, store?: StockingStore, fetchImpl: typ
   };
   return {
     kept,
+    lost: () => lost,
     latest() {
       const t = now();
       if (!held || t - held.at > ttl || held.at > t) {
-        const h: { at: number; p: Promise<StockingFeed | null> } = { at: t, p: read().catch((e: unknown) => {
+        const h: { at: number; p: Promise<StockingFeed | null> } = { at: t, p: read().then(() => { lost = false; }, (e: unknown) => {
+          lost = false;
           if (isFeedTooNew(e)) return;                // the gate raises the update prompt
+          lost = true;
           reportFailure(e);                           // (says nothing when it is only the line that is down)
           if (held === h) held = null;                // asked again next time, not in an hour
         }).then(kept) };

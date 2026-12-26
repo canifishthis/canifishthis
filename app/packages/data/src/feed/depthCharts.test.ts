@@ -32,9 +32,10 @@ describe("(T1910) the depth charts' index over HTTP", () => {
 
   it("a failed fetch leaves the copy, is reported, and is asked again at once, not in a day", async () => {
     const src = httpDepthCharts("https://x", store(OLD), answers(new Response("", { status: 500 }), new Response(NEW)));
-    expect(year(await src.latest())).toBe(1960);
+    expect(src.lost()).toBe(false);
+    expect([year(await src.latest()), src.lost()]).toEqual([1960, true]);
     expect(reported).toEqual(["depth charts index.json: HTTP 500"]);
-    expect(year(await src.latest())).toBe(1970);
+    expect([year(await src.latest()), src.lost()]).toEqual([1970, false]);
   });
 
   it("another format never replaces the copy; a damaged copy is said once and shows nothing", async () => {
@@ -61,8 +62,13 @@ describe("(T1910) the depth charts' index over HTTP", () => {
     t = 23 * 3_600_000;
     expect(await src.latest()).toBe(first);
     expect(f).toHaveBeenCalledTimes(1);
-    t = 25 * 3_600_000;
-    expect(await src.latest()).toBe(first);
+    expect(await src.latest(true)).toBe(first);
+    expect(f).toHaveBeenCalledTimes(2);                          // asked anew: the day starts again
+    t = 24 * 3_600_000;
+    await src.latest();
     expect(f).toHaveBeenCalledTimes(2);
+    t = 48 * 3_600_000;
+    expect(await src.latest()).toBe(first);
+    expect(f).toHaveBeenCalledTimes(3);
   });
 });

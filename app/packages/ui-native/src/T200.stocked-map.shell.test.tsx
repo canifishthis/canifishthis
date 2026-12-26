@@ -90,7 +90,7 @@ async function mount(feed: StockingFeed | null, broken = false) {
     <GestureHandlerRootView>
       <Shell source={source} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
              tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME} status={STATUS} pairing={PAIRING}
-             runTiming={FEED} stocking={{ kept: () => null, latest: async () => feed }} />
+             runTiming={FEED} stocking={{ kept: () => null, latest: async () => feed, lost: () => false }} />
     </GestureHandlerRootView>);
   await settle();
   act(() => { fireEvent.click(screen.getByRole("tab", { name: "Facts" })); });

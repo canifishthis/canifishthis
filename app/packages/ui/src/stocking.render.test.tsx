@@ -12,7 +12,7 @@ const flush = () => act(async () => { for (let i = 0; i < 5; i++) await Promise.
 
 describe("(T200) the one stocking feed", () => {
   it("is not read until a Facts page or map wants it, and stays read after", async () => {
-    const latest = vi.fn(async () => NEW), kept = vi.fn(() => null), source = { kept, latest };
+    const latest = vi.fn(async () => NEW), kept = vi.fn(() => null), source = { kept, latest, lost: () => false };
     const h = renderHook((p: { wanted: boolean }) => useStocking({ source, wanted: p.wanted }), { initialProps: { wanted: false } });
     await flush();
     expect([kept.mock.calls.length, latest.mock.calls.length, h.result.current]).toEqual([0, 0, { feed: null, loading: false }]);
@@ -26,7 +26,7 @@ describe("(T200) the one stocking feed", () => {
 
   it("the device's copy is there at once, never waited for, and the newest takes its place", async () => {
     let answer = (_: StockingFeed) => {};
-    const source = { kept: () => OLD, latest: () => new Promise<StockingFeed>((r) => { answer = r; }) };
+    const source = { kept: () => OLD, latest: () => new Promise<StockingFeed>((r) => { answer = r; }), lost: () => false };
     const h = renderHook(() => useStocking({ source, wanted: true }));
     expect(h.result.current).toEqual({ feed: OLD, loading: false });
     answer(NEW);
@@ -35,7 +35,7 @@ describe("(T200) the one stocking feed", () => {
   });
 
   it("with no copy it is waited for a second and a half, no longer", async () => {
-    const source = { kept: () => null, latest: () => new Promise<null>(() => {}) };
+    const source = { kept: () => null, latest: () => new Promise<null>(() => {}), lost: () => false };
     const h = renderHook(() => useStocking({ source, wanted: true }));
     act(() => { vi.advanceTimersByTime(1400); });
     expect(h.result.current.loading).toBe(true);
@@ -44,11 +44,32 @@ describe("(T200) the one stocking feed", () => {
   });
 
   it("a sync that found something new asks again", async () => {
-    const latest = vi.fn(async () => NEW), source = { kept: () => null, latest };
+    const latest = vi.fn(async () => NEW), source = { kept: () => null, latest, lost: () => false };
     const h = renderHook((p: { epoch: number }) => useStocking({ source, wanted: true, epoch: p.epoch }), { initialProps: { epoch: 0 } });
     await flush();
     h.rerender({ epoch: 1 });
     await flush();
     expect(latest).toHaveBeenCalledTimes(2);
+  });
+
+  it("lost on the way, it is asked for again by itself until it is in; a feed that is not there is not", async () => {
+    let lost = true;
+    const latest = vi.fn(async () => (lost ? null : NEW)), source = { kept: () => null, latest, lost: () => lost };
+    const h = renderHook(() => useStocking({ source, wanted: true }));
+    await flush();
+    expect(h.result.current).toEqual({ feed: null, loading: false });
+    act(() => { vi.advanceTimersByTime(15_000); });
+    await flush();
+    expect([latest.mock.calls.length, h.result.current.feed]).toEqual([2, null]);
+    lost = false;
+    act(() => { vi.advanceTimersByTime(30_000); });
+    await flush();
+    expect([latest.mock.calls.length, h.result.current.feed]).toEqual([3, NEW]);
+    const none = vi.fn(async () => null);
+    renderHook(() => useStocking({ source: { kept: () => null, latest: none, lost: () => false }, wanted: true }));
+    await flush();
+    act(() => { vi.advanceTimersByTime(600_000); });
+    await flush();
+    expect([latest.mock.calls.length, none.mock.calls.length]).toEqual([3, 1]);
   });
 });

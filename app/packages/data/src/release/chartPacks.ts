@@ -9,6 +9,8 @@
  *   app closed     the download stops with the app; what came stays (to the last whole piece, 8 MB), and it goes on at the next start (`start`).
  *   Wi-Fi only     the reader's "Download large updates on Wi-Fi only" holds it too; until that is known (null) it is held.
  *   failure        the row says so and it is reported (W46); it goes on by itself when the line is back, or when the reader presses "Try again".
+ *   new charts     the server's files change under the same names, and the index in hand is up to a day old: when what came is not what it names,
+ *                  and at "Try again", the server is asked what it holds now (`offered`), and that is what is downloaded.
  */
 import { loadOnce, now, reportFailure, type ChartAction, type ChartPack, type ChartSave } from "@app/core";
 import { utf8 } from "../regs/blob";
@@ -44,7 +46,7 @@ export function chartSaver(d: {
   /** the table's bytes, whole */
   fetchBytes: (url: string) => Promise<Uint8Array>;
   url: (region: string, what: "pack" | "table") => string;
-  /** the server's files now, for what goes on after a restart; null: not known */
+  /** what the server holds now, asked anew (never an answer in hand); null: not known */
   offered: () => Promise<ReadonlyMap<string, ChartPack> | null>;
   net: ChartSaverNet;
   tick?: number;
@@ -131,6 +133,9 @@ export function chartSaver(d: {
         await drop(old, want);
       } catch (e) {
         if (ctl.signal.aborted) return;                       // stopped, or held for Wi-Fi: no failure
+        const fresh = await newer(region, want);
+        if (ctl.signal.aborted) return;
+        if (fresh) { void take(region, fresh).catch((x: unknown) => { reportFailure(x); }); return; }   // the server changed its files: no failure
         say({ state: "failed" });
         reportFailure(e);
       } finally {
@@ -158,7 +163,12 @@ export function chartSaver(d: {
     void download(region);
   };
 
-  const want = async (region: string, pack: ChartPack) => {
+  /** the region's file on the server now, when it is another one than `p` */
+  const newer = async (region: string, p: ChartPack): Promise<ChartPack | null> => {
+    const n = (await d.offered())?.get(region);
+    return n && (n.sha256 !== p.sha256 || n.table !== p.table) ? n : null;
+  };
+  const take = async (region: string, pack: ChartPack) => {
     const s = saves.get(region) ?? null, was = s?.want ?? null;
     if (was && was.sha256 !== pack.sha256) running.get(region)?.abort();
     if (was && was.sha256 !== pack.sha256) await inLine(region, () => drop(was, s!.had));
@@ -198,7 +208,7 @@ export function chartSaver(d: {
       const offered = await d.offered();
       for (const region of open) {
         const w = saves.get(region)?.want, n = offered?.get(region);
-        if (w && n && n.sha256 !== w.sha256) await want(region, n);
+        if (w && n && n.sha256 !== w.sha256) await take(region, n);
       }
     } finally {
       // whatever came of it, what waits goes on with the line and the setting from here
@@ -226,8 +236,14 @@ export function chartSaver(d: {
           await inLine(region, async () => { await drop(s.want, had); if (!had) await drop(s.had, null); });
           return;
         }
-        const pack = offered ?? s?.want;
-        if (pack) await want(region, pack);
+        let pack = offered ?? s?.want;
+        if (action === "retry" && s && pack) {
+          const asked: ChartSave = { ...s, state: "downloading" };
+          put(region, asked);                                   // the press is seen while the server is asked
+          pack = await newer(region, pack) ?? pack;
+          if (saves.get(region) !== asked) return;              // stopped, or removed, meanwhile
+        }
+        if (pack) await take(region, pack);
       } catch (e) { reportFailure(e); }
     },
   };

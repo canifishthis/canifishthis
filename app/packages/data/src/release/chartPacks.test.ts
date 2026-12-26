@@ -130,6 +130,38 @@ it("with no line a failed one is left until it is back; other bytes than the ind
   await vi.waitFor(() => expect(reported[1]).toBe("depth charts of region 1: the table is not the one the index names"));
 });
 
+it("the server's charts were changed after the list was read: the new file is what is saved, at once and at Try again", async () => {
+  const s = await begun();
+  server.set("1", A2);
+  await s.act("1", "save", A.p);                                    // the list in hand still names the old one
+  await vi.waitFor(() => expect(state(s)).toBe("kept"));
+  await vi.waitFor(() => expect(files()).toEqual(both(A2)));
+  expect([s.get().get("1")!.had, reported]).toEqual([A2.p, []]);
+
+  hold = true;
+  await s.act("2", "save", B.p);
+  await vi.waitFor(() => expect(gate.length).toBe(1));
+  gate[0]!.fail(new Error("no line"));
+  await vi.waitFor(() => expect(state(s, "2")).toBe("failed"));
+  hold = false; server.set("2", A);
+  await s.act("2", "retry", B.p);
+  await vi.waitFor(() => expect(s.get().get("2")).toEqual({ state: "kept", had: A.p, want: null, bytes: 0 }));
+  expect(reported).toEqual(["no line"]);
+});
+
+it("Stop while Try again asks the server: it stays stopped", async () => {
+  const s = await begun(); hold = true;
+  await s.act("1", "save", A.p);
+  await vi.waitFor(() => expect(gate.length).toBe(1));
+  gate[0]!.fail(new Error("no line"));
+  await vi.waitFor(() => expect(state(s)).toBe("failed"));
+  const again = s.act("1", "retry", A.p);
+  expect(state(s)).toBe("downloading");
+  await s.act("1", "stop", A.p);
+  await again;
+  expect([state(s), files(), gate.length]).toEqual([null, [], 1]);
+});
+
 it("too little room is said, and nothing is downloaded", async () => {
   const s = await begun(); free = 1000;
   await s.act("1", "save", A.p);
