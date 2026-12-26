@@ -76,6 +76,22 @@ def test_the_shallow_share_is_read_only_for_a_lake_that_draws_its_lines(tmp_path
         LF.shoal_shares(d, inputs=INPUTS)
 
 
+def test_a_charts_year_is_the_surveys_and_not_the_year_it_was_drawn(tmp_path):
+    """Heffley Lake's sheet was surveyed in 1950 and drawn in 1979: its page said both (T1910)."""
+    d = _placed(tmp_path / "placed", [(10, 2), (30, 1)])
+    doc = json.loads((d / "lake_facts.json").read_text())
+    for r, sheet in zip(doc["lakes"], ("00000001", "00000002")):
+        r.update(sheet=sheet, survey_year=1979)
+    (d / "lake_facts.json").write_text(json.dumps(doc))
+    row = {"unit": "feet", "regions": ["3"], "lakes": {"10": None}}
+    (tmp_path / "charts.json").write_text(json.dumps({"format": "depth-chart-list/1", "left_out": {}, "charts": {
+        "00000001": {"year": 1950, **row}, "00000002": {"year": None, **row}}}))
+    years = LF.survey_years(tmp_path / "charts.json")
+    assert years == {"00000001": 1950}
+    drawn, _ = LF.digitised_lakes(d, inputs=INPUTS, years=years)
+    assert {w: c.year for w, c in drawn.items()} == {10: 1950, 30: 1979}, "a sheet that prints no survey year keeps its drawn one"
+
+
 def test_a_placed_set_from_other_inputs_is_refused(tmp_path):
     d = _placed(tmp_path / "placed", [(10, 2)], inputs={**INPUTS, "placings_sha256": "older freeze"})
     with pytest.raises(PC.StalePlacedContours, match="other inputs"):

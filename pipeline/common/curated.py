@@ -546,8 +546,8 @@ class Bathymetry(_Tree):
     #: BE ABSENT until the first accept writes it.
     contour_matches: Annotated[Path, At("bathymetry/contour_matches.json")]
     #: PROMOTED (T1912): the printed charts the app shows, each with its year, its unit and where its sheet lies on each of
-    #: its lakes (`pipeline.bathymetry.chart_list`). A plain `Path`: the mini world's curated tree has none (no build stage
-    #: reads it); the loader raises on a missing file.
+    #: its lakes (`pipeline.bathymetry.chart_list`). A plain `Path`: the mini world's curated tree has none; the
+    #: loader raises on a missing file.
     charts: Annotated[Path, At("bathymetry/charts.json")]
 
     _abs = field_validator("*", mode="before")(_under("curated"))
