@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-26 08:45Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-26 08:50Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -20,7 +20,7 @@ outside the repo, pull, copy them back. Git ignores them there: never add them w
 
 ## B. BEFORE THE DATA BUILD: do these in order, then STOP. Every other part comes after it. STOP LINE: after these jobs start nothing else, no data build, no merge into release/1.1.0, no rc, until Dawson says so in the Mac chat. The merge queue comes first. Arm no pull request this page does not name.
 Done (12-26, the Mac's "Chat 5" in mac-1-1-0.md): every earlier job; 10 (#1270 merged 07:32Z); 8 (#1136 merged); 9 (1,602 rows, pinned, pushed; #1260 is in the data build now); 11 (2,662 charts from cb03e5ec5, on staging; that commit holds the mends); the storm fix, live in production; the feeds worker on staging and the November score.
-ORDER NOW: 7 is running; **W, NOT DONE: on 12-26 the live site is still af0b3cbdc. It must be live before January 1: start it the next morning**; then 12.
+ORDER NOW: **W is built and rehearsed (12-26): it waits only for Dawson's production line, before January 1. Its commit stays 07e31d021: add nothing to it.** 7: its download proof is running. The fish records are fetched and wait for Dawson's yes to the pin (step 3 of the steps page). Then 12.
 W. STARTED IN A MORNING, nothing heavy beside it: the small website update Dawson said yes to on 12-22. Read its page fresh just before you start, the commit
    to build has changed: `git show origin/notes:mac-website.md`. The Mac builds, checks and rehearses; only Dawson runs the production line.
 7. Pins, once #1140 is merged (the Mac settles its conflict in cloud-mac-checks.md, keeps both sides, pushes when the queue drops it, arms it again): store the big files again, "Store the files that are already pinned" in docs/runbooks/refresh-sources.md.
