@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-26 08:10Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-26 08:25Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -18,11 +18,10 @@ outside the repo, pull, copy them back. Git ignores them there: never add them w
 6. PRODUCTION ORDER of 1.1.0 (Dawson runs each step): (1) the website, the feeds worker, the depth charts, then the phones: Play to 100 %, and released in the App Store. (2) Only then the new data (Dawson, 12-19: after 1.1.0 is in the stores): before that, a new install of 1.0.0 gets no app. No script checks the stores, so Dawson looks. (3) After the data, build the website again on the new release and deploy it, else Google keeps the old rules and new lakes have no page. (4) DFO notices (#1247): fill the `live` day only once a feeds worker that holds 5cfe4ceed is live there; 1.1.0's worker does. A BSD notice page for zstd is still owed.
 
 ## B. BEFORE THE DATA BUILD: do these in order, then STOP. Every other part comes after it. STOP LINE: after these jobs start nothing else, no data build, no merge into release/1.1.0, no rc, until Dawson says so in the Mac chat. The merge queue comes first. Arm no pull request this page does not name.
-Done (12-26, the Mac's "Chat 5" in mac-1-1-0.md): every earlier job; 8 (#1136 merged); 9 (1,602 rows, pinned, pushed; #1260 is in the data build now); 11 (2,662 charts from cb03e5ec5, on staging; that commit holds the mends); the storm fix, live in production; the feeds worker on staging and the November score.
-ORDER NOW: 7 is running; 10 is compiled and armed again; **W, NOT DONE: on 12-26 the live site is still af0b3cbdc. It must be live before January 1: start it the next morning**; then 12.
+Done (12-26, the Mac's "Chat 5" in mac-1-1-0.md): every earlier job; 10 (#1270 merged 07:32Z); 8 (#1136 merged); 9 (1,602 rows, pinned, pushed; #1260 is in the data build now); 11 (2,662 charts from cb03e5ec5, on staging; that commit holds the mends); the storm fix, live in production; the feeds worker on staging and the November score.
+ORDER NOW: 7 is running; **W, NOT DONE: on 12-26 the live site is still af0b3cbdc. It must be live before January 1: start it the next morning**; then 12.
 W. STARTED IN A MORNING, nothing heavy beside it: the small website update Dawson said yes to on 12-22. Read its page fresh just before you start, the commit
    to build has changed: `git show origin/notes:mac-website.md`. The Mac builds, checks and rehearses; only Dawson runs the production line.
-10. #1270 (T1765): both apps compile at 5a7df0570, armed. Fell out of the queue again with the same head? Only arm it again. A newer head: compile both first (`deploy/staging/build-ios-sim.sh`, then `deploy/staging/build-apk.sh --no-upload --no-email`).
 7. Pins, once #1140 is merged (the Mac settles its conflict in cloud-mac-checks.md, keeps both sides, pushes when the queue drops it, arms it again): store the big files again, "Store the files that are already pinned" in docs/runbooks/refresh-sources.md.
    In `git diff data/source/pins.json` only `url` and `stored` may move; a moved sha256 = stop. Sizes into T1089, pins.json by PR. Delete no old copy (Dawson, 12-22).
 8. Still owed: in the review tool press Sync once (Reports tab, #1136), it should take seconds. 11. Still owed: the phone look, the T1910 line of the Lines (two lines there have number 29).
