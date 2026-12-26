@@ -40,7 +40,7 @@ export function useMe({ map }: WebMapRefs, me: MapProps["me"], theme: string) {
         else m.addLayer({ id, type: "circle", source: ME_SOURCE, paint: paint as never } as maplibregl.LayerSpecification);
       }
     });
-  }, [fix?.lat, fix?.lon, fix?.accuracy, theme, map.current]);
+  }, [fix?.lat, fix?.lon, fix?.accuracy, fix?.old, theme, map.current]);
 
   // centre on each press; while following, on each new reading
   useEffect(() => {
