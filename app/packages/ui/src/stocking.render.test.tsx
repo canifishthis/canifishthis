@@ -43,6 +43,18 @@ describe("(T200) the one stocking feed", () => {
     expect(h.result.current).toEqual({ feed: null, loading: false });
   });
 
+  it("a look (a tapped alert) shows the check's copy on a page that is already open, and asks again", async () => {
+    let n = 0, hear = () => {};
+    let device = OLD;
+    const latest = vi.fn(() => (n ? new Promise<StockingFeed>(() => {}) : Promise.resolve(OLD))), source = { kept: () => device, latest, looks: () => n, subscribe: (f: () => void) => { hear = f; return () => {}; } };
+    const h = renderHook(() => useStocking({ source, wanted: true }));
+    await flush();
+    act(() => { n = 1; device = NEW; hear(); });
+    await flush();
+    expect(latest).toHaveBeenCalledTimes(2);
+    expect(h.result.current).toEqual({ feed: NEW, loading: false });   // on a slow line too: the check's copy, while the server is asked
+  });
+
   it("a sync that found something new asks again", async () => {
     const latest = vi.fn(async () => NEW), source = { kept: () => null, latest };
     const h = renderHook((p: { epoch: number }) => useStocking({ source, wanted: true, epoch: p.epoch }), { initialProps: { epoch: 0 } });

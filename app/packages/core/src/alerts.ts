@@ -83,7 +83,7 @@ export interface AlertRuleState {
   /** (T1996) `true` only: past the line since a crossing in its quiet hours, which was not told; cleared once back, or told as a big rise */
   readonly untold?: true;
   /**
-   * (T554 item 1) why the last check could not evaluate it (missing / stale / no-record / off-record / unsure), and since when it has not been
+   * (T554 item 1) why the last check could not evaluate it (missing / stale / no-record / off-record / ice / unsure), and since when it has not been
    * evaluated (epoch ms, the first check of the run of skips); cleared by the next evaluation. Shown on the alert's row
    * (`alertListLine`) and in the run log; a gauge silent for ALERT_SILENT_TELL_MS is told once (`silentTold`).
    */
@@ -139,9 +139,10 @@ export interface AlertReading {
 }
 
 /** `no-record`: the record has no line for that day. (T1760) `off-record`: the gauge's live level is on another zero than its
- *  record (T550), so a level-for-the-day alert there can never ring while that stands. `unsure`: `AlertReading.unsure`. In all three the gauge itself reports */
-export type AlertSkip = "missing" | "stale" | "no-record" | "off-record" | "unsure";
-const reports = (w: AlertSkip) => w === "no-record" || w === "off-record" || w === "unsure";
+ *  record (T550), so a level-for-the-day alert there can never ring while that stands. `ice`, `unsure`: `AlertReading.unsure`, its `rank` and its
+ *  `all`. In all four the gauge itself reports */
+export type AlertSkip = "missing" | "stale" | "no-record" | "off-record" | "ice" | "unsure";
+const reports = (w: AlertSkip) => w === "no-record" || w === "off-record" || w === "ice" || w === "unsure";
 
 export interface AlertEvaluation {
   readonly state: AlertRuleState;
@@ -267,7 +268,8 @@ export function evaluateAlert(rule: Rule, state: AlertRuleState | null, reading:
   if (!Number.isFinite(t) || nowMs - t > ALERT_STALE_MS) return skip("stale");
   // (T1694) `offRecord`: the reading is on another zero than the gauge's record (T550), so no past year compares with it
   if (offRecord && rule.threshold.kind === "percentile") return skip("off-record");
-  if (reading.unsure === "all" || (reading.unsure && rule.threshold.kind === "percentile")) return skip("unsure");
+  if (reading.unsure === "all") return skip("unsure");
+  if (reading.unsure && rule.threshold.kind === "percentile") return skip("ice");
   const line = thresholdAt(rule.threshold, reading.at);
   if (line === null) return skip("no-record");
   // the same reading again, or (T1694) one from before the reading the alert was saved on: nothing new
@@ -290,11 +292,12 @@ export function evaluateAlert(rule: Rule, state: AlertRuleState | null, reading:
 
 /**
  * (T1694) A NEW ALERT'S FIRST STATE: the side of the line the reading shown in the editor was on, so a crossing before the
- * first background check is one. Null when that reading is missing or too old: the first check sets the side then.
+ * first background check is one. Null when that reading is missing or too old: the first check sets the side then. (T1999) One that waits for
+ * the ice says so from the start.
  */
 export function startState(rule: Rule, reading: AlertReading | null, nowMs: number): AlertRuleState | null {
   const e = evaluateAlert(rule, null, reading, nowMs);
-  return e.skipped ? null : e.state;
+  return e.skipped && e.skipped !== "ice" ? null : e.state;
 }
 
 export interface AlertFire { readonly rule: GaugeAlertRule; readonly reading: AlertReading; readonly line: number }
@@ -525,6 +528,8 @@ export const NOTIFY_WORDS = {
     onlyOther: (q: AlertQuantity) => (q === "level" ? "This gauge sends no water level now, only its flow." : "This gauge sends no flow now, only its water level."),
     off: "off",
     /** (T1760, owner 2026-12-22, "Say it in the alert's row") under an alert its gauge can no longer ring (`cannotRing`) */
+    /** (T1999, owner 2026-12-25, q-words-136) on the form and under an alert on a level for the day, while its gauge is in ice (T1845) */
+    ice: "Ice can make this gauge read too high. The alert waits until the ice is gone.",
     cannotRing: "This alert cannot ring. This gauge has no past data on its level.",
     /** (T1769, owner 2026-12-24, "The new words in the row") the same place, for a gauge that closed */
     closedGauge: "This alert cannot ring. This gauge does not report any more.",
@@ -663,6 +668,10 @@ export const silentGauge = (s: AlertRuleState | null | undefined): boolean =>
 export const alertCannotRing = (r: Pick<GaugeAlertRule, "on">, s: AlertRuleState | null | undefined, closed = false): string | null =>
   (!r.on ? null : closed ? NOTIFY_WORDS.alerts.closedGauge : s?.skipped === "off-record" ? NOTIFY_WORDS.alerts.cannotRing : null);
 
+/** (T1999) What an alert that waits for the ice says under its line, or null: known from the last check. */
+const alertWaits = (r: Pick<GaugeAlertRule, "on">, s: AlertRuleState | null | undefined): string | null =>
+  (r.on && s?.skipped === "ice" ? NOTIFY_WORDS.alerts.ice : null);
+
 /** Since when a silent alert's gauge has not reported: its newest reading's time, else the first silent check. */
 const silentFrom = (s: AlertRuleState): number => newestSeen(s) ?? s.skippedSince!;
 
@@ -683,8 +692,8 @@ export function alertRowLines(r: GaugeAlertRule, s: AlertRuleState | null | unde
     ? `“${dayLevelName(r.threshold.pct)}” for the day` : thresholdWords(r);
   const status = !r.on ? W.off : s?.firedAt ? W.lastFired(s.firedAt) : W.notFired;
   const silent = !(r.on && !closed && silentGauge(s)) ? null : s!.other ? W.onlyOther(r.quantity) : W.silent(silentFrom(s!));
-  // what can never ring says so, and when it did ring stays beside it
-  const cannot = alertCannotRing(r, s, closed);
+  // what can never ring, or waits for the ice, says so, and when it did ring stays beside it
+  const cannot = alertCannotRing(r, s, closed) ?? alertWaits(r, s);
   if (cannot) return { gauge: r.stationName, when: `${CONDITIONS_WORDS.quantity[r.quantity]} goes ${r.direction} ${line}`, status: s?.firedAt ? `${cannot} ${status.charAt(0).toUpperCase() + status.slice(1)}.` : cannot };
   const said = silent === null ? status : s?.firedAt ? `${status} · ${silent}` : silent;
   return { gauge: r.stationName, when: `${CONDITIONS_WORDS.quantity[r.quantity]} goes ${r.direction} ${line}`,
@@ -728,17 +737,17 @@ export function alertStepped(v: number, q: AlertQuantity, way: 1 | -1): number {
 
 /**
  * (T1968) THE SHORT FORM'S LAST LINE: what will happen, in as few words as are true. The gauge, the quantity, the way and the
- * number are all on the form above it, so they are not said again. (T1998) `tidal`: the alert goes by the day's average there, and `now` is one
- * moment of the tide, which says nothing of the average's side: "already" is left out.
+ * number are all on the form above it, so they are not said again. (T1998) `unsure`: `now` does not say the side of the line the alert is on
+ * (one moment of the tide, and the alert goes by the day's average; T1999: a reading in ice, against past years): "already" is left out.
  */
-export function alertBrief(r: Pick<GaugeAlertRule, "quantity" | "direction" | "threshold">, now: AlertNow | null = null, tidal = false): string {
+export function alertBrief(r: Pick<GaugeAlertRule, "quantity" | "direction" | "threshold">, now: AlertNow | null = null, unsure = false): string {
   const q = quantityWord(r.quantity), back = r.direction === "above" ? "below" : "above";
   const line = now ? thresholdAt(r.threshold, now.at) : null;
   const parts: string[] = [];
   if (r.threshold.kind === "percentile")
     parts.push(line !== null && now ? `The number changes with the date. For ${readingDay(now.at)} it is ${figureIn(line, r.quantity)} ${unitOf(r.quantity)}.`
                                     : "The number changes with the date.");
-  parts.push(!tidal && now && line !== null && isPast(r, now.value, line)
+  parts.push(!unsure && now && line !== null && isPast(r, now.value, line)
     ? `The ${q} is already ${r.direction} this. You get a notification after it goes ${back} and then ${r.direction} again.`
     : `You get a notification when it goes ${r.direction}. If it goes ${r.direction} again in the next 12 hours, `
       + (r.direction === "above" ? "you get one only if the water rose a lot." : "you do not get one."));

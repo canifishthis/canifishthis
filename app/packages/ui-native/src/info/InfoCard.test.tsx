@@ -9,8 +9,9 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { streamMapView, type RunSheetVM, type WaterFactsOf } from "@app/core";
-import type { ItemId, SectionId } from "@app/data";
+import { parseStockingFeed, STOCKING_FEED_FORMAT, streamMapView, type RunSheetVM, type WaterFactsOf } from "@app/core";
+import { createNotifySettings, type ItemId, type SectionId } from "@app/data";
+import { createUnitsSetting, NotifyRoot, UnitsRoot } from "@app/ui";
 import { makeFixtureSource } from "@app/data/fixture";
 import { LIGHT } from "../theme";
 import { fraserHope } from "./fixtures";
@@ -65,6 +66,21 @@ describe("a lake with everything", () => {
     expect(screen.getByTestId("info-fish-RB").getAttribute("aria-label")).toBe("Rainbow trout. Last seen 2016. Seen spawning.");
     expect(screen.getByTestId("info-fish-caption").textContent).toBe("Seen in Known BC Fish Observations. A fish not listed may still be here.");
     expect(screen.getByTestId("runs-table")).toBeTruthy();
+  });
+  it("(T200) a part of a split lake shows the whole lake's stocking, by which the list names it, and its alert is the whole lake's; weights follow the Units setting", async () => {
+    const feed = parseStockingFeed({ format: STOCKING_FEED_FORMAT, minAppVersion: "0.0.0", checkedAt: "2026-12-24T15:05:00Z", newest: "2026-12-07",
+      lakes: { "wbk:9": { rows: [["2026-12-07", "RB", "Yearling", 845, 700, "2026-12-08"]] } } })!;
+    let kept: string | null = null;
+    const settings = createNotifySettings({ read: () => kept, write: (t) => { kept = t; } });
+    const platform = { permission: async () => "granted", ask: async () => "granted", openSettings: () => {}, schedule: async () => {}, onResume: () => () => {} };
+    held.facts = { ...LAKE_FACTS, whole: { item: "wbk:9", name: "Shannon Lake" } } as WaterFactsOf; held.vm = null;
+    render(<UnitsRoot setting={createUnitsSetting({ read: () => "imperial", write: () => {} })}><NotifyRoot controls={{ settings, platform } as never}>
+      <WaterInfo source={source("lake", 10) as never} item={WATER} tapSid={12 as SectionId} palette={LIGHT} runs={runs} offered stocking={{ feed, loading: false }} />
+    </NotifyRoot></UnitsRoot>);
+    fireEvent.click(await screen.findByTestId("info-stocked-all"));
+    expect(screen.getAllByTestId("info-stocked-line")[0]!.textContent).toBe("Rainbow troutDec 7, 2026, Catchable size845 fishabout 1.5 lb each");
+    fireEvent.click(await screen.findByTestId("stock-alert"));
+    await waitFor(() => expect(settings.read().stocking).toMatchObject([{ item: "wbk:9", name: "Shannon Lake", on: true }]));
   });
   it("(T1658) a part of a split lake says the facts are the whole lake's, before the tiles and in the small print under them; a whole lake says nothing", async () => {
     mount("lake", 38920, { ...LAKE_FACTS, whole: { item: "wbk:9", name: "Kootenay Lake" } } as WaterFactsOf);

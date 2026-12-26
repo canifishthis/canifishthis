@@ -221,6 +221,8 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel, kept = n
   // percentile picked but this quantity has no record (another quantity picked): nothing to save, the reason said
   const percentile = lineKind === "percentile" && why === null;
 
+  const iced = percentile && ctx.ice;          // (T1999) an alert on the angler's own number goes on in ice
+
   const v = parseAlertValue(text);
   const ok = percentile || (lineKind === "value" && v !== null);
   const threshold: AlertThreshold | null = !ok ? null
@@ -233,12 +235,12 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel, kept = n
     if (!draft) { setBad(true); return; }
     setBusy(true);
     // (T1694) only a reading whose time is known: `alertNow` says the clock's when the series is not in
-    try { await onSave(draft, nowIs && ctx.current ? nowIs : null); } finally { setBusy(false); }
+    try { await onSave(draft, nowIs && ctx.current ? { ...nowIs, ...(iced ? { unsure: "rank" as const } : {}) } : null); } finally { setBusy(false); }
   };
   const typed = percentile || text.trim() !== "";
   const message = lineKind === "percentile" && why !== null ? why
     : (bad || (!ok && typed)) ? E.bad
-    : draft ? alertBrief(draft, nowIs, ctx.tidal !== null) : E.value(quantity);
+    : draft ? alertBrief(draft, nowIs, ctx.tidal !== null || iced) : E.value(quantity);
   const pickQuantity = (q: AlertQuantity) => {
     // the number typed was in the other quantity's units: start again from this one's reading
     if (q !== quantity) {
@@ -330,6 +332,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel, kept = n
               style={{ ...TYPE.small, color: toneColour(palette, errorTone(bad, "ink")) }}>
           {message}
         </Text>
+        {iced && <Text testID="alert-form-ice" accessibilityLiveRegion="polite" style={{ ...TYPE.small, color: palette.ink }}>{NOTIFY_WORDS.alerts.ice}</Text>}
         {/* (T723 G10) iOS's decimal pad has no return key: a Done bar rides on it (iOS only) */}
         <DoneBar id="alert-form-value-bar" palette={palette} />
         <View style={{ flexDirection: "row", gap: SPACE.s2 }}>

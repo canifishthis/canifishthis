@@ -65,10 +65,10 @@ export function usePress(live: Live, p: {
     return spotDrawnUnder(drawn, spotsAt.current.marks) ?? spotUnder(marks, lat, lon, zoom);
   }, [report]);
   /** (T200) The stocked lake or the group whose mark the map drew under a press, or null (no marks: nothing is asked). */
-  const pressStockedAt = useCallback(async (x: number, y: number) => {
+  const pressStockedAt = useCallback(async (x: number, y: number, lon: number, lat: number) => {
     if (!stockedNow.current?.length) return null;
     return stockedHit(await mapRef.current?.queryRenderedFeatures(tapBox(x, y), { layers: [...STOCKED_LAYER_IDS] })
-      .catch((e: unknown) => { report(e); return []; }) ?? []);
+      .catch((e: unknown) => { report(e); return []; }) ?? [], { lat, lon });
   }, [report]);
   /** (T716) the last tap's lift and what it found (`onTapUp`), for that tap's click */
   const lift = useRef<Lift<PressHit> | null>(null);
@@ -143,7 +143,7 @@ export function usePress(live: Live, p: {
       if (ob) { obstacle!(ob); return; }
       // (T200) a stocked lake's badge is its lake, however small the lake is drawn; the lift leaves it to this click.
       // A badge with a number zooms in to where it parts
-      const st = !early && press ? await pressStockedAt(x, y) : null;
+      const st = !early && press ? await pressStockedAt(x, y, lon, lat) : null;
       if (st && "clusterId" in st) {
         // (W46) no handle on the source that drew it: said, never a tap that quietly does nothing
         if (!stockedSource.current) { report(new Error(`stocked lakes: no handle on the tapped group's source ${STOCKED_GROUP_SOURCE}`)); return; }
@@ -186,7 +186,7 @@ export function usePress(live: Live, p: {
         // after a zoom with no rest, and the lift would cue the water under a spot
         const [sp, g, ob, st, hit] = await Promise.all([pressSpotAt(x, y, lon, lat),
                                                 live.cb.current.onPressGauge ? pressGaugeAt(x, y, lon, lat) : null,
-                                                live.cb.current.onPressObstacle ? renderer.pressObstacle(x, y) : null, pressStockedAt(x, y), renderer.press(x, y)]);
+                                                live.cb.current.onPressObstacle ? renderer.pressObstacle(x, y) : null, pressStockedAt(x, y, lon, lat), renderer.press(x, y)]);
         if (sp !== null || g !== null || ob || st) return null;
         if (hit) start(hit.layer, hit.id, lat, lon);
         return { hit };

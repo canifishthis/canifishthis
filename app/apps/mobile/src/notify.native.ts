@@ -36,7 +36,7 @@ import * as TaskManager from "expo-task-manager";
 import { appUpdateBackgroundNotice, appUpdateChannel, appVersionFileUrl, duringExternalFlow, loadOnce, NOTIFY_WORDS, now, reportFailure, STOCK_ALERT_WORDS, versionHeaders } from "@app/core";
 import { createCheckSources, createNotifySettings, createPushRegistrar, runBackgroundCheck, runWake, versionedFetch,
          type Notice, type NotifyData, type UpdateService } from "@app/data";
-import { openHeldCopyStore, openNotifyStore, openPushStore } from "@app/data/spots";
+import { openHeldCopyStore, openNotifyStore, openPushStore, openStockingStore } from "@app/data/spots";
 import { notifyPermissionOf, type NotifyControls } from "@app/ui";
 import { APP_VERSION, ENDPOINTS, PUSH_URL } from "./config";
 import { pushSeam } from "./pushToken";
@@ -100,7 +100,7 @@ const CHECK = {
   // (T741) each file by conditional GET with its last copy kept; (T676 item 2) obs held to a feed gate made for THIS
   // run. In @app/data (`createCheckSources`) so a test holds both (review 2026-11-20)
   ...createCheckSources({ fetch: FETCH, alertFeed: ENDPOINTS.alertFeed, stockingFeed: ENDPOINTS.stocking, manifestUrl: ENDPOINTS.manifest, versionFile: VERSION_FILE,
-                          appVersion: APP_VERSION, held: HELD }),
+                          appVersion: APP_VERSION, held: HELD, stockingPage: openStockingStore() }),
 };
 
 TaskManager.defineTask(TASK, async () => {
