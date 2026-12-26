@@ -22,7 +22,7 @@
  * on the map (`noteMapTap`, called by the map's own tap: a tap anywhere on the map, never only inside the foot, which on
  * Android cannot be hit outside its own bounds).
  */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import { KEY_WORD_MIN_WIDTH, MAP_KEY } from "@app/core";
 import { tabsAsRail, useBackLayer, useLayoutClass } from "@app/ui";
@@ -34,7 +34,7 @@ import { LABEL_PROPS, LEGEND_TEXT, TYPE } from "../type";
 import { MAP_EDGE, SPACE, type Palette } from "../theme";
 import { TAB_MARK } from "../PickRows";
 import { useAreaWidth, useSidePanel } from "../sidePanel";
-import { DESK_KEY_WIDTH, useKeyMax } from "./FootLine";
+import { DESK_KEY_WIDTH, KeyRoomContext, useKeyMax } from "./FootLine";
 
 /** room kept clear at the right for the map's rail (locate, layers, Trout | Salmon), px */
 export const RAIL_CLEAR = 76;
@@ -105,6 +105,9 @@ export function MapKeyCard({ palette, rows = [], groups, lines }: {
   // (T1532) the foot's room for the card (`keyCardMax`): past it the card keeps its frame and scrolls inside, so the words stay whole
   // and the credits row over it stays under the top controls
   const max = useKeyMax();
+  // (T2027) a small map gives the open key the room it needs
+  const { onNeed } = useContext(KeyRoomContext);
+  useEffect(() => (onNeed ? () => onNeed(null) : undefined), [onNeed]);
   const body = (
     <>
       {rows.length > 0 && <LegendRows rows={rows.filter((r) => r.length > 0)} />}
@@ -119,7 +122,7 @@ export function MapKeyCard({ palette, rows = [], groups, lines }: {
   }
   return (
     <View testID="map-key-card" accessibilityLabel={MAP_KEY.chip.label} style={{ ...frame, maxHeight: max }}>
-      <ScrollView testID="map-key-scroll" style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: SPACE.s3, rowGap: SPACE.s2 }}>
+      <ScrollView testID="map-key-scroll" onContentSizeChange={onNeed ? (_w, h) => onNeed(Math.ceil(h) + 2 * frame.borderWidth) : undefined} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: SPACE.s3, rowGap: SPACE.s2 }}>
         {body}
       </ScrollView>
     </View>
