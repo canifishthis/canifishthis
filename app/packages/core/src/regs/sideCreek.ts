@@ -5,7 +5,8 @@
  * adult counting fence". A rule that names no place, and a rule on the river itself, keep their words (as does a label
  * that does not end its words with the stored place: none in the release, `labels.compose` joins them). So does a rule whose
  * book row starts with another water than the one it is named by (`firstNamed`): the row "Atnarko/Bella Coola Rivers" is
- * named "Bella Coola River", and its boat rule is the Atnarko's.
+ * named "Bella Coola River", and its boat rule is the Atnarko's. (T2018) There the river is read from the rule's own words, "No
+ * powered boats on Atnarko River, from …": one river, right after "on", that the row is also written for; else the words stay.
  */
 import type { RuleView } from "./inputs";
 import { poss } from "./decidedWords";
@@ -18,9 +19,19 @@ const firstNamed = (entryId: string, name: string): boolean => {
   return !!first && entryId.slice(entryId.indexOf(":") + 1).split("_")[0] === first;
 };
 
+/** (T2018) The one river of the row that the rule names, and says it is "on"; null: none, or its words name two of the row's rivers. */
+function saidRiver(entryId: string, verbatim: string): string | null {
+  const row = `_${entryId.slice(entryId.indexOf(":") + 1).split("@")[0]}_`;
+  const inRow = (words: string) => row.includes(`_${words.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_`);
+  const named = new Set([...verbatim.matchAll(/([\p{L}’'-]+) (?:River|Creek)\b/gu)].map((m) => m[1]!).filter(inRow));
+  const on = /\bon (?:the )?((?:\p{Lu}[\p{L}’'-]* )+)(River|Creek)\b/u.exec(verbatim);
+  return named.size === 1 && on && inRow(on[1]!.trim()) ? on[1]! + on[2]! : null;
+}
+
 export function sideCreekLabel(r: RuleView): string {
-  const said = clean(r.export.label), where = clean(r.export.parts?.where), river = r.export.prov.entry_name;
-  if (r.via !== "trib" || !where || !river || !firstNamed(r.export.entry_id, river)) return said;
+  const said = clean(r.export.label), where = clean(r.export.parts?.where), named = r.export.prov.entry_name;
+  if (r.via !== "trib" || !where || !named) return said;
+  const river = firstNamed(r.export.entry_id, named) ? named : saidRiver(r.export.entry_id, clean(r.export.verbatim));
   const at = said.indexOf(` — ${where}`);
-  return at < 0 ? said : said.slice(0, at) + WORDS.SIDE_CREEKS(poss(river), where) + said.slice(at + 3 + where.length);
+  return at < 0 || !river ? said : said.slice(0, at) + WORDS.SIDE_CREEKS(poss(river), where) + said.slice(at + 3 + where.length);
 }

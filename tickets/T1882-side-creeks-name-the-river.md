@@ -21,7 +21,7 @@ downstream of adult counting fence". The creek has no fence, and no river was na
 - Not changed: a rule that names no place ("No powered boats"), a rule on the river itself, and the rule's own sheet, which
   already says the river.
 - Also not changed: 12 creeks of the Atnarko River. Their boat rule stands in the book's row "Atnarko/Bella Coola Rivers", and the
-  data does not say which of the two rivers it is about. Found by the second review. The words there stay as they were.
+  row's name does not say which of the two rivers it is about. Found by the second review. T2018 reads the river from the rule's own words.
 - (2026-12-25, `r88-stop-1`) The note "At certain times" says the same words: on McNeil Creek it named the Zymoetz on Friday and not on Wednesday. The
   release's own test of this (`t800.release.test.ts`) failed on main; a small invented case now holds it in GitHub too. The same run asked
   `t670.release.test.ts` for the 65-and-over fee line that T1674 added.
