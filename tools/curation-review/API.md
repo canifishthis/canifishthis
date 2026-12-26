@@ -35,7 +35,7 @@ copy). The per-file overrides they replaced are refused when set (`curated.RETIR
 | `CURATION_SYNC_INPUTS`, `CURATION_SYNC_CMD` | switch, and its command | off; `deploy/staging/sync-inputs.sh` | `run.sh` (1), tests |
 | `CURATION_WARM` | switch: load the caches at startup | off | `run.sh` (1) |
 | `PORT`, `CURATION_VITE_PORT`, `CURATION_API`, `CURATION_READY_WAIT` | the ports, the API address, the start-up wait | 8787, 5173, `http://127.0.0.1:$PORT`, 180 s | `run.sh`, the browser test |
-| `CURATION_APP_URL`, `CURATION_REPORTS_URL`, `CURATION_REPORTS_TOKEN` | the app's link, the reports worker, its token | `http://127.0.0.1:39218/`, staging, `app/workers/feeds/.run-token` | tests |
+| `CURATION_APP_URL` | the app's link | `http://127.0.0.1:39218/` | tests |
 
 ---
 
@@ -547,7 +547,8 @@ Serves `data/bc.pmtiles`, honouring HTTP Range requests (the pmtiles protocol ne
 | GET | `/api/q154/tally` |  |
 | GET | `/api/ready` | THE READY SIGNAL: whether the backend has loaded what a first entry needs (`reuse.warm`), |
 | GET | `/api/regions` | Per region: how many entries, by status and by the reviewer's mark. One pass over the one |
-| GET | `/api/reports` | Every report since `since` (YYYY-MM-DD; default 90 days), newest first, each with the water it names and, |
+| GET | `/api/reports` | The reports of one `source` (production \| staging) since `since` (YYYY-MM-DD; default 180 days), newest first, |
+| GET | `/api/reports/crashes` | The crash kinds (defects) of one `source` (production \| staging), newest first; `counts` says how many of the |
 | GET | `/api/reports/section` | The tapped section of a report as map geometry — empty when the report's tiles are another vintage. |
 | GET | `/api/review/closed` | T325: the closed review domains (they feed nothing), each with its scopes — the app shows a "closed" notice. |
 | GET | `/api/review/ids` | ONLY THESE ENTRIES (T414): the ids file `path` names (the yearly diff's `--ids-out`, under the |

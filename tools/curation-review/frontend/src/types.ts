@@ -1865,3 +1865,38 @@ export interface InputsSync {
   took_s?: number;
   output?: string;
 }
+
+export type ReportSource = "production" | "staging";
+export type ReportReason = "rule" | "place" | "missing" | "name" | "bug" | "feature" | "other";
+/** T237: a problem report the app sent, as GET /api/reports answers it */
+export interface Report {
+  /** (T558 item 7) the worker it was read from: production's (the live app) or staging's (test builds) */
+  source: ReportSource;
+  id: string; created: string; received: string; reason: ReportReason; text: string; email: string | null;
+  /** (owner 2026-10-29) the reporter ticked "You may contact me" */
+  contact?: boolean;
+  /** (T291) sent by a tool (the test bed, smoke runs): hidden unless "show test reports" is ticked */
+  test?: boolean;
+  /** the backend's mailto: draft (reports.reply_mailto) — only when contact is allowed */
+  reply?: string | null;
+  context: { screen?: string; tab?: string; place?: string; water?: string; part?: number; partLabel?: string;
+             section?: number; day?: string; mode?: string; app?: string; env?: string; platform?: string;
+             release?: string; tiles?: string; errors?: string[];
+             /** (T569) a report sent from a water's Conditions: the gauge charted, its quantity and span, the station file's fetch stamp */
+             station?: string; quantity?: string; span?: string; feed?: string };
+  item: { id: string; name: string | null; kind: string | null; known: boolean } | null;
+  section: { sid: number; node: string | null; items: string[]; vintage: "same" | "other" | "unknown" } | null;
+}
+
+/** one worker's answer: what was asked, and whether the list is whole (null: the worker does not say) */
+export interface WorkerList { source: ReportSource; since: string; truncated: boolean | null; skipped: number | null }
+export interface ReportList extends WorkerList { reports: Omit<Report, "source">[] }
+
+/** a crash kind (the feeds worker's `CrashKind`, app/workers/feeds/src/crashes.ts), read only */
+export interface CrashKind {
+  hash: string; first: string; last: string; count: number;
+  versions: Record<string, number>;
+  sample: { kind?: string; fatal?: boolean; route?: string; platform?: string; release?: string; water?: string | null;
+            name?: string; message?: string; stack?: string };
+}
+export interface CrashList extends WorkerList { crashes: CrashKind[]; counts?: Record<string, number> }

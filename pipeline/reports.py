@@ -24,6 +24,7 @@ Nothing here writes to a service. A reporter's email is never printed.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import re
 import subprocess
@@ -165,7 +166,7 @@ def http_get_json(url: str, token: str, opener=None, timeout: int = 30):
             return json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         raise SourceError(f"{url.split('?')[0]} answered HTTP {e.code}") from e
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
+    except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError, ValueError) as e:
         raise SourceError(f"{url.split('?')[0]} could not be read ({e})") from e
 
 
