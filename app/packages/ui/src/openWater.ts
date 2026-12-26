@@ -234,11 +234,11 @@ export interface OpenerOptions {
 }
 
 /**
- * The reader is where an open was asked from. (T1683) Search closing is no move: a link tapped with search open closes it in the
- * same moment it asks, and the open was dropped.
+ * The reader is where an open was asked from. (T1683) `closes`: search closing is no move for a link tapped with search open, which closes
+ * it in the same moment it asks. (T2063) For every other open it is one: Back and the list's own Close look just like it.
  */
-const stillAt = (start: Route, now: Route): boolean => now === start
-  || (start.mode === "browse" && now.mode === "browse" && start.search && !now.search
+const stillAt = (start: Route, now: Route, closes: boolean): boolean => now === start
+  || (closes && start.mode === "browse" && now.mode === "browse" && start.search && !now.search
       && start.tab === now.tab && start.spot === now.spot && start.adding === now.adding);
 
 /** A water as it was asked for, where no release can say more: a place names no part, so the whole water; a gauge that rang, its own page. */
@@ -262,18 +262,18 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
   const quiet = () => { if (s.clock !== null) clearTimeout(s.clock); s.clock = null; if (s.shown) { s.shown = false; o.opening?.(null); } };
   /** Ask, then dispatch what was asked for — unless a later open was asked, or the route moved, meanwhile. */
   const settle = async (ask: (groupOf: ((item: ItemId) => Promise<readonly ItemId[] | undefined>) | undefined)
-                          => Promise<RouteAction | null>, first?: RouteAction | ((a: RouteAction) => RouteAction | null), view?: View): Promise<boolean> => {
+                          => Promise<RouteAction | null>, first?: RouteAction | ((a: RouteAction) => RouteAction | null), view?: View, closes = false): Promise<boolean> => {
     const mine = ++s.latest;
     const start = o.now?.();
     quiet();
-    if (view && o.opening) s.clock = setTimeout(() => { s.clock = null; if (o.now && start && !stillAt(start, o.now())) return; s.shown = true; o.opening!({ view }); }, OPENING_AFTER_MS);
-    try { return await asked(mine, start, ask, first); } finally { if (mine === s.latest) quiet(); }
+    if (view && o.opening) s.clock = setTimeout(() => { s.clock = null; if (o.now && start && !stillAt(start, o.now(), closes)) return; s.shown = true; o.opening!({ view }); }, OPENING_AFTER_MS);
+    try { return await asked(mine, start, ask, first, closes); } finally { if (mine === s.latest) quiet(); }
   };
-  const asked = async (mine: number, start: Route | undefined, ask: Parameters<typeof settle>[0], first: Parameters<typeof settle>[1]): Promise<boolean> => {
+  const asked = async (mine: number, start: Route | undefined, ask: Parameters<typeof settle>[0], first: Parameters<typeof settle>[1], closes: boolean): Promise<boolean> => {
     const groupOf = o.group && (start === undefined || start.mode === "water")
       ? (item: ItemId) => o.group!(item).catch(reported(undefined)) : undefined;
     const a = await ask(groupOf);
-    if (a === null || mine !== s.latest || (o.now && start && !stillAt(start, o.now()))) return false;
+    if (a === null || mine !== s.latest || (o.now && start && !stillAt(start, o.now(), closes))) return false;
     openProbe.mark("go");
     const before = typeof first === "function" ? first(a) : first;
     if (before) go(before);
@@ -296,7 +296,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
       };
       // no release open: nothing to wait on
       let routed: boolean;
-      if (o.land) routed = await settle(find, leaveFor);
+      if (o.land) routed = await settle(find, leaveFor, undefined, true);
       else {
         s.latest += 1; quiet();
         const a = openAsIs(w), first = a && leaveFor(a);
