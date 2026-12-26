@@ -114,6 +114,26 @@ describe("no signal since the readings were written", () => {
     await waitFor(() => expect(none.result.current.quiet?.reads).toBe("No signal since 24 Dec, 21:20. The app cannot tell the water level now."));
   });
 
+  it("(T2022) a weak line brings the new list and not the lake gauge's own file: never \"not reporting\", the last figure stays with its time", async () => {
+    const TODAY = "2026-12-25T07:00:00-07:00";
+    const lake = (now: object | null) => waterOf(listed as never, { panelsFor: async () => new Map(), lakeStationsFor: async () => new Map([[SEC, "LIVE"]]),
+      gaugeWaters: async () => ({ waters: ["w"], gauges: new Map(), own: new Set(["LIVE"]) }), gaugeNow: async () => now });
+    const listed = { index: async () => ({ stations: { LIVE: { percentile: 0.03, level: 0.03, parameter: "level", reports: ["level"], observedAt: TODAY } } }) };
+    vi.setSystemTime(MORNING);
+    const see = async (own: object | null) => {
+      clearPanelCache(); clearAnswers();
+      const { result } = renderHook(() => useConditionsView(lake(own), SEC, null, 0, { feed: listed as never, quantity: "level" }));
+      await waitFor(() => expect(result.current.settled && result.current.sides).toBeTruthy());
+      return result.current;
+    };
+    const old = await see({ fetchedAt: WRITTEN, value: { station: "LIVE", discharge: null, level: 344.77, parameter: "level", percentile: 0.05, standing: null, at: "2026-12-24T21:05:00-07:00" } });
+    expect([old.reading?.figure, old.reading?.percentile, currentFigure(old.reading, "level"), old.quiet, old.count]).toEqual([344.77, null, null, null, "1 gauge on this water"]);
+    expect(old.reading?.standing).toBe("The app compared the reading from 2026-12-25 at 07:00 PT with past years. This number is from 2026-12-24 at 21:05 PT.");
+    const none = await see(null);
+    expect([none.reading, none.quiet?.reads, none.quiet?.lastReport, none.count]).toEqual([null,
+      "Reads far lower than normal · less water than on almost every day on record.", "Last reported 2026-12-25 at 07:00 PT.", "1 gauge on this water"]);
+  });
+
   it("the gauge's own page: the last reading, its time, the sentence; no bar and no trend", async () => {
     const { s, feed } = phone();
     await readAll(feed);

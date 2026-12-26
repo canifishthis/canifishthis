@@ -232,7 +232,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
 
   const reading = vm.reading;
   // (T830) a quantity the station reads live with no band: Python's line in place of a standing, and no dot
-  const noRecord = reading?.noSignal ? null : noRecordLine(shown, banded, known, reading?.reports, reading?.offRecord);
+  const noRecord = reading?.notNow ? null : noRecordLine(shown, banded, known, reading?.reports, reading?.offRecord);
 
   /*
    * THE HEADLINE'S DETAIL ROWS (P16): the lead gauge's own reading — or, where no gauge
@@ -256,7 +256,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const readingRows = undecided ? null : reading && otherOnly ? (
         <View ref={readingRing} collapsable={false} style={{ gap: SPACE.s1 }}>
           <Text testID="reading-other-quantity" style={{ ...TYPE.bodyStrong, color: palette.ink }}>
-            {reading.noSignal ? reading.standing : OTHER_QUANTITY_WORDS[reading.quantity].reads}
+            {reading.notNow ? reading.standing : OTHER_QUANTITY_WORDS[reading.quantity].reads}
           </Text>
           {reading.forecast && <Text testID="reading-forecast" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{reading.forecast}</Text>}
         </View>

@@ -392,7 +392,7 @@ const WHY: Record<NoEstimate, (t: string, noun: string) => string> = {
   "no-forecast": (t) => `The app cannot show the ${t} for this day. The gauges here have no forecast that far ahead.`,
   // (T1952, owner 2026-12-25, q-words-117) only the expected change says it
   "flood-late": () => "The app cannot show an expected change now. The flood forecast is late or missing.",
-  // (T2022, proposal) an old forecast: the days it told of are past
+  // (T2022, Dawson 2026-12-25, q-words-138) an old forecast: the days it told of are past
   "forecast-old": () => "The app cannot show an expected change now. The forecast is too old.",
   // (T1866, owner 2026-12-24) the only forecasts here are of small waters that flow into this one: each stands under its own name
   "forecast-elsewhere": (_t, noun) => `No forecast for this ${noun}. The gauges with a forecast measure only a small part of its land.`,
