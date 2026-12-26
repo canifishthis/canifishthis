@@ -33,9 +33,12 @@ describe("(T200) the closed days of a stocked lake", () => {
     expect(on(2, day(1, 1), day(12, 31))).toEqual(Array(2).fill("Closed to most anglers 16 and over all year"));
     expect(on(3, day(10, 31), day(11, 1), day(12, 31), day(1, 1), day(4, 30), day(5, 1))).toEqual([null, ...Array(4).fill("Closed until May 1"), null]);
     expect(closedLine([["all", 300, 366]], day(12, 31))).toBe("Closed until Jan 1");
+    // another closure starts the next day, also over the new year: no day it opens is named
+    expect(on(5, day(4, 30), day(5, 1), day(9, 30))).toEqual(["Closed", "Closed to most anglers 16 and over until Oct 1", "Closed to most anglers 16 and over until Oct 1"]);
+    expect(closedLine([["most", 1, 99], ["all", 300, 366]], day(12, 31))).toBe("Closed");
   });
   it("a kept year that cannot be read is not known, never open", () => {
     expect([[], [["most", 92, 274]], undefined, null, "x", [["most", 0, 5]], [["none", 1, 5]], [["all", 1]]].map(readClosedYear)).toEqual([[], [["most", 92, 274]], null, null, null, null, null, null]);
   });
-  it("the words", () => { expect(STOCK_CLOSED_WORDS.check).toBe("Check the rules before you go."); });
+  it("the words", () => { expect([STOCK_CLOSED_WORDS.check, STOCK_CLOSED_WORDS.checkMany]).toEqual(["Check the rules before you go.", "Check the rules of each lake before you go."]); });
 });

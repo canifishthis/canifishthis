@@ -112,11 +112,12 @@ describe("(T200) the notice", () => {
       "Jun 12: 2,500 kokanee, very small.", "Jun 12: 2,500 kokanee, very small. Check the rules before you go."]);
     const two = checkStockAlerts([{ ...set(), closed: summer }, newStockAlert({ item: "wbk:2", name: "Roche Lake" }, null, at("2026-06-01"))],
                                  feed({ "wbk:1": [KOKANEE], "wbk:2": [["2026-06-11", "RB", "Yearling", 5, 20, "2026-06-13"]] }), at("2026-06-14")).news;
-    expect(stockNotice(two).body).toBe("Stake Lake, Jun 12. Closed to most anglers 16 and over until Oct 1. Roche Lake, Jun 11. Check the rules before you go.");
+    expect(stockNotice(two).body).toBe("Stake Lake, Jun 12. Closed to most anglers 16 and over until Oct 1. Roche Lake, Jun 11. Check the rules of each lake before you go.");
   });
   it("the closed days stay with an alert turned on again, and a kept alert of before has none", () => {
     const a = newStockAlert({ ...STAKE, closed: [["most", 92, 274]] }, null, at("2026-06-01"));
     expect(newStockAlert({ item: a.item, name: a.name }, null, at("2026-06-05"), a).closed).toEqual([["most", 92, 274]]);
+    expect(newStockAlert({ item: a.item, name: a.name, closed: null }, null, at("2026-06-05"), a).closed).toBeNull();   // the release now cannot say it
     const { closed: _, ...old } = a;
     expect([readStockAlert(JSON.parse(JSON.stringify(a)))!.closed, readStockAlert(old)!.closed]).toEqual([[["most", 92, 274]], null]);
   });

@@ -50,6 +50,7 @@ export const STOCK_CLOSED_WORDS = {
   until: (day: string) => `until ${day}`,
   /** the rules of that lake are not in hand: the notice says so much */
   check: "Check the rules before you go.",
+  checkMany: "Check the rules of each lake before you go.",
 } as const;
 const W = STOCK_CLOSED_WORDS;
 
@@ -57,10 +58,12 @@ const W = STOCK_CLOSED_WORDS;
 export const closedYearLine = (year: readonly ClosedSpan[]): string | null =>
   year.map((s) => `${W.to[s[0]]} ${WHOLE(s) ? W.allYear : `${dayWords(s[1])}–${dayWords(s[2])}`}`).join("; ") || null;
 
-/** On one day: "Closed to most anglers 16 and over until Oct 1" (the day it opens); null: open to all that day. */
+/** On one day: "Closed to most anglers 16 and over until Oct 1" (the day it is open to all); null: open to all that day. Where another
+ *  closure follows at once no day is named: it is not open then. */
 export function closedLine(year: readonly ClosedSpan[], on: { readonly month: number; readonly day: number }): string | null {
-  const n = readingDayOf(on), s = year.find(([, a, b]) => (a <= b ? n >= a && n <= b : n >= a || n <= b));
-  return !s ? null : `${W.to[s[0]]} ${WHOLE(s) ? W.allYear : W.until(dayWords(s[2] + 1))}`;
+  const at = (n: number) => year.find(([, a, b]) => (a <= b ? n >= a && n <= b : n >= a || n <= b));
+  const s = at(readingDayOf(on)), next = s ? s[2] % YEAR.length + 1 : 0;
+  return !s ? null : WHOLE(s) ? `${W.to[s[0]]} ${W.allYear}` : at(next) ? W.to[s[0]] : `${W.to[s[0]]} ${W.until(dayWords(next))}`;
 }
 
 const isSpan = (x: unknown): x is ClosedSpan =>

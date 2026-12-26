@@ -174,6 +174,8 @@ export interface NotificationsVM {
   removeRule(id: string): void;
   /** (T200) tell me when this lake is stocked; `feed`: what the page shows, which is not told */
   putStockAlert(lake: { readonly item: string; readonly name: string; readonly closed?: readonly ClosedSpan[] | null }, feed: StockingFeed | null): Promise<void>;
+  /** the days the release says a lake with an alert is closed; written only when they changed */
+  setStockClosed(item: string, closed: readonly ClosedSpan[] | null): void;
   /** its switch in the list */
   setStockAlertOn(item: string, on: boolean): Promise<void>;
   removeStockAlert(item: string): void;
@@ -261,6 +263,7 @@ export function useNotifications(): NotificationsVM | null {
     setRuleOn: async (id, on) => { if (on) await turnOn(ruleOn(id, true)); else write(ruleOn(id, false)); },
     removeRule: (id) => write(drop(id)),
     putStockAlert: async (lake, feed) => { write(putStockAlert(lake, feed, coreNow())); await allow(); },
+    setStockClosed: (item, closed) => write(setStockClosed(new Map([[item, closed]]))),
     setStockAlertOn: async (item, on) => { const go = setStockAlertOn(item, on, coreNow()); if (on) await turnOn(go); else write(go); },
     removeStockAlert: (item) => write(removeStockAlert(item)),
     dismissRefused: () => write(dismissRefused),

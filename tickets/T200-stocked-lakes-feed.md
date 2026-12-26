@@ -68,6 +68,9 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `stocking-depth-plan.md`.
 
 ## Owner
 
+- [ ] 2026-12-26 — How should the app say that a stocked lake is closed (7 lakes such as Isobel are closed to most anglers 16 and over when they are
+  stocked; bug hunt r113-invite-1)? A red line at the switch and in the alert (recommended, built) / B grey line at the switch, and in the alert /
+  C only in the alert. Picture: project files `stocked-lakes/build/closed-lake-alert-options.png`.
 - [x] 2026-12-25 — "Call a stocked trout of 700 g "Catchable size", also when GoFishBC says "Yearling"?" (big ones of 700 to 820 g at Prospect, Langford
   and Cottonwood; every other yearling weighs 113 g or less) → "Yes, go by weight from 150 g" (card, 2026-12-25). Built: core `BIG_GRAMS`.
 - [x] 2026-12-24 — The look of the Stocked map. First pictures → "For stocked lakes I'm not sure could we also get fresh eyes on it". A new helper built

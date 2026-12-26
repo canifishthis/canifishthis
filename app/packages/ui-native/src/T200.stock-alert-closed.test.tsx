@@ -42,6 +42,15 @@ describe("(T200) the switch of a stocked lake that is closed for some", () => {
     await act(async () => { fireEvent.click(screen.getByTestId("stock-alert")); });
     expect(c.settings.read().stocking.map((a) => a.closed)).toEqual([[]]);
   });
+  it("turned on before the days are read: the alert gets them when they come", async () => {
+    const c = phone(); let come = (_: StatusIndex) => {};
+    const slow: StatusSource = { key: "d", load: () => new Promise((r) => { come = r; }) };
+    render(<NotifyRoot controls={c}><StockAlertSwitch lake={{ ...lake("wbk:1", "d"), status: slow }} palette={LIGHT} /></NotifyRoot>);
+    await act(async () => { fireEvent.click(await screen.findByTestId("stock-alert")); });
+    expect(c.settings.read().stocking.map((a) => a.closed)).toEqual([null]);
+    await act(async () => { come(INDEX); });
+    await waitFor(() => expect(c.settings.read().stocking.map((a) => a.closed)).toEqual([SPAN]));
+  });
   it("the app that opens on a new release gives every alert its days again", async () => {
     const c = phone(), alert = { name: "x", on: true, since: "2026-06-01", known: [], last: null, missing: false };
     c.settings.update((s) => ({ ...s, on: true, stocking: [{ ...alert, item: "wbk:1", closed: null }, { ...alert, item: "wbk:2", closed: [["all", 1, 366]] }] }));

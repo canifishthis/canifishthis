@@ -63,7 +63,7 @@ function visitsOf(feed: StockingFeed, item: string, today: number): { visit: Sto
 export function newStockAlert(lake: { readonly item: string; readonly name: string; readonly closed?: readonly ClosedSpan[] | null }, feed: StockingFeed | null, ms: number,
                               before: StockAlert | null = null): StockAlert {
   const since = bcDay(ms), shown = feed ? visitsOf(feed, lake.item, nth(since)).map((v) => v.visit) : [];
-  return { item: lake.item, name: lake.name, on: true, since, last: before?.last ?? null, missing: false, closed: lake.closed ?? before?.closed ?? null,
+  return { item: lake.item, name: lake.name, on: true, since, last: before?.last ?? null, missing: false, closed: (lake.closed !== undefined ? lake.closed : before?.closed) ?? null,
            known: [...shown, ...(before?.known ?? []).filter((k) => !shown.some((v) => same(v, k)))] };
 }
 
@@ -118,7 +118,7 @@ const shortDay = (d: string) => `${STOCK_MONTHS[+d.slice(5, 7) - 1]} ${+d.slice(
 
 /** One notice for everything one check found: a lake with its fish, or the lakes by name. A lake that is closed now says so. */
 export function stockNotice(news: readonly StockNews[]): { title: string; body: string } {
-  const W = STOCK_ALERT_WORDS.notice, one = news[0]!, check = news.some((n) => n.unsure) ? [STOCK_CLOSED_WORDS.check] : [];
+  const W = STOCK_ALERT_WORDS.notice, one = news[0]!, check = news.some((n) => n.unsure) ? [news.length > 1 ? STOCK_CLOSED_WORDS.checkMany : STOCK_CLOSED_WORDS.check] : [];
   if (news.length > 1)
     return { title: W.titleMany(news.length), body: [...news.map((n) => (n.called ? W.likelyLake : W.lake)(n.name, shortDay(n.rows[0]![0]), n.closed)), ...check].join(" ") };
   const days = [...new Set(one.rows.map((r) => r[0]))];
