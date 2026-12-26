@@ -1,9 +1,9 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-26 07:45Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-26 08:10Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in this build: the two features (depth charts, stocked lakes; they come after it) and findings he has not answered.
 Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). READY since 12-25: the joined branch and its commit are in step 1 of the steps page. It starts only when Dawson says so in the Mac chat. Late ones wait: T1656, T1665, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
 ## 1. PRs that wait for this build (never arm them one by one: they land together, by the steps page)
-- #1135 December book, #1141 three late rulings (both T1179).
+- #1135 December book, #1141 three late rulings (both T1179). #1260 (T1647) every Indian reserve from the federal map (new atlas and tiles): its stop and looks are in steps 5 and 7 of the steps page.
 - #1224 (T1653, T1660 to T1664, and since 12-23 T1800 to T1803; new atlas). For all of them, read tickets/T1800-files/mac-checks.md on the joined branch: it wins over the lines here. A reach run on the old atlas stops: wbk:328991062
   is only in the new one. Check that the new registry also holds seeley_creek__seeley_lake and south_atnarko_river__tenas_lake.
   Binding diff: 360878501:0 (630 m of the South Atnarko) gains atnarko_bella_coola_rivers.r2 and nothing else gains it; Seeley Creek
