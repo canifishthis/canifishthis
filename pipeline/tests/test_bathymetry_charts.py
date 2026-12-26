@@ -260,6 +260,10 @@ def test_a_depth_read_off_a_chart_says_that_charts_survey_year():
             for k, v in (r.get("say") or {}).items() if v and k in ("max_depth", "mean_depth") and charts.get(r.get("chart"), {}).get("year")}
     assert len(said) > 50
     assert {w: y for w, y in said.items() if y[0] != y[1]} == {}
+    # a shallow share worked out from another survey's areas says that survey's year, and its row says whose it is
+    rows = json.loads(Path(cur.bathymetry.lake_surveys).read_text(encoding="utf-8"))["lakes"]
+    other = {r["name"]: r["why"] for r in rows if (v := (r.get("say") or {}).get("shoal")) and (y := charts.get(r.get("chart"), {}).get("year")) and v[1] != y}
+    assert sorted(other) == ["Beatrice Lake", "Cleland Lake", "Telfer Lake"] and all("The areas are the survey's of" in w for w in other.values())
 
 
 def test_staging_uploads_nothing_when_the_set_is_not_whole(tmp_path):

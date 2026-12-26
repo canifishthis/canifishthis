@@ -4,7 +4,7 @@ Status: IN PROGRESS — every depth and shallow share he said yes to is in (265 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1648 | Check again: Donnely and Diana depth charts, three wrong deepest figures, no navigation warning | IN PROGRESS | — | the Mac data build, the map lines of Donnely and Diana (T1686), the warning words |
+| T1648 | Check again: Donnely and Diana depth charts, three wrong deepest figures, no navigation warning | IN PROGRESS | — | the Mac data build, which brings the map lines of Donnely (T1686) and Diana (T1910), the warning words |
 
 Release: this release
 Affects: data, both apps
@@ -18,7 +18,7 @@ Map lines (compared with the printed chart PDFs, `bc/bathymetry_pdfs/<sheet>.pdf
 - **Donnely Lake**, sheet 00095401, wbk:329354723: our lines say 58 to 641 m. The printed chart says 3 to 33 m, deepest
   35.5 m. The numbers in the Province's vector file are wrong; the steps match 11 lines of 3 m.
 - **Diana Lake**, sheet 00302001, wbk:329679835: the printed chart is in feet (scale bar in feet, deepest 104'). The vector
-  file says metres, so a 100 ft line is drawn as 100 m.
+  file says metres, so a 100 ft line is drawn as 100 m. Put right 2026-12-26 (`placings.UNITS_RULED`, T1910): in the app with the next data build.
 
 "Deepest" on the Facts page (from the Lake Inventory Surveys, not from the lines):
 - **Rainbow Lake**, wbk:329679834: 99 m. Sheet 00201601 prints 99'. The average depth is in feet too.
