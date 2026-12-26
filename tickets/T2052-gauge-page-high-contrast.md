@@ -1,10 +1,10 @@
 # T2052 — A gauge's page in Windows high contrast shows the mark and what is picked
 
-Status: IN PROGRESS — built, waits for its merge
+Status: DONE — merged 2026-12-26 (61e9c030b, PR 1443)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2052 | A gauge's page in Windows high contrast shows the mark and what is picked | IN PROGRESS | — | merge |
+| T2052 | A gauge's page in Windows high contrast shows the mark and what is picked | DONE | 61e9c030b | — |
 
 Release: this release
 Affects: web app

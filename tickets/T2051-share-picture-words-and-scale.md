@@ -1,10 +1,10 @@
 # T2051 — A gauge's share picture: the sentence is whole, and each line of the scale has its own number
 
-Status: IN PROGRESS — built, waits for its merge
+Status: DONE — merged 2026-12-26 (61e9c030b, PR 1443)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2051 | A gauge's share picture: the sentence is whole, and each line of the scale has its own number | IN PROGRESS | — | merge |
+| T2051 | A gauge's share picture: the sentence is whole, and each line of the scale has its own number | DONE | 61e9c030b | — |
 
 Release: this release
 Affects: web app

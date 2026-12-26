@@ -1,10 +1,10 @@
 # T2050 — The name on a Facts map leaves the layers button free
 
-Status: IN PROGRESS — built, waits for its merge
+Status: DONE — merged 2026-12-26 (61e9c030b, PR 1443)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2050 | The name on a Facts map leaves the layers button free | IN PROGRESS | — | merge |
+| T2050 | The name on a Facts map leaves the layers button free | DONE | 61e9c030b | — |
 
 Release: this release
 Affects: both apps
