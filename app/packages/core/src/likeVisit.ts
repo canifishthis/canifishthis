@@ -44,9 +44,6 @@ export const LIKE_FACTORS: readonly LikeFactorKey[] = ["flow", "rain", "cloud", 
 export const LIKE_WEIGHTS: Readonly<Record<LikeFactorKey, number>> =
   { flow: 0.25, rain: 0.25, cloud: 0.15, pressure: 0.15, temp: 0.1, wind: 0.1 };
 
-/** A flow carried forward from today's reading (no forecast reaches the day) counts for this fraction of its weight. */
-export const LIKE_CARRIED_WEIGHT = 0.5;
-
 /**
  * How far apart a factor must be to count as not alike at all (likeness 0), in its own unit. Linear in between.
  *   flow   0.5   half the record apart (the 20th percentile against the 70th)
@@ -75,8 +72,6 @@ export interface LikeConditions {
   /** A coming day's: the model that forecast `flow` (T171), and whether it is the low-water model (ELF, T144). */
   flowModel?: string | null;
   flowLowWater?: boolean;
-  /** (T284) A coming day's `flow` is TODAY'S reading carried forward: no forecast reaches the day. */
-  flowCarried?: boolean;
   tempC: number | null;
   /** Rain over the LIKE_RAIN_DAYS days before, mm. */
   rainMm: number | null;
@@ -108,6 +103,8 @@ export interface LikeDay {
   read: LikeRead | null;
   /** "weather" when flow could not be compared and the score is the weather's alone. */
   basis: "all" | "weather" | null;
+  /** (T1989) this day has a flow to compare with: false on a day no river forecast reaches. */
+  flowAhead: boolean;
   /** Why flow is not in it, when it is not ("No flow then to compare."), else null. */
   note: string | null;
   /** The low-water caveat when the day's flow is ELF's forecast (T171; `CHANGE_LOW_WATER`), else null. */
@@ -137,9 +134,6 @@ export const LIKE_WORDS = {
   heading: "Days like your visit",
   intro: "This shows how similar each of the next 5 days is to the day you were here. River flow and rain in the "
     + "3 days before count most. Cloud and air pressure count next. Air temperature and wind count least.",
-  /** A coming day no river forecast reaches: today's reading stands in, and counts for less. */
-  carried: "The app uses today's flow for this day. There is no river forecast for this day. The score for this day is less sure.",
-  carriedWhen: "from today's reading",
   /** The mark on the day that looks most like the visit (T284). */
   best: "Closest to your visit",
   visit: "Your visit",
@@ -158,6 +152,12 @@ export const LIKE_WORDS = {
   /** The cell's mark on a day whose flow the low-water model forecast (T171). */
   lowWater: CHANGE_LOW_WATER_MARK,
   dash: "—",
+  /** (T1989, owner 2026-12-25) which way flow and cloud differ, in plain words: never "points", which read as a per cent of the water */
+  /** (T1989, owner q-words-133) flow is a rank among that date's years, never an amount: the words say "for the time of year" */
+  moreWater: "More water for the time of year than on your visit",
+  lessWater: "Less water for the time of year than on your visit",
+  moreCloud: "More cloud than on your visit",
+  lessCloud: "Less cloud than on your visit",
   reads: READS,
   labels: LABELS,
 } as const;
@@ -170,14 +170,14 @@ function said(key: LikeFactorKey, v: number, u: Units): string {
   }
 }
 
-/** How far apart, in words that say which way: "13 points higher", "5° cooler", "the same". */
+/** How far apart, in words that say which way: "More water for the time of year than on your visit", "5° cooler", "the same". */
 function apart(key: LikeFactorKey, then: number, that: number, u: Units): string {
   const d = that - then;
   const n = (v: number) => Math.abs(v);
   switch (key) {
     case "flow": {
       const pts = Math.round(n(d) * 100);
-      return pts === 0 ? "the same" : `${pts} points ${d > 0 ? "higher" : "lower"}`;
+      return pts === 0 ? "the same" : d > 0 ? LIKE_WORDS.moreWater : LIKE_WORDS.lessWater;
     }
     case "temp": {
       const deg = Math.round(n(d) * (u === "imperial" ? 9 / 5 : 1));   // a difference: °F are 9/5 of °C, no offset
@@ -197,7 +197,7 @@ function apart(key: LikeFactorKey, then: number, that: number, u: Units): string
     }
     case "cloud": {
       const c = Math.round(n(d));
-      return c === 0 ? "the same" : `${c} points ${d > 0 ? "cloudier" : "clearer"}`;
+      return c === 0 ? "the same" : d > 0 ? LIKE_WORDS.moreCloud : LIKE_WORDS.lessCloud;
     }
   }
 }
@@ -213,8 +213,7 @@ export function likeDay(then: LikeConditions, that: LikeConditions & { date: str
     k === "flow" ? c.flow : k === "temp" ? c.tempC : k === "rain" ? c.rainMm : k === "wind" ? c.windKph
     : k === "pressure" ? c.pressureHpa ?? null : c.cloudPct;
   const known = LIKE_FACTORS.filter((k) => val(then, k) !== null && val(that, k) !== null);
-  const weight = (k: LikeFactorKey) => (k === "flow" && that.flowCarried ? LIKE_WEIGHTS[k] * LIKE_CARRIED_WEIGHT : LIKE_WEIGHTS[k]);
-  const total = known.reduce((s, k) => s + weight(k), 0);
+  const total = known.reduce((s, k) => s + LIKE_WEIGHTS[k], 0);
   const at = o.hour ? ` at ${o.hour}` : "";
   const factors: LikeFactor[] = LIKE_FACTORS.map((k) => {
     const a = val(then, k), b = val(that, k);
@@ -226,24 +225,23 @@ export function likeDay(then: LikeConditions, that: LikeConditions & { date: str
       return { key: k, likeness: null, share: 0, line: `${label}: ${why}. Not scored.`, plain: null };
     }
     const l = likeness(k, a, b);
-    const share = weight(k) / total;
+    const share = LIKE_WEIGHTS[k] / total;
     // a low-water day names its model: "5th percentile forecast by ELF" (T171)
-    const flowWhen = that.flowCarried ? LIKE_WORDS.carriedWhen : o.today ? "now" : that.flowLowWater ? `forecast by ${that.flowModel ?? "a low-water model"}` : "forecast";
+    const flowWhen = o.today ? "now" : that.flowLowWater ? `forecast by ${that.flowModel ?? "a low-water model"}` : "forecast";
     const when = k === "flow" ? flowWhen : k === "rain" ? "forecast" : `forecast${at}`;
     return { key: k, likeness: l, share, plain: `${label}: ${apart(k, a, b, u)}`,
              line: `${label}: ${said(k, a, u)} then, ${said(k, b, u)} ${when}. ${cap(apart(k, a, b, u))}: ${pct(l)} similar, `
                + `${pct(share)} of the score.` };
   });
   if (!known.length)
-    return { date: that.date, score: null, read: null, basis: null, note: LIKE_WORDS.noScore, caveat: null, factors };
+    return { date: that.date, score: null, read: null, basis: null, flowAhead: that.flow !== null, note: LIKE_WORDS.noScore, caveat: null, factors };
   const s01 = factors.reduce((s, f) => s + (f.likeness ?? 0) * f.share, 0);
   const flowIn = known.includes("flow");
   return {
     date: that.date, score: Math.round(s01 * 100), read: likeRead(s01),
-    basis: flowIn ? "all" : "weather",
+    basis: flowIn ? "all" : "weather", flowAhead: that.flow !== null,
     note: flowIn ? null : then.flow === null ? LIKE_WORDS.noFlowThen : LIKE_WORDS.noFlowAhead,
-    caveat: flowIn && that.flowCarried ? LIKE_WORDS.carried
-      : flowIn && !o.today && that.flowLowWater ? CHANGE_LOW_WATER : null,
+    caveat: flowIn && !o.today && that.flowLowWater ? CHANGE_LOW_WATER : null,
     factors,
   };
 }
@@ -252,7 +250,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
  * (T819 item 9) A COMING DAY IN ONE LINE: the single biggest difference from the visit — the scored factor that costs
- * the day most of its score ((1 − likeness) × its share), said plainly ("Flow: 13 points lower"); `allSame` when nothing
+ * the day most of its score ((1 − likeness) × its share), said plainly ("Flow: Less water for the time of year than on your visit"); `allSame` when nothing
  * scored differs; null when nothing was scored. The full reasons stay behind the row's tap.
  */
 export function likeBiggest(factors: readonly LikeFactor[]): string | null {

@@ -47,7 +47,7 @@ import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import type { MapProps, TileEndpoints } from "@app/map";
 import type { StationId } from "@app/data";
-import { useDonorView, useHeldHeight, type DonorRowVM, type DonorViewOptions, type GaugeSides, type Horizon, type PanelAnswer,
+import { useDonorView, useHeldHeight, useUnits, type DonorRowVM, type DonorViewOptions, type GaugeSides, type Horizon, type PanelAnswer,
          type Quantity } from "@app/ui";
 import { Button } from "./Button";
 import { DonorMap, routeMapHeight } from "./DonorMap";
@@ -181,11 +181,12 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
   const top = useHeldHeight(holdKey ?? "");
   const topProps = { style: { gap: SPACE.s4, minHeight: top.min },
                      onLayout: (e: LayoutChangeEvent) => top.hold(e.nativeEvent.layout.height) } as const;
+  const units = useUnits();
   const vm = useDonorView(value, { day, ...(askedAt !== undefined ? { ref: askedAt, now: Math.floor(now() / 60_000) * 60_000 } : {}), horizon, from: from ?? null,
                                    size: { width: mapWidth, height: mapH },
                                    selected: selected ?? null, pickable: false,   // (T920) the list is a legend; the gauge card's title picks the chart
                                    ...(quantity ? { quantity } : {}), ...(rankedIn ? { rankedIn } : {}), sides: sides ?? null, place: place ?? null,
-                                   own: own ?? null, ...(noun ? { noun } : {}) });
+                                   own: own ?? null, units, ...(noun ? { noun } : {}) });
 
   /**
    * A donor's colour — GREY WHEN IT IS QUIET. A station that is not reporting contributes nothing, and a live tone would
@@ -221,7 +222,9 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
 
   // (T1938, owner 2026-12-25 "A: tabs, and the whole week in one row") the picker is the tile's own top, edge to edge, whatever the
   // tile answers, so it stays where the reader pressed it
-  const picker = onHorizon && vm.horizons
+  // (T1956, isbug-r63-dawn-2) and whatever it refuses: on the Stamp River a press on Level took Flow, Level and Change away, and Flow had an answer.
+  // Only the days go, where the refusal is not about a day.
+  const picker = onHorizon && (vm.horizons || (quantity !== undefined && onQuantity !== undefined))
     ? <CardPicker palette={palette} chips={vm.horizons} horizon={horizon} quantity={quantity} onQuantity={onQuantity} onPick={onHorizon} /> : null;
 
   if (!vm.ok) {

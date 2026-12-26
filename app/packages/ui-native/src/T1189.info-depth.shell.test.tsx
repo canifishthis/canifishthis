@@ -125,7 +125,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Facts on the map" })).toBeTruthy());
     // the Depth cell is named "... Checking" until the file's read settles: wait for its plain name (a slow runner shows the gap)
     await waitFor(() => expect(cell("Depth: lakes with a depth survey")).toBeTruthy());
-    expect([cell("Runs: when fish are in the water").getAttribute("aria-checked"), cell("Depth: lakes with a depth survey").getAttribute("aria-checked"),
+    expect([cell("Runs: when fish come in from the sea").getAttribute("aria-checked"), cell("Depth: lakes with a depth survey").getAttribute("aria-checked"),
             screen.queryByRole("radio", { name: /Stocked/ })]).toEqual(["true", "false", null]);
     // Runs is today's Info map: the species row, and the runs key in the key card the one Key chip opens (T1401)
     act(() => { fireEvent.click(screen.getByTestId("map-key-chip")); });
@@ -141,7 +141,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     await waitFor(() => expect(modes()).toBe("plain surveyed"));
     act(() => { fireEvent.click(screen.getByTestId("map-key-chip")); });   // (T1401) the key is the card the Key chip opens
     const foot = screen.getByTestId("map-key-card").textContent!;
-    expect([cell("Depth: lakes with a depth survey").getAttribute("aria-checked"), cell("Runs: when fish are in the water").getAttribute("aria-checked")]).toEqual(["true", "false"]);
+    expect([cell("Depth: lakes with a depth survey").getAttribute("aria-checked"), cell("Runs: when fish come in from the sea").getAttribute("aria-checked")]).toEqual(["true", "false"]);
     // the key's few words (B: no "Chart only" row, there being no chart-only lake) and the lines' entries, whole
     expect(foot).toContain("Depth lines");
     expect(foot).toContain("No depth lines");
@@ -152,7 +152,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     // "© only" (owner 2026-11-28): the foot carries no second copy of the credit; the map's © list does, while depth is drawn
     expect([!!screen.queryByTestId("info-depth-credit"), foot.includes("Province of British Columbia"), depthLines(), creditsDepth()]).toEqual([false, false, true, true]);
     expect([!!screen.queryByTestId("runs-key-card"), !!screen.queryByTestId("run-species")]).toEqual([false, false]);
-    act(() => { fireEvent.click(cell("Runs: when fish are in the water")); });
+    act(() => { fireEvent.click(cell("Runs: when fish come in from the sea")); });
     await waitFor(() => expect(modes()).toBe("runs runs"));
     expect([!!screen.queryByTestId("runs-key-card"), !!screen.queryByTestId("run-species"), !!screen.queryByTestId("info-depth-credit")]).toEqual([true, true, false]);
   });
@@ -184,7 +184,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     await waitFor(() => expect(modes()).toBe("plain surveyed"));
     expect([cell("Depth: lakes with a depth survey").getAttribute("aria-checked"), creditsDepth()]).toEqual(["true", true]);
     // Runs on Info does not overwrite anything either
-    act(() => { fireEvent.click(cell("Runs: when fish are in the water")); });
+    act(() => { fireEvent.click(cell("Runs: when fish come in from the sea")); });
     await waitFor(() => expect(modes()).toBe("runs runs"));
     expect([writes, kept.text === before, creditsDepth()]).toEqual([[], true, false]);
   });
@@ -197,7 +197,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     await waitFor(() => expect(cell("Depth: lakes with a depth survey").getAttribute("aria-disabled")).not.toBe("true"));
     act(() => { fireEvent.click(cell("Depth: lakes with a depth survey")); });
     await waitFor(() => expect(modes()).toBe("plain surveyed"));
-    act(() => { fireEvent.click(cell("Runs: when fish are in the water")); });
+    act(() => { fireEvent.click(cell("Runs: when fish come in from the sea")); });
     await waitFor(() => expect(modes()).toBe("runs runs"));
     expect(kept.text).toBe(before);
   });
@@ -208,7 +208,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     openInfo();
     await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Facts on the map" })).toBeTruthy());
     await waitFor(() => expect(modes()).toBe("runs runs")); // the map follows the tab a tick later; a slow runner shows the gap
-    expect([modes(), cell("Runs: when fish are in the water").getAttribute("aria-checked"), depthLines()]).toEqual(["runs runs", "true", false]);
+    expect([modes(), cell("Runs: when fish come in from the sea").getAttribute("aria-checked"), depthLines()]).toEqual(["runs runs", "true", false]);
     goTab("Rules");
     await waitFor(() => expect(modes()).not.toContain("surveyed"));
     expect(depthLines()).toBe(false);

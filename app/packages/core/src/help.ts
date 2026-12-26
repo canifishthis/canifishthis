@@ -28,6 +28,7 @@ import { RUN_STATES, RUN_WORDS, type RunState } from "./runTiming";
 import { SALMON_MAP_STATUSES, SALMON_WORDS, type SalmonMapStatus } from "./salmon";
 import { WATER_STATUS, WATER_STATUSES, WATER_STATUS_LINE, type WaterStatus } from "./status";
 import { NOT_FISHING_WORDS } from "./notFishing";
+import { NO_ESTIMATE_KEY } from "./conditions";
 import { BAND_SHORT_ORDER, bandShort } from "./standing";
 
 /**
@@ -168,6 +169,8 @@ export type HelpSwatch =
   | { readonly kind: "salmon"; readonly status: SalmonMapStatus }
   /** (T1838) a colour of the Conditions map: how much water, from very low to very high */
   | { readonly kind: "band"; readonly band: (typeof BAND_SHORT_ORDER)[number] }
+  /** (T2001) the grey of a water or gauge with no answer on the Conditions map */
+  | { readonly kind: "noestimate" }
   | { readonly kind: "run"; readonly state: RunState | "none"; readonly dotted: boolean }
   | { readonly kind: "fresh"; readonly fresh: SourceFreshness }
   | { readonly kind: "sync"; readonly sync: SyncVM }
@@ -336,9 +339,12 @@ export function helpVM(platform: "web" | "app" = "app"): readonly HelpSection[] 
     ]),
     sec("salmon", SALMON_MAP_STATUSES.map((s) => ({
       key: `salmon-${s}`, swatch: { kind: "salmon", status: s }, name: SALMON_WORDS.legend[s], note: HELP_WORDS.salmon[s] }))),
-    // (T1838) the Conditions key's five colours, high to low, in that key's own words
-    sec("conditions", [...BAND_SHORT_ORDER].reverse().map((b) => ({
-      key: `band-${b}`, swatch: { kind: "band", band: b }, name: bandShort(b) ?? b, note: null }))),
+    // (T1838) the Conditions key's five colours, high to low, in that key's own words, and (T2001) its grey
+    sec("conditions", [
+      ...[...BAND_SHORT_ORDER].reverse().map((b): HelpRow => ({
+        key: `band-${b}`, swatch: { kind: "band", band: b }, name: bandShort(b) ?? b, note: null })),
+      { key: "band-none", swatch: { kind: "noestimate" }, name: NO_ESTIMATE_KEY, note: null },
+    ]),
     sec("runs", [
       ...RUN_STATES.map((s): HelpRow => ({
         key: `run-${s}`, swatch: { kind: "run", state: s, dotted: s === "pass" }, name: RUN_WORDS.legend[s], note: HELP_WORDS.runs[s] })),

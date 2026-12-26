@@ -34,8 +34,8 @@ export { httpSalmonFeed, type SalmonFeedSource, type SalmonOnDevice } from "./fe
 // (T230) the provincial in-season changes + their curated links, the last capture kept on the device
 export { httpInSeason, INSEASON_RETRY_MS, type InSeasonData, type InSeasonSource } from "./feed/inseason";
 // (T199) the run timing (its own feed, not the release), read lazily, the last capture kept on the device
-export { httpRunTiming, type RunTimingSource } from "./feed/runtiming";
-export { httpStocking, type StockingSource } from "./feed/stocking";
+export { httpRunTiming, type RunTimingData, type RunTimingSource } from "./feed/runtiming";
+export { httpStocking } from "./feed/stocking";
 export { httpDepthCharts, type DepthChartSource } from "./feed/depthCharts";
 export { openRunTimingStore } from "./spots/runTimingStore";
 

@@ -32,7 +32,7 @@ describe("the Data block: always on More, compact — every source, one row each
   it("every source the app reads, in the owner's names and order: the date or age, the state in words only when " +
      "stale", () => {
     expect(rows(LIVE)).toEqual([
-      "Synopsis | 2025–2027 edition",
+      "B.C. Synopsis | 2025–2027 edition",
       "In-season changes | 2h ago",
       "DFO salmon | 5h ago",
       "Freshwater Atlas | Jul 15, 2026",
@@ -42,13 +42,13 @@ describe("the Data block: always on More, compact — every source, one row each
       "Live gauge readings | 27h ago · Likely out of date",
       "River forecasts | Issued 9h ago",
       "Weather | Per saved spot",
-      "Satellite imagery | Online only",
+      "Satellite imagery | Online, or saved areas",
     ]);
   });
 
   it("every row is said aloud whole: name, date, state — the state the dot draws", () => {
     expect(dataVM(LIVE).rows.map((r) => r.label)).toEqual([
-      "Synopsis: 2025–2027 edition. Unknown.",
+      "B.C. Synopsis: 2025–2027 edition. Unknown.",
       "In-season changes: 2h ago. Up to date.",
       "DFO salmon: 5h ago. Up to date.",
       "Freshwater Atlas: Jul 15, 2026.",
@@ -58,7 +58,7 @@ describe("the Data block: always on More, compact — every source, one row each
       "Live gauge readings: 27h ago. Likely out of date.",
       "River forecasts: Issued 9h ago. Up to date.",
       "Weather: Per saved spot. Live.",
-      "Satellite imagery: Online only. Live.",
+      "Satellite imagery: Online, or saved areas. Live.",
     ]);
   });
 
@@ -121,8 +121,8 @@ describe("the Data block: always on More, compact — every source, one row each
       return `${v.rows[0]!.name} | ${v.rows[0]!.shown} | ${v.summary.label}`;
     };
     expect([at(new Date(2027, 2, 31, 23, 59).getTime()), at(new Date(2027, 3, 1, 0, 1).getTime())]).toEqual([
-      "Synopsis | Valid to Mar 31, 2027 | All up to date",
-      "Synopsis | Valid to Mar 31, 2027 · Out of date | Regulations out of date",
+      "B.C. Synopsis | Valid to Mar 31, 2027 | All up to date",
+      "B.C. Synopsis | Valid to Mar 31, 2027 · Out of date | Regulations out of date",
     ]);
   });
 
@@ -170,7 +170,7 @@ describe("the Data block: always on More, compact — every source, one row each
   it("a newer release known: the synopsis and the map tiles are likely out of date; the flows keep their own hours", () => {
     const fresh: DataInput = { ...LIVE, validUntil: "2027-03-31", feedFetchedAt: new Date(NOW - H).toISOString() };
     expect(rows({ ...fresh, newRelease: "r-new" })).toEqual([
-      "Synopsis | Valid to Mar 31, 2027 · Likely out of date",
+      "B.C. Synopsis | Valid to Mar 31, 2027 · Likely out of date",
       "In-season changes | 2h ago",
       "DFO salmon | 5h ago",
       "Freshwater Atlas | Jul 15, 2026",
@@ -180,7 +180,7 @@ describe("the Data block: always on More, compact — every source, one row each
       "Live gauge readings | 1h ago",
       "River forecasts | Issued 9h ago",
       "Weather | Per saved spot",
-      "Satellite imagery | Online only",
+      "Satellite imagery | Online, or saved areas",
     ]);
   });
 
@@ -348,4 +348,9 @@ describe("(T703) the sync row's words on More: its name while all is well, its s
     expect([vm.settings.label, vm.settings.hint, vm.settings.sections]).toEqual(
       ["Settings", "Downloads, crash reports and display", { data: "Data", privacy: "Privacy", display: "Display" }]);
   });
+});
+
+it("(T2001) satellite: the phone app can save areas, the website is online only", () => {
+  expect((["app", "web"] as const).map((surface) => dataVM({ ...LIVE, surface }).rows.find((r) => r.k === "imagery")!.shown))
+    .toEqual(["Online, or saved areas", "Online only"]);
 });

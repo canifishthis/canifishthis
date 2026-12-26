@@ -11,6 +11,7 @@
  * The sources' names are the Sources page's (`MENU_WORDS.sources.names`); the release is named for what it carries.
  * Times are THIS DEVICE's (when it reached the origin, when new data landed), never the publisher's.
  */
+import { bcDayWords, bcFields } from "./day";
 import { agoWords } from "./freshness";
 import { isoDayWords, MENU_WORDS } from "./menu";
 import { isSpaceLine, megabytes, MOBILE_DATA_WORDS } from "./install";
@@ -320,4 +321,26 @@ export function releaseNoticeVM(r: UpdateReleaseInput | null, ios = false): Rele
       return { phase: r.phase, title: B.title, text: B.ready, label: B.label.ready, counts: true,
                action: { kind: "apply", label: B.apply } };
   }
+}
+
+/**
+ * (T1980, Dawson 2026-12-25 on q-words-118: "Yes, and say how old they are") THE WEBSITE OPENED THE RULES IT KEPT, because the newest ones did
+ * not come in a few seconds. Dawson 2026-12-25 on the words: "Use them all".
+ */
+export const KEPT_RULES_WORDS = {
+  old: (day: string, days: number) => `Rules saved ${days === 0 ? "today" : days === 1 ? "yesterday" : `on ${day}, ${days} days ago`}.`,
+  looks: "The app looks for newer rules.",
+} as const;
+
+/**
+ * The line over an app that opened its kept rules (`at`: when the server last gave them, ms), or null: none were opened, or the server said
+ * since that they are still the newest (`newest`; nothing else takes the line away). `load`: newer ones are downloaded, and a press opens them.
+ */
+export function keptRulesLine(at: number | null, r: { readonly phase: UpdateReleaseInput["phase"]; readonly newest?: boolean } | null, now: number): { line: string; load: string | null } | null {
+  if (at === null || r?.newest) return null;
+  const day = (ms: number) => { const f = bcFields(ms); return Date.UTC(f.year, f.month - 1, f.day) / 86_400_000; };
+  const days = Math.max(0, day(now) - day(at));
+  const old = KEPT_RULES_WORDS.old(bcDayWords(at), days);
+  // the popup's own words, for a person who has a water open, or said "Later" to it
+  return r?.phase === "ready" ? { line: `${old} ${UPDATE_WORDS.popup.text}`, load: UPDATE_WORDS.popup.apply } : { line: `${old} ${KEPT_RULES_WORDS.looks}`, load: null };
 }

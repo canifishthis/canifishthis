@@ -11,7 +11,9 @@ import { corridorLines } from "@app/map/corridors";
 import { useBackLayer } from "@app/ui";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Linking, Platform, ScrollView, useWindowDimensions, View } from "react-native";
+import { announce } from "../announce";
 import { Button } from "../Button";
+import { ErrorState } from "../ErrorState";
 import { Icon } from "../icons";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
@@ -191,6 +193,19 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const dlC = dlId ? held.find((c) => c.id === dlId) ?? null : null;
   // a download cancelled or removed elsewhere: its view ends
   useEffect(() => { if (dl && !dlC && !snap.corridors.some((c) => c.id === dl)) setDl(null); }, [dl, dlC, snap.corridors]);
+  // (T1997) THE PHONE SAYS ALOUD that a download started or tried again here stopped or is done, also with its window closed: a blind angler
+  // would wait, hear nothing, and leave home without the map. Once for each run: only what was going is said to have ended
+  const [follow, setFollow] = useState<string | null>(null);
+  const going = useRef<string | null>(null);
+  const followed = follow ? held.find((c) => c.id === follow) ?? null : null;
+  useEffect(() => {
+    if (!followed) return;
+    if (followed.state === "downloading" || followed.state === "waiting-wifi") { going.current = followed.id; return; }
+    if (going.current !== followed.id) return;
+    going.current = null;
+    const said = corridorDownloadVM(followed, { ios: false, failure: followed.failure ?? null });
+    announce(`${said.head}. ${said.note}`);
+  }, [followed?.id, followed?.state]);  // eslint-disable-line react-hooks/exhaustive-deps
   // the part a new one replaces is removed once it is kept: what it holds is not counted as already here
   const replaces = open ? start?.replaces ?? null : null;
   const estimate = useMemo(() => {
@@ -259,11 +274,13 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
                                   replaces: start?.replaces ?? null });
     // (T1549, owner 2026-12-13) the window stays: it shows this download (its bar), then Done
     setDl(c.id);
+    going.current = c.id;
+    setFollow(c.id);
     void saver().save(c);
   };
   /** (T1696) "Try again" on a failed area: that same area again, its stretch and detail; never a new one beside it. The
    *  owner's switch that stops new saves stops it too, as it stops the window */
-  const retry = (id: string) => { if (savesOff) return; try { void saver().retry(id).catch(reportFailure); } catch (e) { reportFailure(e); } };
+  const retry = (id: string) => { if (savesOff) return; setFollow(id); try { void saver().retry(id).catch(reportFailure); } catch (e) { reportFailure(e); } };
   const cancelDl = () => { const id = dlC?.id; leave(); if (id) void saver().stop(id).catch(reportFailure); };
 
   // (T1502, owner 2026-12-10) THE SATELLITE'S OWN PLACE: the Map tab's body holds no save block (the map keeps its room); a
@@ -355,7 +372,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
           </View>
         </View>
         <SpaceCard vm={space} fit={fit} palette={palette} />
-        {vm.refused && <Text style={{ ...TYPE.small, color: palette.closed }} testID="corridor-save-refused">{vm.refused}</Text>}
+        {vm.refused && <ErrorState palette={palette} message={vm.refused} testID="corridor-save-refused" />}
         {vm.held && <Text style={{ ...TYPE.small, color: palette.ink }} testID="corridor-save-held">{vm.held}</Text>}
         <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.note}</Text>
       </ScrollView>

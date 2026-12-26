@@ -11,8 +11,8 @@ import { useEffect, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { now, SPOT_PAGE_WORDS as W, SPOT_WORDS, visitTitle } from "@app/core";
-import { clarityOf, leadUpView, starsOf, useBackLayer, usePhotoUris, type DayFlowView, type PhotoEdit, type VisitPageVM } from "@app/ui";
+import { now, SPOT_PAGE_WORDS as W, SPOT_WORDS, SPOTS_MENU, visitTitle } from "@app/core";
+import { clarityOf, leadUpView, starsOf, useBackLayer, usePhotoUris, useUnits, type DayFlowView, type PhotoEdit, type RefreshNone, type VisitPageVM } from "@app/ui";
 import { flowHoursFillable, needsRefresh, refreshReason, spotTraceLine, windowFillable, type PhotoStore, type VisitSpot } from "@app/data/spots";
 import { Button } from "../Button";
 import { Icon } from "../icons";
@@ -49,6 +49,8 @@ export interface VisitPageProps {
   back: string; onBack: () => void;
   dayFlow?: { view: DayFlowView | null; onAsk: (() => void) | null };
   onRefresh?: () => void; refreshing?: boolean;
+  /** (T1982) why the last pressed Refresh got nothing, said under this page's button as the Spots list says it */
+  refreshNone?: RefreshNone | null;
   /** read the day's record again (the page says its record is of another day) */
   onReread?: () => void;
   /** (T1658) that read is running: the button waits */
@@ -79,6 +81,8 @@ export function VisitPage(p: VisitPageProps) {
 
   // (T1317) an empty hour that can now be filled is asked for ONCE per visit shown, quietly: no reason line, a blank cell filling in
   const asked = useRef<string | null>(null);
+  // (T1982) the visit whose Refresh was pressed here: the page's own quiet ask (below) says nothing when it gets nothing
+  const [pressed, setPressed] = useState<string | null>(null);
   const fillable = flowHoursFillable(record) || windowFillable(record);
   useEffect(() => {
     if (!fillable || editing || !p.onRefresh || p.refreshing || asked.current === record.visitId) return;
@@ -95,7 +99,7 @@ export function VisitPage(p: VisitPageProps) {
     ...(p.onRemove ? [{ key: "remove", label: W.menu.removeVisit, onPress: () => setConfirm("visit") }] : []),
     ...(p.onReport ? [{ key: "report", label: W.menu.report, detail: W.menu.reportDetail, onPress: p.onReport }] : []),
   ];
-  const lead = leadUpView(record.leadUp, record.reading, p.names);
+  const lead = leadUpView(record.leadUp, record.reading, p.names, useUnits());
   const traceLine = spotTraceLine(record.trace, p.names);
   const df = p.dayFlow?.view ?? null;
   const inputStyle = { ...TYPE.body, color: palette.ink, minHeight: 96, textAlignVertical: "top" as const, borderWidth: 1,
@@ -148,8 +152,8 @@ export function VisitPage(p: VisitPageProps) {
       {/* (T1701) a record of another day is read again as a whole by the button below: one ask, not two */}
       {!editing && p.onRefresh && !(vm.stale && p.onReread) && needsRefresh(record) && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: palette.r.box, backgroundColor: palette.tint }}>
-          <Text style={{ ...TYPE.small, flex: 1, color: palette.sub }}>{refreshReason(record)}</Text>
-          <Button palette={palette} kind="small" label={SPOT_WORDS.refresh} a11yLabel={SPOT_WORDS.refreshSpot} onPress={p.onRefresh} busy={p.refreshing} />
+          <Text style={{ ...TYPE.small, flex: 1, color: palette.sub }}>{[refreshReason(record), ...(pressed === record.visitId && p.refreshNone ? [SPOTS_MENU.refreshNone[p.refreshNone]] : [])].join(" ")}</Text>
+          <Button palette={palette} kind="small" label={SPOT_WORDS.refresh} a11yLabel={SPOT_WORDS.refreshSpot} onPress={() => { setPressed(record.visitId); p.onRefresh!(); }} busy={p.refreshing} />
         </View>
       )}
 

@@ -389,6 +389,14 @@ describe("the forecast days of an index read on a later day", () => {
     expect((await read(index({}))).ahead).toEqual({ 1: { discharge: 0.95, move: 1.2 }, 2: { discharge: 0.4 } });
     expect((await read(index({ stale: true, staleSince: "2026-12-21T05:00:00Z" }))).ahead).toEqual({ 1: { discharge: 0.4 } });
   });
+  it("(T1956) the change says which day it compares with once that is not today, and is gone when its day or its last day is past", async () => {
+    const rise = { ratio: 3, day: "2026-12-24", dir: "rise", ends: "2026-12-30" }, flat = { ...rise, ratio: 1.05, dir: "steady" };
+    const at = async (iso: string, change: object) => { when(iso); return (await read(index({ aheadDays: DAYS, change }))).change; };
+    expect([await at("2026-12-22T06:40:00Z", rise), await at("2026-12-23T20:00:00Z", rise), await at("2026-12-24T20:00:00Z", rise)])
+      .toEqual([rise, { ...rise, from: "2026-12-21" }, { ...rise, from: "2026-12-21" }]);
+    expect([await at("2026-12-25T20:00:00Z", rise), await at("2026-12-25T20:00:00Z", flat), await at("2026-12-31T20:00:00Z", flat)])
+      .toEqual([undefined, { ...flat, from: "2026-12-21" }, undefined]);
+  });
   it("every day passed: an empty block, which is not a missing record", async () => {
     when("2026-12-26T20:00:00Z");
     expect((await read(index({ aheadDays: DAYS }))).ahead).toEqual({});

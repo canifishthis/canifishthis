@@ -47,7 +47,7 @@ const { TABS } = await import("../packages/ui-native/src/TabBar");
 const { MapKeyChip } = await import("../packages/ui-native/src/shell/MapKey");
 const { MapLegend } = await import("../packages/ui-native/src/shell/MapLegend");
 const { MAP_KEY, runsKey, SALMON_WORDS, CONDITIONS_PICKER, CONDITIONS_WORDS } = await import("@app/core");
-const { CornerStrip, MAP_CELL } = await import("../packages/ui-native/src/CornerStrip");
+const { FootTabs } = await import("../packages/ui-native/src/shell/FootTabs");
 const { CardPicker } = await import("../packages/ui-native/src/CardPicker");
 const { ChartControls } = await import("../packages/ui-native/src/ChartControls");
 const { horizonChips } = await import("@app/ui");
@@ -57,7 +57,6 @@ const { printedCreditWeb } = await import("../packages/map/src/credits");
 const { MIN_HIT } = await import("../packages/ui-native/src/regs/hit");
 const { ForecastRow, keySlotHeight } = await import("../packages/ui-native/src/shell/ForecastRow");
 const { forecastRowVM } = await import("@app/core");
-const { FOOT_EDGE } = await import("../packages/ui-native/src/shell/FootLine");
 const { Badge, BadgeRow } = await import("../packages/ui-native/src/Badge");
 const { LegendRow, Swatch } = await import("../packages/ui-native/src/Legend");
 const { MapKeyCard, RAIL_CLEAR } = await import("../packages/ui-native/src/shell/MapKey");
@@ -100,8 +99,8 @@ function laidOut(which: "tabs" | "switch" | "rail" | "key" | "conditions" | "car
       : which === "conditions"
       // (T1401) the Conditions picker in the floating line: Flow | Level | Temp | Change
       ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { palette: LIGHT }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} }),
-          h(CornerStrip, { palette: LIGHT, testID: "conditions-show", label: CONDITIONS_PICKER.label, radio: true, cellHeight: MAP_CELL, tight: true,
-                           segments: CONDITIONS_PICKER.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: o.key === "change", onPress() {} })) })))
+          h(FootTabs, { palette: LIGHT, testID: "conditions-show", label: CONDITIONS_PICKER.label,
+                        tabs: CONDITIONS_PICKER.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: o.key === "change", onPress() {} })) })))
       : which === "card"
       // (T1938) the water card's picker at its tile's top, in the body's 16 px gutter, and the chart's span under it
       ? h(View, { style: { paddingHorizontal: 16, gap: 8 } },
@@ -273,8 +272,8 @@ function conditionsLine(): Record<string, { chip: Box; picker: Box; line: Box; c
     SCALE.v = scale; WIN.w = w;
     render(h(View, { style: { flex: 1, justifyContent: "flex-end" } },
              h(FootLine, { palette: LIGHT }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} }),
-               h(CornerStrip, { palette: LIGHT, testID: "conditions-show", label: CONDITIONS_PICKER.label, radio: true, cellHeight: MAP_CELL, tight: true,
-                                segments: CONDITIONS_PICKER.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: o.key === "flow", onPress() {} })) }))));
+               h(FootTabs, { palette: LIGHT, testID: "conditions-show", label: CONDITIONS_PICKER.label,
+                        tabs: CONDITIONS_PICKER.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: o.key === "flow", onPress() {} })) }))));
     const file = join(dir, `cond-${w}-${scale}.html`);
     writeFileSync(file, snapshot());
     cleanup();
@@ -422,7 +421,7 @@ describe("T1211 the floating Map key's chip (T1201's rule)", () => {
     expect(bad).toEqual([]);
   }, 120_000);
 
-  it("the floating line (the switch and the key chip): touch targets at least MIN_HIT at 1x, never on each other, whole in the window and inside the line's edges", () => {
+  it("the floating line (the switch and the key chip): touch targets at least MIN_HIT at 1x, never on each other, whole in the window", () => {
     const m = floatingLine();
     if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
     const bad: string[] = [];
@@ -435,26 +434,27 @@ describe("T1211 the floating Map key's chip (T1201's rule)", () => {
       if (r.chip.h < MIN_HIT - 0.5) bad.push(`${k}: the key chip is ${r.chip.h} tall`);
       if (over(r.strip, r.chip)) bad.push(`${k}: the switch and the key chip overlap`);
       for (const [n, b] of [["the switch", r.strip], ["the key chip", r.chip]] as const)
-        if (b.l < 0 || b.r > r.w - FOOT_EDGE + 0.5) bad.push(`${k}: ${n} is not whole inside the line (${b.l}-${b.r} of ${r.w}, edge ${FOOT_EDGE})`);
+        if (b.l < 0 || b.r > r.w + 0.5) bad.push(`${k}: ${n} is not whole inside the bar (${b.l}-${b.r} of ${r.w})`);
     }
     expect(bad).toEqual([]);
   }, 120_000);
 
-  it("(T1408) the Conditions line: chip first at x 16 on every width and text size; ONE row at 1x (320 to 390); wrapped at 1.15x and 1.3x with nothing over the © or the chip and nothing cut", () => {
+  it("(T1408) the Conditions line: (T2007) the chip first, at the bar's edge, on every width and text size; ONE row at 1x (320 to 390); wrapped at 1.15x and 1.3x with nothing over the © or the chip and nothing cut", () => {
     const m = conditionsLine();
     if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
     const bad: string[] = [];
     const over = (a: Box, b: Box) => a.l < b.r - 0.5 && a.r > b.l + 0.5 && a.t < b.b - 0.5 && a.b > b.t + 0.5;
     for (const [k, r] of Object.entries(m)) {
-      if (Math.abs(r.chip.l - 16) > 0.5) bad.push(`${k}: the chip is at x ${r.chip.l}, not 16`);
+      if (Math.abs(r.chip.l) > 0.5) bad.push(`${k}: the chip is at x ${r.chip.l}, not 0`);
       if (r.chip.w < MIN_HIT - 0.5 || r.chip.h < MIN_HIT - 0.5) bad.push(`${k}: the chip is ${r.chip.w} x ${r.chip.h}`);
       if (r.picker.h < MIN_HIT - 0.5) bad.push(`${k}: the picker is ${r.picker.h} tall`);
       if (r.cut) bad.push(`${k}: a picker label is cut`);
       for (const [n, b] of [["the chip", r.chip], ["the picker", r.picker]] as const) {
-        if (b.l < -0.5 || b.r > r.w - FOOT_EDGE + 0.5) bad.push(`${k}: ${n} is outside the line (${b.l}-${b.r} of ${r.w}, edge ${FOOT_EDGE})`);
+        if (b.l < -0.5 || b.r > r.w + 0.5) bad.push(`${k}: ${n} is outside the bar (${b.l}-${b.r} of ${r.w})`);
       }
       if (over(r.chip, r.picker)) bad.push(`${k}: the chip and the picker overlap`);
       const oneRow = Math.abs(r.chip.t - r.picker.t) < 1;
+      if (Math.abs(r.picker.r - r.w) > 0.5) bad.push(`${k}: the tabs end at ${r.picker.r}, not at the window's edge ${r.w}`);
       if (k.endsWith("text 1x") && !oneRow) bad.push(`${k}: the line wrapped at normal text`);
     }
     expect(bad).toEqual([]);

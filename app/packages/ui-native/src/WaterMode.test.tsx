@@ -101,7 +101,7 @@ const look = () => {
       `${k}${screen.getByRole("tab", { name: k }).getAttribute("aria-selected") === "true" ? "*" : ""}`).join(" ")
     : "no bar";
   const title = screen.queryByText("Chilliwack River") ? "Chilliwack River" : "no title";
-  const body = regsShown() ? "regs page" : shownMap() ? "the map" : panel();
+  const body = regsShown() ? "regs page" : shownMap() ? "the map" : screen.queryByTestId("water-map-no-place") ? "no place for a map" : panel();   // (T2005) no release here: no part to frame
   return `${back} | ${views} | ${title} | ${body} | ${bar}`;
 };
 
@@ -182,7 +182,7 @@ describe("one water screen, whichever map you tapped", () => {
       "Conditions | Rules* · Conditions · Facts · Map | Chilliwack River | regs page | no bar",
       `Conditions | Rules · Conditions* · Facts · Map | Chilliwack River | panel for ${sid} at 49.1 | no bar`,
       "Conditions | Rules · Conditions · Facts* · Map | Chilliwack River | no panel | no bar",
-      "Conditions | Rules · Conditions · Facts · Map* | Chilliwack River | the map | no bar",
+      "Conditions | Rules · Conditions · Facts · Map* | Chilliwack River | no place for a map | no bar",
       // back from any view leaves the water: the Conditions map, as it was
       "no back | no strip | no title | the map | Rules Conditions* Facts Spots More",
     ]);

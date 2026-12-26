@@ -15,6 +15,12 @@ export interface StockingSource {
   kept(): StockingFeed | null;
   /** the newest: fetched at most once an hour, else the capture, else null. Never rejects. */
   latest(): Promise<StockingFeed | null>;
+  /** a stocking alert was opened: the check that made it may have put a newer capture on the device. It is taken now, and the next
+   *  `latest` asks the network again, also within the hour. Tells the listeners. */
+  look(): void;
+  /** `useSyncExternalStore`: how many times it was told to look */
+  subscribe(listener: () => void): () => void;
+  looks(): number;
 }
 
 const STOCKING_TTL_MS = 60 * 60_000;
@@ -25,18 +31,22 @@ export function httpStocking(base: string, store?: StockingStore, fetchImpl: typ
   let held: { at: number; p: Promise<StockingFeed | null> } | null = null;
   /** the feed in hand and its text: an unchanged file answers the same object, so nothing on screen moves */
   let mine: { text: string; feed: StockingFeed } | null = null;
-  let looked = false;
+  let looked = false, looks = 0;
+  const listeners = new Set<() => void>();
   const kept = (): StockingFeed | null => {
-    if (mine || looked) return mine?.feed ?? null;
+    if (!looked) adopt();
+    return mine?.feed ?? null;
+  };
+  /** the device's copy, when it is newer than the one in hand */
+  const adopt = (): void => {
     looked = true;                                    // a damaged copy is said once, not at every ask
     const text = store?.read();
-    if (!text) return null;
+    if (!text || text === mine?.text) return;
     try {
       const raw: unknown = JSON.parse(text), feed = parseStockingFeed(raw);
       if (!feed) throw new Error(`the kept stocking index: ${stockingFeedRefusal(raw)}`);
-      mine = { text, feed };
+      if (!mine || feed.checkedAt > mine.feed.checkedAt) mine = { text, feed };
     } catch (e) { reportFailure(e); }
-    return mine?.feed ?? null;
   };
   /** reads the index into `mine`; throws when it cannot be had or read */
   const read = async (): Promise<void> => {
@@ -56,6 +66,9 @@ export function httpStocking(base: string, store?: StockingStore, fetchImpl: typ
   };
   return {
     kept,
+    look() { adopt(); held = null; looks += 1; for (const l of [...listeners]) l(); },
+    subscribe(l) { listeners.add(l); return () => { listeners.delete(l); }; },
+    looks: () => looks,
     latest() {
       const t = now();
       if (!held || t - held.at > ttl || held.at > t) {

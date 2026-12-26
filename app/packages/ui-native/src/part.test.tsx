@@ -9,6 +9,9 @@ import { Text } from "react-native";
 const reported: unknown[] = [];
 vi.mock("@app/ui", () => ({ reportFailure: (e: unknown) => { reported.push(e); } }));
 
+const startOver = vi.fn();
+vi.mock("./partAsk", async (real) => ({ ...(await real<typeof import("./partAsk")>()), startOver: () => startOver() }));
+
 import { PART_FAILED } from "./part";
 
 /** each test its own module: `preloadParts` walks every part made in the module */
@@ -100,16 +103,32 @@ describe("part()", () => {
     expect(screen.getByText("hello me")).toBeTruthy();
   });
 
-  it("(T910) a wanted part whose code failed shows the error, not its loading face; an unwanted one draws nothing", async () => {
+  it("(T1929) a wanted page whose code failed keeps its own face (name, tabs, way back) with the error in it; an unwanted one draws nothing", async () => {
     const { part } = await fresh();
-    const P = part<{ open: boolean }>(() => Promise.reject(new Error("x")), (p) => p.open, () => <Text testID="part-loading">loading</Text>);
+    const P = part<{ open: boolean }>(() => Promise.reject(new Error("x")), (p) => p.open,
+                                    ({ trouble, failed }) => <><Text testID="part-loading">{failed ? "stopped" : "loading"}</Text>{trouble}</>);
     const { rerender } = render(<P open={false} />);
     expect(screen.queryByTestId("part-loading")).toBeNull();
     rerender(<P open />);
-    expect(screen.getByTestId("part-loading")).toBeTruthy();
+    expect(screen.getByTestId("part-loading").textContent).toBe("loading");
     await flush();
-    expect(screen.queryByTestId("part-loading")).toBeNull();
-    expect(screen.getByTestId("part-failed")).toBeTruthy();
+    expect(screen.getByTestId("part-loading").textContent).toBe("stopped");
+    expect(screen.getByTestId("part-failed").textContent).toBe(PART_FAILED + "Try again");
+  });
+
+  it("(T1929) a page's code that has not come for 20 seconds: the same line under the fish; Try again starts over", async () => {
+    vi.useFakeTimers();
+    try {
+      const { part, LATE_MS } = await fresh();
+      const P = part(() => new Promise<typeof Hello>(() => {}), undefined, ({ trouble, failed }) => <><Text testID="part-loading">{failed ? "stopped" : "loading"}</Text>{trouble}</>);
+      render(<P who="you" />);
+      act(() => vi.advanceTimersByTime(LATE_MS - 1));
+      expect(screen.queryByTestId("part-failed")).toBeNull();
+      act(() => vi.advanceTimersByTime(1));
+      expect([screen.getByTestId("part-loading").textContent, screen.getByTestId("part-failed").textContent]).toEqual(["loading", PART_FAILED + "Try again"]);
+      fireEvent.click(screen.getByTestId("part-retry"));
+      expect([startOver.mock.calls.length, screen.queryByTestId("part-failed")]).toEqual([1, null]);
+    } finally { vi.useRealTimers(); }
   });
 
   it("a closed sheet that failed draws nothing until it is opened", async () => {

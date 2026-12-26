@@ -50,7 +50,7 @@ vi.mock("./config", () => ({ APP_VERSION: { version: "1.0.0" }, PUSH_URL: "https
 vi.mock("./pushToken", () => ({ get pushSeam() { return phone.push ? { platform: "ios", token: async () => "t" } : null; } }));
 vi.mock("@app/data/spots", async (real) => {
   const text = () => { let t: string | null = null; return { read: () => t, write: (x: string) => { t = x; }, drop: () => { phone.log.push("dropped"); } }; };
-  return { ...await real<object>(), openHeldCopyStore: text, openNotifyStore: text, openPushStore: text };
+  return { ...await real<object>(), openHeldCopyStore: text, openNotifyStore: text, openPushStore: text, openStockingStore: text };
 });
 vi.mock("@app/core", async (real) => ({ ...await real<object>(), reportFailure: (e: unknown) => { failed(String(e)); } }));
 vi.mock("@app/data", async (real) => ({

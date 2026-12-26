@@ -265,15 +265,29 @@ describe("the run timing on a slow line", () => {
     expect(await until(httpRunTiming("o", memStore(), f, { sleep: async () => {} }).latest(), 100_000)).toMatchObject({ from: "live" });
     expect(asked).toEqual([null, null, "bytes=40-", "bytes=40-"]);
   });
-  it("a phone with an older set shows that after 30 seconds, and has the new one at the next ask", async () => {
+  const older = { ...index, files: { ...index.files, runs: { ...index.files.runs, url: "runs-old.json.gz" } } };
+  const keptOlder = () => {
     const store = memStore();
-    const older = { ...index, files: { ...index.files, runs: { ...index.files.runs, url: "runs-old.json.gz" } } };
     store.text = JSON.stringify({ index: older, runs: JSON.parse(new TextDecoder().decode(runs)), paint: JSON.parse(new TextDecoder().decode(paint)) });
-    const s = httpRunTiming("o", store, slow(6_000).f);
+    return store;
+  };
+  it("(T2002) a phone with an older set shows that after 3 seconds; the new one comes behind it and is held", async () => {
+    const { f, asked } = slow(6_000);
+    const s = httpRunTiming("o", keptOlder(), f);
     const t = Date.now();
-    expect(await until(s.latest(), 100_000)).toMatchObject({ from: "capture" });
-    expect(Date.now() - t).toBeLessThanOrEqual(31_000);
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(await until(s.latest(), 100_000)).toMatchObject({ from: "live" });
+    const first = await until(s.latest(), 100_000);
+    expect([first, Date.now() - t <= 3_500]).toEqual([expect.objectContaining({ from: "capture" }), true]);
+    // asked again meanwhile (a sync found something): the same answer, and nothing more goes down the slow line
+    expect([await until(s.latest({ fresh: true }), 1_000), asked.length]).toEqual([first, 2]);
+    const next = await until((first as { coming: Promise<unknown> }).coming, 100_000);
+    expect([next, await until(s.latest(), 1_000) === next, asked.length]).toEqual([expect.objectContaining({ from: "live" }), true, 2]);
+  });
+  it("(T2002) an older set of another atlas than the device draws is not shown early: it paints nothing", async () => {
+    const s = httpRunTiming("o", keptOlder(), slow(6_000).f);
+    expect(await until(s.latest({ handles: "another" }), 30_000)).toBe("waiting");
+  });
+  it("(T2002) the index itself never answers: the saved set after 3 seconds", async () => {
+    const s = httpRunTiming("o", keptOlder(), (() => new Promise(() => {})) as unknown as typeof fetch);
+    expect(await until(s.latest(), 3_500)).toMatchObject({ from: "capture" });
   });
 });

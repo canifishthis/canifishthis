@@ -185,6 +185,10 @@ describe("the donor row's other lines", () => {
     // (T1843) the land is the published number the route carries, never the weights' own model (`areaKm2`, 120 here)
     expect(donorFacts(row({ route: { path: [], name: null, landKm2: 216_600 } })))
       .toBe("upstream · 216,600 km² of land drains to this gauge · 2.4 times different in size");
+    // (T2001) in the units chosen, as Facts
+    expect([1859, 20].map((landKm2) => donorFacts(row({ route: { path: [], name: null, landKm2 } }), "imperial")))
+      .toEqual(["upstream · 718 sq mi of land drains to this gauge · 2.4 times different in size",
+                "upstream · 7.7 sq mi of land drains to this gauge · 2.4 times different in size"]);
   });
 
   it("describes the row for a screen reader", () => {

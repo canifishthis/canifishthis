@@ -33,7 +33,7 @@ interface RowProps {
 
 /** on a wide card a tab stops growing here, and the row stays at the left */
 const TAB_MAX = 136;
-const TAB_MARK = 3;
+export const TAB_MARK = 3;
 /** the tabs share the width up to `TAB_MAX` each; the plain ground after them takes only what is left on a wide card */
 const TAB_SHARE = 1000;
 const TAB_PAD = SPACE.s3;
