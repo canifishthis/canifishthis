@@ -1,10 +1,10 @@
 # T2042 — Data Saver is not called a slow connection
 
-Status: DONE — PR 1440, merged 2026-12-26
+Status: DONE — merged 2026-12-26 (452689c93, PR 1440)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2042 | Data Saver is not called a slow connection | DONE | PR 1440 | — |
+| T2042 | Data Saver is not called a slow connection | DONE | 452689c93 | — |
 
 Release: this release
 Affects: both apps

@@ -1,10 +1,10 @@
 # T2041 — Android: one kind of notification turned off in the phone is said, and does not count as fired
 
-Status: DONE — PR 1440, merged 2026-12-26
+Status: DONE — merged 2026-12-26 (452689c93, PR 1440)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2041 | Android: one kind of notification turned off in the phone is said | DONE | PR 1440 | — |
+| T2041 | Android: one kind of notification turned off in the phone is said | DONE | 452689c93 | — |
 
 Release: this release
 Affects: mobile app
