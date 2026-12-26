@@ -16,9 +16,13 @@ Source: owner 2026-12-24 (T1910): "geolocate them too (matched the pdf onto the 
 measure were each looked at. A place that looked wrong was made again by a second program and looked at again; what was still wrong is null.
 The proof pictures and scripts: project files `depth-charts/`.
 
-In it: 2,663 charts on 2,352 lakes, 2,723 places on the map, 127 opened as a file only, 17 charts left out by name and reason (12 surveyed
+In it: 2,662 charts on 2,348 lakes, 2,719 places on the map, 127 opened as a file only, 18 charts left out by name and reason (13 surveyed
 before a dam changed the lake, one drawn while the reservoir was nearly empty, 4 whose lake is not sure).
 
-`chart_files` refuses a place whose proportions are not the page's.
+`chart_files` refuses a place whose proportions are not the page's, and a sheet where two lakes lie on one drawing.
+On 11 sheets of several lakes the small lake had been laid on its neighbour's drawing (Deer Lake on Trout Lake's: the wrong depths). Each was
+fitted again to its own drawing, 2026-12-26. Upper Wolverine Lake is not drawn on 00321001 and was taken off it. Ryder Lake (00203701) was
+7 times too large: laid by its north arrow and our shore (its printed volume and depth fit our 5.9 acres, not the printed 26.4).
+The Surveyors Lakes sheet (00319001) says itself that a reservoir flooded these lakes: left out, as the others from before a dam.
 
 A re-run never overwrites a row: edit by hand through `pipeline.common.curated_write`.

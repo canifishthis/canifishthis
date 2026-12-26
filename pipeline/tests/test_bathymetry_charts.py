@@ -189,6 +189,18 @@ def test_a_chart_that_fails_is_named_and_leaves_no_index(made):
     assert F.run(doc, src, out, {11: lakes[11]}, 1) == ["lake 12: no outline in the source"]
 
 
+def test_two_lakes_on_one_drawing_are_refused_and_named(made):
+    """Eleven sheets of several lakes once had two of them on the same drawing: Deer Lake showed Trout Lake's depths (T1912)."""
+    doc, src, out, lakes = made
+    doc["charts"]["00000001"]["lakes"] = {"11": PAGE, "12": PAGE}
+    assert F.run(doc, src, out, lakes, 1) == ["00000001: lakes 11 and 12 are on one drawing (100% of the smaller)"]
+    assert not (out / "index.json").exists()
+    beside = {**lakes, 12: [lakes[11][0] + (0, 500)]}            # its own drawing, 500 m up the page
+    assert F.run(doc, src, out, beside, 1) == []
+    doc["charts"]["00000001"]["lakes"]["12"] = None              # no place: nothing lies on anything
+    assert F.run(doc, src, out, lakes, 1) == []
+
+
 def test_a_set_of_another_list_or_with_a_file_gone_is_not_uploaded(made):
     doc, src, out, lakes = made
     assert F.run(doc, src, out, lakes, 1) == []

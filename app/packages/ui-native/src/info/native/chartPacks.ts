@@ -21,7 +21,7 @@ export function startChartSaver(source: DepthChartSource): ChartSaver {
   one = chartSaver({
     dev, fetchBytes: (url) => fetchResilient(url, { attempts: 3 }),
     url: (region, what) => source.url(depthChartFile[what](region)),
-    offered: async () => (await source.latest())?.packs ?? null,
+    offered: async () => (await source.latest(true))?.packs ?? null,
     net: { metered: () => connectivity.metered?.() ?? false, online: () => connectivity.online(),
            watch: (on) => { connectivity.watchMetered?.(on); if (connectivity.watches) connectivity.subscribe(on); } },
   });

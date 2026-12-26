@@ -34,6 +34,7 @@ describe("(T200) the stocking feed over HTTP", () => {
   it("a failed fetch leaves the copy, is reported, and is asked again at once, not in an hour", async () => {
     const f = answers(new Response("", { status: 500 }), new Response(NEW)), src = httpStocking("https://x", store(OLD), f);
     expect(qty(await src.latest())).toBe(100);
+    expect(src.lost()).toBe(true);
     expect(reported).toEqual(["stocking index.json: HTTP 500"]);
     expect(qty(await src.latest())).toBe(200);
   });

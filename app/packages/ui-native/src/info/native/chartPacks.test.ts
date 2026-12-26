@@ -19,7 +19,7 @@ vi.mock("expo-file-system", () => {
 });
 const saves = new Map<string, ChartSave>();
 vi.mock("@app/data/release", () => ({ packPath: (p: { sha256: string }) => `${p.sha256}.pack`, tablePath: (p: { table: string }) => `${p.table}.json`,
-  chartSaver: () => ({ get: () => saves, subscribe: () => () => {}, start: async () => {} }) }));
+  chartSaver: (d: { offered: () => Promise<unknown> }) => ({ offered: d.offered, get: () => saves, subscribe: () => () => {}, start: async () => {} }) }));
 vi.mock("@app/data/release/platform", () => ({ device: () => ({}) }));
 vi.mock("../../connectivity", () => ({ connectivity: { watches: false, online: () => true } }));
 import { startChartSaver } from "./chartPacks";
@@ -31,7 +31,9 @@ let undo = () => {};
 afterEach(() => { undo(); disk.clear(); saves.clear(); });
 
 it("each file from its own place; one no saved region holds has the address on the line", async () => {
-  startChartSaver({} as DepthChartSource);
+  const latest = vi.fn(async () => ({ packs: "now" }));
+  const saver = startChartSaver({ latest } as unknown as DepthChartSource) as unknown as { offered: () => Promise<unknown> };
+  expect([await saver.offered(), latest.mock.calls]).toEqual(["now", [[true]]]);      // asked anew, never the list in hand
   saves.set("1", region("aaaaaaaaaaaaaa", "t1"));
   disk.set("doc/aaaaaaaaaaaaaa.pack", enc("%PDF-1RIFFwebp"));
   disk.set("doc/t1.json", enc(JSON.stringify({ files: { "pdf/00000001.pdf": [0, 6], "thumb/00000001-1.webp": [6, 8] } })));
