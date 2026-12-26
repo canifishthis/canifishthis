@@ -17,7 +17,9 @@ let metered: boolean, online: boolean, free: number, watcher: () => void, report
 /** a download that waits: let it end, or cut it */
 let gate: { end: () => void; fail: (e: Error) => void }[];
 let hold: boolean;
-beforeEach(() => { disk = new Map(); server = new Map([["1", A], ["2", B]]); metered = false; online = true; free = 1e9; watcher = () => {}; reported = []; gate = []; hold = false;
+/** the server's list, and a file's removal, held back until let go */
+let listed: Promise<void>, removed: Promise<void>;
+beforeEach(() => { disk = new Map(); server = new Map([["1", A], ["2", B]]); metered = false; online = true; free = 1e9; watcher = () => {}; reported = []; gate = []; hold = false; listed = removed = Promise.resolve();
   undo = setFailureSink((e) => { reported.push((e as Error).message); }); });
 let undo = () => {};
 afterEach(() => undo());
@@ -33,10 +35,10 @@ const make = () => {
   return chartSaver({
     dev: { stoppable: toDisk, space: { free: async () => free, size: async (p) => disk.get(p)?.length ?? 0 },
            fs: { exists: async (p) => disk.has(p), read: async (p) => disk.get(p)!, write: async (p, b) => { disk.set(p, b); },
-                 rename: async (a, b) => { disk.set(b, disk.get(a)!); disk.delete(a); }, remove: async (p) => { disk.delete(p); },
+                 rename: async (a, b) => { disk.set(b, disk.get(a)!); disk.delete(a); }, remove: async (p) => { await removed; disk.delete(p); },
                  list: async (d) => [...disk.keys()].filter((k) => k.startsWith(`${d}/`)).map((k) => k.slice(d.length + 1)) } },
     fetchBytes: async (url) => server.get(url.split(" ")[0]!)!.text, url: (r, what) => `${r} ${what}`,
-    offered: async () => new Map([...server].map(([r, x]) => [r, x.p])), tick: 0,
+    offered: async () => { await listed; return new Map([...server].map(([r, x]) => [r, x.p])); }, tick: 0,
     net: { metered: () => metered, online: () => online, watch: (f) => { watcher = f; } },
   });
 };
@@ -159,6 +161,28 @@ it("Stop while Try again asks the server: it stays stopped", async () => {
   expect(state(s)).toBe("downloading");
   await s.act("1", "stop", A.p);
   await again;
+  expect([state(s), files(), gate.length]).toEqual([null, [], 1]);
+});
+
+it("the line comes back while the server is still asked: the download goes on", async () => {
+  const s = await begun(); hold = true;
+  let answer = () => {}; listed = new Promise((r) => { answer = r; });
+  await s.act("1", "save", A.p);
+  await vi.waitFor(() => expect(gate.length).toBe(1));
+  gate[0]!.fail(new Error("no line"));
+  await vi.waitFor(() => expect(state(s)).toBe("failed"));
+  hold = false; watcher(); answer();
+  await vi.waitFor(() => expect(state(s)).toBe("kept"));
+});
+
+it("Stop while a newer file takes the old one's place: it stays stopped", async () => {
+  const s = await begun(); hold = true;
+  await s.act("1", "save", A.p);
+  await vi.waitFor(() => expect(gate.length).toBe(1));
+  let gone = () => {}; removed = new Promise((r) => { gone = r; });
+  const update = s.act("1", "update", A2.p), stop = s.act("1", "stop", A2.p);
+  gone();
+  await Promise.all([update, stop]);
   expect([state(s), files(), gate.length]).toEqual([null, [], 1]);
 });
 

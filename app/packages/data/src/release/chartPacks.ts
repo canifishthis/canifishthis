@@ -133,10 +133,10 @@ export function chartSaver(d: {
         await drop(old, want);
       } catch (e) {
         if (ctl.signal.aborted) return;                       // stopped, or held for Wi-Fi: no failure
+        say({ state: "failed" });                             // at once: the line may come back while the server is asked
         const fresh = await newer(region, want);
         if (ctl.signal.aborted) return;
         if (fresh) { void take(region, fresh).catch((x: unknown) => { reportFailure(x); }); return; }   // the server changed its files: no failure
-        say({ state: "failed" });
         reportFailure(e);
       } finally {
         if (running.get(region) === ctl) running.delete(region);
@@ -171,7 +171,10 @@ export function chartSaver(d: {
   const take = async (region: string, pack: ChartPack) => {
     const s = saves.get(region) ?? null, was = s?.want ?? null;
     if (was && was.sha256 !== pack.sha256) running.get(region)?.abort();
-    if (was && was.sha256 !== pack.sha256) await inLine(region, () => drop(was, s!.had));
+    if (was && was.sha256 !== pack.sha256) {
+      await inLine(region, () => drop(was, s!.had));
+      if (saves.get(region) !== s) return;                      // stopped, or removed, meanwhile
+    }
     put(region, { state: "waiting-wifi", had: s?.had ?? null, want: pack, bytes: was?.sha256 === pack.sha256 ? s!.bytes : 0 });
     await record().catch((e: unknown) => {
       put(region, { ...saves.get(region)!, state: "failed" });

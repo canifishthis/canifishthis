@@ -41,11 +41,12 @@ export function httpDepthCharts(base: string, store: DepthChartStore | null = nu
     return mine?.index ?? null;
   };
   /** reads the index into `mine`; throws when it cannot be had or read */
-  const read = async (): Promise<void> => {
+  const read = async (got: { answer: boolean }): Promise<void> => {
     const r = await fetchImpl(`${root}/index.json`, { cache: "no-cache" });
     if (r.status === 404) return;
     if (!r.ok) throw new Error(`depth charts index.json: HTTP ${r.status}`);
     const text = await r.text();
+    got.answer = true;                                // what follows is a fault of the file: asking again gives the same
     kept();
     if (mine?.text === text) return;                  // unchanged: the same object, so nothing on screen moves
     const raw: unknown = JSON.parse(text);
@@ -60,12 +61,11 @@ export function httpDepthCharts(base: string, store: DepthChartStore | null = nu
     latest(anew = false) {
       const t = now();
       if (anew || !held || t - held.at > ttl || held.at > t) {
-        const h: { at: number; p: Promise<DepthChartIndex | null> } = { at: t, p: read().then(() => { lost = false; }, (e: unknown) => {
-          lost = false;
+        const got = { answer: false };
+        const h: { at: number; p: Promise<DepthChartIndex | null> } = { at: t, p: read(got).then(() => { if (held === h) lost = false; }, (e: unknown) => {
           if (isFeedTooNew(e)) return;                // the gate raises the update prompt
-          lost = true;
           reportFailure(e);                           // (says nothing when it is only the line that is down)
-          if (held === h) held = null;                // asked again next time, not in a day
+          if (held === h) { held = null; lost = !got.answer; }               // asked again next time, not in a day
         }).then(kept) };
         held = h;
       }

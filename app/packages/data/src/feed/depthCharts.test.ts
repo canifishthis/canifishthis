@@ -38,6 +38,18 @@ describe("(T1910) the depth charts' index over HTTP", () => {
     expect([year(await src.latest()), src.lost()]).toEqual([1970, false]);
   });
 
+  it("an older ask that fails after a newer one was answered is not a loss, nor is a file that will not read", async () => {
+    let fail = (_: Error) => {};
+    const f = vi.fn().mockImplementationOnce(() => new Promise((_, no) => { fail = no; })).mockImplementation(async () => new Response(NEW));
+    const src = httpDepthCharts("https://x", store(), f as unknown as typeof fetch), first = src.latest();
+    expect(year(await src.latest(true))).toBe(1970);
+    fail(new Error("no line"));
+    await first;
+    expect(src.lost()).toBe(false);
+    const bad = httpDepthCharts("https://x", store(), answers(new Response("{")));
+    expect([await bad.latest(), bad.lost(), reported.length]).toEqual([null, false, 2]);
+  });
+
   it("another format never replaces the copy; a damaged copy is said once and shows nothing", async () => {
     const s = store(OLD), src = httpDepthCharts("https://x", s, answers(new Response(index(1970, { format: "depth-charts/9" }))));
     expect(year(await src.latest())).toBe(1960);
