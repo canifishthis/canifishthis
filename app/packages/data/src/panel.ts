@@ -12,7 +12,7 @@
  * ordering the screen displays in — which is the SAME ordering the arithmetic used, so the
  * table and the number above it can never disagree.
  */
-import { answering, CORE_MEMBERS, forecastFits, isAhead, lakeDamped, leaderOf, leadShares, recordYears, shownParameter, trustFor, weightFactors, type Answer,
+import { answering, changeKind, changeRatio, CORE_MEMBERS, forecastFits, isAhead, lakeDamped, leaderOf, leadShares, recordYears, shownParameter, trustFor, weightFactors, type Answer,
          type AheadWhy, type Contribution, type TrustClass } from "@app/core";
 import type { Panel, PanelRoute, StationId } from "./index";
 
@@ -68,6 +68,8 @@ export interface DonorRow {
   otherOnly?: Quantity;
   /** (T1950) The phone has no signal and this member's reading grew too old since: when the readings it holds were written (the index's `noSignal`). */
   noSignal?: string;
+  /** (T2022) With no signal at any gauge here: this one counted in the answer when the phone last asked. The box keeps to it. */
+  answered?: true;
   /** (T1845) Today, ice can make its reading too high, so it is not ranked (the index's `ice`); absent otherwise. */
   ice?: true;
   /**
@@ -108,8 +110,8 @@ export interface PanelAnswer {
   changeEnds?: { from: number; to: number };
 }
 
-/** (T380) What a member is asked: a horizon, or under Change the percentile at its extreme (never a chip or a map). */
-export type Asked = Horizon | "changeEnd";
+/** (T380) What a member is asked: a horizon, or under Change the percentile at its extreme (never a chip or a map). (T2022) `changeWhole`: the change, one whose day is past too. */
+export type Asked = Horizon | "changeEnd" | "changeWhole";
 
 /**
  * How far ahead the map and the sheet are looking. 0 is now. DEFINED IN CORE beside the
@@ -201,6 +203,10 @@ type Index = { stations: Record<string, { percentile: number | null;
                                           ice?: true;
                                           /** (T1950) No signal, and its reading grew too old since: when this index was written (`ageIndex`; never in a published file). */
                                           noSignal?: string;
+                                          /** (T2022) Beside it: the ranks it had then (`ageIndex`; never in a published file). */
+                                          lastRanks?: { discharge?: number; level?: number };
+                                          /** (T2022) A rise or fall whose day is past, coded (`ageIndex`; never in a published file). */
+                                          changePast?: number;
                                           /** (T1952) The flood forecast of this gauge is late or missing, so it has no `change` (the publisher's `floodLate`). Absent otherwise. */
                                           floodLate?: true;
                                           /** The station's last observation (ISO), from the feed. */
@@ -239,6 +245,7 @@ export function reading(row: NonNullable<Index>["stations"][string] | null | und
   // THE CHANGE VIEW (T52) reads the station's expected change — flow only, never a level: a ratio of stages is not a
   // ratio of water, and the publisher writes none.
   if (horizon === "change") return q === "discharge" ? row.change?.discharge ?? null : null;
+  if (horizon === "changeWhole") return q === "discharge" ? row.change?.discharge ?? row.changePast ?? null : null;
   if (horizon === "changeEnd") return q === "discharge" ? row.change?.percentile ?? null : null;
   if (horizon === 0) {
     // `percentile` is the station's own default and `parameter` says which quantity it is
@@ -306,7 +313,7 @@ export function answerFrom(panel: Panel | undefined, index: Index,
   const chosen: "discharge" | "level" = quantity;
 
   const contributions = contributionsOf(panel, index, chosen, horizon);
-  const { answer, stoodBack } = answerAt(panel.areaKm2, contributions, horizon);
+  const { answer, stoodBack } = answerAt(panel, index, contributions, horizon);
   const raw: (DonorRow & { _w: number })[] = [];
   const listed = index.listed ? new Set(index.listed) : null;
   let at = 0;   // this member's index in `contributions`, which holds the reporting members in panel order
@@ -359,8 +366,8 @@ export function answerFrom(panel: Panel | undefined, index: Index,
    * false — so it is "no-record": none has a reading to rank. Nothing outside the panel is borrowed.
    */
   if (!contributions.length && panel.areaKm2 && panel.members.length) {
-    return { answer: { ok: false, why: silentWhy(panel, index, chosen, horizon) },
-             rows: raw.map(({ _w, ...r }) => ({ ...r, weight: 0 })),
+    const why = silentWhy(panel, index, chosen, horizon), rows: DonorRow[] = raw.map(({ _w, ...r }) => ({ ...r, weight: 0 }));
+    return { answer: { ok: false, why }, rows: why === "no-signal" ? asLastAnswered(panel, index, chosen, rows) : rows,
              areaKm2: panel.areaKm2, routesReady: false };
   }
   // THE SAME SHARES `estimate` USES: the usual weights of the members REPORTING now (a quiet one weighs 0, so the rest
@@ -532,12 +539,34 @@ export function contributionsOf(panel: Panel, index: NonNullable<Index>, quantit
   return out;
 }
 
-/** `answering`, and under a day ahead or Change the refusal where only small waters that flow into this one have a forecast (`forecastFits`, T1866). */
-function answerAt(areaKm2: number | null, contributions: readonly Contribution[], horizon: Horizon): ReturnType<typeof answering> {
-  const got = answering(areaKm2, contributions);
-  if (!got.answer.ok || !isAhead(horizon) || forecastFits(areaKm2, contributions)) return got;
-  return { ...got, answer: { ok: false, why: "forecast-elsewhere" } };
+/**
+ * (T2022) WITH NO SIGNAL no gauge counts now, so the rows go in the order of the last answer, and the gauges that counted in it say so
+ * (`answered`): the box stays at the gauge it showed while there was signal, and does not go to one that may never have reported.
+ */
+function asLastAnswered(panel: Panel, index: NonNullable<Index>, quantity: Quantity, rows: readonly DonorRow[]): DonorRow[] {
+  const stations = Object.fromEntries(panel.members.map((m) => [m.station, { percentile: null, ...index.stations[m.station]?.lastRanks }]));
+  const now = new Map(rows.map((r) => [r.station, r]));
+  return answerFrom(panel, { stations }, quantity).rows
+    .map((r) => ({ ...now.get(r.station)!, ...(r.percentile !== null ? { answered: true as const } : {}) }));
 }
+
+/**
+ * `answering`, and under a day ahead or Change the refusal where only small waters that flow into this one have a forecast (`forecastFits`, T1866).
+ * (T2022) On an old forecast, the refusal too where the change goes another way (rise, fall, steady) only because gauges whose rise or fall is
+ * past are left out: "A big fall" on Wednesday is not "Little change" on Sunday when nothing new came.
+ */
+function answerAt(panel: Panel, index: NonNullable<Index>, contributions: readonly Contribution[], horizon: Horizon): ReturnType<typeof answering> {
+  const got = answering(panel.areaKm2, contributions);
+  if (!got.answer.ok || !isAhead(horizon)) return got;
+  if (!forecastFits(panel.areaKm2, contributions)) return { ...got, answer: { ok: false, why: "forecast-elsewhere" } };
+  if (horizon === "change" && panel.members.some((m) => index.stations[m.station]?.changePast !== undefined)) {
+    const whole = answering(panel.areaKm2, contributionsOf(panel, index, "discharge", "changeWhole")).answer;
+    if (!whole.ok || way(whole.value.percentile) !== way(got.answer.value.percentile)) return { ...got, answer: { ok: false, why: "no-forecast" } };
+  }
+  return got;
+}
+/** A coded change as its way: up, down or steady. */
+const way = (coded: number): string => changeKind(changeRatio(coded)).replace("big-", "");
 
 /**
  * THE MAP'S READING OF A PANEL: the percentile `answerFrom` answers, or -0.01 where it answers with nothing — the same
@@ -548,6 +577,6 @@ function answerAt(areaKm2: number | null, contributions: readonly Contribution[]
 export function panelStanding(panel: Panel, index: NonNullable<Index>, quantity: Quantity, horizon: Horizon): number {
   // `answerFrom`'s "no-forecast" (a horizon no donor reaches) is a reason for the sheet; on the map it is the same
   // -0.01 any refusal is, which `estimate` gives for no contributions anyway
-  const a = answerAt(panel.areaKm2, contributionsOf(panel, index, quantity, horizon), horizon).answer;
+  const a = answerAt(panel, index, contributionsOf(panel, index, quantity, horizon), horizon).answer;
   return a.ok ? a.value.percentile : -0.01;
 }

@@ -113,6 +113,10 @@ interface IndexFile {
     ice?: true;
     /** (T1950) NEVER IN A PUBLISHED FILE: `ageIndex` writes it, with no signal, on a station whose reading grew too old since (this index's `fetchedAt`). */
     noSignal?: string;
+    /** (T2022) NEVER IN A PUBLISHED FILE: beside `noSignal`, the ranks this gauge had when the phone last asked. Never a reading of now. */
+    lastRanks?: Partial<Record<Parameter, number>>;
+    /** (T2022) NEVER IN A PUBLISHED FILE: the change `changeFrom` took away (coded, as `change.discharge`), because its day is past. */
+    changePast?: number;
     /** (T1952) The flood forecast of this gauge is late or missing, so it has no `change` (the publisher's `floodLate`). Absent otherwise. */
     floodLate?: true;
     /** (T1850) The tide moves this gauge's level (the publisher's `clim.json` list): an alert on it goes by the last tidal day's average. */
@@ -183,7 +187,7 @@ export function ageIndex(idx: IndexFile | null, nowMs: number, noSignal = false)
     }
     if (noSignal && Number.isFinite(written) && readingCurrent(s.observedAt, written)) {
       const { discharge: _d, level: _l, reports: _r, temperatureC: _t, temperatureAt: _ta, temperatureBand: _tb, ice: _i, ...rest } = s;
-      (out ??= { ...idx.stations })[id] = { ...rest, percentile: null, noSignal: idx.fetchedAt };
+      (out ??= { ...idx.stations })[id] = { ...rest, percentile: null, noSignal: idx.fetchedAt, lastRanks: lastRanks(s) };
       continue;
     }
     // already stripped (the publisher's own age gate wrote it so): nothing to take away
@@ -236,13 +240,19 @@ function changeFrom(s: IndexFile["stations"][string], entry: IndexFile["stations
   const last = c.ends ? dayNumber(c.ends) : base + CHANGE_POLICY.days;
   if (last < today || (dayNumber(c.day) < today && changeKind(c.ratio) !== "steady")) {
     const { change: _past, ...rest } = s;
-    return rest;
+    return last < today ? rest : { ...rest, changePast: c.discharge };
   }
   return { ...s, change: { ...c, from: new Date(base * 86_400_000).toISOString().slice(0, 10) } };
 }
 /** (T1867) An index row's ranks, by quantity: only the ones it gives (it has none for a level with no past years, nor in ice). */
 function ranksOf(row: IndexFile["stations"][string]): Partial<Record<Parameter, number>> {
   return { ...(typeof row.discharge === "number" ? { discharge: row.discharge } : {}), ...(typeof row.level === "number" ? { level: row.level } : {}) };
+}
+
+/** (T2022) The same with the station's one `percentile` counted to its quantity, as `reading` in ../panel reads a row. */
+function lastRanks(row: IndexFile["stations"][string]): Partial<Record<Parameter, number>> {
+  const q = shownParameter(row);
+  return { ...(q && typeof row.percentile === "number" ? { [q]: row.percentile } : {}), ...ranksOf(row) };
 }
 
 /** (T1685) one station's entry less the parts whose own time is past: the same rule as the feeds worker's `ageGate` */

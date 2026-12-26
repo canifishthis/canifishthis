@@ -126,6 +126,39 @@ describe("no signal since the readings were written", () => {
   });
 });
 
+describe("(T2022) the box stays at the gauge it showed while there was signal", () => {
+  // SILENT is the one the release matched to the reach and first in the panel; BIG carried the answer; BANK reads a level alone
+  const water: Panel = { areaKm2: 100, members: [member("SILENT"), { ...member("SMALL"), areaKm2: 1 }, member("BIG"), member("BANK")] };
+  const row = (over: object) => ({ percentile: null, observedAt: READ, ...over });
+  const stations = { SILENT: row({ observedAt: LONG_AGO }), SMALL: row({ percentile: 0.5, parameter: "discharge" }), BIG: row({ percentile: 0.6, discharge: 0.6, level: 0.3, parameter: "discharge" }),
+                     BANK: row({ percentile: 0.7, level: 0.7, parameter: "level" }) };
+  const lead = async (idx: object, quantity: "discharge" | "level", noSignal: boolean, at: number) => {
+    clearPanelCache(); clearAnswers(); vi.setSystemTime(WRITTEN + 60_000);
+    let on = true;
+    const feed = httpFeed("http://x/g", (async (u: string) => ({ ok: u.endsWith("index.json"), status: u.endsWith("index.json") ? 200 : 404, headers: new Headers(),
+      json: async () => ({ format: GAUGE_FEED_FORMAT, fetchedAt: new Date(WRITTEN).toISOString(), stations: idx }) })) as never, { online: () => on });
+    await feed.index();
+    on = !noSignal;
+    vi.setSystemTime(at);
+    const { result } = renderHook(() => useConditionsView(waterOf(feed, { panelsFor: async () => new Map([[SEC, water]]), gaugeForSection: async () => ({ station: "SILENT" }) }),
+      SEC, null, 0, { feed, quantity }));
+    await waitFor(() => expect(result.current.settled).toBe(true));
+    return [result.current.lead, result.current.estimateQuantity, result.current.panel.answer.ok || result.current.panel.answer.why];
+  };
+  it("the same gauge and quantity as before, for Flow and for Level", async () => {
+    const soon = WRITTEN + 10 * 60_000;
+    expect([await lead(stations, "discharge", false, soon), await lead(stations, "level", false, soon)]).toEqual([["BIG", "discharge", true], ["BIG", "level", true]]);
+    expect([await lead(stations, "discharge", true, MORNING), await lead(stations, "level", true, MORNING)])
+      .toEqual([["BIG", "discharge", "no-signal"], ["BIG", "level", "no-signal"]]);
+  });
+  it("a water whose gauges read a level alone stays in Level, and is not said to report no flow today", async () => {
+    expect(await lead({ BANK: stations.BANK }, "discharge", true, MORNING)).toEqual(["BANK", "level", "no-signal"]);
+  });
+  it("a feed that stopped while the phone could ask: as before, no gauge is kept", async () => {
+    expect(await lead(stations, "discharge", false, MORNING)).toEqual(["SILENT", "discharge", "no-record"]);
+  });
+});
+
 describe("the lines that count gauges", () => {
   it("no line says how many report; the picker's fold says why, with the quiet ones", async () => {
     const { s, feed } = phone();

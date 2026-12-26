@@ -77,6 +77,10 @@ export function speaks(speaker: Speaker | null, station: string | null | undefin
     : speaker.panel.members.some((m) => m.station === station);
 }
 
+type LeadRow = { readonly station: StationId; readonly percentile: number | null; readonly answered?: true };
+/** A gauge the box can open on: it counts now, or (T2022) with no signal at any gauge here it counted when the phone last asked. */
+export const leads = (r: LeadRow): boolean => donorCounted(r) || r.answered === true;
+
 /**
  * WHICH OF THE SPEAKER'S STATIONS THE SHEET LEADS WITH (its chart and reading): the reader's pick when it is one of
  * the speaker's; else the heaviest reporting donor (`rows` are `answerFrom`'s, in weight order), any donor, the panel's
@@ -84,12 +88,12 @@ export function speaks(speaker: Speaker | null, station: string | null | undefin
  * does not hold, so the sheet cannot quote a gauge the map does not colour by.
  */
 export function sheetLead(speaker: Speaker | null,
-                          rows: readonly { readonly station: StationId; readonly percentile: number | null }[],
+                          rows: readonly LeadRow[],
                           picked: StationId | null): StationId | null {
   if (!speaker) return null;
   if (speaks(speaker, picked)) return picked;
   if (speaker.kind === "lake") return speaker.station;
-  return rows.find((r) => donorCounted(r))?.station ?? rows[0]?.station
+  return rows.find(leads)?.station ?? rows[0]?.station
     ?? speaker.panel.members[0]?.station ?? null;
 }
 
@@ -101,12 +105,11 @@ export function sheetLead(speaker: Speaker | null,
  * read this one answer.
  */
 export function leadOver(speaker: Speaker | null,
-                         rows: { readonly discharge: readonly { readonly station: StationId; readonly percentile: number | null }[];
-                                 readonly level: readonly { readonly station: StationId; readonly percentile: number | null }[] },
+                         rows: { readonly discharge: readonly LeadRow[]; readonly level: readonly LeadRow[] },
                          picked: StationId | null,
                          want: "discharge" | "level" = "discharge"): { lead: StationId | null; levelOnly: boolean; ranked: "discharge" | "level" } {
-  const flowAnswers = speaker?.kind === "panel" && rows.discharge.some((r) => donorCounted(r));
-  const levelAnswers = speaker?.kind === "panel" && rows.level.some((r) => donorCounted(r));
+  const flowAnswers = speaker?.kind === "panel" && rows.discharge.some(leads);
+  const levelAnswers = speaker?.kind === "panel" && rows.level.some(leads);
   // (T1561, owner 2026-12-13 "one control driving it ... it should drive all") `ranked` is the quantity the ESTIMATE is in: the card's
   // own pick (`want`) where the level answer exists, else flow; only where nothing answers in flow does level take over unasked.
   // The lead (the gauge the box opens on) is still chosen in flow.

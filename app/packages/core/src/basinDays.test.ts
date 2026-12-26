@@ -67,6 +67,9 @@ describe("basinDaysVM", () => {
     it("one standing all the way says so, to the last day", () => {
       expect(run(Array(8).fill(0.5)).summary).toBe("Now: Normal · the same through Wed 25");
       expect(run(Array(8).fill(null)).summary).toBe("Now: No gauge reading · No forecast from Thu 19");
+      // (T2022) the phone could not ask: nothing is said of the gauges, and the days with a saved forecast stay
+      const off = basinDaysVM("Squamish River", new Map([[1, 0.95]]), 0, "discharge", WED18, true);
+      expect([off.summary, off.verdict]).toEqual(["Now: No signal · Far higher than normal from Thu 19 · No forecast from Fri 20", "Now · no signal"]);
       // (T1935, Dawson 2026-12-25) the San Juan: its forecast ends, no gauge does
       expect(run([0.95, 0.95, 0.5, 0.5, 0.5, null, null, null]).summary).toBe("Now: Far higher than normal · Normal from Fri 20 · No forecast from Mon 23");
     });

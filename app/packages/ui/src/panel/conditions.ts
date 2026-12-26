@@ -3,10 +3,10 @@
  * its routes, the route map's colouring, the lead gauge's reading or its quiet head, and the gauge switcher.
  */
 import { useCallback, useMemo, useRef, useState } from "react";
-import { speaks, speakerFit, leadOver, usualShares, smallWaterText, throughLakeStations, type DonorRow, type Horizon, type PanelAnswer, type PanelRoute, type Parameter, type Quantity,
+import { leads, speaks, speakerFit, leadOver, usualShares, smallWaterText, throughLakeStations, type DonorRow, type Horizon, type PanelAnswer, type PanelRoute, type Parameter, type Quantity,
          type WaterSource, type SectionId, type StationId } from "@app/data";
 import { ICE_LINE, aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forecastDayMark, forecastDayName,
-         forecastFigureLine, gaugeElsewhereSentence, donorCounted, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence, noSignalSentence, noSignalSince,
+         forecastFigureLine, gaugeElsewhereSentence, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence, noSignalSentence, noSignalSince,
          ownGaugeMap, readingAgeLine, readingHeading, readingIn, levelApartLine, readingStanding, standingLong, shownParameter, stageLine, stateAt,
          type ConditionsFit, type SectionKey, type Standing, bcMidnight, readingCurrentNow, shiftDay, wallIso, now } from "@app/core";
 import { readingAt, READING_REUSE_MS, stationReading, useGaugeTrace, useStationReading, type Conditions } from "../hooks";
@@ -251,8 +251,8 @@ export function useConditionsView(
   // under Change (flow's mode) who reports flow is asked of today's rows: the change horizon ranks no member on its own
   const flowNow = usePanelAsk(source, feed, section, "discharge", horizon === "change" ? 0 : horizon, lakes, retry);
   const estRows = leadOver(speaker, rowsBy, null, want).ranked === "level" ? rowsBy.level : flowNow.value.rows;
-  const primaryReports = primary !== null && estRows.some((r) => r.station === primary && donorCounted(r));
-  const fallback = speaker?.kind === "panel" && !primaryReports ? estRows.find((r) => donorCounted(r))?.station as StationId | undefined : undefined;
+  const primaryReports = primary !== null && estRows.some((r) => r.station === primary && leads(r));
+  const fallback = speaker?.kind === "panel" && !primaryReports ? estRows.find(leads)?.station as StationId | undefined : undefined;
   const picked = pick && pick.section === section ? pick.station : speaks(speaker, start) ? start : fallback ?? primary;
   const { lead, levelOnly, ranked } = leadOver(speaker, rowsBy, picked, want);
   // (T971, owner 2026-11-10 "Flow leads, Level auxiliary") THE ESTIMATE IS THE LEAD'S, NOT THE CARD'S: the panel (estimate
@@ -413,7 +413,7 @@ export function useConditionsView(
     gaugeGroups: gaugeChoiceGroups(panel.rows, lead, { ...ask, alone: standsAlone(panel.answer) }, sides),
     // (T1043) "No gauge here reports flow today" is false where the lead reports a live flow it has no record to rank
     // against (Gun Creek, 08ME030): the card's own line says that, so the note is not drawn
-    ahead, sides, count, leadNote: levelOnly && !reading?.reports?.includes("discharge") ? LEVEL_ONLY_LEAD : null,
+    ahead, sides, count, leadNote: levelOnly && !noSignal && !reading?.reports?.includes("discharge") ? LEVEL_ONLY_LEAD : null,
     own: speaker?.kind === "lake" && spoken.state === "ready" && spoken.value.at
       ? { station: speaker.station, name, ...spoken.value.at, live: reading !== null && !noSignal,
           ...ownGaugeMap(speaker.station, { percentile: c?.percentile ?? null, observedAt: c?.observedAt ?? null, ...(noSignal ? { noSignal } : {}) }, ask) }
