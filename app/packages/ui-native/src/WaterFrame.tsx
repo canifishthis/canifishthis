@@ -195,8 +195,12 @@ export function useWaterMapSplit(): boolean {
 }
 /** (T2024) How a page with a map stands here (`twoSides`): the Map tab and Facts ask the same rule. */
 export function useTwoSides(): TwoSides {
-  const width = useContext(LayoutWidthContext), pane = useContext(WindowWidthContext) !== null;
-  return twoSides(width ?? 0, usePageHeight(), pane);
+  return twoSides(useContext(LayoutWidthContext) ?? 0, usePageHeight(), useInPane());
+}
+/** (T2024) Is this a pane of a computer's page (T1630)? Its own width is then less than the window's. */
+export function useInPane(): boolean {
+  const width = useContext(LayoutWidthContext), window = useContext(WindowWidthContext);
+  return window !== null && width !== null && width < window;
 }
 /** The report link, drawn by the text column in a split (`WaterMap` owns the link's words). */
 export const SplitReportContext = createContext<React.ReactNode>(null);

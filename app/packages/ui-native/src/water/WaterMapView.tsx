@@ -14,7 +14,7 @@
  * (`onPart`) — so the Regulations and Conditions views agree with the map.
  */
 import { LoadingState } from "../LoadingState";
-import { useContext, useEffect, useMemo, useState, type ComponentProps } from "react";
+import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import { ScrollView, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
@@ -22,9 +22,9 @@ import { NET_WORDS, PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, loadF
 import type { ItemId, SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { inSeasonSections, isReleaseFault, markTap, withLabelRoom, useAskAgain, useAsync, useRetried, useBackLayer, useFrameViewQuiet, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useWaterMap,
-         type WaterMapPartVM, type WaterMapVM, type WaterMapAction, WindowWidthContext } from "@app/ui";
+         type WaterMapPartVM, type WaterMapVM, type WaterMapAction } from "@app/ui";
 import { MapScreen } from "../MapScreen";
-import { useSplitReport, useTwoSides, WaterInset, WaterSplit } from "../WaterFrame";
+import { useInPane, useSplitReport, useTwoSides, WaterInset, WaterSplit } from "../WaterFrame";
 import { Button } from "../Button";
 import { Icon } from "../icons";
 import { useHeldStep } from "../heldMap";
@@ -169,7 +169,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
   const grown = textScale >= LABEL_SCALE && !split;
   const low = useLowWindow() && !split;
   // (T2024) the map pane of a computer's page: in a low window the open list of parts leaves the map its share, three rows at least
-  const pageH = usePageHeight(), inPane = useContext(WindowWidthContext) !== null;
+  const pageH = usePageHeight(), inPane = useInPane();
   const listMax = inPane && pageH > 0 ? Math.round(Math.min(232, Math.max(132, pageH * (1 - PANE_MAP) - PANE_BAR))) : undefined;
   const [more, setMore] = useState(false);
   // (review) another water opens with its More row shut (the view is not remounted for a new water)
