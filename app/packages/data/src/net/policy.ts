@@ -73,17 +73,18 @@ export function netMode(setting: DataSetting, h: NetHints, wasLow = false): NetM
   const mode = (why: LowWhy | null): NetMode => ({ low: why !== null, why, offline });
   if (setting === "on") return mode("setting");
   if (setting === "off") return mode(null);
-  if (h.saveData) return mode("save-data");
-  if (h.measuredBps !== null) {
-    if (h.measuredBps < LOW_BPS) return mode("measured");
-    if (wasLow && h.measuredBps < HIGH_BPS) return mode("measured");
-    return mode(null);
-  }
-  if (h.cellularGeneration !== null && ["2g", "3g"].includes(h.cellularGeneration)) return mode("cellular");
-  if (h.effectiveType !== null && SLOW_TYPES.includes(h.effectiveType)) return mode("browser");
-  if (h.downlinkMbps !== null && h.downlinkMbps > 0 && h.downlinkMbps * 125_000 < LOW_BPS) return mode("browser");
-  if (h.rttMs !== null && h.rttMs >= SLOW_RTT_MS) return mode("browser");
-  return mode(null);
+  // (T2042) the line itself first: with Data Saver on, a slow line is still said to be slow, and a good one is not
+  return mode(slowLine(h, wasLow) ?? (h.saveData ? "save-data" : null));
+}
+
+/** Why the line is slow, or null: it is not, as far as is known. */
+function slowLine(h: NetHints, wasSlow: boolean): LowWhy | null {
+  if (h.measuredBps !== null) return h.measuredBps < (wasSlow ? HIGH_BPS : LOW_BPS) ? "measured" : null;
+  if (h.cellularGeneration !== null && ["2g", "3g"].includes(h.cellularGeneration)) return "cellular";
+  if (h.effectiveType !== null && SLOW_TYPES.includes(h.effectiveType)) return "browser";
+  if (h.downlinkMbps !== null && h.downlinkMbps > 0 && h.downlinkMbps * 125_000 < LOW_BPS) return "browser";
+  if (h.rttMs !== null && h.rttMs >= SLOW_RTT_MS) return "browser";
+  return null;
 }
 
 // ── the order ────────────────────────────────────────────────────────────────────────────────────────────────────────

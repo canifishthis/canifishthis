@@ -19,7 +19,7 @@ import { labelled,
   ALERT_DIRECTIONS, alertBrief, alertContextLine, alertStepped, dayLevelName, thresholdAt, CONDITIONS_WORDS, figureIn, NOTIFY_WORDS, now, parseAlertValue, percentileByDay,
   PERCENTILE_PRESETS, reportOnce, type AlertDirection, type AlertQuantity, type AlertReading, type AlertThreshold, type GaugeAlertRule,
 } from "@app/core";
-import type { WaterSource } from "@app/data";
+import type { NotifyKind, WaterSource } from "@app/data";
 import { alertNow, useAlertContext, useAlertRecord, useDraft, useNotifications, type AlertRecord, type NotificationsVM } from "@app/ui";
 import { Text } from "./Text";
 import { Button } from "./Button";
@@ -136,12 +136,25 @@ export function AlertMe({ palette, target, source }: { palette: Palette; target:
   );
 }
 
+/** (T2041, owner's yes 2026-12-26) This kind is turned off in the phone's settings: the line, and the way there. Nothing while it is on. */
+export function KindOff({ n, palette, kind }: { n: NotificationsVM; palette: Palette; kind: NotifyKind }) {
+  if (!n.kindsOff.includes(kind)) return null;
+  return (
+    <View testID={`notify-kind-off-${kind}`} style={{ gap: SPACE.s1 }}>
+      <Text accessibilityLiveRegion="polite" style={{ ...TYPE.small, color: palette.closed }}>{NOTIFY_WORDS.kindOff[kind]}</Text>
+      <Button palette={palette} kind="link" size="meta" label={NOTIFY_WORDS.permission.open} onPress={n.openSettings} />
+    </View>
+  );
+}
+
 /**
  * After a save: where to manage it, or why nothing can be shown (the phone refused, a write failed). (T1995, r84-said-2) The phone says the
  * line aloud too, once for each save, or a blind angler hears only that the alert is on. `aloud` false: nothing was saved (yet).
  */
-export function AlertStatus({ n, palette, aloud = true }: { n: NotificationsVM; palette: Palette; aloud?: boolean }) {
-  const line = n.error ?? (n.permission === "denied" ? NOTIFY_WORDS.permission.denied : W.saved);
+export function AlertStatus({ n, palette, aloud = true, kind = "gauges" }: {
+  n: NotificationsVM; palette: Palette; aloud?: boolean; /** (T2041) what was saved, as the phone's settings list it */ kind?: NotifyKind;
+}) {
+  const line = n.error ?? (n.permission === "denied" ? NOTIFY_WORDS.permission.denied : n.kindsOff.includes(kind) ? NOTIFY_WORDS.kindOff[kind] : W.saved);
   useEffect(() => { if (aloud) announce(line); }, [aloud]);   // eslint-disable-line react-hooks/exhaustive-deps -- a line that changes later is no save
   if (n.error) return <Text testID="alert-me-error" style={{ ...TYPE.small, color: palette.closed }}>{n.error}</Text>;
   if (n.permission === "denied")
@@ -151,6 +164,7 @@ export function AlertStatus({ n, palette, aloud = true }: { n: NotificationsVM; 
         <Button palette={palette} kind="link" size="meta" label={NOTIFY_WORDS.permission.open} onPress={n.openSettings} />
       </View>
     );
+  if (n.kindsOff.includes(kind)) return <KindOff n={n} palette={palette} kind={kind} />;
   return <Text testID="alert-me-saved" style={{ ...TYPE.small, color: palette.sub }}>{W.saved}</Text>;
 }
 

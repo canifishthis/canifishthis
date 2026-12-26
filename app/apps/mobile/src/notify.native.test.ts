@@ -11,7 +11,7 @@ const phone = vi.hoisted(() => ({
   raised: [] as unknown[], lastTap: null as unknown, taps: [] as Array<(r: unknown) => void>, handler: null as unknown,
   app: { state: "active", on: [] as Array<(s: string) => void> },
   check: null as unknown, checkFails: false, wake: { fired: 0, told: false, downloading: null as string | null }, woke: null as unknown,
-  sources: null as Record<string, unknown> | null, channel: "main",
+  sources: null as Record<string, unknown> | null, channel: "main", channels: [] as { id: string; importance: string }[],
 }));
 const failed = vi.hoisted(() => vi.fn());
 vi.mock("react-native", () => ({
@@ -32,7 +32,8 @@ vi.mock("expo-task-manager", () => ({
   isTaskRegisteredAsync: async (t: string) => phone.registered.has(t),
 }));
 vi.mock("expo-notifications", () => ({
-  AndroidImportance: { HIGH: "high", DEFAULT: "default" },
+  AndroidImportance: { HIGH: "high", DEFAULT: "default", NONE: "none" },
+  getNotificationChannelsAsync: async () => phone.channels,
   BackgroundNotificationTaskResult: { NewData: "new", NoData: "none", Failed: "failed" },
   setNotificationChannelAsync: async (id: string, o: { importance: string }) => { if (phone.channelFails) throw new Error("no channels"); phone.log.push(`channel ${id} ${o.importance}`); },
   scheduleNotificationAsync: async (n: unknown) => { phone.raised.push(n); phone.log.push("raised"); },
@@ -64,7 +65,7 @@ vi.mock("@app/data", async (real) => ({
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const load = async (o: Partial<typeof phone> = {}) => { Object.assign(phone, o); vi.resetModules(); const m = await import("./notify.native"); await flush(); return m; };
 const task = (word: string) => phone.tasks.get([...phone.tasks.keys()].find((k) => k.endsWith(word))!) as Task;
-type Check = { notify: (n: unknown) => Promise<void>; allowed: () => Promise<boolean>; makeRoom: () => void };
+type Check = { notify: (n: unknown) => Promise<void>; allowed: () => Promise<boolean>; kindsOff: () => Promise<string[]>; makeRoom: () => void };
 const NOTICE = { title: "River up", body: "Now", channel: "gauges", data: { kind: "gauge", water: "w" } };
 
 /** a river alert interrupts; the others do not */
@@ -152,6 +153,16 @@ describe("raising a notice", () => {
 });
 
 describe("the permission", () => {
+  it("(T2041) the kinds turned off in Android's settings, for the screens and the check; an iPhone has no such switch", async () => {
+    const channels = [{ id: "gauges", importance: "none" }, { id: "updates", importance: "low" }, { id: "app", importance: "none" }, { id: "corridor", importance: "none" }];
+    const { platform } = (await load({ channels })).notifications!;
+    await task("check")({});
+    expect([await platform.kindsOff!(), await (phone.check as Check).kindsOff()]).toEqual([["gauges", "app"], ["gauges", "app"]]);
+    phone.channels = [];                                                  // a new install: none is made yet
+    expect(await platform.kindsOff!()).toEqual([]);
+    Object.assign(phone, { channels, os: "ios" });
+    expect(await platform.kindsOff!()).toEqual([]);
+  });
   it("is read without asking; Android asks only once a channel exists", async () => {
     const { platform } = (await load({ permission: "undetermined" })).notifications!;
     expect([await platform.permission(), phone.log]).toEqual(["undetermined", []]);
