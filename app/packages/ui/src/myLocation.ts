@@ -28,9 +28,14 @@
  *
  * (T2009) THE OPEN'S FIRST PLACE may come late (indoors, a weak signal), after the reader has begun. Then it does not take the map from
  * them either: moved, or left for a search or a water (`away`), it stays, and only the dot is shown. A press still centres.
+ *
+ * (T2020, Dawson 2026-12-25 on isbug-r92-here-3: "We should make this cleaner both seem like bad options ") THE PHONE LOSES ITS PLACE (a canyon, a
+ * roof): its next reading is a cell tower's, kilometres off, and the map went there. As long as that reading says no more than "somewhere round the
+ * last sure place" (`stillRound`) the map and the dot stay there, the dot grey, with a line that says since when. The next good reading ends it. A
+ * rough reading further off means the reader has moved: it is shown as one, and a map that follows goes out to its whole circle.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isLocationSettingsOff, isRoughFix, MY_LOCATION, nearBC, reportFailure, reportOnce, roughFixZoom, roughPlaceLine, type LatLon } from "@app/core";
+import { isLocationSettingsOff, isRoughFix, lostPlaceLine, MY_LOCATION, nearBC, now, reportFailure, reportOnce, roughFixZoom, roughPlaceLine, stillRound, type LatLon } from "@app/core";
 import type { Locate } from "./mapRail";
 import type { Route } from "./route";
 
@@ -40,7 +45,8 @@ export const OPEN_ZOOM = 12;
 /** a press's zoom: street scale (`@app/map` `meCamera` goes to it when it is asked for none) */
 const PRESS_ZOOM = 15;
 
-export type Fix = LatLon & { accuracy?: number };
+/** `old`: (T2020) the last place the phone was sure of; what it says now is only somewhere round it. The dot is grey. */
+export type Fix = LatLon & { accuracy?: number; old?: boolean };
 
 /** (T1957) The zoom to centre a fix at: the one asked for, or further out so a rough fix's whole circle shows. */
 const zoomFor = (f: Fix, asked: number | null): number | null => {
@@ -122,7 +128,7 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
 
   /** centre on `f`: at the zoom asked for, or out to its whole circle, with the line that says how far */
   const centreOn = (f: Fix, asked: number | null) => {
-    const z = zoomFor(f, asked), line = roughPlaceLine(f.accuracy);
+    const z = zoomFor(f, asked), line = lost.current ?? roughPlaceLine(f.accuracy);
     rough.current = isRoughFix(f.accuracy) ? { fix: f, zoom: z!, asked, line, from: whereNow.current?.() ?? null, byHand: false } : null;
     setZoom(z); setCentre((n) => n + 1); setNotice(line);
   };
@@ -141,10 +147,32 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
     setNotice((n) => (n !== null && n === was.line ? line : n));
   };
 
+  /** (T2020) the last reading that was not rough, and when; the line about it while the phone is not sure */
+  const sure = useRef<{ fix: Fix; at: number } | null>(null);
+  const lost = useRef<string | null>(null);
+  const followingNow = useRef(following);
+  followingNow.current = following;
+  const heard = (f: Fix) => {
+    const s = sure.current;
+    if (s && stillRound(s.fix, f)) {
+      if (lost.current !== null) return;
+      lost.current = lostPlaceLine(s.at);
+      setFix({ ...s.fix, old: true }); setNotice(lost.current);
+      return;
+    }
+    const was = lost.current;
+    lost.current = null;
+    if (was !== null) setNotice((n) => (n === was ? null : n));
+    setFix(f);
+    if (!isRoughFix(f.accuracy)) sure.current = { fix: f, at: now() };
+    else if (s) { sure.current = null; if (followingNow.current) { centreOn(f, null); return; } }
+    better(f);
+  };
+
   const unwatch = () => { stop.current?.(); stop.current = null; };
   const watchNow = () => {
     unwatch();
-    stop.current = locate?.watch?.((f) => { if (alive.current && nearBC(f)) { setFix(f); better(f); } },
+    stop.current = locate?.watch?.((f) => { if (alive.current && nearBC(f)) heard(f); },
                                    // a missed reading while following is not worth a line (the dot stays at the last one); a refusal, or
                                    // Location switched off (T1093), is said in the existing lines; any other failure is reported, once (W46)
                                    (e) => {
@@ -165,6 +193,7 @@ export function useMyLocation(locate: Locate | null, mapAt?: () => MapAt, away =
       if (!alive.current) return;
       // (T864) nowhere this app can show: said, and nothing moves (the dot stays off, the button can try again)
       if (!nearBC(f)) { setOn(false); setFollowing(false); setBusy(false); setNotice(MY_LOCATION.far); return; }
+      sure.current = isRoughFix(f.accuracy) ? null : { fix: f, at: now() }; lost.current = null;
       setFix(f); setOn(true); setBusy(false);
       const map = whereNow.current?.() ?? null;
       const theirs = taken.current || (from !== null && map !== null && !stillAt(map, { fix: from, zoom: from.zoom }));
