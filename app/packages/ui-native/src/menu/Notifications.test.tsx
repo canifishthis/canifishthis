@@ -959,7 +959,7 @@ describe("(T1116 review) a return to the front re-sends the token once it is due
 });
 
 describe("(T200) More → Notifications: the stocked lakes", () => {
-  const lake = { item: "wbk:1", name: "Stake Lake", on: true, since: "2026-06-01", known: [], last: "2026-06-12", missing: false };
+  const lake = { item: "wbk:1", name: "Stake Lake", on: true, since: "2026-06-01", known: [], last: "2026-06-12", missing: false, closed: null };
   function Host() { const n = useNotifications(); return n ? <NotificationsPage n={n} palette={LIGHT} /> : null; }
   it("none: no section. One: its last alert, its own switch and Delete", async () => {
     const none = controls({ on: true }, "granted", "granted");

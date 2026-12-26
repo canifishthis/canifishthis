@@ -17,7 +17,7 @@
  * `refused` with its words, shown on More → Notifications until the reader dismisses it, and reported. Nothing is dropped
  * quietly.
  */
-import { migrateAlertRule, newStockAlert, NOTIFY_WORDS, readStockAlert, reportFailure, reportOnce, startState, type AlertReading, type AlertRuleState, type GaugeAlertRule, type RefusedAlert, type StockAlert, type StockingFeed } from "@app/core";
+import { migrateAlertRule, newStockAlert, NOTIFY_WORDS, readStockAlert, reportFailure, reportOnce, startState, type AlertReading, type AlertRuleState, type ClosedSpan, type GaugeAlertRule, type RefusedAlert, type StockAlert, type StockingFeed } from "@app/core";
 
 export interface BgRun {
   /** when it started (epoch ms, this device's clock) */
@@ -205,7 +205,7 @@ export const removeRule = (id: string) => (s: NotifyState): NotifyState => {
 
 /** (T200) Tell me when this lake is stocked; turning one on turns notifications on, as a gauge alert does. What `feed` (the one the
  *  page shows) already has is not told. */
-export const putStockAlert = (lake: { readonly item: string; readonly name: string }, feed: StockingFeed | null, now: number) => (s0: NotifyState): NotifyState => {
+export const putStockAlert = (lake: { readonly item: string; readonly name: string; readonly closed?: readonly ClosedSpan[] | null }, feed: StockingFeed | null, now: number) => (s0: NotifyState): NotifyState => {
   const s = setNotifyOn(true)(s0), before = s.stocking.find((a) => a.item === lake.item), next = newStockAlert(lake, feed, now, before);
   return { ...s, stocking: before ? s.stocking.map((a) => (a === before ? next : a)) : [...s.stocking, next] };
 };
@@ -213,6 +213,14 @@ export const putStockAlert = (lake: { readonly item: string; readonly name: stri
 export const setStockAlertOn = (item: string, on: boolean, now: number) => (s: NotifyState): NotifyState =>
   (s.stocking.some((a) => a.item === item && a.on !== on)
     ? { ...s, stocking: s.stocking.map((a) => (a.item !== item ? a : on ? newStockAlert(a, null, now, a) : { ...a, on })) } : s);
+/** The days each lake is closed, as the release in hand says (one write, only when one changed). A lake it cannot say it of is null. */
+export const setStockClosed = (by: ReadonlyMap<string, readonly ClosedSpan[] | null>) => (s: NotifyState): NotifyState => {
+  const next = s.stocking.map((a) => {
+    const c = by.get(a.item);
+    return c === undefined || JSON.stringify(c) === JSON.stringify(a.closed) ? a : { ...a, closed: c };
+  });
+  return next.some((a, i) => a !== s.stocking[i]) ? { ...s, stocking: next } : s;
+};
 export const removeStockAlert = (item: string) => (s: NotifyState): NotifyState => ({ ...s, stocking: s.stocking.filter((a) => a.item !== item) });
 
 /** (T527) The reader has read the note on the alerts that were not kept. */

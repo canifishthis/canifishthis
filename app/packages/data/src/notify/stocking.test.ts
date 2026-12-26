@@ -5,7 +5,7 @@ import { runBackgroundCheck, type CheckDeps, type Notice } from "./check";
 import { createNotifySettings, notifyActive, NOTIFY_DEFAULT, putStockAlert, removeStockAlert, setNotifyOn, setStockAlertOn } from "./settings";
 
 const T0 = Date.parse("2026-06-13T08:00:00-07:00");
-const LAKES = [{ item: "wbk:1", name: "Stake Lake" }, { item: "wbk:2", name: "Roche Lake" }];
+const LAKES = [{ item: "wbk:1", name: "Stake Lake", closed: [] }, { item: "wbk:2", name: "Roche Lake" }];
 const feed = (...items: string[]): StockingFeed => parseStockingFeed({ format: STOCKING_FEED_FORMAT, minAppVersion: "0.0.0", checkedAt: "2026-06-13T14:00:00Z",
   newest: "2026-06-12", lakes: Object.fromEntries(items.map((i) => [i, { rows: [["2026-06-12", "KO", "Fry", 2500, 0.4, "2026-06-13"]] }])) })!;
 

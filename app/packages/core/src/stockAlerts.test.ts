@@ -7,7 +7,7 @@ const at = (day: string, time = "08:00") => Date.parse(`${day}T${time}:00-07:00`
 const feed = (lakes: Record<string, Row[] | { called: string; rows: Row[] }>): StockingFeed => parseStockingFeed({
   format: STOCKING_FEED_FORMAT, minAppVersion: "0.0.0", checkedAt: "2026-06-20T14:00:00Z", newest: "2026-06-20",
   lakes: Object.fromEntries(Object.entries(lakes).map(([k, v]) => [k, Array.isArray(v) ? { rows: v } : v])) })!;
-const STAKE = { item: "wbk:1", name: "Stake Lake" };
+const STAKE = { item: "wbk:1", name: "Stake Lake", closed: [] };
 const OLD: Row = ["2026-05-20", "RB", "Yearling", 900, 20, "2026-05-21"];
 const KOKANEE: Row = ["2026-06-12", "KO", "Fry", 2500, 0.4, "2026-06-13"];
 const set = (f: StockingFeed | null = feed({ "wbk:1": [OLD] }), day = "2026-06-01") => newStockAlert(STAKE, f, at(day));
@@ -89,7 +89,7 @@ describe("(T200) an alert when a lake is stocked", () => {
 });
 
 describe("(T200) the notice", () => {
-  const news = (lakes: Parameters<typeof feed>[0]) => checkStockAlerts(Object.keys(lakes).map((item, i) => newStockAlert({ item, name: ["Stake Lake", "Roche Lake"][i]! }, null, at("2026-06-01"))),
+  const news = (lakes: Parameters<typeof feed>[0]) => checkStockAlerts(Object.keys(lakes).map((item, i) => newStockAlert({ item, name: ["Stake Lake", "Roche Lake"][i]!, closed: [] }, null, at("2026-06-01"))),
                                                                        feed(lakes), at("2026-06-14")).news;
   it("one lake: its day and its fish, a line for each day", () => {
     expect(stockNotice(news({ "wbk:1": [KOKANEE] }))).toEqual({ title: "Stake Lake was stocked", body: "Jun 12: 2,500 kokanee, very small." });
@@ -103,6 +103,22 @@ describe("(T200) the notice", () => {
   it("several lakes: one notice that names them", () => {
     expect(stockNotice(news({ "wbk:1": [KOKANEE], "wbk:2": { called: "Roche", rows: [["2026-06-11", "RB", "Yearling", 5, 20, "2026-06-13"]] } })))
       .toEqual({ title: "2 of your lakes were stocked", body: "Stake Lake, Jun 12. Roche Lake (not confirmed), Jun 11." });
+  });
+  it("a lake that is closed on the day it is told says so first; one whose rules are not known sends the reader to them", () => {
+    const told = (closed: StockAlert["closed"], day = "2026-06-14") => stockNotice(checkStockAlerts([{ ...set(), closed }], feed({ "wbk:1": [KOKANEE] }), at(day)).news).body;
+    const summer = [["most", 92, 274]] as const;   // Apr 1 to Sep 30
+    expect([told(summer), told([["all", 1, 366]]), told([["all", 306, 121]]), told(null)]).toEqual([
+      "Closed to most anglers 16 and over until Oct 1. Jun 12: 2,500 kokanee, very small.", "Closed all year. Jun 12: 2,500 kokanee, very small.",
+      "Jun 12: 2,500 kokanee, very small.", "Jun 12: 2,500 kokanee, very small. Check the rules before you go."]);
+    const two = checkStockAlerts([{ ...set(), closed: summer }, newStockAlert({ item: "wbk:2", name: "Roche Lake" }, null, at("2026-06-01"))],
+                                 feed({ "wbk:1": [KOKANEE], "wbk:2": [["2026-06-11", "RB", "Yearling", 5, 20, "2026-06-13"]] }), at("2026-06-14")).news;
+    expect(stockNotice(two).body).toBe("Stake Lake, Jun 12. Closed to most anglers 16 and over until Oct 1. Roche Lake, Jun 11. Check the rules before you go.");
+  });
+  it("the closed days stay with an alert turned on again, and a kept alert of before has none", () => {
+    const a = newStockAlert({ ...STAKE, closed: [["most", 92, 274]] }, null, at("2026-06-01"));
+    expect(newStockAlert({ item: a.item, name: a.name }, null, at("2026-06-05"), a).closed).toEqual([["most", 92, 274]]);
+    const { closed: _, ...old } = a;
+    expect([readStockAlert(JSON.parse(JSON.stringify(a)))!.closed, readStockAlert(old)!.closed]).toEqual([[["most", 92, 274]], null]);
   });
   it("the switch and the list", () => {
     const W = STOCK_ALERT_WORDS;

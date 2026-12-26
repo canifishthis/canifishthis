@@ -450,7 +450,7 @@ export default function App() {
             {rolledBackLine(rolledBack)}
           </Text>
         )}
-        <AlertLinesRefresh source={data.source} controls={notifications} />
+        <AlertLinesRefresh source={data.source} status={data.status} controls={notifications} />
         <Shell source={data.source} palette={palette} loader={data.loader} menuInfo={menuInfo}
                // (T231) the sync icon reads the update service; (T1330) "Apply now" restarts the app onto a ready update
                updates={updates} onApplyUpdate={restartForUpdate}

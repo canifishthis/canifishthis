@@ -18,15 +18,17 @@
  * (the update service on start, every 3 h while open and on a return to the front; the periodic background check).
  */
 import { createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, createContext, type ReactNode } from "react";
-import { NOTIFY_WORDS, environmentError, gaugeSearch, hasRecord, now as coreNow, normalRangeOf, readingCurrentNow, refreshAlertLines, reportFailure, reportOnce, type StockingFeed, type AlertNow, type AlertQuantity, type Band,
+import { NOTIFY_WORDS, closedYearOf, environmentError, gaugeSearch, hasRecord, now as coreNow, normalRangeOf, readingCurrentNow, refreshAlertLines, reportFailure, reportOnce, type ClosedSpan, type StockingFeed, type AlertNow, type AlertQuantity, type Band,
          type AlertReading, type GaugeAlertRule } from "@app/core";
 import {
   dismissRefused, notifyActive, putRule as put, putStockAlert, removeRule as drop, removeStockAlert, setStockAlertOn, setAppVersionNotice, setNotifyOn, setRuleOn as ruleOn,
-  setRuleLines, setUpdateReady as setReady, type NotifySettings, type NotifyState, type PushStatus, type StationId, type WaterSource,
+  setRuleLines, setStockClosed, setUpdateReady as setReady, type NotifySettings, type NotifyState, type PushStatus, type StationId, type WaterSource,
 } from "@app/data";
 import { cardParameters } from "./answers";
 import { stationReading, useSeries, useStationReading } from "./hooks/gauge";
 import { useAsync, type Async } from "./async";
+import { sourceKey } from "./conditionsColour";
+import { statusOf, type StatusSource } from "./release";
 import { useFeedVersion } from "./feedVersion";
 
 /** (T1764) `asks`: not allowed now, and the phone asks when something is turned on. Android 13+ answers so before it was ever
@@ -171,7 +173,7 @@ export interface NotificationsVM {
   setRuleOn(id: string, on: boolean): Promise<void>;
   removeRule(id: string): void;
   /** (T200) tell me when this lake is stocked; `feed`: what the page shows, which is not told */
-  putStockAlert(lake: { readonly item: string; readonly name: string }, feed: StockingFeed | null): Promise<void>;
+  putStockAlert(lake: { readonly item: string; readonly name: string; readonly closed?: readonly ClosedSpan[] | null }, feed: StockingFeed | null): Promise<void>;
   /** its switch in the list */
   setStockAlertOn(item: string, on: boolean): Promise<void>;
   removeStockAlert(item: string): void;
@@ -448,8 +450,31 @@ export function useFreshAlertLines(source: WaterSource, controls: NotifyControls
   }, [source, controls]);
 }
 
-/** Mount once under the app's `NotifyRoot` with the release's source: draws nothing. */
-export function AlertLinesRefresh({ source, controls }: { source: WaterSource; controls: NotifyControls | null }): null {
+/** (T200) The days of the year a stocked lake is closed, as the release says; null: it cannot say it of the whole lake. */
+async function closedYear(source: WaterSource, status: StatusSource, items: readonly string[]): Promise<ReadonlyMap<string, readonly ClosedSpan[] | null>> {
+  const [places, index] = await Promise.all([source.waterPlaces(items), statusOf(status)]);
+  return new Map(items.map((i) => [i, closedYearOf(index, (places.get(i)?.sections ?? []).map(Number))]));
+}
+/** For the switch in a lake's Stocked fish; undefined while it is read, or when it could not be. */
+export function useClosedYear(source: WaterSource, status: StatusSource | null, item: string | null): readonly ClosedSpan[] | null | undefined {
+  const got = useAsync(async () => (await closedYear(source, status!, [item!])).get(item!) ?? null, `stock-closed:${sourceKey(source)}:${status?.key}:${item}`,
+                       status !== null && item !== null);
+  return got.state === "ready" ? got.value : undefined;
+}
+/** The stocked lake alerts get the days of the release the app opened on: the check in the background has no release to ask. */
+function useFreshStockClosures(source: WaterSource, status: StatusSource, controls: NotifyControls | null): void {
+  useEffect(() => {
+    const items = controls?.settings.read().stocking.map((a) => a.item) ?? [];
+    if (!controls || !items.length) return;
+    let live = true;
+    closedYear(source, status, items).then((by) => { if (live) controls.settings.update(setStockClosed(by)); }).catch(reportFailure);
+    return () => { live = false; };
+  }, [source, status, controls]);
+}
+
+/** Mount once under the app's `NotifyRoot` with the release's source and its day status: draws nothing. */
+export function AlertLinesRefresh({ source, status, controls }: { source: WaterSource; status: StatusSource; controls: NotifyControls | null }): null {
   useFreshAlertLines(source, controls);
+  useFreshStockClosures(source, status, controls);
   return null;
 }

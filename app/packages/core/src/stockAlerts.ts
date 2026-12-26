@@ -10,6 +10,7 @@
  */
 import { bcFields } from "./day";
 import { dayNumber } from "./lakeFacts";
+import { closedLine, readClosedYear, STOCK_CLOSED_WORDS, type ClosedSpan } from "./stockClosed";
 import { STOCK_MONTHS, stockLines, STOCKING_WORDS, stockDate, type StockingFeed, type StockRow } from "./stocking";
 
 const TELL_DAYS = 30;
@@ -31,10 +32,14 @@ export interface StockAlert {
   readonly last: string | null;
   /** the last check did not find the lake in the feed */
   readonly missing: boolean;
+  /** the days of the year the lake is closed, as the release last said (a check in the background has no release); null: not known */
+  readonly closed: readonly ClosedSpan[] | null;
 }
 
 /** what one alert has to tell: the rows of its new visits, newest first */
-export interface StockNews { readonly item: string; readonly name: string; readonly called: string | null; readonly rows: readonly StockRow[] }
+export interface StockNews { readonly item: string; readonly name: string; readonly called: string | null; readonly rows: readonly StockRow[];
+  /** that the lake is closed on the day it is told, in words; null: open to all, or `unsure` */
+  readonly closed: string | null; readonly unsure: boolean }
 
 const bcDay = (ms: number): string => {
   const f = bcFields(ms);
@@ -55,10 +60,10 @@ function visitsOf(feed: StockingFeed, item: string, today: number): { visit: Sto
 }
 
 /** An alert turned on at `ms`: what the page shows now is known and is not told. `before`: the same lake's alert, on again. */
-export function newStockAlert(lake: { readonly item: string; readonly name: string }, feed: StockingFeed | null, ms: number,
+export function newStockAlert(lake: { readonly item: string; readonly name: string; readonly closed?: readonly ClosedSpan[] | null }, feed: StockingFeed | null, ms: number,
                               before: StockAlert | null = null): StockAlert {
   const since = bcDay(ms), shown = feed ? visitsOf(feed, lake.item, nth(since)).map((v) => v.visit) : [];
-  return { item: lake.item, name: lake.name, on: true, since, last: before?.last ?? null, missing: false,
+  return { item: lake.item, name: lake.name, on: true, since, last: before?.last ?? null, missing: false, closed: lake.closed ?? before?.closed ?? null,
            known: [...shown, ...(before?.known ?? []).filter((k) => !shown.some((v) => same(v, k)))] };
 }
 
@@ -78,7 +83,8 @@ export function checkStockAlerts(alerts: readonly StockAlert[], feed: StockingFe
       return i < 0;
     });
     const rows = fresh.filter(({ visit, rows: r }) => today - nth(visit[0]) <= TELL_DAYS && r.every((x) => x[5] >= a.since)).flatMap((v) => v.rows);
-    if (rows.length) news.push({ item: a.item, name: a.name, called: feed.lakes[a.item]!.called ?? null, rows });
+    if (rows.length) news.push({ item: a.item, name: a.name, called: feed.lakes[a.item]!.called ?? null, rows,
+                              closed: a.closed && closedLine(a.closed, bcFields(ms)), unsure: a.closed === null });
     return { ...a, missing: false, last: rows[0]?.[0] ?? a.last,
              known: [...now.map((v) => v.visit), ...left.filter((k) => today - nth(k[0]) <= KNOWN_DAYS)] };
   });
@@ -102,24 +108,25 @@ export const STOCK_ALERT_WORDS = {
     likelyTitle: (name: string) => `${name} was most likely stocked`,
     titleMany: (n: number) => `${n} of your lakes were stocked`,
     day: (day: string, fish: string) => `${day}: ${fish}.`,
-    lake: (name: string, day: string) => `${name}, ${day}.`,
-    likelyLake: (name: string, day: string) => `${name} (not confirmed), ${day}.`,
+    lake: (name: string, day: string, closed: string | null) => `${name}, ${day}.${closed ? ` ${closed}.` : ""}`,
+    likelyLake: (name: string, day: string, closed: string | null) => `${name} (not confirmed), ${day}.${closed ? ` ${closed}.` : ""}`,
   },
 } as const;
 
 /** "Jun 12": never older than `TELL_DAYS`, so no year */
 const shortDay = (d: string) => `${STOCK_MONTHS[+d.slice(5, 7) - 1]} ${+d.slice(8)}`;
 
-/** One notice for everything one check found: a lake with its fish, or the lakes by name. */
+/** One notice for everything one check found: a lake with its fish, or the lakes by name. A lake that is closed now says so. */
 export function stockNotice(news: readonly StockNews[]): { title: string; body: string } {
-  const W = STOCK_ALERT_WORDS.notice, one = news[0]!;
+  const W = STOCK_ALERT_WORDS.notice, one = news[0]!, check = news.some((n) => n.unsure) ? [STOCK_CLOSED_WORDS.check] : [];
   if (news.length > 1)
-    return { title: W.titleMany(news.length), body: news.map((n) => (n.called ? W.likelyLake : W.lake)(n.name, shortDay(n.rows[0]![0]))).join(" ") };
+    return { title: W.titleMany(news.length), body: [...news.map((n) => (n.called ? W.likelyLake : W.lake)(n.name, shortDay(n.rows[0]![0]), n.closed)), ...check].join(" ") };
   const days = [...new Set(one.rows.map((r) => r[0]))];
   return {
     title: (one.called ? W.likelyTitle : W.title)(one.name),
-    body: [...days.map((d) => W.day(shortDay(d), stockLines(one.rows.filter((r) => r[0] === d)).map((l) => l.short).join("; "))),
-           ...(one.called ? [STOCKING_WORDS.likely(one.called)] : [])].join(" "),
+    // the closure first: a phone may cut a long notice
+    body: [...(one.closed ? [`${one.closed}.`] : []), ...days.map((d) => W.day(shortDay(d), stockLines(one.rows.filter((r) => r[0] === d)).map((l) => l.short).join("; "))),
+           ...(one.called ? [STOCKING_WORDS.likely(one.called)] : []), ...check].join(" "),
   };
 }
 
@@ -135,5 +142,5 @@ export function readStockAlert(x: unknown): StockAlert | null {
   const a = x as Partial<StockAlert> | null;
   if (!a || typeof a.item !== "string" || typeof a.name !== "string" || typeof a.since !== "string") return null;
   return { item: a.item, name: a.name, on: a.on === true, since: a.since, known: Array.isArray(a.known) ? a.known.filter(isVisit) : [],
-           last: typeof a.last === "string" ? a.last : null, missing: a.missing === true };
+           last: typeof a.last === "string" ? a.last : null, missing: a.missing === true, closed: readClosedYear(a.closed) };
 }
