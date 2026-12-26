@@ -1,10 +1,10 @@
 # T1985 — The text for Google says first that a water is closed to most adults
 
-Status: IN PROGRESS — built, in its pull request
+Status: DONE — merged 2026-12-25 (564ac783740, PR 1397)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1985 | The text for Google says first that a water is closed to most adults | IN PROGRESS | — | the pull request |
+| T1985 | The text for Google says first that a water is closed to most adults | DONE | 564ac783740 | — |
 
 Release: this release
 Affects: web app
