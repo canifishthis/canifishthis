@@ -83,10 +83,10 @@ function useFolded(): boolean {
   return (PixelRatio.getFontScale() || 1) >= FOLD_AT || narrow;
 }
 
-/** a row's one label, its texts in payload order (contract 2.8): name, label, tag, sub, lines, quiet, band text, date — each
- *  text a pause of its own (". " between, a text's own closing stop kept) */
-const rowLabel = (r: KeepRowVM, band: readonly string[]) =>
-  keepRowLabel([r.name, r.label, r.tag, r.sub, ...r.lines, ...r.quiet, ...band, r.date]);
+/** a row's one label, its texts in payload order (contract 2.8): name, label, tag, its group's word and date, sub, lines, quiet, band
+ *  text, date — each text a pause of its own (". " between, a text's own closing stop kept) */
+const rowLabel = (r: KeepRowVM, state: readonly string[], band: readonly string[]) =>
+  keepRowLabel([r.name, r.label, r.tag, ...state, r.sub, ...r.lines, ...r.quiet, ...band, r.date]);
 
 /** The label ("Hatchery only") as a strong `Badge`, or (`outline`) a quiet one: one size, no fill (T1395). The word is the
  *  payload's, drawn as is (the badge sets it in capitals; the printed word keeps its `kicker:badge` anchor). */
@@ -148,10 +148,13 @@ function Tile({ pic, mark, faded, palette }: { pic: KeepPic | null; mark: { s: s
  *  whose picture opens a sheet IS the press (build spec P: "Opened from a row press"), named by its one label (contract
  *  2.8, N's golden), so the label holds only the press's own words (a11y: no label over text outside a press); a row
  *  that opens nothing carries no label and its texts read one by one. */
-function RowBody({ r, palette, faded, mark, first, under, band, testID }: {
+function RowBody({ r, palette, faded, mark, first, under, state = [], band, testID }: {
   r: KeepRowVM; palette: Palette; faded: boolean; mark: { s: string; colour: string } | null; first: boolean;
   /** (large text) the band's words, drawn as bold lines under this row, with their date */
-  under: readonly KeepBandVM[]; band: readonly string[]; testID: string }) {
+  under: readonly KeepBandVM[];
+  /** (T2013) the word of a release or closed group and its date, said by EVERY row of it, right after the fish: each row is a press of its
+   *  own, and a closed fish that did not say so was heard as "30 cm or more to keep" */
+  state?: readonly string[]; band: readonly string[]; testID: string }) {
   // (T2011) in a narrow window the words go under the picture too: beside it "Cutthroat" has 50 px
   const flexDirection = useNarrowWindow() ? "column" : "row";
   const style = { flexDirection, columnGap: 6, paddingVertical: 4, paddingLeft: 4, minHeight: 44,
@@ -187,13 +190,13 @@ function RowBody({ r, palette, faded, mark, first, under, band, testID }: {
       <View testID={`${testID}:line`} style={line}>
         <RegsPress testID={`${testID}:id`} accessibilityRole="button" accessibilityLabel={r.pic.label} box={{ w: TILE.w, h: minHeight }}
                    onPress={r.pic.onPress} style={own}>{tile}</RegsPress>
-        <RegsPress testID={testID} accessibilityRole="button" accessibilityLabel={r.a11y ?? rowLabel(r, band)} box={{ w: 44, h: minHeight }}
+        <RegsPress testID={testID} accessibilityRole="button" accessibilityLabel={r.a11y ?? rowLabel(r, state, band)} box={{ w: 44, h: minHeight }}
                    onPress={r.open} style={{ ...own, ...(flexDirection === "row" ? { flex: 1 } : {}), minWidth: 0, flexDirection }}>{words}</RegsPress>
       </View>
     );
   }
   return r.pic?.onPress ? (
-    <RegsPress testID={testID} accessibilityRole="button" accessibilityLabel={r.a11y ?? rowLabel(r, band)} box={{ w: TILE.w, h: 44 }}
+    <RegsPress testID={testID} accessibilityRole="button" accessibilityLabel={r.a11y ?? rowLabel(r, state, band)} box={{ w: TILE.w, h: 44 }}
                onPress={r.pic.onPress} style={style}>{tile}{words}</RegsPress>
   ) : <View testID={testID} style={style}>{tile}{words}</View>;
 }
@@ -364,7 +367,7 @@ export function ShutGroup({ kind, head, date, rows, palette, testID = `keep-${ki
         <View style={{ flex: 1, minWidth: 0 }}>
           {rows.map((r, k) => (
             <Row key={r.key} r={r} palette={palette} faded mark={mark ? { s: mark, colour } : null} first={k === 0} testID="keep-row" under={[]}
-                 band={k === 0 ? [head, ...(date ? [date] : [])] : []} />
+                 state={[head, ...(date ? [date] : [])]} band={[]} />
           ))}
         </View>
         {!folded && (

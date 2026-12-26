@@ -258,7 +258,8 @@ export function troutOf(inp: RegsInputs, day: Day, today: Day): TroutVM | TroutR
         key: r.key, fish: r.fish, name: r.name, origin: r.origin, label: r.label, split: r.split, tag: r.tag ?? null, sub: r.sub,
         lines: r.lines, quiet: r.quiet, stamps, src: r.src, sheet: r.sheet, coming: d?.sheet[r.key] ?? [], date,
         // (T907) the tributary tag where it is drawn: beside the name, after its badges, before the sub
-        a11y: a11yOf([r.name, r.origin, r.label, r.tag, r.sub, ...r.lines, ...r.quiet, by?.text, nest?.text, date ?? by?.date]),
+        // (T2013) then, in a release or closed box, its word and date: each row says them, for each is heard alone
+        a11y: a11yOf([r.name, r.origin, r.label, r.tag, ...(x.kind === "keep" ? [] : [x.head, d?.box[String(b)]]), r.sub, ...r.lines, ...r.quiet, by?.text, nest?.text, date ?? by?.date]),
       };
     });
     return { kind: x.kind, head: x.head, label: x.label, strip: x.strip, possession: x.possession, tag: x.tag, date: d?.box[String(b)] ?? null, rows, bands, inner };

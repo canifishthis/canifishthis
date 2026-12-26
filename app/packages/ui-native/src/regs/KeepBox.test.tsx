@@ -220,8 +220,21 @@ describe("(T829) <ShutGroup>: the release and closed groups under the box", () =
     expect(getComputedStyle(within(g).getByTestId("keep-look")).opacity).toBe("0.6");
     const last = within(g).getAllByTestId("keep-row")[1]!;
     expect([within(last).queryByTestId("keep-look"), last.textContent]).toEqual([null, "✕Eulachon closed all year: No fishing for eulachon"]);
-    // the column word and its date are the first row's label's end, never the mark
-    expect(within(g).getAllByRole("button")[0]!.getAttribute("aria-label")).toBe("Chinook. Sizes (DFO): chinook 30 cm or more to keep. Closed. reopens Nov 1");
+    expect(within(g).getAllByRole("button")[0]!.getAttribute("aria-label")).toBe("Chinook. Closed. reopens Nov 1. Sizes (DFO): chinook 30 cm or more to keep");
+  });
+
+  it("(T2013) EVERY fish of the group says the group's word and date right after its name, never the mark", () => {
+    const size = (x: string) => ({ quiet: [`Sizes (DFO): ${x} 30 cm or more to keep`] });
+    const heard = () => screen.getAllByRole("button").map((e) => e.getAttribute("aria-label"));
+    render(<ShutGroup kind="closed" head="Closed" date="reopens Nov 1" rows={[row("CO", "Coho", size("coho")), row("SK", "Sockeye", size("sockeye"))]} palette={LIGHT} />);
+    expect(heard()).toEqual(["Coho. Closed. reopens Nov 1. Sizes (DFO): coho 30 cm or more to keep",
+                             "Sockeye. Closed. reopens Nov 1. Sizes (DFO): sockeye 30 cm or more to keep"]);
+    cleanup();
+    render(<ShutGroup kind="release" head="Release" rows={[row("CO", "Coho"), row("CM", "Chum")]} palette={LIGHT} />);
+    expect(heard()).toEqual(["Coho. Release", "Chum. Release"]);
+    cleanup();
+    render(<ShutGroup kind="other" head="Check DFO" rows={[row("CO", "Coho"), row("CM", "Chum")]} palette={LIGHT} />);
+    expect(heard()).toEqual(["Coho. Check DFO", "Chum. Check DFO"]);
   });
 
   it("release: ↩ and the release colour; other (\"Check DFO\"): no mark, the quiet colour", () => {
