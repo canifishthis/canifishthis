@@ -51,3 +51,30 @@ it("Level stays chosen when a computer's window becomes narrower than the split,
       .toEqual({ split, level: "true", flow: "false" });
   }
 }, 60_000);
+
+it("what is opened or folded on Facts stays so, and the Rules page is the same page", async () => {
+  const at = (view: "regs" | "info") => reduce(HOME, openWater({ item: "gnis:8634" as ItemId, part: 1, view }));
+  act(() => size(1440));
+  const facts = render(app(1440, at("info")));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Fish runs here" })).not.toBeNull(), { timeout: 20_000 });
+  const runs = () => screen.getByRole("button", { name: "Fish runs here" }).getAttribute("aria-expanded");
+  fireEvent.click(screen.getByRole("button", { name: "Fish runs here" }));
+  await settle();
+  expect(runs()).toBe("false");
+  act(() => size(1152));
+  facts.rerender(app(1152, at("info")));
+  await settle();
+  expect([screen.queryByTestId("desk-map"), runs()]).toEqual([null, "false"]);
+  cleanup();
+
+  act(() => size(1440));
+  const rules = render(app(1440, at("regs")));
+  const words = () => screen.getByTestId("regs-scroll").querySelector("[dir=auto]");
+  await waitFor(() => expect(words()).not.toBeNull(), { timeout: 20_000 });
+  await settle();
+  const first = words();
+  act(() => size(1152));
+  rules.rerender(app(1152, at("regs")));
+  await settle();
+  expect([screen.queryByTestId("desk-map"), words() === first]).toEqual([null, true]);
+}, 60_000);

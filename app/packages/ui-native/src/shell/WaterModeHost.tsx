@@ -206,10 +206,13 @@ function MapFrame({ bare, children, ...p }: ComponentProps<typeof WaterMap> & { 
  * (`LayoutWidthContext`); what belongs to the window (sheets, the header's ground) reads the window's (`WindowWidthContext`).
  * A link to the Map view shows the Rules beside the map. Swipes between views are off: a desktop has a mouse.
  * ONE TREE AT EVERY WIDTH: narrower than a desktop (`split` null) the same card pane fills the window and only the map pane is
- * absent, so a window resized, zoomed or turned across 1280 px keeps the card's chosen gauge, its Level and its open sheet.
+ * absent, so a window resized, zoomed or turned across 1280 px keeps the card's chosen gauge, its Level and what is open on it.
  */
 function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody> & { window: number; split: DeskSplitShape | null; ctx: WaterViews }) {
   const placeShown = useContext(WaterPlaceShownContext);
+  // switched off, never absent: a view wraps its body in the swipe it is given, so an absent one would make the body again
+  const noSwipe = useMemo(() => ctx.swipe && { ...ctx.swipe, enabled: false }, [ctx.swipe]);
+  const noBodySwipe = useMemo(() => ctx.bodySwipe && { ...ctx.bodySwipe, enabled: false }, [ctx.bodySwipe]);
   // (T1687) "Other parts of this water have different rules": the map is already beside the card, so a press opens its list
   // there and the card stays on the tab it is on; each press asks again, so a list the reader closed opens. The ask is spent when
   // the frame moves on (a step, a picked row, another water): the next part starts with its list shut. It counts from 2, so it is
@@ -221,7 +224,7 @@ function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody
   const cardView = split && p.frame.view === "map" ? "regs" : p.frame.view;
   const card = split ? deskCardWidth(window, split) : window;
   const mapW = window - card;
-  const cardCtx = !split ? ctx : { ...ctx, views: ctx.views.filter((v) => v !== "map"), on: cardView, swipe: null, bodySwipe: null,
+  const cardCtx = !split ? ctx : { ...ctx, views: ctx.views.filter((v) => v !== "map"), on: cardView, swipe: noSwipe, bodySwipe: noBodySwipe,
                     ...(ctx.onParts ? { onParts: () => setAsked((a) => ({ at: here, n: a.n + 1 })) } : {}) };
   const mapCtx = { ...ctx, swipe: null, bodySwipe: null };
   const cardPane = (

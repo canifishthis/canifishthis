@@ -46,7 +46,9 @@ Phones and tablets are unchanged: only the desktop class splits, and only a wate
 
 - One tree at every width (2026-12-25, bug hunt r97-desk-2): narrower than 1280 px the same card pane fills the window and only the map
   pane is absent. Before, a page zoomed to 125 % or a big tablet turned in its browser made the card again: Level went back to Flow, the
-  chosen gauge changed, and an open fish or day picker closed. The list of parts is on the map pane, so it still closes with it.
+  chosen gauge changed, and an open fish or day picker closed. The card's swipe is switched off in the split, never absent, for the same
+  reason. Still so: the list of parts closes with the map pane; where a page goes from one column to two (900 px of its own width), the
+  Conditions list "gauges used for this estimate" folds and Facts with a map beside it starts at its top.
 
 ## Left
 
@@ -61,7 +63,8 @@ Phones and tablets are unchanged: only the desktop class splits, and only a wate
 
 - `T1630.desk-split.test.tsx`: the shape (desktop only, a water with a Map), the widths, a pane's class vs the window's, and the card
   pane's header plain in a desktop window (fails with the header reading the pane's class).
-- `T1630.one-tree.shell.test.tsx`: Level stays chosen from 1440 px to 1152 px and back.
+- `T1630.one-tree.shell.test.tsx`: Level stays chosen from 1440 px to 1152 px and back; a folded Facts list stays folded; the Rules page
+  is not made again.
 - Shots of the pick at 1280 and 1440 on staging data.
 
 ## Owner
