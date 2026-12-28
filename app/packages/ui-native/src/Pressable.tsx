@@ -10,12 +10,12 @@ import { Selectable } from "./Text";
 import { spaceKey, type KeyPress } from "./spaceKey";
 
 /** Do a press's words leave with a copied page? A browser copies a page; a phone's long press is the press's own. */
-const PAGE_COPIES = Platform.select({ web: true, default: false });
+const pageCopies = () => Platform.select({ web: true, default: false });
 
 export type AppPressableProps = PressableProps & { /** (T2081) its words are facts of the page, copied with it on the web */ readonly copies?: boolean | undefined };
 
 export const Pressable: ForwardRefExoticComponent<AppPressableProps & RefAttributes<ViewInstance>> = forwardRef<ViewInstance, AppPressableProps>(function Pressable({ children, copies = false, ...p }, ref) {
-  const selectable = copies && PAGE_COPIES;
+  const selectable = copies && pageCopies();
   const q = p as { onPress?: ((e: unknown) => void) | null; onKeyDown?: (e: KeyPress) => void };
   const keys = spaceKey({ role: p.role ?? p.accessibilityRole, disabled: p.disabled === true, onPress: q.onPress ?? null, onKeyDown: q.onKeyDown }) as Partial<PressableProps>;
   return (
