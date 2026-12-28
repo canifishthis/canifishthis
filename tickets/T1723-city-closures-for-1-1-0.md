@@ -108,7 +108,7 @@ A second agent opened every source and read the code (2026-12-22). From it: Mara
 - [x] 2026-12-22 — q-city-5, Sardis Pond: "a", which is "A: Keep the province's rule and add a note about the city's ages", no note.
 - [x] 2026-12-23 — How does Sardis Pond show the city's rules? Shown three built looks. He wrote: "it should close the same way yout accompanied does
   we dont even need city one here i dont think"
-- [ ] 2026-12-28 — Two creeks with no name, each partly inside a Chilliwack nature area and too short to split at its line (Great Blue Heron:
-  181 m, 102 m outside; Peach Creek Spawning Channels: 147 m, 111 m outside). NOT HIS ANSWER YET: he slept and had asked not to be waited for, so Claude
-  picked "all inside" for him, as he did at Creston (T1656). Two `whole` rows in `area_edge_calls.json` by their two ends; no limit changed. He must confirm or change it before
-  production (all outside, or split at the line, needs a code change and a new atlas).
+- [x] 2026-12-28 — "Are two short creeks near Chilliwack okay as 'No Fishing' all the way?" (no name, each partly inside a nature area and too
+  short to split at its line: Great Blue Heron, 181 m, 102 m outside; Peach Creek Spawning Channels, 147 m, 111 m outside): "Yes". Claude had
+  picked it for him in the night, as at Creston (T1656). Two `whole` rows in `area_edge_calls.json` by their two ends; no limit changed. Their
+  notes there still say "not his answer": the file is an input of the atlas, so a changed word asks for a new atlas. Correct them with the next one.
