@@ -1,0 +1,17 @@
+# mac-1-1-0-thread: the Mac's 1.1.0 log from 2026-12-27 on (goes on from mac-1-1-0.md, which is over the 60-line limit of --note)
+## 2026-12-27, 21:00 MST: the dry run again, on the new build commit (Mac, a new chat: the project thread). THE BUILD IS NOT STARTED
+The old Mac chat was idle since 12-26 03:32, nothing running, nothing half done in ../mac-data. This thread goes on from here.
+- **The build commit is now 8b0048516** (it replaces b11ed36e5 on the other pages), merged into `data/1-1-0` as **aa3ed4623**, which keeps f6ae8a985 (fish records
+  pin) and 1e5f70f27 (timing.json). `mini_release --check` passes (61 files). Local way back: branch backup/data-1-1-0-before-8b0048516.
+- **Backup on GitHub: branch `claude/project-thread-g7wpiy` = aa3ed4623**, no pull request. Not under the name data/1-1-0: this thread may push only to its own branch.
+- **The three faults are gone.** On the old chat's scratch copy: verdicts, answers (2,211 keys), card check (0 problems in 5,793 trout tables) and store all pass.
+  "Kept 1 at a lake?": the same 11 sentences, on the same number of places, as before the fix; none gone, none new.
+- **Release step: stops at the access tags check, as it must on the old map.** "909 parts carry the reserve tag, the T1647 estimate is 1200". 909 is what the old
+  shapes shipped (check.py says so); the copy has the old map without the federal reserves. The guard was not skipped or changed.
+  So NOT TRIED on real data: everything after that check, the `core` size too (limit 1,650,000). The mini release does go through the whole release step.
+- To get that far the copy got what only a new build writes: `basin_member.inside_km2` (a stand-in, = area_km2), `regulated`, `cut_place.n`, `other_name` by its own
+  code (265 rows, 258 waters on the old map; expected 272 and 264), an empty `designation_by_law`. Made again in scratch by their own commands: depth lines (498 sheets, 8 min),
+  water facts (2.5 min). `water-parks` 3,386 bytes (limit 10,000).
+- Step 5's check against main (14d7d95a5): prints nothing, so main needs no merge now. NOT done yet: step 4 of the build steps.
+- GitHub code scanning: C/C++ taken off on Dawson's word (12-27), the other languages kept, read back.
+- NEXT: Dawson's yes for the build, then mac-build-steps.md from step 4.
