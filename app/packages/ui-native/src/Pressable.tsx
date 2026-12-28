@@ -1,20 +1,28 @@
 /**
  * (T342) THE APP'S PRESSABLE: React Native's, with its words never selectable — a tap target's long-press keeps its own
- * meaning inside a pane whose reading text is (`Text.tsx`). (T1736) On the web Space presses it whatever its role (`spaceKey`). Every ui-native component takes `Pressable` from here.
+ * meaning inside a pane whose reading text is (`Text.tsx`). (T2081) `copies`: words that state a
+ * rule, a day or an access fact are selectable on the web, so a copied page keeps them; the phones are as before.
+ * (T1736) On the web Space presses it whatever its role (`spaceKey`). Every ui-native component takes `Pressable` from here.
  */
 import { forwardRef, type ForwardRefExoticComponent, type RefAttributes } from "react";
-import { Pressable as RNPressable, type PressableProps, type ViewInstance } from "react-native";
+import { Platform, Pressable as RNPressable, type PressableProps, type ViewInstance } from "react-native";
 import { Selectable } from "./Text";
 import { spaceKey, type KeyPress } from "./spaceKey";
 
-export const Pressable: ForwardRefExoticComponent<PressableProps & RefAttributes<ViewInstance>> = forwardRef<ViewInstance, PressableProps>(function Pressable({ children, ...p }, ref) {
+/** Do a press's words leave with a copied page? A browser copies a page; a phone's long press is the press's own. */
+const PAGE_COPIES = Platform.select({ web: true, default: false });
+
+export type AppPressableProps = PressableProps & { /** (T2081) its words are facts of the page, copied with it on the web */ readonly copies?: boolean | undefined };
+
+export const Pressable: ForwardRefExoticComponent<AppPressableProps & RefAttributes<ViewInstance>> = forwardRef<ViewInstance, AppPressableProps>(function Pressable({ children, copies = false, ...p }, ref) {
+  const selectable = copies && PAGE_COPIES;
   const q = p as { onPress?: ((e: unknown) => void) | null; onKeyDown?: (e: KeyPress) => void };
   const keys = spaceKey({ role: p.role ?? p.accessibilityRole, disabled: p.disabled === true, onPress: q.onPress ?? null, onKeyDown: q.onKeyDown }) as Partial<PressableProps>;
   return (
     <RNPressable ref={ref} {...p} {...keys}>
       {typeof children === "function"
-        ? (s) => <Selectable on={false}>{children(s)}</Selectable>
-        : <Selectable on={false}>{children}</Selectable>}
+        ? (s) => <Selectable on={selectable}>{children(s)}</Selectable>
+        : <Selectable on={selectable}>{children}</Selectable>}
     </RNPressable>
   );
 });

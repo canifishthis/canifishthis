@@ -5,11 +5,11 @@
  * -checked) are the caller's, as on any Pressable. No logic.
  */
 import { forwardRef, type ForwardRefExoticComponent, type RefAttributes } from "react";
-import { type PressableProps, type ViewInstance } from "react-native";
-import { Pressable } from "../Pressable";
+import { type ViewInstance } from "react-native";
+import { Pressable, type AppPressableProps } from "../Pressable";
 import { hitProps, type HitBox, type Insets } from "./hit";
 
-export type RegsPressProps = Omit<PressableProps, "hitSlop"> & {
+export type RegsPressProps = Omit<AppPressableProps, "hitSlop"> & {
   readonly box: HitBox;
   /** (T1004) an explicit slop instead of the one that grows the box to 44 × 44: only for a press whose neighbours leave no room (`SHORT_PRESS`, a11yAudit) */
   readonly slop?: Insets;

@@ -32,6 +32,8 @@ describe("T54/T367: the access strips on the Regulations page", () => {
     render(<RegsScreen troutSources={TEST_TROUT_SOURCES} sources={TEST_SOURCES} page={page} palette={LIGHT} actions={NOOP} onDate={() => {}} access={legacy([{ area: COQ, share: 1 }])} />);
     const banner = screen.getByTestId("access-banner");
     expect(screen.getByTestId("access-title").textContent).toBe("No public access · Coquitlam Watershed");
+    // (T2081) a page copied in a browser keeps the line
+    expect(getComputedStyle(screen.getByTestId("access-title")).userSelect).toBe("text");
     // (T405) its name starts with its line as drawn (WCAG 2.5.3), then the sentence
     expect(banner.getAttribute("aria-label")).toBe("No public access · Coquitlam Watershed. All of this part of the water is in "
       + "Coquitlam Watershed. That land is closed to the public. The fishing rules below do not give you the right to enter that land.");
