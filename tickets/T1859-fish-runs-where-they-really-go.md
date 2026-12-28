@@ -31,6 +31,12 @@ Source: the bug hunt, confirmed by the owner on the findings page on 2026-12-24 
   a stream with a DFO survey of the fish and no Foundation run of it now take the run of the area the stream lies in (over half its length, never on
   a river `drop_river_spill` took the run off) or, for sockeye, of the first lake area it comes to; where DFO and the Foundation both name the run
   (early summer, late), only the same one. A neighbour's run stays away.
+- `edge_only` (2026-12-28): a run with one section on a river, or under 2 % of it, where the other runs of its fish have ten times more, leaves it:
+  early Stikine chinook the Iskut, North Thompson chinook the Bonaparte, Bulkley sockeye Babine Lake. Not where it holds the river's mouth or a whole
+  tributary: the upper Fraser's chinook hold all of Isaac River, so they stay on the Cariboo and the Quesnel.
+- A DFO survey filed under another code than the FWA's (Slesse, Tamihi, Sweltzer) finds its stream by name, within 15 km of the site: 45 more records.
+- A lake is an area's own when half of the streams into it are: Takla, Owikeno, Long and Nitinat Lake say "Spawns in this watershed". Their middle
+  point lies on land, outside the area.
 - The build report names each run that lost sections (`psf_sections_spilt_by_river`) and counts the waters with no distance.
 
 ## Checked
@@ -41,8 +47,8 @@ Source: the bug hunt, confirmed by the owner on the findings page on 2026-12-24 
 - Not checked here: the real build. The cloud has no copy of the Foundation's areas.
 
 - `runs_dfo_saw`, on rc.2's own river base, with the areas read back from the feed of December 21 (not the Foundation's drawings; for small creeks
-  the nearest stream's area): about 200 sockeye waters get their lake's run on some or all of their pieces, about 500 others their area's coho,
-  chum, pink or chinook. No run is lost; the Quesnel, Nechako, Stuart and Babine rivers list the same runs as before.
+  the nearest stream's area): about 220 sockeye waters get their lake's run on some or all of their pieces, about 520 others their area's coho,
+  chum, pink or chinook. No run is lost whole; the Quesnel, Nechako and Stuart rivers list the same runs as before.
   Of the 105 runs (80 waters) that DFO's surveys spoke for, 72 are back, 2 have the right area's instead, and 31 stay away: neighbours' (Nanaimo and
   Stave chinook, Squamish chum), or not settled without the real areas. Raft River, Hemp and Tagetochlain Creek stay without: DFO calls their sockeye
   "summer", the Foundation's run is "early summer".
@@ -57,6 +63,7 @@ The same again after `runs_dfo_saw` is merged: first with upload off (the report
 ## Owner
 - [x] 2026-12-28 — Keep a Foundation run wherever DFO has seen that salmon? "yes we ant to do that but maybe we shoul dgo through all the run timing
   info and make sure it all matches the location it is supposed to ?"
+- [x] 2026-12-28 — Which of the other mistakes to fix as well (runs on another run's river, missing DFO surveys, the lakes' words)? "All three".
 - [x] 2026-12-24 — Are these bugs? Yes to both, on the findings page. His note on r22-fish-1: "We should double check all the psf and dfo run code for
   correctness too".
 - [x] 2026-12-24 — May the small ponds, and the creeks below them, go from the Runs map? His pick on the findings page (q-words-85): A, take the

@@ -163,13 +163,10 @@ def test_only_the_run_dfo_names(monkeypatch):
 def test_a_bent_lake_is_the_areas_by_its_streams(monkeypatch):
     """The middle of Owikeno Lake lies on a shore outside the area. The nearest area below would be the outflow's."""
     a = _lake_with_creeks()
-    areas = {7: {201, 202, 301, 302}, 8: {10}}
+    areas = {7: {301, 302}, 8: {10}}
     got, _ = _bound(monkeypatch, a, [_psf(7, "Owikeno"), _psf(8, "Wannock")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1])], areas)
-    assert got[102] == set(), "an area with no lake in it is no lake's sockeye"
-    a.sids.append(501)
-    a.lake.add(501)
-    a.wsc[501], a.down[501], a.names[501], a.point[501], a.order[501] = INFLOWS[2], [202], frozenset(), (0.0, 0.0), 0
-    areas[7].add(501)
+    assert got[102] == set(), "one of three streams: not its lake, and an area with no lake in it is no lake's sockeye"
+    areas[7] |= {201, 202}
     got, _ = _bound(monkeypatch, a, [_psf(7, "Owikeno"), _psf(8, "Wannock")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1])], areas)
     assert got[102] == {("psf:7", "spawning")}
 
@@ -241,6 +238,78 @@ def test_only_sockeye_follow_the_lake(monkeypatch):
 
 def test_two_streams_do_not_make_a_lake_an_areas():
     a = _lake_with_creeks()
-    up = {LAKE: [101, 201, 301]}
-    assert B.lake_held(LAKE, {201, 301}, a, up) and not B.lake_held(LAKE, {301}, a, up)
-    assert not B.lake_held(LAKE, {101, 201}, a, {LAKE: [101, 201]})
+    up = B.lake_inflows(a)
+    assert up == {LAKE: [101, 201, 301]}
+    assert B.with_its_lakes({201, 301}, up) == {201, 301, LAKE} and B.with_its_lakes({301}, up) == {301}
+    a.order[101] = 2
+    assert B.lake_inflows(a) == {}
+
+
+def test_a_lake_whose_middle_is_on_land_says_spawning(monkeypatch):
+    """Takla, Owikeno, Long and Nitinat Lake said "Passes through here"."""
+    a = _lake_with_creeks()
+    got, _ = _bound(monkeypatch, a, [_psf(7, "Nitinat", "Coho")], [], {7: {101, 102, 201, 202, 301, 302}})
+    assert got[LAKE] == {("psf:7", "spawning")} and got[10] == {("psf:7", "passage")}
+
+
+def test_a_run_that_only_passed_spawns_where_dfo_saw_it(monkeypatch):
+    """The Washwash: its top is in the area, so the run passed down the river DFO counts it in."""
+    a = _lake_with_creeks()
+    a.names[102] = frozenset({"other name"})
+    got, _ = _bound(monkeypatch, a, [_psf(7, "Owikeno")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1])], {7: {LAKE, 10, 102}})
+    assert got[101] == {("psf:7", "spawning")}
+
+
+def test_a_run_of_another_name_on_its_way_does_not_stand_in(monkeypatch):
+    """The Adams: the early summer run passes, and DFO counts the late one in the river."""
+    a = _lake_with_creeks()
+    a.names[102] = frozenset({"other name"})
+    got, _ = _bound(monkeypatch, a, [_psf(7, "Shuswap-Late"), _psf(8, "Adams-Early Summer")],
+                    [_dfo(1, "SCOTCH CREEK", INFLOWS[1], label="late")], {7: {LAKE, 10}, 8: {102}})
+    assert got[101] == {("psf:7", "spawning"), ("psf:8", "passage")}
+
+
+def _edge(top, others, extra=()):
+    """`_two_rivers` with the east river another run's from its section `others` up, and `top` sections of it the first run's,
+    on a side branch (sids 3000..) that joins it at section 250."""
+    a, own = _two_rivers(0)
+    side = f"{EAST}-800000"
+    for i in range(top):
+        a.sids.append(3000 + i)
+        a.order[3000 + i], a.wsc[3000 + i], a.blk[3000 + i] = 3, side, "S"
+        a.m0[3000 + i], a.m1[3000 + i], a.length_m[3000 + i] = i, i + 1, 1
+        a.down[3000 + i] = [2999 + i] if i else [1250]
+    a.point.update({s: (0.0, 0.0) for s in a.sids})
+    return a, own | {3000 + i for i in range(top)} | set(extra), {1000 + i for i in range(others, 300)}
+
+
+def test_a_run_with_an_edge_on_anothers_river_does_not_go_down_it(monkeypatch):
+    """The early Stikine chinook had one section above the Iskut, which is the late run's."""
+    two = [_psf(7, "Early", "Chinook"), _psf(8, "Late", "Chinook")]
+    down = {s for s in range(1000, 1251)}
+
+    def early(top, others, extra=(), runs=two):
+        a, mine, theirs = _edge(top, others, extra)
+        got, _ = _bound(monkeypatch, a, runs, [], {7: mine, 8: theirs})
+        return {s for s in down if any(k == "psf:7" for k, _ in got.get(s, ()))}
+    assert early(4, 0) == set()
+    # a whole tributary is the run's own water (Isaac River, above the Quesnel)
+    assert early(12, 0) == down
+    # a river whose mouth it holds
+    assert early(4, 0, extra=[1000]) == down
+
+
+def test_dfos_other_code_for_a_stream_finds_it_by_name_and_place(monkeypatch):
+    """NuSEDS has another code for Slesse Creek than the FWA."""
+    import dataclasses
+    a = _lake_with_creeks()
+    a.point.update({201: (-121.0, 49.0), 202: (-121.0, 49.1), 400: (-121.0, 49.5)})
+    a.names[400] = frozenset({"eagle river"})
+
+    def seen(name, lat, code="100-999999"):
+        r = dataclasses.replace(_dfo(1, name, code, "Coho"), lon=-121.0, lat=lat)
+        monkeypatch.setattr(B, "in_polygons", lambda points, polygons: {})
+        return set(B.bind(a, [], [r], {})[0])
+    assert seen("EAGLE RIVER", 49.0) == {201, 202}, "the nearest of two streams of that name, whole"
+    assert seen("EAGLE RIVER", 48.8) == set(), "too far"
+    assert seen("EAGLE RIVER - SHORE", 49.0) == set(), "a beach of the lake is not the river"
