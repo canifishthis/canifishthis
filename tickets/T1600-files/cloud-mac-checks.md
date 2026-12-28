@@ -248,6 +248,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     phone that updates from 1.0.0 with a saved part of the Fraser or the Coquihalla, that part's page says it is saved.
 50. T2020, on a phone: tap My location twice (the map follows you), then switch off "Precise Location" for the app or walk deep into a building. The map stays,
     the dot turns grey and a line says when you were here. Switch it on or go out: the dot is blue again and the line goes.
+51. #1456 (T2039), on an iPhone: refuse the camera, start a new spot with a name, notes and a photo, press Open Settings, turn the camera on, come back.
+    The app asks "You did not finish a spot"; Keep adding opens it as it was, and Discard asks once more.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

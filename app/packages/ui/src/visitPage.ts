@@ -5,7 +5,7 @@
  * RECORD only. The visit's flow is the reading taken on the day, else the day's mean (`dayFlow`), else none: a flow of
  * another day never stands in for it.
  */
-import { leadUpDays, localDate, recordOfOtherDay, standing, CLARITY, isClarity, isRating, RATING, SPOT_DAY_WORDS, SPOT_PAGE_WORDS, visitDateText, visitSummary, visitTable, visitTitle,
+import { isNight, leadUpDays, localDate, recordOfOtherDay, standing, CLARITY, isClarity, isRating, RATING, SPOT_DAY_WORDS, SPOT_PAGE_WORDS, visitDateText, visitSummary, visitTable, visitTitle,
          flowSummary, type VisitSummary, type VisitTable } from "@app/core";
 import { type Units, type ForecastRowVM, type ForecastTile, type DayHorizon, weekdayAbbr } from "@app/core";
 import type { ForecastRowState } from "./forecastRow";
@@ -124,7 +124,7 @@ export function visitPageView(spot: Spot, id: string, now: number, /** (T1458) t
     subtitle: SPOT_PAGE_WORDS.visit.subtitle(spot.waterName, n, all.length),
     stars: starsOf(v.rating), clarity: clarityOf(v.clarity),
     stale: other === null ? null : SPOT_PAGE_WORDS.visit.staleDay(other, now),
-    summary: { ...summary, tileIcons: { air: skyIcon(v.weather?.code ?? null) } },
+    summary: { ...summary, tileIcons: { air: skyIcon(v.weather?.code ?? null, isNight(v.lat, v.lon, v.visitedAt)) } },
     table: visitTable({ visitedAt: v.visitedAt, weather: v.weather, leadUp: v.leadUp ?? null,
                         flowAt: flow?.atHour ? flow.discharge : null,
                         readings: visitReadings(v) }, { hours: other === null, units }),

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { MY_LOCATION } from "@app/core";
 import type { Palette } from "./theme";
 
-export function OpenSettings(_: { palette: Palette; line: string | null | undefined; inset?: number }): ReactNode {
+export function OpenSettings(_: { palette: Palette; line: string | null | undefined; inset?: number; onOpen?: () => void }): ReactNode {
   return null;
 }
 

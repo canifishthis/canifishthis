@@ -71,8 +71,10 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
 - Added 2026-12-26, bug hunt round 107: T2034 a page the browser translated shows the new rule, not the old one.
 - Added 2026-12-26, bug hunt rounds 108 to 111: T2035 a closed day at a saved spot says Closed and is never the best day.
 - Added 2026-12-26, bug hunt round 111: T2036 a visit's weather: only rain is rain, and the box and the table agree.
+- Added 2026-12-26, bug hunt round 111: T2037 a visit at night shows a moon, not a sun.
 - Added 2026-12-26, bug hunt rounds 108 and 109: T2038 a rough place says so when a spot is added; T2060 website words for a blocked location, marks for today.
 - Added 2026-12-26, bug hunt round 114: T2061 a late translation never covers the new rule or price.
+- Added 2026-12-26, bug hunt round 109: T2039 a spot being written is kept when "Open Settings" ends the app.
 - Added 2026-12-26, bug hunt round 115: T2062 on a phone held sideways a river picked in search is drawn beside the list.
 - Added 2026-12-26, bug hunt round 116: T2063 Back in search stops a lake that is still being looked up.
 - Added 2026-12-28, the last confirmed bugs: T2080 a gauge's share picture, T2081 a copied page keeps the day, the access line and the limits.

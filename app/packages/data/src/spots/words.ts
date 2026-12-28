@@ -41,11 +41,12 @@ export function skyWord(code: number | null): string {
 }
 
 /** (T284) The sky as a picture: which of the icon set's sky drawings a day's WMO code takes; null for none. */
-export type SkyIcon = "sun" | "cloudSun" | "cloud" | "cloudRain" | "cloudDrizzle" | "cloudSnow" | "cloudFog" | "cloudStorm";
-export function skyIcon(code: number | null): SkyIcon | null {
+export type SkyIcon = "sun" | "moon" | "cloudSun" | "cloudMoon" | "cloud" | "cloudRain" | "cloudDrizzle" | "cloudSnow" | "cloudFog" | "cloudStorm";
+/** `night` (T2037): the sun is down at that hour, so a clear sky is a moon. A whole day's sky is never at night. */
+export function skyIcon(code: number | null, night = false): SkyIcon | null {
   if (code === null) return null;
-  if (code === 0) return "sun";
-  if (code === 1 || code === 2) return "cloudSun";
+  if (code === 0) return night ? "moon" : "sun";
+  if (code === 1 || code === 2) return night ? "cloudMoon" : "cloudSun";
   if (code === 3) return "cloud";
   if (code === 45 || code === 48) return "cloudFog";
   if (code >= 51 && code <= 57) return "cloudDrizzle";

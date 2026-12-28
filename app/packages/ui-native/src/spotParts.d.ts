@@ -2,5 +2,6 @@
 export { AddSpot } from "./add/AddSpot";
 export { SpotHost } from "./shell/SpotHost";
 export { SpotLinkSheet } from "./spot/SpotLinkSheet";
+export { UnfinishedSpot } from "./spot/UnfinishedSpot";
 export { SpotsScreen } from "./SpotsScreen";
 export declare const SPOTS_HERE: boolean;

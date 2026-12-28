@@ -86,7 +86,7 @@ export function SpotStep({ palette, add, tiles, theme, locate, onNext }: {
                    testID="add-about" style={{ ...field, minHeight: 96, textAlignVertical: "top" }} />
       </Block>
       <View testID="add-parking">
-        <ParkingBlock palette={palette} parking={add.parking} editable notice={notice} title={W.parkingTitle}
+        <ParkingBlock palette={palette} parking={add.parking} editable notice={notice} title={W.parkingTitle} onSettings={add.keep}
                       onHere={locate ? () => {
                         setNotice(null);
                         void add.parkHere().then(setNotice);
