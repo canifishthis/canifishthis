@@ -32,7 +32,7 @@ the map only after the next atlas build (`pipeline build --atlas --promote`).
 | `border_tributary_calls.json` | authored (the owner's pick 2026-11-28, RULINGS T22; T1279 checks the other rivers): the rivers whose out-of-province feeders are their tributaries, by FWA code, each with its reason, source, who and when | hand, from a recorded owner answer | reach run (`reach.border_rivers.load`: the tributary walk's border mouths) |
 | `unmapped_waters.json` | authored | hand (worklist for added lakes) | `check_curated --waters` only |
 | `unplaced_piece_calls.json` | authored | the owner (`accepted`); Claude adds `proposed` rows, read by nothing | reach run (`build.unplaced_gate`, T632: any other unplaced piece stops it) |
-| `area_edge_calls.json` | authored | the owner (`accepted`: `closed` / `open`); Claude adds `proposed` rows, read by nothing | atlas (closure cutter; area-cut gate G6 stops on an uncalled stretch or a stale row, T1199) |
+| `area_edge_calls.json` | authored | the owner (`accepted`: `closed` / `open` / `whole`); Claude adds `proposed` rows, read by nothing | atlas (closure cutter; area-cut gate G6 stops on an uncalled stretch or a stale row, T1199) |
 | `loop_exemptions.json` | authored | the owner (a row per water kept BY NAME, dated) | atlas (the creek-less loop pass, on by default; a listed blue line the atlas lacks stops the build, T1242) |
 
 Hand-edited files are checked by `python -m pipeline.tools.audit.check_curated --waters` (the build's first step). Read as `CURATED.waters.<file stem>`.

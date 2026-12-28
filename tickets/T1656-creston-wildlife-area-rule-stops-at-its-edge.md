@@ -1,6 +1,6 @@
 # T1656 — Creston Valley wildlife area: its bass and perch rule stops at the area's edge
 
-Status: IN PROGRESS — built 2026-12-28, waits for a small atlas build and pictures on the Mac.
+Status: IN PROGRESS — built 2026-12-28, waits for the pictures and the data build.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -45,7 +45,12 @@ Must stay as it is: the Kootenay River and Canal inside the area, which p.36 nam
 
 - [x] 2026-12-28 — Which of the three fixes left for 1.1.0 to build: "3 should be done" (3 = this one).
 
+- [x] 2026-12-28 — "Choose what a tiny creek half inside the Creston wildlife area shows": he picked "Treat it all as inside".
+
 ## Built (2026-12-28)
+- The Mac's small build stopped at one creek (blue line 356515219, 0 to 159.3 m, G1): 45.8 m of it inside, 113.4 m outside. Under
+  200 m no cut leaves two pieces of 100 m, so the cutter closes it whole, 60.9 m of it past the band. His pick is one accepted row
+  of `area_edge_calls.json`, call `whole`: G1 accepts that one piece, by its two ends. No limit changed, and no cut.
 - `area_closures.json`: Creston has a def of its own, `cut: "clean"`, `kind: "wma"` (the area's id stays). The other areas stay uncut.
 - T1199's rule cuts it: the edge band and the floor, no `rejoin_m`. The plan's counts (66 new pieces) were for the older rule.
 - `lake_loops.py` asks an area's own id whether it is cut (`cut_area_ids`), and refuses a kind that holds both when it is not told.

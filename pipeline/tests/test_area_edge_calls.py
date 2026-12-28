@@ -230,3 +230,51 @@ def test_a_closed_call_holds_an_end_moved_out_under_match_m_and_goes_stale_past_
     for off, stale in ((E.MATCH_M - 1.0, 0), (E.MATCH_M + 1.0, 1)):
         assert _closed_gate(line, row["from_m"] - off, row["to_m"])[1]["G6_stale"] == stale, ("from", off)
         assert _closed_gate(line, row["from_m"], row["to_m"] + off)[1]["G6_stale"] == stale, ("to", off)
+
+
+def _short(length, inside_m, member=True):
+    """One creek of `length` m from its mouth outside AREA to a lake, its last `inside_m` inside (Creston's, T1656)."""
+    line = LineString([(1000 + inside_m - length, 500), (1000 + inside_m, 500)])
+    return line, *_built(line, [(0.0, line.length)] if member else [])
+
+
+def test_a_whole_call_accepts_the_one_short_piece_the_floor_closes_past_the_band():
+    """T1656, owner 2026-12-28 "Treat it all as inside": 159.3 m with 45.8 m inside. No cut can leave two pieces of 100 m, so
+    the cutter closes it whole and G1 stops; the accepted row lets that piece through and changes no cut."""
+    line, g, geoms = _short(159.254, 45.827)
+    assert CC.decide_area(line, AREA, AREA.boundary)[:2] == ([], [(0.0, line.length)])
+    areas = [(AID, NAME, AREA)]
+    assert G.measure(g, geoms, areas)["counts"]["G1"] == 1
+    for call in ("closed", "open"):
+        assert G.measure(g, geoms, areas, calls=[_call(call, 0.0, 159.254)])["counts"]["G1"] == 1, call
+    res = G.measure(g, geoms, areas, calls=[_call("whole", 0.0, 159.254)])
+    assert set(res["counts"].values()) == {0}, res["counts"]
+    assert [r["length_m"] for r in res["closed_whole"]] == [159.3] and res["worst"]["G1_beyond_band_m"] == 0.0
+    assert E.closed_by_area([_call("whole")]) == {}
+
+
+@pytest.mark.parametrize("length, inside_m, lo, hi, area", [
+    (159.254, 45.827, 0.0, 153.0, AID),                         # an end more than 5 m off
+    (159.254, 45.827, 6.0, 159.254, AID),
+    (159.254, 45.827, 0.0, 5000.0, AID),                        # a wide row is not that piece
+    (159.254, 45.827, 0.0, 159.254, "area:national_parks:q"),   # another area's
+    (201.0, 45.0, 0.0, 201.0, AID),                             # long enough to cut
+    (159.254, 4.0, 0.0, 159.254, AID),                          # no real inside water
+])
+def test_a_whole_call_accepts_nothing_else_and_is_then_stale(length, inside_m, lo, hi, area):
+    _line, g, geoms = _short(length, inside_m)
+    n = G.measure(g, geoms, [(AID, NAME, AREA)], calls=[_call("whole", lo, hi, area)])["counts"]
+    assert (n["G1"], n["G6_stale"]) == (1, 1)
+
+
+def test_a_whole_call_no_piece_needs_is_stale():
+    """The piece within G1's own allowance, or no longer a member: the row is read by nothing and stops the build."""
+    for length, inside_m, member in ((100.0, 60.0, True), (159.254, 45.827, False)):
+        _line, g, geoms = _short(length, inside_m, member)
+        assert G.measure(g, geoms, [(AID, NAME, AREA)], calls=[_call("whole", 0.0, length)])["counts"]["G6_stale"] == 1
+
+
+def test_the_one_curated_whole_call_is_crestons_creek():
+    from pipeline.tests import under_test
+    got = [(c.area, c.blk, c.from_m, c.to_m) for c in E.load(under_test.curated().waters.area_edge_calls) if c.call == "whole"]
+    assert got == [("area:wma:creston_valley_wildlife_management_area", "356515219", 0.0, 159.254)]
