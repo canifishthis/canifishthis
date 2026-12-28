@@ -105,6 +105,13 @@ def load(path=None) -> list[EdgeCall]:
                      to_m=float(r["to_m"]), call=r["call"], note=r["note"]) for r in doc["accepted"]]
 
 
+def in_graph(calls, graph) -> list[EdgeCall]:
+    """The calls whose blue line `graph` holds: a small build (`--bbox` / `--gnis`) has only the lines inside its box
+    (T1253), so a call on another line is not stale there. Never for a full build: there it is."""
+    blks = {n.blk for n in graph.nodes.values()}
+    return [c for c in calls if c.blk in blks]
+
+
 def closed_by_area(calls) -> dict[str, dict[str, list[tuple[float, float]]]]:
     """{area id: {blk: [(from_m, to_m)]}} of the accepted `closed` calls: what the cutter treats as inside."""
     out: dict = {}

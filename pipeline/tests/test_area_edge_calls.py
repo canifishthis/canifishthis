@@ -267,6 +267,27 @@ def test_a_whole_call_accepts_nothing_else_and_is_then_stale(length, inside_m, l
     assert (n["G1"], n["G6_stale"]) == (1, 1)
 
 
+def test_a_whole_call_never_covers_another_blue_line():
+    _line, g, geoms = _short(159.254, 45.827)
+    other = E.EdgeCall(AID, "V", "V Creek", 0.0, 159.254, "whole", "test")
+    n = G.measure(g, geoms, [(AID, NAME, AREA)], calls=[other])["counts"]
+    assert (n["G1"], n["G6_stale"]) == (1, 1)
+
+
+def test_a_small_build_reads_only_the_calls_on_its_own_lines():
+    """T1253: a call outside the box is not stale there. A call on a line the box holds still is, when no piece needs it.
+    The build asks only when it has a box, so a full build judges every call."""
+    import inspect
+
+    from pipeline.atlas import build
+    _line, g, geoms = _short(159.254, 45.827, member=False)
+    here, away = _call("whole", 0.0, 159.254), E.EdgeCall(AID, "V", "V Creek", 0.0, 159.254, "whole", "test")
+    assert E.in_graph([here, away], g) == [here]
+    assert G.measure(g, geoms, [(AID, NAME, AREA)], calls=E.in_graph([here, away], g))["counts"]["G6_stale"] == 1
+    src = inspect.getsource(build).split("_edge_calls.in_graph(")
+    assert len(src) == 2 and "if b.bbox is not None:" in src[0].splitlines()[-2]
+
+
 def test_a_whole_call_no_piece_needs_is_stale():
     """The piece within G1's own allowance, or no longer a member: the row is read by nothing and stops the build."""
     for length, inside_m, member in ((100.0, 60.0, True), (159.254, 45.827, False)):

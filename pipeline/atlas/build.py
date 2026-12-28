@@ -1838,6 +1838,8 @@ def mark_membership(b: _Build) -> None:
         # gate still stops the build before graph.pkl). Its inputs are read HERE, by this process and its recorder.
         from pipeline.atlas.forked import Forked
         _gate_areas, _gate_calls = _area_gate.closure_areas(area_defs, catalog_polys), _edge_calls.load()
+        if b.bbox is not None:      # (T1253) a small build has only the lines inside its box
+            _gate_calls = _edge_calls.in_graph(_gate_calls, graph)
         b.area_gate = Forked(lambda: _area_gate.check(graph, geoms, _gate_areas, Path(args.out), calls=_gate_calls))
         _tick("area-cut gate")
     # THE CLOSE-PAIR REPORT (T179, owner 2026-10-25): every curated cut 5-25 m from any other boundary
