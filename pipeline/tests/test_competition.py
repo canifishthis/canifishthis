@@ -339,7 +339,8 @@ def test_koocanusa_bull_trout_are_released_nov_to_mar_only(db):
     """"Bull trout catch and release Nov 1-Mar 31; no bull trout under 75 cm when open". In
     force, the release names bull trout on the water and speaks; from Apr 1 the region's quota
     does. The size limit is its own subject and holds all year. A rainbow is never touched."""
-    sid = _sid(db, KOOC, "koocanusa_reservoir.r1")
+    # the lake itself: the row also names 47 m of the Kootenay River (T1888), a stream the spring closure binds
+    sid = _sid(db, KOOC, "koocanusa_reservoir.r1", without=[("z4:spring_stream_closure", None)])
     rel = {f"{KOOC}::koocanusa_reservoir.r1"}
     assert _speaks(sid, (11, 1), "DV") == rel and _speaks(sid, (3, 31), "DV") == rel
     assert _speaks(sid, (12, 1), "DV") == rel

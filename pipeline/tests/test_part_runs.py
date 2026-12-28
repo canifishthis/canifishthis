@@ -491,8 +491,8 @@ def test_elk_release_reaches_alternate_down_the_river(doc):
     ("no runs", lambda p: p.update({"runs": []}), "no runs"),
 ])
 def test_the_run_checks_catch_a_broken_run(doc, name, mutate, expect):
-    item = FRASER          # its top part: four runs through three lakes (T517: a part is one connected run)
-    part = next(i for i, p in enumerate(doc["waters"][item]["parts"]) if len(p["runs"]) >= 3)
+    item = FRASER          # its top part: runs through lakes (T517: a part is one connected run); two since the 1.1.0 build
+    part = max(i for i, p in enumerate(doc["waters"][item]["parts"]) if len(p["runs"]) >= 2)
     # the water and every water its ends name (a `lake_inlet:<water>` / `confluence:<water>` end names a water of the
     # file). (T1414) T1399 cut the Fraser at Mary Ann Creek (the 14.7 km on to Spuzzum Creek is in Regions 2 and 3
     # now): its first `confluence:` end, so the waters a confluence end names come along, as the lakes do
@@ -561,14 +561,14 @@ def _designations(doc):
 @pytest.mark.needs_bundle
 def test_every_designation_says_its_period(doc):
     D = _designations(doc)
-    assert len(D) == 74
+    assert len(D) == 75            # (T1876) McKinley Creek below its lake has its own, 74 before
     assert export_checks.period_problems(doc) == []
     kinds = defaultdict(list)
     for i, x in D.items():
         kinds[x["period"]["kind"]].append(i)
     assert sorted(kinds["when_open"]) == WHEN_OPEN
     assert sorted(kinds["all_year"]) == sorted(ALL_YEAR)
-    assert len(kinds["dates"]) == 74 - len(WHEN_OPEN) - len(ALL_YEAR)
+    assert len(kinds["dates"]) == 75 - len(WHEN_OPEN) - len(ALL_YEAR)
 
 
 @pytest.mark.needs_bundle

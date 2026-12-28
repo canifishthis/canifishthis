@@ -678,7 +678,12 @@ def test_keep_named_reads_the_1_based_handle_and_the_lake_polygons(tmp_path):
 #: leaves its river at no named place, so neither side has an end the other shares. Pinned as a KNOWN COUNT on the
 #: side build (2026-11-08, r-… T517 fix lane); a change moves this number and must say why. The assert in
 #: `topology.mark_words` (a mark's words are the parts' end words) is not weakened: it holds wherever two main stems meet.
-UNLABELLED_MARKS = 9                   # 112 before two parts meeting across a lake were said by the lake (5)
+UNLABELLED_MARKS = 11                  # 112 before two parts meeting across a lake were said by the lake (5)
+# (1.1.0 data build) 9 -> 11, measured mark by mark against the bundle of r-82fc4a03690c: the Ash, the Salmon River (MU 1-10)
+#   and the Fraser gain one each: T1848 (`topology.SIDE_FAR_M`) makes a channel over 5 km from
+#   its rules' stretch a part of its own, and it meets the main part at no named place (the Ash's spot was called "Lanternman
+#   Falls" before, 17 km off); the Alsek loses its one (T1858: that end is
+#   "B.C. border" now)
 # (0.10.0 re-cut, r-2b369cc1459e) 22 -> 9, MEASURED mark by mark between the bundles of 2026-11-25 (reach 9db14e7a, 22),
 #   2026-11-27 (laneC2 base, reach 2c42e22c, 17) and the candidate (reach f4891ddf, 9); no water gained one:
 #   5 by T1146 (the side part takes the walk's rules and joins the main part; T1244's list): Forsyth Creek, Koksilah

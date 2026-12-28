@@ -18,6 +18,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -413,7 +414,13 @@ def test_no_section_handle_ships_in_either_file(pair):
     name the rule set a finding was made on), not in the guide's closure notes (which name a
     `ruleset` or an `example` KEY that `example_sid` resolves inside the bundle)."""
     data, guide = pair
-    assert not HANDLE_KEYS & set(_keys(data))
+    # a local closure's `authority.section` is the section of the LAW that closes it ("section 33"), no section of ours
+    entries = {e: {k: v for k, v in x.items() if k != "authority"} for e, x in data["entries"].items()}
+    assert not HANDLE_KEYS & set(_keys(dict(data, entries=entries)))
+    laws = [x["authority"] for x in data["entries"].values() if isinstance(x.get("authority"), dict)]
+    assert laws and all(isinstance(v, str) for a in laws for v in a.values())        # flat: nothing hides inside
+    assert all(HANDLE_KEYS & set(a) <= {"section"} for a in laws)
+    assert all(re.match(r"(sections?|item) \d", a["section"]) for a in laws if "section" in a)
     assert not HANDLE_KEYS & set(_keys(guide))
     for k in ("release_under_closure", "quota_under_closure"):
         assert all(x["ruleset"].isdigit() for x in data["about"][k])

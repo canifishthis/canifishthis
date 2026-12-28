@@ -437,7 +437,7 @@ def test_the_committed_pins_name_every_corpus_designation():
     """The pins file is cut for the corpus in git: every designation pinned, or listed as waiting for its first bundle
     (`to_cut`, which the bundle check refuses until it is read), nothing else."""
     f = CW.load_pins()
-    assert f["to_cut"] == ["r5:mckinley_creek@5-2#mckinley_creek"]                # (T1876) emptied by the next --write-pins
+    assert f["to_cut"] == []                           # (T1876) McKinley Creek was the last: cut on the 1.1.0 build
     pins = list(f["designations"]) + f["to_cut"]
     corpus = CW.load_corpus(Path(under_test.curated().regulations.synopsis))
     assert sorted(pins) == sorted(f"{e['entry_id']}#{d['id']}" for e in corpus.values() for d in CW.designations(e))

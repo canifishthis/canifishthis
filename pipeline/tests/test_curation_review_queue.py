@@ -72,7 +72,9 @@ def test_one_queue_across_every_region_in_the_review_order(env, queue):
     # whose only high/medium findings are lake-area ones; hidden by default, owner 2026-10-28) on the live run: 48 at the
     # 10-28 pin, the corpus still 1515 — two lake entries' findings moved with the rebuilds since (not attributed to one
     # change); 1525 before the zone daily-quota merge (6335f73d)
-    assert len(queue) == 1469
+    # (1.1.0) 1516 less 48: Bessette Creek has a row of its own (r8:bessette_creek@8-22), and two more lake
+    # entries have only lake-area findings left (46 -> 48, not attributed to one change)
+    assert len(queue) == 1468
     assert len({r["region"] for r in queue}) > 5
     # owner 2026-10-26: severity first (one chip per entry), then the tier order, each tier led by its most urgent risk
     from pipeline.regs.review import severity as S

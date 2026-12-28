@@ -417,7 +417,8 @@ def test_a_missing_source_raises(tmp_path):
 #: {table: (rows, streams)}: the barriers lane's counts (SPEC.md, barriers/report.md: dams 1,207 / 859, rapids 96 / 28,
 #: fishways 61 / 44) as the review moved them (2026-11-30): 100 reservoir dams placed at their lake's outflow (Mica,
 #: Revelstoke, Bennett ...), rapids one per name within 1 km and never a falls's name
-MEASURED = {"dams": (1394, 963), "rapids": (50, 21), "fishways": (61, 44)}
+#: ((50, 21) until T1939: "... Falls" mapped as rapids are falls)
+MEASURED = {"dams": (1394, 963), "rapids": (37, 12), "fishways": (61, 44)}
 MEASURED_FALLS_STREAMS = 993          # falls + falls_osm, shown (named or >= 5 m)
 MEASURED_REACH = {"salmon": 7354, "steelhead": 4725}     # answered (whole, lower or none)
 #: a dam (a `dams` row) at or below the limit, measured 2026-11-30 (the research's hydro-flag reading said 309 streams)

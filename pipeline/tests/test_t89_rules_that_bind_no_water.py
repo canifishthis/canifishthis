@@ -45,11 +45,11 @@ BY_DESIGN = frozenset({
     # z5 r6b and z6 r9b left this list in T153 (a steelhead river's unnamed widening was that river's lake water) and
     # came back with T678 D1 (r-0a9930fb8826): the widening is folded INTO its river, so the stream sibling (same
     # take 0, same words) binds it — all 55 sections the three twins bound on baseline-r-a178299f6005 are bound by
-    # their sibling on the live run (measured 2026-11-13)
+    # their sibling on the live run (measured 2026-11-13). z5 r6b left again with T1800: Tenas Lake's own row says it holds
+    # steelhead (`anadromous_rainbow`) and it is a lake, so the lake twin binds it
     ("z1:hg_quota", "hg_quota.r6b"),
     ("z3:daily_quotas", "trout_char_quota.r5b"),
     ("z1:daily_quotas", "trout_quota.r5b"),
-    ("z5:daily_quotas", "trout_char_quota.r6b"),
     ("z6:daily_quotas", "trout_char_quota.r9b"),
     # working exclusions: the Columbia / Kootenay tributary rows carry no tributary rule of their own
     ("r4:kinbasket_mcnaughton_lake_s_tributaries@4-36", "kinbasket_lake_tributaries.r2"),
@@ -66,7 +66,7 @@ BY_DESIGN = frozenset({
 AWAITING_WATER_ROWS: dict[str, tuple[str, str, tuple[str, ...]]] = {}
 AWAITING_WATER = frozenset((e, r) for e, (_, _, rids) in AWAITING_WATER_ROWS.items() for r in rids)
 
-#: Every rule allowed to end unresolved: 8 by design (the steelhead lake twins, T713; the Tlell's tidal note, T708 (c)), none
+#: Every rule allowed to end unresolved: 7 by design (the steelhead lake twins, T713; the Tlell's tidal note, T708 (c)), none
 #: awaiting a water (T708: Hidden, Secret, Square matched; T1832: Frog, Redfern, Squirrel; Gagnon r1 binds its 200 m above the unnamed lake).
 ALLOWED_UNRESOLVED = BY_DESIGN | AWAITING_WATER
 
@@ -102,7 +102,7 @@ def _place(rule: dict) -> dict:
 # The allow-list itself (no data): exact, both ways — the key rule, mutation-pinned
 # ---------------------------------------------------------------------------------------------
 def test_the_allow_list_is_exact():
-    assert len(BY_DESIGN) == 8 and len(AWAITING_WATER) == 0 and len(ALLOWED_UNRESOLVED) == 8
+    assert len(BY_DESIGN) == 7 and len(AWAITING_WATER) == 0 and len(ALLOWED_UNRESOLVED) == 7
     assert unresolved_problems(set(ALLOWED_UNRESOLVED)) == []
 
 

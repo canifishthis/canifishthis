@@ -76,7 +76,7 @@ def test_lois_and_khartoum_say_two_wild_fish_in_all_on_both_cards(built, lake):
         "wild trout and char in all, counting any wild rainbow trout you keep")
     assert k[("RB",)]["sentence"] == (
         "Up to 6 rainbow trout, any size — up to 2 wild rainbow trout under 40 cm (15.7 in); no wild rainbow trout 40 cm "
-        "(16 in) or longer; no more than 2 wild trout and char in all, counting any wild brook, brown or cutthroat trout "
+        "(15.7 in) or longer; no more than 2 wild trout and char in all, counting any wild brook, brown or cutthroat trout "
         "you keep")
     assert k[("ST",)]["sentence"] == "Up to 6 hatchery steelhead, any size — wild steelhead go back"
 
