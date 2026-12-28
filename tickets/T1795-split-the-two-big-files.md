@@ -33,9 +33,15 @@ then updates, then the first download. What an angler sees does not change.
 
 - [x] What is fetched before it is asked for: `useReadAhead.ts` (the release's files behind the map, the open water's other regions, the
   parts loaded later, and when the map may ask for its closures and its bait & fly marks).
-- [ ] The room the map has: `useMapRoom.ts`.
-- [ ] The bell: `useBell.ts`.
-- [ ] What opens by itself, one at a time: `usePopups.ts`.
+- [x] The room the map has between its bars: `useMapRoom.ts` (the heights, where the credits stand, the open key's ceiling).
+- [x] The bell: `useBell.ts` (the in-season changes, DFO's notices, the update waiting, and what a press on a row opens).
+- [x] What opens by itself, one at a time: `usePopups.ts` (the walkthrough, the bell, the app update, the new data, an unfinished spot).
+- [ ] After 1.1.0: the tap that opens a water and the page shown over the map (`tapCue`, `paneHold`, the Facts window). Its timing can only be
+  seen on a phone, and it was mended on the Mac's phones many times (T498, T716, T717, T1506, T1629).
+- [ ] After 1.1.0: the block of sheets at the end of the file. Two guards read it in `Shell.tsx` (`screen-boundary`, `back-layers`) and would
+  have to change with it.
+
+32 deliberate faults in these four files, all caught by their tests. `Shell.parts.shell.test.tsx` holds what the Shell hands each of them.
 
 `App.tsx` went from 911 to about 510 lines. All three jobs are moves: no words, looks or order changed. Tests: `useLinks`,
 `useFirstDownload`, `loadingScreen`, `useUpdates` and `updatesLogControls`; 38 deliberate faults, all caught. The tests that read App.tsx's
