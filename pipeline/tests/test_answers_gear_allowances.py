@@ -137,6 +137,11 @@ def test_the_same_release_from_two_rows_is_said_once_and_both_are_cited():
     assert w["while_rules"] == ["zp:set_lining::set_lining.r3"]
     assert w["cites"] == ["zp:set_lining::set_lining.r1", "zp:set_lining::set_lining.r3", "z6:set_lining::set_lining.r3"]
     assert ans["while_rules"] == ["z6:set_lining::set_lining.r3", "zp:set_lining::set_lining.r3"]
+    # the bundle's rows carry `parts` as JSON text (`read.rules_from`), not as a dict: the data build crashed on it
+    text = [G.Rule(r.key, r.rank, {**r.x, "parts": json.dumps({"what": "All game fish other than burbot"})}) for r in (z6, zp)]
+    assert set_lines(*text)[0]["while_rules"] == ["zp:set_lining::set_lining.r3"]
+    apart = G.Rule("r6:x::x.r1", 0, {**RELEASE, "parts": json.dumps({"what": "other"})})
+    assert set_lines(*text, apart)[0]["while_rules"] == ["zp:set_lining::set_lining.r3", "r6:x::x.r1"]
     # one that says something else is its own line
     other = G.Rule("r6:x::x.r1", 0, {**RELEASE, "species_except": ["BB", "LT"], "parts": {"what": "other"}})
     assert set_lines(z6, zp, other)[0]["while_rules"] == ["zp:set_lining::set_lining.r3", "r6:x::x.r1"]

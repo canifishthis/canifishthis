@@ -19,8 +19,10 @@ from pipeline.deliver.answers import answers as A
 from pipeline.deliver.answers import gear as GE
 from pipeline.deliver.answers import rows as RW
 from pipeline.deliver.answers import year as Y
+from pipeline.deliver.answers.common import AnswersError
 from pipeline.deliver.answers.model.gear import Way
 from pipeline.deliver.answers.rows import groups as GR
+from pipeline.deliver.answers.rows.assemble import totals_groups
 from pipeline.deliver.answers.trout import check as J
 from pipeline.deliver.answers.trout import sheets as S
 from pipeline.deliver.answers.trout import table as T
@@ -102,14 +104,37 @@ def test_the_lake_line_names_the_fish_that_go_past_the_share(water, md, says, mo
     assert _lake_line(water, md).split(".")[0] == {PEACE: "Keep 3 more here"}.get(water, "Keep 4 more here")
 
 
+def _protected():
+    """B.C.'s real protected species rule, which binds every water (`fixtures/t678_qualcho_5_6.json`): (key, rule)."""
+    doc = json.loads((Path(__file__).parent / "fixtures" / "t678_qualcho_5_6.json").read_text(encoding="utf-8"))
+    r = next(r for r in doc["rules"] if r["entry"] == "zp:protected_species" and r["rule"] == "protected_species.r1")
+    return (r["entry"], r["rule"]), {**r, "_rank": read.source_of(r).rank}
+
+
+def _checks_part(water, P, md):
+    """The Part as the build's card check makes it (`check.check_model`): with the protected species rule every water
+    binds, and no reader's answer for it."""
+    key, rule = _protected()
+    bound = [tuple(x) for x in _DOC["waters"][water]["via"]] + [(*key, "reach")]
+    return RW.Part(F._B(rules={**RULES, key: rule}, sets={1: bound}), 1, P.steelhead_water, P.steelhead_rules, P.kind,
+                   P.presence, P.ladder, md, {})
+
+
 def _proof(water, md, monkeypatch, bare=None):
-    """The build's own proof of the kept-elsewhere lines (`check.elsewhere_problems`), the lake line's words swapped."""
+    """The build's own proof of the kept-elsewhere lines (`check.elsewhere_problems`), the lake line's words swapped. It
+    reads the rows as they ship: cut over, a covered row without its `group` and `elsewhere` (the data build's card check
+    refused 36 true lines, because the lifts were read from that `group`)."""
     monkeypatch.setattr(S, "documents", lambda licence: {})
     out, P = _rows(water, md)
-    t = json.loads(json.dumps(T.Body(T.split_mixed(out)[0], T.Rules(P.by_key), {}).build()))
+    t0 = T.Body(T.split_mixed(out)[0], T.Rules(P.by_key), {}).build()
+    t = json.loads(json.dumps(t0))
     if bare:
         t["elsewhere"] = [x.replace(*bare) for x in t["elsewhere"]]
-    c = J.Cell({"table": t, "covers": J.covers_of(out), "dates": None}, out, {}, None, lambda r: P.by_key[r].f, P,
+    covers = J.covers_of(out)
+    monkeypatch.setattr(A, "A_SPLIT_YEARS_RECUT", False)        # one day here: no year strips to cut again
+    (out,) = A.cut_over([out], [{"table": t0, "covers": covers}], [{}], [1], None, {}, 0)
+    assert not any(k in out["rows"][i] for i in covers for k in A.COVERED_DROP)
+    c = J.Cell({"table": t, "covers": covers, "dates": None}, out, {}, None, lambda r: P.by_key[r].f, _checks_part(water, P, md),
                _DOC["waters"][water]["steelhead_water"])
     return J.elsewhere_problems(c, J.Table(c.cell))
 
@@ -117,6 +142,20 @@ def _proof(water, md, monkeypatch, bare=None):
 @pytest.mark.parametrize("water, md", [(KITIMAT, AUG1), (LARDEAU, AUG1), (PEACE, AUG1)])
 def test_the_proof_holds_the_lake_line(water, md, monkeypatch):
     assert _proof(water, md, monkeypatch) == []
+
+
+@pytest.mark.parametrize("water", [KITIMAT, LARDEAU, PEACE, WHITETAIL, LITTLE])
+def test_the_checks_totals_are_the_cards(water):
+    """What the check makes again is what the card shows, and the open subjects' verdicts are not asked for it."""
+    out, P = _rows(water, AUG1, sorted(BOOK_SPECIES))
+    groups = totals_groups(P)
+    assert groups
+    lifts = lambda gs: sorted(  # noqa: E731
+        (g["pool"], s["r"], str(s["lifted"])) for g in gs for s in g["subcaps"])
+    assert lifts(groups) == lifts([r["group"] for r in out["rows"] if r.get("group")])
+    with pytest.raises(AnswersError, match="no reader answer for the open-subject rule zp:protected_species"):
+        RW.produce(_checks_part(water, P, AUG1))
+    assert lifts(totals_groups(_checks_part(water, P, AUG1))) == lifts(groups)
 
 
 @pytest.mark.parametrize("water, wrong", [

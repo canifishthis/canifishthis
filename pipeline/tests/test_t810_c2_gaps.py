@@ -290,7 +290,7 @@ def test_j_reads_an_unlabelled_line_as_any_fish_even_in_a_one_subject_table(monk
         T_ = types.SimpleNamespace(elsewhere=[(text, W.parse_elsewhere(text))],
                                    boxes=[{"kind": "keep", "rows": [types.SimpleNamespace(fish="LT")]}])
         c = types.SimpleNamespace(P=types.SimpleNamespace(kind="stream"),
-                                  today={"rows": [{"kind": "keep", "members": ["LT"]}]},
+                                  frame={"fish": {}}, today={"rows": [{"kind": "keep", "members": ["LT"]}]},
                                   cell={"covers": [0], "table": {"elsewhere": [text]}})
         return J.elsewhere_problems(c, T_)
     assert problems("Kept 1 at a lake? Keep 1 more here. Fish from lakes count toward the 5 a day, not toward the 2 "

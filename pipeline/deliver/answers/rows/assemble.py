@@ -2,7 +2,7 @@
 projection."""
 from __future__ import annotations
 
-from typing import Dict
+from typing import Dict, List
 from pipeline.deliver.answers.rows.rule import INF
 from pipeline.deliver.answers.rows.evaluate import fish_answer, row_restates
 from pipeline.deliver.answers.rows.card_model import build_model
@@ -22,6 +22,15 @@ from pipeline.deliver.answers.rows.presence import place_presence
 #: said inside the holding pool's article, as before T80. `model.RowsFrame._one_kind_groups` refuses the shape.
 #: (T127 then removed that displaced cross-reference: Perry Creek's row is held by nothing now and is a group of 20.)
 A_ONE_KIND_GROUP_ONLY_ON_A_DRAWN_ROW = True
+
+
+def totals_groups(P: Part) -> List[dict]:
+    """The group of every total on the card (`groups.group_of`: its kinds, its sub-caps, what lifts a fish out of them), as
+    `produce` puts them on the rows, and nothing else of the card: the trout check reads the lifts here."""
+    model = build_model(P, gates=False)
+    totals = {T.key: T for row in model["rows"] if row.get("pool") is not None and row["kind"] in ("keep", "no_limit")
+              for T in [total_of(P, model, row)] if T is not None}
+    return [g for T in totals.values() if (g := group_of(P, model, T)) is not None]
 
 
 def produce(P: Part) -> dict:

@@ -15,7 +15,8 @@ THE RAIL (the app's `flowOf`, which this replaces; its words `decidedWords.ts` D
           ones: " / "Wild ones: ". Rules of `src` (a trout row's whole list, Python's order) first, in that order;
   steps   the items less the other rules (possession, duty, yearly) and the quiet ones (agrees, moot, falls) and a rule
           replaced by one of the other rules; ordered by level (B.C., region, area, a tributary rule, a listed water,
-          this water, federal, part), then by role (`down._order`); then each rule and sentence once (`_unique`: a lost
+          this water, federal, part), then by role (`down._order`), of two limits the one that
+          sets the answer last (`A_SETTING_LIMIT_IS_LAST`); then each rule and sentence once (`_unique`: a lost
           step saying a deciding step's words goes, and a second step with the same words — where the second sets the
           answer, the first goes); then the lost steps first, the deciding ones last (review 4);
   other   possession, duty, yearly, one line each;
@@ -31,7 +32,7 @@ this fish that the answer allows (`most_of`).
 A failure stops the build naming the fish and the rule (`DecidedStepsError`).
 
 Mutation pins (each has a test in `test_decided_steps.py` that fails with it off): `A_SETTER_SURVIVES_UNIQUE`,
-`A_CHECK_LAST_DECIDING`, `A_CHECK_HOLDS`.
+`A_CHECK_LAST_DECIDING`, `A_CHECK_HOLDS`, `A_SETTING_LIMIT_IS_LAST`.
 """
 from __future__ import annotations
 
@@ -46,6 +47,9 @@ from pipeline.deliver.answers.trout.down import OTHER, QUIET, _order
 #: (mutation pin) False = `_unique` keeps the first of two deciding steps with the same words even where the second
 #: sets the answer (the step that sets it is dropped; the check then stops the build)
 A_SETTER_SURVIVES_UNIQUE = True
+#: (T1675) on a water in two regions both print a limit that lowers the day (Qualcho Creek: Region 5's "2 from streams",
+#: Region 6's "1 from streams, Jul 1-Oct 31"); the lower one sets the answer and is read last. False = the mutation pin
+A_SETTING_LIMIT_IS_LAST = True
 #: (mutation pin) False = the check no longer proves the last deciding step sets the answer
 A_CHECK_LAST_DECIDING = True
 #: (mutation pin) False = the check no longer proves each step's rule holds for the fish
@@ -323,7 +327,9 @@ def flow_of(cells: Sequence[Tuple[Optional[str], Mapping]], rule: Callable[[int]
     other_keys = {rule(i.ix).key for i in items if i.role in OTHER}
     aside = lambda i: i.role in LOST and i.by is not None and rule(i.by).key in other_keys   # noqa: E731
     main = [i for i in items if i.role not in OTHER and i.role not in QUIET and not aside(i)]
-    main.sort(key=lambda i: (_layer(rule(i.ix), names), _order(i.role)))   # stable: `src`'s order breaks ties
+    # stable: `src`'s order breaks ties, but of two limits of one level the one that sets the answer comes last
+    last = lambda i: A_SETTING_LIMIT_IS_LAST and i.role == "narrows" and i.ix in setters   # noqa: E731
+    main.sort(key=lambda i: (_layer(rule(i.ix), names), _order(i.role), last(i)))
     kept = _unique([(i, step(i)) for i in main], setters)
     kept.sort(key=lambda s: 0 if s[1]["role"] in LOST else 1)              # review 4: the deciding ones last
     steps = [s for _, s in kept]

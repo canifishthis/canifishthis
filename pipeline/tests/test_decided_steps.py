@@ -184,6 +184,33 @@ def test_a_repeated_sentence_keeps_the_step_that_sets_the_answer():
     assert [(s["rule"], s["role"]) for s in f["steps"]] == [(6, "sets")]
 
 
+def _two_regions():
+    """Qualcho Creek (Regions 5 and 6) in summer, a brook trout: the real rules (`fixtures/t678_qualcho_5_6.json`), the
+    lower limit first in the row's own list, as the data build met it."""
+    from pipeline.tests.test_t183_two_regions_card import _card
+    out, P = _card("qualcho_5_6")
+    keys = [f"z{z}:daily_quotas::trout_char_quota.r{n}" for z, n in ((5, 1), (6, 4), (5, 3))]
+    rules = {k: DownRule(k, 3, None, f"Region {k[1]}", ("quota", k), k[1], P.by_key[k].species, P.by_key[k].except_,
+                         None, P.by_key[k].x) for k in P.by_key}
+    d = out["fish"]["EB"]
+    return [(o, d[o]) for o in ("hatchery", "wild")], rules.__getitem__, keys
+
+
+# MUTATION: A_SETTING_LIMIT_IS_LAST = False -> Region 5's 2 is read after Region 6's 1, and the check stops the build.
+def test_of_two_regions_limits_the_one_that_sets_the_answer_is_read_last(monkeypatch):
+    cells, rules, (r1, lower, higher) = _two_regions()
+    names = ("Qualcho Creek",)
+    f = DS.flow_of(cells, rules, names, src=[r1, lower, higher], fish="EB")
+    DS.check(f, "EB", cells, rules)
+    assert [(s["rule"], s["role"]) for s in f["steps"] if s["role"] in DS.DECIDING] == [
+        (r1, "sets"), (higher, "narrows"), (lower, "narrows")]
+    assert f["answer"] == "Keep up to 1 a day here."
+    monkeypatch.setattr(DS, "A_SETTING_LIMIT_IS_LAST", False)
+    with pytest.raises(DS.DecidedStepsError, match=r"EB/hatchery: the last deciding step is z5:daily_quotas::"
+                                                   r"trout_char_quota.r3, but the answer is set by z6:daily_quotas::"):
+        DS.check(DS.flow_of(cells, rules, names, src=[r1, lower, higher], fish="EB"), "EB", cells, rules)
+
+
 # ------------------------------------------------------------------------------------------------------- the check
 
 # MUTATION: A_CHECK_LAST_DECIDING = False -> a rail whose last deciding step is not the rule that sets the answer passes;
