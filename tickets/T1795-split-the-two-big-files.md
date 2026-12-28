@@ -34,7 +34,7 @@ then updates, then the first download. What an angler sees does not change.
 - [x] What is fetched before it is asked for: `useReadAhead.ts` (the release's files behind the map, the open water's other regions, the
   parts loaded later, and when the map may ask for its closures and its bait & fly marks).
 - [x] The room the map has between its bars: `useMapRoom.ts` (the heights, where the credits stand, the open key's ceiling).
-- [ ] The bell: `useBell.ts`.
+- [x] The bell: `useBell.ts` (the in-season changes, DFO's notices, the update waiting, and what a press on a row opens).
 - [ ] What opens by itself, one at a time: `usePopups.ts`.
 
 `App.tsx` went from 911 to about 510 lines. All three jobs are moves: no words, looks or order changed. Tests: `useLinks`,

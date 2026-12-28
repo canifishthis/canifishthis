@@ -24,17 +24,16 @@
  * The Shell holds only the state more than one of these needs (the camera, the day, which sheet is open) and hands it
  * down. Every answer on every screen comes from a hook (rule 25).
  */
-import { WATER_SCREEN_WORDS, appTooOld, appVersionNeeded, bellLabel, releaseNoticeVM, afterRange, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, bcNow, now as clockNow, regsLapsedMap, type ScreenName } from "@app/core";
+import { WATER_SCREEN_WORDS, appTooOld, appVersionNeeded, bellLabel, afterRange, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, bcNow, now as clockNow, regsLapsedMap, type ScreenName } from "@app/core";
 import { openProbe, type ItemId, type SectionId, type StationId } from "@app/data";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { useLowWindow } from "./lowWindow";
 import { AreaWidthContext, SIDE_PANEL, SidePanelContext, sidePanelOn, SIDEWAYS_MIN } from "./sidePanel";
 import { bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useSpotRules, useSpotDraft, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
-         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, noticeParts, askOfNotice, askOfGauge, creekBox, type OpenAsk, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useDataUpdatePopup, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
+         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, loadRegsStore, askOfGauge, creekBox, useDataUpdatePopup, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, type Camera, type MapSpots } from "@app/map";
 import { hasSameSpot, openFolders, openSpotDraftStore, spotFromSharedLink, visitSpot } from "@app/data/spots";
-import { openLineReads } from "@app/data/regs/place";
 import { SPOTS_HERE } from "./spotParts";
 import { connectivity } from "./connectivity";
 import { SearchSheet } from "./SearchSheet";
@@ -47,7 +46,6 @@ import { EdgeBack } from "./EdgeBack";
 import { LayersSheet } from "./LayersSheet";
 import { reachPlace } from "@app/ui/reachMap";
 import { usePickSave } from "./corridors/usePickSave";
-import { useCorridorDownloads } from "./corridors/useCorridorDownloads";
 import { InSeasonNotice } from "./InSeasonNotice";
 import { DataUpdatePopup } from "./DataUpdatePopup";
 import { DaySheet } from "./regs/DaySheet";
@@ -79,6 +77,7 @@ import type { ShellProps } from "./shell/props";
 import { HOME, useMapColouring } from "./shell/useMapColouring";
 import { useShellNav } from "./shell/useShellNav";
 import { useReadAhead } from "./shell/useReadAhead";
+import { useBell } from "./shell/useBell";
 import { useMapRoom } from "./shell/useMapRoom";
 import { useOpenAsk } from "./shell/useOpenAsk";
 import { useResumed } from "./shell/useResumed";
@@ -332,8 +331,6 @@ export function Shell(p: ShellProps) {
     : null;
   /** (T231) the red badge's tap: what could not be updated, and Retry; any other state's tap checks now */
   const [syncErrorOpen, setSyncErrorOpen] = useState(false);
-  /** (T231) the bell opened by hand: its sync section and the in-season rows together */
-  const [bellOpen, setBellOpen] = useState(false);
   const onSync = sync?.kind === "error" ? () => setSyncErrorOpen(true) : syncState.refresh;
   /*
    * (T1330) A DOWNLOADED RELEASE IS APPLIED BY RESTARTING THE APP, only when asked ("Apply now": the popup's, the bell's)
@@ -343,11 +340,6 @@ export function Shell(p: ShellProps) {
    */
   const safe = route.mode === "browse" && frame === null && openSpot === null && !adding && !searching;
   /*
-   * (T263) THE BELL'S "DATA UPDATE" ROW: the release's state (waiting for Wi-Fi, downloading, ready).
-   * "Download now" turns on large updates over mobile data (the sheet asked first); "Apply now" restarts the app onto it.
-   */
-  const releaseVM = releaseNoticeVM(syncState.updates?.release ?? null, Platform.select({ ios: true, default: false }));
-  /*
    * (T390) THE BELL'S "APP UPDATE" SECTION: a newer app (gentle), or a release refused because it needs one (strong:
    * "New data needs the latest app"), with one Update button — Play's in-app update, the App Store page, or the staging
    * APK page (`p.appUpdater`). Checked on every opening and every return to the app, never offline.
@@ -355,49 +347,10 @@ export function Shell(p: ShellProps) {
   // (T605 item 3) the same return also tells the shared clock: every "today" is re-read at once (`useResumed`)
   const resumed = useResumed();
   // (the hook itself is called below, once the first-run notice and the walkthrough it waits for are known: T888)
-  const onReleaseAction = (kind: "download" | "apply") => {
-    if (kind === "download") syncState.allowMetered?.(true);
-    else p.onApplyUpdate?.();
-  };
-  /*
-   * (T230) THE PROVINCIAL IN-SEASON CHANGES: read once here and handed to every Regulations page (`InSeasonContext`:
-   * the banners). Informational: nothing here changes an answer.
-   * (T700) THE INBOX: this device's history of them (`useInSeasonInbox`) — the bell's in-season section and its unread
-   * count; it opens by itself once for a notice not on the map yet (T230's notice, folded in). A row opens its water's
-   * Regulations page at the notice, or its text in the inbox. (T694) the pages read its New / Updated marks.
-   */
-  // (T693) a notice matched to a water this release does not hold goes to the bell, reported (the store is the page's, shared)
-  const holdsWater = useMemo(() => (loader ? async (item: string) => (await (await loadRegsStore(loader)).itemOrd(item)) !== null : null), [loader]);
-  const inSeason = useInSeason(p.inSeason ?? null, syncState.inSeasonEpoch, loader?.manifest?.data_release ?? null, holdsWater);
-  /** (T1794) the one reader (`useOpenAsk`, below), for what is read above it */
-  const openNow = useRef<(a: OpenAsk) => void>(() => {});
-  // (T1698) ...at the part the notice covers: the water's first part said "open" and did not show the notice
-  const inboxOpensWater = useCallback((item: string, id: string) => {
-    setBellOpen(false);
-    openNow.current(askOfNotice(item, async () => (loader
-      ? noticeParts(await loadRegsStore(loader), openLineReads(loader), inSeason.matched.find((c) => c.id === id), item) : null)));
-  }, [loader, inSeason.matched]);
-  // (T867) the release in use and the app's version, for the inbox's data / app update rows; a row opens the More tab
-  // (its Data block) or What's new. (T1030) `changed`: how many waters the release says it changed, and `changedFrom`
-  // the release it counted against — absent: null, and the row says nothing of it (rule 32; core says it only when this
-  // device held that release)
-  const manifest = loader?.manifest ?? null;
-  const track = useMemo(() => ({
-    release: manifest ? { id: manifest.data_release, day: manifest.published ?? null,
-                          changed: manifest.changed_waters ?? null, changedFrom: manifest.changed_waters_from ?? null } : null,
-    app: menuInfo?.appVersion ?? null,
-  }), [manifest, menuInfo?.appVersion]);
-  const inboxOpensUpdate = useCallback((kind: "data" | "app") => {
-    setBellOpen(false);
-    if (searching) go({ type: "search", open: false });
-    if (kind === "app") menu.show("changelog");
-    else nav.toTab("more");
-  }, [searching, go, nav, menu]);
-  const downloads = useCorridorDownloads();   // (T1549) the satellite downloads, in the bell
-  const inbox = useInSeasonInbox(inSeason, p.inSeasonInbox ?? null, p.inSeasonSeen ?? null, inboxOpensWater, track, inboxOpensUpdate);
-  // (T521) the DFO feed's rules on a water no curated binding knows: the bell's DFO section, counted with the rest
-  const dfoNotice = useDfoNotice(p.salmonFeed);
-  const dfoCheckedAt = useDfoCheckedAt(p.salmonFeed, loader);   // (T526) when DFO was last CHECKED: the Data line's age
+  /** WHAT THE BELL HOLDS (`shell/useBell.ts`); its in-season notices are every Regulations page's banners too */
+  const bell = useBell({ loader, syncState, inSeason: p.inSeason, inbox: p.inSeasonInbox, seen: p.inSeasonSeen, salmonFeed: p.salmonFeed,
+                         appVersion: menuInfo?.appVersion ?? null, onApplyUpdate: p.onApplyUpdate, searching, go, nav, menu });
+  const { open: bellOpen, setOpen: setBellOpen, inbox, dfoNotice, releaseVM } = bell;
   // (T236) the first-run notice (not legal advice) comes first: nothing else opens by itself while it is up
   const firstRun = useFirstRun(p.firstRun ?? null);
   // (T384) ...once the first-run notice is answered: the platform's prompt never comes up over it
@@ -427,7 +380,7 @@ export function Shell(p: ShellProps) {
     setDay: setMapDay, setHorizon: col.setHorizon, setStart: (regs, item) => { setStart(regs); setStartFor(item); },
     showAppUpdate: () => setBellOpen(true), say: (line) => p.onLinkNotice?.(line),
   });
-  openNow.current = openAsk;
+  bell.openNow.current = openAsk;
   const openDot = useCallback((station: StationId) => openAsk(askOfGauge(station)), [openAsk]);
   const guide = useGuide(p.walkthrough ?? null, firstRun.open || !onMapTab);
   /** (T230, T700) the bell's sheet is up: from the bell, or by itself once for an in-season notice not on the map yet
@@ -511,7 +464,7 @@ export function Shell(p: ShellProps) {
   // T170: the visit day's own flow, and the action that asks for it (waits offline, asks again when back)
   const dayFlow = useDayFlow(shownVisit, p.onDayFlow, connectivity);
   const withInSeason = (n: React.ReactNode) => (
-    <InSeasonContext.Provider value={inSeason}>
+    <InSeasonContext.Provider value={bell.inSeason}>
       <InSeasonInboxContext.Provider value={inbox.reads}>{n}</InSeasonInboxContext.Provider>
     </InSeasonContext.Provider>);
   // (T498) A PANE OPENED OVER THE MAP IS BUILT HIDDEN and shown whole (`shell/paneReveal.ts`): held only when the last
@@ -700,7 +653,7 @@ export function Shell(p: ShellProps) {
                   themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} onCamera={p.onCamera} insetTop={barBottom} insetBottom={room.insetBottom} creditsBottom={room.creditsBottom}
                   spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError} folderBook={folderBook}
                   onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} refreshNone={p.refreshNone} me={me} photos={photos}
-                  loader={loader} syncState={syncState} dfoCheckedAt={dfoCheckedAt} sync={sync} appLine={appVM?.strength === "strong" ? appVM.text : null} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
+                  loader={loader} syncState={syncState} dfoCheckedAt={bell.dfoCheckedAt} sync={sync} appLine={appVM?.strength === "strong" ? appVM.text : null} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
                   onDay={setMapDay} onOpenDay={() => setDayOpen(true)}
                   onSaveSpot={onSaveSpot} onLayers={() => { setSheetKind("browse"); setLayersOpen(true); }} onRegion={onRegion}
                   onObstacle={setObstacle} onNotFishing={setNotFishing} onGauge={openDot}
@@ -900,10 +853,10 @@ export function Shell(p: ShellProps) {
       {/* (T230, T700) the bell's sheet: from the bell, and by itself once for an in-season notice not on the map yet */}
       {/* (`bellUp` above is this same expression: the popup's `bell`; spelled out here for tools/back-layers.test.ts) */}
       <InSeasonNotice open={(inbox.open && !firstRun.open && !guide.open && !guide.pending) || bellOpen} dfo={dfoNotice}
-                      inbox={inbox} downloads={downloads} standing={col.standing.bell}
+                      inbox={inbox} downloads={bell.downloads} standing={col.standing.bell}
                       palette={palette} onClose={() => { setBellOpen(false); inbox.close(); }}
                       sync={{ failed: syncState.failed, checking: syncState.checking, onRetry: syncState.refresh }}
-                      release={releaseVM ? { vm: releaseVM, onAction: onReleaseAction } : null}
+                      release={releaseVM ? { vm: releaseVM, onAction: bell.onReleaseAction } : null}
                       app={appVM && appUpdate ? { vm: appVM, onUpdate: appUpdate.update } : null} />
       {/* (T236) not legal advice: once per device, before anything else */}
       {/* (T257) its "Sources and licences" opens that page: the notice steps aside while a page is up and is back after */}
