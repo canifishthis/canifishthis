@@ -356,6 +356,33 @@ def test_no_format_moves_so_every_0_11_app_still_reads_the_release():
     assert all(v is not None and app_gate.ver(v) <= app_gate.ver(v011) for v in need.values()), need
 
 
+def _repack(rel: Path, src: Path, m: dict, name: str, sqls: list[str]) -> None:
+    """Run `sqls` on file `name` of the release `rel` (a copy of `src`, manifest `m`) and write it back, stamped."""
+    f = m["files"][name]
+    path = rel.parent / f["url"].replace(src.name, rel.name)
+    raw = rel / "raw.sqlite"
+    raw.write_bytes(gzip.decompress(path.read_bytes()))
+    c = sqlite3.connect(raw)
+    for sql in sqls:
+        c.execute(sql)
+    c.commit()
+    c.close()
+    b = raw.read_bytes()
+    raw.unlink()
+    path.write_bytes(gzip.compress(b, 9, mtime=0))
+    f.update({"sha256": hashlib.sha256(b).hexdigest(), "bytes": len(b)})
+
+
+def _without_facts(src: Path, dst: Path) -> Path:
+    """A copy of the release `src` as a build before the facts wrote it: the fixture is cut from a release whose water
+    file carries them (T1606), so they are taken out. Its core is cut without `item_place`."""
+    shutil.copytree(src, dst)
+    m = json.loads((dst / "manifest.json").read_text())
+    _repack(dst, src, m, "water", ["DROP TABLE part_place", "DELETE FROM static WHERE k = 'display.areas'"])
+    (dst / "manifest.json").write_text(json.dumps(m))
+    return dst
+
+
 def _with_facts(src: Path, dst: Path) -> Path:
     """A copy of the release `src` whose water file carries a `part_place` table and the `display.areas` static, and
     whose core carries `item_place`: what this code adds to a release."""
@@ -365,19 +392,7 @@ def _with_facts(src: Path, dst: Path) -> Path:
                                  "INSERT INTO part_place VALUES (1, 0, '{\"v\":1}')",
                                  "INSERT INTO static (k, j) VALUES ('display.areas', CAST('{}' AS BLOB))"]),
                       ("core", ["CREATE TABLE item_place (item_ord INTEGER PRIMARY KEY, j TEXT)"])):
-        f = m["files"][name]
-        path = dst.parent / f["url"].replace(src.name, dst.name)
-        raw = dst / "raw.sqlite"
-        raw.write_bytes(gzip.decompress(path.read_bytes()))
-        c = sqlite3.connect(raw)
-        for sql in add:
-            c.execute(sql)
-        c.commit()
-        c.close()
-        b = raw.read_bytes()
-        raw.unlink()
-        path.write_bytes(gzip.compress(b, 9, mtime=0))
-        f.update({"sha256": hashlib.sha256(b).hexdigest(), "bytes": len(b)})
+        _repack(dst, src, m, name, add)
     (dst / "manifest.json").write_text(json.dumps(m))
     return dst
 
@@ -402,9 +417,10 @@ FIXTURE = _FIXTURES[0]
 
 def test_a_release_with_the_facts_is_the_old_release_plus_the_added_tables(tmp_path):
     """Every table an old app reads holds the same rows; the only differences are the added table and static row."""
-    new = _with_facts(FIXTURE, tmp_path / "rel" / FIXTURE.name)
+    old = _without_facts(FIXTURE, tmp_path / "old" / FIXTURE.name)
+    new = _with_facts(old, tmp_path / "rel" / FIXTURE.name)
     for name in ("water", "core"):
-        a, b = _tables(FIXTURE, name, tmp_path), _tables(new, name, tmp_path / "rel")
+        a, b = _tables(old, name, tmp_path), _tables(new, name, tmp_path / "rel")
         added = set(b) - set(a)
         assert added == ({"part_place"} if name == "water" else {"item_place"})
         for t in a:
@@ -417,8 +433,9 @@ def test_the_reassembled_store_is_the_same_store_with_the_facts(tmp_path):
     `display.areas` static is the release's, never the store's."""
     from pipeline.deliver.store.common import store_digest
     from pipeline.deliver.store.release import province_store
-    new = _with_facts(FIXTURE, tmp_path / "rel" / FIXTURE.name)
-    a, b = province_store(FIXTURE, verify=False), province_store(new, verify=False)
+    old = _without_facts(FIXTURE, tmp_path / "old" / FIXTURE.name)
+    new = _with_facts(old, tmp_path / "rel" / FIXTURE.name)
+    a, b = province_store(old, verify=False), province_store(new, verify=False)
     try:
         assert store_digest(a.con) == store_digest(b.con)
     finally:
@@ -430,9 +447,10 @@ def test_the_reassembled_store_is_the_same_store_with_the_facts(tmp_path):
 def test_mutation_keeping_the_static_moves_the_reassembled_store(tmp_path, monkeypatch):
     from pipeline.deliver.store.common import store_digest
     from pipeline.deliver.store.release import province_store
-    new = _with_facts(FIXTURE, tmp_path / "rel" / FIXTURE.name)
+    old = _without_facts(FIXTURE, tmp_path / "old" / FIXTURE.name)
+    new = _with_facts(old, tmp_path / "rel" / FIXTURE.name)
     monkeypatch.setattr(F, "AREAS_STATIC", "no.such.static")
-    a, b = province_store(FIXTURE, verify=False), province_store(new, verify=False)
+    a, b = province_store(old, verify=False), province_store(new, verify=False)
     try:
         assert store_digest(a.con) != store_digest(b.con)
     finally:

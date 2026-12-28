@@ -70,7 +70,8 @@ def test_each_vector_is_a_valid_frame_and_composes_its_day_once(name):
 
 def test_the_vectors_carry_the_fixed_bands():
     """J's last faults (T810 2026-11-17) as the vectors show them: Kaslo's Dolly Varden inside the 2 from streams; the
-    Kitimat's wild rainbow inside Region 6's "1 trout from streams"."""
+    Kitimat's wild rainbow inside Region 6's "1 trout from streams". Brook trout and lake trout count
+    toward that 1 too (p.49; owner 2026-11-18, T854): the fixture was older than that ruling until T1606's cut."""
     by = {v["name"]: v["frame"]["table"] for v in _vectors()["cases"] if v["frame"]}
     assert by["kaslo-jul15"]["top"]["lead"] == "Keep 2 trout and char {day}"
     # G2 (owner 2026-11-17, "'counts toward the 5'"): a row inside the day's shared number says "counts toward the N" on its own
@@ -78,10 +79,10 @@ def test_the_vectors_carry_the_fixed_bands():
     kaslo = by["kaslo-jul15"]["boxes"][0]
     assert [r["key"] for r in kaslo["rows"]][0] == "DV"
     assert [(b["text"], b["from"], b["to"]) for b in kaslo["bands"]] == [("counts toward the 2", i, i) for i in range(4)] + [
-        ("counts toward the 2 · only 1 over 50 cm (20 in) between them", 4, 5)]
+        ("counts toward the 2 · only 1 over 50 cm (19.7 in) between them", 4, 5)]   # exact inches (T1871)
     kit = by["kitimat-jul15"]["boxes"][0]
-    band = next(b for b in kit["bands"] if b["text"] == "counts toward the 5 · 1 total from these 3")
-    assert {r["key"] for r in kit["rows"][band["from"]:band["to"] + 1]} == {"GB", "CT", "RB/wild"}
+    band = next(b for b in kit["bands"] if b["text"] == "1 total from these 5")
+    assert {r["key"] for r in kit["rows"][band["from"]:band["to"] + 1]} == {"EB", "GB", "CT", "LT", "RB/wild"}
 
 
 def test_the_fixture_keeps_exactly_the_case_waters():
