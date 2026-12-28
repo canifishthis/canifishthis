@@ -121,8 +121,16 @@ def test_the_owners_answers_stand():
     listed = {r["gofishbc"]["name"]: r for r in lakes.values() if "gofishbc" in r}
     assert listed["RICK"]["items"] == ["wbk:329520185"] and listed["JOHNNY"]["items"] == ["wbk:329520169"]
     assert {r["gofishbc"]["name"] for r in lakes.values() if "gofishbc" in r and r["state"] == "held"} == {
-        "WYSE", "GARDNER", "HALL ROAD POND", "SILVER SPRING 2", "WEST HIGHLANDS PARK POND", "SNAKE", "MOOSE",
+        "WYSE", "GARDNER", "SILVER SPRING 2", "WEST HIGHLANDS PARK POND", "SNAKE", "MOOSE",
         "KENTUCKY SE POTHOLE", "SW DENISON (UPPER)", "WOLLASTON (SOUTH)", "LEECH PONDS", "GREY HORSE 1", "CHAIN 2", "BOULDER"}
+
+
+def test_hall_road_pond_is_the_pond_we_drew():
+    """Owner 2026-12-27: "we already have polygon for this". Its fish are in the children's pond (our own shape), not in the
+    pond of the official map 194 m away, where GoFishBC's pin sits."""
+    doc = M.load(under_test.curated().stocking.matches)
+    assert doc["lakes"]["FFSBC3752"]["items"] == ["wbk:-3"]
+    assert M.for_worker(doc)["lakes"]["5374"]["items"] == ["wbk:-3"]
 
 
 def test_a_likely_lakes_note_says_the_name_gofishbc_uses():
