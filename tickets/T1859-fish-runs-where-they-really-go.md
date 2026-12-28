@@ -26,6 +26,10 @@ Source: the bug hunt, confirmed by the owner on the findings page on 2026-12-24 
 - `spawns`: a lake counts when the stream that drains it is of order 3 or more. A sockeye area with only a smaller lake keeps that lake.
 - `drop_river_spill`: a river the run only touches over a divide is dropped (fewer than 100 sections, under 1 % of the run or fewer than 5, and under
   a tenth of that river's own spawning water). A creek that runs back into the area stays.
+- `runs_dfo_saw` (2026-12-28): the first new feed took too much. The Foundation draws a lake's sockeye as the lake and its shore, so the rivers
+  they spawn in (Scotch Creek, the Eagle, the Washwash) had no run, and a creek under order 3 had none even where DFO counted the fish. A stream with
+  a DFO survey of the fish and no Foundation run of it now takes the run of the area it lies in (over half its length) or, for sockeye, of the
+  first lake it runs into; where DFO and the Foundation both name the run (early summer, late), only the same one. A neighbour's run stays away.
 - The build report names each run that lost sections (`psf_sections_spilt_by_river`) and counts the waters with no distance.
 
 ## Checked
@@ -35,12 +39,22 @@ Source: the bug hunt, confirmed by the owner on the findings page on 2026-12-24 
   the Bulkley's; Bowron with the Fraser's pink. Kept: Nicola, Coldwater, Fulton.
 - Not checked here: the real build. The cloud has no copy of the Foundation's areas.
 
+- `runs_dfo_saw`, on rc.2's own river base, with the areas read back from the feed of December 21 (not the Foundation's drawings; for small creeks
+  the nearest stream's area): 71 sockeye streams get their lake's run, about 200 small creeks their area's coho, chum, pink or chinook. No run is lost.
+  Of the 105 runs (80 waters) that DFO's surveys spoke for, 72 are back, 2 have the right area's instead, and 31 stay away: neighbours' (Nanaimo and
+  Stave chinook, Squamish chum), or not settled without the real areas. Raft River, Hemp and Tagetochlain Creek stay without: DFO calls their sockeye
+  "summer", the Foundation's run is "early summer".
+
 ## How the feed is made again
 Painted sections fall from 433,470 to roughly 100,000. The workflow `feeds-runtiming` refuses a fall of more than 10 % on purpose
 (`feed/diff.py`), so the first run needs its `allow_shrink` reason: "T1859: small ponds and creeks no longer count as spawning places".
 Only the owner starts it. After it: look at the Quesnel, Nechako, Owikeno (Washwash) and Babine (Fulton) on the Runs map.
 
+The same again after `runs_dfo_saw` is merged: first with upload off (the report's `psf_sections_dfo_saw` lists the runs), then with upload on.
+
 ## Owner
+- [x] 2026-12-28 — Keep a Foundation run wherever DFO has seen that salmon? "yes we ant to do that but maybe we shoul dgo through all the run timing
+  info and make sure it all matches the location it is supposed to ?"
 - [x] 2026-12-24 — Are these bugs? Yes to both, on the findings page. His note on r22-fish-1: "We should double check all the psf and dfo run code for
   correctness too".
 - [x] 2026-12-24 — May the small ponds, and the creeks below them, go from the Runs map? His pick on the findings page (q-words-85): A, take the

@@ -202,6 +202,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 
 27. T1859, T1868 (after Dawson's one run of `feeds-runtiming`, release pass): Facts of the Birkenhead River: Chinook dates say "Most years ..., some
     years to ...". The Quesnel lists no "North Thompson" coho. Orford River: chum in November.
+    After the next run (`runs_dfo_saw`): Scotch Creek, Eagle River and the Washwash list a Foundation sockeye run; the Quesnel still no "North
+    Thompson" coho, the Nanaimo no "Qualicum and Puntledge" chinook.
 
 28. T1903, T1904 (after the feed worker's deploy, release pass): a gauge in ice: no answer for today, and none for tomorrow from that gauge. Any river, Forecast,
     then Level: the page offers Flow. M3 Creek or another river with ELF alone that rises, Change: "ELF does not know about rain or snow melt".

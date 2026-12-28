@@ -13,6 +13,8 @@ rule measured there on the live atlas, 2026-10-24) onto the base's columns, so i
              tidal reaches below one river join the next river's); a CU's sections in a drainage it barely touches
              (a polygon simplified across a divide) are dropped first as spill (`SPILL_*`): a drainage to the sea
              (`drop_spill`), and a river inside it that the run would only leave the CU by (`drop_river_spill`, T1859).
+             A stream where DFO has seen the fish, and that has no PSF run of it, takes the run of the area it lies in,
+             or, for sockeye, of the lake it runs into (`runs_dfo_saw`, T1859).
   observed   DFO: the stream a NuSEDS survey site is on (its FWA watershed code), the sections of that code that carry
              the site's name — on a long water (over `LONG_WATER_KM`) only those within `NEAR_SITE_KM` of the site.
              A DFO record is IN ADDITION to the PSF runs, never instead (owner 2026-11-09, Q180: "dfo surveys are just
@@ -28,6 +30,7 @@ from dataclasses import dataclass
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
 from pipeline.runtiming.feed.base import name_key
+from pipeline.runtiming.runs import derive_label
 from pipeline.runtiming.timing import TimedRun
 
 SPAWNING, PASSAGE, OBSERVED = 0, 1, 2
@@ -37,6 +40,10 @@ MIN_ORDER = 3
 SPILL_SHARE, SPILL_MIN, SPILL_KEEP = 0.01, 5, 100
 #: (T1859) a CU touching less than this share of a river's own spawnable sections barely touches it (`drop_river_spill`)
 RIVER_SHARE = 0.10
+#: (T1859) a lake is inside a CU when this share of the streams into it that could take a run are, and there are so many of them
+LAKE_SHARE, LAKE_INFLOWS = 0.5, 3
+#: (T1859) the sockeye runs PSF and DFO both name; "fall", DFO's word for any sockeye of the west coast, tells none apart
+SOCKEYE_RUNS = {"early stuart": "early", "early": "early", "early summer": "early summer", "summer": "summer", "late": "late"}
 LONG_WATER_KM = 150.0
 NEAR_SITE_KM = 50.0
 
@@ -206,6 +213,62 @@ def drop_river_spill(seeds: Set[int], a: Atlas, spawnable: Mapping[str, int]) ->
     return kept or seeds                            # a small CU with nothing but such rivers keeps them: a run is never lost here
 
 
+def lake_held(lake: int, held: Set[int], a: Atlas, up: Mapping[int, Sequence[int]]) -> bool:
+    """Whether a lake is a CU's by the streams into it. Its own point can lie on land outside the area: Owikeno, Takla and
+    Long Lake bend, and their middle is on a shore."""
+    inflows = [u for u in up.get(lake, ()) if u not in a.lake and spawns(u, a)]
+    return len(inflows) >= LAKE_INFLOWS and sum(u in held for u in inflows) >= LAKE_SHARE * len(inflows)
+
+
+def lake_runs_below(secs: Set[int], slot_runs: Mapping[int, Set[int]], a: Atlas, up: Mapping[int, Sequence[int]]) -> Set[int]:
+    """The runs (of `slot_runs`: run -> its sections) whose area is the first one a stream comes to on its way down."""
+    seen, ring = set(secs), sorted(secs)
+    while ring:
+        hit = {ix for ix, held in slot_runs.items() if any(s in held or (s in a.lake and lake_held(s, held, a, up)) for s in ring)}
+        if hit:
+            return hit
+        ring = sorted({d for s in ring for d in a.down.get(s, ())} - seen)
+        seen.update(ring)
+    return set()
+
+
+def runs_dfo_saw(records: Mapping[int, Set[int]], runs: Sequence[TimedRun], cu: Mapping[int, Set[int]], spawn: Mapping[int, Set[int]],
+                 here: Mapping[int, Set[int]], a: Atlas) -> Dict[int, Set[int]]:
+    """(T1859, owner 2026-12-28) {PSF run: the sections it takes because DFO has seen its fish there}.
+
+    `records`: DFO record -> its sections; `here`: PSF run -> every section it has. Only a stream with NO PSF run of that
+    fish takes one, and never a neighbour's: a run whose area only touches the river's edge stays away, also where DFO saw
+    the same kind of fish (the Qualicum's chinook on the Nanaimo).
+
+    1. THE AREA THE STREAM LIES IN: more than half of its length. A creek under stream order 3 is no spawning place by
+       itself (`spawns`), but there DFO found the fish.
+    2. SOCKEYE, THE LAKE IT RUNS INTO. PSF draws a lake's sockeye as the lake and its shore; the rivers they spawn in lie
+       outside (Scotch Creek, the Eagle, the Washwash). The first such area on the way down is theirs. Where DFO names the
+       run (early summer, late) and PSF does too, only the same one."""
+    up: Dict[int, List[int]] = defaultdict(list)
+    for s, ds in a.down.items():
+        for d in ds:
+            up[d].append(s)
+    psf = [ix for ix, r in enumerate(runs) if r.source == "psf"]
+    lakes = {ix: spawn[ix] for ix in psf if runs[ix].species == "Sockeye" and spawn.get(ix, set()) & a.lake}
+    out: Dict[int, Set[int]] = defaultdict(set)
+    for rec, secs in sorted(records.items()):
+        r = runs[rec]
+        same = [ix for ix in psf if runs[ix].slot == r.slot]
+        if any(here.get(ix, set()) & secs for ix in same):
+            continue
+        size = {s: a.length_m.get(s, 0.0) or 1.0 for s in secs}
+        found = {ix for ix in same if sum(size[s] for s in secs & cu.get(runs[ix].cuid, set())) > sum(size.values()) / 2}
+        if not found and r.species == "Sockeye":
+            found = lake_runs_below(secs, lakes, a, up)
+            want = SOCKEYE_RUNS.get((r.label or "").lower())
+            if want:
+                found = {ix for ix in found if SOCKEYE_RUNS.get(derive_label(runs[ix].name) or "") in (None, want)}
+        for ix in found:
+            out[ix] |= secs
+    return dict(out)
+
+
 def main_lines(a: Atlas) -> Dict[str, Tuple[str, float]]:
     """{FWA code: (its main line's blue line, that line's length in m)}: of a code's lines (its side channels carry the
     code too) the one whose measure reaches highest. A blue line's measure starts at its mouth, also where the mouth
@@ -354,6 +417,15 @@ def bind(a: Atlas, psf: Sequence[TimedRun], dfo: Sequence[TimedRun], polygons: M
         for s, m in observed(part, idx, a).items():
             seen.setdefault(s, {}).update(m)
     runs = list(psf) + list(dfo)
+    records: Dict[int, Set[int]] = defaultdict(set)
+    for s, m in seen.items():
+        for i in m.values():
+            records[i].add(s)
+    here = {ix: spawn[ix] | passing[ix] for ix in spawn}
+    added = runs_dfo_saw(records, runs, cu, spawn, here, a)
+    for ix, secs in added.items():
+        spawn[ix] = spawn.get(ix, set()) | secs
+        passing[ix] = passage(spawn[ix], a.down, a.wsc)
     per: Dict[int, Set[Tuple[int, int]]] = defaultdict(set)
     for ix, secs in spawn.items():
         for s in secs:
@@ -371,6 +443,8 @@ def bind(a: Atlas, psf: Sequence[TimedRun], dfo: Sequence[TimedRun], polygons: M
               "spawning_sections": len({s for v in spawn.values() for s in v}),
               "passage_sections": len({s for v in passing.values() for s in v}), "observed_sections": len(seen),
               "sections": len(per), "psf_sections_spilt_by_river": dict(sorted(spilt.items())),
+              # T1859: run key -> the sections it took because DFO has seen its fish there
+              "psf_sections_dfo_saw": {runs[ix].key: len(v) for ix, v in sorted(added.items())},
               # T552 item 7: the DFO records that bound no section (a name or code the atlas does not carry), named
               "dfo_records_unbound": len(unbound),
               "dfo_unbound_examples": sorted(f"{r.key} {r.name}" for r in unbound)[:25],

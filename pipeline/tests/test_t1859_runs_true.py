@@ -98,3 +98,101 @@ def test_the_report_names_the_runs_that_lost_sections_over_a_divide(monkeypatch)
     per, report = B.bind(a, [run], [], {7: object()})
     assert report["psf_sections_spilt_by_river"] == {"psf:7": 4}
     assert per[1] == {(0, B.PASSAGE)} and 2 not in per and 1299 not in per
+
+
+# ---- a run stays where DFO has seen its fish (owner 2026-12-28) -------------------------------------------------------------
+
+LAKE, OUT = 500, "100-200000"
+INFLOWS = {1: "100-200000-600000", 2: "100-200000-700000", 3: "100-200000-800000"}
+
+
+def _psf(cuid, name, species="Sockeye"):
+    return TimedRun(key=f"psf:{cuid}", source="psf", species=species, slot=species, name=name, label=None,
+                    curve=tuple([100] * PENTADS), peak=None, window=None, cuid=cuid)
+
+
+def _dfo(gfe, name, wsc, species="Sockeye", label=None):
+    return TimedRun(key=f"dfo:{gfe}:{species}:-", source="dfo", species=species, slot=species, name=name, label=label,
+                    curve=tuple([100] * PENTADS), peak=None, window=None, years=5, first_year=2000, last_year=2010, wsc=wsc)
+
+
+def _lake_with_creeks():
+    """The sea <- 1 <- 10 (the lake's outflow) <- the lake <- three creeks of two pieces: 101 the mouth, 102 above it, and so on;
+    400 is a creek of another river, below the lake."""
+    rows = {1: (BIG, "B", 0, 200_000, 9, []), 10: (OUT, "N", 0, 5_000, 6, [1]), LAKE: (OUT, "", 0, 0, 0, [10]),
+            400: (EAST, "E", 0, 5_000, 5, [1])}
+    for i, code in INFLOWS.items():
+        rows[100 * i + 1] = (code, f"I{i}", 0, 1_000, 5, [LAKE])
+        rows[100 * i + 2] = (code, f"I{i}", 1_000, 9_000, 5, [100 * i + 1])
+    a = atlas(rows, lakes=[LAKE])
+    a.names.update({s: frozenset() for s in rows})
+    a.names.update({s: frozenset({n}) for n, ss in {"scotch creek": (101, 102), "eagle river": (201, 202), "far creek": (400,)}.items()
+                    for s in ss})
+    a.point.update({s: (0.0, 0.0) for s in rows})
+    return a
+
+
+def _bound(monkeypatch, a, psf, dfo, areas):
+    monkeypatch.setattr(B, "in_polygons", lambda points, polygons: areas)
+    per, report = B.bind(a, psf, dfo, {})
+    runs = [*psf, *dfo]
+    return {s: {(runs[i].key, B.RELATIONS[rel]) for i, rel in v if runs[i].source == "psf"} for s, v in per.items()}, report
+
+
+def test_a_lakes_sockeye_go_up_the_river_dfo_saw_them_in(monkeypatch):
+    """PSF's sockeye area is the lake and its shore: Scotch Creek and the Washwash lie outside it, and had no run."""
+    a = _lake_with_creeks()
+    got, report = _bound(monkeypatch, a, [_psf(7, "Shuswap")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1]), _dfo(2, "FAR CREEK", EAST)],
+                         {7: {LAKE, 10}})
+    assert got[101] == got[102] == got[LAKE] == {("psf:7", "spawning")}
+    assert 201 not in got, "no DFO survey: nothing says that the sockeye are there"
+    assert got[400] == set(), "a river that does not run into the lake"
+    assert report["psf_sections_dfo_saw"] == {"psf:7": 2}
+
+
+def test_only_the_run_dfo_names(monkeypatch):
+    """The creeks of the Early Stuart have no summer run. A west coast "fall" says nothing."""
+    a, two = _lake_with_creeks(), [_psf(7, "Stuart-Early Stuart (cyclic)"), _psf(8, "Stuart-Summer (cyclic)")]
+    both = {("psf:7", "spawning"), ("psf:8", "spawning")}
+    for label, want in (("Early Stuart", {("psf:7", "spawning")}), ("summer", {("psf:8", "spawning")}), ("late", set()),
+                        ("fall", both), (None, both)):
+        got, _ = _bound(monkeypatch, a, two, [_dfo(1, "SCOTCH CREEK", INFLOWS[1], label=label)], {7: {LAKE, 10}, 8: {LAKE, 10}})
+        assert got[102] == want, label
+
+
+def test_a_bent_lake_is_the_areas_by_its_streams(monkeypatch):
+    """The middle of Owikeno Lake lies on a shore outside the area. The nearest area below would be the outflow's."""
+    a = _lake_with_creeks()
+    areas = {7: {201, 202, 301, 302}, 8: {10}}
+    got, _ = _bound(monkeypatch, a, [_psf(7, "Owikeno"), _psf(8, "Wannock")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1])], areas)
+    assert got[102] == set(), "an area with no lake in it is no lake's sockeye"
+    a.sids.append(501)
+    a.lake.add(501)
+    a.wsc[501], a.down[501], a.names[501], a.point[501], a.order[501] = INFLOWS[2], [202], frozenset(), (0.0, 0.0), 0
+    areas[7].add(501)
+    got, _ = _bound(monkeypatch, a, [_psf(7, "Owikeno"), _psf(8, "Wannock")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1])], areas)
+    assert got[102] == {("psf:7", "spawning")}
+
+
+def test_a_small_creek_dfo_saw_takes_its_own_areas_run_and_no_neighbours(monkeypatch):
+    a = _lake_with_creeks()
+    for s in (101, 102):
+        a.order[s] = 1
+    seen = [_dfo(1, "SCOTCH CREEK", INFLOWS[1], "Coho")]
+    # 7 holds the long upper piece, 8 the short one at the mouth: the creek lies in 7
+    got, _ = _bound(monkeypatch, a, [_psf(7, "Home", "Coho"), _psf(8, "Next", "Coho")], seen, {7: {102, 10}, 8: {101, 400}})
+    assert got[101] == got[102] == {("psf:7", "spawning")}
+    # the same creek without a survey, and a run of another fish: nothing
+    got, _ = _bound(monkeypatch, a, [_psf(7, "Home", "Coho")], [], {7: {102, 10}})
+    assert 102 not in got
+    got, _ = _bound(monkeypatch, a, [_psf(7, "Home", "Chum")], seen, {7: {102, 10}})
+    assert got[102] == set()
+
+
+def test_a_neighbours_run_does_not_come_back(monkeypatch):
+    """The Quesnel: DFO sees coho there, and the North Thompson's area holds a corner of it. The run stays away."""
+    a, inside = _two_rivers(4)
+    a.point.update({s: (0.0, 0.0) for s in a.sids})
+    a.names.update({s: frozenset({"quesnel river"}) if a.wsc[s] == EAST else frozenset() for s in a.sids})
+    got, report = _bound(monkeypatch, a, [_psf(7, "North Thompson", "Coho")], [_dfo(1, "QUESNEL RIVER", EAST, "Coho")], {7: inside})
+    assert got[1000] == got[1299] == set() and report["psf_sections_dfo_saw"] == {}
