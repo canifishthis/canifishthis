@@ -329,8 +329,8 @@ ADMIN: tuple[LayerSpec, ...] = (
         name="wma", geometry="polygon", ladder="area", minzoom=7,
         attrs=("area_id", "name"),
         why="Wildlife management areas. Creston Valley carries its own quotas, and it is the ONLY one drawn "
-            "(T202, owner 2026-10-27: `tile_names` on the def in areas.json). The other 34 are still cut and "
-            "stamped; nothing regulates them, so their 0.2 MB of tiles answered nothing.",
+            "(T202, owner 2026-10-27: its own def in areas.json, T1656). The others are stamped, never cut; "
+            "nothing regulates them, so their 0.2 MB of tiles answered nothing.",
     ),
     LayerSpec(
         name="indigenous_land", geometry="polygon", ladder="area", minzoom=8,

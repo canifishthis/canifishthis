@@ -56,3 +56,5 @@ Must stay as it is: the Kootenay River and Canal inside the area, which p.36 nam
   on a river that wiggles along the edge (its G6): the owner decides each such stretch (`waters/area_edge_calls.json`).
 - Pictures of Goat River and Corn Creek, before and after, for the owner. The Kootenay River and the Canal inside the area keep the
   rule, and Duck Lake keeps bass 3 and perch 20.
+- A cut area's name on a part needs a look first: the answers step stops at each part it would name "inside" or "at" the area that is
+  not in `part.REVIEWED_INSIDE` (only the Old Kootenay River Channel is). List them from the small build, before the long one.
