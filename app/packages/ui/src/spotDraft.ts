@@ -48,21 +48,27 @@ const SHAPE: { [K in keyof SpotDraft]: (x: unknown) => boolean } = {
 
 const V = 1;
 
-/** The kept text as its drafts, the newest first; nothing kept: none. Text that is not one throws. */
-export function readDrafts(text: string | null): SpotDraft[] {
+/** The kept text as its drafts, the newest first; nothing kept: none. Text that is not one: the error that says why. */
+export function readDrafts(text: string | null): SpotDraft[] | Error {
   if (!text) return [];
-  const got = JSON.parse(text) as { v?: unknown; drafts?: unknown };
-  const list = got.v === V && Array.isArray(got.drafts) ? got.drafts as Record<keyof SpotDraft, unknown>[] : null;
-  if (list === null) throw new Error("the kept spots cannot be read: v");
+  let got: { v?: unknown; drafts?: unknown } | null;
+  try { got = JSON.parse(text) as typeof got; } catch (e) { return new Error("the kept spots cannot be read: not JSON", { cause: e }); }
+  if (got?.v !== V || !Array.isArray(got.drafts)) return new Error("the kept spots cannot be read: v");
+  const list = got.drafts as (Record<keyof SpotDraft, unknown> | null)[];
   for (const x of list) {
-    const bad = (Object.keys(SHAPE) as (keyof SpotDraft)[]).find((k) => !SHAPE[k](x[k]));
-    if (bad) throw new Error(`the kept spots cannot be read: ${bad}`);
+    const bad = (Object.keys(SHAPE) as (keyof SpotDraft)[]).find((k) => !SHAPE[k](x?.[k]));
+    if (bad) return new Error(`the kept spots cannot be read: ${bad}`);
   }
   return list as unknown as SpotDraft[];
 }
 const writeDrafts = (store: DraftStore, list: readonly SpotDraft[]) => store.write(list.length ? JSON.stringify({ v: V, drafts: list }) : "");
 /** what is kept; text that cannot be read is reported and holds nothing back */
-const keptNow = (store: DraftStore): SpotDraft[] => { try { return readDrafts(store.read()); } catch (e) { reportFailure(e); return []; } };
+const keptNow = (store: DraftStore): SpotDraft[] => {
+  let got: SpotDraft[] | Error;
+  try { got = readDrafts(store.read()); } catch (e) { reportFailure(e); return []; }
+  if (got instanceof Error) { reportFailure(got); return []; }
+  return got;
+};
 
 /** Written down, in place of an earlier writing of itself; another one put off stays. A refused write is reported: the page goes on. */
 export function keepDraft(store: DraftStore, d: SpotDraft): void {
@@ -102,8 +108,12 @@ export function useSpotDraft(store: DraftStore | null, source: Pick<WaterSource,
   // read once, at the start: what is kept later is this run's own page
   const [found, setFound] = useState<SpotDraft | null>(() => {
     if (!store) return null;
-    try { return readDrafts(store.read())[0] ?? null; }
-    catch (e) { reportFailure(e); try { store.write(""); } catch (w) { reportFailure(w); } return null; }
+    let got: SpotDraft[] | Error;
+    try { got = readDrafts(store.read()); } catch (e) { reportFailure(e); return null; }
+    if (!(got instanceof Error)) return got[0] ?? null;
+    reportFailure(got);
+    try { store.write(""); } catch (w) { reportFailure(w); }
+    return null;
   });
   const [resume, setResume] = useState<SpotDraft | null>(null);
   // the page it opened has closed: the next one opens empty

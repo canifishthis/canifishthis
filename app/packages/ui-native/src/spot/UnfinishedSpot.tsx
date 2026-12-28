@@ -2,7 +2,7 @@
  * (T2039) A SPOT THAT WAS BEING WRITTEN WHEN THE PHONE ENDED THE APP, offered at the next start in the app's own sheet: Keep adding
  * opens the page as it was; Discard asks once more, for it deletes; closing the sheet keeps it for the next start.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { UNFINISHED_SPOT_WORDS as W } from "@app/core";
 import { DRAFT_WORDS } from "@app/data/spots";
@@ -15,7 +15,7 @@ import { SPACE, type Palette } from "../theme";
 
 export function UnfinishedSpot({ draft, palette, onKeep, onLater, onDiscard }: {
   draft: SpotDraft; palette: Palette; onKeep: () => void; onLater: () => void; onDiscard: () => void;
-}) {
+}): ReactNode {
   const [asking, setAsking] = useState(false);
   const visit = draft.visitOf !== null;
   return (

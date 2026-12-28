@@ -113,7 +113,7 @@ export const addWhereLine = (name: string | null | undefined, p: { lat: number; 
   [name ?? ADD_SPOT_WORDS.unnamedWater, latLon(p)].join(" · ");
 
 /**
- * (T2039) A spot that was being written when the phone ended the app, offered at the next start. PROPOSAL until the owner agrees.
+ * (T2039) A spot that was being written when the phone ended the app, offered at the next start (the owner's pick, 2026-12-28).
  * The buttons are the add page's own ("Keep adding", "Discard").
  */
 export const UNFINISHED_SPOT_WORDS = {

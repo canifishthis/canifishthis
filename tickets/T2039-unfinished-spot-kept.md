@@ -1,10 +1,10 @@
 # T2039 — A spot being written is kept when "Open Settings" ends the app
 
-Status: IN REVIEW — owner: see ## Owner; built on fix/T2039-unfinished-spot, held for the words and the look
+Status: IN PROGRESS — built, left (Claude): its merge
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2039 | A spot being written is kept when "Open Settings" ends the app | IN REVIEW | — | his pick, the merge, one try on a real iPhone |
+| T2039 | A spot being written is kept when "Open Settings" ends the app | IN PROGRESS | — | the merge, one try on a real iPhone |
 
 Release: this release
 Affects: mobile app
@@ -18,7 +18,7 @@ Source: bug hunt round 109, card isbug-r109-less-3 of the All findings page. Liv
 ## Owner
 - [x] 2026-12-26 — yes, no note, to "The spot is still there when they come back." and "The app saves the unfinished spot on the phone when the
   button is pressed. At the next start it offers it again." (isbug-r109-less-3)
-- [ ] 2026-12-26 — the look and the new words: A, the app asks at the next start: "You did not finish a spot" / "You did not finish a visit", "The app
+- [x] 2026-12-28 — "How should the app bring back a spot you did not finish?", the look and the new words: he picked A. A, the app asks at the next start: "You did not finish a spot" / "You did not finish a visit", "The app
   kept what you wrote for Crossing tailout.", "Keep adding", "Discard" (recommended, built). B, the page opens again by itself.
   Picture: project files `bug-fixes/looks/T2039-unfinished-spot.png`
 

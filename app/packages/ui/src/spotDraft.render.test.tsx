@@ -25,17 +25,17 @@ const failures = async (run: () => void | Promise<void>) => {
 describe("the kept text", () => {
   it("comes back as it was; an empty one is none; any other is refused by the part that is wrong", () => {
     expect([readDrafts(kept(DRAFT, B)), readDrafts(""), readDrafts(null)]).toEqual([[DRAFT, B], [], []]);
-    const bad = (text: string) => { try { readDrafts(text); return "read"; } catch (e) { return (e as Error).message; } };
+    const bad = (text: string) => { const got = readDrafts(text); return got instanceof Error ? got.message : "read"; };
     const but = (over: object) => bad(kept({ ...DRAFT, ...over } as SpotDraft));
-    expect([bad("{\"v\":2,\"drafts\":[]}"), but({ step: 4 }), but({ point: { lat: "49" } }), but({ water: { section: 7 } }), but({ photos: [1] })])
-      .toEqual(["v", "step", "point", "water", "photos"].map((k) => `the kept spots cannot be read: ${k}`));
+    expect([bad("{"), bad("null"), bad("{\"v\":2,\"drafts\":[]}"), but({ step: 4 }), but({ point: { lat: "49" } }), but({ water: { section: 7 } }), but({ photos: [1] })])
+      .toEqual(["not JSON", "v", "v", "step", "point", "water", "photos"].map((k) => `the kept spots cannot be read: ${k}`));
   });
   it("one writing takes the place of its own last one, never of another spot that was put off", () => {
     const store = shelf(null);
     keepDraft(store, DRAFT);
     keepDraft(store, B);
     keepDraft(store, { ...DRAFT, notes: "Three coho" });
-    expect(readDrafts(store.text).map((d) => [d.id, d.notes])).toEqual([["spot_a", "Three coho"], ["spot_b", "Two coho"]]);
+    expect((readDrafts(store.text) as SpotDraft[]).map((d) => [d.id, d.notes])).toEqual([["spot_a", "Three coho"], ["spot_b", "Two coho"]]);
     forgetDraft(store, "spot_a");
     expect(readDrafts(store.text)).toEqual([B]);
     forgetDraft(store, "spot_b");

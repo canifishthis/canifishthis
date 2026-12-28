@@ -3,7 +3,7 @@
  * (`WebSpotsNotice`, with the store buttons and the Join-the-test line), and a spot page is the same notice. No spot code
  * is imported here (`tools/spots-off-web.test.ts` fails if it reaches the web bundle). The phone twin is `spotParts.native.ts`.
  */
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { WebSpotsNotice } from "./WebSpotsNotice";
 import type { AddSpot as PhoneAddSpot } from "./add/AddSpot";
 import type { SpotHost as PhoneSpotHost } from "./shell/SpotHost";
@@ -25,7 +25,7 @@ export function SpotLinkSheet({ palette, onClose }: ComponentProps<typeof PhoneS
   return <WebSpotsNotice palette={palette} onDone={onClose} contact={null} />;
 }
 /** (T2039) no spot is written here, so none is left unfinished */
-export function UnfinishedSpot(_: ComponentProps<typeof PhoneUnfinishedSpot>) {
+export function UnfinishedSpot(_: ComponentProps<typeof PhoneUnfinishedSpot>): ReactNode {
   return null;
 }
 export const SPOTS_HERE = false;
