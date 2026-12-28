@@ -36,7 +36,7 @@ attrs
 orjson
 
 # Models and validation (pipeline.common.curated, catalogue, answers model)
-pydantic>=2
+pydantic>=2.14.4
 
 # PDF page rendering (synopsis row images, curation-review)
 pypdfium2
