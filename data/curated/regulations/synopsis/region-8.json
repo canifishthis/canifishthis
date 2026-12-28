@@ -4601,7 +4601,7 @@
   {
    "entry_id": "r8:shannon_lake@8-11",
    "name": "SHANNON LAKE",
-   "display_name": "Shannon Lake — proper",
+   "display_name": "Shannon Lake",
    "region": "8",
    "regs_verbatim": "Bass daily quota = 8, yellow perch daily quota = 20",
    "source_pages": [
@@ -4611,7 +4611,8 @@
     "Stocked"
    ],
    "matched": [
-    "wbk:-23"
+    "wbk:-23",
+    "wbk:-15"
    ],
    "extents": [
     {

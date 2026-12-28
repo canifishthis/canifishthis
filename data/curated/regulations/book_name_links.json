@@ -7105,9 +7105,10 @@
     "8-11"
    ]
   },
-  "note": "Bound to the curated polygon(s) cut in the lake splitter, 2026-09-11. FWA carries one polygon for this lake and the book writes it as several waters; `added_lakes` re-stamps the fids inside each piece so each becomes its own item. This override pointed at the whole lake's GNIS until those polygons existed. The netted-off row is told apart by its `qualifier`.",
+  "note": "Bound to the curated polygon(s) cut in the lake splitter, 2026-09-11. FWA carries one polygon for this lake and the book writes it as several waters; `added_lakes` re-stamps the fids inside each piece so each becomes its own item. This override pointed at the whole lake's GNIS until those polygons existed. The netted-off row is told apart by its `qualifier`. T1628 (owner 2026-12-17, T1627 Q5, verbatim: \"B: lake limits hold (Rec.)\"): the lake row covers both pieces; the netted-off row adds its own rules on -15.",
   "waterbody_keys": [
-   "-23"
+   "-23",
+   "-15"
   ]
  },
  {
