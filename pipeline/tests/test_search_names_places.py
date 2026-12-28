@@ -327,3 +327,21 @@ def test_t926_the_last_name_step_is_one_helper_run_last_by_the_build_and_by_side
     at = build.index("finish_names(registry,")
     assert build.index("add_mouth_boundaries(registry") < at < build.index('write_registry(registry, out / "registry.json")')
     assert side.index("finish_names(registry,") < side.index('write_registry(registry, dest / "registry.json")')
+
+
+def test_t200_hall_road_pond_is_the_stocked_pond_and_no_other():
+    """T200 (owner 2026-12-27: "make sure name variants call it proper name too"): with the real name file, "Hall Road Pond"
+    names the pond we drew (wbk -3, where its stocked fish are) and only it; the pond 194 m away has a name of its own:
+    with none, the atlas gives it the book's name again (`pinned_by_override`) and two waters share it."""
+    from pipeline.atlas.graph.names import load_name_variants
+    from pipeline.regs.matching.matcher import _norm, build_name_index
+    from pipeline.tests import under_test
+    nv = load_name_variants(under_test.curated().waters.name_variants)
+    other = [n["name"] for e in nv if "329460964" in (e["target"].get("wbks") or ()) for n in e["names"]]
+    assert other and _norm("Hall Road Pond") not in {_norm(n) for n in other}
+    reg = {"wbk:-3": _lake("wbk:-3", "Children's Fishing Pond"), "wbk:329460964": _lake("wbk:329460964", other[0])}
+    rep: dict = {}
+    out = attach_wbk_variants(dict(reg), nv, rep)
+    assert not rep["skipped"]
+    assert out["wbk:-3"].name == "Children's Fishing Pond"              # the label on the map stays
+    assert build_name_index(out)[_norm("HALL ROAD (Mission) POND")] == ["wbk:-3"]

@@ -4163,7 +4163,7 @@
    "329460964",
    "-3"
   ],
-  "note": "Region 8 MU 8-10. Links to both Mission Creek Regional Park Children's Fishing Pond ungazetted waterbody (49.87084°N, 119.42958°W) AND adjacent FWA waterbody 329460964. Both locations provided to ensure comprehensive coverage of the fishing area. The Children's Fishing Pond half now has a polygon of its own: added-lake wbk -3 (OSM way 302989664), pinned here beside FWA 329460964 so BOTH ponds bind. It keeps its own name rather than a second 'HALL ROAD POND', which would make that name ambiguous in MU 8-10. See data/curated/waters/added_lakes.geojson.",
+  "note": "Region 8 MU 8-10. Links to both Mission Creek Regional Park Children's Fishing Pond ungazetted waterbody (49.87084°N, 119.42958°W) AND adjacent FWA waterbody 329460964. Both locations provided to ensure comprehensive coverage of the fishing area. The Children's Fishing Pond half now has a polygon of its own: added-lake wbk -3 (OSM way 302989664), pinned here beside FWA 329460964 so BOTH ponds bind. Since 2026-12-27 the name 'Hall Road Pond' is a variant of wbk -3 only (name_variants.json); 329460964 has a name of its own. See data/curated/waters/added_lakes.geojson.",
   "ungazetted_waterbody_id": "UNGAZ_HALL_ROAD_POND_R8",
   "ungazetted_location": [
    -119.42958,
