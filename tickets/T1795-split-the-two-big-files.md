@@ -41,7 +41,7 @@ then updates, then the first download. What an angler sees does not change.
 - [ ] After 1.1.0: the block of sheets at the end of the file. Two guards read it in `Shell.tsx` (`screen-boundary`, `back-layers`) and would
   have to change with it.
 
-32 deliberate faults in these four files, all caught by their tests.
+32 deliberate faults in these four files, all caught by their tests. `Shell.parts.shell.test.tsx` holds what the Shell hands each of them.
 
 `App.tsx` went from 911 to about 510 lines. All three jobs are moves: no words, looks or order changed. Tests: `useLinks`,
 `useFirstDownload`, `loadingScreen`, `useUpdates` and `updatesLogControls`; 38 deliberate faults, all caught. The tests that read App.tsx's

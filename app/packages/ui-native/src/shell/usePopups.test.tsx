@@ -44,7 +44,7 @@ describe("each waits for what comes before it", () => {
 });
 
 describe("(T700) the bell's sheet", () => {
-  const up = (o: object, g: object = {}) => { h.guide = { open: false, pending: false, ...g }; const t = setup(o); return [t.result.current.bellUp, (h.app.at(-1)![2] as { bell: boolean }).bell]; };
+  const up = (o: Record<string, unknown>, g: object = {}) => { h.guide = { open: false, pending: false, ...g }; const t = setup(o); return [t.result.current.bellUp, (h.app.at(-1)![2] as { bell: boolean }).bell]; };
   const NOTICE = { inbox: { open: true, shown: () => {} } };
   it("opens by itself for a notice, not over the first-run notice or the walkthrough; by hand always", () => {
     expect([up({}), up(NOTICE), up({ ...NOTICE, noticeOpen: true }), up(NOTICE, { open: true }), up(NOTICE, { pending: true })])
