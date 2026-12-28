@@ -42,6 +42,11 @@ fire. The frozen test page `bc1_501.json` still holds the old Bella Coola words 
 
 Compared over every rule of the ten region files: 35 sentences change, each one listed above.
 
+## Found by the Mac's dry run, 2026-12-26
+Qualcho Creek (Regions 5 and 6): the build refused its own reasons for five trout, because Region 5's "2 from streams" was read after
+Region 6's "1 from streams, Jul 1-Oct 31", which sets the answer. The one that sets it is read last now
+(`decided_steps.A_SETTING_LIMIT_IS_LAST`). The answer, 1 a day, did not change.
+
 ## Owner
 - [x] 2026-12-22 — Are these bugs? → yes to each on the findings page (2026-12-22)
 - [x] 2026-12-22 — answers-x1 → "Boundary sizes aren't a concern tho" (2026-12-22): done last and only in the words

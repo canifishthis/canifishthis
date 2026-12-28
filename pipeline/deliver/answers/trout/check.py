@@ -1353,6 +1353,22 @@ def elsewhere_said_problems(c: Cell, T: Table) -> List[str]:
     return probs
 
 
+def lifted_past_the_share(c: Cell) -> List[Tuple[str, Optional[str]]]:
+    """(T1874) The fish a water's own rule lifts past the share of this kind of water, each with that rule's origin, as
+    the card's share holds them. Read from the card's totals made again from the reader's Part (`totals_groups`), never
+    from the shipped row: the cutover drops a covered row's `group` (`answers.COVERED_DROP`), and with it every lift.
+    Made only where a decided answer has a limit of this kind of water lifted or replaced: without one no share lifts."""
+    P = c.P
+    if not any(role in ("lifted", "replaced") and c.rule(ix).get("water") == P.kind
+               for fa in (c.frame.get("fish") or {}).values() for o in ("hatchery", "wild")
+               for ix, role, _by in (fa.get(o) or {}).get("roles") or ()):
+        return []
+    from pipeline.deliver.answers.rows.assemble import totals_groups
+    return sorted({(S, P.by_key[L["by"]].f.get("origin")) for g in totals_groups(P)
+                   for x in g["subcaps"] if x.get("water") == P.kind
+                   for L in x["lifted"] for S in L["members"]}, key=str)
+
+
 def elsewhere_problems(c: Cell, T: Table) -> List[str]:
     """Each kept-elsewhere line read back; its "Keep N more here" proved by the engine after that many kept at that
     place, for the keep box whose line it is; a size question answered with a ceiling over the same size."""
@@ -1366,10 +1382,8 @@ def elsewhere_problems(c: Cell, T: Table) -> List[str]:
     away = "lake" if c.P.kind == "stream" else "stream"
     tc = sorted(TC)
     named = {(q[1], q[2]): set(q[3]) for _t, (q, _a) in T.elsewhere if q[0] == "kept" and q[3] not in (None, "other")}
-    # (T1874) the fish a water's own rule lifts past the share of this kind of water, as the card's share holds them
-    lifted = sorted({(S, c.rule(L["by"]).get("origin")) for r in c.today.get("rows") or () if r.get("group")
-                     for x in r["group"]["subcaps"] if x.get("water") == c.P.kind
-                     for L in x.get("lifted") or () for S in L["members"]}, key=str)
+    lifted = lifted_past_the_share(c) if any(q[0] == "kept" and a[0] in ("more_or", "more_tally")
+                                             for _t, (q, a) in T.elsewhere) else []
     for text, (q, a) in T.elsewhere:
         if q[0] == "kept":
             # the fish the question covers (the re-review of 3f273c172): the fish it names; "other": every trout and char

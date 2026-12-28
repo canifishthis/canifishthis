@@ -918,7 +918,10 @@ _WHILE_SAYS = ("type", "species", "species_except", "take", "unlimited", "period
 
 
 def while_says(x: dict) -> str:
-    return json.dumps([{k: x.get(k) for k in _WHILE_SAYS}, (x.get("parts") or {}).get("what") or x.get("label")],
+    parts = x.get("parts") or {}
+    if isinstance(parts, str):                 # the bundle's column is JSON text (`read.rules_from` leaves it so)
+        parts = json.loads(parts)
+    return json.dumps([{k: x.get(k) for k in _WHILE_SAYS}, parts.get("what") or x.get("label")],
                       sort_keys=True, default=str)
 
 

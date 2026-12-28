@@ -54,6 +54,10 @@ The build's own proofs of the table's text pass on every answer of the release. 
 found that the lake line said 3 on the Peace River after a lake trout, and that the proof refused the Kitimat's true line. Both are
 mended and tested.
 
+## Found by the Mac's dry run, 2026-12-26
+The card check refused the 36 lake lines: it read the lifted fish from a row's `group`, which the cutover drops from the rows that
+ship. `check.lifted_past_the_share` makes the card's totals again from the rules instead (`rows.assemble.totals_groups`), and the tests prove the lines on cut rows.
+
 ## Owner
 - [x] 2026-12-24 — findings page, all "yes": `r34-fish-4`; `r36-rest-1` with the two new sentences on the card; `r34-fish-2`,
   "Put closed fish in one line only when they have the same rules all year."; `r34-fish-3`, "On days when burbot must be

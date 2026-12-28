@@ -22,5 +22,9 @@ The province's row still names the Pitt, as the book does; only the answer chang
 Tabor Lake: one line under Set lines. Pitt River, CPR Bridge to Pitt Lake: no word of sturgeon under Bait. Harrison River below the lake: the
 sturgeon bait line is still there. No other gear answer moves.
 
+## Found by the Mac's dry run, 2026-12-26
+The answers step crashed on the first set line rule: the bundle carries a rule's `parts` as JSON text, the test's rules as a dict.
+`gear.while_says` reads both now, and the test has a rule with `parts` as text.
+
 ## Owner
 - [x] 2026-12-24 — Are these two bugs, with these fixes? → yes to each on the findings page (`isbug-r30-trips-3`, `isbug-r30-trips-4`)
