@@ -319,7 +319,7 @@ def _moved_point(geoms, graph: StreamGraph, edge, exit_node: str, measure: float
 
 def _leaves_at(graph: StreamGraph, edge) -> tuple[float, float]:
     """The point `_nearest_exit` measures from when `edge`'s receiving channel is removed: a tributary's own junction. For a
-    piece of the river ITSELF no point (0, 0), so the removed channel's whole line is read: that channel was the piece's way
+    piece of the river ITSELF, or of a creek's own braid (one watershed code), no point (0, 0), so the removed channel's whole line is read: that channel was the piece's way
     to wherever it led, and the exit nearest the top of it is often one the piece joins already, which loses the way (the
     Morice side channel 360213358 lost its join with the river at 57,623 m, and the Lamprey Creek cut its side channels)."""
     a, b = graph.nodes.get(edge.from_node), graph.nodes.get(edge.to_node)
@@ -341,7 +341,7 @@ def _nearest_exit(geoms, graph: StreamGraph, live: list, old_target: str, at: tu
     (T1686) The distance is from the JUNCTION itself (`at`, the edge's own point), not from the removed channel's whole
     line: a channel touches every river it leaves or meets, so that read 0 m for several exits and the lowest id won
     (an unnamed creek by the Stikine went to a Katete River channel 2,855 m off, a Stikine channel 1,943 m away). An edge
-    with no point of its own (0, 0) is still read from the channel's line."""
+    with no point of its own (0, 0), and a water's own side channel (`_leaves_at`), is still read from the channel's line."""
     if len(live) == 1:
         return live[0]
     here = Point(at) if geoms and tuple(at) != (0.0, 0.0) else geoms.get(old_target) if geoms else None

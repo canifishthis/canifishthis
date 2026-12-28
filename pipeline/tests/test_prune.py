@@ -450,6 +450,13 @@ def test_a_rivers_own_side_channel_keeps_its_way_to_the_river():
     assert sorted((e.to_node, e.at_measure) for e in g.edges if e.from_node == "3:0") == [("1:0", 2500.0), ("4:0", 900.0)]
 
 
+def test_a_tributary_in_the_same_place_joins_the_channel_nearest_to_it():
+    """The same water, but 3 is another water (a creek): T1686's rule holds, one junction, on the nearest channel."""
+    g, geoms = _side_channel_with_a_way_out_that_is_removed(TRIB)
+    prune_mainstem_loops(g, geoms, reconnect_tributaries=True)
+    assert "9:0" not in g.nodes and [e.to_node for e in g.edges if e.from_node == "3:0"] == ["4:0"]
+
+
 def test_a_tributary_is_still_read_from_its_own_junction():
     e = FlowEdge(from_node="5:0", to_node="9:0", at_measure=0.0, x=7.0, y=8.0)
     g = _graph([], [_n("5:0", "5", wsc=TRIB), _n("9:0", "9"), _n("4:0", "4")])

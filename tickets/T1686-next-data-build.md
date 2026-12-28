@@ -41,7 +41,8 @@ seriousness and we can go through whether they are bugs?" / "Before fixing them"
   files on the Mac. T1529 redoes the city streams: one extension per FWA line, only where it touches the line's top; the others tributaries;
   overlapping measures refused. Lines 356268746, 360767895, 360827018.
 - release-files-2 (each region twice in the map tiles): it may make the region tint lighter, so it waits for pictures (T1688).
-- atlas-5's list of creeks that join elsewhere: not printed, because the nearest channel is now always the one chosen.
+- atlas-5's list of creeks that join elsewhere: not printed, because the nearest channel is now the one chosen for a creek. A river's own
+  side channels keep the way they had (2026-12-28: the Morice at Lamprey Creek stopped the build).
 
 ## What the Mac build must show
 - "exits: N left out": the Theodosia, the Kloiya and Lava Fork, and read any other name on it. If Lava Fork is not there, the lake's code differs.
