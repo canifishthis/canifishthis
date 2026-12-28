@@ -981,6 +981,9 @@ DFO_JOINING_WATER_STAYS_OUT = True
 A_WORD_READ_THAT_STOPS_MATCHING_STOPS_THE_RUN = True
 #: the rule key a DFO place's rule carries (set by `reach.dfo_salmon`, never by the corpus)
 JOINING_WATER_STAYS_OUT_KEY = "_joining_water_stays_out"
+#: the rule key of a DFO place that rides in another DFO place's entry (`regs.dfo_salmon.entries`), read by
+#: `climbs_head_lakes` alone (T1665)
+DFO_SIBLING_KEY = "_dfo_sibling"
 #: T761: the key on a DFO place's rest extent (`entries._DFO_REST`, set by `entries.to_reach_input`, never by the
 #: corpus): `{dormant: [ids], undrawn: {id: why}}` — the listed places left out of the subtraction, for the diagnostic
 DFO_REST_KEY = "_dfo_rest"
@@ -1435,7 +1438,7 @@ def climbs_head_lakes(rule: dict) -> bool:
     dfo = bool(rule.get(JOINING_WATER_STAYS_OUT_KEY))
     if dfo and not ONE_TRIBUTARY_LOGIC_FOR_DFO_PLACES:
         return False
-    open_top = AN_OPEN_TOPPED_STRETCH_CLIMBS_ITS_HEAD_LAKE and not dfo
+    open_top = AN_OPEN_TOPPED_STRETCH_CLIMBS_ITS_HEAD_LAKE and not dfo and not rule.get(DFO_SIBLING_KEY)
     to_the_top = ("whole", "upstream_of") if open_top else ("whole",)
     extents = rule.get("extents") or []
     return bool(extents) and all(isinstance(ex, dict) and ex.get("op") in to_the_top for ex in extents)

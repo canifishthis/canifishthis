@@ -74,3 +74,23 @@ def test_mutation_without_the_switch_the_walk_stops_at_the_lake(monkeypatch):
     monkeypatch.setattr(B, "AN_OPEN_TOPPED_STRETCH_CLIMBS_ITS_HEAD_LAKE", False)
     for row in ROWS:
         assert not ABOVE_THE_LAKE & _bound(*row)
+
+
+def test_no_dfo_place_or_sibling_moves_with_the_switch(monkeypatch):
+    """Every curated DFO place, and every place that rides in another's entry (a rest's or an "other places"' siblings), decides
+    the same with the switch on and off. Mutation: drop `_DFO_SIBLING` from `rule_of` -> the Stamp's "Ash River upstream to the
+    Great Central Lake Dam" climbs."""
+    from pipeline.atlas.reach.dfo_salmon import _slugs
+    from pipeline.regs.dfo_salmon import entries as E
+    assert (E._JOINERS_STAY_OUT, E._DFO_SIBLING) == (B.JOINING_WATER_STAYS_OUT_KEY, B.DFO_SIBLING_KEY)
+    rules = []
+    for slug in _slugs():
+        f = E.load(slug)
+        locs = {x.location_id: x for x in f.locations}
+        for x in f.locations:
+            entry, own = E.to_reach_input(x, [{}], f.water(x.water_id) if x.water_id else None, siblings=locs)
+            rules += entry.get("rules") or own
+    on = [B.climbs_head_lakes(r) for r in rules]
+    assert any(ex.get("op") == "upstream_of" for r in rules if r.get(B.DFO_SIBLING_KEY) for ex in r["extents"])
+    monkeypatch.setattr(B, "AN_OPEN_TOPPED_STRETCH_CLIMBS_ITS_HEAD_LAKE", False)
+    assert on == [B.climbs_head_lakes(r) for r in rules]
