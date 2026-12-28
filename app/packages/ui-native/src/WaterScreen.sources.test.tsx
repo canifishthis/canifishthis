@@ -159,8 +159,8 @@ describe("the Regulations Source row cites exactly what the drawn screen cites (
 /**
  * (T1031 item 3) THE TROUT TABLE'S SOURCE LINE, WIRED FOR REAL: WaterScreen computes it (`troutSourcesOf`) beside the foot
  * row, RegsScreen hands it to KeepTab, KeepTab to the card. (#69 review) It cites what the table draws — no page: on the
- * Vedder (the fixture release, Oct 10) its every-rule sheet holds p.6 (the province's steelhead quota and record duty), which
- * the table never says, so neither the table's line nor the foot row lists p.6 — "Who says so ›" opens the sheet.
+ * Vedder (the fixture release, Oct 10) its every-rule sheet holds p.7 (the province's steelhead quota and record duty), which
+ * the table never says, so neither the table's line nor the foot row lists p.7 for it — "Who says so ›" opens the sheet.
  */
 describe("the trout table's Source line on a real page (T1031 item 3)", () => {
   it("the Vedder's table: Who says so › alone, opening src:trout; the foot row cites no page the screen does not draw", async () => {
@@ -175,9 +175,9 @@ describe("the trout table's Source line on a real page (T1031 item 3)", () => {
     const p = probe();
     expect(p.listed).toEqual(p.expected);
     expect(p.listed.includes(6)).toBe(false);
-    // (T1036) the every-source sheet lists the table's rules (p.6 among them: "Who says so ›" opens them) and the drawn tabs'
+    // (T1036) the every-source sheet lists the table's rules (p.7 among them, p.6 before the December 2026 book, T1179: "Who says so ›" opens them) and the drawn tabs'
     const sheet = sheetPages({ act, fireEvent, screen });
-    expect([sheet.trout.includes(6), sheet.all]).toEqual([true, sheetExpected(p.drawn, sheet.trout)]);
+    expect([sheet.trout.includes(7), sheet.all]).toEqual([true, sheetExpected(p.drawn, sheet.trout)]);
     expect([sheet.keys, missing]).toEqual([expectedKeys(handed.drawn, handed.rules as ProbeIndex), []]);
     expect(sheet.other).toEqual(expectedOtherKeys(pressedSheets({ act, fireEvent, screen }, () => document.body, handed.opened),
                                                   handed.host, handed.rules as ProbeIndex, sheet.keys));

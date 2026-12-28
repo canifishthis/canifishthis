@@ -149,6 +149,8 @@ PAGE_BUGS = {
             "50 cm on your licence', Shuswap's two stamp records) shown under its deciding role (`floor`), "
             "where the answers store it as `duty` as page v36 does (rows.stored_role, rows 31, owner "
             "2026-10-21)",
+    "T1887": "on a water in two regions, both regions' possession multipliers listed as if both held; the looser one is "
+             "`replaced` by the stricter (rows.evaluate._one_possession, RULINGS Z4, owner 2026-12-24)",
 }
 
 
@@ -188,6 +190,16 @@ def recorded(page: Optional[dict], ours: Optional[dict], record_rules: Set[str])
             and page["roles"][r][1] == v[1]}
 
 
+def looser_possession(page: Optional[dict], ours: Optional[dict]) -> Set[str]:
+    """T1887: the possession rules our answer has REPLACED by another that keeps the role `possession`, where the page
+    gives both that role. Which of the two is the stricter is not read here: `test_t1887_possession_lines.py` holds it."""
+    if not page or not ours:
+        return set()
+    held = lambda a, r: a["roles"].get(r) == ["possession", None]                                  # noqa: E731
+    return {r for r, v in ours["roles"].items()
+            if v[0] == "replaced" and held(page, r) and held(page, v[1]) and held(ours, v[1])}
+
+
 def classify_answer(page: Optional[dict], ours: Optional[dict],
                     record_rules: Set[str] = frozenset()) -> Set[str]:
     """The documented classes that explain a differing decided answer (empty: identical).
@@ -199,6 +211,11 @@ def classify_answer(page: Optional[dict], ours: Optional[dict],
         back = {**ours, "roles": {**ours["roles"], **{r: list(page["roles"][r]) for r in rec}}}
         why = classify_answer(page, back)
         return {"unexplained"} if "unexplained" in why else why | {"B9.4"}
+    two = looser_possession(page, ours)
+    if two:
+        why = classify_answer(page, {**ours, "roles": {**ours["roles"], **{r: ["possession", None] for r in two}}},
+                              record_rules)
+        return {"unexplained"} if "unexplained" in why else why | {"T1887"}
     n = _norm_answer(ours)
     if n == page:
         return {"F6"}

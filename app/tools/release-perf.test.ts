@@ -20,7 +20,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { namedRelease } from "../conformance/src/fixtureRelease";
 import { CROSS, fileFor, RELEASE_QUERIES, type PackName } from "../packages/data/src/release/queries";
-import { decodeDownBlock, decodeNear, DOWN_BLOCK_BITS, downSlot, unclim3 } from "../packages/data/src/release/packed";
+import { bandsOf, decodeDownBlock, decodeNear, DOWN_BLOCK_BITS, downSlot } from "../packages/data/src/release/packed";
+import { pentadsOf } from "../packages/data/src/sql/shared";
 
 const ROOT = resolve(__dirname, "../..");
 const REL = namedRelease();   // (T667) the release this Tier 2 run named ($RELEASE_DIR), through the one helper
@@ -69,31 +70,6 @@ function sample(sql: string, n: number): unknown[] {
   return all.filter((_, i) => i % step === 0).slice(0, n);
 }
 
-const f16clim = (b: Uint8Array): number[] => {
-  const out: number[] = [];
-  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  for (let i = 0; i < b.length; i += 11) {
-    out.push(b[i]!);
-    for (let k = 0; k < 5; k++) out.push(f16(dv.getUint16(i + 1 + 2 * k, true)));
-  }
-  return out;
-};
-function f16(h: number): number {
-  const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 0x1f, m = h & 0x3ff;
-  if (e === 0) return s * m * 2 ** -24;
-  if (e === 31) return m ? NaN : s * Infinity;
-  return s * (1 + m / 1024) * 2 ** (e - 15);
-}
-const f32clim = (b: Uint8Array): number[] => {
-  const out: number[] = [];
-  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  for (let i = 0; i < b.length; i += 21) {
-    out.push(b[i]!);
-    for (let k = 0; k < 5; k++) out.push(dv.getFloat32(i + 1 + 4 * k, true));
-  }
-  return out;
-};
-
 /** Parameters to try each read with, drawn from the bundle. */
 function params(name: string): unknown[][] {
   switch (name) {
@@ -130,12 +106,15 @@ describe.skipIf(!live)("release parity + perf (Tier 2: RELEASE_DIR + BUNDLE)", (
         const want = bq.all(...(p as never[]));
         const got = rq.all(...(p as never[]));
         if (name === "CLIMATOLOGY") {
-          const g = got.map((r) => f16clim(unclim3((r as Row).bands as Uint8Array)));
-          const w = want.map((r) => f32clim((r as Row).bands as Uint8Array));
+          // (T2021) as the app decodes it, its `rest` added: a level is held to 5 mm (0.1 % of 531 m is half a metre)
+          const near = (x: number) => (p[1] === "level" ? 0.0051 : Math.max(Math.abs(x) * 1e-3, 1e-4));
+          const g = got.map((r) => pentadsOf(bandsOf(r as Row), "clim/3"));
+          const w = want.map((r) => pentadsOf((r as Row).bands as Uint8Array, "clim/1"));
           expect(g.length).toBe(w.length);
-          g.forEach((arr, i) => arr.forEach((v, k) => {
-            const x = w[i]![k]!;
-            expect(Math.abs(v - x) <= Math.max(Math.abs(x) * 1e-3, 1e-4)).toBe(true);
+          g.forEach((year, i) => year.forEach((day, d) => {
+            const x = w[i]![d]!;
+            expect([p, d, day === null]).toEqual([p, d, x === null]);
+            day?.forEach((v, k) => expect(Math.abs(v - x[k]!), `${p} pentad ${d}`).toBeLessThanOrEqual(near(x[k]!)));
           }));
         } else {
           const recased = (rows: unknown[]) => name !== "ITEM" ? rows

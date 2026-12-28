@@ -105,6 +105,35 @@ def _own_dates_carried(rule: "CatalogueRule") -> Optional[str]:
 _ALL_SPECIES_SAID = re.compile(r"\ball (?:other )?(?:species|fish)\b(?! combined)")
 
 
+#: (T1676, r5-mutate-5) A TIME PRINTED IN ANOTHER FORM THAN A RANGE: one day ("No Fishing on July 1", "until July 1st",
+#: "July 1 to August 31"), a weekday ("on Fridays", "Mon-Fri") or a clock time ("9 pm to 5 am"). On squashed text.
+_MONTH_SAID = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?"
+               r"|nov(?:ember)?|dec(?:ember)?)")
+_DAY_SAID = r"(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:days?)?"
+_TIME_SAID = re.compile(
+    rf"\b{_MONTH_SAID}\.?\s*\d{{1,2}}(?:st|nd|rd|th)?\b|\b{_MONTH_SAID} (?:to|until|through) {_MONTH_SAID}\b"
+    rf"|\b(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b|\b{_DAY_SAID}\s*(?:-|to|and|through)\s*{_DAY_SAID}\b"
+    r"|\bweek(?:ends?|days?)\b|\bnoon\b|\bmidnight\b"
+    r"|\b\d{1,2}(?::\d\d)?\s*(?:am|pm|a\.m\.|p\.m\.)|\b\d{1,2}:\d\d\b(?!,\d)|\b\d{4} hours\b")
+#: a water named after a day, alone or in a list: "Sunday Creek", "Friday, Saturday, and Sunday Lakes"
+_DAY_NAMED = re.compile(
+    r"\b(?:mon|tues|wednes|thurs|fri|satur|sun)day(?:(?:,| and|, and) (?:mon|tues|wednes|thurs|fri|satur|sun)day)*"
+    r" (?:creeks?|lakes?|rivers?|ponds?|passe?s?|mountains?|sloughs?|harbours?|bays?|islands?)\b")
+
+
+def time_left_off(rule: "CatalogueRule") -> Optional[str]:
+    """The day, weekday or hours a BINDING rule's own sentence prints while its `when` is empty (all year), or None. Asked
+    when a book row is taken in (`validate_catalogue.post_model_checks`), never of a DFO row: there one odd cell would
+    turn the whole place into "check DFO". An advisory binds nobody; a lift names the lifted rule's season."""
+    if rule.type is RuleType.advisory or rule.lift_only or not (rule.when is None or rule.when.is_empty()):
+        return None
+    text = squash(rule.verbatim)
+    if _ALL_YEAR_SAID.search(text):
+        return None
+    time = _TIME_SAID.search(_DAY_NAMED.sub(" ", text))
+    return time.group(0) if time else None
+
+
 def _all_species_is_game_fish(rule: "CatalogueRule") -> Optional[str]:
     """"ALL OTHER SPECIES" MEANS GAME FISH, AND NEVER CRAYFISH (user ruling, 2026-09-25).
 
@@ -143,7 +172,8 @@ def _all_species_is_game_fish(rule: "CatalogueRule") -> Optional[str]:
 WINDOWS_HELD_ELSEWHERE: dict = {
     ("z7b:daily_quotas", "Oct 16-Aug 14"):
         "the NOTE's retention window for bull trout. Retention is allowed only in the Liard River "
-        "watershed, whose row prints its own 'Oct 16-Aug 14' quota; everywhere else in Zone B "
+        "watershed, whose row prints its own 'Oct 16-Aug 14' quota, and in the note's 'other specified "
+        "waters' (Robb Lake's own rule carries the window, RULINGS Z18); everywhere else in Zone B "
         "r10 releases bull trout all year (user ruling 2026-09-24)",
     ("z7b:daily_quotas", "Aug 15-Oct 15"):
         "the Liard half of r9's sentence. Outside the Liard row's Oct 16-Aug 14 its quota is not "

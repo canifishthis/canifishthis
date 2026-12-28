@@ -659,6 +659,7 @@ FWA_EXCLUDE_BY_SOURCE: dict[str, tuple] = {}
 #: own walk reaches it as before; the river is never upstream of it as a tributary.
 SIDE_CHANNELS: dict[tuple[str, str], dict] = {
     ("osm", "osm-1"): {"edge_type": SECONDARY_FLOW, "intake_blk": "356362384"},   # Northrop Channel <- Stave River
+    ("osm", "osm-3"): {"edge_type": SECONDARY_FLOW, "intake_blk": "356362384"},   # Ruskin Channel <- Stave River
 }
 _INTAKE_TOL = 150.0       # the head must lie this near the river's blue line (Northrop: 111 m, across the bank)
 
@@ -1483,7 +1484,8 @@ def load_build(path: str | Path) -> list[dict]:
 
 #: (owner 2026-10-28) only the `source: "osm"` streams are OpenStreetMap data; the city layers carry their own licences.
 ADDED_STREAMS_ODBL = ("the `streams[]` and `name_variants[]` entries whose `source` is \"osm\" (geometry, name, "
-                      "segments; today Northrop Channel, blk -2300000000, from data/source/osm/streams.geojson). "
+                      "segments; today Northrop Channel, blk -2300000000, and Ruskin Channel, blk 355993381, from "
+                      "data/source/osm/streams.geojson). "
                       "The `manual` entries are drawn by hand for this project (today the Sheldens Creek estuary "
                       "channel, blk -2400000001, from data/curated/waters/manual_streams.geojson). "
                       "Every other entry is from a city stream layer under that city's open government licence "

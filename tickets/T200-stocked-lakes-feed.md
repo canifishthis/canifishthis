@@ -4,7 +4,7 @@ Status: OPEN, being built for 1.1.0 (owner 2026-12-24).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T200 | stocked lakes: feed the prepared Stocked mode (plan: T200-files/plan-2026-12-22.md) | OPEN | — | match file, Facts part, lake names and the map (look C) are built (words are proposals); alerts and the worker's daily read are built, the read is off (`STOCKING_LIVE`) until the owner turns it on |
+| T200 | stocked lakes: feed the prepared Stocked mode (plan: T200-files/plan-2026-12-22.md) | OPEN | — | match file, Facts part, lake names and the map (look C) are built (words are proposals); alerts and the worker's daily read are built, the read (`STOCKING_LIVE`) is on for staging, off in production until the owner turns it on |
 
 Release: this release
 Affects: data, both apps
@@ -68,6 +68,8 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `stocking-depth-plan.md`.
 
 ## Owner
 
+- [x] 2026-12-28 — Turn on the daily stocking read on staging, so that the release candidate shows stocked lakes? → "We wanted stocked lakes in rc"
+  (2026-12-28). On in staging's `wrangler.toml`; production stays off until the owner says so.
 - [x] 2026-12-27 — Hall Road Pond (Kelowna) stood on his list as "not on our map, you would have to draw it" → "we already have polygon for this". True: it is the
   children's pond, `wbk:-3`, in `added_lakes.geojson`. Matched to it; the check refused our own shapes' ids, which start with a minus, and now takes them.
 - [x] 2026-12-27 — "make sure name variants call it proper name too. / those stocking records should only be on the one"; his pick on the card: "Move it, rename the

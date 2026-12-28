@@ -496,6 +496,8 @@ class Reader:
         if p.get("static") and p.get("book"):
             rid = p["book"].get("rule")
             title = self.rule(rid)["title"] if rid in self.rix else "closure"
+            if p["book"].get("cited"):
+                return f"{p['book']['cited']['body']}: {title}"          # (T1720) a local authority's, never the book's
             pages = p["book"].get("pages") or []
             return f"Rule book{(' p.' + ', '.join(map(str, pages))) if pages else ''}: {title}"
         w = self.loc_words.get(loc)

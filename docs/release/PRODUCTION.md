@@ -37,7 +37,7 @@ phones). The order rules the gates enforce:
   X, older than Y"). `PROD_SITE_CHECK_SKIP=<reason>` skips it, printed (a staging `SITE_CHECK_SKIP` never does).
 - **The feeds worker goes before the data** when the release binds closed-area pieces the production worker does not
   serve yet (T790 item 7): the upload's pieces gate asks `https://feeds.canifishthis.ca` and refuses.
-- **The data goes before or with the phones** when the new app reads new data fields.
+- **The data goes before or with the phones** when the new app reads new data fields it cannot do without; **after the phones** when the data needs the new app (1.1.0, T1445).
 
 **Store pictures (T704, T1076)**, from the release checkout, before the Play listing is updated:
 `scripts/heavy.sh store-shots 30 -- node app/tools/store-shots/run.mjs` (no arguments; headless Chrome, no credits). It

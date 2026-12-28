@@ -121,14 +121,16 @@ describe.skipIf(pairing.skip)(`T09 loadRegsInputs on the live release (${at.path
     expect(m.map((p) => p.broad!.rank).sort()).toEqual([-1, 0]);
   });
 
-  it("7b. mergedParts on every tapped state: present exactly on the four closed-all-year groups, with their stretches and sections", async () => {
+  it("7b. mergedParts on every tapped state: present exactly on the five closed-all-year groups, with their stretches and sections", async () => {
     // (was: held to the prototype's "Closed all year on N stretches (M sections)" banner on every state; the prototype's
     // three other banners (x9p2, x13p2, x22p2) are taps.json `gone` and never tapped — T439 pinned the four literally)
     const got = await Promise.all(ids.map(async (id) => {
       const m = (await inputsOf(id))!.mergedParts;
       return [id, m && [m.length, m.reduce((a, p) => a + p.sections, 0)]] as const;
     }));
-    expect(got.filter(([, m]) => m !== null)).toEqual([["chw0_1010", [2, 8]], ["x15p9_1010", [2, 2]], ["x16p7_1010", [2, 2]], ["x17p5_1010", [2, 2]]]);
+    expect(got.filter(([, m]) => m !== null)).toEqual([["chw0_1010", [2, 8]], ["x15p9_1010", [2, 2]], ["x16p7_1010", [2, 2]], ["x17p5_1010", [2, 2]],
+      // (T1493, the 1.1.0 atlas) the Columbia at Revelstoke: side channels inside Columbia National Wildlife Area are a stretch of it
+      ["x18p6_1010", [2, 3]]]);
   });
 
   it("8. an unnamed section: no item, the key, and the place's name; a handle outside B.C. has neither", async () => {

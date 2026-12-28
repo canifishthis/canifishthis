@@ -207,12 +207,18 @@
         "visibility": "visible"
       },
       "filter": [
-        "==",
+        "in",
         [
           "get",
           "kind"
         ],
-        "provincial"
+        [
+          "literal",
+          [
+            "provincial",
+            "wildlife"
+          ]
+        ]
       ]
     },
     {
@@ -225,12 +231,18 @@
       },
       "minzoom": 11,
       "filter": [
-        "==",
+        "in",
         [
           "get",
           "kind"
         ],
-        "provincial"
+        [
+          "literal",
+          [
+            "provincial",
+            "wildlife"
+          ]
+        ]
       ]
     },
     {
@@ -251,7 +263,8 @@
           "literal",
           [
             "national",
-            "historic"
+            "historic",
+            "wildlife_closed"
           ]
         ]
       ]
@@ -275,7 +288,8 @@
           "literal",
           [
             "national",
-            "historic"
+            "historic",
+            "wildlife_closed"
           ]
         ]
       ]
@@ -316,6 +330,24 @@
       "source": "basins",
       "source-layer": "basin",
       "maxzoom": 8,
+      "layout": {
+        "visibility": "visible"
+      }
+    },
+    {
+      "id": "hazard_area",
+      "type": "fill",
+      "source": "atlas",
+      "source-layer": "hazard_area",
+      "layout": {
+        "visibility": "visible"
+      }
+    },
+    {
+      "id": "hazard_area__edge",
+      "type": "line",
+      "source": "atlas",
+      "source-layer": "hazard_area",
       "layout": {
         "visibility": "visible"
       }
@@ -1336,12 +1368,18 @@
           ""
         ],
         [
-          "==",
+          "in",
           [
             "get",
             "kind"
           ],
-          "provincial"
+          [
+            "literal",
+            [
+              "provincial",
+              "wildlife"
+            ]
+          ]
         ]
       ]
     },
@@ -1569,7 +1607,8 @@
             "literal",
             [
               "national",
-              "historic"
+              "historic",
+              "wildlife_closed"
             ]
           ]
         ]
@@ -1787,6 +1826,66 @@
           [
             "get",
             "mu_id"
+          ],
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "hazard_area__label",
+      "type": "symbol",
+      "source": "atlas",
+      "source-layer": "hazard_area_label",
+      "layout": {
+        "visibility": "visible",
+        "symbol-placement": "point",
+        "text-field": [
+          "get",
+          "name"
+        ],
+        "text-font": [
+          "Noto Sans Regular"
+        ],
+        "text-size": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          9,
+          11,
+          12,
+          12,
+          15,
+          13
+        ],
+        "text-letter-spacing": 0.03,
+        "text-max-width": 9,
+        "text-variable-anchor": [
+          "center",
+          "bottom",
+          "top",
+          "right",
+          "left"
+        ],
+        "text-radial-offset": 3,
+        "text-allow-overlap": false,
+        "text-padding": 3
+      },
+      "minzoom": 9,
+      "filter": [
+        "all",
+        [
+          "has",
+          "name"
+        ],
+        [
+          "!=",
+          [
+            "get",
+            "name"
           ],
           ""
         ]

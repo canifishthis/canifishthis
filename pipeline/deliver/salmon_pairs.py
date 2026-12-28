@@ -144,6 +144,11 @@ def table(rel: Path, *, entries_dir: Optional[Path] = None, feed_dir: Optional[P
         if not p.exists():
             raise S.SalmonError(f"salmon_pairs: no typed DFO feed {p} — write it:\n    python -m pipeline.regs.dfo_salmon.feed")
         feeds[s] = json.loads(p.read_text(encoding="utf-8"))
+    # T1645: a chain may hold a fishery notice's place: a closure, so it is never one of two openings
+    from pipeline.regs.dfo_salmon import notice_places as NP
+    from pipeline.regs.dfo_salmon import notices as N
+    places = NP.load()
+    files = NP.with_notices(files, places, N.load(), [{"location_id": p.location_id, "mapped": True} for p in places])
     rows, named, missing = pairs(payload["chains"], place_rules(files, feeds, S.load_headers(feeds)),
                                  payload.get("static") or {}, payload["verdicts"])
     if missing:

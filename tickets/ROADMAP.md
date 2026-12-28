@@ -49,6 +49,7 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
 - Added 2026-12-24 (owner: "Both in 1.1.0"): T200 stocked lakes, with the depth charts in the app
   (T1910 on the Facts map, T1911 saved by region, T1912 where each lies). Neither needs a data build.
 - Added 2026-12-24 (owner: "No we want it in 1.1.0"): T1923 "Also called Jones Lake", a water's other names. It rides the data build.
+- Added 2026-12-25 (bug hunt round 85): T1986 lakes called by a stocking number show their real name. It rides the data build.
 - Added 2026-12-23, from his answers on the findings page: T1830 users' report text out of the public repo, T1831 the saved
   Salmon Foundation pages out of the public repo. Repo only; neither holds the release.
 - Added 2026-12-25, two bugs he confirmed on the findings page: T1924 two dead DFO links, and the empty Spots page's words.
@@ -71,10 +72,13 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
 - Added 2026-12-26, bug hunt round 107: T2034 a page the browser translated shows the new rule, not the old one.
 - Added 2026-12-26, bug hunt rounds 108 to 111: T2035 a closed day at a saved spot says Closed and is never the best day.
 - Added 2026-12-26, bug hunt round 111: T2036 a visit's weather: only rain is rain, and the box and the table agree.
+- Added 2026-12-26, bug hunt round 111: T2037 a visit at night shows a moon, not a sun.
 - Added 2026-12-26, bug hunt rounds 108 and 109: T2038 a rough place says so when a spot is added; T2060 website words for a blocked location, marks for today.
 - Added 2026-12-26, bug hunt round 114: T2061 a late translation never covers the new rule or price.
+- Added 2026-12-26, bug hunt round 109: T2039 a spot being written is kept when "Open Settings" ends the app.
 - Added 2026-12-26, bug hunt round 115: T2062 on a phone held sideways a river picked in search is drawn beside the list.
 - Added 2026-12-26, bug hunt round 116: T2063 Back in search stops a lake that is still being looked up.
+- Added 2026-12-28, the last confirmed bugs: T2080 a gauge's share picture, T2081 a copied page keeps the day, the access line and the limits.
 - Added 2026-12-25, bug hunt round 106: T2033 large text on the Spots pages, nothing is pushed off or cut.
 
 ### What is left of 1.0.0 in production (T1603)
@@ -111,7 +115,7 @@ need to look to see." So no audit finding is built before he has gone through it
   chart numbers, T1649 side-creek falls on main rivers. T1654 falls,
   dams and fish fences our map is missing.
 - Features: T714 share spots, T234 notifications (holds T1110, T1124), T528 flood advisories, T1095 fish measurements,
-  T1318 best-day prediction, T1800 the evidence behind each split, T930 First Nations names, T1287 five-band Conditions colours, T890 word density, T1522
+  T1318 best-day prediction, T1804 the evidence behind each split, T930 First Nations names, T1287 five-band Conditions colours, T890 word density, T1522
   sharper offline satellite, T1180 lake zones, T1256 name candidates, T1169 signed data
   (security; item 3 is in this release).
 - Kept, no date (owner 2026-12-15: "keep all"): T219 lake depth from scanned charts, T223 accounts, T389 reach links

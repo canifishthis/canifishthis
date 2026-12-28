@@ -30,6 +30,8 @@ export interface PlaceFact {
   readonly ch: number;
   readonly areas: readonly PlaceArea[];
   readonly why: readonly PlaceWhy[];
+  /** (T1759) a stem part: the areas that close another part lying inside it, between its own two ends; absent: none */
+  readonly around?: readonly string[];
   /** an end that is also a region line: the region code(s) it bounds ("7A", "5|7A"); null otherwise */
   readonly rb: { readonly lo: string | null; readonly hi: string | null };
 }

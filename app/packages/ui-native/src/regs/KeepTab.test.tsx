@@ -23,6 +23,7 @@ import { TEST_TROUT_SOURCES } from "./testing/sources";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
+const rgb = (hex: string) => { const n = parseInt(hex.slice(1), 16); return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`; };
 const keepOf = (f: unknown) => (f as RegsPage).keep as KeepVM;
 const TEST_ID = { strip: "keep-strip", inherited: "keep-inherited", banner: "keep-banner", otherFish: "keep-otherfish",
   possession: "keep-possession", whereNot: "keep-wherenot", outside: "keep-outside", trout: "keep-trout" } as const;
@@ -44,6 +45,21 @@ describe("<KeepTab> over the frozen pages", () => {
     expect(drawn).toEqual(["keep-strip", "keep-trout", "keep-otherfish", "keep-possession", "keep-wherenot"]);
     expect(drawn).toEqual(keep.order.map(idOf));
     expect(screen.getByTestId("keep-possession").textContent).toBe("Possession2 days’ quota");
+  });
+
+  it("(T1722) an area's own rules stand right under the season bar, above the fish, once", () => {
+    const base = keepOf(vedder1010), at = base.caveats.length;
+    const keep: KeepVM = { ...base, order: [...base.order, { caveat: at }], caveats: [...base.caveats, {
+      kind: "place", hot: false, title: "Rules in Widgeon Valley National Wildlife Area", calm: null, later: null,
+      items: [{ what: [{ t: "text", s: "No angling (from shore)" }], where: null, rule: null, fish: null, book: [{ t: "web", s: "gazette.gc.ca", url: "https://gazette.gc.ca/x" }] }] }] };
+    expect(mount(keep).drawn).toEqual(["keep-strip", "keep-caveat", "keep-trout", "keep-otherfish", "keep-possession", "keep-wherenot"]);
+    expect(screen.getByTestId("keep-caveat").textContent).toBe("Rules in Widgeon Valley National Wildlife AreaNo angling (from shore)gazette.gc.ca ↗");
+    // its bar is the green of the area's tag and of the map (owner 2026-12-22); without `land` it is the colour of any rule of one place
+    const bar = () => (screen.getByTestId("keep-caveat") as HTMLElement).style.borderLeftColor;
+    const plain = bar();
+    cleanup();
+    mount({ ...keep, caveats: keep.caveats.map((c, i) => (i === at ? { ...c, land: "park" as const } : c)) });
+    expect([plain, bar()]).toEqual([rgb(LIGHT.restricted), rgb(LIGHT.park)]);
   });
 
   it("(T1418) the possession value beside its label up to 1.3x; past it under the label, at the right (\"Possessio\" / \"n\" at 2x)", () => {
@@ -406,8 +422,8 @@ describe("(T810 O, S; owner about 17:15 \"Salmon + trout folds\") the trout tabl
     tab(withTrout());
     const press = within(screen.getByTestId("glance:trout")).getByRole("button");
     expect([press.getAttribute("aria-label"), press.getAttribute("aria-expanded"), hitArea(press.getAttribute("data-hitslop")!)!.h >= 44])
-      .toEqual(["Trout and char 2 a day", "false", true]);   // (T907) no tag on the row
-    expect(press.textContent).toBe("Trout and char2 a day");
+      .toEqual(["Trout and char 2 a day, hatchery\u00a0only", "false", true]);   // (T907) no tag on the row
+    expect(press.textContent).toBe("Trout and char2 a day, hatchery\u00a0only");
     fireEvent.click(press);
     expect(press.getAttribute("aria-expanded")).toBe("true");
     expect(within(screen.getByTestId("glance-body:trout")).getByTestId("keep-trout")).toBeTruthy();
@@ -426,7 +442,7 @@ describe("(T810 O, S; owner about 17:15 \"Salmon + trout folds\") the trout tabl
     vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(2);
     tab(withTrout());
     const press = within(screen.getByTestId("glance:trout")).getByRole("button");
-    expect(within(press).getByTestId("glance-value").parentElement!.textContent).toBe("Trout and char2 a day");   // the name's column
+    expect(within(press).getByTestId("glance-value").parentElement!.textContent).toBe("Trout and char2 a day, hatchery\u00a0only");   // the name's column
     expect(press.lastElementChild!.getAttribute("data-testid")).toBe("row-end");          // (T907) the one end slot …
     expect(within(press.lastElementChild as HTMLElement).getByTestId("glance-arrow")).toBeTruthy();   // … holding the arrow
   });

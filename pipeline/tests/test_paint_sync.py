@@ -131,6 +131,18 @@ def test_a_lake_on_the_course_named_or_not_is_adjacency():
     assert problems(ps, parts, lake_gaps(stem[:3]), {}, [], {1: 5}, named) == []
 
 
+def test_two_parts_with_no_rule_set_are_told_apart_by_the_park_they_lie_in():
+    """The Nitinat (T1806): tidal water below its lake inside Pacific Rim, and above it outside; no rule set, so no key ships."""
+    from pipeline.deliver.release.paint_sync import part_keys
+    ps, named = [(1, 1, 0), (1, 2, 1)], [(1, 1), (1, 2)]
+
+    def said(a, b, one="national_parks,tidal", two="tidal"):
+        return problems(ps, part_keys({(1, 0): a, (1, 1): b}, {(1, 0): one, (1, 1): two}), [(1, 2)], {}, [], {}, named)
+    assert said(None, None) == []
+    assert any("not one maximal run" in p for p in said(None, None, "tidal", "tidal"))      # the same facts: still caught
+    assert any("not one maximal run" in p for p in said(10, 10))                            # a shipped key decides alone
+
+
 @pytest.mark.needs_bundle
 def test_a_built_release_passes_both_checks_on_its_shipped_files(request):
     """Review finding 9: `check` (and `name_check.check_release`) on a BUILT release's shipped files — the side set's

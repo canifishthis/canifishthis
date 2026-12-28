@@ -1,11 +1,11 @@
 {
  "bundle": {
-  "reach_digest": "6b71d0b0f208dd6e",
-  "rule_ids_sha256": "8967674ae808684a",
-  "section_handles": "b4c4d6711fa64866"
+  "reach_digest": "0b236b379aede94f",
+  "rule_ids_sha256": "ba590a7c41f88045",
+  "section_handles": "42e856ad36449ff8"
  },
  "by_reason": {
-  "barrier": 37,
+  "barrier": 36,
   "bigger_river": 1,
   "stem_ends_at_lake": 70,
   "within_area": 46
@@ -15,14 +15,13 @@
  "explained": {
   "barrier": {
    "r2:lillooet_lake_lillooet_river@2-9::lillooet_lake_lillooet_river.r1": 1,
-   "r2:nicomekl_river@2-4::nicomekl_river.r2": 2,
-   "r2:nicomekl_river@2-4::nicomekl_river.r3": 2,
-   "r2:nicomekl_river@2-4::nicomekl_river.r4": 2,
-   "r2:nicomekl_river@2-4::nicomekl_river.r6": 2,
+   "r2:nicomekl_river@2-4::nicomekl_river.r2": 1,
+   "r2:nicomekl_river@2-4::nicomekl_river.r3": 1,
+   "r2:nicomekl_river@2-4::nicomekl_river.r4": 1,
+   "r2:nicomekl_river@2-4::nicomekl_river.r6": 1,
    "r2:north_alouette_river@2-8::north_alouette_river.r2": 1,
-   "r2:serpentine_river@2-4::serpentine_river.r1": 3,
-   "r2:serpentine_river@2-4::serpentine_river.r2": 5,
-   "r2:serpentine_river@2-4::serpentine_river.r3": 5,
+   "r2:serpentine_river@2-4::serpentine_river.r2": 8,
+   "r2:serpentine_river@2-4::serpentine_river.r3": 8,
    "r2:serpentine_river@2-4::serpentine_river.r4": 8,
    "r4:columbia_lake_s_tributaries@4-25::columbia_lake_s_tributaries.r1": 1,
    "r4:kootenay_river_downstream_of_idaho_border@4-7+4-8::kootenay_river_lower.r4": 1,
@@ -43,7 +42,7 @@
    "r6:west_road_blackwater_river_s_tributaries@6-1::west_road_river_tributaries.r3": 15
   }
  },
- "frontier": 154,
+ "frontier": 153,
  "mu_groups": {
   "z1:hg_bait_ban_streams::hg_bait_ban_streams.r1": {
    "bound_not_member": 0,
@@ -131,6 +130,6 @@
  "unnamed_lake_at_reach_top": {
   "r4:st_mary_river@4-20::st_mary_river.r3": 1
  },
- "unnamed_streams": 1175809,
- "walking_rules": 480
+ "unnamed_streams": 1175836,
+ "walking_rules": 482
 }

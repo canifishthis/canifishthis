@@ -606,7 +606,7 @@ def test_cunningham_and_nation_lakes(live, item):
     ln = _table_lines(live, item)
     # below the day's number: a possession band and its quiet line (contract Q-D8)
     assert ln["LT"] == ["only 2 in your possession", "3 a day, but never more than 2 lake trout with you, and only 1 of "
-                        "them over 50 cm (20 in)"]
+                        "them over 50 cm (19.7 in)"]
     assert ln["DV"] == ["in your possession: 1 day’s limit, not 2"]
     assert ln["RB"] == []
 

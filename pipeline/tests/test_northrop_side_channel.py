@@ -1,6 +1,7 @@
-"""Northrop Spawning Channel is a SIDE CHANNEL OF the Stave (owner 2026-10-29), wired like an FWA one (Ruskin):
+"""Northrop Spawning Channel is a SIDE CHANNEL OF the Stave (owner 2026-10-29), wired like an FWA one:
 the Stave feeds its head (the intake) and its mouth drains to FWA 356193720. A tributary walk from the Stave reaches
 it; a tributary walk from Northrop never climbs into the Stave (the Stave is never its tributary).
+The real Ruskin channel (owner 2026-12-23, T1800) is wired the same way, on the top of the FWA line it carries on.
 Builds the Stave/Ruskin bbox graph the way `pipeline/atlas/build.py` does. `needs_source`: FAILS without the gpkg."""
 
 import json
@@ -17,6 +18,7 @@ from pipeline.atlas.waters.added_streams.ingest import attach_connectors
 from pipeline.tests.conftest import need, GPKG_HINT
 
 NORTHROP, STAVE, RECEIVER = "-2300000000", "356362384", "356193720"
+RUSKIN = "355993381"
 
 
 @pytest.fixture(scope="module")
@@ -27,7 +29,8 @@ def graph(request):
     lake_kind, lake_names = b.get_lake_wbk_kind(fwa, bbox), b.get_lake_names(fwa, bbox)
     fids = load_stream_fids(b.SOURCE, bbox=bbox)
     data = json.loads(b._ADDED_STREAMS_JSON.read_text(encoding="utf-8"))
-    add = [s for s in data["streams"] if str(s["blk"]) == NORTHROP]
+    add = [s for s in data["streams"] if str(s["blk"]) in (NORTHROP, RUSKIN)]
+    assert len(add) == 2
     add_fids, specs = to_graph_inputs(add)
     fids += add_fids
     chains = resolve_names(build_blk_chains(fids, lake_kind), fids, curated_blks=())
@@ -62,3 +65,13 @@ def test_the_stave_walk_reaches_northrop_and_northrop_never_climbs_the_stave(gra
     assert not (up & stave)                                          # the Stave is never Northrop's tributary
     assert not (subtree(g, _on(g, NORTHROP)) & stave)                # nor anything upstream of it, guarded
     # (not vacuous: the Stave IS on Northrop's incoming edges — the intake — test above)
+
+
+@pytest.mark.needs_source
+def test_the_real_ruskin_channel_carries_its_line_up_to_the_stave(graph):
+    g = graph
+    (nid,) = _on(g, RUSKIN)                                          # one piece: the closure on the line covers it all
+    assert g.nodes[nid].up_m == pytest.approx(1884, abs=5)           # FWA draws 1,466 m of it
+    assert STAVE in {g.nodes[g.edges[i].from_node].blk for i in g.up_adj.get(nid, [])}      # the Stave feeds the head
+    assert _on(g, RUSKIN) <= with_tributaries(g, _on(g, STAVE))
+    assert not (with_tributaries(g, _on(g, RUSKIN)) & _on(g, STAVE))

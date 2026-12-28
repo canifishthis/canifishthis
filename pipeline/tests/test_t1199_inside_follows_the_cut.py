@@ -150,9 +150,9 @@ def test_cut_area_members_reads_the_registrys_area_items(tmp_path):
         sc.cut_area_members([{**items[0], "section_ids": ["1:1"]}], handles, tmp_path, DEFS, log=log.append)
 
 
-def test_the_reviewed_inside_list_holds_the_reviewed_parts_and_his_one_new_yes():
+def test_the_reviewed_inside_list_holds_the_reviewed_parts_and_his_yeses():
     # the Gordon and the Oxbows are still inside: their entries stay (never edited to make a build pass); the Skeena's
-    # side channel is his yes of 2026-11-28 (E35). Still a GATE: any other part newly said inside a cut area stops the
+    # side channel is his yes of 2026-11-28 (E35), the four in National Wildlife Areas of 2026-12-28. Still a GATE: any other part newly said inside a cut area stops the
     # build until he has looked (`builders._names`)
     assert P.REVIEWED_INSIDE == frozenset({
         ("gnis:2936", "SKEENA RIVER ECOLOGICAL RESERVE", "inside"),
@@ -160,7 +160,11 @@ def test_the_reviewed_inside_list_holds_the_reviewed_parts_and_his_one_new_yes()
         ("gnis:18167", "Pacific Rim National Park Reserve of Canada", "inside"),
         ("wsc:300-432687-459615", "HAYNE'S LEASE ECOLOGICAL RESERVE", "at"),
         ("gnis:2123", "CRESTON VALLEY WILDLIFE MANAGEMENT AREA", "inside"),
-        ("gnis:21681", "STRATHCONA - WESTMIN PARK", "inside")})
+        ("gnis:21681", "STRATHCONA - WESTMIN PARK", "inside"),
+        ("gnis:10886", "Qualicum National Wildlife Area (Marshall-Stevenson)", "inside"),
+        ("gnis:22997", "Columbia National Wildlife Area", "inside"),
+        ("gnis:37414", "Columbia National Wildlife Area", "inside"),
+        ("wsc:300-432687-459615", "Vaseux-Bighorn National Wildlife Area", "inside")})
 
 
 # --- on a built world: the mini chain's atlas and bundle -----------------------------------------------------------

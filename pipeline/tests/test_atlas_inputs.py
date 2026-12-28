@@ -251,7 +251,7 @@ def test_every_curated_key_the_atlas_build_names_is_an_input_or_a_listed_non_inp
     named = set()
     for p in files:
         named |= {f"curated:{m}" for m in re.findall(r"CURATED\.(\w+\.\w+)", p.read_text(encoding="utf-8"))}
-    named |= {"curated:waters.added_areas"}     # by name, from an areas.json def's `file` (`_resolve_area_file`)
+    named |= {"curated:waters.added_areas", "curated:waters.wildlife_areas"}     # by name, from an areas.json def's `file` (`_resolve_area_file`)
     recorded = {f"curated:{I.RECORD_NAME_OF[k]}" if k in I.RECORD_NAME_OF else k for k in I.ATLAS_INPUTS}
     missing = sorted(named - recorded - set(I.NOT_ATLAS_INPUTS))
     assert not missing, f"the atlas build reads curated key(s) it does not record: {missing} — add each to " \

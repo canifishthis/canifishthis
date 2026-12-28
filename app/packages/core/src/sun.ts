@@ -5,6 +5,7 @@
  * the B.C. clock (`bcClockTime`), as every regulations day is.
  */
 import { bcClockTime } from "./clock";
+import { bcFields } from "./day";
 
 const RAD = Math.PI / 180;
 const J2000 = 2451545.0;
@@ -32,6 +33,12 @@ export function sunTimes(lat: number, lon: number, y: number, m: number, d: numb
   const h = Math.acos(cosH) / RAD / 360;
   const ms = (j: number) => Math.round((j - UNIX_JD) * DAY_MS);
   return { rise: ms(transit - h), set: ms(transit + h) };
+}
+
+/** (T2037) Whether the sun is down at a place at `ms`: before that B.C. day's sunrise or after its sunset. */
+export function isNight(lat: number, lon: number, ms: number): boolean {
+  const f = bcFields(ms), t = sunTimes(lat, lon, f.year, f.month, f.day);
+  return t.rise !== null && t.set !== null && (ms < t.rise || ms > t.set);
 }
 
 export const SUN_WORDS = {

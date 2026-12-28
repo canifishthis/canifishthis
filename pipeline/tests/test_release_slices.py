@@ -185,6 +185,20 @@ def test_a_slice_covers_its_regions_waters_whole_and_what_they_name(tmp_path):
     assert dict(_rows(c2, "SELECT k, v FROM meta"))["format"] == SL.CORE_SLICE_FORMAT
 
 
+def test_a_lake_zone_brings_its_sibling_zones_from_another_region():
+    """T1686: Williston Lake's Zone B lies in 7B alone and its three other zones in 7A alone; the 7B slice held only B."""
+    core, water = sqlite3.connect(":memory:"), sqlite3.connect(":memory:")
+    core.executescript("""CREATE TABLE item (ord INTEGER, item_id TEXT, part_of TEXT);
+        CREATE TABLE item_section (sid INTEGER, ord INTEGER);
+        INSERT INTO item VALUES (1, 'area:a', 'wbk:9'), (2, 'area:b', 'wbk:9'), (3, 'area:c', 'wbk:9'), (4, 'area:x', 'wbk:8'),
+                                (5, 'gnis:5', NULL);
+        INSERT INTO item_section VALUES (10, 1), (20, 2), (30, 3), (40, 4), (50, 5);""")
+    water.executescript("CREATE TABLE water_exit (ord INTEGER, down_ord INTEGER); "
+                        "CREATE TABLE water_continue (ord INTEGER, next_ord INTEGER);")
+    assert SL.covered_ords(core, water, {20}) == {1, 2, 3}
+    assert SL.covered_ords(core, water, {50}) == {5}
+
+
 def test_the_sid_bitmap_is_every_sid_of_the_region_and_nothing_else(tmp_path):
     """`cover_sid`: bit i of block b is sid (b << 12) | i — R2's 10, 11, 20, 30 and the unnamed 31; not Big River's
     4097 although its rows are held (it is covered as a WATER, its sids are R3's)."""

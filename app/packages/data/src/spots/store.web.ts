@@ -166,6 +166,11 @@ export function openUnitsStore(): { read(): string | null; write(text: string): 
   return keyStore("canifishthis.depthUnit.v1");
 }
 
+/** (T2039) The unfinished spot kept when the app sends the reader to the phone's Settings (`@app/ui` `spotDraft`), one of its own. */
+export function openSpotDraftStore(): { read(): string | null; write(text: string): void } {
+  return keyStore("canifishthis.spotDraft.v1");
+}
+
 /** (T1584) Which one-time clear of Mapbox's map cache ran (the web has no Mapbox cache: nothing reads it), one key of its own. */
 export function openMapCacheStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.mapCacheCleared.v1");

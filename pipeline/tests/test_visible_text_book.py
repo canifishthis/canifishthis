@@ -13,7 +13,10 @@ from pipeline.regs.extraction import visible as V
 from pipeline.regs.extraction.baseline import page_rows
 from pipeline.tests.conftest import need
 
-HIDDEN = {17: 2581, 24: 27, 25: 27, 65: 25, 66: 25, 67: 25}
+#: (T1179) p.17 was 2,581 in the first 2025-2027 printing. In the one of December 2026 it is 1,836, and p.65's header
+#: has a thin space after "REGION" (whole-book gate run 2026-12-28: 0 unexplained but p.24's Coquihalla row, which
+#: `test_extract_baseline::test_hard_pages_read_as_the_baseline` fails on, on a Mac)
+HIDDEN = {17: 1836, 24: 27, 25: 27, 65: 25, 66: 25, 67: 25}
 
 
 @pytest.fixture(scope="module")
@@ -37,6 +40,7 @@ def test_the_stale_header_is_gone_and_the_real_one_reads(book):
         v = V.page_verdict(page)
         seen = "".join(c["text"] for i, c in enumerate(page.chars) if i in v.visible)
         hidden = "".join(c["text"] for i, c in enumerate(page.chars) if i not in v.visible)
+    seen = seen.replace("\u2008", " ")
     assert "REGION 7A - Omineca" in seen and "Lower Mainland" not in seen and "Lower Mainland" in hidden
 
 

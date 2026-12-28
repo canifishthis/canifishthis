@@ -29,6 +29,7 @@ Utilities that are run on purpose and never by a build stage (apart from the che
 | `unnamed_trib_sweep` | does every "and tributaries" rule reach the unnamed streams it should (T57) |
 | `datum_remarks` | every datum, relocation or gauge-zero remark HYDAT holds for the B.C. roster, as a proposal file (T1047) |
 | `trout_size`, `trout_table` | the trout table's size and three counts; the table builder over a built release (T810) |
+| `tide_check` | the live gauges that go up and down with the tide and are not on `tidal_stations.json` (T1959); run it when a gauge is added |
 | `water_map_export` | one chosen water drawn part by part, coloured by the status index |
 | `slough_fold_preview`, `slough_fold_gate` | the confirmed-slough fold's dry run, and its mechanical promote gate (T322) |
 | `tidal_candidates`, `tidal_pass2`, `tidal_preverify`, `tidal_preview`, `tidal_triage`, `tidal_words` | the tidal-boundary proposals and their checks (T166, T212): candidates, DFO's own words, a second method, what the owner's boundaries would take, where he edited the polygon, landmarks named in the words |

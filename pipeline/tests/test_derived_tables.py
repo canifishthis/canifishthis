@@ -247,8 +247,8 @@ def _braid():
 def test_a_side_channel_that_braids_round_another_rule_set_joins_the_two_runs_it_touches():
     """T517 review (Wap Creek 1/3, Nimpkish 2/4, Skeena 1/3): `stretches` filed the channel under the run it re-enters,
     so the run above section 2 was a second part of set 7 that the channel TOUCHES — one painted run, two parts, no
-    mark between them. Touching stretches are one run: set 7 is one part (1, 3, 5), numbered after set 8 (its top is higher)."""
+    mark between them. Touching stretches are one run: set 7 is one part (1, 3, 5), numbered before set 8 (T1759: it holds the mouth)."""
     db = _braid()
     finish(db)
     rows = db.execute("SELECT part_ix, set_id, grp, run, sections FROM part WHERE ord = 1 ORDER BY part_ix").fetchall()
-    assert rows == [(0, 8, 1, 0, 1), (1, 7, 0, 0, 3)]       # river order: by the top of each part
+    assert rows == [(0, 7, 0, 0, 3), (1, 8, 1, 0, 1)]       # river order: by where each part begins

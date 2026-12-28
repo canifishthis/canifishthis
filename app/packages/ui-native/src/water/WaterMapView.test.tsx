@@ -409,7 +409,7 @@ describe("<WaterMapView>", () => {
   it("(T517) ▲ from the Zymoetz's lake part steps onto the source part, a part of its own named by its own ends", async () => {
     const calls = mount("gnis:3137", await partOf("zymoetzLake"));
     await ready();
-    expect(place()).toBe("From McDonell Lake (3000 m downstream) to McDonell Lake outlet");
+    expect(place()).toBe("From Bridge below McDonell Lake to McDonell Lake outlet");
     fireEvent.click(screen.getByRole("button", { name: "Upstream" }));
     expect([screen.queryByRole("dialog"), place(), calls]).toEqual([
       null, "From McDonell Lake to Source", [`part gnis:3137 ${await partOf("zymoetzSource")}`]]);

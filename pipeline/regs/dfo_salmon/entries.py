@@ -972,6 +972,10 @@ def apply_seed(ef: EntryFile, locations: List[Location], structure: dict, *,
 #: the rule key that keeps a confluence cut's joining water out of a DFO place unless its words add it (T679 D5); the
 #: same string as `pipeline.atlas.reach.build.JOINING_WATER_STAYS_OUT_KEY` (a test pins the two)
 _JOINERS_STAY_OUT = "_joining_water_stays_out"
+#: the rule key of a DFO place riding in ANOTHER place's entry (`to_reach_input` `rule_of`): it is DFO's, so its stretch stops at
+#: the lake at its top (T1665). A key of its own: the one above would also change which joining water it takes. The same string as
+#: `pipeline.atlas.reach.build.DFO_SIBLING_KEY` (a test pins the two)
+_DFO_SIBLING = "_dfo_sibling"
 
 
 def to_reach_input(loc: EntryLocation, rules: List[dict],
@@ -1061,7 +1065,8 @@ def to_reach_input(loc: EntryLocation, rules: List[dict],
                 "includes_tributaries": se.tributaries,
                 "tributaries_only": se.only,
                 "tributary_excludes": [e.model_dump(mode="json") for e in sib.binding.tributary_excludes],
-                "extent_text": _place_words(sib)}
+                "extent_text": _place_words(sib),
+                _DFO_SIBLING: True}
 
     def rest_ex(of, e: dict) -> dict:
         """T761: the rest extent as the builder reads it — its LIVE, DRAWN listed places as `siblings`, and the ones it

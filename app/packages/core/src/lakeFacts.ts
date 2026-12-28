@@ -187,8 +187,11 @@ export const LAKE_INFO_WORDS = {
   note: "The depth lines on the map come from a survey chart of the lake. The deepest line drawn is not always the deepest spot.",
 } as const;
 
-/** A lake's size in hectares and acres: "1,234 ha · 3,049 acres". */
+/** A lake's size in hectares and acres: "1,234 ha · 3,049 acres". (T1686) A size with a decimal keeps it: "1.4 ha · 3.5 acres"; the
+ *  smallest say "under 0.1 ha". (A whole number, from data built before that, was rounded, so its acres are whole too.) */
 export function areaWords(ha: number): string {
+  if (ha < 0.1) return "under 0.1 ha · under 0.25 acres";
+  if (!Number.isInteger(ha) && ha < 10) return `${ha.toFixed(1)} ha · ${(ha * 2.47105).toFixed(1)} acres`;
   return `${grouped(Math.round(ha))} ha · ${grouped(Math.round(ha * 2.47105))} acres`;
 }
 

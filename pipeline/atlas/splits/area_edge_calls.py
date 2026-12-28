@@ -9,6 +9,9 @@ Each row names a stretch by AREA (its area id) and WATER + MEASURE RANGE (blue l
   call "closed"  the stretch is edge water of that area: the cutter treats it as inside (it joins the member run, the
                  floor and the move onto a boundary apply as to any inside), and the gate passes it;
   call "open"    the stretch stays open, accepted: the gate passes it.
+  call "whole"   (T1656, owner 2026-12-28) a stretch too short to cut (under two floors, between its own ends) with real
+                 inside water: the cutter's floor already closes all of it, which can put more line past the edge band
+                 than the gate's G1 allows. The call accepts that ONE piece, its two ends given; it changes no cut.
 
 Only `accepted` rows are read, each with accepted_by / accepted_on and a note; `proposed` rows are Claude's proposals for
 the owner and are read by nothing (a proposal is no acceptance, as in `unplaced_piece_calls.json`). An accepted row that
@@ -25,7 +28,7 @@ from pathlib import Path
 
 from pipeline.common import tolerances as _tol
 
-CALLS = ("closed", "open")
+CALLS = ("closed", "open", "whole")
 #: a row covers a stretch when its range holds the stretch's to this much (`tolerances.SLIVER_M`: two places closer than
 #: this are one; a rebuild moves a crossing by millimetres, never by metres)
 MATCH_M = _tol.SLIVER_M
@@ -45,6 +48,11 @@ class EdgeCall:
     def covers(self, area: str, blk: str, lo: float, hi: float) -> bool:
         return (self.area == area and self.blk == blk and self.from_m - MATCH_M <= lo
                 and hi <= self.to_m + MATCH_M)
+
+    def is_piece(self, area: str, blk: str, lo: float, hi: float) -> bool:
+        """The piece lo..hi is exactly this row's stretch (both ends, to `MATCH_M`)."""
+        return (self.area == area and self.blk == blk and abs(self.from_m - lo) <= MATCH_M
+                and abs(self.to_m - hi) <= MATCH_M)
 
     def key(self) -> dict:
         return {"area": self.area, "blk": self.blk, "water": self.water, "from_m": self.from_m, "to_m": self.to_m,
@@ -95,6 +103,13 @@ def load(path=None) -> list[EdgeCall]:
         raise SystemExit(f"{path}: " + "; ".join(bad))
     return [EdgeCall(area=r["area"], blk=str(r["blk"]), water=r["water"], from_m=float(r["from_m"]),
                      to_m=float(r["to_m"]), call=r["call"], note=r["note"]) for r in doc["accepted"]]
+
+
+def in_graph(calls, graph) -> list[EdgeCall]:
+    """The calls whose blue line `graph` holds: a small build (`--bbox` / `--gnis`) has only the lines inside its box
+    (T1253), so a call on another line is not stale there. Never for a full build: there it is."""
+    blks = {n.blk for n in graph.nodes.values()}
+    return [c for c in calls if c.blk in blks]
 
 
 def closed_by_area(calls) -> dict[str, dict[str, list[tuple[float, float]]]]:

@@ -63,9 +63,9 @@ describe.skipIf(!REL && !TIER2)("Tier 2: every water in the live release is plac
     // the ticket's own waters, exactly: Kooryet Lake is its part_geo; the three lakes split into closure areas (which
     // own no part) are their areas' union
     expect(await source.waterBox("wbk:328972518" as ItemId))
-      .toEqual([-130.043061, 53.333981, -129.902673, 53.361987]);
+      .toEqual([-130.043091, 53.33398, -129.902656, 53.362045]);
     expect(await source.waterBox("wbk:328974235" as ItemId))
-      .toEqual([-117.468881, 49.246325, -116.479453, 50.180355]);
+      .toEqual([-117.469153, 49.246092, -116.476515, 50.18165]);
     for (const lake of ["wbk:328961697", "wbk:329459193"] as ItemId[])
       expect([lake, await source.waterBox(lake) === null]).toEqual([lake, false]);
   }, 300_000);

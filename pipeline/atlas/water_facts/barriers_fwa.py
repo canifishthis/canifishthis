@@ -23,6 +23,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 import shapely
 from shapely.geometry import Point
 
+from pipeline.atlas.graph.fwa_corrections import corrected_place
 from pipeline.atlas.water_facts.streams_lines import gpkg_wkb, open_ro
 
 #: a point farther than this from every FWA line is on no line (T1332 barriers lane)
@@ -138,7 +139,8 @@ class Stems:
     def __init__(self, spans_by_item: Dict[str, Dict[int, List[Tuple[float, Optional[float]]]]],
                  main: Dict[str, Tuple[int, float]], snapper: Snapper):
         self.spans = spans_by_item
-        #: item -> (main stem blue line, the mouth's measure on it)
+        #: item -> (main stem blue line, the mouth's measure on it), in the atlas's numbering (T1807); the places given and
+        #: the snapped junctions are in the government's, and `corrected_place` turns them
         self.main = main
         self.snapper = snapper
         self._mouth_xy: Dict[int, Tuple[float, float]] = {}
@@ -174,6 +176,7 @@ class Stems:
             return None, "the water has no main stem in the FWA"
         main, m0 = self.main[iid]
         extra, seen = 0.0, set()
+        blk, m = corrected_place(blk, m)
         while blk != main:
             if blk in seen:
                 return None, "its line's junctions loop"
@@ -184,7 +187,7 @@ class Stems:
             if j is None:
                 return None, "on a line of the water that joins none of its other lines"
             extra += m
-            blk, m = j
+            blk, m = corrected_place(*j)
         d = m - m0
         if d < -MOUTH_TOLERANCE_M:
             return None, "joins the main stem below the water's mouth"

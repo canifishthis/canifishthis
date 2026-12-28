@@ -73,7 +73,7 @@ describe("T216 on the fixture release", () => {
       "Limits some fish | A smaller cap inside the daily limit: these fish count toward the total, but no more than this."]);
     expect(steps(s, /region: Region 5$/)[3]).toMatch(/^Keep up to 1 Dolly Varden\/bull trout a day\. B.C. Synopsis p\.42 ↗/);
     expect(steps(s, /: Bella Coola/)[0]).toBe("Keep up to 2 cutthroat trout, Dolly Varden/bull trout, brook trout, brown trout, lake trout and rainbow "
-      + "trout a day, all kinds together, 25 cm (10 in) or longer, Apr 1–May 31. B.C. Synopsis p.43 ↗ | Sets the answer | "
+      + "trout a day, all kinds together, 25 cm (9.8 in) or longer, Apr 1–May 31. B.C. Synopsis p.43 ↗ | Sets the answer | "
       + "This water’s own rule wins over the region’s rule.");
     expect(s.answer).toBe("The answer {day}: 2 a day here.");
   });

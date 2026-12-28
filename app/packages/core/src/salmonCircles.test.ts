@@ -86,7 +86,9 @@ describe("the closed-area circles (T812)", () => {
       gears: [], locs: { [LAKE]: { r: "6", sp: [[0, 0], [0, 0], [0, 1], [0, 0], [0, 0]], g: [0, -1] },
                          [CIRCLE]: { r: "6", sp: ALL_YEAR, g: [0, -1] } },
     })!;
-    const got = withSalmonFeed(facts(payload()), feed);
+    const lp = { part: { g: RING, d: [[1, 366]], i: "wbk:-24" } };
+    const got = withSalmonFeed(facts({ ...payload(), lp }), feed);
+    expect(got.payload.lp).toEqual(lp);            // (T1801) the rule book's closed lake parts are the release's, whatever DFO says
     expect(Object.keys(got.payload.ca ?? {})).toEqual([CIRCLE]);
     expect(salmonCirclesOn(got, 220).map((c) => c.id)).toEqual([CIRCLE]);
   });

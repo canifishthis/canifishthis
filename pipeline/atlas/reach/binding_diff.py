@@ -127,6 +127,7 @@ SIDE_TABLES = {"tidal": ("tidal.jsonl", ("section_id",)),
                "outside_bc": ("outside_bc.jsonl", ("section_id",)),
                "steelhead_presence": ("steelhead_presence.jsonl", ("section_id",)),
                "licensing_carried": ("licensing_carried.jsonl", ("section_id",)),
+               "licensing_by_law": ("licensing_by_law.jsonl", ("section_id",)),
                "licensing_placement": ("licensing_placement.jsonl", ("entry_id", "record_id", "kind"))}
 LICENSING_FILE = "licensing_section.jsonl"
 DFO_FILE, DFO_DIAG_FILE, RULE_DIAG_FILE = "dfo_salmon.jsonl.gz", "dfo_salmon_diagnostic.jsonl", "rule_diagnostic.jsonl"

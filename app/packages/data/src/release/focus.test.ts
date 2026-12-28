@@ -44,6 +44,9 @@ describe("sliceKeys", () => {
     // (T796) core `section_note` is whole in every core slice, and so is the question whether the release holds it
     expect(sliceKeys("core", CROSS.SECTION_NOTES.sql, [])).toEqual({});
     expect(sliceKeys("core", CROSS.HAS_SECTION_NOTE.sql, [])).toEqual({});
+    // (T1923) a water's other names are its own slice's, by item id; whether the release holds the table, any slice's
+    expect(sliceKeys("core", CROSS.OTHER_NAMES.sql, ["wbk:1"])).toEqual({ items: ["wbk:1"] });
+    expect(sliceKeys("core", CROSS.HAS_OTHER_NAME.sql, [])).toEqual({});
     // MUTATION PIN: a region-wide table read beside a keyed one is in no one web file — the whole water's
     expect(sliceKeys("water", "SELECT p.akey, a.kind FROM part p JOIN akey a ON a.akey = p.akey WHERE p.item_ord = ?", [3]))
       .toBeNull();

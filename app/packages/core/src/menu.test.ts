@@ -166,8 +166,8 @@ describe("sources and credits (T167: references apart — no dates, no freshness
     expect(vm.licences.groups.map((g) => g.publisher)).toEqual([...new Set(vm.licences.rows.map((r) => r.heading))]);
     expect(vm.licences.groups.flatMap((g) => g.rows.map((r) => r.k)).sort()).toEqual(vm.licences.rows.map((r) => r.k).sort());
     const province = vm.licences.groups.find((g) => g.publisher === "Province of British Columbia")!;
-    expect(province.rows.slice(0, 3).map((r) => r.name)).toEqual(
-      ["Freshwater Fishing Regulations Synopsis", "In-season regulation changes", "Freshwater Atlas"]);
+    expect(province.rows.slice(0, 4).map((r) => r.name)).toEqual(
+      ["Freshwater Fishing Regulations Synopsis", "B.C. fishing law, Schedule A", "In-season regulation changes", "Freshwater Atlas"]);
   });
 
   it("(T1380) the Synopsis edition, the map tiles' build and the kept satellite pictures sit under their own rows", () => {

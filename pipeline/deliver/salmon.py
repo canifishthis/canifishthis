@@ -6,8 +6,8 @@ shipped as answers per day, so the app decides nothing about a salmon rule (app/
     reach    <reach run>/dfo_salmon.jsonl.gz               each location's sections (`pipeline.atlas.reach.dfo_salmon`)
        └─ build() ─▶ the bundle's `salmon_doc` + `salmon_section` ─▶ the release file `salmon` (`salmon/4`, encode())
 
-THE UNIT IS A CHAIN: the DFO locations that hold on a section, NARROWEST FIRST (precedence: a water 3, a tidal-area
-default 2, a section default or closure 1, the region default 0, a T349 page default -1; then, within a tier, the place covering FEWER sections —
+THE UNIT IS A CHAIN: the DFO locations that hold on a section, NARROWEST FIRST (precedence: a fishery notice 4, an ended
+one 2.5 (T1645), a water 3, a tidal-area default 2, a section default or closure 1, the region default 0, a T349 page default -1; then, within a tier, the place covering FEWER sections —
 T229, owner 2026-10-28: the more specific place wins; then location id — `chain_order`). Region 6 is a cascade — read flat,
 section A opens coho on the Kispiox while B(i) closes it and the water reopens a five-week window
 (`test_the_skeena_cascade_resolves_through_the_join`) — so per species and day the FIRST location of the chain with a
@@ -428,7 +428,8 @@ def extent_sizes(placed: Iterable[dict]) -> Dict[str, int]:
 
 def chain_order(precedence: Mapping[str, int], size: Mapping[str, int],
                 rides: Iterable[str] = ()) -> Callable[[str], tuple]:
-    """THE SORT KEY OF A CHAIN, NARROWEST FIRST (T229, owner 2026-10-28): the tier (precedence: a water 3, a tidal-area
+    """THE SORT KEY OF A CHAIN, NARROWEST FIRST (T229, owner 2026-10-28): the tier (precedence: a fishery notice 4,
+    an ended one 2.5 (T1645, `regs.dfo_salmon.notice_places`), a water 3, a tidal-area
     default 2, a section default or closure 1, the region default 0, a T349 page default -1), then WITHIN A TIER THE MORE SPECIFIC PLACE — the
     one covering fewer sections (a mouth closure before the reach around it, a reach before its whole river) — then the
     location id. It was the id alone within a tier, so "Skeena mainstem downstream of the CNR bridge" (123 sections)
@@ -1154,7 +1155,9 @@ def build(entry_files: Mapping[str, object], feeds: Mapping[str, dict], placed: 
             # the day DFO lists it again — without a rebuild.
             own = getattr(loc, "closure_rule", None)
             # T573: a closed area of a place (`closures.ClosureLocation`) carries its own rule, never a wording's
-            rules_of[loc.location_id] = ((list(closure) if closure else [own]) if own
+            # T1645: so does a fishery notice's place (`notice_places.NoticeLocation`)
+            owns = [own] if own else getattr(loc, "notice_rules", None)
+            rules_of[loc.location_id] = ((list(closure) if closure else list(owns)) if owns
                                          else location_rules(loc, by_fp, closure))
             # T321: the rows the card shows in DFO's words (new wording, an unread number, a note) — not under a closure
             ws = [] if closure else [{k: w[k] for k in ("k", "sp", "d", "t")}
@@ -1163,7 +1166,8 @@ def build(entry_files: Mapping[str, object], feeds: Mapping[str, dict], placed: 
                 words_of[loc.location_id] = ws
             # T870: the place's DFO rows as printed, the rows behind its answers (the card's Source (DFO)) — not under a
             # closure, as `x`
-            pr = [] if closure else list(dict.fromkeys(r for fp in loc.fingerprints for r in rows_fp.get(fp, [])))
+            pr = [] if closure else [*getattr(loc, "notice_rows", ()),       # T1645: a fishery notice's own lines
+                                     *dict.fromkeys(r for fp in loc.fingerprints for r in rows_fp.get(fp, []))]
             if pr:
                 rows_by[loc.location_id] = pr
             locs[loc.location_id] = (slug, loc, ef)
@@ -1620,7 +1624,11 @@ def load_inputs(run_dir: Path, registry=None, *, entries_dir: Optional[Path] = N
                               f"today's is {TYPED_FORMAT}) — scrape the cached pages and type the rows again (no "
                               "network, no credits):\n"
                               "    python -m pipeline.regs.dfo_salmon.locations && python -m pipeline.regs.dfo_salmon.feed")
-    return files, feeds, list(placed_io.read(run_dir))
+    placed = list(placed_io.read(run_dir))
+    # T1645: the fishery notices' places, each with its notice's closure
+    from pipeline.regs.dfo_salmon import notice_places as NP
+    from pipeline.regs.dfo_salmon import notices as N
+    return NP.with_notices(files, NP.load(), N.load(), placed), feeds, placed
 
 
 def load_headers(feeds: Mapping[str, dict], cache_dir: Optional[Path] = None) -> Dict[str, List[dict]]:
@@ -1701,6 +1709,12 @@ BOOK_UNLESS_WORDS = f"Closed by the {SYNOPSIS} unless"
 BOOK_ONLY_WHERE_DFO_LETS_FISH = False
 
 
+def closed_by_words(cited: Mapping[str, str]) -> str:
+    """(T1720) the head of a LOCAL AUTHORITY's closure, never the Synopsis's: "Closed to all fishing by the Greater
+    Vancouver Water District (Water Supply Areas Protection Bylaw No. 268, 2026, section 59)"."""
+    return f"Closed to all fishing by the {cited['body']} ({cited['rule']})"
+
+
 def dfo_lets_fish(chain: Mapping, verdicts: Sequence[dict]) -> bool:
     """Does the chain answer anything but closed for some salmon on some day (`BOOK_ONLY_WHERE_DFO_LETS_FISH`)?"""
     return any(verdicts[r[k + 1]]["s"] != "closed" for r in chain["sp"] for k in range(0, len(r), 2))
@@ -1776,11 +1790,20 @@ def book_inputs(bundle: Path, sections: Sequence[Tuple[int, int]], verdicts: Opt
 
 
 def _entry_line(db, entry_id: str, rule_id: str) -> Optional[dict]:
-    """{verbatim: the book's line (`book_line`), pages, name} of one rule of the bundle; None: no such rule."""
-    row = db.execute("SELECT r.verbatim, e.verbatim, e.pages, e.name FROM rule r JOIN entry e USING (entry_id) "
+    """{verbatim: the book's line (`book_line`), pages, name} of one rule of the bundle; None: no such rule. (T1720) A
+    local authority's closure is no line of the book: `verbatim` is that authority's own words, and `cited` {body, rule
+    (its bylaw and section), link, url} who says it and where."""
+    row = db.execute("SELECT r.verbatim, e.verbatim, e.pages, e.name, e.authority FROM rule r JOIN entry e USING (entry_id) "
                      "WHERE r.entry_id = ? AND r.rule_id = ?", (entry_id, rule_id)).fetchone()
     if row is None:
         return None
+    if row[4]:
+        from pipeline.deliver.answers.display.decided import cited_of
+        auth = json.loads(row[4])
+        c = cited_of(auth)
+        return {"verbatim": c["quote"], "pages": [], "name": row[3] or "",
+                "cited": {"body": c["body"], "rule": ", ".join(filter(None, (auth["instrument"], auth.get("section")))),
+                          "link": c["link"], "url": c["url"]}}
     sibs = [v for (v,) in db.execute("SELECT verbatim FROM rule WHERE entry_id = ? AND rule_id != ?",
                                      (entry_id, rule_id)) if v]
     return {"verbatim": book_line(row[0] or "", row[1] or "", sibs), "pages": json.loads(row[2] or "[]"),
@@ -1960,8 +1983,10 @@ def book_rule(lid: str, rule: str, days: Iterable[int], words: Mapping[str, dict
     w = words[rule]
     pages = ", ".join(str(p) for p in w.get("pages") or ())
     line = w["verbatim"]
-    unless = _UNLESS.search(line)
-    words = f"{BOOK_UNLESS_WORDS} {unless.group(1)}" if unless else BOOK_WORDS
+    cited = w.get("cited")
+    unless = None if cited else _UNLESS.search(line)
+    words = (closed_by_words(cited) if cited
+             else f"{BOOK_UNLESS_WORDS} {unless.group(1)}" if unless else BOOK_WORDS)
     head = f"{words} (p.{pages})" if pages else words
     if lift:
         line = f"{line} {lift[0].upper()}{lift[1:]}" if line.endswith(".") else f"{line}; {lift}"
@@ -2013,7 +2038,9 @@ def with_book_closures(payload: dict, sections: Sequence[Tuple[int, int]], closu
             w = words[rule]
             out["p"][lid] = {**({"r": w["region"]} if w.get("region") else {}),
                              **({"water": w["name"]} if w.get("name") else {}),
-                             "static": 1, "book": {"rule": rule, "pages": list(w.get("pages") or [])}}
+                             "static": 1, "book": {"rule": rule, "pages": list(w.get("pages") or []),
+                                                   **({"cited": {k: w["cited"][k] for k in ("body", "link", "url")}}
+                                                      if w.get("cited") else {})}}
     memo: Dict[Tuple[int, Tuple[str, ...]], int] = {}
     new_sections: List[Tuple[int, int]] = []
     for sid, c in sections:

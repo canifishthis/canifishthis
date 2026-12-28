@@ -53,9 +53,11 @@ describe.skipIf(gate.skip)(`T43 ${ID}`, () => {
     expect(runs).toBeGreaterThan(65);
   });
 
-  it("gl:bait_ban: the bare pages p.4 ↗ → PDF 6, p.8 ↗ → PDF 10", async () => {
+  // (T1179) the December 2026 book carries the bait rules over onto p.9
+  it("gl:bait_ban: the bare pages p.4 ↗ → PDF 6, p.8 ↗ → PDF 10, p.9 ↗ → PDF 11", async () => {
     const { page } = await pageOf();
-    expect(sheetLines(page.sheet("gl:bait_ban")!).pages).toEqual([{ text: "p.4 ↗", pdf: 6 }, { text: "p.8 ↗", pdf: 10 }]);
+    expect(sheetLines(page.sheet("gl:bait_ban")!).pages).toEqual([{ text: "p.4 ↗", pdf: 6 }, { text: "p.8 ↗", pdf: 10 },
+      { text: "p.9 ↗", pdf: 11 }]);
   });
 
   it("the foot's Fish pictures: the page's fish, every picture of each, sorted — and no fish it does not show", async () => {

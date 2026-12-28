@@ -116,7 +116,7 @@ export function DayLine({ h, palette, onDate, sun }: { h: HeaderVM; palette: Pal
     <View testID="regs-day-line" style={{ paddingHorizontal: GUTTER, flexDirection: "row", flexWrap: "wrap", alignItems: "center",
                                           justifyContent: "space-between", columnGap: SPACE.s2 }}>
       <CoachSpot k="regs:date">
-        <RegsPress testID="regs-date" onPress={onDate} accessibilityRole="button" accessibilityLabel={h.dateAria} box={{ w: 44, h: 44 }}
+        <RegsPress copies testID="regs-date" onPress={onDate} accessibilityRole="button" accessibilityLabel={h.dateAria} box={{ w: 44, h: 44 }}
                    style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
           <View testID="regs-dot" style={{ width: 8, height: 8, backgroundColor: dot }} />
           <Text maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.metaHeavy, { color: palette.accent }]}>{WORDS.DAY_LINE(h.dayWord, h.date)}</Text>
@@ -210,7 +210,7 @@ export function DatePill({ h, palette, onDate, onDateInset }: { h: HeaderVM; pal
   }, [col, date?.x, date?.w]);   // eslint-disable-line react-hooks/exhaustive-deps -- the measures
   return (
     <CoachSpot k="regs:date">
-    <RegsPress testID="regs-date" onPress={onDate} accessibilityRole="button" accessibilityLabel={h.dateAria} box={{ w: 44, h: 44 }}
+    <RegsPress copies testID="regs-date" onPress={onDate} accessibilityRole="button" accessibilityLabel={h.dateAria} box={{ w: 44, h: 44 }}
                style={{ minHeight: 44, paddingHorizontal: 6, gap: 6, flexDirection: "row", alignItems: "center" }}>
       <View testID="regs-dot" style={{ width: 8, height: 8, backgroundColor: dot }} />
       <View onLayout={onDateInset ? (e) => setCol(e.nativeEvent.layout.width) : undefined}>
@@ -288,7 +288,7 @@ export function PartsOthers({ words, palette, onParts }: { words: string; palett
   );
   const box = { paddingLeft: GUTTER, paddingRight: 12, minHeight: PARTS_LINE_H, flexDirection: "row" as const, alignItems: "center" as const, gap: 6, marginTop: -3 };
   return onParts ? (
-    <RegsPress testID="regs-parts-others" onPress={onParts} accessibilityRole="button" accessibilityLabel={words} box={{ w: 44, h: PARTS_LINE_H }}
+    <RegsPress copies testID="regs-parts-others" onPress={onParts} accessibilityRole="button" accessibilityLabel={words} box={{ w: 44, h: PARTS_LINE_H }}
                slop={{ top: 0, right: 0, bottom: 0, left: 0 }} style={box}>{line}</RegsPress>
   ) : (
     <View testID="regs-parts-others" accessible accessibilityLabel={words} style={box}>{line}</View>

@@ -12,7 +12,9 @@ from shapely.geometry import LineString, box
 
 from pipeline.atlas.graph import cutting
 from pipeline.atlas.graph.blk_chains import FidRow, build_blk_chains
-from pipeline.atlas.splits.border import border_split_points, mark_inside_area, mark_inside_areas, mark_out_of_bc
+from pipeline.atlas.splits.border import (_mark_measure_beyond_the_data, border_split_points, mark_inside_area,
+                                          mark_inside_areas, mark_out_of_bc)
+from pipeline.common.models import NodeKind, StreamGraph, StreamNode
 from pipeline.atlas.graph.graph import build_section_geometries, build_stream_graph
 from pipeline.atlas.splits.sectionizer import split_graph_at
 
@@ -55,6 +57,18 @@ def test_border_prefilter_skips_inland_chain():
     pts = border_split_points(chains + inland, outline)
     assert sorted(round(p.route_measure) for p in pts) == [50, 190]      # inland contributes nothing
     assert {p.blk for p in pts} == {"X"}
+
+
+def test_a_creek_drawn_whole_is_in_bc_whatever_its_last_millimetre():
+    """T1686: a 250.0 m creek inside B.C. drawn as 249.998 m read as a line that runs on past the province. The real cases
+    (the Chilliwack above the reserve: 22 km claimed) draw under 1 m."""
+    n = StreamNode(node_id="1:0", kind=NodeKind.stream, blk="1", down_m=0.0, up_m=250.0)
+    far = replace(n, node_id="2:0", blk="2", down_m=60407.0, up_m=82832.0)
+    bare = replace(n, node_id="3:0", blk="3")
+    graph = StreamGraph(nodes={x.node_id: x for x in (n, far, bare)})
+    geoms = {"1:0": LineString([(0, 0), (249.998, 0)]), "2:0": LineString([(0, 0), (0.6, 0)])}
+    assert _mark_measure_beyond_the_data(graph, geoms) == 2
+    assert {k: v.out_of_bc for k, v in graph.nodes.items()} == {"1:0": False, "2:0": True, "3:0": True}
 
 
 def test_mark_inside_areas_matches_per_poly_and_batches():

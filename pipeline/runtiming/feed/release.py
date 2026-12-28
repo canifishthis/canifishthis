@@ -25,12 +25,15 @@ POLYGONS = GENERATED.runtiming / "cu_polygons.geojson"          # `runtiming.par
 
 
 def base_for(handles: str, tiles: Path, release: Path, build_dir: Optional[Path] = None) -> Path:
-    """The base of `handles`: the one on disk, else built now from the atlas, the tiles and `release`."""
+    """The base of `handles`: the one on disk, else built now from the atlas, the tiles and `release`. One from before T1939 (no `td`
+    column: its rivers end where the tides begin) has the same handles and is built again."""
     from pipeline.runtiming.feed import base as B
     home = GENERATED.runtiming / "feed"
     p = home / f"base-{handles}.json.gz"
     if p.is_file():
-        return p
+        if "td" in B.read(p)["cols"]:
+            return p
+        print(f"runtiming: {p} has no tidal sections (made before T1939): building it again")
     base, report = B.build(build_dir or GENERATED.require_build(), tiles, release)
     p = B.write(base, home)
     print(f"runtiming: built the base for {handles}: {json.dumps(report, sort_keys=True)} -> {p}")

@@ -96,4 +96,4 @@ def test_added_lakes_and_streams_loaders_ignore_the_record():
     lakes = load(under_test.curated().waters.added_lakes)
     assert len(lakes) == len(_doc(ADDED_LAKES)["features"])
     streams = load_build(under_test.curated().waters.added_streams)
-    assert [s["blk"] for s in streams if s["source"] == "osm"] == ["-2300000000"]
+    assert [s["blk"] for s in streams if s["source"] == "osm"] == ["-2300000000", "355993381"]

@@ -42,7 +42,7 @@ export function labelUniverse(values: ChannelValues | null): Map<string, Readonl
   };
   // the status day carries the finfish closures' SALMON labels beside its own: they belong to `sp`
   // (T1029 Q6) and `alone`, the isolated class's name: no label
-  add("p", values.status as never, ["finfish", "finfishNone", "alone"]);
+  add("p", values.status as never, ["finfish", "finfishNone", "alone", "aged"]);
   add("sp", values.salmon as never);
   add("gm", values.method as never);
   return out;

@@ -8,7 +8,8 @@ import { groundGroups, now as clockNow, regsLapsedMap } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, useConditionsFit, useFrameViewQuiet, useRegsStoreQuiet,
-         waterFrame, type MapRail, mapError, type RegsStart, useSameNameLine } from "@app/ui";
+         waterFrame, type MapRail, mapError, type RegsStart, useOtherNames, useSameNameLine } from "@app/ui";
+import { OtherNamesContext } from "../otherNamesContext";
 import { WaterWhereContext } from "../waterWhere";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
 import type { WaterScreen as WaterScreenType } from "../WaterScreen";
@@ -85,14 +86,16 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
 }) {
   const { go, back, opener } = nav;
   const item: ItemId | null = nav.item;
-  const { credits, horizon, pickDay, mm, mapStatus, salmonFeed, halvesFeed } = col;
+  const { credits, horizon, pickDay, mm, mapStatus, salmonFeed, halvesFeed, closedPartsFeed } = col;
   // (T1825) this map's Layers sheet is the ground alone, so nothing a switch turned on for the big map is drawn on it
   const ownGroups = useMemo(() => groundGroups(mm.activeGroups), [mm.activeGroups]);
   const lapsed = regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow());
   // (T1425 pick B, owner 2026-12-08) where the water's name is shared, the line under it on every view ("Cariboo · near 100 Mile
   // House"); null: a name no other water has, or not read yet (nothing drawn)
   const where = useSameNameLine(source, item).value ?? null;
-  return <WaterWhereContext.Provider value={where}>{frame.view === "conditions"
+  // (T1923) "Also called Jones Lake" beside the name on every view
+  const names = useOtherNames(source, item);
+  return <WaterWhereContext.Provider value={where}><OtherNamesContext.Provider value={names}>{frame.view === "conditions"
     // THE ONE CONDITIONS PANEL OF A SECTION, from either map (a frame with no item is an unnamed reach).
     ? <WaterConditions source={source} item={item} tapSid={frame.tapSid} palette={palette} loader={loader}
                        // (T369 D1) the frame's part: the reach shown is the frame's (`frameView.ts`)
@@ -141,6 +144,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                                // (T1746) what closes a line on the Rules map over the book's day closes it here too: DFO's finfish closures
                                // (read from the salmon, T796) and the book's one-bank closures (T1029)
                                salmon: waterMapStatus(salmonFeed), halves: halvesFeed,
+                               // (T1801) and the closed part of a lake, red on its own closed days
+                               closedParts: closedPartsFeed,
                                // (T1378) the same switch the browse maps have: the rail's Layers button, and a failed imagery tile falls back
                                onRegion: onMapDrawn && ((_region, from) => onMapDrawn(from)), onLayers, onImageryError: col.imagery.tileFailed,
                                // (T1424) a water's own map shows its spots at any zoom (the browse maps: from zoom 9)
@@ -175,7 +180,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                      // swipe away, is where a water's numbers are.
                      // (T221, a try) the Keep tab's at-a-glance table, in the app (a screen mounted alone keeps the cards)
                      glance
-                     onBack={back} />}</WaterWhereContext.Provider>;
+                     onBack={back} />}</OtherNamesContext.Provider></WaterWhereContext.Provider>;
 }
 
 /**

@@ -22,6 +22,7 @@
  * decoder refuses an index whose reach digest is not the bundle's when the caller holds one.
  */
 import type { SectionAccess } from "./access";
+import type { AgeProfiles } from "./ageClosed";
 import { CALENDAR_DAYS, readingDay } from "./calendar.generated";
 import type { SectionKey } from "./section";
 import { runNow, YIELD_EVERY, type Steps } from "./sliced";
@@ -78,6 +79,9 @@ export interface StatusIndex {
    * paint), and nothing is drawn as no access. Never read for a regulation answer (`statusOn`).
    */
   readonly access?: SectionAccess | null;
+  /** (T2008) Which day-profiles are closed to anglers of an age, joined from the release's `age-closed` file (`withAgeClosed`); absent for a
+   *  release without one. Never a status: the water is open to some people that day. */
+  readonly age?: AgeProfiles;
 }
 
 /** (T287) The rows between a decoder's offers to yield, as a mask. */

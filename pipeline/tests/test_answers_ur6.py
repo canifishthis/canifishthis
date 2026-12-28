@@ -1,7 +1,7 @@
 """ROUND UR6 (owner, the last prototype fixes before porting; rows 28, display 17).
 
   1  a size tier's words say no box ("this box" — but since the flat redesign the page draws no box): "Of these, only 1 may be
-     over 50 cm (20 in) — 2 if one is a hatchery steelhead" (picked by a fresh-reader single-frame test over naming every fish:
+     over 50 cm (19.7 in) — 2 if one is a hatchery steelhead" (picked by a fresh-reader single-frame test over naming every fish:
      right on every head frame either way, higher confidence mid-section with the shorter words; the page draws the section's
      extent as a left rule from its head to its last row)
   4  the carry-your-paper-licence line names only fish the water lets you keep: a record rule is listed for a part only where
@@ -116,4 +116,58 @@ def test_4_a_fish_the_book_sets_no_quota_for_keeps_its_duty():
     B, key = _bundle()
     S = _Store(st_kept=False)
     S._rows[1] = ((1, sorted(T.SPEAKER_CODES)[0], None, None, ()),)
+    assert D.paper_licence(B, key, "stream", store=S) == ["e:ch::r1"]
+
+
+def _count_beside_a_release(quota=None, release=None, state="speaks"):
+    """The Dean: the province's "10 hatchery steelhead a year" speaks beside "Release all steelhead"; no daily quota does"""
+    B, key = _bundle()
+    B.rules[("e:stq", "r1")] = dict(B.rules[("e:stq", "r1")], **(quota or {"take": 10, "period": "annual"}))
+    B.rules[("e:chq", "r1")] = {"type": "retention_limit", "family": "retention", "species": ["ST"], "take": 0,
+                                "may_target": True, "dimension": "daily", **(release or {})}
+    S = _Store(st_kept=True)
+    S._rows = {0: (*S._rows[0], (3, T.code(T.RuleState(state)), None, None, ())), 1: (S._rows[1][0],)}
+    return B, key, S
+
+
+def test_4_a_quota_beside_a_release_keeps_no_fish():
+    """(T1974, owner 2026-12-25 on rules-steelhead-1) A release or closure that speaks for the fish is the day's answer: a
+    yearly, possession or daily number beside it keeps none, and the duty to write it down goes. Chinook's stays."""
+    for quota in ({"take": 10, "period": "annual"}, {"take": 2, "period": "possession"}, {"take": 1}):
+        for release in ({}, {"origin": "hatchery"}, {"may_target": False}):
+            B, key, S = _count_beside_a_release(quota, release)
+            assert D.paper_licence(B, key, "stream", store=S) == ["e:ch::r1"], (quota, release)
+
+
+def test_4_the_duty_stays_where_the_fish_may_be_kept_some_day():
+    both = ["e:ch::r1", "e:st::r1"]
+    # the release is of wild steelhead alone, of a size, or of fish caught one way: a hatchery one may be kept
+    for release in ({"origin": "wild"}, {"lengths": [{"min_cm": 80, "take": 0}]}, {"caught": ["snagged"]}, {"standing": True}):
+        B, key, S = _count_beside_a_release(release=release)
+        assert D.paper_licence(B, key, "stream", store=S) == both, release
+    # a closure of some spot, shore or undrawn part of the water ("within 23 m of any fishway") does not answer for the water
+    for state in ("beside", "shown", "not_yet_mapped"):
+        B, key, S = _count_beside_a_release(release={"may_target": False}, state=state)
+        assert D.paper_licence(B, key, "stream", store=S) == both, state
+    # another day of the year has the count and no release
+    B, key, S = _count_beside_a_release()
+    S._rows[2] = S._rows[0][:2]
+    S.frames = lambda _key: {(0, "ST", "hatchery"): 0, (1, "ST", "hatchery"): 2, (0, "CH", "none"): 1}
+    assert D.paper_licence(B, key, "stream", store=S) == both
+
+
+def test_4_where_the_sizes_leave_no_length_the_duty_goes():
+    """(T1978, owner 2026-12-25 on rules-steelhead-2) "Trout/char 20-30 cm" beside "2 hatchery steelhead a day": a steelhead is over
+    50 cm, so nobody may keep one (decision F16, as the rows). A size that leaves some length keeps the duty."""
+    small = [{"min_cm": 20, "max_cm": 30}, {"max_cm": 20, "take": 0}, {"min_cm": 30, "take": 0}]
+    for lengths, stays in ((small, False), ([{"min_cm": 50, "take": 0}], False), ([{"max_cm": 50, "take": 0}], True),
+                           ([{"min_cm": 50, "max_cm": 60, "take": 0}], True)):
+        for origin, wild_only in ((None, False), ("hatchery", False), ("wild", True)):
+            size = {"take": None, "lengths": lengths, **({"origin": origin} if origin else {})}
+            B, key, S = _count_beside_a_release({"take": 2}, size)
+            want = ["e:ch::r1"] + (["e:st::r1"] if stays or wild_only else [])
+            assert D.paper_licence(B, key, "stream", store=S) == want, size
+    # two rules that release every length together
+    B, key, S = _count_beside_a_release({"take": 2, "lengths": [{"max_cm": 70, "take": 2}, {"min_cm": 70, "take": 0}]},
+                                        {"take": None, "lengths": [{"max_cm": 70, "take": 0}]})
     assert D.paper_licence(B, key, "stream", store=S) == ["e:ch::r1"]

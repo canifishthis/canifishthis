@@ -41,7 +41,7 @@ export function Pictures({ pics, palette, actions, images }: { pics: readonly Fi
       {shown.map((p) => {
         const src = images?.[p.code]?.[0]?.thumb;
         return (
-          <RegsPress key={p.code} testID={`pic:${p.code}`} accessibilityRole="button" accessibilityLabel={WORDS.LOOKS_LIKE(p.name)} box={{ w: 80, h: 44 }}
+          <RegsPress copies key={p.code} testID={`pic:${p.code}`} accessibilityRole="button" accessibilityLabel={WORDS.LOOKS_LIKE(p.name)} box={{ w: 80, h: 44 }}
                      onPress={() => !p.sil && actions.onSheet(p.open)} style={{ minWidth: 80, maxWidth: 132, paddingVertical: 4, minHeight: 44 }}>
             {src ? <Image source={src} style={{ width: 80, height: 40 }} resizeMode="contain" accessibilityIgnoresInvertColors />
               : <View style={{ width: 80, height: 40, backgroundColor: palette.line2 }} />}

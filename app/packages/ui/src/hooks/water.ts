@@ -4,7 +4,7 @@
  */
 import { useMemo } from "react";
 import type { ItemId, NameHit, PlaceHit, PointerHit, WaterSource, SectionId, Water } from "@app/data";
-import { queryIndex, rankNear, runSliced, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type SearchIndex, type TownLists, loadOnceFor } from "@app/core";
+import { queryIndex, rankNear, runSliced, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type OtherName, type SearchIndex, type TownLists, loadOnceFor } from "@app/core";
 import type { StreamPlace } from "@app/data/regs/place";
 import { useAsync, useDebounced, type Async } from "../async";
 import { askOnce, peekAnswer } from "../answers";
@@ -115,6 +115,15 @@ export function useSameNameLine(source: WaterSource, item: ItemId | null): Async
   return useAsync(() => (item ? sameNameLinesOf(source).then((m) => m.get(item) ?? null) : Promise.resolve(null)),
                   `same-name:${idOfSource(source)}:${item ?? ""}`, item !== null);
 }
+/**
+ * (T1923) The other names a water's page says ("Also called Jones Lake"), held per source as the water itself; empty until
+ * read, and where a release has none.
+ */
+export function useOtherNames(source: WaterSource, item: ItemId | null): readonly OtherName[] {
+  return useAsync(() => (item ? source.otherNames(item) : Promise.resolve(NO_NAMES)),
+                  `other-names:${idOfSource(source)}:${item ?? ""}`, item !== null).value ?? NO_NAMES;
+}
+const NO_NAMES: readonly OtherName[] = [];
 /** Start building the index before the reader types (search opens): the first keystroke then finds it ready. */
 export function warmSearchIndex(source: WaterSource): void {
   searchIndexOf(source).catch(() => {});

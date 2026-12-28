@@ -1,8 +1,7 @@
 """A cut AT A CONFLUENCE names the joining water only to say where the reach ends (2026-09-29).
 
-2026-09-30: ...when the joining water has a ROW OF ITS OWN. One with none goes WITH the cut, on both
-sides (Bannon Creek takes both Chemainus closures); licensing takes the same test (Limonite Creek
-inherits the Zymoetz designation, the Iltasyuko — whose own row prints none — does not).
+2026-12-22 (T1752): ...row of its own or not (Bannon Creek takes neither Chemainus closure). At a CLASS boundary a
+joining water with no row still goes with the cut, on both sides, as ruled 2026-09-30 (Limonite Creek inherits the Zymoetz designation, the Iltasyuko — whose own row prints none — does not).
 
 "No Fishing upstream of Morice/Bulkley River confluence" is about the Bulkley; walked, it closed the
 Morice and its 2,175 sections all year. The same shape closed the Muchalat (Gold River), the Lardeau
@@ -251,17 +250,60 @@ def test_walk_past_is_refused_on_a_place():
 
 # ------------------------------------------------------------ no row of its own (2026-09-30)
 
-def test_a_joining_water_with_no_row_goes_with_the_cut_on_both_sides(world):
-    """Bannon Creek: "No Fishing downstream of Bannon Creek [Includes Tributaries] July 1-Sept 30"
-    and "No Fishing upstream of Bannon Creek [Includes Tributaries] Dec 1-Sept 30" — the creek has
-    no row, so both closures are its."""
+def test_a_creek_named_only_as_the_end_of_a_rule_is_in_neither_side(world):
+    """T1752 (P5, owner 2026-11-26: "yes to leave out x unless including is what i want"; 2026-12-22, shown the list:
+    "No, leave these creeks out"). Bannon Creek: "No Fishing downstream of Bannon Creek July 1-Sept 30" and "No Fishing
+    upstream of Bannon Creek Dec 1-Sept 30" only end at the creek. It has no row, and neither closure is its."""
     up, du = _bind(world, "No Fishing upstream of X Creek", UP, owned={})
     down, dd = _bind(world, "No Fishing downstream of X Creek", DOWN, owned={})
-    assert X_WATER <= up and X_WATER <= down
-    assert up - X_WATER == {"M:1000", "T", "T2"} and down - X_WATER == {"M:0", "Y"}
+    assert up == {"M:1000", "T", "T2"} and down == {"M:0", "Y"}
     for d in (du, dd):
         p = d[0].payload
-        assert (p["with_cut"], p["own_row"], p["kept_out"], p["joined"]) == (True, [], 0, 3)
+        assert (p["with_cut"], p["only_the_end"], p["own_row"], p["kept_out"], p["joined"]) == (False, True, [], 3, 0)
+
+
+def test_including_takes_in_a_creek_with_no_row(world):
+    """Kirkup Creek: "No Fishing from Kirkup Creek downstream, including Kirkup Creek" closes the creek too."""
+    words = "No Fishing from X Creek downstream, including X Creek"
+    got, d = _bind(world, words, DOWN, owned={})
+    assert X_WATER <= got and d[0].payload["included"] is True and d[0].payload["only_the_end"] is False
+    # ...whichever side of the cut its mouth is drawn on (a creek joining AT the cut hangs on the piece above)
+    got, d = _bind(_hung_above(world), words, DOWN, owned={})
+    assert X_WATER <= got and d[0].payload["joined"] == 3
+    got, _ = _bind(_hung_above(world), "No Fishing upstream of X Creek", UP, owned={})
+    assert not got & X_WATER
+
+
+def test_a_row_that_hands_the_rest_over_at_the_creek_keeps_it(world):
+    """BURNT BRIDGE CREEK (upstream of Sitkatapa Creek): "Downstream of Sitkatapa Creek: see Atnarko/Bella Coola Rivers".
+    Two rows share the whole water at that creek, so it is in one of them, not under the region's rules alone."""
+    entry = {**ENTRY, "see": [{"verbatim": "Downstream of X Creek: see Other River", "entry_ids": ["r9:other@9-1"]}]}
+    got, d = _bind(world, "No Fishing for steelhead", UP, entry=entry, owned={})
+    assert X_WATER <= got and d[0].payload["with_cut"] is True
+    # MUTATION: a pointer about some other creek does not speak for this one.
+    entry = {**ENTRY, "see": [{"verbatim": "Downstream of Q Creek: see Other River", "entry_ids": ["r9:other@9-1"]}]}
+    got, _ = _bind(world, "No Fishing for steelhead", UP, entry=entry, owned={})
+    assert not got & X_WATER
+
+
+def test_mutation_without_the_switch_the_creek_at_the_end_goes_with_both_sides(world, monkeypatch):
+    monkeypatch.setattr(T, "A_CREEK_NAMED_ONLY_AS_A_RULES_END_STAYS_OUT", False)
+    up, _ = _bind(world, "No Fishing upstream of X Creek", UP, owned={})
+    down, d = _bind(world, "No Fishing downstream of X Creek", DOWN, owned={})
+    assert X_WATER <= up and X_WATER <= down and d[0].payload["joined"] == 3
+
+
+def test_at_a_class_boundary_the_creek_goes_with_both_sides(world):
+    """A LICENSING record at a cut: the law's classified waters include "unspecified tributaries", so a creek with no row
+    keeps the class on both sides (Limonite Creek at the Zymoetz's A/B line; `first_classified_downstream` picks one)."""
+    for kind in ("designation", "requirement", "not_classified", "alternative"):
+        up, du = _bind(world, "Class II water upstream of X Creek", UP, owned={}, type=kind)
+        down, dd = _bind(world, "Class II water downstream of X Creek", DOWN, owned={}, type=kind)
+        assert X_WATER <= up and X_WATER <= down
+        assert up - X_WATER == {"M:1000", "T", "T2"} and down - X_WATER == {"M:0", "Y"}
+        for d in (du, dd):
+            p = d[0].payload
+            assert (p["with_cut"], p["own_row"], p["kept_out"], p["joined"]) == (True, [], 0, 3)
 
 
 def test_a_joining_water_with_its_own_row_stays_out(world):
@@ -274,9 +316,9 @@ def test_a_joining_water_with_its_own_row_stays_out(world):
 def test_the_cut_s_own_row_is_not_the_joining_water_s_row(world):
     """A row matching both waters (the Atnarko/Bella Coola row) is the mainstem's, not the
     joining water's."""
-    got, _ = _bind(world, "No Fishing upstream of X Creek", UP,
-                   owned={"gnis:2": (ENTRY["entry_id"],)})
-    assert X_WATER <= got
+    owned = {"gnis:2": (ENTRY["entry_id"],)}
+    got, d = _bind(world, "Class II water upstream of X Creek", UP, type="designation", owned=owned)
+    assert X_WATER <= got and d[0].payload["own_row"] == []
 
 
 def test_not_including_keeps_out_a_water_with_no_row(world):
@@ -351,14 +393,14 @@ def test_mutation_without_the_signs_above_reading_it_is_kept_out(world, monkeypa
 
 def test_mutation_without_the_switch_a_water_with_no_row_is_kept_out(world, monkeypatch):
     monkeypatch.setattr(T, "CONFLUENCE_WATER_WITHOUT_A_ROW_GOES_WITH_THE_CUT", False)
-    up, _ = _bind(world, "No Fishing upstream of X Creek", UP, owned={})
-    down, _ = _bind(world, "No Fishing downstream of X Creek", DOWN, owned={})
-    assert not (up | down) & X_WATER, "the switch is what sends Bannon Creek with the cut"
+    up, _ = _bind(world, "Class II water upstream of X Creek", UP, owned={}, type="designation")
+    down, _ = _bind(world, "Class II water downstream of X Creek", DOWN, owned={}, type="designation")
+    assert not (up | down) & X_WATER, "the switch is what sends Limonite Creek with the cut"
 
 
 def test_mutation_an_own_row_test_that_sees_no_rows_walks_the_morice(world, monkeypatch):
     monkeypatch.setattr(B, "own_rows", lambda *a, **k: ())
-    got, _ = _bind(world, "No Fishing upstream of X Creek", UP)
+    got, _ = _bind(world, "Class II water upstream of X Creek", UP, type="designation")
     assert X_WATER <= got, "the own-row test is what keeps the Morice out"
 
 
@@ -375,8 +417,9 @@ def _hung_above(world):
     return g, reg
 
 
-def test_a_mouth_hung_above_the_cut_still_goes_with_the_rule_below(world):
-    got, diags = _bind(_hung_above(world), "No Fishing downstream of X Creek", DOWN, owned={})
+def test_a_mouth_hung_above_the_cut_still_goes_with_the_class_below(world):
+    got, diags = _bind(_hung_above(world), "Class II water downstream of X Creek", DOWN, owned={},
+                       type="designation")
     assert X_WATER <= got and diags[0].payload["joined"] == 3
 
 
@@ -385,7 +428,7 @@ def test_mutation_without_the_explicit_add_the_rule_below_misses_it(world, monke
     explicit add is what gives it to the rule on the other side."""
     w = _hung_above(world)
     monkeypatch.setattr(T, "subtree", lambda g, m, **k: frozenset())
-    got, _ = _bind(w, "No Fishing downstream of X Creek", DOWN, owned={})
+    got, _ = _bind(w, "Class II water downstream of X Creek", DOWN, owned={}, type="designation")
     assert not got & X_WATER
 
 
@@ -431,8 +474,8 @@ def test_mutation_without_the_lake_bound_the_whole_subtree_came_in(lake_world, m
 
 def test_a_joining_water_with_no_row_still_goes_with_the_cut_whole(lake_world):
     """The bound is for a joining water WITH A ROW OF ITS OWN that the signs pull in. One with
-    none goes with the cut as any tributary does — walked through its lakes (Bannon Creek)."""
-    got, diags = _bind(lake_world, "No Fishing upstream of X Creek", UP,
+    none goes with a class boundary as any tributary does — walked through its lakes (Limonite Creek)."""
+    got, diags = _bind(lake_world, "Class II water upstream of X Creek", UP, type="designation",
                        owned={"gnis:3": ("r9:t_creek@9-1",)})
     assert {"X", "X_up", "X_trib", "X_high", "X_high_trib"} <= got
     assert "bounded_at_lake" not in diags[0].payload
@@ -452,5 +495,6 @@ def test_at_a_dfo_place_the_joining_water_stays_out_unless_its_words_add_it(worl
     got, _ = _bind(world, "Chinook non retention upstream of and including X Creek", UP, owned={}, **dfo)
     assert X_WATER <= got                                     # DFO's words add it
     monkeypatch.setattr(B, "DFO_JOINING_WATER_STAYS_OUT", False)
+    monkeypatch.setattr(T, "A_CREEK_NAMED_ONLY_AS_A_RULES_END_STAYS_OUT", False)     # (T1752) the book's rule says it too
     got, _ = _bind(world, "Chinook non retention upstream of X Creek", UP, owned={}, **dfo)
     assert X_WATER <= got

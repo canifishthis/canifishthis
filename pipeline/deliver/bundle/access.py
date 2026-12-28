@@ -366,6 +366,10 @@ def measure(layers: Path, *, batch: int = 20_000) -> Tuple[List[Area], List[Tupl
     single = {t for t in LAND_TIERS if t not in unions}
     land += [(sid, areas[a].tier, pm) for (sid, a), acc in inside.items()
              if areas[a].tier in single and (pm := _permille_down(acc, totals[sid])) is not None]
+    # only beside a row of the tier (module docstring): on a long shore several reserves, each under half a permille, can sum to
+    # one over it (Stuart Lake), a share of land no row names; the release refuses a bundle that has one
+    named = {(sid, areas[a].tier) for sid, a, _ in rows}
+    land = [r for r in land if (r[0], r[1]) in named]
     land.sort(key=lambda r: (r[0], LAND_TIERS.index(r[1])))
     lengths = {sid: int(round((line if line > 0 else per / 2) * METRES_PER_DEGREE))
                for sid, (line, _, per) in totals.items()}

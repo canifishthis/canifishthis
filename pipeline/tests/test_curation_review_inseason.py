@@ -128,7 +128,8 @@ def test_2_a_good_save_writes_the_match_and_its_history(env):
     m = doc["matches"][LIVE]
     assert m["extents"] == [{"op": "upstream_of", "item_id": COWICHAN, "splits": [TRESTLE]}]
     assert (m["water"], m["note"], m["by"], m["effective"]) == \
-        ("Cowichan River", "the notice names the trestle", "tester", {"to": "2099-12-31"})
+        ("Cowichan River", "the notice names the trestle", "tester",
+         {"to": "2099-12-31", "printed": "2025-07-04 to 2025-08-31"})       # (T1690) the dates the notice printed then
     assert [(h["id"], h["action"], h["note"]) for h in doc["history"]] == \
         [(LIVE, "set", "the notice names the trestle")]
     # (T520) resolved on save, on the shipped release: the Cowichan in part, as FWA ranges + its ends in words —

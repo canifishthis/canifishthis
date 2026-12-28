@@ -87,7 +87,7 @@ def test_d_the_own_rule_bucket_says_what_it_replaces():
 
 # P ---------------------------------------------------------------------------------------------
 def test_p_the_lake_line_says_how_many_are_left():
-    # (T866) the stream's lake line and the Vedder's "Keep 3 more here. …", word for word: card_words CARDS
+    # (T866) the stream's lake line and the Vedder's "Keep 2 more here, or 3 …", word for word: card_words CARDS
     g, _o, _P = _group(F.VEDDER)
     lake = next(w for w in g["worked"] if w["at"] == "lake")
     assert lake["here"] == 3

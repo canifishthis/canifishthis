@@ -31,16 +31,16 @@ export function roleWord(role: string, r: RuleView): string {
 const rowOf = ({ r, role }: Cited): SourceRowVM =>
   ({ key: r.missing ? null : r.key, title: r.facts?.title || null, quote: clean(r.export.verbatim), role: role ? roleWord(role, r) : "", book: ruleBook(r) });
 
-/** Which authority makes a rule: a local authority's citation (T981), a DFO-only override (`source: "dfo"`), else the synopsis. */
-export function authorityOf(r: RuleView): "local" | "dfo" | "synopsis" {
-  return r.facts?.cited ? "local" : r.f.source === "dfo" ? "dfo" : "synopsis";
+/** Which authority makes a rule: the federal law (T1947), a local authority's citation (T981), a DFO-only override (`source: "dfo"`), else the synopsis. */
+export function authorityOf(r: RuleView): "law" | "local" | "dfo" | "synopsis" {
+  return r.facts?.cited?.place === "federal_law" ? "law" : r.facts?.cited ? "local" : r.f.source === "dfo" ? "dfo" : "synopsis";
 }
 
-/** The breakdown as one `sources` block: a group per authority that has a rule (synopsis, DFO, local), each rule once. */
+/** The breakdown as one `sources` block: a group per authority that has a rule (synopsis, DFO, the federal law, local), each rule once. */
 export function breakdown(items: readonly Cited[]): SheetBlock {
   const seen = new Set<string>(), once = items.filter((it) => !seen.has(it.r.key) && !!seen.add(it.r.key));
-  const head = { synopsis: SOURCE_AUTHORITIES.synopsis.name, dfo: SOURCE_AUTHORITIES.dfo.name, local: ALL_SOURCES.LOCAL } as const;
-  const groups = (["synopsis", "dfo", "local"] as const)
+  const head = { synopsis: SOURCE_AUTHORITIES.synopsis.name, dfo: SOURCE_AUTHORITIES.dfo.name, law: ALL_SOURCES.LAW, local: ALL_SOURCES.LOCAL } as const;
+  const groups = (["synopsis", "dfo", "law", "local"] as const)
     .map((a) => ({ where: head[a], rows: once.filter((it) => authorityOf(it.r) === a).map(rowOf) }))
     .filter((g) => g.rows.length);
   return { k: "sources", groups };
