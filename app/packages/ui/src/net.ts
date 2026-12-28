@@ -108,7 +108,7 @@ export function useNetState(net: Net | null, o: { connectivity?: Connectivity | 
   const hints: NetHints = { ...NO_HINTS, ...(connectivity?.hints?.() ?? {}),
                             online: connectivity ? connectivity.online() : true, measuredBps: bps };
   const next = netMode(setting, hints, wasLow.current);
-  wasLow.current = next.low;
+  wasLow.current = next.low && next.why !== "save-data";   // (T2042) Data Saver says nothing of the line
   // one object per distinct mode, so a re-render with the same mode changes nothing downstream
   const key = `${next.low}|${next.why}|${next.offline}`;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the mode's identity is its key

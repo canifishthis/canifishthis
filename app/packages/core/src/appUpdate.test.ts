@@ -279,6 +279,12 @@ describe("(T234 v1.1) the changelog and the incoming version's bullets", () => {
   it("a version with no notes is said missing, never a blank row", () => {
     expect(changelogVM(null, log)[0]).toMatchObject({ when: "Coming next", notes: [], missing: "No notes for this version." });
   });
+  it("(T2043) every version older than the newest has its date, never before an older one's, and no note names a ticket", () => {
+    const old = CHANGELOG.slice(1), dates = old.map((e) => e.date ?? "");
+    expect(old.filter((e) => !/^2026-\d\d-\d\d$/.test(e.date ?? "")).map((e) => e.version)).toEqual([]);
+    expect(dates).toEqual([...dates].sort().reverse());
+    expect(CHANGELOG.flatMap((e) => e.notes.filter((n) => /\bT\d+\b|\bR8\b/.test(n)))).toEqual([]);
+  });
   it("the shipped changelog: one entry per version, each with notes, newest first; the installed version has one", () => {
     const rows = changelogVM(null);
     expect(new Set(rows.map((r) => r.version)).size).toBe(CHANGELOG.length);

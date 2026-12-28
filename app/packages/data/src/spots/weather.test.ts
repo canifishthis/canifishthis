@@ -47,9 +47,9 @@ describe("openMeteo", () => {
 
   describe("(T819 item 1) a visit in the last 36 hours takes ITS hour, not the live reading", () => {
     const body = {
-      current: { time: "2026-11-16T04:30", temperature_2m: 6, wind_speed_10m: 3, precipitation: 0 },
+      current: { time: "2026-11-16T04:30", temperature_2m: 6, wind_speed_10m: 3, rain: 0 },
       hourly: { time: ["2026-11-15T23:00", "2026-11-16T00:00", "2026-11-16T01:00"],
-                temperature_2m: [7.5, 8, 7.8], wind_speed_10m: [4, 5, 6], precipitation: [0, 0.2, 0] },
+                temperature_2m: [7.5, 8, 7.8], wind_speed_10m: [4, 5, 6], rain: [0, 0.2, 0] },
     };
     const at = (visit: string, clock: string) => {
       vi.useFakeTimers({ now: Date.parse(clock) });
@@ -130,7 +130,7 @@ describe("the cloud window", () => {
     temperature_2m: [11, 12, 14, 16, 17],
     cloud_cover: [20, 35, 60, 85, 90],
     wind_speed_10m: [4, 5, 6, 7, 8], wind_direction_10m: [200, 205, 210, 215, 220],
-    precipitation: [0, 0, 0, 0, 0], pressure_msl: [1014, 1014, 1013, 1013, 1012],
+    rain: [0, 0, 0, 0, 0], pressure_msl: [1014, 1014, 1013, 1013, 1012],
     relative_humidity_2m: [78, 74, 68, 61, 58],
     weather_code: [1, 2, 3, 3, 3],
   };
@@ -161,7 +161,7 @@ describe("the cloud window", () => {
 
   it("(T1317 B) keeps each hour's rain and wind, out of the same request: 0 mm is a reading, a value not sent null", async () => {
     const fetchImpl = vi.fn(async () => ({ ok: true, json: async () => ({ hourly: {
-      ...HOURLY, precipitation: [0, 0, 1.4, null, 0], wind_speed_10m: [4, 0, 6, 7, null] } }) }));
+      ...HOURLY, rain: [0, 0, 1.4, null, 0], wind_speed_10m: [4, 0, 6, 7, null] } }) }));
     const w = await openMeteo(fetchImpl as never).at(49, -121, at9);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     const { before, at, after } = w!.window!;
@@ -171,7 +171,7 @@ describe("the cloud window", () => {
 
   it("(T1317 review) asks for the days of the hour before and after: a visit near midnight UTC keeps both sides", async () => {
     const hours = ["2026-08-30T22:00", "2026-08-30T23:00", "2026-08-31T00:00", "2026-08-31T01:00"];
-    const body = { hourly: { ...HOURLY, time: hours, temperature_2m: [20, 21, 22, 23], precipitation: [0, 0, 0, 0],
+    const body = { hourly: { ...HOURLY, time: hours, temperature_2m: [20, 21, 22, 23], rain: [0, 0, 0, 0],
                              wind_speed_10m: [1, 2, 3, 4], cloud_cover: [1, 2, 3, 4], pressure_msl: [1, 2, 3, 4],
                              relative_humidity_2m: [1, 2, 3, 4], weather_code: [0, 0, 0, 0], wind_direction_10m: [0, 0, 0, 0] } };
     const fetchImpl = vi.fn(async (_url: string) => ({ ok: true, json: async () => body }));
@@ -248,22 +248,23 @@ describe("openMeteo: the week before a visit, DAILY (S1)", () => {
     time: WEEK.filter((d) => d !== "2026-08-26"),
     temperature_2m_max: [16, 17, 18, 20, 21, null],
     temperature_2m_min: [8, 9, 9, 10, 11, 12],
-    precipitation_sum: [0, 4.2, 0, 0, 12, 3],
+    rain_sum: [0, 4.2, 0, 0, 12, 3],
     wind_speed_10m_max: [10, 22, 15, 9, 31, 18],
     weather_code: [1, 61, 3, 0, 63, 80],
     // (T1317 B) the day's mean cloud and pressure: 0 is a clear day (a reading), null a value not sent
     cloud_cover_mean: [40, 100, 0, 15, null, 70],
     pressure_msl_mean: [1015.2, 1008, 1012.4, 1019, 1004.1, null],
   };
-  const FIELDS = "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,weather_code," +
-                 "cloud_cover_mean,pressure_msl_mean";
+  const fields = (rain: string) => `&daily=temperature_2m_max,temperature_2m_min,${rain},wind_speed_10m_max,weather_code,cloud_cover_mean,pressure_msl_mean`;
+  // (T2036) the archive's rain holds its showers; the forecast sends them apart
+  const ARCHIVED = fields("rain_sum"), RECENT = fields("rain_sum,showers_sum");
 
   it("asks the ARCHIVE for a week long past, for exactly those days, in the place's own time", async () => {
     const fetchImpl = ok({ daily: DAILY });
     await openMeteo(fetchImpl as never).days!(49.1, -121.9, WEEK);
     expect(String(fetchImpl.mock.calls[0]![0])).toBe(
       "https://archive-api.open-meteo.com/v1/archive?latitude=49.10&longitude=-121.90" +
-      "&start_date=2026-08-23&end_date=2026-08-29" + FIELDS + "&timezone=auto");
+      "&start_date=2026-08-23&end_date=2026-08-29" + ARCHIVED + "&timezone=auto");
   });
 
   it("asks the FORECAST with past_days for a recent week, which the archive does not have yet", async () => {
@@ -273,7 +274,7 @@ describe("openMeteo: the week before a visit, DAILY (S1)", () => {
       const fetchImpl = ok({ daily: DAILY });
       await openMeteo(fetchImpl as never).days!(49.1, -121.9, WEEK);
       expect(String(fetchImpl.mock.calls[0]![0])).toBe(
-        "https://api.open-meteo.com/v1/forecast?latitude=49.10&longitude=-121.90" + FIELDS +
+        "https://api.open-meteo.com/v1/forecast?latitude=49.10&longitude=-121.90" + RECENT +
         "&timezone=auto&past_days=8&forecast_days=1");
     } finally {
       vi.useRealTimers();
@@ -300,11 +301,11 @@ describe("openMeteo: the week before a visit, DAILY (S1)", () => {
   describe("a week the archive has not caught up with", () => {
     const empty = { ...DAILY, time: WEEK,
       temperature_2m_max: [16, 17, 18, 19, 20, null, null], temperature_2m_min: [8, 9, 9, 10, 11, null, null],
-      precipitation_sum: [0, 4.2, 0, 0, 12, null, null], wind_speed_10m_max: [10, 22, 15, 9, 31, null, null],
+      rain_sum: [0, 4.2, 0, 0, 12, null, null], wind_speed_10m_max: [10, 22, 15, 9, 31, null, null],
       weather_code: [1, 61, 3, 0, 63, null, null],
       cloud_cover_mean: [40, 100, 0, 15, 90, null, null], pressure_msl_mean: [1015, 1008, 1012, 1019, 1004, null, null] };
     const recent = { time: ["2026-08-28", "2026-08-29", "2026-08-30"], temperature_2m_max: [23, 24, 25],
-      temperature_2m_min: [12, 13, 14], precipitation_sum: [0, 1.5, 0], wind_speed_10m_max: [8, 12, 9],
+      temperature_2m_min: [12, 13, 14], rain_sum: [0, 1.5, 0], wind_speed_10m_max: [8, 12, 9],
       weather_code: [1, 61, 0] };
     const twoAnswers = () => vi.fn(async (url: string) => ({
       ok: true, json: async () => ({ daily: url.includes("archive-api") ? empty : recent }) }));
@@ -317,8 +318,8 @@ describe("openMeteo: the week before a visit, DAILY (S1)", () => {
         const got = await openMeteo(fetchImpl as never).days!(49.1, -121.9, WEEK);
         expect(fetchImpl.mock.calls.map((c) => String(c[0]))).toEqual([
           "https://archive-api.open-meteo.com/v1/archive?latitude=49.10&longitude=-121.90" +
-          "&start_date=2026-08-23&end_date=2026-08-29" + FIELDS + "&timezone=auto",
-          "https://api.open-meteo.com/v1/forecast?latitude=49.10&longitude=-121.90" + FIELDS +
+          "&start_date=2026-08-23&end_date=2026-08-29" + ARCHIVED + "&timezone=auto",
+          "https://api.open-meteo.com/v1/forecast?latitude=49.10&longitude=-121.90" + RECENT +
           "&timezone=auto&past_days=14&forecast_days=1"]);
         expect(got!.map((d) => d.maxC)).toEqual([16, 17, 18, 19, 20, 23, 24]);
         expect(got![6]).toEqual({ date: "2026-08-29", maxC: 24, minC: 13, precipMm: 1.5, windMaxKph: 12, code: 61,
@@ -362,6 +363,39 @@ describe("openMeteo: the week before a visit, DAILY (S1)", () => {
       .toBeNull();
     expect(await openMeteo(vi.fn(async () => ({ ok: false })) as never).days!(49, -122, WEEK)).toBeNull();
     expect(await openMeteo(ok({ hourly: {} }) as never).days!(49, -122, WEEK)).toBeNull();
+  });
+});
+
+describe("(T2036, owner 2026-12-26: \"Only rain counts as rain.\")", () => {
+  const cold = { time: ["2026-12-28T16:00", "2026-12-28T17:00", "2026-12-28T18:00"], temperature_2m: [-5, -5, 1], precipitation: [1.2, 1.2, 2.5],
+                 rain: [0, 0, 1.1], showers: [0, 0, 0.7], snowfall: [0.8, 0.8, 0.5] };
+  const asked = (f: { mock: { calls: unknown[][] } }, what: string) => new URL(String(f.mock.calls[0]![0])).searchParams.get(what)!.split(",");
+  const at = async (now: string, visit = "2026-12-28T17:00:00Z") => {
+    vi.useFakeTimers({ now: Date.parse(now) });
+    try { const f = ok({ hourly: cold }); return { f, w: (await openMeteo(f as never).at(50, -121, new Date(visit)))! }; }
+    finally { vi.useRealTimers(); }
+  };
+  it("an hour of snow is no rain; an hour of rain, showers and snow is its rain and showers", async () => {
+    const { f, w } = await at("2026-12-28T20:00:00Z");
+    expect([w.rain3h, w.window!.before!.rainMm, w.window!.at!.rainMm, w.window!.after!.rainMm]).toEqual([0, 0, 0, 1.8]);
+    expect(asked(f, "hourly").filter((k) => /precip|rain|showers|snow/.test(k))).toEqual(["rain", "showers"]);
+  });
+  it("the archive, whose rain holds its showers, is asked for rain alone", async () => {
+    expect(asked((await at("2027-01-20T20:00:00Z")).f, "hourly").filter((k) => /precip|rain|showers|snow/.test(k))).toEqual(["rain"]);
+  });
+  it("the week before and the coming days: rain and showers, never the snow; no rain sent is not known", async () => {
+    const days = { time: ["2026-12-26", "2026-12-27", "2026-12-28"], precipitation_sum: [28.8, 9, 4], rain_sum: [0, 5.1, null], showers_sum: [0, 0.2, 1] };
+    vi.useFakeTimers({ now: Date.parse("2026-12-28T20:00:00Z") });
+    try {
+      expect((await openMeteo(ok({ daily: days }) as never).days!(50, -121, days.time))!.map((d) => d.precipMm)).toEqual([0, 5.3, null]);
+      expect((await openMeteo(ok({ daily: days, hourly: { time: [] } }) as never).ahead!(50, -121))!.days.map((d) => d.precipMm)).toEqual([0, 5.3, null]);
+    } finally { vi.useRealTimers(); }
+  });
+  it("(\"The box and the table say the same\") a visit at 8:45 takes the hour nearest it, 9:00, as the table does", async () => {
+    const body = { hourly: { time: ["2026-08-30T14:00", "2026-08-30T15:00", "2026-08-30T16:00", "2026-08-30T17:00"], temperature_2m: [24, 26, 28, 30],
+                             weather_code: [0, 1, 2, 3] } };
+    const w = (await openMeteo(ok(body) as never).at(49, -122, new Date("2026-08-30T15:45:00Z")))!;
+    expect([w.tempC, w.code, w.at, w.window!.at!.tempC]).toEqual([28, 2, "2026-08-30T16:00", 28]);
   });
 });
 

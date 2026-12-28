@@ -9,6 +9,8 @@ export const SPOT_DAY_WORDS = {
   tapWhy: "Tap a day to see why.",
   /** the best day's mark */
   best: "Best",
+  /** (T2035) the mark on a day the spot's water is closed to all fishing, in place of "Best" and of the day's word */
+  closed: "Closed",
   /** a day's spoken tile: "Fri 11 Dec, Good, 4.2 of 5, best day" */
   rowLabel: (day: string, word: string | null, score: string, best: boolean) =>
     `${day}, ${word ?? "no score"}, ${score}${best ? ", best day" : ""}`,

@@ -22,7 +22,7 @@ import { ErrorState } from "./ErrorState";
 import { type Camera, type MapProps, type TileEndpoints } from "@app/map";
 import { accessKey, accessKeyLabel, accessPrivateIcons, accessPrivateKey, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
 import { AccessSwatch, accessKeyCell } from "./info/AccessSwatch";
-import { MapLayersMini } from "./shell/MapLayersMini";
+import { layersRoom, MapLayersMini } from "./shell/MapLayersMini";
 import { FactsWindowContext } from "./shell/factsWindow";
 import { useFactsWindowSlot } from "./shell/useFactsWindowSlot";
 import { FactsWindowCover } from "./shell/FactsWindowCover";
@@ -205,7 +205,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
         {slot.covered && <FactsWindowCover palette={palette} testID={`${testID}-window-cover`} />}
         <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={zoomControls} />
         {framed && name !== "" && (
-          <MapNameChip name={name} palette={palette} testID={`${testID}-name`} onBox={onName}>
+          <MapNameChip name={name} palette={palette} testID={`${testID}-name`} onBox={onName} room={layersRoom(zoomControls)}>
             {keyPlace === "inline" && (key.length > 0 || privateKey) && keyEl}
           </MapNameChip>
         )}

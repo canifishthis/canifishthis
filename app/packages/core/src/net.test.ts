@@ -19,6 +19,8 @@ describe("bad connections in words", () => {
     expect(netBanner({ low: false, why: null, offline: true })).toBe(NET_WORDS.banner.offline);
     expect(netBanner({ low: true, why: "measured", offline: false })).toBe(NET_WORDS.banner.slow);
     expect(netBanner({ low: true, why: "setting", offline: false })).toBeNull();
+    expect(netBanner({ low: true, why: "save-data", offline: false })).toBeNull();            // (T2042) Data Saver is not a slow line
+    expect(netBanner({ low: true, why: "save-data", offline: true })).toBe(NET_WORDS.banner.offline);
     expect(netBanner({ low: false, why: null, offline: false })).toBeNull();
   });
   it("a page waiting: how far, offline, a retry", () => {

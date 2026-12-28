@@ -44,7 +44,8 @@ import type { MapEntries } from "./waterMap";
 /** A stable number per object (a loader, a store): part of a hook's key, so a NEW loader is a new question. */
 const ids = new WeakMap<object, number>();
 let nextId = 0;
-const idOf = (o: object): number => { let i = ids.get(o); if (i === undefined) ids.set(o, i = ++nextId); return i; };
+/** A number per object, for a hook's key. */
+export const idOf = (o: object): number => { let i = ids.get(o); if (i === undefined) ids.set(o, i = ++nextId); return i; };
 
 /** The module cache's key within one loader: what the store is held to (`expect.tiles`; absent = the manifest's). */
 export function regsStoreKey(loader: Pick<RegsLoader, "release">, expect: RegsExpect = {}): string {
@@ -322,7 +323,7 @@ export interface SalmonPage {
 }
 
 /** The salmon files of a page's own region (owner 2026-10-28; a page with no key reads them all) and its sections. Null: none shipped. */
-async function pageSalmon(loader: Pick<SalmonLoader, "salmon" | "regionsOf">, store: Pick<RegsStore, "navRows">, page: SalmonPage) {
+export async function pageSalmon(loader: Pick<SalmonLoader, "salmon" | "regionsOf">, store: Pick<RegsStore, "navRows">, page: SalmonPage) {
   const [f, sids] = await Promise.all([
     (page.akey != null && loader.regionsOf ? loader.regionsOf(page.akey) : Promise.resolve([]))
       .then((regions) => loader.salmon(regions.length ? regions : undefined)),
@@ -330,7 +331,7 @@ async function pageSalmon(loader: Pick<SalmonLoader, "salmon" | "regionsOf">, st
   return f && { f, sids };
 }
 
-type SalmonLoader = Pick<ReleaseLoader, "salmon"> & Partial<Pick<ReleaseLoader, "regionsOf" | "method"> & SalmonOnDevice>;
+export type SalmonLoader = Pick<ReleaseLoader, "salmon"> & Partial<Pick<ReleaseLoader, "regionsOf" | "method"> & SalmonOnDevice>;
 
 /**
  * (T211) THE SALMON CARD a Regulations page draws under the provincial rules (option A): the release's DFO salmon for
@@ -380,7 +381,7 @@ export function useSalmonCard(loader: SalmonLoader | null, store: Pick<RegsStore
 }
 
 /** The loader answering from this device's files (`salmonOnDevice`), never from the live feed; one with no feed is that already. */
-const onDevice = (l: SalmonLoader): Pick<SalmonLoader, "salmon" | "regionsOf"> => ({
+export const onDevice = (l: SalmonLoader): Pick<SalmonLoader, "salmon" | "regionsOf"> => ({
   salmon: (r) => (l.salmonOnDevice ? l.salmonOnDevice(r) : l.salmon(r)),
   ...(l.regionsOf ? { regionsOf: (a: number) => l.regionsOf!(a) } : {}),
 });
@@ -719,9 +720,10 @@ export function useWaterPlace(loader: ReleaseLoader | null, source: Pick<WaterSo
   const inputs = useRegulations(store.value ?? null, found.value ?? null, null);
   const down = useDownstreamWater(source, item, section);
   const inp = inputs.value ?? null;
-  const head = useMemo(() => (inp ? headerOf(inp, { today: regsDay(null).today, status: "unknown",
-                                                    downstream: down.value?.name ?? null, names, places }) : null),
-                       [inp, down.value?.name, names, places]);
+  const units = useUnits();   // (T2016) "100 m (328 ft) downstream", as the Regulations page's head
+  const head = useMemo(() => (inp ? imperialDeep(headerOf(inp, { today: regsDay(null).today, status: "unknown",
+                                                    downstream: down.value?.name ?? null, names, places }), units) : null),
+                       [inp, down.value?.name, names, places, units]);
   const place = head?.place ?? null;
   // (T1140) the head's line to the list of parts, as the Regulations view says it
   const others = head?.others ?? null;

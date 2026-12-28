@@ -246,6 +246,18 @@ function boxKm(p: LatLon, b: Bbox): number {
   return distanceKm(p, { lat: Math.min(Math.max(p.lat, b[1]), b[3]), lon: Math.min(Math.max(p.lon, b[0]), b[2]) });
 }
 
+/** (T2035) How far a spot may stand from the part it is on, km: the pin is put on the bank or the road, not on the drawn line. */
+export const SPOT_REACH_KM = 0.5;
+
+/**
+ * (T2035) WHICH PARTS A SPOT CAN BE ON: a spot keeps its water, never its part, so every part whose box reaches the spot is one it may
+ * be on (a part with no box too). None does (the pin stands far from the water): all of them. Indexes in `boxes`.
+ */
+export function partsBySpot(at: LatLon, boxes: readonly (Bbox | null)[]): number[] {
+  const near = boxes.flatMap((b, i) => (b === null || boxKm(at, b) <= SPOT_REACH_KM ? [i] : []));
+  return near.length ? near : boxes.map((_, i) => i);
+}
+
 /** The distance from a point to a line of points, km (`Infinity`: a line of none). */
 function lineKm(p: LatLon, line: readonly LatLon[]): number {
   const kx = kmPerDegLon(p.lat);

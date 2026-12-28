@@ -16,7 +16,7 @@ import { SourceRow } from "../SourceRow";
 type Acts = Pick<KeepActions, "onSheet">;
 
 function Terms({ ids, palette, actions }: { ids: readonly string[]; palette: Palette; actions: Acts }) {
-  return ids.length ? <> <TermText ids={ids} palette={palette} actions={actions} /></> : null;
+  return ids.length ? <><Text>{" "}</Text><TermText ids={ids} palette={palette} actions={actions} /></> : null;   // (T2034) the space in its own text
 }
 
 function NeedItem({ it, palette, actions }: { it: NeedItemVM; palette: Palette; actions: Acts }) {

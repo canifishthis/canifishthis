@@ -21,7 +21,7 @@ import { infoMarkColours, reachKeyColours } from "@app/map/colours";
 import type { MapProps, TileEndpoints } from "@app/map";
 import { Text } from "../Text";
 import { MiniMap } from "../MiniMap";
-import { MapLayersMini } from "../shell/MapLayersMini";
+import { layersRoom, MapLayersMini } from "../shell/MapLayersMini";
 import { FactsWindowContext } from "../shell/factsWindow";
 import { useFactsWindowSlot } from "../shell/useFactsWindowSlot";
 import { FactsWindowCover } from "../shell/FactsWindowCover";
@@ -221,7 +221,7 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
         {/* (T1536 A, owner 2026-12-11) the reach line's key is ON the map, behind the Key button (the one key pattern) */}
         {keyPlace !== "inline" && keyEl}
         {name && (
-          <MapNameChip name={name} palette={palette} testID={`${testID}-name`} onBox={onName}>
+          <MapNameChip name={name} palette={palette} testID={`${testID}-name`} onBox={onName} room={layersRoom(zoomControls)}>
             {keyPlace === "inline" && keyEl}
           </MapNameChip>
         )}

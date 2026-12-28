@@ -59,7 +59,7 @@ export function ClosedBanner({ banner, palette, actions }: { banner: BannerVM; p
       ))}
       {banner.merged && (
         <View style={{ marginTop: 8 }}>
-          <RegsPress testID="merged-fold" accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} box={ROW} style={{ minHeight: 44, justifyContent: "center" }}>
+          <RegsPress copies testID="merged-fold" accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} box={ROW} style={{ minHeight: 44, justifyContent: "center" }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               <Icon name={open ? "collapse" : "expand"} colour={palette.ink} size={16} />
               <Text style={[TYPE.regsBody, { color: palette.ink, flex: 1 }]}>{banner.merged.label}</Text>
@@ -126,7 +126,7 @@ export function CaveatBlock({ caveat, palette, actions, inset = true }: { caveat
                     // (T208) a rule of one area of the water is set apart from the whole-water rules: a bar on the left
                     x.area && { paddingLeft: 10, borderLeftWidth: 3, borderLeftColor: palette.restricted }]}>
         {x.rule ? (
-          <RegsPress accessibilityRole="button" onPress={() => actions.onSheet(OPEN.rule(x.rule!))} box={ROW} style={{ minHeight: 44, justifyContent: "center" }}>
+          <RegsPress copies accessibilityRole="button" onPress={() => actions.onSheet(OPEN.rule(x.rule!))} box={ROW} style={{ minHeight: 44, justifyContent: "center" }}>
             {words}
           </RegsPress>
         ) : words}
@@ -161,7 +161,7 @@ export function CaveatBlock({ caveat, palette, actions, inset = true }: { caveat
   );
   if (caveat.kind === "inpart") return (
     <View testID="keep-caveat" style={{ marginTop: 8, marginHorizontal: gutter }}>
-      <RegsPress testID="caveat-fold" accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} box={ROW} style={{ minHeight: 44, justifyContent: "center" }}>
+      <RegsPress copies testID="caveat-fold" accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} box={ROW} style={{ minHeight: 44, justifyContent: "center" }}>
         {/* (T60) the fold's mark is the set's expand / collapse, as every other fold's — not a typed ▶ / ▼ */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Icon name={open ? "collapse" : "expand"} colour={palette.ink} size={16} />
@@ -212,7 +212,7 @@ export function TimedLines({ caveat, palette, actions, hoursSaid = false, daylig
         return (
           <View key={i} testID="keep-timed-item" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 }}>
             {x.rule ? (
-              <RegsPress accessibilityRole="button" onPress={() => actions.onSheet(OPEN.rule(x.rule!))} box={ROW} style={{ flexShrink: 1, minHeight: 32, justifyContent: "center" }}>{words}</RegsPress>
+              <RegsPress copies accessibilityRole="button" onPress={() => actions.onSheet(OPEN.rule(x.rule!))} box={ROW} style={{ flexShrink: 1, minHeight: 32, justifyContent: "center" }}>{words}</RegsPress>
             ) : words}
             {x.book.length > 0 && <LineText line={x.book} style={TYPE.metaBold} color={palette.accent} palette={palette} actions={actions} />}
           </View>
@@ -240,7 +240,7 @@ export function PossessionRow({ possession, palette, actions }: { possession: Po
   const narrow = useNarrowWindow();
   const stacked = useCappedScale() > LABEL_SCALE || narrow;
   return (
-    <RegsPress testID="keep-possession" accessibilityRole="button" onPress={() => actions.onSheet(possession.open)} box={ROW}
+    <RegsPress copies testID="keep-possession" accessibilityRole="button" onPress={() => actions.onSheet(possession.open)} box={ROW}
                style={{ marginTop: 8, marginHorizontal: GUTTER, paddingVertical: 9, minHeight: 44, flexDirection: "row", alignItems: "center", borderTopWidth: 1.5, borderTopColor: palette.ink }}>
       <View style={{ flex: 1 }}>
         {/* (T1418) the label and the value side by side (the default size, as before); past LABEL_SCALE the value sits
@@ -339,7 +339,7 @@ function FoldRow({ f, palette, images, coach }: { f: GlanceFold; palette: Palett
       <View ref={ring} collapsable={false} style={{ paddingHorizontal: GUTTER }}>
         {/* (T405) named by what it shows ("Salmon closed Details"), open or folded by aria-expanded: a name that holds the
             visible words (WCAG 2.5.3), so a voice user's "Salmon" or "Details" finds it */}
-        <RegsPress accessibilityRole="button" aria-expanded={open}
+        <RegsPress copies accessibilityRole="button" aria-expanded={open}
                    onPress={() => setOpen(!open)} box={ROW}
                    // (T227, owner 2026-10-28) the WHOLE row opens and folds it (Enter / Space too, role button): it shows it
                    // pressed and, on the web, under the pointer or the keyboard's focus
@@ -397,7 +397,7 @@ function ArrowFold({ f, open, setOpen, ring, tone, palette, images }: {
   return (
     <View testID={`glance:${f.key}`}>
       <View ref={ring} collapsable={false} style={{ paddingHorizontal: GUTTER }}>
-        <RegsPress accessibilityRole="button" aria-expanded={open} accessibilityLabel={[f.row.name, f.row.from, f.row.issue ? SALMON_ISSUE_WORDS.title : null, f.row.value, f.row.date].filter(Boolean).join(" ")}
+        <RegsPress copies accessibilityRole="button" aria-expanded={open} accessibilityLabel={[f.row.name, f.row.from, f.row.issue ? SALMON_ISSUE_WORDS.title : null, f.row.value, f.row.date].filter(Boolean).join(" ")}
                    onPress={() => setOpen(!open)} box={ROW}
                    style={(st) => {
                      const lit = st.pressed || !!(st as { hovered?: boolean }).hovered || !!(st as { focused?: boolean }).focused;
@@ -487,17 +487,17 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
                        onPress={() => actions.onSheet(o.id!)} style={{ minHeight: 44, justifyContent: "center" }}>{thumb}</RegsPress>
             {sub ? (
               <View style={{ flex: 1 }}>
-                <RegsPress testID={`otherfish-src:${o.open}`} accessibilityRole="button" onPress={() => actions.onSheet(o.open)} box={ROW}
+                <RegsPress copies testID={`otherfish-src:${o.open}`} accessibilityRole="button" onPress={() => actions.onSheet(o.open)} box={ROW}
                            style={line}>{rest}</RegsPress>
                 {stampLines(true)}
               </View>
             ) : (
-              <RegsPress testID={`otherfish-src:${o.open}`} accessibilityRole="button" onPress={() => actions.onSheet(o.open)} box={ROW}
+              <RegsPress copies testID={`otherfish-src:${o.open}`} accessibilityRole="button" onPress={() => actions.onSheet(o.open)} box={ROW}
                          style={{ ...line, flex: 1 }}>{rest}</RegsPress>
             )}
           </View>
         ) : (
-        <RegsPress key={o.open} accessibilityRole="button" onPress={() => actions.onSheet(o.open)} box={ROW}
+        <RegsPress copies key={o.open} accessibilityRole="button" onPress={() => actions.onSheet(o.open)} box={ROW}
                    style={{ ...line, paddingVertical: 9, borderTopWidth: 1, borderTopColor: palette.line }}>
           {thumb}{rest}
         </RegsPress>);

@@ -16,6 +16,7 @@ import { LINE_OPEN, type LineReads } from "@app/data/regs/place";
 import { useMemo } from "react";
 import { useAsync, type Async } from "./async";
 import type { ItemFacts } from "./useWaterFacts";
+import { useUnits } from "./units";
 
 /** A store's identity within this session (a new release opens a new store): part of the read's key. */
 const ids = new WeakMap<object, number>();
@@ -76,12 +77,13 @@ export function useStreamMap(o: {
     return { stem: mainStem(sections, polys), box };
   }, `stream-map:${store ? idOf(store) : ""}:${lines ? idOf(lines) : "none"}:${ord}:${o.retry ?? 0}`, ord !== null && store !== null && facts !== null);
   const got = read.state === "ready" ? read.value : null;
+  const units = useUnits();   // (T2016) a fall's height in feet too
   const model = useMemo((): StreamMapModel | null => {
     if (!got || ord === null) return null;
-    const view = streamMapView(facts, { stem: got.stem, lakeName, ...(facts?.outsideKm !== undefined ? { outsideKm: facts.outsideKm } : {}) });
+    const view = streamMapView(facts, { stem: got.stem, lakeName, units, ...(facts?.outsideKm !== undefined ? { outsideKm: facts.outsideKm } : {}) });
     // the key names the release's store too: a new release while the card is up re-reads the marks
     return view ? { view, stem: got.stem, box: got.box, key: `${store ? idOf(store) : "-"}:${ord}:${got.stem?.blk ?? "-"}` } : null;
-  }, [got, facts, lakeName, ord, store]);
+  }, [got, facts, lakeName, ord, store, units]);
   if (ord === null || store === null || facts === null) return { state: "ready", value: null, error: null };
   if (read.state !== "ready") return read;
   return { state: "ready", value: model, error: null };

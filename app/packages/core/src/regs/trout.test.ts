@@ -166,6 +166,12 @@ describe("troutOf (trout 4): the sub, the nested bands and the row labels", () =
     expect(vm.card).toBe("Until May 31, then closed to all fishing");
     expect(vm.boxes[0]!.inner).toEqual([{ from: 2, to: 3, text: "only 1 between them", kind: "shared", date: null }]);
   });
+  it("(T2015) the list of fish says “release the fish” where every trout must go back, and the payload's words anywhere else", () => {
+    const f = vedder();
+    const said = (fold: TroutValue["table"]["fold"]) => (troutOf(inputs({ ...f, table: { ...f.table, fold } }), day, day) as TroutVM).fold.value;
+    expect([said({ value: "release", tone: "release" }), said({ value: "closed", tone: "closed" }), said({ value: "none to keep", tone: "none" })])
+      .toEqual(["release the fish", "closed", "none to keep"]);
+  });
   it("a row's label reads its band's words, then its nested band's (nested after outer), once each", () => {
     const vm = troutOf(inputs(vedder({ dates: { ...DATES, band: { "0:0": "until Apr 30, then release" } } })), day, day) as TroutVM;
     const a11y = vm.boxes[0]!.rows.map((r) => r.a11y);

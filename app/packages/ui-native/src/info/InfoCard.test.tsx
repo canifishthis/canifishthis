@@ -137,7 +137,7 @@ describe("a stream", () => {
 describe("(T1332 U-map) a stream's map card", () => {
   const BOX = [-124.6, 49.2, -124.26, 49.33] as const;
   const model = () => ({ stem: null, box: BOX, key: "2855:7",
-                         view: streamMapView(RIVER_FACTS, { stem: null, lakeName: () => null })! });
+                         view: streamMapView(RIVER_FACTS, { stem: null, lakeName: () => null, units: "metric" })! });
   it("(T1536 A) right under the map, before the tiles and the fish; no Open on the Info map row", async () => {
     held.stream = { state: "ready", value: model(), error: null };
     mount("stream", null, RIVER_FACTS);

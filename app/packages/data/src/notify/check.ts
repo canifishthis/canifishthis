@@ -25,7 +25,7 @@
  *
  * (T1694) ONE CHECK AT A TIME: a push wake-up during the periodic check waits for it, so it sees what was already told.
  * NOTIFICATIONS BLOCKED in the phone's settings: nothing is raised; a release or an app version is not marked as told, and
- * a gauge crossing passes untold (owner 2026-11-05). A PHONE WITH NO FREE SPACE still rings: the reading in hand is used,
+ * a gauge crossing passes untold (owner 2026-11-05); (T2041) the same for one kind turned off there (`kindsOff`). A PHONE WITH NO FREE SPACE still rings: the reading in hand is used,
  * and when what was told cannot be saved, the kept copies are dropped to make room (`makeRoom`), else this runtime
  * remembers it. (T200) Not a stocking: it is kept before it is told, so with no room even then it waits for a later check.
  */
@@ -46,7 +46,10 @@ export type NotifyData =
   /** the lake; null: several at once */
   | { kind: "stocking"; item: string | null };
 
-export interface Notice { channel: "gauges" | "updates" | "app" | "stocking"; title: string; body: string; data: NotifyData }
+/** The kinds of notification the phone can turn off one by one (Android's channels). */
+export type NotifyKind = "gauges" | "updates" | "app" | "stocking";
+
+export interface Notice { channel: NotifyKind; title: string; body: string; data: NotifyData }
 
 export interface CheckDeps {
   settings: NotifySettings;
@@ -66,6 +69,8 @@ export interface CheckDeps {
   now(): number;
   /** (T1694) does the phone let the app notify now? Absent: not asked (as before) */
   allowed?: () => Promise<boolean>;
+  /** (T2041) the kinds turned off in the phone's settings while the app itself may notify: each is held as if the app were blocked */
+  kindsOff?: () => Promise<readonly NotifyKind[]>;
   /** (T1694) drop what the check can read again (its kept copies), when the settings file cannot be written */
   makeRoom?: () => void;
   /** (T739) this run was woken by our server's push (`runWake`); `downloading`: the release being downloaded now, which
@@ -124,6 +129,9 @@ async function check(d: CheckDeps): Promise<BgResult> {
 
   let allowed = true;
   if (s0.on && d.allowed) try { allowed = await d.allowed(); } catch (e) { reportFailure(e); }
+  let off: readonly NotifyKind[] = [];
+  if (s0.on && allowed && d.kindsOff) try { off = await d.kindsOff(); } catch (e) { reportFailure(e); }
+  const may = (k: NotifyKind) => allowed && !off.includes(k);
 
   const live = s0.on ? s0.rules.filter((r) => r.on) : [];
   if (live.length) {
@@ -140,7 +148,7 @@ async function check(d: CheckDeps): Promise<BgResult> {
                                (r) => newestReading(obs.stations[r.station], r.quantity === "level" ? "discharge" : "level"));
       const states = { ...e.states };
       for (const f of e.fire) {
-        if (!allowed) {
+        if (!may("gauges")) {
           const { firedAt = null, rang = null } = stateNow[f.rule.id] ?? {};   // nothing rang: no quiet hours start
           states[f.rule.id] = { ...states[f.rule.id]!, firedAt, rang };
           continue;
@@ -159,7 +167,7 @@ async function check(d: CheckDeps): Promise<BgResult> {
       }
       // (T554 item 1) a gauge silent for a day: told once; not raised, it is told on the next run
       for (const r of e.silent) {
-        if (!allowed) { states[r.id] = { ...states[r.id]!, silentTold: null }; continue; }
+        if (!may("gauges")) { states[r.id] = { ...states[r.id]!, silentTold: null }; continue; }
         try {
           await d.notify({ channel: "gauges", ...alertSilentNotification(r, states[r.id]!),
                            data: { kind: "gauge", rule: r.id, station: r.station, item: r.water?.item ?? null } });
@@ -191,7 +199,7 @@ async function check(d: CheckDeps): Promise<BgResult> {
   // (T200) not while the phone blocks notifications: nothing is marked as told, so it is told once they are allowed again
   const lakes = s0.on ? s0.stocking.filter((a) => a.on) : [];
   let stockingTooOld = false;
-  if (allowed && lakes.length) {
+  if (may("stocking") && lakes.length) {
     try {
       const feed = await d.stocking();
       const was = d.settings.read(), wanted = was.on ? was.stocking.filter((a) => a.on) : [];   // as the switches are NOW
@@ -222,7 +230,7 @@ async function check(d: CheckDeps): Promise<BgResult> {
     }
   }
 
-  if (allowed && s0.on && s0.updateReady && s0.held !== null) {
+  if (may("updates") && s0.on && s0.updateReady && s0.held !== null) {
     try {
       const m = await d.manifest();
       // (T1694) one downloading now is not told, and not marked as told: a later check tells it
@@ -243,7 +251,7 @@ async function check(d: CheckDeps): Promise<BgResult> {
   }
 
   let toldApp = false;
-  if (allowed && s0.on && s0.appVersion && d.latestApp && d.appVersion) {
+  if (may("app") && s0.on && s0.appVersion && d.latestApp && d.appVersion) {
     try {
       const latest = await d.latestApp();
       const key = appVersionToTell(d.settings.read(), latest, d.appVersion);
@@ -262,6 +270,8 @@ async function check(d: CheckDeps): Promise<BgResult> {
   if (d.woke?.downloading) parts.push(W.downloading);
   if (!s0.on || (!live.length && !lakes.length && !s0.updateReady && !s0.appVersion)) parts.push(W.noRules);
   if (!allowed) parts.push(NOTIFY_WORDS.permission.denied);
+  const asked: Record<NotifyKind, boolean> = { gauges: live.length > 0, stocking: lakes.length > 0, updates: s0.updateReady, app: s0.appVersion };
+  for (const k of off) if (asked[k]) parts.push(NOTIFY_WORDS.kindOff[k].replace(/\.$/, ""));
   if (fired) parts.push(W.fired(fired));
   if (silent) parts.push(W.silent(silent));
   if (tooOld) parts.push(W.appTooOld);

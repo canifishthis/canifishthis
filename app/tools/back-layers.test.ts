@@ -333,6 +333,7 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/spot/SpotMenu.tsx#SpotMenu: takes onClose",
       "packages/ui-native/src/spot/SpotPage.tsx#SpotPage: draws SpotPage",
       "packages/ui-native/src/spot/SpotShareSheet.tsx#SpotShareSheet: takes onClose",
+      "packages/ui-native/src/spot/UnfinishedSpot.tsx#UnfinishedSpot: takes onDiscard",
       "packages/ui-native/src/spot/VisitPage.tsx#VisitPage: draws VisitPage",
       "packages/ui-native/src/spotParts.web.tsx#SpotLinkSheet: draws SpotLinkSheet",
       // (T1483) "Go to X?" confirm sheet: a <Sheet> (registered back layer); back is Stay

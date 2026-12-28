@@ -13,7 +13,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { Linking, PixelRatio, Share, Text } from "react-native";
 import { FISH_CREDITS, LICENCE_ROWS, MENU_WORDS, regsReportWhere, waterReportWhere, type DataInput, type GlossaryTerm, type RegsPage } from "@app/core";
 import type { RegsLoader } from "@app/data/regs";
-import { BackLayerContext, CrashSettingRoot, createCrashSetting, ERROR_LOG, LayoutWidthContext, routeWhere, useBack, useMenu, useRoute, type Back, type BackLayers,
+import { BackLayerContext, CrashSettingRoot, createCrashSetting, ERROR_LOG, LayoutWidthContext, routeWhere, useBack, useMenu, useRoute, UnitsRoot, type Back, type BackLayers,
          type MenuControls } from "@app/ui";
 import { LIGHT, type ThemeName } from "../theme";
 import { drawPhoneScreensOnWeb } from "../storeShots";
@@ -685,6 +685,23 @@ describe("the glossary page", () => {
     expect(onTerm.mock.calls).toEqual([["bait"]]);
   });
 
+  it("(T2016) a fish size has its inches too where Imperial is chosen", () => {
+    const steelhead = [{ id: "steelhead", term: "Steelhead", says: "A rainbow trout over 50 cm.", pages: [80], quote: "", source: "" }];
+    const says = (units: "metric" | "imperial", term: string | null, testId: string) => {
+      render(<UnitsRoot setting={{ get: () => units, set() {}, subscribe: () => () => {} }}>
+               <GlossaryPage glossary={{ ...ready, value: { ...ready.value, terms: steelhead } }} term={term} onTerm={() => {}} onCloseTerm={() => {}} palette={LIGHT} />
+             </UnitsRoot>);
+      const out = text(testId);
+      cleanup();
+      return out;
+    };
+    const open = ["steelhead", "glossary-term"] as const, row = [null, "glossary-row-steelhead"] as const;
+    expect([says("metric", ...open), says("imperial", ...open)])
+      .toEqual(["A rainbow trout over 50 cm.B.C. Synopsis p.80 ↗", "A rainbow trout over 50 cm (19.7 in).B.C. Synopsis p.80 ↗"]);
+    expect([says("metric", ...row), says("imperial", ...row)])
+      .toEqual(["Steelheadp. 80A rainbow trout over 50 cm.", "Steelheadp. 80A rainbow trout over 50 cm (19.7 in)."]);
+  });
+
   it("draws an open term from the release's own words, and is a back layer while open", () => {
     const log: string[] = [];
     const layers: BackLayers = { register: () => { log.push("register"); return () => { log.push("unregister"); }; },
@@ -697,6 +714,28 @@ describe("the glossary page", () => {
     expect(text("glossary-term")!.startsWith("Anything an angler offers a fish to eat.")).toBe(true);
     rerender(page(null));
     expect(log).toEqual(["register", "unregister"]);
+  });
+
+  it("(T2034) a second search on a page the browser translated: words that were plain and are marked now do not stop the page", () => {
+    const { container } = render(<GlossaryPage glossary={ready} term={null} onTerm={() => {}} onCloseTerm={() => {}} palette={LIGHT} />);
+    const search = (q: string) => fireEvent.change(container.querySelector("input")!, { target: { value: q } });
+    search("bait");
+    // a browser's translator: each text is taken out and a new one put in its place
+    const walk = document.createTreeWalker(container, NodeFilter.SHOW_TEXT), texts: ChildNode[] = [];
+    while (walk.nextNode()) texts.push(walk.currentNode as ChildNode);
+    for (const t of texts) t.replaceWith(Object.assign(document.createElement("font"), { textContent: `<${t.textContent}>` }));
+    search("fish");   // the same row, its explanation marked now
+    expect(screen.getAllByTestId(/^glossary-row-/).map((e) => e.getAttribute("data-testid"))).toEqual(["glossary-row-bait"]);
+    expect(screen.getAllByTestId("glossary-mark").map((e) => e.textContent)).toEqual(["fish"]);
+  });
+
+  it("(T2061) an explanation in the list can be selected and copied, plain and with a search typed", () => {
+    const { container } = render(<GlossaryPage glossary={ready} term={null} onTerm={() => {}} onCloseTerm={() => {}} palette={LIGHT} />);
+    const pick = () => [...screen.getAllByTestId(/^glossary-row-/)[0]!.querySelectorAll("[dir='auto'], span")].filter((e) => e.children.length === 0)
+      .map((e) => [e.textContent, getComputedStyle(e).userSelect]);
+    expect(pick()).toEqual([["Bait", "none"], ["p. 80", "none"], ["Anything an angler offers a fish to eat.", "text"]]);
+    fireEvent.change(container.querySelector("input")!, { target: { value: "fish" } });
+    expect(pick()).toEqual([["Bait", "none"], ["p. 80", "none"], ["Anything an angler offers a ", "text"], ["fish", "text"], [" to eat.", "text"]]);
   });
 
   it("(T1673) Back from a term lands where the list was scrolled", () => {

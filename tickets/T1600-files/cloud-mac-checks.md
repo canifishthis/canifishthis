@@ -126,8 +126,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
   calendar, and "Show dates and numbers" opens the list. Then flight mode, close and open the app: the same lake still shows it.
   Shannon Lake (West Kelowna, a lake in two halves) shows it on both halves. Settings, Units, Imperial: the weights are in oz and lb.
   Before that file is there: the Facts tab has no "Stocked fish" and says nothing about it.
-- T200 (the daily read, staging first; the owner alone turns it on): `deploy/staging/sync-inputs.sh`, `STOCKING_LIVE = "on"` in both wrangler files,
-  deploy the feeds worker, then `POST /run/stocking`. It answers `ok: true` with about 760 lakes and no events. A second run: `push: null`.
+- T200 (the daily read, staging first; the owner alone turns it on), in this order: `STOCKING_LIVE = "on"` in `wrangler.toml`; `deploy/staging/feeds.sh`;
+  `deploy/staging/sync-inputs.sh`; `POST /run/stocking`. The worker goes BEFORE the sync: a worker from before #1336 does not list
+  `private/feeds/stocking/lakes.json`, so the sync refuses it and exits 1, and `upload.sh` stops there too, with stocking on or off.
+  The run answers `ok: true` with about 760 lakes and no events. A second run: `push: null`. Production, later: the same order with `wrangler.prod.toml`.
 - T200 (stocked map, same file): map, Facts tab, press Stocked. Zoomed out you see fish with a number. Tap one: the map zooms in and the
   number splits. Tap a "1": that lake opens. Zoom in close: every stocked lake has a coloured square, and a tap on it opens the lake,
   also where two squares touch: the one nearest your finger. Open the
@@ -263,7 +265,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 28. T1903, T1904 (after the feed worker's deploy, release pass): a gauge in ice: no answer for today, and none for tomorrow from that gauge. Any river, Forecast,
     then Level: the page offers Flow. M3 Creek or another river with ELF alone that rises, Change: "ELF does not know about rain or snow melt".
 
-29. T1910, before the app that shows depth charts goes to staging: make the chart files (`scripts/heavy.sh charts 40 -- .venv/bin/python -m
+29. T1910. The chart files are on staging since 2026-12-26 (2,662). Again only when charts.json changes: make them (`scripts/heavy.sh charts 40 -- .venv/bin/python -m
     pipeline.bathymetry.chart_files`, about 15 minutes), then `deploy/staging/charts.sh --dry-run`, then without `--dry-run`.
     Then the app on a phone (Lillooet Lake, Facts): the small scroll icon opens "Depth charts" from the Map tab's own card; a chart lies on the lake; "White
     paper" off; "Open the chart"; Done brings the lake back with no flash of another map; in flight mode a new chart says it did not load.
@@ -307,6 +309,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     phone that updates from 1.0.0 with a saved part of the Fraser or the Coquihalla, that part's page says it is saved.
 50. T2020, on a phone: tap My location twice (the map follows you), then switch off "Precise Location" for the app or walk deep into a building. The map stays,
     the dot turns grey and a line says when you were here. Switch it on or go out: the dot is blue again and the line goes.
+51. #1456 (T2039), on an iPhone: refuse the camera, start a new spot with a name, notes and a photo, press Open Settings, turn the camera on, come back.
+    The app asks "You did not finish a spot"; Keep adding opens it as it was, and Discard asks once more.
 
 30. The data build, from `fix/T1857-gauges-of-the-right-river` (T1857, T1869, T1648, T1688, T1913). The step `gauges` measures the streams of each area
     that has a dam's gauge and a free one: note its time. The build prints `km_outside_bc`: about 200 streams; ten or none, stop. After the release:

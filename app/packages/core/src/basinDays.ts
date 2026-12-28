@@ -280,6 +280,8 @@ export interface ForecastTile {
   /** "Now", "Sun" (the weekday of `today` + day) */
   readonly chip: string;
   readonly state: TileState;
+  /** (T2035) the word an empty tile says in place of its dash: a saved spot's closed day; absent: the dash */
+  readonly said?: string;
   /** band; null when `state` is "missing" (or Now has no reading) */
   readonly standing: Standing | null;
   readonly percentile: number | null;

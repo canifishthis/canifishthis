@@ -65,7 +65,7 @@ export function WhereStep({ palette, add, photoStore }: { palette: Palette; add:
       {add.mineNote !== null && (
         <View>
           <ErrorState palette={palette} message={add.mineNote} />
-          <OpenSettings palette={palette} line={add.mineNote} inset={0} />
+          <OpenSettings palette={palette} line={add.mineNote} inset={0} onOpen={add.keep} />
         </View>
       )}
       <WayRow palette={palette} icon="map" title={W.pick} detail={W.pickDetail} testID="add-pick"

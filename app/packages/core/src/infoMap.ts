@@ -15,6 +15,7 @@ import { infoNoun } from "./infoCard";
 import { reachDraw, reachWords, type ReachDraw, type ReachWords, type Stem, type StemPoint } from "./infoReach";
 import { INFO_CARD_WORDS } from "./infoWords";
 import { boxAspect, fitCamera, fitCameraIn } from "./ladder";
+import type { Units } from "./units";
 import type { WaterFactsOf } from "./waterFacts";
 
 const AW = INFO_CARD_WORDS.access;
@@ -152,13 +153,13 @@ export interface StreamMapView {
  * THE STREAM'S MAP CARD, from the water's facts and its main stem (`mainStem`, null: not measured — nothing placed, the
  * list and words still said). Null: nothing at all to say (no reach answer, nothing along the river): no card.
  */
-export function streamMapView(facts: WaterFactsOf | null, o: { readonly stem: Stem | null; readonly lakeName: (ord: number) => string | null;
+export function streamMapView(facts: WaterFactsOf | null, o: { readonly stem: Stem | null; readonly lakeName: (ord: number) => string | null; readonly units: Units;
     /** (T1869) the river's km below the B.C. border (`kmFromMouth`) */ readonly outsideKm?: number }):
     StreamMapView | null {
   if (!facts) return null;
   const noun = infoNoun("stream", facts.stream);
   const words = reachWords(facts.reach, noun, o.outsideKm);
-  const along = alongTheRiver(facts, { lakeName: o.lakeName, stem: o.stem, ...(o.outsideKm !== undefined ? { outsideKm: o.outsideKm } : {}) });
+  const along = alongTheRiver(facts, { lakeName: o.lakeName, stem: o.stem, units: o.units, ...(o.outsideKm !== undefined ? { outsideKm: o.outsideKm } : {}) });
   if (!words && !along) return null;
   const reach = o.stem ? reachDraw(facts.reach, o.stem) : null;
   const marks = (along?.rows ?? []).flatMap((r) => (r.at ? [{ n: r.n, at: r.at }] : []));

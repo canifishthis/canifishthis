@@ -122,7 +122,7 @@ function DayTile({ tile, palette, onPick, testID, width, selectable }: {
       <View style={{ flexGrow: 1, minHeight: TILE_H, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: edge,
                      borderStyle: pale || empty ? "dashed" : "solid", backgroundColor: fill }}>
         {empty
-          ? <Text style={{ ...TYPE.caption, color: ink }}>{FORECAST_ROW_WORDS.emptyTile}</Text>
+          ? <Text style={{ ...TYPE.caption, color: ink }}>{tile.said ?? FORECAST_ROW_WORDS.emptyTile}</Text>
           : tile.move !== null ? <MoveMark move={tile.move} colour={ink} /> : null}
       </View>
     </Pressable>

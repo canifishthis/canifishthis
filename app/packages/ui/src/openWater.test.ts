@@ -382,6 +382,25 @@ describe("(T1929) a tapped water still being looked up after half a second: its 
     come({ part: 1, parts: false });
     expect([await closed, await opened]).toEqual([false, true]);
   });
+  it("(T2063) Back or Close closes the search over a picked result: no page, and the late answer opens nothing; a link's own ask still opens", async () => {
+    vi.useFakeTimers();
+    const run = async (how: "picked" | "place" | "link") => {
+      let come!: () => void, r: Route = { ...HOME, search: true } as Route;
+      const late = <T>(v: T) => () => new Promise<T>((f) => { come = () => f(v); });
+      const seen: (string | null)[] = [], sent: string[] = [];
+      const o = waterOpener(source, (a) => { sent.push(a.type); r = reduce(r, a); }, {
+        now: () => r, opening: (x) => { seen.push(x && x.view); }, searchPart: late({ part: 1, parts: false }), placePart: late({ part: 1, missed: false }),
+        land: late({ action: openWater({ item: VEDDER, view: "regs" }), missed: false, paged: true, arrive: VEDDER }),
+      });
+      const place = { blueLineKey: 1, measure: 1 } as never;
+      const opened = how === "link" ? o.ask({ item: VEDDER, view: "regs" }).then((x) => x.routed) : o.searched(VEDDER, how === "place" ? place : null);
+      r = reduce(r, { type: "search", open: false });
+      await vi.advanceTimersByTimeAsync(OPENING_AFTER_MS);
+      come();
+      return [await opened, seen, sent];
+    };
+    expect([await run("picked"), await run("place"), await run("link")]).toEqual([[false, [], []], [false, [], []], [true, [], ["openWater"]]]);
+  });
   it("the reader went elsewhere before it: none", async () => {
     const t = at();
     void t.o.tap(SID, null, "regs");

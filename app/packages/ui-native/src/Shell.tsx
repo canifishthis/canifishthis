@@ -21,20 +21,22 @@
  *     the one add page (`AddSpot`, T1315).
  *   - SHEETS. Layers and the map's day (drawn here, beside their open state); the dropped pin and the menu's pages
  *     (`shell/ShellSheets.tsx`) — each a back layer.
+ *   - READ AHEAD. What is fetched before it is asked for — `shell/useReadAhead.ts`.
+ *   - THE MAP'S ROOM between the bars over it — `shell/useMapRoom.ts`.
+ *   - THE BELL, and what opens by itself, one at a time — `shell/useBell.ts`, `shell/usePopups.ts`; both are drawn here.
  * The Shell holds only the state more than one of these needs (the camera, the day, which sheet is open) and hands it
  * down. Every answer on every screen comes from a hook (rule 25).
  */
-import { WATER_SCREEN_WORDS, appTooOld, appVersionNeeded, bellLabel, releaseNoticeVM, afterRange, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, bcNow, now as clockNow, regsLapsedMap, type ScreenName } from "@app/core";
+import { WATER_SCREEN_WORDS, appTooOld, bellLabel, afterRange, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, bcNow, now as clockNow, regsLapsedMap, type ScreenName } from "@app/core";
 import { openProbe, type ItemId, type SectionId, type StationId } from "@app/data";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { useLowWindow } from "./lowWindow";
 import { AreaWidthContext, SIDE_PANEL, SidePanelContext, sidePanelOn, SIDEWAYS_MIN } from "./sidePanel";
-import { bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
-         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, noticeParts, askOfNotice, askOfGauge, creekBox, type OpenAsk, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
-import { MapLayerContext, scaleFoot, type Camera, type MapSpots } from "@app/map";
+import { bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useSpotRules, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync,
+         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, loadRegsStore, askOfGauge, creekBox, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
+import { MapLayerContext, type Camera, type MapSpots } from "@app/map";
 import { hasSameSpot, openFolders, spotFromSharedLink, visitSpot } from "@app/data/spots";
-import { openLineReads } from "@app/data/regs/place";
 import { SPOTS_HERE } from "./spotParts";
 import { connectivity } from "./connectivity";
 import { SearchSheet } from "./SearchSheet";
@@ -47,7 +49,6 @@ import { EdgeBack } from "./EdgeBack";
 import { LayersSheet } from "./LayersSheet";
 import { reachPlace } from "@app/ui/reachMap";
 import { usePickSave } from "./corridors/usePickSave";
-import { useCorridorDownloads } from "./corridors/useCorridorDownloads";
 import { InSeasonNotice } from "./InSeasonNotice";
 import { DataUpdatePopup } from "./DataUpdatePopup";
 import { DaySheet } from "./regs/DaySheet";
@@ -56,10 +57,10 @@ import { SharePortContext } from "./SharePortContext";
 import { MenuContext } from "./menu/MenuContext";
 import { BrowseHost } from "./shell/BrowseHost";
 import { ScreenBoundary } from "./ScreenBoundary";
-import { mapFootInset, PairBanner } from "./shell/MapLegend";
+import { PairBanner } from "./shell/MapLegend";
 import { MapNotices, NOTICES_BELOW_BAR } from "./shell/MapNotices";
 import { MapFoot } from "./shell/MapFoot";
-import { creditsBottom, creditsCeiling, keyCardMax, KeyRoomContext, mapBottomInset, MapTopContext, topControlsFoot, type MapTopPart } from "./shell/FootLine";
+import { KeyRoomContext, MapTopContext } from "./shell/FootLine";
 import { HeldKey } from "./shell/HeldKey";
 import { NetBanner } from "./NetBanner";
 import { ShellSheets } from "./shell/ShellSheets";
@@ -75,10 +76,13 @@ import { FactsWindowContext, useFactsWindowClaimedBy } from "./shell/factsWindow
 import { useFactsWindow } from "./shell/useFactsWindow";
 import { FACTS_WINDOW_ON } from "./shell/factsWindowOn";
 import { FactsWindowCover } from "./shell/FactsWindowCover";
-import { afterLoadQuiet } from "./shell/settle";
 import type { ShellProps } from "./shell/props";
 import { HOME, useMapColouring } from "./shell/useMapColouring";
 import { useShellNav } from "./shell/useShellNav";
+import { useReadAhead } from "./shell/useReadAhead";
+import { useBell } from "./shell/useBell";
+import { useMapRoom } from "./shell/useMapRoom";
+import { usePopups } from "./shell/usePopups";
 import { useOpenAsk } from "./shell/useOpenAsk";
 import { useResumed } from "./shell/useResumed";
 import { useEscapeBack } from "./escapeBack";
@@ -86,9 +90,9 @@ import { useInert } from "./inert";
 import { useShellSearch } from "./shell/useShellSearch";
 import { FirstRunNotice, useFirstRun } from "./FirstRunNotice";
 import { AppUpdatePopup } from "./AppUpdatePopup";
-import { GuideCard, useGuide } from "./Walkthrough";
+import { GuideCard } from "./Walkthrough";
 import { CoachContext, useCoachRegistry } from "./CoachMarks";
-import { part, preloadParts } from "./part";
+import { part } from "./part";
 import { LoadingState } from "./LoadingState";
 
 // (T282) loaded later on the web (`part`): not on the first screen's path
@@ -98,6 +102,7 @@ const NotFishingSheet = part(() => import("./later").then((m) => m.NotFishingShe
 const SyncErrorSheet = part(() => import("./later").then((m) => m.SyncErrorSheet), (p) => p.open);
 const SpotHost = part(() => import("./later").then((m) => m.SpotHost));
 const SpotLinkSheet = part(() => import("./later").then((m) => m.SpotLinkSheet));
+const UnfinishedSpot = part(() => import("./later").then((m) => m.UnfinishedSpot));
 
 export type { ShellProps } from "./shell/props";
 
@@ -121,9 +126,6 @@ const keptStyle = (tabsH: number) => ({ ...BEHIND, bottom: tabsH }) as const;
 /** (T293) The room the bottom tab bar takes, kept clear by the walkthrough's card docked at the foot. */
 const TAB_BAR_ROOM = 64;
 
-/** (T254) How long low-bandwidth mode waits with nothing downloading before the map's bait & fly marks are fetched. */
-const GEAR_QUIET_MS = 15_000;
-
 /** (T2004) the key beside the map scrolls in its panel: nothing on the map caps it */
 const OWN_ROOM = {};
 
@@ -133,36 +135,10 @@ export function Shell(p: ShellProps) {
   const leaveGate = useRef<((fire: () => void) => boolean) | null>(null);
   const nav = useShellNav({ source, loader, systemBack: p.systemBack ?? null, initialRoute: p.initialRoute,
                            onRoute: p.onRoute, onPlaceNote: p.onPlaceNote, leaveGate });
-  /** (T186) the map's region reports drive the web prefetch; undefined (a phone): the map is not asked. (T182) The
-   *  Salmon / Bait & fly files wait for its idle start on the web (`settled`), so first paint fetches paint alone. */
-  const [settled, setSettled] = useState(!(p.prefetch && loader));
-  /** (T1746) A water's own map has drawn. On a link straight to a water no browse map reports its region, so nothing settled while the reader
-   *  looked at it, and the map had no DFO closures to paint. It frees the closures' files only (`settled`), not the bait & fly marks this map does not draw. */
-  const [ownMapDrawn, setOwnMapDrawn] = useState(false);
-  // (T253) and the background tier after it: every file an unnamed-stream tap reads, the region in view first
-  // (T254) LOW-BANDWIDTH MODE: the background tier holds, the idle tier fetches only the region's file (no core), and the
-  // map's bait & fly marks wait for a quiet line (15 s with nothing downloading). (T737) While the reader downloads (a
-  // tap's files: the net's activity), the background tier starts nothing new.
-  const netState = useNet();
-  const background = useBackgroundPrefetch(p.prefetch ? loader : null, { onEvent: p.prefetchLog ?? undefined,
-                                                                         activity: netState.net?.activity ?? null });
-  const lowNow = useRef(netState.mode.low);
-  lowNow.current = netState.mode.low;
-  useEffect(() => { background.scheduler?.signals({ lowData: netState.mode.low }); }, [background.scheduler, netState.mode.low]);
-  // (T910) the web's unasked downloads wait for the page's load and a quiet spell (`shell/settle`)
-  const onRegion = useReleasePrefetch(p.prefetch ? loader : null, () => setSettled(true), background.scheduler,
-                                      () => lowNow.current, afterLoadQuiet);
-  const quietLine = useNetQuiet(GEAR_QUIET_MS);
-  // (T282) the parts loaded later (`part`): fetched once the line is quiet and the browser idle — so a later tap on
-  // More, Conditions or a spot finds its code here. Not sooner: on a water's own page the chunk would compete with the
-  // release files the hand-over waits for (any other start asked for it at once: startLink.web)
-  const partsIdle = useIdleOnce(Platform.OS === "web" && quietLine);
-  useEffect(() => { if (partsIdle) void preloadParts(); }, [partsIdle]);
   const { route, go, tab, frame, adding, openSpot, back, backLayers } = nav;
-  // (T737, 2026-11-15) the open water's other regions (a Fraser part in Region 2: 3, 5, 7A) go first in the background
-  // tier, behind what the reader is downloading — the page reads only its own part's region file
-  const openItem = frame?.item ?? null;
-  useWaterRegionsAhead(background.scheduler, loader, openItem);
+  /** WHAT IS FETCHED BEFORE IT IS ASKED FOR, and when the line is free for it (`shell/useReadAhead.ts`) */
+  const { netState, mapSettled, gearSettled, onRegion, onOwnMapDrawn } =
+    useReadAhead({ loader, prefetch: !!p.prefetch, log: p.prefetchLog, web: Platform.OS === "web", openItem: frame?.item ?? null });
   /*
    * EVERY SURFACE IS UNDER THE ONE BACK (app/BACK.md "Back, everywhere"): whatever the Shell returns — the spot,
    * the capture, the tabs and the water — is inside `BackLayerContext`, so a sheet, menu, confirm or step drawn
@@ -196,10 +172,6 @@ export function Shell(p: ShellProps) {
   /** (T166) Whether the tidal water sheet is up (a tap on tidal water, no water under it). */
   /** (T292) The tapped not-fishing water's kind (`undefined`: no sheet; null: a tile with no kind), while its sheet is up. */
   const [notFishing, setNotFishing] = useState<NotFishingKind | null | undefined>(undefined);
-  // (T275) the foot block's height, for the credits and scale above it
-  const [footH, setFootH] = useState(0);
-  const [areaH, setAreaH] = useState(0);
-  const [areaW, setAreaW] = useState(0);
   /** (T508) the tab bar's height, last measured: the row a held pane will grow into once shown (`heldStyle`) */
   const [tabsRowH, setTabsH] = useState(0);
   /** (T839) at the desktop breakpoint the four tabs are a left rail (`NavRail`), not a bottom bar: no row under the body */
@@ -213,8 +185,6 @@ export function Shell(p: ShellProps) {
   const railOverLive = Platform.select({ web: true, default: false }) && tabsRail && bottomBarShown(route)
     && (tab === "map" || tab === "conditions" || tab === "runs");
   const tabsH = tabsRail ? 0 : tabsRowH;
-  // (T1189) the floating line's own height, told by the line: the © stands level with its last cell
-  const [lineH, setLineH] = useState(0);
   /**
    * The camera survives leaving the map.
    *
@@ -240,12 +210,12 @@ export function Shell(p: ShellProps) {
   const winW = useWindowDimensions().width;
   const low = useLowWindow(), layoutWidth = useContext(LayoutWidthContext);
   const side = sidePanelOn({ low, width: winW, tabsRail, browse: route.mode === "browse" && !searching, tab });
-  /**
-   * (T904, owner 2026-11-19) the Conditions key is a CARD floating over the map at the desktop class (`LegendStrip` `card`),
-   * centred and narrow: the map's scale bar, attribution and the gauge-only chip stay at the map's own bottom corners, beside
-   * it, not lifted over it. Elsewhere the foot is a bar across the window and they sit above it.
-   */
-  const footInset = side ? 0 : mapFootInset(tabsRail, tab, footH);
+  // (T1194, review 2026-11-27) a PAGE IS OPEN OVER THE BROWSE MAP: a water's (the frame) or a gauge's own page. Either keeps the map mounted under it
+  // (unseen), so Back shows it as it was, never rebuilt (tiles, colours, a new GL context)
+  const pageOpen = frame !== null || route.mode === "gauge";
+  const barBottom = topBarBottom();
+  /** THE ROOM THE MAP HAS between the bars over it (`shell/useMapRoom.ts`) */
+  const room = useMapRoom({ tabsRail, tab, side, pageOpen, barBottom });
   /** (owner 2026-10-29) the page started ON a water (a landing): the map is readied behind it once idle (below) */
   const [landed] = useState(() => !!p.arriveAt && p.initialRoute?.mode === "water");
   // ...and only once the water's own page is up (its start applied, `start` null): the map must not race the page's files
@@ -304,12 +274,12 @@ export function Shell(p: ShellProps) {
   useEffect(() => { if (statusHeld && !holdsMapStatus(route, start)) setStatusHeld(false); }, [statusHeld, start, route]);
   const col = useMapColouring({ source, feed, status: statusHeld ? null : p.status ?? null, pairing: p.pairing ?? null, tiles,
                                 layerStore: p.layerStore, attribution: p.attribution, mapTab: nav.mapTab, mapDay,
-                                searching, epoch: syncState.epoch, settled: settled || ownMapDrawn, gearSettled: settled && quietLine,
+                                searching, epoch: syncState.epoch, settled: mapSettled, gearSettled,
                                 salmonOnDemand: !!(p.prefetch && loader),
                                 runTiming: p.runTiming ?? null, stocking: p.stocking ?? null, depthCharts: p.depthCharts ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0, startsAt: camera.current,
                                 // (T1934) a desktop's search panel and Conditions card stand beside the map's middle, not across it
-                                cover: { top: tabsRail ? 0 : topBarBottom(), bottom: footInset, width: side ? areaW - SIDE_PANEL : areaW, height: areaH },
+                                cover: { top: tabsRail ? 0 : topBarBottom(), bottom: room.footInset, width: side ? room.areaW - SIDE_PANEL : room.areaW, height: room.areaH },
                                 // (T1189) the card's Info view asks the run timing the Info map asks: one load path
                                 infoAsked: frame?.view === "info",
                                 // (T1411) the corridors' scene follows the map in front (a water's page over the browse map)
@@ -324,7 +294,7 @@ export function Shell(p: ShellProps) {
   // (T1545) the tap is found by the map's own press, no card opens; the save window opens at once (an unnamed section's on the browse map)
   const reachOf = useMemo(() => (loader ? async (sid: SectionId) => reachPlace(await loadRegsStore(loader), loader, sid) : null), [loader]);
   const pickSave = usePickSave({ source, opener: nav.opener, closeSheet: closeLayers, palette, route, reachOf,
-                                 bottom: tabsH + (route.mode === "water" ? 0 : footH) });
+                                 bottom: tabsH + (route.mode === "water" ? 0 : room.footH) });
   /*
    * (T566, changed by T1303 B; owner 2026-12-07 "B: key moves at once") THE KEY MOVES AT ONCE, THE BUTTON WAITS. A Trout /
    * Salmon / Runs press re-lays out every tile on screen, and the map draws the previous colouring until it has
@@ -365,8 +335,6 @@ export function Shell(p: ShellProps) {
     : null;
   /** (T231) the red badge's tap: what could not be updated, and Retry; any other state's tap checks now */
   const [syncErrorOpen, setSyncErrorOpen] = useState(false);
-  /** (T231) the bell opened by hand: its sync section and the in-season rows together */
-  const [bellOpen, setBellOpen] = useState(false);
   const onSync = sync?.kind === "error" ? () => setSyncErrorOpen(true) : syncState.refresh;
   /*
    * (T1330) A DOWNLOADED RELEASE IS APPLIED BY RESTARTING THE APP, only when asked ("Apply now": the popup's, the bell's)
@@ -376,11 +344,6 @@ export function Shell(p: ShellProps) {
    */
   const safe = route.mode === "browse" && frame === null && openSpot === null && !adding && !searching;
   /*
-   * (T263) THE BELL'S "DATA UPDATE" ROW: the release's state (waiting for Wi-Fi, downloading, ready).
-   * "Download now" turns on large updates over mobile data (the sheet asked first); "Apply now" restarts the app onto it.
-   */
-  const releaseVM = releaseNoticeVM(syncState.updates?.release ?? null, Platform.select({ ios: true, default: false }));
-  /*
    * (T390) THE BELL'S "APP UPDATE" SECTION: a newer app (gentle), or a release refused because it needs one (strong:
    * "New data needs the latest app"), with one Update button — Play's in-app update, the App Store page, or the staging
    * APK page (`p.appUpdater`). Checked on every opening and every return to the app, never offline.
@@ -388,50 +351,10 @@ export function Shell(p: ShellProps) {
   // (T605 item 3) the same return also tells the shared clock: every "today" is re-read at once (`useResumed`)
   const resumed = useResumed();
   // (the hook itself is called below, once the first-run notice and the walkthrough it waits for are known: T888)
-  const onReleaseAction = (kind: "download" | "apply") => {
-    if (kind === "download") syncState.allowMetered?.(true);
-    else p.onApplyUpdate?.();
-  };
-  const barBottom = topBarBottom();
-  /*
-   * (T230) THE PROVINCIAL IN-SEASON CHANGES: read once here and handed to every Regulations page (`InSeasonContext`:
-   * the banners). Informational: nothing here changes an answer.
-   * (T700) THE INBOX: this device's history of them (`useInSeasonInbox`) — the bell's in-season section and its unread
-   * count; it opens by itself once for a notice not on the map yet (T230's notice, folded in). A row opens its water's
-   * Regulations page at the notice, or its text in the inbox. (T694) the pages read its New / Updated marks.
-   */
-  // (T693) a notice matched to a water this release does not hold goes to the bell, reported (the store is the page's, shared)
-  const holdsWater = useMemo(() => (loader ? async (item: string) => (await (await loadRegsStore(loader)).itemOrd(item)) !== null : null), [loader]);
-  const inSeason = useInSeason(p.inSeason ?? null, syncState.inSeasonEpoch, loader?.manifest?.data_release ?? null, holdsWater);
-  /** (T1794) the one reader (`useOpenAsk`, below), for what is read above it */
-  const openNow = useRef<(a: OpenAsk) => void>(() => {});
-  // (T1698) ...at the part the notice covers: the water's first part said "open" and did not show the notice
-  const inboxOpensWater = useCallback((item: string, id: string) => {
-    setBellOpen(false);
-    openNow.current(askOfNotice(item, async () => (loader
-      ? noticeParts(await loadRegsStore(loader), openLineReads(loader), inSeason.matched.find((c) => c.id === id), item) : null)));
-  }, [loader, inSeason.matched]);
-  // (T867) the release in use and the app's version, for the inbox's data / app update rows; a row opens the More tab
-  // (its Data block) or What's new. (T1030) `changed`: how many waters the release says it changed, and `changedFrom`
-  // the release it counted against — absent: null, and the row says nothing of it (rule 32; core says it only when this
-  // device held that release)
-  const manifest = loader?.manifest ?? null;
-  const track = useMemo(() => ({
-    release: manifest ? { id: manifest.data_release, day: manifest.published ?? null,
-                          changed: manifest.changed_waters ?? null, changedFrom: manifest.changed_waters_from ?? null } : null,
-    app: menuInfo?.appVersion ?? null,
-  }), [manifest, menuInfo?.appVersion]);
-  const inboxOpensUpdate = useCallback((kind: "data" | "app") => {
-    setBellOpen(false);
-    if (searching) go({ type: "search", open: false });
-    if (kind === "app") menu.show("changelog");
-    else nav.toTab("more");
-  }, [searching, go, nav, menu]);
-  const downloads = useCorridorDownloads();   // (T1549) the satellite downloads, in the bell
-  const inbox = useInSeasonInbox(inSeason, p.inSeasonInbox ?? null, p.inSeasonSeen ?? null, inboxOpensWater, track, inboxOpensUpdate);
-  // (T521) the DFO feed's rules on a water no curated binding knows: the bell's DFO section, counted with the rest
-  const dfoNotice = useDfoNotice(p.salmonFeed);
-  const dfoCheckedAt = useDfoCheckedAt(p.salmonFeed, loader);   // (T526) when DFO was last CHECKED: the Data line's age
+  /** WHAT THE BELL HOLDS (`shell/useBell.ts`); its in-season notices are every Regulations page's banners too */
+  const bell = useBell({ loader, syncState, inSeason: p.inSeason, inbox: p.inSeasonInbox, seen: p.inSeasonSeen, salmonFeed: p.salmonFeed,
+                         appVersion: menuInfo?.appVersion ?? null, onApplyUpdate: p.onApplyUpdate, searching, go, nav, menu });
+  const { open: bellOpen, setOpen: setBellOpen, inbox, dfoNotice, releaseVM } = bell;
   // (T236) the first-run notice (not legal advice) comes first: nothing else opens by itself while it is up
   const firstRun = useFirstRun(p.firstRun ?? null);
   // (T384) ...once the first-run notice is answered: the platform's prompt never comes up over it
@@ -461,34 +384,17 @@ export function Shell(p: ShellProps) {
     setDay: setMapDay, setHorizon: col.setHorizon, setStart: (regs, item) => { setStart(regs); setStartFor(item); },
     showAppUpdate: () => setBellOpen(true), say: (line) => p.onLinkNotice?.(line),
   });
-  openNow.current = openAsk;
+  bell.openNow.current = openAsk;
   const openDot = useCallback((station: StationId) => openAsk(askOfGauge(station)), [openAsk]);
-  const guide = useGuide(p.walkthrough ?? null, firstRun.open || !onMapTab);
-  /** (T230, T700) the bell's sheet is up: from the bell, or by itself once for an in-season notice not on the map yet
-   *  (the same expression as `InSeasonNotice`'s `open`, below) */
-  const bellUp = (inbox.open && !firstRun.open && !guide.open && !guide.pending) || bellOpen;
-  // (T867) opening the inbox reads what it shows: this open's "New" is what was unread now
-  const { shown: inboxShown } = inbox;
-  // (T867 review) only when the sheet is in front: not under the walkthrough about to open
-  const inboxInFront = bellUp && !guide.pending;
-  useEffect(() => { inboxShown(inboxInFront); }, [inboxInFront, inboxShown]);
-  /*
-   * (T888) THE POPUP ON OPENING (a newer version, once; then the bell) waits behind the first-run notice, the walkthrough
-   * (due or under way), the bell's sheet (open, or opening by itself for an in-season notice), and anything else up — `safe` (a water, a spot, search, a pin being added), a More page,
-   * Layers, the date sheet, a tapped mark's sheet (obstacle, not-fishing, runs), the drop sheet, the sync error sheet — so
-   * a late check or a return to the app never stacks its window over another. The bell's sheet shown while it is due
-   * (`bell`: opened from the new-version notification, say) answers that version: closing the bell pops nothing.
-   */
+  /** ANYTHING ELSE IS UP: not `safe` (a water, a spot, search, a pin being added), a More page, Layers, the date sheet, a tapped mark's sheet
+   *  (obstacle, not-fishing, runs), the drop sheet, the sync error sheet */
   const sheetUp = !safe || menu.state.page !== null || layersOpen || dayOpen || syncErrorOpen || obstacle !== null
     || notFishing !== undefined || rail.drop !== null;
-  const popupsHeld = firstRun.open || guide.open || guide.pending || bellOpen || inbox.open || sheetUp;
-  const appUpdate = useAppUpdate(p.appUpdater ?? null, p.appUpdateStore ?? null,
-                                 // (T676 item 2) a release or a live feed this app is too old for: the same prompt
-                                 { offline: netState.mode.offline, tooOld: appTooOld(syncState.updates),
-                                   needs: appVersionNeeded(syncState.updates),
-                                   ask: updateAsk, resume: resumed, held: popupsHeld, bell: bellUp });
-  // (T1330) the downloaded-data popup: held back as the app-update popup is, and behind it while it is up
-  const dataPopup = useDataUpdatePopup(syncState.updates?.release ?? null, popupsHeld || !!appUpdate?.popup);
+  /** WHAT OPENS BY ITSELF, one at a time (`shell/usePopups.ts`) */
+  const { guide, bellUp, appUpdate, dataPopup, unfinished, draftStore } = usePopups({
+    p, source, noticeOpen: firstRun.open, onMapTab, bellOpen, inbox, sheetUp, updates: syncState.updates, offline: netState.mode.offline,
+    resumed, updateAsk, spotAsked: linkedSpot !== null, adding: adding !== null,
+  });
   const appVM = appUpdate?.vm ?? null;
   const releaseCount = (releaseVM?.counts ? 1 : 0) + (appVM?.counts ? 1 : 0);
   // from the start, on the Map tab, with no water open and nothing typed in search
@@ -534,22 +440,20 @@ export function Shell(p: ShellProps) {
   // day's flow is that visit's
   // (T1317 E) a spot with no visit shows none: no visit's flow, nothing to compare with
   const shownVisit = viewing && viewing.visits.length > 0 ? visitSpot(viewing, spotEdit.shownVisit) : null;
-  const like = useLikeVisit(viewing, { weather, feed }, p.likeStore, Date.now, connectivity, shownVisit?.visitId ?? null);
+  const like = useLikeVisit(viewing, { weather, feed }, p.likeStore, Date.now, connectivity, shownVisit?.visitId ?? null,
+                            useSpotRules(loader, viewing));
   // (T819 item 7) the open spot names its gauges from the release's stations (read once; codes until they arrive)
   const stationNames = useStationNames(viewing ? source : null);
   // T170: the visit day's own flow, and the action that asks for it (waits offline, asks again when back)
   const dayFlow = useDayFlow(shownVisit, p.onDayFlow, connectivity);
   const withInSeason = (n: React.ReactNode) => (
-    <InSeasonContext.Provider value={inSeason}>
+    <InSeasonContext.Provider value={bell.inSeason}>
       <InSeasonInboxContext.Provider value={inbox.reads}>{n}</InSeasonInboxContext.Provider>
     </InSeasonContext.Provider>);
   // (T498) A PANE OPENED OVER THE MAP IS BUILT HIDDEN and shown whole (`shell/paneReveal.ts`): held only when the last
   // screen committed was the browse body (a map or a list tab), never over a spot or the add flow, never at a landing.
   // (T508) Every view on a phone: the Conditions and Map views wait for their own live maps to draw too (`holdViews`)
   const browseShown = useRef(false);
-  // (T1194, review 2026-11-27) a PAGE IS OPEN OVER THE BROWSE MAP: a water's (the frame) or a gauge's own page. Either keeps the map mounted under it
-  // (unseen), so Back shows it as it was, never rebuilt (tiles, colours, a new GL context)
-  const pageOpen = frame !== null || route.mode === "gauge";
   // (T1929) a water whose loading page was up opens in its place: held, the map would come back between the two
   const openingUp = useRef(false);
   const pane = usePaneHold(frame !== null && !nav.carrying, browseShown.current && !openingUp.current && !!frame && holdsView(frame.view));
@@ -567,25 +471,6 @@ export function Shell(p: ShellProps) {
   // covered from the commit the slot goes (the window still at the lake, `leaving`) until Back's restore is drawn (`restoring`)
   // (and while the held close waits: the slot shows the cover, never the browse map changing under it)
   const winCovered = (factsWin.win?.open === true && !winOpen) || factsWin.restoring || (factsWin.leaving && pageOpen);
-  // (T1532, T1534 A) the map's credits row stands over the foot (`creditsBottom`: a desktop's bar only); held while a page is open, as
-  // `footH` is (T717)
-  const creditsHeld = useRef(0);
-  // (T1532, the logo on the scale bar at text 1.3) THE CEILING: the row never rises past the top controls (the bar, the corner, the scale,
-  // `scaleFoot`; the rail) and MAP_EDGE under them; the open key's card is capped to fit under it (`keyCardMax`) and scrolls inside
-  const [cornerH, setCornerH] = useState<number | undefined>(undefined);
-  const [overH, setOverH] = useState<number | null>(null);
-  const [noticesH, setNoticesH] = useState(0);
-  const { fontScale } = useWindowDimensions();
-  const [railFoot, setRailFoot] = useState(0);
-  const ceiling = creditsCeiling(areaH, topControlsFoot(scaleFoot(barBottom, cornerH, fontScale), railFoot,
-                                                          noticesH > 0 ? barBottom + NOTICES_BELOW_BAR + noticesH : 0));
-  const keyRoom = useMemo(() => ({ max: keyCardMax(ceiling, footH, overH), onOver: setOverH, ...(ceiling !== undefined ? { overBar: ceiling - lineH } : {}) }),
-                          [ceiling, footH, overH, lineH]);
-  const onTop = useCallback((part: MapTopPart, px: number) => { if (pageOpen) return; if (part === "corner") setCornerH(px); else setRailFoot(px); }, [pageOpen]);
-  if (!pageOpen) {
-    const lift = side ? 0 : creditsBottom(tabsRail, footH, lineH);
-    creditsHeld.current = ceiling === undefined ? lift : Math.min(lift, ceiling);
-  }
   // (T716) the tap's cue (`@app/ui` pressCue.ts): lit by the browse map's host, out once the map is back in front
   const tapCue = useMemo(() => pressCueStore(), []);
   useEffect(() => { if (frame === null) tapCue.drop(); }, [frame === null, tapCue]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -688,7 +573,7 @@ export function Shell(p: ShellProps) {
                    // started at a point (a long press): step 2 with the pin down; a visit to a saved spot (its page's
                    // "Add a visit"): step 3, and back returns to that page (route `visitOf`)
                    at={adding.at} visitOf={adding.visitOf} spots={spots} locate={locate} lastFix={me?.fix ?? null}
-                   loadFolders={() => folderStore.load()}
+                   loadFolders={() => folderStore.load()} resume={unfinished.resume} draftStore={draftStore}
                    // So the spot freezes the ESTIMATE the reader was looking at,
                    // not just the matched station's own number.
                    feed={feed}
@@ -727,7 +612,7 @@ export function Shell(p: ShellProps) {
                      // (T1378) the water map's Layers button: the water's own sheet (the ground rows alone: Map / Satellite / Corridors, T1825)
                      onLayers={() => { setSheetKind("water"); setLayersOpen(true); }}
                      // (T1266) a tap before the map is painted is not its first report
-                     onMapDrawn={settled ? undefined : (from) => { if (from !== "tap") setOwnMapDrawn(true); }}
+                     onMapDrawn={onOwnMapDrawn}
                      start={startForFrame(start, startFor, frame.item)} onStarted={(spent) => setStart((held) => startSpent(held, spent))} />, back)
     : null;
   /*
@@ -748,10 +633,10 @@ export function Shell(p: ShellProps) {
   const look = !pageOpen ? { col, lookKey } : browseLook.current ?? { col, lookKey };
   const browseLive = !pageOpen || (landed && warm) || browseKept
     ? screen(tab, tab, <BrowseHost nav={nav} col={look.col} search={search} rail={rail} palette={palette} theme={theme}
-                  themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} onCamera={p.onCamera} insetTop={barBottom} insetBottom={mapBottomInset(tabsRail, footInset, lineH)} creditsBottom={creditsHeld.current}
+                  themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} onCamera={p.onCamera} insetTop={barBottom} insetBottom={room.insetBottom} creditsBottom={room.creditsBottom}
                   spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError} folderBook={folderBook}
                   onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} refreshNone={p.refreshNone} me={me} photos={photos}
-                  loader={loader} syncState={syncState} dfoCheckedAt={dfoCheckedAt} sync={sync} appLine={appVM?.strength === "strong" ? appVM.text : null} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
+                  loader={loader} syncState={syncState} dfoCheckedAt={bell.dfoCheckedAt} sync={sync} appLine={appVM?.strength === "strong" ? appVM.text : null} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
                   onDay={setMapDay} onOpenDay={() => setDayOpen(true)}
                   onSaveSpot={onSaveSpot} onLayers={() => { setSheetKind("browse"); setLayersOpen(true); }} onRegion={onRegion}
                   onObstacle={setObstacle} onNotFishing={setNotFishing} onGauge={openDot}
@@ -812,7 +697,7 @@ export function Shell(p: ShellProps) {
             <MapFoot col={keyCol} tab={keyTab} legend={showLegendFor(keyTab, keyCol)}
                      info={route.mode === "browse" && mapTabShown && keyTab === "runs" && !searching}
                      palette={palette} theme={theme} mapDay={mapDay} look={lookStore as HeldLookStore<unknown>} fishImages={p.fishImages}
-                     bottom={footInset} onLine={setLineH} />
+                     bottom={room.footInset} onLine={room.onLine} />
           )}</HeldKey>
       </>
     ), undefined, "bottom"),
@@ -840,7 +725,7 @@ export function Shell(p: ShellProps) {
           // (T716) …except while a lift's open waits for its click: a second tap (a double tap: MapLibre's zoom) must
           // still reach the map, or the detector, seeing none, confirms the first as a click and the water opens
           pointerEvents={!pageOpen || tapAwaiting || winOpen ? "auto" : "none"} aria-hidden={pageOpen && !pane.holding && !winOpen}>
-      <MapTopContext.Provider value={onTop}>{browse}</MapTopContext.Provider>
+      <MapTopContext.Provider value={room.onTop}>{browse}</MapTopContext.Provider>
       {winCovered && !pane.holding && <FactsWindowCover palette={palette} testID="browse-restore-cover" />}
     </View>
   );
@@ -877,10 +762,10 @@ export function Shell(p: ShellProps) {
       {!topBar && <View style={railOver ? { marginLeft: NAV_RAIL.width } : undefined}><PairBanner col={col} palette={palette} /></View>}
       {/* (T254) a slow or missing line, said once over everything: "Slow connection — showing what we have" */}
       {!topBar && <View style={railOver ? { marginLeft: NAV_RAIL.width } : undefined}><NetBanner palette={palette} onPress={() => nav.toTab("more")} /></View>}
-      {/* (T1532) the map's area: its height under the credits' ceiling (`creditsCeiling`), measured on the browse screen only, as `footH` is */}
-      <View style={{ flex: 1 }} onLayout={(e) => { if (!pageOpen) { setAreaH(Math.round(e.nativeEvent.layout.height)); setAreaW(Math.round(e.nativeEvent.layout.width)); } }}>
+      {/* (T1532) the map's area: its height under the credits' ceiling (`creditsCeiling`), measured on the browse screen only, as the foot is */}
+      <View style={{ flex: 1 }} onLayout={(e) => room.onArea(e.nativeEvent.layout)}>
         {topBar && <MapNotices col={col} lapsed={regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow())}
-                                palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={topLeft} onHeight={setNoticesH} onNet={() => nav.toTab("more")} />}
+                                palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={topLeft} onHeight={room.onNotices} onNet={() => nav.toTab("more")} />}
         <EdgeBack drag={nav.edge}>
           <WaterViewsContext.Provider value={nav.waterViews && share ? { ...nav.waterViews, share } : nav.waterViews}>
             {/* Regulations and Conditions take the swipe anywhere on them (the Conditions maps and chart shielded),
@@ -910,12 +795,12 @@ export function Shell(p: ShellProps) {
                                : { position: "absolute", left: railOver ? NAV_RAIL.width : 0, right: 0, bottom: 0, zIndex: 1 }}
               // (T717) measured on the browse screen only: a water's page empties the foot, and a 0 kept from there put the
               // Conditions map's card at the bottom edge (and moved the kept map's insets) for a frame after Back
-              onLayout={(e) => { if (!pageOpen) setFootH(Math.round(e.nativeEvent.layout.height)); }}>
+              onLayout={(e) => room.onFoot(e.nativeEvent.layout)}>
           <SidePanelContext.Provider value={sideDrawn}>
             <AreaWidthContext.Provider value={sideDrawn ? SIDE_PANEL : null}>
               {/* what stands in the panel is laid out as on a phone that wide, however wide the window is */}
               <LayoutWidthContext.Provider value={sideDrawn ? SIDE_PANEL : layoutWidth}>
-                <KeyRoomContext.Provider value={sideDrawn ? OWN_ROOM : keyRoom}>{chrome.foot}</KeyRoomContext.Provider>
+                <KeyRoomContext.Provider value={sideDrawn ? OWN_ROOM : room.keyRoom}>{chrome.foot}</KeyRoomContext.Provider>
               </LayoutWidthContext.Provider>
             </AreaWidthContext.Provider>
           </SidePanelContext.Provider>
@@ -951,10 +836,10 @@ export function Shell(p: ShellProps) {
       {/* (T230, T700) the bell's sheet: from the bell, and by itself once for an in-season notice not on the map yet */}
       {/* (`bellUp` above is this same expression: the popup's `bell`; spelled out here for tools/back-layers.test.ts) */}
       <InSeasonNotice open={(inbox.open && !firstRun.open && !guide.open && !guide.pending) || bellOpen} dfo={dfoNotice}
-                      inbox={inbox} downloads={downloads} standing={col.standing.bell}
+                      inbox={inbox} downloads={bell.downloads} standing={col.standing.bell}
                       palette={palette} onClose={() => { setBellOpen(false); inbox.close(); }}
                       sync={{ failed: syncState.failed, checking: syncState.checking, onRetry: syncState.refresh }}
-                      release={releaseVM ? { vm: releaseVM, onAction: onReleaseAction } : null}
+                      release={releaseVM ? { vm: releaseVM, onAction: bell.onReleaseAction } : null}
                       app={appVM && appUpdate ? { vm: appVM, onUpdate: appUpdate.update } : null} />
       {/* (T236) not legal advice: once per device, before anything else */}
       {/* (T257) its "Sources and licences" opens that page: the notice steps aside while a page is up and is back after */}
@@ -966,6 +851,10 @@ export function Shell(p: ShellProps) {
                                     onDismiss={appUpdate.dismiss} />}
       {/* (T1330) new data downloaded: Apply now (the app restarts onto it) / Later (the bell keeps it) */}
       <DataUpdatePopup popup={dataPopup.popup} palette={palette} onApply={() => p.onApplyUpdate?.()} onDismiss={dataPopup.later} />
+      {unfinished.offered && (
+        <UnfinishedSpot draft={unfinished.offered} palette={palette} onLater={unfinished.later} onDiscard={() => void unfinished.discard()}
+                        onKeep={() => unfinished.keepAdding((d) => (d.visitOf !== null && !d.picked ? rail.addVisit(d.visitOf) : rail.add()))} />
+      )}
       {/* (T231) the sync icon's red badge: what could not be updated, when each last succeeded, Retry */}
       <SyncErrorSheet open={syncErrorOpen && syncState.failed.length > 0} failed={syncState.failed} palette={palette}
                       checking={syncState.checking} onRetry={syncState.refresh} onClose={() => setSyncErrorOpen(false)} />

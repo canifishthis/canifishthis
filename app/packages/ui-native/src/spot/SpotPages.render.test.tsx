@@ -321,6 +321,11 @@ describe("the next few days on a spot page (T1317)", () => {
     fireEvent.click(screen.getByTestId("spot-forecast-day-0"));
     expect(sel()).toEqual(["false", "true"]);
   });
+  it("(T2035) a closed day's tile says Closed in place of a colour", () => {
+    const days = [day("2026-12-01", "Today", false, { closed: true, read: "Closed", label: "Today: Closed." }), day("2026-12-02", "Wed", true)];
+    render(spotPage(spot([visit(1)]), LIGHT, { like: { ...(LIKE as object), days } as never }));
+    expect([0, 1].map((i) => screen.getByTestId(`spot-forecast-day-${i}`).textContent)).toEqual(["TodayClosed", "Wed"]);
+  });
   it("says the note, and nothing else, when no day can be compared", () => {
     render(spotPage(spot([visit(1)]), LIGHT, { like: { ...(LIKE as object), days: null, note: "Nothing was recorded to compare with." } as never }));
     expect(screen.getByTestId("spot-forecast-none").textContent).toBe("Nothing was recorded to compare with.");

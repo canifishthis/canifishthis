@@ -451,7 +451,10 @@ his words (verbatim, his spelling); "Reading:" is the planning chat's plain read
 ### Fish and season questions, taps on the findings page (2026-12-22)
 - **Lake trout in Gwillim and Muncho** (goes with O5): "Only one over 50 cm". T1663.
 - **Seeley Creek:** "Stop at the lake". T1664.
-- **A closure "upstream of X" that covers tributaries, and the lake at the river's top:** "Yes, closed too". T1665.
+- **A closure "upstream of X" that covers tributaries, and the lake at the river's top:** "Yes, closed too". T1665. 2026-12-28, shown every river it moves (the creeks above Cowichan, Great Central,
+  Chilko and Jacobs lakes): "the rules above creeks sound okay too we want it to be consistent rulign and this is the right move i think. lakes
+  shouldnt block tributaries". So it holds for every row of the book, bait bans and licences too.
+- **The Creston wildlife area cut at its line (T1656):** 2026-12-28, shown Goat River and Corn Creek before and after: "creston pictures look good."
 - **"Morgan" Lake near Pat Lake:** "Yes, move them". **"Little Mitten" Lake, to the 8.2 ha lake:** "Yes, move them", note "Double
   check it but sure" (checked, it holds). T1662.
 - **The 42 river ponds he marked "stream":** "Yes, build them". T1659.

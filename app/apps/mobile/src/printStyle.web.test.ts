@@ -27,4 +27,17 @@ describe("(T1674) the browser's print style", () => {
     window.dispatchEvent(new Event("beforeprint"));
     expect(document.documentElement.style.getPropertyValue("--print-width")).toBe("520px");
   });
+  // MUTATION: drop the rule for what stands beside #root -> an open sheet is on every page, over the rules
+  it("(T2017) with a water open a sheet beside #root is left off the paper; with none open it stays", () => {
+    addPrintStyle();
+    const rule = document.getElementById("print-style")!.textContent!.split("\n").find((l) => l.startsWith("body:has("))!;
+    const [which, what] = [rule.slice(0, rule.indexOf(" {")), rule.slice(rule.indexOf("{"))];
+    expect(what).toBe("{ display: none !important; }");
+    const left = (water: string) => {
+      document.body.innerHTML = `<div id="root">${water}</div><div id="sheet"><div role="dialog">Kokanee</div></div>`;
+      return [...document.querySelectorAll(which)].map((e) => e.id);
+    };
+    expect(left('<div data-testid="water-frame">Vedder River</div>')).toEqual(["sheet"]);
+    expect(left("the map")).toEqual([]);
+  });
 });

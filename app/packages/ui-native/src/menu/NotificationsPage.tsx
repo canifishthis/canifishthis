@@ -4,7 +4,7 @@
  *
  *   the switch       every notification on or off, and what the phone allows (refused: the way to its settings)
  *   gauge alerts     A PLAIN LIST, one line per alert ("Vedder Crossing · Flow crosses above 50 m³/s · last fired …"),
- *                    each with its own On/Off and Delete; then "Add an alert": 1. pick a gauge (by name or number), 2–3.
+ *                    each with its own On/Off and Delete (first, (T2041) that the phone's settings turn this kind off); then "Add an alert": 1. pick a gauge (by name or number), 2–3.
  *                    the editor (condition, value or percentile), Save — the same editor as a gauge card's "Alert me"
  *   stocked lakes    (T200) the lakes turned on in a lake's Stocked fish, each with its On/Off and Delete; none: no section
  *   not kept         (T527) saved alerts this version could not keep, said with their words until dismissed
@@ -24,7 +24,7 @@ import { Button } from "../Button";
 import { ErrorState } from "../ErrorState";
 import { Sheet } from "../Sheet";
 import { SwitchRow } from "../SwitchRow";
-import { AlertEditor, AlertStatus, newAlert } from "../AlertMe";
+import { AlertEditor, AlertStatus, KindOff, newAlert } from "../AlertMe";
 import { Fold } from "../regs/sheet/Fold";
 import { hitProps } from "../regs/hit";
 import { CAPPED_SCALE, TYPE } from "../type";
@@ -148,6 +148,7 @@ function StockAlerts({ n, palette }: { n: NotificationsVM; palette: Palette }) {
     <View style={{ gap: SPACE.s2 }}>
       <Kicker palette={palette}>{S.section}</Kicker>
       <Card palette={palette} testID="notify-stocking">
+        <KindOff n={n} palette={palette} kind="stocking" />
         {n.state.stocking.map((a, i) => (
           <View key={a.item} testID={`notify-stocking-${a.item}`}
                 style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingTop: i ? SPACE.s2 : 0,
@@ -236,6 +237,7 @@ export function NotificationsPage({ n, palette, source = null }: {
       <View style={{ gap: SPACE.s2 }}>
         <Kicker palette={palette}>{W.sections.alerts}</Kicker>
         <Card palette={palette} testID="notify-alerts">
+          <KindOff n={n} palette={palette} kind="gauges" />
           {s.rules.length === 0
             ? <Text testID="notify-no-alerts" style={{ ...TYPE.small, color: palette.sub }}>{W.alerts.none}</Text>
             : s.rules.map((r, i) => <AlertRow key={r.id} n={n} r={r} palette={palette} first={i === 0} closed={closed(r.station)} />)}
@@ -271,10 +273,12 @@ export function NotificationsPage({ n, palette, source = null }: {
         <Card palette={palette}>
           <SwitchRow palette={palette} testID="notify-update-ready" first label={W.updateReady.label} hint={W.updateReady.hint}
                      on={s.updateReady} onPress={() => { void n.setUpdateReady(!s.updateReady); }} />
+          {s.updateReady && <KindOff n={n} palette={palette} kind="updates" />}
           {n.canAppVersion && (
             <SwitchRow palette={palette} testID="notify-app-version" label={W.appVersion.label} hint={W.appVersion.hint}
                        on={s.appVersion} onPress={() => { void n.setAppVersion(!s.appVersion); }} />
           )}
+          {n.canAppVersion && s.appVersion && <KindOff n={n} palette={palette} kind="app" />}
         </Card>
       </View>
 

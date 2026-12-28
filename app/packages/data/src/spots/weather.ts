@@ -16,8 +16,19 @@ import type { WeatherAhead } from "./likeVisit";
 const CURRENT = "https://api.open-meteo.com/v1/forecast";
 const ARCHIVE = "https://archive-api.open-meteo.com/v1/archive";
 
+/**
+ * (T2036, owner 2026-12-26: "Only rain counts as rain.") RAIN ALONE, never `precipitation`, which is rain and melted snow together: rain
+ * lifts a river the same day and snow does not. The two endpoints name it differently (their docs, read 2026-12-26): the archive's `rain` is
+ * all liquid, "including local showers"; the forecast's `rain` leaves `showers` out, so there both are asked and added (`rainOf`).
+ */
+const RAIN = { archive: "rain", forecast: "rain,showers" } as const, RAIN_DAY = { archive: "rain_sum", forecast: "rain_sum,showers_sum" } as const;
+type Endpoint = keyof typeof RAIN;
+/** Rain and showers as one figure; null when the service sent no rain. A source with no showers of its own sends none: rain is then all of it. */
+const rainOf = (rain: number | null, showers: number | null): number | null =>
+  (rain === null ? null : Math.round((rain + (showers ?? 0)) * 100) / 100);
+
 /** The fields Riffle recorded, which are the ones a person actually asks about. */
-const FIELDS = "temperature_2m,relative_humidity_2m,precipitation,weather_code," +
+const fields = (from: Endpoint) => `temperature_2m,relative_humidity_2m,${RAIN[from]},weather_code,` +
                "wind_speed_10m,wind_direction_10m,pressure_msl,cloud_cover";
 
 const day = (d: Date) => d.toISOString().slice(0, 10);
@@ -49,7 +60,7 @@ export function windowHours(visitedAt: number): [number, number, number] {
  * S1: the week before a visit, one row per day. (T1317 B) With the day's mean cloud and pressure, in the same request:
  * both endpoints (forecast with `past_days`, and the archive) answer these two names (checked 2026-11-30).
  */
-const DAILY = "temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,weather_code," +
+const daily = (from: Endpoint) => `temperature_2m_max,temperature_2m_min,${RAIN_DAY[from]},wind_speed_10m_max,weather_code,` +
               "cloud_cover_mean,pressure_msl_mean";
 
 /**
@@ -89,7 +100,7 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
      * Null when it could not be read; a value the service did not send is null, never a neighbour's.
      */
     async ahead(lat, lon): Promise<WeatherAhead | null> {
-      const url = `${CURRENT}?${weatherPlace(lat, lon)}&daily=precipitation_sum&hourly=${AHEAD_HOURLY}` +
+      const url = `${CURRENT}?${weatherPlace(lat, lon)}&daily=${RAIN_DAY.forecast}&hourly=${AHEAD_HOURLY}` +
                   `&timezone=${BC_CLOCK}&past_days=${AHEAD_PAST_DAYS}&forecast_days=${AHEAD_DAYS}`;
       try {
         const res = await fetchImpl(url);
@@ -99,7 +110,7 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
         const dt = (body.daily?.time ?? []) as string[], ht = (body.hourly?.time ?? []) as string[];
         if (!dt.length && !ht.length) return null;
         return {
-          days: dt.map((date, i) => ({ date, precipMm: num(body.daily?.precipitation_sum?.[i]) })),
+          days: dt.map((date, i) => ({ date, precipMm: rainOf(num(body.daily?.rain_sum?.[i]), num(body.daily?.showers_sum?.[i])) })),
           hours: ht.map((at, i) => ({ at, tempC: num(body.hourly?.temperature_2m?.[i]),
                                       windKph: num(body.hourly?.wind_speed_10m?.[i]),
                                       cloudPct: num(body.hourly?.cloud_cover?.[i]), pressureHpa: num(body.hourly?.pressure_msl?.[i]) })),
@@ -111,7 +122,7 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
     },
 
     /**
-     * The week before a visit (S1), DAILY: max/min temperature, precipitation, strongest wind and the day's WMO code.
+     * The week before a visit (S1), DAILY: max/min temperature, rain, strongest wind and the day's WMO code.
      *
      * `timezone=auto` makes a day the PLACE's day, which for this province is the reader's. The archive for a week
      * past its lag, the forecast endpoint with `past_days` for a recent one. Only the days asked for are returned, and
@@ -124,7 +135,7 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
       const where = weatherPlace(lat, lon);
       // (owner 2026-11-04) days are B.C.'s, as everywhere
       const back = Math.round((bcMidnight(localDate(now())) - bcMidnight(first)) / 86_400_000);
-      const recent = `${CURRENT}?${where}&daily=${DAILY}&timezone=auto` +
+      const recent = `${CURRENT}?${where}&daily=${daily("forecast")}&timezone=auto` +
                      `&past_days=${Math.min(PAST_DAYS_MAX, Math.max(1, back))}&forecast_days=1`;
       const wanted = new Set(days);
       /** One endpoint's days, only those asked for; null when it could not be read. */
@@ -142,7 +153,7 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
           };
           return time.flatMap((date, i) => (wanted.has(date) ? [{
             date, maxC: col("temperature_2m_max", i), minC: col("temperature_2m_min", i),
-            precipMm: col("precipitation_sum", i), windMaxKph: col("wind_speed_10m_max", i),
+            precipMm: rainOf(col("rain_sum", i), col("showers_sum", i)), windMaxKph: col("wind_speed_10m_max", i),
             code: col("weather_code", i),
             cloudPct: col("cloud_cover_mean", i), pressureHpa: col("pressure_msl_mean", i),
           }] : []));
@@ -152,7 +163,7 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
         }
       };
       if (now() - endOfLast <= ARCHIVE_LAG_MS) return ask(recent);
-      const archived = await ask(`${ARCHIVE}?${where}&start_date=${first}&end_date=${last}&daily=${DAILY}&timezone=auto`);
+      const archived = await ask(`${ARCHIVE}?${where}&start_date=${first}&end_date=${last}&daily=${daily("archive")}&timezone=auto`);
       // THE ARCHIVE LAGS REAL TIME, and answers a day it has not reached with the day present and every value null
       // (owner bug 2026-10-22). Such a day, or one it left out, is asked of the forecast's `past_days` while that
       // reaches back far enough; a day neither has stays out, and the lead-up asks for it again on a refresh.
@@ -183,10 +194,10 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
         // the next UTC day, one at 17:xx its hour before on the previous one. (T1701) By the hours the window holds, which are
         // the nearest whole ones: from 15:31 the hour after is 17:00, on the next UTC day
         const [hb, ha, hn] = windowHours(when.getTime());
-        const range = `&start_date=${day(new Date(hb))}&end_date=${day(new Date(hn))}&hourly=${FIELDS}`;
+        const range = `&start_date=${day(new Date(hb))}&end_date=${day(new Date(hn))}&hourly=${fields(historic ? "archive" : "forecast")}`;
         const url = historic
           ? `${ARCHIVE}?${weatherPlace(lat, lon)}${range}`
-          : `${CURRENT}?${weatherPlace(lat, lon)}${range}${live ? `&current=${FIELDS}` : ""}`;
+          : `${CURRENT}?${weatherPlace(lat, lon)}${range}${live ? `&current=${fields("forecast")}` : ""}`;
 
         const res = await fetchImpl(url);
         if (!res.ok) return null;
@@ -197,7 +208,9 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
 
         const h = body.hourly;
         const times = (h?.time ?? []) as string[];
-        const want = when.toISOString().slice(0, 13);
+        // (T2036, owner 2026-12-26: "The box and the table say the same") the hour NEAREST the visit, as the table's own column: the hour
+        // it fell in said 26° in the box at 8:45 and 28° in the table, which reads 9:00
+        const want = new Date(ha).toISOString().slice(0, 13);
         // -1 when the day came back without the hour asked for, which `cloudAt` reads as
         // "no window". Defaulting to index 0 would silently report midnight's sky.
         const i = times.findIndex((t) => t.slice(0, 13) === want);
@@ -217,7 +230,7 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
             at: times[n] ?? null, tempC: v("temperature_2m"), cloudPct: v("cloud_cover"),
             pressureHpa: v("pressure_msl"), humidityPct: v("relative_humidity_2m"),
             // (T1317 B) the hour's rain and wind, out of the series this request already carries (FIELDS)
-            rainMm: v("precipitation"), windKph: v("wind_speed_10m"),
+            rainMm: rainOf(v("rain"), v("showers")), windKph: v("wind_speed_10m"),
           };
         };
         // (T1317 review) THE COLUMNS: the whole hour nearest the visit, an hour before and an hour after (`windowHours`),
@@ -234,7 +247,7 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
         const pick = (k: string) => col(k)?.[i] ?? null;
         return {
           tempC: pick("temperature_2m"), windKph: pick("wind_speed_10m"),
-          windDir: pick("wind_direction_10m"), rain3h: pick("precipitation"),
+          windDir: pick("wind_direction_10m"), rain3h: rainOf(pick("rain"), pick("showers")),
           pressureHpa: pick("pressure_msl"), code: pick("weather_code"),
           at: times[i] ?? null,
           ...cloud,
@@ -256,7 +269,7 @@ function read(c: Record<string, number | string>, at: string,
   const n = (k: string) => (typeof c[k] === "number" ? (c[k] as number) : null);
   return {
     tempC: n("temperature_2m"), windKph: n("wind_speed_10m"),
-    windDir: n("wind_direction_10m"), rain3h: n("precipitation"),
+    windDir: n("wind_direction_10m"), rain3h: rainOf(n("rain"), n("showers")),
     pressureHpa: n("pressure_msl"), code: n("weather_code"),
     // The caller overwrites this from the hourly series; `current` is a single instant.
     window: null,

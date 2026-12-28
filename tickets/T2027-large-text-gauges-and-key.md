@@ -1,10 +1,10 @@
 # T2027 — With large text each gauge shows its whole name, and the Facts map's key its whole lines
 
-Status: IN PROGRESS — built, waits for its merge
+Status: DONE — merged 2026-12-26 (a1128d9db, PR 1434)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2027 | With large text each gauge shows its whole name, and the Facts map's key its whole lines | IN PROGRESS | — | merge; a look on a phone |
+| T2027 | With large text each gauge shows its whole name, and the Facts map's key its whole lines | DONE | a1128d9db | — |
 
 Release: this release
 Affects: both apps

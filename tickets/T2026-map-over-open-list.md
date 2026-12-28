@@ -1,10 +1,10 @@
 # T2026 — The map stays in view over the open list of parts, and a turned Facts page stays in its place
 
-Status: IN PROGRESS — built, waits for its merge
+Status: DONE — merged 2026-12-26 (24cddfc4b, PR 1429)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2026 | The map stays in view over the open list of parts, and a turned Facts page stays in its place | IN PROGRESS | — | merge; a look on a phone |
+| T2026 | The map stays in view over the open list of parts, and a turned Facts page stays in its place | DONE | 24cddfc4b | — |
 
 Release: this release
 Affects: both apps

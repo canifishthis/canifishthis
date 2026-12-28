@@ -1,10 +1,10 @@
 # T2028 — A gauge's share picture is drawn when its reading is long
 
-Status: IN PROGRESS — built, waits for its merge
+Status: DONE — merged 2026-12-26 (dce32b221, PR 1436)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2028 | A gauge's share picture is drawn when its reading is long | IN PROGRESS | — | merge; the next feeds run on staging draws the six |
+| T2028 | A gauge's share picture is drawn when its reading is long | DONE | dce32b221 | — |
 
 Release: this release
 Affects: web app

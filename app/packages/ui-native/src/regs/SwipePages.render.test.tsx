@@ -18,7 +18,18 @@ describe("T344: a swipe block in a sheet", () => {
     expect([screen.getByTestId("swipe-title").textContent, screen.getByTestId("swipe-of").textContent]).toEqual(["Lake whitefish", "1 of 2"]);
     expect([screen.getByTestId("swipe-page-0").textContent, screen.getByTestId("swipe-page-1").textContent])
       .toEqual(["About Lake whitefish", "About Mountain whitefish"]);
-    expect(screen.getByTestId("swipe-pages").getAttribute("role")).toBe("slider");
+    expect(screen.getByTestId("swipe-name").getAttribute("role")).toBe("slider");
+  });
+
+  // MUTATION: put the slider back on the whole pager -> an iPhone hides both pages inside it
+  it("(T1977) only the name's row is the adjustable thing: the pages stand outside it, so a screen reader reads them", () => {
+    render(<SwipePages titles={["Lake whitefish", "Mountain whitefish"]} palette={LIGHT}>{(i) => <Text>{`page ${i}`}</Text>}</SwipePages>);
+    const slider = screen.getByRole("slider");
+    expect([slider.textContent, slider.getAttribute("aria-label"), slider.tabIndex]).toEqual(["Lake whitefish1 of 2", "Lake whitefish", 0]);
+    expect([0, 1].map((i) => screen.getByTestId(`swipe-page-${i}`).closest("[role=slider]"))).toEqual([null, null]);
+    // the row holds the keyboard's focus, and its arrow keys still turn the page
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    expect(said()).toEqual(["Mountain whitefish", "2 of 2"]);
   });
 
   it("(T1736) on the web a dot or an arrow key turns the page: a mouse and a keyboard do not swipe", () => {

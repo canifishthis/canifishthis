@@ -1,10 +1,10 @@
 # T2033 — Large text on the Spots pages: nothing is pushed off or cut
 
-Status: IN PROGRESS — built on fix/T2033-large-text
+Status: DONE — merged 2026-12-26 (6c2edd38f37, PR 1435)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2033 | Large text on the Spots pages: nothing is pushed off or cut | IN PROGRESS | — | the merge |
+| T2033 | Large text on the Spots pages: nothing is pushed off or cut | DONE | 6c2edd38f37 | — |
 
 Release: this release
 Affects: both apps

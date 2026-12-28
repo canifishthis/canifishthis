@@ -18,6 +18,9 @@ describe("mode selection (netMode)", () => {
   });
   it("automatic: Save-Data is low", () => {
     expect(netMode("auto", hints({ saveData: true })).why).toBe("save-data");
+    // (T2042) Data Saver does not hide that the line is slow, and does not make a good one slow
+    expect([netMode("auto", hints({ saveData: true, measuredBps: 50_000 })).why, netMode("auto", hints({ saveData: true, effectiveType: "3g" })).why,
+            netMode("auto", hints({ saveData: true, measuredBps: 2_000_000 })).why]).toEqual(["measured", "browser", "save-data"]);
   });
   it("automatic: a measured rate beats what the platform says", () => {
     // Chrome says 4g on a throttled line; the meter says 50 kB/s

@@ -48,6 +48,8 @@ export interface ShellProps {
   onDeleteSpot?: (id: string) => void | Promise<void>;
   /** The spots could not be read (a corrupt file, set aside): said in the Spots menu, never an empty list (P01). */
   spotsError?: string | null;
+  /** (T2039) The spots have been read. Until then (or when they cannot be) an unfinished spot is not offered. */
+  spotsReady?: boolean;
   /**
    * The live gauge feed. Absent means the Conditions view colours nothing — which is the
    * honest rendering of "we could not check", and never a map of droughts.
@@ -69,6 +71,8 @@ export interface ShellProps {
    */
   appUpdater?: import("@app/ui").AppUpdatePort | null;
   appUpdateStore?: import("@app/ui").AppUpdateStore | null;
+  /** (T2046) the update popup's Update began a download, and the popup has gone: said by the app */
+  onAppUpdateStarted?: () => void;
   /** (T236) where the first-run notice's acceptance is kept (`openFirstRunStore`). Absent: the notice never opens. */
   firstRun?: import("../FirstRunNotice").FirstRunStore | null;
   /** (T247) where recent searches are kept (`openRecentSearchStore`, device-only). Absent: kept for this run. */

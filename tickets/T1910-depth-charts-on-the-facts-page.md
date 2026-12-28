@@ -1,10 +1,10 @@
 # T1910 — the Province's depth charts on a lake's Facts page
 
-Status: IN PROGRESS — left: the Mac makes and uploads the files, then a look on a real phone.
+Status: IN PROGRESS — left: a look on a real phone, on the release candidate.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1910 | the Province's depth charts on a lake's Facts page | IN PROGRESS | — | left: the Mac makes and uploads the files, then a look on a real phone |
+| T1910 | the Province's depth charts on a lake's Facts page | IN PROGRESS | — | left: a look on a real phone, on the release candidate |
 
 Release: this release
 Affects: both apps, data
@@ -37,6 +37,9 @@ release and never part of it. Both upload scripts leave `charts/` alone.
 About 330 MB in all, 15 minutes with 4 workers. A chart that fails is named and then no index is written, so nothing can go up.
 1. `scripts/heavy.sh charts 40 -- .venv/bin/python -m pipeline.bathymetry.chart_files`
 2. `deploy/staging/charts.sh` puts them on staging. Production is the owner's: `deploy/prod/charts.sh` copies staging's.
+
+The files are on staging since 2026-12-26: 2,662 charts, made from cb03e5ec5, which holds the last change to charts.json. After the 1.1.0 data build is
+promoted, `test_the_committed_list_has_the_releases_regions` (`--with-data`) says whether a lake changed its region. It fails: mend `regions` in charts.json, make and upload again.
 
 ## Owner
 - [x] 2026-12-24 — add the charts? "Yes we want to add them. Also we want to add the PDFs to the fact page. Basically any lake that has one should be able

@@ -28,6 +28,16 @@ const rows = (d: DataInput) => dataVM(d).rows.map((r) => `${r.name} | ${r.shown}
 const row = (d: Partial<DataInput>, k: string) => dataVM({ ...LIVE, ...d }).rows.find((r) => r.k === k)!;
 const sum = (d: DataInput) => { const v = dataVM(d); return `${v.summary.kind}: ${v.summary.label}`; };
 
+describe("(T2044) a release the server named and this device does not use yet", () => {
+  const fresh = { ...LIVE, feedFetchedAt: new Date(NOW - H).toISOString() };
+  const at = (r: object) => sum({ ...fresh, updates: { sources: [], release: { phase: "current", progress: null, ...r } } });
+  it("the block says that newer data is available, also after its download failed; not once it is in use, and not before the server was asked", () => {
+    expect([at({ newest: false }), at({ newest: false, phase: "downloading" }), at({ newest: true }), at({})]).toEqual(
+      ["stale: Newer data is available", "stale: Newer data is available", sum(fresh), sum(fresh)]);
+    expect(sum(fresh)).not.toBe("stale: Newer data is available");
+  });
+});
+
 describe("the Data block: always on More, compact — every source, one row each (T167)", () => {
   it("every source the app reads, in the owner's names and order: the date or age, the state in words only when " +
      "stale", () => {

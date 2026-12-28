@@ -148,7 +148,7 @@ function TagRow({ frame, palette, place, row }: { frame: AccessFrame; palette: P
   const fitOf = (i: number): ChipFit => (open ? "whole" : i === total - 1 ? "give" : "hold");
   return (
     <View testID="access-notices">
-      <Pressable testID="access-tags" onPress={() => setOpen((o) => !o)} accessibilityRole="button" aria-expanded={open}
+      <Pressable copies testID="access-tags" onPress={() => setOpen((o) => !o)} accessibilityRole="button" aria-expanded={open}
                  accessibilityLabel={accessTagsLabel(frame, place.map((c) => c.text))}
                  style={{ ...rowStyle(palette, row), minHeight: MIN_HIT }}>
         {/* (T1558, owner 2026-12-13: "extra line for the expand button wasting space") CLOSED: the chips are one line and the
@@ -183,7 +183,7 @@ function Strip({ notice, palette }: { notice: AccessNotice; palette: Palette }) 
   const [bar, ground] = banner ? [palette.warning, palette.noAccessBand]
     : [palette.accent, laid(palette.accent, palette.card, NO_ACCESS_BAND)];
   return (
-    <Pressable testID={banner ? "access-banner" : "access-note"} onPress={() => setOpen((o) => !o)}
+    <Pressable copies testID={banner ? "access-banner" : "access-note"} onPress={() => setOpen((o) => !o)}
                accessibilityRole="button" aria-expanded={open}
                accessibilityLabel={accessLabel(notice)}
                style={{ backgroundColor: ground, borderLeftWidth: 4, borderLeftColor: bar, borderBottomWidth: 1,

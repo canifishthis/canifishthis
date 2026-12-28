@@ -38,11 +38,12 @@ vi.mock("../MiniMap", async () => {
   } };
 });
 vi.mock("../MapScreen", () => ({
-  MapScreen: (p: { highlight?: readonly (string | number)[]; marker?: { lat: number; lon: number } | null;
+  MapScreen: (p: { camera?: { zoom: number }; highlight?: readonly (string | number)[]; marker?: { lat: number; lon: number } | null;
                    onPressFeature?: (l: string, id: number, lat?: number, lon?: number) => void;
                    onMapPoint?: (lat: number, lon: number) => void }) => (
     <View>
       <Text testID="map-lit">{`lit [${(p.highlight ?? []).join(",")}]`}</Text>
+      <Text testID="map-zoom">{(p.camera?.zoom ?? 0).toFixed(1)}</Text>
       <Text testID="map-pin">{p.marker ? `${p.marker.lat},${p.marker.lon}` : "none"}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="tap lower"
                  onPress={() => { void p.onPressFeature?.("stream", FIXTURE_SECTIONS.lowerChilliwack, 49.2, -122.1); }}>
@@ -66,7 +67,7 @@ const SAVED = (id: string, title: string, lat: number, lon: number, waterName: s
 const NEAR = SAVED("near", "Crossing tailout", 49.0975, -121.9671, "Vedder River");
 const FAR = SAVED("far", "Railway pool", 49.5, -121.5, "Vedder River");
 
-const granted = (at = { lat: 49.0975, lon: -121.9671 }): Locate =>
+const granted = (at: { lat: number; lon: number; accuracy?: number } = { lat: 49.0975, lon: -121.9671 }): Locate =>
   ({ permission: async () => "granted", here: async () => at });
 
 interface Opts { source?: ReturnType<typeof makeFixtureSource>; palette?: Palette; spots?: Spot[]; locate?: Locate | null; at?: { lat: number; lon: number } | null;
@@ -628,6 +629,43 @@ describe("(T723) the Save bar above the iOS keyboard carries into every text fie
     as("android");
     await mountAt({ at: { lat: 49.1, lon: -121.9 } });
     expect(screen.queryByTestId("add-next-bar-next")).toBeNull();
+  });
+});
+
+describe("(T2038) the phone knows the place only roughly", () => {
+  const LINE = "Your phone placed you only to about 4 km.";
+  it("At my location: the map says how rough it is before the water is picked, and opens on the whole circle; a sure place says nothing and opens near", async () => {
+    const open = async (accuracy?: number) => {
+      mount({ locate: granted({ lat: 49.0975, lon: -121.9671, ...(accuracy ? { accuracy } : {}) }) });
+      await settle();
+      act(() => { fireEvent.click(id("add-mine")); });
+      await settle();
+      const at = [step(), screen.queryByTestId("add-pick-rough")?.textContent ?? null, id("map-zoom").textContent];
+      cleanup();
+      return at;
+    };
+    expect([await open(4000), await open(20), await open()]).toEqual([["map", LINE, "10.8"], ["map", null, "14.0"], ["map", null, "14.0"]]);
+  });
+  it("no distance to a saved spot from a rough place, or from the grey dot's old one; a sure place of the map's brings them", async () => {
+    const rows = () => [...document.querySelectorAll("[data-testid^='add-saved-']")].map((e) => e.textContent);
+    const NONE = ["Crossing tailoutVedder River+ Visit", "Railway poolVedder River+ Visit"], at = { lat: 49.0975, lon: -121.9671 };
+    mount({ locate: granted({ ...at, accuracy: 4000 }) });
+    await settle();
+    expect(rows()).toEqual(NONE);
+    cleanup();
+    let reads = 0;
+    const page = (lastFix: { lat: number; lon: number; accuracy?: number; old?: true }) => (
+      <GestureHandlerRootView>
+        <AddSpot source={makeFixtureSource()} tiles={{} as never} palette={LIGHT} theme="light" camera={{ lon: -121.9, lat: 49.1, zoom: 10 }}
+                 spots={[FAR, NEAR]} locate={{ permission: async () => "granted", here: async () => { reads++; return at; } }} lastFix={lastFix}
+                 onCancel={() => {}} onAllSpots={() => {}} onSaved={() => {}} onVisitSaved={() => {}} />
+      </GestureHandlerRootView>);
+    const r = render(page({ ...at, accuracy: 20, old: true }));
+    await settle();
+    expect([rows(), reads]).toEqual([NONE, 0]);
+    r.rerender(page({ ...at, accuracy: 20 }));
+    await settle();
+    expect([rows(), reads]).toEqual([["Crossing tailoutVedder River · 10 m away+ Visit", "Railway poolVedder River · 56 km away+ Visit"], 0]);
   });
 });
 
