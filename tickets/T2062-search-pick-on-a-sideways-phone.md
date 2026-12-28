@@ -1,10 +1,10 @@
 # T2062 — A phone held sideways: a river picked in search is drawn beside the list
 
-Status: IN PROGRESS — built on fix/T2062-sideways-search
+Status: DONE — 3823679f014, PR 1449
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2062 | A phone held sideways: a river picked in search is drawn beside the list | IN PROGRESS | — | the merge |
+| T2062 | A phone held sideways: a river picked in search is drawn beside the list | DONE | 3823679f014 | — |
 
 Release: this release
 Affects: both apps
