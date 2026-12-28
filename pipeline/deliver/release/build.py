@@ -141,7 +141,9 @@ SIZE_GATES = {"paint": 1_000_000, "access": 300_000, "core": 1_650_000, LF.RELEA
               "flow-own": 40_000,
               # (T973) `cw-through`: the carried units and (owner 13:22) each one's licence year as if the unit held:
               # 7,080 sections, 21 notes, 15 years, measured 76,015 B gz on the 2026-11-20 side bundle
-              "cw-through": 120_000,
+              # (T1493, owner 2026-12-28: "Yes it can go over size likit", asked 120 to 150 KB) 132,740 B gz on
+              # the 1.1.0 trial copy: 29,013 `section_law` rows, one per section (T1876) → 150,000
+              "cw-through": 150_000,
               # (T1357) `access-tags`: 3,907 frames, 21,082 part / span rows, 104,514 unnamed sections, measured
               # 200,315 B gz on the 2026-12-01 bundle with its section_land (side copy)
               "access-tags": 260_000,

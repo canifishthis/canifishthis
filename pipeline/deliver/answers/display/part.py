@@ -700,7 +700,13 @@ REVIEWED_INSIDE = frozenset({("gnis:25671", "BAYNES ISLAND ECOLOGICAL RESERVE", 
                              # the rule is consistent across the board here not just a ranom special case") the Skeena's
                              # side channel by the reserve: all its lines edge water the cut puts in the reserve (71.7 %
                              # by shape), "Side channel inside Skeena River Eco Reserve"
-                             ("gnis:2936", "SKEENA RIVER ECOLOGICAL RESERVE", "inside")})
+                             ("gnis:2936", "SKEENA RIVER ECOLOGICAL RESERVE", "inside"),
+                             # (T1722, owner 2026-12-28, shown their picture and full names: "Those 4 streams are fine.")
+                             # the side channels the National Wildlife Areas' cuts put inside them
+                             ("gnis:10886", "Qualicum National Wildlife Area (Marshall-Stevenson)", "inside"),
+                             ("gnis:22997", "Columbia National Wildlife Area", "inside"),
+                             ("gnis:37414", "Columbia National Wildlife Area", "inside"),
+                             ("wsc:300-432687-459615", "Vaseux-Bighorn National Wildlife Area", "inside")})
 
 
 def named_end(tok: Optional[str]) -> Optional[str]:

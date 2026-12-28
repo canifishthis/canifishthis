@@ -331,7 +331,8 @@ def check_species_coverage(cov: dict) -> None:
     for k, n in MEASURED_SPAWN.items():
         assert abs(cov[f"spawn {k}"] - n) <= 0.1 * n, (k, cov[f"spawn {k}"], n)
     assert abs(cov["rows"] - MEASURED_ROWS) <= TOLERANCE * MEASURED_ROWS, cov["rows"]
-    assert cov["undated"] < 0.05 * cov["rows"] and cov["DV"] > 1000
+    # (T1939, owner 2026-12-28: "Yes no year is okay for record", asked 5 to 10 percent) 8.3 % on the 1.1.0 build
+    assert cov["undated"] < 0.10 * cov["rows"] and cov["DV"] > 1000
 
 
 @pytest.mark.needs_atlas
