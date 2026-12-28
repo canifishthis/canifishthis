@@ -1,10 +1,10 @@
 # T1795 — Split App.tsx and Shell.tsx, one job at a time
 
-Status: IN PROGRESS — links, first download and updates built; goes into 1.1.0
+Status: IN PROGRESS — App.tsx is split and merged; Shell.tsx one job at a time; goes into 1.1.0
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1795 | Split App.tsx and Shell.tsx, one job at a time | IN PROGRESS | — | the pull requests; then Shell.tsx |
+| T1795 | Split App.tsx and Shell.tsx, one job at a time | IN PROGRESS | — | Shell.tsx: the jobs not ticked below |
 
 Release: this release
 Affects: both apps
@@ -28,6 +28,14 @@ then updates, then the first download. What an angler sees does not change.
   answer keeps) and `apps/mobile/src/loadingScreen.tsx` (the screen before the app).
 - [x] Updates: `apps/mobile/src/useUpdates.ts` (the update service, the one restart, what the launch after it says, a page the
   server has moved on from) and `updatesLogControls.ts` (the Updates log's levers). #1270 does not change these lines, so this did not wait.
+
+`Shell.tsx`, each in `packages/ui-native/src/shell/` (2026-12-28):
+
+- [x] What is fetched before it is asked for: `useReadAhead.ts` (the release's files behind the map, the open water's other regions, the
+  parts loaded later, and when the map may ask for its closures and its bait & fly marks).
+- [ ] The room the map has: `useMapRoom.ts`.
+- [ ] The bell: `useBell.ts`.
+- [ ] What opens by itself, one at a time: `usePopups.ts`.
 
 `App.tsx` went from 911 to about 510 lines. All three jobs are moves: no words, looks or order changed. Tests: `useLinks`,
 `useFirstDownload`, `loadingScreen`, `useUpdates` and `updatesLogControls`; 38 deliberate faults, all caught. The tests that read App.tsx's
