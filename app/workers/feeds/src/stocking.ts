@@ -53,8 +53,8 @@ export interface StockingStatus { at: string; ok: boolean; checkedAt: string | n
 
 /** the list looks broken: nothing is changed until the owner has looked (`POST /run/stocking?accept=1` takes it as it is) */
 export class Blocked extends Error {}
-/** GoFishBC's `incomplete` on a whole list: an empty list. Read 2026-12-28 with `[]` on every year: 7,106 rows since 2020, the same count as the list
- *  read whole on 2026-12-22. 0 is taken too: it can only mean none. Anything else, and no `incomplete` at all, is a list that is not known to be whole */
+/** GoFishBC's `incomplete` on a whole list: an empty list. Read 2026-12-28 with `[]` on every year: 7,106 rows since 2020, the same count as
+ *  on 2026-12-22 (what [] means is read from that: GoFishBC does not say). 0 is taken too: it can only mean none. Anything else, and no `incomplete` at all, is a list that is not known to be whole */
 const saysWhole = (x: unknown): boolean => x === 0 || (Array.isArray(x) && x.length === 0);
 /** a year that does not say it is whole (`saysWhole`). It is read to its end, so the refusal says if its rows add up; nothing of it is kept */
 class NotWhole extends Error {}

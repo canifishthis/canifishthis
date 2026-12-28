@@ -250,6 +250,12 @@ describe("a list that is not whole or looks broken changes nothing", () => {
       + '2020: 1 rows, ["x"] in end facets generatedAt incomplete page rows selection start total; 2026: 3 rows, ["x"] in end facets generatedAt incomplete page rows selection start total');
   });
 
+  it.each([1, 2])("one page of two that is not complete is enough: page %i", async (bad) => {
+    const b = bucket(), r = await runStocking(site(() => many(3, 11), (p, y, n) => (y === 2026 && n === bad ? { ...p, incomplete: ["x"] } : p), 2).f, r2Store(b, ""), TUE);
+    expect(r.status.error).toContain('2026: 3 rows, ["x"] in ');
+    expect(b.m.has(INDEX_KEY)).toBe(false);
+  });
+
   it.each([[[]], [0]])("a list that says %j is not complete is whole", async (incomplete) => {
     const b = bucket(), r = await runStocking(site(() => many(3, 11), (p) => ({ ...p, incomplete })).f, r2Store(b, ""), TUE);
     expect(r.status).toMatchObject({ ok: true, lakes: 2 });
