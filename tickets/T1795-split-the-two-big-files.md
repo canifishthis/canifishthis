@@ -33,7 +33,7 @@ then updates, then the first download. What an angler sees does not change.
 
 - [x] What is fetched before it is asked for: `useReadAhead.ts` (the release's files behind the map, the open water's other regions, the
   parts loaded later, and when the map may ask for its closures and its bait & fly marks).
-- [ ] The room the map has: `useMapRoom.ts`.
+- [x] The room the map has between its bars: `useMapRoom.ts` (the heights, where the credits stand, the open key's ceiling).
 - [ ] The bell: `useBell.ts`.
 - [ ] What opens by itself, one at a time: `usePopups.ts`.
 
