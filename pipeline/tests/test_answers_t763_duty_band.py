@@ -18,6 +18,8 @@ from pipeline.deliver.answers import card as C
 from pipeline.deliver.answers import rows as RW
 from pipeline.deliver.answers.common import AnswersError
 from pipeline.deliver.answers.tree import walk
+from pipeline.deliver.answers.trout import check as K
+from pipeline.deliver.answers.trout import words as W
 from pipeline.deliver.bundle import read
 from pipeline.tests import answers28_fixture as F
 
@@ -57,6 +59,10 @@ def _bundle():
             x["_rank"] = read.source_of(x).rank
         read._RULES_BY_PATH[PATH] = got
     lift = tuple(F.LIFT.split("::"))
+    # (T1675) the region's "Trout/char: 4" holds the other fish only: the lake's own rainbow "10 a day" replaces it
+    # (RULINGS Q4), and the build now stops where both speak (`evaluate._refuse_a_larger_water_number`)
+    quota = ("z2:daily_quotas", "trout_char_quota.r1")
+    got[quota] = {**got[quota], "species": ["CT", "GB", "DV", "LT", "EB"]}
     bound = sorted((e, r, "reach") for (e, r), x in got.items()
                    if (e, r) != lift and x.get("water") != "stream")
     return F._B(rules=got, sets={1: bound}), bound
@@ -75,8 +81,8 @@ def _kinds():
 def test_a_banded_yearly_limit_and_record_duty_say_the_band():
     rb = _kinds()[("RB",)]
     assert rb["detail"] == "any size"
-    assert " · ".join(rb["duties"]) == ("20 over 50 cm (20 in) a year · "
-                                        "record each one over 50 cm (20 in) on your licence right away")
+    assert " · ".join(rb["duties"]) == ("20 over 50 cm (19.7 in) a year · "
+                                        "record each one over 50 cm (19.7 in) on your licence right away")
 
 
 def test_an_unbanded_steelhead_yearly_limit_reads_as_before():
@@ -90,13 +96,42 @@ def _rule(lengths, k="annual"):
     return SimpleNamespace(x={"lengths": lengths}, k=k, key="t763.r1")
 
 
+def _yearly(species, lengths=None, take=5):
+    r = SimpleNamespace(x={"lengths": lengths, "species": species}, f={"take": take}, k="annual", key="t1675.r1")
+    return {"t": "annual", "r": r}
+
+
+def test_a_yearly_limit_two_fish_share_names_both(monkeypatch):
+    """r3-gear-5 (p.30, Shuswap and Mara lakes: "annual catch quota of 5 lake trout and bull trout over 60 cm combined"):
+    both sheets said "5 a year", which reads as 5 of each."""
+    both = _yearly(["LT", "DV"], [{"min_cm": 60}])
+    assert C.licence_duty(both, 60, C.INF) == "5 a year, lake trout and Dolly Varden/bull trout together"
+    assert C.licence_duty(both, 0, C.INF) == "5 over 60 cm (23.6 in) a year, lake trout and Dolly Varden/bull trout together"
+    assert C.licence_duty(_yearly(["RB"]), 0, C.INF) == "5 a year"
+    said = "5 a year, lake trout and Dolly Varden/bull trout together"
+    assert W.parse_licence_part(said) == ("annual", 5, None, ("LT", "DV"))
+    assert W.parse_licence_part("10 a year") == ("annual", 10, None, ())
+
+    def problems(part, species):
+        cell = SimpleNamespace(frame={"fish": {"LT": {"wild": {"lines": [{"t": "annual", "r": 7}]}}}}, doc_names={},
+                               rule=lambda _ref: {"take": 5, "species": species})
+        return K._licence_problems(cell, SimpleNamespace(fish="LT", origin="wild"), [W.parse_licence_part(part)], [], "here")
+    assert problems(said, ["LT", "DV"]) == problems("5 a year", ["LT"]) == []
+    assert problems("5 a year", ["LT", "DV"]) == [
+        "here: '5 a year' of this fish alone, which is not who the yearly limit counts together"]
+    assert problems(said, ["LT"]) == [
+        "here: '5 a year' of ['DV', 'LT'], which is not who the yearly limit counts together"]
+    monkeypatch.setattr(C, "A_YEARLY_LIMIT_NAMES_ITS_FISH", False)
+    assert C.licence_duty(both, 60, C.INF) == "5 a year"
+
+
 def test_a_band_holding_the_whole_kind_keeps_the_short_form():
-    """Shuswap's shape: "5 a year" over 50 cm on a kind kept at 50 cm (20 in) or longer — the kind's detail says it."""
+    """Shuswap's shape: "5 a year" over 50 cm on a kind kept at 50 cm (19.7 in) or longer — the kind's detail says it."""
     assert C._duty_band(_rule([{"min_cm": 50}]), 50, C.INF) == ""
     assert C._duty_band(_rule([{"min_cm": 60}]), 60, C.INF) == ""
     assert C._duty_band(_rule(None), 0, C.INF) == ""
-    assert C._duty_band(_rule([{"min_cm": 50}]), 0, C.INF) == "over 50 cm (20 in)"
-    assert C._duty_band(_rule([{"min_cm": 50}], k="size"), 30, C.INF) == "over 50 cm (20 in)"
+    assert C._duty_band(_rule([{"min_cm": 50}]), 0, C.INF) == "over 50 cm (19.7 in)"
+    assert C._duty_band(_rule([{"min_cm": 50}], k="size"), 30, C.INF) == "over 50 cm (19.7 in)"
 
 
 def test_two_bands_on_a_duty_are_refused():

@@ -133,7 +133,7 @@ git rm pipeline/regs/extraction/baseline/2025-27.json      # one book at a time
 ```
 
 `synopsis_diff /tmp/catalogue-before-$Y $OLD` must equal `$W/diff.txt`. Commit with `git commit -m "…" -- data/curated/regulations/{synopsis,synopsis_raw_data.json,row_boxes.json}`;
-removed rows go only on the owner's confirmation.
+removed rows go only on the owner's confirmation. The law's list too (T1942): save the page at `LAW_URL`, run `python -m pipeline.regs.classified_law --read PAGE`, then `python -m pipeline.regs.classified_waters --check`.
 
 ## 10. Build and deliver (Claude)
 

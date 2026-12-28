@@ -77,7 +77,7 @@ def test_2_vedder_all_region_2_streams(built):
 
 @pytest.mark.needs_bundle
 def test_4_klmb_the_kootenay_record_rule_is_a_duty(built):
-    # klmb_1010: "Write each rainbow trout over 50 cm (20 in) on your licence right away." is a duty (page v36
+    # klmb_1010: "Write each rainbow trout over 50 cm (19.7 in) on your licence right away." is a duty (page v36
     # ladderHtml moved the deciding record rule to `duty`)
     _, rid = built
     rb = _at(built, "klmb_1010", "rows")["fish"]["RB"]

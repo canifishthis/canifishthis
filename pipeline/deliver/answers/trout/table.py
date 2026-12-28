@@ -94,6 +94,9 @@ A_KIND_SIZE_CAP_IS_SHARED = True
 #: a rainbow over the steelhead size is a steelhead where the definition holds (its decided answer carries the `steel`
 #: line): a rainbow row never passes a size cap above it, and "uses the 1" is said only of a fish kept only over the cap
 A_RAINBOW_STOPS_AT_THE_STEELHEAD_SIZE = True
+#: (T1874, owner 2026-12-24 "yes") a released or closed steelhead row says "a rainbow over 50 cm (20 in)" where the table
+#: keeps hatchery rainbow trout alone, up to that size. False = the bare row
+A_RELEASED_STEELHEAD_SAYS_WHAT_IT_IS = True
 #: a wild quota is read off every keep row of the frame holding the box's fish (a fish's own row: Kitimat's rainbow),
 #: and stands in the strip only when it holds every row of the box that may keep wild fish
 A_WILD_QUOTA_FROM_EVERY_ROW = True
@@ -141,6 +144,9 @@ def _others_most(g: dict) -> float:
     return most(g["tree"][0]["children"])
 
 
+#: (T1880, owner 2026-12-24 "a") the closed row says a number only where one limit covers the trout. False = the pin (the
+#: Vedder's "2 or 4 a day" with every wild trout going back, "2 a day" where only hatchery fish may be kept)
+A_FOLD_NUMBER_ONLY_WHERE_ONE_LIMIT = True
 #: T810 L (the review's finding 1): each covered keep row's kept-elsewhere sentence and worked lines lead the table's
 #: `elsewhere`. False = only the groups' worked lines, as before (740 cells said nothing of fish kept elsewhere)
 A_ROW_ELSEWHERE_SAID = True
@@ -372,15 +378,15 @@ def elsewhere_lines(rows: Sequence[dict], groups: Sequence[dict], rows_said: boo
     """THE TABLE'S `elsewhere`, from the covered rows `rows` (each keep row's kept-elsewhere sentence and worked lines,
     `Row.elsewhere`; T810 L) and the groups `groups` (their worked lines about fish kept elsewhere, not "here"): in that
     order, each text once per subject. (Owner 2026-11-17 23:29, "Yes, name the fish") where the lines speak of more
-    than one subject — a row's or group's one fish, else the pool, `words.elsewhere_subject` — every line starts with
-    its subject, and each subject's lines stay together, in that order; one subject: no labels."""
+    than one subject — a row's or group's one fish, the fish of a water's own count, else the pool,
+    `words.elsewhere_subject` — every line starts with its subject, and each subject's lines stay together, in that order; one subject: no labels."""
     items: List[Tuple[str, str]] = []
     if rows_said:
         for r in rows:
             e = r.get("elsewhere")
             if e is None:
                 continue
-            sub = W.elsewhere_subject(r.get("members") or r.get("all_members") or ())
+            sub = W.row_subject(r)
             items.append((sub, W.elsewhere_says(e["says"])))
             items += [(sub, W.elsewhere_line(q, a)) for q, a in e.get("ask") or ()]
     for item in groups:
@@ -391,7 +397,8 @@ def elsewhere_lines(rows: Sequence[dict], groups: Sequence[dict], rows_said: boo
         if A_GROUP_LINES_SAY_THEIR_ROWS_SUBJECT and home:
             # the subject of the covered keep row the group is the card's group of: the box's own fish, as J reads
             # them, never the group's whole pool (Kitimat in winter: "Rainbow trout", "Lake trout", never "Trout and char")
-            sub = W.elsewhere_subject(home)
+            sub = next((W.row_subject(r) for r in rows if (r.get("members") or r.get("all_members")) == home),
+                       W.elsewhere_subject(home))
         items += [(sub, W.elsewhere_line(w["q"], w["a"])) for w in g.get("worked") or () if w["at"] != "here"]
     items = list(dict.fromkeys(items))
     subjects = list(dict.fromkeys(sub for sub, _t in items))
@@ -518,13 +525,25 @@ def _sides(rules: Rules, refs: Iterable) -> Dict[float, str]:
     return sides
 
 
+def _steelhead_from(dec: Optional[dict]) -> Optional[int]:
+    """The size over which a rainbow is a steelhead, on an answer that says so (its `steel` line), else None."""
+    if not any(ln["t"] == "steel" for ln in (dec or {}).get("lines") or ()):
+        return None
+    from pipeline.deliver.bundle import read as RD
+    return RD._steelhead_min_cm()
+
+
 def law_size(dec: dict, rules: Rules) -> str:
     """One origin's keep range in the boundary standard's words, its edges as the deciding rules draw them ("under
-    40 cm (16 in)", "40 cm (16 in) or less"): the size line of a twin row."""
+    40 cm (16 in)", "40 cm (16 in) or less"): the size line of a twin row. (T1874) A rainbow's stops at the size over which
+    it is a steelhead, whatever its own rule prints above it: the Kitimat's "<50 cm" quota read "any size"."""
     from pipeline.deliver.answers.caps import edges
     law = TL.law_of(dec)
     a, b = _keep_range(law)
     sides = _sides(rules, [ln["r"] for ln in dec.get("lines") or () if ln["t"] in ("rel", "cap", "outersize")])
+    st = _steelhead_from(dec)
+    if A_RAINBOW_STOPS_AT_THE_STEELHEAD_SIZE and st is not None and a < st < b:
+        b = st
     return common.band_words(a, None if b == INF else b, *edges(sides, a, b))
 
 
@@ -599,6 +618,15 @@ def _row_src(fa: dict, key: str, extra: Iterable = ()) -> List[int]:
         out += [k for k, role, _by in d.get("roles") or () if role in ("possession", "possession_cap")]
     out += list(extra)
     return list(dict.fromkeys(out))
+
+
+def _least_said(b: dict, i: int) -> float:
+    """(T1880) The smallest count a keep box says of its row `i`: its band's, a nested band's, or a line of its own. A
+    count over a length ("only 1 over 50 cm") and a possession count are not one: the number a day still holds."""
+    said = [W.parse_band(x["text"])[1] for x in (*b["bands"], *(b.get("nested") or ()))
+            if x["kind"] in ("own", "shared") and x["from"] <= i <= x["to"]]
+    said += [x[1] for x in map(W.parse_row_line, b["rows"][i].lines) if x[0] in ("only", "count", "wild")]
+    return min(said, default=INF)
 
 
 class Body:
@@ -1579,11 +1607,8 @@ class Body:
         if r.sizes:
             return r.sizes
         got = [(x, y) for x, y, n in TL.pieces([self._law(r)], self._law(r)) if n > 0]
-        if A_RAINBOW_STOPS_AT_THE_STEELHEAD_SIZE and r.fish == "RB" and any(
-                ln["t"] == "steel" for d in (self.fish["RB"].get("hatchery"), self.fish["RB"].get("wild")) if d
-                for ln in d.get("lines") or ()):
-            from pipeline.deliver.bundle import read as RD
-            st = RD._steelhead_min_cm()
+        st = next((x for o in ("hatchery", "wild") if (x := _steelhead_from(self.fish[r.fish].get(o))) is not None), None)
+        if A_RAINBOW_STOPS_AT_THE_STEELHEAD_SIZE and r.fish == "RB" and st is not None:
             got = [(x, min(y, st)) for x, y in got if x < st]
         return got
 
@@ -1663,6 +1688,8 @@ class Body:
                     continue
                 r = _Row(S, S)
                 r.state = kind
+                if S == "ST":
+                    r.sub = self._steelhead_is()
                 self._week_and_steel(r)
                 r.src = _row_src(self.fish[S], S)
                 rows.append(r)
@@ -1678,6 +1705,18 @@ class Body:
             self.boxes.append({"kind": kind, "head": head, "label": None, "strip": None, "possession": None, "tag": None,
                                "rows": rows, "bands": [], "n": None, "home": None, "group": None, "parts": [],
                                "passes": None, "first": None})
+
+    def _steelhead_is(self) -> Optional[str]:
+        """What a steelhead that goes back is, "a rainbow over 50 cm (20 in)", where the table keeps hatchery rainbow
+        trout alone and up to that size (T1874, the Kitimat in winter): a bigger clipped rainbow looks like a fish to
+        keep, and it is a steelhead. None on every other table."""
+        fa = self.fish.get("RB")
+        if not A_RELEASED_STEELHEAD_SAYS_WHAT_IT_IS or self.states.get("RB") != "keep" or origin_case(fa) != "hatchery_only":
+            return None
+        st = _steelhead_from(fa.get("hatchery"))
+        if st is None or _keep_range(TL.law_of(fa["hatchery"]))[1] < st:
+            return None
+        return W.steelhead_sub(f"rainbow trout over {common.cm_in(st)}")
 
     def _raised(self, g: dict) -> bool:
         """T834: the group's total or its stream share was RAISED by a water's own quota (`rows.pools`): its total is
@@ -1750,8 +1789,30 @@ class Body:
         fold = W.fold_apart([(n_of(b), W.short_fish(fish(b)[0])) for b in named], n_of(others[0]) if others else None)
         return lead, {"value": fold, "tone": "keep"}
 
+    def _folded(self, fold: dict) -> dict:
+        """(T1880, owner 2026-12-24, q-words-89 "a") WHEN THE CLOSED ROW SAYS A NUMBER: the top line's, where one limit
+        covers the trout ("5 a day"), with "hatchery only" where the box says it of every fish. No number, "open to
+        see", where the limits differ by fish (more than one keep box, or a second number) or where a rainbow or
+        cutthroat trout must go back, or has a smaller limit of its own or with others inside the number (Kamloops
+        Lake: 5, only 2 rainbow): whoever reads only this row must not keep too many. Another fish that goes back (bull
+        trout, steelhead) leaves the number (his pick over the stricter "b")."""
+        if not A_FOLD_NUMBER_ONLY_WHERE_ONE_LIMIT or fold["tone"] != "keep":
+            return fold
+        keep = [b for b in self.boxes if b["kind"] == "keep"]
+        rows = [r for b in keep for r in b["rows"]]
+        hatchery = len(keep) == 1 and keep[0]["label"] == W.HATCHERY_ONLY
+        back = {r.fish for b in self.boxes if b["kind"] != "keep" for r in b["rows"]}
+        if not hatchery:
+            back |= {r.fish for r in rows if r.label or r.origin}          # its wild (or hatchery) fish go back
+        form, nums = W.parse_fold(fold["value"])
+        if form != "up_to" or len(nums) != 1 or back & {"RB", "CT"} \
+                or any(_least_said(b, i) < nums[0] for b in keep for i, r in enumerate(b["rows"]) if r.fish in ("RB", "CT")):
+            return {**fold, "value": W.FOLD_OPEN}
+        return {**fold, "value": W.fold_up_to(nums[0], hatchery=hatchery)}
+
     def _table(self) -> dict:
         lead, fold = self._top()
+        fold = self._folded(fold)
         sub = None
         if A_TOP_SUBLINE:
             lead, sub = W.split_top(lead)

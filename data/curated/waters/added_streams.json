@@ -3,7 +3,7 @@
  "_licence": {
   "spdx": "ODbL-1.0",
   "attribution": "\u00a9 OpenStreetMap contributors",
-  "applies_to": "the `streams[]` and `name_variants[]` entries whose `source` is \"osm\" (geometry, name, segments; today Northrop Channel, blk -2300000000, from data/source/osm/streams.geojson). The `manual` entries are drawn by hand for this project (today the Sheldens Creek estuary channel, blk -2400000001, from data/curated/waters/manual_streams.geojson). Every other entry is from a city stream layer under that city's open government licence (Abbotsford, Burnaby, Port Moody, Squamish: see pipeline/atlas/waters/added_streams/SOURCES.md).",
+  "applies_to": "the `streams[]` and `name_variants[]` entries whose `source` is \"osm\" (geometry, name, segments; today Northrop Channel, blk -2300000000, and Ruskin Channel, blk 355993381, from data/source/osm/streams.geojson). The `manual` entries are drawn by hand for this project (today the Sheldens Creek estuary channel, blk -2400000001, from data/curated/waters/manual_streams.geojson). Every other entry is from a city stream layer under that city's open government licence (Abbotsford, Burnaby, Port Moody, Squamish: see pipeline/atlas/waters/added_streams/SOURCES.md).",
   "url": "https://opendatacommons.org/licenses/odbl/1-0/",
   "source": "https://www.openstreetmap.org/copyright",
   "notice": "data/LICENSE-ODbL.md"
@@ -2709,6 +2709,20 @@
    "kind": "added",
    "name": "Northrop Channel",
    "target_blk": "-2300000000",
+   "target_gnis": "",
+   "source": "osm"
+  },
+  {
+   "kind": "added",
+   "name": "Ruskin Channel",
+   "target_blk": "355993381",
+   "target_gnis": "",
+   "source": "osm"
+  },
+  {
+   "kind": "duplicate",
+   "name": "Ruskin Channel",
+   "target_blk": "355993381",
    "target_gnis": "",
    "source": "osm"
   },
@@ -74164,6 +74178,130 @@
      470796.364661515
     ],
     "gap_m": 111.4
+   }
+  },
+  {
+   "blk": "355993381",
+   "wsc": "100-046202",
+   "name": "Ruskin Channel",
+   "source": "osm",
+   "src_id": "osm-3",
+   "klass": "extension",
+   "ftype": "stream",
+   "fish": "",
+   "species": "",
+   "stream_order": 1,
+   "stream_magnitude": 1,
+   "receiver_kind": "fwa",
+   "receiver_blk": "355993381",
+   "receiver_wsc": "100-046202",
+   "base_measure": 1465.603573327337,
+   "connector": {
+    "to_blk": "355993381",
+    "to_fwa": true,
+    "at_measure": 1465.603573327337,
+    "x": 1261986.724,
+    "y": 470583.646,
+    "mouth": [
+     1262049.6858868527,
+     470629.1915096829
+    ],
+    "kind": "connector"
+   },
+   "segments": [
+    {
+     "coords3005": [
+      [
+       1261986.724,
+       470583.646
+      ],
+      [
+       1262049.6858868527,
+       470629.1915096829
+      ],
+      [
+       1262042.987059192,
+       470650.32117525337
+      ],
+      [
+       1262037.6929192645,
+       470659.6191728327
+      ],
+      [
+       1262026.8163975133,
+       470666.6312407315
+      ],
+      [
+       1261992.5512342893,
+       470683.9134802697
+      ],
+      [
+       1261959.6686082557,
+       470688.36192829255
+      ],
+      [
+       1261940.4115192567,
+       470697.8409263336
+      ],
+      [
+       1261919.4762932118,
+       470715.91176219255
+      ],
+      [
+       1261910.7452219496,
+       470729.5963531789
+      ],
+      [
+       1261905.1746197448,
+       470747.2236920032
+      ],
+      [
+       1261902.729929027,
+       470772.3518044058
+      ],
+      [
+       1261893.5817561797,
+       470795.6934238052
+      ],
+      [
+       1261890.383554599,
+       470808.3240404429
+      ],
+      [
+       1261887.8104620709,
+       470831.6657634608
+      ],
+      [
+       1261886.888439218,
+       470842.63205208135
+      ],
+      [
+       1261890.2982874424,
+       470857.4893020971
+      ],
+      [
+       1261899.6670384584,
+       470870.09049804875
+      ],
+      [
+       1261903.6330698626,
+       470879.7475587342
+      ]
+     ],
+     "wbk": ""
+    }
+   ],
+   "edge_type": "1350",
+   "intake": {
+    "from_blk": "356362384",
+    "at_measure": 3281.7646168206848,
+    "x": 1261852.0323178316,
+    "y": 470908.2998509815,
+    "head": [
+     1261903.6330698626,
+     470879.7475587342
+    ],
+    "gap_m": 59.0
    }
   },
   {

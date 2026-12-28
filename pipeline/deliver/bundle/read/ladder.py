@@ -42,7 +42,7 @@ WATER_CLOSURE_DOMINANT = True
 #: ROW SPEAKS — before naming: Granby River's own "trout/char daily quota = 1" (upstream of Burrell
 #: Creek) beats the inherited "Rainbow trout catch and release" for a rainbow, although the inherited
 #: line names the fish. A CLOSURE IS NOT A STATEMENT AN OWN ROW OUT-RANKS: an inherited "No Fishing
-#: Jul 25-Sept 15" still closes Granby River on its dates (it gives way only to a lift — a printed
+#: Jul 25-Sept 15" still closes Christina Creek on its dates (it gives way only to a lift — a printed
 #: exemption, or a dated opening inside it — exactly as a zone closure does under the strict
 #: lift, RULINGS L1), and an inherited keeping rule an own CLOSURE beats is silenced as before.
 #: `effective_rules` step 4; named so a test can switch it off and prove the step decides it.
@@ -76,7 +76,7 @@ NEARER_ROW_BEATS_FARTHER = True
 #: (all year) and that closes outright (`closure_grade` "full") is taken out (`own_row` / `nearer_row`) on a section
 #: where the water's own row, or a nearer ✱ row (`trib_nearer`), speaks: Frosst Creek's own "No Fishing Oct 15-Apr 15"
 #: decides Frosst Creek, not Sweltzer River's all-year ✱ "No Fishing" climbed through Cultus Lake. A dated inherited
-#: closure still closes (Kettle River's tributaries' Jul 25-Sept 15 on the Granby), and a stream with no row keeps the
+#: closure still closes (Kettle River's tributaries' Jul 25-Sept 15 on Christina Creek), and a stream with no row keeps the
 #: all-year closure (Dick Creek closes with Eagle Creek). WHICH ROW "speaks" is the open question (`_yields_to`):
 #: "retention" = a rule of that row about keeping or closing (a `retention_limit`) that speaks for the fish asked,
 #: any day; "any" = any rule of that row at all (a bait ban too). None = off (T4/T14 as before: the mutation pin).
@@ -90,6 +90,14 @@ ALL_YEAR_INHERITED_CLOSURE_YIELDS = "retention"
 #: before. Same scope as the daily rule (the same row, the release dated, the quota undated, every origin it keeps
 #: released). False = the daily dimension only (the mutation pin: the Shuswap annual 5 speaks beside the release).
 SAME_ROW_RELEASE_SILENCES_ANNUAL = True
+
+#: POLICY (RULINGS Z4c, owner 2026-12-22, T1653: "Yes for lakes crosses boundaries the stricter wins"): A LIFT PRINTED FOR
+#: SOME REGIONS' LAKES FREES A LAKE ONLY WHEN EVERY REGION THE LAKE LIES IN HAS IT. The province bans set lines and lifts
+#: that ban for "lakes of Region 6 and Region 7A" (dead fin fish while set lining likewise); a lake across the line binds
+#: the lift too, and it freed the whole lake: Kinbasket Lake (Regions 4 and 7A) read "set lines allowed". There the lift
+#: lifts nothing and is taken out (`stricter_region`, by the rule it would have lifted). Only a lift for lakes (`water:
+#: lake`): river pieces were not asked about and keep a printed exemption (L23). False = every lift lifts (the mutation pin).
+A_REGIONAL_LIFT_NEEDS_EVERY_REGION_OF_A_LAKE = True
 
 #: The states of a rule that is IN the answer (`effective_rules`). With `trace=True` the answer also
 #: holds the rules that took part and lost, each with a state outside this set ("lifted",
@@ -110,7 +118,7 @@ LOSS_REASONS = {
     "water_release": "displaced",            # step 5: the water's release silences the zone
     "same_row_release": "displaced",         # step 5: its row's dated release or closure (RU-3)
     "moot_size_clause": "moot",              # step 5b: "doesn't matter today"
-    "stricter_region": "displaced",          # step 6: the other region's stricter rule
+    "stricter_region": "displaced",          # step 6: the other region's stricter rule; step 3: a lift one region lacks
     "same_as_peer": "displaced",             # step 6: the other region's identical line (RU-8)
     "nearer_row": "displaced",               # step 4: the nearer ✱ row beats a farther one (T14)
 }
@@ -347,6 +355,9 @@ def effective_rules(section: int, on, fish: str, path: str = BUNDLE, *,
          water row naming a fish its region closes lifts that closure for the fish both name — the
          only way a closure leaves (step 4 never displaces one) — never further than the lifter
          covers, and never a closure that prints its own exemption list.
+         A LIFT OF A PROVINCE'S RULE PRINTED FOR SOME REGIONS' LAKES lifts nothing on a lake that also lies in a
+         region it does not name (RULINGS Z4c, `A_REGIONAL_LIFT_NEEDS_EVERY_REGION_OF_A_LAKE`): it is out, and the
+         rule it would have lifted holds — no set lines on Kinbasket Lake (Regions 4 and 7A).
       4. COMPETITION, on `(type, dimension)`. Among competitors, for this fish:
            a SUPERIOR authority first (nothing below it opens what it closed); then
            NAMING — a rule that names the fish beats one naming a group that holds it (Zone B's
@@ -907,14 +918,45 @@ def _step1_in_force(s: _Ask) -> None:
     s.live = {k for k, st in state.items() if st != "no"}
 
 
+_REGION_AREA = "area:region:"
+
+
+def _regions_printed(x: dict) -> frozenset:
+    """The regions a rule is printed for ("6", "7a"), when every extent of it is one region's area; else none."""
+    ids = [e.get("area_id") or "" for e in x.get("extents") or []]
+    if not ids or not all(a.startswith(_REGION_AREA) for a in ids):
+        return frozenset()
+    return frozenset(a[len(_REGION_AREA):] for a in ids)
+
+
+def _short_of_a_region(s: _Ask, k, regions: frozenset) -> bool:
+    """Is `k` a lift for the lakes of some regions, on a lake that also lies in another one (RULINGS Z4c)?"""
+    x = s.every[k]
+    printed = _regions_printed(x) if x.get("water") == "lake" else frozenset()
+    return bool(A_REGIONAL_LIFT_NEEDS_EVERY_REGION_OF_A_LAKE and printed and regions - printed)
+
+
+def _province_rules_lifted(s: _Ask, k) -> list:
+    """The province's own rules in force here that `k` lifts: a region's lift of its own table's line is that region's."""
+    targets = {(x["entry_id"], x["rule_id"]) for x in s.every[k].get("exempts") or []}
+    return sorted(t for t in targets & s.live if s.every[t]["_rank"] >= 2 and s.base(t) is None)
+
+
 def _step3_lifts(s: _Ask) -> None:
     """3. LIFTS (see `effective_rules`)."""
     every, state, live, undrawn = s.every, s.state, s.live, s.undrawn
     fish, origin, on, at = s.fish, s.origin, s.on, s.at
     lifted, partly, partly_by, why = s.lifted, s.partly, s.partly_by, s.why
+    regions = frozenset(r for r in map(s.base, s.here) if r is not None)    # each region's own table is bound (Z4)
     for k in sorted(live):                                   # 3. lifts
         if state[k] != "yes" or k in undrawn:
             continue
+        if _short_of_a_region(s, k, regions):
+            held = _province_rules_lifted(s, k)
+            if held:
+                lifted.add(k)
+                why.setdefault(k, ("stricter_region", held[0]))
+                continue
         for x in every[k].get("exempts") or []:
             t = (x["entry_id"], x["rule_id"])
             # the lift's fish, read as a rule's species ("ALL_FIN_FISH" is every fin fish); a
@@ -1322,6 +1364,29 @@ def _silenced_dimension(release: str, quota: str) -> bool:
                                 and quota == "annual")
 
 
+#: (T1676, bundle-1; RULINGS Q24 "a rule that is itself displaced displaces nothing") a water's release that lost to a
+#: quota of the water's own side is out: it no longer empties the zone. False = the mutation pin
+A_BEATEN_RELEASE_RELEASES_NOTHING = True
+
+
+def _own_side_keepers_over(s: _Ask, k, by: list, released: frozenset) -> list:
+    """The STANDING quotas of the water's own side that beat the displaced release `k` and keep the fish of every origin it
+    releases ("Trout catch and release" beside the same row's "rainbow trout daily quota = 4"): the quota answers for the
+    fish, so the release is out. One keeping fewer origins leaves the release its say on the others."""
+    from pipeline.deliver.bundle.rules import keeps
+    if k in s.out_ or not s.water_side(k):
+        return []
+    return [b for b in by if b in s.out_ and s.water_side(b) and released <= (keeps(s.every[b]) or frozenset())]
+
+
+def _dated_over_undated(s: _Ask, release, quota) -> bool:
+    """RU-3's shape, before the release is known to stand (`_same_row_releaser` reads it after): a dated release and an
+    undated quota of one row, on one count."""
+    dated = lambda k: bool((s.every[k].get("when") or {}).get("dates"))  # noqa: E731
+    return (release[0] == quota[0] and dated(release) and not dated(quota)
+            and _silenced_dimension(_base_dimension(s.every[release]), _base_dimension(s.every[quota])))
+
+
 def _step5_water_release(s: _Ask) -> None:
     # 5. A WATER'S RELEASE SILENCES THE ZONE FOR THAT FISH (RULINGS Q3). Competition
     #    keys on (type, dimension), and a zone quota's conditions are part of its dimension, so
@@ -1360,7 +1425,13 @@ def _step5_water_release(s: _Ask) -> None:
         by = _beaten_by(s, k)
         if any(every[b]["_rank"] < 0 and keeps(every[b]) for b in by):
             continue
+        own = _own_side_keepers_over(s, k, by, o) if A_BEATEN_RELEASE_RELEASES_NOTHING else []
+        if own and not all(_dated_over_undated(s, k, b) for b in own):
+            continue
         rel[k] = o
+        if own:                                # RU-3: the row's dated release stands; its quota goes below
+            out_.add(k)
+            why.pop(k, None)
         if k not in out_ and water_side(k) and by \
                 and all(zone_side(b) and keeps(every[b]) for b in by):
             out_.add(k)

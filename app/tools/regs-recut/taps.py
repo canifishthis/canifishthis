@@ -423,6 +423,58 @@ def grown_why(sid):
 
 MAINSTEM = "Mainstem only · "
 
+# --- the 1.1.0 re-cut (T1493, r-fe932c00c8d0; each part compared with r-82fc4a03690c by its two end tokens and its section ids) ---
+_NAMED = "T1755 (r-fe932c00c8d0): its end is named in full words (label only: same two ends, same sections)"
+_POND = "T1659 (r-fe932c00c8d0): %s on this stretch is the river now (same two ends)"
+_CRESTON = ("T1656 (r-fe932c00c8d0): the Kootenay is cut at the Creston Valley Wildlife Management Area's edge, so this part %s "
+            "there and not at the Old Kootenay River Channel confluence")
+#: {state: (store part, (its label, its sections), why)}: the golden part grown or re-worded, tapped at that part
+RECUT_110 = {
+    "x5p0_1010": (1, ("Upstream of Josephine Falls / See exceptions · From the Josephine Falls up to the top of the river", 12),
+                  _POND % "the pond lake:329123676" + ", 11 -> 12 sections"),
+    "x9p3_1010": (3, ("Downstream of Idaho border · From the CPR Bridge near Creston up to Creston Valley Wildlife Management Area boundary", 1),
+                  _CRESTON % "ends"),
+    "x9p8_1010": (4, ("Downstream of Idaho border · From Creston Valley Wildlife Management Area boundary up to the Idaho border", 2),
+                  _CRESTON % "starts"),
+    "x9p1_1010": (7, ("Upstream of Koocanusa Reservoir · From the upstream end of Koocanusa Reservoir up to the White River confluence", 63), _NAMED),
+    "x13p5_1010": (0, ("From the mouth up to the signs about 100 m downstream of the canyon", 1), _NAMED),
+    "x13p3_1010": (2, ("From the signs about 500 m upstream of the canyon up to the signs about 3.5 km upstream of the canyon", 4), _NAMED),
+    "x13p1_1010": (3, ("From the signs about 3.5 km upstream of the canyon up to the Crag Creek confluence", 15), _NAMED),
+    "x14p0_1010": (3, ("From the Hwy 37 bridge up to the top of the river", 29), _POND % "the pond lake:329234519" + ", 28 -> 29 sections"),
+    "x15p5_1010": (10, ("In Region 3 · From the fishing boundary signs 6500 m downstream of Boston Bar up to the CNR bridge about 1 km below "
+                        "the Thompson River", 4), _NAMED),
+    "x15p11_1010": (11, ("In Region 3 · From the CNR bridge about 1 km below the Thompson River up to the Thompson River confluence", 2), _NAMED),
+    "x15p1_1010": (23, ("In Region 5 · From the Williams Lake River confluence up to the Cottonwood River confluence", 29),
+                   "r-fe932c00c8d0: the side channel 355995847 (two pieces) and its pond lake:329101166 are a run of their own, store part "
+                   "25, with the same rules: 32 -> 29 + 3 sections"),
+    "x15p0_1010": (26, ("In Region 7 · From Region 5 boundary up to the top of the river (through 1 lake)", 118),
+                   _POND % "the pond lake:329385045" + ", 117 -> 118 sections; the side channel 355995847, listed below it, moves it from part 25 to 26"),
+    "x16p8_1010": (4, ("From the power line about 200 m upstream of the Quinsam River up to the John Hart Dam power station", 1),
+                   "T1179 (RULINGS E46, 27053a47d): the Campbell is closed below Elk Falls, from the power station up to the falls, so this open "
+                   "part ends at the power station; T1755 words the power line in full"),
+    "x18p4_1010": (2, ("From the CPR Bridge, Robson up to the line from the old Robson Ferry landing to the sign on the south bank", 2), _NAMED),
+    "x18p5_1010": (3, ("From the line from the old Robson Ferry landing to the sign on the south bank up to the Keenleyside Dam", 1), _NAMED),
+    "x18p0_1010": (7, ("From the Donald up to the Mud Lake (through 1 lake)", 130),
+                   "T1803 (owner 2026-12-23 'Yes, start it at Mud Lake'): the 10 km/h limit starts at Mud Lake, so the part above it (store part "
+                   "9) is its own; T1722: a side channel inside the Columbia National Wildlife Area is store part 8, closed; T1659: three "
+                   "ponds are the river: 127 -> 130 sections"),
+    "x19p1_1010": (5, ("Mainstem only · From the Exchamsiks River confluence up to the top of Hell's Gate", 63),
+                   _POND % "three ponds (lake:329350379, 329350986, 329351058)" + ", 60 -> 63 sections; T1806: the cut's label is shorter"),
+    "x22p0_1010": (2, ("Downstream of boundary signs 1,200m downstream of the Site C dam · From Clayhurst Eco Reserve boundary up to the "
+                       "boundary signs 1200 m downstream of Site C dam", 59), _POND % "two ponds (lake:329329420, 329329975)" + ", 57 -> 59 sections"),
+}
+for _sid, (_ix, _is, _why) in RECUT_110.items():
+    _was = PART_GROWN.get(_sid) or PART_RECOUNTED.pop(_sid, None) or (MOVED_WHY.get(_sid) if PART_MOVED.pop(_sid, None) is not None else None)
+    _was = _was[1] if isinstance(_was, tuple) else _was
+    PART_GROWN[_sid], PART_GROWN_IS[_sid] = (_ix, f"{_was}; then {_why}" if _was else _why), _is
+# T1800 (245166c14): Strathcona Dam's 100 m starts at the gates, where Upper Campbell Lake ends, so no river lies between them
+PART_GONE["x16p0_1010"] = (9, "T1800 (245166c14): Strathcona Dam stands where Upper Campbell Lake ends, so the golden part between the dam and "
+                              "the lake's outlet is no river now; the closed 100 m below the gates is store part 9")
+PART_MOVED["x16p7_1010"] = 9
+MOVED_WHY["x16p7_1010"] += ("; then T1179 (RULINGS E46): the closure below Elk Falls adds the open part from the falls to John Hart Lake, so they "
+                            "are 5 and 9")
+
+
 
 def golden_part(st):
     """(label or None, section count) of the golden state's part, from its `sub`."""
@@ -757,18 +809,30 @@ def main():
     half = a.unnamed // 2
     pick = [g[::max(1, len(g) // max(1, n))][:n] for g, n in ((streams, half), (rest, a.unnamed - half))]
 
+    AREA_CLOSURES = ("zp:superior_closures", "zp:national_park_reserves")
+
     def base_only(h: int) -> bool:
-        """The section's rule set has no tributary rows: its region's base alone (golden.ts `baseUnnamedStream`)."""
+        """The section's rule set is its region's base alone (golden.ts `baseUnnamedStream`): no tributary rule, and every rule
+        of its own a zone's (`z...`), never an area's (T1647, r-fe932c00c8d0: Alaksen National Wildlife Area's stream, closed
+        all year by the area's own rule, has no tributary rule either), nor the province's closure of its reserves and parks
+        (`AREA_CLOSURES`: they start with `z` too)."""
         (rs,) = s.con.execute("SELECT ruleset FROM akey WHERE akey = ?", (s.akey_of(h),)).fetchone()
         row = s.con.execute("SELECT j FROM ruleset WHERE set_id = ?", (rs,)).fetchone()
-        return row is not None and not s.val("ruleset", row[0]).get("trib")
+        if row is None:
+            return False
+        rules = s.val("ruleset", row[0])
+        entries = [s.val("rule", s.con.execute("SELECT j FROM rule WHERE rix = ?", (r,)).fetchone()[0])["entry_id"]
+                   for r in rules["reach"]]
+        return not rules.get("trib") and all(e.startswith("z") and e not in AREA_CLOSURES for e in entries)
     # (2026-10-27, r-8b43fb267199) the even sample can hold no stream on its region's base alone, which the edge_unnamed
     # fixture needs: then the first such stream of the pool takes the LAST stream slot (the first, 634, is the Harris
     # Creek tributary WaterScreen.unnamed.test.tsx taps)
     if pick[0] and not any(base_only(h) for h, _ in pick[0]):
         alt = next(((h, nm) for h, nm in streams if base_only(h) and (h, nm) not in pick[0]), None)
-        if alt is not None:
-            pick[0] = pick[0][:-1] + [alt]
+        if alt is None:
+            raise SystemExit("taps: the release's pool holds no unnamed stream on its region's base alone (golden.ts "
+                             "`baseUnnamedStream` needs one)")
+        pick[0] = pick[0][:-1] + [alt]
 
     def trib_closed(h: int) -> bool:
         """(T980) Closed all year by its tributary rules (WaterScreen.unnamed.test.tsx `tribClosedUnnamed`): every
@@ -785,11 +849,16 @@ def main():
     # (T980, r-fec3fab4c5aa) the even sample can hold no unnamed stream that a tributary rule closes all year, which
     # WaterScreen.unnamed.test.tsx taps (r-6258ffded676's sample held 844024; this one's 844054 is open part of the
     # year): then the first such stream of the pool takes the last stream slot that is not on its region's base alone
-    # (that one the edge_unnamed fixture needs). None in the pool is an error, never a sample without one.
+    # (that one the edge_unnamed fixture needs). (T1493, r-fe932c00c8d0) None in the pool: the release's first such
+    # stream (the wetlands' keys joined the unnamed range, 93,732 -> 342,547 handles, so the pool holds fewer streams;
+    # 875 pieces are closed so, 844 before). None in the release is an error, never a sample without one.
     if pick[0] and not any(trib_closed(h) for h, _ in pick[0]):
         alt = next(((h, nm) for h, nm in streams if trib_closed(h) and (h, nm) not in pick[0]), None)
         if alt is None:
-            raise SystemExit("taps: the unnamed pool holds no stream a tributary rule closes all year "
+            shut = {k for k, h in {akeys[h]: h for h in hs}.items() if trib_closed(h)}
+            alt = next(((h, nm) for h in hs if akeys[h] in shut and (nm := s.unnamed_name(h)).startswith("Unnamed stream")), None)
+        if alt is None:
+            raise SystemExit("taps: the release holds no unnamed stream a tributary rule closes all year "
                              "(WaterScreen.unnamed.test.tsx needs one)")
         slot = max(i for i, (h, _) in enumerate(pick[0]) if not base_only(h))
         pick[0] = pick[0][:slot] + [alt] + pick[0][slot + 1:]

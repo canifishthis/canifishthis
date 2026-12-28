@@ -46,9 +46,10 @@ it("7. states.json and taps.json are from one sync, and taps.json answers every 
   // (T1333, the 0.12.0 re-cut) one more GONE, the West Road's mouth x27p2 (T1399 / RULINGS Z17: it lies along the Region
   // 5 / 7A line, so it takes both regions' rules, 99 -> 117, merged into store part 0): 115 + 17 + 2; the live cut holds
   // until the release command re-cuts taps.json
-  const cut0120 = "x27p2_1010" in T.gone;
+  // (T1493, the 1.1.0 re-cut) one more GONE, x16p0_1010 (Strathcona Dam stands where Upper Campbell Lake ends, T1800): 114 + 18 + 2
+  const cut0120 = "x27p2_1010" in T.gone, cut110 = "x16p0_1010" in T.gone;
   expect([T.meta.golden, STATES.meta.version, ids.length, Object.keys(T.gone).length, Object.keys(T.tidal).length, Object.keys(STATES.states).length])
-    .toEqual(["d7b1ed353", "v38", ...(cut0120 ? [115, 17, 2, 134] : cut0100 ? [116, 16, 2, 134] : goneNow.length ? [118, 14, 2, 134] : [121, 11, 2, 134])]);
+    .toEqual(["d7b1ed353", "v38", ...(cut110 ? [114, 18, 2, 134] : cut0120 ? [115, 17, 2, 134] : cut0100 ? [116, 16, 2, 134] : goneNow.length ? [118, 14, 2, 134] : [121, 11, 2, 134])]);
   expect([...Object.keys(T.states), ...Object.keys(T.gone), ...Object.keys(T.tidal)].sort()).toEqual(Object.keys(STATES.states).sort());
 });
 

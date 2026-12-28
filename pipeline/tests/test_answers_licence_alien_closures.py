@@ -34,10 +34,11 @@ from pipeline.deliver.release import shards
 from pipeline.tests import under_test
 
 ALIEN = {"residency": ["non_resident_alien"], "guidance": ["non_guided"]}
-WHAT = "Angling closed to non-guided non-resident aliens"
-SKEENA = (f"{WHAT}, Jul 1-Dec 31, on Saturdays and Sundays — between the Shegunia River confluence and the Sedan Creek "
-          "confluence")
-LAKELSE = f"{WHAT}, all year — between Lakelse Lake and power line crossing"
+WHAT = "People from outside Canada may not fish here without a licensed guide"     # `labels.VISITORS_CLOSED` (T1885)
+SKEENA = ("People from outside Canada may not fish here on Saturdays and Sundays, Jul 1–Dec 31, without a licensed guide — "
+          "between the Shegunia River confluence and the Sedan Creek confluence")
+LAKELSE = ("People from outside Canada may not fish here all year without a licensed guide — between Lakelse Lake and "
+           "power line crossing")
 
 
 # 1 ---------------------------------------------------------------------------------------------------------------------
@@ -45,14 +46,17 @@ def test_the_line_says_all_year_where_no_date_is_printed_and_names_the_water_on_
     lakelse = {"what": WHAT, "where": "between Lakelse Lake and power line crossing"}
     assert L.alien_line(lakelse, None) == LAKELSE
     assert L.alien_says(L.alien_line(lakelse, None), "Lakelse River") == (
-        "Lakelse River and its tributaries: Angling closed to non-guided non-resident aliens, all year — between "
-        "Lakelse Lake and power line crossing")
+        "Lakelse River and its tributaries: People from outside Canada may not fish here all year without a licensed "
+        "guide — between Lakelse Lake and power line crossing")
     assert L.alien_line({"what": WHAT, "when": "on Saturdays and Sundays"}, {"weekdays": ["Saturday", "Sunday"]}) == (
-        "Angling closed to non-guided non-resident aliens, on Saturdays and Sundays, all year")
+        "People from outside Canada may not fish here on Saturdays and Sundays, all year, without a licensed guide")
     # a dated rule says its dates, never "all year"
     dated = {"what": WHAT, "when": "Sep 1-Oct 31"}
     assert L.alien_line(dated, {"dates": [{"from_month": 9, "from_day": 1, "to_month": 10, "to_day": 31}]}) == (
-        "Angling closed to non-guided non-resident aliens, Sep 1-Oct 31")
+        "People from outside Canada may not fish here, Sep 1–Oct 31, without a licensed guide")
+    assert L.alien_line({**dated, "when": "Sep 1-Oct 31, on Fridays and Saturdays and Sundays"}, {"dates": [{}]}) == (
+        "People from outside Canada may not fish here on Fridays, Saturdays and Sundays, Sep 1–Oct 31, without a "
+        "licensed guide")
     assert L.alien_says("x", None) == "x"
 
 
@@ -123,8 +127,8 @@ def test_each_rule_set_holds_its_own_closures_to_the_alien():
     assert L.alien_candidates(db) == L.alien_closures(db, everything) == {
         1: [{"rule": 2343, "of": None, "says": SKEENA}],
         2: [{"rule": 2257, "of": None, "says": LAKELSE}],
-        3: [{"rule": 2225, "of": None, "says": f"{WHAT}, on Saturdays, all year"},
-            {"rule": 2226, "of": None, "says": f"{WHAT}, on Sundays, all year"}],
+        3: [{"rule": 2225, "of": None, "says": "People from outside Canada may not fish here on Saturdays, all year, without a licensed guide"},
+            {"rule": 2226, "of": None, "says": "People from outside Canada may not fish here on Sundays, all year, without a licensed guide"}],
         4: [{"rule": 2257, "of": "Lakelse River", "says": f"Lakelse River and its tributaries: {LAKELSE}"}]}
 
 

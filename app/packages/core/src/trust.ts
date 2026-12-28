@@ -560,6 +560,23 @@ export interface BasinVote {
   years: number;
 }
 
+/** (T1857) Of the land measured inside the group, the share other gauges must hold before a dam's gauge steps back. */
+export const DAM_STEPS_BACK_SHARE = 0.2;
+
+/**
+ * (T1857, owner 2026-12-24, r29-far-1) WHO SPEAKS FOR THE GROUP, of its gauges that report now. Below a dam a gauge says what the
+ * dam lets out, and a big river's gauge outweighs every other: the Columbia at Birchbank painted all of Lower Arrow Lake "very high" while
+ * three of four of its rivers were low. So a dam's gauge steps back, but only where the others measure a fifth of the land inside the group
+ * that any of them measures: one small creek never decides for a whole group. A gauge with no record weighs nothing here either.
+ * On a release that does not know the land inside (`insideKm2` absent) every gauge speaks.
+ */
+export function whoSpeaks<T extends { readonly regulated?: boolean; readonly insideKm2?: number | null; readonly years: number }>(reporting: readonly T[]): readonly T[] {
+  const others = reporting.filter((g) => !g.regulated && recordFactor(g.years) > 0);
+  const land = (gs: readonly T[]) => gs.reduce((a, g) => a + (g.insideKm2 ?? 0), 0);
+  const all = land(reporting);
+  return others.length < reporting.length && all > 0 && land(others) >= DAM_STEPS_BACK_SHARE * all ? others : reporting;
+}
+
 /**
  * A watershed group's standing, from every gauge standing in it.
  *
@@ -639,6 +656,9 @@ export interface ForecastGauge {
   readonly areaKm2: number | null;
   /** its record in the quantity shown (`recordYears`) */
   readonly years: number;
+  /** (T1857) `whoSpeaks`' two facts */
+  readonly regulated?: boolean;
+  readonly insideKm2?: number | null;
   readonly readings: readonly (number | null)[];
   /** (T1299) its flow over the day before per day (index 0 unused; null: none). Flow only; absent: no move known */
   readonly moves?: readonly (number | null)[];
@@ -671,12 +691,17 @@ export interface GroupForecastDay {
  * COVERAGE of a day = the weight (catchment x record, the vote's own) of the gauges with a number for it / the weight of every
  * gauge with a number on ANY of these days. So a day that only a creek speaks for is pale while the big river's gauge speaks for
  * another day, Now included, and the week never see-saws because a gauge dropped out (Harrison, 2026-11-28).
+ *
+ * (T1857) Who speaks is told once, from the gauges reporting Now (`whoSpeaks`), and holds for every day, as on the map. A gauge
+ * that is silent now may still speak for a later day.
  */
-export function forecastGroup(gauges: readonly ForecastGauge[], last: number): GroupForecastDay[] {
+export function forecastGroup(all: readonly ForecastGauge[], last: number): GroupForecastDay[] {
   const reads = (g: ForecastGauge, d: number): number | null => {
     const v = g.readings[d];
     return typeof v === "number" && Number.isFinite(v) ? v : null;
   };
+  const speaks = new Set(whoSpeaks(all.filter((g) => reads(g, 0) !== null)));
+  const gauges = all.filter((g) => reads(g, 0) === null || speaks.has(g));
   const vote = (gs: readonly ForecastGauge[], d: number): number | null =>
     basinStanding(gs.flatMap((g) => { const p = reads(g, d); return p === null ? [] : [{ percentile: p, areaKm2: g.areaKm2, years: g.years }]; }));
   const days = Array.from({ length: last + 1 }, (_, d) => d);
@@ -685,7 +710,7 @@ export function forecastGroup(gauges: readonly ForecastGauge[], last: number): G
   // the vote's own weights, up to the common area total (a group that reports no catchment splits equally)
   const weight = (g: ForecastGauge): number =>
     (area > 0 ? Math.max(0, g.areaKm2 ?? 0) : 1) * recordFactor(g.years);
-  const all = speaking.reduce((a, g) => a + weight(g), 0);
+  const total = speaking.reduce((a, g) => a + weight(g), 0);
   // (T1299) the day's move: the voting gauges' moves, logs averaged under the vote's weights (a ratio is averaged as a log),
   // only when the gauges with a move hold `MOVE_SURE_COVER` of the voting weight
   const moveOf = (gs: readonly ForecastGauge[], d: number): number | null => {
@@ -706,7 +731,7 @@ export function forecastGroup(gauges: readonly ForecastGauge[], last: number): G
   return days.map((d) => {
     const present = speaking.filter((g) => reads(g, d) !== null);
     const percentile = vote(present, d);
-    return { day: d, percentile, cover: all > 0 ? present.reduce((a, g) => a + weight(g), 0) / all : 0,
+    return { day: d, percentile, cover: total > 0 ? present.reduce((a, g) => a + weight(g), 0) / total : 0,
              unweighed: present.length > 0 && percentile === null, move: d === 0 || percentile === null ? null : moveOf(present, d) };
   });
 }

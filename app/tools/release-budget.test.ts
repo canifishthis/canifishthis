@@ -152,7 +152,7 @@ describe("the pinned walk fetches what the budget prices", () => {
     expect(firsts.length).toBeGreaterThan(3);
     // (T347) + the observations feed; no SQLite file, no engine (the walkthrough's water and the address's store are
     // asked only when needed — the 2026-11-04 walk caught both on first paint)
-    for (const [k, files] of firsts) expect([k, files]).toEqual([k, ["feed:index", "feed:obs", "manifest", "mask", "paint"]]);
+    for (const [k, files] of firsts) expect([k, files]).toEqual([k, ["age-closed", "feed:index", "feed:obs", "manifest", "mask", "paint"]]);
   });
 
   // (T293) the web's Spots tab is the get-the-app notice: no spot to open there
@@ -186,9 +186,9 @@ function price(dir: string, files: readonly string[]): { bytes: number; files: s
 }
 
 const LIVE = liveRelease();
-/** (T1446) a release with keyed tiles ships `tile-keys`, which the web boot reads beside paint. */
-const AT_OPEN = LIVE && "tile-keys" in (JSON.parse(readFileSync(join(LIVE, "manifest.json"), "utf8")) as Manifest).files
-  ? ["tile-keys", "paint"] : ["paint"];
+/** (T1446) a release with keyed tiles ships `tile-keys`, which the web boot reads beside paint; (T2008) and one with `age-closed`, read with paint. */
+const LIVE_FILES = LIVE ? (JSON.parse(readFileSync(join(LIVE, "manifest.json"), "utf8")) as Manifest).files : {};
+const AT_OPEN = [...("tile-keys" in LIVE_FILES ? ["tile-keys"] : []), "paint", ...("age-closed" in LIVE_FILES ? ["age-closed"] : [])];
 const BASE = "https://r2.test/release/";
 const web: ReleasePlatform = {
   releaseOpener: () => nodeOpener(),

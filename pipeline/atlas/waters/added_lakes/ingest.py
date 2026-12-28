@@ -230,6 +230,21 @@ def lake_parts(lakes: list[dict]) -> dict[str, str]:
     return out
 
 
+def outlines(lakes: list[dict]) -> dict[str, str]:
+    """{added wbk: FWA wbk} for every feature that is a fuller OUTLINE of a lake FWA already has (`outline_of`)."""
+    return {l["wbk"]: str(o["wbk"]) for l in lakes if (o := l["props"].get("outline_of"))}
+
+
+def _as_the_fwa_lake(lakes: list[dict], lake_kind: dict) -> list[dict]:
+    """(T1754) The lakes with each `outline_of` one under its FWA lake's own key: the lake keeps its id, name and rules, and
+    its water is all of the authored outline. An outline of a lake this build does not know is refused."""
+    of = outlines(lakes)
+    unknown = sorted(f"{a} -> {w}" for a, w in of.items() if w not in lake_kind)
+    if unknown:
+        raise SystemExit(f"added_lakes.geojson: outline_of names no FWA lake of this build: {', '.join(unknown)}")
+    return [{**l, "wbk": of[l["wbk"]], "gnis_id": ""} if l["wbk"] in of else l for l in lakes]
+
+
 def merge(fids: list, lake_kind: dict, lake_names: dict, wbk_polys: dict,
           path: str | Path | None = None, lake_wsc: dict | None = None) -> dict:
     """Ingest the curated lakes into a build's inputs. Returns a report dict.
@@ -240,6 +255,8 @@ def merge(fids: list, lake_kind: dict, lake_names: dict, wbk_polys: dict,
     lakes = load(path)
     if not lakes:
         return {"lakes": 0, "claimed": {}}
+    fwa_lakes = set(outlines(lakes).values())
+    lakes = _as_the_fwa_lake(lakes, lake_kind)
     by_wbk = {l["wbk"]: l for l in lakes}
     if lake_wsc is not None:
         for l in lakes:
@@ -247,8 +264,9 @@ def merge(fids: list, lake_kind: dict, lake_names: dict, wbk_polys: dict,
             if parent and lake_wsc.get(parent):
                 lake_wsc[l["wbk"]] = lake_wsc[parent]
     for wbk, kind, name, poly in _shapes(lakes):
-        lake_kind[wbk] = kind
-        if name:
+        if wbk not in fwa_lakes:
+            lake_kind[wbk] = kind
+        if name and wbk not in fwa_lakes:
             # (name, gnis_id) PAIRS, the shape `get_lake_names` produces — the paired gnis is what
             # lets the lake node carry one (`lake_gnis` in build_stream_graph) and therefore what
             # lets a gnis-keyed name_variants entry or override resolve onto it. A bare string here

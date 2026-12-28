@@ -98,7 +98,8 @@ def test_every_banded_lake_has_a_facts_row_a_digitised_lake_s_from_its_slices(tm
                              "zip": None, "coverage": None, "title": "Free Lake", "draft_date": "1981-07-14",
                              "survey_year": 1981, "units": "metres",
                              "units_evidence": {"from": "digitised layer", "words": "CONTOUR_DEPTH_M, metres"},
-                             "two_lake_sheet": False, "accepted_as": None, "source": PC.FACTS_DIGITISED}
+                             "two_lake_sheet": False, "accepted_as": None, "source": PC.FACTS_DIGITISED,
+                             "shoal_pct": None, "shoal_why": "no line near 6 m"}
     # the split pair: each half its own deepest slice, both one key's two lakes
     assert [(rows[w]["deepest_m"], rows[w]["sheet"], rows[w]["two_lake_sheet"]) for w in ("wbk:1", "wbk:2")] == [
         (10.0, "digitised:60", True), (20.0, "digitised:60", True)]
@@ -109,7 +110,7 @@ def test_every_banded_lake_has_a_facts_row_a_digitised_lake_s_from_its_slices(tm
     doc = json.loads((d / "lake_facts.json").read_text())
     assert doc["schema"] == "bathy-lake-facts/1"
     assert {f"wbk:{r['wbk']}" for r in doc["lakes"] if r["contours"] > 0} == {b["wbk"] for b in bands}
-    assert LF._chart(rows["wbk:5"], d / "lake_facts.json") == LF.Chart(2000, 1981, LF.UNIT_METRES)
+    assert LF._chart(rows["wbk:5"], d / "lake_facts.json", LF.chart_year(rows["wbk:5"], {})[0]) == LF.Chart(2000, 1981, LF.UNIT_METRES)
 
 
 def test_a_band_with_no_facts_row_fails_the_producer(monkeypatch):
@@ -294,6 +295,20 @@ def test_a_ruled_line_is_recoded_by_position_and_every_other_arc_of_its_code_sta
     assert [c for c, _f, _p in got] == [-18.0, -18.0, -21.0, -21.0, -24.0]
     assert [p for _c, _f, p in got] == [p for _c, _f, p in arcs]                 # nothing moved
     assert P.recode_contours("00000002", arcs) == arcs                           # no ruling: unchanged
+
+
+def test_a_sheet_filed_on_another_scale_is_read_at_its_printed_levels(monkeypatch):
+    """T1686: the real ruling (Donnely Lake 00095401, printed 3 to 33 m, filed 58 to 641), sign kept, shapes untouched; a
+    level it does not name raises."""
+    levels = P.SHEET_LEVELS["00095401"]
+    assert list(levels.values()) == [3.0 * k for k in range(1, 12)]
+    assert all(abs(code - to * 3500 / 180) < 1 for code, to in levels.items())
+    monkeypatch.setitem(P.SHEET_LEVELS, "00000001", levels)
+    arcs = [(-58.0, "HA", [(0, 0), (1, 1)]), (0, "WA", [(0, 0), (9, 9)]), (641.0, "HA", [(2, 2), (3, 3)])]
+    assert P.recode_contours("00000001", arcs) == [(-3.0, "HA", arcs[0][2]), arcs[1], (33.0, "HA", arcs[2][2])]
+    assert P.recode_contours("00000002", arcs) == arcs
+    with pytest.raises(P.RecodeError, match=r"holds levels \[60.0\] its scale ruling does not name"):
+        P.recode_contours("00000001", [*arcs, (-60.0, "HA", [(4, 4), (5, 5)])])
 
 
 @pytest.mark.parametrize("rule, why", [

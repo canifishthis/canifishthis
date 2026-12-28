@@ -367,7 +367,7 @@ def match_row(index: int, row: dict, registry: dict[str, RegistryItem], name_ind
             # A curator looked and there is no correct registry item for this name in
             # this MU — a PLACEHOLDER, not a guess. It must not fall through to name
             # matching, because the name usually does resolve, just to the wrong water
-            # ("REDFERN LAKE" in MU 5-15 finds the 7-42 Redfern Lake). When the right
+            # ("REDFERN LAKE" in MU 5-15 found the 7-42 one until T1832). When the right
             # geometry appears, the row gains ids and this branch stops firing.
             return MatchResult(index, water, None, "unmatched",
                                note or "not_found: no registry item for this name",

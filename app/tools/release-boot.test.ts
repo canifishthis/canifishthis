@@ -22,7 +22,7 @@
  *                                        water in Region 5 then fetches regs-5 only. Without RELEASE_DIR it says so.
  */
 import { describe, expect, it, vi } from "vitest";
-import { megabytes, setFailureSink, UPDATE_WORDS } from "@app/core";
+import { ageClosedLabels, megabytes, setFailureSink, UPDATE_WORDS } from "@app/core";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -39,6 +39,7 @@ import { releaseMoved } from "../packages/data/src/update/service";
 import { releaseCache } from "../packages/data/src/release/drivers/cache.web";
 import { releaseSource } from "../packages/data/src/release/drivers/source.web";
 import { releaseStatus, statusOf } from "../packages/ui/src/release";
+import { ageClosedFixture } from "../packages/data/src/sql/drivers/releaseDir";
 import { fixtureRelease, namedRelease, nodeOpener, releaseFetch, type FixtureRelease } from "../conformance/src/fixtureRelease";
 
 const BASE = "https://r2.test/release/";
@@ -141,16 +142,24 @@ describe("web: a cold start is the manifest and paint, then each file on first n
     const older = JSON.parse(await (await at(`${BASE}manifest.json`)).text()) as Manifest;
     const move = <T extends { url: string }>(x: T): T => ({ ...x, url: `newer-${x.url}` });
     const newer = { ...older, data_release: "r-newer", files: Object.fromEntries(Object.entries(older.files).map(([k, v]) => [k, move(v!)])) } as Manifest;
-    let held = false;
+    // (T2008) the newer one also has the file the map's colours wait for, which the older one never had
+    const ages = ageClosedFixture().bin;
+    ages.set(Buffer.from(newer.files.paint!.section_handles!, "hex"), 5);
+    writeFileSync(join(b.dir, "age-closed.bin"), ages);
+    (newer.files as Record<string, unknown>)["age-closed"] = { url: `newer-${b.dir.split("/").pop()}/age-closed.bin`, bytes: ages.length, gz: ages.length, sha256: await sha256Hex(ages), format: "age-closed/1", section_handles: newer.files.paint!.section_handles };
+    let held = false, silent = false;
     const f = (async (u: RequestInfo | URL, i?: RequestInit) => {
-      if (held && String(u).endsWith("/manifest.json")) await new Promise(() => {});
+      if (silent || (held && String(u).endsWith("/manifest.json"))) await new Promise(() => {});
       return releaseFetch(BASE, b.dir, [])(String(u).replace("newer-", ""), i);
     }) as typeof fetch;
     const boot = () => bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: { ...web, releaseCache: async () => cache }, fetch: f, keptAfterMs: 5 });
     const one = await boot();
     held = true;
-    const staged = await one.stage(newer), two = await boot();
+    const staged = await one.stage(newer);
+    silent = true;   // nothing at all answers: everything the start needs was downloaded with the update
+    const two = await boot();
     expect([staged.kind, two.manifest.data_release, two.kept !== null]).toEqual(["staged", "r-newer", true]);
+    expect(ageClosedLabels((await two.loader.paint()).status, new Date(2026, 4, 10)).length).toBeGreaterThan(0);
   });
 
   it("(T1465) the web's boot is gated: a release asking for a newer app than this page is refused with the app-too-old words, and nothing is fetched past the manifest", async () => {
@@ -1302,9 +1311,10 @@ describe.skipIf(!LIVE || !existsSync(LIVE!))("the Vedder on the live release (Ti
     const b = await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "",
                                   platform: web, fetch: releaseFetch(BASE, LIVE!, log) });
     // (T1446) a release with keyed tiles ships `tile-keys`: the web boot reads it beside paint
-    const keyed = "tile-keys" in (JSON.parse(readFileSync(join(LIVE!, "manifest.json"), "utf8")) as Manifest).files;
-    const atOpen = keyed ? ["tile-keys", "paint"] : ["paint"];
-    expect(log.map((u) => u.split("/").pop()!.split("-")[0])).toEqual(["manifest.json", ...(keyed ? ["tile"] : []), "paint"]);
+    const files = (JSON.parse(readFileSync(join(LIVE!, "manifest.json"), "utf8")) as Manifest).files;
+    const keyed = "tile-keys" in files, aged = "age-closed" in files;   // (T2008) read with paint
+    const atOpen = [...(keyed ? ["tile-keys"] : []), "paint", ...(aged ? ["age-closed"] : [])];
+    expect(log.map((u) => u.split("/").pop()!.split("-")[0])).toEqual(["manifest.json", ...(keyed ? ["tile"] : []), "paint", ...(aged ? ["age"] : [])]);
     // through the source the Shell is handed (`Booted.source`): the read a water's page makes
     expect((await b.source.regulationKeys("gnis:3062" as ItemId)).length).toBeGreaterThan(0);
     expect(b.loader.opened()).toEqual([...atOpen, "core", "water", "regs-2"]);

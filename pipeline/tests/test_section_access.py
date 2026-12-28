@@ -224,6 +224,26 @@ def test_overlapping_reserves_count_once(tmp_path):
     assert db.execute("SELECT tier, permille FROM section_land WHERE sid = 8").fetchall() == [("reserve", 454)]
 
 
+def test_a_union_share_no_row_names_is_not_written(tmp_path):
+    """Stuart Lake in the 1.1.0 build: reserves each under half a permille of it, one permille together."""
+    tiles = tmp_path / "tiles"
+    lay = tiles / "layers"
+    lay.mkdir(parents=True)
+
+    def sq(x, w):
+        return [[[x, 49.0], [x + w, 49.0], [x + w, 50.0], [x, 50.0], [x, 49.0]]]
+    rows = {"no_access": [], "parcel": [],
+            "indigenous_land": [_feat("Polygon", sq(-130 + k, 0.0044), {"area_id": f"R{k}", "name": f"R{k}"}, "indigenous_land")
+                                for k in (1, 2, 3)],
+            "stream": [_feat("LineString", [[-130.0, 49.5], [-120.0, 49.5]], {"section_id": 1, "ord": 1}, "stream"),
+                       _feat("LineString", [[-129.0, 49.5], [-128.0, 49.5]], {"section_id": 2, "ord": 1}, "stream")]}
+    for name in ("no_access", "indigenous_land", "parcel", "stream", "lake", "wetland"):
+        (lay / f"{name}.geojsonl").write_text("".join(json.dumps(f) + "\n" for f in rows.get(name, [])))
+    _, got, _, _, land = A.measure(lay)
+    assert {(sid, pm) for sid, _a, pm in got} == {(2, 4)}
+    assert land == [(2, "reserve", 4)]                      # section 1: 3 x 0.44 permille, no row, so no union share
+
+
 def _nested(tmp: Path, *, x0: float = -129.9, x1: float = -129.6) -> Path:
     """Two no-access polygons far from the others, one nested in the other (OSM's "Slesse Creek Demolition Training
     Areas" inside "Slesse RTA"): the outer x -130..-129, the inner x `x0`..`x1`; section 8 runs x -129.85..-129.65 (wholly

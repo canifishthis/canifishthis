@@ -706,3 +706,32 @@ def test_mutation_without_the_graph_node_path_the_lake_stays_unnamed(monkeypatch
     monkeypatch.setattr(names, "_node_matches", lambda node, target, reach: False)
     node, _ref = _named_by_its_chart(_graph())
     assert node.display_name == "" and not node.name_tuples
+
+
+# ---------------------------------------------------------------------------------------------- T1910: a file that states the wrong unit
+
+def test_a_sheet_whose_file_states_the_wrong_unit_is_read_in_its_printed_charts(tmp_path, monkeypatch):
+    """Diana Lake 00302001: the vector file says DEPTHS IN METRES over the numbers its chart prints in feet (MAX. DEPTH 104')."""
+    env = _Env(tmp_path)
+    monkeypatch.setitem(P.UNITS_RULED, "00000001", {**P.UNITS_RULED["00302001"], "answers": "depths in metres"})
+    _zip(env.dir, "00000001.zip")
+    frozen, _rep = _freeze(env, [_row("00000001", "high")])
+    assert frozen["placings"][0]["units"] == "feet"
+    assert frozen["placings"][0]["units_evidence"] == P.UNITS_RULED["00302001"]["evidence"]
+    # a file that says other words is another file: the ruling does not answer it
+    monkeypatch.setitem(P.UNITS_RULED, "00000001", P.UNITS_RULED["00302001"])
+    with pytest.raises(ValueError, match="UNITS_RULED answers 'DEPTHS IN METRES', but the vector file says 'depths in metres'"):
+        _freeze(env, [_row("00000001", "high")])
+
+
+def test_the_frozen_units_are_the_ones_the_printed_charts_say():
+    """Read as the wrong unit, a lake is drawn 3.3 times too deep or too shallow. The list of charts was read from the PDFs, the
+    frozen units mostly from the vector files: two readings of one sheet."""
+    from pipeline.bathymetry import chart_list
+    cur = under_test.curated()
+    rows = {r["sheet"]: r for r in P.shipping(P.load(cur.bathymetry.placings))}
+    printed = {s: c["unit"] for s, c in chart_list.load(cur.bathymetry.charts)["charts"].items() if s in rows and c["unit"]}
+    assert len(printed) > 400
+    assert {s: (rows[s]["units"], u) for s, u in printed.items() if rows[s]["units"] != u} == {}
+    for s, ruled in P.UNITS_RULED.items():
+        assert (rows[s]["units"], rows[s]["units_evidence"]) == (ruled["unit"], ruled["evidence"])

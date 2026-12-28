@@ -1,10 +1,10 @@
 # T1660 — South Atnarko River: closed from Tenas Lake down to the Atnarko
 
-Status: OPEN — the owner said yes on 2026-12-22, not built.
+Status: IN PROGRESS — cause found and fixed 2026-12-23, waits for the data build.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1660 | South Atnarko River: closed from Tenas Lake down to the Atnarko | OPEN | — | cause found (below); the data fix, a test, the release build (no new atlas), the binding diff, a PR (W69 second review) |
+| T1660 | South Atnarko River: closed from Tenas Lake down to the Atnarko | IN PROGRESS | fix(T1660) | waits for the data build, the diffs and the Mac test |
 
 Release: this release
 Affects: data
@@ -44,8 +44,16 @@ Tried in memory on the live atlas with `build_reach`, against the live binding (
 | only the span changed | no change: the carve-out still takes it |
 | only the carve-out removed | +1,783 sections: closes the upper Atnarko and its creeks, which the book does not close |
 
-Do the first. Back up region-5.json before the edit (AGENTS 2). Keep the other three carve-outs. Worth adding with it: a diagnostic, or a
+Not built, worth adding with it: a diagnostic, or a
 check, when a carve-out removes a section its own rule's extents select and the carve-out does not name.
+
+## Built (2026-12-23)
+- The second span is now the South Atnarko's own, downstream of Tenas Lake, and the carve-out at the fork is gone: the upper Atnarko
+  stays out because the walk never climbs from a small stream into a larger one, so the real side channel around the fork (FWA line
+  360224408, not in the atlas today) would not open it either; a test draws that channel. The other three carve-outs stay. The rule's line now ends "downstream of Tenas Lake".
+- The cloud found the same cause on its own from the live release, before it saw the Mac's proof above, and built the same change.
+- A test over the whole corpus refuses a carve-out that names a cut its own rule's stretch uses.
+- `test_t1660_t1664_stop_at_the_lake.py`, with the old carve-out as the mutation. No new cut is needed.
 
 ## Done when
 - A test pins the South Atnarko closed all year below Tenas Lake and unchanged above it.

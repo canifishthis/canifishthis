@@ -1,10 +1,10 @@
 # T1656 — Creston Valley wildlife area: its bass and perch rule stops at the area's edge
 
-Status: OPEN — ruled by the owner on 2026-11-25, never built.
+Status: IN PROGRESS — built and in the 1.1.0 data (r-fe932c00c8d0), waits for the data pull request.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1656 | Creston Valley wildlife area: its bass and perch rule stops at the area's edge | OPEN | — | the clean cut as a proposal with before and after pictures, the atlas and release build, the binding diff, a PR (W69 second review) |
+| T1656 | Creston Valley wildlife area: its bass and perch rule stops at the area's edge | IN PROGRESS | fix(T1656) | the 1.1.0 data pull request |
 
 Release: this release
 Affects: data
@@ -40,5 +40,26 @@ Must stay as it is: the Kootenay River and Canal inside the area, which p.36 nam
 - The binding diff names only waters that touch this area.
 
 ## Owner
-- [ ] 2026-11-25 — The curated edit comes to you as a proposal, with before and after pictures of Goat River and Corn Creek, before it
-  merges (carried from T1199).
+- [x] 2026-11-25 — The curated edit comes to you as a proposal, with before and after pictures of Goat River and Corn Creek, before it
+  merges (carried from T1199). 2026-12-28, shown both waters before and after: "creston pictures look good."
+
+- [x] 2026-12-28 — Which of the three fixes left for 1.1.0 to build: "3 should be done" (3 = this one).
+
+- [x] 2026-12-28 — "Choose what a tiny creek half inside the Creston wildlife area shows": he picked "Treat it all as inside".
+
+## Built (2026-12-28)
+- The Mac's small build stopped at one creek (blue line 356515219, 0 to 159.3 m, G1): 45.8 m of it inside, 113.4 m outside. Under
+  200 m no cut leaves two pieces of 100 m, so the cutter closes it whole, 60.9 m of it past the band. His pick is one accepted row
+  of `area_edge_calls.json`, call `whole`: G1 accepts that one piece, by its two ends. No limit changed, and no cut.
+- `area_closures.json`: Creston has a def of its own, `cut: "clean"`, `kind: "wma"` (the area's id stays). The other areas stay uncut.
+- T1199's rule cuts it: the edge band and the floor, no `rejoin_m`. The plan's counts (66 new pieces) were for the older rule.
+- `lake_loops.py` asks an area's own id whether it is cut (`cut_area_ids`), and refuses a kind that holds both when it is not told.
+- Test: `test_t1656_creston_edge.py`.
+
+## On the Mac, before the long build
+- A small atlas build of the box round the area (`python -m pipeline.atlas.build --bbox ... --out ...`). The area-edge gate may stop
+  on a river that wiggles along the edge (its G6): the owner decides each such stretch (`waters/area_edge_calls.json`).
+- Pictures of Goat River and Corn Creek, before and after, for the owner. The Kootenay River and the Canal inside the area keep the
+  rule, and Duck Lake keeps bass 3 and perch 20.
+- A cut area's name on a part needs a look first: the answers step stops at each part it would name "inside" or "at" the area that is
+  not in `part.REVIEWED_INSIDE` (only the Old Kootenay River Channel is). List them from the small build, before the long one.

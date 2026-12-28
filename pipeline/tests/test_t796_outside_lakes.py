@@ -49,22 +49,23 @@ def test_a_lake_with_no_item_leaves_the_area_by_its_section_only():
 def _bundle(tmp_path):
     db = sqlite3.connect(":memory:")
     db.executescript("CREATE TABLE item (ord INTEGER, item_id TEXT, name TEXT, kind TEXT); CREATE TABLE item_section (ord INTEGER, sid INTEGER);"
-                     "CREATE TABLE entry (entry_id TEXT, extents TEXT, pages TEXT);"
-                     "CREATE TABLE rule (entry_id TEXT, rule_id TEXT, closure_grade TEXT, conditions TEXT);"
+                     "CREATE TABLE entry (entry_id TEXT, extents TEXT, pages TEXT, authority TEXT);"
+                     "CREATE TABLE rule (entry_id TEXT, rule_id TEXT, type TEXT, verbatim TEXT, closure_grade TEXT, conditions TEXT, "
+                     "when_ TEXT, take INTEGER, may_target INTEGER);"
                      "CREATE TABLE section_note (sid INTEGER PRIMARY KEY, note TEXT NOT NULL);")
     db.executemany("INSERT INTO item VALUES (?, ?, ?, ?)", [(1, "wbk:329529449", "Cold Fish Lake", "lake"),
                                                          (2, "gnis:20010", "Cormier Creek", "stream")])
     db.executemany("INSERT INTO item_section VALUES (?, ?)", [(1, 1804040), (2, 739996), (2, 1912509)])
-    db.execute("INSERT INTO entry VALUES ('zp:superior_closures', ?, '[9]')",
+    db.execute("INSERT INTO entry VALUES ('zp:superior_closures', ?, '[9]', NULL)",
                (json.dumps([{"op": "within", "area_kind": "national_parks"},
                             {"op": "within", "area_kind": "ecological_reserves"}]),))
-    db.execute("INSERT INTO entry VALUES ('r6:somewhere', ?, '[55]')",
+    db.execute("INSERT INTO entry VALUES ('r6:somewhere', ?, '[55]', NULL)",
                (json.dumps([{"op": "within", "area_kind": "ecological_reserves"}]),))
-    db.execute("INSERT INTO rule VALUES ('zp:superior_closures', 'superior_closures.r3', 'full', NULL)")
-    db.execute("INSERT INTO rule VALUES ('r6:somewhere', 'somewhere.r1', NULL, NULL)")   # no closure: not its page
+    db.execute("INSERT INTO rule VALUES ('zp:superior_closures', 'superior_closures.r3', 'retention_limit', 'No Fishing', 'full', NULL, NULL, NULL, NULL)")
+    db.execute("INSERT INTO rule VALUES ('r6:somewhere', 'somewhere.r1', 'bait_restriction', 'Bait ban', NULL, NULL, NULL, NULL, NULL)")   # no closure: not its page
     # a closure whose extent is on the RULE (the Chilkoot row's): its page counts
-    db.execute("INSERT INTO entry VALUES ('r6:dease', '[]', '[50]')")
-    db.execute("INSERT INTO rule VALUES ('r6:dease', 'dease.r1', 'full', ?)", (json.dumps({"extents": [
+    db.execute("INSERT INTO entry VALUES ('r6:dease', '[]', '[50]', NULL)")
+    db.execute("INSERT INTO rule VALUES ('r6:dease', 'dease.r1', 'retention_limit', 'No Fishing', 'full', ?, NULL, NULL, NULL)", (json.dumps({"extents": [
         {"op": "within", "area_id": "area:ecological_reserves:blue_dease_rivers_ecological_reserve"}]}),))
     layers = tmp_path / "layers"
     layers.mkdir()
@@ -89,6 +90,26 @@ def test_each_lake_taken_out_carries_one_note_written_here(tmp_path):
     assert dict(db.execute("SELECT sid, note FROM section_note")) == got
 
 
+def test_a_water_outside_an_area_another_authority_rules_names_that_authority(tmp_path):
+    """(T1722) No book page rules a National Wildlife Area: the note names the regulation, never the Synopsis, and says
+    where the rule holds: 39% of Vaseux Lake's shore is inside, so "does not apply here" would be false. MUTATION: drop `others` and Vaseux Lake's note cites the Synopsis."""
+    db, layers = _bundle(tmp_path)
+    (layers / "park.geojsonl").write_text("".join(json.dumps({"type": "Feature", "properties": p}) + "\n" for p in (
+        {"area_id": "Open Marsh", "name": "Open Marsh", "kind": "wildlife"},
+        {"area_id": "Shut Marsh", "name": "Shut Marsh", "kind": "wildlife_closed"})))
+    for slug, when, fam in (("open_marsh", '{"hours": 1}', "wa_open"), ("shut_marsh", None, "wa_shut")):
+        db.execute("INSERT INTO entry VALUES (?, '[]', '[]', ?)", (slug, json.dumps({"instrument": "Wildlife Rules"})))
+        db.execute("INSERT INTO rule VALUES (?, 'r1', NULL, NULL, NULL, ?, ?, 0, 0)", (slug, json.dumps(
+            {"extents": [{"op": "within", "area_id": f"area:{fam}:{slug}"}]}), when))
+    defs = [{"id": "wa_open", "tile_layer": "park", "tile_kind": "wildlife", "outside_items": {"open_marsh": ["wbk:329529449"]}},
+            {"id": "wa_shut", "tile_layer": "park", "tile_kind": "wildlife_closed",
+             "outside_items": {"shut_marsh": ["lake:329638447"]}}]
+    assert N.write(db, defs, layers, {"lake:329638447": 1912509}) == {
+        1804040: "Partly in Open Marsh. That part and its shore have their own fishing rules (Wildlife Rules).",
+        1912509: "The pond on Cormier Creek here is partly in Shut Marsh. That part and its shore are closed to fishing "
+                 "(Wildlife Rules)."}
+
+
 def test_a_listed_water_the_bundle_does_not_hold_stops_the_build(tmp_path):
     """Never a silent missing note: a listed lake with no section, or an area no tile names, stops the build."""
     db, layers = _bundle(tmp_path)
@@ -108,7 +129,9 @@ def test_the_curated_lakes_are_the_owners_nine():
     nine = {"wbk:329529449", "lake:329531505", "lake:329165788", "lake:329167166", "lake:329167101",
             "lake:328981611", "lake:329381384", "lake:329261118", "lake:329638447"}
     assert nine <= listed
-    assert listed - nine == {"wbk:329083511"}, "only Kennedy Lake (Pacific Rim, RULINGS Z11) besides the nine"
+    # Kennedy Lake (Pacific Rim, RULINGS Z11), and (T1722, Z10) four waters the National Wildlife Areas only reach into:
+    # two Columbia ponds (4% and 33% inside), one at Marshall-Stevenson (21%), and Vaseux Lake (0.4 of 279 ha)
+    assert listed - nine == {"wbk:329083511", "lake:329094013", "lake:329093929", "lake:329467832", "wbk:329459123"}
     assert not any(i.startswith("gnis:") for i in listed)
 
 

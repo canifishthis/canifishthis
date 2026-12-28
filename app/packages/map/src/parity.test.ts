@@ -396,9 +396,9 @@ describe("the style adapter (platform-free: one implementation, tested for what 
     const at = (id: string) => ids.indexOf(id);
     // under the stream line (its colour on top), over the lakes; each ring over its own polygons' last layer (the lake's
     // is its shoreline, drawn over the boundaries since T83)
-    // (T213) with the gear marks between: the stream's edges over the casing (and T887's keep casing under them), the lake's rings under the selection ring
+    // (T213) with the gear marks between: the stream's edges over the casing (and T887's keep casing under them), the lake's rings under the selection ring; (T2008) and the red stripes and border under those
     expect([at(SELECTION_CASING) === at("stream") - 4, at(SELECTION_CASING) > at("lake__edge"),
-            at(SELECTION_RINGS.lake) === at("lake__edge") + 3, at(SELECTION_RINGS.wetland) === at("wetland_flowing") + 1])
+            at(SELECTION_RINGS.lake) === at("lake__edge") + 5, at(SELECTION_RINGS.wetland) === at("wetland_flowing") + 1])
       .toEqual([true, true, true, true]);
     const layer = (id: string) => style.layers.find((l: { id: string }) => l.id === id) as unknown as
       { type: string; "source-layer": string; paint: Record<string, unknown> };

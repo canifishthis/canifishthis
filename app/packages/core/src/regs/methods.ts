@@ -66,6 +66,7 @@ export function wayChips(g: GearAnswer, ctx: GearCtx & { readonly species: Speci
     const bits: string[] = [];
     if (x.not_for) bits.push(METHODS.NOT_FOR(tgtTxt(x.not_for, ctx.species)));
     if (x.for) bits.push(METHODS.FOR(tgtTxt(x.for, ctx.species)));
+    if (x.not_here) bits.push(METHODS.NOT_HERE(tgtTxt(x.not_here, ctx.species)));
     for (const e of x.while ?? []) {
       const c = clauseOf(ctx.rules, e.clause);
       if (!c) continue;

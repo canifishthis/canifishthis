@@ -55,10 +55,10 @@ UP = {"op": "upstream_of", "splits": ["c"]}
 CARRIED = {"R", "G", "G_trib"}
 
 
-def _bind(world, ext, owned):
+def _bind(world, ext, owned, **rule):
     g, reg = world
     b, d = build_reach(ENTRY, {"rule_id": "main.r1", "verbatim": "No Fishing from G Creek downstream",
-                               "extents": [ext]}, reg, g, owned=owned)
+                               "extents": [ext], **rule}, reg, g, owned=owned)
     return set(b.sections), [x.payload for x in d if x.kind == "confluence_cut"]
 
 
@@ -72,9 +72,17 @@ def test_the_water_that_brings_the_named_creek_is_the_joining_water(world):
         ("R River", False, 3, "it carries the named water, 20 m from the cut")]
 
 
-def test_a_bringer_with_no_row_goes_with_the_cut_on_both_sides(world):
-    """The same water with no row of its own goes with the cut — taken by the stretch above the cut too."""
-    up, diags = _bind(world, UP, {})
+def test_a_bringer_with_no_row_is_only_the_end_of_the_rule(world):
+    """The same water with no row of its own is only the end of the closure (T1752, P5): kept out of both stretches."""
+    for ext in (UP, DOWN):
+        got, diags = _bind(world, ext, {})
+        assert not got & CARRIED
+        assert (diags[0]["only_the_end"], diags[0]["kept_out"], diags[0]["water"]) == (True, 3, "R River")
+
+
+def test_a_bringer_with_no_row_goes_with_a_class_boundary_on_both_sides(world):
+    """A licensing record at that cut takes it — by the stretch above the cut too (`joining water`, RULINGS T9)."""
+    up, diags = _bind(world, UP, {}, type="designation")
     assert CARRIED <= up
     assert diags[0]["with_cut"] is True and diags[0]["water"] == "R River"
 

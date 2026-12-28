@@ -35,7 +35,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from pipeline.regs.parsing.catalogue import CatalogueEntry, squash, RuleType, label, \
-    licensing_label
+    licensing_label, time_left_off
 from pipeline.regs.parsing.catalogue_parts.gear_omission import gear_omissions
 from pipeline.regs.parsing.catalogue_parts.walk import (describe, iter_extents, iter_item_refs,
                                                         ref_key, scoped_items)
@@ -525,6 +525,10 @@ def dates_off_their_line(entry: CatalogueEntry) -> list[str]:
     return out
 
 
+#: a rule's own id written into words: "(r4x)", "white_sturgeon_licence.r4x"
+_RULE_ID_SAID = re.compile(r"\b(?:\w+\.)?r\d+[a-z]?\b")
+
+
 def post_model_checks(entry: CatalogueEntry) -> list[tuple[list, str]]:
     """THE GATE AFTER THE MODEL: what `CatalogueEntry` cannot see from one field, run on a
     validated entry. Returns `(path, message)` pairs, `path` in the entry's own JSON keys
@@ -581,6 +585,29 @@ def post_model_checks(entry: CatalogueEntry) -> list[tuple[list, str]]:
         if rule.within and rule.within not in idx:
             out.append((["rules", i, "within"],
                         f"{rule.rule_id}: within={rule.within!r} names no rule in this entry"))
+
+        # (T1676, r5-mutate-5) THE DAY, WEEKDAY OR HOURS ITS SENTENCE PRINTS. The model knows a season as "July 1-Aug 31" only
+        time = time_left_off(rule)
+        if time:
+            out.append((["rules", i, "when"],
+                        f"{rule.rule_id}: its sentence prints {time!r} but it has no `when` — an absent `when` is ALL YEAR; "
+                        f"give it the printed day, weekday or hours"))
+
+        # (T1676, r3-words-2) A PLACE IS WORDS: `extent_text` is printed in the rule's title, and "(r4x)" there is our own id
+        rid = _RULE_ID_SAID.search(rule.extent_text or "")
+        if rid:
+            out.append((["rules", i, "extent_text"],
+                        f"{rule.rule_id}: extent_text holds the rule id {rid.group(0)!r}, and an angler reads it in the "
+                        f"title ({rule.extent_text[:70]!r})"))
+
+        # (T1676, r5-mutate-3) A DAILY COUNT OF BIG FISH ONLY IS A CLAUSE. "No more than 2 kokanee over 30 cm" alone read as
+        # the lake's whole quota: keep 2, and release every smaller one, where the book means 2 of the region's 15
+        if rule.take and not rule.within and rule.clock.value == "daily" and rule.lengths \
+                and all(b.min_cm is not None and b.take is None for b in rule.lengths):
+            out.append((["rules", i, "lengths"],
+                        f"{rule.rule_id}: a daily {rule.take} that names only fish of {rule.lengths[0].min_cm:g} cm and "
+                        f"over. If it is a clause of a larger quota, say which (`within`); if smaller fish must go back, "
+                        f"add their size with take 0. A clause of the REGION's quota has no form yet: ask the owner."))
 
         if not label(rule).strip():
             out.append((["rules", i], f"{rule.rule_id}: generates an empty label"))

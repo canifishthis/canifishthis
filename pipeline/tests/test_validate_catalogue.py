@@ -73,6 +73,33 @@ def test_a_sub_limit_larger_than_its_parent_is_refused():
     assert errors == [] or all("cannot exceed" not in e for e in errors)
 
 
+BIG_KOKANEE = "No more than 2 kokanee over 30 cm"
+
+
+def test_a_daily_count_of_big_fish_alone_is_refused():
+    """r5-mutate-3: alone, it read "keep 2 a day, and put back every kokanee under 30 cm"; the book means 2 of the region's
+    15 may be big. Said as a quota whose small fish go back, or as a clause of the row's own quota, it passes."""
+    big = _quota(verbatim=BIG_KOKANEE, species=["KO"], take=2, lengths=[{"min_cm": 30}])
+    _, errors = _gated(_entry([big], regs=BIG_KOKANEE), BIG_KOKANEE)
+    assert [e for e in errors if "names only fish of 30 cm and over" in e], errors
+    floor = {**big, "verbatim": "Kokanee daily quota = 2 (none under 30 cm)",
+             "lengths": [{"min_cm": 30}, {"max_cm": 30, "take": 0}]}
+    assert _gated(_entry([floor], regs=floor["verbatim"]), floor["verbatim"])[1] == []
+    row = f"Kokanee daily quota = 5. {BIG_KOKANEE}"
+    clause = [_quota(verbatim="Kokanee daily quota = 5", species=["KO"], take=5), {**big, "rule_id": "t.r2", "within": "t.r1"}]
+    assert _gated(_entry(clause, regs=row), row)[1] == []
+
+
+@pytest.mark.parametrize("place, bad", [("every non-tidal water; lifted on the licensed Fraser watershed (r4x)", "r4x"),
+                                        ("as white_sturgeon_licence.r4x says", "white_sturgeon_licence.r4x"),
+                                        ("every non-tidal water outside the licensed Fraser watershed", None)])
+def test_a_place_in_words_never_holds_a_rule_id(place, bad):
+    """r3-words-2: the sturgeon closure's title ended in "(r4x)"."""
+    _, errors = _gated(_entry([_quota(extent_text=place)]), SOURCE)
+    assert [e for e in errors if "extent_text holds the rule id" in e] == ([e for e in errors if repr(bad) in e] if bad else [])
+    assert bool(errors) is bool(bad)
+
+
 def test_within_must_name_a_rule_in_the_same_entry():
     _, errors = _gated(_entry([_quota(within="nope.r9")]), SOURCE)
     assert any("names no rule in this entry" in e for e in errors)
@@ -300,7 +327,7 @@ def test_the_post_model_gate_addresses_each_refusal_to_its_field():
     paths = {tuple(p) for p, _ in got}
     assert ("rules", 0, "take") in paths and ("rules", 0, "lengths", 0, "min_cm") in paths
     _, errors = _gated(e, SOURCE)
-    assert [m for _, m in got] == [x for x in errors if "does not appear" in x]
+    assert [m for _, m in got] == [x for x in errors if "does not appear" in x or "names only fish of" in x]
 
 
 def test_no_catalogue_rule_names_a_split_parent():
@@ -481,7 +508,7 @@ def test_every_curated_entry_passes_the_ingest_gate():
         errors = [x for x in errors if not x.startswith("ADVISORY")]
         if errors:
             refused[e["entry_id"]] = errors
-    assert (len(entries), refused) == (1515, {})   # 1525 - 10: the zone daily-quota merge (2026-10-26)
+    assert (len(entries), refused) == (1516, {})   # 1525 - 10 (the zone daily-quota merge, 2026-10-26) + 1 (Bessette Creek, December 2026 copy, T1179)
 
 
 @pytest.mark.parametrize("lift,target,mine,theirs", [

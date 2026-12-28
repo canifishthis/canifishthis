@@ -117,7 +117,7 @@ def render() -> str:
 // THE WATER FACTS CONTRACT (T1332): the release file, its byte layout's constants, the enumerations, and
 // every table's columns with how a stored integer becomes its value (`apply`: div, add, or sig2 the drainage code).
 
-/** {{release file: its format}} (schema.RELEASE_FILES; one file since the owner's 2026-11-30 call). */
+/** {{release file: its format}} (schema.RELEASE_FILES; one file since the owner's 2026-11-30 call, and T1939's `water-parks`). */
 export const WATER_FACTS_FILES = {json.dumps({f: v[0] for f, v in S.RELEASE_FILES.items()}, indent=2)} as const;
 export type WaterFactsFile = keyof typeof WATER_FACTS_FILES;
 

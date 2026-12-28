@@ -8,6 +8,7 @@ import { colour } from "./chrome";
 import { hatchImage } from "./hatch";
 import { hereImage } from "./here-mark";
 import { pillImage } from "./pill";
+import { AGE_HATCH, AGE_WEAVE } from "./paint";
 import { STYLE_META } from "./style";
 import { OBSTACLE_IMAGE_PREFIX, obstacleIconImage, obstacleImageId } from "./obstacle-icons";
 import { HERE_IMAGE } from "./trace-overlay";
@@ -44,6 +45,8 @@ export function generatedImages(theme: string, access = true): GeneratedImage[] 
   for (const [layerId, w] of Object.entries(STYLE_META.patterns ?? {}))
     out.push({ id: `${layerId}-hatch`,
                ...hatchImage(colour(theme, w.token), w.ground, w.stripe, w.darken, w.spacing, w.weight, w.cross) });
+  // (T2008) AND THE STRIPES of a lake closed to most anglers 16 and over
+  out.push({ id: AGE_HATCH, ...hatchImage(colour(theme, "color.status.closed"), 0, 1, 0, AGE_WEAVE.spacing, AGE_WEAVE.weight) });
   // AND THE "YOU ARE HERE" PIN of the route overlay — the accent on this theme's paper.
   out.push({ id: HERE_IMAGE, ...hereImage(colour(theme, "color.ui.accent"), colour(theme, "color.outside")) });
   // AND THE FISH OBSTACLES' ICONS (T173): one per type, neutral ink in a paper halo (`obstacle-icons.ts`)

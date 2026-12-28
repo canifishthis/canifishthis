@@ -692,11 +692,13 @@ WIDENING_PONDS_ARE_THE_RIVER = True
 #: (owner 2026-11-13, Gagnon Creek: "Mouth is still Williston"; the 58 ha unnamed lake behind the embankment stays a
 #: lake of its own) THE OWNER'S POND CALLS: `waters/pond_calls.json` names unnamed polygons the owner keeps as lakes, so
 #: the widening fold leaves them (listed, "owner: its own lake"). Hand-written only.
+#: (T1659, owner 2026-12-22, "Yes, build them") AND THE PONDS HE CALLED THE RIVER: `call: "river"` with the `item` it belongs to,
+#: for a pond the fold's own test never takes (a side channel enters it); `fold_river_calls`.
 POND_CALLS_FORMAT = "pond_calls/1"
 
 
-def load_pond_calls(path=None) -> frozenset[str]:
-    """{`lake:<wbk>`} of every pond the owner kept as a lake of its own. A missing or malformed file RAISES."""
+def _pond_rows(path=None) -> list[dict]:
+    """Every row of the owner's pond calls, checked. A missing or malformed file RAISES."""
     import json
     from pathlib import Path
     from pipeline.common.curated import CURATED
@@ -704,13 +706,27 @@ def load_pond_calls(path=None) -> frozenset[str]:
     doc = json.loads(p.read_text(encoding="utf-8"))
     if not isinstance(doc, dict) or doc.get("format") != POND_CALLS_FORMAT or not isinstance(doc.get("ponds"), list):
         raise ValueError(f"{p}: not a {POND_CALLS_FORMAT} file (a dict with `format` and a `ponds` list)")
-    out = set()
+    seen: set[str] = set()
     for i, r in enumerate(doc["ponds"]):
-        w = str((r or {}).get("wbk") or "")
-        if not w.isdigit() or (r or {}).get("call") != "lake" or not (r or {}).get("owner"):
-            raise ValueError(f"{p}: ponds[{i}] needs a numeric `wbk`, `call: \"lake\"` and the owner's words (`owner`)")
-        out.add(f"lake:{w}")
-    return frozenset(out)
+        w, call = str((r or {}).get("wbk") or ""), (r or {}).get("call")
+        if not w.isdigit() or call not in ("lake", "river") or not (r or {}).get("owner"):
+            raise ValueError(f"{p}: ponds[{i}] needs a numeric `wbk`, `call: \"lake\"` or `\"river\"` and the owner's words (`owner`)")
+        if (call == "river") != bool(r.get("item")):
+            raise ValueError(f"{p}: ponds[{i}] ({w}): a `river` call names the `item` the pond belongs to, a `lake` call names none")
+        if w in seen:
+            raise ValueError(f"{p}: ponds[{i}]: pond {w} is called twice")
+        seen.add(w)
+    return doc["ponds"]
+
+
+def load_pond_calls(path=None) -> frozenset[str]:
+    """{`lake:<wbk>`} of every pond the owner kept as a lake of its own. A missing or malformed file RAISES."""
+    return frozenset(f"lake:{r['wbk']}" for r in _pond_rows(path) if r["call"] == "lake")
+
+
+def load_river_calls(path=None) -> dict[str, str]:
+    """{`lake:<wbk>`: item id} of every pond the owner called the river (T1659). A missing or malformed file RAISES."""
+    return {f"lake:{r['wbk']}": str(r["item"]) for r in _pond_rows(path) if r["call"] == "river"}
 
 
 def fold_widening_ponds(registry: dict[str, RegistryItem], graph, report: dict | None = None, *,
@@ -791,6 +807,69 @@ def fold_widening_ponds(registry: dict[str, RegistryItem], graph, report: dict |
     if bad:
         raise ValueError(f"fold_widening_ponds: {len(bad)} not-fishing polygon(s) held by a water item "
                          f"(T152: none is an item): {bad[:10]}")
+    return out
+
+
+def fold_river_calls(registry: dict[str, RegistryItem], graph, calls: dict[str, str], report: dict | None = None, *,
+                     subset: bool = False) -> dict[str, RegistryItem]:
+    """THE PONDS THE OWNER CALLED THE RIVER (T1659; T679 D1, "yes, river for both"): each joins the stream item its call names, as a
+    widening pond does (`fold_widening_ponds`, which runs first), so every rule on that river holds on it. For the ponds
+    that test never takes: a side channel enters them, or their creek has only a found name. Returns a NEW dict.
+
+    A call that cannot be done as he said STOPS THE BUILD, every such pond named at once: the pond or the river is not in
+    this build, the pond has a name or another water holds it, it is not fishing water, or it does not touch the river.
+    LEFT AND LISTED, as the widening fold leaves it: `cut on its edge` (folding would drop a boundary a cut stands on).
+    (T1253) `subset`: a small build (--bbox / --gnis) has only the waters inside its box, so a call whose pond or river it
+    does not have is outside it, not a mistake: listed (`outside`), not done."""
+    rep = report if report is not None else {}
+    from pipeline.atlas.graph import widenings as _widen
+    nodes = graph.nodes
+    owner = {s: iid for iid, it in sorted(registry.items()) if it.kind in _WATER for s in it.section_ids}
+    bad: list[str] = []
+    already: list[str] = []
+    outside: list[str] = []
+    held: list[dict] = []
+    by_item: dict[str, list[str]] = defaultdict(list)
+    for p, iid in sorted(calls.items()):
+        it = registry.get(iid)
+        if subset and (it is None or p not in nodes):
+            outside.append(p)
+            continue
+        if it is None or it.kind != "stream":
+            bad.append(f"{p}: {iid} is not a stream in this build")
+            continue
+        if p not in nodes:
+            bad.append(f"{p}: no such pond in this build")
+            continue
+        if owner.get(p) == iid:
+            already.append(p)
+            continue
+        near = ({graph.edges[e].from_node for e in graph.up_adj.get(p, ())}
+                | {graph.edges[e].to_node for e in graph.down_adj.get(p, ())})
+        why = (f"{owner[p]} holds it" if p in owner else "it has a name of its own" if not _widen.unnamed(graph, p)
+               else "not fishing water (T152)" if getattr(nodes[p], "not_fishing", "")
+               else f"it does not touch {iid} ({it.name})" if not near & set(it.section_ids) else "")
+        if why:
+            bad.append(f"{p}: {why}")
+            continue
+        aliases = sorted(a for b in it.boundaries if b.kind == "lake" and b.wbk == nodes[p].wbk for a in b.aliases)
+        if aliases:
+            held.append({"pond": p, "why": "cut on its edge", "items": [iid], "aliases": aliases})
+            continue
+        by_item[iid].append(p)
+    if bad:
+        raise ValueError(f"fold_river_calls: {len(bad)} pond(s) the owner called the river cannot join it "
+                         f"(waters/pond_calls.json): {'; '.join(bad)}")
+    out = dict(registry)
+    for iid, ponds in sorted(by_item.items()):
+        it, wbks = out[iid], {nodes[p].wbk for p in ponds}
+        out[iid] = replace(it, section_ids=it.section_ids + tuple(ponds),
+                           ref_ids=tuple(sorted(set(it.ref_ids) | {f"wbk:{w}" for w in wbks})),
+                           boundaries=tuple(b for b in it.boundaries if not (b.kind == "lake" and b.wbk in wbks)))
+    rep.update(folded=[{"id": i, "name": out[i].name, "ponds": ps} for i, ps in sorted(by_item.items())],
+               already=already, held=held, outside=outside,
+               counts={"ponds": sum(map(len, by_item.values())), "already": len(already), "held": len(held),
+                       "outside": len(outside)})
     return out
 
 

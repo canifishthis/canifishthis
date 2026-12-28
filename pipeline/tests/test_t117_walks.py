@@ -247,6 +247,8 @@ UP_ADJ_READERS = {
         "T179 (1991e487): a polygon's neighbours, one level — the fold's rule 1/2 read before split placement",
     ("pipeline/atlas/registry/flowing.py", "fold_confirmed_sloughs"):
         "T322: the streams entering a confirmed slough run, one level — through / one side / unnamed",
+    ("pipeline/atlas/registry/flowing.py", "fold_river_calls"):
+        "T1659: whether a pond the owner called the river touches that river, one level — binds nothing",
     # placement on a cut's own line (AGENTS 11: by measure, never a flow walk)
     # (T230, 7322da366) in-season pick-points: the named tributaries meeting a water's own stem, one level
     ("pipeline/regs/inseason/points.py", "points"): "a stem's named confluences, one level (in-season pick-points)",

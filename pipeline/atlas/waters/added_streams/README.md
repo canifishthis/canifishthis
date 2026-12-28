@@ -98,7 +98,7 @@ name label on it (a `duplicate` name variant). Only a named, real city stream wi
 minted (`build_dataset.addable`: unnamed, "(Unnamed)", drainage-typed and drainage-named pieces are not).
 A re-freeze keeps every blk it can (`_keep_previous_blks`: same source, name and src_id), since splits,
 overrides and gauge matches name them. A side channel the owner names (`SIDE_CHANNELS`, today Northrop
-Channel from the Stave River) carries edge type 1350 and an `intake`; `pipeline/tests/test_northrop_side_channel.py` pins it.
+Channel and Ruskin Channel, both from the Stave River) carries edge type 1350 and an `intake`; `pipeline/tests/test_northrop_side_channel.py` pins it.
 
 The artifact's keys: `streams` (blk, wsc, name, `segments` with under-lake `wbk`, `connector`, order,
 magnitude, receiver, `base_measure`), `fwa_exclude` (WSC prefixes to drop), `name_variants` (`added`,

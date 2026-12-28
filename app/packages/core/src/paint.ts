@@ -32,7 +32,8 @@ export interface PanelMember {
   /** (T296) Its route to the section crosses a lake (`Contribution.throughLake`); false on paint/4. */
   lake: boolean;
 }
-export interface BasinMember { basin: string; station: string; areaKm2: number | null; years: RecordYears }
+/** (T1857) `regulated`: a dam governs its water; `insideKm2`: its land that lies in this group. A release cut before them has neither. */
+export interface BasinMember { basin: string; station: string; areaKm2: number | null; years: RecordYears; regulated: boolean; insideKm2: number | null }
 
 export interface Paint {
   /** The day's status index, carrying this paint's no-access table as `access`. */
@@ -161,8 +162,10 @@ export function* paintSteps(bytes: Uint8Array, expectHandles: string | null, exp
     const basin = utf8(r.bytes(r.u16()));
     const si = r.uv(), has = r.uv();
     const areaKm2 = has ? r.f64() : null;
+    // (T1857) the flag's upper bits: a dam's gauge, and tenths of a km² inside the group; 1 alone is a release before them
+    const regulated = (has >> 1 & 1) === 1, insideKm2 = has > 1 ? Math.floor(has / 4) / 10 : null;
     const discharge = r.uv(), level = r.uv();
-    basins.push({ basin, station: stations[si] ?? r.fail(`station ${si}`), areaKm2, years: { discharge, level } });
+    basins.push({ basin, station: stations[si] ?? r.fail(`station ${si}`), areaKm2, years: { discharge, level }, regulated, insideKm2 });
   }
   yield;
   const rows = readAccess(r);

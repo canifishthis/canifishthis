@@ -5,7 +5,7 @@
   short       every tier but the total, as a clause with no origin clause ("under this river’s rule") and a lower-case
               start (the "of those, Up to" capital, ~1,878 waters, is gone); a size tier's without its number
   within/fish a water's own tier inside the share or beside it ("total"), its fish in short ("hatchery rainbow")
-  size words  ONE fish across the group, not one per species: "Only 1 of all your trout and char may be over 50 cm (20 in)
+  size words  ONE fish across the group, not one per species: "Only 1 of all your trout and char may be over 50 cm (19.7 in)
               — not 1 per species. 2 if one of them is a hatchery steelhead."
 
 Pinned: nothing the bar can say sums above water_max; mutations move water_max with the tree.
@@ -44,7 +44,7 @@ def test_water_max_on_the_real_shapes():
 
 def _ints(s: str):
     # the numbers a pin line counts fish by (not a size's cm / in)
-    return [int(x) for x in re.findall(r"\b(\d+)\b(?! cm| in\))", s)]
+    return [int(x) for x in re.findall(r"(?<![\d.])(\d+)(?![\d.])(?! cm| in\))", s)]
 
 
 @pytest.mark.parametrize("water,md", WATERS)
@@ -101,12 +101,12 @@ def test_an_own_tier_holding_every_fish_says_of_them():
 
 def test_the_size_words_are_one_fish_across_the_group():
     size = next(t for t, _p in walk(_g("vedder")["tree"]) if t["node"] == "tier" and t["tier"] == "size")
-    assert size["says"] == ("Only 1 of all your trout and char may be over 50 cm (20 in) — not 1 per species. "
+    assert size["says"] == ("Only 1 of all your trout and char may be over 50 cm (19.7 in) — not 1 per species. "
                             "2 if one of them is a hatchery steelhead.")
-    assert size["short"] == "may be over 50 cm (20 in) — 2 if one is a hatchery steelhead"
+    assert size["short"] == "may be over 50 cm (19.7 in) — 2 if one is a hatchery steelhead"
     lake = next(t for t, _p in walk(_g("lake")["tree"]) if t["node"] == "tier" and t["tier"] == "size")
-    assert lake["says"] == "Only 1 of all your trout and char may be over 50 cm (20 in) — not 1 per species."
-    assert lake["short"] == "may be over 50 cm (20 in)"        # no steelhead clause where none applies
+    assert lake["says"] == "Only 1 of all your trout and char may be over 50 cm (19.7 in) — not 1 per species."
+    assert lake["short"] == "may be over 50 cm (19.7 in)"        # no steelhead clause where none applies
 
 
 @pytest.mark.parametrize("water,md", WATERS)

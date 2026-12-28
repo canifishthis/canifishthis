@@ -198,7 +198,9 @@ BASELINE_FILES = ("report.json", "rule_section.jsonl.gz", "rule_unresolved.jsonl
                   "dfo_salmon.jsonl.gz", "dfo_salmon_diagnostic.jsonl", "rule_diagnostic.jsonl", "tidal.jsonl",
                   "outside_bc.jsonl",
                   # reach-1: where steelhead water, a "may need" licence and every licensing record stand
-                  "steelhead_presence.jsonl", "licensing_carried.jsonl", "licensing_placement.jsonl")
+                  "steelhead_presence.jsonl", "licensing_carried.jsonl", "licensing_placement.jsonl",
+                  # T1876: the sections classified by the law's words
+                  "licensing_by_law.jsonl")
 #: min free memory % for heavy.sh to start the build (AGENTS 18, scripts/heavy.sh)
 HEAVY_MIN_FREE = 50
 STAGES = ("preflight", "baseline", "build", "checks", "follows", "promote", "staging")

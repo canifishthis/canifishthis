@@ -104,9 +104,9 @@ def test_rule_kind_bands_and_plain_match_the_page(page):
             t104 += 1
             want = dict(want, plain=f"{want['plain'][:-1]}, {when_words(w, 'plain')}.")
         if want["plain"] and X.size_shape(x.get("lengths"))["slot"] and got["plain"] != want["plain"]:
-            # T103 (one `size_shape`): the page read a no-keep slot as a floor AND a ceiling — "90 cm (35 in) or
-            # longer, none over 60 cm (24 in)", a size nobody can meet; the slot is said as the title says it
-            m = re.search(r"(\d+) cm \(\d+ in\) or longer, none over (\d+) cm", want["plain"])
+            # T103 (one `size_shape`): the page read a no-keep slot as a floor AND a ceiling — "90 cm (35.4 in) or
+            # longer, none over 60 cm (23.6 in)", a size nobody can meet; the slot is said as the title says it
+            m = re.search(r"(\d+) cm \([\d.]+ in\) or longer, none over (\d+) cm", want["plain"])
             assert m and int(m[2]) < int(m[1]), want["plain"]
             t103 += 1
             want = dict(want, plain=got["plain"])
@@ -119,6 +119,9 @@ def test_rule_kind_bands_and_plain_match_the_page(page):
                 (got["plain"], want["plain"])
             q63 += 1
             want = dict(want, plain=got["plain"])
+        if x.get("period") == "annual" and x.get("origin") and want["plain"]:
+            # T1675 (answers-3): the page's sentence left out "hatchery", which the book prints for the yearly 10
+            want = dict(want, plain=want["plain"].replace(" steelhead", f" {x['origin']} steelhead"))
         if got != want:
             bad.append((k, got, want))
     assert not bad, bad[:3]
@@ -190,7 +193,7 @@ def test_plain_says_place_origin_size_and_dates():
          "origin": "hatchery", "lengths": [{"max_cm": 30, "take": 0}],
          "when": {"dates": [{"from_month": 5, "from_day": 1, "to_month": 10, "to_day": 31}]}}
     assert X.plain(x) == ("In streams, keep up to 2 trout and char a day, all kinds together, "
-                          "30 cm (12 in) or longer, hatchery only, May 1–Oct 31.")
+                          "30 cm (11.8 in) or longer, hatchery only, May 1–Oct 31.")
     assert X.plain(dict(x, take=0)) == \
         "In streams, release every hatchery trout and char, May 1–Oct 31."
     shut = {"type": "retention_limit", "species": ["ALL_GAME_FISH"], "take": 0, "may_target": 0}

@@ -220,7 +220,7 @@ def guide_entries(d: dict) -> dict:
                        "the regulations, on the waters it matches, in the region those "
                        "waters lie in ('MARA LAKE — See Shuswap Lake in Region 3': Shuswap "
                        "Lake's row covers Mara Lake). Where the target does not cover the "
-                       "pointer's water (Panther Lake, Bighorn Creek, Nation River, the Arrow "
+                       "pointer's water (Panther Lake, Nation River, the Arrow "
                        "Lakes rows) that water carries only what else binds it — a gap in "
                        "the target's reach, never something the pointer supplies. "
                        "`unresolved` (no `entry_ids`) is a pointer that names no row — show "
@@ -675,7 +675,9 @@ def guide_exempts(d: dict) -> dict:
                    "`when_targeting`, `while` or `when` lifts that rule outright. One with any "
                    "of them lifts it only for those anglers, or only on those days — the rule stays in force for everyone "
                    "else, and since the angler is unknown the lift is a condition beside it, "
-                   "never a removal. A lift is never wider than its lifter. A lift whose place "
+                   "never a removal. A lift is never wider than its lifter. A lift a region prints "
+                   "for its lakes lifts nothing on a lake that also lies in a region that does not "
+                   "print it (`ladder.two_regions`). A lift whose place "
                    "cannot be drawn is not applied, and a rule never lifts itself. Some lifts "
                    "are not printed as exemptions but DERIVED at build (`basis`): a water row "
                    "naming a fish its region closes lifts that closure for that fish (see "
@@ -1110,7 +1112,7 @@ def guide_gotchas(d: dict) -> dict:
                     "rivers, Quesnel Lake likewise.) Only those lifts carry a warning: show "
                     "`exempts[].caution.says` beside the lifter wherever the lift is shown, and "
                     "never drop it because the lift itself applied. A row printing its own "
-                    "sizes (Gwillim Lake's 'none under 40 cm or over 60 cm', Kitimat's hatchery "
+                    "sizes (Bennett Lake's 'only 1 over 90 cm', Kitimat's hatchery "
                     "steelhead '>50 cm') or no size at all (Jewel Lake's 'Brook trout daily "
                     "quota = 20') overrides the clause with no warning.",
             "key_on": "rules[*].fields.exempts[*].caution.kind == 'size_clause_override'",

@@ -22,8 +22,9 @@ export function useWaterFacts(source: WaterSource, ord: number | null): Async<Wa
   }, `waterfacts:${sourceKey(source)}:${ord}`, ord !== null);
 }
 
-/** (T1658) An item's facts; `whole`: they are the WHOLE lake's (its own item and name), and the item is a part of it. */
-export type ItemFacts = WaterFactsOf & { readonly whole?: { readonly item: ItemId; readonly name: string } };
+/** (T1658) An item's facts; `whole`: they are the WHOLE lake's (its own item and name), and the item is a part of it.
+ *  (T1869) `outsideKm`: the km of the river below the B.C. border, when its mouth is outside B.C. */
+export type ItemFacts = WaterFactsOf & { readonly whole?: { readonly item: ItemId; readonly name: string }; readonly outsideKm?: number };
 
 /**
  * (T1332) THE FACTS OF A WATER BY ITS ITEM: the release's ord of `item` (`store.itemOrd`), then `useWaterFacts`'s read. No
@@ -40,6 +41,8 @@ export function useItemFacts(source: WaterSource, store: RegsStore | null, item:
     const f = ord === null ? null : await source.waterFacts();
     if (f === null || ord === null || !store) return null;
     const whole = await store.wholeWater(ord);
-    return whole ? { ...f.of(whole.ord), whole: { item: whole.item as ItemId, name: whole.name } } : f.of(ord);
+    if (whole) return { ...f.of(whole.ord), whole: { item: whole.item as ItemId, name: whole.name } };
+    const outsideKm = await store.kmOutsideBc(ord);
+    return outsideKm !== null ? { ...f.of(ord), outsideKm } : f.of(ord);
   }, `itemfacts:${sourceKey(source)}:${item}:${store ? "store" : "none"}${retry ? `#${retry}` : ""}`, item !== null);
 }

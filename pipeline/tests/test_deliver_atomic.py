@@ -22,7 +22,7 @@ WRITES = {"bundle": ["bundle.sqlite", "continuations_held.json"],   # (8f69a2f4c
           "answers": ["ui-rules-answers.json"], "card_check": ["card-check.json"],
           "store": ["regs.sqlite"], "lake_facts": ["lake-facts.bin"],
           # (T1332) the water facts file, into the staging directory (--out-dir)
-          "water_facts": ["water-facts.bin"], "release": []}
+          "water_facts": ["water-facts.bin", "water-parks.bin"], "release": []}
 #: what a run keeps: everything but the regs store, which is the release's input only (P20, T61 2.4)
 KEPT = [f for fs in WRITES.values() for f in fs if f != "regs.sqlite"]
 
@@ -35,6 +35,8 @@ def _fake_steps(monkeypatch, fail_at=None, vintage_ok=True):
         ran.append(name)
         if name == fail_at:
             raise subprocess.CalledProcessError(1, args)
+        if name in ("lake_facts", "water_facts"):   # (T1930) both read the same tile set's placed depth lines, never the default's unsaid
+            assert "--tiles" in args, args
         if name == "release":                       # a folder, under --out-root
             # (T1269) the lake facts the chain's lake_facts step wrote ride into the release (shipped as `lake-facts`)
             assert args[args.index("--lake-facts") + 1].endswith("lake-facts.bin"), args

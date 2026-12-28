@@ -69,7 +69,9 @@ describe("<WaterScreen> regulations", () => {
     expect(screen.getByTestId("keep-tab").textContent).toMatch(/p\.22/);
     // (#63 review) only what the drawn page cites — p.21 was a rule of the every-source sheet only, never on this screen —
     // and the water's own row (p.22) marked as such (owner: "Page 9 is not the water body page")
-    expect(screen.getByTestId("regs-sources").textContent).toBe("SourceB.C. Synopsis p.9 ↗p.22 (this water) ↗All sources ›");
+    // (T1179) the entry that closes the ecological reserve here (`zp:superior_closures`) covers p.9 and p.10 of the December 2026 book:
+    // reserves on p.9, national parks on p.10; its pages are the entry's, not each rule's
+    expect(screen.getByTestId("regs-sources").textContent).toBe("SourceB.C. Synopsis p.9 ↗p.10 ↗p.22 (this water) ↗All sources ›");
     expect([...screen.getByTestId("regs-content").children].map((e) => e.getAttribute("data-testid")))
       .toEqual(["keep-tab", "regs-legal", "regs-all-sources"]);
   }, 30_000);

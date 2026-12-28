@@ -3,8 +3,8 @@
  * legend's "only" honoured, every colour a theme token (none undefined in any theme).
  */
 import { describe, expect, it } from "vitest";
-import type { SalmonFacts } from "@app/core";
-import { NO_CIRCLES, SALMON_CIRCLE_TOKENS, salmonCircleLayers, salmonCirclesData } from "./salmon-circles";
+import type { SalmonFacts, StatusIndex } from "@app/core";
+import { CLOSED_PART_STATUS, CLOSED_PART_TOKEN, closedAreasData, NO_CIRCLES, SALMON_CIRCLE_TOKENS, salmonCircleLayers, salmonCirclesData } from "./salmon-circles";
 import { STYLE_META } from "./style";
 
 const RING: [number, number][] = [[-126.28, 55.15], [-126.27, 55.15], [-126.27, 55.16], [-126.28, 55.15]];
@@ -45,6 +45,40 @@ describe("the closed-area circles on the map (T812)", () => {
       const fill = layers[0]!.paint["fill-color"] as unknown[];
       expect(fill).toContain(t["color.salmon.closed"]);
       expect(fill.some((x) => x === undefined)).toBe(false);
+    }
+  });
+});
+
+/** (T1801, owner 2026-12-23, answer A: "solid red, only on closed days") the closed part of a lake, on the Standard map only */
+describe("the closed parts of lakes on the Standard map (T1801)", () => {
+  const parts = { parts: { "seton": { g: RING, d: [[92, 152]] as [number, number][], i: "wbk:1" } } };
+  const on = (m: number, d: number, only: "closed" | "own" | null = null) => ({ index: {} as StatusIndex, day: new Date(2026, m, d), only });
+  const salmon = { facts, day: DAY };
+
+  it("draws the part on its closed days, on the Standard map, and nothing on another day or map", () => {
+    expect(closedAreasData({ salmon, parts, status: on(3, 1) }, "profile").features).toEqual([
+      { type: "Feature", properties: { id: "seton", status: CLOSED_PART_STATUS }, geometry: { type: "Polygon", coordinates: [RING] } }]);
+    expect(closedAreasData({ salmon, parts, status: on(5, 1) }, "profile")).toEqual(NO_CIRCLES);
+    for (const mode of ["standing", "runs", undefined]) expect(closedAreasData({ salmon, parts, status: on(3, 1) }, mode)).toEqual(NO_CIRCLES);
+    // the Salmon view keeps its own circles, and never shows the part
+    expect(closedAreasData({ salmon, parts, status: on(3, 1) }, "salmon")).toEqual(salmonCirclesData(salmon, "salmon"));
+  });
+
+  it("follows the legend's one class, and needs the status day", () => {
+    expect(closedAreasData({ salmon, parts, status: on(3, 1, "closed") }, "profile").features).toHaveLength(1);
+    expect(closedAreasData({ salmon, parts, status: on(3, 1, "own") }, "profile")).toEqual(NO_CIRCLES);
+    expect(closedAreasData({ salmon, parts, status: null }, "profile")).toEqual(NO_CIRCLES);
+    expect(closedAreasData({ salmon, parts: null, status: on(3, 1) }, "profile")).toEqual(NO_CIRCLES);
+  });
+
+  it("wears the Standard map's closed colour in every theme, with no casing", () => {
+    for (const theme of Object.keys(STYLE_META.themes)) {
+      const red = (STYLE_META.themes[theme] as Record<string, string>)[CLOSED_PART_TOKEN];
+      const [fill, casing, edge] = salmonCircleLayers(theme).map((l) => l.paint);
+      const of = (x: unknown) => (x as unknown[])[(x as unknown[]).indexOf(CLOSED_PART_STATUS) + 1];
+      expect(red, theme).toBeTruthy();
+      expect([of(fill!["fill-color"]), of(edge!["line-color"]), casing!["line-opacity"]], theme)
+        .toEqual([red, red, ["match", ["get", "status"], CLOSED_PART_STATUS, 0, 1]]);
     }
   });
 });

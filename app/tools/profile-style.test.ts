@@ -110,8 +110,9 @@ describe("the profile colour mode", () => {
         // stream's lit and closed sections over it), and T887's keep casing (`stream-salmon-casing`, off outside `salmon`), and T1029's one-bank cue (its two halves
         // `stream-bank-r`/`-l` and their closed cues `stream-bank-cue-r`/`-l`: painted with the stream since the cue reads
         // the salmon day; opacity 0 on Standard), and its gear edges outside the stretch (`stream-gear-fly-bank` /
-        // `-bait-bank`, owner 2026-11-25 "A: cues above the stripe") — all validated with the real paint
-        expect(patched, theme).toBe(theme === "dark" ? 31 : 30);
+        // `-bait-bank`, owner 2026-11-25 "A: cues above the stripe"), and T2008's red
+        // stripes on a water closed to an age (`lake-age-stripes`, `lake-age-edge`, `stream-age`) — all validated with the real paint
+        expect(patched, theme).toBe(theme === "dark" ? 34 : 33);
         for (const e of validateStyleMin(style as never)) problems.push(`${theme}: ${e.message}`);
       }
     expect(problems).toEqual([]);

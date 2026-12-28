@@ -26,7 +26,7 @@
  * @app/ui) all ask it. `section_gauge` (`gaugeForSection`) is NOT a speaker: it stays the reach-to-station match record
  * (the trace), and the sheet once quoted its station for 54,386 sections the map left uncoloured.
  */
-import { basinStanding, donorCounted, forecastGroup, recordYears, type BasinVote, type ForecastGauge, type GroupForecastDay,
+import { basinStanding, donorCounted, whoSpeaks, forecastGroup, recordYears, type BasinVote, type ForecastGauge, type GroupForecastDay,
          type Horizon } from "@app/core";
 import { answerFrom, dayMove, panelStanding, reading, turnedByPast, type Asked, type Quantity } from "./panel";
 import type { BasinMember, Panel, PanelMember, SectionId, StationId } from "./index";
@@ -210,11 +210,16 @@ export function basinStandings(basins: ReadonlyMap<string, readonly BasinMember[
   const out = new Map<string, number>();
   if (!idx) return out;
   for (const [basin, members] of basins) {
+    // (T1857) who speaks is told from the gauges reporting now, on every day alike (as `forecastGroup`)
+    const gauges = members.map((m) => ({ ...m, years: recordYears(m.years, quantity) }));
+    const now = gauges.filter((m) => typeof reading(idx.stations[m.station as string], quantity, 0) === "number");
+    const speaks = new Set(whoSpeaks(now));
     const at = (h: Asked): number | null => {
       const votes: BasinVote[] = [];
-      for (const m of members) {
+      for (const m of gauges) {
+        if (!speaks.has(m) && now.includes(m)) continue;
         const r = reading(idx.stations[m.station as string], quantity, h);
-        if (typeof r === "number") votes.push({ percentile: r, areaKm2: m.areaKm2, years: recordYears(m.years, quantity) });
+        if (typeof r === "number") votes.push({ percentile: r, areaKm2: m.areaKm2, years: m.years });
       }
       return basinStanding(votes);
     };
@@ -323,7 +328,7 @@ export function basinForecastDays(members: readonly BasinMember[], idx: FeedInde
                                   last: number): GroupForecastDay[] | null {
   if (!idx) return null;                         // the feed is not here: the row says so (`offline`), never an empty group
   const gauges = members.map((m): ForecastGauge => ({
-    areaKm2: m.areaKm2, years: recordYears(m.years, quantity),
+    areaKm2: m.areaKm2, years: recordYears(m.years, quantity), regulated: m.regulated, insideKm2: m.insideKm2,
     readings: Array.from({ length: last + 1 }, (_, d) => reading(idx.stations[m.station as string], quantity, d as Horizon)),
     moves: Array.from({ length: last + 1 }, (_, d) => dayMove(idx.stations[m.station as string], quantity, d)),
   }));

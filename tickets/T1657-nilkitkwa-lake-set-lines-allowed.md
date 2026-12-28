@@ -1,10 +1,10 @@
 # T1657 — Nilkitkwa Lake: set lines are allowed, as the book and the ruling say
 
-Status: OPEN — ruled on 2026-10-07 (RULINGS G4), not built into the answer.
+Status: IN PROGRESS — built with T1675 (r3-gear-2); waits for its PR and the data build.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1657 | Nilkitkwa Lake: set lines are allowed, as the book and the ruling say | OPEN | — | the fix below, the release build, the answers diff, a PR (W69 second review: it changes an angler answer) |
+| T1657 | Nilkitkwa Lake: set lines are allowed, as the book and the ruling say | IN PROGRESS | — | T1675’s PR, the release build, the answers diff |
 
 Release: this release
 Affects: data
@@ -34,4 +34,4 @@ Same file as T1653 (lakes in two regions): build them together, one after the ot
 ## Done when
 - A test pins the answer, not only the stored rule: set lines allowed on Nilkitkwa Lake, dead fin fish while set lining, and no
   other bait.
-- The answers diff shows only this lake.
+- The answers diff shows only this lake (beside T1675’s own changes, its table).

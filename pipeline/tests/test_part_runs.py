@@ -14,6 +14,7 @@ cannot be read is refused.
 from __future__ import annotations
 
 import copy
+import json
 import sqlite3
 from collections import defaultdict
 from pathlib import Path
@@ -490,8 +491,8 @@ def test_elk_release_reaches_alternate_down_the_river(doc):
     ("no runs", lambda p: p.update({"runs": []}), "no runs"),
 ])
 def test_the_run_checks_catch_a_broken_run(doc, name, mutate, expect):
-    item = FRASER          # its top part: four runs through three lakes (T517: a part is one connected run)
-    part = next(i for i, p in enumerate(doc["waters"][item]["parts"]) if len(p["runs"]) >= 3)
+    item = FRASER          # its top part: runs through lakes (T517: a part is one connected run); two since the 1.1.0 build
+    part = max(i for i, p in enumerate(doc["waters"][item]["parts"]) if len(p["runs"]) >= 2)
     # the water and every water its ends name (a `lake_inlet:<water>` / `confluence:<water>` end names a water of the
     # file). (T1414) T1399 cut the Fraser at Mary Ann Creek (the 14.7 km on to Spuzzum Creek is in Regions 2 and 3
     # now): its first `confluence:` end, so the waters a confluence end names come along, as the lakes do
@@ -560,14 +561,14 @@ def _designations(doc):
 @pytest.mark.needs_bundle
 def test_every_designation_says_its_period(doc):
     D = _designations(doc)
-    assert len(D) == 74
+    assert len(D) == 75            # (T1876) McKinley Creek below its lake has its own, 74 before
     assert export_checks.period_problems(doc) == []
     kinds = defaultdict(list)
     for i, x in D.items():
         kinds[x["period"]["kind"]].append(i)
     assert sorted(kinds["when_open"]) == WHEN_OPEN
     assert sorted(kinds["all_year"]) == sorted(ALL_YEAR)
-    assert len(kinds["dates"]) == 74 - len(WHEN_OPEN) - len(ALL_YEAR)
+    assert len(kinds["dates"]) == 75 - len(WHEN_OPEN) - len(ALL_YEAR)
 
 
 @pytest.mark.needs_bundle
@@ -615,6 +616,20 @@ DATED = {"classified": "II", "when": {"dates": [{"from_month": 9, "from_day": 1,
 def test_a_period_that_cannot_be_read_is_refused(fields, verbatim, match):
     with pytest.raises(SystemExit, match=match):
         export_read.designation_period("r9:x#x", fields, verbatim, {"when": "Sep 1-Apr 30"})
+
+
+def test_every_designation_of_the_corpus_has_a_period_the_export_can_read():
+    """T1876: McKinley Creek's dates stand in the law's words alone, and the export stopped on it. Every designation is
+    asked here, with no bundle."""
+    asked = {}
+    for path in sorted(under_test.curated().regulations.synopsis.glob("region-*.json")):
+        for e in json.loads(path.read_text(encoding="utf-8"))["entries"]:
+            for d in e.get("licensing") or ():
+                if d["kind"] == "designation":
+                    rid = f"{e['entry_id']}#{d['id']}"
+                    asked[rid] = export_read.designation_period(rid, d, d["verbatim"], {})["kind"]
+    assert asked["r5:mckinley_creek@5-2#mckinley_creek"] == "dates"
+    assert set(asked.values()) == {"dates", "all_year", "when_open"}
 
 
 @pytest.mark.needs_bundle

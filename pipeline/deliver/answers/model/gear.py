@@ -71,6 +71,9 @@ class Way(Model):
     why: Optional[StrictStr] = None
     not_for: Optional[Tuple[StrictStr, ...]] = None
     for_: Optional[Tuple[StrictStr, ...]] = Field(default=None, alias="for")
+    #: (T1874) fish the province allows this way for, that must go back or are closed here today: "not for burbot here".
+    #: Optional within gear 12: an app before it says neither "burbot allowed" nor this
+    not_here: Optional[Tuple[StrictStr, ...]] = Field(default=None, min_length=1)
     while_: Optional[Tuple[Circumstance, ...]] = Field(default=None, alias="while")
     conduct: Optional[Tuple[StrictStr, ...]] = None
     while_rules: Optional[Tuple[RuleIx, ...]] = None
@@ -83,10 +86,10 @@ class Way(Model):
     @model_validator(mode="after")
     def _what_it_prints_is_cited(self):
         """(T1096) A way's printed condition names its rule: the build refuses one the Source line could not open."""
-        prints = bool(self.not_for or self.for_ or self.while_ or self.conduct or self.while_rules or self.devices)
+        prints = bool(self.not_for or self.for_ or self.not_here or self.while_ or self.conduct or self.while_rules or self.devices)
         if prints != (self.cites is not None):
-            raise ValueError("`cites` is set <=> the way prints a condition (not_for, for, while, conduct, "
-                             "while_rules, devices)")
+            raise ValueError("`cites` is set <=> the way prints a condition (not_for, for, not_here, while, "
+                             "conduct, while_rules, devices)")
         if self.cites is not None:
             named = [c.clause[0] for c in self.while_ or ()] + list(self.while_rules or ()) + \
                 [b[0] for d in (self.devices or {}).values() for b in d.by]

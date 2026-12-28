@@ -1,5 +1,6 @@
 {
  "visit | first paint": [
+  "age-closed",
   "feed:index",
   "feed:obs",
   "manifest",
@@ -19,6 +20,7 @@
   "water-shared"
  ],
  "tap named | first paint": [
+  "age-closed",
   "feed:index",
   "feed:obs",
   "manifest",
@@ -34,6 +36,7 @@
   "water-shared"
  ],
  "tap unnamed | first paint": [
+  "age-closed",
   "feed:index",
   "feed:obs",
   "manifest",
@@ -51,6 +54,7 @@
   "water-shared"
  ],
  "conditions | first paint": [
+  "age-closed",
   "feed:index",
   "feed:obs",
   "manifest",
@@ -63,6 +67,7 @@
   "flow-small"
  ],
  "spot | first paint": [
+  "age-closed",
   "feed:index",
   "feed:obs",
   "manifest",
@@ -242,6 +247,7 @@
   "wasm"
  ],
  "tap named (save-data) | first paint": [
+  "age-closed",
   "feed:index",
   "feed:obs",
   "manifest",

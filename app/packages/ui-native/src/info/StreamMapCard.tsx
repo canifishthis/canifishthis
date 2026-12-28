@@ -26,9 +26,10 @@ import { FactsWindowContext } from "../shell/factsWindow";
 import { useFactsWindowSlot } from "../shell/useFactsWindowSlot";
 import { FactsWindowCover } from "../shell/FactsWindowCover";
 import { MAP_EDGE, round, SPACE, type Palette } from "../theme";
-import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
+import { LABEL_SCALE, TYPE } from "../type";
 import { Badge, BadgeRow } from "../Badge";
 import { useCappedScale } from "../textScale";
+import { MapNameChip } from "./MapNameChip";
 import { SmallMapKey, useSmallKeyRoom } from "./SmallMapKey";
 import { STREAM_CARD_GROUPS, STREAM_CARD_MODES } from "../InfoPanels";
 import { zoomButtonsShown } from "../MapRail";
@@ -220,16 +221,9 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
         {/* (T1536 A, owner 2026-12-11) the reach line's key is ON the map, behind the Key button (the one key pattern) */}
         {keyPlace !== "inline" && keyEl}
         {name && (
-          <View pointerEvents="box-none" style={{ position: "absolute", left: MAP_EDGE, right: MAP_EDGE, top: MAP_EDGE, alignItems: "flex-start" }}>
-            {/* (T2050) the name ends before the layers button, on as many lines as it takes */}
-            <View pointerEvents="box-none" style={{ width: "100%", paddingRight: layersRoom(zoomControls), alignItems: "flex-start" }}>
-              <View testID={`${testID}-name`} onLayout={onName} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,
-                                                      borderRadius: palette.r.box, paddingHorizontal: SPACE.s2, paddingVertical: SPACE.s1, ...palette.lift }}>
-                <Text accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE} style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
-              </View>
-            </View>
+          <MapNameChip name={name} palette={palette} testID={`${testID}-name`} onBox={onName} room={layersRoom(zoomControls)}>
             {keyPlace === "inline" && keyEl}
-          </View>
+          </MapNameChip>
         )}
       </View>
       {failed && <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.mapFailed} testID={`${testID}-failed`} />}

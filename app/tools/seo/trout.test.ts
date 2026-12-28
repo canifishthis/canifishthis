@@ -45,6 +45,20 @@ describe("the trout fixture release", () => {
       expect(verifyAgainstApp(m, pages), c.name).toEqual([]);
     }
   });
+
+  it("(T1881) a kept-elsewhere sentence that names a map page is held whole: a page without it is reported", async () => {
+    const c = V.cases.find((x) => x.name === "buckinghorse-jul15")!, on = dayOf(c), says = "Liard River watershed (map p.63)";
+    const m = (await waterModel(st, null, (await st.itemOrd(c.item))!, on))!;
+    const pages: RegsPage[] = await Promise.all(m.parts.map(async (p) => buildRegsPage(
+      await loadRegsInputs(st, { kind: "part", item: m.id, partIx: p.partIx }, on.day, on.weekday, on.year),
+      { today: on.day, who: { age: "adult", residency: "resident" } })));
+    expect(words(m).filter((t) => t.includes(says)).length).toBeGreaterThan(0);
+    const dropped = { ...m, parts: m.parts.map((p) => ({ ...p, sections: p.sections.map((s) => ({ ...s, items: s.items.filter((i) => !i.text.includes(says)) })) })) };
+    expect(verifyAgainstApp(dropped, pages).join("|")).toMatch(/the app's trout table says "Dolly Varden\/bull trout: Your own limit.*" and the page does not/);
+    // the fault itself: the page number lost out of the sentence
+    const cut = { ...m, parts: m.parts.map((p) => ({ ...p, sections: p.sections.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i, text: i.text.replace("(map p.63)", "(map )") })) })) })) };
+    expect(verifyAgainstApp(cut, pages).join("|")).toMatch(/the app's trout table says "Dolly Varden\/bull trout: Your own limit.*" and the page does not/);
+  });
 });
 
 describe("the regs fixture release (it carries the section since the cutover)", () => {

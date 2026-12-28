@@ -24,7 +24,7 @@ any fixes we end up making including other region issues will go into a future b
 - A split carries its own evidence: whoever adds or moves a cut writes, in the same change, the source, its exact words and link, why that
   point was selected, the alternatives and what speaks against it into the cut's `_note` in `cuts.json`. "make sure for all changes we add the
   evidence to the splits. themselves as they are consumed." and "make sure it is compiled as why it was the selected point and alternatives to
-  the location if any exist" (2026-12-22, T1800).
+  the location if any exist" (2026-12-22, T1804).
 - Questions after midnight wait for the morning, unless urgent: "questions uo to midnight is okay then batch them
   after (unless urgent)" (2026-11-25, T1159).
 
@@ -134,6 +134,8 @@ lakes a region's steelhead box names, and Tenas.
 
 ### P9: marshes are lakes
 "Treat marshes as lakes". Build: the 16 marsh and swamp waters of 7A (and any other region's) take the lake rules.
+Built 2026-12-22 (T1179, RULINGS K12): the 45 named waters FWA draws as wetlands (marshes,
+swamps, bogs and ten named Lake) are lakes in the registry; live at the next atlas build. T1177 was closed without it.
 
 ### P10: the seven out-of-unit bindings stay
 First: "we should have an agent audit these and build evidence in all directiosn and look for alternatives then i will
@@ -149,6 +151,10 @@ until the rebinds land).
 make sure it parsed it right. drop the dropped rows by adding a drop boolean to the entries witrh a note why. also can
 we add gotchas for them being dropped with info." Build (T1179): no parser run; a sub-agent applies the changes by
 hand, the planning chat audits; Little Qualicum River and Lizard Lake are dropped with `drop` plus a note; GOTCHAS entry.
+**2026-12-22**, shown the changes and the newer December 2 copy, which prints both rows again: "we should update data so
+next build has changes? 2. become yearly. 3. should use new rule". Read as: (1) adopt the December copy, nothing dropped, and
+edit the data now; (2) the July 30-Sept 15 closures the book now prints are yearly rules, not banners; (3) the Granby uses its
+own new noon-to-midnight closure, not the Kettle's tributaries' all-day one (RULINGS T26). Built in T1179.
 
 ### DFO tributaries at head lakes
 See the principle above (one tributary logic). Build: T1177.
@@ -180,7 +186,8 @@ park-rule fix (Recommended)" (T1149).
 - **O6 McRae Creek:** "that is the real falls location". Build: none; the cut stays at 2.05 km; the book's "about 4 km" is on the Province list.
 - **O7 Connor Lake's tributaries:** "it needs to apply to all tributaries of the lake need to make sure this is true for
   all items like this". Build: every "X Lake's tributaries" row binds ALL the lake's inflows; a province-wide sweep.
-- **O8 Robb Lake:** "Keep the zone dates (Recommended)". Build: none.
+- **O8 Robb Lake:** "Keep the zone dates (Recommended)". Build: Robb Lake's "bull trout daily quota = 1 (any size)" holds
+  Oct 16-Aug 14; Aug 15-Oct 15 the zone's release speaks (built 2026-12-22, T1179, RULINGS Z18; "Build: none" was wrong).
 - **O9 Okanagan River Oxbows:** "Keep both exempt, list it for the Province (Recommended)". Build: none; on the Province list.
 - **O12 Hay River basin:** "is this the basin alogn the alberta boarder on the right side of liard river watershed? im
   not sure here this should be added to gotchas I think and we will not add hay basin in for now. leave it stricter".
@@ -267,6 +274,7 @@ His words, verbatim. Answers given in the planning chat and relayed verbatim to 
 - **A stream beside an area that never crosses:** "Never inside (Recommended)". With his design words: "also if a stream never enters a eco area at all then it will never get cut and will not get considered inside. it must cross at least once or be very close. ... we dont want tiny artifacts left because of the 25m or whatever distance rule."
 - **Timing:** "In the 0.10.0 re-cut (Recommended)". The cut rule built is T1199 (real crossings, 50 m band, no piece under 100 m). **The opens list and the two edge stretches G6 named (2026-11-27):** "Merge with the list; close both edge stretches (Recommended)": T1199 merges into the 0.10.0 re-cut, the Beaverfoot River along Yoho (123 m) is closed as edge water; for the creek along the Klanawa River Ecological Reserve, shown its picture: "Stop at 370 m" (closed to 370.0 m as today, its last 51.6 m open as today) (`waters/area_edge_calls.json`). Both came after his night answer "Hold for the loop-removal trial" (Return batch 4). On the parts named "inside" after the cut (the Skeena side channel at the Skeena River Eco Reserve, 2026-11-28): "yes but we need to make sure the rule is consistent across the board here not just a ranom special case".
 - **The water option:** "D: simplify the water itself"; late folds: "Hold the re-cut for all of them"; loop removal: "Run the loop-removal trial first, then I decide" (T1242). Snehumption's fold: "i need to see on map for how to handle it" (T1240).
+- **A creek too short to split at an area's line (T1656, 2026-12-28):** asked what a 159 m unnamed creek shows, 46 m of it inside the Creston wildlife area and 113 m outside, he picked "Treat it all as inside". One creek, by name (`waters/area_edge_calls.json`, `whole`); the build check's limits stay for all other water.
 - **Open water between two crossings of an area (T1199, E36):** shown the Beaverfoot River beside Yoho: "do the recommended the app should auto join them later i think assuming same rules"; then: "nvm it wont but that is okay". It reads "Outside Yoho National Park of Canada (between its boundaries)"; "Within" only where the part carries the area's rule.
 - **Side channels named inside a reserve (T1199, E35):** 2026-11-27 on the Skeena's side channel: "how can skeena river inside skeena river eco reseve be 72% inside. we cut on eco reserves so it should be 1005 always for eco reserves"; 2026-11-28, shown its picture: "yes but we need to make sure the rule is consistent across the board here not just a ranom special case". Built for parts of side channels only at cut parks and reserves; main-stem parts and whole waters (named by their ends) are an open question to him.
 
@@ -430,6 +438,15 @@ his words (verbatim, his spelling); "Reading:" is the planning chat's plain read
 ### Gear on a lake in two regions (answers audit, 2026-12-22)
 - Asked: "on a lake that crosses a region line, does the stricter region also win for gear, such as set lines?" Owner:
   "Yes for lakes crosses boundaries the stricter wins" (RULINGS Z4c). T1653.
+
+### Drinking water areas and National Wildlife Areas (findings page and chat, 2026-12-22)
+- Close the waters in the Metro Vancouver and Greater Victoria drinking water areas by their bylaws: yes. "No we just need to add
+  the rule to the waterbodies too on top of access". Every closure keeps where we found it: "Make sure proper source is there",
+  "Make sure we source the place we found closures too also we aren't doing other municipal closures yet?" (RULINGS Z19, T1720).
+  The words on the page: "A: name who closed it, quote it", as for Lost Lagoon.
+- Add the five National Wildlife Areas and their fishing rules: yes, if we do not have them. "Are these national parks? We have
+  those already? If not we can add" They are not national parks and the app has none of them (T1722).
+  When: "we want them in this release. same with municipal ones once we go through them" (RULINGS Z20).
 
 ### Fish and season questions, taps on the findings page (2026-12-22)
 - **Lake trout in Gwillim and Muncho** (goes with O5): "Only one over 50 cm". T1663.

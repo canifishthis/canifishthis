@@ -37,6 +37,8 @@ export interface PartPlaceFact {
   readonly ch: number;
   readonly areas: readonly PlaceArea[];
   readonly why: readonly PlaceWhy[];
+  /** (T1759) stem: the areas that close another part lying inside it, between its own two ends; absent: none */
+  readonly around?: readonly string[];
   /** an end that is also a region line: its region code(s) ("7A", "5|7A"); null otherwise */
   readonly rb: { readonly lo: string | null; readonly hi: string | null };
 }
@@ -87,7 +89,10 @@ export function parsePartPlace(j: unknown, where = "part_place"): PartPlaceFact 
     return { kind: x.kind as "tidal" | "outside" | "access" };
   });
   if (!strOrNull(f.rb.lo) || !strOrNull(f.rb.hi)) throw damaged(`${where} has rb ${JSON.stringify(f.rb)}`);
-  return { v: 1, shape: f.shape as PlaceShape, ch: f.ch, areas, why, rb: { lo: f.rb.lo, hi: f.rb.hi } };
+  if (f.around !== undefined && !(Array.isArray(f.around) && f.around.length && f.around.every((a) => typeof a === "string")))
+    throw damaged(`${where} has around ${JSON.stringify(f.around)}`);
+  return { v: 1, shape: f.shape as PlaceShape, ch: f.ch, areas, why, ...(f.around ? { around: f.around as string[] } : {}),
+           rb: { lo: f.rb.lo, hi: f.rb.hi } };
 }
 
 /** The static `display.areas`, held to the spec; anything else throws. */
@@ -109,11 +114,11 @@ export function partPlacesOf(rows: readonly { part_ix: unknown; j: unknown }[], 
   for (const r of rows) {
     const ix = Number(r.part_ix);
     const f = parsePartPlace(r.j, `part_place ${itemOrd}/${ix}`);
-    for (const a of [...f.areas.map((x) => x.a), ...f.why.flatMap((x) => (x.kind === "area" ? [x.a] : []))])
+    for (const a of [...f.areas.map((x) => x.a), ...(f.around ?? []), ...f.why.flatMap((x) => (x.kind === "area" ? [x.a] : []))])
       if (!(a in areas)) throw damaged(`part_place ${itemOrd}/${ix} names ${a}, not in display.areas`);
     parts.set(ix, f);
   }
-  const used = new Set([...parts.values()].flatMap((f) => f.areas.map((x) => x.a)));
+  const used = new Set([...parts.values()].flatMap((f) => [...f.areas.map((x) => x.a), ...(f.around ?? [])]));
   const own: Record<string, AreaWords> = {};
   for (const a of [...used].sort()) own[a] = areas[a]!;
   return { parts, areas: own };

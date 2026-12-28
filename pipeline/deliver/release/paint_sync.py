@@ -128,6 +128,13 @@ def no_access_sids(access: Mapping[str, list]) -> set:
     return {s for s, pm in permille.items() if pm > NO_ACCESS_PERMILLE}
 
 
+def part_keys(akeys: Mapping[Tuple[int, int], object], excepts: Mapping[Tuple[int, int], str]) -> Dict[Tuple[int, int], object]:
+    """The key two parts are compared by: the shipped answers key, which holds the part's province exceptions (`store.common`).
+    A part with no rule set ships no key (tidal water, or outside B.C.), so its exceptions are read from the bundle's `part`
+    (`excepts`): the Nitinat's tidal end in Pacific Rim is not one part with its tidal end above the lake, outside the park."""
+    return {k: a if a is not None else ("no rule set", excepts.get(k, "")) for k, a in akeys.items()}
+
+
 def _sqlite(gz: Path, tmp: Path) -> sqlite3.Connection:
     p = tmp / gz.name.replace(".gz", "")
     p.write_bytes(gzip.decompress(gz.read_bytes()))
@@ -159,6 +166,7 @@ def check(release_dir: Path, bundle: Path) -> None:
             "JOIN span_end x ON x.eid = s.lo JOIN span_end y ON y.eid = s.hi WHERE s.off_stem = 0 AND s.lo_m IS NOT NULL "
             "AND s.hi_m IS NOT NULL"))
         named = b.execute("SELECT ord, sid FROM item_section").fetchall()
+        parts = part_keys(parts, {(o, ix): pe for o, ix, pe in b.execute("SELECT ord, part_ix, province_except FROM part")})
     finally:
         b.close()
     paint = decode_paint(gzip.decompress(path("paint").read_bytes()))

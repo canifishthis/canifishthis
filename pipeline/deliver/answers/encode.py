@@ -543,7 +543,7 @@ SPEC = {
                       "(version 12, ROUND20i: `summary.changes[].when` leaves out the days the water is closed; the hook "
                       "\"a single barbless hook, no trebles\"; fly fishing only \"no float or strike indicator, no sinker or "
                       "split shot, no lure, spinner or other attracting device\") ways [{method, allowed, by, "
-                      "why?, not_for?, for?, while?, conduct?, while_rules?, devices?, cites? [rule] (T1096, additive: "
+                      "why?, not_for?, for?, not_here? (T1874, additive: fish the way is allowed for that must go back or are closed here today), while?, conduct?, while_rules?, devices?, cites? [rule] (T1096, additive: "
                       "every rule behind what the way prints under it, `by`'s first; set <=> it prints one)}], conduct "
                       "{moment: [[act, [rule]]]}, vessel {active, timed}, timed, in_part, side, "
                       "while_rules, caught, overruled [{rule, state, reason, by}], decides, repeats}; "

@@ -57,6 +57,9 @@ function gearOf(inp: RegsInputs, gctx: ReturnType<typeof gearCtxOf>, anyway: boo
   return { ...top, bait, src: mergedSource("srcs:gear", [top.mode?.src ?? null, ...top.lines.map((l) => l.src), bait?.src ?? null]) };
 }
 
+/** (T1885) the closures to some anglers that hold on the page's day, by rule index */
+const closedToSome = (s: ReturnType<typeof settle>): ReadonlySet<number> => new Set(s.anglerclosed.map((r) => r.rix));
+
 /** The whole page for one tap (T21: header + Keep). */
 export function buildRegsPage(given: RegsInputs, opts: RegsPageOpts): RegsPage {
   const only = onlyDocuments(given, opts.who), inp = only ? withDocuments(given, only) : given;
@@ -79,7 +82,7 @@ export function buildRegsPage(given: RegsInputs, opts: RegsPageOpts): RegsPage {
     boats: boatsLine(inp),
     keep,
     gear, methods,
-    licence: buildLicence(inp, opts.who, { closed: settled.status?.status === "closed",   // (T33)
+    licence: buildLicence(inp, opts.who, { closed: settled.status?.status === "closed", anglerClosed: closedToSome(settled),   // (T33)
       glossary: new Set(inp.statics.glossary.terms.map((t) => t.id)) }),
     terms: Object.fromEntries(inp.statics.glossary.terms.map((t) => [t.id, t.term])),   // (T40) the ⓘ's spoken title
   };
@@ -111,7 +114,7 @@ export function gearIfFished(inp: RegsInputs, today: Day, units: Units): { reado
  * (T1948) In the angler's `units`, as above.
  */
 export function licenceIfFished(inp: RegsInputs, who: Who, today: Day, units: Units): RegsPage["licence"] {
-  return imperialDeep(sayPageDay(buildLicence(inp, who, { closed: false, glossary: new Set(inp.statics.glossary.terms.map((t) => t.id)) }),
+  return imperialDeep(sayPageDay(buildLicence(inp, who, { closed: false, anglerClosed: closedToSome(settle(inp, makePlace(inp))), glossary: new Set(inp.statics.glossary.terms.map((t) => t.id)) }),
     dayPhrase(inp.day, today, inp.calendarYear)), units);
 }
 

@@ -450,7 +450,7 @@ export interface Water {
   name: string;
   kind: string;
   sections: readonly SectionId[];
-  /** (T1297) A lake's size in whole hectares (`item.area_ha`); null for a stream, or where the release holds none. */
+  /** (T1297) A lake's size in hectares, a part of one under 10 (`item.area_ha`); null for a stream, or where the release holds none. */
   areaHa?: number | null;
 }
 
@@ -552,4 +552,7 @@ export interface BasinMember {
   areaKm2: number | null;
   /** Years of record per quantity — how well its own baseline is known in Flow and in Level (`recordYears`, T110). */
   years: RecordYears;
+  /** (T1857) a dam governs its water, and how much of its land lies in this group: `whoSpeaks`. Absent: not known */
+  regulated?: boolean;
+  insideKm2?: number | null;
 }

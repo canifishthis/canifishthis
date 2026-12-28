@@ -12,6 +12,7 @@ import { openRegsFixture } from "@app/data/release/node";
 import { loadRegsStore } from "@app/ui";
 import { KeepTab } from "./KeepTab";
 import { LIGHT } from "../theme";
+import { TYPE } from "../type";
 import { TEST_TROUT_SOURCES } from "./testing/sources";
 
 afterEach(cleanup);
@@ -45,6 +46,17 @@ describe("<KeepTab>: a section's note (core section_note)", () => {
     const note = screen.getByTestId("kicker:note");
     expect(note.textContent).toBe(NOTE);
     expect(note.closest("[data-testid='keep-caveat']")!.querySelector("[role='button']")).toBeNull();
+  });
+
+  it("(T1802) the book's warning wears the warning bar and band, in the body's size; another note stays quiet", async () => {
+    const inp = await inputs();
+    drawn({ ...inp, notes: ["⚠ Notice to anglers: a high risk slide area.", NOTE] });
+    const look = screen.getAllByTestId("kicker:note").map((n) => {
+      const box = (n.closest("[data-testid='keep-caveat']") as HTMLElement).style;
+      return [n.textContent, n.style.fontSize, box.borderLeftWidth, box.backgroundColor !== ""];
+    });
+    expect(look).toEqual([["⚠ Notice to anglers: a high risk slide area.", `${TYPE.regsBody.fontSize}px`, "4px", true],
+                          [NOTE, `${TYPE.meta.fontSize}px`, "3px", false]]);
   });
 
   it("a page with no note draws none", async () => {

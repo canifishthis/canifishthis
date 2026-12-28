@@ -123,7 +123,7 @@ def test_a_fish_whose_possession_is_one_days_limit_says_it_on_its_row():
 
 def test_a_waters_possession_count_says_its_size_clause():
     line, P, model = _line(CAP, "LT")
-    assert line == "in your possession: no more than 2 lake trout, only 1 over 50 cm (20 in) (fish at home don’t count)"
+    assert line == "in your possession: no more than 2 lake trout, only 1 over 50 cm (19.7 in) (fish at home don’t count)"
     assert _gate(P, model, ["LT"], 3, line) == []
 
 
@@ -142,7 +142,7 @@ def test_the_card_says_no_possession_line_since_the_cutover():
 
 def test_mutation_the_gate_refuses_a_dropped_size_clause_a_larger_number_and_a_missing_line():
     line, P, model = _line(CAP, "LT")
-    assert any("the rules" in p for p in _gate(P, model, ["LT"], 3, line.replace(", only 1 over 50 cm (20 in)", "")))
+    assert any("the rules" in p for p in _gate(P, model, ["LT"], 3, line.replace(", only 1 over 50 cm (19.7 in)", "")))
     assert any("the rules" in p for p in _gate(P, model, ["LT"], 3, line.replace("no more than 2", "no more than 4")))
     assert any("is on no line" in p for p in _gate(P, model, ["LT"], 3, None))
     line, P, model = _line(PER, "LT")

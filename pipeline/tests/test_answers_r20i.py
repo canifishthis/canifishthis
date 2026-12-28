@@ -1,6 +1,6 @@
 """ROUND20i (user panel UR4's data words; rows 26, gear 12, glossary 5):
 
-1. A kind's size says the RULE (`size_rule`): "must be 30 cm (12 in) or longer; release any shorter" — never where the range's end
+1. A kind's size says the RULE (`size_rule`): "must be 30 cm (11.8 in) or longer; release any shorter" — never where the range's end
    is the steelhead line (a rainbow over 50 cm on a steelhead water is a steelhead, said in its own row): "must be 30 cm
    (12 in) or longer; release any shorter"; none for a kind kept at any size, a steelhead, or a kind kept at none.
 2. The worked keep-share line says what is still allowed HERE: "none from other streams today — up to 2 more of any kind,
@@ -47,9 +47,9 @@ def test_a_slot_says_the_books_between():
     """owner 2026-10-28 (Q62): a kind kept up to A and from B is released BETWEEN them, in the book's word."""
     from pipeline.deliver.answers.tree import size_rule
     kn = {"n": 1, "species": ["LT"], "sizes": {"cm": [[0, 60], [90, None]]}}
-    assert size_rule(kn, False, 50) == "release any between 60 cm (24 in) and 90 cm (35 in)"
+    assert size_rule(kn, False, 50) == "release any between 60 cm (23.6 in) and 90 cm (35.4 in)"
     kn = {"n": 1, "species": ["LT"], "sizes": {"cm": [[30, 60], [90, None]]}}          # not a pure slot: both ranges
-    assert size_rule(kn, False, 50) == "must be 30–60 cm (12–24 in), or 90 cm (35 in) or longer; release any other size"
+    assert size_rule(kn, False, 50) == "must be 30–60 cm (11.8–23.6 in), or 90 cm (35.4 in) or longer; release any other size"
 
 
 # 2: the worked keep-share line saying what is still allowed here is the Vedder's `worked` row in
