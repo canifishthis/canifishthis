@@ -206,7 +206,7 @@ def edge_only(c: str, above: Mapping[str, int], tot: int, seeds: Set[int], mouth
               others: Mapping[str, int]) -> bool:
     """(T1859, owner 2026-12-28) Whether a run has no more than an edge on river `c`, which other runs of its fish hold: the early
     Stikine chinook had one section above the Iskut and went down all of it. A river whose mouth the run holds, or a whole
-    tributary of (the upper Fraser's chinook hold all of Isaac River, above the Quesnel), is no edge."""
+    tributary of, is no edge."""
     n = above[c]
     if n > max(1, EDGE_SHARE * spawnable.get(c, 0)) or n > EDGE_OF_RUN * tot or others.get(c, 0) < EDGE_OTHERS * n:
         return False
@@ -295,15 +295,17 @@ def runs_dfo_saw(records: Mapping[int, Set[int]], runs: Sequence[TimedRun], cu: 
     """(T1859, owner 2026-12-28) {PSF run: the sections it takes because DFO has seen its fish there}.
 
     `records`: DFO record -> its sections; `kept`: a run's sections without its spill. Only the pieces of a surveyed stream
-    that have no PSF run DFO can mean (`names_the_same`) take one. Never a neighbour's: a run whose area only touches the river's edge stays away, also where DFO saw the same kind of fish (the
-    Qualicum's chinook on the Nanaimo).
+    that have no PSF run DFO can mean (`names_the_same`) take one. Never a neighbour's: a run
+    whose area only touches the river's edge stays away, also where DFO saw the same kind of fish (the Qualicum's chinook
+    on the Nanaimo).
 
     1. THE AREA THE STREAM LIES IN: more than half of its length, and not on a river the run was taken off
        (`drop_river_spill`): else one creek in the corner brings the North Thompson's coho back down the Quesnel. A creek
        under stream order 3 is no spawning place by itself (`spawns`), but there DFO found the fish.
     2. SOCKEYE, THE LAKE AREA IT COMES TO. PSF draws a lake's sockeye as the lake and its shore; the rivers they spawn in lie
-       outside (Scotch Creek, the Eagle, the Washwash). The first such area on the way down is theirs, also
-       where the run was only passing down the whole stream (the Washwash: two pieces at its top lie in the area)."""
+       outside (Scotch Creek, the Eagle, the Washwash). The first such area on the way down is theirs, asked
+       piece by piece: a stream's code goes on above a lake, and the Widgeon's sockeye are not the upper Pitt's. Also where
+       the run was only passing down the whole stream (the Washwash: two pieces at its top lie in the area)."""
     psf = [ix for ix, r in enumerate(runs) if r.source == "psf"]
     lakes = {ix: spawn[ix] for ix in psf if runs[ix].species == "Sockeye" and spawn.get(ix, set()) & a.lake}
     same = {rec: [ix for ix in psf if names_the_same(runs[rec], runs[ix])] for rec in records}
@@ -312,13 +314,20 @@ def runs_dfo_saw(records: Mapping[int, Set[int]], runs: Sequence[TimedRun], cu: 
         """The record's sections with no run DFO can mean; the runs of `but` passing them do not count."""
         return records[rec].difference(*(spawn.get(j, ()) for j in same[rec]), *(passing.get(j, ()) for j in same[rec] if j not in but))
 
+    def above_anothers_lake(s: int, ix: int) -> bool:
+        """Whether the first sockeye lake area below a piece is not run `ix`'s (the top of the Harrison, across its lake)."""
+        if runs[ix].species != "Sockeye":
+            return False
+        found = lake_runs_below({s}, {**lakes, ix: spawn.get(ix, set())}, a)
+        return bool(found) and ix not in found
+
     home: Dict[int, Dict[int, Set[int]]] = defaultdict(dict)                        # 1: run -> record -> the pieces it needs
     for rec, secs in sorted(records.items()):
         size = {s: a.length_m.get(s, 0.0) or 1.0 for s in secs}
         need = bare(rec)
         for ix in same[rec]:
             if need and sum(size[s] for s in secs & cu.get(runs[ix].cuid, set())) > sum(size.values()) / 2:
-                home[ix][rec] = need
+                home[ix][rec] = {s for s in need if s in cu[runs[ix].cuid] or not above_anothers_lake(s, ix)}
     out: Dict[int, Set[int]] = defaultdict(set)
     at_home: Set[int] = set()
     for ix, by_rec in sorted(home.items()):
@@ -329,10 +338,12 @@ def runs_dfo_saw(records: Mapping[int, Set[int]], runs: Sequence[TimedRun], cu: 
                 at_home.add(rec)
     for rec, secs in sorted(records.items()):                                       # 2
         if runs[rec].species == "Sockeye" and rec not in at_home:
-            found = lake_runs_below(secs, lakes, a) & set(same[rec])
-            need = bare(rec, {ix for ix in found if not secs & spawn[ix]})
-            for ix in found:
-                out[ix] |= need
+            below = {s: lake_runs_below({s}, lakes, a) & set(same[rec]) for s in secs}
+            need = {ix: bare(rec, () if secs & spawn[ix] else {ix}) for ix in set().union(*below.values())}
+            for s, found in below.items():
+                for ix in found:
+                    if s in need[ix]:
+                        out[ix].add(s)
     return {ix: secs for ix, secs in out.items() if secs}
 
 

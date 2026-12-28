@@ -33,7 +33,7 @@ Source: the bug hunt, confirmed by the owner on the findings page on 2026-12-24 
   (early summer, late), only the same one. A neighbour's run stays away.
 - `edge_only` (2026-12-28): a run with one section on a river, or under 2 % of it, where the other runs of its fish have ten times more, leaves it:
   early Stikine chinook the Iskut, North Thompson chinook the Bonaparte, Bulkley sockeye Babine Lake. Not where it holds the river's mouth or a whole
-  tributary: the upper Fraser's chinook hold all of Isaac River, so they stay on the Cariboo and the Quesnel.
+  tributary: the Portland coho hold whole creeks of the Kincolith, so they stay there.
 - A DFO survey filed under another code than the FWA's (Slesse, Tamihi, Sweltzer) finds its stream by name, within 15 km of the site: 45 more records.
 - A lake is an area's own when half of the streams into it are: Takla, Owikeno, Long and Nitinat Lake say "Spawns in this watershed". Their middle
   point lies on land, outside the area.
@@ -47,7 +47,7 @@ Source: the bug hunt, confirmed by the owner on the findings page on 2026-12-24 
 - Not checked here: the real build. The cloud has no copy of the Foundation's areas.
 
 - `runs_dfo_saw`, on rc.2's own river base, with the areas read back from the feed of December 21 (not the Foundation's drawings; for small creeks
-  the nearest stream's area): about 220 sockeye waters get their lake's run on some or all of their pieces, about 520 others their area's coho,
+  the nearest stream's area): about 215 sockeye waters get their lake's run on some or all of their pieces, about 520 others their area's coho,
   chum, pink or chinook. No run is lost whole; the Quesnel, Nechako and Stuart rivers list the same runs as before.
   Of the 105 runs (80 waters) that DFO's surveys spoke for, 72 are back, 2 have the right area's instead, and 31 stay away: neighbours' (Nanaimo and
   Stave chinook, Squamish chum), or not settled without the real areas. Raft River, Hemp and Tagetochlain Creek stay without: DFO calls their sockeye

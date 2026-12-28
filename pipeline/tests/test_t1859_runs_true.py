@@ -293,10 +293,77 @@ def test_a_run_with_an_edge_on_anothers_river_does_not_go_down_it(monkeypatch):
         got, _ = _bound(monkeypatch, a, runs, [], {7: mine, 8: theirs})
         return {s for s in down if any(k == "psf:7" for k, _ in got.get(s, ()))}
     assert early(4, 0) == set()
-    # a whole tributary is the run's own water (Isaac River, above the Quesnel)
+    # also where the river's mouth runs back into the run's area
+    assert early(4, 0, extra=[2]) == set()
+    # the late run holds 36 sections, under ten times the early one's 4 (whose own do not count): no edge
+    assert early(4, 264, extra=[2]) == down
+    # 12 sections are more than a fiftieth of the river
     assert early(12, 0) == down
     # a river whose mouth it holds
     assert early(4, 0, extra=[1000]) == down
+
+
+def test_what_makes_an_edge():
+    """Each limit alone, on a river with 1,000 spawnable sections: the run has 10 there and 90 elsewhere."""
+    trib, small = f"{EAST}-100000", f"{EAST}-200000"
+
+    def edge(n=10, tot=100, others=100, spawnable=1000, seeds=(5,), mouth=1, above=None, sizes=None):
+        return B.edge_only(EAST, {EAST: n, **(above or {})}, tot, set(seeds), {EAST: mouth}, {EAST: spawnable, **(sizes or {})}, {EAST: others})
+    assert edge()
+    assert edge(n=1, others=10, spawnable=5) and not edge(n=2, spawnable=5), "one section is an edge of any river"
+    assert edge(spawnable=500) and not edge(spawnable=499), "a fiftieth of the river"
+    assert edge(tot=40) and not edge(tot=39), "a quarter of the run"
+    assert edge(others=100) and not edge(others=99), "ten times as many of the others"
+    assert not edge(seeds=(1, 5)), "it holds the mouth"
+    # a whole tributary is the run's own water (the Portland coho on the Kincolith); a part of one, or a small one, is not
+    assert not edge(above={trib: 10}, sizes={trib: 11})
+    assert edge(above={trib: 10}, sizes={trib: 12}) and edge(above={small: 9}, sizes={small: 9})
+
+
+def _river_through_a_lake():
+    """Scotch Creek's code goes on above a small lake (600) of its own: 103 flows into that lake, which flows into 102."""
+    a = _lake_with_creeks()
+    code = INFLOWS[1]
+    a.sids += [600, 103]
+    a.lake.add(600)
+    a.wsc.update({600: code, 103: code})
+    a.blk.update({600: "", 103: "I1"})
+    a.m0.update({600: 0, 103: 9_000})
+    a.m1.update({600: 0, 103: 12_000})
+    a.order.update({600: 0, 103: 5})
+    a.length_m.update({600: 0, 103: 3_000})
+    a.down.update({600: [102], 103: [600]})
+    a.point.update({600: (0.0, 0.0), 103: (0.0, 0.0)})
+    a.names.update({600: frozenset(), 103: frozenset({"scotch creek"})})
+    return a
+
+
+def test_a_lakes_sockeye_stay_below_another_lakes_area(monkeypatch):
+    """The Widgeon's sockeye were put on the upper Pitt: one code, and Pitt Lake's own run in between."""
+    a = _river_through_a_lake()
+    got, _ = _bound(monkeypatch, a, [_psf(7, "Low"), _psf(8, "High-Late")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1], label="summer")],
+                    {7: {LAKE, 10}, 8: {600}})
+    assert ("psf:7", "spawning") in got[101] and ("psf:7", "spawning") in got[102]
+    assert got[103] == set() and got[600] == {("psf:8", "spawning")}
+
+
+def test_the_streams_own_area_does_not_reach_over_another_runs_lake(monkeypatch):
+    """The Harrison: its river-type sockeye hold the river below the lake, and the code goes on at the lake's head."""
+    a = _river_through_a_lake()
+    seen = [_dfo(1, "SCOTCH CREEK", INFLOWS[1], label="summer")]
+    areas = {7: {101, 102}, 8: {600}}
+    got, _ = _bound(monkeypatch, a, [_psf(7, "River"), _psf(8, "Lake-Late")], seen, areas)
+    assert got[103] == set() and ("psf:7", "spawning") in got[102] and got[600] == {("psf:8", "spawning")}
+    # with no other run's lake between, the whole stream is its own
+    got, _ = _bound(monkeypatch, a, [_psf(7, "River")], seen, {7: {101, 102}})
+    assert got[103] == {("psf:7", "spawning")}
+
+
+def test_a_run_that_spawns_in_part_of_a_stream_goes_on_passing_the_rest(monkeypatch):
+    """Only a run that passes the WHOLE stream becomes a spawning one there: the area says where the others spawn."""
+    a = _lake_with_creeks()
+    got, _ = _bound(monkeypatch, a, [_psf(7, "Owikeno")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1])], {7: {LAKE, 10, 102}})
+    assert (got[102], got[101]) == ({("psf:7", "spawning")}, {("psf:7", "passage")})
 
 
 def test_dfos_other_code_for_a_stream_finds_it_by_name_and_place(monkeypatch):
