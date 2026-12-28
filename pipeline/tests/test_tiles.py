@@ -145,6 +145,9 @@ def test_only_hard_closures_and_regulatory_zones_cut_the_streams_that_cross_them
         "wildlife_areas_closed", "wildlife_areas_open",
         # (T1723) nature areas a city closes to fishing
         "city_nature_areas",
+        # (T1656, owner 2026-11-25, "Yes, cut Creston; others later") the one wildlife management area with a row of its own:
+        # its no-limit bass and perch stop at its line, where Region 4 closes both
+        "creston_valley_wildlife_area",
         # regulatory zones — the synopsis is written per zone
         "regions", "mu_group_south_island", "mu_group_haida_gwaii", "mu_group_cariboo_coastal",
         # SIGN-BOUNDED CLOSURES, which are the purest case the rule admits: the polygon IS the

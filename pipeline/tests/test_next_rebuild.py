@@ -110,11 +110,11 @@ def test_the_registry_before_the_cuts_asks_for_no_area_item(tmp_path, monkeypatc
     refuses a missing area and would stop every full build there. Mutation: `areas=True` in `cut_shores` -> SystemExit."""
     from pipeline.atlas import build as B
     limits = [Limit(blk="X", limit="split", split="x_tidal")]
-    area_defs = [{"id": "parks_nat", "outside_items": {"some_park": ["gnis:8"]}}]
+    area_defs = [{"id": "parks_nat", "cut": "clean", "outside_items": {"some_park": ["gnis:8"]}}]
     orig = _stage.__globals__["SimpleNamespace"]
 
     def with_areas(**kw):
-        return orig(**{**kw, "area_defs": area_defs})
+        return orig(**{**kw, "area_defs": area_defs, "catalog_polys": {}})
     monkeypatch.setitem(_stage.__globals__, "SimpleNamespace", with_areas)
     b = _stage(tmp_path, monkeypatch, (), limits)
     assert "X:0" in b.shore_tidal

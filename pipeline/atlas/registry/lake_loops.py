@@ -99,6 +99,29 @@ def membership_only_prefixes(area_defs) -> tuple[str, ...]:
     return tuple(sorted({area_id(ad.get("kind", ad["id"]), "x")[:-1] for ad in area_defs or () if cut_mode(ad) is None}))
 
 
+def cut_area_ids(area_defs, polys_by_def) -> frozenset[str]:
+    """The ids of the areas a CUT def makes. A kind can hold both (T1656: the Creston Valley WMA is cut, the other WMAs
+    are membership only), so an area's own id says whether it is cut, never its kind's prefix alone. `polys_by_def`:
+    {def id: {area name: polygon}}, as the build holds them."""
+    from pipeline.atlas.splits.area_catalog import area_id
+    from pipeline.atlas.splits.area_splits import cut_mode
+    return frozenset(area_id(ad.get("kind", ad["id"]), name) for ad in area_defs or () if cut_mode(ad) is not None
+                     for name in (polys_by_def or {}).get(ad["id"]) or ())
+
+
+def _membership_only(area_defs, cut_ids):
+    """`(area id) -> bool`: is the area membership only? Refused where a kind holds both cut and uncut areas and the
+    caller did not say which are cut (`cut_ids`): guessing by the kind would pass a cut area as an uncut one."""
+    from pipeline.atlas.splits.area_splits import cut_mode
+    mo = membership_only_prefixes(area_defs)
+    if cut_ids is None:
+        both = sorted(set(mo) & set(membership_only_prefixes([{**ad, "cut": False} for ad in area_defs or ()
+                                                              if cut_mode(ad) is not None])))
+        if both:
+            raise ValueError(f"lake_loops: {both} hold both cut and membership-only areas: pass `cut_ids`")
+    return lambda a: a.startswith(mo) and a not in (cut_ids or ())
+
+
 def outside_of(area_defs) -> dict[str, set[str]]:
     """{item id: the area ids `areas.json` `outside_items` puts it outside} (`registry.outside_area_items`)."""
     out: dict[str, set[str]] = defaultdict(set)
@@ -109,21 +132,21 @@ def outside_of(area_defs) -> dict[str, set[str]]:
     return out
 
 
-def area_check(graph, lake_node: str, pieces, lake_item: str, area_defs) -> dict:
+def area_check(graph, lake_node: str, pieces, lake_item: str, area_defs, cut_ids=None) -> dict:
     """Criterion 5 for one loop: {"lake_areas": the lake's cut areas, "loop_areas": {piece: its cut areas} for every
     piece whose cut areas differ from the lake's, "membership_only_areas_differ": the membership-only areas the lake
     and any piece do not share}. The loop may join only when `loop_areas` is empty."""
-    mo = membership_only_prefixes(area_defs)
+    mo = _membership_only(area_defs, cut_ids)
     gone = outside_of(area_defs).get(lake_item, set())
     lake = set(graph.nodes[lake_node].in_areas) - gone
-    cut_lake = {a for a in lake if not a.startswith(mo)}
+    cut_lake = {a for a in lake if not mo(a)}
     differ: dict[str, list[str]] = {}
     mo_differ: set[str] = set()
     for p in pieces:
         mine = set(graph.nodes[p].in_areas) - gone
-        if {a for a in mine if not a.startswith(mo)} != cut_lake:
-            differ[p] = sorted(a for a in mine if not a.startswith(mo))
-        mo_differ |= {a for a in lake ^ mine if a.startswith(mo)}
+        if {a for a in mine if not mo(a)} != cut_lake:
+            differ[p] = sorted(a for a in mine if not mo(a))
+        mo_differ |= {a for a in lake ^ mine if mo(a)}
     return {"lake_areas": sorted(cut_lake), "loop_areas": differ, "membership_only_areas_differ": sorted(mo_differ)}
 
 
@@ -196,7 +219,8 @@ def loop_lines(graph, blks=None) -> dict[str, dict]:
 
 
 def move_lake_loops(registry: dict[str, RegistryItem], graph, report: dict | None = None, *,
-                    area_defs: list[dict] | None = None) -> dict[str, RegistryItem]:
+                    area_defs: list[dict] | None = None,
+                    cut_ids: frozenset[str] | None = None) -> dict[str, RegistryItem]:
     """Take every lake-loop piece (`loop_lines`) out of the stream item holding it and give it to its lake's item
     (module doc). `area_defs` (`areas.json` `areas`) is criterion 5's input; None = the area flags are not stamped yet
     (the pre-shore registry): topology alone, reported as `areas_checked: false`. Returns a NEW dict; fills `report`
@@ -248,7 +272,7 @@ def move_lake_loops(registry: dict[str, RegistryItem], graph, report: dict | Non
             continue
         join = lake_item if (lake_item and LAKE_LOOPS_JOIN_THEIR_LAKE) else ""
         if join and area_defs is not None:                       # criterion 5: never divide the lake
-            chk = area_check(graph, f"lake:{x}", in_streams, join, area_defs)
+            chk = area_check(graph, f"lake:{x}", in_streams, join, area_defs, cut_ids)
             if chk["loop_areas"] and LOOPS_NEVER_DIVIDE_A_LAKE:
                 not_moved.append({**base, "why": AREAS_DIFFER, **chk})
                 continue

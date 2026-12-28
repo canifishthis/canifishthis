@@ -115,11 +115,22 @@
    "kind": "wma",
    "layer": "wildlife_management_areas",
    "name_field": "WILDLIFE_MANAGEMENT_AREA_NAME",
-   "which": "all",
+   "where": "WILDLIFE_MANAGEMENT_AREA_NAME <> 'CRESTON VALLEY WILDLIFE MANAGEMENT AREA'",
    "cut": false,
-   "note": "35 WMAs. CRESTON VALLEY WILDLIFE MANAGEMENT AREA (CVWMA) WATERS is a Region 4 entry with unlimited bass and yellow perch quotas and no area to attach to; the archived base regs also targeted this layer for zone_r4_creston_valley_wma_permit. Only Creston is DRAWN (tile_names, T202 owner 2026-10-27); all 35 are still cut and stamped.",
-   "tile_layer": "wma",
-   "tile_names": ["CRESTON VALLEY WILDLIFE MANAGEMENT AREA"]
+   "note": "Every wildlife management area but Creston Valley, which is cut (`creston_valley_wildlife_area`, T1656). No regulation is written for these, so they are stamped (membership only), never cut and never drawn.",
+   "tile_layer": null,
+   "not_drawn": "only the Creston Valley Wildlife Management Area carries a regulation, so only it is drawn (T202, owner 2026-10-27), by its own def `creston_valley_wildlife_area`."
+  },
+  {
+   "id": "creston_valley_wildlife_area",
+   "kind": "wma",
+   "layer": "wildlife_management_areas",
+   "name_field": "WILDLIFE_MANAGEMENT_AREA_NAME",
+   "where": "WILDLIFE_MANAGEMENT_AREA_NAME = 'CRESTON VALLEY WILDLIFE MANAGEMENT AREA'",
+   "cut": "clean",
+   "edge_note": "See ecological_reserves.edge_note.",
+   "note": "(T1656, owner 2026-11-25: \"Yes, cut Creston; others later (Recommended)\") CRESTON VALLEY WILDLIFE MANAGEMENT AREA (CVWMA) WATERS is a Region 4 row (p.36) with no daily limit for bass and yellow perch and a permit of its own; the rest of Region 4 closes both fish. Uncut, a creek reaching 1 m into the area took its rule on its whole length: about 190 km of creek outside it (Goat River, Corn Creek, Summit Creek). Cut clean, the rule stops at the line. `kind` keeps the area's id, area:wma:creston_valley_wildlife_management_area.",
+   "tile_layer": "wma"
   },
   {
    "id": "watersheds",

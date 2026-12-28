@@ -1976,9 +1976,10 @@ def water_registry(b: _Build, graph, *, areas: bool = True) -> tuple[dict, dict]
     # its river's (`registry.lake_loops`). After every fold, so the lake's holder is final (a river's own polygon or
     # widening keeps its loop as a braid). A loop that would divide its lake by a cut area stays with its river
     # (criterion 5, Kotcho Lake); the area flags exist only after `mark_membership`, so the pre-shore call has none.
-    from pipeline.atlas.registry.lake_loops import move_lake_loops
+    from pipeline.atlas.registry.lake_loops import cut_area_ids, move_lake_loops
     _lrep: dict = {}
-    registry = move_lake_loops(registry, graph, _lrep, area_defs=b.area_defs if areas else None)
+    registry = move_lake_loops(registry, graph, _lrep, area_defs=b.area_defs if areas else None,
+                               cut_ids=cut_area_ids(b.area_defs, b.catalog_polys) if areas else None)
     info["lake_loop_report"] = _lrep
     # P9 (owner 2026-11-26, "Treat marshes as lakes"): what is still a wetland after the folds is a lake
     from pipeline.atlas.registry.still_water import marshes_are_lakes

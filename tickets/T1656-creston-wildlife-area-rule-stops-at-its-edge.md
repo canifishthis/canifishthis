@@ -1,10 +1,10 @@
 # T1656 — Creston Valley wildlife area: its bass and perch rule stops at the area's edge
 
-Status: OPEN — ruled by the owner on 2026-11-25, never built.
+Status: IN PROGRESS — built 2026-12-28, waits for a small atlas build and pictures on the Mac.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1656 | Creston Valley wildlife area: its bass and perch rule stops at the area's edge | OPEN | — | the clean cut as a proposal with before and after pictures, the atlas and release build, the binding diff, a PR (W69 second review) |
+| T1656 | Creston Valley wildlife area: its bass and perch rule stops at the area's edge | IN PROGRESS | fix(T1656) | the area-edge gate and the pictures on the Mac (below), the data build, the binding diff |
 
 Release: this release
 Affects: data
@@ -42,3 +42,17 @@ Must stay as it is: the Kootenay River and Canal inside the area, which p.36 nam
 ## Owner
 - [ ] 2026-11-25 — The curated edit comes to you as a proposal, with before and after pictures of Goat River and Corn Creek, before it
   merges (carried from T1199).
+
+- [x] 2026-12-28 — Which of the three fixes left for 1.1.0 to build: "3 should be done" (3 = this one).
+
+## Built (2026-12-28)
+- `area_closures.json`: Creston has a def of its own, `cut: "clean"`, `kind: "wma"` (the area's id stays). The other areas stay uncut.
+- T1199's rule cuts it: the edge band and the floor, no `rejoin_m`. The plan's counts (66 new pieces) were for the older rule.
+- `lake_loops.py` asks an area's own id whether it is cut (`cut_area_ids`), and refuses a kind that holds both when it is not told.
+- Test: `test_t1656_creston_edge.py`.
+
+## On the Mac, before the long build
+- A small atlas build of the box round the area (`python -m pipeline.atlas.build --bbox ... --out ...`). The area-edge gate may stop
+  on a river that wiggles along the edge (its G6): the owner decides each such stretch (`waters/area_edge_calls.json`).
+- Pictures of Goat River and Corn Creek, before and after, for the owner. The Kootenay River and the Canal inside the area keep the
+  rule, and Duck Lake keeps bass 3 and perch 20.
