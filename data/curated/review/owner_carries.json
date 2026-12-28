@@ -1,5 +1,5 @@
 {
- "_about": "OWNER CARRIES (pipeline.regs.review.owner_carry): DFO marks held over a move the owner himself decided after making them. An entry holds only while the mark in force is the one it names (`mark`: recheck.mark_digest, `mark_date`) AND the place's binding print is the one his decision produced (`binding`: dfo.prints); any later move reads stale again. Added on the owner's word only; marks.jsonl is never edited.",
+ "_about": "OWNER CARRIES (pipeline.regs.review.owner_carry): DFO marks held over a move the owner himself decided after making them. An entry holds only while the mark in force is the one it names (`mark`: recheck.mark_digest, `mark_date`) AND the place's binding print is the one his decision produced (`binding`: dfo.prints); any later move reads stale again. `cuts` (T1606): the anchors of the cuts the place is bound by, for a decision that moved a cut; one moved again reads stale. Added on the owner's word only; marks.jsonl is never edited.",
  "carries": [
   {
    "scope": "dfo",
@@ -34,6 +34,335 @@
    "words": "Why would we have to do this ... they should all be good?",
    "by": "owner",
    "date": "2026-11-17"
+  },
+  {
+   "scope": "dfo",
+   "target": "2:stave-river:in-that-portion-of-the-stave-river",
+   "mark_date": "2026-11-09",
+   "mark": "296f11994f01",
+   "binding": "81f02eeaae16af39",
+   "cuts": {
+    "thompson_creek__northrop_spawning_channel": {
+     "type": "point",
+     "coord": [
+      -122.41214,
+      49.190839
+     ],
+     "is_lonlat": true
+    }
+   },
+   "decision": {
+    "ticket": "T1800",
+    "item": "q-closures-northrop-creek, q-closures-15 (RULINGS E49)",
+    "commit": "ea046994d",
+    "what": "the place also covers Thompson Creek (the creek with the fishway) from the Northrop channel up, as DFO's words say, and the real Ruskin channel is drawn; both channels the mark named stay",
+    "owner": "The whole creek reads closed. We also ask the Province how far the closure goes."
+   },
+   "words": "Yes we do not need those marks new ones override old like that because it was a new decision.",
+   "by": "owner",
+   "date": "2026-12-28"
+  },
+  {
+   "scope": "dfo",
+   "target": "5b:atnarko-river:downstream-of-the-fishing-boundary",
+   "mark_date": "2026-11-15",
+   "mark": "a7bfa38ade8b",
+   "binding": "2571f1dd804ab6d0",
+   "cuts": {
+    "atnarko_river__signs_near_tweedsmuir_park_lodge_stuie": {
+     "type": "point",
+     "coord": [
+      -126.072323,
+      52.366177
+     ],
+     "is_lonlat": true
+    }
+   },
+   "decision": {
+    "ticket": "T1806",
+    "item": "q-closures-atnarko-lodge",
+    "commit": "4680cc273",
+    "what": "the sign near the lodge moved from 2,339 to 2,865 m, 50 m below the bridge",
+    "owner": "Yes, move it"
+   },
+   "words": "Yes we do not need those marks new ones override old like that because it was a new decision.",
+   "by": "owner",
+   "date": "2026-12-28"
+  },
+  {
+   "scope": "dfo",
+   "target": "1:somass-river:from-the-tidal-boundary-at-the-pap",
+   "mark_date": "2026-11-15",
+   "mark": "1fb055a74a53",
+   "binding": "0c63879b5a0f1182",
+   "cuts": {
+    "somass_river__signs_1_km_above_papermill_dam": {
+     "type": "point",
+     "coord": [
+      -124.85601,
+      49.28015
+     ],
+     "is_lonlat": true
+    },
+    "somass_river__tidal_boundary_at_papermill_dam": {
+     "type": "point",
+     "coord": [
+      -124.85653,
+      49.27602
+     ],
+     "is_lonlat": true
+    }
+   },
+   "decision": {
+    "ticket": "T1805",
+    "item": "q-closures-somass-signs",
+    "commit": "0258bc6a6",
+    "what": "the upper signs moved to 500 m above the tidal signs; the tidal end moved too, from 5,521 to 5,712 m (T1800, q-closures-somass, \"Yes, move it\")",
+    "owner": "Yes, move it to 0.5 km"
+   },
+   "words": "Yes we do not need those marks new ones override old like that because it was a new decision.",
+   "by": "owner",
+   "date": "2026-12-28"
+  },
+  {
+   "scope": "dfo",
+   "target": "6:nass-river:mainstem-waters-downstream-of-the~2",
+   "mark_date": "2026-11-15",
+   "mark": "7f9645449577",
+   "binding": "3eb8e1ae33137674",
+   "cuts": {
+    "nass_river__signs_below_the_meziadin_river": {
+     "type": "point",
+     "coord": [
+      -129.14253,
+      56.02376
+     ],
+     "is_lonlat": true
+    }
+   },
+   "decision": {
+    "ticket": "T1806",
+    "item": "q-closures-nass-signs",
+    "commit": "6afaf2304",
+    "what": "the line (the upper end of this place) is the signs below the Meziadin (188,725 m), not the Meziadin's mouth",
+    "owner": "Yes, move it"
+   },
+   "words": "Yes we do not need those marks new ones override old like that because it was a new decision.",
+   "by": "owner",
+   "date": "2026-12-28"
+  },
+  {
+   "scope": "dfo",
+   "target": "6:nass-river:mainstem-waters-near-the-meziadin",
+   "mark_date": "2026-11-15",
+   "mark": "6c1a89c680fe",
+   "binding": "6112175413bda914",
+   "cuts": {
+    "nass_river__hwy_37_bridge": {
+     "type": "point",
+     "coord": [
+      -129.15347,
+      56.03386
+     ],
+     "is_lonlat": true
+    },
+    "nass_river__signs_below_the_meziadin_river": {
+     "type": "point",
+     "coord": [
+      -129.14253,
+      56.02376
+     ],
+     "is_lonlat": true
+    }
+   },
+   "decision": {
+    "ticket": "T1806",
+    "item": "q-closures-nass-signs",
+    "commit": "6afaf2304",
+    "what": "the lower line is the signs below the Meziadin (188,725 m), not the Meziadin's mouth",
+    "owner": "Yes, move it"
+   },
+   "words": "Yes we do not need those marks new ones override old like that because it was a new decision.",
+   "by": "owner",
+   "date": "2026-12-28"
+  },
+  {
+   "scope": "dfo",
+   "target": "6:skeena-river:upstream-of-cnr-bridge-at-terrace",
+   "mark_date": "2026-11-15",
+   "mark": "f7be284a1c10",
+   "binding": "d44242ae3ee0ddde",
+   "cuts": {
+    "skeena_river__babine_river_into_skeena_river": {
+     "type": "confluence",
+     "tributary_wsc": "400-536025"
+    },
+    "skeena_river__cnr_railway_bridge_terrace": {
+     "type": "point",
+     "coord": [
+      -128.56104,
+      54.51568
+     ],
+     "is_lonlat": true
+    }
+   },
+   "decision": {
+    "ticket": "T1806",
+    "item": "q-closures-skeena-babine",
+    "commit": "6afaf2304",
+    "what": "the upper end is the Babine's mouth, not gauge 08EB005",
+    "owner": "Yes, move it"
+   },
+   "words": "Yes we do not need those marks new ones override old like that because it was a new decision.",
+   "by": "owner",
+   "date": "2026-12-28"
+  },
+  {
+   "scope": "dfo",
+   "target": "6:skeena-river:mainstem-waters-near-the-kitsumkal",
+   "mark_date": "2026-11-15",
+   "mark": "dfeee154628a",
+   "binding": "e37de1c1b71ca437",
+   "cuts": {
+    "skeena_river__kitsumkalum_river_into_skeena_river_u1500m": {
+     "type": "point",
+     "coord": [
+      -128.63986,
+      54.49986
+     ],
+     "is_lonlat": true
+    },
+    "skeena_river__zymagotitz_river_into_skeena_river": {
+     "type": "confluence",
+     "tributary_wsc": "400-185024"
+    }
+   },
+   "decision": {
+    "ticket": "T1806",
+    "item": "q-closures-skeena-gate",
+    "commit": "44b2a6de1",
+    "what": "the upper end, the top of Hell's Gate, moved from 123,961 to 125,460 m",
+    "owner": "Move both lines"
+   },
+   "words": "Yes we do not need those marks new ones override old like that because it was a new decision.",
+   "by": "owner",
+   "date": "2026-12-28"
+  },
+  {
+   "scope": "dfo",
+   "target": "6:skeena-river:mainstem-waters-only-upstream-of-c~2",
+   "mark_date": "2026-11-15",
+   "mark": "328a9b817d78",
+   "binding": "fa498b209df23b1a",
+   "cuts": {
+    "skeena_river__babine_river_into_skeena_river": {
+     "type": "confluence",
+     "tributary_wsc": "400-536025"
+    },
+    "skeena_river__cnr_railway_bridge_terrace": {
+     "type": "point",
+     "coord": [
+      -128.56104,
+      54.51568
+     ],
+     "is_lonlat": true
+    }
+   },
+   "decision": {
+    "ticket": "T1806",
+    "item": "q-closures-skeena-babine",
+    "commit": "6afaf2304",
+    "what": "the upper end is the Babine's mouth, not gauge 08EB005",
+    "owner": "Yes, move it"
+   },
+   "words": "Yes we do not need those marks new ones override old like that because it was a new decision.",
+   "by": "owner",
+   "date": "2026-12-28"
+  },
+  {
+   "scope": "dfo",
+   "target": "6:skeena-river:upstream-of-cnr-bridge-at-terrace~2",
+   "mark_date": "2026-11-16",
+   "mark": "11be3f6d58cb",
+   "binding": "306660526cedd8d9",
+   "cuts": {
+    "skeena_river__babine_river_into_skeena_river": {
+     "type": "confluence",
+     "tributary_wsc": "400-536025"
+    },
+    "skeena_river__cnr_railway_bridge_terrace": {
+     "type": "point",
+     "coord": [
+      -128.56104,
+      54.51568
+     ],
+     "is_lonlat": true
+    }
+   },
+   "decision": {
+    "ticket": "T1806",
+    "item": "q-closures-skeena-babine",
+    "commit": "6afaf2304",
+    "what": "the upper end is the Babine's mouth, not gauge 08EB005",
+    "owner": "Yes, move it"
+   },
+   "words": "Yes we do not need those marks new ones override old like that because it was a new decision.",
+   "by": "owner",
+   "date": "2026-12-28"
+  },
+  {
+   "scope": "dfo",
+   "target": "6:kasiks-river:downstream-of-fishing-boundary-sig",
+   "mark_date": "2026-11-15",
+   "mark": "ae8df59606a5",
+   "binding": "1f1bcef8c42be3a0",
+   "cuts": {
+    "kasiks_river__signs_below_the_kasiks_upper_pool_foot_of_the_canyon_falls": {
+     "type": "point",
+     "coord": [
+      -129.53263,
+      54.35007
+     ],
+     "is_lonlat": true
+    }
+   },
+   "decision": {
+    "ticket": "T1806",
+    "item": "q-closures-kasiks",
+    "commit": "6afaf2304",
+    "what": "the signs moved from 17,653 to 17,200 m",
+    "owner": "Yes, move it"
+   },
+   "words": "Yes we do not need those marks new ones override old like that because it was a new decision.",
+   "by": "owner",
+   "date": "2026-12-28"
+  },
+  {
+   "scope": "dfo",
+   "target": "6:kasiks-river:upstream-of-fishing-boundary-signs",
+   "mark_date": "2026-11-15",
+   "mark": "3e86dea2e8c4",
+   "binding": "10ff524648b333e1",
+   "cuts": {
+    "kasiks_river__signs_below_the_kasiks_upper_pool_foot_of_the_canyon_falls": {
+     "type": "point",
+     "coord": [
+      -129.53263,
+      54.35007
+     ],
+     "is_lonlat": true
+    }
+   },
+   "decision": {
+    "ticket": "T1806",
+    "item": "q-closures-kasiks",
+    "commit": "6afaf2304",
+    "what": "the signs moved from 17,653 to 17,200 m",
+    "owner": "Yes, move it"
+   },
+   "words": "Yes we do not need those marks new ones override old like that because it was a new decision.",
+   "by": "owner",
+   "date": "2026-12-28"
   }
  ]
 }
