@@ -974,7 +974,7 @@ export function Shell(p: ShellProps) {
       <DataUpdatePopup popup={dataPopup.popup} palette={palette} onApply={() => p.onApplyUpdate?.()} onDismiss={dataPopup.later} />
       {unfinished.offered && (
         <UnfinishedSpot draft={unfinished.offered} palette={palette} onLater={unfinished.later} onDiscard={() => void unfinished.discard()}
-                        onKeep={() => unfinished.keepAdding((d) => go({ type: "addSpot", ...(d.visitOf !== null && !d.picked ? { visitOf: d.visitOf } : {}) }))} />
+                        onKeep={() => unfinished.keepAdding((d) => (d.visitOf !== null && !d.picked ? rail.addVisit(d.visitOf) : rail.add()))} />
       )}
       {/* (T231) the sync icon's red badge: what could not be updated, when each last succeeded, Retry */}
       <SyncErrorSheet open={syncErrorOpen && syncState.failed.length > 0} failed={syncState.failed} palette={palette}
