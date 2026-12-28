@@ -53,7 +53,10 @@ export interface StockingStatus { at: string; ok: boolean; checkedAt: string | n
 
 /** the list looks broken: nothing is changed until the owner has looked (`POST /run/stocking?accept=1` takes it as it is) */
 export class Blocked extends Error {}
-/** a year whose `incomplete` is not 0. It is read to its end, so the refusal says if its rows add up; nothing of it is kept */
+/** GoFishBC's `incomplete` on a whole list: an empty list. Read 2026-12-28 with `[]` on every year: 7,106 rows since 2020, the same count as
+ *  on 2026-12-22 (what [] means is read from that: GoFishBC does not say). 0 is taken too: it can only mean none. Anything else, and no `incomplete` at all, is a list that is not known to be whole */
+const saysWhole = (x: unknown): boolean => x === 0 || (Array.isArray(x) && x.length === 0);
+/** a year that does not say it is whole (`saysWhole`). It is read to its end, so the refusal says if its rows add up; nothing of it is kept */
 class NotWhole extends Error {}
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -94,7 +97,7 @@ export async function readYear(fetch_: Fetch, year: number, today: string): Prom
   for (let page = 1; page === 1 || raw.length < total; page += 1) {
     const p = await readPage(fetch_, year, page), what = `GoFishBC's list of ${year}, page ${page}`;
     if (!Array.isArray(p?.rows) || !Number.isInteger(p.total)) throw new Error(`${what}: not the list the worker knows (no rows or no total)`);
-    if (p.incomplete !== 0) notWhole ??= `${JSON.stringify(p.incomplete)?.slice(0, 40)} in ${Object.keys(p).sort().join(" ")}`.slice(0, 90);
+    if (!saysWhole(p.incomplete)) notWhole ??= `${JSON.stringify(p.incomplete)?.slice(0, 40)} in ${Object.keys(p).sort().join(" ")}`.slice(0, 90);
     if (page > 1 && p.total !== total) throw new Error(`${what}: the list changed while it was read (${total} rows, then ${p.total})`);
     total = p.total;
     raw.push(...p.rows);

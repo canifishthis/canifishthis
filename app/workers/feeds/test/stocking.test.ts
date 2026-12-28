@@ -23,14 +23,14 @@ const row = (lake: number, date: string, over: Partial<Row> = {}): Row => {
   const [wbid, water, town] = NAMES[lake]!;
   return { id: (id += 1), date, waterbodyId: lake, wbid, water, town, speciesCode: "RB", stage: "Yearling", sizeG: 60.5, qty: 1000, ...over };
 };
-/** GoFishBC as it answers: a year at a time, `size` rows a page. `break_` changes a page before it is served */
+/** GoFishBC as it answers (the fields of its real answer of 2026-12-28): a year at a time, `size` rows a page. `break_` changes a page before it is served */
 function site(rows: () => readonly Row[], break_: (page: any, year: number, n: number) => any = (p) => p, size = 100) {
   const asked: string[] = [];
   const f = async (url: string) => {
     const u = new URL(url), y = u.searchParams.get("start")!.slice(0, 4), n = Number(u.searchParams.get("page"));
     asked.push(`${y} ${n}`);
     const all = rows().filter((r) => r.date.startsWith(y));
-    const out = break_({ rows: all.slice((n - 1) * size, n * size), total: all.length, incomplete: 0 }, Number(y), n);
+    const out = break_({ rows: all.slice((n - 1) * size, n * size), total: all.length, page: n, start: `${y}-01-01`, end: `${y}-12-31`, incomplete: [], facets: {}, selection: {}, generatedAt: "2026-12-28T10:06:00Z" }, Number(y), n);
     return out instanceof Response ? out : Response.json(out);
   };
   return { f, asked };
@@ -217,9 +217,15 @@ describe("a list that is not whole or looks broken changes nothing", () => {
   it.each([
     ["rows missing", (p: any, y: number) => (y === 2026 ? { ...p, total: p.total + 1 } : p), "GoFishBC's list of 2026, page 2: the pages stop at 3 of 4 rows"],
     ["the same row twice", (p: any, y: number) => (y === 2026 ? { ...p, rows: [p.rows[0], p.rows[1], p.rows[0]] } : p), "GoFishBC's list of 2026: 3 rows, 2 of them different, but it says 3"],
-    ["not complete", (p: any) => ({ ...p, incomplete: 1 }), "GoFishBC says its list is not complete (each year's rows add up to its own total). 2026: 3 rows, 1 in incomplete rows total; 2027: 0 rows, 1 in incomplete rows total"],
-    ["an empty list for `incomplete`: not known to mean whole", (p: any) => ({ ...p, incomplete: [] }), "GoFishBC says its list is not complete (each year's rows add up to its own total). 2026: 3 rows, [] in incomplete rows total; 2027: 0 rows, [] in "],
-    ["not complete, and rows missing", (p: any) => ({ ...p, total: p.total + 1, incomplete: [] }), "GoFishBC's list of 2026, page 2: the pages stop at 3 of 4 rows"],
+    ["not complete", (p: any) => ({ ...p, incomplete: 1 }), "GoFishBC says its list is not complete (each year's rows add up to its own total). 2026: 3 rows, 1 in end facets "],
+    ["a year named as not complete", (p: any) => ({ ...p, incomplete: [2026] }), "GoFishBC says its list is not complete (each year's rows add up to its own total). 2026: 3 rows, [2026] in end facets "],
+    ["a list with an empty thing in it", (p: any) => ({ ...p, incomplete: [null] }), "GoFishBC says its list is not complete (each year's rows add up to its own total). 2026: 3 rows, [null] in end facets "],
+    ["no word on being complete", (p: any) => ({ ...p, incomplete: undefined }), "GoFishBC says its list is not complete (each year's rows add up to its own total). 2026: 3 rows, undefined in end facets "],
+    ["null for `incomplete`", (p: any) => ({ ...p, incomplete: null }), "GoFishBC says its list is not complete (each year's rows add up to its own total). 2026: 3 rows, null in end facets "],
+    ["an empty text for `incomplete`", (p: any) => ({ ...p, incomplete: "" }), "GoFishBC says its list is not complete (each year's rows add up to its own total). 2026: 3 rows, \"\" in end facets "],
+    ["false for `incomplete`", (p: any) => ({ ...p, incomplete: false }), "GoFishBC says its list is not complete (each year's rows add up to its own total). 2026: 3 rows, false in end facets "],
+    ["an empty object for `incomplete`", (p: any) => ({ ...p, incomplete: {} }), "GoFishBC says its list is not complete (each year's rows add up to its own total). 2026: 3 rows, {} in end facets "],
+    ["whole by its word, but rows missing", (p: any) => ({ ...p, total: p.total + 1 }), "GoFishBC's list of 2026, page 2: the pages stop at 3 of 4 rows"],
     ["another shape", () => ({ data: [] }), "GoFishBC's list of 2026, page 1: not the list the worker knows (no rows or no total)"],
     ["a row in another shape", (p: any, y: number) => (y === 2026 ? { ...p, rows: p.rows.map(({ waterbodyId: _, ...r }: Row) => r) } : p), "GoFishBC's list of 2026: a row is not in the shape the worker knows: "],
     ["another year's rows", (p: any, y: number) => (y === 2026 ? { ...p, rows: p.rows.map((r: Row) => ({ ...r, date: "2019-01-01" })) } : p), "GoFishBC's list of 2026: a row is not in the shape the worker knows: "],
@@ -235,6 +241,25 @@ describe("a list that is not whole or looks broken changes nothing", () => {
     expect(r).toMatchObject({ events: [], wake: false });                              // one bad morning needs nobody
     const later = await runStocking(site(() => rows, break_).f, st, new Date("2027-03-05T15:30:00Z"));
     expect(later.events.map((e) => [e.key, e.title, e.need])).toEqual([["stocking-failed:2027-03-02T15:30:00.000Z:2027-03-01", "GoFishBC's stocking list could not be read", undefined]]);
+  });
+
+  it("the refusal names every year, its rows and the answer's fields", async () => {
+    const rows = [...many(3, 11), row(11, "2020-05-01")];
+    const r = await runStocking(site(() => rows, (p, y) => (y === 2020 || y === 2026 ? { ...p, incomplete: ["x"] } : p)).f, r2Store(bucket(), ""), TUE);
+    expect(r.status.error).toBe("GoFishBC says its list is not complete (each year's rows add up to its own total). "
+      + '2020: 1 rows, ["x"] in end facets generatedAt incomplete page rows selection start total; 2026: 3 rows, ["x"] in end facets generatedAt incomplete page rows selection start total');
+  });
+
+  it.each([1, 2])("one page of two that is not complete is enough: page %i", async (bad) => {
+    const b = bucket(), r = await runStocking(site(() => many(3, 11), (p, y, n) => (y === 2026 && n === bad ? { ...p, incomplete: ["x"] } : p), 2).f, r2Store(b, ""), TUE);
+    expect(r.status.error).toContain('2026: 3 rows, ["x"] in ');
+    expect(b.m.has(INDEX_KEY)).toBe(false);
+  });
+
+  it.each([[[]], [0]])("a list that says %j is not complete is whole", async (incomplete) => {
+    const b = bucket(), r = await runStocking(site(() => many(3, 11), (p) => ({ ...p, incomplete })).f, r2Store(b, ""), TUE);
+    expect(r.status).toMatchObject({ ok: true, lakes: 2 });
+    expect(dates(b, "wbk:1")).toHaveLength(3);
   });
 
   it("a list that changes between two pages is not kept", async () => {
