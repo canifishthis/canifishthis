@@ -1,10 +1,10 @@
 # T1794 — Every link, alert, notice and gauge tap opens the same way
 
-Status: IN PROGRESS — built, in its pull request; goes into 1.1.0
+Status: DONE — merged 2026-12-25 (44789fb92, PR 1351)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1794 | Every link, alert, notice and gauge tap opens the same way | IN PROGRESS | — | its pull request merged |
+| T1794 | Every link, alert, notice and gauge tap opens the same way | DONE | 44789fb92 | — |
 
 Release: this release
 Affects: both apps

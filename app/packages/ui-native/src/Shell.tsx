@@ -31,7 +31,7 @@ import { Platform, useWindowDimensions, View } from "react-native";
 import { useLowWindow } from "./lowWindow";
 import { AreaWidthContext, SIDE_PANEL, SidePanelContext, sidePanelOn, SIDEWAYS_MIN } from "./sidePanel";
 import { bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useSpotRules, useSpotDraft, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
-         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, noticeParts, askOfNotice, askOfGauge, creekBox, type OpenAsk, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
+         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, noticeParts, askOfNotice, askOfGauge, creekBox, type OpenAsk, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useDataUpdatePopup, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, scaleFoot, type Camera, type MapSpots } from "@app/map";
 import { hasSameSpot, openFolders, openSpotDraftStore, spotFromSharedLink, visitSpot } from "@app/data/spots";
 import { openLineReads } from "@app/data/regs/place";
@@ -75,10 +75,10 @@ import { FactsWindowContext, useFactsWindowClaimedBy } from "./shell/factsWindow
 import { useFactsWindow } from "./shell/useFactsWindow";
 import { FACTS_WINDOW_ON } from "./shell/factsWindowOn";
 import { FactsWindowCover } from "./shell/FactsWindowCover";
-import { afterLoadQuiet } from "./shell/settle";
 import type { ShellProps } from "./shell/props";
 import { HOME, useMapColouring } from "./shell/useMapColouring";
 import { useShellNav } from "./shell/useShellNav";
+import { useReadAhead } from "./shell/useReadAhead";
 import { useOpenAsk } from "./shell/useOpenAsk";
 import { useResumed } from "./shell/useResumed";
 import { useEscapeBack } from "./escapeBack";
@@ -88,7 +88,7 @@ import { FirstRunNotice, useFirstRun } from "./FirstRunNotice";
 import { AppUpdatePopup } from "./AppUpdatePopup";
 import { GuideCard, useGuide } from "./Walkthrough";
 import { CoachContext, useCoachRegistry } from "./CoachMarks";
-import { part, preloadParts } from "./part";
+import { part } from "./part";
 import { LoadingState } from "./LoadingState";
 
 // (T282) loaded later on the web (`part`): not on the first screen's path
@@ -122,9 +122,6 @@ const keptStyle = (tabsH: number) => ({ ...BEHIND, bottom: tabsH }) as const;
 /** (T293) The room the bottom tab bar takes, kept clear by the walkthrough's card docked at the foot. */
 const TAB_BAR_ROOM = 64;
 
-/** (T254) How long low-bandwidth mode waits with nothing downloading before the map's bait & fly marks are fetched. */
-const GEAR_QUIET_MS = 15_000;
-
 /** (T2004) the key beside the map scrolls in its panel: nothing on the map caps it */
 const OWN_ROOM = {};
 
@@ -134,36 +131,10 @@ export function Shell(p: ShellProps) {
   const leaveGate = useRef<((fire: () => void) => boolean) | null>(null);
   const nav = useShellNav({ source, loader, systemBack: p.systemBack ?? null, initialRoute: p.initialRoute,
                            onRoute: p.onRoute, onPlaceNote: p.onPlaceNote, leaveGate });
-  /** (T186) the map's region reports drive the web prefetch; undefined (a phone): the map is not asked. (T182) The
-   *  Salmon / Bait & fly files wait for its idle start on the web (`settled`), so first paint fetches paint alone. */
-  const [settled, setSettled] = useState(!(p.prefetch && loader));
-  /** (T1746) A water's own map has drawn. On a link straight to a water no browse map reports its region, so nothing settled while the reader
-   *  looked at it, and the map had no DFO closures to paint. It frees the closures' files only (`settled`), not the bait & fly marks this map does not draw. */
-  const [ownMapDrawn, setOwnMapDrawn] = useState(false);
-  // (T253) and the background tier after it: every file an unnamed-stream tap reads, the region in view first
-  // (T254) LOW-BANDWIDTH MODE: the background tier holds, the idle tier fetches only the region's file (no core), and the
-  // map's bait & fly marks wait for a quiet line (15 s with nothing downloading). (T737) While the reader downloads (a
-  // tap's files: the net's activity), the background tier starts nothing new.
-  const netState = useNet();
-  const background = useBackgroundPrefetch(p.prefetch ? loader : null, { onEvent: p.prefetchLog ?? undefined,
-                                                                         activity: netState.net?.activity ?? null });
-  const lowNow = useRef(netState.mode.low);
-  lowNow.current = netState.mode.low;
-  useEffect(() => { background.scheduler?.signals({ lowData: netState.mode.low }); }, [background.scheduler, netState.mode.low]);
-  // (T910) the web's unasked downloads wait for the page's load and a quiet spell (`shell/settle`)
-  const onRegion = useReleasePrefetch(p.prefetch ? loader : null, () => setSettled(true), background.scheduler,
-                                      () => lowNow.current, afterLoadQuiet);
-  const quietLine = useNetQuiet(GEAR_QUIET_MS);
-  // (T282) the parts loaded later (`part`): fetched once the line is quiet and the browser idle — so a later tap on
-  // More, Conditions or a spot finds its code here. Not sooner: on a water's own page the chunk would compete with the
-  // release files the hand-over waits for (any other start asked for it at once: startLink.web)
-  const partsIdle = useIdleOnce(Platform.OS === "web" && quietLine);
-  useEffect(() => { if (partsIdle) void preloadParts(); }, [partsIdle]);
   const { route, go, tab, frame, adding, openSpot, back, backLayers } = nav;
-  // (T737, 2026-11-15) the open water's other regions (a Fraser part in Region 2: 3, 5, 7A) go first in the background
-  // tier, behind what the reader is downloading — the page reads only its own part's region file
-  const openItem = frame?.item ?? null;
-  useWaterRegionsAhead(background.scheduler, loader, openItem);
+  /** WHAT IS FETCHED BEFORE IT IS ASKED FOR, and when the line is free for it (`shell/useReadAhead.ts`) */
+  const { netState, mapSettled, gearSettled, onRegion, onOwnMapDrawn } =
+    useReadAhead({ loader, prefetch: !!p.prefetch, log: p.prefetchLog, web: Platform.OS === "web", openItem: frame?.item ?? null });
   /*
    * EVERY SURFACE IS UNDER THE ONE BACK (app/BACK.md "Back, everywhere"): whatever the Shell returns — the spot,
    * the capture, the tabs and the water — is inside `BackLayerContext`, so a sheet, menu, confirm or step drawn
@@ -305,7 +276,7 @@ export function Shell(p: ShellProps) {
   useEffect(() => { if (statusHeld && !holdsMapStatus(route, start)) setStatusHeld(false); }, [statusHeld, start, route]);
   const col = useMapColouring({ source, feed, status: statusHeld ? null : p.status ?? null, pairing: p.pairing ?? null, tiles,
                                 layerStore: p.layerStore, attribution: p.attribution, mapTab: nav.mapTab, mapDay,
-                                searching, epoch: syncState.epoch, settled: settled || ownMapDrawn, gearSettled: settled && quietLine,
+                                searching, epoch: syncState.epoch, settled: mapSettled, gearSettled,
                                 salmonOnDemand: !!(p.prefetch && loader),
                                 runTiming: p.runTiming ?? null, stocking: p.stocking ?? null, depthCharts: p.depthCharts ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0, startsAt: camera.current,
@@ -733,7 +704,7 @@ export function Shell(p: ShellProps) {
                      // (T1378) the water map's Layers button: the water's own sheet (the ground rows alone: Map / Satellite / Corridors, T1825)
                      onLayers={() => { setSheetKind("water"); setLayersOpen(true); }}
                      // (T1266) a tap before the map is painted is not its first report
-                     onMapDrawn={settled ? undefined : (from) => { if (from !== "tap") setOwnMapDrawn(true); }}
+                     onMapDrawn={onOwnMapDrawn}
                      start={startForFrame(start, startFor, frame.item)} onStarted={(spent) => setStart((held) => startSpent(held, spent))} />, back)
     : null;
   /*
