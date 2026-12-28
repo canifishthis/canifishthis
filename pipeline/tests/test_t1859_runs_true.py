@@ -196,3 +196,51 @@ def test_a_neighbours_run_does_not_come_back(monkeypatch):
     a.names.update({s: frozenset({"quesnel river"}) if a.wsc[s] == EAST else frozenset() for s in a.sids})
     got, report = _bound(monkeypatch, a, [_psf(7, "North Thompson", "Coho")], [_dfo(1, "QUESNEL RIVER", EAST, "Coho")], {7: inside})
     assert got[1000] == got[1299] == set() and report["psf_sections_dfo_saw"] == {}
+
+
+def test_a_creek_in_the_corner_does_not_bring_the_run_back_down_the_river(monkeypatch):
+    """One small creek with a coho survey lies in the corner of the Quesnel that the North Thompson's area holds."""
+    a, inside = _two_rivers(4)
+    creek = 5000
+    a.sids.append(creek)
+    a.wsc[creek], a.order[creek], a.length_m[creek], a.down[creek] = f"{EAST}-900000", 1, 500, [1298]
+    a.point.update({s: (0.0, 0.0) for s in a.sids})
+    a.names.update({s: frozenset() for s in a.sids})
+    a.names[creek] = frozenset({"corner creek"})
+    seen = [_dfo(1, "CORNER CREEK", a.wsc[creek], "Coho")]
+    got, _ = _bound(monkeypatch, a, [_psf(7, "North Thompson", "Coho")], seen, {7: inside | {creek}})
+    assert got[creek] == set() and not any(1000 <= s < 1300 for s in got)
+    # the same creek on the run's own river takes it
+    a.wsc[creek], a.down[creek] = f"{NORTH}-900000", [100]
+    seen = [_dfo(1, "CORNER CREEK", a.wsc[creek], "Coho")]
+    got, _ = _bound(monkeypatch, a, [_psf(7, "North Thompson", "Coho")], seen, {7: inside | {creek}})
+    assert got[creek] == {("psf:7", "spawning")}
+
+
+def test_only_the_bare_pieces_take_a_run_and_its_way_down_is_painted(monkeypatch):
+    a = _lake_with_creeks()
+    # the lower piece is in the area already: the upper one takes that run, and no other changes
+    got, report = _bound(monkeypatch, a, [_psf(7, "Shuswap")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1])], {7: {LAKE, 10, 101}})
+    assert got[101] == got[102] == {("psf:7", "spawning")} and report["psf_sections_dfo_saw"] == {"psf:7": 1}
+    # DFO saw them in the upper piece alone: the piece between it and the lake is on their way
+    a.names[101] = frozenset({"other name"})
+    got, _ = _bound(monkeypatch, a, [_psf(7, "Shuswap")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1])], {7: {LAKE, 10}})
+    assert (got[102], got[101]) == ({("psf:7", "spawning")}, {("psf:7", "passage")})
+    # a stream that has a run of its own keeps it alone
+    got, _ = _bound(monkeypatch, a, [_psf(7, "Shuswap"), _psf(8, "Own")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1])],
+                    {7: {LAKE, 10}, 8: {101, 102}})
+    assert got[102] == {("psf:8", "spawning")}
+
+
+def test_only_sockeye_follow_the_lake(monkeypatch):
+    a = _lake_with_creeks()
+    got, _ = _bound(monkeypatch, a, [_psf(7, "Lake", "Coho"), _psf(8, "Lake")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1], "Coho")],
+                    {7: {LAKE, 10}, 8: {LAKE, 10}})
+    assert got[101] == got[102] == set()
+
+
+def test_two_streams_do_not_make_a_lake_an_areas():
+    a = _lake_with_creeks()
+    up = {LAKE: [101, 201, 301]}
+    assert B.lake_held(LAKE, {201, 301}, a, up) and not B.lake_held(LAKE, {301}, a, up)
+    assert not B.lake_held(LAKE, {101, 201}, a, {LAKE: [101, 201]})
