@@ -363,6 +363,13 @@ def test_what_the_streams_own_area_leaves_goes_to_the_lake_below_it(monkeypatch)
     a = _river_through_a_lake()
     got, _ = _bound(monkeypatch, a, [_psf(7, "River"), _psf(8, "Lake")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1])], {7: {101, 102}, 8: {600}})
     assert got[103] == {("psf:8", "spawning")}
+    # also where the area gives its run to another piece: here a trickle on the side, inside the area
+    a.sids.append(104)
+    for of, v in ((a.wsc, INFLOWS[1]), (a.blk, "side"), (a.m0, 0), (a.m1, 300), (a.order, 1), (a.length_m, 300), (a.point, (0.0, 0.0)),
+                  (a.names, frozenset({"scotch creek"}))):
+        of[104] = v
+    got, _ = _bound(monkeypatch, a, [_psf(7, "River"), _psf(8, "Lake")], [_dfo(1, "SCOTCH CREEK", INFLOWS[1])], {7: {101, 102, 104}, 8: {600}})
+    assert (got[103], got[104]) == ({("psf:8", "spawning")}, {("psf:7", "spawning")})
 
 
 def test_the_areas_own_pieces_and_other_fish_ask_no_lake(monkeypatch):
