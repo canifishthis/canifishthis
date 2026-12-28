@@ -239,6 +239,17 @@ def test_a_side_channel_far_past_another_part_is_a_part_of_its_own():
                                                       _span([(2, 20000, 30000), (9, None, None, 1)]), [(0, 20000)])] == [(20000, [2]), (None, [9])]
 
 
+def test_two_far_side_channels_by_each_other_are_one_part():
+    """The Ash River's two at km 37.42 and 37.58 (the 1.1.0 build): two parts there had no words to tell them apart."""
+    span = _span([(1, 0, 5600), (8, None, None, 1), (9, None, None, 1)])
+
+    def said(a, b):
+        runs = [{"sids": [1]}, {"sids": [9], "branch": True, "km_from": b}, {"sids": [8], "branch": True, "km_from": a}]
+        return [(s["lo"], s["sids"]) for s in T.stretches(runs, span, [(5600, 90000)])]
+    assert said(37.42, 37.58) == [(0, [1]), (None, [8, 9])]
+    assert said(37.42, 47.0) == [(0, [1]), (None, [8]), (None, [9])]
+
+
 def test_a_boundary_is_named_by_the_downstream_runs_start_else_the_upstream_runs_end():
     splits = {"a": {"name": "Vedder Crossing Bridge"}, "b": {"name": "Tamihi"}}
     down, up = {"km": 1.0, "runs": [{"from": "a"}]}, {"km": 5.0, "runs": [{"to": "b"}]}

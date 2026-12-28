@@ -241,3 +241,12 @@ def test_every_live_rule_with_hours_or_weekdays_names_them():
                                         "No fishing, Aug 1–Dec 31, 21:00 to 05:00.")
     assert got["kootenay_lake_lower_west_arm.r4"] == ("Release kokanee, Mon–Fri",
                                                       "Release every kokanee, Monday to Friday.")
+
+
+def test_the_gate_takes_three_days_as_a_list_and_only_all_of_them():
+    """T1885's sentence says "on Fridays, Saturdays and Sundays" (the Zymoetz); the 1.1.0 build stopped on it."""
+    x = {"when": {"weekdays": ["Friday", "Saturday", "Sunday"]}}
+    head = "People from outside Canada may not fish here on"
+    assert D.when_problems("r", x, {"title": f"{head} Fridays, Saturdays and Sundays"}) == []
+    for short in ("Saturdays and Sundays", "Fridays, Saturdays", "Fridays and Sundays"):
+        assert D.when_problems("r", x, {"title": f"{head} {short}"}), short

@@ -234,6 +234,7 @@ EXAMPLES: tuple[Example, ...] = (
     E("granby_own_row_beats_inherited_release", ("ladder.who_speaks",), "gnis:18775", "06-20",
       "RB", ("r8:granby_river@8-15::granby_river.r3",),
       ("r8:kettle_river_s_tributaries@8-14::kettle_river_s_tributaries.r2",),
+      weekday="Saturday",         # the Granby's own afternoon closure (T1179) makes its key read by the hour
       says="user ruling 2026-10-07 (Q5): the water's own row beats what the tributary walk brings"),
     # owner 2026-12-22 (RULINGS T26): the Kettle's closure no longer reaches the Granby; Christina Creek shows T4 instead
     E("christina_creek_inherited_closure_still_closes", ("ladder.who_speaks",), "gnis:13822", "08-01",

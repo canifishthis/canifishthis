@@ -626,7 +626,10 @@ def _find_steelhead(K, rid, add):
                             if i in K.d["rules"])
     steelhead_case("own_row_steelhead_lake", lambda w, p, m: w["kind"] == "lake"
                    and p.get("steelhead") == "known" and own_row(w), has_province)
-    _srows = steelhead_rows(K.d)
+    # a steelhead row, or the row of a river the book makes steelhead water by another row (the Morice's, by the Bulkley's):
+    # since Tenas Lake's own row names steelhead (T1800), the Morice's closure on its lake is the one such line left
+    _srows = steelhead_rows(K.d) | {e for w in K.d["waters"].values() if w["kind"] == "stream" and w.get("steelhead_rows")
+                                    for e in w["entries"]}
     #: the other water's lines that bind the lake: the lake may have no row and no steelhead rule of its own to name
     other_lines = lambda w, p: sorted(i for i in map(rid, K.members[p["ruleset"]])  # noqa: E731
                                       if K.d["rules"][i]["entry_id"] in _srows

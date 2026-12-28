@@ -31,7 +31,9 @@ def when_problems(rid: str, x: dict, facts: dict) -> List[str]:
     for part in ("hours", "weekdays"):
         if not w.get(part):
             continue
-        said = sorted({when_words({part: w[part]}, s) for s in ("title", "plain", "label")})
+        said = {when_words({part: w[part]}, s) for s in ("title", "plain", "label")}
+        # three days read as a list in the visitors' sentence (`labels._visitors_closed`, T1885): the same days, all of them
+        said = sorted(said | {re.sub(r" and (?=.* and )", ", ", s) for s in said})
         for f in ("title", "plain"):
             text = facts.get(f)
             if text is not None and not any(s in text for s in said):

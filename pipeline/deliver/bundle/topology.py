@@ -184,7 +184,7 @@ def stretches(runs: Sequence[dict], span: Dict[int, tuple], other: Sequence[Tupl
             out[-1]["sids"] += sids
         else:
             out.append({"lo": lo, "hi": hi, "sids": list(sids)})
-    alone: List[dict] = []
+    far: List[Tuple[float, list]] = []
     for r in side:
         m = None if r.get("km_from") is None else r["km_from"] * 1000
 
@@ -195,10 +195,17 @@ def stretches(runs: Sequence[dict], span: Dict[int, tuple], other: Sequence[Tupl
         if m is not None and off(near)[0] > SIDE_FAR_M:
             a, b = (out[near]["hi"], m) if m > out[near]["hi"] else (m, out[near]["lo"])
             if any(lo < b and hi > a for lo, hi in other):
-                alone.append({"lo": None, "hi": None, "sids": list(r["sids"])})
+                far.append((m, r["sids"]))
                 continue
         out[near]["sids"] += r["sids"]
-    out += alone
+    # channels this far off that lie by each other are ONE stretch: the Ash's two at km 37.42 and 37.58 could not be told apart
+    last: Optional[float] = None
+    for m, sids in sorted(far):
+        if last is not None and m - last <= SIDE_FAR_M:
+            out[-1]["sids"] += sids
+        else:
+            out.append({"lo": None, "hi": None, "sids": list(sids)})
+        last = m
     for s in out:
         s["sids"] = sorted(set(s["sids"]))
     return out
