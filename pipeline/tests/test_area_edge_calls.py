@@ -295,7 +295,18 @@ def test_a_whole_call_no_piece_needs_is_stale():
         assert G.measure(g, geoms, [(AID, NAME, AREA)], calls=[_call("whole", 0.0, length)])["counts"]["G6_stale"] == 1
 
 
-def test_the_one_curated_whole_call_is_crestons_creek():
+def test_the_curated_whole_calls_are_these_three_creeks_and_say_who_picked_them():
+    """Creston's creek is the owner's pick (T1656). Chilliwack's two (T1723) are Claude's pick while he slept, and say so
+    until he confirms them: a fourth creek, or a row that claims his word without it, stops here."""
+    import json
     from pipeline.tests import under_test
-    got = [(c.area, c.blk, c.from_m, c.to_m) for c in E.load(under_test.curated().waters.area_edge_calls) if c.call == "whole"]
-    assert got == [("area:wma:creston_valley_wildlife_management_area", "356515219", 0.0, 159.254)]
+    path = under_test.curated().waters.area_edge_calls
+    got = [(c.area, c.blk, c.from_m, c.to_m) for c in E.load(path) if c.call == "whole"]
+    assert got == [("area:wma:creston_valley_wildlife_management_area", "356515219", 0.0, 159.254),
+                   ("area:city_nature_areas:great_blue_heron_nature_reserve", "356313050", 0.0, 180.915),
+                   ("area:city_nature_areas:peach_creek_spawning_channels", "356137606", 0.0, 146.939)]
+    rows = {r["blk"]: r for r in json.loads(open(path, encoding="utf-8").read())["accepted"]}
+    assert rows["356515219"]["accepted_by"] == "owner"
+    for blk in ("356313050", "356137606"):
+        assert rows[blk]["accepted_by"] == "Claude, for the owner (to be confirmed by him)"
+        assert "NOT HIS ANSWER" in rows[blk]["note"]
