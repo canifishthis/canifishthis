@@ -37,7 +37,7 @@ import type { FaceKey } from "./glyphs.generated";
 
 export const CARD_W = 1200, CARD_H = 630;
 /** bumped when the drawing changes without its inputs changing (every card is redrawn once) */
-export const CARD_REV = 5;
+export const CARD_REV = 6;
 export const CARDS_PREFIX = "feeds/cards/";
 export const MISSING_PREFIX = "private/cards-missing/";
 export const CARD_STATE = "private/feeds/cards/state.json";
@@ -211,6 +211,19 @@ export function niceTicks(lo: number, hi: number, n: number): number[] {
   return out;
 }
 
+/**
+ * (T2080, isbug-share-zero-1: "The scale of a flow never goes below 0, and it stays close to the reading") THE LOWEST AND HIGHEST VALUE OF THE
+ * PLOT, with a little room. A flow that did not change gets a tenth of itself each way (0 to 0.1 for a dry creek), a level a metre. Only a
+ * gauge whose own readings are below 0 (the tide turns the river) has a scale below 0.
+ */
+export function rangeOf(vals: number[], parameter: CardModel["parameter"]): [number, number] {
+  const least = Math.min(...vals), most = Math.max(...vals), flow = parameter === "discharge";
+  let lo = least, hi = most;
+  if (hi - lo < 1e-9) { const room = flow ? Math.abs(least) * 0.1 || 0.1 : 1; lo -= room; hi += room; }
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  return [flow && least >= 0 ? Math.max(0, lo) : lo, hi];
+}
+
 /** a scale's number as long as "0.0006" still leaves the words beside it their room */
 const SHORT = 6;
 /**
@@ -267,9 +280,7 @@ export async function drawCard(m: CardModel): Promise<{ png: Uint8Array; missing
   const GUT = 612, cy0 = top + 62, cy1 = CARD_H - 112;
   const vals = [...m.week.map((p) => p[1]), ...(m.forecast?.points.map((p) => p[1]) ?? [])];
   // the scale is the readings and the forecast alone, so the line uses the plot's height; the normal range is cut at its edges
-  let lo = Math.min(...vals), hi = Math.max(...vals);
-  if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
-  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const [lo, hi] = rangeOf(vals, m.parameter);
   // a few ticks only: two or three round figures, each on a faint line, labelled in full ink
   const scale = vals.length >= 2 ? scaleOf(lo, hi, cy1 - cy0 >= 200 ? 3 : 2) : [];
   // the words end before the scale's numbers begin
@@ -291,7 +302,8 @@ export async function drawCard(m: CardModel): Promise<{ png: Uint8Array; missing
     for (const [i, l] of when.entries()) await text(cv, "small", l, L, y + i * small, soft);
   } else {
     await text(cv, "title", "No current reading", L, top + 110, ink);
-    await text(cv, "small", fit("small", m.at ? `Last reading ${m.at}` : "The live feed has no reading for this gauge", colW), L, top + 160, soft);
+    // (T2080, isbug-r115-since-1: "The sentence is whole") on as many lines as it takes
+    for (const [i, l] of wrap("small", m.at ? `Last reading ${m.at}` : "The live feed has no reading for this gauge", colW, 3).entries()) await text(cv, "small", l, L, top + 160 + i * 34, soft);
   }
   // right: the last 7 days, the forecast's dashes, and the normal range for each day behind them. Text here is the body face
   // in full ink: a card is shown a third of this size in Messages / Facebook (T511).
